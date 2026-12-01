@@ -6357,8 +6357,25 @@ Read in the code (`claw/agent.py` `runStep` and `found`, `claw/worksheet.py` `fe
     small model suggest a wrong thing, mostly by being shown at all. Kept as built, the decision on the trade is the
     owner's (asked on 2026-11-25). **He chose on 2026-12-01: "Keep for every model"**: every model, the very smallest
     too, is given the remembered lines and offered what a line about the request names, as built; nothing was changed
-    in the code for it (every step of a walk still asks before anything is pressed). Not measured: the 4B (its picture file was gone that day), the model for hard cases,
-    lines given by the real recall facade instead of written ones, and anything inside NVDA.
+    in the code for it (every step of a walk still asks before anything is pressed). Not measured that day: the 4B (its
+    picture file was gone), the model for hard cases, lines given by the real recall facade instead of written ones, and
+    anything inside NVDA.
+  - **Qwen3.5 4B, measured on 2026-12-01 with the owner's yes** (Q4_K_M; its picture file `mmproj-F16.gguf`, still gone
+    from VisionClaw's own folder, was downloaded with his yes, "Get its picture file", into a test folder beside a copy of
+    its model file, through VisionClaw's own download code with size and SHA-256 checked, and deleted with the folder at
+    the end; VisionClaw's data folder was not touched). From a frozen copy, alone on the owner's 8 GB card. A **third set**
+    was written first (`VC_SET=third`, 13 windows of other programs, one with no way at all, several lines about something
+    else sharing a word with what is wanted): 10 of 13 without a line (the 3 misses are windows where plain code offers
+    nothing), 13 of 13 with the line that helps, 9 of 13 with a line about something else; wrong things 0, 0 and 3. Two of
+    the three came in because the other line shares a word with the goal and names them ("New window opens a window that
+    keeps your history" for "open a new private window", "Apps shows how much room each program takes" for "check how much
+    storage is left"); one, View, was only shown. Worse with a line than without: "print only page 3". For comparison on
+    the two spent sets: first set 9, 14 and 8 of 14 (wrong things 3, 0, 3), held-out set 1, 12 and 0 of 12 (wrong things 2,
+    0, 2); some of those wrong things are plain code's own choice where no model is asked ("export my playlist", "pin this
+    chat", "go to the next chapter"). So the 4B sits with the 9B and the 2B: a line that fits leads it to every case, a line
+    about something else brings in a wrong thing now and then. Kept for every model, as the owner chose; nothing changed.
+    The third set is spent. Not measured: the model for hard cases (it never chooses in a walk), Qwen3.5 0.8B (not on the
+    disk), lines given by the real recall facade, and anything inside NVDA.
 No new place to write was added. Not changed, and why: tool steps were not given memories, because that changes what a
 model reads for every request and the routing and answer sets would have to be run again with the real model first.
 
@@ -6477,6 +6494,156 @@ program file's name without ".exe", lower case).
     `obj` in an event); and a timer's lines lose an endless loop around them and a wait among them (`unlooped`). Run
     again: 6 of 6 and the repair. The overlay and timer cases are spent for these.
   - Not measured: the model for hard cases, the 4B, Q6_K, and anything inside NVDA.
+- **Measured again on 2026-12-01, with the owner's yes** (the model for hard cases, and the 4B if its picture file was
+  back). Qwen3 14B was no longer on the disk and the 4B's picture file was still gone; asked, the owner said yes to both
+  downloads ("Yes, delete it after", "Get its picture file"): the 14B in Q4_K_M (9.0 GB, 90 s) and the 4B's
+  `mmproj-F16.gguf` (672 MB), through VisionClaw's own download code with size and SHA-256 checked, into
+  `C:\Users\joshk\vc-test-models` beside copies of the 4B, 9B, 2B and Coder 1.5B files, so that VisionClaw's data folder was
+  not touched; the folder (21 GB) was deleted at the end. Every model in Q4_K_M, on the owner's GeForce RTX 5060 Laptop GPU
+  (8 GB), one engine at a time with no other session running, the 14B shared with the processor; every run from a frozen
+  copy of the code in the session's scratchpad (`tests/live_codeplan.py`, `VC_WAYS="in pieces|repair"`; the older six with
+  `VC_ONLY`). The run of `tests/run_all.py` overlapped the first final runs, which touches timing only. Times below are the
+  six pieces together, then the repair.
+  - **New cases, written before anything was run on them**: the 2026-11-24 cases being spent, `FRAME_CASES2` and
+    `REPAIR_CASES2` (`VC_SET=frames2`: an app module for a program VisionClaw has no name for, a class for check boxes reading
+    its own states, a check box that turns an event on and off, a timer that acts once, NVDA's start as "when I start NVDA",
+    an item put "in the NVDA menu"; a repair of `ui.speak` and of `tones.beep` without its length, both read in NVDA's source).
+    After those were run, and before the corrections made from them, `FRAME_CASES3` and `REPAIR_CASES3` (`frames3`: VLC with
+    a slider, a class for links, a settings field read by a key, a timer at 9:30 with the clock stood in for, "once NVDA has
+    started", a menu item named without quotes; a repair of a name called as a function and of Role without its module).
+    Every check was first tried by plain code alone on a hand-written right add-on (passes) and on lines that do nothing
+    (fail).
+  - **Found by plain code before any model ran**: "a check box that turns link lengths on and off" was split at its "and",
+    and "off" was left on the next piece for the model to write (`codeplan._PARTS` now keeps "on and off" and "off and on").
+  - **Qwen3 14B, writing and reviewing as in a hard case, on the code as it was**: second set 6 of 6 passed the checks and
+    2 of 6 did what was asked (563 s), the repair right (18 s); the older six 6 of 6 and the repair (229 s, 16 s; the class
+    for buttons is now written wholly by plain code and measures no model). All four misses were names NVDA 2026.3.1 does
+    not have: `controlTypes.Role.checkBox` with `self.state`, `obj.window.name`, a module `clipboard` nobody imports, and
+    `api.getClipBoardText()`. In the timer it added `tones.beep(500, 200)` nobody asked for, which no check notices.
+  - **Corrected by plain code, each with a case in `tests/test_codeplan.py` that fails without it**: `microaddons.fixNames`
+    (which codeplan runs on every piece's lines before its own check, and now on a repaired method too) writes a role in
+    any case or with an underscore as NVDA's, a control's `state` as `states`, the clipboard got any other way as
+    `api.getClipData()`, and a control's `window` as `api.getForegroundObject()`; `codeplan.undefinedNames` (Python's
+    symtable) sends back lines that use a name nothing defines; `codeplan.unaskedBeeps` takes out a beep beside other lines
+    where neither the piece nor the user's words ask for a sound; and `codeplan.frameDoes` keeps a review fault from being
+    sent back where it only asks for what the frame does (a timer, NVDA's start, the Tools menu, the kind of control, the
+    program): the 14B, reviewing, had said a timer's lines "lack a timer or scheduling mechanism", twice, and that a class's
+    key "does not check if the target is a check box or if it has focus", after which the writer added a check with a wrong
+    name. Real faults are still sent back ("It says x, not the time; the timer is fine"). With these: second set 6 of 6 and
+    the repair (629 s, 17 s), older six 6 of 6 and the repair (434 s, 26 s; the timer's review fault was sent back twice
+    here, which the review rule then ended: run again, 59 s against 162 s).
+  - **Qwen3.5 4B, both jobs** (its entry "used for coding" writes, the same file reviews), with those corrections: second
+    set 1 of 6 and the repair wrong (351 s, 118 s); older six 6 of 6 and the repair (242 s, 117 s). Its misses were names
+    again (`self.state == "checked"`, `self.ariaLabel`, `api.getActiveWindow()`, the clipboard's text used as an object,
+    `controlTypes.ROLE_WINDOW`), a check of a kind of control nobody asked for (`controlTypes.Role(obj) == "textbox"`, twice),
+    a review that blamed the frame's own `gesture.send()` in another program, and a repair that put
+    `ui.message("button got focus")` in the place of the `tones.beep(880)` it was asked to correct. The 14B, run again on the
+    class, wrote `self.state & controlTypes.State.CHECKED`. **Corrected**, each with a case: a state compared with a word or
+    tested as a bit, `ariaLabel` as `name`, `api.getActiveWindow()` and the like, the clipboard's text, the old `ROLE_` and
+    `STATE_` names as `Role` and `State` (NVDA keeps them only as deprecated aliases, `controlTypes/deprecatedAliases.py`),
+    a key passed on by the frame (`frameDoes`), and a repair that drops a call NVDA said was given the wrong things is sent
+    back (`codeplan.calledWrongly`).
+  - **The third set, which none of those corrections were made from**: Qwen3 14B 6 of 6 and the repair (1075 s, 18 s);
+    Qwen3.5 4B 5 of 6, the repair wrong (311 s, 117 s). The 4B's second set run again: 5 of 6 and the repair (344 s, 171 s).
+    From the third set's misses (so it is spent for these), **corrected**, each with a case: a control's name or value
+    called as a function (`focusObj.name()`, the very line NVDA reported), a role written as a word in a repaired method
+    (`fixRoles` now runs there too), "is on a link" in a review, and a key, timer, NVDA's start or menu item whose lines
+    check a kind of control its words do not name is sent back. Found while writing that test: a repaired method answered
+    without its `@script` line lost its key; it now keeps the method's own decorator.
+  - **The 4B, the 9B and the smallest pair on the code before the last batch below** (the 14B's last runs were before the
+    last two batches; the 9B and the small pair had not been run on the new sets before):
+    | | older six + repair | second set + repair | third set + repair |
+    |---|---|---|---|
+    | Qwen3.5 4B | 6 of 6, right (176 s) | 5 of 6, right (frozen before the last batch) | 5 of 6, right (318 s) |
+    | Qwen3.5 9B | 6 of 6, right (273 s) | 5 of 6, right (490 s) | 4 of 6, wrong (538 s) |
+    | Qwen3.5 2B reviewing, Qwen2.5 Coder 1.5B writing | 6 of 6, right (5 s) | 1 of 6, wrong (16 s) | 3 of 6, wrong (17 s) |
+    Names again: the 9B imported `Role` from `NVDAObjects.IA2`, a module NVDA does not have, wrote
+    `api.getClipData().getText()`, kept `self.state` in a variable and compared it, and wrote `controlTypes.Role.CHECKBOX in
+    self.role` (which the stand-in, keeping roles as words, lets pass and NVDA, whose roles are numbers, would not); the
+    small pair wrote `Role.LINK` without its module, kept `ui.speak` and wrote `self.checked`. **Corrected**, each with a case
+    (an import of `Role` or `State` from anywhere but `controlTypes` is left out of a repaired method), and run again on
+    just those cases: the 9B's third repair, its clipboard words and its check-box class now do what was asked; the small
+    pair's second and third repairs too. **Left, because plain code cannot judge them**: wrong meanings, not names. The 4B
+    and the 9B said the focus's name for "the title of the window in front" in VLC; the small pair made up numbers ("The
+    name of this add-on has 15 letters", "15" characters), read the status bar for a window's title, compared the clock to
+    the second, and asked for a `currentItem` NVDA's controls do not have.
+  - **Spent**: `FRAME_CASES2`, `REPAIR_CASES2`, `FRAME_CASES3` and `REPAIR_CASES3`, for today's corrections. Write a fourth set
+    in `tests/live_codeplan.py` before measuring a change to codeplan or `fixNames`.
+  - **Not measured**: the 14B on the code of the last two batches, Q6_K, Qwen3.5 0.8B and Qwen2.5 Coder 0.5B (not on the
+    disk), the one-piece way, and anything inside NVDA.
+- **The fourth set, measured on 2026-12-01 with the owner's yes** ("With my yes, which I give here: measure them with
+  Qwen3.5 9B, Qwen3.5 4B and the smallest pair on the disk", and, once the card was free again, "check again if the card is
+  free. if so, go ahead and run it"). `FRAME_CASES4` and `REPAIR_CASES4` (`VC_SET=frames4`) were written after the third set
+  was run and its corrections made, and before any model was run on them: an app module for Thunderbird (a key that says
+  whether the focused control is expanded or collapsed, and a list item that gets selected said with its place in its list),
+  a class of toggle buttons in Word (pressed or not pressed, and how many words its name has), a settings panel "Beeper"
+  whose field and check box one event uses together, a timer every 10 minutes that reads a state, NVDA's start with the
+  clipboard in capital letters, an item of the Tools menu that says the title of the window in front; and a repair of
+  `obj.isChecked()` and `obj.states.PRESSED`, both certain errors in NVDA 2026.3.1 (NVDAObjects have no isChecked, and
+  states is a set). Every check was tried by plain code first: the 6 add-ons framed by codeplan with hand-written right lines
+  passed, the 6 with lines that do nothing failed, a right repair passed and the broken one failed. The model files were
+  copied from VisionClaw's data folder into `C:\Users\joshk\vc-test-models`, which was deleted at the end; nothing was
+  downloaded, and Qwen3 14B, no longer on the disk, was not downloaded again. Every model in Q4_K_M, on the owner's GeForce
+  RTX 5060 Laptop GPU (8 GB), one engine at a time, every run from a frozen copy of the code in the session's scratchpad. A
+  first start of the 9B was stopped before it wrote anything, when the Phase 10 session said the owner was testing in NVDA;
+  the runs were made after he said to go ahead, with no other engine running. The 4B's picture file is still missing from
+  its folder, so its entry "used for coding" wrote and Qwen3.5 9B reviewed, as the owner said. Times are the six pieces
+  together, then the repair.
+  | | first run, on the code before this session's corrections | with corrections 1 to 10 below (the set then spent) |
+  |---|---|---|
+  | Qwen3.5 9B, both jobs | 1 of 6, repair right (491 s, 183 s) | 5 of 6, repair right (598 s, 180 s) |
+  | Qwen3.5 4B writing, Qwen3.5 9B reviewing | 1 of 6, repair right (462 s, 118 s) | 4 of 6, repair right (453 s, 116 s); with 11 and 12 its toggle buttons right too (104 s), so 5 of 6 |
+  | Qwen3.5 2B reviewing, Qwen2.5 Coder 1.5B writing | 0 of 6, 5 of 6 passed the checks, repair right (34 s, 4 s) | 1 of 6, 6 of 6 passed the checks, repair right (21 s, 4 s) |
+  - **What they showed** (every add-on was read): names NVDA does not have (`controlTypes.TreeNodeState.Expanded`,
+    `controlTypes.CheckBox`, `controlTypes.Window`, a control's `position`, `expanded` and `isCheckState()`, and on the second
+    run `self.hasFocus()` called); the state CHECKED for "pressed" in the class of toggle buttons, by all three; the settings
+    field's text given to `tones.beep` as its pitch, by all three; `import api, controlTypes` left inside a menu item's lines;
+    `controlTypes.Role in (...)`, which looked at no state; a check of the kind of control that the 1.5B kept five times in a
+    row though it was sent back each time, twice, so that both add-ons were written as one piece and one of them then failed
+    the checks; and reviews that asked a class's key to check its program and its focus, after which the writer added a
+    wrong check of its own.
+  - **Corrected by plain code**, each with a case in `tests/test_codeplan.py` made from the models' own lines, every one
+    held against a frozen copy of the code before and failing there: 1. a state asked of a control as an attribute or a
+    method (`expanded`, `isChecked()`, `isCheckState()`, `isPressed`) is written as that state in its `states`
+    (`microaddons._STATE_AS_ATTR`; collapsed is left out, since a text range's `isCollapsed` is real); 2. a state under a kind
+    NVDA does not have is written under `State`, and a kind of control written straight under `controlTypes` under `Role`
+    (`_MADE_UP_STATE`, `_UNDER_CONTROL_TYPES`; the names `controlTypes` has, `CONTROL_TYPES_NAMES`, read from
+    `controlTypes/__init__.py` and `deprecatedAliases.py`); 3. a control's `position` is `positionInfo.get('indexInGroup')`
+    (NVDA's controls have no position; `IAccessible/__init__.py`); 4. what is left of `controlTypes` that NVDA does not have
+    is sent back (`codeplan.missingNames`, for a piece and in a repair); 5. `controlTypes.Role` itself compared with
+    something is sent back; 6. CHECKED where the words say pressed, or PRESSED where they say checked, is written as the
+    state the words name (`codeplan.namedState`; kept to these two, the mix-up measured; NVDA gives a pressed toggle button
+    PRESSED, `UIA/__init__.py`); 7. a check of the kind of control that the piece's words do not name is taken off where it
+    only wraps the lines at their top (`codeplan.unaskedKind`: the lines inside it stay, what its else says for another kind
+    goes, and a check written with `!=` is sent back as before); 8. a settings field, or a name it was put into, given to
+    `tones.beep` as its pitch or length is made a number (`codeplan.fieldNumbers`; `tones.py`: hz float, length int); 9.
+    `import a, b` in the lines is taken out like a module imported alone (`bodyOf`); 10. a class's program is the frame's in
+    a review (`frameDoes`). Found on the second run and corrected the same way: 11. `hasFocus()`, `isFocusable()`,
+    `isProtected()`, `isInForeground()` and `childCount()` are facts, not functions (`microaddons._CALLED_TEXT`); 12. a
+    review that says the lines "fail to" check whether a class's control has the focus asks for what the frame does.
+  - **Left, because plain code cannot judge them**: wrong meanings, not names. All three models said the focus, or
+    nothing, for "the title of the window in front" in the menu item, and the 9B did again in VLC (third set); the smallest
+    pair made up "15 words", picked out the capital letters instead of saying the text in capitals, wrote a timer that
+    always says checked, a made-up sentence for a selected list item and nothing for a collapsed one, and, as earlier that
+    day, asked for `currentItem`, read the status bar for a window's title and compared the clock to the second. `currentItem`
+    was not corrected: NVDA's controls have no such name, but whether the value or the selected item was meant cannot be
+    told for certain. The window in front is the commonest miss left; telling a piece whose words name it where NVDA keeps it
+    would change a model's question, and needs a fifth set written first.
+  - **The older sets after all twelve corrections**, to see that nothing got worse (frozen from the code at the end of this
+    session): the smallest pair on the oldest fifteen cases and their repair 15 of 15 and right (17 s, 12 s), on the second
+    set 1 of 6 and right (19 s, 3 s), on the third 3 of 6 and right (16 s, 3 s); Qwen3.5 9B on the second set 6 of 6 and
+    right (437 s, 185 s), on the third 5 of 6 and right (536 s, 185 s). Each count is the same as after the earlier batches
+    of the day (where those were run again on the cases they were made from), and every miss is one of the wrong meanings
+    above. These sets are spent, so this
+    shows that nothing got worse, not how much better anything got.
+  - **Spent**: `FRAME_CASES4` and `REPAIR_CASES4`, for corrections 1 to 12. Write a fifth set in `tests/live_codeplan.py`
+    before measuring a change to codeplan or `fixNames`.
+  - **Not measured**: Qwen3 14B (not on the disk), the 4B reviewing its own lines (its picture file is missing), the 4B on
+    the older sets after these corrections, Q6_K, Qwen3.5 0.8B and Qwen2.5 Coder 0.5B (not on the disk), the one-piece way,
+    and anything inside NVDA.
+  - **Tested** with plain Python: `tests/test_codeplan.py` (the twelve corrections, each with the models' own lines and a
+    whole piece written by a scripted model and run against the stand-ins), and `python tests/run_all.py` at the end: all
+    108 files passed. Nothing was committed or released.
 - **Tests**: `tests/test_codeplan.py` (every frame from the words to the stand-ins, a scripted model for each),
   `tests/test_nvda_stub.py` (the guard for `timer_` and `start_`, the start run by `loadEnabled`, an overlay class's
   event guarded with NVDA's own still run, the repair a method at a time). Not run inside NVDA: whether a timer, the start,

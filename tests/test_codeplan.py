@@ -756,7 +756,25 @@ try:
 				"clipData = api.getClipData()\nif clipData and clipData:\n    text = clipData"),
 			("clipboard = api.getClipData()\ntext = clipboard.getData()", "clipboard = api.getClipData()\ntext = clipboard"),
 			("if window.role == controlTypes.ROLE_WINDOW:", "if window.role == controlTypes.Role.WINDOW:"),
-			("if controlTypes.STATE_CHECKED in obj.states:", "if controlTypes.State.CHECKED in obj.states:")):
+			("if controlTypes.STATE_CHECKED in obj.states:", "if controlTypes.State.CHECKED in obj.states:"),
+			# A control's name and value are not called (Qwen3.5 4B kept focusObj.name() in a repair on 2026-12-01, the very
+			# line NVDA said was "'str' object is not callable").
+			("name = focusObj.name()", "name = focusObj.name"), ("ui.message(api.getFocusObject().value())",
+				"ui.message(api.getFocusObject().value)"),
+			# Qwen3.5 9B and the smallest pair, on the corrected code (2026-12-01, the last runs): Role without its module, the
+			# clipboard's text asked for its text in one go, a state kept and compared, a kind looked for inside a role, ui's
+			# speak (NVDA's ui has message, ui.py), and a control's checked (NVDAObjects have none: states).
+			("if obj.role == Role.LINK:", "if obj.role == controlTypes.Role.LINK:"),
+			("if State.CHECKED in obj.states:", "if controlTypes.State.CHECKED in obj.states:"),
+			("text = api.getClipData().getText()", "text = api.getClipData()"),
+			("text = api.getClipData()['text']", "text = api.getClipData()"),
+			("state = self.state\nif state == controlTypes.State.CHECKED:",
+				"state = self.states\nif controlTypes.State.CHECKED in state:"),
+			("if self.state != controlTypes.State.CHECKED:", "if controlTypes.State.CHECKED not in self.states:"),
+			("if controlTypes.Role.CHECKBOX in self.role:", "if self.role == controlTypes.Role.CHECKBOX:"),
+			("ui.speak(api.getClipData())", "ui.message(api.getClipData())"),
+			("ui.message('checked' if self.checked else 'not checked')",
+				"ui.message('checked' if (controlTypes.State.CHECKED in self.states) else 'not checked')")):
 		assert microaddons.fixNames(wrote) == right, (wrote, microaddons.fixNames(wrote))
 	# What NVDA does have, and what the lines make themselves, is left as it is.
 	for kept in ("if self.role == controlTypes.Role.CHECKBOX:", "if controlTypes.State.CHECKED in obj.states:",
@@ -764,8 +782,13 @@ try:
 			"clipboard = api.getClipData()\nui.message(clipboard.strip())", "x = controlTypes.Role.SomethingNVDAHasNot",
 			"self.window = wx.Frame(None)\nself.window.Show()", "state = obj.states\nui.message(str(len(state)))",
 			"settings = {'text': 1}\nui.message(str(settings.get('text')))", "x = controlTypes.ROLE_NOTHINGNVDAHAS",
-			"if self.state == 'happy':", "ui.message(api.getForegroundObject().name)"):
+			"self.state = 0\nif self.state == 1:", "ui.message(api.getForegroundObject().name)",
+			"def name(self):\n\treturn 'x'\nui.message(self.name())",
+			"from controlTypes import Role\nif obj.role == Role.LINK:", "x = myRole.LINK", "self.checked = True",
+			"ui.message(str(obj.hasFocus))"):
 		assert microaddons.fixNames(kept) == kept, (kept, microaddons.fixNames(kept))
+	# A word that is no state of NVDA's is never made one.
+	assert "State." not in microaddons.fixNames("if self.state == 'happy':")
 	assert codeplan.undefinedNames("import ui\n\ndef f(obj, ch=None, **kw):\n\tnames = [c.name for c in obj.children]\n"
 		"\tui.message(str(len(names)) + ch + str(kw) + str(len(set())))\n") == []
 	found = codeplan.undefinedNames("import ui\n\ndef f():\n\tui.message(pyperclip.paste())\n")
@@ -842,6 +865,23 @@ try:
 			(boxes, "It does not say checked or not checked."), (boxes, "The lines raise an error because self.state does not exist."),
 			(timer, "It says x, not the time; the timer is fine."), (timer, "It does not say the time, only a beep.")):
 		assert not codeplan.frameDoes(piece, fault), fault
+	# "Is on a link" as well as "is a link" (Qwen3 14B, 2026-12-01, VC_SET=frames3).
+	links = codeplan.read("Make an overlay class for links: when I press NVDA+shift+L, say its name in capital letters.")[0][0]
+	assert codeplan.frameDoes(links, "The code does not check if the focus is on a link as required.")
+	assert not codeplan.frameDoes(links, "It does not say the name in capital letters, only as it is.")
+	# A check of the kind of control that a key, a timer, NVDA's start or a menu item does not ask for is sent back: Qwen3.5
+	# 4B wrote controlTypes.Role(obj) == "textbox" around "say the value of the focused control" twice on 2026-12-01, and
+	# the key then said nothing on a slider.
+	value = codeplan.read("say the value of the focused control when I press nvda+shift+v")[0][0]
+	slider = codeplan.read("say the value of the focused slider when I press nvda+shift+v")[0][0]
+	codeplan.name([value])
+	codeplan.name([slider])
+	assert any("kind of control" in p for p in codeplan.problems(value,
+		"obj = api.getFocusObject()\nif controlTypes.Role(obj) == 'textbox':\n    ui.message(obj.value)"))
+	assert any("kind of control" in p for p in codeplan.problems(value,
+		"obj = api.getFocusObject()\nif obj.role == controlTypes.Role.EDITABLETEXT:\n    ui.message(obj.value)"))
+	assert codeplan.problems(value, "ui.message(api.getFocusObject().value)") == []
+	assert codeplan.problems(slider, "obj = api.getFocusObject()\nif obj.role == controlTypes.Role.SLIDER:\n    ui.message(obj.value)") == []
 	# The frame passes a key on in another program; Qwen3.5 4B, reviewing, took that for the lines' fault on 2026-12-01.
 	vlc = codeplan.read("say the value of the focused control in vlc when I press nvda+shift+v")[0][0]
 	fault = "The code re-sends the gesture when the condition fails, causing an infinite loop instead of exiting the script."
@@ -976,6 +1016,190 @@ try:
 		beepFailing, beepError, "", params, CODER, VISION)
 	assert len(llm.calls) == 2 and "no longer calls tones.beep" in llm.calls[1][2], [call[2][-300:] for call in llm.calls]
 	assert "tones.beep(880, 80)" in fixed and "button got focus" not in fixed, fixed
+	# A corrected method gets what plain code corrects in a piece's lines, a kind of control written as a word included:
+	# Qwen3.5 4B's own answer to the third repair of 2026-12-01 (tests/live_codeplan.py, VC_SET=frames3).
+	nameFailing = ("import globalPluginHandler\nimport ui\nimport api\nimport controlTypes\nfrom scriptHandler import script\n\n\n"
+		"class GlobalPlugin(globalPluginHandler.GlobalPlugin):\n\n"
+		"\t@script(description='Say the name in capital letters', gesture='kb:NVDA+shift+u')\n"
+		"\tdef script_sayNameInCapitals(self, gesture):\n\t\tui.message(api.getFocusObject().name().upper())\n\n"
+		"\tdef event_gainFocus(self, obj, nextHandler):\n\t\tif obj.role == Role.LINK:\n\t\t\tui.message('link')\n"
+		"\t\tnextHandler()\n")
+	task = taskModule.Task("fix")
+	llm = FakeLLM(["```python\ndef script_sayNameInCapitals(self, gesture):\n    focusObj = api.getFocusObject()\n"
+		"    name = focusObj.name()\n    ui.message(name.upper())\n```",
+		"```python\ndef event_gainFocus(self, obj, nextHandler):\n    if obj.role == \"Link\":\n        ui.message(\"LINK\")\n"
+		"    nextHandler()\n```"])
+	fixed = codeplan.fixMethod(llm, task, "say the name in capital letters with NVDA+shift+U, and say link when a link gets the "
+		"focus", nameFailing, ["When it ran in NVDA, script_sayNameInCapitals failed with TypeError: 'str' object is not "
+		"callable. The failing line is line 12, in script_sayNameInCapitals: ui.message(api.getFocusObject().name().upper())",
+		"When it ran in NVDA, event_gainFocus failed with NameError: name 'Role' is not defined. The failing line is line 15, "
+		"in event_gainFocus: if obj.role == Role.LINK:"], "", params, CODER, VISION)
+	assert "name = focusObj.name\n" in fixed and "obj.role == controlTypes.Role.LINK" in fixed, fixed
+	# Role imported from a module NVDA does not have, as Qwen3.5 9B answered the same repair on 2026-12-01: the import is
+	# left out (Role and State come from controlTypes alone, controlTypes/__init__.py of NVDA 2026.3.1), and Role is
+	# written with its module.
+	task = taskModule.Task("fix")
+	llm = FakeLLM(["```python\n@script(description='Say the name in capital letters', gesture='kb:NVDA+shift+u')\n"
+		"def script_sayNameInCapitals(self, gesture):\n    ui.message(api.getFocusObject().name.upper())\n```",
+		"```python\nfrom NVDAObjects.IA2 import Role\n\ndef event_gainFocus(self, obj, nextHandler):\n    if obj.role == Role.LINK:\n"
+		"        ui.message(\"LINK\")\n    nextHandler()\n```"])
+	nineB = codeplan.fixMethod(llm, task, "say the name in capital letters with NVDA+shift+U, and say link when a link gets the "
+		"focus", nameFailing, ["When it ran in NVDA, script_sayNameInCapitals failed with TypeError: 'str' object is not "
+		"callable. The failing line is line 12, in script_sayNameInCapitals: ui.message(api.getFocusObject().name().upper())",
+		"When it ran in NVDA, event_gainFocus failed with NameError: name 'Role' is not defined. The failing line is line 15, "
+		"in event_gainFocus: if obj.role == Role.LINK:"], "", params, CODER, VISION)
+	assert "IA2" not in nineB and "obj.role == controlTypes.Role.LINK" in nineB, nineB
+	fake = standin.Fake(focus=standin.control("Save", "BUTTON"))
+	plugin = standin.load(nineB, fake)
+	assert standin.event(plugin, "gainFocus", standin.control("Home", "LINK"), fake) == 1 and fake.said == ["LINK"], fake.said
+	# An answer without the method's @script line keeps the method's own: without it the key would be gone (found on
+	# 2026-12-01 while this test was written).
+	assert "@script(description='Say the name in capital letters', gesture='kb:NVDA+shift+u')\n\tdef script_sayNameInCapitals" in fixed, fixed
+	fake = standin.Fake(focus=standin.control("Save", "BUTTON"))
+	plugin = standin.load(fixed, fake)
+	assert standin.press(plugin, fixed, "NVDA+shift+u", fake) and fake.said == ["SAVE"], fake.said
+	assert standin.event(plugin, "gainFocus", standin.control("Home", "LINK"), fake) == 1 and fake.said[-1] == "LINK", fake.said
+
+	# --- The fourth frame cases of 2026-12-01 (tests/live_codeplan.py, VC_SET=frames4), with Qwen3.5 9B, Qwen3.5 4B writing
+	# and the 9B reviewing, and Qwen2.5 Coder 1.5B writing and Qwen3.5 2B reviewing: what plain code corrects, each with the
+	# models' own lines ---
+	# A state asked of a control as if it were an attribute or a method of its own: NVDA's controls have none of these, only
+	# their states (NVDAObjects/__init__.py of NVDA 2026.3.1, _get_states). The 4B wrote obj.expanded and
+	# control.isCheckState(). A state under a kind NVDA does not have, and a kind of control without Role: the 9B wrote
+	# focus.states & controlTypes.TreeNodeState.Expanded and focus.role == controlTypes.Window (controlTypes/__init__.py has
+	# Role and State). A control's place in its list: NVDA's controls have no position, their place is positionInfo's
+	# indexInGroup, counted from 1 (IAccessible/__init__.py); the 9B wrote str(obj.position).
+	for wrote, right in (
+			("if obj.expanded:", "if (controlTypes.State.EXPANDED in obj.states):"),
+			("if control and control.isCheckState():", "if control and (controlTypes.State.CHECKED in control.states):"),
+			("if obj.isChecked():", "if (controlTypes.State.CHECKED in obj.states):"),
+			("ui.message('on' if self.isPressed else 'off')",
+				"ui.message('on' if (controlTypes.State.PRESSED in self.states) else 'off')"),
+			("if focus.states & controlTypes.TreeNodeState.Expanded:", "if controlTypes.State.EXPANDED in focus.states:"),
+			("if focus.role == controlTypes.Window:", "if focus.role == controlTypes.Role.WINDOW:"),
+			("x = (controlTypes.CheckBox, controlTypes.Checkbox)", "x = (controlTypes.Role.CHECKBOX, controlTypes.Role.CHECKBOX)"),
+			("ui.message('Position: ' + str(obj.position))",
+				"ui.message('Position: ' + str(obj.positionInfo.get('indexInGroup')))")):
+		assert microaddons.fixNames(wrote) == right, (wrote, microaddons.fixNames(wrote))
+	# What NVDA has, or the lines make themselves, stays: a text range's isCollapsed, an Excel sheet's index, the
+	# submodule controlTypes.role, a state the add-on keeps of its own.
+	for kept in ("self.expanded = True\nif self.expanded:", "if info.isCollapsed:", "if obj.hasFocus:", "n = sheet.index",
+			"x = controlTypes.OutputReason.FOCUS", "if obj.role == controlTypes.Role.WINDOW:", "x = controlTypes.role.Role.LINK",
+			"if position > 2:", "x = controlTypes.State.EXPANDED", "obj.parent.children.index(obj)"):
+		assert microaddons.fixNames(kept) == kept, (kept, microaddons.fixNames(kept))
+	# What is left of controlTypes that NVDA's controlTypes does not have is sent back, and so is controlTypes.Role itself
+	# compared with something (the 9B wrote controlTypes.Role in (controlTypes.CheckBox, controlTypes.Checkbox) for "say
+	# whether the focused control is checked").
+	found = codeplan.missingNames("import controlTypes\nx = controlTypes.Checkered\n")
+	assert len(found) == 1 and "controlTypes.Checkered" in found[0], found
+	assert codeplan.missingNames("import controlTypes\nx = controlTypes.Role.LINK\ny = controlTypes.OutputReason.FOCUS\n"
+		"z = controlTypes.ROLE_LINK\nw = controlTypes.role.Role\n") == []
+	timer = codeplan.read("Every 10 minutes, say whether the focused control is checked.")[0][0]
+	codeplan.name([timer])
+	assert any("controlTypes.Role itself" in p for p in codeplan.problems(timer, "focus = api.getFocusObject()\n"
+		"if focus and controlTypes.Role in (controlTypes.Role.CHECKBOX,):\n    ui.message('checked')")), codeplan.problems(
+		timer, "focus = api.getFocusObject()\nif focus and controlTypes.Role in (controlTypes.Role.CHECKBOX,):\n    ui.message('checked')")
+	assert any("controlTypes.Gadget" in p for p in codeplan.problems(timer, "ui.message(str(controlTypes.Gadget))"))
+	# A state the lines look at that the piece's words do not name, where the words name another: all three wrote
+	# controlTypes.State.CHECKED for "say pressed or not pressed" in a class of toggle buttons, and NVDA gives a toggle button
+	# that is pressed the state PRESSED (UIA/__init__.py and IAccessibleHandler of NVDA 2026.3.1).
+	toggle = codeplan.read("Make an overlay class for toggle buttons in Word: when one gets the focus, say pressed or not "
+		"pressed, and when I press NVDA+shift+T, say how many words its name has.")[0]
+	lines = "ui.message(\"pressed\" if controlTypes.State.CHECKED in self.states else \"not pressed\")"
+	assert codeplan.namedState(toggle[0], lines) == lines.replace("CHECKED", "PRESSED"), codeplan.namedState(toggle[0], lines)
+	checks = codeplan.read("Make an overlay class for check boxes: when one gets the focus, say checked or not checked")[0][0]
+	assert codeplan.namedState(checks, lines) == lines
+	both = "if controlTypes.State.EXPANDED in obj.states:\n    ui.message('expanded')\nelse:\n    ui.message('collapsed')"
+	thunderbird = codeplan.read("Make an app module for Thunderbird: when I press NVDA+shift+E, say whether the focused control "
+		"is expanded or collapsed, and when a list item gets selected, say its name and its position in the list.")[0]
+	assert codeplan.namedState(thunderbird[0], both) == both
+	assert codeplan.namedState(thunderbird[0], "ui.message(api.getFocusObject().name)") == "ui.message(api.getFocusObject().name)"
+	task = taskModule.Task("write an add-on")
+	llm = FakeLLM([f"```python\n{lines}\n```", "```python\nui.message(str(len(self.name.split())))\n```"])
+	source = codeplan.write(llm, task, "Make an overlay class for toggle buttons in Word: when one gets the focus, say pressed or "
+		"not pressed, and when I press NVDA+shift+T, say how many words its name has.", HERE, "", params, CODER, VISION)
+	fake = standin.Fake()
+	plugin = standin.load(source, fake)
+	bold = standin.overlaid(plugin, standin.control("Bold", "TOGGLEBUTTON", "winword", states=["PRESSED"]), fake)
+	assert standin.objectEvent(bold, "gainFocus", fake) == 1 and fake.said == ["pressed"], (fake.said, source)
+	# A check of the kind of control that the piece does not ask for is taken off by plain code where it only wraps the
+	# lines: Qwen2.5 Coder 1.5B kept one around "say whether the focused control is expanded or collapsed" and "say
+	# whether the focused control is checked" five times each though it was sent back, and both were then written as one
+	# piece, which failed. What was inside the check stays; what was said for another kind goes.
+	wrapped = ("obj = api.getFocusObject()\nif obj.role == controlTypes.Role.LISTITEM:\n    if controlTypes.State.EXPANDED in "
+		"obj.states:\n        ui.message('expanded')\n    else:\n        ui.message('collapsed')\nelse:\n    ui.message('not a list item')")
+	codeplan.name(thunderbird)
+	unwrapped = codeplan.unaskedKind(thunderbird[0], wrapped)
+	assert "role" not in unwrapped and "not a list item" not in unwrapped and "'expanded'" in unwrapped, unwrapped
+	assert codeplan.problems(thunderbird[0], unwrapped) == [], codeplan.problems(thunderbird[0], unwrapped)
+	joined = "obj = api.getFocusObject()\nif obj.role == controlTypes.Role.CHECKBOX and controlTypes.State.CHECKED in obj.states:\n    ui.message('checked')\nelse:\n    ui.message('not checked')"
+	assert codeplan.unaskedKind(timer, joined) == ("obj = api.getFocusObject()\nif controlTypes.State.CHECKED in obj.states:\n"
+		"    ui.message('checked')\nelse:\n    ui.message('not checked')"), codeplan.unaskedKind(timer, joined)
+	# A piece that names a kind keeps its check, and so do a check written the other way round and one inside other lines.
+	slider = codeplan.read("say the value of the focused slider when I press nvda+shift+v")[0][0]
+	codeplan.name([slider])
+	sliderLines = "obj = api.getFocusObject()\nif obj.role == controlTypes.Role.SLIDER:\n    ui.message(obj.value)"
+	assert codeplan.unaskedKind(slider, sliderLines) == sliderLines
+	other = "obj = api.getFocusObject()\nif obj.role != controlTypes.Role.LISTITEM:\n    return\nui.message('x')"
+	assert codeplan.unaskedKind(thunderbird[0], other) == other
+	task = taskModule.Task("write an add-on")
+	llm = FakeLLM([f"```python\n{wrapped}\n```", "```python\nui.message(obj.name + ' ' + str(obj.positionInfo.get('indexInGroup')))\n```"])
+	source = codeplan.write(llm, task, "Make an app module for Thunderbird: when I press NVDA+shift+E, say whether the focused "
+		"control is expanded or collapsed, and when a list item gets selected, say its name and its position in the list.",
+		HERE, "", params, CODER, VISION)
+	assert len([call for call in llm.calls if call[0] == CODER]) == 2, llm.calls
+	fake = standin.Fake(focus=standin.control("Inbox", "TREEVIEWITEM", "thunderbird", states=["COLLAPSED"]))
+	plugin = standin.load(source, fake)
+	assert standin.press(plugin, source, "NVDA+shift+e", fake) and fake.said == ["collapsed"], (fake.said, source)
+	# A field of the add-on's own settings holds text, and tones.beep takes numbers (tones.py of NVDA 2026.3.1: hz: float,
+	# length: int): all three passed the field "pitch" as it is. Plain code makes a number of it where it is given to a beep,
+	# also through a name it was put into; a number already made stays.
+	beeper = codeplan.read("Add a settings panel called \"Beeper\" with a field for a pitch and a check box that turns button "
+		"beeps on and off. When a button gets the focus, beep at that pitch.")[0]
+	codeplan.name(beeper)
+	event = beeper[0]
+	assert codeplan.fieldNumbers(event, "tones.beep(config.conf['vcAddon_beeper']['pitch'], 100)") == (
+		"tones.beep(float(config.conf['vcAddon_beeper']['pitch']), 100)"), codeplan.fieldNumbers(event,
+		"tones.beep(config.conf['vcAddon_beeper']['pitch'], 100)")
+	assert codeplan.fieldNumbers(event, "pitch = config.conf[\"vcAddon_beeper\"][\"pitch\"]\ntones.beep(pitch, 100)") == (
+		"pitch = config.conf[\"vcAddon_beeper\"][\"pitch\"]\ntones.beep(float(pitch), 100)")
+	for kept in ("tones.beep(int(config.conf['vcAddon_beeper']['pitch']), 100)", "tones.beep(880, 100)",
+			"ui.message(config.conf['vcAddon_beeper']['pitch'])"):
+		assert codeplan.fieldNumbers(event, kept) == kept, kept
+	task = taskModule.Task("write an add-on")
+	llm = FakeLLM(["```python\ntones.beep(config.conf['vcAddon_beeper']['pitch'], 100)\n```"])
+	source = codeplan.write(llm, task, "Add a settings panel called \"Beeper\" with a field for a pitch and a check box that "
+		"turns button beeps on and off. When a button gets the focus, beep at that pitch.", HERE, "", params, CODER, VISION)
+	fake = standin.Fake()
+	plugin = standin.load(source, fake)
+	panel = fake.categories[0]()
+	next(control for control in panel.controls if control.value == "").SetValue("600")
+	panel.onSave()
+	assert standin.event(plugin, "gainFocus", standin.control("OK", "BUTTON"), fake) == 1 and fake.beeps == [600], (
+		fake.beeps, source)
+	# Modules imported on one line, as the 9B wrote "import api, controlTypes" inside a menu item's lines: taken out of the
+	# lines like a module imported alone; the frame imports them.
+	assert codeplan.bodyOf("```python\nimport api, controlTypes\nfocus = api.getFocusObject()\nui.message(focus.name)\n```") == (
+		"focus = api.getFocusObject()\nui.message(focus.name)", {"api", "controlTypes"})
+	# A class's program is the frame's too: the 9B, reviewing the 4B's key of the class of toggle buttons in Word, said "The
+	# code lacks any check to ensure the script runs only when the specific toggle button in winword has focus", and the
+	# 4B then compared the window's name with "winword", and the key said nothing.
+	codeplan.name(toggle)
+	assert codeplan.frameDoes(toggle[1], "The code lacks any check to ensure the script runs only when the specific toggle "
+		"button in winword has focus.")
+	assert not codeplan.frameDoes(toggle[1], "It does not count the words of the name, only its letters.")
+	# Found on the second run of the fourth set, with the corrections above: the 9B, reviewing, said the 4B's key "fails to
+	# check if the toggle button has focus", though a class's key runs only while its control has the focus, and the 4B
+	# then wrote self.hasFocus(), which NVDA keeps as a fact, true or false, not a function (NVDAObjects/__init__.py of NVDA
+	# 2026.3.1, _get_hasFocus): "'bool' object is not callable", and the key said nothing.
+	assert codeplan.frameDoes(toggle[1], "The code fails to check if the toggle button has focus before executing the script, "
+		"violating the specific condition required for the gesture to trigger.")
+	assert not codeplan.frameDoes(toggle[1], "The code fails to count the words; it counts the letters.")
+	for wrote, right in (("if not self.hasFocus():\n    return", "if not self.hasFocus:\n    return"),
+			("n = obj.childCount()", "n = obj.childCount"), ("if obj.isFocusable():", "if obj.isFocusable:")):
+		assert microaddons.fixNames(wrote) == right, (wrote, microaddons.fixNames(wrote))
+	assert microaddons.fixNames("def hasFocus(self):\n\treturn True\nx = self.hasFocus()") == (
+		"def hasFocus(self):\n\treturn True\nx = self.hasFocus()")
 
 	# --- The work sheet of a request ---
 	stale = os.path.join(folder, "request-old.md")

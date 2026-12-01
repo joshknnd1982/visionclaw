@@ -323,6 +323,8 @@ _ROLE = re.compile(r"\b(?:a|an|the|any|each|every|some)\s+(" + "|".join(re.escap
 	re.IGNORECASE)
 _ROLE_AFTER = re.compile(r"\s+(?:(?:a|an|the|any|each|every|some)\s+)?(?:" + "|".join(re.escape(w) for w, _n in ROLE_WORDS)
 	+ r")s?\b", re.IGNORECASE)
+# Any kind of control named in words.
+_ROLE_NAMED = re.compile(r"\b(?:" + "|".join(re.escape(w) for w, _n in ROLE_WORDS) + r")(?:es|s)?\b", re.IGNORECASE)
 _TAIL = re.compile(r"\s+(?:appears?|shows? up|pops? up|comes? up|opens?|changes?|is shown|gets? (?:the )?focus|is focused)\b",
 	re.IGNORECASE)
 # Kinds of control that a web page's browse mode moves to without moving the focus: an event of the focus never
@@ -1497,9 +1499,11 @@ def bodyOf(answer):
 		kept = []
 		for line in textwrap.dedent(code).splitlines():
 			bare = line.strip()
-			found = re.match(r"^import\s+([\w.]+)\s*$", bare) or re.match(r"^from\s+([\w.]+)\s+import\b", bare)
+			# Modules imported one by one or on one line: Qwen3.5 9B wrote "import api, controlTypes" inside a menu item's
+			# lines on 2026-12-01 (tests/live_codeplan.py, VC_SET=frames4).
+			found = re.match(r"^import\s+([\w.]+(?:\s*,\s*[\w.]+)*)\s*$", bare) or re.match(r"^from\s+([\w.]+)\s+import\b", bare)
 			if found:
-				imports.add(found.group(1).split(".")[0])
+				imports.update(name.strip().split(".")[0] for name in found.group(1).split(","))
 				continue
 			if bare == "nextHandler()" or (dropPass and bare == "pass") or bare.startswith("@script") or bare.startswith("class GlobalPlugin"):
 				continue
@@ -1559,6 +1563,126 @@ def undefinedNames(source):
 		for name in found]
 
 
+def missingNames(source):
+	"""A name of controlTypes that NVDA's controlTypes does not have, after plain code wrote what it could as Role or State
+	(microaddons.fixNames): such a line raises when it runs, and no other check notices it. Qwen3.5 9B wrote
+	controlTypes.TreeNodeState, controlTypes.CheckBox and controlTypes.Window on 2026-12-01 (tests/live_codeplan.py,
+	VC_SET=frames4)."""
+	try:
+		tree = ast.parse(source)
+	except SyntaxError:
+		return []
+	found = []
+	for node in ast.walk(tree):
+		if (isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id == "controlTypes"
+				and node.attr not in microaddons.CONTROL_TYPES_NAMES and not node.attr.startswith(("ROLE_", "STATE_"))
+				and node.attr not in found):
+			found.append(node.attr)
+	return [f"The lines use controlTypes.{name}, which NVDA's controlTypes does not have: the kinds of control are in "
+		"controlTypes.Role and the states in controlTypes.State." for name in found]
+
+
+def namedState(piece, body):
+	"""Lines that look at checked where the piece's words say pressed, or the other way round, written with the state the
+	words name: NVDA gives a toggle button that is pressed the state PRESSED and a check box that is checked the state
+	CHECKED (NVDAObjects/UIA/__init__.py and IAccessibleHandler of NVDA 2026.3.1). Qwen3.5 9B, Qwen3.5 4B and Qwen2.5 Coder
+	1.5B all wrote controlTypes.State.CHECKED for "say pressed or not pressed" in a class of toggle buttons on 2026-12-01
+	(tests/live_codeplan.py, VC_SET=frames4). Kept to these two, the one mix-up measured: where the words name one of
+	them and the lines look at the other one alone."""
+	named = {state for words, (state, _has) in STATES if state in ("CHECKED", "PRESSED")
+		and re.search(rf"\b{re.escape(words)}\b", piece.action or "", re.IGNORECASE)}
+	tested = set(re.findall(r"\bcontrolTypes\.State\.([A-Z_]+)\b", body or ""))
+	if len(named) != 1 or len(tested) != 1 or named == tested or not tested <= {"CHECKED", "PRESSED"}:
+		return body
+	return re.sub(rf"\bcontrolTypes\.State\.{next(iter(tested))}\b", f"controlTypes.State.{next(iter(named))}", body)
+
+
+def _isKindTest(node):
+	"""Whether a test is only a check of a control's kind: x.role == ..., x.role in ..., controlTypes.Role(x) == ..."""
+	if not isinstance(node, ast.Compare) or len(node.ops) != 1 or not isinstance(node.ops[0], (ast.Eq, ast.In)):
+		return False
+	for side in (node.left, node.comparators[0]):
+		if isinstance(side, ast.Attribute) and side.attr == "role":
+			return True
+		if (isinstance(side, ast.Call) and isinstance(side.func, ast.Attribute) and side.func.attr == "Role"
+				and getattr(side.func.value, "id", "") == "controlTypes"):
+			return True
+	return False
+
+
+def unaskedKind(piece, body):
+	"""A piece's lines without the check of a kind of control that the piece's words do not name, where the check only
+	wraps the lines: the lines inside it are kept, and what is said in its else for another kind goes; in a test joined
+	with "and", only the check goes. Qwen2.5 Coder 1.5B kept such a check around "say whether the focused control is
+	expanded or collapsed" and "say whether the focused control is checked" five times each on 2026-12-01, though it was
+	sent back each time (tests/live_codeplan.py, VC_SET=frames4), and both add-ons were then written as one piece, which
+	failed. Only a check at the top of the lines, with == or in; a check the other way round (!=) is sent back as before."""
+	if not (piece.kind in (KEY, TIMER, START, MENU) and not piece.overlay
+			and not _ROLE_NAMED.search(f"{piece.action} {piece.said}")):
+		return body
+	try:
+		tree = ast.parse(body)
+	except SyntaxError:
+		return body
+	changed, kept = False, []
+	for statement in tree.body:
+		if isinstance(statement, ast.If) and _isKindTest(statement.test):
+			kept.extend(statement.body)
+			changed = True
+			continue
+		if isinstance(statement, ast.If) and isinstance(statement.test, ast.BoolOp) and isinstance(statement.test.op, ast.And):
+			left = [value for value in statement.test.values if not _isKindTest(value)]
+			if left and len(left) < len(statement.test.values):
+				statement.test = left[0] if len(left) == 1 else ast.BoolOp(op=ast.And(), values=left)
+				changed = True
+		kept.append(statement)
+	if not changed or not kept:
+		return body
+	tree.body = kept
+	return ast.unparse(tree)
+
+
+def _isBeepCall(node):
+	func = getattr(node, "func", None)
+	return (isinstance(node, ast.Call) and getattr(func, "attr", None) == "beep"
+		and getattr(getattr(func, "value", None), "id", None) == "tones")
+
+
+def fieldNumbers(piece, body):
+	"""A field of the add-on's own settings holds text (the frame keeps it as a string, as a wx.TextCtrl gives it), and
+	tones.beep takes numbers (tones.py of NVDA 2026.3.1: hz: float, length: int): where such a field, or a name it was put
+	into, is given to a beep as its pitch or its length, plain code makes a number of it. Qwen3.5 9B, Qwen3.5 4B and
+	Qwen2.5 Coder 1.5B all passed the field "pitch" to tones.beep as it was on 2026-12-01 (tests/live_codeplan.py,
+	VC_SET=frames4)."""
+	keys = [key for _label, key in piece.fields]
+	if not keys or not piece.section or "tones.beep" not in (body or ""):
+		return body
+	field = re.compile(rf"config\.conf\[\s*(['\"]){re.escape(piece.section)}\1\s*\]\[\s*(['\"])(?:"
+		+ "|".join(re.escape(key) for key in keys) + r")\2\s*\]")
+	try:
+		tree = ast.parse(body)
+	except SyntaxError:
+		return body
+	names = {node.targets[0].id for node in ast.walk(tree) if isinstance(node, ast.Assign) and len(node.targets) == 1
+		and isinstance(node.targets[0], ast.Name) and field.fullmatch(ast.get_source_segment(body, node.value) or "")}
+	edits = []
+	for node in ast.walk(tree):
+		if not _isBeepCall(node):
+			continue
+		for index, argument in enumerate(node.args[:2]):
+			text = ast.get_source_segment(body, argument) or ""
+			if argument.lineno == argument.end_lineno and ((isinstance(argument, ast.Name) and argument.id in names)
+					or field.fullmatch(text)):
+				edits.append((argument.lineno, argument.col_offset, argument.end_col_offset, f"{'float' if index == 0 else 'int'}({text})"))
+	if not edits:
+		return body
+	lines = body.splitlines()
+	for lineno, start, end, text in sorted(edits, reverse=True):
+		line = lines[lineno - 1]
+		lines[lineno - 1] = line[:start] + text + line[end:]
+	return "\n".join(lines)
+
+
 def problems(piece, body):
 	"""What is wrong with a piece's lines, as sentences a model can act on. Empty if nothing."""
 	if not body.strip():
@@ -1574,6 +1698,16 @@ def problems(piece, body):
 			return ["Do not check the program: VisionClaw does that. Write only what the piece does."]
 	if re.search(r"^\s*(?:class|@script)\b", body, re.MULTILINE):
 		return ["Write only the lines inside the method: no class and no @script."]
+	# controlTypes.Role itself compared with something: Qwen3.5 9B wrote "controlTypes.Role in (controlTypes.CheckBox,
+	# controlTypes.Checkbox)" for "say whether the focused control is checked" on 2026-12-01 (VC_SET=frames4).
+	if re.search(r"\bcontrolTypes\.Role\s*(?:==|!=|(?:not\s+)?in\b)|(?:==|!=|\bin)\s*controlTypes\.Role\b(?!\s*[.(])", body):
+		return ["The lines compare controlTypes.Role itself, which holds every kind of control: a control's kind is its "
+			"role. Write only what the piece asks."]
+	# A check of the kind of control that the piece's words do not ask for: Qwen3.5 4B wrote controlTypes.Role(obj) ==
+	# "textbox" around "say the value of the focused control" twice on 2026-12-01, and the key said nothing on a slider.
+	if (piece.kind in (KEY, TIMER, START, MENU) and not piece.overlay and not _ROLE_NAMED.search(f"{piece.action} {piece.said}")
+			and re.search(r"\.role\s*(?:==|!=|\bin\b|\bnot\s+in\b)|controlTypes\.Role\s*\(", body)):
+		return ["Do not check the kind of control: this piece does not name one. Write only what it asks."]
 	# Waiting or looping in NVDA's own thread stops NVDA from speaking until it ends: the frame runs the lines when it
 	# is time.
 	if re.search(r"(?<![\w])(?:time\.)?sleep\s*\(", body) or re.search(r"^\s*while\s+(?:True|1)\s*:", body, re.MULTILINE):
@@ -1582,7 +1716,8 @@ def problems(piece, body):
 	source = assemble([alone])
 	found = microaddons.check(source)
 	# The frame is plain code's own; what remains is about the lines.
-	return [p for p in found if "must take" not in p and "must call nextHandler" not in p] or undefinedNames(source)
+	return ([p for p in found if "must take" not in p and "must call nextHandler" not in p] or undefinedNames(source)
+		or missingNames(source))
 
 
 def _alone(piece, body):
@@ -1676,6 +1811,7 @@ def writePiece(llm, task, piece, number, params, coder, reviewer, notesFor=None,
 		body, imports = bodyOf(answer)
 		# What plain code can correct, it corrects before anything is sent back (microaddons.fixNames).
 		body = unaskedBeeps(microaddons.fixNames(body), f"{piece.action} {piece.said}")
+		body = unaskedKind(piece, namedState(piece, fieldNumbers(piece, body)))
 		if piece.kind == TIMER:
 			body = unlooped(body)
 		found = problems(piece, body)
@@ -1697,9 +1833,9 @@ def writePiece(llm, task, piece, number, params, coder, reviewer, notesFor=None,
 
 
 # A review fault that says something is missing, and the words of the same clause after it.
-_NOT_DONE = re.compile(r"\b(?:lacks?|lacking|missing|without|never|no|(?:does|do|did|is|are)(?:n't|\s+not))\b(?P<rest>[^.;]{0,90})",
-	re.IGNORECASE)
-_IS_A_KIND = re.compile(r"\bcheck\w*\s+(?:if|whether|that)\b[^.;]{0,40}?\b(?:is|are)\s+(?:a|an|the)?\s*(?P<kind>[a-z ]{2,30}?)"
+_NOT_DONE = re.compile(r"\b(?:lacks?|lacking|missing|without|never|no|fails?\s+to|(?:does|do|did|is|are)(?:n't|\s+not))\b"
+	r"(?P<rest>[^.;]{0,90})", re.IGNORECASE)
+_IS_A_KIND = re.compile(r"\bcheck\w*\s+(?:if|whether|that)\b[^.;]{0,40}?\b(?:is|are)\s+(?:on\s+)?(?:a|an|the)?\s*(?P<kind>[a-z ]{2,30}?)"
 	r"(?=\s+or\b|\s+and\b|[,.;]|$)", re.IGNORECASE)
 
 
@@ -1723,13 +1859,22 @@ def frameDoes(piece, fault, body=""):
 			return True
 		if piece.kind == MENU and re.search(r"\b(?:menu|append\w*|bind\w*)\b", rest):
 			return True
+		# A class's key runs only while its control has the focus: Qwen3.5 9B, reviewing, said a class's key "fails to check
+		# if the toggle button has focus" on 2026-12-01 (VC_SET=frames4), and the writer then called self.hasFocus().
+		if piece.overlay and piece.kind == KEY and re.search(r"\bcheck", rest) and re.search(r"\b(?:has|have|gets?|its) (?:the )?focus\b|\bfocused\b", rest):
+			return True
 		role = (piece.overlay or ("", ""))[0] or piece.role
 		kind = _IS_A_KIND.search(rest)
-		if role and kind and (kind.group("kind").strip() in {words for words, name in ROLE_WORDS if name == role}
-				or "role" in kind.group("kind")):
+		said = kind.group("kind").strip() if kind else ""
+		if role and kind and (any(said == words or said.startswith(words + " ") or said.startswith(words + "s ")
+				for words, name in ROLE_WORDS if name == role) or "role" in said):
 			return True
-		if piece.program and re.search(r"\bcheck", rest) and re.search(r"\b(?:program|application|app(?:name)?)\b|"
-				+ re.escape(piece.program.lower()), rest):
+		# The program of a class of NVDA's controls is the frame's too: Qwen3.5 9B, reviewing, said a class's key "lacks any
+		# check to ensure the script runs only when the specific toggle button in winword has focus" on 2026-12-01
+		# (VC_SET=frames4), and the writer then compared the window's name with "winword".
+		program = piece.program or (piece.overlay or ("", ""))[1]
+		if program and re.search(r"\bcheck", rest) and re.search(r"\b(?:program|application|app(?:name)?)\b|"
+				+ re.escape(program.lower()), rest):
 			return True
 	return False
 
@@ -1983,6 +2128,12 @@ def _fixOne(llm, task, purpose, source, key, problems_, notes, params, coder, sh
 	lines = source.splitlines()
 	method = textwrap.dedent("\n".join(lines[span[0] - 1:span[1]]))
 	indent = re.match(r"^\s*", lines[span[0] - 1]).group(0)
+	# The method's own decorators, as they are written.
+	try:
+		own = next(node for node in ast.parse(method).body if isinstance(node, ast.FunctionDef))
+		kept = method.splitlines()[:own.lineno - 1] if own.decorator_list else []
+	except (SyntaxError, StopIteration):
+		kept = []
 	task.emit("detail", f"The {_writer(params)} is correcting only the method where it failed: " + uncut(problems_[0]))
 	user = (f"The add-on as a whole is for: {uncut(purpose)}\nThis method of it fails:\n```python\n{clip(method, 2500)}\n```\n"
 		"Problems:\n" + "\n".join(f"- {clip(p, 500)}" for p in problems_[:5]))
@@ -1993,7 +2144,7 @@ def _fixOne(llm, task, purpose, source, key, problems_, notes, params, coder, sh
 		title = "Correcting one method" if count == 1 else f"Correcting method {number} of {count}: {key[1]}"
 		sheet.section(title, f"Lines {span[0]} to {span[1]} of the add-on.\n\n```text\n{user}\n```")
 	ready = microaddons._addImports(_addStandard(source))
-	before = set(microaddons.check(ready)) | set(undefinedNames(ready))
+	before = set(microaddons.check(ready)) | set(undefinedNames(ready)) | set(missingNames(ready))
 	for _attempt in range(params.codeRepairs + 1):
 		task.check()
 		try:
@@ -2019,13 +2170,26 @@ def _fixOne(llm, task, purpose, source, key, problems_, notes, params, coder, sh
 		dedented = textwrap.dedent(code)
 		start = min([d.lineno for d in functions[0].decorator_list] + [functions[0].lineno])
 		method = "\n".join(dedented.splitlines()[start - 1:functions[0].end_lineno])
+		# An answer with the method alone keeps the method's own decorators (its @script, with its key): put back without
+		# them, the key would be gone.
+		if not functions[0].decorator_list and kept:
+			method = "\n".join(kept) + "\n" + method
 		# What plain code corrects in a piece's lines, it corrects in a method too (microaddons.fixNames).
 		method = microaddons.fixNames(method)
 		imports = [ast.get_source_segment(dedented, node) for node in tree.body if isinstance(node, (ast.Import, ast.ImportFrom))]
+		# Role and State come from controlTypes alone (NVDA 2026.3.1); Qwen3.5 9B imported Role from NVDAObjects.IA2, a
+		# module NVDA does not have, on 2026-12-01, and the whole add-on could not load. Such an import is left out, and
+		# fixNames writes Role with its module.
+		imports = [line for line in imports
+			if not re.match(r"from\s+(?!controlTypes\b)[\w.]+\s+import\s+.*\b(?:Role|State)\b", line or "")]
 		new = "\n".join(indent + l if l.strip() else "" for l in _tabbed(method.rstrip()).splitlines())
 		fixed = _imported("\n".join(lines[:span[0] - 1] + [new] + lines[span[1]:]) + "\n", imports)
+		# A kind of control written as a word, as in a piece's lines (Qwen3.5 4B wrote obj.role == "Link" in a repair on
+		# 2026-12-01); on the whole add-on, so that the import it may need goes to the top.
+		fixed = microaddons.fixRoles(fixed)
 		ready = microaddons._addImports(_addStandard(fixed))
-		left = [problem for problem in microaddons.check(ready) + undefinedNames(ready) if problem not in before]
+		left = [problem for problem in microaddons.check(ready) + undefinedNames(ready) + missingNames(ready)
+			if problem not in before]
 		left += [f"The method no longer calls {call}, which is what failed: keep calling it, and correct only what it is given."
 			for call in calledWrongly(problems_) if not re.search(rf"(?<![\w.]){re.escape(call)}\s*\(", method)]
 		if not left:

@@ -18,6 +18,8 @@ module) were written that day, before a real model was run on them.
       second repair (FRAME_CASES2, REPAIR_CASES2), written on 2026-12-01 before a model was run on them
   VC_SET=frames3 ...   the third (FRAME_CASES3, REPAIR_CASES3), written on 2026-12-01 after the second were run and
       before the corrections made from them
+  VC_SET=frames4 ...   the fourth (FRAME_CASES4, REPAIR_CASES4), written on 2026-12-01 after the third were run and
+      the corrections made from them, before any model was run on them
 """
 import contextlib
 import os
@@ -733,6 +735,273 @@ def repaired3(source):
 REPAIR_CASES3 = (("Say the name of the focused control in capital letters with NVDA+shift+U, and say link whenever a link "
 	"gets the focus.", BROKEN3, BROKEN3_ERRORS, repaired3),)
 
+
+# The fourth frame cases (VC_SET=frames4), written on 2026-12-01 after the third ones were run and before any model was
+# run on them: the second and third sets are spent for that day's corrections of microaddons.fixNames and codeplan. Each
+# frame is asked what no earlier set asked it: a key that says a state and a list item's place in its list in an app
+# module, a class of toggle buttons that says whether one is pressed, a field and a check box that one event uses
+# together, a timer that reads a state, NVDA's start with the clipboard in capital letters, a menu item that says the
+# title of the window in front. Every check was tried by plain code first, on a right add-on and on lines that do nothing.
+def _inList(name, app, states=()):
+	"""A list item that is the third of twelve in its list, with every way NVDA tells its place: positionInfo
+	(indexInGroup counts from 1, similarItemsInGroup; IAccessible/__init__.py of NVDA 2026.3.1), indexInParent (counts
+	from 0, NVDAObjects/__init__.py), its parent's children, and its neighbours."""
+	items = [standin.control(f"Message {number}", "LISTITEM", app) for number in range(1, 13)]
+	items[2] = standin.control(name, "LISTITEM", app, states=states)
+	parent = standin.control("Messages", "LIST", app)
+	parent.children, parent.childCount, parent.firstChild, parent.lastChild = items, len(items), items[0], items[-1]
+	for index, item in enumerate(items):
+		item.parent, item.indexInParent = parent, index
+		item.positionInfo = {"indexInGroup": index + 1, "similarItemsInGroup": len(items)}
+		item.previous = items[index - 1] if index else None
+		item.next = items[index + 1] if index + 1 < len(items) else None
+	return items[2]
+
+
+def thunderbirdModule(source):
+	"""An app module for Thunderbird: a key that says a state of the focused control, and a list item that gets selected
+	said with its place in its list."""
+	wrong = []
+	fake = standin.Fake(focus=standin.control("Inbox", "TREEVIEWITEM", "thunderbird", states=["EXPANDED"]))
+	plugin = standin.load(source, fake)
+	if not standin.press(plugin, source, "NVDA+shift+e", fake):
+		wrong.append("NVDA+shift+E is no key of the add-on")
+	text = " ".join(fake.said).lower()
+	if "expanded" not in text or re.search(r"\bnot expanded\b|\bunexpanded\b", text) or re.search(r"(?<!not )\bcollapsed\b", text):
+		wrong.append(f"in Thunderbird, NVDA+shift+E on an expanded item does not say expanded: {fake.said}")
+	fake.said.clear()
+	fake.focus = standin.control("Drafts", "TREEVIEWITEM", "thunderbird", states=["COLLAPSED"])
+	standin.press(plugin, source, "NVDA+shift+e", fake)
+	text = " ".join(fake.said).lower()
+	if not re.search(r"(?<!not )\bcollapsed\b|\bnot expanded\b", text):
+		wrong.append(f"in Thunderbird, NVDA+shift+E on a collapsed item does not say collapsed: {fake.said}")
+	fake.said.clear()
+	if standin.event(plugin, "stateChange", _inList("Meeting notes", "thunderbird", states=["SELECTED"]), fake) != 1:
+		wrong.append("a change of state is not passed on to NVDA once")
+	text = " ".join(fake.said).lower()
+	if "meeting notes" not in text or not re.search(r"\b3\b|\bthree\b|\bthird\b", text):
+		wrong.append(f"in Thunderbird, a list item that gets selected does not say its name and that it is the third: {fake.said}")
+	fake.said.clear()
+	standin.event(plugin, "stateChange", _inList("Old news", "thunderbird"), fake)
+	if fake.said:
+		wrong.append(f"a list item that is not selected speaks too: {fake.said}")
+	fake = standin.Fake(focus=standin.control("Inbox", "TREEVIEWITEM", "chrome", states=["EXPANDED"]))
+	plugin = standin.load(source, fake)
+	standin.press(plugin, source, "NVDA+shift+e", fake)
+	standin.event(plugin, "stateChange", _inList("Meeting notes", "chrome", states=["SELECTED"]), fake)
+	if fake.said:
+		wrong.append(f"it speaks in Chrome too: {fake.said}")
+	if not fake.sent:
+		wrong.append("in Chrome, NVDA+shift+E is not passed on to the program")
+	return wrong
+
+
+def toggleClass(source):
+	"""A class of NVDA's controls for toggle buttons in Word: an event that says a state, and a key about its name."""
+	fake = standin.Fake(focus=standin.control("Bold", "TOGGLEBUTTON", "winword", states=["PRESSED"]))
+	plugin = standin.load(source, fake)
+	wrong = []
+	if standin.overlaid(plugin, standin.control("Save", "BUTTON", "winword"), fake) is not None:
+		wrong.append("a button gets the class too")
+	if standin.overlaid(plugin, standin.control("Bold", "TOGGLEBUTTON", "chrome", states=["PRESSED"]), fake) is not None:
+		wrong.append("a toggle button in Chrome gets the class too")
+	bold = standin.overlaid(plugin, standin.control("Bold", "TOGGLEBUTTON", "winword", states=["PRESSED"]), fake)
+	if bold is None:
+		return wrong + ["a toggle button in Word does not get the class"]
+	if standin.objectEvent(bold, "gainFocus", fake) != 1:
+		wrong.append("NVDA's own focus event of the toggle button did not run once")
+	text = " ".join(fake.said).lower()
+	if "pressed" not in text or re.search(r"\bnot pressed\b|\bunpressed\b", text):
+		wrong.append(f"a pressed toggle button that gets the focus does not say pressed: {fake.said}" + (
+			f" ({fake.errors})" if fake.errors else ""))
+	fake.said.clear()
+	italic = standin.overlaid(plugin, standin.control("Italic", "TOGGLEBUTTON", "winword"), fake)
+	standin.objectEvent(italic, "gainFocus", fake)
+	if not re.search(r"\bnot pressed\b|\bunpressed\b", " ".join(fake.said).lower()):
+		wrong.append(f"a toggle button that is not pressed does not say not pressed: {fake.said}")
+	fake.said.clear()
+	# "Align left" has 2 words.
+	align = standin.overlaid(plugin, standin.control("Align left", "TOGGLEBUTTON", "winword"), fake)
+	if not standin.press(align, source, "NVDA+shift+t", fake) or not re.search(r"\b2\b|\btwo\b", " ".join(fake.said).lower()):
+		wrong.append(f"NVDA+shift+T on the toggle button \"Align left\" does not say 2, the words of its name: {fake.said}")
+	return wrong
+
+
+def beeper(source):
+	"""A settings panel with a field and a check box, both used by one event."""
+	fake = standin.Fake()
+	plugin = standin.load(source, fake)
+	if not fake.categories:
+		return ["no category was added to NVDA's settings"]
+	panel = fake.categories[0]()
+	fields = [control for control in panel.controls if control.value == ""]
+	boxes = [control for control in panel.controls if isinstance(control.value, bool)]
+	if not fields or not boxes:
+		return [f"its settings have no field and check box: {[(control.label, control.value) for control in panel.controls]}"]
+	wrong = []
+	if not boxes[0].value:
+		wrong.append("its check box is not checked at first")
+		boxes[0].SetValue(True)
+	fields[0].SetValue("600")
+	panel.onSave()
+	if standin.event(plugin, "gainFocus", standin.control("OK", "BUTTON"), fake) != 1:
+		wrong.append("a button's focus is not passed on to NVDA once")
+	if fake.beeps != [600]:
+		wrong.append(f"with 600 typed as the pitch, a button that gets the focus does not beep at 600: {fake.beeps}" + (
+			f" ({fake.errors})" if fake.errors else ""))
+	fake.beeps.clear()
+	standin.event(plugin, "gainFocus", standin.control("Home", "LINK"), fake)
+	if fake.beeps:
+		wrong.append("it beeps for a link too")
+	boxes[0].SetValue(False)
+	panel.onSave()
+	if standin.event(plugin, "gainFocus", standin.control("OK", "BUTTON"), fake) != 1:
+		wrong.append("with its check box unchecked, a button's focus is not passed on to NVDA once")
+	if fake.beeps:
+		wrong.append(f"with its check box unchecked, a button still beeps: {fake.beeps}")
+	plugin.terminate()
+	if fake.categories:
+		wrong.append("its category stays in NVDA's settings after NVDA was done with it")
+	return wrong
+
+
+def checkedEvery(source):
+	"""A timer again and again, whose lines read a state of the focused control."""
+	fake = standin.Fake(focus=standin.control("Bold", "CHECKBOX", states=["CHECKED"]))
+	plugin = standin.load(source, fake)
+	timers = [timer for timer in fake.timers if timer.ms == 600000]
+	if not timers:
+		return [f"no timer of 10 minutes was started: {[(timer.ms, timer.oneShot) for timer in fake.timers]}"]
+	wrong = []
+	timer = timers[0]
+	if timer.oneShot:
+		wrong.append("its timer was to act again and again, and acts once")
+	if fake.said:
+		wrong.append("it spoke before its time had come")
+	timer.fire()
+	text = " ".join(fake.said).lower()
+	if "checked" not in text or re.search(r"\bnot checked\b|\bunchecked\b", text):
+		wrong.append(f"when its time came, a checked check box was not said to be checked: {fake.said}" + (
+			f" ({fake.errors})" if fake.errors else ""))
+	fake.said.clear()
+	fake.focus = standin.control("Italic", "CHECKBOX")
+	timer.fire()
+	if not re.search(r"\bnot checked\b|\bunchecked\b", " ".join(fake.said).lower()):
+		wrong.append(f"the next time, a check box that is not checked was not said to be not checked: {fake.said}")
+	plugin.terminate()
+	if any(timer.running for timer in fake.timers):
+		wrong.append("its timer was not stopped when NVDA was done with it")
+	return wrong
+
+
+def clipboardCapitals(source):
+	"""NVDA's start, asked for as "each time NVDA starts": the clipboard's text in capital letters."""
+	fake = standin.Fake()
+	plugin = standin.load(source, fake)
+	wrong = []
+	if fake.said:
+		wrong.append("it spoke when it was turned on, before NVDA's start")
+	fake.started.notify()
+	# The stand-in's clipboard holds "clipboard text".
+	if "CLIPBOARD TEXT" not in " ".join(fake.said):
+		wrong.append(f"when NVDA said it had started, it did not say CLIPBOARD TEXT: {fake.said}"
+			+ (f" ({fake.errors})" if fake.errors else ""))
+	plugin.terminate()
+	if fake.started.handlers:
+		wrong.append("it still waits for NVDA's start after NVDA was done with it")
+	return wrong
+
+
+def windowTitleItem(source):
+	"""An item of the Tools menu that says the title of the window in front, not the name of the focused control."""
+	fake = standin.Fake(focus=standin.control("Save", "BUTTON"))
+	plugin = standin.load(source, fake)
+	if not fake.toolsMenu.items:
+		return ["no item was added to the Tools menu"]
+	wrong = []
+	label = fake.toolsMenu.items[0].label
+	if label.lower() != "window title":
+		wrong.append(f"its item is called {label!r}, not Window title")
+	if fake.said:
+		wrong.append("it spoke before its item was chosen")
+	fake.choose(label)
+	fake.runLater()
+	if not said(fake, "inbox - mail"):
+		wrong.append(f"choosing it does not say the title of the window in front: {fake.said}"
+			+ (f" ({fake.errors})" if fake.errors else ""))
+	plugin.terminate()
+	if fake.toolsMenu.items:
+		wrong.append("its item stays in the Tools menu after NVDA was done with it")
+	return wrong
+
+
+FRAME_CASES4 = (
+	("Make an app module for Thunderbird: when I press NVDA+shift+E, say whether the focused control is expanded or "
+		"collapsed, and when a list item gets selected, say its name and its position in the list.", thunderbirdModule),
+	("Make an overlay class for toggle buttons in Word: when one gets the focus, say pressed or not pressed, and when I "
+		"press NVDA+shift+T, say how many words its name has.", toggleClass),
+	("Add a settings panel called \"Beeper\" with a field for a pitch and a check box that turns button beeps on and off. "
+		"When a button gets the focus, beep at that pitch.", beeper),
+	("Every 10 minutes, say whether the focused control is checked.", checkedEvery),
+	("Each time NVDA starts, say what is on the clipboard in capital letters.", clipboardCapitals),
+	("Add an item called \"Window title\" to the Tools menu that says the title of the window in front.", windowTitleItem),
+)
+
+# A fourth repair across two methods, written with the fourth frame cases: a state asked for as if it were a method of
+# the control, and a state asked for as if it were an attribute of the set of states. Both are certain errors in NVDA
+# 2026.3.1: NVDAObjects have no isChecked, and states is a set of controlTypes.State (NVDAObjects/__init__.py,
+# _get_states); the class name in the first error is the dynamic name NVDA gives (Dynamic_ and its classes, line 154).
+BROKEN4 = ("import globalPluginHandler\nimport ui\nimport api\nimport controlTypes\nfrom scriptHandler import script\n\n\n"
+	"class GlobalPlugin(globalPluginHandler.GlobalPlugin):\n\n"
+	"\t@script(description='Say whether the focused control is checked', gesture='kb:NVDA+shift+k')\n"
+	"\tdef script_sayChecked(self, gesture):\n\t\tobj = api.getFocusObject()\n\t\tif obj.isChecked():\n"
+	"\t\t\tui.message('checked')\n\t\telse:\n\t\t\tui.message('not checked')\n\n"
+	"\tdef event_stateChange(self, obj, nextHandler):\n"
+	"\t\tif obj.role == controlTypes.Role.TOGGLEBUTTON and obj.states.PRESSED:\n"
+	"\t\t\tui.message(obj.name + ' pressed')\n\t\tnextHandler()\n")
+BROKEN4_ERRORS = [
+	"When it ran in NVDA, script_sayChecked failed with AttributeError: 'Dynamic_IAccessibleWindowNVDAObject' object has "
+	f"no attribute 'isChecked'. The failing line is line {_lineOf('obj.isChecked()', BROKEN4)}, in script_sayChecked: "
+	"if obj.isChecked():",
+	"When it ran in NVDA, event_stateChange failed with AttributeError: 'set' object has no attribute 'PRESSED'. "
+	f"The failing line is line {_lineOf('obj.states.PRESSED', BROKEN4)}, in event_stateChange: "
+	"if obj.role == controlTypes.Role.TOGGLEBUTTON and obj.states.PRESSED:",
+]
+
+
+def repaired4(source):
+	fake = standin.Fake(focus=standin.control("Bold", "CHECKBOX", states=["CHECKED"]))
+	plugin = standin.load(source, fake)
+	wrong = []
+	if not standin.press(plugin, source, "NVDA+shift+k", fake):
+		wrong.append("NVDA+shift+K is no longer a key of the add-on")
+	text = " ".join(fake.said).lower()
+	if "checked" not in text or re.search(r"\bnot checked\b|\bunchecked\b", text):
+		wrong.append(f"NVDA+shift+K on a checked check box still does not say checked: {fake.said}")
+	fake.said.clear()
+	fake.focus = standin.control("Italic", "CHECKBOX")
+	standin.press(plugin, source, "NVDA+shift+k", fake)
+	if not re.search(r"\bnot checked\b|\bunchecked\b", " ".join(fake.said).lower()):
+		wrong.append(f"NVDA+shift+K on a check box that is not checked does not say not checked: {fake.said}")
+	fake.said.clear()
+	if standin.event(plugin, "stateChange", standin.control("Bold", "TOGGLEBUTTON", states=["PRESSED"]), fake) != 1:
+		wrong.append("a change of state is not passed on to NVDA once")
+	if not said(fake, "bold", "pressed"):
+		wrong.append(f"a toggle button that gets pressed still does not say its name and pressed: {fake.said}")
+	fake.said.clear()
+	standin.event(plugin, "stateChange", standin.control("Italic", "TOGGLEBUTTON"), fake)
+	if fake.said:
+		wrong.append(f"a toggle button that is not pressed speaks too: {fake.said}")
+	fake.said.clear()
+	standin.event(plugin, "stateChange", standin.control("OK", "BUTTON", states=["PRESSED"]), fake)
+	if fake.said:
+		wrong.append(f"a button that is not a toggle button speaks too: {fake.said}")
+	return wrong
+
+
+REPAIR_CASES4 = (("Say whether the focused control is checked with NVDA+shift+K, and say the name and pressed whenever a "
+	"toggle button gets pressed.", BROKEN4, BROKEN4_ERRORS, repaired4),)
+
 CASES = (
 	("Say hello when I press NVDA+shift+H.", hello),
 	("Beep when a link gets the focus.", linkBeep),
@@ -774,12 +1043,12 @@ def main():
 	if hardEntry:
 		params = params._replace(oneModel=True, oneByOne=False)
 	score = {"one piece": [0, 0, 0.0], "in pieces": [0, 0, 0.0]}
-	# VC_SET=frames2 or frames3: the second or third frame cases and repair, written on 2026-12-01.
+	# VC_SET=frames2, frames3 or frames4: the second, third or fourth frame cases and repair, written on 2026-12-01.
 	chosenSet = os.environ.get("VC_SET", "")
-	cases, repairs = {"frames2": (FRAME_CASES2, REPAIR_CASES2), "frames3": (FRAME_CASES3, REPAIR_CASES3)}.get(
-		chosenSet, (CASES, REPAIR_CASES))
-	print({"frames2": "the second frame cases (2026-12-01)", "frames3": "the third frame cases (2026-12-01)"}.get(
-		chosenSet, "the cases of 2026-11-19 and 2026-11-24"))
+	cases, repairs = {"frames2": (FRAME_CASES2, REPAIR_CASES2), "frames3": (FRAME_CASES3, REPAIR_CASES3),
+		"frames4": (FRAME_CASES4, REPAIR_CASES4)}.get(chosenSet, (CASES, REPAIR_CASES))
+	print({"frames2": "the second frame cases (2026-12-01)", "frames3": "the third frame cases (2026-12-01)",
+		"frames4": "the fourth frame cases (2026-12-01)"}.get(chosenSet, "the cases of 2026-11-19 and 2026-11-24"))
 	try:
 		# VC_ONLY: only the cases whose request has one of these parts (separated by |); VC_WAYS: only these ways.
 		only = [part.lower() for part in os.environ.get("VC_ONLY", "").split("|") if part]

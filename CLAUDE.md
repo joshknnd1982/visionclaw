@@ -378,7 +378,8 @@ keyboard and speech alone.
     sets written first, both now spent; the numbers are in `docs/STATUS.md`): a line that fits took Qwen3.5 9B and 2B to
     every case; a line about something else can make the 2B suggest a wrong thing, mostly by being shown. Asked about that
     trade, the owner chose on 2026-12-01 "Keep for every model": never leave the lines out for a small model without his
-    yes. A tool step still gets
+    yes. Measured with Qwen3.5 4B the same day on a third set written first (`VC_SET=third`, now spent): the same picture
+    as the 9B and the 2B. A tool step still gets
     scratchpad lines and no memories: change that only after the routing and answer sets were run with the real model.
     Where a model still writes code whole is listed there too. Built on 2026-11-24 ("Frames built"): a timer, NVDA's
     start, an item of the Tools menu, a settings panel, an overlay class and an app module are frames of `codeplan`, and
@@ -512,7 +513,16 @@ keyboard and speech alone.
   it is told. Before sending code back to the coder, `microaddons.tidy` takes out what was not asked for, adds
   forgotten imports and `nextHandler()`, fixes role comparisons, adds a program limit, salvages a file that
   was cut off, and writes a window's or a control's title, which NVDA does not have, as the name it has
-  (`fixNames`: Qwen3.5 9B wrote `obj.appModule.windowTitle` and `api.getForegroundObject().title`). Add to `tidy` whenever the real model shows a new mistake of this kind, and never show the coder
+  (`fixNames`: Qwen3.5 9B wrote `obj.appModule.windowTitle` and `api.getForegroundObject().title`). The larger models do it
+  too: on 2026-12-01 Qwen3 14B, Qwen3.5 9B and 4B wrote `Role.checkBox`, a control's `state`, `window`, `ariaLabel` and
+  `checked`, `Role` without its module, `ui.speak`, and clipboard and window functions `api` does not have; `fixNames` writes
+  each as NVDA 2026.3.1 has it, read from `nvda-source/`, and a name nothing defines is sent back
+  (`codeplan.undefinedNames`). On a fourth set the same day all three of Qwen3.5 9B, 4B and Qwen2.5 Coder 1.5B wrote a state
+  as an attribute or a method of a control (`expanded`, `isCheckState()`, `hasFocus()` called), a state or a kind under a
+  name `controlTypes` does not have, `position`, CHECKED for "pressed" and a settings field's text as a beep's pitch; plain
+  code writes these as NVDA has them too (`fixNames`, `codeplan.namedState`, `fieldNumbers`), takes off a check of a kind of
+  control the words do not name (`unaskedKind`), and sends back a name of `controlTypes` NVDA does not have
+  (`missingNames`). Add to `tidy` whenever the real model shows a new mistake of this kind, and never show the coder
   an example that does two things: it copies all of it.
 - **Never put an example in a message a model reads after a failure.** It copies the example as if it were the
   answer: "try other words, like speech rate" made the model change the speech rate. Say what is needed in
@@ -1868,7 +1878,14 @@ keyboard and speech alone.
     scripted model in `tests/test_codeplan.py`, a case in `tests/live_codeplan.py` written before it is run, and a
     sentence in `microaddons.describe`. Measured on 2026-11-25 with Qwen3.5 9B and with Qwen3.5 2B and Qwen2.5 Coder
     1.5B: 6 of 6 frames and the repair across two methods each, after four corrections of plain code made from what they
-    showed (`docs/STATUS.md`, "Frames built"); the model for hard cases and anything inside NVDA not measured.
+    showed (`docs/STATUS.md`, "Frames built"). Measured on 2026-12-01 on two sets written first (`VC_SET=frames2`,
+    `frames3`, now spent), with Qwen3 14B, Qwen3.5 4B, 9B and the smallest pair: the misses were mostly names NVDA does
+    not have, now corrected by plain code (the rule above), plus `codeplan.unaskedBeeps` (a beep nobody asked for),
+    `frameDoes` (a review that asks for what the frame does is not sent back), `calledWrongly` (a repair keeps the call
+    that failed) and a check of a kind of control the words do not name; what is left are wrong meanings, which plain code
+    cannot judge. So was a fourth set (`VC_SET=frames4`, now spent) with Qwen3.5 9B, 4B and the smallest pair; the
+    commonest wrong meaning left is the focus said for "the window in front". The numbers are in `docs/STATUS.md`; anything
+    inside NVDA is not measured.
   - **A piece's lines are taken as the model indented them** (`_block`): the real 9B writes them indented as they
     stand in the method, and stripping the answer as a whole made every answer a syntax error it could not correct.
     A program check of the same program the frame checks is left in the lines; it does no harm.

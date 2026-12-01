@@ -373,6 +373,49 @@ _OLD_NAME = re.compile(r"\bcontrolTypes\.(?P<kind>ROLE|STATE)_(?P<name>[A-Z][A-Z
 # What api.getClipData() gives is the clipboard's text itself; Qwen3.5 4B used it as an object (.get('text'), ['text'],
 # .getData()) on 2026-12-01.
 _CLIP_VARIABLE = re.compile(r"^\s*(?P<name>[A-Za-z_]\w*)\s*=\s*api\.getClipData\(\)\s*$", re.MULTILINE)
+# A control's name, value and description are text, not functions (NVDAObjects/__init__.py of NVDA 2026.3.1: _get_name,
+# _get_value, _get_description). Qwen3.5 4B kept focusObj.name() in a repair on 2026-12-01, the very line NVDA said was
+# "'str' object is not callable".
+# The same for a control's facts that are true or false or a number (NVDAObjects/__init__.py: _get_hasFocus,
+# _get_isFocusable, _get_isProtected, _get_isInForeground, _get_childCount): Qwen3.5 4B wrote self.hasFocus() in a class of
+# toggle buttons on 2026-12-01 (VC_SET=frames4), and NVDA would say "'bool' object is not callable".
+_CALLED_TEXT = re.compile(r"(?<=[\w)\]])\.(?P<name>name|value|description|roleText|windowText|hasFocus|isFocusable|isProtected"
+	r"|isInForeground|childCount)\(\s*\)")
+# The last runs of 2026-12-01, on the corrected code: Qwen3.5 9B and Qwen2.5 Coder 1.5B wrote Role.LINK without its
+# module (Role and State come from controlTypes alone, controlTypes/__init__.py of NVDA 2026.3.1); the 9B asked
+# api.getClipData() for its text in one go, kept self.state in a variable and compared it, and looked for a kind inside a
+# role; the 1.5B kept ui.speak (NVDA's ui has message, ui.py) and the 2B's pair wrote self.checked (NVDAObjects have no
+# checked: their states).
+_BARE_KIND = re.compile(r"(?<![\w.])(?P<kind>Role|State)\.(?P<name>[A-Z][A-Z0-9_]*)\b")
+_STATE_ATTR = re.compile(rf"(?<![\w.])(?P<root>{_CONTROL})\.state\b(?!\s*=[^=])")
+_STATE_IS = re.compile(rf"(?<![\w.])(?P<root>{_CONTROL})\.states\s*(?P<op>==|!=)\s*(?P<state>controlTypes\.State\.\w+)")
+_STATE_VARIABLE = re.compile(rf"^\s*(?P<name>[A-Za-z_]\w*)\s*=\s*{_CONTROL}\.states\s*$", re.MULTILINE)
+_KIND_IN_ROLE = re.compile(rf"controlTypes\.Role\.(?P<name>\w+)\s+in\s+(?P<root>{_CONTROL})\.role\b")
+_UI_SPEAK = re.compile(r"\bui\.(?:speak|say|speakMessage|speakText)\(")
+# A state asked of a control as if it were an attribute or a method of its own: NVDA's controls have only their states
+# (NVDAObjects/__init__.py of NVDA 2026.3.1). Besides self.checked (the 2B's pair, above), Qwen3.5 4B wrote obj.expanded
+# and control.isCheckState() on 2026-12-01 (tests/live_codeplan.py, VC_SET=frames4). Collapsed is left out: a text range's
+# isCollapsed is real (NVDAObjects/window/edit.py and others).
+_STATE_AS_ATTR = re.compile(rf"(?<![\w.])(?P<root>{_CONTROL})\.(?P<attr>(?:is|has)?(?P<word>checked|check(?:ed)?state|pressed|"
+	r"selected|expanded|focused|busy))\b(?!\s*=[^=])(?P<call>\s*\(\s*\))?(?!\s*\()", re.IGNORECASE)
+_STATE_OF_WORD = {"checkstate": "CHECKED", "checkedstate": "CHECKED"}
+# The names NVDA 2026.3.1's controlTypes has (controlTypes/__init__.py: __all__, the submodules it imports, and the
+# deprecated aliases of deprecatedAliases.py, whose ROLE_ and STATE_ names are written as Role and State above).
+CONTROL_TYPES_NAMES = frozenset((
+	"IsCurrent OutputReason processAndLabelStates Role silentRolesOnFocus silentValuesForRoles State STATES_SORTED "
+	"DescriptionFrom TextAlign TextPosition transformRoleStates VerticalTextAlign formatFields isCurrent outputReason role "
+	"state descriptionFrom roleAndStateSpecialCases deprecatedAliases roleLabels stateLabels negativeStateLabels "
+	"processNegativeStates processPositiveStates").split())
+# A state under a kind of NVDA's that does not exist, and a kind of control written without Role: Qwen3.5 9B wrote
+# controlTypes.TreeNodeState.Expanded, controlTypes.CheckBox and controlTypes.Window on 2026-12-01 (VC_SET=frames4).
+_MADE_UP_STATE = re.compile(r"\bcontrolTypes\.(?P<kind>(?!State\b)[A-Za-z]*States?)\.(?P<name>[A-Za-z][A-Za-z_]*)\b")
+_UNDER_CONTROL_TYPES = re.compile(r"\bcontrolTypes\.(?P<name>[A-Za-z_]\w*)\b(?!\s*\()")
+# NVDA's controls have no position: an item's place among the items of its list is positionInfo's indexInGroup, counted
+# from 1 (NVDAObjects/IAccessible/__init__.py of NVDA 2026.3.1). Qwen3.5 9B wrote str(obj.position) for "its position in
+# the list" on 2026-12-01 (VC_SET=frames4).
+_POSITION = re.compile(rf"(?<![\w.])(?P<root>{_CONTROL})\.position(?:InGroup|InList)?\b(?!\s*[=(])")
+_CLIP_CHAIN = re.compile(r"\bapi\.getClipData\(\)(?:\.(?:get|getData|getText|text|data|content)\(\s*(?:['\"]\w+['\"])?\s*\)"
+	r"|\[\s*['\"]\w+['\"]\s*\])")
 
 
 def _stateSaid(found):
@@ -420,12 +463,41 @@ def fixNames(source):
 		or not working.knownRole(found.group(1).replace("_", "").upper())
 		else "controlTypes.Role." + found.group(1).replace("_", "").upper(), source)
 	source = _OLD_NAME.sub(_oldName, source)
+	source = _MADE_UP_STATE.sub(lambda found: f"controlTypes.State.{found.group('name').upper()}"
+		if found.group("name").upper() in _STATE_NAMES else found.group(0), source)
+	source = _UNDER_CONTROL_TYPES.sub(lambda found: found.group(0) if found.group("name") in CONTROL_TYPES_NAMES
+		or found.group("name").startswith(("ROLE_", "STATE_")) or not working.knownRole(found.group("name").replace("_", "").upper())
+		else "controlTypes.Role." + found.group("name").replace("_", "").upper(), source)
+	for kind in ("Role", "State"):
+		if not re.search(rf"\bimport\b[^\n]*\b{kind}\b|^\s*{kind}\s*=|\bclass\s+{kind}\b", source, re.MULTILINE):
+			source = _BARE_KIND.sub(lambda found: f"controlTypes.{found.group(0)}" if found.group("kind") == kind
+				else found.group(0), source)
+	# An add-on that keeps a state or a checked of its own (self.state = ...) keeps them.
+	if not re.search(r"\.state\s*=[^=]", source):
+		source = _STATE_ATTR.sub(lambda found: found.group("root") + ".states", source)
 	source = _STATE_OF.sub(lambda found: found.group(1) + ".states", source)
 	source = _STATE_SAID.sub(_stateSaid, source)
 	source = _STATE_BIT.sub(lambda found: f"{found.group('state') or found.group('state2')} in "
 		f"{found.group('root') or found.group('root2')}.states", source)
+	source = _STATE_IS.sub(lambda found: f"{found.group('state')} {'in' if found.group('op') == '==' else 'not in'} "
+		f"{found.group('root')}.states", source)
+	for found in list(_STATE_VARIABLE.finditer(source)):
+		name = re.escape(found.group("name"))
+		source = re.sub(rf"\b{name}\s*(==|!=)\s*(controlTypes\.State\.\w+)",
+			lambda compared: f"{compared.group(2)} {'in' if compared.group(1) == '==' else 'not in'} {found.group('name')}", source)
+	source = _KIND_IN_ROLE.sub(lambda found: f"{found.group('root')}.role == controlTypes.Role.{found.group('name')}", source)
+	# An add-on that keeps such an attribute of its own (self.checked = True) keeps it.
+	source = _STATE_AS_ATTR.sub(lambda found: found.group(0) if re.search(rf"\.{found.group('attr')}\s*=[^=]", source)
+		else f"(controlTypes.State.{_STATE_OF_WORD.get(found.group('word').lower(), found.group('word').upper())} in "
+		f"{found.group('root')}.states)", source)
+	if not re.search(r"\.position(?:InGroup|InList)?\s*=[^=]", source):
+		source = _POSITION.sub(lambda found: f"{found.group('root')}.positionInfo.get('indexInGroup')", source)
+	source = _UI_SPEAK.sub("ui.message(", source)
+	source = _CLIP_CHAIN.sub("api.getClipData()", source)
 	source = _ARIA_LABEL.sub(lambda found: found.group("root") + ".name", source)
 	source = _ACTIVE_WINDOW.sub("api.getForegroundObject()", source)
+	source = _CALLED_TEXT.sub(lambda found: found.group(0) if re.search(rf"\bdef\s+{found.group('name')}\s*\(", source)
+		else "." + found.group("name"), source)
 	named = bool(_CLIPBOARD_NAMED.search(source))
 	source = _CLIPBOARD.sub(lambda found: found.group(0) if found.group("module") and named else "api.getClipData()", source)
 	source = _clipText(source)
