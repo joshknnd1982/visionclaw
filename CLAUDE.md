@@ -3258,6 +3258,12 @@ keyboard and speech alone.
     Until then the working folder is the only copy of this work: never run anything that throws away
     uncommitted changes (`git checkout --`, `git reset --hard`, `git stash drop`, `git clean`), and say so to
     any other session that works in this folder.
+    **Released on 2026-12-01 as 1.23.0, at the owner's word** ("first: gather all new changes from every session.
+    next: push all new changes and the latest addon to my github."), with 3.5 and 7.10 still open: the walk-through
+    inside NVDA was done only in part, its last fixes (findings 53 and 54, the combo box, the name of a store game)
+    were not run there again, and the release notes say so. From then on the working folder is no longer the only
+    copy of that work, and a change is committed and released like any other when the owner asks. The project is
+    still not called fully complete while 3.5 and 7.10 are open.
 - **Never commit** model files (`*.gguf`, `*.bin`), `dist/`, tokens, or the `SmallClaw/` reference clone.
 
 ## Layout
