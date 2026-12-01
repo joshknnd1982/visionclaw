@@ -503,6 +503,14 @@ keyboard and speech alone.
 - **Code style:** tabs, camelCase, `# Translators:` comments on every user-visible string, `_()` for
   translation, the GPL header on every file. Files changed from VisionMate keep Athiban Vijay's copyright line
   and carry a "Modified for VisionClaw" line. Python must run on NVDA 2024.1 (Python 3.11) and later.
+- **Import only what NVDA's own Python ships.** NVDA's build leaves some of Python's standard modules out. 1.23.0 and
+  1.23.1 imported `symtable` in `claw/codeplan.py`; NVDA 2026.3.1 has no such module, so NVDA loaded none of VisionClaw
+  and none of its commands worked or was listed under Input gestures, while every plain-Python test passed. The owner
+  found it on 2026-12-01; 1.23.2 reads scopes with `ast` instead (`codeplan._Names`). `tests/test_nvda_stdlib.py` (in
+  `run_all.py`) fails on any import, also inside a function, of a standard module that is not in
+  `tests/nvda_stdlib.json`, which `python tools/write_nvda_stdlib.py VERSION` writes from an installed NVDA; write it
+  again for a newer NVDA, never by hand. After a change that adds an import, look at NVDA's log after a restart
+  ("Error importing global plugin visionClaw") before saying it works in NVDA.
 - **Honest reporting.** Say what was tested and how. "Compiles" and "unit tests pass" are not "works in NVDA".
 - **One model is never called two.** The user may choose one model for both jobs. Then nothing the user hears
   or reads may say "both models", "the two models", "the other model", "the vision model", "the coder model"
@@ -4359,6 +4367,8 @@ python tests/test_versions.py            which version the words ask about, the 
                                          stand-ins for NVDA is in tests/test_nvda_stub.py
 python tools/write_nvda_objects.py SRC VERSION   writes docs/NVDA-OBJECTS.md and tests/nvda_objects.json from NVDA's
                                          source
+python tests/test_nvda_stdlib.py         every standard module the add-on imports is one NVDA's Python ships
+python tools/write_nvda_stdlib.py [FOLDER] VERSION   writes tests/nvda_stdlib.json from an installed NVDA's library.zip
 python tests/test_ten.py                 colours and places measured in drawn pictures, a form that is only a picture, a
                                          picture on a page, a knob set to a number, an installer, which job each of the
                                          article's sentences goes to, and what the new jobs must leave alone

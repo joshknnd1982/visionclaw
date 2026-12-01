@@ -6,8 +6,8 @@ VisionClaw is an add-on for the NVDA screen reader. You type or say a request in
 
 <!-- contents: written by tools/write_help_html.py from the headings of this file; do not change it by hand -->
 - [Introduction](#introduction)
-- [What is new in 1.23.1](#what-is-new-in-1231)
-- [What was new in 1.23.0](#what-was-new-in-1230)
+- [What is new in 1.23.2](#what-is-new-in-1232)
+- [What was new in 1.23.1](#what-was-new-in-1231)
 - [System requirements](#system-requirements)
 - [Installing and starting VisionClaw](#installing-and-starting-visionclaw)
 - [The keys of VisionClaw](#the-keys-of-visionclaw)
@@ -113,27 +113,16 @@ VisionClaw is a fork of [VisionMate](https://github.com/athee06/VisionMate) by A
 [SmallClaw](https://github.com/XposeMarket/SmallClaw) by XposeMarket is a Node.js program for the Ollama model server. An NVDA add-on runs inside NVDA's own Python, so SmallClaw cannot be put inside one. VisionClaw has a Python agent core that follows SmallClaw's design: small steps, a second model that advises and checks, handling of loops and failures, knowledge chosen by keywords, and lessons kept between sessions. No SmallClaw code is included. The credits are in the last chapter.
 
 <!-- news: written by tools/write_help.py from manifest.ini; do not change it by hand -->
-This README is for VisionClaw 1.23.1.
+This README is for VisionClaw 1.23.2.
 
-## What is new in 1.23.1
+## What is new in 1.23.2
+
+- VisionClaw loads in NVDA again. In 1.23.0 and 1.23.1 it did not start at all, so none of its commands worked and none was listed under Input gestures. Install this version, restart NVDA, and press NVDA+Alt+C to ask VisionClaw; its commands are listed again under VisionClaw in NVDA's Input gestures (NVDA menu, Preferences, Input gestures).
+- When VisionClaw writes an add-on for you (say "write an add-on that says the time when I press NVDA+Shift+T"), names NVDA does not have, such as a made-up kind of control or state, are written the way NVDA has them before you are asked to turn the add-on on, and a name that nothing defines is sent back to the model to be corrected.
+
+## What was new in 1.23.1
 
 - Updating VisionClaw no longer shows a second What's new window with an OK button after NVDA has installed the new version. What is new is read once, in the window that offers the download (press NVDA+Alt+U to look for a newer version); afterwards it is in VisionClaw's help page, which you open with the Help action of VisionClaw's entry in NVDA's add-on store.
-
-## What was new in 1.23.0
-
-- PowerShell, with your final say. Press NVDA+Alt+C and ask for something the computer can do, such as "is the print spooler service running" or "use powershell to make a text file called notes.txt that says hello". VisionClaw says in plain words what the script does and asks before it runs; "undo that" puts back what it changed, and "what PowerShell did you run" tells you the last run.
-- Tools such as grep: say "use grep to find the lines that mention budget in my notes folder". Where a tool is missing, VisionClaw says what is closest and asks before it downloads anything; "what tools did you download" lists them, and you can remove them in words or in the settings.
-- A request of several things is worked as a short list of small steps, said before they happen; four steps or more are asked about first. Say "what chains do you have" to hear the ready-made ones. Say "carry on" within 30 minutes of stopping a request to go on where it stopped.
-- How a window is laid out: say "how is this window laid out" for its parts, shortcuts and where you are, "tell me more" for the rest, "do a quick learn of this window" for its picture alone, or "deep learn this window" to ask NVDA about every control. The setting How VisionClaw learns a window chooses when you name neither.
-- Words typed in a hurry or heard wrongly are read as you meant them, and the answer begins "Understood as". Windows' own spell checker keeps every real word as it is. Say "no, I meant" to put a wrong reading right.
-- The window you are in comes first: "go to privacy settings" inside NVDA's settings goes to its Privacy and Security page, and "open privacy" on a web page clicks its Privacy link. Say "windows" or another place to go elsewhere. A page of NVDA's settings is now really shown and given the focus.
-- VisionClaw can learn by itself where you allow it, never in a private place such as a password field or a banking page. Say "what did you learn" to hear it and "undo that" to take it away; the setting How much VisionClaw learns by itself chooses how much it says.
-- Skills can say where they apply, and the skills window (NVDA+Alt+I) shows them by place. A skill that needs a tool that is not here asks before anything is downloaded.
-- More models in the models window (NVDA+Alt+M): mixture-of-experts and abliterated models, each as Q4_K_M and Q6_K, and "Look for newer models" now also looks for new Qwen mixture-of-experts models. A model too heavy for the computer is asked about, never hidden.
-- The engine the models run in can be brought up to date when you ask: say "update the engine" or "is the engine up to date". It asks before it downloads, tests the new build with your own models before using it, and deletes the old one once the new one works. "get FFmpeg for video" gets FFmpeg for the engine.
-- Last-resort native helpers for stubborn windows: say "use a native helper" and VisionClaw asks every time before one runs. They only look; nothing is typed or pressed by them.
-- The help is now a user guide in chapters and sections, the same text as README.md. It also says how to keep VisionMate and VisionClaw both enabled: give their commands different keys in NVDA's Input gestures dialog.
-- Tested with plain Python, stand-ins for NVDA and Windows, and the real models. Run inside NVDA 2026.3.1 with Josh: part of the test plan, with findings fixed along the way. Settings pages, choosing in a combo box and a quick learn of a store game were fixed after the last test inside NVDA and were not tried there again, and most of the plan has not been run inside NVDA. See docs/TESTPLAN.md and docs/STATUS.md.
 
 How to use each of these is explained in its own part of this README, further down.
 <!-- /news -->

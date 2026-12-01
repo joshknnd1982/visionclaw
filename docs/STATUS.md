@@ -6832,3 +6832,24 @@ this session stopped, so only correctness is claimed from those minutes, never a
   which the live test's stand-in screen does not have, so the model clicked a wrong item both ways and nothing can be
   said of them. Those eight requests were replaced by eight naming what both windows have (so the set is not fully blind);
   **that corrected run and the one with the 2B and Coder 1.5B have not been done**. Do not turn `LAYOUT_ON` on before they are.
+
+## VisionClaw did not load in NVDA: symtable (1.23.2, 2026-12-01)
+
+The owner found on 2026-12-01 that none of VisionClaw's keyboard commands worked and none was listed under Input
+gestures. NVDA's log (`%TEMP%\nvda.log`, NVDA 2026.3.1, Python 3.13.17) said at every start: "Error importing global
+plugin visionClaw ... claw\codeplan.py, line 44, in <module> import symtable ModuleNotFoundError: No module named
+'symtable'". The import came in with `codeplan.undefinedNames` and was in the releases 1.23.0 and 1.23.1. NVDA's build
+leaves `symtable` out of its library.zip; plain Python has it, so all tests passed.
+
+- `codeplan.undefinedNames` now reads Python's rules of scope with `ast` (`codeplan._Names`, `_defined`). Held against the
+  old symtable version on all 400 Python files of `addon/`, `tests/` and `tools/` with Python 3.10 and 3.14: the same names
+  found in every file, but for NVDA's `_` (gettext, which NVDA puts among Python's own), which the new one knows. Eighteen
+  made-up cases (class scope, global, nonlocal, comprehensions, walrus, lambda defaults, except, match, a star import)
+  all right; ten of them are in `tests/test_codeplan.py`.
+- `tests/test_nvda_stdlib.py` (new, in `run_all.py`) reads every import of every file of the add-on and fails on a standard
+  module that is not in `tests/nvda_stdlib.json` (358 modules, written by `tools/write_nvda_stdlib.py` from the installed
+  NVDA 2026.3.1's library.zip and .pyd files) nor built into Python. It finds `symtable` at line 44 of the old
+  `codeplan.py`, and nothing else in the add-on.
+- **Not run inside NVDA**: the add-on was not installed into the owner's running NVDA by this session. That VisionClaw now
+  loads, and that nothing after `codeplan` fails at start-up, is to be seen in NVDA's log after installing 1.23.2 and
+  restarting NVDA.

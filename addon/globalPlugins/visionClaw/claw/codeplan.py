@@ -41,7 +41,6 @@ import ast
 import builtins
 import copy
 import re
-import symtable
 import textwrap
 
 from . import debuglog, fixes, microaddons, prompts, understand
@@ -1535,29 +1534,226 @@ def _withImports(body, imports):
 	return set(imports) | {name for name in used if name in _STANDARD or name in _NVDA_MODULES}
 
 
+# The names NVDA puts among Python's own when it starts, which plain Python does not have: gettext's _ and the three
+# languageHandler.py installs with it (NVDA 2026.3.1: trans.install(names=["pgettext", "npgettext", "ngettext"])).
+_NVDA_BUILTINS = frozenset({"_", "pgettext", "npgettext", "ngettext"})
+
+
+class _Scope:
+	"""One of Python's scopes: the module, a function or lambda, a class, or a comprehension, with the names bound in it,
+	those it declares global, and those it declares nonlocal."""
+
+	def __init__(self, kind, parent):
+		self.kind = kind
+		self.parent = parent
+		self.bound = set()
+		self.declared = set()
+		self.outer = set()
+
+
+class _Names(ast.NodeVisitor):
+	"""Python's own rules of scope, read from an add-on's tree with ast alone: which names each scope binds, and every
+	name it reads, with the scope it reads it in. NVDA's own Python has no symtable module (the library.zip of NVDA
+	2026.3.1 leaves it out), and VisionClaw 1.23.0 and 1.23.1 imported it here: NVDA said "No module named 'symtable'",
+	loaded none of VisionClaw, and none of its commands was there. Never import a module of Python's that NVDA does not
+	ship (tests/test_nvda_stdlib.py). Annotations are not read: Python 3.14 does not evaluate them, and a name that is
+	only in one is no NameError there."""
+
+	def __init__(self):
+		self.module = _Scope("module", None)
+		self.scope = self.module
+		self.used = []
+		self.star = False
+
+	def bind(self, name, scope=None):
+		scope = scope or self.scope
+		scope.bound.add(name)
+		if name in scope.declared:
+			self.module.bound.add(name)
+
+	def _inside(self, kind, visit):
+		"""Runs visit with a new scope of this kind inside the present one."""
+		outer = self.scope
+		self.scope = _Scope(kind, outer)
+		try:
+			visit()
+		finally:
+			self.scope = outer
+
+	def _visitAll(self, nodes):
+		for node in nodes or ():
+			if node is not None:
+				self.visit(node)
+
+	def _bindArguments(self, arguments):
+		for arg in (list(getattr(arguments, "posonlyargs", [])) + list(arguments.args) + list(arguments.kwonlyargs)
+				+ [arguments.vararg, arguments.kwarg]):
+			if arg is not None:
+				self.bind(arg.arg)
+
+	def _bindTypeParams(self, node):
+		for param in getattr(node, "type_params", None) or ():
+			name = getattr(param, "name", None)
+			if name:
+				self.bind(name)
+
+	def visit_Name(self, node):
+		if isinstance(node.ctx, ast.Load):
+			self.used.append((node.id, self.scope))
+		else:
+			self.bind(node.id)
+
+	def visit_Global(self, node):
+		self.scope.declared.update(node.names)
+
+	def visit_Nonlocal(self, node):
+		self.scope.outer.update(node.names)
+
+	def visit_Import(self, node):
+		for alias in node.names:
+			self.bind(alias.asname or alias.name.split(".")[0])
+
+	def visit_ImportFrom(self, node):
+		for alias in node.names:
+			if alias.name == "*":
+				self.star = True
+			else:
+				self.bind(alias.asname or alias.name)
+
+	def visit_ExceptHandler(self, node):
+		if node.name:
+			self.bind(node.name)
+		self.generic_visit(node)
+
+	def visit_MatchAs(self, node):
+		if node.name:
+			self.bind(node.name)
+		self.generic_visit(node)
+
+	def visit_MatchStar(self, node):
+		if node.name:
+			self.bind(node.name)
+
+	def visit_MatchMapping(self, node):
+		if node.rest:
+			self.bind(node.rest)
+		self.generic_visit(node)
+
+	def visit_NamedExpr(self, node):
+		# A name := makes in a comprehension belongs to the function around it.
+		self.visit(node.value)
+		target = self.scope
+		while target.kind == "comprehension" and target.parent is not None:
+			target = target.parent
+		self.bind(node.target.id, target)
+		self.bind(node.target.id)
+
+	def visit_AnnAssign(self, node):
+		self.visit(node.target)
+		if node.value is not None:
+			self.visit(node.value)
+
+	def visit_TypeAlias(self, node):
+		self.bind(node.name.id)
+
+	def visit_FunctionDef(self, node):
+		self._visitAll(node.decorator_list)
+		self._visitAll(node.args.defaults)
+		self._visitAll(node.args.kw_defaults)
+		self.bind(node.name)
+
+		def body():
+			self._bindTypeParams(node)
+			self._bindArguments(node.args)
+			self._visitAll(node.body)
+
+		self._inside("function", body)
+
+	visit_AsyncFunctionDef = visit_FunctionDef
+
+	def visit_Lambda(self, node):
+		self._visitAll(node.args.defaults)
+		self._visitAll(node.args.kw_defaults)
+
+		def body():
+			self._bindArguments(node.args)
+			self.visit(node.body)
+
+		self._inside("function", body)
+
+	def visit_ClassDef(self, node):
+		self._visitAll(node.decorator_list)
+		self._visitAll(node.bases)
+		self._visitAll([keyword.value for keyword in node.keywords])
+		self.bind(node.name)
+
+		def body():
+			self._bindTypeParams(node)
+			self._visitAll(node.body)
+
+		self._inside("class", body)
+
+	def _comprehension(self, node, results):
+		# The first iterable is read in the scope around the comprehension; everything else in its own.
+		self.visit(node.generators[0].iter)
+
+		def body():
+			for number, generator in enumerate(node.generators):
+				if number:
+					self.visit(generator.iter)
+				self.visit(generator.target)
+				self._visitAll(generator.ifs)
+			self._visitAll(results)
+
+		self._inside("comprehension", body)
+
+	def visit_ListComp(self, node):
+		self._comprehension(node, [node.elt])
+
+	visit_SetComp = visit_GeneratorExp = visit_ListComp
+
+	def visit_DictComp(self, node):
+		self._comprehension(node, [node.key, node.value])
+
+
+def _defined(name, scope, module):
+	"""Whether a name read in a scope is bound where Python looks for it: the scope itself, the functions around it (never
+	a class around it), the module."""
+	if name in scope.declared:
+		return name in module.bound
+	if name in scope.bound or name in scope.outer:
+		return True
+	parent = scope.parent
+	while parent is not None:
+		if parent is module:
+			return name in module.bound
+		if parent.kind != "class" and (name in parent.bound or name in parent.outer):
+			return True
+		parent = parent.parent
+	return False
+
+
 def undefinedNames(source):
 	"""The names an add-on uses that nothing defines, as sentences a model can act on, one for each name: not Python's
-	own, not imported, not made at the top of the add-on, in a method or in the lines. Python says so only when the line
-	runs in NVDA, where a piece's try hides it; read by Python's own symtable, so a name the lines make, an argument and a
-	name a comprehension makes are never taken for one. Qwen3 14B wrote clipboard.getClipboardData() on 2026-12-01, a
-	module neither NVDA nor Python has, and the add-on passed every other check."""
+	own or NVDA's, not imported, not made at the top of the add-on, in a method or in the lines. Python says so only when
+	the line runs in NVDA, where a piece's try hides it; read by Python's own rules of scope (_Names), so a name the lines
+	make, an argument and a name a comprehension makes are never taken for one. Qwen3 14B wrote
+	clipboard.getClipboardData() on 2026-12-01, a module neither NVDA nor Python has, and the add-on passed every other
+	check. Where the add-on imports everything of a module (*), nothing is said."""
 	try:
-		table = symtable.symtable(source, "addon", "exec")
+		tree = ast.parse(source)
 	except (SyntaxError, ValueError):
 		return []
-	top = {symbol.get_name() for symbol in table.get_symbols() if symbol.is_assigned() or symbol.is_imported()}
+	names = _Names()
+	names.visit(tree)
+	if names.star:
+		return []
 	found = []
-
-	def walk(scope):
-		for symbol in scope.get_symbols():
-			name = symbol.get_name()
-			if (symbol.is_referenced() and symbol.is_global() and not symbol.is_declared_global() and name not in top
-					and not hasattr(builtins, name) and not name.startswith("__") and name not in found):
-				found.append(name)
-		for child in scope.get_children():
-			walk(child)
-
-	walk(table)
+	for name, scope in names.used:
+		if (name in found or name.startswith("__") or hasattr(builtins, name) or name in _NVDA_BUILTINS
+				or _defined(name, scope, names.module)):
+			continue
+		found.append(name)
 	return [f"The lines use {name}, which nothing defines: it is not imported, not made by the lines, and neither NVDA "
 		"nor Python has a module of that name for add-ons. Use only what NVDA's modules, Python and the lines themselves have."
 		for name in found]

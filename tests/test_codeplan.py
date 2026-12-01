@@ -793,6 +793,20 @@ try:
 		"\tui.message(str(len(names)) + ch + str(kw) + str(len(set())))\n") == []
 	found = codeplan.undefinedNames("import ui\n\ndef f():\n\tui.message(pyperclip.paste())\n")
 	assert len(found) == 1 and "pyperclip, which nothing defines" in found[0], found
+	# Read with ast and Python's own rules of scope, since NVDA's Python has no symtable (VisionClaw 1.23.0 and 1.23.1
+	# imported it, and NVDA loaded none of VisionClaw). NVDA's _ is no unknown name; a class's own name is not seen from
+	# its methods; a global set in one function is seen in another; a name of one function is not seen in another.
+	for source, names in (("import ui\nui.message(_('Hello'))\n", []),
+			("class C:\n\tx = 1\n\tdef f(self):\n\t\treturn x\n", ["x"]),
+			("def a():\n\tglobal count\n\tcount = 0\ndef b():\n\treturn count\n", []),
+			("def a():\n\ty = 1\ndef b():\n\treturn y\n", ["y"]),
+			("def outer():\n\tz = 1\n\tdef inner():\n\t\treturn z\n\treturn inner\n", []),
+			("def f():\n\tif (n := 3):\n\t\treturn [w for w in range(n)]\n", []),
+			("f = lambda q, r=s: q + r\n", ["s"]), ("from wx import *\nFrame(None)\n", []),
+			("class C(Base):\n\tpass\n", ["Base"]), ("try:\n\tpass\nexcept Exception as e:\n\tprint(e)\n", [])):
+		found = codeplan.undefinedNames(source)
+		assert [line.split()[3].rstrip(",") for line in found] == names, (source, found)
+	assert "symtable" not in open(codeplan.__file__, encoding="utf-8").read().split('"""', 1)[0]
 	# Whole pieces with the 14B's own answers: corrected by plain code, they do what was asked.
 	task = taskModule.Task("write an add-on")
 	llm = FakeLLM(["```python\nif controlTypes.State.CHECKED in self.state:\n    ui.message('Checked')\nelse:\n"
