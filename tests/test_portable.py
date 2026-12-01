@@ -107,6 +107,13 @@ spec = importlib.util.spec_from_file_location("installTasksUnderTest", os.path.j
 tasks = importlib.util.module_from_spec(spec)
 tasks._ = lambda text: text
 spec.loader.exec_module(tasks)
+# After an update NVDA must not show a second "What's new" message box: the window that offers the update
+# (updater.UpdateDialog) has already shown it. NVDA runs onInstall if the module has one, so it must have none,
+# and nothing in the file may put up a message box.
+assert not hasattr(tasks, "onInstall") and not hasattr(tasks, "_showWhatsNew")
+with open(os.path.join(fake, "installTasks.py"), encoding="utf-8") as f:
+	taskSource = f.read()
+assert "messageBox" not in taskSource and "MessageDialog" not in taskSource, "installTasks.py shows a window"
 tasks.onUninstall()
 assert read(os.path.join(fake + portable.PENDING, "data", "memories", "two.md")) == "also remembered"
 assert not os.path.exists(os.path.join(fake, "data"))

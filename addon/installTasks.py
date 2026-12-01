@@ -3,39 +3,20 @@
 # This file is licensed under the GNU General Public License, version 2 or later.
 # See LICENSE for the full terms.
 
-# VisionClaw - shows what is new when the add-on is installed or updated, and keeps the data folder when NVDA
-# deletes the add-on's folder.
+# VisionClaw - keeps the data folder when NVDA deletes the add-on's folder.
 #
 # Everything VisionClaw keeps is in the folder "data" inside the add-on's folder (claw/portable.py). NVDA
 # deletes that folder at the next start after VisionClaw was updated or removed, and calls onUninstall just
 # before. There the data folder is moved into the newer version's folder, or, when VisionClaw was removed,
 # into NVDA's configuration folder, where a later install takes it in again. Nothing is deleted.
+#
+# There is deliberately no onInstall. VisionMate showed a "What's new" message box with an OK button after
+# every install; for VisionClaw that was a second copy of what the window that offers the update already
+# showed, in a read-only box (updater.UpdateDialog), and the user had to dismiss it. What is new is read
+# there once, before the download, and is in the help page (NVDA's add-on Help) afterwards.
 
 import importlib.util
 import os
-
-import addonHandler
-import gui
-import wx
-
-addonHandler.initTranslation()
-
-
-def _showWhatsNew(version, changelog):
-	# Translators: Title of the window shown after VisionClaw is installed or updated. {version} is the version.
-	title = _("What's new in VisionClaw {version}").format(version=version)
-	gui.mainFrame.prePopup()
-	try:
-		gui.messageBox(changelog, title, wx.OK | wx.ICON_INFORMATION)
-	finally:
-		gui.mainFrame.postPopup()
-
-
-def onInstall():
-	manifest = addonHandler.getCodeAddon().manifest
-	changelog = (manifest.get("changelog") or "").strip()
-	if changelog:
-		wx.CallAfter(_showWhatsNew, manifest["version"], changelog)
 
 
 def _portable(addonDir):

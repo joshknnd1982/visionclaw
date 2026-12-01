@@ -695,7 +695,10 @@ keyboard and speech alone.
 - **What is new in a version is read in an edit box.** The owner asked for this on 2026-11-17. A newer
   version is offered in `updater.UpdateDialog`: a read-only, multi-line edit box with what is new, one point
   to a line (`updates.offerText`), and two buttons. Never put it back into a message box, which can only be
-  listened to once.
+  listened to once. **What is new is shown once, there.** VisionMate's `installTasks.onInstall` showed it again in a
+  message box with an OK button after NVDA installed the update; the owner called that redundant on 2026-12-01 and it
+  was removed (1.23.1). `installTasks.py` has no `onInstall` and shows no window; `tests/test_portable.py` fails if
+  one comes back. Never add a dialog to the install or the first start after an update.
 - **The models are used where they are good, and plain code checks what they write.** The owner asked on
   2026-11-17 that VisionClaw use its models to be more intelligent and more aware of where the user is. A
   model chooses among things plain code found, or writes something plain code can check: which of a

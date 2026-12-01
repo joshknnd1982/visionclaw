@@ -6,8 +6,8 @@ VisionClaw is an add-on for the NVDA screen reader. You type or say a request in
 
 <!-- contents: written by tools/write_help_html.py from the headings of this file; do not change it by hand -->
 - [Introduction](#introduction)
-- [What is new in 1.23.0](#what-is-new-in-1230)
-- [What was new in 1.22.0](#what-was-new-in-1220)
+- [What is new in 1.23.1](#what-is-new-in-1231)
+- [What was new in 1.23.0](#what-was-new-in-1230)
 - [System requirements](#system-requirements)
 - [Installing and starting VisionClaw](#installing-and-starting-visionclaw)
 - [The keys of VisionClaw](#the-keys-of-visionclaw)
@@ -113,9 +113,13 @@ VisionClaw is a fork of [VisionMate](https://github.com/athee06/VisionMate) by A
 [SmallClaw](https://github.com/XposeMarket/SmallClaw) by XposeMarket is a Node.js program for the Ollama model server. An NVDA add-on runs inside NVDA's own Python, so SmallClaw cannot be put inside one. VisionClaw has a Python agent core that follows SmallClaw's design: small steps, a second model that advises and checks, handling of loops and failures, knowledge chosen by keywords, and lessons kept between sessions. No SmallClaw code is included. The credits are in the last chapter.
 
 <!-- news: written by tools/write_help.py from manifest.ini; do not change it by hand -->
-This README is for VisionClaw 1.23.0.
+This README is for VisionClaw 1.23.1.
 
-## What is new in 1.23.0
+## What is new in 1.23.1
+
+- Updating VisionClaw no longer shows a second What's new window with an OK button after NVDA has installed the new version. What is new is read once, in the window that offers the download (press NVDA+Alt+U to look for a newer version); afterwards it is in VisionClaw's help page, which you open with the Help action of VisionClaw's entry in NVDA's add-on store.
+
+## What was new in 1.23.0
 
 - PowerShell, with your final say. Press NVDA+Alt+C and ask for something the computer can do, such as "is the print spooler service running" or "use powershell to make a text file called notes.txt that says hello". VisionClaw says in plain words what the script does and asks before it runs; "undo that" puts back what it changed, and "what PowerShell did you run" tells you the last run.
 - Tools such as grep: say "use grep to find the lines that mention budget in my notes folder". Where a tool is missing, VisionClaw says what is closest and asks before it downloads anything; "what tools did you download" lists them, and you can remove them in words or in the settings.
@@ -130,14 +134,6 @@ This README is for VisionClaw 1.23.0.
 - Last-resort native helpers for stubborn windows: say "use a native helper" and VisionClaw asks every time before one runs. They only look; nothing is typed or pressed by them.
 - The help is now a user guide in chapters and sections, the same text as README.md. It also says how to keep VisionMate and VisionClaw both enabled: give their commands different keys in NVDA's Input gestures dialog.
 - Tested with plain Python, stand-ins for NVDA and Windows, and the real models. Run inside NVDA 2026.3.1 with Josh: part of the test plan, with findings fixed along the way. Settings pages, choosing in a combo box and a quick learn of a store game were fixed after the last test inside NVDA and were not tried there again, and most of the plan has not been run inside NVDA. See docs/TESTPLAN.md and docs/STATUS.md.
-
-## What was new in 1.22.0
-
-- Fifteen new skills for everyday tasks, chosen by the words of your request. Chat apps: "read my unread messages in WhatsApp", "reply to the last message", also Teams chat, Slack, Discord, Messenger and Telegram; a reply is typed only in your words and never sent by itself. Your calendar: "what's on my calendar today", "add an appointment with the dentist on Friday". Writing: "proofread what I wrote", "are there spelling mistakes in this email". Music and videos: "pause the video", "skip to the next song in Spotify", "what is playing".
-- More of them: social media ("read the next post on Facebook", "what are the comments on this post"; nothing is liked, shared or posted unless you ask), banking safely ("what's my account balance"; VisionClaw never types a password, card number or code, and a payment is asked about with its total and payee), reading a book ("read this book from the start", "go to the next chapter"), remote help ("how do I get remote help with NVDA"), and copy and paste ("copy this text", "copy the link of this page").
-- Six skills carry out steps of their own when you say just their words. "Print this": Control+P after a question, then the printer, pages and copies said; the print button only after a yes. "Where did my download go": the newest files in your Downloads folder. "No sound": the computer's volume, then the Sound settings page. "Start my day": the time, the date, the battery and your notifications. "Windows update": the Windows Update page opened and read. "What did I copy": NVDA reads the clipboard.
-- A question about how or why, such as "how do I print this", is answered with the keys, and no skill's steps are carried out for it.
-- Tested with plain Python, with a scripted model and against NVDA's real list of commands; not yet run inside NVDA or with a real model.
 
 How to use each of these is explained in its own part of this README, further down.
 <!-- /news -->
