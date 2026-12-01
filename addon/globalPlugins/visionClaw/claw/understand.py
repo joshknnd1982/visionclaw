@@ -22,22 +22,45 @@
 # skill, or to understand a word. A small model reads plain words better than slang; plain code does the
 # rewriting, and the user is told how they were understood whenever the meaning of a word was changed.
 # No model is asked, nothing is learned from a model, and nothing goes online. No NVDA dependencies.
+# Words typed in a hurry, spelled the way they sound or written down wrongly by the speech model are read as the words
+# that were meant before the lines apply (claw/spelling.py, the owner on 2026-11-25): by lines of their own (the
+# section "Heard wrongly"), by what VisionClaw learned of the user's own spellings (learned/spellings.md, a layer below
+# the user's own words), and by plain code that compares a word that is no real word with the words VisionClaw knows,
+# here and where the user is. Where plain code cannot tell which word was meant, the reading carries a doubt, which the
+# orchestrator may put to a model as one small choice.
 
 import os
 import re
 
-from . import debuglog
+from . import debuglog, psforms
+from . import safewrite
+from . import spelling
 
 BUILT_IN = os.path.join(os.path.dirname(os.path.abspath(__file__)), "understanding.md")
 # The user's own words, in VisionClaw's data folder.
 OWN_NAME = "understanding.md"
 # The sections of a file of words, by the words their headings begin with.
 START, END, SPELLING, SAME, TO_DO, OWN = "start", "end", "spelling", "same", "to do", "own"
+# Words a speech model is known to write down wrongly ("Heard wrongly"); spellings VisionClaw learned of the user's own
+# (learned/spellings.md); and words plain code read as other words (claw/spelling.py) or a model chose among.
+HEARD, LEARNT, GUESSED = "heard", "learned", "guessed"
+# A request read against the window in front (claw/infront.py): what it names there comes first.
+INFRONT = "in front"
 NOTHING = (START, END)
 _SECTIONS = (("said for nothing at the start", START), ("said for nothing at the end", END), ("spellings", SPELLING),
-	("same meaning", SAME), ("ways to say what to do", TO_DO), ("your own words", OWN))
-# Changes of these kinds change what a word means, and the user is told: "Understood as: ...".
-SAID = (SAME, TO_DO, OWN)
+	("same meaning", SAME), ("ways to say what to do", TO_DO), ("your own words", OWN), ("heard wrongly", HEARD))
+# Changes of these kinds change what a word means, or may be a wrong guess, and the user is told: "Understood as: ...".
+SAID = (SAME, TO_DO, OWN, HEARD, LEARNT, GUESSED, INFRONT)
+# The words that decide what of a request is kept as the user said it (_KEEP_AFTER, _OWN_WORDS): one of them typed
+# wrongly is read first, so that what follows it is kept ("tpye hello into the box" types hello, as said).
+TRIGGERS = frozenset((
+	"type", "write", "enter", "dictate", "insert", "paste", "called", "named", "titled", "labelled", "labeled", "saying",
+	"search", "google", "remember", "memorize", "memorise", "skill", "skills", "teach", "taught", "understand", "unlearn",
+	"mean", "means", "forget"))
+# In an add-on, what it is to say is the user's own words, and no mistake of theirs is corrected there.
+_ADDON_SAYS = re.compile(
+	r"\b(?:say|says|saying|speak|speaks|announce|announces|tell me|tells me|read out|reads out|beep|beeps)\b[^.,;!?]*",
+	re.IGNORECASE)
 # Where else than in a whole request a line applies. The owner said on 2026-11-19: "all visionclaw orchestrators must
 # follow suit and also be flexible and adaptable and understand the meaning of the various ways a user may make
 # various requests." A section whose heading ends with ", in add-ons" applies only where the add-on writer reads a
@@ -89,7 +112,7 @@ _TOKEN = re.compile(r"\[(x|keys|thing|window)\]")
 # What is never changed, by where it begins: text to be typed, a name, what is to be searched for. Each runs to
 # the end of what is said in one go.
 _KEEP_AFTER = re.compile(
-	rf"{_LEAD}(?:type|write|enter|dictate|insert|paste)(?:\s+(?:in|out|down))?\s+"
+	rf"{_LEAD}(?:type|write(?!\s*-?\s*click\b)|enter|dictate|insert|paste)(?:\s+(?:in|out|down))?\s+"
 	r"|\b(?:called|named|titled|labell?ed|name it|call it|label it|rename it to|that says|which says|saying)\s+"
 	r"|\b(?:search(?: the web| the internet| online)? for|look up|google|bing|search up)\s+",
 	re.IGNORECASE)
@@ -184,11 +207,24 @@ def parse(text, kind=None):
 
 class Reading:
 	"""What was made of a request: text, the request as it is understood; changes, (said, meant, kind) for every
-	line that changed something; said, whether the meaning of a word was changed, so that the user is told."""
+	line that changed something; said, whether the meaning of a word was changed, so that the user is told; doubts, the
+	words plain code could not settle (spelling.Doubt: what was typed and the words it may be), left as typed."""
 
-	def __init__(self, text, changes):
+	def __init__(self, text, changes, doubts=None):
 		self.text = text
 		self.changes = changes
+		self.doubts = list(doubts or [])
+
+	def settle(self, typed, meant):
+		"""A doubt settled (by a model's choice): the word is read as meant where it stands as typed. Returns whether
+		it was found."""
+		found = re.search(rf"(?<![\w'-]){re.escape(typed)}(?![\w-])", self.text)
+		if not found or not meant or meant == typed:
+			return False
+		self.text = self.text[:found.start()] + meant + self.text[found.end():]
+		self.changes.append((typed, meant, GUESSED))
+		self.doubts = [doubt for doubt in self.doubts if doubt.typed != typed]
+		return True
 
 	@property
 	def said(self):
@@ -293,6 +329,18 @@ class Grammar:
 		self.folder = folder
 		self.builtIn = builtIn
 		self._read = {}
+		# The spellings VisionClaw learned of the user's own (claw/learned.Spellings: a file of lines as the user's own
+		# words are written), or None; set by the add-on.
+		self.learned = None
+		# Windows' own spell checker on this computer (winspell.py): a list of words in, the set of those spelled right
+		# out; or None. Set by the add-on; only used to know which words are real words, never to change one.
+		self.oracle = None
+		# Texts whose words VisionClaw also knows, set by the add-on: (name, stamp(), text(), asked) each, read again when
+		# stamp() changes: NVDA's own user guide on this computer, the user's skills (spelling.Lexicon).
+		self.sources = []
+		self._lexicon = (None, None)
+		# Whether mistakes are corrected at all. Tests that measure the lines alone turn it off.
+		self.spelling = True
 
 	@property
 	def ownPath(self):
@@ -321,22 +369,78 @@ class Grammar:
 		"""Every rule, the user's own first."""
 		return self._rules(self.ownPath, OWN) + self._rules(self.builtIn)
 
-	def read(self, request, where=None):
-		"""The request as it is understood (a Reading). where: ADDON or PICTURE where the add-on writer or a question
-		about a picture is read; then that section's lines apply too. Never raises: a fault leaves the request as it was
-		said."""
+	def learnedRules(self):
+		"""The spellings VisionClaw learned of the user's own, as rules of their own kind. Never a fault."""
+		if self.learned is None:
+			return []
 		try:
-			return self._understand(request, where)
+			return parse(self.learned.activeText(), LEARNT)
+		except Exception as e:
+			debuglog.error("understand", "The learned spellings could not be read", e)
+			return []
+
+	def lexicon(self):
+		"""The words of the texts the add-on named (sources), made again when one of them changed."""
+		if not self.sources:
+			return None
+		try:
+			stamp = tuple(source[1]() for source in self.sources)
+		except Exception as e:
+			debuglog.error("spelling", "The texts of words could not be looked at", e)
+			return self._lexicon[1]
+		if self._lexicon[0] != stamp:
+			lexicon = spelling.Lexicon(prose=True)
+			for name, _stamp, text, asked in self.sources:
+				try:
+					lexicon.add(text(), asked=asked)
+				except Exception as e:
+					debuglog.error("spelling", f"The words of {name} could not be read", e)
+			self._lexicon = (stamp, lexicon)
+		return self._lexicon[1]
+
+	def words(self, here=(), said=""):
+		"""The words known for one request: VisionClaw's own, the add-on's texts, the user's own words, and here:
+		names and lines of where the user is and what is remembered (spelling.Words). here may be a function, called only
+		where said has a word the other words do not know, so that where the user is is read only when it may help."""
+		if callable(here):
+			others = spelling.Words([spelling.builtIn(), self.lexicon()])
+			unknown = [w for w in spelling.words(said) if len(w) >= spelling.MIN_LETTERS and not others.known(w.split("'")[0])]
+			try:
+				here = here() if unknown else ()
+			except Exception as e:
+				debuglog.error("spelling", "The words of where the user is could not be read", e)
+				here = ()
+		near = spelling.Lexicon()
+		taught = [f"{said}\n{meant}" for said, meant in self.own()]
+		near.addNames([text for text in list(here or ()) if text])
+		near.add("\n".join(taught), asked=True)
+		return spelling.Words([spelling.builtIn(), self.lexicon(), near], self.oracle)
+
+	def read(self, request, where=None, here=(), learned=True):
+		"""The request as it is understood (a Reading). where: ADDON or PICTURE where the add-on writer or a question
+		about a picture is read; then that section's lines apply too. here: names and lines of where the user is and of
+		what is remembered, whose words count as known (spelling.Words). learned: whether the spellings VisionClaw learned
+		apply; never in a private place. Never raises: a fault leaves the request as it was said."""
+		try:
+			return self._understand(request, where, here, learned)
 		except Exception as e:
 			debuglog.error("understand", f"{request!r} could not be read for its words", e)
 			return Reading(" ".join(str(request or "").split()), [])
 
-	def _understand(self, request, where=None):
+	def _understand(self, request, where=None, here=(), learned=True):
 		said = _SPACE.sub(" ", str(request or "").translate(_QUOTES)).strip()
 		rules = [rule for rule in self.rules() if rule.scope is None or rule.scope == where]
 		changes = []
 		nothing = [rule for rule in rules if rule.kind in NOTHING]
-		if _OWN_WORDS.search(said):
+		words = None
+		if self.spelling and not psforms.handsScript(said):
+			words = self.words(here, said)
+			# A word that decides what is kept as said, typed wrongly, is read first.
+			fixed = spelling.triggers(said, words, TRIGGERS, protect=_QUOTED)
+			if fixed.changes:
+				said = fixed.text
+				changes += [(typed, meant, GUESSED) for typed, meant, _how in fixed.changes]
+		if _OWN_WORDS.search(said) or psforms.handsScript(said):
 			# What is remembered, a skill and a word taught keep the user's own words; only a greeting is taken away.
 			text = _trim(nothing, said, changes)
 			return Reading(text if text.strip() else said, changes)
@@ -344,17 +448,27 @@ class Grammar:
 		for rule in rules:
 			if rule.kind == OWN:
 				text = _apply(rule, text, changes, spans)
+		for rule in (self.learnedRules() if learned else []) + [rule for rule in rules if rule.kind in (HEARD, SPELLING)]:
+			text = _apply(rule, text, changes, spans)
+		doubts = []
+		if words is not None:
+			fixed = spelling.correct(text, words, protect=_ADDON_SAYS if where == ADDON else None)
+			text = fixed.text
+			changes += [(_back(typed, spans), _back(meant, spans), GUESSED) for typed, meant, _how in fixed.changes]
+			doubts = fixed.doubts
+			if fixed.changes:
+				debuglog.log("spelling", "; ".join(f"{typed!r} as {meant!r} ({how})" for typed, meant, how in fixed.changes))
 		text = _trim(nothing, text, changes)
-		for kind in (SPELLING, SAME, TO_DO):
+		for kind in (SAME, TO_DO):
 			for rule in rules:
 				if rule.kind == kind:
 					text = _apply(rule, text, changes, spans)
 		text = _SPACE.sub(" ", _back(text, spans)).strip()
 		if len(text) < 2:
-			return Reading(said, [])
-		if text == said:
+			return Reading(said, [], doubts)
+		if text == " ".join(str(request or "").translate(_QUOTES).split()):
 			changes = []
-		return Reading(text, changes)
+		return Reading(text, changes, doubts)
 
 	def trimmed(self, text):
 		"""Text without the words said for nothing at its start and end (a greeting, please, thanks), and nothing else
@@ -372,6 +486,17 @@ class Grammar:
 	def own(self):
 		"""The user's own words, as (said, meant)."""
 		return [(rule.phrases[0], rule.meant) for rule in self._rules(self.ownPath, OWN)]
+
+	def ownOnDisk(self):
+		"""The user's own words as the file on the disk holds them, read again and not from what is kept in memory:
+		to look again after a word was taught or forgotten."""
+		if not self.ownPath:
+			return []
+		try:
+			with open(self.ownPath, encoding="utf-8") as f:
+				return [(rule.phrases[0], rule.meant) for rule in parse(f.read(), OWN)]
+		except (OSError, UnicodeDecodeError):
+			return []
 
 	def teach(self, said, meant):
 		"""Keep a word of the user's. A word that was taught before is replaced. Returns True if it replaced one.
@@ -404,10 +529,7 @@ class Grammar:
 			raise ValueError("VisionClaw has no data folder to keep your words in.")
 		os.makedirs(self.folder, exist_ok=True)
 		lines = "".join(f"- \"{s}\" means \"{m}\"\n" for s, m in words)
-		temporary = self.ownPath + ".new"
-		with open(temporary, "w", encoding="utf-8") as f:
-			f.write(_OWN_HEAD + lines)
-		os.replace(temporary, self.ownPath)
+		safewrite.writeText(self.ownPath, _OWN_HEAD + lines, suffix=".new", encoding="utf-8")
 		self._read.pop(self.ownPath, None)
 
 

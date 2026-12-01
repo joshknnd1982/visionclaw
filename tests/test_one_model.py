@@ -295,4 +295,30 @@ assert not any(TWO.search(text) for _t, _k, text in task.log), task.log
 task = taskModule.Task("write an add-on")
 microaddons.write(FakeLLM([code], [{"ok": True, "problem": ""}]), task, purpose, "", "", two, CODER, VISION)
 assert said(task, "The coder model is writing the add-on.") and said(task, "The reviewing model checked the code: no fault found.")
+
+# --- Chains of skills (claw/skillchain.py): nothing a chain says names two models where one does both jobs ---
+
+import chainstandin  # noqa: E402
+from visionClaw.claw import planner, skillchain  # noqa: E402
+
+for request in (
+		"open notepad, check the recycle bin, read the system tray, then open calculator",
+		"turn off the typing echo and read it back to me", "find out why nvda did that",
+		"get grep and use it to find dentist in minutes.txt"):
+	ran = chainstandin.Run(request, model=chainstandin.Scripted(one=True))
+	assert ran.task.state == taskModule.DONE and getattr(ran.task, "chain", None) is not None, request
+	heard = [text for _t, _k, text in ran.task.log] + [question for question, _choices in ran.questions] + [ran.task.answer]
+	assert not any(TWO.search(text) for text in heard), [text for text in heard if TWO.search(text)]
+	# Who works on each link is said as "the model" or as plain code, never as one of two.
+	told = skillchain.reasonsText(ran.task.chain, True)
+	assert "the model" in told or "plain code, no model" in told, told
+	assert not TWO.search(told) and not TWO.search(skillchain.sheetText(ran.task.chain, True)), told
+# With two models, who works on a link is named by its job, as everywhere else.
+link = skillchain.Link("x", "x", "fix_addon", "x")
+assert skillchain.roleSaid(skillchain.classify(link, chainstandin.makeRegistry({})).role) == "the coder model"
+assert skillchain.roleSaid(skillchain.OTHER, True) == skillchain.roleSaid(skillchain.LEAD, True) == "the model"
+# The sentences that describe the chains VisionClaw comes with.
+chains = skillchain.Chains(chainstandin._EMPTY, recipes=set(planner.RECIPES))
+for chain in chains.all():
+	assert not TWO.search(skillchain.describe(chain, planner.label, True)), chain.slug
 print("OK")

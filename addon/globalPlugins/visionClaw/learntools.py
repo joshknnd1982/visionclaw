@@ -19,7 +19,7 @@ from .claw import debuglog, learn, policy
 from .claw import task as taskModule
 from .claw.catalog import VISION
 from .claw.llm import LLM
-from .claw.tools import VERBATIM, ToolError
+from .claw.tools import FILE, VERBATIM, ToolError
 
 addonHandler.initTranslation()
 
@@ -53,6 +53,10 @@ def register(plugin, add, text, onMain, confirm):
 			task.emit(taskModule.DETAIL, f"Writing notes on: {heading}.")
 			return learn.writeNotes(llm, VISION, name, heading, body)
 		return write
+
+	def notKept(path):
+		return (f"The notes were written to the file {path}, but when it was read again it did not hold them, so they were "
+			"not kept. Nothing else was changed.")
 
 	def nowAndNotes():
 		"""The program in front, and the file name of its notes if there are any."""
@@ -103,8 +107,20 @@ def register(plugin, add, text, onMain, confirm):
 			f"{[(page['url'], len(page['sections'])) for page in result['pages']]}. Not used: {result['failed']}"))
 		if not learn.learned(result):
 			return learn.summary(result, "")
-		path = notes.save(ident, learn.notesText(result, ident))
-		return learn.summary(result, path, replaced=bool(old))
+		text = learn.notesText(result, ident)
+		path = notes.save(ident, text)
+		# Looked at again: the notes file is read from the disk.
+		if not notes.holds(ident, text):
+			raise ToolError(notKept(path))
+		said = learn.summary(result, path, replaced=bool(old))
+		# What kind of program this is, for skills and abilities made for one kind (claw/scope.py): a program in no
+		# table that was learned about as a game is kept as one, in a file of the user's own.
+		table = getattr(plugin, "appTypes", None)
+		if inFront and kind == learn.GAME and table is not None and not table.get(who["app"]):
+			if table.add(who["app"], "game", "learned when you asked VisionClaw to learn about it"):
+				said += (f" VisionClaw now takes {who['app']} for a game. That is a row in the file apptypes.md in its "
+					"data folder, which you can change or delete.")
+		return said
 
 	add("learn_app",
 		"go online, after asking, and learn about the program or game the user is in, or one they name: what it "
@@ -113,7 +129,7 @@ def register(plugin, add, text, onMain, confirm):
 		learnApp, {
 			"name": text("the program's name if the user said it, otherwise empty", maxLength=60, auto=learn.saidName),
 			"asked": text("what the user asked for, in their own words", maxLength=300, auto=True),
-		}, changes=True, title="Learning about the program", tell=VERBATIM)
+		}, changes=True, title="Learning about the program", tell=VERBATIM, readback=FILE)
 
 	def notePage(task, name, asked):
 		found = onMain(webtools.pageText)
@@ -142,7 +158,11 @@ def register(plugin, add, text, onMain, confirm):
 		# Translators: Asked before a web page is added to the notes on a program. {count} is a number.
 		confirm(_("Add {count} notes from the page {title} to the notes on {program}?").format(
 			count=count, title=title or address, program=program))
-		path = notes.save(ident, learn.merged(notes.read(ident), result, ident))
+		text = learn.merged(notes.read(ident), result, ident)
+		path = notes.save(ident, text)
+		# Looked at again: the notes file is read from the disk.
+		if not notes.holds(ident, text):
+			raise ToolError(notKept(path))
 		return (
 			f"Added {count} {'note' if count == 1 else 'notes'} from the page {title or address} to the notes on "
 			f"{program}, in the file {path}. Nothing was fetched from the internet for this: the page was read as "
@@ -154,7 +174,7 @@ def register(plugin, add, text, onMain, confirm):
 		notePage, {
 			"name": text("the name of the program the page is about, as the user said it", maxLength=60, auto=learn.saidName),
 			"asked": text("what the user asked for, in their own words", maxLength=300, auto=True),
-		}, changes=True, title="Adding the page to the notes", tell=VERBATIM)
+		}, changes=True, title="Adding the page to the notes", tell=VERBATIM, readback=FILE)
 
 	def appNotes(task, asked):
 		who, mine = nowAndNotes()
@@ -197,13 +217,22 @@ def register(plugin, add, text, onMain, confirm):
 		names = [name for ident, name, _day, _count in kept if ident in chosen]
 		# Translators: Asked before notes on programs are deleted. {names} are the programs.
 		confirm(_("Delete the notes on {names}? The files are removed from this computer.").format(names=", ".join(names)))
-		gone = [name for ident, name, _day, _count in kept if ident in chosen and notes.remove(ident)]
+		for ident in chosen:
+			notes.remove(ident)
+		# Looked at again: the folder of notes is read after the delete, and only what is gone is said to be deleted.
+		left = notes.listed()
+		still = {ident for ident, _name, _day, _count in left}
+		gone = [name for ident, name, _day, _count in kept if ident in chosen and ident not in still]
+		stayed = [name for ident, name, _day, _count in kept if ident in chosen and ident in still]
 		if not gone:
-			raise ToolError("The notes could not be deleted. Their files are in the folder " + notes.folder + ".")
-		return f"Deleted the notes on {', '.join(gone)}. " + (
-			"VisionClaw has no notes left." if len(gone) == len(kept) else notes.listText())
+			raise ToolError(f"When the folder of notes was read again, the notes on {', '.join(stayed)} were still there, so "
+				f"nothing was deleted. Their files are in the folder {notes.folder}.")
+		said = f"Deleted the notes on {', '.join(gone)}. "
+		if stayed:
+			said += f"The notes on {', '.join(stayed)} were still there when the folder was read again. "
+		return said + ("VisionClaw has no notes left." if not left else notes.listText())
 
 	add("forget_notes",
 		"delete the notes VisionClaw made about a program: the one the user names, the one they are in, or all",
 		forgetNotes, {"which": text("which notes to delete, in the user's words", maxLength=300, auto=True)},
-		changes=True, title="Deleting the notes", tell=VERBATIM)
+		changes=True, title="Deleting the notes", tell=VERBATIM, readback=FILE)

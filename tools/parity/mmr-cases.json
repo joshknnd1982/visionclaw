@@ -1,0 +1,36 @@
+{
+ "about": "Cases for the parity harness (tools/parity/mmr.ts, tests/parity_mmr.py): found lines with how well each fits, for which SmallClaw's mmrRerank and VisionClaw's claw/mmr.order must give the same order. VisionClaw's port is different on purpose in one thing: a line gives way only where it is nearly the same text as one already chosen (mmr.FLOOR), while SmallClaw takes something off for every shared word. So these cases are of the kinds where both must agree: lines that share no words, lines that are the same text, and a limit. A case where they differ by design belongs in tests/test_foundation.py, not here.",
+ "cases": [
+  {"name": "nothing shared: the order of the scores", "items": [
+    {"score": 0.9, "text": "press insert plus t to hear the title"},
+    {"score": 0.7, "text": "braille displays show one line at a time"},
+    {"score": 0.5, "text": "volume keys change how loud speech is"}]},
+  {"name": "the same text twice: the second gives way to a line that says something else", "items": [
+    {"score": 1.0, "text": "the synth settings ring changes rate pitch and volume"},
+    {"score": 0.95, "text": "the synth settings ring changes rate pitch and volume"},
+    {"score": 0.9, "text": "object navigation moves through controls without the focus"}]},
+  {"name": "the same text three times among others", "items": [
+    {"score": 1.0, "text": "browse mode reads web pages with single letter keys"},
+    {"score": 0.99, "text": "browse mode reads web pages with single letter keys"},
+    {"score": 0.98, "text": "browse mode reads web pages with single letter keys"},
+    {"score": 0.8, "text": "focus mode passes typed keys to the form field"},
+    {"score": 0.75, "text": "elements list opens with insert plus function seven"}]},
+  {"name": "a limit of two with a repeat: the repeat is the one left out", "max": 2, "items": [
+    {"score": 1.0, "text": "speech viewer shows spoken text in a window"},
+    {"score": 0.9, "text": "speech viewer shows spoken text in a window"},
+    {"score": 0.85, "text": "input help says what each pressed key does"}]},
+  {"name": "one line", "items": [{"score": 0.4, "text": "only this line was found"}]},
+  {"name": "equal scores and nothing shared: the earlier line first", "items": [
+    {"score": 0.5, "text": "alpha bravo charlie"},
+    {"score": 0.5, "text": "delta echo foxtrot"},
+    {"score": 0.5, "text": "golf hotel india"}]},
+  {"name": "words of fewer than three letters do not make lines alike", "items": [
+    {"score": 0.9, "text": "go to it on up"},
+    {"score": 0.8, "text": "go to it on up"},
+    {"score": 0.7, "text": "tables have rows and columns"}]},
+  {"name": "capital letters and punctuation do not make the same text different", "items": [
+    {"score": 1.0, "text": "Press NVDA+F12 to hear the time."},
+    {"score": 0.9, "text": "press nvda f12 to hear the time"},
+    {"score": 0.8, "text": "the date is said when it is pressed twice"}]}
+ ]
+}

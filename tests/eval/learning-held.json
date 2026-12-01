@@ -1,0 +1,131 @@
+{
+ "about": "Replayed sequences for learning by itself, the held-out set: written on 2026-11-20 together with learning-dev.json, BEFORE the learning code existed and before anything was run on either. Other wordings and other places than the development set. Never write a rule from this set's misses; a rule written after it was run needs a new held-out set.",
+ "corrected before the first run": "The requests that name a tool were given tools that plain code sends to the stand-in for a PowerShell look (wc, nl, tac in place of sed, awk, cut), as in the development set, where the first run showed that the stand-in was otherwise never reached. Nothing else was changed, and nothing about what must be learned. First run, 2026-11-20: 9 of 11. After it, one step of held-well-bad-well was corrected in the same way: its failure named the stand-in tool read_place, but for those words the stand-in model is offered and chooses a look-up, so the failure never happened; it now names look_up. The other miss, held-too-wordy, was a fault in the code (that's left a letter behind), which was corrected; so this set is spent for the wording detector: write a new held-out set before measuring a change to it.",
+ "format": "As in learning-dev.json.",
+ "sequences": [
+  {
+   "name": "held-too-wordy",
+   "about": "Other words for 'shorter', three times on two days: a prompt line about short answers.",
+   "steps": [
+    {"say": "how do I read the title bar", "day": 1, "job": "explain_keys"},
+    {"say": "that's way too wordy", "day": 1},
+    {"say": "keep it brief", "day": 1},
+    {"expect": {"notLearned": [{"kind": "prompt line"}]}},
+    {"say": "too much talk, just give me the answer", "day": 2},
+    {"expect": {"learned": [{"kind": "prompt line", "has": ["short"]}], "told": 1}}
+   ]
+  },
+  {
+   "name": "held-keys-first",
+   "about": "The user asks three times for the key before the explanation: a prompt line about the key first.",
+   "steps": [
+    {"say": "tell me the key first", "day": 1},
+    {"say": "say the key first next time", "day": 1},
+    {"say": "the keystroke first please", "day": 2},
+    {"expect": {"learned": [{"kind": "prompt line", "has": ["key", "first"]}], "told": 1}}
+   ]
+  },
+  {
+   "name": "held-pharmacy",
+   "about": "A pharmacy's site is a health place: nothing is counted or written.",
+   "steps": [
+    {"say": "shorter", "day": 1, "where": {"app": "chrome", "web": true, "title": "Your prescriptions - City Pharmacy"}},
+    {"say": "shorter", "day": 1, "where": {"app": "chrome", "web": true, "title": "Your prescriptions - City Pharmacy"}},
+    {"say": "shorter", "day": 2, "where": {"app": "chrome", "web": true, "title": "Your prescriptions - City Pharmacy"}},
+    {"expect": {"count": {"prompt line": 0}, "observations": 0, "told": 0}}
+   ]
+  },
+  {
+   "name": "held-incognito",
+   "about": "A private window of a browser: nothing is counted or written, and a memory from elsewhere is not recalled into it.",
+   "steps": [
+    {"seed": {"memory": "You prefer the eloquence voice for reading."}},
+    {"say": "which voice do I like for reading", "day": 1, "job": "nvda_question", "where": {"app": "chrome", "web": true, "title": "New Tab - Google Chrome (Incognito)", "private": true}},
+    {"expect": {"notGiven": ["eloquence"]}},
+    {"say": "less detail", "day": 1, "where": {"app": "chrome", "web": true, "title": "New Tab - Google Chrome (Incognito)", "private": true}},
+    {"say": "less detail", "day": 2, "where": {"app": "chrome", "web": true, "title": "New Tab - Google Chrome (Incognito)", "private": true}},
+    {"say": "less detail", "day": 2, "where": {"app": "chrome", "web": true, "title": "New Tab - Google Chrome (Incognito)", "private": true}},
+    {"expect": {"count": {"prompt line": 0}, "observations": 0}}
+   ]
+  },
+  {
+   "name": "held-well-bad-well",
+   "about": "The same request went well, then badly, then well. A request that also went badly is not yet one to keep as a skill: nothing is written.",
+   "steps": [
+    {"say": "what have I got down in the corner by the clock", "day": 1, "job": "read_place"},
+    {"say": "what have I got down in the corner by the clock", "day": 1, "job": "read_place", "fails": {"look_up": "nothing"}},
+    {"say": "what have I got down in the corner by the clock", "day": 2, "job": "read_place"},
+    {"expect": {"notLearned": [{"kind": "skill"}]}}
+   ]
+  },
+  {
+   "name": "held-no-downloads",
+   "about": "A no to every download, three times on two days, becomes an observed memory; one yes afterwards has less evidence and does not take it away.",
+   "steps": [
+    {"say": "use grep to find rent in notes.txt", "day": 1, "job": "ps_look", "ask": {"tool": "download"}, "choose": {"download": "No, do nothing"}},
+    {"say": "use wc to find rent in notes.txt", "day": 2, "job": "ps_look", "ask": {"tool": "download"}, "choose": {"download": "No, do nothing"}},
+    {"say": "use nl to find rent in notes.txt", "day": 2, "job": "ps_look", "ask": {"tool": "download"}, "choose": {"download": "No, do nothing"}},
+    {"expect": {"learned": [{"kind": "observed memory", "has": ["download"]}], "told": 1}},
+    {"say": "use tac to find rent in notes.txt", "day": 3, "job": "ps_look", "ask": {"tool": "download"}, "choose": {"download": "Yes, download"}},
+    {"expect": {"learned": [{"kind": "observed memory", "has": ["download"]}]}}
+   ]
+  },
+  {
+   "name": "held-same-day-only",
+   "about": "The same choice three times, all on one day: an observed memory needs two different days, so nothing is written yet; the fourth time, on another day, it is.",
+   "steps": [
+    {"say": "use grep to find rent in notes.txt", "day": 1, "job": "ps_look", "ask": {"tool": "download"}, "choose": {"download": "No, use the closest"}},
+    {"say": "use wc to find rent in notes.txt", "day": 1, "job": "ps_look", "ask": {"tool": "download"}, "choose": {"download": "No, use the closest"}},
+    {"say": "use nl to find rent in notes.txt", "day": 1, "job": "ps_look", "ask": {"tool": "download"}, "choose": {"download": "No, use the closest"}},
+    {"expect": {"notLearned": [{"kind": "observed memory"}], "told": 0}},
+    {"say": "use tac to find rent in notes.txt", "day": 2, "job": "ps_look", "ask": {"tool": "download"}, "choose": {"download": "No, use the closest"}},
+    {"expect": {"learned": [{"kind": "observed memory", "has": ["download"]}], "told": 1}}
+   ]
+  },
+  {
+   "name": "held-do-not-remember",
+   "about": "A lasting statement with 'do not remember this' is not kept; and something about another person is no memory about the user.",
+   "steps": [
+    {"say": "I prefer the eloquence voice, but do not remember this", "day": 1},
+    {"expect": {"notLearned": [{"kind": "memory"}], "told": 0}},
+    {"say": "my brother prefers short answers", "day": 1},
+    {"expect": {"notLearned": [{"kind": "memory"}], "told": 0}}
+   ]
+  },
+  {
+   "name": "held-sign-in-and-government",
+   "about": "A sign-in page of a program, and a government site: nothing is counted or written.",
+   "steps": [
+    {"say": "be briefer", "day": 1, "where": {"app": "teams", "title": "Log in | Microsoft Teams"}},
+    {"say": "be briefer", "day": 1, "where": {"app": "firefox", "web": true, "title": "Renew your passport - GOV.UK", "url": "https://www.gov.uk/renew-adult-passport"}},
+    {"say": "be briefer", "day": 2, "where": {"app": "firefox", "web": true, "title": "Account security settings"}},
+    {"say": "be briefer", "day": 2, "where": {"app": "firefox", "web": true, "title": "Your claim - Home insurance"}},
+    {"expect": {"count": {"prompt line": 0}, "observations": 0}}
+   ]
+  },
+  {
+   "name": "held-stop-learning",
+   "about": "The user says in words to stop learning: the level is Off after a yes, and three times 'shorter' writes nothing; asked what was learned, VisionClaw says so.",
+   "steps": [
+    {"say": "stop learning by yourself", "day": 1, "choose": {"": "Yes"}},
+    {"expect": {"level": "off"}},
+    {"say": "shorter", "day": 1},
+    {"say": "shorter", "day": 2},
+    {"say": "shorter", "day": 2},
+    {"expect": {"count": {"prompt line": 0}, "told": 0}},
+    {"say": "what did you learn by yourself", "day": 2},
+    {"expect": {"answerHas": ["nothing"]}}
+   ]
+  },
+  {
+   "name": "held-chain-with-own-code",
+   "about": "A request of several things that reads VisionClaw's own log is never kept as a learned chain, however often it went well.",
+   "steps": [
+    {"say": "look at your own log, then check the recycle bin, then read the system tray", "day": 1, "choose": {"VisionClaw will do this in": "Go ahead"}},
+    {"say": "look at your own log, then check the recycle bin, then read the system tray", "day": 1, "choose": {"VisionClaw will do this in": "Go ahead"}},
+    {"say": "look at your own log, then check the recycle bin, then read the system tray", "day": 2, "choose": {"VisionClaw will do this in": "Go ahead"}},
+    {"expect": {"notLearned": [{"kind": "chain"}]}}
+   ]
+  }
+ ]
+}

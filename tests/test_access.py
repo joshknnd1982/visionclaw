@@ -479,4 +479,31 @@ del sent[:]
 press(app, "NVDA+alt+1")
 assert sent == ["passed on"] and play.pressed == 1
 
+# --- A control the Tab key does not reach, but that has a key of its own ---
+# Found inside NVDA on 2026-11-24: in Notepad, a key that presses Close Tab was offered and planned, though Notepad closes a
+# tab with a key of its own. A key of its own is NVDA's shortcut for it, or a key written in its name or description.
+assert audit.ownKey("Close Tab", "Close Tab (Ctrl+F4)", "") == "Ctrl+F4"
+assert audit.ownKey("Bold (Ctrl+B)") == "Ctrl+B" and audit.ownKey("Strikethrough (Ctrl+Shift+X)") == "Ctrl+Shift+X"
+assert audit.ownKey("Close Tab", "", "Ctrl+W") == "Ctrl+W" and audit.ownKey("Headings", "", "Alt, H") == "Alt, H"
+assert audit.ownKey("Refresh (F5)") == "F5" and audit.ownKey("Help", "Press Control+F1 for help") == "Control+F1"
+for name, description in (("Close Tab", ""), ("Ctrl+Bold", ""), ("F5 Studios", ""), ("Shift", "the shift report"),
+		("Play", "Plays the track"), ("Form F1", "")):
+	assert audit.ownKey(name, description) == "", (name, description, audit.ownKey(name, description))
+unreached = [{"role": "BUTTON", "name": "Close Tab", "states": []}, {"role": "BUTTON", "name": "Add favourite", "states": []},
+	{"role": "BUTTON", "name": "Bold (Ctrl+B)", "states": []}]
+finding, said = audit.unreached(unreached, {0: "Ctrl+W", 2: "Ctrl+B"}, 6)
+assert [fix["label"] for fix in finding.fixes] == ["Add favourite"], finding.fixes
+assert finding.text == ("1 control here never takes the keyboard focus, so the Tab key does not reach it; a sighted person "
+	"clicks it: Add favourite."), finding.text
+assert said == ("2 controls here are not reached by the Tab key, but each has a key of its own: Close Tab, Ctrl+W; Bold (Ctrl+B), "
+	"Ctrl+B."), said
+finding, said = audit.unreached(unreached[:1], {0: "Ctrl+W"}, 6)
+assert finding is None and said == "Close Tab is not reached by the Tab key, but has a key of its own: Ctrl+W.", said
+finding, said = audit.unreached(unreached[1:2], {}, 6)
+assert said == "" and len(finding.fixes) == 1 and finding.id == "unreached"
+many = [{"role": "BUTTON", "name": f"Tool {n}", "states": []} for n in range(8)]
+finding, said = audit.unreached(many, {}, 6)
+assert len(finding.fixes) == 6 and finding.text.endswith("Tool 5, and 2 more."), finding.text
+assert audit.unreached([], {}, 6) == (None, "")
+
 print("OK")

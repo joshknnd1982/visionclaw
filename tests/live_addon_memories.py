@@ -11,6 +11,8 @@ add-on follow the memory (the key the user said, the program it is for), and is 
 """
 import os
 import sys
+import atexit
+import shutil
 import tempfile
 import time
 
@@ -41,6 +43,7 @@ def main():
 	rt = runtime.ModelRuntime(harness.ENGINE_DIR, models, lambda: chosen)
 	print("coder:", rt.entry(CODER)["name"])
 	base = tempfile.mkdtemp()
+	atexit.register(shutil.rmtree, base, True)  # a test cleans up after itself (CLAUDE.md, the rule on cleaning up)
 	kept = memories.Memories(os.path.join(base, "memories"))
 	kept.add("in this game my money key is NVDA+shift+M", program="spacetrader")
 	kept.add("I prefer short answers")

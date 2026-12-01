@@ -1,0 +1,68 @@
+{
+ "label": "cpu-35b-after",
+ "backend": "cpu",
+ "models": {
+  "backend": "cpu",
+  "visionModel": "qwen3.5-35b-a3b",
+  "coderModel": "qwen3.5-35b-a3b-coder"
+ },
+ "where": "One model does both jobs and runs on the processor.",
+ "questions": [
+  {
+   "loaded": false,
+   "first": 36.1,
+   "pieces": 43,
+   "allowed": 180.0,
+   "longest": 36.1,
+   "took": 38.8,
+   "stalled": false
+  },
+  {
+   "loaded": true,
+   "first": 4.5,
+   "pieces": 18,
+   "allowed": 180.0,
+   "longest": 4.5,
+   "took": 5.5,
+   "stalled": false
+  },
+  {
+   "loaded": true,
+   "first": 5.1,
+   "pieces": 40,
+   "allowed": 180.0,
+   "longest": 5.1,
+   "took": 7.4,
+   "stalled": false
+  }
+ ],
+ "tasks": [
+  {
+   "request": "write a powershell command that lists the files in my downloads folder that are older than a year",
+   "right": true,
+   "done": true,
+   "rounds": 1,
+   "ending": "",
+   "seconds": 39.9,
+   "modelCalls": 1
+  },
+  {
+   "request": "write a powershell one-liner that prints today's date as year, month, day",
+   "right": true,
+   "done": true,
+   "rounds": 1,
+   "ending": "",
+   "seconds": 6.3,
+   "modelCalls": 1
+  },
+  {
+   "request": "have powershell add up the size of the pdf files in my downloads folder",
+   "right": true,
+   "done": true,
+   "rounds": 1,
+   "ending": "",
+   "seconds": 8.3,
+   "modelCalls": 1
+  }
+ ]
+}

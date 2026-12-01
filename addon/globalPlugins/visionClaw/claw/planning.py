@@ -37,8 +37,9 @@ import re
 import threading
 import time
 
-from . import concepts, debuglog, places
+from . import concepts, debuglog, lookup, places, readback, shapes
 from .memory import wordList
+from . import safewrite
 
 # --- Where the user is ---
 
@@ -259,10 +260,8 @@ class Plans:
 			return
 		try:
 			os.makedirs(os.path.dirname(self._path), exist_ok=True)
-			temporary = self._path + ".tmp"
-			with open(temporary, "w", encoding="utf-8") as f:
+			with safewrite.atomic(self._path, encoding="utf-8") as f:
 				json.dump(self._plans, f, ensure_ascii=False, indent=1)
-			os.replace(temporary, self._path)
 		except OSError as e:
 			debuglog.error("planning", "The plans that worked before could not be saved", e)
 
@@ -359,10 +358,8 @@ class Outcomes:
 			if self._path:
 				try:
 					os.makedirs(os.path.dirname(self._path), exist_ok=True)
-					temporary = self._path + ".tmp"
-					with open(temporary, "w", encoding="utf-8") as f:
+					with safewrite.atomic(self._path, encoding="utf-8") as f:
 						json.dump(counts, f, indent=1)
-					os.replace(temporary, self._path)
 				except OSError as e:
 					debuglog.error("planning", "How requests went with each model could not be saved", e)
 
@@ -374,11 +371,28 @@ class Outcomes:
 
 # What a step's result begins with when nothing was done, though the step ended.
 _NOTHING_DONE = ("You said no", "VisionClaw did not do this", "Nothing was")
+# What the answer says, anywhere in it, when nothing that was looked up answers the question: a model read what was
+# found and said none of it does (lookup.NO_ANSWER), or no line of it mentions what was asked (shapes.notMentioned).
+# Plain code's own sentences, so they are found as they are written. Found inside NVDA on 2026-11-24: "how do I read
+# this book" was answered so, counted as gone well, kept as a plan and learned as a skill.
+_NOT_ANSWERED = (lookup.NO_ANSWER, shapes.notMentioned(""), "What was looked up does not mention ")
+
+
+def foundNothing(step):
+	"""Whether a step is a way that only looks and found nothing at all: a PowerShell ability, or VisionClaw's own
+	pocket tool, whose facts say it gave no row (claw/psabilities.py). Such a step says nothing about whether it was
+	the right way: "That log has no errors" can be the right answer, and "No line in those files has ..." from an
+	ability that does not do what was asked the wrong one. Found inside NVDA on 2026-11-24."""
+	data = getattr(step, "data", None)
+	if not isinstance(data, dict) or not data.get("ability"):
+		return False
+	return data.get("rows") == 0 and str(data.get("risk") or "READ") == "READ"
 
 
 def outcome(task):
 	"""How a request went, for counting its plan: True when every step was done and nothing says that nothing
-	was done; False when a step failed or nothing was done; None when the user said no, which says nothing
+	was done; False when a step failed, nothing was done, or the answer says that nothing that was found answers
+	the question; None when the user said no, or a way that only looks found nothing at all, which say nothing
 	about the plan."""
 	steps = list(getattr(task, "steps", None) or [])
 	if not steps:
@@ -386,12 +400,20 @@ def outcome(task):
 	results = [str(getattr(step, "result", "") or "") for step in steps]
 	if any(result.startswith("You said no") for result in results):
 		return None
+	empty = False
 	for step, result in zip(steps, results):
 		if getattr(step, "replaced", False):
 			continue
 		if getattr(step, "status", "") != "done" or result.startswith(_NOTHING_DONE) or unanswered(result):
 			return False
-	return True
+		if any(said in result for said in _NOT_ANSWERED):
+			return False
+		# A step whose own look afterwards saw no change did not go well (claw/readback.py), so nothing is learned from
+		# it. Found inside NVDA on 2026-11-24: typing that reached nothing was counted as gone well.
+		if readback.notSeen(result):
+			return False
+		empty = empty or foundNothing(step)
+	return None if empty else True
 
 
 def wentWell(task):
@@ -413,6 +435,8 @@ _UNANSWERED = (
 		r"(?:show|include|contain|display)\b", re.IGNORECASE),
 	re.compile(r"\bnot\s+(?:visible|shown|included)\s+in\s+(?:this|the)\s+(?:image|picture|screenshot|photo)\b", re.IGNORECASE),
 	re.compile(r"^(?:Windows did not say what is in|No text was found|Nothing was found in this window)\b"),
+	# What was learned of a window's layout has no thing of the name that was asked for (claw/windowlearn.whereText).
+	re.compile(r"^VisionClaw found nothing called\b"),
 )
 
 
@@ -435,6 +459,9 @@ NEXT_WAYS = (
 	# Windows said nothing about a place that is always on the screen: look at its picture.
 	(("read_place",), "describe",
 		lambda part: any(places.always(ident) and ident != places.DESKTOP for ident in places.named(part))),
+	# A thing that was asked for by name is not among what VisionClaw learned of the window's layout: NVDA, the
+	# program, its window, Windows and the scratchpads are asked, as for any question.
+	(("learn_layout",), "nvda_question", lambda part: True),
 )
 # How many other ways are tried for one part, at most.
 MAX_NEXT = 2

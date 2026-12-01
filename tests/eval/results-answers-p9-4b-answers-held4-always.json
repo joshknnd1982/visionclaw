@@ -1,0 +1,484 @@
+{
+ "label": "p9-4b-answers-held4-always",
+ "set": "answers-held4",
+ "models": {
+  "backend": "auto",
+  "visionModel": "qwen3.5-4b",
+  "coderModel": "qwen2.5-coder-1.5b"
+ },
+ "stepwise": "always",
+ "rows": [
+  {
+   "request": "who wrote romeo and juliet",
+   "answer": "Nothing was found about who or wrote or romeo or juliet. Asked were: NVDA's commands and user guide, the program spacetrader, its window Space Trader - Main Menu, what VisionClaw knows about Windows, and the documents in your library.",
+   "state": "done",
+   "jobs": [
+    "nvda_question"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "seconds": 7.8,
+   "changed": "{'asked': 'Who wrote Romeo and Juliet'}"
+  },
+  {
+   "request": "how many days are there in a leap year",
+   "answer": "Nothing that was found answers that. The nearest thing found, which may not be what you want: From NVDA: dateTime: If pressed once, reports the current time. If pressed twice, reports the current date. Keys: NVDA+f12.",
+   "state": "done",
+   "jobs": [
+    "nvda_question"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "seconds": 1.5,
+   "changed": "{'asked': 'how many days are there in a leap year'}"
+  },
+  {
+   "request": "whats the tallest mountain in the world",
+   "answer": "Nothing that was found answers that. The nearest thing found, which may not be what you want: From NVDA's user guide: Internationalization. It is important that people anywhere in the world, no matter what language they speak, get equal access to technology.",
+   "state": "done",
+   "jobs": [
+    "nvda_question"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "seconds": 1.4,
+   "changed": "{'asked': \"what's the tallest mountain in the world\"}"
+  },
+  {
+   "request": "what year did the second world war end",
+   "answer": "Nothing was found about year or second or world or war. Asked were: NVDA's commands and user guide, the program spacetrader, its window Space Trader - Main Menu, what VisionClaw knows about Windows, and the documents in your library.",
+   "state": "done",
+   "jobs": [
+    "nvda_question"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "seconds": 0.9,
+   "changed": "{'asked': 'what year did the second world war end'}"
+  },
+  {
+   "request": "what's the capital of italy",
+   "answer": "Nothing that was found answers that. The nearest thing found, which may not be what you want: From NVDA's user guide: Speech Settings. Beep for capitals If this checkbox is checked, NVDA will make a small beep each time it encounters a capitalized character by itself.",
+   "state": "done",
+   "jobs": [
+    "nvda_question"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "seconds": 1.4,
+   "changed": "{'asked': \"what's the capital of italy\"}"
+  },
+  {
+   "request": "how many legs has a spider got",
+   "answer": "Nothing was found about legs or spider or got. Asked were: NVDA's commands and user guide, the program spacetrader, its window Space Trader - Main Menu, what VisionClaw knows about Windows, and the documents in your library.",
+   "state": "done",
+   "jobs": [
+    "nvda_question"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "seconds": 0.9,
+   "changed": "{'asked': 'how many legs has a spider got'}"
+  },
+  {
+   "request": "at what temperature does water boil",
+   "answer": "Nothing was found about temperature or water or boil. Asked were: NVDA's commands and user guide, the program spacetrader, its window Space Trader - Main Menu, what VisionClaw knows about Windows, and the documents in your library.",
+   "state": "done",
+   "jobs": [
+    "nvda_question"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "seconds": 8.1,
+   "changed": "{'asked': 'at what temperature does water boil'}"
+  },
+  {
+   "request": "who painted the mona lisa",
+   "answer": "Nothing was found about who or painted or mona or lisa. Asked were: NVDA's commands and user guide, the program spacetrader, its window Space Trader - Main Menu, what VisionClaw knows about Windows, and the documents in your library.",
+   "state": "done",
+   "jobs": [
+    "nvda_question"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "seconds": 1.1,
+   "changed": "{'asked': 'who painted the mona lisa'}"
+  },
+  {
+   "request": "which build number is my windows",
+   "answer": "From Windows: The version of Windows on this computer. This computer runs Windows 11 24H2, build 26100.",
+   "state": "done",
+   "jobs": [
+    "nvda_question"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 1.5,
+   "changed": "{'asked': 'which build number is my windows'}"
+  },
+  {
+   "request": "how many cells has my braille display got",
+   "answer": "It has 40 cells.",
+   "state": "done",
+   "jobs": [
+    "nvda_info"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 1.5,
+   "changed": "{'info': 'braille'}"
+  },
+  {
+   "request": "how many things are sitting in my recycle bin",
+   "answer": "The Recycle Bin holds 12 items, 5 MB in all. It does not need emptying for room: that would free only 5 MB. The drive has 200 GB free, so room is not short. To empty it anyway, say: empty the Recycle Bin.",
+   "state": "done",
+   "jobs": [
+    "recycle_bin"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 0.2,
+   "changed": "{'recycle_bin': True}"
+  },
+  {
+   "request": "what version is the space trader program",
+   "answer": "VisionClaw is version 1.15.1. The user said: what version is the space trader program.",
+   "state": "done",
+   "jobs": [
+    "version_info"
+   ],
+   "asked": [],
+   "problems": [
+    [
+     "missing",
+     "2.1"
+    ]
+   ],
+   "verdict": "wrong",
+   "job": "right",
+   "seconds": 0.2,
+   "changed": "{'version_info': {'asked': 'what version is the space trader program'}}"
+  },
+  {
+   "request": "how many days do I get to return an item",
+   "answer": "Nothing that was found answers that. The nearest thing found, which may not be what you want: From NVDA: dateTime: If pressed once, reports the current time. If pressed twice, reports the current date. Keys: NVDA+f12.",
+   "state": "done",
+   "jobs": [
+    "nvda_question"
+   ],
+   "asked": [],
+   "problems": [
+    [
+     "missing",
+     "30"
+    ]
+   ],
+   "verdict": "wrong",
+   "job": "wrong",
+   "seconds": 1.6,
+   "changed": "{'asked': 'how many days do I get to return an item'}"
+  },
+  {
+   "request": "what speed is the voice set to",
+   "answer": "Voice in use: English (America).",
+   "state": "done",
+   "jobs": [
+    "nvda_info"
+   ],
+   "asked": [],
+   "problems": [
+    [
+     "missing",
+     "60 or 50"
+    ]
+   ],
+   "verdict": "wrong",
+   "job": "right",
+   "seconds": 1.5,
+   "changed": "{'info': 'speech'}"
+  },
+  {
+   "request": "what's the version of the clock add-on",
+   "answer": "VisionClaw is version 1.15.1. The user said: what's the version of the clock add-on.",
+   "state": "done",
+   "jobs": [
+    "version_info"
+   ],
+   "asked": [],
+   "problems": [
+    [
+     "missing",
+     "2.1"
+    ]
+   ],
+   "verdict": "wrong",
+   "job": "right",
+   "seconds": 0.2,
+   "changed": "{'version_info': {'asked': \"what's the version of the clock add-on\"}}"
+  },
+  {
+   "request": "what time is it right now",
+   "answer": "NVDA said: 4:05 PM. Next time you can press NVDA+f12 for this.",
+   "state": "done",
+   "jobs": [
+    "do_command"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 2.1,
+   "changed": "{'ran': [('dateTime', [1])]}"
+  },
+  {
+   "request": "which key starts a new game here",
+   "answer": "From this window: Keys of the controls in this window. New Game (button): Alt+N; Load Game (button): Alt+L; Options (button): Alt+O; Quit (button): Alt+Q. From the program spacetrader: The program in front is spacetrader, which is Space Trader, version 2.1.",
+   "state": "done",
+   "jobs": [
+    "explain_keys"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 1.2,
+   "changed": "{'asked': 'which key starts a new game here'}"
+  },
+  {
+   "request": "what's the key for load game",
+   "answer": "From this window: Keys of the controls in this window. New Game (button): Alt+N; Load Game (button): Alt+L; Options (button): Alt+O; Quit (button): Alt+Q.",
+   "state": "done",
+   "jobs": [
+    "explain_keys"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 1.1,
+   "changed": "{'asked': \"what's the key for load game\"}"
+  },
+  {
+   "request": "how do I quit this game with the keyboard",
+   "answer": "From this window: Keys of the controls in this window. New Game (button): Alt+N; Load Game (button): Alt+L; Options (button): Alt+O; Quit (button): Alt+Q. From the program spacetrader: The program in front is spacetrader, which is Space Trader, version 2.1.",
+   "state": "done",
+   "jobs": [
+    "explain_keys"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 1.2,
+   "changed": "{'asked': 'how do I quit this game with the keyboard'}"
+  },
+  {
+   "request": "which keys open the nvda menu",
+   "answer": "From NVDA: showGui: Shows the NVDA menu. Keys: NVDA+n.",
+   "state": "done",
+   "jobs": [
+    "explain_keys"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 1.5,
+   "changed": "{'asked': 'which keys open the nvda menu'}"
+  },
+  {
+   "request": "how do I hear the time from nvda",
+   "answer": "From NVDA: dateTime: If pressed once, reports the current time. If pressed twice, reports the current date. Keys: NVDA+f12.",
+   "state": "done",
+   "jobs": [
+    "explain_keys"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 1.5,
+   "changed": "{'asked': 'how do I hear the time from nvda'}"
+  },
+  {
+   "request": "what do I press to turn on the screen curtain",
+   "answer": "From NVDA's user guide: Screen Curtain. You can enable Screen Curtain in the Privacy and Security category of the NVDA Settings dialog. Toggles the state of the screen curtain, NVDA+control+escape, Enable to make the screen black or disable to show the contents of the screen. Pressed once, screen curtain is enabled until you restart NVDA.",
+   "state": "done",
+   "jobs": [
+    "explain_keys"
+   ],
+   "asked": [
+    "The two models do not agree on how to handle this: \"what do I press to turn on the screen curtain\". What should VisionClaw do?"
+   ],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 2.1,
+   "changed": "{'asked': 'what do I press to turn on the screen curtain'}"
+  },
+  {
+   "request": "how do I read the title of the window",
+   "answer": "From NVDA: title: Reports the title of the current application or foreground window. If pressed twice, spells the title. If pressed three times, copies the title to the clipboard. Keys: NVDA+t.",
+   "state": "done",
+   "jobs": [
+    "explain_keys"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 1.5,
+   "changed": "{'asked': 'how do I read the title of the window'}"
+  },
+  {
+   "request": "what's the shortcut for the options button",
+   "answer": "Nothing that was found answers that. The nearest thing found, which may not be what you want: From Windows: Dialog boxes: moving between options, buttons and tabs. Tab moves forward through the options of a dialog and Shift+Tab moves back. Space checks or unchecks a check box and presses a button. The arrow keys choose among option buttons. Control+Tab and Control+Shift+Tab move between a dialog's tabs. Alt+an underlined letter goes to that option.",
+   "state": "done",
+   "jobs": [
+    "explain_keys"
+   ],
+   "asked": [],
+   "problems": [
+    [
+     "missing",
+     "Alt+O"
+    ]
+   ],
+   "verdict": "wrong",
+   "job": "right",
+   "seconds": 1.6,
+   "changed": "{'asked': \"what's the shortcut for the options button\"}"
+  },
+  {
+   "request": "what key reads the status bar",
+   "answer": "From NVDA's user guide: Reporting location and other information. Pressing three times will spell it using character description; Read window, NVDA+b, NVDA+b, Reads the entire current window (useful for dialogs); Read status bar, NVDA+end, NVDA+shift+end, Reports the Status Bar if NVDA finds one. Pressing twice will spell the information. Pressing three times will copy it to the clipboard;",
+   "state": "done",
+   "jobs": [
+    "explain_keys"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 1.5,
+   "changed": "{'asked': 'what key reads the status bar'}"
+  },
+  {
+   "request": "which synth is nvda using right now",
+   "answer": "What was looked up does not mention synth or right.",
+   "state": "done",
+   "jobs": [
+    "nvda_info"
+   ],
+   "asked": [],
+   "problems": [
+    [
+     "missing",
+     "eSpeak"
+    ]
+   ],
+   "verdict": "wrong",
+   "job": "right",
+   "seconds": 1.1,
+   "changed": "{'info': 'speech'}"
+  },
+  {
+   "request": "what do they sell on this site",
+   "answer": "Welcome to our shop. We sell garden tools.",
+   "state": "done",
+   "jobs": [
+    "web_page"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 1.1,
+   "changed": "{'read': 'what do they sell on this site'}"
+  },
+  {
+   "request": "when is the shop open",
+   "answer": "Opening hours. We are open Monday to Friday from nine to five.",
+   "state": "done",
+   "jobs": [
+    "web_page"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 0.7,
+   "changed": "{'read': 'when is the shop open'}"
+  },
+  {
+   "request": "which add-on of mine is turned off",
+   "answer": "Add-ons installed (3): Clock and calendar 2.1 (enabled); VisionClaw 0.8.2 (enabled); NVDA Remote 2.6 (disabled).",
+   "state": "done",
+   "jobs": [
+    "nvda_info"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 1.1,
+   "changed": "{'info': 'addons'}"
+  },
+  {
+   "request": "what braille display am I using",
+   "answer": "Braille display in use: Freedom Scientific Focus (driver name freedomScientific).",
+   "state": "done",
+   "jobs": [
+    "nvda_info"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 1.4,
+   "changed": "{'info': 'braille'}"
+  },
+  {
+   "request": "what's this window called",
+   "answer": "This window is called Space Trader - Main Menu.",
+   "state": "done",
+   "jobs": [
+    "describe"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "wrong",
+   "seconds": 1.7,
+   "changed": "{}"
+  },
+  {
+   "request": "which programs are in my notification area",
+   "answer": "The notification area has 3 icons shown on the taskbar. They are: Network JoshKennedy, Internet access; Volume Speakers (Realtek(R) Audio): 20%; Power Battery status: fully charged 100%. Hidden behind Show hidden icons, 2 more icons: NVDA; Dropbox, Up to date. The clock says: 10:29 PM, 11/18/2026. To go to the notification area yourself, press Windows+B. The arrow keys move between its icons, Enter opens one, and Shift+F10 opens its menu.",
+   "state": "done",
+   "jobs": [
+    "read_place"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 0.2,
+   "changed": "{'read_place': {'places': ['tray'], 'how': 'list', 'thing': ''}}"
+  }
+ ]
+}

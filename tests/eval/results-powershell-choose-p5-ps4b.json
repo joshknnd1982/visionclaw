@@ -1,0 +1,1262 @@
+{
+ "label": "p5-ps4b",
+ "what": "choose",
+ "models": {
+  "backend": "auto",
+  "visionModel": "qwen3.5-9b",
+  "coderModel": "qwen3.5-9b-coder"
+ },
+ "rows": [
+  {
+   "request": "is grep on this computer",
+   "mode": "built",
+   "expect": "command-here",
+   "expectLinks": [],
+   "got": [
+    "command-here"
+   ],
+   "fields": {
+    "name": {
+     "got": "grep",
+     "wanted": "grep",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "command-here"
+   }
+  },
+  {
+   "request": "is grep on this computer",
+   "mode": "alone",
+   "expect": "command-here",
+   "expectLinks": [],
+   "got": [
+    "command-here"
+   ],
+   "fields": {
+    "name": {
+     "got": "grep",
+     "wanted": "grep",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- command-here: Says whether a command-line tool or a PowerShell command of a given name is on this computer, and what is closest to it where it is not.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"is grep on this computer\"\nWhich one fits?",
+     "answer": {
+      "ability": "command-here"
+     },
+     "seconds": 6.6
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"is grep on this computer\"\nFill in for \"Say whether a command or tool is on this computer\":\n- name: the command's or tool's name",
+     "answer": {
+      "name": "grep"
+     },
+     "seconds": 0.5
+    }
+   ],
+   "seconds": 7.1,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "command-here"
+   }
+  },
+  {
+   "request": "is jq installed on this pc",
+   "mode": "built",
+   "expect": "command-here",
+   "expectLinks": [],
+   "got": [
+    "command-here"
+   ],
+   "fields": {
+    "name": {
+     "got": "jq",
+     "wanted": "jq",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "command-here"
+   }
+  },
+  {
+   "request": "is jq installed on this pc",
+   "mode": "alone",
+   "expect": "command-here",
+   "expectLinks": [],
+   "got": [
+    "command-here"
+   ],
+   "fields": {
+    "name": {
+     "got": "jq",
+     "wanted": "jq",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- command-here: Says whether a command-line tool or a PowerShell command of a given name is on this computer, and what is closest to it where it is not.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"is jq installed on this pc\"\nWhich one fits?",
+     "answer": {
+      "ability": "command-here"
+     },
+     "seconds": 0.6
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"is jq installed on this pc\"\nFill in for \"Say whether a command or tool is on this computer\":\n- name: the command's or tool's name",
+     "answer": {
+      "name": "jq"
+     },
+     "seconds": 0.4
+    }
+   ],
+   "seconds": 1.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "command-here"
+   }
+  },
+  {
+   "request": "what can i use instead of grep",
+   "mode": "built",
+   "expect": "closest-tool",
+   "expectLinks": [],
+   "got": [
+    "closest-tool"
+   ],
+   "fields": {
+    "tool": {
+     "got": "grep",
+     "wanted": "grep",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "closest-tool"
+   }
+  },
+  {
+   "request": "what can i use instead of grep",
+   "mode": "alone",
+   "expect": "closest-tool",
+   "expectLinks": [],
+   "got": [
+    "closest-tool"
+   ],
+   "fields": {
+    "tool": {
+     "got": "grep",
+     "wanted": "grep",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- closest-tool: Says which command or tool on this computer does the same job as a command-line tool the user names, such as grep, sed or curl, and whether VisionClaw can download the tool itself.\n- tool-about: Says in plain words what a command-line tool such as tac, nl or grep does, whether it is on this computer, and what does the same job here.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"what can i use instead of grep\"\nWhich one fits?",
+     "answer": {
+      "ability": "closest-tool"
+     },
+     "seconds": 0.6
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"what can i use instead of grep\"\nFill in for \"Say what is closest to a tool that is not here\":\n- tool: the name of the tool that is asked about",
+     "answer": {
+      "tool": "grep"
+     },
+     "seconds": 0.4
+    }
+   ],
+   "seconds": 1.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "closest-tool"
+   }
+  },
+  {
+   "request": "what's the closest thing to sed on this computer",
+   "mode": "built",
+   "expect": "closest-tool",
+   "expectLinks": [],
+   "got": [
+    "closest-tool"
+   ],
+   "fields": {
+    "tool": {
+     "got": "sed",
+     "wanted": "sed",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "closest-tool"
+   }
+  },
+  {
+   "request": "what's the closest thing to sed on this computer",
+   "mode": "alone",
+   "expect": "closest-tool",
+   "expectLinks": [],
+   "got": [
+    "command-here"
+   ],
+   "fields": {
+    "tool": {
+     "got": null,
+     "wanted": "sed",
+     "right": false
+    }
+   },
+   "abilityRight": false,
+   "linksRight": true,
+   "right": false,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- closest-tool: Says which command or tool on this computer does the same job as a command-line tool the user names, such as grep, sed or curl, and whether VisionClaw can download the tool itself.\n- command-here: Says whether a command-line tool or a PowerShell command of a given name is on this computer, and what is closest to it where it is not.\n- tool-about: Says in plain words what a command-line tool such as tac, nl or grep does, whether it is on this computer, and what does the same job here.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"what's the closest thing to sed on this computer\"\nWhich one fits?",
+     "answer": {
+      "ability": "command-here"
+     },
+     "seconds": 0.7
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"what's the closest thing to sed on this computer\"\nFill in for \"Say whether a command or tool is on this computer\":\n- name: the command's or tool's name",
+     "answer": {
+      "name": "sed"
+     },
+     "seconds": 0.4
+    }
+   ],
+   "seconds": 1.1,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "closest-tool"
+   }
+  },
+  {
+   "request": "is there anything like awk here",
+   "mode": "built",
+   "expect": "closest-tool",
+   "expectLinks": [],
+   "got": [
+    "closest-tool"
+   ],
+   "fields": {
+    "tool": {
+     "got": "awk",
+     "wanted": "awk",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "closest-tool"
+   }
+  },
+  {
+   "request": "is there anything like awk here",
+   "mode": "alone",
+   "expect": "closest-tool",
+   "expectLinks": [],
+   "got": [
+    "closest-tool"
+   ],
+   "fields": {
+    "tool": {
+     "got": "awk",
+     "wanted": "awk",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- closest-tool: Says which command or tool on this computer does the same job as a command-line tool the user names, such as grep, sed or curl, and whether VisionClaw can download the tool itself.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"is there anything like awk here\"\nWhich one fits?",
+     "answer": {
+      "ability": "closest-tool"
+     },
+     "seconds": 0.6
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"is there anything like awk here\"\nFill in for \"Say what is closest to a tool that is not here\":\n- tool: the name of the tool that is asked about",
+     "answer": {
+      "tool": "awk"
+     },
+     "seconds": 0.4
+    }
+   ],
+   "seconds": 1.1,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "closest-tool"
+   }
+  },
+  {
+   "request": "what's the alternative to curl on this pc",
+   "mode": "built",
+   "expect": "closest-tool",
+   "expectLinks": [],
+   "got": [
+    "closest-tool"
+   ],
+   "fields": {
+    "tool": {
+     "got": "curl",
+     "wanted": "curl",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "closest-tool"
+   }
+  },
+  {
+   "request": "what's the alternative to curl on this pc",
+   "mode": "alone",
+   "expect": "closest-tool",
+   "expectLinks": [],
+   "got": [
+    "closest-tool"
+   ],
+   "fields": {
+    "tool": {
+     "got": "curl",
+     "wanted": "curl",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- closest-tool: Says which command or tool on this computer does the same job as a command-line tool the user names, such as grep, sed or curl, and whether VisionClaw can download the tool itself.\n- command-here: Says whether a command-line tool or a PowerShell command of a given name is on this computer, and what is closest to it where it is not.\n- tool-about: Says in plain words what a command-line tool such as tac, nl or grep does, whether it is on this computer, and what does the same job here.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"what's the alternative to curl on this pc\"\nWhich one fits?",
+     "answer": {
+      "ability": "closest-tool"
+     },
+     "seconds": 0.6
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"what's the alternative to curl on this pc\"\nFill in for \"Say what is closest to a tool that is not here\":\n- tool: the name of the tool that is asked about",
+     "answer": {
+      "tool": "curl"
+     },
+     "seconds": 0.4
+    }
+   ],
+   "seconds": 1.1,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "closest-tool"
+   }
+  },
+  {
+   "request": "which tool that i already have is most similar to wget",
+   "mode": "built",
+   "expect": "closest-tool",
+   "expectLinks": [],
+   "got": [
+    "closest-tool"
+   ],
+   "fields": {
+    "tool": {
+     "got": "wget",
+     "wanted": "wget",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "closest-tool"
+   }
+  },
+  {
+   "request": "which tool that i already have is most similar to wget",
+   "mode": "alone",
+   "expect": "closest-tool",
+   "expectLinks": [],
+   "got": [
+    "closest-tool"
+   ],
+   "fields": {
+    "tool": {
+     "got": "wget",
+     "wanted": "wget",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- closest-tool: Says which command or tool on this computer does the same job as a command-line tool the user names, such as grep, sed or curl, and whether VisionClaw can download the tool itself.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"which tool that i already have is most similar to wget\"\nWhich one fits?",
+     "answer": {
+      "ability": "closest-tool"
+     },
+     "seconds": 0.7
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"which tool that i already have is most similar to wget\"\nFill in for \"Say what is closest to a tool that is not here\":\n- tool: the name of the tool that is asked about",
+     "answer": {
+      "tool": "wget"
+     },
+     "seconds": 0.4
+    }
+   ],
+   "seconds": 1.1,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "closest-tool"
+   }
+  },
+  {
+   "request": "what does the tac tool do",
+   "mode": "built",
+   "expect": "tool-about",
+   "expectLinks": [],
+   "got": [
+    "tool-about"
+   ],
+   "fields": {
+    "tool": {
+     "got": "tac",
+     "wanted": "tac",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "tool-about"
+   }
+  },
+  {
+   "request": "what does the tac tool do",
+   "mode": "alone",
+   "expect": "tool-about",
+   "expectLinks": [],
+   "got": [
+    "tool-about"
+   ],
+   "fields": {
+    "tool": {
+     "got": "tac",
+     "wanted": "tac",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- tool-about: Says in plain words what a command-line tool such as tac, nl or grep does, whether it is on this computer, and what does the same job here.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"what does the tac tool do\"\nWhich one fits?",
+     "answer": {
+      "ability": "tool-about"
+     },
+     "seconds": 0.7
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"what does the tac tool do\"\nFill in for \"Say what a command-line tool is for\":\n- tool: the name of the tool that is asked about",
+     "answer": {
+      "tool": "tac"
+     },
+     "seconds": 0.4
+    }
+   ],
+   "seconds": 1.1,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "tool-about"
+   }
+  },
+  {
+   "request": "what is the nl command for",
+   "mode": "built",
+   "expect": "tool-about",
+   "expectLinks": [],
+   "got": [
+    "tool-about"
+   ],
+   "fields": {
+    "tool": {
+     "got": "nl",
+     "wanted": "nl",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "tool-about"
+   }
+  },
+  {
+   "request": "what is the nl command for",
+   "mode": "alone",
+   "expect": "tool-about",
+   "expectLinks": [],
+   "got": [
+    "tool-about"
+   ],
+   "fields": {
+    "tool": {
+     "got": "nl",
+     "wanted": "nl",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- tool-about: Says in plain words what a command-line tool such as tac, nl or grep does, whether it is on this computer, and what does the same job here.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"what is the nl command for\"\nWhich one fits?",
+     "answer": {
+      "ability": "tool-about"
+     },
+     "seconds": 0.5
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"what is the nl command for\"\nFill in for \"Say what a command-line tool is for\":\n- tool: the name of the tool that is asked about",
+     "answer": {
+      "tool": "nl"
+     },
+     "seconds": 0.4
+    }
+   ],
+   "seconds": 1.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "tool-about"
+   }
+  },
+  {
+   "request": "use grep to find the lines that mention budget in my work folder",
+   "mode": "built",
+   "expect": "search-text",
+   "expectLinks": [],
+   "got": [
+    "search-text"
+   ],
+   "fields": {
+    "text": {
+     "got": "budget",
+     "wanted": "budget",
+     "right": true
+    },
+    "folder": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-yqafy4xy\\Documents\\work",
+     "wanted": "work",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "search-text"
+   }
+  },
+  {
+   "request": "use grep to find the lines that mention budget in my work folder",
+   "mode": "alone",
+   "expect": "search-text",
+   "expectLinks": [],
+   "got": [
+    "search-text"
+   ],
+   "fields": {
+    "text": {
+     "got": "budget",
+     "wanted": "budget",
+     "right": true
+    },
+    "folder": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-yqafy4xy\\Documents\\work",
+     "wanted": "work",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- search-text: Finds the lines that hold a word or phrase in the files of a folder and of the folders below it.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"use grep to find the lines that mention budget in my work folder\"\nWhich one fits?",
+     "answer": {
+      "ability": "search-text"
+     },
+     "seconds": 0.7
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"use grep to find the lines that mention budget in my work folder\"\nFill in for \"Search for text in the files of a folder\":\n- text: the word or words to look for, exactly as the user said them\n- folder: the name of the folder",
+     "answer": {
+      "text": "budget",
+      "folder": "work folder"
+     },
+     "seconds": 0.6
+    }
+   ],
+   "seconds": 1.3,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "search-text"
+   }
+  },
+  {
+   "request": "grep for dentist in my documents folder",
+   "mode": "built",
+   "expect": "search-text",
+   "expectLinks": [],
+   "got": [
+    "search-text"
+   ],
+   "fields": {
+    "text": {
+     "got": "dentist",
+     "wanted": "dentist",
+     "right": true
+    },
+    "folder": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-yqafy4xy\\Documents",
+     "wanted": "Documents",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "search-text"
+   }
+  },
+  {
+   "request": "grep for dentist in my documents folder",
+   "mode": "alone",
+   "expect": "search-text",
+   "expectLinks": [],
+   "got": [
+    "search-text"
+   ],
+   "fields": {
+    "text": {
+     "got": "dentist",
+     "wanted": "dentist",
+     "right": true
+    },
+    "folder": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-yqafy4xy\\Documents",
+     "wanted": "Documents",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- search-text: Finds the lines that hold a word or phrase in the files of a folder and of the folders below it.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"grep for dentist in my documents folder\"\nWhich one fits?",
+     "answer": {
+      "ability": "search-text"
+     },
+     "seconds": 0.5
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"grep for dentist in my documents folder\"\nFill in for \"Search for text in the files of a folder\":\n- text: the word or words to look for, exactly as the user said them\n- folder: the name of the folder",
+     "answer": {
+      "text": "dentist",
+      "folder": "documents folder"
+     },
+     "seconds": 0.6
+    }
+   ],
+   "seconds": 1.2,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "search-text"
+   }
+  },
+  {
+   "request": "with sha256sum, what's the checksum of firmware.bin",
+   "mode": "built",
+   "expect": "file-checksum",
+   "expectLinks": [],
+   "got": [
+    "file-checksum"
+   ],
+   "fields": {
+    "file": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-yqafy4xy\\Downloads\\firmware.bin",
+     "wanted": "firmware.bin",
+     "right": true
+    },
+    "algorithm": {
+     "got": "SHA256",
+     "wanted": "SHA256",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "file-checksum"
+   }
+  },
+  {
+   "request": "with sha256sum, what's the checksum of firmware.bin",
+   "mode": "alone",
+   "expect": "file-checksum",
+   "expectLinks": [],
+   "got": [
+    "file-checksum"
+   ],
+   "fields": {
+    "file": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-yqafy4xy\\Downloads\\firmware.bin",
+     "wanted": "firmware.bin",
+     "right": true
+    },
+    "algorithm": {
+     "got": "SHA256",
+     "wanted": "SHA256",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- file-checksum: Works out a file's checksum, such as SHA256, to compare with the one a download page gives.\n- tool-on-file: Runs one of the command-line tools that only read, such as tac, nl, wc or sha256sum, on one file and says what it wrote.\n- tool-about: Says in plain words what a command-line tool such as tac, nl or grep does, whether it is on this computer, and what does the same job here.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"with sha256sum, what's the checksum of firmware.bin\"\nWhich one fits?",
+     "answer": {
+      "ability": "file-checksum"
+     },
+     "seconds": 0.7
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"with sha256sum, what's the checksum of firmware.bin\"\nFill in for \"Work out the checksum of a file\":\n- file: the name of the file, with its ending\n- algorithm: which checksum",
+     "answer": {
+      "file": "firmware.bin",
+      "algorithm": "SHA256"
+     },
+     "seconds": 0.8
+    }
+   ],
+   "seconds": 1.5,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "file-checksum"
+   }
+  },
+  {
+   "request": "run wc on report.txt",
+   "mode": "built",
+   "expect": "tool-on-file",
+   "expectLinks": [],
+   "got": [
+    "tool-on-file"
+   ],
+   "fields": {
+    "tool": {
+     "got": "wc",
+     "wanted": "wc",
+     "right": true
+    },
+    "file": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-yqafy4xy\\Documents\\report.txt",
+     "wanted": "report.txt",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "tool-on-file"
+   }
+  },
+  {
+   "request": "run wc on report.txt",
+   "mode": "alone",
+   "expect": "tool-on-file",
+   "expectLinks": [],
+   "got": [
+    "tool-on-file"
+   ],
+   "fields": {
+    "tool": {
+     "got": "wc",
+     "wanted": "wc",
+     "right": true
+    },
+    "file": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-yqafy4xy\\Documents\\report.txt",
+     "wanted": "report.txt",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- tool-on-file: Runs one of the command-line tools that only read, such as tac, nl, wc or sha256sum, on one file and says what it wrote.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"run wc on report.txt\"\nWhich one fits?",
+     "answer": {
+      "ability": "tool-on-file"
+     },
+     "seconds": 0.7
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"run wc on report.txt\"\nFill in for \"Run a command-line tool on a file\":\n- tool: the name of the tool\n- file: the name of the file, with its ending",
+     "answer": {
+      "tool": "wc",
+      "file": "report.txt"
+     },
+     "seconds": 0.6
+    }
+   ],
+   "seconds": 1.4,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "tool-on-file"
+   }
+  },
+  {
+   "request": "show me minutes.txt with the tac tool",
+   "mode": "built",
+   "expect": "tool-on-file",
+   "expectLinks": [],
+   "got": [
+    "tool-on-file"
+   ],
+   "fields": {
+    "tool": {
+     "got": "tac",
+     "wanted": "tac",
+     "right": true
+    },
+    "file": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-yqafy4xy\\Documents\\minutes.txt",
+     "wanted": "minutes.txt",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "tool-on-file"
+   }
+  },
+  {
+   "request": "show me minutes.txt with the tac tool",
+   "mode": "alone",
+   "expect": "tool-on-file",
+   "expectLinks": [],
+   "got": [
+    "tool-on-file"
+   ],
+   "fields": {
+    "tool": {
+     "got": "tac",
+     "wanted": "tac",
+     "right": true
+    },
+    "file": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-yqafy4xy\\Documents\\minutes.txt",
+     "wanted": "minutes.txt",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- tool-on-file: Runs one of the command-line tools that only read, such as tac, nl, wc or sha256sum, on one file and says what it wrote.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"show me minutes.txt with the tac tool\"\nWhich one fits?",
+     "answer": {
+      "ability": "tool-on-file"
+     },
+     "seconds": 0.6
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"show me minutes.txt with the tac tool\"\nFill in for \"Run a command-line tool on a file\":\n- tool: the name of the tool\n- file: the name of the file, with its ending",
+     "answer": {
+      "tool": "tac",
+      "file": "minutes.txt"
+     },
+     "seconds": 0.6
+    }
+   ],
+   "seconds": 1.2,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "tool-on-file"
+   }
+  },
+  {
+   "request": "number the lines of draft.txt with nl",
+   "mode": "built",
+   "expect": "tool-on-file",
+   "expectLinks": [],
+   "got": [
+    "tool-on-file"
+   ],
+   "fields": {
+    "tool": {
+     "got": "nl",
+     "wanted": "nl",
+     "right": true
+    },
+    "file": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-yqafy4xy\\Documents\\draft.txt",
+     "wanted": "draft.txt",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "tool-on-file"
+   }
+  },
+  {
+   "request": "number the lines of draft.txt with nl",
+   "mode": "alone",
+   "expect": "tool-on-file",
+   "expectLinks": [],
+   "got": [
+    "tool-on-file"
+   ],
+   "fields": {
+    "tool": {
+     "got": "nl",
+     "wanted": "nl",
+     "right": true
+    },
+    "file": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-yqafy4xy\\Documents\\draft.txt",
+     "wanted": "draft.txt",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- tool-on-file: Runs one of the command-line tools that only read, such as tac, nl, wc or sha256sum, on one file and says what it wrote.\n- search-in-file: Finds the lines of one text file that hold a word or phrase.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"number the lines of draft.txt with nl\"\nWhich one fits?",
+     "answer": {
+      "ability": "tool-on-file"
+     },
+     "seconds": 0.7
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"number the lines of draft.txt with nl\"\nFill in for \"Run a command-line tool on a file\":\n- tool: the name of the tool\n- file: the name of the file, with its ending",
+     "answer": {
+      "tool": "nl",
+      "file": "draft.txt"
+     },
+     "seconds": 0.6
+    }
+   ],
+   "seconds": 1.3,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "tool-on-file"
+   }
+  }
+ ]
+}

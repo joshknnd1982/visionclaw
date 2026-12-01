@@ -131,6 +131,15 @@ folder = tempfile.mkdtemp()
 PAGE = "<html><body><h1>NVDA Developer Guide</h1>" + "".join(
 	f"<h2>Part {n}</h2><p>{'Words about part %d. ' % n * 40}</p><pre># A comment in code\nx = {n}</pre>" for n in range(12)) + "</body></html>"
 LONG_WIKI = WIKI + "".join(f"\n## Topic {n}\n\n{'The wiki says things about topic %d. ' % n * 30}\n" for n in range(10))
+# Read back (CLAUDE.md, "One small thing, then check it"): a guide whose file does not hold what was written when it is read
+# again is not counted as downloaded.
+import types as typesForGuides  # noqa: E402
+unwritten = tempfile.mkdtemp()
+realGuidesWrite = guides.safewrite
+guides.safewrite = typesForGuides.SimpleNamespace(writeText=lambda *args, **options: None)
+lost = guides.update(unwritten, lambda url: PAGE if url.endswith(".html") else LONG_WIKI, today="2026-11-18")
+guides.safewrite = realGuidesWrite
+assert lost["got"] == [] and len(lost["failed"]) == 2 and all("read again" in why for _title, why in lost["failed"]), lost
 result = guides.update(folder, lambda url: PAGE if url.endswith(".html") else LONG_WIKI, today="2026-11-18")
 assert result == {"got": [("NVDA Developer Guide", 12), ("NVDA Add-on Development Guide", 13)], "failed": []}, result
 assert guides.stored(folder)["NVDA Developer Guide"] == {"date": "2026-11-18", "sections": 12, "format": guides.FORMAT}
@@ -167,6 +176,15 @@ assert guides.remove(folder) == ["NVDA Developer Guide", "NVDA Add-on Developmen
 assert not guides.Guides(folder).here() and guides.load(folder) == [] and guides.stored(folder) == {}
 assert guides.storedText(folder).startswith("No developer guides are on this computer yet.")
 assert guides.remove(folder) == []
+# Read back (CLAUDE.md, "One small thing, then check it"): a guide that a program holds open is still there when the folder
+# is read again, and that is said.
+heldGuide = guides._path(folder, guides.SOURCES[0])
+os.makedirs(os.path.dirname(heldGuide), exist_ok=True)
+with open(heldGuide, "w", encoding="utf-8") as f:
+	f.write("# Guide\n\nText.")
+with open(heldGuide, encoding="utf-8"):
+	assert guides.remove(folder) == [] and guides.left(folder) == [guides.SOURCES[0]["title"]]
+assert guides.remove(folder) == [guides.SOURCES[0]["title"]] and guides.left(folder) == []
 # Nothing was added to where a guide may come from.
 assert [source["id"] for source in guides.SOURCES] == ["nvda-developer-guide", "nvda-addon-development-guide"]
 assert guides.HOSTS == ("download.nvaccess.org", "www.nvaccess.org", "raw.githubusercontent.com")

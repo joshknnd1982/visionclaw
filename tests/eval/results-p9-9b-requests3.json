@@ -1,0 +1,1074 @@
+{
+ "label": "p9-9b-requests3",
+ "models": {
+  "backend": "auto",
+  "visionModel": "qwen3.5-9b",
+  "coderModel": "qwen3.5-9b-coder"
+ },
+ "stepwise": "always",
+ "rows": [
+  {
+   "request": "could you make the speech a bit quicker",
+   "got": [
+    "change_setting"
+   ],
+   "asked": [],
+   "seconds": 6.9,
+   "state": "done",
+   "expect": [
+    [
+     "change_setting"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "I hate hearing all the punctuation, turn it down",
+   "got": [
+    "change_setting",
+    "change_setting"
+   ],
+   "asked": [],
+   "seconds": 2.8,
+   "state": "done",
+   "expect": [
+    [
+     "change_setting"
+    ]
+   ],
+   "chain": true,
+   "verdict": "wrong"
+  },
+  {
+   "request": "nvda's voice is too deep",
+   "got": [
+    "change_setting"
+   ],
+   "asked": [],
+   "seconds": 1.2,
+   "state": "done",
+   "expect": [
+    [
+     "change_setting"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "stop announcing tooltips",
+   "got": [
+    "change_setting"
+   ],
+   "asked": [],
+   "seconds": 1.1,
+   "state": "done",
+   "expect": [
+    [
+     "change_setting"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "I'd like nvda to tell me when text is bold",
+   "got": [
+    "write_addon"
+   ],
+   "asked": [],
+   "seconds": 1.1,
+   "state": "done",
+   "expect": [
+    [
+     "change_setting"
+    ]
+   ],
+   "chain": false,
+   "verdict": "wrong"
+  },
+  {
+   "request": "make braille show messages longer",
+   "got": [
+    "change_setting"
+   ],
+   "asked": [],
+   "seconds": 1.1,
+   "state": "done",
+   "expect": [
+    [
+     "change_setting"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what day is it today",
+   "got": [
+    "do_command"
+   ],
+   "asked": [],
+   "seconds": 0.8,
+   "state": "done",
+   "expect": [
+    [
+     "do_command"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "report the battery",
+   "got": [
+    "do_command"
+   ],
+   "asked": [],
+   "seconds": 0.6,
+   "state": "done",
+   "expect": [
+    [
+     "do_command"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "read me what's selected",
+   "got": [
+    "read_text"
+   ],
+   "asked": [],
+   "seconds": 0.6,
+   "state": "done",
+   "expect": [
+    [
+     "do_command",
+     "read_text"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "tell me the window title please",
+   "got": [
+    "do_command"
+   ],
+   "asked": [],
+   "seconds": 0.7,
+   "state": "done",
+   "expect": [
+    [
+     "do_command"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "open nvda settings",
+   "got": [
+    "open_thing"
+   ],
+   "asked": [],
+   "seconds": 0.8,
+   "state": "done",
+   "expect": [
+    [
+     "do_command",
+     "change_setting"
+    ]
+   ],
+   "chain": false,
+   "verdict": "wrong"
+  },
+  {
+   "request": "how do I move to the top of a document",
+   "got": [
+    "explain_keys"
+   ],
+   "asked": [],
+   "seconds": 0.7,
+   "state": "done",
+   "expect": [
+    [
+     "explain_keys",
+     "nvda_question"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what keyboard shortcut closes a tab in edge",
+   "got": [
+    "explain_keys"
+   ],
+   "asked": [],
+   "seconds": 1.1,
+   "state": "done",
+   "expect": [
+    [
+     "explain_keys",
+     "nvda_question"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "how would I right click with the keyboard",
+   "got": [
+    "explain_keys"
+   ],
+   "asked": [],
+   "seconds": 1.1,
+   "state": "done",
+   "expect": [
+    [
+     "explain_keys",
+     "nvda_question"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "which command reads the whole document",
+   "got": [
+    "explain_keys"
+   ],
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done",
+   "expect": [
+    [
+     "explain_keys",
+     "nvda_question"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what is browse mode for",
+   "got": [
+    "nvda_question"
+   ],
+   "asked": [],
+   "seconds": 0.8,
+   "state": "done",
+   "expect": [
+    [
+     "nvda_question",
+     "explain_keys"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "why does the speech stop when I press control",
+   "got": [
+    "nvda_question"
+   ],
+   "asked": [],
+   "seconds": 1.0,
+   "state": "done",
+   "expect": [
+    [
+     "nvda_question",
+     "explain_keys"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what's on the screen at the moment",
+   "got": [
+    "describe"
+   ],
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done",
+   "expect": [
+    [
+     "describe"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "describe this chart",
+   "got": [
+    "describe"
+   ],
+   "asked": [],
+   "seconds": 0.8,
+   "state": "done",
+   "expect": [
+    [
+     "describe"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "does this photo have any people in it",
+   "got": [
+    "describe"
+   ],
+   "asked": [],
+   "seconds": 0.6,
+   "state": "done",
+   "expect": [
+    [
+     "describe"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what does this popup say",
+   "got": [
+    "read_text"
+   ],
+   "asked": [],
+   "seconds": 0.8,
+   "state": "done",
+   "expect": [
+    [
+     "read_text",
+     "describe",
+     "do_command"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "click on the continue button",
+   "got": [
+    "click"
+   ],
+   "asked": [],
+   "seconds": 0.8,
+   "state": "done",
+   "expect": [
+    [
+     "click"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "choose the second option",
+   "got": [
+    "click"
+   ],
+   "asked": [],
+   "seconds": 0.8,
+   "state": "done",
+   "expect": [
+    [
+     "click"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "double-click on the music folder",
+   "got": [
+    "open_thing"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "click"
+    ]
+   ],
+   "chain": false,
+   "verdict": "wrong"
+  },
+  {
+   "request": "press escape",
+   "got": [
+    "press_keys"
+   ],
+   "asked": [],
+   "seconds": 0.6,
+   "state": "done",
+   "expect": [
+    [
+     "press_keys"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "send alt tab",
+   "got": [
+    "press_keys"
+   ],
+   "asked": [],
+   "seconds": 1.0,
+   "state": "done",
+   "expect": [
+    [
+     "press_keys"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "type in see you tomorrow",
+   "got": [
+    "type_text"
+   ],
+   "asked": [],
+   "seconds": 0.8,
+   "state": "done",
+   "expect": [
+    [
+     "type_text"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "look up today's weather on the web",
+   "got": [
+    "search_web"
+   ],
+   "asked": [],
+   "seconds": 1.0,
+   "state": "done",
+   "expect": [
+    [
+     "search_web"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "take me to wikipedia.org",
+   "got": [
+    "open_website"
+   ],
+   "asked": [],
+   "seconds": 1.1,
+   "state": "done",
+   "expect": [
+    [
+     "open_website"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what's the main point of this page",
+   "got": [
+    "web_page"
+   ],
+   "asked": [],
+   "seconds": 0.8,
+   "state": "done",
+   "expect": [
+    [
+     "web_page"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "go to the main content",
+   "got": [
+    "go_to"
+   ],
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done",
+   "expect": [
+    [
+     "go_to"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "reload this page",
+   "got": [
+    "page_navigate"
+   ],
+   "asked": [],
+   "seconds": 0.8,
+   "state": "done",
+   "expect": [
+    [
+     "page_navigate"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "open outlook",
+   "got": [
+    "open_thing"
+   ],
+   "asked": [],
+   "seconds": 0.8,
+   "state": "done",
+   "expect": [
+    [
+     "open_thing"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "start the calculator",
+   "got": [
+    "open_thing"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "open_thing"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "open the sound settings",
+   "got": [
+    "open_thing"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "open_thing"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "open the windows search",
+   "got": [
+    "windows_part"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "windows_part"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "which programs are pinned on the taskbar",
+   "got": [
+    "read_place"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "read_place"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what's in the recycle bin",
+   "got": [
+    "recycle_bin"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "recycle_bin"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "make my computer louder",
+   "got": [
+    "change_setting"
+   ],
+   "asked": [],
+   "seconds": 0.8,
+   "state": "done",
+   "expect": [
+    [
+     "system_volume"
+    ]
+   ],
+   "chain": false,
+   "verdict": "wrong"
+  },
+  {
+   "request": "shut the notepad window",
+   "got": [
+    "window"
+   ],
+   "asked": [],
+   "seconds": 0.8,
+   "state": "done",
+   "expect": [
+    [
+     "window"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "switch over to the word document",
+   "got": [
+    "window"
+   ],
+   "asked": [],
+   "seconds": 0.8,
+   "state": "done",
+   "expect": [
+    [
+     "window"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "list the files on my desktop",
+   "got": [
+    "files"
+   ],
+   "asked": [],
+   "seconds": 0.6,
+   "state": "done",
+   "expect": [
+    [
+     "files"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "delete the file draft.txt",
+   "got": [
+    "file_task"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "file_task"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "how much space is left on my hard drive",
+   "got": [
+    "computer_info"
+   ],
+   "asked": [],
+   "seconds": 0.8,
+   "state": "done",
+   "expect": [
+    [
+     "computer_info"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "lock the screen",
+   "got": [
+    "power"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "power"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what braille display is connected",
+   "got": [
+    "nvda_info"
+   ],
+   "asked": [],
+   "seconds": 0.8,
+   "state": "done",
+   "expect": [
+    [
+     "nvda_info"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "switch the synthesizer to onecore",
+   "got": [
+    "switch_driver"
+   ],
+   "asked": [],
+   "seconds": 0.8,
+   "state": "done",
+   "expect": [
+    [
+     "switch_driver"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "change it back",
+   "got": [
+    "undo_change"
+   ],
+   "asked": [],
+   "seconds": 0.8,
+   "state": "done",
+   "expect": [
+    [
+     "undo_change"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "please remember my name is Josh",
+   "got": [
+    "remember"
+   ],
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done",
+   "expect": [
+    [
+     "remember"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "forget the last thing I told you",
+   "got": [
+    "forget_memory"
+   ],
+   "asked": [],
+   "seconds": 0.8,
+   "state": "done",
+   "expect": [
+    [
+     "forget_memory"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "build an add-on that reads the battery when I press nvda shift b",
+   "got": [
+    "write_addon"
+   ],
+   "asked": [],
+   "seconds": 1.0,
+   "state": "done",
+   "expect": [
+    [
+     "write_addon"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "make a hotkey for this program that reads the score",
+   "got": [
+    "make_hotkey"
+   ],
+   "asked": [],
+   "seconds": 1.1,
+   "state": "done",
+   "expect": [
+    [
+     "make_hotkey"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "find accessibility problems in this window",
+   "got": [
+    "check_access"
+   ],
+   "asked": [],
+   "seconds": 1.1,
+   "state": "done",
+   "expect": [
+    [
+     "check_access"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "scroll up a page",
+   "got": [
+    "scroll"
+   ],
+   "asked": [],
+   "seconds": 1.0,
+   "state": "done",
+   "expect": [
+    [
+     "scroll"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "move the slider to the middle",
+   "got": [
+    "drag"
+   ],
+   "asked": [],
+   "seconds": 0.8,
+   "state": "done",
+   "expect": [
+    [
+     "drag",
+     "work_control"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "look to the right in the game",
+   "got": [
+    "other",
+    "turn_view"
+   ],
+   "asked": [
+    "The model is not sure how to do this: \"look to the right in the game\". Its concern: The plan misuses the 'look_up' tool to search for a command and incorrectly describes the function of 'find_command' as running a command instead of just finding it. Which plan should be used?"
+   ],
+   "seconds": 31.8,
+   "state": "done",
+   "expect": [
+    [
+     "turn_view"
+    ]
+   ],
+   "chain": false,
+   "verdict": "asked"
+  },
+  {
+   "request": "is there a gamepad connected",
+   "got": [
+    "controller_info"
+   ],
+   "asked": [],
+   "seconds": 1.1,
+   "state": "done",
+   "expect": [
+    [
+     "controller_info"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "get the speech model so I can talk to you",
+   "got": [
+    "get_voice"
+   ],
+   "asked": [],
+   "seconds": 1.0,
+   "state": "done",
+   "expect": [
+    [
+     "get_voice"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "are you up to date",
+   "got": [
+    "nvda_question"
+   ],
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done",
+   "expect": [
+    [
+     "update_visionclaw"
+    ]
+   ],
+   "chain": false,
+   "verdict": "wrong"
+  },
+  {
+   "request": "what model are you",
+   "got": [
+    "visionclaw_models"
+   ],
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done",
+   "expect": [
+    [
+     "visionclaw_models"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "which skills are turned on",
+   "got": [
+    "list_skills"
+   ],
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done",
+   "expect": [
+    [
+     "list_skills"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "walk me through changing my password on this site",
+   "got": [
+    "work_through"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "work_through"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what program am I in",
+   "got": [
+    "where_am_i"
+   ],
+   "asked": [],
+   "seconds": 0.8,
+   "state": "done",
+   "expect": [
+    [
+     "where_am_i"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "open notepad, then type dear Ann",
+   "got": [
+    "open_thing",
+    "type_text"
+   ],
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done",
+   "expect": [
+    [
+     "open_thing"
+    ],
+    [
+     "type_text"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "speak slower and read punctuation",
+   "got": [
+    "change_setting",
+    "change_setting"
+   ],
+   "asked": [],
+   "seconds": 1.6,
+   "state": "done",
+   "expect": [
+    [
+     "change_setting"
+    ],
+    [
+     "change_setting"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  }
+ ]
+}

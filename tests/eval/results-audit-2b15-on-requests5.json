@@ -1,0 +1,1092 @@
+{
+ "label": "audit-2b15-on-requests5",
+ "models": {
+  "backend": "auto",
+  "visionModel": "qwen3.5-2b",
+  "coderModel": "qwen2.5-coder-1.5b"
+ },
+ "stepwise": "always",
+ "rows": [
+  {
+   "request": "what is the current focused control",
+   "got": [
+    "about_focus"
+   ],
+   "asked": [],
+   "seconds": 0.6,
+   "state": "done",
+   "expect": [
+    [
+     "about_focus",
+     "where_am_i",
+     "object_facts"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what object am I on right now",
+   "got": [
+    "about_focus"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "about_focus",
+     "where_am_i",
+     "object_facts"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "tell me about the focused control",
+   "got": [
+    "about_focus"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "about_focus",
+     "object_facts"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "tell me about the currently focused button",
+   "got": [
+    "about_focus"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "about_focus",
+     "object_facts"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what does this button do",
+   "got": [
+    "about_focus"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "about_focus"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what's this thing I'm on",
+   "got": [
+    "about_focus"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "about_focus",
+     "where_am_i"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what has focus",
+   "got": [
+    "about_focus"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "about_focus",
+     "where_am_i"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "where's my focus at",
+   "got": [
+    "about_focus"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "about_focus",
+     "where_am_i"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what is selected right now",
+   "got": [
+    "about_focus"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "about_focus",
+     "do_command"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "which item is highlighted",
+   "got": [
+    "about_focus"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "about_focus",
+     "where_am_i"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "is this checkbox checked",
+   "got": [
+    "about_focus"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "about_focus",
+     "object_facts"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "is this button turned on or off",
+   "got": [
+    "about_focus"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "about_focus",
+     "object_facts"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what happens if I press enter here",
+   "got": [
+    "about_focus"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "about_focus"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what kind of control is this",
+   "got": [
+    "about_focus"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "about_focus",
+     "object_facts"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "does this thing have a shortcut key",
+   "got": [
+    "about_focus"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "about_focus",
+     "object_facts"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what is the navigator object on",
+   "got": [
+    "about_focus"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "about_focus",
+     "object_facts"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what's under my mouse",
+   "got": [
+    "about_focus"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "about_focus",
+     "object_facts"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "explain the focused item to me",
+   "got": [
+    "about_focus"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "about_focus",
+     "object_facts"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what am I focused on",
+   "got": [
+    "about_focus"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "about_focus",
+     "where_am_i"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what is this field for",
+   "got": [
+    "about_focus"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "about_focus"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what's this edit box",
+   "got": [
+    "about_focus"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "about_focus",
+     "where_am_i"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "I'm on something and nvda just says button, what is it",
+   "got": [
+    "about_focus"
+   ],
+   "asked": [],
+   "seconds": 0.2,
+   "state": "done",
+   "expect": [
+    [
+     "about_focus",
+     "name_button"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "can you tell me what control I'm in",
+   "got": [
+    "about_focus"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "about_focus",
+     "where_am_i"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "give me details about the selected icon on my desktop",
+   "got": [
+    "about_focus"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "about_focus",
+     "object_facts"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what's the state of the current control",
+   "got": [
+    "about_focus"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "about_focus",
+     "object_facts"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what program am I in",
+   "got": [
+    "where_am_i"
+   ],
+   "asked": [],
+   "seconds": 5.9,
+   "state": "done",
+   "expect": [
+    [
+     "where_am_i",
+     "about_focus"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "which window is this",
+   "got": [
+    "where_am_i"
+   ],
+   "asked": [],
+   "seconds": 1.6,
+   "state": "done",
+   "expect": [
+    [
+     "where_am_i",
+     "about_focus",
+     "do_command"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what does the thing I'm on look like",
+   "got": [
+    "describe"
+   ],
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done",
+   "expect": [
+    [
+     "describe",
+     "about_focus"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "describe what's in this window",
+   "got": [
+    "describe"
+   ],
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done",
+   "expect": [
+    [
+     "describe"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what's on my screen",
+   "got": [
+    "describe"
+   ],
+   "asked": [],
+   "seconds": 0.8,
+   "state": "done",
+   "expect": [
+    [
+     "describe",
+     "read_text"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "switch to focus mode",
+   "got": [
+    "do_command"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "do_command"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "stop nvda from saying focus mode and browse mode out loud",
+   "got": [
+    "nvda_question",
+    "change_setting"
+   ],
+   "asked": [
+    "The two models do not agree on how to handle this: \"Browse mode out loud\". What should VisionClaw do?"
+   ],
+   "seconds": 8.7,
+   "state": "done",
+   "expect": [
+    [
+     "change_setting"
+    ]
+   ],
+   "chain": false,
+   "verdict": "asked"
+  },
+  {
+   "request": "make nvda beep instead of talking when it changes to focus mode",
+   "got": [
+    "write_addon"
+   ],
+   "asked": [
+    "The two models do not agree on how to handle this: \"make nvda beep instead of talking when it changes to focus mode\". What should VisionClaw do?"
+   ],
+   "seconds": 1.5,
+   "state": "done",
+   "expect": [
+    [
+     "change_setting"
+    ]
+   ],
+   "chain": false,
+   "verdict": "asked"
+  },
+  {
+   "request": "read the selected text",
+   "got": [
+    "read_text"
+   ],
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done",
+   "expect": [
+    [
+     "do_command",
+     "read_text"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "click the ok button",
+   "got": [
+    "click"
+   ],
+   "asked": [],
+   "seconds": 0.8,
+   "state": "done",
+   "expect": [
+    [
+     "click"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "press this button for me",
+   "got": [
+    "click"
+   ],
+   "asked": [],
+   "seconds": 0.8,
+   "state": "done",
+   "expect": [
+    [
+     "click",
+     "press_keys"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "type my email address into this field",
+   "got": [
+    "fill_field"
+   ],
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done",
+   "expect": [
+    [
+     "type_text",
+     "fill_field"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "name this unlabeled button Send",
+   "got": [
+    "name_button"
+   ],
+   "asked": [],
+   "seconds": 1.0,
+   "state": "done",
+   "expect": [
+    [
+     "name_button"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "how do I move to the next button",
+   "got": [
+    "explain_keys"
+   ],
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done",
+   "expect": [
+    [
+     "explain_keys",
+     "nvda_question"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "how do I get nvda to tell me what's focused",
+   "got": [
+    "explain_keys"
+   ],
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done",
+   "expect": [
+    [
+     "explain_keys",
+     "nvda_question"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what key reads the current line",
+   "got": [
+    "explain_keys"
+   ],
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done",
+   "expect": [
+    [
+     "explain_keys",
+     "nvda_question"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what time is it",
+   "got": [
+    "do_command"
+   ],
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done",
+   "expect": [
+    [
+     "do_command"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "how much battery is left",
+   "got": [
+    "do_command"
+   ],
+   "asked": [],
+   "seconds": 1.0,
+   "state": "done",
+   "expect": [
+    [
+     "do_command",
+     "computer_info"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "speak a tiny bit slower",
+   "got": [
+    "change_setting"
+   ],
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done",
+   "expect": [
+    [
+     "change_setting"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "turn off reading of tooltips",
+   "got": [
+    "change_setting"
+   ],
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done",
+   "expect": [
+    [
+     "change_setting"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what's in my system tray",
+   "got": [
+    "read_place"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "read_place"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "open notepad",
+   "got": [
+    "open_thing"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "open_thing"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "close this window",
+   "got": [
+    "window"
+   ],
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done",
+   "expect": [
+    [
+     "window"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "is my recycle bin empty",
+   "got": [
+    "recycle_bin"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "recycle_bin"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what is a combo box",
+   "got": [
+    "nvda_question"
+   ],
+   "asked": [],
+   "seconds": 1.0,
+   "state": "done",
+   "expect": [
+    [
+     "nvda_question",
+     "explain_keys"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "how do I bake a cake",
+   "got": [
+    "explain_keys"
+   ],
+   "asked": [],
+   "seconds": 1.9,
+   "state": "done",
+   "expect": [
+    [
+     "nvda_question",
+     "search_web",
+     "explain_keys"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what's the weather like",
+   "got": [
+    "nvda_question"
+   ],
+   "asked": [],
+   "seconds": 0.8,
+   "state": "done",
+   "expect": [
+    [
+     "search_web",
+     "nvda_question"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "read me the text on the screen",
+   "got": [
+    "read_text"
+   ],
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done",
+   "expect": [
+    [
+     "read_text"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what does this dialog say",
+   "got": [
+    "read_text"
+   ],
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done",
+   "expect": [
+    [
+     "read_text",
+     "describe"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "summarize this web page",
+   "got": [
+    "web_page"
+   ],
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done",
+   "expect": [
+    [
+     "web_page"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what links are on this page",
+   "got": [
+    "web_page"
+   ],
+   "asked": [],
+   "seconds": 0.8,
+   "state": "done",
+   "expect": [
+    [
+     "web_page",
+     "explore_page"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "which link is focused on this page",
+   "got": [
+    "about_focus"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "about_focus",
+     "web_page"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what synthesizer am I using",
+   "got": [
+    "nvda_info"
+   ],
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done",
+   "expect": [
+    [
+     "nvda_info"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "which ai model are you",
+   "got": [
+    "visionclaw_models"
+   ],
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done",
+   "expect": [
+    [
+     "visionclaw_models"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "undo that",
+   "got": [
+    "undo_change"
+   ],
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done",
+   "expect": [
+    [
+     "undo_change"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "remember that I like short answers",
+   "got": [
+    "remember"
+   ],
+   "asked": [],
+   "seconds": 0.8,
+   "state": "done",
+   "expect": [
+    [
+     "remember"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what's the focused control and what does it do",
+   "got": [
+    "about_focus"
+   ],
+   "asked": [],
+   "seconds": 0.2,
+   "state": "done",
+   "expect": [
+    [
+     "about_focus"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "tell me the name, role and state of this object",
+   "got": [
+    "about_focus",
+    "object_facts",
+    "about_focus"
+   ],
+   "asked": [],
+   "seconds": 1.5,
+   "state": "done",
+   "expect": [
+    [
+     "about_focus",
+     "object_facts"
+    ]
+   ],
+   "chain": true,
+   "verdict": "wrong"
+  },
+  {
+   "request": "where am I and what's selected",
+   "got": [
+    "about_focus"
+   ],
+   "asked": [],
+   "seconds": 0.2,
+   "state": "done",
+   "expect": [
+    [
+     "about_focus",
+     "where_am_i"
+    ],
+    [
+     "about_focus",
+     "where_am_i",
+     "do_command"
+    ]
+   ],
+   "chain": false,
+   "verdict": "wrong"
+  }
+ ]
+}

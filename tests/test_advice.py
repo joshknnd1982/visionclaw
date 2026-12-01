@@ -34,13 +34,42 @@ for said, job in (("Which AI model are you using?", "visionclaw_models"), ("What
 		("what model of braille display do I have", "nvda_info")):
 	assert planner.hint(said) == job, (said, planner.hint(said))
 
-# On the owner's computer, with one model for both jobs: keep it, say why, what was measured, and how it went here.
-said = advice.advise("which model should I use for planning and doing tasks", catalog.CATALOG, OWNER, STORED, CARD, RAM,
+# On a computer that cannot hold the mixture of experts, with one model for both jobs: keep it, say why, what was
+# measured, and how it went here.
+said = advice.advise("which model should I use for planning and doing tasks", catalog.CATALOG, OWNER, STORED, CARD, 16,
 	{"qwen3.5-9b": (31, 4)}, (), True)
-assert said.startswith("This computer has 8 GB of graphics memory and 31 GB of memory. For planning and carrying out what you ask: "
+assert said.startswith("This computer has 8 GB of graphics memory and 16 GB of memory. For planning and carrying out what you ask: "
 	"keep Qwen3.5 9B, which you use now"), said
 assert "58 of 65 requests in words it had never seen" in said and "went well 31 of 35 times" in said, said
 assert said.endswith("VisionClaw only suggests and has changed nothing: to choose, press NVDA+Alt+M, the models window."), said
+# On the owner's computer, which can hold it, the measured mixture of experts is suggested for planning (the owner,
+# 2026-11-21: "Suggest it"), with what was measured word for word; pictures and add-ons are the same model, said not to be
+# measured there, and the models window would choose it for both jobs.
+said = advice.advise("which model should I use for planning and doing tasks", catalog.CATALOG, OWNER, STORED, CARD, RAM,
+	{"qwen3.5-9b": (31, 4)}, (), True)
+assert "For planning and carrying out what you ask: VisionClaw suggests Qwen3.5 35B A3B in place of Qwen3.5 9B" in said, said
+assert "1143 of VisionClaw's 1220 test requests" in said and "asked the user 7 times" in said, said
+# Qwen3.6 35B A3B was measured too, and is not suggested: the owner said yes to Qwen3.5 35B A3B only.
+assert any(ident == "qwen3.6-35b-a3b" for ident, _purpose, _sentence in advice.MEASURED)
+# What was measured is found for a model whatever its quant, for a model that sees used for coding, and for a model
+# whose own name has "coder" in the middle (until 2026-11-23 Qwen2.5 Coder 1.5B was said to be not measured).
+for ident, purpose in (("qwen2.5-coder-1.5b", advice.CODE), ("qwen2.5-coder-1.5b-q6k", advice.CODE), ("qwen3.5-9b-coder", advice.PLAN),
+		("qwen3.5-9b-coder-q6k", advice.PLAN), ("qwen3.5-9b", advice.PLAN)):
+	found = next(e for e in catalog.CATALOG if e["id"] == ident)
+	assert advice._measured(found, purpose).startswith("Measured: "), (ident, purpose, advice._measured(found, purpose))
+assert "Qwen3.6" not in said
+said = advice.advise("suggest a model", catalog.CATALOG, OWNER, STORED, CARD, RAM, {}, (), True)
+assert "For describing pictures and the screen: the same model, Qwen3.5 35B A3B, which sees pictures too" in said, said
+assert "For writing and fixing add-ons: the same model, Qwen3.5 35B A3B" in said and "not measured on writing add-ons" in said
+found = advice.choices("suggest a model", catalog.CATALOG, CARD, RAM, OWNER, True)
+assert (found[VISION]["id"], found[CODER]["id"]) == ("qwen3.5-35b-a3b", "qwen3.5-35b-a3b-coder"), found
+# Asked only about pictures, add-ons, speed or stubborn programs, where it was not measured, the older suggestions stand.
+assert advice.pick(advice.SEE, catalog.CATALOG, CARD, RAM, OWNER, True)[0]["id"] == "qwen3.5-9b"
+assert advice.pick(advice.CODE, catalog.CATALOG, CARD, RAM, OWNER, True)[0]["id"] == "qwen3.5-9b-coder"
+assert advice.pick(advice.ACCESS, catalog.CATALOG, CARD, RAM, OWNER, True)[0]["id"] == "qwen3.5-9b"
+assert not catalog.isMoe(advice.pick(advice.FAST, catalog.CATALOG, CARD, RAM, OWNER, True)[0])
+# Without a graphics card it is not suggested, however much memory: it was measured with one.
+assert not catalog.isMoe(advice.pick(advice.PLAN, catalog.CATALOG, 0, 128, OWNER, True)[0])
 # Faster: a smaller one in place of what is used, said to be less exact and not measured, and not on the disk.
 said = advice.advise("should I switch to a smaller model", catalog.CATALOG, OWNER, STORED, CARD, RAM)
 assert "VisionClaw suggests Qwen3.5 4B in place of Qwen3.5 9B" in said and "less exact" in said, said

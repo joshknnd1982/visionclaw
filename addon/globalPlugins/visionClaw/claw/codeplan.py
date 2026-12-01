@@ -22,21 +22,54 @@
 #   4. Each piece is checked on its own (microaddons.check), corrected on its own, and reviewed on its own by the
 #      other model, or by the same model reading it again. The checks decide; the review only advises.
 #   5. Plain code puts the pieces together and checks the whole file once more.
-# Where plain code cannot read a request into pieces for certain (a timer, NVDA's start, a settings panel, a key
-# command whose key is taken twice, a clause that says nothing to do), or a piece cannot be written, the add-on is
-# written as one piece by microaddons.write, as before, and the user is told. A fault inside a generated add-on is
-# corrected the same way: only the method where it happened is sent to the model (fixMethod).
+# Where plain code cannot read a request into pieces for certain (a time it cannot read, a key command whose key is
+# taken twice, a clause that says nothing to do), or a piece cannot be written, the add-on is written as one piece by
+# microaddons.write, as before, and the user is told. A fault inside a generated add-on is corrected the same way:
+# only the method where it happened is sent to the model (fixMethod).
+# Frames besides a key and an event, each written by plain code from what was read in NVDA's own source (release
+# 2026.3.1, nvda-source/; what was read is said where each is written): a timer (wx.PyTimer, started in the plugin's
+# __init__ and stopped in its terminate, as NVDA's own brltty driver does); something done once when NVDA has started
+# (core.postNvdaStartup); an item of NVDA's Tools menu (appended and bound as NVDA's Remote Access menu does, taken away
+# in terminate); a category of NVDA's settings with check boxes and text fields (a SettingsPanel listed in
+# NVDASettingsDialog.categoryClasses, its values in config.conf), written whole by plain code: a check box turns the
+# pieces its words name on and off, and the model writing a piece is told the name of a field its words name; a class
+# of NVDA's controls (an overlay class, chosen in chooseNVDAObjectOverlayClasses as NVDAObjects/__init__.py calls it),
+# whose key commands and events are pieces about the control itself.
 # No NVDA dependencies.
 
 import ast
+import builtins
+import copy
 import re
+import symtable
 import textwrap
 
 from . import debuglog, fixes, microaddons, prompts, understand
 from .llm import LLMError, clip, uncut
 from .tools import ToolError
 
-KEY, EVENT = "key", "event"
+KEY, EVENT, TIMER, START, MENU, SETTING = "key", "event", "timer", "start", "menu", "setting"
+# A check box and a text field of a settings panel.
+CHECK, FIELD = "check box", "field"
+# The configuration section of a generated add-on's settings begins with this, so that it is never one of NVDA's own.
+SECTION_PREFIX = "vcAddon_"
+# The events NVDA's own control has a method for, which an overlay class's event calls with super(), and what each takes
+# after self (NVDAObjects/__init__.py of NVDA 2026.3.1). Only these are framed in a class.
+OBJECT_EVENTS = {"gainFocus": "", "loseFocus": "", "focusEntered": "", "nameChange": "", "valueChange": "",
+	"stateChange": "", "descriptionChange": "", "typedCharacter": "ch", "caret": "", "foreground": "",
+	"liveRegionChange": "", "selection": ""}
+# What an item of the Tools menu does is put off this long, in milliseconds, after it is chosen: when NVDA's menu
+# closes, the window the user was in comes back to the front, and NVDA's event_foreground cancels speech
+# (NVDAObjects/__init__.py of NVDA 2026.3.1); put off, what the item says is not cut off, and the focus is back in the
+# user's program. A first number, not measured inside NVDA.
+MENU_DELAY_MS = 500
+# The shortest and the longest wait of a timer, in milliseconds. wx's timer takes a whole number of milliseconds that
+# must fit in 31 bits (about 24.8 days); less than a second would keep NVDA busy.
+MIN_TIMER_MS = 1000
+MAX_TIMER_MS = 24 * 24 * 3600 * 1000
+# A timer for a time of day looks at this computer's clock this often, in milliseconds: three looks a minute, so that
+# the minute asked for is never missed, and the day is kept so that it acts once.
+CLOCK_MS = 20000
 # More pieces than this is no small add-on.
 MAX_PIECES = 8
 # The lines of one piece. More means the model has lost its way.
@@ -73,6 +106,52 @@ _METHOD_SYSTEM = (
 	"You correct one method of a small NVDA add-on in Python. Answer with the whole corrected method, its def line "
 	"and its decorator included, in a ```python block, and nothing else. Change only what the problem needs."
 )
+# What makes a piece of the other frames run, and what its lines are given, for the instructions below. PIECE_SYSTEM
+# stays as it was measured for a key command and an event; the other frames get the same rules with their own words.
+_RUNS = {TIMER: "the timer that runs it", START: "what runs it once each time NVDA has started",
+	MENU: "the item in NVDA's Tools menu that runs it", ("class", KEY): "the class of the control and the key it runs on",
+	("class", EVENT): "the class of the control and the event it runs on"}
+_GIVEN = {
+	TIMER: "No control comes with this method: get the focused control with api.getFocusObject() when one is needed.",
+	START: "No control comes with this method: NVDA has just started; get the focused control with api.getFocusObject() "
+		"when one is needed.",
+	MENU: "No control comes with this method: it runs after NVDA's menu has closed, so the focus is back where the user "
+		"was; get the focused control with api.getFocusObject() when one is needed.",
+}
+
+
+def _given(piece):
+	"""What the lines of a piece are given, in a sentence for the model."""
+	if not piece.overlay:
+		return _EVENT_OBJ.get(piece.event, "") if piece.kind == EVENT else _GIVEN.get(piece.kind, "")
+	role, program = piece.overlay
+	kind = ROLE_SAID.get(role, role.lower()) + (f" in the program {program}" if program else "")
+	if piece.kind == KEY:
+		return f"self is the control this method belongs to: a {kind} that has the focus."
+	return f"self is the control this method belongs to: a {kind}, and the event is about it." + (
+		" ch is the character that was typed." if piece.event == "typedCharacter" else "")
+
+
+def _system(piece):
+	"""The instructions for the model that writes the lines of one piece."""
+	if piece.kind in (KEY, EVENT) and not piece.overlay:
+		return PIECE_SYSTEM
+	runs = _RUNS[("class", piece.kind) if piece.overlay else piece.kind]
+	return (
+		"You write the lines inside one method of a small NVDA add-on, in Python. VisionClaw has already written the "
+		f"method itself, {runs}, the check for the program, the imports and the end of the method. "
+		"Answer with only the lines that go inside, in a ```python block, and nothing else.\n"
+		"Rules:\n"
+		"- Do exactly what this piece asks and nothing more.\n"
+		"- Keep it short: 1 to 8 lines.\n"
+		"- Speak with ui.message(\"text\"). Beep with tones.beep(frequency, milliseconds).\n"
+		f"- {_given(piece)}\n"
+		"- Never wait and never loop: VisionClaw runs these lines at the right time.\n"
+		"- Compare the kind of a control with controlTypes.Role, never with a text.\n"
+		"- Do not write def, class, @script, import or a check of the program: VisionClaw writes those.\n"
+		"- Use only NVDA's modules and these: re, time, datetime, json, math, collections.\n"
+		"- Never use subprocess, the internet, eval, exec, open, or anything that deletes or writes files."
+	)
 
 
 class Fallback(Exception):
@@ -82,8 +161,29 @@ class Fallback(Exception):
 class Piece:
 	"""One key command or one thing that happens by itself, and what it does."""
 
-	def __init__(self, kind, said, action, gesture="", event="", role="", program="", state=None):
+	def __init__(self, kind, said, action, gesture="", event="", role="", program="", state=None, schedule=None, label=""):
 		self.kind = kind
+		# For an item of the Tools menu, its label, and the menu the user named ("tools" or "nvda"). For a control of a
+		# settings panel, its label.
+		self.label = label
+		self.menu = ""
+		# For a control of a settings panel: CHECK or FIELD, its value at first, its key in the configuration section,
+		# and the panel's title, with the title the user's words gave.
+		self.control, self.default, self.key, self.title, self.titleSaid = "", None, "", "", ""
+		# The configuration section of the add-on's settings, where it has settings.
+		self.section = ""
+		# A check box that turns this piece on and off: its key in the section. The fields whose words this piece's
+		# words name: (label, key).
+		self.gate = ""
+		self.fields = []
+		# For a key command or an event of a class of NVDA's controls (an overlay class): (role, program) of the controls
+		# the class is for. The class decides the kind and the program, so the piece itself names neither.
+		self.overlay = None
+		# For a piece of an app module: the program the app module was asked for. It is made as a global plugin whose
+		# pieces act only in that program.
+		self.appModule = ""
+		# For a timer, when it acts: {"every": ms}, {"after": ms} or {"at": (hour, minute)}.
+		self.schedule = schedule
 		# For a change of state, the state it must now have or not have: ("CHECKED", True) for "gets checked".
 		self.state = state
 		# The user's own words for this piece.
@@ -105,6 +205,15 @@ class Piece:
 		"""When the piece runs, in plain words."""
 		if self.kind == KEY:
 			text = f"when the user presses {self.gesture.replace('kb:', '')}"
+		elif self.kind == TIMER:
+			text = scheduleWords(self.schedule)
+		elif self.kind == START:
+			text = "once, each time NVDA has started"
+		elif self.kind == MENU:
+			text = (f"when the user chooses the item \"{self.label}\"" if self.label else "when the user chooses its item") + (
+				" in NVDA's Tools menu")
+		elif self.kind == SETTING:
+			text = f"in NVDA's settings, the {self.control} \"{self.label}\" of the category \"{self.title}\""
 		else:
 			text = _EVENT_WORDS.get(self.event, f"on NVDA's event {self.event}")
 			if self.role:
@@ -113,6 +222,10 @@ class Piece:
 				text += f", only when it is {'now' if self.state[1] else 'no longer'} {STATE_SAID.get(self.state[0], self.state[0].lower())}"
 		if self.program:
 			text += f", only in the program {self.program}"
+		if self.overlay:
+			role, program = self.overlay
+			text += f", on a {ROLE_SAID.get(role, role.lower())}" + (f" in the program {program}" if program else "") + (
+				", only while it has the focus" if self.kind == KEY else "")
 		return text
 
 	def __repr__(self):
@@ -232,12 +345,300 @@ _NOT_FOR = ("word", "edge", "explorer", "excel", "outlook")
 _ONLY_PROGRAM = re.compile(r"^\s*(?:and\s+|but\s+)?(?:it\s+|this\s+|all of (?:it|this|them)\s+|everything\s+)?(?:should\s+|must\s+)?"
 	r"(?:only\s+)?(?:works?|run|runs|act|acts|be|is|apply|applies)?\s*(?:only\s+)?$", re.IGNORECASE)
 # What plain code cannot frame, so the add-on is written as one piece.
-_UNFRAMED = re.compile(
-	r"\bevery (?:\d+ |few |other |half an? |single )?(?:seconds?|minutes?|hours?|day|days|morning|evening)\b|\bevery hour\b|\bhourly\b"
-	r"|\bat \d{1,2}(?::\d\d)?\s*(?:am|pm|o'?clock)\b|\bafter \d+ (?:seconds?|minutes?|hours?)\b|\btimer\b|\bschedule\b"
-	r"|\b(?:when|as soon as|once|after) nvda (?:starts?|loads?|is started|restarts?|opens?)\b|\b(?:at|on) (?:start ?up|nvda start)\b"
-	r"|\bsettings? (?:panel|dialog|page|category)\b|\bnvda menu\b|\boverlay\b|\bapp ?module\b|\bbraille display\b"
-	r"|\b(?:menu item|item) (?:in|to) (?:the )?(?:nvda|tools) menu\b|\bclass\b", re.IGNORECASE)
+_UNFRAMED = re.compile(r"\bbraille display\b", re.IGNORECASE)
+# --- An app module: made as a global plugin whose pieces act only in that program ---
+# NVDA knows a program by the name of its program file, without ".exe", in lower case (appModuleHandler.py of NVDA
+# 2026.3.1, getAppNameFromProcessID); a name that is no known program is taken as that name.
+_APP_MODULE = re.compile(
+	r"(?:\b(?:make|write|create|build|give me|i want|i need)\s+)?(?:\b(?:an?|the|my)\s+)?\bapp\s*-?\s*modules?\s+(?:for|of|in)\s+"
+	r"(?:the program\s+|the app\s+)?(?P<name>this (?:program|app|application|game|window|player|editor|browser)|"
+	+ "|".join(re.escape(name) for name in sorted(APP_NAMES, key=len, reverse=True))
+	+ r"|[a-z][\w+.-]*(?=\s*(?:$|[,.:;!?]|\s(?:that|which|to|so|and|with|where|when|whenever|it|:))))\b",
+	re.IGNORECASE)
+_APP_MODULE_WORDS = re.compile(r"\bapp\s*-?\s*modules?\b", re.IGNORECASE)
+# --- A class of NVDA's controls (an overlay class) ---
+_OVERLAY = re.compile(r"(?:\b(?:make|write|create|add|build|give me|i want|i need|with|having|using)\s+)?(?:\b(?:an?|one|the)\s+)?"
+	r"\b(?:overlay\s+class(?:es)?|overlay|class)\s+(?:for|of|on|that applies to|which applies to)\s+"
+	r"(?:(?:a|an|the|all|any|each|every)\s+)?(?P<role>" + "|".join(re.escape(w) for w, _n in ROLE_WORDS) + r")(?:es|s)?\b",
+	re.IGNORECASE)
+_CLASS_WORDS = re.compile(r"\boverlay\b|\bclass(?:es)?\b", re.IGNORECASE)
+# --- A settings panel: a category of NVDA's settings, its check boxes and text fields ---
+_SETTINGS = re.compile(r"\b(?:settings?\s+(?:panel|dialog|page|category|section|screen)|(?:panel|category|page)\s+(?:in|to|of)\s+"
+	r"(?:the\s+)?(?:nvda'?s?\s+)?settings)\b", re.IGNORECASE)
+_CHECK = re.compile(r"\b(?:check ?box(?:es)?|tick ?box(?:es)?|toggle|on[ /-]?off (?:switch|option|setting))\b", re.IGNORECASE)
+_FIELD = re.compile(r"\b(?:text ?field|text ?box|edit ?(?:box|field)|input ?field|entry ?(?:box|field)|field|text entry)s?\b",
+	re.IGNORECASE)
+# Kinds of control in a settings panel that are not framed: the panel is written as one piece.
+_OTHER_CONTROL = re.compile(r"\b(?:a|an|one|the)\s+(?:combo ?box|drop ?down|list ?box|list|choice|slider|spin ?(?:box|button|control)|"
+	r"radio ?buttons?|button|number (?:field|box))\b", re.IGNORECASE)
+_LIST_START = re.compile(r"\b(?:with|that has|which has|having|containing|holding|where i can (?:set|change|choose))\b|:",
+	re.IGNORECASE)
+# The controls of a list are split at commas, "and" and "plus"; never at the "and" of "on and off" or "off and on", which
+# belongs to one check box (found on 2026-12-01: "turns link lengths on and off" left "off" on the next piece).
+_PARTS = re.compile(r"\s*(?:,\s*(?:and\s+(?:also\s+)?)?|(?:(?<!\bon)(?<!\boff)\s+and\s+|(?<=\bon)\s+and\s+(?!off\b)"
+	r"|(?<=\boff)\s+and\s+(?!on\b))(?:also\s+)?|\s+plus\s+)", re.IGNORECASE)
+_SENTENCES = re.compile(r"(?<=[.;!?])\s+")
+_CALLED = re.compile(r"\b(?:called|named|labell?ed|titled)\s+(?P<label>\w[\w' -]{0,59}?)"
+	r"(?=\s+(?:with|that|which|having|containing|holding|where|to|for|and|so)\b|[,.;:]|$)", re.IGNORECASE)
+_TURNS = re.compile(r"\b(?:to|that|which|for)?\s*(?:turns?|switch(?:es)?|toggles?|enables?|disables?|controls?)\s+"
+	r"(?:(?:on\s+(?:or|and)\s+off|off\s+(?:or|and)\s+on|on|off)\s+)?(?P<label>.+?)"
+	r"(?:\s+(?:on\s+(?:or|and)\s+off|off\s+(?:or|and)\s+on|on|off))?\s*$", re.IGNORECASE)
+_FOR = re.compile(r"\b(?:for|about|where\s+(?:i|you)\s+(?:can\s+)?(?:type|enter|write|put|give|set)(?:\s+in)?)\s+(?P<label>.+)$",
+	re.IGNORECASE)
+_OFF_AT_FIRST = re.compile(r"\b(?:off|unchecked|not checked|unticked)\s+(?:by default|at first|to start(?: with)?|first)\b",
+	re.IGNORECASE)
+_ARTICLES = re.compile(r"^(?:(?:a|an|the|my|your|our|its)\s+)+", re.IGNORECASE)
+# Words that do not tell what a check box or a field is about, when it is matched with the pieces it belongs to.
+_PLAIN_WORDS = frozenset((
+	"a an the my your his her its their this that these those to for of on off or and in at by with from turn turns turning "
+	"switch switches enable enables disable disables toggle toggles control controls use uses using be is are it them me "
+	"you check box field text setting settings option options when whenever every each say says read reads speak speaks "
+	"tell tells announce announces report reports what which who").split())
+
+
+def _stem(word):
+	"""A word without its endings: "headings", "heading" and "head" are one stem, as are "beeps" and "beeping"."""
+	if word.endswith("s") and not word.endswith("ss") and len(word) > 3:
+		word = word[:-1]
+	for end in ("ing", "ed"):
+		if word.endswith(end) and len(word) - len(end) >= 3:
+			word = word[:-len(end)]
+			break
+	return word[:-1] if word.endswith("e") and len(word) > 3 else word
+
+
+def _stems(text):
+	"""The telling words of a text, as stems: what a check box or field and a piece are both about."""
+	return {_stem(word) for word in re.findall(r"[a-z]+", (text or "").lower()) if word not in _PLAIN_WORDS and len(word) > 2}
+
+
+def _labelOf(part, control):
+	"""The label of a check box or a field from the words that name it, or ""."""
+	quoted = _LABEL_QUOTED.search(part)
+	if quoted:
+		return quoted.group("label") or quoted.group("label2")
+	words = (_CHECK if control == CHECK else _FIELD).split(part, maxsplit=1)
+	after = words[1] if len(words) > 1 else ""
+	called = _CALLED.search(after)
+	found = called or (_TURNS.search(after) if control == CHECK else None) or _FOR.search(after)
+	if not found:
+		return ""
+	label = _OFF_AT_FIRST.sub("", found.group("label"))
+	label = _ARTICLES.sub("", " ".join(label.split()).strip(" ,.:")).strip()
+	return _sentenceCase(label) if label else ""
+
+
+def _settingsIn(text):
+	"""The controls of a settings panel the request asks for, and the request without them: (controls, title, text).
+	controls is empty where no settings panel is asked for. Raises Fallback for one plain code cannot read for certain."""
+	sentences = _SENTENCES.split(text)
+	for number, sentence in enumerate(sentences):
+		found = _SETTINGS.search(sentence)
+		if found:
+			break
+	else:
+		return [], "", text
+	head, listed = sentence[:found.end()], sentence[found.end():]
+	title = ""
+	named = _LABEL_QUOTED.search(listed[:60]) or _CALLED.search(listed[:60])
+	if named and named.start() < 25 and not _CHECK.search(listed[:named.start()]) and not _FIELD.search(listed[:named.start()]):
+		title = (named.group("label") if "label" in named.groupdict() and named.group("label") else named.group("label2"))
+		listed = listed[named.end():]
+	begun = _LIST_START.search(listed)
+	if not begun:
+		raise Fallback("it asks for a settings panel without saying which check boxes or fields are in it")
+	before, body = head + listed[:begun.start()], listed[begun.end():].rstrip(" .;")
+	# The controls are listed one after another, split at commas and "and"; the first part that names no control ends
+	# the list, and it and everything after it is read as the rest of the request.
+	starts = [0] + [found.end() for found in _PARTS.finditer(body)]
+	ends = [found.start() for found in _PARTS.finditer(body)] + [len(body)]
+	controls, rest = [], []
+	for start, end in zip(starts, ends):
+		part = body[start:end].strip(" .;")
+		if not part:
+			continue
+		other = _OTHER_CONTROL.search(part)
+		control = CHECK if _CHECK.search(part) else FIELD if _FIELD.search(part) and not other else ""
+		if not control:
+			if other:
+				raise Fallback(f"it asks for {other.group(0).lower()} in a settings panel, and only check boxes and text "
+					"fields are framed")
+			if controls:
+				rest.append(body[start:].strip(" .;"))
+				break
+			raise Fallback(f"in the settings panel, \"{uncut(part)}\" names no check box or field plain code can read")
+		label = _labelOf(part, control)
+		if not label:
+			raise Fallback(f"it does not say what the {control} of the settings panel is for")
+		piece = Piece(SETTING, part, label, label=label)
+		piece.control, piece.titleSaid = control, title
+		piece.default = (not _OFF_AT_FIRST.search(part)) if control == CHECK else ""
+		controls.append(piece)
+	if not controls:
+		raise Fallback("it asks for a settings panel without saying which check boxes or fields are in it")
+	# What else the sentence asked, and the sentences around it, are read as before; words that only lead up to the
+	# panel ("and it should have a") are left.
+	leftover = _SETTINGS.sub("", before).strip(" ,.")
+	if leftover and _trigger(leftover) is not None:
+		rest.insert(0, re.sub(r"[\s,]*(?:\band\b\s*)?(?:\balso\s+)?(?:\b(?:add|make|create|give(?: me)?|put|build)\b\s*)?"
+			r"(?:\b(?:a|an|the|its own|one)\b\s*)?$", "", leftover, flags=re.IGNORECASE))
+	sentences[number] = ", ".join(rest)
+	return controls, title, " ".join(s for s in sentences if s.strip(" ,.;"))
+
+
+def settle(pieces, name=""):
+	"""The controls of a settings panel given their title, section and keys; every other piece given the check box that
+	turns it on and off and the fields its words name, by the telling words they share. name: the add-on's name, the
+	title where the words gave none."""
+	controls = [piece for piece in pieces if piece.kind == SETTING]
+	if not controls:
+		return
+	title = next((piece.titleSaid for piece in controls if piece.titleSaid), "") or _sentenceCase(
+		" ".join(str(name or "").split())) or "My add-on"
+	section = SECTION_PREFIX + microaddons.slug(title)
+	used = set()
+	for piece in controls:
+		piece.title, piece.section = title, section
+		piece.key = _identifier(piece.label, used)
+	for piece in pieces:
+		if piece.kind == SETTING:
+			continue
+		mine = _stems(piece.action)
+		piece.section = section
+		piece.gate = next((control.key for control in controls if control.control == CHECK and _stems(control.label) & mine), "")
+		piece.fields = [(control.label, control.key) for control in controls
+			if control.control == FIELD and _stems(control.label) & mine]
+# An item of NVDA's Tools menu: the menu named, the words that make it an item, its label, and when it is chosen.
+_MENU = re.compile(r"\s*\b(?:in|to|into|on|under|inside)\s+(?:the\s+)?(?:nvda'?s?\s+)?(?P<which>tools|nvda)\s+menu\b",
+	re.IGNORECASE)
+_MENU_ITEM = re.compile(r"\b(?:(?:add|put|make|create|place|insert|give me|i want|i need)\s+)?(?:(?:a|an|one|the|my)\s+)?"
+	r"(?:new\s+)?(?:menu\s+)?(?:item|entry|option)s?\b", re.IGNORECASE)
+_LABEL_QUOTED = re.compile(r"\"(?P<label>[^\"]{1,80})\"|(?<![\w])'(?P<label2>[^']{1,80})'(?![\w])")
+_LABEL_BEFORE = re.compile(r"\b(?:item|entry|option|called|named|labell?ed|titled|add|put|insert)\s*$", re.IGNORECASE)
+_LABEL_NAMED = re.compile(r"\b(?:called|named|labell?ed|titled)\s+(?P<label>\w[\w' -]{0,79}?)"
+	r"(?=\s+(?:to|in|into|on|under|that|which|and|so|for)\b|[,.;:]|$)", re.IGNORECASE)
+_CHOSEN = re.compile(r"\b(?:when(?:ever)?|once|if|after)\s+(?:i|you|the user)\s+(?:choose|chooses|select|selects|pick|picks|"
+	r"click|clicks|activate|activates|press|presses|use|uses|open|opens)\s+(?:it|that|this|the item|the entry)\b"
+	r"|\bwhen(?:ever)?\s+(?:it\s+is|it's)\s+(?:chosen|selected|clicked|activated|pressed|used|picked)\b", re.IGNORECASE)
+
+
+def _menuOf(clause):
+	"""An item of NVDA's Tools menu that a clause asks for: (label, the menu named, what the item does), or None. The
+	clause must name the menu and an item, or give the item a label."""
+	found = _MENU.search(clause)
+	if not found:
+		return None
+	spans, label = [(found.start(), found.end())], ""
+	for quoted in _LABEL_QUOTED.finditer(clause):
+		before = clause[:quoted.start()]
+		word = _LABEL_BEFORE.search(before)
+		if word or (quoted.end() <= found.start() and not clause[quoted.end():found.start()].strip()):
+			label = quoted.group("label") or quoted.group("label2")
+			# "called", "named", "labelled" and "titled" before the label go with it.
+			start = word.start() if word and not re.match(r"(?:item|entry|option|add|put|insert)\b", word.group(0), re.I) else quoted.start()
+			spans.append((start, quoted.end()))
+			break
+	if not label:
+		named = _LABEL_NAMED.search(clause)
+		if named:
+			label = named.group("label")
+			spans.append((named.start(), named.end()))
+	item = _MENU_ITEM.search(clause)
+	if item is None and not label:
+		return None
+	rest = "".join(" " if any(start <= i < end for start, end in spans) else ch for i, ch in enumerate(clause))
+	rest = _CHOSEN.sub(" ", rest)
+	rest = _MENU_ITEM.sub(" ", rest, count=1)
+	# "Add 'Say the time' to the Tools menu": the verb that adds the item is no part of what it does.
+	rest = re.sub(r"^\s*(?:please\s+)?(?:add|put|insert|place|create)\b", " ", rest, flags=re.IGNORECASE)
+	return " ".join(label.split()), found.group("which").lower(), rest
+# Something done once when NVDA has started.
+_START = re.compile(
+	r"\b(?:when(?:ever)?|as soon as|once|after|each time|every time)\s+(?:nvda|the screen reader)\s+(?:starts?(?: up)?|has started"
+	r"|loads?|is started|is loaded|restarts?|opens?|comes up|launches)\b|\b(?:at|on|during)\s+(?:nvda'?s?\s+)?start(?:-|\s)?up\b"
+	r"|\b(?:at|on)\s+nvda(?:'s)?\s+start\b|\bwhen(?:ever)?\s+i\s+(?:start|launch|open|load|restart)\s+nvda\b", re.IGNORECASE)
+# --- A time read from words, for a timer ---
+_COUNT_WORDS = {
+	"a": 1, "an": 1, "one": 1, "single": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8,
+	"nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "fifteen": 15, "twenty": 20, "thirty": 30, "forty": 40,
+	"forty five": 45, "forty-five": 45, "fifty": 50, "sixty": 60, "ninety": 90, "half an": 0.5, "half a": 0.5, "half": 0.5,
+	"other": 2,
+}
+_COUNT = r"(\d+(?:\.\d+)?|" + "|".join(re.escape(w) for w in sorted(_COUNT_WORDS, key=len, reverse=True)) + r")"
+_UNIT = r"(seconds?|secs?|minutes?|mins?|hours?|hrs?)"
+_UNIT_MS = {"s": 1000, "m": 60000, "h": 3600000}
+# (pattern, kind): the count and the unit are the pattern's first two groups; "hourly" is one hour.
+_TIMES = (
+	(re.compile(rf"\b(?:every|each)\s+(?:{_COUNT}\s+)?{_UNIT}\b", re.IGNORECASE), "every"),
+	(re.compile(r"\b(hourly)\b()", re.IGNORECASE), "every"),
+	(re.compile(rf"\b(?:after|in|wait(?:s|ing)?(?: for)?)\s+{_COUNT}\s+{_UNIT}\b", re.IGNORECASE), "after"),
+	(re.compile(rf"\b{_COUNT}\s+{_UNIT}\s+(?:later|from now|after (?:it|the add-?on|this) (?:starts?|is turned on))\b",
+		re.IGNORECASE), "after"),
+	(re.compile(rf"\btimer\s+(?:for|of)\s+{_COUNT}\s+{_UNIT}\b", re.IGNORECASE), "after"),
+	(re.compile(rf"\b{_COUNT}[ -]{_UNIT}\s+timer\b", re.IGNORECASE), "after"),
+)
+# A time of day: "at 9 am", "at 17:30", "every day at noon", "at 8 o'clock each morning".
+_AT = re.compile(
+	r"\b(?:(?:every|each)\s+(?:day|morning|evening|night|afternoon)\s+|daily\s+)?at\s+"
+	r"(?:(?P<named>noon|midday|midnight)|(?P<h>\d{1,2})(?:[:.](?P<m>[0-5]\d))?\s*(?P<half>a\.?m\.?|p\.?m\.?|o'?clock)?)\b\.?"
+	r"(?:\s+(?:every|each)\s+(?:day|morning|evening|night|afternoon)|\s+daily)?", re.IGNORECASE)
+# Words about time that are left once the time a timer keeps was read: no time plain code can read for certain.
+_VAGUE_TIME = re.compile(
+	r"\bevery\s+(?:few|couple|so often|now and then|once in a while|morning|evening|night|afternoon|week|weekday|month|"
+	r"year|day|days|\d+\s+(?:days?|weeks?|months?))\b|\b(?:daily|weekly|monthly|hourly)\b|\bat \d{1,2}\b"
+	rf"|\b(?:every|each)\s+(?:{_COUNT}\s+)?{_UNIT}\b|\b(?:after|in)\s+(?:a while|some time|a bit|a few|a moment)\b"
+	r"|\b(?:set|start|make|create|run)\s+(?:a|the|my)\s+timer\b", re.IGNORECASE)
+
+
+def _clock(found):
+	"""(hour, minute) of a time of day that _AT found, or None when it is no time for certain ("at 9" alone)."""
+	named = (found.group("named") or "").lower()
+	if named:
+		return (0, 0) if named == "midnight" else (12, 0)
+	hour, minute = int(found.group("h")), int(found.group("m") or 0)
+	half = (found.group("half") or "").lower().replace(".", "")
+	if half in ("am", "pm"):
+		if not 1 <= hour <= 12:
+			return None
+		hour = hour % 12 + (12 if half == "pm" else 0)
+	elif not half and found.group("m") is None:
+		return None
+	return (hour, minute) if hour < 24 else None
+
+
+def scheduleWords(schedule):
+	"""When a timer acts, in plain words."""
+	if "every" in schedule:
+		return f"{microaddons.every(schedule['every'])}, counted from when the add-on starts"
+	if "after" in schedule:
+		return f"once, {microaddons.duration(schedule['after'])} after the add-on starts"
+	hour, minute = schedule["at"]
+	return f"each day at {hour:02d}:{minute:02d}, by this computer's clock"
+
+
+def _schedule(clause):
+	"""When a clause says a piece acts by the clock: (schedule, start, end) with where its words are, or None. Raises
+	Fallback for a time a timer cannot keep."""
+	found = _AT.search(clause)
+	if found:
+		at = _clock(found)
+		if at is not None:
+			return {"at": at}, found.start(), found.end()
+	for pattern, kind in _TIMES:
+		found = pattern.search(clause)
+		if not found:
+			continue
+		count, unit = (found.group(1) or "").lower(), (found.group(2) or "").lower()
+		if count == "hourly":
+			ms = _UNIT_MS["h"]
+		else:
+			number = float(count) if count[:1].isdigit() else _COUNT_WORDS.get(count, 1) if count else 1
+			ms = int(round(number * _UNIT_MS[unit[0]]))
+		if not MIN_TIMER_MS <= ms <= MAX_TIMER_MS:
+			raise Fallback(f"it asks for a wait of {microaddons.duration(ms)}, and a timer waits at least a second and "
+				"at most 24 days")
+		return {kind: ms}, found.start(), found.end()
+	return None
 _ADDON_HEAD = re.compile(
 	r"^\s*(?:please\s+)?(?:can you\s+|could you\s+)?(?:(?:i want|i need|i'd like|i would like)\s+(?:you to\s+)?)?"
 	r"(?:write|make|create|build|code|program|give)?\s*(?:me\s+)?(?:an?|the|my)?\s*(?:new\s+|small\s+|little\s+)?"
@@ -332,13 +733,24 @@ def _action(text):
 
 
 def _trigger(clause):
-	"""What makes a clause run: (KEY, gesture, the words left) or (EVENT, event, role, the words left), or None."""
+	"""What makes a clause run: (KEY, gesture, the words left), (MENU, (label, menu), the words left), (START, None, the
+	words left), (TIMER, schedule, the words left) or (EVENT, event, role, the words left, state), or None."""
+	menu = _menuOf(clause)
+	if menu:
+		return MENU, menu[:2], menu[2]
 	found = _keyIn(clause)
 	if found:
 		before, after = clause[:found.start()], clause[found.end():]
 		before = _KEY_AROUND.sub("", before)
 		after = _KEY_AFTER.sub("", after)
 		return KEY, _gesture(found.group(0)), f"{before} {after}"
+	started = _START.search(clause)
+	if started:
+		return START, None, f"{clause[:started.start()]} {clause[started.end():]}"
+	timed = _schedule(clause)
+	if timed:
+		schedule, start, end = timed
+		return TIMER, schedule, f"{clause[:start]} {clause[end:]}"
 	if not _WHEN.search(clause) and not re.search(r"\bas (?:i|you) type\b", clause, re.IGNORECASE):
 		return None
 	for name, pattern in _EVENTS:
@@ -411,6 +823,13 @@ def _clauses(text):
 def read(purpose, facts=""):
 	"""A request read into pieces: (pieces, why). pieces is empty when plain code cannot read it into pieces for
 	certain; then why says so in a sentence."""
+	try:
+		return _read(purpose, facts)
+	except Fallback as e:
+		return [], str(e)
+
+
+def _read(purpose, facts):
 	text = " ".join(str(purpose or "").replace("’", "'").replace("“", '"').replace("”", '"').split())
 	# The request in the plain words its pieces are read from, by the lines of understanding.md "in add-ons" and the
 	# user's own words (claw/understand.py): "chimes whenever focus hits a link" is "beeps whenever focus lands on a
@@ -423,9 +842,27 @@ def read(purpose, facts=""):
 	if not text:
 		return [], "the request says nothing the add-on is to do"
 	if _UNFRAMED.search(text):
-		return [], "it asks for something that is more than a key command or an event, such as a timer or a settings panel"
+		return [], "it asks for something that is more than plain code frames, such as a braille display"
+	# An app module: the program it is for is read, and its words are taken out; every piece acts only there.
+	module, moduleFor = _APP_MODULE.search(text), ""
+	if module:
+		moduleFor = _programName(module.group("name"), facts)
+		if not moduleFor:
+			return [], "it asks for an app module for this program, and which program is in front is not known"
+		text = (text[:module.start()] + " " + text[module.end():]).strip(" ,:")
+	if _APP_MODULE_WORDS.search(text):
+		return [], "it asks for an app module, and which program it is for was not found for certain"
+	# A class of NVDA's controls: the kind of control it is for is read, and its words are taken out.
+	overlay, classRole = _OVERLAY.search(text), ""
+	if overlay:
+		classRole = next(name for words, name in ROLE_WORDS if words == overlay.group("role").lower())
+		text = (text[:overlay.start()] + " " + text[overlay.end():]).strip()
+	if _CLASS_WORDS.search(text):
+		return [], "it names a class, and which kind of control the class is for was not found for certain"
 	# Keys are written as NVDA writes them first, so that "NVDA plus shift plus H" is not split at its "plus".
 	text = _GESTURE.sub(lambda m: _gesture(m.group(0))[3:] or m.group(0), text)
+	# A settings panel's check boxes and fields are read first, and the request without them as before.
+	controls, _title, text = _settingsIn(text)
 	everywhere = ""
 	pieces, waiting = [], None
 	for clause in _clauses(text):
@@ -454,19 +891,47 @@ def read(purpose, facts=""):
 				waiting = None
 			elif pieces:
 				pieces[-1].action = f"{pieces[-1].action} and {action}" if pieces[-1].action else action
+			elif _VAGUE_TIME.search(clause):
+				return [], f"it asks for a time in \"{uncut(clause)}\" that plain code cannot read for certain"
 			else:
 				return [], f"it does not say when \"{uncut(clause)}\" is to happen"
 			continue
 		if trigger[0] == KEY:
 			piece = Piece(KEY, clause, _action(trigger[2]), gesture=trigger[1], program=program)
+		elif trigger[0] in (TIMER, START):
+			piece = Piece(trigger[0], clause, _action(trigger[2]), program=program, schedule=trigger[1])
+		elif trigger[0] == MENU:
+			piece = Piece(MENU, clause, _action(trigger[2]), program=program, label=trigger[1][0])
+			piece.menu = trigger[1][1]
 		else:
 			piece = Piece(EVENT, clause, _action(trigger[3]), event=trigger[1], role=trigger[2], program=program,
 				state=trigger[4])
 		pieces.append(piece)
 		waiting = piece if not piece.action else None
+	for piece in pieces:
+		if piece.kind == MENU:
+			# An item named and nothing more: what it does is its label ("add 'Say the time' to the Tools menu"); an item
+			# with nothing named is labelled with what it does, whole.
+			if not piece.action and piece.label:
+				piece.action = _action(piece.label[:1].lower() + piece.label[1:])
+			piece.label = piece.label or _sentenceCase(piece.action)
+		if piece.kind in (TIMER, START, MENU) and not piece.action:
+			return [], f"it does not say what is to happen {piece.when()}"
 	pieces = [piece for piece in pieces if piece.action]
-	if not pieces:
+	if not pieces and not controls:
 		return [], "no key command and nothing that happens by itself was found in it"
+	for piece in pieces:
+		# A key or an event inside what a timer does, or a time inside what a piece does, is more than one frame holds.
+		if piece.kind == TIMER and _trigger(piece.action) is not None:
+			return [], "it joins a timer with a key command or an event"
+		if piece.kind == START and _trigger(piece.action) is not None:
+			return [], "it joins NVDA's start with a key command, an event or a timer"
+		if piece.kind == MENU and _trigger(piece.action) is not None:
+			return [], "it joins an item of NVDA's menu with a key command, an event or a timer"
+		if piece.kind != MENU and _MENU.search(piece.action):
+			return [], "it names NVDA's menu in a way plain code cannot read for certain"
+		if _VAGUE_TIME.search(piece.action):
+			return [], f"it asks for a time in \"{uncut(piece.action)}\" that plain code cannot read for certain"
 	if len(pieces) > MAX_PIECES:
 		return [], f"it has more than {MAX_PIECES} pieces"
 	keys = [piece.gesture.lower() for piece in pieces if piece.gesture]
@@ -474,7 +939,58 @@ def read(purpose, facts=""):
 		return [], "it gives one key two jobs"
 	for piece in pieces:
 		piece.program = piece.program or everywhere
+		if moduleFor:
+			if piece.program and piece.program != moduleFor:
+				return [], f"it asks for an app module for {moduleFor}, and a piece of it names another program"
+			piece.program, piece.appModule = moduleFor, moduleFor
+		if piece.kind == START and piece.program:
+			return [], "it asks for something at NVDA's start in one program, and NVDA starts the same in every program"
+		if piece.kind == MENU and piece.program:
+			return [], "it asks for an item of NVDA's menu in one program, and NVDA's menu is the same in every program"
+	labels = [piece.label.lower() for piece in pieces if piece.kind == MENU]
+	if len(labels) != len(set(labels)):
+		return [], "it gives two items of the Tools menu the same label"
+	labels = [piece.label.lower() for piece in controls]
+	if len(labels) != len(set(labels)):
+		return [], "it gives two controls of the settings panel the same label"
+	if classRole:
+		why = _intoClass(pieces, controls, classRole)
+		if why:
+			return [], why
+	pieces += controls
+	if len(pieces) > MAX_PIECES:
+		return [], f"it has more than {MAX_PIECES} pieces"
+	settle(pieces)
 	return pieces, ""
+
+
+def _intoClass(pieces, controls, role):
+	"""Put the pieces into a class of NVDA's controls of one kind: "" when they fit, else why not, in a sentence."""
+	said = ROLE_SAID.get(role, role.lower())
+	if controls or any(piece.kind not in (KEY, EVENT) for piece in pieces):
+		return "it puts a timer, NVDA's start, a menu item or settings into a class of controls, which takes key commands and events"
+	for piece in pieces:
+		if piece.kind == EVENT and piece.event not in OBJECT_EVENTS:
+			return (f"it asks a class of controls to act {_EVENT_WORDS.get(piece.event, piece.event)}, which NVDA's own "
+				"control has no method for")
+		if piece.role and piece.role != role:
+			return f"in a class for a {said}, an event is about a {ROLE_SAID.get(piece.role, piece.role.lower())}"
+	# A program named anywhere ("a class for buttons in Notepad: ...") is the class's program.
+	programs = {piece.program for piece in pieces if piece.program}
+	if len(programs) > 1:
+		return "its pieces name different programs, and a class of controls is for one"
+	program = programs.pop() if programs else ""
+	for piece in pieces:
+		piece.overlay, piece.role, piece.program = (role, program), "", ""
+	return ""
+
+
+def className(role, program=""):
+	"""The name of the class of NVDA's controls an add-on adds: "ButtonInNotepad"."""
+	words = re.findall(r"[a-z0-9]+", ROLE_SAID.get(role, role.lower()).lower())
+	name = "".join(word.capitalize() for word in words) or "Control"
+	place = "".join(word.capitalize() for word in re.findall(r"[a-z0-9]+", (program or "").lower()))
+	return name + (f"In{place}" if place else "")
 
 
 def chooseKeys(pieces, used=()):
@@ -503,11 +1019,23 @@ _BEEP = re.compile(r"^(?:play|make|give|sound)?\s*(?:a|an)?\s*(?:short|quick|lit
 _SAY_QUOTED = re.compile(r"^(?:say|speak|announce|read out|tell me)\s+(?:the words?\s+)?[\"'](?P<text>[^\"']{1,120})[\"']$",
 	re.IGNORECASE)
 _SAY_WORD = re.compile(r"^(?:say|speak|announce)\s+(?:the word\s+)?(?P<text>[a-z][\w'-]{0,30})$", re.IGNORECASE)
+# "Say its name" where the piece has a control of its own (an event's obj, self in a class of NVDA's controls).
+_SAY_ITS = re.compile(r"^(?:say|speak|announce|read(?: out)?|tell me)\s+its\s+(?P<what>name|value|description)$", re.IGNORECASE)
 
 
-def plainBody(action):
+def subjectOf(piece):
+	"""The control a piece's lines are about, as they name it: self in a class of NVDA's controls, obj in an event of a
+	plugin; None for a key command, a timer, NVDA's start and a menu item, where "it" names no control for certain."""
+	if piece.overlay:
+		return "self"
+	return "obj" if piece.kind == EVENT else None
+
+
+def plainBody(action, subject=None):
 	"""The lines plain code writes for a piece whose work is a beep or a fixed sentence, or "" when a model is
-	needed. A piece that does several such things in a row gets all of them."""
+	needed. A piece that does several such things in a row gets all of them. subject: the control "its" means
+	(subjectOf); then "say its name" is written by plain code too (Qwen2.5 Coder 1.5B said "Notepad" for it in a class
+	of buttons on 2026-11-25)."""
 	lines, imports = [], set()
 	for part in re.split(r"\s*,?\s+(?:and|then|and then)\s+", action.strip(), flags=re.IGNORECASE):
 		part = part.strip(" ,.")
@@ -523,8 +1051,84 @@ def plainBody(action):
 			lines.append(f"ui.message({said.group('text')!r})")
 			imports.add("ui")
 			continue
+		its = _SAY_ITS.match(part)
+		if its and subject:
+			what = its.group("what").lower()
+			lines.append(f"ui.message({subject}.{what} or {'no ' + what!r})")
+			imports.add("ui")
+			continue
 		return "", set()
 	return "\n".join(lines), imports
+
+
+def _isSleep(statement):
+	call = getattr(statement, "value", None) if isinstance(statement, ast.Expr) else None
+	func = getattr(call, "func", None)
+	return isinstance(call, ast.Call) and (getattr(func, "attr", None) == "sleep" or getattr(func, "id", None) == "sleep")
+
+
+def unlooped(body):
+	"""A timer's lines that do the timer's work again, with an endless loop around them or a wait among them: the frame's
+	timer already runs them at the right time, so the loop is taken off and the wait left out. Qwen2.5 Coder 1.5B wrote
+	a timer's lines so five times in a row on 2026-11-25. Lines that would no longer be Python stay as they were."""
+	try:
+		tree = ast.parse(body)
+	except SyntaxError:
+		return body
+	statements = tree.body
+	if (len(statements) == 1 and isinstance(statements[0], ast.While) and not statements[0].orelse
+			and isinstance(statements[0].test, ast.Constant) and statements[0].test.value in (True, 1)):
+		statements = statements[0].body
+	kept = [statement for statement in statements if not _isSleep(statement)]
+	if not kept or kept == tree.body:
+		return body
+	new = "\n".join(ast.unparse(statement) for statement in kept)
+	try:
+		compile(new, "piece", "exec")
+	except SyntaxError:
+		return body
+	return new
+
+
+# Words that ask for a sound.
+_SOUND_WORDS = re.compile(r"\b(?:beep|tone|ding|sound|chime|blip|bleep|buzz|click|play|noise)\w*\b", re.IGNORECASE)
+
+
+def _isBeep(statement):
+	call = getattr(statement, "value", None) if isinstance(statement, ast.Expr) else None
+	func = getattr(call, "func", None)
+	return (isinstance(call, ast.Call) and getattr(func, "attr", None) == "beep"
+		and getattr(getattr(func, "value", None), "id", None) == "tones")
+
+
+def unaskedBeeps(body, words):
+	"""A piece's lines without a beep that nobody asked for: where neither the piece nor the user's words ask for a sound,
+	a tones.beep line beside other lines is left out. A blind user hears every beep, and none of the checks notices one
+	too many: Qwen3 14B added tones.beep(500, 200) after saying the time every 5 minutes on 2026-12-01. A beep alone in its
+	block stays, so that the lines remain Python."""
+	if _SOUND_WORDS.search(words or ""):
+		return body
+	try:
+		tree = ast.parse(body)
+	except SyntaxError:
+		return body
+	drop = []
+	for node in ast.walk(tree):
+		for field in ("body", "orelse", "finalbody"):
+			statements = getattr(node, field, None)
+			if not isinstance(statements, list) or not statements:
+				continue
+			beeps = [statement for statement in statements if _isBeep(statement)]
+			if beeps and len(beeps) < len(statements):
+				drop += [line for statement in beeps for line in range(statement.lineno, statement.end_lineno + 1)]
+	if not drop:
+		return body
+	kept = "\n".join(line for number, line in enumerate(body.splitlines(), 1) if number not in set(drop))
+	try:
+		compile(kept, "piece", "exec")
+	except SyntaxError:
+		return body
+	return kept
 
 
 # --- Putting the pieces together ---
@@ -547,7 +1151,9 @@ def name(pieces):
 	for piece in pieces:
 		if piece.kind == KEY:
 			piece.name = "script_" + _identifier(piece.action, used)
-		else:
+		elif piece.kind in (TIMER, START, MENU):
+			piece.name = f"{piece.kind}_" + _identifier(piece.action, used)
+		elif piece.kind == EVENT:
 			piece.name = "event_" + piece.event
 
 
@@ -557,29 +1163,61 @@ _HERE = "# Your lines go here."
 def frame(piece, body=None):
 	"""The method of one piece as plain code writes it, with its lines, or with the place for them."""
 	lines = (body if body is not None else _HERE).splitlines() or [_HERE]
+	if piece.kind == SETTING:
+		# A control of a settings panel is plain code's alone: it has no method of its own.
+		return ""
+	# A check box of the add-on's settings that turns this piece off: the piece does nothing, and a key goes on to the
+	# program, as where the program is another.
+	off = [f"\t\tif not config.conf[{piece.section!r}][{piece.gate!r}]:"] if piece.gate else []
+	if piece.overlay and piece.kind == EVENT:
+		return _objectEvent(piece.event, [piece], {piece.name: lines})
 	if piece.kind == KEY:
 		out = [f"\t@script(description={_sentenceCase(piece.action)!r}, gesture={piece.gesture!r})",
 			f"\tdef {piece.name}(self, gesture):"]
 		if piece.program:
 			out += [f"\t\tif api.getFocusObject().appModule.appName != {piece.program!r}:", "\t\t\tgesture.send()",
 				"\t\t\treturn"]
+		out += off + (["\t\t\tgesture.send()", "\t\t\treturn"] if off else [])
+		out += ["\t\t" + line if line.strip() else "" for line in lines]
+		return "\n".join(out)
+	if piece.kind in (TIMER, START, MENU):
+		out = [f"\tdef {piece.name}(self):"]
+		if piece.program:
+			out += [f"\t\tif api.getFocusObject().appModule.appName != {piece.program!r}:", "\t\t\treturn"]
+		out += off + (["\t\t\treturn"] if off else [])
 		out += ["\t\t" + line if line.strip() else "" for line in lines]
 		return "\n".join(out)
 	return "\n".join([f"\tdef {piece.name}(self, obj, nextHandler{_EVENT_ARGS.get(piece.event, '')}):"]
 		+ _eventPart(piece, lines) + ["\t\tnextHandler()"])
 
 
-def _eventPart(piece, lines):
-	"""One piece inside its event's method: its condition and its lines, in a try of its own."""
+def _objectEvent(event, waiting, bodies=None):
+	"""An event of a class of NVDA's controls: every piece that waits for it, each in a try of its own, then the same
+	event of NVDA's own control, so that NVDA still does its own work. NVDA calls it last, with no next handler
+	(eventHandler.py of NVDA 2026.3.1), with what its own method takes (OBJECT_EVENTS)."""
+	argument = OBJECT_EVENTS.get(event, "")
+	body = []
+	for piece in waiting:
+		lines = (bodies or {}).get(piece.name) or (piece.body or "pass").splitlines()
+		body += _eventPart(piece, lines, subject="self")
+	return "\n".join([f"\tdef event_{event}(self{', ' + argument if argument else ''}):"] + body
+		+ [f"\t\tsuper().event_{event}({argument})"])
+
+
+def _eventPart(piece, lines, subject="obj"):
+	"""One piece inside its event's method: its condition and its lines, in a try of its own. subject: the control the
+	event is about, obj in a plugin and self in a class of NVDA's controls."""
 	conditions = []
 	if piece.role:
-		conditions.append(f"obj.role == controlTypes.Role.{piece.role}")
+		conditions.append(f"{subject}.role == controlTypes.Role.{piece.role}")
 	if piece.state:
-		conditions.append(f"controlTypes.State.{piece.state[0]} {'in' if piece.state[1] else 'not in'} obj.states")
+		conditions.append(f"controlTypes.State.{piece.state[0]} {'in' if piece.state[1] else 'not in'} {subject}.states")
+	if piece.gate:
+		conditions.append(f"config.conf[{piece.section!r}][{piece.gate!r}]")
 	if piece.program:
 		# Inside the piece's own try: a control without a program raises, and NVDA still gets the event. Written plainly,
 		# so that what the code does is said rightly in words (microaddons.describe).
-		conditions.append(f"obj.appModule.appName == {piece.program!r}")
+		conditions.append(f"{subject}.appModule.appName == {piece.program!r}")
 	indent = "\t\t\t\t" if conditions else "\t\t\t"
 	out = ["\t\ttry:"]
 	if conditions:
@@ -595,33 +1233,209 @@ def assemble(pieces):
 	imports = {"globalPluginHandler"}
 	for piece in pieces:
 		imports |= piece.imports
-		if piece.program and piece.kind == KEY:
+		if piece.program and piece.kind in (KEY, TIMER):
 			imports.add("api")
 		if piece.role or piece.state:
 			imports.add("controlTypes")
+	if any(piece.overlay for piece in pieces):
+		return _withClass(pieces, imports)
 	methods, events = [], {}
+	starting, stopping, clocks = _timers(pieces, imports)
 	for piece in pieces:
-		if piece.kind == KEY:
+		if piece.kind == START:
+			# Something done once when NVDA has started: core.postNvdaStartup is an extensionPoints.Action that NVDA
+			# notifies once, from its core loop, after the global plugins were made (core.py of NVDA 2026.3.1).
+			imports.add("core")
+			starting.append(f"\t\tcore.postNvdaStartup.register(self.{piece.name})")
+			stopping.append(f"\t\tcore.postNvdaStartup.unregister(self.{piece.name})")
+	chosen = []
+	for piece in pieces:
+		if piece.kind == MENU:
+			# An item of NVDA's Tools menu, as NVDA's own Remote Access menu adds and takes away its item
+			# (_remoteClient/menu.py of NVDA 2026.3.1): toolsMenu.Append(wx.ID_ANY, label), sysTrayIcon.Bind(wx.EVT_MENU,
+			# handler, item); toolsMenu.Remove(item.Id), then item.Destroy(). What it does is put off (MENU_DELAY_MS).
+			imports |= {"core", "gui", "wx"}
+			base = piece.name[len("menu_"):]
+			item = f"self._{piece.name}"
+			starting += [f"\t\t{item} = gui.mainFrame.sysTrayIcon.toolsMenu.Append(wx.ID_ANY, {piece.label!r})",
+				f"\t\tgui.mainFrame.sysTrayIcon.Bind(wx.EVT_MENU, self._chosen_{base}, {item})"]
+			stopping += ["\t\ttry:", f"\t\t\tgui.mainFrame.sysTrayIcon.toolsMenu.Remove({item}.Id)", f"\t\t\t{item}.Destroy()",
+				"\t\texcept Exception:", "\t\t\tpass"]
+			chosen.append("\n".join([f"\tdef _chosen_{base}(self, event):", f"\t\tcore.callLater({MENU_DELAY_MS}, self.{piece.name})"]))
+	for piece in pieces:
+		if piece.kind in (KEY, TIMER, START, MENU):
 			methods.append(frame(piece, piece.body))
-		else:
+		elif piece.kind == EVENT:
 			events.setdefault(piece.event, []).append(piece)
+		if piece.gate:
+			imports.add("config")
+	controls = [piece for piece in pieces if piece.kind == SETTING]
+	panel = ""
+	if controls:
+		# A category of NVDA's settings, listed and taken out as VisionClaw's own panel is
+		# (gui/settingsDialogs.py of NVDA 2026.3.1: NVDASettingsDialog.categoryClasses).
+		imports |= {"config", "gui", "wx"}
+		panel = _panel(controls) + "\n\n\n"
+		categories = "gui.settingsDialogs.NVDASettingsDialog.categoryClasses"
+		starting.append(f"\t\t{categories}.append(AddonSettings)")
+		stopping += [f"\t\tif AddonSettings in {categories}:", f"\t\t\t{categories}.remove(AddonSettings)"]
 	for event, waiting in events.items():
 		head = f"\tdef event_{event}(self, obj, nextHandler{_EVENT_ARGS.get(event, '')}):"
 		body = []
 		for piece in waiting:
 			body += _eventPart(piece, (piece.body or "pass").splitlines())
 		methods.append("\n".join([head] + body + ["\t\tnextHandler()"]))
+	methods += clocks + chosen
+	if starting:
+		# What the plugin starts when NVDA makes it, and stops when NVDA is done with it (globalPluginHandler.py of NVDA
+		# 2026.3.1: a plugin is made with no arguments; terminate() is called when NVDA is finished with it).
+		methods[:0] = ["\n".join(["\tdef __init__(self):", "\t\tsuper().__init__()"] + starting),
+			"\n".join(["\tdef terminate(self):"] + stopping + ["\t\tsuper().terminate()"])]
 	header = [f"import {module}" for module in sorted(imports, key=str.lower)]
 	if any(piece.kind == KEY for piece in pieces):
 		header.append("from scriptHandler import script")
-	source = "\n".join(header) + "\n\n\nclass GlobalPlugin(globalPluginHandler.GlobalPlugin):\n\n" + "\n\n".join(methods) + "\n"
+	source = ("\n".join(header) + "\n\n\n" + panel + "class GlobalPlugin(globalPluginHandler.GlobalPlugin):\n\n"
+		+ "\n\n".join(methods) + "\n")
 	return microaddons._addImports(microaddons.fixRoles(source))
+
+
+def _withClass(pieces, imports):
+	"""An add-on whose pieces are the key commands and events of a class of NVDA's controls: the class, and a plugin that
+	puts it in front of NVDA's own class for every control of its kind (and program). As NVDA's own app modules do
+	(appModules/*.py of NVDA 2026.3.1: clsList.insert(0, cls)); global plugins choose after the app module
+	(NVDAObjects/__init__.py), so this class comes first."""
+	role, program = pieces[0].overlay
+	name = className(role, program)
+	imports.add("controlTypes")
+	methods, events = [], {}
+	for piece in pieces:
+		if piece.kind == KEY:
+			methods.append(frame(piece, piece.body))
+		else:
+			events.setdefault(piece.event, []).append(piece)
+		if piece.gate:
+			imports.add("config")
+	methods += [_objectEvent(event, waiting) for event, waiting in events.items()]
+	condition = [f"obj.role == controlTypes.Role.{role}"] + ([f"obj.appModule.appName == {program!r}"] if program else [])
+	choose = "\n".join(["\tdef chooseNVDAObjectOverlayClasses(self, obj, clsList):", "\t\ttry:",
+		"\t\t\tif " + " and ".join(condition) + ":", f"\t\t\t\tclsList.insert(0, {name})", "\t\texcept Exception:", "\t\t\tpass"])
+	header = [f"import {module}" for module in sorted(imports, key=str.lower)] + ["from NVDAObjects import NVDAObject"]
+	if any(piece.kind == KEY for piece in pieces):
+		header.append("from scriptHandler import script")
+	source = ("\n".join(header) + f"\n\n\nclass {name}(NVDAObject):\n\n" + "\n\n".join(methods)
+		+ "\n\n\nclass GlobalPlugin(globalPluginHandler.GlobalPlugin):\n\n" + choose + "\n")
+	return microaddons._addImports(microaddons.fixRoles(source))
+
+
+def _panel(controls):
+	"""The settings of an add-on as plain code writes them: their section of NVDA's configuration (config.conf.spec, as
+	VisionClaw's own section is made) and a SettingsPanel with a title, makeSettings and onSave (gui/settingsDialogs.py
+	of NVDA 2026.3.1), a check box as wx.CheckBox(self, label=...) added through guiHelper.BoxSizerHelper's addItem, a
+	text field through its addLabeledControl(label, wx.TextCtrl)."""
+	section = controls[0].section
+	spec = {piece.key: f"boolean(default={bool(piece.default)})" if piece.control == CHECK else 'string(default="")'
+		for piece in controls}
+	lines = [f"config.conf.spec[{section!r}] = {spec!r}", "", "",
+		"class AddonSettings(gui.settingsDialogs.SettingsPanel):", f"\ttitle = {controls[0].title!r}", "",
+		"\tdef makeSettings(self, settingsSizer):",
+		"\t\thelper = gui.guiHelper.BoxSizerHelper(self, sizer=settingsSizer)"]
+	for piece in controls:
+		made = f"self._setting_{piece.key}"
+		if piece.control == CHECK:
+			lines.append(f"\t\t{made} = helper.addItem(wx.CheckBox(self, label={piece.label!r}))")
+		else:
+			lines.append(f"\t\t{made} = helper.addLabeledControl({piece.label + ':'!r}, wx.TextCtrl)")
+		lines.append(f"\t\t{made}.SetValue(config.conf[{section!r}][{piece.key!r}])")
+	lines += ["", "\tdef onSave(self):"] + [
+		f"\t\tconfig.conf[{section!r}][{piece.key!r}] = self._setting_{piece.key}.GetValue()" for piece in controls]
+	return "\n".join(lines)
+
+
+def _timers(pieces, imports):
+	"""The lines that start and stop the timers of the pieces, and the plain methods that look at the clock: (lines for
+	__init__, lines for terminate, methods). A timer is wx.PyTimer(method), .Start(ms) and .Stop(), as NVDA's own drivers
+	use it (brailleDisplayDrivers/brltty.py of NVDA 2026.3.1); once is .Start(ms, oneShot=True), as NVDA's magnifier
+	starts its wx.Timer (_magnifier/magnifier.py)."""
+	starting, stopping, clocks = [], [], []
+	for piece in pieces:
+		if piece.kind != TIMER:
+			continue
+		imports.add("wx")
+		base = piece.name[len("timer_"):]
+		timer = f"self._{piece.name}"
+		schedule = piece.schedule
+		if "at" in schedule:
+			imports.add("time")
+			hour, minute = schedule["at"]
+			starting += [f"\t\tself._day_{base} = None", f"\t\t{timer} = wx.PyTimer(self._clock_{base})",
+				f"\t\t{timer}.Start({CLOCK_MS})"]
+			clocks.append("\n".join([
+				f"\tdef _clock_{base}(self):",
+				"\t\tnow = time.localtime()",
+				f"\t\tif (now.tm_hour, now.tm_min) == ({hour}, {minute}) and self._day_{base} != now.tm_yday:",
+				f"\t\t\tself._day_{base} = now.tm_yday",
+				f"\t\t\tself.{piece.name}()"]))
+		elif "every" in schedule:
+			starting += [f"\t\t{timer} = wx.PyTimer(self.{piece.name})", f"\t\t{timer}.Start({schedule['every']})"]
+		else:
+			starting += [f"\t\t{timer} = wx.PyTimer(self.{piece.name})", f"\t\t{timer}.Start({schedule['after']}, oneShot=True)"]
+		stopping.append(f"\t\t{timer}.Stop()")
+	return starting, stopping, clocks
 
 
 def limits(pieces):
 	"""What the add-on cannot do, in plain words, from how plain code framed it: said before it is turned on."""
 	said = []
+	module = next((piece.appModule for piece in pieces if piece.appModule), "")
+	if module:
+		# microaddons.check and helpers.loadAddon take a module with class GlobalPlugin alone: VisionClaw turns on global
+		# plugins while NVDA runs, and an app module is loaded by NVDA from an add-on's appModules folder.
+		known = module in APP_NAMES.values()
+		said.append(f"It is made as a global plugin that acts only in {module}, not as an app module of its own: VisionClaw "
+			"turns on only global plugins while NVDA runs." + ("" if known else
+			f" NVDA knows a program by the name of its program file; where that is not {module}, it does nothing there."))
+	overlay = next((piece.overlay for piece in pieces if piece.overlay), None)
+	if overlay:
+		role, program = overlay
+		kind = ROLE_SAID.get(role, role.lower()) + (f" in {program}" if program else "")
+		# NVDA chooses a control's classes when it makes the control (NVDAObjects/__init__.py of NVDA 2026.3.1), and looks
+		# for a key's command in the add-ons, the program's app module and browse mode before the control
+		# (scriptHandler._yieldObjectsForFindScript).
+		said.append(f"It works on a {kind} from the next time NVDA meets one: a {kind} NVDA has met already, such as the "
+			"one with the focus now, works as before until you move away from it and back.")
+		if any(piece.kind == KEY for piece in pieces):
+			said.append(f"Its keys work only while the focus is on a {kind}; a key that another add-on, the program's own "
+				"app module or browse mode already uses goes to them first.")
 	for piece in pieces:
+		if piece.kind == TIMER:
+			schedule = piece.schedule
+			if "every" in schedule:
+				said.append(f"It counts {microaddons.every(schedule['every'])} from when it starts: from when it is "
+					"turned on now, and again each time NVDA starts.")
+			elif "after" in schedule:
+				said.append(f"It acts once, {microaddons.duration(schedule['after'])} after it starts: after it is turned on "
+					"now, and again after each start of NVDA.")
+			else:
+				hour, minute = schedule["at"]
+				said.append(f"It acts each day at {hour:02d}:{minute:02d} by this computer's clock, while NVDA is running; "
+					"a time that passes while NVDA is not running is not made up.")
+		if piece.kind == START:
+			said.append(f"\"{_sentenceCase(uncut(piece.action))}\" happens the next time NVDA starts, and each time after "
+				"that; not now, when the add-on is turned on.")
+		if piece.kind == SETTING:
+			if piece is next(p for p in pieces if p.kind == SETTING):
+				said.append(f"Its settings are in NVDA's settings, in the category \"{uncut(piece.title)}\": press NVDA+N, then P, "
+					f"then S, and in the list of categories the arrow keys to \"{uncut(piece.title)}\"; Tab goes to its settings.")
+			users = [p for p in pieces if p.kind != SETTING and (p.gate == piece.key or piece.key in [k for _l, k in p.fields])]
+			if piece.control == CHECK and users:
+				said.append(f"The check box \"{uncut(piece.label)}\" turns " + " and ".join(f"\"{uncut(p.action)}\"" for p in users)
+					+ f" on and off; it is {'checked' if piece.default else 'not checked'} at first.")
+			elif not users:
+				said.append(f"Nothing else in the add-on reads its {piece.control} \"{uncut(piece.label)}\": it is only kept.")
+		if piece.kind == MENU:
+			where = ("It was put into NVDA's Tools menu, where add-ons put their items. " if piece.menu == "nvda" else "")
+			said.append(f"{where}Its item \"{uncut(piece.label)}\" is in NVDA's Tools menu: press NVDA+N, then T, then the "
+				"arrow keys to the item, and Enter. What it does happens a moment after NVDA's menu closes.")
 		if piece.kind == EVENT and piece.event == "gainFocus" and piece.role in _NO_FOCUS_IN_BROWSE:
 			said.append(
 				f"On a web page in browse mode, moving to a {ROLE_SAID.get(piece.role, piece.role.lower())} does not move the "
@@ -677,21 +1491,37 @@ def bodyOf(answer):
 			chosen = next((f for f in functions if f.name.startswith(("script_", "event_"))), functions[0])
 			lines = code.splitlines()
 			code = "\n".join(lines[chosen.body[0].lineno - 1:chosen.end_lineno]) if chosen.body else ""
-	imports, kept = set(), []
-	for line in textwrap.dedent(code).splitlines():
-		bare = line.strip()
-		found = re.match(r"^import\s+([\w.]+)\s*$", bare) or re.match(r"^from\s+([\w.]+)\s+import\b", bare)
-		if found:
-			imports.add(found.group(1).split(".")[0])
-			continue
-		if bare in ("nextHandler()", "pass") or bare.startswith("@script") or bare.startswith("class GlobalPlugin"):
-			continue
-		kept.append(line.rstrip())
-	while kept and not kept[0].strip():
-		kept.pop(0)
-	while kept and not kept[-1].strip():
-		kept.pop()
-	body = textwrap.dedent("\n".join(kept))
+	imports = set()
+
+	def lines(dropPass):
+		kept = []
+		for line in textwrap.dedent(code).splitlines():
+			bare = line.strip()
+			found = re.match(r"^import\s+([\w.]+)\s*$", bare) or re.match(r"^from\s+([\w.]+)\s+import\b", bare)
+			if found:
+				imports.add(found.group(1).split(".")[0])
+				continue
+			if bare == "nextHandler()" or (dropPass and bare == "pass") or bare.startswith("@script") or bare.startswith("class GlobalPlugin"):
+				continue
+			kept.append(line.rstrip())
+		while kept and not kept[0].strip():
+			kept.pop(0)
+		while kept and not kept[-1].strip():
+			kept.pop()
+		return textwrap.dedent("\n".join(kept))
+
+	body = lines(True)
+	# A "pass" the lines need stays: Qwen3.5 9B wrote its lines in try and "except Exception: pass" on 2026-11-25, and
+	# with every "pass" taken out each answer was a syntax error it could not correct.
+	try:
+		ast.parse(body or "pass")
+	except SyntaxError:
+		withPass = lines(False)
+		try:
+			ast.parse(withPass)
+			body = withPass
+		except SyntaxError:
+			pass
 	return body, {name for name in imports if name in _STANDARD or name in _NVDA_MODULES}
 
 
@@ -699,6 +1529,34 @@ def _withImports(body, imports):
 	"""The modules a piece uses that plain code adds: those it names that are allowed."""
 	used = set(re.findall(r"\b([A-Za-z_]\w*)\.", body))
 	return set(imports) | {name for name in used if name in _STANDARD or name in _NVDA_MODULES}
+
+
+def undefinedNames(source):
+	"""The names an add-on uses that nothing defines, as sentences a model can act on, one for each name: not Python's
+	own, not imported, not made at the top of the add-on, in a method or in the lines. Python says so only when the line
+	runs in NVDA, where a piece's try hides it; read by Python's own symtable, so a name the lines make, an argument and a
+	name a comprehension makes are never taken for one. Qwen3 14B wrote clipboard.getClipboardData() on 2026-12-01, a
+	module neither NVDA nor Python has, and the add-on passed every other check."""
+	try:
+		table = symtable.symtable(source, "addon", "exec")
+	except (SyntaxError, ValueError):
+		return []
+	top = {symbol.get_name() for symbol in table.get_symbols() if symbol.is_assigned() or symbol.is_imported()}
+	found = []
+
+	def walk(scope):
+		for symbol in scope.get_symbols():
+			name = symbol.get_name()
+			if (symbol.is_referenced() and symbol.is_global() and not symbol.is_declared_global() and name not in top
+					and not hasattr(builtins, name) and not name.startswith("__") and name not in found):
+				found.append(name)
+		for child in scope.get_children():
+			walk(child)
+
+	walk(table)
+	return [f"The lines use {name}, which nothing defines: it is not imported, not made by the lines, and neither NVDA "
+		"nor Python has a module of that name for add-ons. Use only what NVDA's modules, Python and the lines themselves have."
+		for name in found]
 
 
 def problems(piece, body):
@@ -716,12 +1574,22 @@ def problems(piece, body):
 			return ["Do not check the program: VisionClaw does that. Write only what the piece does."]
 	if re.search(r"^\s*(?:class|@script)\b", body, re.MULTILINE):
 		return ["Write only the lines inside the method: no class and no @script."]
-	alone = Piece(piece.kind, piece.said, piece.action, piece.gesture, piece.event, piece.role, piece.program, piece.state)
-	alone.name, alone.body, alone.imports = piece.name, body, _withImports(body, piece.imports)
+	# Waiting or looping in NVDA's own thread stops NVDA from speaking until it ends: the frame runs the lines when it
+	# is time.
+	if re.search(r"(?<![\w])(?:time\.)?sleep\s*\(", body) or re.search(r"^\s*while\s+(?:True|1)\s*:", body, re.MULTILINE):
+		return ["Do not wait and do not loop: VisionClaw runs these lines at the right time. Write only what happens once."]
+	alone = _alone(piece, body)
 	source = assemble([alone])
 	found = microaddons.check(source)
 	# The frame is plain code's own; what remains is about the lines.
-	return [p for p in found if "must take" not in p and "must call nextHandler" not in p]
+	return [p for p in found if "must take" not in p and "must call nextHandler" not in p] or undefinedNames(source)
+
+
+def _alone(piece, body):
+	"""A copy of a piece with other lines, to be framed and checked on its own."""
+	alone = copy.copy(piece)
+	alone.body, alone.imports = body, _withImports(body, piece.imports)
+	return alone
 
 
 def _notes(notesFor, piece):
@@ -736,12 +1604,16 @@ def _notes(notesFor, piece):
 
 def question(piece, notes=""):
 	"""What the model is given for one piece: its own section of the work sheet, and nothing of the others."""
+	given = _given(piece)
 	lines = [
 		f"This piece of the add-on must: {piece.action}.",
-		f"It runs {piece.when()}. " + (_EVENT_OBJ.get(piece.event, "") if piece.kind == EVENT else ""),
+		f"It runs {piece.when()}. " + given,
 		"The method VisionClaw wrote, with the place for your lines:",
 		"```python", frame(piece), "```",
 	]
+	for label, key in piece.fields:
+		lines.append(f"What the user typed in the field \"{label}\" of the add-on's settings is "
+			f"config.conf[{piece.section!r}][{key!r}].")
 	if notes:
 		lines += ["Notes that may help:", notes]
 	lines.append(f"Write only the lines that go where it says \"{_HERE}\". They must: {piece.action}.")
@@ -764,7 +1636,8 @@ def _sheetText(piece, asked, wrote, said):
 def _say(sheet, number, piece, asked="", wrote="", said=""):
 	if sheet is None:
 		return
-	title = f"Piece {number}: " + (f"the key {piece.gesture.replace('kb:', '')}" if piece.kind == KEY else _EVENT_WORDS.get(piece.event, piece.event))
+	title = f"Piece {number}: " + (f"the key {piece.gesture.replace('kb:', '')}" if piece.kind == KEY
+		else _EVENT_WORDS.get(piece.event, piece.event) if piece.kind == EVENT else piece.when())
 	sheet.section(title, _sheetText(piece, asked, wrote, said))
 
 
@@ -775,7 +1648,12 @@ def _writer(params):
 def writePiece(llm, task, piece, number, params, coder, reviewer, notesFor=None, sheet=None):
 	"""The lines of one piece, written by plain code where it can, else by the model, checked, corrected and
 	reviewed on their own. Raises Fallback when no lines that pass the checks were written."""
-	body, imports = plainBody(piece.action)
+	if piece.kind == SETTING:
+		piece.plain = True
+		_say(sheet, number, piece, said="written whole by plain code.")
+		task.emit("detail", f"Piece {number} (the {piece.control} \"{piece.label}\" of its settings) was written by plain code.")
+		return
+	body, imports = plainBody(piece.action, subjectOf(piece))
 	if body:
 		piece.body, piece.imports, piece.plain = body, imports, True
 		_say(sheet, number, piece, wrote=body, said="passes.")
@@ -783,7 +1661,7 @@ def writePiece(llm, task, piece, number, params, coder, reviewer, notesFor=None,
 		return
 	notes = _notes(notesFor, piece)
 	asked = question(piece, notes)
-	system = prompts.coding(PIECE_SYSTEM, piece.action, given=asked)
+	system = prompts.coding(_system(piece), piece.action, given=asked)
 	_say(sheet, number, piece, asked=asked)
 	user = asked
 	reviews = params.codeReviews
@@ -797,7 +1675,9 @@ def writePiece(llm, task, piece, number, params, coder, reviewer, notesFor=None,
 			raise Fallback(f"the {_writer(params)} gave no answer for a piece: {e}")
 		body, imports = bodyOf(answer)
 		# What plain code can correct, it corrects before anything is sent back (microaddons.fixNames).
-		body = microaddons.fixNames(body)
+		body = unaskedBeeps(microaddons.fixNames(body), f"{piece.action} {piece.said}")
+		if piece.kind == TIMER:
+			body = unlooped(body)
 		found = problems(piece, body)
 		if not found and reviews > 0:
 			reviews -= 1
@@ -816,12 +1696,49 @@ def writePiece(llm, task, piece, number, params, coder, reviewer, notesFor=None,
 	raise Fallback(f"piece {number} ({uncut(piece.action)}) did not pass the checks")
 
 
+# A review fault that says something is missing, and the words of the same clause after it.
+_NOT_DONE = re.compile(r"\b(?:lacks?|lacking|missing|without|never|no|(?:does|do|did|is|are)(?:n't|\s+not))\b(?P<rest>[^.;]{0,90})",
+	re.IGNORECASE)
+_IS_A_KIND = re.compile(r"\bcheck\w*\s+(?:if|whether|that)\b[^.;]{0,40}?\b(?:is|are)\s+(?:a|an|the)?\s*(?P<kind>[a-z ]{2,30}?)"
+	r"(?=\s+or\b|\s+and\b|[,.;]|$)", re.IGNORECASE)
+
+
+def frameDoes(piece, fault, body=""):
+	"""Whether a review fault only asks for what the frame plain code wrote already does: the timer that runs a timer's
+	lines, NVDA's start, the Tools menu, the kind of control a piece or class is for, the program, a key passed on in
+	another program. Such a fault is not sent back to the writer: Qwen3 14B, reviewing, said a timer's lines "lack a timer
+	or scheduling mechanism" and that a class's key "does not check if the target is a check box or if it has focus" on
+	2026-12-01, though it was told when the piece runs, and the writer then added a check of its own; Qwen3.5 4B blamed
+	the frame's own gesture.send() in another program for "an infinite loop". Kept narrow: the missing thing must be named
+	in the same clause right after the words that say it is missing, and a key passed on is the frame's only where the
+	lines pass none on themselves."""
+	if (piece.kind == KEY and piece.program and "send" not in (body or "")
+			and re.search(r"\b(?:re-?)?sends?\b[^.;]{0,30}\b(?:gesture|key)\b|\bgesture\.send\b", fault or "", re.IGNORECASE)):
+		return True
+	for missing in _NOT_DONE.finditer(fault or ""):
+		rest = missing.group("rest").lower()
+		if piece.kind == TIMER and re.search(r"\b(?:timers?|schedul\w*|intervals?|periodic\w*)\b", rest):
+			return True
+		if piece.kind == START and re.search(r"\b(?:regist\w*|postnvdastartup|start ?up)\b", rest):
+			return True
+		if piece.kind == MENU and re.search(r"\b(?:menu|append\w*|bind\w*)\b", rest):
+			return True
+		role = (piece.overlay or ("", ""))[0] or piece.role
+		kind = _IS_A_KIND.search(rest)
+		if role and kind and (kind.group("kind").strip() in {words for words, name in ROLE_WORDS if name == role}
+				or "role" in kind.group("kind")):
+			return True
+		if piece.program and re.search(r"\bcheck", rest) and re.search(r"\b(?:program|application|app(?:name)?)\b|"
+				+ re.escape(piece.program.lower()), rest):
+			return True
+	return False
+
+
 def _review(llm, task, piece, body, params, reviewer):
 	"""The other model, or the same model reading again, says whether the lines do what the piece asks: (problems,
 	doubt). The review only advises; a fault it names is sent back to the writer once."""
 	one = getattr(params, "oneModel", False)
-	alone = Piece(piece.kind, piece.said, piece.action, piece.gesture, piece.event, piece.role, piece.program, piece.state)
-	alone.name = piece.name
+	alone = _alone(piece, body)
 	try:
 		verdict = llm.json(reviewer, prompts.coding(_REVIEW_SYSTEM, piece.action),
 			f"This piece must: {uncut(piece.action)}\nIt runs {piece.when()}.\nCode:\n{clip(frame(alone, body), 3000)}",
@@ -829,6 +1746,11 @@ def _review(llm, task, piece, body, params, reviewer):
 	except LLMError:
 		return [], ""
 	fault = " ".join(str(verdict.get("problem") or "").split())
+	if not verdict.get("ok") and fault and frameDoes(piece, fault, body):
+		debuglog.log("codeplan", f"A review asked for what the frame does already, and was not sent back: {fault}")
+		task.emit("detail", f"The review asked for what VisionClaw's frame does already ({piece.when()}); the lines were "
+			f"kept as they are: {fault}")
+		return [], ""
 	if not verdict.get("ok") and fault:
 		task.emit("talk", (f"The model read this piece again and found a fault: {fault}" if one
 			else f"The reviewing model found a fault in this piece: {fault}"))
@@ -838,15 +1760,17 @@ def _review(llm, task, piece, body, params, reviewer):
 	return [], ""
 
 
-def write(llm, task, purpose, facts, notes, params, coder, reviewer, notesFor=None, sheet=None, usedKeys=()):
+def write(llm, task, purpose, facts, notes, params, coder, reviewer, notesFor=None, sheet=None, usedKeys=(), name=""):
 	"""An add-on for purpose, written piece by piece where plain code can read it into pieces, else as one piece
 	(microaddons.write). notes: what fits the whole request, for the add-on written as one piece; notesFor(text):
-	what fits one piece's own words. sheet: the request's work sheet, from which each piece is fed. Returns the
-	source; task.codeLimits holds what the add-on cannot do, in sentences. Raises ToolError when nothing passes."""
+	what fits one piece's own words. sheet: the request's work sheet, from which each piece is fed. name: the add-on's
+	name, the title of its settings where the words give none. Returns the source; task.codeLimits holds what the add-on
+	cannot do, in sentences. Raises ToolError when nothing passes."""
 	task.codeLimits = []
 	pieces, why = read(purpose, facts)
 	if pieces:
 		try:
+			settle(pieces, name)
 			return _inPieces(llm, task, purpose, pieces, params, coder, reviewer, notesFor, sheet, usedKeys)
 		except Fallback as e:
 			why = str(e)
@@ -908,21 +1832,154 @@ def _methods(source):
 		return 0
 
 
-def fixMethod(llm, task, purpose, source, problems_, notes, params, coder, reviewer, facts="", sheet=None):
-	"""Correct an add-on that failed in NVDA. When the error names a line inside one of several methods, only that
-	method is sent to the model, and put back; else the whole add-on is corrected as before (microaddons.fix)."""
-	spans = set()
+# A method that failed, as NVDA's error names it: "script_sayTime failed", "timer_beep failed".
+_FAILED = re.compile(r"\b((?:script|event|timer|start|menu)_\w+) failed\b")
+
+
+def _owners(tree):
+	"""Every method of every class of an add-on, and every function of the module: {node: (class name, name)}."""
+	owners = {}
+	for node in tree.body:
+		if isinstance(node, ast.FunctionDef):
+			owners[node] = ("", node.name)
+		elif isinstance(node, ast.ClassDef):
+			owners.update({item: (node.name, item.name) for item in node.body if isinstance(item, ast.FunctionDef)})
+	return owners
+
+
+def _span(node):
+	return min([d.lineno for d in node.decorator_list] + [node.lineno]), node.end_lineno
+
+
+def failingMethods(source, problems_):
+	"""The methods of an add-on that what went wrong is in, each with the problems about it: [((class name, method
+	name), problems)], in the order they were named. A problem that names no line and no method (a fact about the error)
+	goes with every one of them. None where a problem cannot be put in a method: the user's own words, which are about
+	the whole add-on, or a line outside every method."""
+	try:
+		owners = _owners(ast.parse(source))
+	except SyntaxError:
+		return None
+	groups, general = {}, []
 	for problem in problems_:
+		if problem.startswith("The user says"):
+			return None
+		keys = []
 		for found in re.finditer(r"\bline (\d+)\b", problem):
-			spans.add(methodAt(source, int(found.group(1))))
-	named = set(re.findall(r"\b((?:script|event)_\w+) failed\b", " ".join(problems_)))
-	# Only where everything that went wrong is in one method: the user's own words name no line, and are about
-	# the whole add-on.
-	whole = (len(spans) != 1 or None in spans or len(named) > 1
-		or any(problem.startswith("The user says") for problem in problems_))
-	span = None if whole else next(iter(spans))
-	if span is None or _methods(source) < 2:
+			line = int(found.group(1))
+			inside = [(_span(node)[0], key) for node, key in owners.items() if _span(node)[0] <= line <= node.end_lineno]
+			if not inside:
+				return None
+			keys.append(max(inside)[1])
+		if not keys:
+			for found in _FAILED.finditer(problem):
+				key = next((key for key in owners.values() if key[1] == found.group(1)), None)
+				if key is None:
+					return None
+				keys.append(key)
+		if not keys:
+			general.append(problem)
+		for key in dict.fromkeys(keys):
+			groups.setdefault(key, []).append(problem)
+	return [(key, found + general) for key, found in groups.items()] or None
+
+
+def _addStandard(source):
+	"""Import the modules of Python's own (_STANDARD) the code uses and never imported or named itself: a corrected
+	method that uses time.strftime needs "import time", which microaddons._addImports, for NVDA's modules, does not add."""
+	try:
+		tree = ast.parse(source)
+	except SyntaxError:
+		return source
+	known = set()
+	for node in ast.walk(tree):
+		if isinstance(node, ast.Import):
+			known.update((alias.asname or alias.name).split(".")[0] for alias in node.names)
+		elif isinstance(node, ast.ImportFrom):
+			known.update(alias.asname or alias.name for alias in node.names)
+		elif isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
+			known.add(node.id)
+		elif isinstance(node, ast.arg):
+			known.add(node.arg)
+	used = {n.value.id for n in ast.walk(tree) if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name)}
+	return "".join(f"import {module}\n" for module in _STANDARD if module in used and module not in known) + source
+
+
+def _imported(source, imports):
+	"""The add-on with the import lines a corrected method came with put at its top, those it has not already."""
+	have = set(source.splitlines())
+	new = [line.strip() for line in imports if line and line.strip() not in have]
+	return "".join(f"{line}\n" for line in dict.fromkeys(new)) + source
+
+
+def _tabbed(code):
+	"""Lines a model indented with spaces, indented with tabs as the add-ons are: each step of its own indentation is a tab."""
+	lines = code.splitlines()
+	steps = sorted({len(line) - len(line.lstrip(" ")) for line in lines if line.strip() and line.startswith(" ")})
+	if not steps:
+		return code
+	unit = steps[0]
+	return "\n".join("\t" * ((len(line) - len(line.lstrip(" "))) // unit) + line.lstrip(" ")
+		if line.startswith(" ") and (len(line) - len(line.lstrip(" "))) % unit == 0 else line for line in lines)
+
+
+def _locate(source, key):
+	"""Where a method is in an add-on now: (first line with its decorators, last line), or None."""
+	try:
+		owners = _owners(ast.parse(source))
+	except SyntaxError:
+		return None
+	return next((_span(node) for node, found in owners.items() if found == key), None)
+
+
+def fixMethod(llm, task, purpose, source, problems_, notes, params, coder, reviewer, facts="", sheet=None):
+	"""Correct an add-on that failed in NVDA. Where everything that went wrong is inside methods (the errors name their
+	lines or the methods), each of those methods is sent to the model alone, one at a time, put back, and checked before
+	the next; the whole is checked again at the end. Else, or where a method cannot be corrected alone, the whole add-on
+	is corrected as before (microaddons.fix)."""
+	groups = failingMethods(source, problems_)
+	if not groups or _methods(source) < 2:
 		return microaddons.fix(llm, task, purpose, source, problems_, notes, params, coder, reviewer, facts)
+	if len(groups) > 1:
+		task.emit("detail", f"The {_writer(params)} is correcting the {len(groups)} methods where it failed, one at a time.")
+	current = source
+	for number, (key, found) in enumerate(groups, 1):
+		fixed = _fixOne(llm, task, purpose, current, key, found, notes, params, coder, sheet, number, len(groups))
+		if fixed is None:
+			return microaddons.fix(llm, task, purpose, source, problems_, notes, params, coder, reviewer, facts)
+		current = fixed
+	current = microaddons._addImports(_addStandard(current))
+	if microaddons.check(current):
+		return microaddons.fix(llm, task, purpose, source, problems_, notes, params, coder, reviewer, facts)
+	return current
+
+
+# A call NVDA said was given the wrong things: "TypeError: beep() missing 1 required positional argument", and the line.
+_WRONG_CALL = re.compile(r"TypeError: (?P<function>\w+)\(\) (?:missing|takes|got)\b.*?The failing line is line \d+, in \w+: "
+	r"(?P<line>.+)$", re.DOTALL)
+
+
+def calledWrongly(problems_):
+	"""The calls a method must keep while it is corrected: those NVDA said were given the wrong things, as they are written
+	in the failing line ("tones.beep"). Qwen3.5 4B, asked to correct tones.beep(880), put ui.message('button got focus') in
+	its place on 2026-12-01, and the button no longer beeped."""
+	kept = []
+	for problem in problems_ or ():
+		found = _WRONG_CALL.search(str(problem))
+		if not found:
+			continue
+		call = re.search(rf"((?:[A-Za-z_]\w*\.)*{re.escape(found.group('function'))})\s*\(", found.group("line"))
+		if call and call.group(1) not in kept:
+			kept.append(call.group(1))
+	return kept
+
+
+def _fixOne(llm, task, purpose, source, key, problems_, notes, params, coder, sheet=None, number=1, count=1):
+	"""One method of an add-on corrected alone and put back: the add-on with it, or None when no answer passed. A
+	correction passes when the method keeps its name and the add-on has no problem the check did not find before."""
+	span = _locate(source, key)
+	if span is None:
+		return None
 	lines = source.splitlines()
 	method = textwrap.dedent("\n".join(lines[span[0] - 1:span[1]]))
 	indent = re.match(r"^\s*", lines[span[0] - 1]).group(0)
@@ -933,7 +1990,10 @@ def fixMethod(llm, task, purpose, source, problems_, notes, params, coder, revie
 		user += f"\nNotes about NVDA that may help:\n{clip(notes, 900)}"
 	user += "\nWrite the whole corrected method."
 	if sheet is not None:
-		sheet.section("Correcting one method", f"Lines {span[0]} to {span[1]} of the add-on.\n\n```text\n{user}\n```")
+		title = "Correcting one method" if count == 1 else f"Correcting method {number} of {count}: {key[1]}"
+		sheet.section(title, f"Lines {span[0]} to {span[1]} of the add-on.\n\n```text\n{user}\n```")
+	ready = microaddons._addImports(_addStandard(source))
+	before = set(microaddons.check(ready)) | set(undefinedNames(ready))
 	for _attempt in range(params.codeRepairs + 1):
 		task.check()
 		try:
@@ -944,15 +2004,31 @@ def fixMethod(llm, task, purpose, source, problems_, notes, params, coder, revie
 		code = microaddons.extractCode(answer)
 		try:
 			tree = ast.parse(textwrap.dedent(code))
-			if not any(isinstance(node, ast.FunctionDef) for node in tree.body):
+			functions = [node for node in tree.body if isinstance(node, ast.FunctionDef)]
+			if not functions:
 				raise SyntaxError("no method")
 		except SyntaxError:
 			user += "\nAnswer with the whole method, its def line included."
 			continue
-		new = "\n".join(indent + l if l.strip() else "" for l in textwrap.dedent(code).rstrip().splitlines())
-		fixed = microaddons._addImports("\n".join(lines[:span[0] - 1] + [new] + lines[span[1]:]) + "\n")
-		left = microaddons.check(fixed)
+		if functions[0].name != key[1]:
+			user += f"\nKeep the method's name: {key[1]}."
+			continue
+		# Only the method goes back into its place. What the model imported beside it goes to the top of the add-on:
+		# put back inside the class, an import is no module the method can see (Qwen3.5 9B answered "import time" above
+		# the method on 2026-11-25, and the corrected add-on failed with NameError).
+		dedented = textwrap.dedent(code)
+		start = min([d.lineno for d in functions[0].decorator_list] + [functions[0].lineno])
+		method = "\n".join(dedented.splitlines()[start - 1:functions[0].end_lineno])
+		# What plain code corrects in a piece's lines, it corrects in a method too (microaddons.fixNames).
+		method = microaddons.fixNames(method)
+		imports = [ast.get_source_segment(dedented, node) for node in tree.body if isinstance(node, (ast.Import, ast.ImportFrom))]
+		new = "\n".join(indent + l if l.strip() else "" for l in _tabbed(method.rstrip()).splitlines())
+		fixed = _imported("\n".join(lines[:span[0] - 1] + [new] + lines[span[1]:]) + "\n", imports)
+		ready = microaddons._addImports(_addStandard(fixed))
+		left = [problem for problem in microaddons.check(ready) + undefinedNames(ready) if problem not in before]
+		left += [f"The method no longer calls {call}, which is what failed: keep calling it, and correct only what it is given."
+			for call in calledWrongly(problems_) if not re.search(rf"(?<![\w.]){re.escape(call)}\s*\(", method)]
 		if not left:
 			return fixed
 		user += "\nThat still has problems: " + " ".join(left[:3])
-	return microaddons.fix(llm, task, purpose, source, problems_, notes, params, coder, reviewer, facts)
+	return None

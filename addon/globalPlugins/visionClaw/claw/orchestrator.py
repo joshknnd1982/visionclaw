@@ -13,13 +13,21 @@
 import time
 
 from . import agent, consensus, debuglog, followups, lookup, pageview, planner, planning, policy, prompts, shapes
-from . import corrections, diagnose, nvdalog, scratchpad, sentences, skilllog, understand, worksheet
-from . import landing
+from . import corrections, curator, diagnose, nvdalog, scratchpad, sentences, skilllog, understand, worksheet
+from . import busy, errors, landing, pace, skillchain
+from . import spelling
+from . import infront
+from . import learned as learnedModule
+from . import learnrules
+from . import windowlearn
+from . import defender
+from . import recall as recallModule
+from . import scope as scopeModule
 from . import memories as memoriesModule
 from . import skills as skillsModule
 from . import task as taskModule
 from .catalog import CODER, VISION
-from .llm import LLM, LLMError, clip, keysNotFound, nvdaKeys, plainSpeech, uncut, unframed
+from .llm import LLM, LLMError, clip, factsNotFound, keysNotFound, nvdaKeys, plainSpeech, uncut, unframed
 from .runtime import ModelMissing
 from .tools import ANSWER, SUMMARIZE, VERBATIM
 from ..engine import EngineError
@@ -57,6 +65,15 @@ _VERIFY_SYSTEM = (
 	"was not done, and name that part in missing. Judge only from the results; do not guess."
 )
 SKIP, RETRY, STOP = 0, 1, 2
+# What a link of a chain is after one of its steps ran (claw/skillchain.py): try that step again, or go on to what
+# was put in after it.
+_AGAIN, _NEXT = "again", "next"
+# How many of the user's memories a link of a chain is given, recalled by the link's own words.
+LINK_MEMORIES = 2
+
+
+class _Answered(Exception):
+	"""A request that plain code answers at once, with nothing done: the text is the answer."""
 
 
 class _Spoken:
@@ -99,14 +116,15 @@ class _Spoken:
 		# A long first sentence is begun at a comma: it is not the end of a sentence.
 		if piece.endswith(",") and spoken.endswith("."):
 			spoken = spoken[:-1] + ","
-		spoken = unframed(nvdaKeys(spoken)).strip()
+		spoken = unframed(nvdaKeys(spoken, self.sources)).strip()
 		if not spoken:
 			self._upper = self._upper or bool(piece)
 			return False
-		# A key that nothing looked up names is never said (llm.keysNotFound): neither that sentence nor any after it.
-		# _answer then says the words that were found. Where nothing is known to check against, nothing is held back.
+		# A key that nothing looked up names is never said (llm.keysNotFound), nor a number or a name that nothing
+		# looked up has (llm.factsNotFound): neither that sentence nor any after it. _answer then says the words that
+		# were found. Where nothing is known to check against, nothing is held back.
 		if not self.madeUp and self.sources:
-			self.madeUp = keysNotFound(spoken, self.sources)
+			self.madeUp = keysNotFound(spoken, self.sources) or factsNotFound(spoken, self.sources)
 		if self.madeUp:
 			return False
 		if self._upper:
@@ -135,6 +153,10 @@ class Stopped:
 		self.skills = list(getattr(task, "skills", None) or [])
 		self.facts = dict(getattr(task, "facts", None) or {})
 		self.when = when
+		# A chain of skills that was stopped goes on with what its links had passed on (claw/skillchain.py).
+		self.chain = getattr(task, "chain", None)
+		self.slots = getattr(task, "slots", None)
+		self.confirmAlways = bool(getattr(task, "confirmAlwaysBase", False))
 
 
 class Orchestrator:
@@ -159,12 +181,23 @@ class Orchestrator:
 		self.memories = None
 		# offer(request, recipes) gives a sentence about what can be downloaded, or ""; set by the add-on.
 		self.offer = None
+		# ended(task): called when a request has ended and something may be written about it here (not in a private
+		# place, not while learning is off); set by the add-on, for what was tried in a program (claw/lastresort.py).
+		self.ended = None
 		self.program = lambda: ""
 		self.remembering = lambda: memoriesModule.AUTO
 		# The skills: VisionClaw's own and the user's (claw/skills.py), or None.
 		self.skills = None
 		# facts() gives where the user is as plain facts for the router (router.WEB and so on); set by the add-on.
 		self.facts = lambda: {}
+		# here(facts) gives where the user is for the scope of skills (claw/scope.py): the program and its kind, the
+		# window, the control. Set by the add-on; without it only what the router's facts say is known.
+		self.here = None
+		# skillSetup(task, skill, missing, status, request) is asked once for a request, where a skill the words
+		# start needs a tool that is not on this computer: it runs the ladder for tools (the closest similar, then
+		# the question before a download) and gives (whether the skill is ready now, a sentence for the user).
+		# Set by the add-on; without it such a skill is not used, and the user is told.
+		self.skillSetup = None
 		# The request before this one, for a request that follows it (claw/followups.py): "do that again",
 		# "and the pitch?". Kept while NVDA runs, and nowhere else.
 		self.last = None
@@ -174,6 +207,10 @@ class Orchestrator:
 		# answer, for a complaint about one of them ("you put the focus on the wrong control", claw/diagnose.py). Kept
 		# so that it works with VisionClaw's log switched off. Only while NVDA runs, never written to the disk.
 		self.recent = []
+		# The evidence of the last few requests (claw/curator.py): what each was, did and how it went, what the user
+		# was asked and chose, where they were and with which model. The ground for what VisionClaw is to learn by
+		# itself later; nothing reads it yet. Only while NVDA runs, never written to the disk.
+		self.evidence = curator.Recent()
 		# A request the user stopped in the middle, kept so that "carry on" goes on from the step where it stopped
 		# (Stopped). Only while NVDA runs, never written to the disk, and only for scratchpad.STOPPED_SECONDS.
 		self.stopped = None
@@ -190,6 +227,13 @@ class Orchestrator:
 		self.outcomes = None
 		# The words VisionClaw understands, its own and the user's (claw/understand.py), or None; set by the add-on.
 		self.understanding = None
+		# The names of where the user is (the program, the window's title, the focused control, the window's controls),
+		# whose words count as known when a request typed in a hurry or heard wrongly is read (claw/spelling.py). Set by
+		# the add-on; never a fault.
+		self.wordsHere = lambda: []
+		# The window in front, for a request to go somewhere that is read against it first (claw/infront.py): a
+		# function that gives (the things of the window, what is known of the window), or None; set by the add-on.
+		self.thingsHere = None
 		# Where the work sheets of requests are written (claw/worksheet.py), or None to keep them in memory only.
 		self.workFolder = None
 		# Whether the answer is said a sentence at a time while the model writes it (SAY events), or whole when it has
@@ -211,6 +255,30 @@ class Orchestrator:
 		# count: whether the controls of the window are counted, which is only needed at the end. None where it cannot be
 		# read; set by the add-on. Never a fault.
 		self.spot = lambda count=True: None
+		# What Windows security did to a file VisionClaw's work opened in the last seconds, as plain sentences
+		# (claw/defender.py, read by the add-on with wevtutil, which only reads), or "". Asked once at the end of a request
+		# that had a step, also of one that was stopped or failed. Never a fault. Found inside NVDA on 2026-11-24: Defender
+		# quarantined a file a search had opened, and nothing told the user.
+		self.security = lambda seconds: ""
+		# The lines of the learned layout of the window in front about the thing a step names (claw/windowlearn.stepLines,
+		# windowlearntools.stepLines): layoutLines(query) gives them; set by the add-on. A step is given them only while
+		# worksheet.LAYOUT_ON, which is off until measured, and never in a private place. Never a fault.
+		self.layoutLines = lambda query: []
+		# The board of what VisionClaw is busy with (claw/busy.Board), or None; set by the add-on. A chain that runs is a
+		# job on it (busy.CHAIN), and the request's own job (task.statusJob) is paused meanwhile, so that nothing is said
+		# twice (2026-11-24).
+		self.board = None
+		# The chains of skills: VisionClaw's own and the user's (claw/skillchain.Chains), or None; set by the add-on.
+		# chainAsk() gives the user's choice about the question before a chain (skillchain.ASK_LONG and so on).
+		# abilities: the PowerShell abilities, for checking a chain file that names one, or None.
+		self.chains = None
+		self.chainAsk = lambda: skillchain.ASK_LONG
+		self.abilities = None
+		# What VisionClaw learns by itself (claw/curator.Curator), or None, in which case nothing is learned by itself
+		# beyond what the older parts keep, and no place is a private one; set by the add-on. recall: the one place that
+		# decides which remembered lines go to whom (claw/recall.Recall), or None.
+		self.curator = None
+		self.recall = None
 
 	def _oneByOne(self):
 		try:
@@ -227,16 +295,24 @@ class Orchestrator:
 		except Exception as e:
 			debuglog.error("worksheet", "The work sheet could not be made; the request goes on without a file", e)
 			task.sheet = worksheet.Sheet(None, task.request)
+		# What the steps pass on to each other under a name (task.Slots) is shown in the sheet, and given to the
+		# steps that name it.
+		task.sheet.slots = getattr(task, "slots", None)
 		task.written = []
 		# The lines of the lasting scratchpads given with this request: how it went is counted on them (_keepOnPads).
 		task.givenNotes = []
 		task.where = self._subject()
+		# Where the user is, for what may be learned and recalled: in a private place nothing is (claw/learnrules.py).
+		self._beginLearning(task)
 		if self.pads is not None and self._learning():
 			task.sheet.lasting = lambda query: self.pads.notesFor(query, task.where)
+		if self._mayRecall():
+			task.sheet.layout = lambda query: self.layoutLines(query)
 		try:
 			self._run(task)
 		except taskModule.Cancelled:
 			self._keepStopped(task)
+			self._securityTold(task)
 			task.setState(taskModule.CANCELLED, "Stopped.")
 		except consensus.Declined:
 			task.setState(taskModule.CANCELLED, "Cancelled. Nothing was changed.")
@@ -247,10 +323,12 @@ class Orchestrator:
 		except EngineError as e:
 			if task.cancel.is_set():
 				self._keepStopped(task)
+				self._securityTold(task)
 				task.setState(taskModule.CANCELLED, "Stopped.")
 			else:
 				debuglog.error("task", "The engine failed during the request", e)
 				task.emit(taskModule.ERROR, f"The task could not be finished: {e}")
+				self._securityTold(task)
 				task.setState(taskModule.FAILED, "The task failed.")
 		except Exception as e:  # a bug must be reported to the user, not left as silence
 			debuglog.error("task", "A fault inside VisionClaw ended the request", e)
@@ -260,6 +338,7 @@ class Orchestrator:
 			task.setState(taskModule.FAILED, "The task failed.")
 			raise
 		finally:
+			self._endChainJob(task)
 			# The work sheet is deleted when the request ends, whatever way it ended.
 			try:
 				task.sheet.close()
@@ -280,8 +359,147 @@ class Orchestrator:
 				self.recent = (list(getattr(self, "recent", None) or []) + [diagnose.record(task, self.clock())])[-diagnose.RECENT:]
 			except Exception as e:
 				debuglog.error("diagnose", "What the request did could not be kept for a complaint about it", e)
+			self._keepEvidence(task)
 			self._keepOnPads(task)
+			self._endLearning(task)
+			if self.ended is not None and self._mayLearn(task):
+				try:
+					self.ended(task)
+				except Exception as e:
+					debuglog.error("orchestrator", "What follows a request's end could not be done", e)
 		return task
+
+	# --- Learning and recalling by itself (claw/curator.py, claw/learnrules.py, claw/recall.py) ---
+
+	def _beginLearning(self, task):
+		"""A request begins: the gate looks at where the user is, and "that is wrong" is taken as being about what
+		VisionClaw just said it learned only right after it said so. Never a fault."""
+		task.private = ""
+		try:
+			if self.curator is not None:
+				learnrules.setState(told=bool(self.curator.lastTold)
+					and self.curator.clock() - self.curator.toldAt <= curator.TOLD_SECONDS)
+				task.private = self.curator.begin() or ""
+			if self.recall is not None:
+				self.recall.begin()
+		except Exception as e:
+			debuglog.error("learning", "The gate for learning could not be asked; nothing is learned for this request", e)
+			task.private = "the place could not be judged"
+			# The curator is told so too: whoever asks it whether something may be learned or recalled hears no.
+			try:
+				self.curator.private = task.private
+			except Exception:
+				pass
+
+	def _mayLearn(self, task=None):
+		"""Whether anything may be written by itself for this request: not in a private place, and not while the user
+		turned learning by itself off. Without a curator, as before."""
+		if self.curator is None:
+			return True
+		try:
+			return self.curator.mayLearn()
+		except Exception:
+			return False
+
+	def _mayRecall(self):
+		if self.curator is None:
+			return True
+		try:
+			return self.curator.mayRecall()
+		except Exception:
+			return False
+
+	def _evidenceOf(self, task):
+		"""The evidence of a request as it stands now (claw/curator.gather)."""
+		models = {"one": bool(policy.isOneModel(self.runtime))}
+		for name, role in (("lead", self.lead), ("other", self.other)):
+			try:
+				models[name] = str((self.runtime.entry(role) or {}).get("id", ""))
+			except Exception:
+				models[name] = ""
+		return curator.gather(task, self.clock(), getattr(task, "where", ""), getattr(task, "facts", None), models, self.registry)
+
+	def _smallLead(self):
+		try:
+			return self._oneByOne() or (self.runtime.entry(self.lead) or {}).get("suggest") is False
+		except Exception:
+			return True
+
+	def _curate(self, llm, task):
+		"""When a request ends, before what is added to its answer: the curator reads what the request showed and
+		writes what is to be kept, where the gate allows. Returns the one sentence the user is told, or "". A fault
+		here is never a fault of the request."""
+		if self.curator is None or not self._mayLearn(task):
+			return ""
+		try:
+			evidence = self._evidenceOf(task)
+			small = self._smallLead()
+			return self.curator.curate(evidence, self._asking(task), None if small else llm, self.lead) or ""
+		except taskModule.Cancelled:
+			return ""
+		except Exception as e:
+			debuglog.error("learning", "What the request showed could not be learned from", e)
+			return ""
+
+	def _endLearning(self, task):
+		"""A request ended: how it went is counted on every learned thing it was given, and what it was given is kept
+		for a question about it. Never a fault."""
+		try:
+			finished = task.state in (taskModule.DONE, taskModule.FAILED)
+			if self.curator is not None:
+				# The learned instructions that went with this request's model calls (claw/prompts.py).
+				for kind, ident in prompts.takeGiven():
+					self.curator.given(kind, ident)
+				plain = getattr(task, "keepLast", False) or all(step.tool == ANSWER for step in task.steps)
+				self.curator.judge(planning.outcome(task) if finished and not plain else None)
+			if self.recall is not None:
+				asksWhat = any(step.tool == "recall_explain" for step in task.steps)
+				if asksWhat:
+					self.recall.begin()
+				else:
+					self.recall.end(getattr(task, "original", "") or task.request)
+		except Exception as e:
+			debuglog.error("learning", "How the request went could not be counted on what was learned", e)
+
+	def _keepEvidence(self, task):
+		"""Keep what the request was and did as evidence, in memory, with the last ones (claw/curator.py). Never a
+		fault of the request."""
+		try:
+			models = {"one": bool(policy.isOneModel(self.runtime))}
+			for name, role in (("lead", self.lead), ("other", self.other)):
+				try:
+					models[name] = str((self.runtime.entry(role) or {}).get("id", ""))
+				except Exception:
+					models[name] = ""
+			recent = getattr(self, "evidence", None)
+			if recent is None:
+				recent = self.evidence = curator.Recent()
+			curator.keep(recent, task, self.clock(), getattr(task, "where", ""), getattr(task, "facts", None), models,
+				self.registry)
+		except Exception as e:
+			debuglog.error("curator", "What the request did could not be kept as evidence", e)
+
+	def _asking(self, task):
+		"""The question to the user as the orchestrator and the agreement put it, with what was asked and what was
+		chosen written down on the task, for the evidence of the request. The answer is passed on as it is."""
+		def ask(question, choices):
+			began = self.clock()
+			# The add-on writes down every question it puts to the user, also those a tool asks (plugin.clawAsk): then
+			# this one is on the task already.
+			had = len(getattr(task, "asked", ()) or ())
+			chosen = self.askUser(question, choices)
+			# The time a chain waits for the user's answer is no time it works (skillchain.CHAIN_SECONDS).
+			chain = getattr(task, "chain", None)
+			if chain is not None:
+				chain.waited += max(0.0, self.clock() - began)
+			try:
+				picked = choices[chosen] if isinstance(chosen, int) and 0 <= chosen < len(choices) else None
+				if len(task.asked) == had:
+					task.asked.append((str(question), None if picked is None else str(picked)))
+			except Exception:
+				pass  # a task that keeps no questions: the answer still counts
+			return chosen
+		return ask
 
 	# --- The stages ---
 
@@ -306,10 +524,24 @@ class Orchestrator:
 		# own taught words become the plain words VisionClaw knows, by plain code.
 		# "No, I meant ...": what was meant is done instead of the request before (claw/corrections.py).
 		request = self._corrected(task, request)
-		request = self._understand(task, request)
-		# A request that follows the one before it is written out in full first, or answered at once.
-		request, background = self._follow(llm, task, request)
+		request = self._understand(task, request, llm)
+		# A request that follows the one before it is written out in full first, or answered at once. The short words
+		# right after a window's layout was told, or during a tour of one ("more", "only the keys", "next"), are about
+		# that window (claw/windowlearn.py) and are no follow-up of the request before.
+		if windowlearn.asks(request):
+			background = ""
+		else:
+			request, background = self._follow(llm, task, request)
 		if request is None:
+			return
+		# "Shorter", "too wordy", "the keys first": a request that is nothing but a correction of how answers sound is
+		# answered at once by plain code, and the curator counts it (_plainAnswer); no model chooses a job for it. Found
+		# inside NVDA on 2026-11-24: Qwen3.5 9B took "shorter" for an NVDA setting with "short" in its name.
+		# Only the fixed corrections: one made of the user's own words ("stop reading out ...") may be an NVDA setting.
+		wording = curator.wordingOf(request)
+		if wording is not None and wording[2]:
+			debuglog.log("task", f"A correction of how answers sound, answered by plain code: {request!r}")
+			self._plainAnswer(task, curator.notedText(wording, request))
 			return
 		# A first idea of how hard this is, from its words; corrected once the plan is known.
 		small = self._oneByOne()
@@ -323,26 +555,64 @@ class Orchestrator:
 		# Where the user is, as plain facts for the router (claw/router.py). Unknown hides nothing.
 		try:
 			task.facts = dict(self.facts() or {})
+			# A request read against the window in front carries its job to the planner (planner.decided).
+			if getattr(task, "inFront", None):
+				task.facts[infront.FACT] = task.inFront
 		except Exception as e:
 			debuglog.error("router", "Where the user is could not be found out for the router", e)
 			task.facts = {}
+		# Where the user is, for the scope of skills: a skill made for another kind of program, another program,
+		# window or control is left out, and the one made for this place comes first (claw/scope.py).
+		task.here = self._hereNow(task, request)
 		# The skills that fit the request, chosen by plain code from its words. One with steps of its own, whose
 		# starting words the request has word for word, is the plan: the user's own, or one VisionClaw ships.
 		task.skills = self._chooseSkills(task, request)
-		task.plans = self.plans
+		# What worked before for the same words is recalled only where anything may be (claw/learnrules.py): never in a
+		# private place, one on the user's own list among them (found inside NVDA on 2026-11-24).
+		task.plans = self.plans if self._mayRecall() else None
 		ownPlan = skillsModule.planned(task.skills, request)
+		if ownPlan is not None and not self._setUp(task, [ownPlan], request):
+			# Its steps need a tool that is not here, and it was not downloaded: they are not run.
+			task.skills = [skill for skill in task.skills if skill is not ownPlan]
+			ownPlan = None
 		if ownPlan is not None and planner.asksHowOrWhy(request):
 			# "How do I print this" asks how; it is answered with keys, and nothing is done (planner._HOW), also where
 			# a skill's own words are in it: its steps would press keys that nobody asked to be pressed.
 			debuglog.log("skills", f"{request!r} asks how or why, so the steps of the skill {ownPlan.slug} are not run.")
 			ownPlan = None
+		# A skill VisionClaw learned by itself from these very words (claw/curator.py): its steps are the jobs that
+		# went well before. Below the user's own skills and VisionClaw's own, and never in a private place.
+		if ownPlan is None:
+			ownPlan = self._learnedSkill(task)
 		found = self._skillPlan(task, ownPlan, request) if ownPlan is not None else None
+		# A chain of skills (claw/skillchain.py): a chain file the words start or name is the plan, each link a
+		# proven recipe; a plan of several things is worked as a chain where that helps. Any other request is
+		# planned and run exactly as before.
+		chain = None
+		if found is None:
+			try:
+				chain = self._fileChain(task, request, params)
+			except _Answered as e:
+				self._plainAnswer(task, str(e))
+				return
+			if chain is not None:
+				found = (chain.steps + [planner.answerStep()], "chain", chain.jobs())
 		if found is not None:
 			steps, how, recipes = found
 		else:
 			steps, how, recipes = consensus.agree(
-				llm, task, request, context, self.registry, params, self.askUser, self.lead, self.other)
+				llm, task, request, context, self.registry, params, self._asking(task), self.lead, self.other)
+			chain = self._compiledChain(task, request, steps, recipes, params)
 		task.steps = steps
+		if chain is not None and not self._chainStart(task, chain, request, params):
+			# It needs a tool that is not here and was not downloaded: the request is planned as before.
+			chain = task.chain = None
+			steps, how, recipes = consensus.agree(
+				llm, task, request, context, self.registry, params, self._asking(task), self.lead, self.other)
+			task.steps = steps
+		if chain is not None:
+			self._beginChainJob(task, chain)
+		steps = task.steps
 		# Kept with the task, so that a request stopped in the middle can be carried on from where it stopped.
 		task.recipes, task.how = recipes, how
 		self._sheetPlan(task, steps, recipes, request)
@@ -350,10 +620,19 @@ class Orchestrator:
 		# has the word game, but the game skill says nothing about turning a skill off.
 		task.skills = [skill for skill in task.skills
 			if planner.OTHER in recipes or any(skillsModule.applies(skill, recipe) for recipe in recipes)]
+		# A skill that needs a tool which is not on this computer is not used as if it were ready: the user is told
+		# what is closest and asked about the download, once for a request (docs/skillschain.md, Part 04).
+		task.skills = self._setUp(task, task.skills, request)[:skillsModule.MAX_CHOSEN]
+		# A skill may ask for more questions, never for fewer: with confirm: always, every change is asked about
+		# while it is used, whatever the settings say.
+		task.confirmAlways = any(getattr(skill, "confirm", "") == "always" for skill in task.skills)
+		# What holds for the whole request; a link of a chain may add its own while it runs (_beforeLink).
+		task.confirmAlwaysBase = task.confirmAlways
 		if task.skills:
 			task.emit(taskModule.DETAIL, "Skills used: " + "; ".join(skill.name for skill in task.skills) + ".")
 		params = task.params = policy.select(
-			{"complexity": planner.complexity(recipes), "needs_code": "write_addon" in recipes}, task.reasoning,
+			{"complexity": planner.complexity(recipes), "needs_code": "write_addon" in recipes, "chain": chain is not None},
+			task.reasoning,
 		)._replace(oneByOne=small, oneModel=one)
 		if one:
 			task.emit(taskModule.DETAIL, "One model does both jobs here. It chooses what to do, and it checks its own work.")
@@ -366,8 +645,10 @@ class Orchestrator:
 			consensus.AGREED: "The plan is ready" if one else "Both models agree on the plan",
 			consensus.REVISED: "The model corrected its plan" if one else "Both models agree on a corrected plan",
 			consensus.USER_CHOSE: "Using the plan you chose",
-		}.get(how) or f"Following the skill {ownPlan.name}"
-		task.setState(taskModule.WORKING, f"{agreed}: {len(steps)} steps.")
+		}.get(how) or (f"Following the skill {ownPlan.name}" if ownPlan is not None else "The plan is ready")
+		if chain is not None:
+			agreed = f"Following the chain {chain.name}" if chain.name else "Working through your request as a chain of steps"
+		task.setState(taskModule.WORKING, f"{agreed}: {len(chain.links) + 1 if chain is not None else len(steps)} steps.")
 
 		# Every model has been used by now, so each has its place.
 		where = getattr(self.runtime, "whereText", lambda: "")()
@@ -400,12 +681,21 @@ class Orchestrator:
 		self._keepPlan(task, request, recipes, how)
 		self._keepModel(task)
 		kept = self._keep(task) or self._keepCorrection(task, request)
+		# What the request showed is read by the curator, which writes what is to be kept where the gate allows, and
+		# gives the one sentence that says so (claw/curator.py). One sentence about learning after one answer.
+		learnedSaid = self._curate(llm, task)
+		if learnedSaid and kept:
+			learnedSaid = "VisionClaw also wrote something else down by itself; to hear it, say: what did you learn."
+		kept = f"{kept}\n{learnedSaid}" if kept and learnedSaid else (kept or learnedSaid)
 		# A thing on the task scratchpad's list that was carried out is checked off where it went well.
 		ticked = self._tickOff(task)
 		kept = f"{kept}\n{ticked}" if kept and ticked else (kept or ticked)
 		# An answer worded from the scratchpads alone says so after it, by plain code (prompts.PAD_HELP says why).
 		source = self._fromPads(task)
 		kept = f"{kept}\n{source}" if kept and source else (kept or source)
+		# What was said about a skill that needs a tool which is not on this computer.
+		setUp = "\n".join(getattr(task, "skillNotes", None) or ())
+		kept = f"{kept}\n{setUp}" if kept and setUp else (kept or setUp)
 		if kept:
 			answer = f"{answer.rstrip()}\n{kept}" if answer else kept
 		# One sentence, said once, that something which fits this request can be downloaded (claw/offers.py).
@@ -416,16 +706,43 @@ class Orchestrator:
 		landed = self._landed(task)
 		if landed:
 			answer = f"{answer.rstrip()}\n{landed}" if answer else landed
+		# What Windows security did to a file the request's work opened, in its own words put into plain ones.
+		guarded = self._security(task)
+		if guarded:
+			answer = f"{answer.rstrip()}\n{guarded}" if answer else guarded
 		if spoken is not None and spoken.used:
 			# The answer was said while the model wrote it: what was added to it is said after it, and the answer
 			# itself comes whole for reading.
 			spoken.say(kept)
 			spoken.say(offered)
 			spoken.say(landed)
+			spoken.say(guarded)
 			task.streamed = True
 		task.answer = answer
 		task.emit(taskModule.ANSWER, answer)
 		task.setState(taskModule.DONE, "Finished.")
+
+	def _security(self, task):
+		"""What Windows security did while this request worked, or "": asked once, only where a step ran. Never a fault."""
+		if getattr(task, "securityAsked", False):
+			return ""
+		task.securityAsked = True
+		if not any(step.tool != ANSWER and step.status != taskModule.PENDING for step in task.steps):
+			return ""
+		try:
+			said = str(self.security(task.seconds() + defender.MARGIN) or "")
+		except Exception as e:
+			debuglog.error("defender", "What Windows security did could not be read", e)
+			return ""
+		if said:
+			debuglog.log("defender", f"Said with the request: {said}")
+		return said
+
+	def _securityTold(self, task):
+		"""For a request that was stopped or failed, which has no answer to add it to: said on its own."""
+		said = self._security(task)
+		if said:
+			task.emit(taskModule.ERROR, said)
 
 	def _spotNow(self, count=True):
 		"""Where the user is, as plain facts, or None. Never a fault."""
@@ -450,8 +767,19 @@ class Orchestrator:
 			told = any(tool in landing.TELLS_ITSELF for tool in tools)
 			looksOnly = bool(tools) and all(getattr(self.registry.get(tool), "looks", False) for tool in tools)
 			lands = [getattr(skill, "lands", "") for skill in (getattr(task, "skills", None) or [])]
+			chain = getattr(task, "chain", None)
+			if chain is not None:
+				# A chain lands as the strongest of its links' skills say, and as its own file says.
+				lands += [chain.lands] + [getattr(skill, "lands", "") for link in chain.links for skill in link.skills]
 			expect = landing.expected(lands, looksOnly)
 			said = landing.sentence(before, after, expect, told)
+			# The value of the control the user is on changed, and no step that changes something worked: said first
+			# (landing.valueChanged; found inside NVDA on 2026-11-25).
+			changed = any(step.status == taskModule.STEP_DONE and getattr(self.registry.get(step.tool), "changes", False)
+				for step in task.steps if step.tool != ANSWER)
+			warning = landing.valueChanged(before, after, changed)
+			if warning:
+				said = f"{warning} {said}".strip()
 			debuglog.log("landing", (
 				f"Where the user is: before {before}, after {after}; expected {expect}"
 				+ (f"; said: {said}" if said else "; nothing to say.")))
@@ -565,7 +893,9 @@ class Orchestrator:
 		words of the request before should be understood as what was meant from now on, and with a yes keeps them as the
 		user's own words (claw/understand.py). Returns the sentence that tells the user, or "". Never a fault."""
 		before = getattr(task, "corrects", "")
-		if not before or self.understanding is None:
+		# Nothing is learned in a private place, and nothing while the user turned learning by itself off: then the
+		# question is not asked either.
+		if not before or self.understanding is None or not self._mayLearn(task):
 			return ""
 		try:
 			if self.remembering() != memoriesModule.AUTO or planning.outcome(task) is not True:
@@ -574,7 +904,7 @@ class Orchestrator:
 			if pair is None:
 				return ""
 			said, meant = pair
-			choice = self.askUser("That was done. " + corrections.question(said, meant), list(corrections.CHOICES))
+			choice = self._asking(task)("That was done. " + corrections.question(said, meant), list(corrections.CHOICES))
 			if choice != 0:
 				debuglog.log("corrections", f"The user did not want {said!r} kept as {meant!r}.")
 				return ""
@@ -590,12 +920,35 @@ class Orchestrator:
 		return (f"From now on, VisionClaw understands \"{said}\" as \"{meant}\". To undo it, say forget the word "
 			f"{said}.")
 
-	def _understand(self, task, request):
+	def _understand(self, task, request, llm=None):
 		"""The request as VisionClaw understands its words (claw/understand.py). Where the meaning of a word was
-		changed, the user is told now and at the start of the answer. A fault never ends the request."""
+		changed, the user is told now and at the start of the answer. A word typed in a hurry or heard wrongly is read
+		as the word that was meant (claw/spelling.py), helped by the names of where the user is and, where anything may
+		be recalled, the user's memories, the learning scratchpad of the program and the spellings VisionClaw learned;
+		where plain code could not tell which word was meant, a model chooses among the words it found
+		(_settleDoubts). A fault never ends the request."""
+		task.spelled = []
 		if self.understanding is None:
 			return request
-		reading = self.understanding.read(request)
+		recall = self._mayRecall()
+		known = []
+
+		def here():
+			# Read only where the request has a word VisionClaw does not know, and once.
+			if not known:
+				known.append(self._wordsKnownHere(recall))
+			return known[0]
+		reading = self.understanding.read(request, here=here, learned=recall)
+		if self._settleDoubts(llm, task, reading):
+			# What a model chose is read again with the lines, so that a word it chose is understood like any other (a
+			# greeting is left out, a way of saying what to do becomes the plain words).
+			again = self.understanding.read(reading.text, here=here, learned=recall)
+			reading = understand.Reading(again.text, reading.changes + [c for c in again.changes if c not in reading.changes],
+				again.doubts)
+		self._inFront(task, reading)
+		task.spelled += [(said, meant, kind) for said, meant, kind in reading.changes
+			if kind in (understand.GUESSED, understand.HEARD, understand.LEARNT) and (said, meant, "model") not in task.spelled]
+		self._givenSpellings(reading)
 		if not reading.changed or not reading.text:
 			return request
 		debuglog.log("understand", f"{request!r} is understood as {reading.text!r}: {understand.changesText(reading)}")
@@ -612,6 +965,86 @@ class Orchestrator:
 			task.emit(taskModule.DETAIL, f"Understood as: {reading.text}")
 		return reading.text
 
+	def _inFront(self, task, reading):
+		"""A request to go somewhere, or to open or show something, read against the window in front first: where its
+		words name one thing of that window and say nothing of somewhere else, the request is said in the words of the
+		job that puts the user there, its job is known (planner.decided), and the user is told (claw/infront.py). The
+		window is read only for such a request. Never a fault."""
+		task.inFront = None
+		if self.thingsHere is None or infront.wish(reading.text) is None:
+			return
+		try:
+			things, place = self.thingsHere() or ((), {})
+		except Exception as e:
+			debuglog.error("infront", "The window in front could not be read for the request", e)
+			return
+		taken = infront.meant(reading.text, things, place)
+		if taken is None:
+			debuglog.log("infront", f"{reading.text!r} names nothing of the window in front on its own; read as it is")
+			return
+		debuglog.log("infront", f"{reading.text!r} is read against the window in front as {taken.text!r}: {taken.why}")
+		reading.changes.append((reading.text, taken.text, understand.INFRONT))
+		reading.text = taken.text
+		task.inFront = (taken.text, taken.job)
+
+	def _wordsKnownHere(self, recall):
+		"""The names and lines whose words count as known for one request: where the user is, and, where anything may be
+		recalled, the user's memories and the learning scratchpad of the program or website. Never a fault."""
+		found = []
+		try:
+			found += [str(name) for name in (self.wordsHere() or ()) if name]
+		except Exception as e:
+			debuglog.error("spelling", "The names of where the user is could not be read", e)
+		if not recall:
+			return found
+		try:
+			if self.memories is not None:
+				found += [entry.text() for entry in self.memories.all()]
+		except Exception as e:
+			debuglog.error("spelling", "The memories could not be read for their words", e)
+		try:
+			if self.pads is not None and self._learning():
+				pad = self.pads.learning(self._subject())
+				found += [note.text for note in (getattr(pad, "notes", None) or ())]
+		except Exception as e:
+			debuglog.error("spelling", "The learning scratchpad could not be read for its words", e)
+		return found
+
+	def _settleDoubts(self, llm, task, reading):
+		"""A word plain code could not settle is put to the model that chooses as one small choice among the words plain
+		code found, with the word as it was written as the last choice (spelling.settleDoubt). The very smallest models
+		are not asked: their word stays as it was written. A stop of the request is passed on; anything else leaves the
+		word as it was written."""
+		if not reading.doubts or llm is None:
+			return False
+		try:
+			entry = self.runtime.entry(self.lead) or {}
+		except Exception:
+			entry = {}
+		if entry.get("suggest") is False:
+			debuglog.log("spelling", f"Left as written, the model is one of the very smallest: {reading.doubts!r}")
+			return False
+		system = f"{prompts.IDENTITY}\n{spelling.DOUBT_SYSTEM}"
+		settled = False
+		for doubt in list(reading.doubts)[:spelling.MAX_DOUBTS]:
+			meant = spelling.settleDoubt(llm, self.lead, system, reading.text, doubt)
+			debuglog.log("spelling", f"The model read {doubt.typed!r} as {meant or 'it was written'!r}; offered {doubt.choices!r}")
+			if meant and reading.settle(doubt.typed, meant):
+				task.spelled.append((doubt.typed, meant, "model"))
+				settled = True
+		return settled
+
+	def _givenSpellings(self, reading):
+		"""How the request goes is counted on every spelling VisionClaw learned that it was read with (claw/curator.py)."""
+		if self.curator is None:
+			return
+		for said, _meant, kind in reading.changes:
+			if kind == understand.LEARNT:
+				try:
+					self.curator.given(learnedModule.SPELLING, said.lower())
+				except Exception as e:
+					debuglog.error("learning", "A learned spelling could not be counted", e)
+
 	def _sheetPlan(self, task, steps, recipes, request):
 		"""The plan, written into the work sheet. A fault here never ends the request."""
 		try:
@@ -619,15 +1052,70 @@ class Orchestrator:
 		except Exception as e:
 			debuglog.error("worksheet", "The plan could not be written into the work sheet", e)
 
+	def _hereNow(self, task, request):
+		"""Where the user is, for the scope of skills, or None where it is not known or does not count: where the
+		request's own words go somewhere else first, what follows is about that place. Never a fault."""
+		try:
+			if scopeModule.goesElsewhere(request):
+				debuglog.log("skills", f"{request!r} goes somewhere else first, so no skill is left out for where the user is now.")
+				return None
+			facts = getattr(task, "facts", None) or {}
+			return dict((self.here(facts) if self.here is not None else scopeModule.where("", facts)) or {})
+		except Exception as e:
+			debuglog.error("skills", "Where the user is could not be found out for the skills", e)
+			return None
+
 	def _chooseSkills(self, task, request):
-		"""The skills that fit a request, by its words. A skill only helps, so a fault here never ends the request."""
+		"""The skills that fit a request, by its words, and by where the user is. A skill only helps, so a fault here
+		never ends the request."""
 		if self.skills is None:
 			return []
 		try:
+			if getattr(self.skills, "scoped", False):
+				return self.skills.choose(request, where=getattr(task, "here", None))
 			return self.skills.choose(request)
 		except Exception as e:
 			debuglog.error("skills", "The skills could not be chosen", e)
 			return []
+
+	def _setUp(self, task, chosen, request):
+		"""The skills of `chosen` that are ready. For one that needs a tool which is not on this computer, the ladder
+		for tools is run, once for a request: what is closest is said, and where the tool can be downloaded the
+		user is asked. A skill that is still not ready is not used, and the answer says so. Never a fault."""
+		ready = []
+		for skill in chosen or ():
+			try:
+				status, missing = (self.skills.requirements(skill) if hasattr(self.skills, "requirements")
+					else (skillsModule.READY, ()))
+			except Exception as e:
+				debuglog.error("skills", f"What the skill {getattr(skill, 'slug', '?')} needs could not be checked", e)
+				status, missing = skillsModule.READY, ()
+			if status == skillsModule.READY:
+				ready.append(skill)
+				continue
+			notes = getattr(task, "skillNotes", None)
+			if notes is None:
+				notes = task.skillNotes = []
+			needed = ", ".join(missing)
+			keep, said = False, ""
+			if self.skillSetup is not None and not getattr(task, "setUpAsked", False):
+				task.setUpAsked = True
+				try:
+					keep, said = self.skillSetup(task, skill, missing, status, request)
+				except taskModule.Cancelled:
+					raise
+				except Exception as e:
+					debuglog.error("skills", f"The tools the skill {skill.slug} needs could not be set up", e)
+					keep, said = False, ""
+			if not said and not keep:
+				said = (f"The skill {skill.name} was not used: it needs {needed}, which is not on this computer. "
+					"Your request was carried out without it.")
+			debuglog.log("skills", f"The skill {skill.slug} needs {needed}: {'ready now' if keep else 'not used'}.")
+			if said:
+				notes.append(said)
+			if keep:
+				ready.append(skill)
+		return ready
 
 	def _skillPlan(self, task, skill, request):
 		"""The steps a skill sets out, each a proven recipe given the skill's own words for it, or None when none
@@ -644,6 +1132,569 @@ class Orchestrator:
 			f"\"{request}\": following the skill {skill.name}, step by step as it is written: "
 			+ "; ".join(planner.label(recipe) for recipe in recipes) + "."))
 		return steps + [planner.answerStep()], "skill", recipes
+
+	# --- Chains of skills (claw/skillchain.py; docs/skillschain.md, Part 06) ---
+
+	def _saidAlone(self, task):
+		"""The user's own words of a request that stands by itself, or "": a request that leaned on the one before
+		it, corrected it, came from the task's list or carried a stopped request on is not one."""
+		if getattr(task, "said", "") or getattr(task, "corrects", "") or getattr(task, "fromList", None):
+			return ""
+		return " ".join(str(getattr(task, "original", "") or task.request).split())
+
+	def _learnedSkill(self, task):
+		"""The learned skill for these very words, where the user is, or None. Never a fault."""
+		try:
+			said = self._saidAlone(task)
+			if not said or self.skills is None or not self._mayRecall() or not hasattr(self.skills, "learnedFor"):
+				return None
+			skill = self.skills.learnedFor(said, getattr(task, "here", None))
+			if skill is not None and self.curator is not None:
+				self.curator.given(learnedModule.SKILL, skill.slug)
+			if skill is not None:
+				debuglog.log("skills", f"{said!r} is done by the learned skill {skill.slug}.")
+			return skill
+		except Exception as e:
+			debuglog.error("skills", "The learned skills could not be looked at", e)
+			return None
+
+	def _learnedChain(self, task):
+		"""The learned chain for these very words, where the user is, or None. Never a fault."""
+		try:
+			said = self._saidAlone(task)
+			if not said or not self._mayRecall() or not hasattr(self.chains, "learnedFor"):
+				return None
+			chain = self.chains.learnedFor(said, getattr(task, "here", None))
+			if chain is not None and self.curator is not None:
+				self.curator.given(learnedModule.CHAIN, chain.slug)
+			return chain
+		except Exception as e:
+			debuglog.error("chain", "The learned chains could not be looked at", e)
+			return None
+
+	def _chainContext(self, task, params=None):
+		"""What compiling a chain needs: the tools, the skills, where the user is, and which models are in memory."""
+		def loaded(role):
+			if role == skillchain.HARD:
+				return False
+			fn = getattr(self.runtime, "loaded", None)
+			return True if fn is None else bool(fn(self.other if role == skillchain.OTHER else self.lead))
+		return skillchain.Context(self.registry, self.skills, self.abilities, getattr(task, "here", None),
+			getattr(task, "skills", ()), loaded, bool(getattr(params, "oneModel", False)))
+
+	def _fileChain(self, task, request, params):
+		"""The chain file a request starts by its words, or names ("run the chain ..."), made ready for it; None
+		where the request starts none. Plain code chooses it; no model is asked. A question about chains, a chain to
+		be made, and a question about how or why something is done start none. Raises _Answered where a chain was
+		named that cannot be run, with the sentence that says why."""
+		if self.chains is None:
+			return None
+		wished = None
+		try:
+			wished = skillchain.wish(request)
+			if wished is not None and wished["do"] != skillchain.RUN:
+				return None
+			phrase, rest = None, None
+			if wished is not None:
+				found, rest = skillchain.named(self.chains, wished["name"])
+				if found is None:
+					raise _Answered(f"VisionClaw has no chain called {uncut(wished['name'])}. To hear the chains it has, say: "
+						"what chains do you have. Nothing was done.")
+				problems = self.chains.problems(found)
+				if not found.on or problems or found.scopeError:
+					raise _Answered(f"The chain {found.name} cannot be run: " + (
+						"it is turned off. To turn it on, say: turn on the chain " + found.name + "." if not found.on
+						else " ".join(problems) or found.scopeError) + " Nothing was done.")
+				if not skillchain.allowed(found, request):
+					raise _Answered(f"The chain {found.name} reads VisionClaw's own log and corrects its own code, which is "
+						"done only when you ask for exactly that in your own words. Nothing was done.")
+				phrase = ""
+				rest = rest or found.name
+			else:
+				if planner.asksHowOrWhy(request):
+					return None
+				found, phrase = self.chains.choose(request, getattr(task, "here", None))
+				if found is None:
+					# A chain VisionClaw kept by itself from these very words: the lowest among equals.
+					found = self._learnedChain(task)
+					if found is None:
+						return None
+					phrase, rest = request, request
+			chain = skillchain.fromFile(found, request, self._chainContext(task, params), phrase, rest)
+			debuglog.log("chain", f"{request!r} is worked by the chain {chain.slug}: {chain.jobs()}")
+			return chain
+		except _Answered:
+			raise
+		except skillchain.ChainError as e:
+			debuglog.error("chain", "A chain could not be made ready", e)
+			if wished is not None:
+				raise _Answered(f"{e} Nothing was done.")
+			return None
+		except Exception as e:
+			debuglog.error("chain", "The chains could not be looked at for the request", e)
+			return None
+
+	def _compiledChain(self, task, request, steps, recipes, params):
+		"""A plan of several things, worked as a chain where that helps (skillchain.worth): three things or more, a
+		thing that leans on the one before it, a guard or a check that applies, or a PowerShell link beside another.
+		None where the request runs exactly as before: then no step carries a link. A plan a model wrote itself is
+		never made a chain. A fault here is no fault of the request."""
+		try:
+			if self.chains is None or planner.OTHER in recipes or any(step.recipe is None for step in steps if step.tool != ANSWER):
+				return None
+			if len({step.part for step in steps if step.tool != ANSWER}) < 2:
+				return None
+			chain = skillchain.fromSteps(request, steps, recipes, self._chainContext(task, params))
+			helps, why = skillchain.worth(chain)
+			if not helps:
+				return None
+			skillchain.attach(chain)
+			# The links in the order they are run (skillchain.schedule): the plan's own order, unless a link that only
+			# looks could go first because what works on it is ready; then the steps follow their links.
+			answer = [step for step in steps if step.tool == ANSWER]
+			steps[:] = [step for link in chain.links for step in link.steps] + answer
+			debuglog.log("chain", f"{request!r} is worked as a chain of {len(chain.links)} links, because {why}: {chain.jobs()}")
+			return chain
+		except Exception as e:
+			debuglog.error("chain", "The plan could not be made a chain; it runs as it is", e)
+			for step in steps:
+				step.link = None
+			return None
+
+	def _beginChainJob(self, task, chain):
+		"""A chain that runs is a job on the board: the status updates and NVDA+Alt+P say which chain and where it is
+		(task.statusText). The request's own job is paused meanwhile. Never a fault."""
+		if self.board is None or getattr(task, "chainJob", None) is not None:
+			return
+		try:
+			what = chain.name or "of the steps of your request"
+			task.chainJob = self.board.begin(busy.CHAIN.format(what=what), task.statusText, cancel=task.cancel)
+			outer = getattr(task, "statusJob", None)
+			if outer is not None:
+				outer.pause()
+		except Exception as e:
+			debuglog.error("busy", "The chain could not be put on the board", e)
+
+	def _endChainJob(self, task):
+		"""The chain's job ends, however the request ended, and the request's own job goes on. Never a fault."""
+		job = getattr(task, "chainJob", None)
+		if job is None or self.board is None:
+			return
+		try:
+			task.chainJob = None
+			self.board.end(job, said=False)
+			outer = getattr(task, "statusJob", None)
+			if outer is not None:
+				outer.resume()
+		except Exception as e:
+			debuglog.error("busy", "The chain's job could not be ended", e)
+
+	def _chainStart(self, task, chain, request, params):
+		"""Before a chain's first link: what it needs is looked for once, its links are written into the work sheet,
+		and the user is told its steps, and asked where it is long (skillchain.asksFirst) with Go ahead, Change it
+		and No. False where the chain needs a tool that is not here and was not downloaded. A no ends the request
+		with nothing changed (consensus.Declined)."""
+		task.chain = chain
+		chain.started, chain.waited = self.clock(), 0.0
+		try:
+			chain.program = self.program() or ""
+		except Exception:
+			chain.program = ""
+		one = bool(getattr(params, "oneModel", False))
+		# What plain code read from the request for the chain (a folder, a file, a tool) is handed on like any value.
+		for name, value in (getattr(chain, "given", None) or {}).items():
+			try:
+				task.slots.set(name, value, taskModule.TEXT, "your request")
+			except ValueError as e:
+				debuglog.log("chain", f"What the request names for {name} was not handed on: {e}")
+		# What the chain and the skills of its links need: asked about once, before the first link.
+		if chain.needs and not self._setUp(task, [chain], request):
+			return False
+		for link in chain.links:
+			if any(getattr(skill, "needs", ()) for skill in link.skills):
+				link.skills = tuple(self._setUp(task, link.skills, request))
+		try:
+			task.sheet.section("Chain", skillchain.sheetText(chain, one))
+		except Exception as e:
+			debuglog.error("worksheet", "The chain could not be written into the work sheet", e)
+		for note in chain.notes:
+			task.emit(taskModule.TALK, note)
+		task.emit(taskModule.DETAIL, "The chain's links: " + skillchain.reasonsText(chain, one))
+		try:
+			mode = self.chainAsk()
+		except Exception:
+			mode = skillchain.ASK_LONG
+		if not skillchain.asksFirst(chain, mode):
+			# A short chain is told, not asked about: each step that changes something still asks for itself.
+			task.emit(taskModule.STATE, skillchain.overview(chain))
+			return True
+		ask = self._asking(task)
+		for _again in range(skillchain.MAX_CHANGES + 1):
+			task.setState(taskModule.WAITING, "Waiting for your go-ahead.")
+			choice = ask(skillchain.overview(chain) + " Go ahead?", [skillchain.GO, skillchain.CHANGE, skillchain.NO])
+			task.check()
+			if choice == 0:
+				task.emit(taskModule.TALK, "You said: go ahead.")
+				return True
+			if choice != 1:
+				raise consensus.Declined()
+			links = list(chain.links)
+			picked = ask("Which step should be left out? To have something done differently, choose the last one and say "
+				"your request again in other words.",
+				[f"Leave out step {number}: {link.title}" for number, link in enumerate(links, 1)]
+				+ ["Leave nothing out", "Do none of it. I will say it differently."])
+			task.check()
+			if picked is None or picked > len(links):
+				raise consensus.Declined()
+			if picked == len(links):
+				continue
+			gone = skillchain.without(chain, links[picked])
+			task.steps = [step for step in task.steps if getattr(step, "link", None) not in gone]
+			task.emit(taskModule.TALK, "Left out: " + "; ".join(link.title for link in gone) + "."
+				+ (" The others were left out with it, because they need what it finds." if len(gone) > 1 else ""))
+			if not chain.links:
+				raise consensus.Declined()
+		return True
+
+	def _linkGuide(self, link):
+		"""What a link's steps are told: its own skills' sentences in its own small share, NVDA's log where they want
+		it, and what the user asked VisionClaw to remember that is about the link's own words."""
+		guide = skillchain.guide(link)
+		mine = list(getattr(link, "memories", ()) or ())
+		if mine:
+			guide = "\n".join(([guide] if guide else []) + ["The user asked VisionClaw to remember:"] + [f"- {text}" for text in mine])
+		return guide
+
+	def _linkEvent(self, task, link, step):
+		"""A chain says one step for each link, in the link's own words; the tools inside a link are a detail."""
+		chain = getattr(task, "chain", None)
+		total = len(chain.links) + 1 if chain is not None else len(task.steps)
+		if not link.said:
+			link.said = True
+			task.emit(taskModule.STEP, f"Step {link.number} of {total}: {link.title[:1].upper() + link.title[1:]}.")
+		else:
+			task.emit(taskModule.DETAIL, f"{step.title}" + (f": {uncut(step.part)}" if link.each else "") + ".")
+
+	@staticmethod
+	def _settle(link, status, result="", tell=""):
+		"""A link that is not run: every step of it gets the status and the reason, and is passed over."""
+		for number, step in enumerate(link.steps):
+			if step.status in (taskModule.STEP_DONE,) and not getattr(step, "settled", False):
+				continue
+			step.status, step.result, step.settled = status, result, True
+			if tell and number == 0:
+				step.tell = tell
+
+	def _settleDependents(self, task, link, status, result):
+		chain = getattr(task, "chain", None)
+		for other in (chain.dependents(link) if chain is not None else ()):
+			if not other.ended:
+				other.ended, other.begun = "left out", True
+				self._settle(other, status, result)
+
+	def _beforeLink(self, llm, task, request, link, params):
+		"""Before the first step of a chain's link, all by plain code: the chain's time, what the link depends on, the
+		values it is handed, a link repeated for a list, where the user is now and the skills for that place, a
+		question the link asks, and its guards. False where the link is not run; its steps then say why."""
+		chain = task.chain
+		link.begun = True
+		slots = task.slots
+		# The chain's time, not counting what it waited for the user.
+		# A model that is slow on this computer gets as long as a number of its own questions take (claw/pace.py).
+		allowed = skillchain.CHAIN_SECONDS
+		try:
+			usual = [llm.paced(role)[1] for role in {self.lead, self.other}]
+			allowed = pace.budget(skillchain.CHAIN_SECONDS, max([seconds for seconds in usual if seconds] or [0]))
+		except Exception:
+			allowed = skillchain.CHAIN_SECONDS
+		if self.clock() - chain.started - chain.waited > allowed:
+			said = (f"VisionClaw stopped the chain after {int(allowed // 60)} minutes of work. What was not done: "
+				+ "; ".join(other.title for other in chain.links if not other.ended) + ". Say carry on to go on with it.")
+			first = True
+			for other in chain.links:
+				if not other.ended:
+					other.ended, other.begun = "out of time", True
+					self._settle(other, taskModule.SKIPPED, "", said if first else "")
+					first = False
+			task.emit(taskModule.TALK, said)
+			return False
+		for name in link.needs:
+			other = chain.get(name)
+			if other is not None and other.ended != "done":
+				link.ended = "left out"
+				self._settle(link, taskModule.NOT_NEEDED if other.ended == "no" else taskModule.SKIPPED,
+					"What it depends on was not done.")
+				return False
+		if link.condition:
+			name, wanted = link.condition
+			if bool(slots.has(name) and slots.get(name)) != wanted:
+				link.ended = "not needed"
+				self._settle(link, taskModule.SKIPPED, "")
+				task.emit(taskModule.DETAIL, f"Step {link.number} is not needed: what it depends on did not hold.")
+				return False
+		missing = [name for name in link.reads if not slots.has(name)]
+		if missing and getattr(link, "narrow", False):
+			link.ended = "left out"
+			said = (f"This was not done: {link.title}. It needs {', '.join(name.replace('_', ' ') for name in missing)}, "
+				"which the step before it did not find.")
+			self._settle(link, taskModule.SKIPPED, "", said)
+			self._settleDependents(task, link, taskModule.SKIPPED, "")
+			return False
+		# The values it is handed, put into its words by plain code: no model copies them.
+		part = link.part
+		if link.words:
+			part = skillchain.filledIn(link.words, slots)
+		elif getattr(link, "leans", ""):
+			part = skillchain.leaning(link.part, slots, link.leans)
+		if link.each and not getattr(link, "fanned", False):
+			items = list(slots.get(link.each) or ()) if slots.has(link.each) else []
+			if not items:
+				link.ended = "not needed"
+				self._settle(link, taskModule.SKIPPED, "")
+				return False
+			if len(items) > skillchain.MAX_FAN:
+				task.emit(taskModule.TALK, (
+					f"There are {len(items)} of them. VisionClaw does this for the first {skillchain.MAX_FAN} and leaves the "
+					"others; ask again for the rest."))
+			new = []
+			for item in items[:skillchain.MAX_FAN]:
+				new += skillchain.stepsFor(link, skillchain.filledIn(link.words or link.part, slots, item), self.registry)
+			at = task.steps.index(link.steps[0])
+			task.steps[at:at + len(link.steps)] = new
+			link.steps, link.fanned = new, True
+		elif part != link.part:
+			task.emit(taskModule.DETAIL, f"Handed on by plain code: {part}")
+			link.part = part
+			for step in link.steps:
+				step.part = step.detail = part
+		# Where the user is now, where a link before this one may have moved them, and the skills for that place.
+		at = chain.links.index(link)
+		if not link.skillNames and any(skillchain._moves(earlier) for earlier in chain.links[:at]):
+			try:
+				here = None if scopeModule.goesElsewhere(link.part or "") else dict(
+					(self.here(getattr(task, "facts", None) or {}) if self.here is not None else None) or {}) or None
+				if here != link.where:
+					link.where = here
+					link.skills = tuple(self._setUp(task, skillchain.skillsFor(link, self.skills, getattr(task, "skills", ()), here), request))
+					debuglog.log("chain", f"Step {link.number} starts in another place ({scopeModule.hereText(here)}); its skills now: "
+						f"{[skill.slug for skill in link.skills]}")
+			except taskModule.Cancelled:
+				raise
+			except Exception as e:
+				debuglog.error("chain", "Where the user is could not be read again for a link", e)
+		# The user's memories that are about this link's own words.
+		if self.recall is not None:
+			# The recall facade decides what a link is given: at most LINK_MEMORIES memories, none in a private place.
+			try:
+				link.memories = [line.text for line in self.recall.lines(
+					recallModule.LINK, link.part or link.title, self.program(), self._smallLead(),
+					stores=(recallModule.MEMORY,))][:LINK_MEMORIES]
+			except Exception as e:
+				debuglog.error("memories", "The memories could not be recalled for a link", e)
+		elif self.memories is not None and self._mayRecall():
+			try:
+				link.memories = list(self.memories.recall(link.part or link.title, self.program()))[:LINK_MEMORIES]
+			except Exception as e:
+				debuglog.error("memories", "The memories could not be read for a link", e)
+		if link.asks:
+			task.setState(taskModule.WAITING, "Waiting for your answer.")
+			choice = self._asking(task)(skillchain.filledIn(link.asks, slots), ["Yes", "No"])
+			task.check()
+			task.setState(taskModule.WORKING, "Going on.")
+			if choice != 0:
+				link.ended = "no"
+				self._settle(link, taskModule.NOT_NEEDED, "You said no.")
+				self._settleDependents(task, link, taskModule.NOT_NEEDED, "What it depends on was not done, because you said no.")
+				return False
+		# The guards: a rule that the link would break stops it, with a sentence; a guard can only forbid.
+		try:
+			now = {"started": chain.program, "program": self.program() or ""}
+		except Exception:
+			now = {}
+		why = skillchain.violation(link, getattr(link, "rules", ()), slots, now)
+		if why:
+			link.ended = "refused"
+			debuglog.log("chain", f"A guard stopped step {link.number}: {why}")
+			task.emit(taskModule.TALK, why)
+			self._settle(link, taskModule.SKIPPED, "", why)
+			self._settleDependents(task, link, taskModule.SKIPPED, "")
+			return False
+		# A link may add questions, never take one away: while it runs, every change is asked about where a skill or
+		# a rule of it says so.
+		task.confirmAlways = bool(getattr(task, "confirmAlwaysBase", False)
+			or skillchain.asksEveryChange(getattr(link, "rules", ()))
+			or any(getattr(skill, "confirm", "") == "always" for skill in link.skills))
+		return True
+
+	def _afterStep(self, llm, task, request, link, step, index, params, worked):
+		"""After a step of a chain's link ran. On its last step that worked: the link's check, by plain code, which can
+		turn a result into a failure; then what it hands on. Where it failed: the same again after a short wait for
+		what may pass by itself, or its other way. Returns whether the step counts as done, or _AGAIN to run it again,
+		or _NEXT to go on to the steps put in after it."""
+		last = step is link.steps[-1] or (link.each and step is self._lastOfItem(link, step))
+		if worked and last:
+			ok, why = self._checkLink(task, link, step)
+			if not ok:
+				step.status, step.result = taskModule.STEP_FAILED, why
+				# Kept for the answer: where the user passes the step over, the answer says what the check found.
+				step.checkFailed = why
+				task.emit(taskModule.TALK, f"Checked step {link.number}: {why}")
+				worked = False
+			elif link.verify and not str(step.result or "").startswith("You said no"):
+				task.emit(taskModule.DETAIL, f"Checked step {link.number}: it did what it was for.")
+		if not worked:
+			# The healer, by plain rules: what may pass by itself is tried again after a short wait, once, and only for
+			# a link that changes nothing; then the link's other way.
+			sorted_ = errors.sort(step.result)
+			if (sorted_.next == errors.RETRY and link.looks and not getattr(step, "retried", False)):
+				step.retried = True
+				task.emit(taskModule.DETAIL, f"{sorted_.sentence} Trying once more after a short wait.")
+				if errors.pause(task.cancel, errors.waits()[0]):
+					return _AGAIN
+				task.check()
+			if link.fallback and not link.fromFallback and link.fallback in planner.available(self.registry) and last:
+				self._otherWay(task, link, step, index)
+				return _NEXT
+			return False
+		if not last:
+			return True
+		result = str(step.result or "")
+		if result.startswith("You said no"):
+			link.ended = "no"
+			self._settleDependents(task, link, taskModule.NOT_NEEDED, "What it depends on was not done, because you said no.")
+			return True
+		# What the link hands on: plain code reads it from the result; a model is asked only for what plain code
+		# cannot read, and its value is kept only where it stands in the result.
+		if link.writes and not (link.each and step is not link.steps[-1]):
+			filled, missing = skillchain.fill(link, task.slots, result, step.data, self._slotAsker(llm, task, link, step, params),
+				f"step {link.number}, {link.title}")
+			if filled:
+				task.emit(taskModule.DETAIL, "Passed on: " + "; ".join(task.slots.lines(filled)))
+			if missing and link.looks and not getattr(link, "refilled", False):
+				# The link that should have found it is run once more before anything that needs it is left out.
+				link.refilled = True
+				task.emit(taskModule.DETAIL, f"Step {link.number} did not give {', '.join(missing)}; it is run once more.")
+				return _AGAIN
+			if missing:
+				debuglog.log("chain", f"Step {link.number} could not hand on: {missing}")
+		link.ended = "done"
+		step.quiet = bool(getattr(link, "quiet", False))
+		# A sentence the link adds by plain code when it was done, with what was handed on put into it.
+		if getattr(link, "says", ""):
+			step.then = skillchain.filledIn(link.says, task.slots)
+		return True
+
+	@staticmethod
+	def _lastOfItem(link, step):
+		"""For a link repeated for a list: the last step of the same thing as this step."""
+		same = [other for other in link.steps if other.part == step.part]
+		return same[-1] if same else step
+
+	def _checkLink(self, task, link, step):
+		"""A link's check (skillchain.verdict), with what it needs from outside: for a window that should be open or
+		closed, the list of open windows is read, a few times with short waits, since a program takes a moment."""
+		if not link.verify:
+			return True, ""
+		data = dict(step.data or {})
+		if link.verify[0] == "window" and not str(step.result or "").startswith("You said no"):
+			tool = self.registry.get("list_windows")
+			if tool is None:
+				return True, ""
+			form = tool.autoForm(link.part, task.slots)
+			if any(name not in form for name in tool.fields):
+				return True, ""
+			found = (True, "")
+			for wait in [0.0] + errors.waits():
+				if wait and not errors.pause(task.cancel, wait):
+					task.check()
+				worked, listed = self.registry.call(task, "list_windows", form)
+				if not worked:
+					return True, ""
+				found = skillchain.verdict(link, step.result, task.slots, dict(data, windows=listed), step.changed)
+				if found[0]:
+					break
+			return found
+		return skillchain.verdict(link, step.result, task.slots, data, step.changed)
+
+	def _slotAsker(self, llm, task, link, step, params):
+		"""ask(name, kind) for a value plain code could not read from a link's result: one small form for the model,
+		whose answer skillchain.checkedSlot then checks. None for the very smallest models, which are not asked."""
+		try:
+			entry = self.runtime.entry(self.lead) or {}
+		except Exception:
+			entry = {}
+		if entry.get("suggest") is False or getattr(params, "oneByOne", False):
+			return None
+
+		def ask(name, kind):
+			try:
+				return llm.json(self.lead, skillchain.SLOT_SYSTEM, skillchain.slotQuestion(name, kind, link, step.result),
+					skillchain.SLOT_SCHEMA, maxTokens=skillchain.SLOT_TOKENS).get("value")
+			except (LLMError, AttributeError):
+				return None
+		return ask
+
+	def _otherWay(self, task, link, step, index):
+		"""A link that failed or found nothing is followed by its other way, as a link of its own in its place."""
+		chain = task.chain
+		other = link.copy()
+		other.id, other.recipe, other.fallback, other.fromFallback = link.id + "-other", link.fallback, "", True
+		other.title, other.number, other.role, other.ability = planner.label(link.fallback), link.number, "", ""
+		other.verify = link.verify if link.verify and link.verify[0] == "found" else None
+		other.rules, other.narrow, other.quiet = getattr(link, "rules", ()), getattr(link, "narrow", False), getattr(link, "quiet", False)
+		skillchain.classify(other, self.registry)
+		other.steps = skillchain.stepsFor(other, link.part, self.registry)
+		chain.links.insert(chain.links.index(link) + 1, other)
+		for old in link.steps:
+			old.replaced = True
+		link.ended = "replaced"
+		task.steps[index + 1:index + 1] = other.steps
+		task.emit(taskModule.TALK, (
+			f"That did not answer it, so VisionClaw tries another way: {other.title}. What the first way said: {uncut(step.result)}"))
+		debuglog.log("chain", f"Step {link.number} ({link.job()}) is followed by its other way: {other.job()}")
+
+	def _linkFailed(self, task, link, step):
+		"""A link that did not work and was passed over: the rest of it, and every link that needs what it finds, is
+		left out, and the answer names it."""
+		link.ended = "failed"
+		# A link whose own check failed: the answer says what the check found, in plain code's words, instead of
+		# only naming the step.
+		if getattr(step, "checkFailed", ""):
+			step.tell = f"This could not be confirmed: {link.title}. {step.checkFailed}"
+		for other in link.steps:
+			if other is not step and other.status == taskModule.PENDING:
+				other.status, other.result, other.settled = taskModule.SKIPPED, "The step before it did not work.", True
+		self._settleDependents(task, link, taskModule.SKIPPED, "What it depends on did not work.")
+
+	def _keepChain(self, task, chain, request):
+		"""After a chain: how it went is counted for the chain file it came from (claw/planning.py), and written on the
+		scratchpad of where the user is, by plain code: that it went well, or which link failed and why; never a line
+		about a step that changed something. This only helps: a fault is no fault."""
+		try:
+			went = planning.outcome(task)
+			if went is None:
+				return
+			said = getattr(task, "said", "") or request
+			if self.plans is not None and chain.slug:
+				self.plans.keep(said, "chain:" + chain.slug, good=went)
+			where = getattr(task, "where", "")
+			if self.pads is None or not self._mayWrite() or not where or not chain.slug:
+				return
+			if went:
+				self.pads.learn(where, f"For \"{uncut(said)}\", the chain {chain.name} went well.", scratchpad.BY_VISIONCLAW,
+					f"\"{uncut(said)}\"")
+				return
+			for link in chain.links:
+				failed = [step for step in link.steps if step.status in (taskModule.STEP_FAILED, taskModule.SKIPPED)
+					and not getattr(step, "replaced", False) and step.result]
+				if failed and link.looks:
+					category = errors.sort(failed[0].result).category
+					self.pads.learn(where, (
+						f"For \"{uncut(said)}\", in the chain {chain.name} the step \"{link.title}\" did not work ({category})."),
+						scratchpad.BY_VISIONCLAW, f"\"{uncut(said)}\"")
+					break
+		except Exception as e:
+			debuglog.error("chain", "How the chain went could not be kept", e)
 
 	def _helpWanted(self):
 		"""What the user asked to be remembered about how much help an answer gives; a fault never ends the
@@ -664,7 +1715,9 @@ class Orchestrator:
 			where = ""
 		if where:
 			parts.append(where)
-		if self.memories is not None:
+		# Nothing that is remembered, written down or learned is recalled into a private place (claw/learnrules.py).
+		recalls = self._mayRecall()
+		if self.memories is not None and recalls:
 			try:
 				mine = self.memories.recall(request, self.program())
 			except Exception as e:
@@ -673,10 +1726,12 @@ class Orchestrator:
 			if mine:
 				debuglog.log("memories", f"Given with the request: {mine}")
 				parts.append("The user asked VisionClaw to remember:\n" + "\n".join(f"- {text}" for text in mine))
-		if self.memory is not None:
+				self._toldRecall(request, memories=mine)
+		if self.memory is not None and recalls:
 			lessons = self.memory.search(request)
 			if lessons:
 				parts.append("Lessons from earlier tasks:\n" + "\n".join(f"- {text}" for text in lessons))
+				self._toldRecall(request, lessons=lessons)
 		# The open task scratchpad, and the few lines of the scratchpads that are about the request.
 		if self.pads is not None:
 			try:
@@ -688,6 +1743,7 @@ class Orchestrator:
 			if written:
 				debuglog.log("scratchpad", f"Given with the request: {written!r}")
 				parts.append(written)
+				self._toldRecall(request, notes=given)
 		# The program the user is making accessible window after window, where they are in one.
 		try:
 			mapped = self.programMap() or ""
@@ -703,6 +1759,25 @@ class Orchestrator:
 			debuglog.log("nvdalog", f"Given with the request: {trouble!r}")
 			parts.append(trouble)
 		return "\n".join(parts)
+
+	def _toldRecall(self, request, memories=(), lessons=(), notes=()):
+		"""What the model that chooses was given of what VisionClaw keeps is told to the recall facade: for the
+		question what was used for an answer, and for the trust of a memory VisionClaw wrote from what the user did.
+		Never a fault."""
+		if self.recall is None:
+			return
+		try:
+			found = []
+			if memories:
+				texts = set(memories)
+				for entry in self.memories.all():
+					if clip(entry.text(), 160) in texts:
+						found.append((recallModule.MEMORY, entry.name if entry.observed else "", entry.text()))
+			found += [(recallModule.LESSON, "", text) for text in lessons or ()]
+			found += [(recallModule.PAD, "", note.text) for note in notes or () if getattr(note, "text", "")]
+			self.recall.told(recallModule.CHOOSER, request, found)
+		except Exception as e:
+			debuglog.error("recall", "What was given with the request could not be noted", e)
 
 	# --- A request carried on after it was stopped, and the task scratchpad's list ---
 
@@ -735,23 +1810,50 @@ class Orchestrator:
 			self._plainAnswer(task, "No request was stopped in the last 30 minutes, so there is nothing to carry on with. "
 				"Say what you want done.")
 			return True
+		chain = getattr(stopped, "chain", None)
 		for step in stopped.steps:
-			if step.tool == ANSWER or step.status != taskModule.STEP_DONE:
+			link = getattr(step, "link", None)
+			# What a link of a chain was not done for, because of a no or of what it depends on, stays as it was said.
+			kept = link is not None and getattr(step, "settled", False) and getattr(link, "ended", "")
+			if step.tool == ANSWER or (step.status != taskModule.STEP_DONE and not kept):
 				step.status, step.result = taskModule.PENDING, ""
-		start = next(at for at, step in enumerate(stopped.steps) if step.status != taskModule.STEP_DONE)
+				step.settled = False
+		if chain is not None:
+			# A link that had not ended begins again; the values the links before it passed on are kept.
+			for link in chain.links:
+				if not link.ended:
+					link.begun = False
+			chain.started, chain.waited = self.clock(), 0.0
+		start = next(at for at, step in enumerate(stopped.steps)
+			if step.tool == ANSWER or (step.status != taskModule.STEP_DONE and not getattr(step, "settled", False)))
 		task.said = request
 		task.request = stopped.request
 		task.original = stopped.said
 		task.steps, task.recipes, task.how = stopped.steps, stopped.recipes, stopped.how
-		task.skills, task.facts, task.plans = stopped.skills, stopped.facts, self.plans
+		task.skills, task.facts, task.plans = stopped.skills, stopped.facts, (self.plans if self._mayRecall() else None)
 		params = task.params = stopped.params
+		task.chain = chain
+		if chain is not None:
+			self._beginChainJob(task, chain)
+		if chain is not None and getattr(stopped, "slots", None) is not None:
+			task.slots = stopped.slots
+			task.sheet.slots = task.slots
+		task.confirmAlwaysBase = task.confirmAlways = bool(getattr(stopped, "confirmAlways", False))
 		self._sheetPlan(task, task.steps, task.recipes, stopped.request)
 		count = len([step for step in task.steps if step.tool != ANSWER])
+		if chain is not None:
+			# A chain counts its links, as the user heard them counted, and the answer as the last step.
+			link = getattr(task.steps[start], "link", None)
+			count = len(chain.links) + 1
+			start = (link.number if link is not None else count) - 1
 		before = ("" if start == 0 else
 			" What the steps before it found was found before you stopped it, and may be out of date.")
 		task.emit(taskModule.TALK, f"Carrying on with \"{uncut(stopped.request)}\" from step {start + 1} of {count}.{before}")
 		debuglog.log("task", f"Carried on: {stopped.request!r} from step {start + 1}.")
 		task.setState(taskModule.WORKING, f"Carrying on from step {start + 1}.")
+		if chain is not None:
+			start = next(at for at, step in enumerate(task.steps)
+				if step.tool == ANSWER or (step.status != taskModule.STEP_DONE and not getattr(step, "settled", False)))
 		self._runSteps(llm, task, stopped.request, params, start=start)
 		self._complete(llm, task, stopped.request, params, task.recipes, task.how)
 		return True
@@ -810,6 +1912,11 @@ class Orchestrator:
 		task.keepLast = True
 		task.steps = [planner.answerStep()]
 		task.steps[0].status, task.steps[0].result = taskModule.STEP_DONE, text
+		# What the user said about how answers sound is seen here too ("shorter"): the one sentence about what was
+		# learned comes after the answer.
+		learnedSaid = self._curate(None, task)
+		if learnedSaid:
+			text = f"{text.rstrip()}\n{learnedSaid}" if text else learnedSaid
 		task.answer = text
 		task.emit(taskModule.ANSWER, text)
 		task.setState(taskModule.DONE, "Finished.")
@@ -900,10 +2007,17 @@ class Orchestrator:
 		return f"The user is working on a task with a scratchpad: \"{pad.title}\"." + (f" Next on it: {text}." if text else "")
 
 	def _learning(self):
+		"""Whether the lasting scratchpads are used for this request: the user's setting, and never in a private
+		place, where nothing is written and nothing written elsewhere is recalled."""
 		try:
-			return bool(self.learning())
+			return bool(self.learning()) and self._mayRecall()
 		except Exception:
 			return False
+
+	def _mayWrite(self):
+		"""Whether lines may be written on the lasting scratchpads by themselves now: as _learning, and not while the
+		user turned learning by itself off."""
+		return self._learning() and self._mayLearn()
 
 	def _subject(self):
 		"""The program or website the user is in, whose learning scratchpad is used; "" when it cannot be told."""
@@ -924,6 +2038,12 @@ class Orchestrator:
 			step = steps[index]
 			if step.tool == ANSWER:
 				break  # always last; written by _answer
+			# A step of a chain's link (claw/skillchain.py) whose link was settled without it: left out by a guard, a
+			# no, a condition, or because what it depends on was not done.
+			link = getattr(step, "link", None)
+			if link is not None and getattr(step, "settled", False):
+				index += 1
+				continue
 			# A step that depends on a check is done only if the check said so; if the check itself did not work,
 			# nobody knows, and the step is left out as one that could not be done.
 			gate = step.onlyIf
@@ -943,17 +2063,39 @@ class Orchestrator:
 				step.status, step.result = taskModule.SKIPPED, "The step before it did not work."
 				index += 1
 				continue
+			# The first step of a chain's link: its guards, what it is handed, its place and its skills (_beforeLink).
+			if link is not None and stop is None and step is link.steps[0] and not link.begun:
+				if not self._beforeLink(llm, task, request, link, params):
+					continue
+				steps = task.steps
+				step = steps[index]
 			task.current = index
-			# What the chosen skills say about this kind of step, for the models that work on it.
-			step.guide = skillsModule.guide(getattr(task, "skills", ()), step.recipe)
+			# What the chosen skills say about this kind of step, for the models that work on it. A link of a chain has
+			# skills of its own, chosen by its own words, in its own small share.
+			step.guide = (skillsModule.guide(getattr(task, "skills", ()), step.recipe) if link is None
+				else self._linkGuide(link))
 			# What the chosen skills want from NVDA's log, where NVDA logged it in the last minutes (claw/skilllog.py).
 			logLines = self._skillLog(task, recipe=step.recipe)
 			if logLines:
 				step.guide = "\n".join(([step.guide] if step.guide else []) + logLines)
-			task.emit(taskModule.STEP, f"Step {index + 1} of {len(steps)}: {step.title}.")
+			if link is None:
+				task.emit(taskModule.STEP, f"Step {index + 1} of {len(steps)}: {step.title}.")
+			else:
+				self._linkEvent(task, link, step)
 			logged = self._logMark()
 			worked = agent.runStep(llm, task, self.registry, request, steps, index, params, self.lead, self.other)
 			self._logged(task, step, worked, logged)
+			if link is not None and stop is None:
+				# The link's check, its other way, and what it hands on (claw/skillchain.py), all by plain code.
+				after = self._afterStep(llm, task, request, link, step, index, params, worked)
+				if after == _AGAIN:
+					step.status = taskModule.PENDING
+					continue
+				if after == _NEXT:
+					self._sheetWrite(task)
+					index += 1
+					continue
+				worked = bool(after)
 			if not worked and self._hasOtherWay(task, step):
 				# A way that only looks failed and another way that only looks is kept for this part (consensus._bothLook):
 				# that one is tried (_nextWays), and the user is not asked what to do.
@@ -968,6 +2110,8 @@ class Orchestrator:
 				if choice == STOP:
 					raise taskModule.Cancelled()
 				step.status = taskModule.SKIPPED
+				if link is not None:
+					self._linkFailed(task, link, step)
 			if worked and step.test is not None:
 				step.holds = bool(step.test(step.result))
 				task.emit(taskModule.DETAIL, "That holds, so what depends on it is done." if step.holds
@@ -992,7 +2136,7 @@ class Orchestrator:
 		step = steps[index]
 		try:
 			tool = self.registry.get(step.tool)
-			if (not self._learning() or not tool.looks or params.oneByOne
+			if (not self._mayWrite() or not tool.looks or params.oneByOne
 					or len(str(step.result or "")) <= worksheet.RESULT_CHARS):
 				return
 			later = next((j for j in range(index + 1, len(steps))
@@ -1037,13 +2181,15 @@ class Orchestrator:
 			listed = getattr(task, "fromList", None)
 			said = listed[2] if listed else (getattr(task, "original", "") or task.request)
 			finished = task.state in (taskModule.DONE, taskModule.FAILED)
-			if self.pads.active() is not None and finished:
+			# In a private place nothing is written down, also not on the task scratchpad the user started.
+			if self.pads.active() is not None and finished and self._mayRecall():
 				answer = " ".join(str(getattr(task, "plainAnswer", "") or task.answer or "").split())
 				outcome = answer if task.state == taskModule.DONE else "it did not work."
 				self.pads.record(said, outcome or "done.", getattr(task, "where", ""))
 			if not self._learning():
 				return
 			went = planning.outcome(task) if finished else None
+			writes = self._mayWrite()
 			# How the request went is counted on every lasting line it was given, to the model that chose and to its
 			# steps: lines that help come first next time, and lines that do not are set aside (Pads.judge).
 			sheet = getattr(task, "sheet", None)
@@ -1053,10 +2199,14 @@ class Orchestrator:
 				debuglog.log("scratchpad", f"The request went {'well' if went else 'not well'}; counted on {len(given)} lines given"
 					+ (f"; set aside: {[note.text for note in aside]}" if aside else "."))
 			where = getattr(task, "where", "")
-			if not where:
+			if not where or not writes:
 				return
-			for note in getattr(task, "written", []):
+			# What a look found in someone's messages, e-mails or documents is never kept: names and structure are
+			# fine, content is not (learnrules.contentPlace).
+			content = self.curator is not None and learnrules.contentPlace(self.curator.now)
+			for note in ([] if content else getattr(task, "written", [])):
 				self.pads.learn(where, note.text, scratchpad.BY_MODEL, f"\"{uncut(said)}\"")
+				self._notedDown(learnedModule.PAD, note.text, where, said)
 			tried = getattr(task, "tried", [])
 			# What did not work is written down too, as cloud models keep their failed attempts in view: a way of looking
 			# that found nothing here, where no next way answered, so that the model that chooses is told it next time.
@@ -1064,16 +2214,26 @@ class Orchestrator:
 				for step in task.steps:
 					if (step.recipe and step.tool != ANSWER and step.status == taskModule.STEP_DONE
 							and not getattr(step, "replaced", False) and self.registry.get(step.tool).looks
+							and not str(step.recipe).startswith(skillchain.TOOL)
 							and planning.unanswered(step.result)):
 						self.pads.learn(where, f"For \"{uncut(step.part or said)}\", {planner.label(step.recipe)} found nothing here.",
 							scratchpad.BY_VISIONCLAW, f"\"{uncut(said)}\"")
+						self._notedDown(learnedModule.PAD,
+							f"For \"{uncut(step.part or said)}\", {planner.label(step.recipe)} found nothing here.", where, said)
 			for part, first, way in tried:
 				if first and way and task.state == taskModule.DONE:
 					self.pads.learn(where, (
 						f"For \"{uncut(part)}\", {planner.label(first)} found nothing here, and {planner.label(way)} answered it."),
 						scratchpad.BY_VISIONCLAW, f"\"{uncut(said)}\"")
+					self._notedDown(learnedModule.PAD,
+						f"For \"{uncut(part)}\", {planner.label(first)} found nothing here, and {planner.label(way)} answered it.", where, said)
 		except Exception as e:
 			debuglog.error("scratchpad", "What was done could not be written on the scratchpads", e)
+
+	def _notedDown(self, kind, text, where, said):
+		"""A line that was written silently is put on the list of what VisionClaw wrote by itself, for the inbox."""
+		if self.curator is not None:
+			self.curator.noted(kind, text, "scratchpad " + str(where), str(where), [said], str(where))
 
 	def _nextWays(self, llm, task, request, params):
 		"""For a part whose way of looking found nothing ("I cannot see the system tray in this image"), the next way
@@ -1148,11 +2308,19 @@ class Orchestrator:
 		return tool.looks and not tool.changes and planner.onlyLooks(way, self.registry)
 
 	def _onFailure(self, task, step):
+		# A step that one of VisionClaw's own rules refuses is the same on every try (errors.py, "refused"): the user is
+		# not asked to skip it, try it again or stop, and the answer says why (_answer). Found inside NVDA on 2026-11-24:
+		# a native helper asked for in NVDA's own Settings window was refused, and the user was asked all three.
+		# "VisionClaw cannot ..." is left to the user: it can say a thing that may work on another try.
+		if errors.sort(step.result).category == "refused" and "visionclaw cannot" not in str(step.result).lower():
+			step.refused = True
+			task.emit(taskModule.DETAIL, "That is refused by one of VisionClaw's own rules, so it is not tried again.")
+			return SKIP
 		task.setState(taskModule.WAITING, f"A step did not work: {step.title}. Waiting for your choice.")
 		question = (
 			f"This step did not work: {step.title}. The problem: {uncut(step.result)} What should VisionClaw do?"
 		)
-		choice = self.askUser(question, ["Skip this step and go on", "Try this step again", "Stop the task"])
+		choice = self._asking(task)(question, ["Skip this step and go on", "Try this step again", "Stop the task"])
 		task.check()
 		task.setState(taskModule.WORKING, "Going on.")
 		return STOP if choice is None else choice
@@ -1209,16 +2377,50 @@ class Orchestrator:
 		task.infoTools = []
 		# A way of looking that found nothing and was followed by another way is not said (_nextWays).
 		work = [step for step in self._work(task) if not getattr(step, "replaced", False)]
+		def declinedAfter(at):
+			"""Whether the user said no to every step after this one in its part: what this one found or learned is then said,
+			as nothing after it says anything (found inside NVDA on 2026-11-25: "Do not make them" to a whole program's
+			fixes, and the answer dropped what VisionClaw had learned of the window)."""
+			later = [step for step in work[at + 1:] if step.part == work[at].part]
+			return bool(later) and all(str(step.result or "").startswith("You said no") for step in later)
+
 		for i, step in enumerate(work):
-			lastOfPart = i + 1 == len(work) or work[i + 1].part != step.part
+			lastOfPart = (i + 1 == len(work) or work[i + 1].part != step.part
+				or getattr(work[i + 1], "link", None) is not getattr(step, "link", None))
+			if getattr(step, "tell", ""):
+				# What a link of a chain was not done for, said by plain code as it is: a guard, a missing value.
+				if step.tell not in told:
+					told.append(step.tell)
+				continue
+			if getattr(step, "settled", False) and step.status == taskModule.SKIPPED and not step.result:
+				continue
+			if getattr(step, "quiet", False) and step.status == taskModule.STEP_DONE:
+				if getattr(step, "then", ""):
+					told.append(step.then)
+				continue  # a link that only hands something on
 			if step.status in (taskModule.STEP_FAILED, taskModule.SKIPPED):
 				what = step.part or step.title
+				link = getattr(step, "link", None)
+				if link is not None and getattr(link, "narrow", False):
+					what = link.title
+				why = uncut(step.result) if step.result else ""
+				if getattr(step, "refused", False) and why:
+					# Why one of VisionClaw's own rules refused it: the user was not asked about it, so it is said here, and
+					# only here: "This could not be done" after it would say the same again (found inside NVDA on 2026-11-24).
+					if why not in told:
+						told.append(why)
+					continue
+				# The step's own sentence is not repeated here: the user heard it in the question about the step, and a tool's
+				# error may be written for the model ("copy an id exactly"). A step whose sentence is an answer returns it
+				# instead of failing (windowlearntools.readMenu, found inside NVDA on 2026-11-25).
 				if what not in failed:
 					failed.append(what)
 				continue
 			if step.status == taskModule.NOT_NEEDED:
 				# Said once for each thing that was left out, right after what the check found.
-				note = f"So this was not done: {uncut(step.part or step.title)}."
+				link = getattr(step, "link", None)
+				what = link.title if link is not None and getattr(link, "narrow", False) else (step.part or step.title)
+				note = f"So this was not done: {uncut(what)}."
 				if note not in told:
 					told.append(note)
 				continue
@@ -1235,13 +2437,16 @@ class Orchestrator:
 				# Nothing that was looked up is about the question: plain code says so, as it is. A model
 				# that is handed nothing makes something up.
 				told.append(step.result)
-			elif tool.tell == VERBATIM and (tool.changes or lastOfPart):
+			elif tool.tell == VERBATIM and (tool.changes or lastOfPart or declinedAfter(i)):
 				# Two parts answered by the same look are said once: "how big is the model, and is it loaded".
 				if tool.changes or step.result not in told:
 					told.append(step.result)
 			elif tool.tell == SUMMARIZE and lastOfPart:
 				info.append((step.part or task.request, step.result))
 				task.infoTools.append(step.tool)
+			# A sentence a chain's link adds by plain code when it was done (claw/skillchain.py, says).
+			if getattr(step, "then", "") and step.then not in told:
+				told.append(step.then)
 		return told, info, failed
 
 	def _answer(self, llm, task, request, params, spoken=None, taken=None):
@@ -1253,7 +2458,11 @@ class Orchestrator:
 		steps = task.steps
 		last = len(steps) - 1
 		task.current = last
-		task.emit(taskModule.STEP, f"Step {last + 1} of {len(steps)}: {steps[last].title}.")
+		chain = getattr(task, "chain", None)
+		if chain is not None:
+			task.emit(taskModule.STEP, f"Step {len(chain.links) + 1} of {len(chain.links) + 1}: {steps[last].title}.")
+		else:
+			task.emit(taskModule.STEP, f"Step {last + 1} of {len(steps)}: {steps[last].title}.")
 		told, info, failed = self._outcome(task)
 		pieces = list(told)
 		if not info or params.oneByOne:
@@ -1271,7 +2480,11 @@ class Orchestrator:
 				f"The user asked: \"{uncut(part)}\"\nInformation found:\n{clip(lookup.numbered(result), 1200)}"
 				for part, result in info) + (
 					"\n\nAnswer each of these questions, in order." if len(info) > 1 else "\n\nAnswer the user.")
-			guide = skillsModule.guide(getattr(task, "skills", ()), anyRecipe={s.recipe for s in self._work(task)})
+			# A chain's own sentences on how its answer should sound go with the skills', in the same small share.
+			chosen = list(getattr(task, "skills", ()) or ())
+			if chain is not None and chain.instructions:
+				chosen.append(chain)
+			guide = skillsModule.guide(chosen, anyRecipe={s.recipe for s in self._work(task)})
 			if guide:
 				user += f"\n{guide}"
 			# And what they want from NVDA's log: the answer's instructions then say how lines of the log are said.
@@ -1284,6 +2497,9 @@ class Orchestrator:
 				user += "\nThe user asked VisionClaw to remember this about answers:\n" + "\n".join(f"- {line}" for line in wanted)
 			# What the answer may name keys from: the user's words and what was looked up (llm.keysNotFound).
 			sources = [request, task.request] + [result for _part, result in info]
+			# And whatever else the model was given to word the answer from: the skills' sentences, lines of NVDA's
+			# log, and what the user asked VisionClaw to remember about answers.
+			sources += [text for text in (guide, "\n".join(logLines or ()), "\n".join(wanted or ())) if text]
 			if spoken is not None:
 				spoken.sources = sources
 			try:
@@ -1296,16 +2512,21 @@ class Orchestrator:
 				spoken.flush()
 			# What plain code can correct in the model's words, it corrects: keys as NVDA writes them, and nothing of
 			# the question the model was given.
-			summary = unframed(nvdaKeys(" ".join((summary or "").split())))
+			summary = unframed(nvdaKeys(" ".join((summary or "").split()), sources))
 			# A key that nothing looked up names was made up: the answer is then given in the words that were found,
-			# chosen by plain code, as for the very smallest models. A blind user would press it. Where the answer is
-			# said while it is written, the sentence with that key and every one after it were not said (_Spoken).
-			madeUp = keysNotFound(summary, sources)
+			# chosen by plain code, as for the very smallest models. A blind user would press it. The same holds for a
+			# number or a name that nothing looked up has: it came from the model's own knowledge, and nobody can check
+			# it against the screen. Where the answer is said while it is written, the sentence with it and every one
+			# after it were not said (_Spoken).
+			madeUpKeys = keysNotFound(summary, sources)
+			madeUp = madeUpKeys or factsNotFound(summary, sources)
 			if summary and madeUp:
 				task.emit(taskModule.DETAIL, (
-					f"The model's answer named a key that nothing looked up has ({', '.join(madeUp)}), so the answer is "
-					"given in the words that were found."))
-				debuglog.log("answer", f"Made-up key in the model's answer: {', '.join(madeUp)}. Answer was: {summary}")
+					f"The model's answer named {'a key' if madeUpKeys else 'a number or a name'} that nothing looked up has "
+					f"({', '.join(madeUp)}), so the answer is given in the words that were found."))
+				debuglog.log("answer", (
+					f"Made-up {'key' if madeUpKeys else 'number or name'} in the model's answer: {', '.join(madeUp)}. "
+					f"Answer was: {summary}"))
 				found = [self._quoted(llm, part, result, tool) for (part, result), tool in zip(info, task.infoTools)]
 				pieces += found
 				if spoken is not None:
@@ -1317,7 +2538,8 @@ class Orchestrator:
 					# The model wrote nothing that could be said: what was found is said as it is, as in the whole answer.
 					spoken.say(pieces[-1])
 		if failed:
-			pieces.append("This could not be done: " + "; ".join(uncut(f) for f in failed) + ".")
+			# The user's words end in their own mark: "what's in the ship menu?" is not followed by a second one.
+			pieces.append("This could not be done: " + "; ".join(uncut(f).rstrip(" .?!") for f in failed) + ".")
 			if spoken is not None:
 				spoken.say(pieces[-1])
 		answer = " ".join(plainSpeech(p) for p in pieces if p) or "Nothing was done."
@@ -1447,6 +2669,10 @@ class Orchestrator:
 			fact = memoriesModule.worthKeeping(task.request, when, steps, self._changes)
 			if not fact:
 				return ""
+			if self.curator is not None:
+				# The gate decides whether and how: not in a private place, not about another person, asked first or
+				# written silently by the user's setting, and written to the list of what was learned.
+				return self.curator.said(fact, getattr(task, "original", "") or task.request, self._asking(task))
 			entry, replaced = self.memories.add(fact, asked=fact, program="")
 		except Exception as e:
 			debuglog.error("memories", "A memory could not be kept", e)
@@ -1465,7 +2691,7 @@ class Orchestrator:
 	def _keepModel(self, task):
 		"""Count how the request went with the model that chose and planned it, as the user's own review of that
 		model (claw/advice.py). A request the user said no to says nothing about the model. Never a fault."""
-		if self.outcomes is None:
+		if self.outcomes is None or not self._mayLearn(task):
 			return
 		try:
 			went = planning.outcome(task)
@@ -1479,6 +2705,12 @@ class Orchestrator:
 		"""Keep how a request of one part was done, when it went well (claw/planning.py). Never a plan a model
 		wrote itself, a skill's own plan, or one that depended on a check. This only helps, so a fault here is
 		no fault."""
+		if not self._mayLearn(task):
+			return
+		chain = getattr(task, "chain", None)
+		if chain is not None:
+			self._keepChain(task, chain, request)
+			return
 		if self.plans is None or how == "skill" or len(recipes) != 1 or recipes[0] in (planner.OTHER, planner.IF):
 			return
 		try:
@@ -1500,8 +2732,10 @@ class Orchestrator:
 			debuglog.error("planning", "How the request was done could not be kept", e)
 
 	def _learn(self, task):
-		if self.memory is None:
+		if self.memory is None or not self._mayLearn(task):
 			return
 		for step in task.steps:
 			if step.lesson:
 				self.memory.add(step.lesson, topic=task.request)
+				if self.curator is not None:
+					self.curator.noted(learnedModule.LESSON, step.lesson, "lessons", "", [task.request])

@@ -16,14 +16,17 @@
 #   a portable copy is the whole add-on folder, the data folder with nothing left out, and the VisionClaw
 #     settings: as one .nvda-addon file that installs on any computer (writeBundle), or copied straight into a
 #     portable NVDA, as on a flash drive (copyTo). The settings are taken over once, by an NVDA whose
-#     VisionClaw has no models chosen yet (takeSettings).
+#     VisionClaw has no models chosen yet (takeSettings). Whether the place can be written to at all is tried
+#     before the copy begins (unwritable), and plain code tells what an error means (refused, full).
 # Moving within one drive is a rename, so even many gigabytes of models move at once. Every long job takes a
 # stop event and says how far it is.
 # No NVDA dependencies: installTasks.py loads this file by its path.
 
+import errno
 import json
 import os
 import shutil
+import tempfile
 import zipfile
 
 DATA = "data"
@@ -54,6 +57,16 @@ SAME_TIME = 2
 PORTABLE, INSTALLED = "portable", "installed"
 # What check says is wrong with a place.
 NO_SPACE, TOO_BIG_FOR_FAT = "space", "fat"
+# Errors that mean Windows did not let VisionClaw write there: no permission (as in C:\Program Files, found inside NVDA
+# on 2026-11-25), or a drive that is read-only or write-protected. By Python's errno, and by Windows' own numbers
+# ERROR_ACCESS_DENIED (5) and ERROR_WRITE_PROTECT (19).
+REFUSED_ERRNOS = frozenset((errno.EACCES, errno.EPERM, errno.EROFS))
+REFUSED_WINERRORS = frozenset((5, 19))
+# The drive became full: Python's errno, and Windows' ERROR_DISK_FULL (112) and ERROR_HANDLE_DISK_FULL (39).
+FULL_ERRNOS = frozenset((errno.ENOSPC,))
+FULL_WINERRORS = frozenset((39, 112))
+# The small file that tries whether a place can be written to, taken away at once.
+PROBE = ".visionclaw-write-check-"
 
 
 class Stopped(Exception):
@@ -215,6 +228,43 @@ def check(bundle, sizes, free, fileSystem):
 		return TOO_BIG_FOR_FAT, biggest
 	if free is not None and total + SPARE > free:
 		return NO_SPACE, total + SPARE
+	return None
+
+
+def refused(error):
+	"""Whether an error means that Windows did not let VisionClaw write there: no permission, or a read-only drive."""
+	return isinstance(error, PermissionError) or (isinstance(error, OSError) and (
+		getattr(error, "errno", None) in REFUSED_ERRNOS or getattr(error, "winerror", None) in REFUSED_WINERRORS))
+
+
+def full(error):
+	"""Whether an error means that the drive became full."""
+	return isinstance(error, OSError) and (
+		getattr(error, "errno", None) in FULL_ERRNOS or getattr(error, "winerror", None) in FULL_WINERRORS)
+
+
+def unwritable(path):
+	"""Why nothing can be written at a place, as the OSError Windows gave, or None where it can. path: the folder a copy
+	goes into; where it is not there yet (VisionClaw's folder in a portable NVDA), the nearest folder above it that is
+	there. Tried with one small file of VisionClaw's own (PROBE), taken away at once, before anything is copied, so that
+	the user is told before a copy of many gigabytes begins."""
+	folder = os.path.abspath(path)
+	while not os.path.isdir(folder):
+		parent = os.path.dirname(folder)
+		if parent == folder:
+			break
+		folder = parent
+	try:
+		handle, probe = tempfile.mkstemp(prefix=PROBE, dir=folder)
+	except OSError as e:
+		return e
+	try:
+		os.close(handle)
+	finally:
+		try:
+			os.remove(probe)
+		except OSError:
+			pass
 	return None
 
 

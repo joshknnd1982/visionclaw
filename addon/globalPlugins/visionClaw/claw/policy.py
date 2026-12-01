@@ -35,8 +35,17 @@ Params = collections.namedtuple("Params", (
 	"verify",        # whether the other model checks the result at the end
 	"oneByOne",      # ask for one field at a time and answer with quotes: for the very smallest models
 	"oneModel",      # one model does both jobs: nothing is called an agreement between two models
+	"maxRounds",     # most rounds one tool may go through by itself, each fed what the round before found
+	"maxLinks",      # most links in a chain of skills
+	"chain",         # the plan is a chain of skills: it may have more steps than a plan of this level has otherwise
 ))
-Params.__new__.__defaults__ = (False, False)
+# How many rounds and links at most, where nothing else says: the plan's first numbers (docs/skillschain.md), for
+# what is built on them later. Nothing uses them yet.
+MAX_ROUNDS = 6
+MAX_LINKS = 10
+# A chain's plan: a few steps for each link, whatever the level of the request.
+CHAIN_STEPS = 2 * MAX_LINKS
+Params.__new__.__defaults__ = (False, False, MAX_ROUNDS, MAX_LINKS, False)
 STEPWISE_CHOICES = (AUTO, "always", "never")
 
 
@@ -108,13 +117,17 @@ def level(triage, userReasoning=AUTO):
 
 
 def select(triage, userReasoning=AUTO):
+	"""The limits for a request. triage: {"complexity", "needs_code"}, and "chain" where the plan is a chain of
+	skills, which may have more steps; every other limit is that of its level, chain or not."""
 	chosen = level(triage, userReasoning)
 	plan, form, answer, code, retries, replans, repairs, reviews, verify = _BY_LEVEL[chosen]
+	steps = _MAX_STEPS.get(triage.get("complexity"), 6)
+	chain = bool(triage.get("chain"))
 	return Params(
-		chosen, _MAX_STEPS.get(triage.get("complexity"), 6), plan, form, answer, code, retries, replans, repairs,
-		reviews, verify,
+		chosen, max(steps, CHAIN_STEPS) if chain else steps, plan, form, answer, code, retries, replans, repairs,
+		reviews, verify, chain=chain,
 	)
 
 
 __all__ = ["AUTO", "REASONING_CHOICES", "STEPWISE_CHOICES", "stepwise", "votes", "VOTING", "LEAD", "OTHER", "ROLE_NAMES", "roleName", "isOneModel", "Params", "level", "select",
-	"SIMPLE", "MODERATE", "COMPLEX", "OFF", "LOW", "MEDIUM", "HIGH"]
+	"SIMPLE", "MODERATE", "COMPLEX", "OFF", "LOW", "MEDIUM", "HIGH", "MAX_ROUNDS", "MAX_LINKS", "CHAIN_STEPS"]

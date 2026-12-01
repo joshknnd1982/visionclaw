@@ -303,6 +303,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		if nvdalog.isOff(state) or not os.path.isfile(current):
 			return offer(nvdalog.offText(state), state, task)
 		stretch = ""
+		readBefore = _lastRead.get("when")
 		if do == nvdalog.RECENT and want.get("since") == nvdalog.SINCE_READ and _lastRead.get("path") == current:
 			start = _lastRead.get("offset")
 			stretch = f"since VisionClaw last read it, at {time.strftime('%H:%M:%S', time.localtime(_lastRead.get('when')))}"
@@ -323,7 +324,12 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			if not stretch:
 				fromWhen, until, stretch = nvdalog.window(want.get("since"), _begun(task), _previousEnd(plugin))
 				entries = nvdalog.entriesSince(entries, fromWhen, until)
-			return lead + nvdalog.recentText(entries, stretch, modules, names)
+			else:
+				fromWhen = readBefore
+			# What the watch of NVDA's log said by itself in that stretch, word for word: a sentence a focus change cut off
+			# can be heard again (found inside NVDA on 2026-11-25; nvdalogfeed.Feed.tell).
+			watched = _safe(lambda: plugin.nvdaLogFeed.toldText(since=fromWhen), "") or ""
+			return lead + nvdalog.recentText(entries, stretch, modules, names) + (f"\n{watched}" if watched else "")
 		if do == nvdalog.SESSION:
 			hasOld = os.path.isfile(oldPath)
 			return lead + nvdalog.sessionText(entries, _readOld(oldPath, task.check) if hasOld else None, time.time(), modules, names)
@@ -339,7 +345,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			return lead + nvdalog.savedText(entries, modules)
 		if do == nvdalog.PARTS:
 			return lead + nvdalog.partsText(entries, asked, modules)
-		problems = nvdalog.errors(entries, modules)
+		problems = nvdalog.errors(entries, modules, names)
 		if do == nvdalog.EXPLAIN:
 			problem = nvdalog.chosen(problems, want, names)
 			if problem is None:
@@ -364,8 +370,9 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			if oldEnd and oldEnd["how"] == nvdalog.CRASHED and "add-on" in oldEnd["said"]:
 				said += "\nIn the run before: " + oldEnd["said"]
 			elif old:
-				summary = nvdalog.addonsSummary(nvdalog.errors(old, modules), names)
-				if summary and nvdalog.byAddon(nvdalog.errors(old, modules)):
+				oldProblems = nvdalog.errors(old, modules, names)
+				summary = nvdalog.addonsSummary(oldProblems, names)
+				if summary and (nvdalog.byAddon(oldProblems) or any(nvdalog.aboutWords(p, names) for p in oldProblems)):
 					said += "\nIn the run before: " + summary
 			return lead + said + (f"\n{private}" if private else "")
 		# ERRORS

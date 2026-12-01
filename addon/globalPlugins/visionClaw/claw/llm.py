@@ -85,10 +85,38 @@ _WORD_AFTER = re.compile(
 	re.IGNORECASE)
 
 
-def nvdaKeys(text):
+# A key a model said in words: a modifier, then more keys joined by commas, "and", "then" or "plus", as in "the Alt
+# key and then the N key" and "the NVDA key, Control, and Escape together".
+_SAID_JOIN = r"(?:\s*,\s*(?:and\s+)?(?:then\s+)?|\s+(?:and\s+then|and|then|plus|followed\s+by)\s+)"
+_SAID_END = r"(?:\s+keys?)?(?:\s+(?:together|at\s+the\s+same\s+time|at\s+once|simultaneously))?"
+_SAID_KEY = re.compile(
+	rf"(?<![\w+])(?:the\s+)?{_KEY_MODIFIER}(?:\s+key)?(?:{_SAID_JOIN}(?:the\s+)?(?:{_KEY_MODIFIER}|{_KEY_NAME})(?:\s+key)?)+"
+	rf"{_SAID_END}(?![\w+])", re.IGNORECASE)
+_SAID_SURE = re.compile(r"\bkeys?\b|\btogether\b|\bsame time\b|\bat once\b|\bsimultaneously\b", re.IGNORECASE)
+
+
+def _saidParts(said):
+	"""The keys of a combination said in words, in order: "the NVDA key, Control, and Escape together" gives NVDA,
+	Control, Escape."""
+	said = re.sub(r"\s+(?:together|at\s+the\s+same\s+time|at\s+once|simultaneously)$", "", said.strip(), flags=re.IGNORECASE)
+	parts = []
+	for part in re.split(_SAID_JOIN, said, flags=re.IGNORECASE):
+		part = re.sub(r"\s+keys?$", "", re.sub(r"^the\s+", "", part.strip(), flags=re.IGNORECASE), flags=re.IGNORECASE)
+		if part:
+			parts.append(part)
+	return parts
+
+
+def nvdaKeys(text, sources=()):
 	"""Keys a model spelled out, "NVDA plus control plus escape", written as NVDA writes them, "NVDA+control+escape".
 	Measured with Qwen3.5 4B on 2026-11-19 (tests/eval_answers.py): told to copy keys exactly, it answered "The key is
-	NVDA plus t". Keys are written exactly as NVDA names them, and a braille display shows the words as they are."""
+	NVDA plus t". Keys are written exactly as NVDA names them, and a braille display shows the words as they are.
+
+	sources: the user's words and what was looked up. With them, a combination said in words with "and" or commas is
+	written as it stands there, and only where it stands there: plain code never makes one key press out of two keys
+	that may be meant one after the other. Measured on 2026-11-21 and 2026-11-23 (tests/eval_answers.py): Qwen3.5 9B
+	answered "press the NVDA key, Control, and Escape together" and Qwen3.5 2B "press the Alt key and then the N key",
+	where what was looked up had NVDA+control+escape and Alt+N."""
 	text = str(text or "")
 
 	def joined(match):
@@ -96,7 +124,27 @@ def nvdaKeys(text):
 		if parts[-1].lower() in ("a", "i") and _WORD_AFTER.match(text, match.end()):
 			return match.group(0)
 		return "+".join(_KEY_WORDS.get(" ".join(part.lower().split()), part) for part in parts)
-	return _SPELLED_KEY.sub(joined, text)
+	text = _SPELLED_KEY.sub(joined, text)
+	if not sources:
+		return text
+	written = {}
+	for match in _KEY_COMBO.finditer(" \n ".join(str(source or "") for source in sources)):
+		written.setdefault(_keyOf(match.group(0)), match.group(0))
+	if not written:
+		return text
+	said = text
+
+	def asFound(match):
+		parts = _saidParts(match.group(0))
+		found = written.get(_keyOf("+".join(parts))) if len(parts) > 1 else None
+		if not found:
+			return match.group(0)
+		# "Alt and a menu opens": a lone letter at the end is a key only where the words say so, or the sentence ends.
+		after = said[match.end():].lstrip()
+		if len(parts[-1]) == 1 and not _SAID_SURE.search(match.group(0)) and after and after[0] not in ".,;:!?)":
+			return match.group(0)
+		return found
+	return _SAID_KEY.sub(asFound, said)
 
 
 # A key as NVDA and Windows write it, with a modifier: "NVDA+t", "Control+Shift+Escape".
@@ -141,6 +189,58 @@ def keysNotFound(text, sources):
 			continue
 		if f"{name} key" not in low:
 			missing.append(match.group(0))
+	return missing
+
+
+# Words a model may write with a capital letter in the middle of a sentence without having them from anywhere.
+_ORDINARY_NAMES = KEY_NAMES | frozenset((
+	"i", "nvda", "visionclaw", "windows", "ok", "okay", "yes", "no", "page", "lock", "start", "internet", "web",
+	"keyboard", "braille", "sorry", "note", "please", "understood"))
+_SENTENCE_END = re.compile(r"(?<=[.!?:;])\s+|\n+")
+# What an answer counts off by itself is no fact: "the 12th", "item 12", "step 10".
+_ORDINAL = re.compile(r"(?:st|nd|rd|th)\b", re.IGNORECASE)
+_COUNTED = re.compile(r"\b(?:item|step|number|line|point|part)\s+$", re.IGNORECASE)
+_CAPITAL_WORD = re.compile(r"[A-Za-z][A-Za-z\u00c0-\u024f'\u2019-]*")
+
+
+def factsNotFound(text, sources):
+	"""The numbers and names a model's answer gives that none of the sources has: a number of two digits or more whose
+	digits stand nowhere in them, and a word written with a capital letter in the middle of a sentence that stands
+	nowhere in them. sources: the user's words and what was looked up. Measured with Qwen3.5 2B on 2026-11-23
+	(tests/eval_answers.py), where it words an answer itself: asked for the build of Windows it answered "the Windows
+	11 build 22631" where what was looked up said 26100, "the Windows 2022 release" where it said 24H2, and "The
+	capital of France is Paris" where nothing looked up names Paris. A blind user cannot check such an answer against
+	the screen. A single digit is not judged (a count of a few things), nor what an answer counts off by itself (the
+	12th, item 12, the number of a list's line), nor a word that begins a sentence, nor a word with capitals inside
+	it, which is a name of a program as it is written."""
+	text = str(text or "")
+	together = " \n ".join(str(source or "") for source in sources)
+	numbers = set(re.findall(r"\d+", together))
+	missing = []
+	for match in re.finditer(r"\d+", text):
+		number = match.group(0)
+		if len(number) < 2 or number in numbers or number in missing:
+			continue
+		before, after = text[:match.start()], text[match.end():]
+		if _ORDINAL.match(after) or _COUNTED.search(before[-12:]):
+			continue
+		if re.match(r"[.)]\s", after) and (not before.strip() or before.rstrip()[-1] in ".:;!?"):
+			continue
+		missing.append(number)
+	known = set(re.findall(r"[a-z\u00e0-\u024f]+", together.lower()))
+	for sentence in _SENTENCE_END.split(text):
+		for index, match in enumerate(_CAPITAL_WORD.finditer(sentence)):
+			word = match.group(0)
+			if index == 0 or not word[0].isupper() or not word[1:2].islower():
+				continue
+			bare = re.sub(r"['\u2019]s$", "", word)
+			if bare != bare[0] + bare[1:].lower():
+				continue
+			parts = [part for part in re.split(r"['\u2019-]", bare.lower()) if part]
+			if all(part in known or part in _ORDINARY_NAMES for part in parts):
+				continue
+			if word not in missing:
+				missing.append(word)
 	return missing
 
 
@@ -213,6 +313,9 @@ class LLM:
 	by the model's size (policy.votes)."""
 
 	votes = None
+	# Called whenever the engine sends a piece of an answer or of a model's thinking, where someone watches for a
+	# model that has stopped answering (claw/stall.py); None where nobody does.
+	beat = None
 
 	def __init__(self, runtime, task):
 		self.runtime = runtime
@@ -252,9 +355,19 @@ class LLM:
 			return f"The {name} is thinking before it answers; thinking is set to {thinking}."
 		return f"The {name} is answering."
 
+	def paced(self, role, system="", user=""):
+		"""(how long until the first piece of an answer to this question is to be expected from the model of a role as it
+		runs now, how long one of its questions usually takes here), in seconds, each None where it was not timed yet
+		(claw/pace.py). Never raises: a runtime that keeps no pace gives (None, None)."""
+		try:
+			kept, key = self.runtime.pace, self.runtime.paceKey(role)
+			return kept.first(key, len(str(system or "")) + len(str(user or ""))), kept.typical(key)
+		except Exception:
+			return None, None
+
 	def _ask(self, role, messages, maxTokens, options, context, onText=None, raw=True, thinking=OFF):
 		self.task.check()
-		info = {}
+		info = {"beat": self.beat} if self.beat is not None else {}
 		debuglog.detail("model", f"Asking the {role} model, context {context}, at most {maxTokens} tokens.")
 		self.task.now = lambda: self.waiting(role, thinking)
 		try:

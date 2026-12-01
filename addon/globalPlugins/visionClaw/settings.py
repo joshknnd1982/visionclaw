@@ -14,7 +14,7 @@ import wx
 from gui import guiHelper
 
 from . import clawui, padtools
-from .claw import appaccess, backend, busy, debuglog, memories, modelpick, policy, updates
+from .claw import appaccess, backend, busy, debuglog, learnrules, memories, modelpick, policy, updates, windowlearn
 from .claw import voice as voiceWords
 
 addonHandler.initTranslation()
@@ -22,6 +22,13 @@ addonHandler.initTranslation()
 CONF_SECTION = "visionClaw"
 SEARCH_IDS = ("duckduckgo", "google", "bing")
 SEARCH_ENGINES = ["DuckDuckGo", "Google", "Bing"]
+# The values of the settings for PowerShell, chains and tools, in the order their choices are shown (the same
+# values as the add-on's configuration takes; docs/skillschain.md, Part 08, section 10).
+PS_ASK = ("every", "changes")
+PS_ROUNDS = ("3", "6", "10")
+PS_TIMEOUTS = ("30", "60", "120", "300")
+CHAIN_ASK = ("long", "always", "never")
+TOOLS_BUDGETS = ("250", "500", "1000")
 
 
 def backendLabels():
@@ -91,6 +98,67 @@ class VisionClawPanel(gui.settingsDialogs.SettingsPanel):
 		# Translators: Button in settings that opens the window of what VisionClaw remembers, to delete some or all.
 		self.memoriesBtn = helper.addItem(wx.Button(self, label=_("What VisionClaw remem&bers, to forget some or all...")))
 		self.memoriesBtn.Bind(wx.EVT_BUTTON, lambda e: self._openFolder("memories"))
+		self.learnLevel = helper.addLabeledControl(
+			# Translators: Label of the choice of how much VisionClaw writes down by itself, without being asked: what it
+			# notices about how the user works, instructions for its answers, skills and chains from requests that went well.
+			_("How much VisionClaw learns by &itself:"), wx.Choice, choices=[
+				# Translators: A choice of how much VisionClaw learns by itself: nothing.
+				_("Nothing: only what I ask it to remember"),
+				# Translators: A choice of how much VisionClaw learns by itself: it asks before it keeps something.
+				_("Ask me first, each time, before it keeps a memory, an instruction or a skill"),
+				# Translators: A choice of how much VisionClaw learns by itself: it keeps things and says so in a sentence.
+				_("By itself, and tell me in one sentence after the answer"),
+				# Translators: A choice of how much VisionClaw learns by itself: it keeps things and says nothing.
+				_("By itself and quietly; I ask what it learned when I want to hear it"),
+			])
+		self.learnLevel.SetSelection(learnrules.LEVELS.index(learnrules.level(c["learnLevel"])))
+		# Translators: Button in settings that opens the folder with everything VisionClaw wrote down by itself: the
+		# list of it, the instructions it learned, and the list of where it never learns.
+		self.learnedBtn = helper.addItem(wx.Button(self, label=_("What VisionClaw learned by itself, to read or delete...")))
+		self.learnedBtn.Bind(wx.EVT_BUTTON, lambda e: self._openFolder("learned"))
+		self.psAsk = helper.addLabeledControl(
+			# Translators: Label of the choice of when VisionClaw asks before it runs a PowerShell script.
+			_("PowerShell: before a script runs, VisionClaw says what it does and as&ks:"), wx.Choice, choices=[
+				# Translators: A choice of when VisionClaw asks before a PowerShell script: always.
+				_("Before every script, also one that only looks"),
+				# Translators: A choice of when VisionClaw asks before a PowerShell script: only one that changes something.
+				_("Only before a script that changes something; one proven to only look runs without a question"),
+			])
+		self.psAsk.SetSelection(PS_ASK.index(c["psAsk"]) if c["psAsk"] in PS_ASK else 0)
+		self.psRounds = helper.addLabeledControl(
+			# Translators: Label of the choice of how often VisionClaw tries again when a script it wrote does not work.
+			_("Most tries when a script VisionClaw wrote does not work:"), wx.Choice, choices=list(PS_ROUNDS))
+		self.psRounds.SetSelection(PS_ROUNDS.index(c["psRounds"]) if c["psRounds"] in PS_ROUNDS else 1)
+		self.psTimeout = helper.addLabeledControl(
+			# Translators: Label of the choice of how many seconds a PowerShell script may run before it is ended.
+			_("Longest a script may run, in seconds, before VisionClaw ends it:"), wx.Choice, choices=list(PS_TIMEOUTS))
+		self.psTimeout.SetSelection(PS_TIMEOUTS.index(c["psTimeout"]) if c["psTimeout"] in PS_TIMEOUTS else 1)
+		self.nativeBuild = checkbox(
+			# Translators: Checkbox in settings. When on, VisionClaw may have its largest model write a small native
+			# program that looks deeper into a window, as a last resort; it asks three times before anything is built or run.
+			_("Let VisionClaw write small native helpers as a last resort, after asking each time"),
+			"nativeBuild")
+		self.psStall = checkbox(
+			# Translators: Checkbox in settings. When a model has sent nothing for three minutes while VisionClaw works with
+			# PowerShell, that one question is ended and the request goes on.
+			_("End a question to a model that has sent nothing for three minutes while VisionClaw works with PowerShell"),
+			"psStall")
+		self.chainAsk = helper.addLabeledControl(
+			# Translators: Label of the choice of when VisionClaw asks before it does a request of several steps as a chain.
+			_("Before a request of several steps, say the steps and ask:"), wx.Choice, choices=[
+				# Translators: Choices for when VisionClaw asks before a chain of steps.
+				_("When there are four steps or more; fewer are only said"),
+				_("Also for a shorter one that changes something"),
+				_("Never ask about the steps; only say them (each step that changes something still asks for itself)"),
+			])
+		self.chainAsk.SetSelection(CHAIN_ASK.index(c["chainAsk"]) if c["chainAsk"] in CHAIN_ASK else 0)
+		self.toolsBudget = helper.addLabeledControl(
+			# Translators: Label of the choice of how much room, in megabytes, tools VisionClaw downloads may take.
+			_("How much room the tools VisionClaw downloads may take, in megabytes:"), wx.Choice, choices=list(TOOLS_BUDGETS))
+		self.toolsBudget.SetSelection(TOOLS_BUDGETS.index(c["toolsBudget"]) if c["toolsBudget"] in TOOLS_BUDGETS else 1)
+		# Translators: Button in settings that says which command-line tools VisionClaw downloaded and how to remove one.
+		self.toolsBtn = helper.addItem(wx.Button(self, label=_("Tools VisionClaw downloaded...")))
+		self.toolsBtn.Bind(wx.EVT_BUTTON, lambda e: self.plugin.showTools() if self.plugin else None)
 		# Translators: Button in settings that says which guides and lessons VisionClaw can download when asked.
 		self.downloadsBtn = helper.addItem(wx.Button(self, label=_("What VisionClaw can download for you...")))
 		self.downloadsBtn.Bind(wx.EVT_BUTTON, lambda e: self.plugin.showDownloads() if self.plugin else None)
@@ -164,6 +232,18 @@ class VisionClawPanel(gui.settingsDialogs.SettingsPanel):
 				_("Only when I ask")])
 		self.programFollow.SetSelection(
 			appaccess.FOLLOW_CHOICES.index(c["programFollow"]) if c["programFollow"] in appaccess.FOLLOW_CHOICES else 0)
+		self.learnMode = helper.addLabeledControl(
+			# Translators: Label of the choice of how VisionClaw learns how a window is laid out when the user's words
+			# name neither a quick look nor a deep look.
+			_("How VisionClaw &learns a window, when you name neither a quick nor a deep look:"), wx.Choice, choices=[
+				# Translators: A choice for how VisionClaw learns how a window is laid out.
+				_("Ask me each time"),
+				# Translators: A choice for how VisionClaw learns how a window is laid out.
+				_("A quick look, from the window's picture alone"),
+				# Translators: A choice for how VisionClaw learns how a window is laid out.
+				_("A deep look: NVDA is asked about every control, and the picture is used for the rest")])
+		self.learnMode.SetSelection(
+			windowlearn.SETTING.index(c["learnMode"]) if c["learnMode"] in windowlearn.SETTING else windowlearn.SETTING.index(windowlearn.DEEP))
 		self.offerHelp = checkbox(
 			# Translators: Checkbox in settings. VisionClaw offers help in one sentence, and does nothing unless the user
 			# presses NVDA+Alt+Y.
@@ -188,6 +268,22 @@ class VisionClawPanel(gui.settingsDialogs.SettingsPanel):
 		# Translators: Button in settings that looks for a newer version of VisionClaw now.
 		self.updateBtn = helper.addItem(wx.Button(self, label=_("Look for a newer version no&w...")))
 		self.updateBtn.Bind(wx.EVT_BUTTON, lambda e: self.plugin.updater.check() if self.plugin else None)
+		if self.plugin is not None and getattr(self.plugin, "engines", None) is not None:
+			# Translators: Label of the box in settings that says which engine runs VisionClaw's models.
+			self.engineText = helper.addLabeledControl(
+				_("The engine that runs the models:"), wx.TextCtrl, value=self._engineText(),
+				size=(480, 90), style=wx.TE_MULTILINE | wx.TE_READONLY)
+		self.engineCheck = helper.addLabeledControl(
+			# Translators: Label of the choice of when VisionClaw looks for a newer build of its engine, llama.cpp.
+			_("Look for a newer engine, llama.cpp:"), wx.Choice, choices=[
+				# Translators: Choices for when VisionClaw looks for a newer build of its engine.
+				_("Only when I ask, with the button below or in words"),
+				_("When NVDA starts, at most once a day, and tell me"),
+			])
+		self.engineCheck.SetSelection(updates.MODES.index(c["engineCheck"]) if c["engineCheck"] in updates.MODES else 0)
+		# Translators: Button in settings that looks for a newer build of VisionClaw's engine now, and offers it.
+		self.engineBtn = helper.addItem(wx.Button(self, label=_("Look for a newer engine now...")))
+		self.engineBtn.Bind(wx.EVT_BUTTON, lambda e: self.plugin.engines.check() if self.plugin else None)
 		self.debugLog = helper.addLabeledControl(
 			# Translators: Label of the choice of how much VisionClaw writes into its own log.
 			_("VisionClaw's own log, for finding out why something went wrong (debu&g log):"), wx.Choice, choices=[
@@ -266,11 +362,24 @@ class VisionClawPanel(gui.settingsDialogs.SettingsPanel):
 			if which == "library":
 				self.plugin.library.prepare()
 				os.startfile(self.plugin.library.folder)
+			elif which == "learned":
+				# Everything VisionClaw wrote down by itself: the list of it is written again first, so that it is there.
+				self.plugin.curator.writeInbox()
+				os.startfile(self.plugin.curator.folder)
 			else:
 				from . import memoriesui
 				memoriesui.show(self.plugin)
 		except OSError as e:
 			debuglog.error("settings", f"The folder {which} could not be opened", e)
+
+	def _engineText(self):
+		"""Which engine runs the models, in the words the user is told when they ask (claw/engines.py)."""
+		try:
+			return self.plugin.engines.infoText()
+		except Exception as e:
+			debuglog.error("engine", "What the engine is could not be said in the settings", e)
+			# Translators: Shown in settings where what VisionClaw's engine is could not be read.
+			return _("What the engine is could not be read. Ask VisionClaw: which engine do you use.")
 
 	def onSave(self):
 		c = config.conf[CONF_SECTION]
@@ -283,8 +392,17 @@ class VisionClawPanel(gui.settingsDialogs.SettingsPanel):
 		c["oneAtATime"] = policy.STEPWISE_CHOICES[max(0, self.oneAtATime.GetSelection())]
 		c["modelPick"] = modelpick.CHOICES[max(0, self.modelPick.GetSelection())]
 		c["updateCheck"] = updates.MODES[max(0, self.updateCheck.GetSelection())]
+		c["engineCheck"] = updates.MODES[max(0, self.engineCheck.GetSelection())]
 		c["debugLog"] = debuglog.LEVELS[max(0, self.debugLog.GetSelection())]
 		c["remember"] = memories.WHEN[max(0, self.remember.GetSelection())]
+		c["learnLevel"] = learnrules.LEVELS[max(0, self.learnLevel.GetSelection())]
+		c["psAsk"] = PS_ASK[max(0, self.psAsk.GetSelection())]
+		c["psRounds"] = PS_ROUNDS[max(0, self.psRounds.GetSelection())]
+		c["psTimeout"] = PS_TIMEOUTS[max(0, self.psTimeout.GetSelection())]
+		c["psStall"] = self.psStall.GetValue()
+		c["nativeBuild"] = self.nativeBuild.GetValue()
+		c["chainAsk"] = CHAIN_ASK[max(0, self.chainAsk.GetSelection())]
+		c["toolsBudget"] = TOOLS_BUDGETS[max(0, self.toolsBudget.GetSelection())]
 		c["controller"] = padtools.CHOICES[max(0, self.controller.GetSelection())]
 		c["speechModel"] = voiceWords.MODELS[max(0, self.speechModel.GetSelection())]["id"]
 		c["sideBySide"] = self.sideBySide.GetValue()
@@ -298,6 +416,7 @@ class VisionClawPanel(gui.settingsDialogs.SettingsPanel):
 		c["nvdaLogWatch"] = self.nvdaLogWatch.GetValue()
 		c["statusUpdates"] = busy.CHOICES[max(0, self.statusUpdates.GetSelection())]
 		c["programFollow"] = appaccess.FOLLOW_CHOICES[max(0, self.programFollow.GetSelection())]
+		c["learnMode"] = windowlearn.SETTING[max(0, self.learnMode.GetSelection())]
 		c["offerHelp"] = self.offerHelp.GetValue()
 		c["ownVoice"] = self.ownVoice.GetValue()
 		c["readAhead"] = self.readAhead.GetValue()

@@ -554,8 +554,8 @@ def noFit(wish, options, pressing=True):
 def comboText(wish, controls):
 	"""Where a product's size or colour is chosen in a combo box, which shows only the chosen one: a sentence that
 	says so, with what the box shows now, or "" when no combo box is about what was asked. controls: as for
-	asOptions, each with "value" where the page gives what it shows. Choosing in a combo box by the option's name
-	is not done; the sentence says how the user does it."""
+	asOptions, each with "value" where the page gives what it shows. The sentence gives the words that have
+	VisionClaw choose there by the option's name (set_control), and how the user does it with the keys."""
 	group = wish.get("group")
 	for control in controls:
 		if control.get("role") != "COMBOBOX":
@@ -567,10 +567,11 @@ def comboText(wish, controls):
 		if not about:
 			continue
 		shows = f", which shows {value} now" if value and value != label else ""
+		named = wish.get("name") or "the choice you want"
 		return (
-			f"On this page that is chosen in the combo box \"{label}\"{shows}. VisionClaw does not choose in a combo box "
-			"by an option's name yet: ask to go to that combo box, press Enter there so that NVDA passes your keys to "
-			"it, and choose with the Up Arrow and Down Arrow keys.")
+			f"On this page that is chosen in the combo box \"{label}\"{shows}. To have VisionClaw choose it by its name, "
+			f"say: set the {label} to {named} in this page. Or go to that combo box, press Enter there so that NVDA "
+			"passes your keys to it, and choose with the Up Arrow and Down Arrow keys.")
 	return ""
 
 

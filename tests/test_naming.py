@@ -518,8 +518,16 @@ said.clear()
 api.getFocusObject = api.getNavigatorObject = lambda: gear
 here = namer.current()
 assert here["name"] == "Settings" and here["role"] == "BUTTON" and here["keys"], here
-namer.giveName(here, "Preferences")
+assert namer.giveName(here, "Preferences") is True, "the name given is read back from the file of names"
 assert gear.name == "Preferences" and made("BUTTON").name == "Preferences"
+# Read back (CLAUDE.md, "One small thing, then check it"): where the file of names cannot be written, giving a name says
+# that it is not kept, and the file is read from the disk, not from what is in memory.
+keptPath = namer.store._path
+namer.store._path = tempfile.mkdtemp()
+assert namer.giveName(here, "Preferences two") is False, "a name that could not be written is not said to be kept"
+os.rmdir(namer.store._path)
+namer.store._path = keptPath
+assert namer.giveName(here, "Preferences") is True and naming.NameStore(keptPath).entry(here["scope"], here["keys"][0])["name"] == "Preferences"
 # A heading is read from its text: it is not named.
 api.getNavigatorObject = lambda: made("HEADING1")
 assert "read from its own text" in namer.current()

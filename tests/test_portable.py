@@ -226,6 +226,41 @@ except portable.Stopped:
 	pass
 assert not any(name.endswith(".vccopy") for name in tree(os.path.join(WORK, "stopped")))
 
+# --- A place that cannot be written to is found before anything is copied ---
+# Found inside NVDA on 2026-11-25: pointed at C:\Program Files\NVDA, the one-file copy failed with Python's own
+# "[Errno 13] Permission denied". Whether a place can be written to is tried with one small file of VisionClaw's own,
+# taken away at once, and the kind of trouble is told by plain code.
+free = os.path.join(WORK, "free")
+os.makedirs(free)
+assert portable.unwritable(free) is None and os.listdir(free) == [], "a folder that can be written to; nothing left behind"
+# Into a portable NVDA, VisionClaw's folder there may not be made yet: the nearest folder that is there is tried.
+assert portable.unwritable(os.path.join(free, "NVDA", "userConfig", "addons", "visionClaw")) is None and os.listdir(free) == []
+# A folder Windows refuses: stood in for, since a test cannot make a folder refuse its own user on every computer.
+import tempfile as realTempfile  # noqa: E402
+realMkstemp = realTempfile.mkstemp
+
+
+def refusing(*args, **options):
+	raise PermissionError(13, "Permission denied", os.path.join(options.get("dir") or "", "x"))
+
+
+realTempfile.mkstemp = refusing
+try:
+	trouble = portable.unwritable(free)
+finally:
+	realTempfile.mkstemp = realMkstemp
+assert isinstance(trouble, PermissionError) and portable.refused(trouble), trouble
+assert portable.refused(OSError(13, "Permission denied")) and portable.refused(OSError(30, "Read-only file system"))
+assert not portable.refused(OSError(28, "No space left on device")) and not portable.refused(ValueError("x"))
+assert portable.full(OSError(28, "No space left on device")) and not portable.full(PermissionError(13, "Permission denied"))
+# The one file at such a place: refused, and nothing is left behind.
+try:
+	portable.writeBundle(found, os.path.join(WORK, "no-such-folder", "copy.nvda-addon"), extras)
+	raise AssertionError("written where there is no folder")
+except OSError as e:
+	assert not portable.refused(e), e
+assert not os.path.exists(os.path.join(WORK, "no-such-folder"))
+
 # A build never carries anyone's data folder.
 with open(os.path.join(ROOT, "build.py"), encoding="utf-8") as f:
 	assert 'd == "data"' in f.read()

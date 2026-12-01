@@ -162,6 +162,25 @@ def focusOn(obj, onMain, cancel=None, seconds=FOCUS_SECONDS):
 		time.sleep(FOCUS_STEP)
 
 
+def focusFacts():
+	"""What has NVDA's focus now, as plain facts for VisionClaw's log: its kind, name, value, window class, and the kind of
+	what holds it. {} where it cannot be read. Main thread; never a fault."""
+	import api
+	facts = {}
+	try:
+		focus = api.getFocusObject()
+		for key, read in (("role", lambda: getattr(focus.role, "name", "")), ("name", lambda: focus.name),
+				("value", lambda: focus.value), ("windowClass", lambda: focus.windowClassName),
+				("parentRole", lambda: getattr(focus.parent.role, "name", ""))):
+			try:
+				facts[key] = " ".join(str(read() or "").split())[:80]
+			except Exception:
+				continue
+	except Exception:
+		return {}
+	return facts
+
+
 def focusName(onMain):
 	"""What has NVDA's focus now, in a few words: its name and kind. "" when it cannot be told."""
 	import api

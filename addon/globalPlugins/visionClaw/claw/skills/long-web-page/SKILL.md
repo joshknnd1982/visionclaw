@@ -5,6 +5,8 @@ when: article, news article, news story, news site, story, blog, long page, read
 uses: web_page, page_outline, go_to
 log: errors
 lands: told
+type: read
+app type: browser
 ---
 
 Start with the main heading and what the page is, in one sentence. Leave out menus, adverts, cookie notices and lists of other articles. Say how many sections or headings the article has. Keep facts, numbers and names exactly as on the page. Mention that H moves to the next heading in browse mode.

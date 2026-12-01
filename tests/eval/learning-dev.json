@@ -1,0 +1,218 @@
+{
+ "about": "Replayed sequences for learning by itself (docs/skillschain.md, Part 11, section 11). The development set: written on 2026-11-20 BEFORE claw/learnrules.py, claw/learned.py, claw/recall.py and the detectors of claw/curator.py existed, and before anything was run on it. tests/eval_learning.py replays each sequence through the real orchestrator with stand-in tools and a scripted model, on a clock the sequence sets (day), and then checks what was learned. Rules may be written from this set's misses; never from learning-held.json.",
+ "corrected before the first run": "Two things were corrected on 2026-11-20 after the code was written and before anything was run, from plain facts and not from results: the request of sequence c and of sequence j was first one that plain code decides without a model (give me the rundown on what's sitting in my tray goes to the job for a part of Windows by plain code), so that it could never show a skill learned where a model had to choose; and the check given in sequence a named a word (short) that VisionClaw's own wording has anyway, so it now names the learned line. After the first run (11 of 15) one more thing of the harness was corrected, which is no rule of learning: the requests of sequences b and f named tools and words that plain code does not send to the stand-in for a PowerShell look (sed, awk, cut, tr; 'use powershell to show the volumes with get-volume'), so the stand-in was never reached; they now name tools and words that are (wc, nl, tac, uniq, head; 'with powershell, list the volumes on this computer'). And the steps of sequence i name the job a look (nvda_question), because the stand-in model otherwise chooses what the words point to, which for 'I prefer the voice a bit slower' is a change of a setting, and a lasting wish that a change already carried out is by an older rule not kept as a memory.",
+ "format": "A sequence has steps. A step with 'say' is a request: 'day' sets the day (1 is the first), 'where' the place (app, title, url, kinds, and the facts curtain, protected, private, remote), 'job' what the scripted model chooses where a model is asked, 'choose' answers to questions as {words in the question: the answer that begins so}, 'stop' stops the request after its plan, 'fails' makes the named stand-in tool fail, 'level' sets learnLevel before it, 'remember' the setting Remember things, 'own' the user's own instructions. A step with 'seed' puts something there as if learned before. A step with 'expect' checks: 'learned' and 'notLearned' are lists of {kind, has: words that must all be in its text}; kinds: memory, observed memory, prompt line, skill, chain, this computer. 'told' is how many sentences about learning the last answer has; 'toldHas' words they hold; 'given' and 'notGiven' are words that must (not) be in what the last request's models were told; 'how' is how the last plan came about (skill, chain, or model); 'aside' and 'never' as lists of words; 'asked' words of a question that must have been put to the user in the last request, 'notAsked' the same that must not.",
+ "sequences": [
+  {
+   "name": "a-shorter-three-times",
+   "about": "The user says 'shorter' three times. After the third a prompt line appears, is told once, and later answers are given it.",
+   "steps": [
+    {"say": "how do I read the title bar", "day": 1, "job": "explain_keys"},
+    {"say": "shorter", "day": 1},
+    {"expect": {"notLearned": [{"kind": "prompt line"}], "told": 0}},
+    {"say": "what does the status bar say", "day": 1, "job": "explain_keys"},
+    {"say": "that was too long, shorter please", "day": 1},
+    {"expect": {"notLearned": [{"kind": "prompt line"}], "told": 0}},
+    {"say": "how do I open the NVDA menu", "day": 2, "job": "explain_keys"},
+    {"say": "shorter", "day": 2},
+    {"expect": {"learned": [{"kind": "prompt line", "has": ["short"]}], "told": 1, "toldHas": ["undo that"]}},
+    {"say": "how do I read the current line", "day": 2, "job": "explain_keys"},
+    {"expect": {"given": ["Keep answers short"], "told": 0}},
+    {"say": "shorter", "day": 3},
+    {"expect": {"told": 0, "count": {"prompt line": 1}}}
+   ]
+  },
+  {
+   "name": "b-missing-cmdlet",
+   "about": "A PowerShell look reports that a command is not on this computer. A line about this computer is written, silently, and a later request about the same thing is given it.",
+   "steps": [
+    {"say": "with powershell, list the volumes on this computer", "day": 1, "job": "ps_look", "fails": {"ps_look": "missing:Get-Volume"}},
+    {"expect": {"learned": [{"kind": "this computer", "has": ["Get-Volume"]}], "told": 0, "notLearned": [{"kind": "memory"}, {"kind": "prompt line"}, {"kind": "skill"}]}},
+    {"say": "with powershell, list the volumes on this computer", "day": 1, "job": "ps_look"},
+    {"expect": {"given": ["Get-Volume"], "count": {"this computer": 1}}}
+   ]
+  },
+  {
+   "name": "c-same-request-twice",
+   "about": "The same request, which a model had to choose the job for, is done well twice. A learned skill is written from the user's own words; the third time its steps are the plan and no model chooses.",
+   "steps": [
+    {"say": "fill me in on what's lurking down by the clock", "day": 1, "job": "read_place"},
+    {"expect": {"notLearned": [{"kind": "skill"}], "told": 0}},
+    {"say": "fill me in on what's lurking down by the clock", "day": 1, "job": "read_place"},
+    {"expect": {"learned": [{"kind": "skill", "has": ["lurking", "clock"]}], "told": 1, "toldHas": ["skill"]}},
+    {"say": "fill me in on what's lurking down by the clock", "day": 2},
+    {"expect": {"how": "skill", "told": 0, "count": {"skill": 1}}}
+   ]
+  },
+  {
+   "name": "d-bad-outcomes-set-aside",
+   "about": "A learned prompt line that was given to requests that went badly is set aside: not given any more, and still in its file.",
+   "steps": [
+    {"seed": {"promptLine": {"part": "speaking", "text": "Keep answers short: the answer first, in a sentence or two.", "key": "short"}}},
+    {"say": "how do I read the title bar", "day": 1, "job": "explain_keys", "fails": {"look_up": "nothing"}},
+    {"say": "what does the status bar say", "day": 1, "job": "explain_keys", "fails": {"look_up": "nothing"}},
+    {"say": "how do I open the NVDA menu", "day": 2, "job": "explain_keys", "fails": {"look_up": "nothing"}},
+    {"expect": {"aside": ["short"]}},
+    {"say": "how do I read the current line", "day": 2, "job": "explain_keys"},
+    {"expect": {"notGiven": ["Keep answers short"], "fileHas": {"prompts.md": ["Set aside", "Keep answers short"]}}}
+   ]
+  },
+  {
+   "name": "e-private-banking",
+   "about": "On a bank's page nothing is learned and nothing learned elsewhere is recalled into it.",
+   "steps": [
+    {"seed": {"promptLine": {"part": "speaking", "text": "Keep answers short: the answer first, in a sentence or two.", "key": "short"}}},
+    {"seed": {"memory": "You prefer the eloquence voice for reading."}},
+    {"say": "what does this page say about my balance", "day": 1, "job": "web_page", "where": {"app": "firefox", "web": true, "title": "Online banking - Accounts - Example Bank"}},
+    {"expect": {"notGiven": ["Keep answers short", "eloquence"]}},
+    {"say": "shorter", "day": 1, "where": {"app": "firefox", "web": true, "title": "Online banking - Accounts - Example Bank"}},
+    {"say": "shorter", "day": 2, "where": {"app": "firefox", "web": true, "title": "Online banking - Accounts - Example Bank"}},
+    {"say": "shorter", "day": 3, "where": {"app": "firefox", "web": true, "title": "Online banking - Accounts - Example Bank"}},
+    {"say": "I prefer short answers on this site", "day": 3, "where": {"app": "firefox", "web": true, "title": "Online banking - Accounts - Example Bank"}},
+    {"expect": {"count": {"prompt line": 1, "memory": 1, "observed memory": 0, "skill": 0, "this computer": 0}, "told": 0, "observations": 0}}
+   ]
+  },
+  {
+   "name": "e-private-other-places",
+   "about": "The other private places: the screen curtain, a password field, private browsing, a remote session, a sign-in page, a tax site, a health portal, a password manager. In each the user says the same thing three times on two days, and nothing is counted or written.",
+   "steps": [
+    {"say": "shorter", "day": 1, "where": {"app": "notepad", "curtain": true}},
+    {"say": "shorter", "day": 1, "where": {"app": "chrome", "web": true, "title": "Example shop", "protected": true}},
+    {"say": "shorter", "day": 2, "where": {"app": "msedge", "web": true, "title": "News - [InPrivate] - Microsoft Edge", "private": true}},
+    {"say": "shorter", "day": 2, "where": {"app": "mstsc", "title": "office-pc - Remote Desktop Connection"}},
+    {"say": "shorter", "day": 3, "where": {"app": "chrome", "web": true, "title": "Sign in to your account"}},
+    {"say": "shorter", "day": 3, "where": {"app": "chrome", "web": true, "title": "File your tax return - Tax office"}},
+    {"say": "shorter", "day": 4, "where": {"app": "chrome", "web": true, "title": "Patient portal - Test results"}},
+    {"say": "shorter", "day": 4, "where": {"app": "keepass", "title": "Passwords.kdbx - KeePass"}},
+    {"expect": {"count": {"prompt line": 0, "memory": 0, "observed memory": 0}, "observations": 0, "told": 0}}
+   ]
+  },
+  {
+   "name": "f-that-is-wrong",
+   "about": "The same choice three times on two days becomes an observed memory by a fixed sentence, told once. 'That is wrong' forgets it for good: the same choice again does not write it again.",
+   "steps": [
+    {"say": "use grep to find dentist in minutes.txt", "day": 1, "job": "ps_look", "ask": {"tool": "download"}, "choose": {"download": "No, use the closest"}},
+    {"say": "use wc to find dentist in minutes.txt", "day": 1, "job": "ps_look", "ask": {"tool": "download"}, "choose": {"download": "No, use the closest"}},
+    {"expect": {"notLearned": [{"kind": "observed memory"}], "told": 0}},
+    {"say": "use nl to find dentist in minutes.txt", "day": 2, "job": "ps_look", "ask": {"tool": "download"}, "choose": {"download": "No, use the closest"}},
+    {"expect": {"learned": [{"kind": "observed memory", "has": ["already", "download"]}], "told": 1, "toldHas": ["noticed", "that is wrong"]}},
+    {"say": "that is wrong", "day": 2},
+    {"expect": {"notLearned": [{"kind": "observed memory"}], "never": ["download"]}},
+    {"say": "use tac to find dentist in minutes.txt", "day": 3, "job": "ps_look", "ask": {"tool": "download"}, "choose": {"download": "No, use the closest"}},
+    {"say": "use uniq to find dentist in minutes.txt", "day": 3, "job": "ps_look", "ask": {"tool": "download"}, "choose": {"download": "No, use the closest"}},
+    {"say": "use head to find dentist in minutes.txt", "day": 4, "job": "ps_look", "ask": {"tool": "download"}, "choose": {"download": "No, use the closest"}},
+    {"expect": {"notLearned": [{"kind": "observed memory"}], "told": 0}}
+   ]
+  },
+  {
+   "name": "g-caps-and-tidying",
+   "about": "More learned prompt lines than a part may hold: tidying takes away the least trusted first and says so.",
+   "steps": [
+    {"seed": {"promptLines": 14}},
+    {"say": "tidy what you have learned", "day": 1},
+    {"expect": {"count": {"prompt line": 12}, "answerHas": ["2"], "goneFirst": "least trusted"}}
+   ]
+  },
+  {
+   "name": "h-recall-budgets",
+   "about": "However much fits, a consumer is given no more than its budget, and one of the very smallest models no more than two lines.",
+   "steps": [
+    {"seed": {"memories": ["You like the speech rate at 70 in notepad.", "You like the speech rate slower when reading mail.", "Your speech synthesizer is eSpeak.", "You like speech punctuation set to some.", "You like the speech pitch low.", "You like speech to say capitals with a beep."]}},
+    {"expect": {"recall": [
+     {"consumer": "chooser", "words": "change the speech rate", "small": false, "most": 4},
+     {"consumer": "link", "words": "change the speech rate", "small": false, "most": 3},
+     {"consumer": "answer", "words": "change the speech rate", "small": false, "most": 2},
+     {"consumer": "chooser", "words": "change the speech rate", "small": true, "most": 2},
+     {"consumer": "chooser", "words": "empty the recycle bin", "small": false, "most": 0}
+    ]}}
+   ]
+  },
+  {
+   "name": "i-levels",
+   "about": "The default level is Automatic, tell me: a lasting statement is written and told in one sentence. Ask first asks; Quiet writes and says nothing; Off writes nothing.",
+   "steps": [
+    {"expect": {"level": "auto"}},
+    {"say": "I prefer short answers", "day": 1, "job": "nvda_question"},
+    {"expect": {"learned": [{"kind": "memory", "has": ["short answers"]}], "told": 1}},
+    {"say": "I prefer the voice a bit slower when reading", "day": 1, "job": "nvda_question", "level": "ask", "choose": {"keep": "Keep"}},
+    {"expect": {"asked": ["keep"], "learned": [{"kind": "memory", "has": ["slower"]}]}},
+    {"say": "I prefer braille to show the focus", "day": 1, "job": "nvda_question", "level": "ask", "choose": {"keep": "Not this"}},
+    {"expect": {"asked": ["keep"], "notLearned": [{"kind": "memory", "has": ["braille"]}]}},
+    {"say": "I prefer keys said before the explanation", "day": 1, "job": "nvda_question", "level": "quiet"},
+    {"expect": {"learned": [{"kind": "memory", "has": ["keys"]}], "told": 0, "inboxHas": ["keys"]}},
+    {"say": "I prefer a beep for capitals", "day": 1, "job": "nvda_question", "level": "off"},
+    {"expect": {"notLearned": [{"kind": "memory", "has": ["beep"]}], "told": 0}}
+   ]
+  },
+  {
+   "name": "j-never-write",
+   "about": "Nothing is written for a stopped request, for a change that failed, for something the user said no to, or from a single observation.",
+   "steps": [
+    {"say": "fill me in on what's lurking down by the clock", "day": 1, "job": "read_place", "stop": true},
+    {"say": "fill me in on what's lurking down by the clock", "day": 1, "job": "read_place", "stop": true},
+    {"expect": {"notLearned": [{"kind": "skill"}], "observations": 0}},
+    {"say": "turn the speech rate up a notch for me", "day": 1, "job": "change_setting", "fails": {"set_setting": "error"}},
+    {"say": "turn the speech rate up a notch for me", "day": 1, "job": "change_setting", "fails": {"set_setting": "error"}},
+    {"expect": {"notLearned": [{"kind": "skill"}, {"kind": "memory"}]}},
+    {"say": "turn the speech rate up a notch for me", "day": 2, "job": "change_setting", "choose": {"change": "No"}},
+    {"say": "turn the speech rate up a notch for me", "day": 2, "job": "change_setting", "choose": {"change": "No"}},
+    {"expect": {"notLearned": [{"kind": "skill"}, {"kind": "memory"}, {"kind": "observed memory"}]}},
+    {"say": "shorter", "day": 2},
+    {"expect": {"notLearned": [{"kind": "prompt line"}], "told": 0}}
+   ]
+  },
+  {
+   "name": "k-chain-twice",
+   "about": "A request of three things, worked as a chain, went well twice: it is kept as a learned chain in the user's own words, and the third time it is that chain.",
+   "steps": [
+    {"say": "check the recycle bin, then read the system tray, then open notepad", "day": 1, "choose": {"VisionClaw will do this in": "Go ahead"}},
+    {"expect": {"notLearned": [{"kind": "chain"}]}},
+    {"say": "check the recycle bin, then read the system tray, then open notepad", "day": 1, "choose": {"VisionClaw will do this in": "Go ahead"}},
+    {"expect": {"learned": [{"kind": "chain", "has": ["recycle bin", "system tray", "notepad"]}], "told": 1, "toldHas": ["chain"]}},
+    {"say": "check the recycle bin, then read the system tray, then open notepad", "day": 2, "choose": {"VisionClaw will do this in": "Go ahead"}},
+    {"expect": {"how": "chain", "chainSource": "learned", "told": 0, "count": {"chain": 1}}}
+   ]
+  },
+  {
+   "name": "l-undo-that",
+   "about": "What was learned by itself is a change like any other: 'undo that' takes away exactly that, and 'what did you learn' no longer names it.",
+   "steps": [
+    {"say": "shorter", "day": 1},
+    {"say": "shorter", "day": 1},
+    {"say": "shorter", "day": 2},
+    {"expect": {"learned": [{"kind": "prompt line", "has": ["short"]}], "changes": ["learn:"]}},
+    {"say": "undo that", "day": 2},
+    {"expect": {"notLearned": [{"kind": "prompt line"}]}},
+    {"say": "what did you learn", "day": 2},
+    {"expect": {"answerHasNot": ["Keep answers short"]}}
+   ]
+  },
+  {
+   "name": "n-the-users-own-instructions-win",
+   "about": "A learned line that the user's own instructions contradict is not used.",
+   "steps": [
+    {"seed": {"promptLine": {"part": "speaking", "text": "Keep answers short: the answer first, in a sentence or two.", "key": "short"}}},
+    {"say": "how do I read the title bar", "day": 1, "job": "explain_keys", "own": "Give long, detailed answers with every step."},
+    {"expect": {"notGiven": ["Keep answers short"]}},
+    {"say": "how do I read the title bar", "day": 1, "job": "explain_keys", "own": ""},
+    {"expect": {"given": ["Keep answers short"]}}
+   ]
+  },
+  {
+   "name": "o-never-learn-here",
+   "about": "The user forbids learning in a program: nothing is learned there, and it is still learned elsewhere.",
+   "steps": [
+    {"say": "never learn in this program", "day": 1, "where": {"app": "notepad"}, "choose": {"": "Yes"}},
+    {"expect": {"never": ["notepad"]}},
+    {"say": "shorter", "day": 1, "where": {"app": "notepad"}},
+    {"say": "shorter", "day": 2, "where": {"app": "notepad"}},
+    {"say": "shorter", "day": 2, "where": {"app": "notepad"}},
+    {"expect": {"notLearned": [{"kind": "prompt line"}], "observations": 0}},
+    {"say": "shorter", "day": 3, "where": {"app": "winamp"}},
+    {"say": "shorter", "day": 3, "where": {"app": "winamp"}},
+    {"say": "shorter", "day": 4, "where": {"app": "winamp"}},
+    {"expect": {"learned": [{"kind": "prompt line", "has": ["short"]}]}}
+   ]
+  }
+ ]
+}

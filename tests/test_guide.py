@@ -215,4 +215,72 @@ assert {"click_item", "press_keys", "type_text", "set_control", "pick_date", "wo
 for sentence in (G.NOT_OWN, G.NO_GOAL):
 	assert not any(mark in sentence for mark in "*`_#"), sentence
 
+# Memory and scratchpad at every step (CLAUDE.md, "One small thing, then check it"): the question to the model that chooses
+# the next thing is as it was where nothing is remembered, and carries the few lines the recall facade gave where some are.
+numbered = "1. File menu\n2. Insert menu"
+assert G.chooseQuestion("attach a file", numbered) == (
+	'The user wants to: "attach a file"\nThings in the window:\n1. File menu\n2. Insert menu\n'
+	"Which one is pressed next? Give its number, or 0 if none leads there.")
+asked = G.chooseQuestion("attach a file", numbered, ["From a scratchpad: In this mail program Attach is in the Insert menu."])
+assert "Known from before:\n- From a scratchpad: In this mail program Attach is in the Insert menu.\nThings in the window:" in asked, asked
+assert asked.endswith("Give its number, or 0 if none leads there.")
+
+# A remembered line brings in the thing it names, though it shares no word with what is wanted (guide.offer, the owner's
+# yes of 2026-11-24): "Track Changes is on the Review tab" offers the Review tab, which rank alone leaves out. Then plain
+# code is sure of nothing, and the model chooses with the line before it.
+tabs = [G.Thing(name, "tab") for name in ("Home", "Insert", "Review", "View", "Layout")]
+ranked, thing, asked = G.offer("turn on track changes", tabs)
+assert [t.name for _p, t in ranked] == ["Insert", "View"] and thing is None and asked
+line = "From a scratchpad: In Word, Track Changes is on the Review tab."
+ranked, thing, asked = G.offer("turn on track changes", tabs, remembered=[line])
+assert [t.name for _p, t in ranked] == ["Review", "Insert", "View"] and thing is None and asked, ranked
+assert [t.name for t in G.namedIn([line], tabs)] == ["Review"]
+# Where plain code was sure, a line naming another thing leaves the choice to the model; a line naming nothing of the
+# window, or only what is offered already, changes nothing.
+menus = [G.Thing("File", "menu"), G.Thing("Playlist", "menu"), G.Thing("View", "menu")]
+assert G.offer("export my playlist", menus)[1].name == "Playlist"
+ranked, thing, asked = G.offer("export my playlist", menus, remembered=["From a scratchpad: Export Playlist is in the File menu."])
+assert thing is None and asked and {t.name for _p, t in ranked} == {"Playlist", "File"}, ranked
+assert G.offer("export my playlist", menus, remembered=["From a scratchpad: The equalizer is under Tools."])[1].name == "Playlist"
+assert G.offer("export my playlist", menus, remembered=["From a scratchpad: The Playlist menu sorts."])[1].name == "Playlist"
+# The label before a line is no name, nor is a name of fewer than three letters, a thing that cannot be used, or one
+# already pressed; at most NAMED_MOST are added.
+assert G.namedIn(["From a scratchpad: x"], [G.Thing("scratchpad", "button")]) == []
+assert G.namedIn(["press OK"], [G.Thing("OK", "button")]) == []
+assert G.offer("print it", [G.Thing("Review", "tab", usable=False)], remembered=["Review"])[0] == []
+assert G.offer("print it", [G.Thing("Review", "tab")], done=["Review"], remembered=["Review"])[0] == []
+many = [G.Thing(name, "button") for name in ("Alpha", "Bravo", "Charlie", "Delta")]
+assert len(G.offer("print it", many, remembered=["To print: Alpha Bravo Charlie Delta"])[0]) == G.NAMED_MOST
+# A line brings in what it names only where it shares a telling word with what is wanted (guide.aboutGoal): measured on
+# 2026-11-25, a line about something else of the same program brought in a wrong thing, and Qwen3.5 2B chose it.
+menus = [G.Thing(name, "menu") for name in ("Tools", "Playback", "View")]
+other = "From a scratchpad: In this player, the Playback menu has the speed and the jump keys."
+assert not G.aboutGoal("open the equalizer", other) and G.aboutGoal("open the equalizer", "the equalizer is under Tools")
+assert [t.name for _p, t in G.offer("open the equalizer", menus, remembered=[other])[0]] == ["Tools", "View"]
+# The whole walk: with the line, the model is offered the Review tab and chooses it; without it, it is not offered.
+offeredNames = []
+
+
+def chooseReview(goal, things):
+	offeredNames.append([t.name for t in things])
+	return next((index for index, t in enumerate(things) if t.name == "Review"), None)
+
+
+class Word:
+	def __init__(self):
+		self.pressed = []
+
+	def look(self):
+		return list(tabs), "Document1 - Word", "winword"
+
+	def press(self, thing):
+		self.pressed.append(thing.name)
+
+
+word = Word()
+G.walk("turn on track changes", word.look, word.press, chooseReview, lambda question, options: G.TELL, remembered=[line])
+assert offeredNames[-1] == ["Review", "Insert", "View"], offeredNames
+said, pressed = G.walk("turn on track changes", word.look, word.press, chooseReview, lambda question, options: G.TELL)
+assert offeredNames[-1] == ["Insert", "View"] and "Nothing here is clearly the way" in said, said
+
 print("OK")

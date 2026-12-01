@@ -74,3 +74,8 @@ tells you what it found, and when the condition does not hold it says that the r
 Say: turn on dark mode in this program, turn the equalizer down, turn the volume up a bit in this app.
 VisionClaw looks for the control by its name in the window, on the other pages of its dialog, and in the
 window's picture where NVDA cannot read it. It asks first, and says what the control was and what it is now.
+
+## Choosing in a combo box, by the choice's name
+Say: set the output device to Headphones in this program. Where the combo box names its choices and none fits,
+VisionClaw names them and changes nothing. Else it asks, presses Down Arrow and Up Arrow one at a time, reads the
+box after each press, and puts it back where the choice never comes up.

@@ -26,7 +26,7 @@ from .vclog import log
 from . import deepquery, fixruntime, mousetools, ocr
 from .claw import audit, dragcontrol, fixes, match, pointer, scrolling, working
 from .claw.fixmatch import hostOf, matches
-from .claw.tools import VERBATIM, ToolError
+from .claw.tools import STATE, VERBATIM, ToolError
 from .engine import prepareImage
 
 addonHandler.initTranslation()
@@ -427,9 +427,15 @@ class ControlKeys:
 			return f"\"{key}\" is not a key, so it was not kept."
 		helpers.addBinding(app, keyId, bindingOf(control, key))
 		control["saved"] = (app, keyId)
-		return (
-			f"Kept. In {app}, {key} now takes hold of {control.get('name') or 'this ' + control.get('kind', 'control')}."
-			f"{note} Ask VisionClaw to remove the hotkey {key} to undo this.")
+		what = control.get('name') or 'this ' + control.get('kind', 'control')
+		# Looked at again: the file of helpers is read from the disk.
+		kept = helpers.keptOnDisk(app, keyId)
+		if not kept or kept.get("key") != key:
+			return (
+				f"Kept for now. In {app}, {key} takes hold of {what}. But when the file of helpers was read again it did "
+				f"not hold it, so it will be gone after NVDA restarts.{note} Ask VisionClaw to remove the hotkey {key} to "
+				"undo this.")
+		return f"Kept. In {app}, {key} now takes hold of {what}.{note} Ask VisionClaw to remove the hotkey {key} to undo this."
 
 
 def bindingOf(control, key):
@@ -585,6 +591,12 @@ def register(add, plugin, text, confirm, screen, pickItem, mentioned):
 		task.items = None
 		if not taken:
 			raise ToolError(said)
+		# Looked at again: the arrow keys really hold this control now.
+		if not mousetools._onMain(lambda: keys.active and keys.control is control):
+			raise ToolError(
+				f"VisionClaw tried to let the arrow keys work {what}, but they were not holding it when VisionClaw looked "
+				"again, so the arrow keys are still yours. Ask again, or put the mouse pointer on it with pointer mode "
+				"(NVDA+Alt+K) and press D there.")
 		wanted = fixes.keyIn(words)
 		if wanted or dragcontrol.wantsKept(words):
 			said += " " + mousetools._onMain(lambda: keys.keep(fixes.cleanKey(wanted) if wanted else None))
@@ -598,4 +610,4 @@ def register(add, plugin, text, confirm, screen, pickItem, mentioned):
 		workControl, {
 			"item": text("the name of the dial, slider or control, as the user said it", maxLength=80),
 			"asked": text("what the user asked for, in their own words", maxLength=300, auto=True),
-		}, changes=True, title="Taking hold of the control", tell=VERBATIM)
+		}, changes=True, title="Taking hold of the control", tell=VERBATIM, readback=STATE)

@@ -175,6 +175,40 @@ assert went(step("done", "Listed."), step("failed", "There is no item.")) is Fal
 assert went(step("done", "Listed."), step("done", "Nothing was clicked: nothing in the window is called start.")) is False
 assert went(step("done", "Listed."), step("done", "You said no, so nothing was changed.")) is None
 assert went() is None
+# A step whose own look afterwards saw no change did not go well, and nothing is learned from it. Found inside NVDA on
+# 2026-11-24: "type hello there" reached nothing, its read-back said so, and a skill was learned from it all the same.
+from visionClaw.claw import readback  # noqa: E402
+for unseen in (readback.typedText("hello there", {"value": ""}, {"value": ""}), readback.keysText({"app": "a"}, {"app": "a"}),
+		readback.openedText((1, "Notepad"), (1, "Notepad"))[1], readback.NO_CHANGE_IN_PICTURE):
+	assert went(step("done", "Typed: hello there. " + unseen)) is False, unseen
+assert went(step("done", "Typed: hi. " + readback.typedText("hi", {"value": ""}, {"value": "hi"}))) is True
+# A page pressed that the window does not show did not go well. Found inside NVDA on 2026-12-01: "go to the Privacy and
+# Security page" stayed on General three times, and each was kept as gone well.
+assert went(step("done", "VisionClaw pressed the page Privacy and Security, but the window does not show it as chosen. "
+	"Nothing else was done; you are on the NVDA Language (requires restart): combo box.")) is False
+assert went(step("done", "The page Privacy and Security is shown. You are on the Logging level combo box.")) is True
+assert went(step("done", "Typed: hi. " + readback.NOT_READ.format(what="the control in focus", done="the typing"))) is True, "a look that could not look is no failure"
+# An answer that says that nothing that was found answers the question did not go well, also where other words come
+# before it. Found inside NVDA on 2026-11-24: "how do I read this book" was answered "Nothing that was found answers that"
+# with the nearest passage, counted as gone well, kept as a plan, and a skill was learned from it.
+from visionClaw.claw import lookup, shapes  # noqa: E402
+nearest = "From NVDA's user guide: b.book keyboard commands. Toggle shift key, c3."
+assert went(step("done", nearest), step("done", f"{lookup.NO_ANSWER} {nearest}")) is False
+assert went(step("done", nearest), step("done", f"Understood as: how do I read the book. {lookup.NO_ANSWER} {nearest}")) is False
+for honest in (shapes.notMentioned("how do I read this book"), shapes.notMentioned("the")):
+	assert went(step("done", nearest), step("done", honest)) is False, honest
+assert went(step("done", nearest), step("done", nearest)) is True, "a passage that was taken as the answer still went well"
+# A way that only looks and found nothing at all (a PowerShell ability or VisionClaw's own pocket tool with no row) says
+# nothing either way: "That log has no errors" can be the right answer, and "No line in those files has older than a
+# year", from an ability that does not do what was asked, the wrong one. Found inside NVDA on 2026-11-24: it was counted
+# as gone well and kept as the way to do the request.
+looked = lambda result, **data: type("Step", (), {"status": "done", "result": result, "data": data})()  # noqa: E731
+empty = looked("No line in those files has older than a year.", ability="search-text", rows=0, risk="READ")
+assert went(empty, step("done", empty.result)) is None
+assert went(looked("There are no files in Downloads.", ability="largest-files", how="pocket", rows=0), step("done", "x")) is None
+assert went(empty, step("failed", "That did not work.")) is False, "a step that failed still makes it not well"
+assert went(looked("Found 2 lines.", ability="search-text", rows=2, risk="READ"), step("done", "Found 2 lines.")) is True
+assert went(looked("Done.", rows=0), step("done", "Done.")) is True, "facts of something else than an ability are no sign"
 
 # --- The skills that fit: their jobs are offered ---
 

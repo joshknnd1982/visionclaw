@@ -37,7 +37,7 @@ import wx
 
 from .claw import partners
 from .claw.llm import uncut
-from .claw.tools import VERBATIM, ToolError
+from .claw.tools import STATE, VERBATIM, ToolError
 from .vclog import log
 
 addonHandler.initTranslation()
@@ -121,6 +121,18 @@ def setSchemesOn(on):
 	_module(STORE_MODULE).set_schemes_enabled(bool(on))
 
 
+def classicNow(state, kind):
+	"""Looked at again after a change: what ClassicSpeech is set to for one kind of change ("level", "schemes",
+	"scheme"), from classicState(); None where it cannot be read."""
+	level, on, active, _names = state
+	return {"level": level, "schemes": None if on is None else bool(on), "scheme": active}.get(kind)
+
+
+def notTaken(what, wanted, now):
+	return (f"ClassicSpeech was told to set {what} to {wanted}, but when it was read again it was "
+		f"{'not readable' if now is None else now}. Nothing was put on the list of changes.")
+
+
 def undoClassic(plugin, change, confirm):
 	"""Put back what VisionClaw changed in ClassicSpeech. Returns the sentence for the user."""
 	classic = running(CLASSIC_MODULE)
@@ -140,6 +152,11 @@ def undoClassic(plugin, change, confirm):
 	except Exception:
 		log.error("VisionClaw: ClassicSpeech could not be put back", exc_info=True)
 		return partners.CLASSIC_CHANGED
+	# Looked at again: ClassicSpeech is read after it was put back; only then is the change marked as put back.
+	now = classicNow(_safe(classicState, (None, None, None, [])), kind)
+	if now != (bool(old) if kind == "schemes" else old):
+		return (f"{change['label'][:1].upper() + change['label'][1:]} was to be put back to {change['oldShown']}, but when "
+			f"ClassicSpeech was read again it was {'not readable' if now is None else now}. It stays on the list of changes.")
 	plugin.changes.markUndone(change)
 	return f"{change['label'][:1].upper() + change['label'][1:]} is back to {change['oldShown']}, as it was before."
 
@@ -259,6 +276,9 @@ def register(add, plugin, text, onMain, confirm, commands):
 				confirm(_("Change ClassicSpeech's verbosity level from {old} to {new}? {says}").format(
 					old=level, new=new, says=partners.LEVEL_SAYS.get(new, "")))
 				onMain(setLevel, classic, new)
+				now = classicNow(onMain(classicState), "level")
+				if now != new:
+					raise ToolError(notTaken("its verbosity level", new, now))
 				plugin.changes.add("classicspeech:level", "ClassicSpeech's verbosity level", level, new, level, new, asked or task.request)
 				return f"ClassicSpeech's verbosity level was {level} and is now {new}. {partners.LEVEL_SAYS.get(new, '')}"
 			if what == partners.SCHEMES:
@@ -273,6 +293,10 @@ def register(add, plugin, text, onMain, confirm, commands):
 				# Translators: Asked before VisionClaw turns the speech and sound schemes of the add-on ClassicSpeech on or off.
 				confirm(_("Turn ClassicSpeech's speech and sound schemes {state}?").format(state="on" if wish["on"] else "off"))
 				onMain(setSchemesOn, wish["on"])
+				now = classicNow(onMain(classicState), "schemes")
+				if now != bool(wish["on"]):
+					raise ToolError(notTaken("its speech and sound schemes", "on" if wish["on"] else "off",
+						None if now is None else ("on" if now else "off")))
 				plugin.changes.add("classicspeech:schemes", "ClassicSpeech's speech and sound schemes", bool(on), wish["on"],
 					"on" if on else "off", "on" if wish["on"] else "off", asked or task.request)
 				return f"ClassicSpeech's speech and sound schemes are now {'on' if wish['on'] else 'off'}."
@@ -290,6 +314,9 @@ def register(add, plugin, text, onMain, confirm, commands):
 				# Translators: Asked before VisionClaw switches the speech and sound scheme of the add-on ClassicSpeech.
 				confirm(_("Switch ClassicSpeech's speech and sound scheme from {old} to {new}?").format(old=active, new=new))
 				onMain(setScheme, new)
+				now = classicNow(onMain(classicState), "scheme")
+				if now != new:
+					raise ToolError(notTaken("its speech and sound scheme", new, now))
 				plugin.changes.add("classicspeech:scheme", "ClassicSpeech's speech and sound scheme", active, new, active, new, asked or task.request)
 				return f"ClassicSpeech's speech and sound scheme was {active} and is now {new}." + (
 					"" if on else " Schemes are turned off, so it is not heard until you say: turn schemes on.")
@@ -305,7 +332,7 @@ def register(add, plugin, text, onMain, confirm, commands):
 		"with the add-on ClassicSpeech: change how much NVDA says about each control (Beginner, Intermediate, "
 		"Advanced), list or switch its speech and sound schemes or turn them on or off, open its windows, or say how "
 		"it is set",
-		classicSpeech, asked, title="Working ClassicSpeech", tell=VERBATIM)
+		classicSpeech, asked, title="Working ClassicSpeech", tell=VERBATIM, readback=STATE)
 
 	def jawsHelp(task, asked):
 		migrator = running(JAWS_MODULE)

@@ -17,7 +17,7 @@ import addonHandler
 import api
 
 from .claw import lookup, match, scratchpad
-from .claw.tools import SUMMARIZE, VERBATIM, ToolError
+from .claw.tools import FILE, SUMMARIZE, VERBATIM, ToolError
 from .nvdatools import _safe, onMain
 
 addonHandler.initTranslation()
@@ -73,11 +73,24 @@ def _keeping():
 		return False
 
 
+def _private(plugin):
+	"""Whether the user is in a place where nothing is written down by itself (claw/learnrules.py): a description of
+	a banking page, or of anything while the screen curtain is on, is said and not kept. Without the part that judges
+	places, nothing is private, as before."""
+	cur = getattr(plugin, "curator", None)
+	if cur is None:
+		return False
+	try:
+		return bool(cur.privateNow())
+	except Exception:
+		return True
+
+
 def describeOn(plugin, what, text, question=""):
 	"""A description written on the descriptions scratchpad, where the user lets VisionClaw keep scratchpads. Never a
 	fault: a description is said whether or not it is kept."""
 	pads = getattr(plugin, "pads", None)
-	if pads is None or not _keeping() or not str(text or "").strip():
+	if pads is None or not _keeping() or not str(text or "").strip() or _private(plugin):
 		return
 	program = _safe(lambda: onMain(subjectNow, timeout=2), "") or ""
 	try:
@@ -89,7 +102,7 @@ def describeOn(plugin, what, text, question=""):
 def answeredOn(plugin, question, answer):
 	"""A question answered about the last description, written under it on the descriptions scratchpad."""
 	pads = getattr(plugin, "pads", None)
-	if pads is None or not _keeping():
+	if pads is None or not _keeping() or _private(plugin):
 		return
 	try:
 		pads.answered(question, answer)
@@ -121,7 +134,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			pad = max(finished, key=lambda found: found.changed) if finished else None
 		return pad
 
-	def scratchpadTool(task, asked):
+	def doScratchpad(task, asked):
 		# The part's own words decide, never the rest of the request.
 		want = scratchpad.wish(asked)
 		if want is None or want["do"] == scratchpad.SEARCH:
@@ -235,11 +248,25 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			return "There is no task scratchpad yet. To start one, say start a scratchpad for, then the task."
 		return scratchpad.padText(pad)
 
+	def scratchpadTool(task, asked):
+		"""What the user asked, and then a look at whether the file was really written: a scratchpad that could not be
+		written is said so, and the sentence that a line was written, or checked off, is never given for it."""
+		pads = plugin.pads
+		pads.takeFailed()
+		said = doScratchpad(task, asked)
+		failed = pads.takeFailed()
+		if failed:
+			names = ", ".join(os.path.basename(path) for path in failed)
+			raise ToolError(
+				f"The scratchpad file {names} could not be written, so what you asked was not kept there. Check that the "
+				"disk is not full and the file is not open in a program that locks it, then say it again.")
+		return said
+
 	add("scratchpad",
 		"start a scratchpad for a task the user works on over several requests, write on it, add things to do, check them "
 		"off, say what is next, read it, list, open, finish or delete scratchpads",
 		scratchpadTool, {"asked": text("what the user asked for, in their own words", maxLength=300, auto=True)},
-		changes=True, title="Working on the scratchpad", tell=VERBATIM)
+		changes=True, title="Working on the scratchpad", tell=VERBATIM, readback=FILE)
 
 	def scratchpadSearch(task, asked):
 		want = scratchpad.wish(asked) or {"pad": scratchpad.TASK, "query": asked}

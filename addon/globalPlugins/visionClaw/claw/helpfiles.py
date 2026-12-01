@@ -16,6 +16,7 @@
 
 import os
 import re
+from . import safewrite
 
 MADE_FROM = "Made by VisionClaw from "
 _HEADING = re.compile(r"^## (.*)$")
@@ -79,10 +80,7 @@ def kept(source, dest, title, make):
 		sections = [(heading, _oneLine(body)) for heading, body in make(f.read()) if _oneLine(heading) and _oneLine(body)]
 	try:
 		os.makedirs(os.path.dirname(dest), exist_ok=True)
-		tmp = dest + ".tmp"
-		with open(tmp, "w", encoding="utf-8") as f:
-			f.write(toMarkdown(title, source, sections))
-		os.replace(tmp, dest)
+		safewrite.writeText(dest, toMarkdown(title, source, sections), encoding="utf-8")
 	except OSError:
 		pass
 	return [(_oneLine(heading), body) for heading, body in sections]

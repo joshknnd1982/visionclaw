@@ -45,7 +45,8 @@ close it your own voice is back. To stop using it, say: turn off your own voice.
 ## Choosing a date in a calendar or date picker that takes no keys, picking a date
 Have the calendar showing, then say: pick 14 March 2027 in this calendar. VisionClaw asks, presses the
 calendar's own button for the next or previous month until the right month shows, then presses the day, and
-says what it did. A calendar that is only drawn is read from the window's picture; then check the date field.
+says what it did. Where the month and the year are boxes of their own, it chooses them there first. A calendar that
+is only drawn is read from the window's picture; then check the date field.
 
 ## Asking VisionClaw by voice, speaking a request instead of typing it, dictating
 Press NVDA+Alt+V, or Alt+V in the Ask VisionClaw window, and speak after the high beep. VisionClaw stops

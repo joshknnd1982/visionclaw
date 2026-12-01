@@ -22,7 +22,7 @@ import config
 from . import fixruntime, mousetools, ocr
 from .claw import dates
 from .claw.fixmatch import labelOf
-from .claw.tools import ToolError
+from .claw.tools import STATE, ToolError
 from .vclog import log
 
 addonHandler.initTranslation()
@@ -47,7 +47,9 @@ def _controls(nodes):
 		states = node.get("states") or ()
 		found.append({
 			"label": label, "ref": node, "usable": "UNAVAILABLE" not in states,
-			"marked": any(state in states for state in MARKED), "inside": node.get("up")})
+			"marked": any(state in states for state in MARKED), "inside": node.get("up"),
+			# A combo box the month or the year is chosen in shows it as its value (claw/dates.fromControls).
+			"role": node.get("role") or "", "value": node.get("value") or ""})
 	return found
 
 
@@ -145,6 +147,29 @@ class Reader:
 			left, top = (self._box[0], self._box[1]) if self._box else (0, 0)
 			mousetools.click(round(left + ref[0]), round(top + ref[1]))
 
+	def pick(self, ref, text):
+		"""Choose in a combo box of the calendar, the month's or the year's, by the option's name (2026-11-24): the focus
+		is put on it and checked, then the arrow keys go through its choices one press at a time, the box read after each
+		(claw/controls.seekOption). Returns whether it shows the option now. Only in a window or a page, never a picture."""
+		from . import controltools, focustools
+		from .claw import controls
+		obj = ref.get("obj") if isinstance(ref, dict) else None
+		if obj is None or self.place == "picture":
+			return False
+		if not focustools.focusOn(obj, self.onMain, getattr(self.task, "cancel", None)):
+			return False
+
+		def read():
+			time.sleep(SETTLE_SECONDS)
+			return self.onMain(controltools.valueOf, obj)
+
+		def press(direction):
+			if not self.onMain(lambda: focustools.isFocus(obj, api.getFocusObject())):
+				raise ToolError("The focus left the calendar's box while its choices were gone through, so VisionClaw stopped.")
+			self.onMain(controltools.pressKey, "downArrow" if direction > 0 else "upArrow")
+
+		return controls.seekOption(text, read, press, self.task.check)["found"]
+
 	def pause(self):
 		time.sleep(SETTLE_SECONDS)
 
@@ -213,7 +238,7 @@ def register(add, plugin, text, onMain, confirm, screen):
 			task.check()
 			time.sleep(0.2)
 		try:
-			done, said, _moved = dates.choose(reader.read, reader.press, date, reader.pause, task.check)
+			done, said, _moved = dates.choose(reader.read, reader.press, date, reader.pause, task.check, reader.pick)
 			if done:
 				said += afterText(reader, date)
 		finally:
@@ -224,4 +249,4 @@ def register(add, plugin, text, onMain, confirm, screen):
 		"choose a date in a calendar or date picker that is showing in the web page or window in front, by pressing its "
 		"buttons for the month and the day; for a calendar that cannot be worked with the keyboard",
 		pickDate, {"asked": text("what the user asked for, in their own words", maxLength=300, auto=True)},
-		changes=True, title="Choosing the date in the calendar")
+		changes=True, title="Choosing the date in the calendar", readback=STATE)

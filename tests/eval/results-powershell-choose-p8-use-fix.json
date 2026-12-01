@@ -1,0 +1,69 @@
+{
+ "label": "p8-use-fix",
+ "what": "choose",
+ "models": {
+  "backend": "auto",
+  "visionModel": "qwen3.5-9b",
+  "coderModel": "qwen3.5-9b-coder"
+ },
+ "rows": [
+  {
+   "request": "is windows in light mode or dark mode",
+   "mode": "built",
+   "expect": "colour-mode",
+   "expectLinks": [],
+   "got": [
+    "colour-mode"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "colour-mode"
+   }
+  },
+  {
+   "request": "is windows in light mode or dark mode",
+   "mode": "alone",
+   "expect": "colour-mode",
+   "expectLinks": [],
+   "got": [
+    "colour-mode"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 1,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- colour-mode: Says whether programs and Windows itself are set to the dark or the light colour mode.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"is windows in light mode or dark mode\"\nWhich one fits?",
+     "answer": {
+      "ability": "colour-mode"
+     },
+     "seconds": 7.3
+    }
+   ],
+   "seconds": 7.3,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "colour-mode"
+   }
+  }
+ ]
+}

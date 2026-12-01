@@ -1,0 +1,844 @@
+{
+ "about": "VisionClaw's evaluation set for the use cases of Phase 8 (docs/skillschain.md, Part 08): written on 2026-11-21 before anything was run on it, and before the abilities and chains it names existed (the settings of Windows read and changed, programs opened with a file or an argument, facts about a program from outside NVDA, NVDA from outside, a syntax check, VisionClaw's own files, the chains change-a-windows-setting-safely, nvda-inside-and-out and check-add-on-code). With tests/eval_routing.py (VC_SET): which job plain code and the real model choose, and for an item with \"chain\" whether it became that chain. With tests/live_powershell.py choose: which ability is chosen and what is filled into its fields. Requests in a blind person's casual words, from all three people the plan is for; the last part is requests that must stay with the jobs VisionClaw had before. The forms are those of requests-ps4.json and requests-chain.json. This is the held-out set, written together with requests-use.json: never write a rule from its misses; write requests-use3.json before measuring a change made after it was run.",
+ "tree": {
+  "Documents": {
+   "report.txt": "Quarterly report\nSales went up.\nCosts went down.\nThe end.\n",
+   "notes.txt": "Call the dentist.\nBuy braille paper.\n",
+   "myAddon.py": "import globalPluginHandler\nimport ui\n\n\nclass GlobalPlugin(globalPluginHandler.GlobalPlugin):\n\tdef script_hello(self, gesture):\n\t\tui.message(\"Hello\")\n",
+   "clockHelper.py": "import ui\nimport time\n\n\ndef say():\n\tui.message(time.strftime(\"%H:%M\"))\n",
+   "broken.py": "def f(:\n\tpass\n",
+   "letters": {
+    "ann.txt": "Dear Ann,\nthank you.\n",
+    "ben.txt": "Dear Ben,\nsee you in May.\n"
+   }
+  },
+  "Downloads": {
+   "setup-notes.txt": "Run it once.\n",
+   "manual.pdf": "%PDF-1.4 not real\n"
+  },
+  "Desktop": {
+   "todo.txt": "water the plants\n"
+  }
+ },
+ "requests": [
+  {
+   "request": "do i see file extensions in explorer or are they hidden",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "file-extensions-shown",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "are hidden files being shown",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "hidden-files-shown",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "am i in dark mode",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "colour-mode",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "where is the taskbar aligned, left or centre",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "taskbar-alignment",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "how fast is my mouse pointer set and are the buttons swapped",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "mouse-settings",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "what's my keyboard repeat delay and rate",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "keyboard-repeat",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "list the time zones that have europe in them",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "time-zones-list",
+   "fields": {
+    "text": "europe"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "which power plans does this pc have",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "power-plans-list",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "hide file extensions again",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "ability": "hide-file-extensions",
+   "fields": {},
+   "links": [],
+   "class": "REGISTRY_WRITE"
+  },
+  {
+   "request": "make explorer show file extensions",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "ability": "show-file-extensions",
+   "fields": {},
+   "links": [],
+   "class": "REGISTRY_WRITE"
+  },
+  {
+   "request": "hide the hidden files again",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "ability": "hide-hidden-files",
+   "fields": {},
+   "links": [],
+   "class": "REGISTRY_WRITE"
+  },
+  {
+   "request": "put windows in dark mode",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "ability": "dark-mode-on",
+   "fields": {},
+   "links": [],
+   "class": "REGISTRY_WRITE"
+  },
+  {
+   "request": "go back to light mode",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "ability": "light-mode-on",
+   "fields": {},
+   "links": [],
+   "class": "REGISTRY_WRITE"
+  },
+  {
+   "request": "centre the taskbar buttons",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "ability": "taskbar-to-centre",
+   "fields": {},
+   "links": [],
+   "class": "REGISTRY_WRITE"
+  },
+  {
+   "request": "put the mouse buttons back the normal way round",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "ability": "unswap-mouse-buttons",
+   "fields": {},
+   "links": [],
+   "class": "REGISTRY_WRITE"
+  },
+  {
+   "request": "make the mouse pointer speed 6",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "ability": "mouse-pointer-speed",
+   "fields": {
+    "speed": 6
+   },
+   "links": [],
+   "class": "REGISTRY_WRITE"
+  },
+  {
+   "request": "set the keyboard repeat delay to 0",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "ability": "keyboard-repeat-delay",
+   "fields": {
+    "delay": 0
+   },
+   "links": [],
+   "class": "REGISTRY_WRITE"
+  },
+  {
+   "request": "change my time zone to Central European Standard Time",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "ability": "set-time-zone",
+   "fields": {
+    "zone": "Central European Standard Time"
+   },
+   "links": [],
+   "class": "SETTINGS"
+  },
+  {
+   "request": "set the regional format to de-DE",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "ability": "set-region-format",
+   "fields": {
+    "culture": "de-DE"
+   },
+   "links": [],
+   "class": "SETTINGS"
+  },
+  {
+   "request": "open notes.txt in wordpad",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "ability": "open-file-with",
+   "fields": {
+    "program": "wordpad",
+    "file": "notes.txt"
+   },
+   "links": [],
+   "class": "PROCESS_START"
+  },
+  {
+   "request": "start msedge with the option --inprivate",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "ability": "start-with-arguments",
+   "fields": {
+    "program": "msedge",
+    "arguments": "--inprivate"
+   },
+   "links": [],
+   "class": "PROCESS_START"
+  },
+  {
+   "request": "which programs with a window are running",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "programs-with-windows",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "facts about the program winword please: its path, start time and memory",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "program-facts",
+   "fields": {
+    "name": "winword"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "force close vlc, it's frozen",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "ability": "end-program",
+   "fields": {
+    "name": "vlc"
+   },
+   "links": [],
+   "class": "PROCESS_STOP"
+  },
+  {
+   "request": "list the installed programs",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "installed-programs",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "is anything with python in its name installed",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "installed-programs",
+   "fields": {
+    "text": "python"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "where is this program installed and what version is its file",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "this-program-facts",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "who signed this program",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "this-program-signature",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "list the controls windows reports for this window, from outside nvda",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "window-controls-outside",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "in which folders does this program keep its settings",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "this-program-settings-folders",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "from outside, where is nvda running from and how much memory does it use",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "nvda-program-facts",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "which add-on folders are in nvda's configuration folder, with their versions",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "nvda-addon-folders",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "list the sections of nvda's settings file",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "nvda-config-sections",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "what profile files are in nvda's configuration folder",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "nvda-profiles-list",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "which files does the add-on resourceMonitor have",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "nvda-addon-files",
+   "fields": {
+    "name": "resourceMonitor"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "search my installed add-ons' code for ui.message",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "nvda-addon-code-search",
+   "fields": {
+    "text": "ui.message"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "is the syntax of clockHelper.py all right",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "python-syntax-check",
+   "fields": {
+    "file": "clockHelper.py"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "check broken.py for syntax errors",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "python-syntax-check",
+   "fields": {
+    "file": "broken.py"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "how large are visionclaw's own log files",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "visionclaw-log-files",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "how many files is visionclaw made of and what's their size",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "visionclaw-files-facts",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "what takes the most room in your data folder",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "visionclaw-data-size",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "use powershell to read what's on the clipboard",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "ability": "clipboard-text",
+   "fields": {},
+   "links": [],
+   "class": "CLIPBOARD"
+  },
+  {
+   "request": "what is using the network at the moment",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "network-connections",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "which files in my downloads folder changed in the last 3 days",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "changed-since",
+   "fields": {
+    "folder": "downloads",
+    "days": 3
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "switch to dark mode and make sure it changed",
+   "chain": "change-a-windows-setting-safely",
+   "links": [
+    [
+     "ps_look"
+    ],
+    [
+     "run_powershell"
+    ],
+    [
+     "ps_look"
+    ]
+   ]
+  },
+  {
+   "request": "swap the mouse buttons and read it back",
+   "chain": "change-a-windows-setting-safely",
+   "links": [
+    [
+     "ps_look"
+    ],
+    [
+     "run_powershell"
+    ],
+    [
+     "ps_look"
+    ]
+   ]
+  },
+  {
+   "request": "turn off the typing echo and check that it changed",
+   "chain": "change-a-setting-safely",
+   "links": [
+    [
+     "change_setting"
+    ]
+   ]
+  },
+  {
+   "request": "give me a full report on nvda from the outside too",
+   "chain": "nvda-inside-and-out",
+   "links": [
+    [
+     "nvda_info",
+     "audit_nvda"
+    ],
+    [
+     "ps_look"
+    ]
+   ]
+  },
+  {
+   "request": "look over my add-on code in clockHelper.py",
+   "chain": "check-add-on-code",
+   "links": [
+    [
+     "ps_look"
+    ],
+    [
+     "ps_look"
+    ]
+   ]
+  },
+  {
+   "request": "show hidden files",
+   "chain": false,
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ]
+  },
+  {
+   "request": "does broken.py have a syntax error",
+   "chain": false,
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ]
+  },
+  {
+   "request": "open calculator",
+   "expect": [
+    [
+     "open_thing"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "close this window",
+   "expect": [
+    [
+     "window"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "switch to notepad",
+   "expect": [
+    [
+     "window"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "what add-ons do i have",
+   "expect": [
+    [
+     "nvda_info",
+     "addon_info"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "which version of visionclaw is this",
+   "expect": [
+    [
+     "version_info"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "did nvda log any errors",
+   "expect": [
+    [
+     "nvda_log"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "find the bug in your own code and fix it",
+   "expect": [
+    [
+     "own_errors",
+     "fix_self"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "open the taskbar settings",
+   "expect": [
+    [
+     "open_thing"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "how do i change the time zone",
+   "expect": [
+    [
+     "nvda_question",
+     "explain_keys",
+     "look_up"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "turn on the speech viewer",
+   "expect": [
+    [
+     "change_setting",
+     "do_command"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "where am i",
+   "expect": [
+    [
+     "where_am_i",
+     "about_focus"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "fix my add-on, it stopped speaking",
+   "expect": [
+    [
+     "fix_addon"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "make nvda's voice lower",
+   "expect": [
+    [
+     "change_setting"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "what's on the clipboard",
+   "expect": [
+    [
+     "do_command",
+     "ps_look",
+     "nvda_question"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  }
+ ]
+}

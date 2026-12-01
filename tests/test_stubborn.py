@@ -78,8 +78,10 @@ assert accessnotes.fileName({"app": ""}) == "" and notes.forModels({"app": ""}) 
 # --- Hard cases ---
 
 entries = catalog.CATALOG
-four, six = (e for e in entries if catalog.isEdge(e))
-assert hardcase.candidates(entries) == [four, six]
+four, six = (e for e in entries if catalog.isEdge(e) and not catalog.isAbliterated(e))
+# The abliterated model for hard cases (the owner, 2026-11-21) comes after the standard one, each in Q4_K_M and Q6_K.
+assert hardcase.candidates(entries)[:2] == [four, six] and len(hardcase.candidates(entries)) == 4
+assert all(catalog.isAbliterated(e) for e in hardcase.candidates(entries)[2:])
 has = lambda wanted: (lambda entry: entry["id"] in wanted)  # noqa: E731
 # "" uses any model for hard cases on the disk, Q4_K_M first; "none" never; an id only that one, when it is there.
 assert hardcase.chosen(entries, "", has(set())) is None

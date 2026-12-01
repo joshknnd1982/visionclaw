@@ -1,0 +1,415 @@
+{
+ "label": "p7-9b-always",
+ "models": {
+  "backend": "auto",
+  "visionModel": "qwen3.5-9b",
+  "coderModel": "qwen3.5-9b-coder"
+ },
+ "stepwise": "always",
+ "rows": [
+  {
+   "request": "search my documents for the word dentist and read me the lines around it",
+   "wanted": "find-and-read",
+   "chain": "find-and-read",
+   "links": 2,
+   "done": 2,
+   "ended": [
+    [
+     "search",
+     "ps_look",
+     "done"
+    ],
+    [
+     "read",
+     "ps_look",
+     "done"
+    ]
+   ],
+   "finished": true,
+   "missing": [],
+   "questions": [],
+   "seconds": 0.2,
+   "state": "done",
+   "answer": "Found 2 lines: plan.txt, line 3: The budget is due in March. last-year.txt, line 9: budget again.",
+   "models": 0
+  },
+  {
+   "request": "find out why nvda did that",
+   "wanted": "why-did-nvda-do-that",
+   "chain": "why-did-nvda-do-that",
+   "links": 3,
+   "done": 3,
+   "ended": [
+    [
+     "log",
+     "nvda_log",
+     "done"
+    ],
+    [
+     "control",
+     "about_focus",
+     "done"
+    ],
+    [
+     "addons",
+     "nvda_info",
+     "done"
+    ]
+   ],
+   "finished": true,
+   "missing": [],
+   "questions": [],
+   "seconds": 0.1,
+   "state": "done",
+   "answer": "NVDA's log of this run has one error. Of the 1 errors, 1 from Clock and Calendar (clock). 1. Error in script_sayTime. Once, at 09:02:00. From the add-on Clock and Calendar (clock), in its function speakTime. The focus is on the button \"New Game\" in the window \"Space Trader\" of the program spacetrader. It is 1 of 4. Press Space or Enter to press it. The user said: tell me everything about the control I am on. Add-ons installed (3): Clock and calendar 2.1 (enabled); VisionClaw 0.8.2 (enabled); NVDA Remote 2.6 (disabled).",
+   "models": 0
+  },
+  {
+   "request": "make this program usable for me, step by step",
+   "wanted": "make-this-program-usable",
+   "chain": "make-this-program-usable",
+   "links": 3,
+   "done": 3,
+   "ended": [
+    [
+     "inspect",
+     "program_access",
+     "done"
+    ],
+    [
+     "facts",
+     "ps_look",
+     "done"
+    ],
+    [
+     "fix",
+     "fix_program",
+     "done"
+    ]
+   ],
+   "finished": true,
+   "missing": [],
+   "questions": [],
+   "seconds": 0.1,
+   "state": "done",
+   "answer": "Learned the window Main Menu of Space Trader. 2 of its windows are known. The plan has 3 fixes: 2 buttons without a name, and a list that takes no arrow keys. To have them made, say: make the fixes for this program. Found 2 lines: plan.txt, line 3: The budget is due in March. last-year.txt, line 9: budget again. Made 3 fixes for Space Trader as one add-on. They work in the 2 windows that are known. To take them out again, say: remove the fixes for this program.",
+   "models": 0
+  },
+  {
+   "request": "write an add-on that says the time when I press nvda shift t, and check that it works",
+   "wanted": "write-an-add-on-with-checks",
+   "chain": "write-an-add-on-with-checks",
+   "links": 2,
+   "done": 2,
+   "ended": [
+    [
+     "write",
+     "write_addon",
+     "done"
+    ],
+    [
+     "listed",
+     "list_made",
+     "done"
+    ]
+   ],
+   "finished": true,
+   "missing": [],
+   "questions": [],
+   "seconds": 0.1,
+   "state": "done",
+   "answer": "Wrote the add-on and turned it on after you said yes. Add-on hello_key (on): say hello on NVDA+shift+h. Keys: NVDA+shift+h.",
+   "models": 0
+  },
+  {
+   "request": "my add-on stopped working, find the error and fix it",
+   "wanted": "fix-a-coded-add-on",
+   "chain": "fix-a-coded-add-on",
+   "links": 2,
+   "done": 2,
+   "ended": [
+    [
+     "errors",
+     "nvda_log",
+     "done"
+    ],
+    [
+     "fix",
+     "fix_addon",
+     "done"
+    ]
+   ],
+   "finished": true,
+   "missing": [],
+   "questions": [],
+   "seconds": 8.1,
+   "state": "done",
+   "answer": "NVDA's log of this run has one error. Of the 1 errors, 1 from Clock and Calendar (clock). 1. Error in script_sayTime. Once, at 09:02:00. From the add-on Clock and Calendar (clock), in its function speakTime. The add-on Clock and Calendar (clock) was corrected and is on again.",
+   "models": 1
+  },
+  {
+   "request": "find the bug in your own code and fix it",
+   "wanted": "fix-visionclaw-itself",
+   "chain": "fix-visionclaw-itself",
+   "links": 3,
+   "done": 3,
+   "ended": [
+    [
+     "errors",
+     "own_errors",
+     "done"
+    ],
+    [
+     "fix",
+     "fix_self",
+     "done"
+    ],
+    [
+     "fixes",
+     "own_fixes",
+     "done"
+    ]
+   ],
+   "finished": true,
+   "missing": [],
+   "questions": [],
+   "seconds": 0.1,
+   "state": "done",
+   "answer": "VisionClaw's log has one error. 1. VisionClaw: read ahead failed. It happened today at 12:02, 39 times. In VisionClaw's code: the function _readAhead in VisionClaw's main file, line 1849. VisionClaw's function _readAhead is corrected, and the correction is used from now on. To take the correction out again, say: undo that. VisionClaw has made no corrections of its own code.",
+   "models": 0
+  },
+  {
+   "request": "turn off the typing echo and read it back to me",
+   "wanted": "change-a-setting-safely",
+   "chain": "change-a-setting-safely",
+   "links": 3,
+   "done": 3,
+   "ended": [
+    [
+     "before",
+     "tool:find_setting",
+     "done"
+    ],
+    [
+     "change",
+     "change_setting",
+     "done"
+    ],
+    [
+     "after",
+     "tool:find_setting",
+     "done"
+    ]
+   ],
+   "finished": true,
+   "missing": [],
+   "questions": [],
+   "seconds": 1.7,
+   "state": "done",
+   "answer": "keyboard: speak typed characters was on and is now off. VisionClaw read the setting again afterwards, and it has changed. To put it back, say: undo that.",
+   "models": 1
+  },
+  {
+   "request": "open notepad and make sure it really opened",
+   "wanted": "open-or-close-and-confirm",
+   "chain": "open-or-close-and-confirm",
+   "links": 2,
+   "done": 2,
+   "ended": [
+    [
+     "act",
+     "open_thing",
+     "done"
+    ],
+    [
+     "where",
+     "where_am_i",
+     "done"
+    ]
+   ],
+   "finished": true,
+   "missing": [],
+   "questions": [],
+   "seconds": 0.1,
+   "state": "done",
+   "answer": "Opened Notepad. Program: spacetrader. Window title: Space Trader. Focused control: pane, no name.",
+   "models": 0
+  },
+  {
+   "request": "tidy up my downloads folder with me",
+   "wanted": "tidy-a-folder",
+   "chain": "tidy-a-folder",
+   "links": 3,
+   "done": 3,
+   "ended": [
+    [
+     "size",
+     "ps_look",
+     "done"
+    ],
+    [
+     "largest",
+     "ps_look",
+     "done"
+    ],
+    [
+     "same",
+     "ps_look",
+     "done"
+    ]
+   ],
+   "finished": true,
+   "missing": [],
+   "questions": [],
+   "seconds": 0.1,
+   "state": "done",
+   "answer": "Found 2 lines: plan.txt, line 3: The budget is due in March. last-year.txt, line 9: budget again. To tidy, say what to do with a file by its name, such as move it to another folder or move it to the Recycle Bin. Each change is asked about first, and nothing is deleted for good.",
+   "models": 0
+  },
+  {
+   "request": "get grep and use it to find dentist in minutes.txt",
+   "wanted": "get-a-tool-and-use-it",
+   "chain": "get-a-tool-and-use-it",
+   "links": 4,
+   "done": 4,
+   "ended": [
+    [
+     "here",
+     "ps_look",
+     "done"
+    ],
+    [
+     "get",
+     "get_tool",
+     "no"
+    ],
+    [
+     "use",
+     "ps_look",
+     "done"
+    ],
+    [
+     "added",
+     "tools_info",
+     "done"
+    ]
+   ],
+   "finished": true,
+   "missing": [],
+   "questions": [
+    "VisionClaw will do this in 4 steps, following the chain Get a tool and use it:\n1. Say whether grep is on this computer.\n2. Ask you about downloading grep (changes something, and asks you first).\n3. Use grep to find dentist in minutes.txt.\n4. Say what was downloaded and how to remove it.\nThe step that changes something asks you first. Go ahead?"
+   ],
+   "seconds": 0.1,
+   "state": "done",
+   "answer": "Found 2 lines: plan.txt, line 3: The budget is due in March. last-year.txt, line 9: budget again. You said no, so nothing was downloaded and nothing was changed. VisionClaw has not downloaded or installed any tool on this computer. VisionClaw can download Microsoft Coreutils for Windows: grep and about 75 other everyday command-line tools. The download is 4.9 MB. To get it, say: download coreutils.",
+   "models": 0
+  },
+  {
+   "request": "open notepad, check the recycle bin, read the system tray, then tell me which version of nvda I have",
+   "wanted": true,
+   "chain": true,
+   "links": 4,
+   "done": 4,
+   "ended": [
+    [
+     "step1",
+     "open_thing",
+     "done"
+    ],
+    [
+     "step2",
+     "recycle_bin",
+     "done"
+    ],
+    [
+     "step3",
+     "read_place",
+     "done"
+    ],
+    [
+     "step4",
+     "version_info",
+     "done"
+    ]
+   ],
+   "finished": true,
+   "missing": [],
+   "questions": [
+    "VisionClaw will do this in 4 steps:\n1. Open notepad (changes something, and asks you first).\n2. Check the recycle bin.\n3. Read the system tray.\n4. Tell me which version of nvda I have.\nThe step that changes something asks you first. Go ahead?"
+   ],
+   "seconds": 0.2,
+   "state": "done",
+   "answer": "Opened Notepad. The Recycle Bin holds 12 items, 5 MB in all. It does not need emptying for room: that would free only 5 MB. The drive has 200 GB free, so room is not short. To empty it anyway, say: empty the Recycle Bin. The notification area has 3 icons shown on the taskbar. They are: Network JoshKennedy, Internet access; Volume Speakers (Realtek(R) Audio): 20%; Power Battery status: fully charged 100%. Hidden behind Show hidden icons, 2 more icons: NVDA; Dropbox, Up to date. The clock says: 10:29 PM, 11/18/2026. To go to the notification area yourself, press Windows+B. The arrow keys move between its icons, Enter opens one, and Shift+F10 opens its menu. VisionClaw is version 1.15.1. The user said: Tell me which version of nvda I have.",
+   "models": 0
+  },
+  {
+   "request": "get grep and use it to find the word budget in plan.txt",
+   "wanted": "get-a-tool-and-use-it",
+   "chain": "get-a-tool-and-use-it",
+   "links": 4,
+   "done": 4,
+   "ended": [
+    [
+     "here",
+     "ps_look",
+     "done"
+    ],
+    [
+     "get",
+     "get_tool",
+     "no"
+    ],
+    [
+     "use",
+     "ps_look",
+     "done"
+    ],
+    [
+     "added",
+     "tools_info",
+     "done"
+    ]
+   ],
+   "finished": true,
+   "missing": [],
+   "questions": [
+    "VisionClaw will do this in 4 steps, following the chain Get a tool and use it:\n1. Say whether grep is on this computer.\n2. Ask you about downloading grep (changes something, and asks you first).\n3. Use grep to find the word budget in plan.txt.\n4. Say what was downloaded and how to remove it.\nThe step that changes something asks you first. Go ahead?"
+   ],
+   "seconds": 0.1,
+   "state": "done",
+   "answer": "Found 2 lines: plan.txt, line 3: The budget is due in March. last-year.txt, line 9: budget again. You said no, so nothing was downloaded and nothing was changed. VisionClaw has not downloaded or installed any tool on this computer. VisionClaw can download Microsoft Coreutils for Windows: grep and about 75 other everyday command-line tools. The download is 4.9 MB. To get it, say: download coreutils.",
+   "models": 0
+  },
+  {
+   "request": "set the speech rate to 70 and read it back to me",
+   "wanted": "change-a-setting-safely",
+   "chain": "change-a-setting-safely",
+   "links": 3,
+   "done": 3,
+   "ended": [
+    [
+     "before",
+     "tool:find_setting",
+     "done"
+    ],
+    [
+     "change",
+     "change_setting",
+     "done"
+    ],
+    [
+     "after",
+     "tool:find_setting",
+     "done"
+    ]
+   ],
+   "finished": true,
+   "missing": [],
+   "questions": [],
+   "seconds": 2.2,
+   "state": "done",
+   "answer": "speech: rate was 50 and is now 70. VisionClaw read the setting again afterwards, and it has changed. To put it back, say: undo that.",
+   "models": 1
+  }
+ ]
+}

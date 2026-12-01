@@ -1,0 +1,90 @@
+{
+ "label": "cpu-9b-before",
+ "backend": "cpu",
+ "models": {
+  "backend": "cpu",
+  "visionModel": "qwen3.5-9b",
+  "coderModel": "qwen3.5-9b-coder"
+ },
+ "where": "One model does both jobs and runs on the processor.",
+ "questions": [
+  {
+   "loaded": false,
+   "first": 10.9,
+   "pieces": 51,
+   "longest": 10.9,
+   "took": 15.8,
+   "stalled": false
+  },
+  {
+   "loaded": true,
+   "first": 5.5,
+   "pieces": 76,
+   "longest": 5.5,
+   "took": 12.9,
+   "stalled": false
+  },
+  {
+   "loaded": true,
+   "first": 4.0,
+   "pieces": 72,
+   "longest": 4.0,
+   "took": 11.0,
+   "stalled": false
+  },
+  {
+   "loaded": true,
+   "first": 4.0,
+   "pieces": 18,
+   "longest": 4.0,
+   "took": 5.6,
+   "stalled": false
+  },
+  {
+   "loaded": true,
+   "first": 5.1,
+   "pieces": 40,
+   "longest": 5.1,
+   "took": 8.8,
+   "stalled": false
+  }
+ ],
+ "tasks": [
+  {
+   "request": "write a powershell command that lists the files in my downloads folder that are older than a year",
+   "right": true,
+   "done": true,
+   "rounds": 1,
+   "ending": "",
+   "seconds": 16.7,
+   "modelCalls": 1
+  },
+  {
+   "request": "use powershell to tell me which folder inside documents holds the most files",
+   "right": false,
+   "done": true,
+   "rounds": 1,
+   "ending": "",
+   "seconds": 25.3,
+   "modelCalls": 2
+  },
+  {
+   "request": "write a powershell one-liner that prints today's date as year, month, day",
+   "right": true,
+   "done": true,
+   "rounds": 1,
+   "ending": "",
+   "seconds": 6.4,
+   "modelCalls": 1
+  },
+  {
+   "request": "have powershell add up the size of the pdf files in my downloads folder",
+   "right": false,
+   "done": true,
+   "rounds": 1,
+   "ending": "",
+   "seconds": 9.7,
+   "modelCalls": 1
+  }
+ ]
+}

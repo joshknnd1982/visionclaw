@@ -7,14 +7,18 @@
 # "turn the equalizer down", "turn the volume up a bit". The user's own words say which control and what to do
 # (claw/controls.py). The control is looked for by its name:
 #   1. in what NVDA knows of the window in front;
-#   2. on the other pages of a dialog that has tabs, one after another, and the user is told which page;
+#   2. on the other pages of a dialog, one after another, and the user is told which page: its tabs, or the items of a
+#      list or a tree of categories at its side, as NVDA's own settings have;
 #   3. in the window's picture, for a window NVDA cannot read: then VisionClaw works with the mouse, compares
 #      the picture before and after, and says what it saw, and what it could only guess. A drawn knob or slider
 #      is set to a number by moving it a step at a time and reading the number shown at it (claw/target.py).
+# A choice in a combo box is made by the option's own name: the arrow keys go through its choices one at a time and
+# what it shows is read after every press, as a person who hears each choice does (controls.seekOption).
 # The least risky way that works is used: the control's own action through NVDA or Windows itself first, the
 # keyboard next, the mouse last. The user is asked before anything is changed, and told what the control was
 # and what it is now, never only what was tried.
 
+import os
 import time
 
 import addonHandler
@@ -22,16 +26,21 @@ import api
 import config
 
 from . import deepquery, fixruntime, focustools, mousetools
-from .claw import computer, controls, dragcontrol, policy, prompts, target
+from .claw import accessnotes, computer, controls, debuglog, dragcontrol, placing, policy, prompts, target, verify
 from .claw.catalog import VISION
 from .claw.llm import uncut
-from .claw.tools import VERBATIM, ToolError
+from .claw.tools import STATE, VERBATIM, ToolError
 from .controlkeys import newControl
 from .engine import prepareImage
 
 addonHandler.initTranslation()
 
 _SETTLE = 0.45
+# How long a page of a dialog may take to be built the first time it is shown, where the window's title names its pages.
+PAGE_WAIT = 1.5
+# The words in the name of a list or a tree that holds a dialog's pages, as NVDA's own settings have.
+_CATEGORY_WORDS = ("categor", "page", "section", "setting", "option")
+_PAGE_ITEMS = {"LIST": ("LISTITEM",), "TREEVIEW": ("TREEVIEWITEM",)}
 
 
 def _safe(fn, default=None):
@@ -55,10 +64,22 @@ def _label(node):
 	return node.get("name") or node.get("text") or ""
 
 
+def _within(node, roles):
+	"""Whether a control is inside one of these kinds of control: a combo box's own choices are no control of the window."""
+	up, depth = node.get("up"), 0
+	while up is not None and depth < 8:
+		if up.get("role") in roles:
+			return True
+		up, depth = up.get("up"), depth + 1
+	return False
+
+
 def findKnown(wish):
 	"""The controls NVDA knows in the window in front that the wish names. Main thread."""
-	nodes = [node for node in _nodes() if _label(node) and node.get("role") not in controls.PAGES]
-	kinds = controls.CHECKABLE if wish["what"] in (controls.ON, controls.OFF) else controls.TURNED
+	nodes = [node for node in _nodes() if _label(node) and node.get("role") not in controls.PAGES
+		and not _within(node, controls.CHOSEN)]
+	kinds = (controls.CHECKABLE if wish["what"] in (controls.ON, controls.OFF) else controls.CHOSEN
+		if wish["what"] == controls.CHOOSE else controls.TURNED)
 	prefer = [index for index, node in enumerate(nodes) if node.get("role") in kinds]
 	return [nodes[index] for index in controls.pick(wish["name"], [_label(node) for node in nodes], prefer)]
 
@@ -67,6 +88,142 @@ def pagesOf():
 	"""The pages of the dialog in front, as its tabs: [(name, object, whether it is the page shown)]. Main thread."""
 	return [(_label(node), node["obj"], "SELECTED" in (node.get("states") or ())) for node in _nodes()
 		if node.get("role") in controls.PAGES and _label(node)][:controls.MAX_PAGES]
+
+
+def pageList():
+	"""The pages of the dialog in front: its tabs, or the items of a list or a tree of categories at its side, as NVDA's
+	own settings have. ([(name, object, whether it is the page shown)], "tab", "category" or ""). Main thread."""
+	tabs = pagesOf()
+	if tabs:
+		return tabs, "tab"
+	nodes = _nodes()
+	for node in nodes:
+		items = _PAGE_ITEMS.get(node.get("role"))
+		if not items or not any(word in _label(node).lower() for word in _CATEGORY_WORDS):
+			continue
+		pages = []
+		for child in nodes:
+			if child.get("role") not in items or not _label(child):
+				continue
+			up, depth = child.get("up"), 0
+			while up is not None and up is not node and depth < 8:
+				up, depth = up.get("up"), depth + 1
+			if up is node:
+				pages.append((_label(child), child["obj"], "SELECTED" in (child.get("states") or ())))
+		if pages:
+			return pages, "category"
+	return [], ""
+
+
+def showPage(obj, kind, focusPage=False):
+	"""Show a page: a tab is pressed with its own action; a category of NVDA's own settings is chosen as NVDA's own
+	Control+Tab chooses it (_nvdaCategory); a category of another program is given the focus, which selects it in most
+	lists. focusPage: where the list of pages did not have the keyboard focus, the page shown takes it, as with NVDA's
+	Control+Tab; a walk through the pages leaves the focus where it was. Main thread."""
+	if kind == "category":
+		if not _safe(lambda: _nvdaCategory(obj, focusPage), False):
+			obj.setFocus()
+		return
+	fixruntime.pressObject(obj)
+
+
+def _nvdaSettings():
+	"""NVDA's own open windows whose pages are a list of categories (gui.settingsDialogs.MultiCategorySettingsDialog: its
+	settings, and the windows built the same way). [] where there is none or NVDA's windows cannot be read. Main thread."""
+	try:
+		import wx
+		from gui import settingsDialogs
+	except Exception:
+		return []
+	kind = getattr(settingsDialogs, "MultiCategorySettingsDialog", None)
+	if kind is None:
+		return []
+	return [window for window in (_safe(lambda: list(wx.GetTopLevelWindows()), []) or []) if isinstance(window, kind)]
+
+
+def _plainName(text):
+	return " ".join(str(text or "").replace("&", "").split()).lower()
+
+
+def _nvdaCategory(obj, focusPage=False):
+	"""Show a page of NVDA's own settings as NVDA's own Control+Tab does (gui/settingsDialogs.py of NVDA 2026.3.1,
+	MultiCategorySettingsDialog.onCharHook): the category's item of catListCtrl selected and focused, which changes the page
+	(the list's EVT_LIST_ITEM_FOCUSED calls onCategoryChange); where the list did not have the keyboard focus and focusPage is
+	True, the new page then takes it (currentCategory.SetFocus), as there. True where obj is a category of such a window and
+	this was done; False where it is not, and nothing was done. Found inside NVDA on 2026-12-01: giving the category's item
+	NVDA's focus (IAccessible accSelect) did not change the page while the focus was on a control of the page, so "go to the
+	Privacy and Security page" stayed on General and "turn on font name in this program" looked at General fourteen times.
+	Main thread."""
+	handle = _safe(lambda: obj.windowHandle, 0)
+	name = _plainName(_safe(lambda: obj.name, ""))
+	if not handle or not name:
+		return False
+	for window in _nvdaSettings():
+		listCtrl = getattr(window, "catListCtrl", None)
+		if listCtrl is None or _safe(lambda: listCtrl.GetHandle(), None) != handle:
+			continue
+		count = _safe(lambda: listCtrl.GetItemCount(), 0) or 0
+		texts = [_plainName(_safe(lambda index=index: listCtrl.GetItemText(index), "")) for index in range(count)]
+		if name not in texts:
+			return False
+		index = texts.index(name)
+		hadFocus = bool(_safe(lambda: listCtrl.HasFocus(), False))
+		listCtrl.Select(index)
+		# NVDA's own comment there: "we must focus the new selection in the category list to trigger the change of category".
+		listCtrl.Focus(index)
+		page = getattr(window, "currentCategory", None)
+		if focusPage and not hadFocus and page is not None:
+			_safe(page.SetFocus)
+		debuglog.log("control", f"The page {name!r} of NVDA's own window was chosen in its list of categories, as NVDA's "
+			f"Control+Tab does{'; the page took the focus' if focusPage and not hadFocus else ''}.")
+		return True
+	return False
+
+
+def optionsOf(obj):
+	"""The choices a combo box tells NVDA, by name and in their order: its own items, or those of the list inside it.
+	[] where it tells none, as many do until they are opened. Main thread."""
+	names = []
+
+	def walk(node, depth):
+		for child in (_safe(lambda: list(node.children), []) or []):
+			role = getattr(_safe(lambda: child.role), "name", "")
+			if role == "LISTITEM":
+				name = " ".join(str(_safe(lambda: child.name, "") or "").split())
+				if name:
+					names.append(name)
+			elif role == "LIST" and depth < 2:
+				walk(child, depth + 1)
+
+	walk(obj, 0)
+	return names[:controls.MAX_OPTIONS]
+
+
+def onCombo(obj, focus):
+	"""Whether NVDA's focus is on the combo box: the box itself, something inside it, or the item of its own drop-down
+	list that the box shows. Windows keeps that list in a window of its own (class ComboLBox), so its items' parents never
+	reach the box. Read inside NVDA on 2026-12-01 in Notepad's Save as: while the arrow keys went through the Encoding box,
+	NVDA's focus was the list item "UTF-16 BE" of a ComboLBox, and VisionClaw stopped as if the focus had left. Main
+	thread."""
+	if focustools.isFocus(obj, focus):
+		return True
+	# The box's own value may show a press late (read inside NVDA on 2026-12-01), so an item of a drop-down list counts
+	# whatever the box says: the arrow keys were pressed in the box, and only its own list takes them there.
+	return bool(_listItemName(focus))
+
+
+def _listItemName(focus):
+	"""The name of the item of a combo box's own drop-down list (class ComboLBox) that has NVDA's focus, or ""."""
+	role = getattr(_safe(lambda: focus.role), "name", "") or ""
+	if role != "LISTITEM" or (_safe(lambda: focus.windowClassName, "") or "") != "ComboLBox":
+		return ""
+	return " ".join(str(_safe(lambda: focus.name, "") or "").split())
+
+
+def shownNow(obj):
+	"""What a combo box shows now, as the user hears it: the item of its own drop-down list that has NVDA's focus, which
+	is new with every press, else the box's value. Main thread."""
+	return _listItemName(api.getFocusObject()) or valueOf(obj)
 
 
 def statesOf(obj):
@@ -98,6 +255,17 @@ def setShare(obj, value, percent):
 	return True
 
 
+# How a drawn control is named in the program's access notes, where the way it was found to be worked is kept
+# (claw/accessnotes.py, 2026-11-24): tried right after the wheel the next time, and still checked by one step and back.
+DRAWN = "drawn control"
+
+
+def programNow():
+	"""The program in front, as NVDA names it, or "". Main thread."""
+	return verify.programOf(_safe(lambda: api.getForegroundObject().appModule.appName, ""),
+		_safe(lambda: api.getFocusObject().appModule.appName, ""))
+
+
 def pressKey(name, times=1):
 	"""Press a key in the program in front, as often as said. Main thread."""
 	from keyboardHandler import KeyboardInputGesture
@@ -111,28 +279,102 @@ def register(add, plugin, text, onMain, confirm, screen):
 	def onPages(task, wish):
 		"""Look for the control on the other pages of the dialog. Returns (the controls found, the page's name,
 		how many pages were looked at). Where it is on no page, the page that was shown is shown again."""
-		pages = onMain(pagesOf)
+		pages, kind = onMain(pageList)
+		pages = pages[:controls.MAX_CATEGORIES]
 		start = next((page for page in pages if page[2]), None)
+		# Where the window's title names the page shown (NVDA's own settings do), the next page is waited for until the title
+		# names it: a page is built the first time it is shown, and may be searched before it is there (found inside NVDA
+		# on 2026-11-25: Document Formatting's "Font name" was not found on any of 14 pages). Each page is logged.
+		titleNow = lambda: _safe(lambda: onMain(lambda: api.getForegroundObject().name), "") or ""
+		titled = next((page for page in pages if placing.titleNames(titleNow(), page[0])), None)
+		# The page the title names is the one shown, where no item says it is chosen (NVDA's own categories never do).
+		start = start or titled
+		follows = titled is not None
+		debuglog.log("control", f"Pages of the dialog ({kind}): {[page[0] for page in pages]}; shown: "
+			f"{start[0] if start else None!r}; the title {titleNow()!r} names a page: {follows}.")
 		looked = 0
 		for name, obj, shown in pages:
-			if shown:
+			if shown or (start is not None and obj is start[1]):
 				continue
 			task.check()
-			onMain(fixruntime.pressObject, obj)
+			onMain(showPage, obj, kind)
 			time.sleep(_SETTLE)
+			end = time.monotonic() + PAGE_WAIT
+			while follows and not placing.titleNames(titleNow(), name) and time.monotonic() < end:
+				task.check()
+				time.sleep(0.1)
 			looked += 1
 			found = onMain(findKnown, wish)
+			debuglog.log("control", f"Page {name!r} looked at for {wish.get('name')!r}: {len(found)} found; the title "
+				f"{titleNow()!r}; the focus {onMain(focustools.focusFacts) or {}}")
 			if found:
 				return found, name, looked
 		if looked and start is not None:
-			onMain(fixruntime.pressObject, start[1])
+			onMain(showPage, start[1], kind)
 			time.sleep(_SETTLE)
 		return [], "", looked
+
+	def choose(task, wish, obj, role, name, where):
+		"""Choose an option in a combo box by its name. Returns the sentence for the user."""
+		label = f"{name}{where}"
+		if role not in controls.CHOSEN:
+			raise ToolError(
+				f"{label} is not a list of choices, so nothing can be chosen in it by name. Name a combo box to choose in, "
+				"or say on or off, up or down, or a number.")
+		wanted = wish["option"]
+		options = onMain(optionsOf, obj)
+		if options:
+			fits = controls.pick(wanted, options)
+			if not fits:
+				raise ToolError(
+					f"{label} has no choice called \"{wanted}\". Its choices are: " + "; ".join(options) + ". Nothing was changed.")
+			if len(fits) > 1:
+				raise ToolError(
+					f"Several choices of {label} fit \"{wanted}\": " + "; ".join(options[index] for index in fits[:5])
+					+ ". Say which one.")
+			wanted = options[fits[0]]
+		shown = onMain(valueOf, obj)
+		if controls.optionFits(wanted, shown):
+			return controls.chosenText(label, wanted, {"found": True, "before": shown, "after": shown, "presses": 0})
+		# Translators: Asked before VisionClaw chooses in a combo box of a program. {option} is the choice, {name} the box.
+		confirm(_("Choose {option} in {name}?").format(option=wanted, name=name))
+		# The arrow keys are pressed only while the focus really is on the combo box: elsewhere they would change
+		# something else.
+		if not focustools.focusOn(obj, onMain, getattr(task, "cancel", None)):
+			now = focustools.focusName(onMain)
+			return (f"{label} did not take the focus, so no key was pressed and nothing was changed."
+				+ (f" The focus is on {now}." if now else ""))
+
+		def read():
+			time.sleep(_SETTLE)
+			# What the user hears after a press, and what the box's own value says, both written to the log: the box's value
+			# showed a press late inside NVDA on 2026-12-01.
+			shown, value = onMain(lambda: (shownNow(obj), valueOf(obj)))
+			debuglog.log("control", f"{name!r} after a press: {shown!r} (the box's own value: {value!r})")
+			return shown
+
+		first = onMain(valueOf, obj)
+
+		def press(direction):
+			if not onMain(lambda: onCombo(obj, api.getFocusObject())):
+				# Where the focus was is written to the log, so that a stop that should not have been can be found (found
+				# inside NVDA on 2026-11-25 in Notepad's Save as: stopped though the box had the focus a moment later).
+				debuglog.log("control", f"The focus left the combo box {name!r} while choosing: "
+					+ str(onMain(focustools.focusFacts) or {}))
+				now = onMain(valueOf, obj) or "nothing VisionClaw can read"
+				raise ToolError(
+					f"The focus left {name} while its choices were gone through, so VisionClaw stopped. It showed "
+					+ (first or "nothing VisionClaw can read") + f" before and shows {now} now.")
+			onMain(pressKey, "downArrow" if direction > 0 else "upArrow")
+
+		return controls.chosenText(label, wanted, controls.seekOption(wanted, read, press, task.check))
 
 	def setKnown(task, wish, node, where):
 		"""Set a control NVDA knows. Returns the sentence for the user."""
 		obj, role, name = node["obj"], node.get("role") or "", _label(node)
 		what = wish["what"]
+		if what == controls.CHOOSE:
+			return choose(task, wish, obj, role, name, where)
 		if role in controls.CHECKABLE:
 			if what not in (controls.ON, controls.OFF):
 				raise ToolError(f"{name} is a control that is on or off, not one that is turned up or down. Say whether to turn it on or off.")
@@ -202,6 +444,28 @@ def register(add, plugin, text, onMain, confirm, screen):
 		return (f"{about} VisionClaw could not put the focus on it" + (f"; the focus is on {now}" if now else "")
 			+ ". Move to it with Tab or the arrow keys, and NVDA says when you are there.")
 
+	def wayKept(shown):
+		"""How this drawn control was found to be worked here before (a word of working.WAYS) or None, and where to keep
+		what is found now: (way, (notes, scope, key)), or (None, None) where the program cannot be told."""
+		program = _safe(lambda: onMain(programNow), "") or ""
+		if not program:
+			return None, None
+		notes = getattr(plugin, "_accessNotes", None)
+		if notes is None:
+			folder = getattr(plugin, "dataDir", None)
+			if not folder:
+				return None, None
+			notes = plugin._accessNotes = accessnotes.AccessNotes(os.path.join(folder, accessnotes.FOLDER))
+		scope, key = {"app": program}, accessnotes.keyOf(None, DRAWN, shown)
+		return _safe(lambda: notes.known(scope, key)), (notes, scope, key)
+
+	def keepWay(where, shown, method):
+		"""What the trying found, kept in the program's access notes as found by trying. Never a fault."""
+		way = dragcontrol.WAY_OF.get(method)
+		if where is not None and way:
+			notes, scope, key = where
+			_safe(lambda: notes.keepWay(scope, key, f"the {DRAWN} {shown}", way, accessnotes.FOUND_BY_TRYING))
+
 	def setSeen(task, wish):
 		"""Set a control that is only in the window's picture. Returns the sentence for the user."""
 		result = getattr(task, "items", None) or screen.items()
@@ -226,9 +490,11 @@ def register(add, plugin, text, onMain, confirm, screen):
 				"Turn {name} {way} with the mouse? NVDA cannot read this control, so VisionClaw first finds out how it is "
 				"worked by turning the mouse wheel on it and dragging it a little.").format(name=shown, way=what))
 			keys = plugin.controlKeys
-			taken, said = keys.start(control)
+			known, where = wayKept(shown)
+			taken, said = keys.start(control, known)
 			if not taken:
 				raise ToolError(said)
+			keepWay(where, shown, control.get("method"))
 			moved = 0
 			steps = dragcontrol.MAX_END_STROKES if wish["steps"] >= controls.TO_END else wish["steps"]
 			try:
@@ -258,9 +524,11 @@ def register(add, plugin, text, onMain, confirm, screen):
 				find={"item": shown})
 			confirm(target.question(shown, wish["value"], wish["percent"]))
 			keys = plugin.controlKeys
-			taken, said = keys.start(control)
+			known, where = wayKept(shown)
+			taken, said = keys.start(control, known)
 			if not taken:
 				raise ToolError(said)
+			keepWay(where, shown, control.get("method"))
 			try:
 				with keys._lock:
 					outcome = target.seek(
@@ -310,7 +578,7 @@ def register(add, plugin, text, onMain, confirm, screen):
 		if wish is None:
 			raise ToolError(
 				"The request does not say which control of this program to set and how. Name the control, and say on or "
-				"off, up or down, or a number.")
+				"off, up or down, a number, or the choice to make in it.")
 		names = wish.get("names") or [wish["name"]]
 		if len(names) < 2:
 			return setOne(task, wish)
@@ -354,8 +622,8 @@ def register(add, plugin, text, onMain, confirm, screen):
 			+ ", and not in its picture. It may have another name there; ask what the window shows.")
 
 	add("set_control",
-		"turn a named option, check box or switch of the program in front on or off, or turn a named slider or value "
-		"up or down or to a number; looks for it in the window, on the other pages of its dialog and in its picture, "
-		"and says what it was and what it is now",
+		"turn a named option, check box or switch of the program in front on or off, turn a named slider or value "
+		"up or down or to a number, or choose an option in a named combo box by the option's name; looks for it in "
+		"the window, on the other pages of its dialog and in its picture, and says what it was and what it is now",
 		setControl, {"asked": text("what the user asked for, in their own words", maxLength=300, auto=True)},
-		changes=True, title="Setting the control", tell=VERBATIM)
+		changes=True, title="Setting the control", tell=VERBATIM, readback=STATE)

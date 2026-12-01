@@ -1,0 +1,58 @@
+{
+ "machine": "What VisionClaw found about this computer: 31 GB of memory; NVIDIA GeForce RTX 5060 Laptop GPU, a dedicated graphics card, with 8 GB; AMD Radeon 780M Graphics, a graphics chip built into the processor, used through Vulkan, with 16 GB. With the graphics setting now chosen, models run first on NVIDIA GeForce RTX 5060 Laptop GPU (dedicated graphics card). The quant lists say about how fast each model would write here: a rough guess, not measured. Speech is about 3 words a second.",
+ "results": [
+  {
+   "id": "qwen3.6-35b-a3b",
+   "clean": true,
+   "wordsPerSecond": 19.44439861589552,
+   "piecesPerSecond": 23.821492676616586,
+   "loadSeconds": 17.014999999999418,
+   "guess": [
+    11.39890662804716,
+    28.390334456084517
+   ],
+   "rows": [
+    {
+     "seconds": 9.21900000000096,
+     "words": 43,
+     "readN": 230,
+     "readPerSecond": 34.517695496596325,
+     "wroteN": 52,
+     "wrotePerSecond": 20.36785138337648,
+     "wordsPerSecond": 17.17289430363115,
+     "what": "answer"
+    },
+    {
+     "seconds": 1.6559999999990396,
+     "words": 4,
+     "readN": 39,
+     "readPerSecond": 61.833506150055655,
+     "wroteN": 14,
+     "wrotePerSecond": 14.62898091143052,
+     "wordsPerSecond": 4.501224895824776,
+     "what": "form"
+    },
+    {
+     "seconds": 7.21900000000096,
+     "words": 27,
+     "readN": 440,
+     "readPerSecond": 80.25961797516294,
+     "wroteN": 36,
+     "wrotePerSecond": 21.36761268210548,
+     "wordsPerSecond": 16.483586926195656,
+     "what": "picture"
+    },
+    {
+     "seconds": 15.43800000000192,
+     "words": 231,
+     "readN": 245,
+     "readPerSecond": 71.6872516365907,
+     "wroteN": 284,
+     "wrotePerSecond": 23.821492676616586,
+     "wordsPerSecond": 19.44439861589552,
+     "what": "long answer"
+    }
+   ]
+  }
+ ]
+}

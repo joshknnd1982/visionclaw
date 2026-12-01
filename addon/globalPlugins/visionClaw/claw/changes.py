@@ -12,8 +12,18 @@ import threading
 import time
 
 from .memory import words
+from . import safewrite
 
 MAX_CHANGES = 200
+# A change that is not a setting of NVDA is told apart by how its "setting" begins, and put back by the tool that
+# made it: "file:" (computertools), "classicspeech:" (partnertools), "ownfix:" (diagnosetools), and, for what is
+# built on this later (docs/skillschain.md): "ps:" for what a PowerShell script changed, and "learn:" for what
+# VisionClaw wrote down by itself. Nothing records one of the last two yet.
+PS, LEARN = "ps:", "learn:"
+# The engine the models run in, or FFmpeg kept for it, changed for a newer build (engineupdate.py): put back by going to
+# the engine before, or, where that one was deleted when the newer one came, to an older engine that is here (the one a
+# VisionClaw update brought again); or by taking that FFmpeg away again.
+ENGINE = "engine:"
 # Words that ask for an undo; they do not say which setting is meant.
 _UNDO_WORDS = words(
 	"undo revert restore put back change changed changes return reset previous before again last earlier original "
@@ -39,17 +49,16 @@ class ChangeLog:
 	def _save(self):
 		try:
 			os.makedirs(os.path.dirname(self._path), exist_ok=True)
-			tmp = self._path + ".tmp"
-			with open(tmp, "w", encoding="utf-8") as f:
+			with safewrite.atomic(self._path, encoding="utf-8") as f:
 				json.dump(self._changes, f, indent=1)
-			os.replace(tmp, self._path)
 		except OSError:
 			pass
 
-	def add(self, setting, label, old, new, oldShown, newShown, request="", profile="", program=""):
+	def add(self, setting, label, old, new, oldShown, newShown, request="", profile="", program="", more=None):
 		"""Record a change. old and new are the values as the setting stores them; the shown ones are for people.
 		profile and program: for a setting changed for one program only, NVDA's configuration profile that holds
-		it and what the program is called (claw/profiles.py)."""
+		it and what the program is called (claw/profiles.py). more: what else the tool that puts it back needs,
+		as a dictionary of plain values; kept with the change as it is."""
 		with self._lock:
 			changes = self._load()
 			entry = {
@@ -58,9 +67,36 @@ class ChangeLog:
 			}
 			if profile:
 				entry["profile"], entry["program"] = profile, program or profile
+			for name, value in (more or {}).items():
+				entry.setdefault(name, value)
 			changes.append(entry)
 			del changes[:-MAX_CHANGES]
 			self._save()
+			return dict(entry)
+
+	def addPs(self, kind, target, old, new, oldShown, newShown, putBack, request="", label=""):
+		"""Record what a PowerShell script changed, so that it can be listed and put back. Only what can be put
+		back is recorded: putBack says how, as plain data for the tool that does it, and without it nothing is
+		recorded and None is returned.
+		kind: what kind of thing was changed, in a word, such as a file or a setting of Windows; target: which one;
+		label: what it is called when the user is told, the kind and the target where nothing else is given."""
+		if not putBack:
+			return None
+		kind, target = " ".join(str(kind or "").split()), " ".join(str(target or "").split())
+		return self.add(
+			f"{PS}{kind}", label or f"the {kind} {target}".strip(), old, new, oldShown, newShown, request,
+			more={"target": target, "putBack": putBack})
+
+	def addLearned(self, kind, store, ident, text, evidence="", request=""):
+		"""Record what VisionClaw wrote down by itself, so that "undo that" takes away exactly that.
+		kind: what kind of thing it is, as the user is told it, such as a memory or a line on a scratchpad; store:
+		where it was written; ident: what it is known by there; text: what was written, whole; evidence: what it
+		was learned from, in a sentence."""
+		kind = " ".join(str(kind or "").split())
+		return self.add(
+			f"{LEARN}{kind}", f"{kind} VisionClaw wrote down by itself", "", text, "not there", str(text), request,
+			more={"store": store, "id": ident, "text": text, "evidence": evidence,
+				"said": f"VisionClaw wrote down by itself, as {kind}: {text}"})
 
 	def pending(self):
 		"""The changes that have not been undone, newest first."""
@@ -76,9 +112,12 @@ class ChangeLog:
 			self._save()
 
 	def markUndone(self, change):
+		# A change is told by its time, its kind, what it changed and its label: two changes of one script may be recorded
+		# within the same tick of the clock (2026-11-25, two values of one script), and only the one put back is marked.
 		with self._lock:
 			for stored in self._load():
-				if stored["time"] == change["time"] and stored["setting"] == change["setting"]:
+				if (stored["time"] == change["time"] and stored["setting"] == change["setting"]
+						and stored.get("target") == change.get("target") and stored.get("label") == change.get("label")):
 					stored["undone"] = True
 			self._save()
 
@@ -89,9 +128,43 @@ class ChangeLog:
 			when = time.strftime("%d %B at %H:%M", time.localtime(change["time"]))
 			# A capital at the start only: the name of a file keeps its own capitals.
 			label = change["label"][:1].upper() + change["label"][1:]
+			if change.get("said"):
+				# A change that is no step from one value to another says itself what it was.
+				lines.append(f"{str(change['said']).rstrip('.')}, on {when}.")
+				continue
 			where = f", only in {change.get('program') or change['profile']}" if change.get("profile") else ""
 			lines.append(f"{label}{where}: from {change['oldShown']} to {change['newShown']}, on {when}.")
 		return "\n".join(lines)
+
+
+def kindOf(change):
+	"""How a recorded change begins where it is not a setting of NVDA, such as "file:" or PS, or "" for a setting."""
+	head, colon, _rest = str((change or {}).get("setting") or "").partition(":")
+	return head + colon if colon and head.isalpha() else ""
+
+
+# What one request changed at once is put back at once. Found inside NVDA on 2026-11-25: "turn on dark mode" ran one script
+# that set two values, recorded as two changes 2 ms apart, and "undo that" put back only the newer one, so programs stayed
+# dark. Changes of the same request and kind, each recorded within this many seconds of the next, count as made together.
+TOGETHER_SECONDS = 5
+
+
+def together(pending):
+	"""The newest change and those made together with it, newest first: the same request (said, not empty), the same
+	kind, each recorded within TOGETHER_SECONDS of the one after it. pending: the changes that stand, newest first."""
+	if not pending:
+		return []
+	first = pending[0]
+	group = [first]
+	if not str(first.get("request") or "").strip():
+		return group
+	for change in pending[1:]:
+		if change.get("request") != first.get("request") or kindOf(change) != kindOf(first):
+			break
+		if abs(float(group[-1].get("time") or 0) - float(change.get("time") or 0)) > TOGETHER_SECONDS:
+			break
+		group.append(change)
+	return group
 
 
 def meant(what):

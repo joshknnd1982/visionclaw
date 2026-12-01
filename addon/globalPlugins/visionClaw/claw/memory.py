@@ -10,6 +10,7 @@ import os
 import re
 import threading
 import time
+from . import safewrite
 
 MAX_LESSONS = 300
 MAX_CHARS = 400
@@ -70,10 +71,8 @@ class Memory:
 	def _save(self):
 		try:
 			os.makedirs(os.path.dirname(self._path), exist_ok=True)
-			tmp = self._path + ".tmp"
-			with open(tmp, "w", encoding="utf-8") as f:
+			with safewrite.atomic(self._path, encoding="utf-8") as f:
 				json.dump(self._lessons, f, indent=1)
-			os.replace(tmp, self._path)
 		except OSError:
 			pass
 

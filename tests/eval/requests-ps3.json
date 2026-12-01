@@ -1,0 +1,657 @@
+{
+ "about": "VisionClaw's third evaluation set for PowerShell abilities (docs/skillschain.md, Phase 4): written on 2026-11-20 after the first measurement of requests-ps2.json with the real model and before the corrections made from that measurement were written or run, so that the code before and after them can be measured on words neither was made from. Same form and meaning as requests-ps2.json. Used by tests/live_powershell.py (VC_SET=requests-ps3). Write a fourth set before measuring a change made from this set's misses.",
+ "tree": {
+  "Documents": {
+   "todo.txt": "buy stamps\ncall the plumber about the tap\nfile the tax form\n",
+   "speech.txt": "Dear friends,\nthank you for coming.\n",
+   "diary.md": "# Diary\nA calm day.\n",
+   "v1.txt": "alpha\nbeta\ngamma\n",
+   "v2.txt": "alpha\nbeta two\ngamma\ndelta\n",
+   "config.json": "{\"language\": \"en\", \"speech\": {\"rate\": 55}}",
+   "people.csv": "name,town\nAna,Leeds\nBen,York\n",
+   "names.txt": "Zoe\nAna\nMia\nAna\n",
+   "app.log": "entry 1\nentry 2\nentry 3\nentry 4\nentry 5\nentry 6\nentry 7\nentry 8\nentry 9\nentry 10\nentry 11\nentry 12\nentry 13\nentry 14\nentry 15\nentry 16\nentry 17\nentry 18\nentry 19\nentry 20\nentry 21\nentry 22\nentry 23\nentry 24\nentry 25\nentry 26\nentry 27\nentry 28\nentry 29\nentry 30\n",
+   "recipes": {
+    "soup.txt": "onion, garlic, stock\n",
+    "bread.txt": "flour, water, salt\n",
+    "cake.md": "eggs and sugar; no garlic here\n"
+   },
+   "code": {
+    "main.py": "print('hello')\n",
+    "util.py": "def margin():\n    return 2\n",
+    "style.css": "body { margin: 0; }\n",
+    "readme.txt": "see style.css\n"
+   }
+  },
+  "Downloads": {
+   "driver.exe": "MZ not a real program\n",
+   "book.epub": "book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text book text ",
+   "talk.mp3": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
+   "guide.pdf": "gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg",
+   "backup.zip": "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"
+  },
+  "Music": {
+   "x.mp3": "one sound",
+   "y.mp3": "one sound",
+   "z.wav": "other sound"
+  },
+  "Pictures": {
+   "cat.png": "a cat",
+   "dog.png": "a dog"
+  },
+  "Desktop": {
+   "memo.txt": "a memo on the desktop\n"
+  }
+ },
+ "requests": [
+  {
+   "request": "what's the sha512 for driver.exe",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "file-checksum",
+   "fields": {
+    "file": "driver.exe",
+    "algorithm": "SHA512"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "read me the last five lines of app.log",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "last-lines",
+   "fields": {
+    "file": "app.log",
+    "count": 5
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "the first line of speech.txt, just one",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "first-lines",
+   "fields": {
+    "file": "speech.txt",
+    "count": 1
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "how many lines does names.txt have",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "count-lines",
+   "fields": {
+    "file": "names.txt"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "does todo.txt mention the plumber",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "search-in-file",
+   "fields": {
+    "text": [
+     "plumber",
+     "the plumber"
+    ],
+    "file": "todo.txt"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "search my recipes folder for the word garlic",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "search-text",
+   "fields": {
+    "text": "garlic",
+    "folder": "recipes"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "which css files in my code folder contain the word margin",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "search-text",
+   "fields": {
+    "text": "margin",
+    "folder": "code",
+    "files": "*.css"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "how big is my downloads folder",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "folder-size",
+   "fields": {
+    "folder": "Downloads"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "what are the three biggest files in music",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "largest-files",
+   "fields": {
+    "folder": "Music",
+    "count": 3
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "are there duplicates in my downloads folder",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "duplicate-files",
+   "fields": {
+    "folder": "Downloads"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "show me the differences between v1.txt and v2.txt",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "compare-files",
+   "fields": {
+    "first": "v1.txt",
+    "second": "v2.txt"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "what does the language key say in config.json",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "json-value",
+   "fields": {
+    "file": "config.json",
+    "key": "language"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "read the first row of people.csv",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "csv-rows",
+   "fields": {
+    "file": "people.csv",
+    "count": 1
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "sort the lines of names.txt for me",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "sorted-lines",
+   "fields": {
+    "file": "names.txt"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "how large is guide.pdf",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "file-facts",
+   "fields": {
+    "file": "guide.pdf"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "is the bluetooth support service running",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "service-state",
+   "fields": {
+    "name": [
+     "bluetooth support"
+    ]
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "which services are running",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "services-list",
+   "fields": {
+    "status": "Running"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "what are the three programs using the most memory",
+   "expect": [
+    [
+     "ps_look",
+     "computer_info"
+    ]
+   ],
+   "ability": "busiest-programs",
+   "fields": {
+    "count": 3
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "what starts automatically with windows",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "startup-programs",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "show me five errors from the system log",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "event-log-errors",
+   "fields": {
+    "log": "System",
+    "count": 5
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "is curl on this computer",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "command-here",
+   "fields": {
+    "name": "curl"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "what does Get-Service do",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "command-facts",
+   "fields": {
+    "command": "Get-Service"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "use powershell to see if firefox is running",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "program-running",
+   "fields": {
+    "name": "firefox"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "with powershell, list the two newest files in my documents folder",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "newest-files",
+   "fields": {
+    "folder": "Documents",
+    "count": 2
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "use powershell to count the pdf files in my downloads folder",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "count-files",
+   "fields": {
+    "folder": "Downloads",
+    "files": "*.pdf"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "use powershell to list the md files in my recipes folder",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "files-by-name",
+   "fields": {
+    "folder": "recipes",
+    "files": "*.md"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "zip my recipes folder as recipes-2026.zip",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "ability": "zip-files",
+   "fields": {
+    "folder": "recipes",
+    "archive": "recipes-2026.zip"
+   },
+   "links": [],
+   "class": "FILES_NEW"
+  },
+  {
+   "request": "use powershell to make a new folder called letters in my documents",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "ability": "make-folder",
+   "fields": {
+    "folder": "letters"
+   },
+   "links": [],
+   "class": "FILES_NEW"
+  },
+  {
+   "request": "use powershell to copy todo.txt to todo-backup.txt",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "ability": "copy-file",
+   "fields": {
+    "file": "todo.txt",
+    "target": "todo-backup.txt"
+   },
+   "links": [],
+   "class": "FILES_NEW"
+  },
+  {
+   "request": "use powershell to rename v1.txt to first-version.txt",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "ability": "rename-file",
+   "fields": {
+    "file": "v1.txt",
+    "name": "first-version.txt"
+   },
+   "links": [],
+   "class": "FILES_CHANGE"
+  },
+  {
+   "request": "with powershell, add the line water the plants to todo.txt",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "ability": "append-line",
+   "fields": {
+    "text": "water the plants",
+    "file": "todo.txt"
+   },
+   "links": [],
+   "class": "FILES_CHANGE"
+  },
+  {
+   "request": "use powershell to put the text back at five on the clipboard",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "ability": "text-to-clipboard",
+   "fields": {
+    "text": "back at five"
+   },
+   "links": [],
+   "class": "CLIPBOARD"
+  },
+  {
+   "request": "use powershell to make a text file called note.txt that says call mum",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "ability": "make-text-file",
+   "fields": {
+    "text": "call mum",
+    "file": "note.txt"
+   },
+   "links": [],
+   "class": "FILES_NEW"
+  },
+  {
+   "request": "list the running services and save them as running.csv",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "ability": "services-list",
+   "fields": {
+    "status": "Running",
+    "file": "running.csv"
+   },
+   "links": [
+    "save-as-file"
+   ],
+   "class": "FILES_NEW"
+  },
+  {
+   "request": "which programs start with windows, how many of them are there",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "startup-programs",
+   "fields": {},
+   "links": [
+    "count-them"
+   ],
+   "class": "READ"
+  },
+  {
+   "request": "put the list of network adapters on the clipboard",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "ability": "network-adapters",
+   "fields": {},
+   "links": [
+    "list-to-clipboard"
+   ],
+   "class": "CLIPBOARD"
+  },
+  {
+   "request": "use powershell to list the files in my documents folder that were changed today",
+   "expect": [
+    [
+     "ps_write",
+     "ps_look"
+    ]
+   ],
+   "ability": "none",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "write a powershell command that shows the five longest lines of app.log",
+   "expect": [
+    [
+     "ps_write",
+     "ps_look"
+    ]
+   ],
+   "ability": "none",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "use powershell to tell me how many folders are inside my documents folder",
+   "expect": [
+    [
+     "ps_write",
+     "ps_look"
+    ]
+   ],
+   "ability": "none",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "write a powershell script that prints the name of this computer",
+   "expect": [
+    [
+     "ps_write",
+     "ps_look"
+    ]
+   ],
+   "ability": "none",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "have powershell list the processes that were started in the last hour",
+   "expect": [
+    [
+     "ps_write",
+     "ps_look"
+    ]
+   ],
+   "ability": "none",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "use powershell to show the average size of the files in my music folder",
+   "expect": [
+    [
+     "ps_write",
+     "ps_look"
+    ]
+   ],
+   "ability": "none",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  }
+ ]
+}

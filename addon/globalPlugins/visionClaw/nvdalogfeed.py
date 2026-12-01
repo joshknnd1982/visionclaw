@@ -12,7 +12,9 @@
 #     add-on it came from (claw/orchestrator.py, claw/skilllog.py).
 #   - The watch, only where the user turned on "nvdaLogWatch" (off by default): every WATCH_SECONDS, what NVDA wrote since
 #     the last look; an error or a freeze is said in one sentence, at most once a minute for each add-on or part of NVDA,
-#     never while the microphone is open, never about VisionClaw's own errors.
+#     never while the microphone is open, never about VisionClaw's own errors. Every such sentence is written to
+#     VisionClaw's own log and the last few are kept in memory (tell, toldText), so that one a focus change cut off can
+#     be heard again: "what's new in NVDA's log" says them (nvdalogtools.py).
 # Only what nvdalogtools may read: never the levels IO, DEBUG and DEBUG_UNREDACTED (claw/nvdalog.py). Nothing is sent
 # anywhere. Nothing here may raise.
 
@@ -28,6 +30,9 @@ WATCH_SECONDS = 5
 QUIET_SECONDS = 60
 # How long the add-ons' names are kept before they are read again from the running NVDA.
 ADDONS_SECONDS = 60
+# How many of the sentences the watch said by itself are kept in memory while NVDA runs, so that one a focus change cut
+# off can be heard again (toldText). Each is also written to VisionClaw's own log.
+TOLD_KEPT = 5
 
 
 class Feed:
@@ -46,6 +51,8 @@ class Feed:
 		self._told = {}
 		self._toldOnce = False
 		self._thread = None
+		# What the watch said by itself: (time, sentence, whether it was spoken), the newest last, at most TOLD_KEPT.
+		self._kept = []
 
 	def _on(self):
 		try:
@@ -108,10 +115,42 @@ class Feed:
 				entries = nvdalogtools.since(place)
 				place = nvdalogtools.mark() or place
 				for sentence in self.news(entries):
-					if not self._listening():
-						self._say(sentence)
+					self.tell(sentence)
 			except Exception as e:
 				debuglog.error("nvdalog", "The watch of NVDA's log failed once", e)
+
+	def tell(self, sentence):
+		"""Say one sentence of the watch by itself: written to VisionClaw's own log, kept in memory (toldText), and spoken,
+		but never while the microphone is open, which would record it. Found inside NVDA on 2026-11-25: a sentence of the
+		watch was said, nothing wrote it down, and a focus change could cut it off before it was heard. Never raises."""
+		try:
+			listening = bool(self._listening())
+		except Exception:
+			listening = False
+		self._kept.append((self._clock(), sentence, not listening))
+		del self._kept[:-TOLD_KEPT]
+		if listening:
+			debuglog.log("nvdalog", f"The watch of NVDA's log did not say this, because the microphone was open: {sentence}")
+			return
+		debuglog.log("nvdalog", f"The watch of NVDA's log said by itself: {sentence}")
+		try:
+			self._say(sentence)
+		except Exception as e:
+			debuglog.error("nvdalog", "The watch's sentence could not be said", e)
+
+	def toldText(self, since=None):
+		"""What the watch said by itself, or kept unsaid while the microphone was open, the newest last, each with its time,
+		as sentences to be heard again; "" where it said nothing (since: only what it said from then on, seconds since the
+		epoch). Whole: nothing of a sentence is cut."""
+		kept = [item for item in self._kept if since is None or item[0] >= since]
+		if not kept:
+			return ""
+		lines = []
+		for when, sentence, spoken in kept:
+			clock = time.strftime("%H:%M:%S", time.localtime(when))
+			lines.append(f"At {clock}, the watch of NVDA's log " + ("said" if spoken else "had this to say while the microphone "
+				"was open, so it was not said") + f": {sentence}")
+		return "\n".join(lines)
 
 	def news(self, entries):
 		"""The sentences the watch says about new entries: one for each add-on or part of NVDA that logged an error, and one
@@ -124,12 +163,15 @@ class Feed:
 			if nvdalog.isOwn(fact, modules):
 				continue
 			addon = fact.get("addon") or ""
-			source = addon or "nvda"
+			# An error of NVDA's own code whose message names an add-on is about that add-on (nvdalog.addonInMessage).
+			about = "" if addon else (fact.get("about") or "")
+			source = addon or (f"about {about}" if about else "nvda")
 			if now - self._told.get(source, -QUIET_SECONDS - 1) < QUIET_SECONDS:
 				continue
 			self._told[source] = now
-			name = (names or {}).get(addon) or addon
-			said.append(f"NVDA logged an error from the add-on {name}." if addon else "NVDA logged an error.")
+			name = (names or {}).get(addon or about) or addon or about
+			said.append(f"NVDA logged an error from the add-on {name}." if addon
+				else f"NVDA logged an error about the add-on {name}." if about else "NVDA logged an error.")
 		for freeze in nvdalog.freezes(entries, modules):
 			# Only a freeze NVDA recovered from: while NVDA is frozen it says nothing anyway.
 			recovered = getattr(freeze, "recovered", None)

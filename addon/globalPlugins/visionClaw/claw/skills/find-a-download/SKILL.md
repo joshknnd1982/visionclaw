@@ -3,6 +3,7 @@ name: Find what I downloaded
 description: For finding a file that was just downloaded: the newest files in the Downloads folder, and opening or moving one.
 when: where did my download go, where is my download, find my download, what did i just download
 uses: files, open_thing, file_task, web_page
+type: files
 steps:
 - files: what is the newest file in my downloads folder
 log: errors

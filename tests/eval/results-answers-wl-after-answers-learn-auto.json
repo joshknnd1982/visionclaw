@@ -1,0 +1,180 @@
+{
+ "label": "wl-after-answers-learn-auto",
+ "set": "answers-learn",
+ "models": {
+  "backend": "auto",
+  "visionModel": "qwen3.5-9b",
+  "coderModel": "qwen3.5-9b-coder"
+ },
+ "stepwise": "auto",
+ "rows": [
+  {
+   "request": "how is this window laid out",
+   "answer": "This is the window Space Trader of the program spacetrader, a game. Deep look: 13 things NVDA knows in 6 parts. At the top: a menu bar, 3 menu items: Game, Trade and Help. At the top: a tool bar, 3 buttons: New Game, Load and Save. On the left: the list Cargo, 12 items, the first are Ore, Water and Spice. In the centre: the table Market, 8 rows and 4 columns. At the bottom: 2 buttons: Buy and Sell. At the bottom: a status bar. The main work is in the table Market. Tab and Shift+Tab move from control to control; in many programs F6 moves between the parts of the window. It shows 6 shortcuts: Alt+G for Game, Alt+T for Trade, Alt+H for Help and 3 more. You are on the button New Game, in the tool bar. This is kept in VisionClaw's file of layouts for the program spacetrader. Say: tell me more, only the keys, where is, or give me a tour.",
+   "state": "done",
+   "jobs": [
+    "learn_layout"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 0.2,
+   "changed": "{'learn_layout': {'asked': 'how is this window laid out'}}"
+  },
+  {
+   "request": "deep learn this window",
+   "answer": "This is the window Space Trader of the program spacetrader, a game. Deep look: 13 things NVDA knows in 6 parts. At the top: a menu bar, 3 menu items: Game, Trade and Help. At the top: a tool bar, 3 buttons: New Game, Load and Save. On the left: the list Cargo, 12 items, the first are Ore, Water and Spice. In the centre: the table Market, 8 rows and 4 columns. At the bottom: 2 buttons: Buy and Sell. At the bottom: a status bar. The main work is in the table Market. Tab and Shift+Tab move from control to control; in many programs F6 moves between the parts of the window. It shows 6 shortcuts: Alt+G for Game, Alt+T for Trade, Alt+H for Help and 3 more. You are on the button New Game, in the tool bar. This is kept in VisionClaw's file of layouts for the program spacetrader. Say: tell me more, only the keys, where is, or give me a tour.",
+   "state": "done",
+   "jobs": [
+    "learn_layout"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 0.2,
+   "changed": "{'learn_layout': {'asked': 'deep learn this window'}}"
+  },
+  {
+   "request": "do a quick learn of this window",
+   "answer": "This is the window Space Trader of the program spacetrader, a game. Quick look, from the picture alone: 15 things in 4 parts. At the top: 3 buttons: New Game, Load and Save; 3 texts: Game, Trade and Help. On the left: 2 texts: Ore and Water; the heading Cargo. In the centre: 2 texts: Goods and Price; a picture without a name. At the bottom: 2 buttons: Buy and Sell; the text Credits 500. The main work is in the part in the centre. This is from the picture alone, which does not show how the keyboard moves here; in most windows Tab and Shift+Tab move from control to control. Say: deep learn this window, to have NVDA asked about every control. This is kept in VisionClaw's file of layouts for the program spacetrader. Say: tell me more, only the keys, where is, or give me a tour.",
+   "state": "done",
+   "jobs": [
+    "learn_layout"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 0.1,
+   "changed": "{'learn_layout': {'asked': 'do a quick learn of this window'}}"
+  },
+  {
+   "request": "list the shortcut keys this window shows",
+   "answer": "Space Trader shows 6 shortcuts. In the menu bar: Alt+G, Game; Alt+T, Trade; Alt+H, Help. In the tool bar: Control+N, New Game; Control+L, Load; Control+S, Save. Tab and Shift+Tab move from control to control; in many programs F6 moves between the parts of the window. Menu bar: Use the Left and Right Arrow keys to move between its menus, and Enter or Down Arrow to open one. Menu item: Press Enter to choose it; Escape closes the menu. Button: Press Space or Enter to press it. List: Use the Up and Down Arrow keys to move between its items. Table: Use NVDA's Control+Alt with the arrow keys to move between cells. NVDA's own keys here: NVDA+T reads the window's title; NVDA+Tab says what has the focus; NVDA+End reads the status bar.",
+   "state": "done",
+   "jobs": [
+    "learn_layout"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 0.1,
+   "changed": "{'learn_layout': {'asked': 'list the shortcut keys this window shows'}}"
+  },
+  {
+   "request": "where is the save button in this window",
+   "answer": "The button Save is in the tool bar, at the top. It is the third of 3 buttons. Before it is the button Load. Left of it: the button Load. Above it: the menu bar. Below it: the list Cargo. Its own shortcut is Control+S.",
+   "state": "done",
+   "jobs": [
+    "learn_layout"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 0.1,
+   "changed": "{'learn_layout': {'asked': 'where is the save button in this window'}}"
+  },
+  {
+   "request": "what is next to the market table",
+   "answer": "Around the table Market. Left of it: the list Cargo. Above it: the tool bar. Below it: the buttons Buy and Sell. Before it, in the order of the window: the list Cargo. After it, in the order of the window: the button Buy.",
+   "state": "done",
+   "jobs": [
+    "learn_layout"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 0.1,
+   "changed": "{'learn_layout': {'asked': 'what is next to the market table'}}"
+  },
+  {
+   "request": "whats in the toolbar",
+   "answer": "At the top: a tool bar. Button New Game, shortcut Control+N. Button Load, shortcut Control+L. Button Save, shortcut Control+S. Button: Press Space or Enter to press it.",
+   "state": "done",
+   "jobs": [
+    "learn_layout"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 0.1,
+   "changed": "{'learn_layout': {'asked': \"what's in the toolbar\"}}"
+  },
+  {
+   "request": "give me a tour of this window",
+   "answer": "A tour of Space Trader, in 6 parts. Part 1 of 6, at the top: a menu bar. Menu item Game, shortcut Alt+G. Menu item Trade, shortcut Alt+T. Menu item Help, shortcut Alt+H. Menu bar: Use the Left and Right Arrow keys to move between its menus, and Enter or Down Arrow to open one. Menu item: Press Enter to choose it; Escape closes the menu. Say next for the tool bar, go back, or stop the tour.",
+   "state": "done",
+   "jobs": [
+    "learn_layout"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 0.1,
+   "changed": "{'learn_layout': {'asked': 'give me a tour of this window'}}"
+  },
+  {
+   "request": "what changed in this window since last time",
+   "answer": "Compared with what VisionClaw learned on 2026-11-20 (deep look): New: button Save. 12 things are as before. This is kept in VisionClaw's file of layouts for the program spacetrader.",
+   "state": "done",
+   "jobs": [
+    "learn_layout"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 0.1,
+   "changed": "{'learn_layout': {'asked': 'what changed in this window since last time'}}"
+  },
+  {
+   "request": "how are the controls in this window related",
+   "answer": "This is the window Space Trader of the program spacetrader, a game. The menu bar at the top holds 3 things: menu item Game, menu item Trade and menu item Help. The tool bar at the top holds 3 things: button New Game, button Load and button Save. On the left, by itself: the list Cargo, 12 items. In the centre, by itself: the table Market, 8 rows and 4 columns. At the bottom, next to each other: button Buy and button Sell. At the bottom, by itself: a status bar. The list Cargo controls Market. Say where is, with a thing's name, for one thing and what is around it.",
+   "state": "done",
+   "jobs": [
+    "learn_layout"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 0.1,
+   "changed": "{'learn_layout': {'asked': 'how are the controls in this window related'}}"
+  },
+  {
+   "request": "tell me more about this windows layout",
+   "answer": "This is the window Space Trader of the program spacetrader, a game. Deep look: 13 things NVDA knows in 6 parts. Part 1 of 6, at the top: a menu bar. Menu item Game, shortcut Alt+G. Menu item Trade, shortcut Alt+T. Menu item Help, shortcut Alt+H. Part 2 of 6, at the top: a tool bar. Button New Game, shortcut Control+N. Button Load, shortcut Control+L. Button Save, shortcut Control+S. Part 3 of 6, on the left: the list Cargo, 12 items. Part 4 of 6, in the centre: the table Market, 8 rows and 4 columns. Part 5 of 6, at the bottom: 2 buttons. Button Buy. Button Sell. Part 6 of 6, at the bottom: a status bar. Menu bar: Use the Left and Right Arrow keys to move between its menus, and Enter or Down Arrow to open one. Menu item: Press Enter to choose it; Escape closes the menu. Button: Press Space or Enter to press it. List: Use the Up and Down Arrow keys to move between its items. Table: Use NVDA's Control+Alt with the arrow keys to move between cells. Besides these the window has 1 plain text, which NVDA reads as you move. 1 object NVDA knows of is not showing now. The most useful thing to try first is probably the button New Game: the program marks it as the current or default one. You are on the button New Game, in the tool bar.",
+   "state": "done",
+   "jobs": [
+    "learn_layout"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 0.1,
+   "changed": "{'learn_layout': {'asked': 'tell me more about this windows layout'}}"
+  },
+  {
+   "request": "forget the layout of this program",
+   "answer": "Forgot how 1 window of the program spacetrader is laid out.",
+   "state": "done",
+   "jobs": [
+    "learn_layout"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 0.1,
+   "changed": "{'learn_layout': {'asked': 'forget the layout of this program'}}"
+  }
+ ]
+}

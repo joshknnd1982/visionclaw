@@ -58,6 +58,11 @@ _NEAR_ROW = re.compile(r"\b(?:near|around|close to|by|next to|about)\s+row\s+\d{
 _ASKED_SEAT = re.compile(r"\b(\d{1,2})\s?([A-La-l])\b(?!\w)")
 _ACTS = re.compile(r"\b(click|select|choose|pick|reserve|book|take|grab|press|get me|give me|put me)\b", re.IGNORECASE)
 _TOGETHER = re.compile(r"\b(together|next to each other|side by side|adjacent|beside each other)\b", re.IGNORECASE)
+# How many seats are wanted side by side (2026-11-24): "two seats", "three of us", "for four", "a pair"; two where the
+# words name no number.
+_GROUP = re.compile(
+	r"\b(\d|two|three|four|five|six|seven|eight)\s+(?:seats?|people|persons|of us|tickets?|passengers?)\b"
+	r"|\bfor\s+(\d|two|three|four|five|six|seven|eight)\b|\b(pair)\b", re.IGNORECASE)
 _NUMBERS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8}
 _COUNT = re.compile(
 	r"\b(?:best|top|first|show me|tell me|give me|list)\s+(\d|one|two|three|four|five|six|seven|eight)\b"
@@ -137,8 +142,8 @@ def seatWish(part):
 	"""What the user's own words ask of a seat map, or None when they speak of no seat: {"kind": WINDOW, AISLE,
 	MIDDLE or None; "zone": FRONT, BACK, AHEAD_OF_WING, BEHIND_WING, OVER_WING, EXIT or None; "row": a row number
 	or None; "nearRow": whether rows near it will do; "seat": one seat by its number ("12A") or None; "count": how
-	many seats to tell; "act": whether a seat is to be chosen, or only found and told; "together": whether the
-	words ask for seats next to each other, which is not done}."""
+	many seats to tell; "act": whether a seat is to be chosen, or only found and told; "together": how many seats
+	the words ask for next to each other, or 0}."""
 	text = " ".join(str(part or "").split())
 	if not _SEAT_WORD.search(text):
 		return None
@@ -162,7 +167,17 @@ def seatWish(part):
 	return {
 		"kind": kind, "zone": zone, "row": int(row.group(1)) if row and seat is None else None,
 		"nearRow": bool(_NEAR_ROW.search(words)), "seat": seat, "count": count, "act": bool(_ACTS.search(words)),
-		"together": bool(_TOGETHER.search(words))}
+		"together": _groupSize(words) if _TOGETHER.search(words) else 0}
+
+
+def _groupSize(words):
+	found = _GROUP.search(words)
+	if not found:
+		return 2
+	if found.group(3):
+		return 2
+	said = (found.group(1) or found.group(2)).lower()
+	return max(2, min(MAX_COUNT * 2, _NUMBERS.get(said) or int(said)))
 
 
 def _idOf(label):
@@ -491,14 +506,12 @@ def reason(seat):
 	return f"{seat.id}: " + ", ".join(parts)
 
 
-def choose(seatMap, wish):
+def choose(seatMap, wish, whole=False):
 	"""The seats that fit what was asked, the best first: ([seats], [sentences that say what could not be done as
 	asked]). Only free seats are offered. "Ahead of the wing" is only answered where the map itself says where the
 	wing is; where it does not, the sentence says so and the front rows are offered instead."""
 	notes = []
 	everything = seatMap.inOrder()
-	if wish.get("together"):
-		notes.append("VisionClaw looks for one seat at a time; it does not look for seats next to each other yet.")
 	if wish.get("seat"):
 		seat = seatMap.seats.get(wish["seat"])
 		if seat is None:
@@ -572,7 +585,84 @@ def choose(seatMap, wish):
 				notes.append(f"No free seat of that kind is in row {row}. These are the nearest rows.")
 			order = lambda seat: (abs(seat.row - row), seat.row, seat.letter)
 	pool.sort(key=order)
+	if whole:
+		return pool, notes
 	return pool[:max(1, min(MAX_COUNT, wish.get("count") or COUNT))], notes
+
+
+def together(seatMap, wish):
+	"""Seats next to each other, for as many people as the words say (wish["together"]): runs of free seats in one row
+	whose places follow each other in that row, never across the aisle (two aisle seats side by side are on its two
+	sides), each fitting where and in which row the words ask, and holding a seat of the kind asked for where one is.
+	Returns ([groups, each a list of seats, the best first; a seat is in one group only], [sentences])."""
+	size = max(2, int(wish.get("together") or 2))
+	allowed, notes = choose(seatMap, dict(wish, kind=None, together=0, seat=None), whole=True)
+	place = {seat.id: at for at, seat in enumerate(allowed)}
+	rows = {}
+	for seat in seatMap.inOrder():
+		rows.setdefault(seat.row, []).append(seat)
+	kind = wish.get("kind")
+	found = []
+	for row, inRow in rows.items():
+		for at in range(len(inRow) - size + 1):
+			run = inRow[at:at + size]
+			if any(seat.id not in place for seat in run):
+				continue
+			if any(left.kind == AISLE and right.kind == AISLE for left, right in zip(run, run[1:])):
+				continue
+			if kind and not any(seat.kind == kind for seat in run):
+				continue
+			found.append(run)
+	found.sort(key=lambda run: (min(place[seat.id] for seat in run), run[0].letter))
+	groups, used = [], set()
+	for run in found:
+		ids = {seat.id for seat in run}
+		if ids & used:
+			continue
+		groups.append(run)
+		used |= ids
+		if len(groups) >= max(1, min(MAX_COUNT, wish.get("count") or COUNT)):
+			break
+	if groups and not any(seat.kind for seat in seatMap.seats.values()):
+		notes.append("This map does not say where the aisle is, so seats offered as side by side may have the aisle between them.")
+	return groups, notes
+
+
+def groupText(group):
+	"""A group of seats in words: "10B and 10C, row 10: middle and aisle, free"."""
+	names = [seat.id for seat in group]
+	said = (", ".join(names[:-1]) + " and " + names[-1]) + f", row {group[0].row}"
+	kinds = [seat.kind for seat in group]
+	if all(kinds):
+		said += ": " + " and ".join(kinds)
+	if all(seat.free is True for seat in group):
+		said += ", free" if all(seat.stated for seat in group) else ", can be chosen"
+	prices = [f"{seat.id} {seat.price}" for seat in group if seat.price]
+	if prices:
+		said += ", " + ", ".join(prices)
+	return said
+
+
+def toldTogether(seatMap, wish, groups, notes):
+	"""The answer for seats next to each other: the map, what could not be done as asked, and the groups that fit."""
+	size = max(2, int(wish.get("together") or 2))
+	parts = [mapText(seatMap)] + list(notes)
+	if groups:
+		parts.append(("The best fit" if len(groups) == 1 else f"The best {len(groups)}") + f" for {size} people side by side: "
+			+ "; ".join(groupText(group) for group in groups) + ".")
+		if not wish.get("act"):
+			parts.append(f"To choose them, say: choose {size} seats together in row {groups[0][0].row}.")
+	else:
+		parts.append(f"No {size} free seats side by side fit what you asked for.")
+	return " ".join(parts)
+
+
+def questionTogether(groups):
+	"""Asked before seats are pressed, always: (the question, the choices, the last of which is to choose none)."""
+	if len(groups) == 1:
+		return f"Choose seats {groupText(groups[0])}? Choosing seats may cost money.", ["Yes, choose them", "No, only tell me"]
+	return ("Which seats should VisionClaw choose? Choosing seats may cost money.",
+		[groupText(group) for group in groups] + ["None, only tell me"])
 
 
 def _kindWords(kind):

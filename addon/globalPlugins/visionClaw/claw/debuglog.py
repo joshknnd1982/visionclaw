@@ -16,6 +16,8 @@ import threading
 import time
 import traceback
 
+from . import scrub
+
 DETAILED, BRIEF, OFF = "detailed", "brief", "off"
 LEVELS = (DETAILED, BRIEF, OFF)
 NAME = "visionclaw.log"
@@ -24,6 +26,9 @@ MAX_BYTES = 2 * 2 ** 20
 KEPT = 3
 # Nothing written to the log is cut, however long: the owner reads whole prompts there (2026-11-19). An entry
 # longer than the log's size is written whole into a fresh log.
+# The one thing that is not written is what looks like a secret, such as a password or a token a program printed:
+# the owner said on 2026-11-20, "Hide it everywhere, say so." It is replaced by [hidden], and the entry says that
+# something was hidden (claw/scrub.py).
 
 _lock = threading.Lock()
 _state = {"path": None, "level": OFF, "max": MAX_BYTES}
@@ -83,7 +88,11 @@ def _rotate(path):
 
 def _write(area, text):
 	try:
-		text = str(text)
+		# What looks like a secret is not written (claw/scrub.py): [hidden] stands in its place and the entry says
+		# so. Nothing else of the entry is cut.
+		text, hidden = scrub.scrub(str(text))
+		if hidden:
+			text = f"{text}\n({scrub.said(hidden)})"
 		now = time.time()
 		stamp = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now)) + f".{int(now * 1000) % 1000:03d}"
 		lines = text.splitlines() or [""]

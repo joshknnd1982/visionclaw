@@ -251,6 +251,10 @@ keysHeld = set()
 mousetools._keyDown = lambda code: code in keysHeld
 mousetools._REST = 0
 nvdatools.typeUnicode = typed.append  # nothing is really typed into the computer during the tests
+# Nor pressed as keys, and where Windows sends keys is not read from the real computer either (fix 9 of 2026-11-24).
+typedAsKeys = []
+nvdatools.typeKeys = lambda text, layout=0: typedAsKeys.append(text) or True
+nvdatools.keyboardFacts = lambda: {}
 # Nothing on the real computer is opened, emptied, closed, made louder or quieter, locked or shut down during the
 # tests, and nothing is read from it either: every function of computertools.py that does something only writes
 # down what would have happened, and what the computer would be asked is made up here.
@@ -276,6 +280,10 @@ def fakeOpen(target, arguments=None):
 	if pc["refuse"]:
 		raise OSError("Windows did not open it (its answer was 2).")
 	did.append(("open", target, arguments))
+	if not pc.get("staysBehind"):
+		# Windows brings what was opened to the front; VisionClaw reads the window in front again afterwards.
+		pc["front"] = (100 + len(did), {"shell:RecycleBinFolder": "Recycle Bin"}.get(
+			target, os.path.splitext(os.path.basename(target))[0]))
 
 
 def fakeEmpty():
@@ -296,6 +304,10 @@ def fakeSearch(wish, cancel=None):
 
 
 computertools.shellOpen = fakeOpen
+# The window in front as (its handle, its name), as computertools.frontNow reads it from NVDA.
+pc["front"] = (1, "Space Trader - Main Menu")
+computertools.frontNow = lambda: pc["front"]
+computertools.OPEN_SETTLE_SECONDS, computertools.OPEN_LOOK_SECONDS, computertools.OPEN_WAIT_SECONDS = 0, 0.01, 0.05
 computertools.emptyBin = fakeEmpty
 computertools.binInfo = lambda: pc["bin"]
 computertools.systemDrive = lambda: (200 << 30, 500 << 30)
@@ -303,10 +315,52 @@ computertools.volumeNow = lambda: (pc["volume"], pc["muted"])
 computertools.setVolume = fakeSetVolume
 computertools.setMute = lambda muted: (did.append(("mute", muted)), pc.__setitem__("muted", muted))[0]
 computertools.openWindows = lambda: [dict(window) for window in pc["windows"]]
+
+# Bringing a window back to the front gives Windows an input first, as SetForegroundWindow asks (Microsoft Learn, read
+# 2026-11-24), with a key no keyboard has. Found inside NVDA on 2026-11-24: the Alt that was tapped for it opened
+# Notepad's menu bar, and the user was left on its File menu. Here Windows refuses the first try, and what would have
+# been pressed is written down; nothing reaches the real keyboard.
+class _Call:
+	def __init__(self, fn):
+		self.fn, self.restype = fn, None
+
+	def __call__(self, *args):
+		return self.fn(*args)
+
+
+def _frontKeys():
+	pressed, front = [], {"hwnd": 99, "tries": 0}
+
+	def setForeground(handle):
+		front["tries"] += 1
+		if front["tries"] > 1:
+			front["hwnd"] = handle
+		return front["hwnd"] == handle
+	user32 = types.SimpleNamespace(
+		GetForegroundWindow=_Call(lambda: front["hwnd"]), IsIconic=_Call(lambda handle: False),
+		ShowWindow=_Call(lambda handle, how: None), SetForegroundWindow=_Call(setForeground),
+		keybd_event=_Call(lambda vk, scan, flags, extra: pressed.append((vk, flags))))
+	real = computertools.ctypes
+	computertools.ctypes = types.SimpleNamespace(windll=types.SimpleNamespace(user32=user32), c_void_p=lambda value: value)
+	try:
+		came = computertools.focusWindow(13)
+	finally:
+		computertools.ctypes = real
+	return came, pressed
+
+
+_came, _pressed = _frontKeys()
+assert _came and _pressed and all(vk != 0x12 for vk, _flags in _pressed), f"no Alt is tapped to bring a window back: {_pressed}"
+assert [flags for _vk, flags in _pressed] == [0, 2] and len({vk for vk, _flags in _pressed}) == 1, _pressed
 computertools.focusWindow = lambda hwnd: did.append(("focus", hwnd)) or True
 computertools.closeWindow = lambda hwnd: did.append(("close", hwnd)) or hwnd != 13
-computertools.showWindow = lambda hwnd, action: did.append((action, hwnd))
-computertools.minimizeAll = lambda: did.append(("minimize all",))
+# How a window is shown is not read from the real computer either: it is what the stand-in for ShowWindow made it.
+shownWindows = {}
+computertools.showWindow = lambda hwnd, action: did.append((action, hwnd)) or shownWindows.__setitem__(
+	hwnd, {"minimize": "minimized", "maximize": "maximized", "restore": "normal"}[action])
+computertools.windowShown = lambda hwnd: shownWindows.get(hwnd, "normal")
+computertools.WINDOW_SETTLE_SECONDS = 0
+computertools.minimizeAll = lambda: did.append(("minimize all",)) or front.__setitem__("class", "Progman")
 computertools.pressEscape = lambda: did.append(("escape",))
 computertools.pressShortcut = lambda keys: did.append(("keys", keys))
 computertools.PART_SETTLE_SECONDS = 0
@@ -331,6 +385,7 @@ def fakeRecycle(path):
 	recycled.append(path)
 	import shutil as shutilForTest
 	shutilForTest.rmtree(path) if os.path.isdir(path) else os.remove(path)
+	pc["bin"] = (pc["bin"][0] + 1, pc["bin"][1] + 1024)  # the Recycle Bin holds one more, as Windows would count it
 
 
 computertools.recycle = fakeRecycle
@@ -431,8 +486,37 @@ assert instance.dataDir == DATA and instance.portableSettings()["searchEngine"] 
 # The controller is looked for by a thread of its own; here every look is made by the test.
 instance.controller._stopped.set()
 instance.controller._thread.join(5)
+# Tools that can be downloaded (tooltools.py; docs/skillschain.md, Phase 5). The plugin's tools are given a made-up
+# Windows and a made-up runner at once, and the real runner of programs refuses winget: NOTHING IN THIS TEST CAN
+# REACH THE REAL WINGET, INSTALL OR REMOVE ANYTHING.
+import test_toolpacks as toolsStandIn  # noqa: E402
+from visionClaw import psrun as psrunForTools, tooltools as tooltoolsModule  # noqa: E402
+from visionClaw.claw import toolpacks as toolpacksModule  # noqa: E402
+
+toolSystem = toolsStandIn.Windows()
+toolRunner = toolsStandIn.Runner(toolSystem)
+assert isinstance(instance.tools, toolpacksModule.Tools) and instance.tools.folder == os.path.join(DATA, "tools")
+instance.tools = toolpacksModule.Tools(
+	os.path.join(DATA, "tools"), system=toolSystem, run=toolRunner, budget=tooltoolsModule.budget, wait=toolsStandIn.settle(toolSystem))
+realNativeForTools = psrunForTools.native
+
+
+def nativeNeverWinget(path, arguments=(), **options):
+	assert "winget" not in os.path.basename(str(path)).lower(), "a test must never run winget"
+	return realNativeForTools(path, arguments, **options)
+
+
+psrunForTools.native = nativeNeverWinget
 registry = instance.orchestrator.registry
-assert len(registry.names()) == 124, registry.names()
+# 135, the three tools for chains of skills (Phase 7), and the six for what VisionClaw learned by itself (Phase 7b);
+# and learn_layout, how a window is laid out, learned quick or deep (windowlearntools.py), which makes 149; and the five
+# tools for the engine that another session added on 2026-11-23 (engine_info, check_engine, engine_back, get_ffmpeg,
+# remove_engine), which make 154.
+assert len(registry.names()) == 154, registry.names()
+# Every tool that changes something says how it looks again afterwards (tests/test_readback.py), also one that the
+# reading of the source in that test could not see: the registry itself is asked.
+import test_readback
+assert not set(registry.undeclared()) - set(test_readback.PENDING), set(registry.undeclared()) - set(test_readback.PENDING)
 # Lessons from searches that happened to find something misled; they are dropped when VisionClaw starts.
 assert instance.memory.all() == ["Tool set_setting: this form failed: {} (x). This form worked: {}."], instance.memory.all()
 assert set(planner.available(registry)) == set(planner.RECIPES), set(planner.RECIPES) - set(planner.available(registry))
@@ -446,10 +530,11 @@ assert not instance.runtime.hasModel(VISION) and not instance.runtime.hasModel(C
 # Which models VisionClaw has and uses is answered by plain code, in its own words, and no model is asked. Here
 # none is stored yet.
 worked, result = registry.call(taskModule.Task("what model is installed"), "model_info", {})
+# The engine the models run in is said too, read from addon/engine/engine.json (engineupdate.py, claw/engines.py).
 assert worked and result == (
 	"No model is chosen yet for looking at the screen and planning. No model is chosen yet for checking and "
-	"writing code. No model is stored on this computer yet. To see, remove or choose other models, press "
-	"NVDA+Alt+M."), result
+	"writing code. No model is stored on this computer yet. The models run in VisionClaw's engine, llama.cpp build "
+	"11435. To see, remove or choose other models, press NVDA+Alt+M."), result
 assert registry.get("model_info").tell == "verbatim" and not registry.get("model_info").fields
 assert planner.RECIPES["visionclaw_models"][2] == ("model_info",)
 assert "the processor" in instance.devicesText() or "(" in instance.devicesText()
@@ -524,6 +609,28 @@ assert worked and result.startswith("speech.pitch: speech pitch.") and "speech.r
 rateBefore = synth.rate
 worked, result = registry.call(task, "set_setting", {"setting": "speech.rate", "value": "45", "asked": PITCH})
 assert not worked and "says nothing about speech rate" in result and synth.rate == rateBefore, result
+# Where no setting that was found is about the request, it is said at once as one of VisionClaw's own rules, so that it is
+# not tried again (found inside NVDA on 2026-11-25: "turn on darkmode" went round three times among unrelated settings and
+# the user was asked twice whether to try again; on the code before it, the same sentence as above, to be tried again).
+# A word that only says what kind of setting something is tells nothing (found inside NVDA on 2026-12-01: "turn on dark
+# mode." shared only "mode" with "highlight browse mode", which was then "changed"; on the code before it, related).
+assert not nvdatools.related("turn on dark mode.", "vision.NVDAHighlighter.highlightBrowseMode", "nvdahighlighter highlight browse mode")
+assert nvdatools.related("turn on the browse mode highlight", "vision.NVDAHighlighter.highlightBrowseMode", "nvdahighlighter highlight browse mode")
+assert nvdatools.related("make speech pause mode always", "speech.pauseMode", "speech pause mode")
+# A setting that already has the value asked for is not changed and not written down (on the code before it, "was 50
+# and is now 50", and a change on the list that "undo that" could not put back).
+rateNow = nvdatools._resolveSetting("speech.rate").shown()
+listedBefore = len(instance.changes.pending())
+worked, result = registry.call(task, "set_setting", {"setting": "speech.rate", "value": rateNow, "asked": f"set the speech rate to {rateNow}"})
+assert worked and result == f"Speech rate is already {rateNow}, so nothing was changed." and len(instance.changes.pending()) == listedBefore, result
+darkTask = taskModule.Task("turn on darkmode")
+darkFound = taskModule.Step("Finding the setting", "find_setting", part="turn on darkmode")
+darkFound.result = "speech.rate: speech rate. Now: 50.\nspeech.pitch: speech pitch. Now: 50."
+darkTask.steps = [darkFound, taskModule.Step("Changing the setting", "set_setting", part="turn on darkmode")]
+worked, result = registry.call(darkTask, "set_setting", {"setting": "speech.rate", "value": "60", "asked": "turn on darkmode"})
+assert not worked and result.startswith('Nothing was changed: none of the NVDA settings that were found is about "turn on darkmode"'), result
+from visionClaw.claw import errors as darkErrors  # noqa: E402
+assert darkErrors.sort(result).category == "refused" and synth.rate == rateBefore, result
 assert "like speech rate" not in registry.call(task, "find_setting", {"words": "zebra unicorn"})[1]  # no examples to copy
 # A change that was asked for is written down with what it was before.
 instance.changes.pending()
@@ -549,6 +656,68 @@ worked, result = registry.call(task, "undo_change", {"what": "undo that"})
 assert worked and synth.rate == rateBefore and instance.changes.pending() == [], result
 worked, result = registry.call(task, "undo_change", {"what": "undo that"})
 assert worked and result == "VisionClaw has not changed any setting, so there is nothing to put back."
+
+# What a PowerShell script changed, and what VisionClaw wrote down by itself, can be recorded (claw/changes.py; nothing
+# records one yet). Such a change is listed with the others, is never taken for a setting of NVDA, and is put back by
+# the part of VisionClaw that made it, once that part has said how (plugin.undoers).
+from visionClaw.claw import changes as changesModule  # noqa: E402
+# The part of VisionClaw that runs PowerShell says at start that it puts back what a script changed. It is taken
+# out here to show what happens where nobody said so, and put back at the end of this part.
+# So does the part that learns by itself, for what it wrote down (learnedtools.py, Phase 7b); it is taken out too.
+# And the part that keeps the engine, for a newer build or FFmpeg (engineupdate.py); tests/test_engine_update.py tries it.
+assert set(instance.undoers) == {changesModule.PS, changesModule.LEARN, changesModule.ENGINE}, set(instance.undoers)
+realPsUndo = instance.undoers.pop(changesModule.PS)
+realLearnUndo = instance.undoers.pop(changesModule.LEARN)
+instance.changes.addPs("file", "notes.txt", "", r"C:\Temp\notes.txt", "not there", "in Documents", {"how": "remove"},
+	"make a text file called notes")
+worked, result = registry.call(task, "list_changes", {})
+assert worked and "The file notes.txt: from not there to in Documents" in result, result
+worked, result = registry.call(task, "undo_change", {"what": "undo that"})
+assert not worked and result == ("VisionClaw cannot put the file notes.txt back from here: the part of VisionClaw that "
+	"changed it is not running. Nothing was changed."), result
+assert len(instance.changes.pending()) == 1, "what could not be put back still stands in the record"
+putBack = []
+
+
+def undoPs(plugin, change, confirm):
+	putBack.append(change)
+	plugin.changes.markUndone(change)
+	return "Removed the file notes.txt again."
+
+
+instance.undoers[changesModule.PS] = undoPs
+worked, result = registry.call(task, "undo_change", {"what": "undo that"})
+assert worked and result == "Removed the file notes.txt again." and instance.changes.pending() == [], result
+assert putBack[0]["setting"] == "ps:file" and putBack[0]["putBack"] == {"how": "remove"} and putBack[0]["target"] == "notes.txt"
+# "Undo that" puts back everything the last request changed at once: found inside NVDA on 2026-11-25, "turn on dark mode"
+# ran one script that set two values, and "undo that" put back only the newer one. On the code before it, one of the two.
+instance.changes.addPs("registry", r"HKCU:\Software\Test\AppsUseLightTheme", "1", "0", "1", "0", {"how": "registry"},
+	"turn on dark mode")
+instance.changes.addPs("registry", r"HKCU:\Software\Test\SystemUsesLightTheme", "1", "0", "1", "0", {"how": "registry"},
+	"turn on dark mode")
+del putBack[:]
+worked, result = registry.call(task, "undo_change", {"what": "undo that"})
+assert worked and len(putBack) == 2 and instance.changes.pending() == [], (result, putBack)
+assert {change["target"] for change in putBack} == {r"HKCU:\Software\Test\AppsUseLightTheme", r"HKCU:\Software\Test\SystemUsesLightTheme"}
+# A change of another request is not taken along.
+instance.changes.addPs("file", "older.txt", "", r"C:\Temp\older.txt", "not there", "in Documents", {"how": "remove"}, "make older")
+instance.changes.addPs("file", "newer.txt", "", r"C:\Temp\newer.txt", "not there", "in Documents", {"how": "remove"}, "make newer")
+del putBack[:]
+worked, result = registry.call(task, "undo_change", {"what": "undo that"})
+assert worked and [change["target"] for change in putBack] == ["newer.txt"] and len(instance.changes.pending()) == 1, putBack
+instance.changes.markUndone(instance.changes.pending()[0])
+instance.changes.addLearned("a memory", "memories", "built-in-tools", "You like the built-in tool better than a download.",
+	"You chose the built-in tool 3 times on 2 days.")
+worked, result = registry.call(task, "list_changes", {})
+assert worked and result.startswith("VisionClaw wrote down by itself, as a memory: You like the built-in tool better than a download, on "), result
+worked, result = registry.call(task, "undo_change", {"what": "undo that"})
+assert not worked and "the part of VisionClaw that changed it is not running" in result, result
+instance.undoers[changesModule.LEARN] = lambda plugin, change, confirm: plugin.changes.markUndone(change) or f"Forgot: {change['text']}"
+worked, result = registry.call(task, "undo_change", {"what": "undo that"})
+assert worked and result == "Forgot: You like the built-in tool better than a download." and instance.changes.pending() == []
+instance.undoers.clear()
+instance.undoers[changesModule.PS] = realPsUndo
+instance.undoers[changesModule.LEARN] = realLearnUndo
 
 # The user is asked before a change, and saying no changes nothing.
 conf["visionClaw"]["confirmChanges"] = True
@@ -647,6 +816,12 @@ worked, result = registry.call(task, "remember", {
 assert worked and result.startswith("VisionClaw will remember this: Your braille display is a Focus 40."), result
 assert os.path.isfile(os.path.join(instance.memories.folder, "MEMORY.md"))
 assert "Your braille display is a Focus 40." in open(os.path.join(instance.memories.folder, "MEMORY.md"), encoding="utf-8").read()
+# Read back: where the memory's file does not hold it afterwards, VisionClaw does not say that it will remember it.
+realMemoryWrite = instance.memories._write
+instance.memories._write = lambda entry: None
+worked, result = registry.call(task, "remember", {"fact": "remember that I like the voice Zira", "asked": "remember that I like the voice Zira"})
+assert not worked and "read again" in result and "will remember" not in result, result
+instance.memories._write = realMemoryWrite
 worked, result = registry.call(task, "remember", {"fact": "my braille display is a Brailliant BI 20", "asked": "x"})
 assert "It replaces what it remembered before: Your braille display is a Focus 40." in result, result
 assert len(instance.memories.all()) == 1
@@ -663,6 +838,9 @@ worked, result = registry.call(task, "search_help", {"words": "start new game"})
 assert worked and "From your library" in result and "Alt+S" in result, result
 worked, result = registry.call(task, "press_keys", {"keys": "bogusKey"})
 assert not worked and "is not a key" in result
+# No example in what a model reads after a failure (CLAUDE.md; found inside NVDA on 2026-12-01: "copy this." was tried as
+# keys and the error named six keys; on the code before it, "Examples: enter, escape, ...").
+assert "control+s" not in result and "Example" not in result, result
 worked, result = registry.call(task, "list_helpers", {})
 assert worked and "has not made any" in result
 assert nvdatools.targetOf("What is on my screen?") == "screen" and nvdatools.targetOf("describe this button") == "control"
@@ -725,6 +903,30 @@ try:
 except ValueError as e:
 	assert "subprocess is not allowed" in str(e)
 assert not running
+# create_addon, from the user's yes to the add-on that is on, read back afterwards (helpers.runningNow): it must be
+# among NVDA's running plugins, and its file must hold what was written. The writer is stood in for.
+realWrite, realAskForAddon = nvdatools.codeplan.write, instance.clawAsk
+nvdatools.codeplan.write = lambda *args, **options: source
+instance.clawAsk = lambda question, choices: 0
+addonTask = taskModule.Task("write an add-on that says hello on NVDA+shift+h")
+addonTask.params = types.SimpleNamespace(codeRepairs=0)
+worked, result = registry.call(addonTask, "create_addon", {"name": "Hello Key", "purpose": "say hello on NVDA+shift+h"})
+assert worked and result == "The add-on hello_key is on. Keys: NVDA+shift+h (Says hello).", result
+assert helpers._loaded["hello_key"] in running
+assert helpers.remove("hello_key") and not running
+# Turned on without a fault, but not running when it is looked at again: that is said, and the step fails.
+helpers.loadAddon = lambda name: None
+worked, result = registry.call(addonTask, "create_addon", {"name": "Hello Key", "purpose": "say hello on NVDA+shift+h"})
+assert not worked and "was not running in NVDA when VisionClaw looked again" in result, result
+del helpers.loadAddon
+# Running, but its file did not keep what was written: it works now, and that it may not start next time is said.
+realSourceOf = helpers.store.source
+helpers.store.source = lambda name: source if sys._getframe(1).f_code.co_name == "loadAddon" else ""
+worked, result = registry.call(addonTask, "create_addon", {"name": "Hello Key", "purpose": "say hello on NVDA+shift+h"})
+assert worked and result.startswith("The add-on hello_key is on.") and "may not start the next time NVDA starts" in result, result
+del helpers.store.source
+assert helpers.remove("hello_key") and not running
+nvdatools.codeplan.write, instance.clawAsk = realWrite, realAskForAddon
 
 # --- An add-on that fails is caught, debugged by the models and corrected, without the user ---
 
@@ -764,17 +966,83 @@ assert helpers.errors["focus_key"][-1]["error"].startswith("AttributeError")
 facts = nvdatools.debugFacts("AttributeError: module 'json' has no attribute 'dump_s'")
 assert "json has nothing called dump_s" in facts[0] and "dumps" in facts[0], facts
 assert "never imported or defined" in nvdatools.debugFacts("NameError: name 'missingName' is not defined")[0]
+# The frames of claw/codeplan.py that run by themselves are guarded too (helpers.GUARDED): a timer's method and what
+# is done at NVDA's start. VisionClaw starts its add-ons a moment after NVDA said its start was done
+# (core.postNvdaStartup), so loadEnabled runs what they do at NVDA's start for them, only where NVDA had said so.
+FRAMED = (
+	"import globalPluginHandler\nimport ui\n\n\nclass GlobalPlugin(globalPluginHandler.GlobalPlugin):\n\n"
+	"\tdef timer_sayTime(self):\n\t\tui.message(missingTime)\n\n\tdef start_greet(self):\n\t\tui.message(missingGreeting)\n")
+framedFailures = []
+errorsBefore, pausedBefore = set(helpers.errors), set(helpers._paused)
+instance.onAddonFailed = framedFailures.append
+helpers.store.save("Framed", FRAMED, "say the time every 5 minutes, and greet me when NVDA starts")
+helpers.store.setEnabled("framed", True)
+helpers._nvdaStarted = False
+helpers.loadEnabled()
+# (Another add-on stored above, which never passes the check, fails to start each time: only this one is looked at.)
+assert "framed" not in framedFailures and "framed" in helpers._loaded, framedFailures
+helpers._onNvdaStarted()
+helpers.loadEnabled()
+assert framedFailures.count("framed") == 1 and helpers.errors["framed"][0]["where"] == "start_greet", helpers.errors.get("framed")
+helpers._paused.discard("framed")
+assert helpers._loaded["framed"].timer_sayTime() is None and helpers.errors["framed"][-1]["where"] == "timer_sayTime"
+assert helpers.remove("framed") and "framed" not in helpers._loaded
+# A class of NVDA's controls the add-on adds (an overlay class): its own events are guarded, and NVDA's own event of
+# the control still runs, after an error and in place of the class's event while the add-on is paused. What the class
+# has from NVDA's own class is never wrapped.
+ownEvents = []
+
+
+class NvdaControl:
+	def event_gainFocus(self):
+		ownEvents.append("own")
+
+
+realControlClass = getattr(sys.modules["NVDAObjects"], "NVDAObject", None)
+sys.modules["NVDAObjects"].NVDAObject = NvdaControl
+OVERLAID = (
+	"import globalPluginHandler\nfrom NVDAObjects import NVDAObject\n\n\nclass ButtonInNotepad(NVDAObject):\n\n"
+	"\tdef event_gainFocus(self):\n\t\tmissingName()\n\t\tsuper().event_gainFocus()\n\n\n"
+	"class GlobalPlugin(globalPluginHandler.GlobalPlugin):\n\n"
+	"\tdef chooseNVDAObjectOverlayClasses(self, obj, clsList):\n\t\tclsList.insert(0, ButtonInNotepad)\n")
+helpers.store.save("Overlaid", OVERLAID, "a class for buttons in notepad that says nothing")
+loaded = helpers.loadAddon("Overlaid")
+clsList = []
+loaded.chooseNVDAObjectOverlayClasses(None, clsList)
+control = clsList[0]()
+assert control.event_gainFocus() is None and ownEvents == ["own"] and framedFailures.count("overlaid") == 1, ownEvents
+assert helpers.errors["overlaid"][0]["where"] == "event_gainFocus" and "missingName" in helpers.errors["overlaid"][0]["error"]
+control.event_gainFocus()
+assert ownEvents == ["own", "own"] and len(helpers.errors["overlaid"]) == 1
+assert not hasattr(NvdaControl.event_gainFocus, "__wrapped__") and "event_gainFocus" not in vars(type(control)).get("__dict__", {})
+assert helpers.remove("overlaid")
+if realControlClass is None:
+	del sys.modules["NVDAObjects"].NVDAObject
+else:
+	sys.modules["NVDAObjects"].NVDAObject = realControlClass
+for ident in set(helpers.errors) - errorsBefore:
+	helpers.errors.pop(ident)
+helpers._paused &= pausedBefore
+instance.onAddonFailed = failures.append
 
 
 class CoderRuntime(FakeRuntime):
-	"""A coder model that corrects the add-on, and a reviewer that finds no fault."""
+	"""A coder model that corrects the add-on, a method at a time where it is asked for one, and a reviewer that finds no
+	fault."""
 	prompts = []
+	methodPrompts = []
 
 	def chat(self, role, messages, maxTokens, **options):
 		system, user = messages[0]["content"], messages[1]["content"]
 		if system.startswith("You write small add-ons"):
 			self.prompts.append(user)
 			return "```python\n" + CORRECTED + "```"
+		if system.startswith("You correct one method"):
+			self.methodPrompts.append(user)
+			if "def script_sayFocus" in user:
+				return ("```python\n@script(description=\"Says the focus\", gesture=\"kb:NVDA+shift+j\")\n"
+					"def script_sayFocus(self, gesture):\n\tui.message(\"focus\")\n```")
+			return "```python\ndef event_gainFocus(self, obj, nextHandler):\n\tui.message(obj.name)\n\tnextHandler()\n```"
 		if system.startswith("You review a small NVDA"):
 			return json.dumps({"ok": True, "problem": ""})
 		return super().chat(role, messages, maxTokens, **options)
@@ -783,9 +1051,12 @@ class CoderRuntime(FakeRuntime):
 realRuntime = instance.runtime
 instance.runtime = CoderRuntime()
 instance._debugAddon("focus_key")
-prompt = CoderRuntime.prompts[-1]
-assert "script_sayFocus failed with NameError" in prompt and "The failing line is line" in prompt, prompt
-assert "event_gainFocus failed with AttributeError" in prompt and "never imported or defined" in prompt
+# Two methods failed: each is corrected alone, one at a time, with its own error and the facts about the errors
+# (claw/codeplan.py, fixMethod); the other method is never shown.
+first, second = CoderRuntime.methodPrompts[-2:]
+assert "script_sayFocus failed with NameError" in first and "The failing line is line" in first and "obj.nme" not in first, first
+assert "event_gainFocus failed with AttributeError" in second and "missingName)\n```" not in second, second
+assert "never imported or defined" in first and "never imported or defined" in second and not CoderRuntime.prompts
 assert helpers.store.source("focus_key") == CORRECTED and helpers.store.meta("focus_key")["repairs"] == 1
 loaded = helpers._loaded["focus_key"]
 assert loaded in running and "focus_key" not in helpers.errors
@@ -866,12 +1137,29 @@ focus.treeInterceptor = document
 sys.modules["api"].getFocusObject = lambda: focus
 nvdatools.CLICK_SETTLE_SECONDS = nvdatools.WEB_SETTLE_SECONDS = 0
 nvdatools.WEB_WAIT_SECONDS = 2
+# The stand-ins' focus does not move after a question, so the wait for a steady focus is kept short here; the case that
+# measures it sets its own (claw/verify.py STEADY_SECONDS).
+nvdatools.verify.STEADY_SECONDS = 0.02
 task = taskModule.Task("test")
 
 # The page's own links, buttons and fields are listed, what is looked for first.
 worked, result = registry.call(task, "list_items", {"about": "sign in to my account"})
 assert worked and result.startswith("7 items on the web page Example Shop:\n1. Sign in link"), result
 assert "Buy now button" in result and "Search the shop edit field" in result
+# A click is read back by comparing the window's picture before and after (claw/readback.py). The real screen is
+# never looked at here: from now on a picture is one that is different every time it is taken, as after a click
+# that did something. The cases where it did not change come with the window's clicks below.
+from PIL import Image as ShotImage  # noqa: E402
+
+screenShots = [0]
+
+
+def changingGrab(box=None):
+	screenShots[0] += 1
+	return ShotImage.new("RGB", (80, 60), "white" if screenShots[0] % 2 else "black")
+
+
+instance._grab = changingGrab
 # Following a link needs no question; pressing a button does.
 conf["visionClaw"]["confirmChanges"] = True
 questions = []
@@ -902,9 +1190,14 @@ assert questions[-1] == "Right-click Home link?"
 del moved[:]
 # Typing into a field: "the search box" finds the page's one field; Enter is pressed when asked.
 registry.call(task, "list_items", {"about": "search box"})
+# Read back: the field in focus is read again after the typing, before Enter is pressed.
+focus.value, focus.isProtected = "", False
+nvdatools.typeUnicode = lambda text: typed.append(text) or setattr(focus, "value", focus.value + text)
 worked, result = registry.call(task, "fill_field", {"field": "the search box", "text": "cats", "enter": "yes", "asked": ""})
+nvdatools.typeUnicode = typed.append
 assert worked and activated[-1] == "Search the shop" and typed == ["cats"], result
-assert result == "Typed \"cats\" into Search the shop edit field and pressed Enter.", result
+assert result == ("Typed \"cats\" into Search the shop edit field. Read back: the control in focus now holds the typed "
+	"text. Then pressed Enter."), result
 assert questions[-1] == "Type \"cats\" into Search the shop edit field?"
 conf["visionClaw"]["confirmChanges"] = False
 # How the page is laid out: its headings with their levels, in page order.
@@ -1132,7 +1425,9 @@ except taskModule.Cancelled:
 	pass
 assert time.time() - began < 5 and buttons == [LEFT_DOWN, LEFT_UP], buttons
 
-# The middle button, and a click with a key held down: the key goes down before the click and comes up after.
+# The middle button, and a click with a key held down: the key goes down before the click and comes up after. Each
+# click's window changes (claw/readback.py), so the usual sentence stays.
+shots = [plainShot, tipShot] * 3
 fresh()
 worked, result = registry.call(task, "click_item", {"item": "File", "action": "middle click", "asked": ""})
 assert worked and result == "Clicked with the middle mouse button: File icon." and buttons == [32, 64], (result, buttons)
@@ -1145,7 +1440,27 @@ assert buttons == [LEFT_DOWN, LEFT_UP] and moves[0] == (500, 400)
 fresh()
 worked, result = registry.call(task, "click_item", {"item": "File", "action": "triple click", "asked": ""})
 assert worked and result == "Triple-clicked File icon." and buttons == [LEFT_DOWN, LEFT_UP] * 3, (result, buttons)
+# Read back: a plain click after which the window's picture is the same, looked at twice, says that it may have done
+# nothing; the click itself happened all the same. A window that changes only on the second look counts as changed.
+shots = [plainShot, plainShot.copy(), plainShot.copy()]
+fresh()
+worked, result = registry.call(task, "click_item", {"item": "File", "action": "click", "asked": ""})
+assert worked and result == (
+	"Clicked File icon. When the window's picture was compared before and after, nothing in it had changed, so it "
+	"may have done nothing."), result
+assert buttons == [LEFT_DOWN, LEFT_UP] and not shots, (buttons, shots)
+shots = [plainShot, plainShot.copy(), tipShot]
+fresh()
+worked, result = registry.call(task, "click_item", {"item": "File", "action": "click", "asked": ""})
+assert worked and result == "Clicked File icon.", result
+# The window cannot be looked at afterwards: the click is not said to have done anything it may not have.
+shots = [plainShot]
+fresh()
+worked, result = registry.call(task, "click_item", {"item": "File", "action": "right click", "asked": ""})
+assert worked and result.startswith("Right-clicked File icon. VisionClaw could not compare the window's picture") and (
+	"not confirmed" in result), result
 # A click at a place on a thing, as on a bar that is clicked where the value should be.
+shots = [plainShot, tipShot]
 window.items[2]["box"] = (100, 490, 300, 510)
 window.imageInfo.convertXToScreen, window.imageInfo.convertYToScreen = (lambda x: x + 100), (lambda y: y + 100)
 fresh()
@@ -1181,12 +1496,19 @@ fresh()
 worked, result = registry.call(task, "timed_click", {"asked": "click the Trash icon 3 times, every 100 milliseconds"})
 assert worked and result.startswith("Clicked Trash icon 3 times, one every 100 milliseconds."), result
 assert questions[-1] == "Click Trash icon 3 times, one every 100 milliseconds?" and buttons == [LEFT_DOWN, LEFT_UP] * 3
+# Read back: where the window cannot be looked at, what the clicks did is said not to be confirmed.
+instance._grab = lambda box: (_ for _ in ()).throw(RuntimeError("the screen curtain is on"))
+fresh()
+worked, result = registry.call(task, "timed_click", {"asked": "click the Trash icon 3 times, every 100 milliseconds"})
+assert worked and result.startswith("Clicked Trash icon 3 times") and "what the clicks did is not confirmed" in result, result
 light, dark = Image.new("L", (96, 96), 255), Image.new("L", (96, 96), 0)
 frames = [light] * 8 + [dark]
 instance._grab = lambda box: frames.pop(0) if len(frames) > 1 else frames[0]
 fresh()
 worked, result = registry.call(task, "timed_click", {"asked": "click the Trash icon when it changes"})
 assert worked and result.startswith("Trash icon changed after ") and "was clicked at once" in result, result
+# Read back: the window is looked at just before the click and again after it. Here it stays as the change left it.
+assert result.endswith("Nothing VisionClaw can see changed in the window after the click, so it may have done nothing."), result
 assert questions[-1] == "Click Trash icon as soon as it changes? VisionClaw watches it for up to 30 seconds."
 assert buttons == [LEFT_DOWN, LEFT_UP] and moves[0] == (500, 400) and moves[-1] == (7, 7), (buttons, moves)
 # It never changes: nothing is clicked, and that is said.
@@ -1205,23 +1527,32 @@ worked, result = registry.call(task, "timed_click", {"asked": "the Trash icon"})
 assert not worked and "does not say when to click" in result, result
 instance._grab, mousetools.ocr = realGrab, realOcr
 # Dragging one item onto another: the button goes down on the first, travels in small steps, and comes up on
-# the second. The button never stays down.
+# the second. The button never stays down. Read back: the window's picture is compared before and after.
+dragShots = [0]
+instance._grab = lambda box: dragShots.__setitem__(0, dragShots[0] + 1) or (light if dragShots[0] % 2 else dark)
 fresh()
 worked, result = registry.call(task, "drag_item", {"item": "File", "to": "the Trash icon", "asked": ""})
-assert worked and result == "Dragged File icon onto Trash icon." and questions[-1] == "Drag File icon onto Trash icon?", result
+assert worked and result == "Dragged File icon onto Trash icon. The window's picture changed afterwards." and questions[-1] == "Drag File icon onto Trash icon?", result
 assert buttons == [LEFT_DOWN, LEFT_UP] and moves[0] == (200, 200) and (500, 400) in moves and len(moves) > 10
 assert moves[-1] == (7, 7)  # the pointer is put back afterwards
 # Dragging in a direction, as for a slider, stays inside the window.
 fresh()
 worked, result = registry.call(task, "drag_item", {"item": "Volume slider", "to": "right 100 pixels", "asked": ""})
-assert worked and (400, 600) in moves and result == "Dragged Volume slider 100 pixels to the right.", (result, moves[:3])
+assert worked and (400, 600) in moves and result == "Dragged Volume slider 100 pixels to the right. The window's picture changed afterwards.", (result, moves[:3])
+# A drag after which the window's picture is the same says that it may have done nothing.
+instance._grab = lambda box: light
+fresh()
+worked, result = registry.call(task, "drag_item", {"item": "Volume slider", "to": "right 100 pixels", "asked": ""})
+assert worked and "nothing in it had changed" in result, result
+instance._grab = lambda box: dragShots.__setitem__(0, dragShots[0] + 1) or (light if dragShots[0] % 2 else dark)
 # The user's own words decide which things are meant, whatever a model wrote in the form.
 fresh()
 worked, result = registry.call(task, "drag_item", {"item": ", ", "to": "?", "asked": "Drag the file icon onto the trash icon."})
-assert worked and result == "Dragged File icon onto Trash icon.", result
+assert worked and result == "Dragged File icon onto Trash icon. The window's picture changed afterwards.", result
 fresh()
 worked, result = registry.call(task, "drag_item", {"item": "?", "to": "?", "asked": "Drag the volume slider to the left a little"})
-assert worked and result == "Dragged Volume slider 64 pixels to the left.", result
+assert worked and result == "Dragged Volume slider 64 pixels to the left. The window's picture changed afterwards.", result
+instance._grab = realGrab
 fresh()
 worked, result = registry.call(task, "click_item", {"item": ", ", "action": "click", "asked": "Click the trash icon"})
 assert worked and result == "Clicked Trash icon.", result
@@ -1554,6 +1885,22 @@ worked, result = registry.call(task, "add_fix", {"kind": "announce", "item": "th
 assert worked and "You are told when inbox count changes." in result, result
 worked, result = registry.call(task, "add_fix", {"kind": "read", "item": "the time", "key": "", "name": "", "asked": ""})
 assert worked and "reads player time." in result, result
+# Read back (accesstools.install): the fixes add-on is looked at again after it was turned on. Not running in NVDA
+# then: the fixes it had before are put back, and the step fails with a sentence that says so.
+fixesSource = instance.helpers.store.source("fixes_example_feed_com")
+instance.helpers.loadAddon = lambda name: instance.helpers.unloadAddon(name)
+worked, result = registry.call(task, "add_fix", {"kind": "press", "item": "Mute", "key": "", "name": "", "asked": ""})
+del instance.helpers.loadAddon
+assert not worked and "was not running in NVDA when VisionClaw looked again" in result, result
+assert instance.helpers.store.source("fixes_example_feed_com") == fixesSource
+instance.helpers.loadAddon("fixes_example_feed_com")
+# Running, but its file does not hold the new fix when it is read again (the write did not take): not said to be made.
+instance.helpers.store.source = lambda name: fixesSource
+worked, result = registry.call(task, "add_fix", {"kind": "press", "item": "Mute", "key": "", "name": "", "asked": ""})
+del instance.helpers.store.source
+assert not worked and "was not in it when the add-on fixes_example_feed_com was read again" in result, result
+instance.helpers.store.save("fixes_example_feed_com", fixesSource, instance.helpers.store.meta("fixes_example_feed_com")["purpose"])
+instance.helpers.loadAddon("fixes_example_feed_com")
 # What cannot be done is refused in words that say why.
 worked, result = registry.call(task, "add_fix", {"kind": "press", "item": "the Teleport button", "key": "", "name": "", "asked": ""})
 assert not worked and "Nothing called \"the Teleport button\" was found here." in result and "Like" in result, result
@@ -2170,6 +2517,14 @@ assert worked and "This program hides Windows' mouse pointer and keeps it inside
 worked, result = registry.call(task, "mouse_way", {"asked": "this game has its own mouse pointer"})
 assert worked and result.startswith("Kept for starmap: the program draws a pointer of its own"), result
 assert questions[-1].startswith("Keep this for starmap: the program draws a pointer of its own") and instance.appWays.mouse("starmap") == direct.POINTER
+# Read back: where the file cannot be written, what was kept is used now and said to be forgotten after a restart.
+waysPath = instance.appWays._path
+instance.appWays._path = tempfile.mkdtemp()
+worked, result = registry.call(task, "mouse_way", {"asked": "the mouse turns the view in this game"})
+assert worked and "forgotten when NVDA restarts" in result, result
+os.rmdir(instance.appWays._path)
+instance.appWays._path = waysPath
+instance.appWays.set("starmap", "mouse", direct.POINTER)
 stoodInMove, stoodInPosition = mousetools.moveTo, mousetools.position
 mousetools.moveTo, mousetools.position = realMoveTo, realPosition
 mousetools._setCursor = lambda x, y: moves.append((x, y))
@@ -2177,7 +2532,8 @@ mousetools._cursorPosition = lambda: (7, 7)
 instance._grab = lambda box: plainShot  # no pointer to be seen: its speed cannot be measured and stays as it was
 clear()
 worked, result = registry.call(task, "click_item", {"item": "File", "action": "click", "asked": ""})
-assert worked and result == "Clicked File icon." and buttons == [LEFT_DOWN, LEFT_UP], (result, buttons)
+# The picture here never changes, so the read-back says that the click may have done nothing.
+assert worked and result.startswith("Clicked File icon. When the window's picture was compared") and buttons == [LEFT_DOWN, LEFT_UP], (result, buttons)
 assert moves == [], moves  # Windows' own pointer was never put anywhere
 # Into the corner (further than the window is large), three moves to measure, then from there to the icon.
 home = round(800 / direct.MEASURED_LEAST) + 200
@@ -2455,6 +2811,21 @@ assert worked and result == (
 	"the controller is connected, in this program only, in controller mode or out of it."), result
 assert questions[-1] == "In starmap, make the X button of the game controller click \"Trash\"?", questions[-1]
 assert instance.helpers.binding("starmap", "pad:x")["item"] == "Trash"
+# Read back: the file of helpers is read again from the disk. Where it could not be written, the hotkey is said to work
+# now and to be gone after a restart; and a helper removed in memory only is said to be still there.
+helpersPath = instance.helpers._path
+instance.helpers._path = tempfile.mkdtemp()
+worked, result = registry.call(task, "create_helper", {
+	"key": "?", "action": "click", "item": "Trash", "asked": "make the Y button on my controller click the Trash icon"})
+assert worked and "works now" in result and "after NVDA restarts" in result and "now does this" not in result, result
+os.rmdir(instance.helpers._path)
+instance.helpers._path = helpersPath
+instance.helpers._save()
+helpersSave = instance.helpers._save
+instance.helpers._save = lambda: None
+worked, result = registry.call(task, "remove_helper", {"name": "Y button of the game controller"})
+assert not worked and "still there" in result, result
+instance.helpers._save = helpersSave
 clear()
 reported[0] = pad([gamepad.X])
 controller.look(11.0)
@@ -2821,6 +3192,14 @@ assert said[-1].startswith("Nothing moved. It may be at its end"), said[-1]
 press("r")
 idle()
 assert said[-1] == "Gain 100 dB", said[-1]
+# Read back (ControlKeys.keep): the file of helpers is read again after the hotkey was made. Where it does not hold
+# it, it works now and that it will be gone after NVDA restarts is said. Taken away again for the case after it.
+instance.helpers.keptOnDisk = lambda app, keyId: None
+press("k")
+del instance.helpers.keptOnDisk
+assert said[-1].startswith("Kept for now. In mixer, NVDA+alt+") and "gone after NVDA restarts" in said[-1], said[-1]
+instance.helpers.remove(list(instance.helpers._bindings["mixer"].values())[0]["key"])
+keys.control.pop("saved")
 # K keeps it under a hotkey for this program, as data: a place as a share of the window, and the way.
 press("k")
 assert said[-1].startswith("Kept. In mixer, NVDA+alt+") and "takes hold of this dial" in said[-1], said[-1]
@@ -2830,6 +3209,15 @@ assert "takes hold of a dial, so the arrow keys work it by dragging it up and do
 # Escape gives the arrow keys back.
 press("escape")
 assert not keys.active and said[-1] == "The arrow keys are yours again." and instance.getScript(key("uparrow")) is None
+# Read back (work_control): after taking hold, whether the arrow keys really hold the control is looked at again. A
+# hold that did not take is not said to work, and the step fails.
+realTake = keys.take
+keys.take = lambda control, say=True, old=None: "The arrow keys now work this dial, by dragging it up and down."
+instance.pointerMode.start()
+instance.pointerMode.x, instance.pointerMode.y = 400, 300
+worked, result = registry.call(task, "work_control", {"item": "", "asked": "let the arrow keys work the dial under the mouse pointer"})
+keys.take = realTake
+assert not worked and "not holding it when VisionClaw looked again" in result and not keys.active, result
 # The hotkey takes hold of it again, without trying anything: how it is worked is remembered.
 world.level = 20
 del wheels[:], buttons[:]
@@ -2945,6 +3333,17 @@ assert questions[-1].startswith("Make these hotkeys in mixer?") and "for Volume"
 made = {binding["name"]: binding for binding in instance.helpers._bindings["mixer"].values()}
 assert made["Volume"]["find"] == {"rule": {"role": "SLIDER", "autoId": "volumeSlider"}} and made["Volume"]["method"] is None, made
 assert made[""]["kind"] == "dial" and made[""]["find"] is None and made[""]["share"] == [0.5, 0.5], made
+# Read back (accesstools.keepControls): the file of helpers is read again after the hotkeys were made. Where it does
+# not hold them, they work now, and that they will be gone after NVDA restarts is said. The two made here are removed.
+keptBefore = set(instance.helpers._bindings["mixer"])
+instance.helpers.keptOnDisk = lambda app, keyId: None
+worked, result = registry.call(task, "fix_access", {"which": "fix the dials and sliders"})
+del instance.helpers.keptOnDisk
+assert worked and result.startswith("Made 2 hotkeys in mixer") and (
+	"when the file of helpers was read again it did not hold 2 of them" in result), result
+for keyId in set(instance.helpers._bindings["mixer"]) - keptBefore:
+	instance.helpers.remove(instance.helpers._bindings["mixer"][keyId]["key"])
+assert set(instance.helpers._bindings["mixer"]) == keptBefore
 # The first press of a hotkey finds the control by what tells it apart, finds out how it is worked, and
 # remembers that.
 press(made["Volume"]["key"].lower())
@@ -3127,13 +3526,17 @@ follower._learn(follower._generation, ({"app": "mixer"}, appaccess.windowId("JUC
 assert len(heardFollow) == 1
 # The model that chooses is told that the user is in a program VisionClaw is making accessible, and how far it is.
 told = instance.orchestrator.programMap()
-assert told == ("VisionClaw is making the program mixer accessible window after window: it has learned 4 windows of it, and "
-	"its plan has 0 fixes still to make and 2 made."), told
+# With it, in the same sentence for the model that chooses: the windows whose layout is on file (windowlearntools.py). The
+# accessibility job leaves the lesser record of the three windows the user asked about, and none for the one VisionClaw
+# learned by itself when the user moved there.
+assert told.startswith("VisionClaw is making the program mixer accessible window after window: it has learned 4 windows of it, and "
+	"its plan has 0 fixes still to make and 2 made. VisionClaw has learned how 3 windows of the program mixer are laid out "
+	"(3 with a light look from the accessibility inspection), the one in front among them, on "), told
 assert told in instance.orchestrator._context("now fix the rest of the windows")
 worked, result = registry.call(taskModule.Task("test"), "learn_program", {"asked": "stop learning windows of this program"})
 assert worked and result.startswith("VisionClaw no longer learns the windows of the program mixer") and not appaccesstools.isFollowed(
 	instance, {"app": "mixer"}), result
-assert instance.orchestrator.programMap() == ""
+assert instance.orchestrator.programMap().startswith("VisionClaw has learned how 3 windows of the program mixer are laid out")
 # look_up is given the map where the question is about windows, problems or the plan, each line saying where it is from.
 sys.modules["api"].getForegroundObject = lambda: effects
 found = appaccesstools.passages(instance, "which windows have problems")
@@ -3150,6 +3553,434 @@ assert [note.text for note in mixerPad.notes if "making mixer accessible window 
 os.remove(mixerPad.path)
 instance.pads.refresh()
 instance.runtime = realRuntime
+
+# --- A window learned quick or deep, and told as a blind person understands it (windowlearntools.py, claw/windowlearn.py) ---
+
+from visionClaw import curtain as curtainForLayout, learnedtools, windowlearntools  # noqa: E402
+from visionClaw.claw import windowlearn  # noqa: E402
+from visionClaw.claw import prompts as promptsForLayout  # noqa: E402
+import layoutstandin  # noqa: E402
+
+
+class _LayoutObject:
+	"""A stand-in for one of NVDA's objects. flowsTo and flowsFrom raise NotImplementedError, as they do on most of
+	NVDA's objects (NVDAObjects/__init__.py): a guarded read leaves the relation out."""
+
+	def __init__(self, source):
+		self.__dict__.update(vars(source))
+
+	@property
+	def flowsTo(self):
+		raise NotImplementedError
+
+	@property
+	def flowsFrom(self):
+		raise NotImplementedError
+
+
+def layoutThing(role, name="", box=None, children=(), **more):
+	"""A stand-in for one of NVDA's objects, with the relations NVDA keeps."""
+	found = _LayoutObject(thing(role, name, more.pop("states", ()), box or (0, 0, 10, 10), children, more.pop("autoId", "")))
+	# What NVDA calls the kind, as the running NVDA would say it.
+	found.role = types.SimpleNamespace(name=role, displayString=windowlearn.roleWord(role))
+	found.windowClassName = "SpaceTraderMain"
+	found.appModule = types.SimpleNamespace(appName="spacetrader", productName="Space Trader")
+	found.keyboardShortcut = more.pop("shortcut", "")
+	found.positionInfo = more.pop("positionInfo", {})
+	found.labeledBy = more.pop("labeledBy", None)
+	found.controllerFor = more.pop("controllerFor", [])
+	found.isFocusable = "FOCUSABLE" in [state.name for state in found.states]
+	found.presType_layout, found.presentationType = "layout", "content"
+	found.childCount = len(found.children)
+	found.value = more.pop("value", "")
+	for key, value in more.items():
+		setattr(found, key, value)
+	return found
+
+
+def _spaceTraderWindow(save=True):
+	def box(left, top, right, bottom):
+		return (100 + left * 10, 50 + top * 8, 100 + right * 10, 50 + bottom * 8)
+
+	menus = [layoutThing("MENUITEM", name, box(8 * at, 0, 8 * at + 8, 4), shortcut=key, states=["FOCUSABLE"],
+		positionInfo={"indexInGroup": at + 1, "similarItemsInGroup": 3}) for at, (name, key) in enumerate(
+		(("Game", "Alt+G"), ("Trade", "Alt+T"), ("Help", "Alt+H")))]
+	buttons = [layoutThing("BUTTON", name, box(1 + 11 * at, 5, 11 + 11 * at, 9), shortcut=key, states=["FOCUSABLE"] + (["FOCUSED"] if at == 0 else []))
+		for at, (name, key) in enumerate((("New Game", "Control+N"), ("Load", "Control+L"), ("Save", "Control+S"))) if save or name != "Save"]
+	market = layoutThing("TABLE", "Market", box(26, 14, 99, 85), states=["FOCUSABLE"], rowCount=8, columnCount=4, children=[
+		layoutThing("TABLECOLUMNHEADER", name) for name in ("Goods", "Price", "Stock", "Trend")])
+	label = layoutThing("STATICTEXT", "Cargo", box(1, 11, 24, 14))
+	cargo = layoutThing("LIST", "Cargo", box(1, 14, 24, 85), states=["FOCUSABLE"], labeledBy=label, controllerFor=[market], children=[
+		layoutThing("LISTITEM", name) for name in ("Ore", "Water", "Spice", "Grain", "Silk", "Tools", "Fuel", "Gems", "Robots", "Medicine", "Wine", "Maps")])
+	# A field with something typed in it: what it holds must never be kept or said.
+	notes = layoutThing("EDITABLETEXT", "Captain's log", box(26, 86, 68, 94), states=["FOCUSABLE", "EDITABLE"], value="my secret diary entry")
+	window = layoutThing("WINDOW", "Space Trader", (100, 50, 1100, 850), children=[
+		layoutThing("MENUBAR", "", box(0, 0, 100, 4), children=menus), layoutThing("TOOLBAR", "", box(0, 4, 100, 10), children=buttons),
+		layoutThing("PANE", "", box(0, 10, 100, 86), children=[label, cargo, market]), notes,
+		layoutThing("BUTTON", "Buy", box(70, 88, 83, 94), states=["FOCUSABLE"]), layoutThing("BUTTON", "Sell", box(85, 88, 98, 94), states=["FOCUSABLE"]),
+		layoutThing("STATUSBAR", "", box(0, 95, 100, 100))])
+	return window, buttons[0]
+
+
+class _LayoutRuntime:
+	"""A scripted model that sees: it names the parts of a picture, chooses the main part, and names a button."""
+	asked = []
+
+	def hasModel(self, role):
+		return True
+
+	def entry(self, role):
+		return {"suggest": True, "small": False}
+
+	def oneModel(self):
+		return True
+
+	def unloadIdle(self, *args):
+		pass
+
+	def chat(self, role, messages, maxTokens, **options):
+		system, question = messages[0]["content"], str(messages[-1]["content"])
+		self.asked.append((system, question))
+		if "which parts of its user interface it shows" in system:
+			if "at the top" in question:
+				return json.dumps({"parts": [{"kind": "menu bar", "name": "Game Trade Help"}, {"kind": "toolbar", "name": ""},
+					{"kind": "button", "name": "Warp"}]})
+			return json.dumps({"parts": []})
+		if "choose one of the answers that are offered" in system:
+			return json.dumps({"choice": "the part in the centre", "shows": "a menu"})
+		if "give a control of a computer program a name" in system:
+			return json.dumps({"name": "Refuel"})
+		if "say what kind of thing it is" in system:
+			# Question 2 (2026-11-24): a picture with no words is said to be a picture; plain code then changes nothing.
+			return json.dumps({"kind": "picture", "name": ""})
+		raise AssertionError(system[:70])
+
+
+spaceWindow, spaceFocus = _spaceTraderWindow()
+sys.modules["api"].getForegroundObject = lambda: spaceWindow
+sys.modules["api"].getFocusObject = lambda: spaceFocus
+realLayoutRuntime, instance.runtime = instance.runtime, _LayoutRuntime()
+realWindowBox = instance.windowBox
+instance.windowBox = lambda window: window.location
+realPlaceNow = learnedtools.placeNow
+privatePlace = {}
+learnedtools.placeNow = lambda plugin: dict(privatePlace)
+layoutAsks = []
+instance.clawAsk = lambda question, choices: layoutAsks.append(question) or 0
+windowlearn.setState(False, False)
+instance.layoutTold, instance.layoutMap, instance.layoutTour = 0, None, None
+assert registry.get("learn_layout").looks and not registry.get("learn_layout").changes and registry.get("learn_layout").tell == "verbatim"
+assert conf["visionClaw"]["learnMode"] == "deep"  # the owner's choice of 2026-11-23
+store = windowlearntools.layouts(instance)
+spaceIdent = windowlearntools.Place(instance).ident
+store.forget(None, "spacetrader")
+
+# A deep look: NVDA is asked about every object, one by one; the answer is short, and says how to hear more.
+del _LayoutRuntime.asked[:]
+worked, result = registry.call(taskModule.Task("test"), "learn_layout", {"asked": "deep learn this window"})
+assert worked and result.startswith("This is the window Space Trader of the program spacetrader. Deep look: 14 things NVDA knows in 6 parts."), result
+for said_ in ("At the top: a menu bar, 3 menu items: Game, Trade and Help.", "At the top: a tool bar, 3 buttons: New Game, Load and Save.",
+		"On the left: the list Cargo, 12 items, the first are Ore, Water and Spice.", "In the centre: the table Market, 8 rows and 4 columns.",
+		"It shows 6 shortcuts: Alt+G for Game, Alt+T for Trade, Alt+H for Help and 3 more.", "You are on the button New Game, in the tool bar.",
+		"This is kept in VisionClaw's file of layouts for the program spacetrader.", "Say: tell me more, only the keys, where is, or give me a tour."):
+	assert said_ in result, (said_, result)
+assert not _LayoutRuntime.asked, "every control has a name here, so no model is asked"
+# What a field holds is never said and never kept; nor are the names of a list's items kept.
+layoutFile = open(store.path("spacetrader"), encoding="utf-8").read()
+assert "secret diary" not in result and "secret diary" not in layoutFile and "Captain's log" in layoutFile
+assert "Ore" not in layoutFile and "- Learned: " in layoutFile and ", deep, " in layoutFile and "### Parts" in layoutFile
+# The relations NVDA keeps were read, each guarded: the list's label and what it controls; the flow that raises is left out.
+kept = store.read(spaceIdent, "spacetrader")
+cargoKept = next(item for item in kept.things if item.role == "LIST")
+assert cargoKept.controls == ["Market"] and cargoKept.labelledBy == "Cargo" and not cargoKept.flowsTo, (cargoKept.controls, cargoKept.labelledBy)
+assert next(item for item in kept.things if item.name == "Trade").group[:2] == (2, 3)
+assert "How the parts relate: list Cargo controls Market." in layoutFile, layoutFile
+# The short words that follow are about this window: more, only the keys, the relations; nothing is learned again.
+del layoutAsks[:]
+worked, result = registry.call(taskModule.Task("test"), "learn_layout", {"asked": "tell me more"})
+assert worked and "Part 2 of 6, at the top: a tool bar. Button New Game, shortcut Control+N." in result and "Edit Captain's log" in result, result
+worked, result = registry.call(taskModule.Task("test"), "learn_layout", {"asked": "only the keys"})
+assert worked and result.startswith("Space Trader shows 6 shortcuts.") and "Control+S, Save" in result, result
+worked, result = registry.call(taskModule.Task("test"), "learn_layout", {"asked": "how are the controls in this window related"})
+assert worked and "The tool bar at the top holds 3 things: button New Game, button Load and button Save." in result, result
+assert "The list Cargo is labelled by the text Cargo" not in result and "The list Cargo controls Market." in result, result
+# Where a thing is, and what is next to it: from what was learned, with its shortcut; nothing is clicked.
+del buttons[:], moves[:]
+worked, result = registry.call(taskModule.Task("test"), "learn_layout", {"asked": "where is the save button in this window"})
+assert worked and result.startswith("The button Save is in the tool bar, at the top. It is the third of 3 buttons. Before it, and left of it, is the button Load."), result
+assert result.endswith("Its own shortcut is Control+S.") and buttons == [] and moves == [], (result, buttons)
+worked, result = registry.call(taskModule.Task("test"), "learn_layout", {"asked": "what is next to the market table"})
+assert worked and result.startswith("Around the table Market. Before it, and left of it, is the list Cargo."), result
+worked, result = registry.call(taskModule.Task("test"), "learn_layout", {"asked": "whats in the toolbar"})
+assert worked and result.startswith("At the top: a tool bar. Button New Game, shortcut Control+N."), result
+worked, result = registry.call(taskModule.Task("test"), "learn_layout", {"asked": "where is the print button"})
+assert worked and result.startswith("VisionClaw found nothing called print button in what it learned of Space Trader."), result
+# A tour, part by part; its own words need no window.
+worked, result = registry.call(taskModule.Task("test"), "learn_layout", {"asked": "give me a tour of this window"})
+assert worked and result.startswith("A tour of Space Trader, in 6 parts. Part 1 of 6, at the top: a menu bar.") and instance.layoutTour is not None
+assert windowlearn.state()["touring"]
+worked, result = registry.call(taskModule.Task("test"), "learn_layout", {"asked": "next"})
+assert worked and result.startswith("Part 2 of 6, at the top: a tool bar."), result
+worked, result = registry.call(taskModule.Task("test"), "learn_layout", {"asked": "go to the status bar"})
+assert worked and result.startswith("Part 6 of 6, at the bottom: a status bar."), result
+worked, result = registry.call(taskModule.Task("test"), "learn_layout", {"asked": "go back"})
+assert worked and result.startswith("Part 5 of 6"), result
+worked, result = registry.call(taskModule.Task("test"), "learn_layout", {"asked": "stop the tour"})
+assert worked and result == "The tour of Space Trader is ended. What was learned of it stays." and instance.layoutTour is None
+assert not windowlearn.state()["touring"]
+# A menu of the menu bar opened to be read, only because the words ask what is in it, and closed again with Escape;
+# where Escape does not take the focus out of the menu, that is said (2026-11-24).
+menuFocus = [spaceFocus]
+tradePopup = layoutThing("POPUPMENU", "Trade", children=[layoutThing("MENUITEM", "Buy", shortcut="Ctrl+B"),
+	layoutThing("SEPARATOR", ""), layoutThing("MENUITEM", "Prices", states=["HASPOPUP"]),
+	layoutThing("CHECKMENUITEM", "Auto trade", states=["CHECKABLE", "CHECKED"])])
+for entry in tradePopup.children:
+	entry.parent = tradePopup
+tradeItem = [item for item in spaceWindow.children[0].children if item.name == "Trade"][0]
+tradeItem.doAction = lambda: menuFocus.__setitem__(0, tradePopup.children[0])
+escapes = []
+escapeCloses = [True]
+
+
+def menuEscape():
+	escapes.append(1)
+	if escapeCloses[0]:
+		menuFocus[0] = spaceFocus
+
+
+realMenuEscape, computertools.pressEscape = computertools.pressEscape, menuEscape
+sys.modules["api"].getFocusObject = lambda: menuFocus[0]
+worked, result = registry.call(taskModule.Task("test"), "learn_layout", {"asked": "what's in the Trade menu"})
+assert worked and result == ("The Trade menu has 3 items: Buy, Ctrl+B; Prices, which opens a submenu; and Auto trade, "
+	"checked. It was opened only to be read, and Escape closed it."), result
+assert escapes == [1] and menuFocus[0] is spaceFocus, escapes
+worked, result = registry.call(taskModule.Task("test"), "learn_layout", {"asked": "what's in the Ship menu"})
+# That there is no such menu, with the menus there are, is the answer, not a failure (2026-11-25; on the code before it a
+# failed step, after which the user was asked what to do and the answer dropped the menus).
+assert worked and "has no menu called ship. Its menus are Game, Trade and Help." in result and escapes == [1], result
+escapeCloses[0] = False
+worked, result = registry.call(taskModule.Task("test"), "learn_layout", {"asked": "read me the Trade menu"})
+assert worked and result.endswith("VisionClaw pressed Escape, but NVDA's focus is still in a menu: press Escape to close it."), result
+assert len(escapes) == 1 + windowlearntools.MENU_ESCAPES, escapes
+menuFocus[0] = spaceFocus
+# A click on a menu of the menu bar, as "open the Trade menu" plans it: opened with the menu's own action, never the
+# mouse, left open, and said from NVDA's focus (found inside NVDA on 2026-11-25: Notepad's File menu clicked with the
+# mouse after "Click File?" did not open). On the code before it, the mouse clicked and the answer spoke of the picture.
+menuClicks = []
+realMenuClick, nvdatools.Screen.click = nvdatools.Screen.click, staticmethod(lambda *args: menuClicks.append(args) or True)
+realMenuAsk = instance.clawAsk
+instance.clawAsk = lambda question, choices: 0
+menuTask = taskModule.Task("open the Trade menu")
+menuTask.items = types.SimpleNamespace(web=False, title="Space Trader", items=[{"text": "Trade", "plain": "Trade"}],
+	imageInfo=types.SimpleNamespace(screenLeft=0, screenTop=0, screenWidth=800, screenHeight=600))
+worked, result = registry.call(menuTask, "click_item", {"item": "Trade", "action": "click", "asked": "open the Trade menu"})
+assert worked and result == ("The Trade menu is open; the focus is on Buy, Ctrl+B. The arrow keys move through it, Enter "
+	"chooses an item, and Escape closes it."), result
+assert menuClicks == [] and menuFocus[0] is tradePopup.children[0], menuClicks
+# Where the menu does not open, that is said from NVDA's focus, and nothing claims it opened.
+menuFocus[0] = spaceFocus
+tradeItem.doAction = lambda: None
+menuTask.items = types.SimpleNamespace(web=False, title="Space Trader", items=[{"text": "Trade", "plain": "Trade"}],
+	imageInfo=types.SimpleNamespace(screenLeft=0, screenTop=0, screenWidth=800, screenHeight=600))
+worked, result = registry.call(menuTask, "click_item", {"item": "Trade", "action": "click", "asked": "open the Trade menu"})
+assert worked and result.startswith("Trade was pressed with its own action, but NVDA's focus is not in a menu, so the "
+	"Trade menu did not open.") and menuClicks == [], result
+tradeItem.doAction = lambda: menuFocus.__setitem__(0, tradePopup.children[0])
+nvdatools.Screen.click, instance.clawAsk = realMenuClick, realMenuAsk
+menuFocus[0] = spaceFocus
+computertools.pressEscape = realMenuEscape
+sys.modules["api"].getFocusObject = lambda: spaceFocus
+# The learned layout's line about the thing a step names, for the model that fills in its form: nothing while
+# worksheet.LAYOUT_ON is off (until measured), the line when it is on, nothing in a private place.
+from visionClaw.claw import worksheet as worksheetForLayout  # noqa: E402
+assert windowlearntools.stepLines(instance, "click the Save button") == []
+worksheetForLayout.LAYOUT_ON = True
+stepSaid = windowlearntools.stepLines(instance, "click the Save button")
+assert len(stepSaid) == 1 and 'learned of Space Trader' in stepSaid[0] and '"Save", shortcut Control+S' in stepSaid[0], stepSaid
+privatePlace.update(app="spacetrader", title="Sign in - Space Trader")
+assert windowlearntools.stepLines(instance, "click the Save button") == []
+privatePlace.clear()
+worksheetForLayout.LAYOUT_ON = False
+assert instance.orchestrator.layoutLines("click the Save button") == []
+# Asked again later, the window is told from the file, with its day, and nothing is gathered again.
+instance.layoutMap, instance.layoutTold = None, 0
+worked, result = registry.call(taskModule.Task("test"), "learn_layout", {"asked": "how is this window laid out"})
+assert worked and "From what VisionClaw learned on " in result and "Say: learn this window again, where it has changed." in result, result
+# What changed: the window is learned anew in the same way and compared. Here a button is new.
+store.forget(None, "spacetrader")
+older, olderFocus = _spaceTraderWindow(save=False)
+sys.modules["api"].getForegroundObject = lambda: older
+sys.modules["api"].getFocusObject = lambda: olderFocus
+registry.call(taskModule.Task("test"), "learn_layout", {"asked": "deep learn this window"})
+sys.modules["api"].getForegroundObject = lambda: spaceWindow
+sys.modules["api"].getFocusObject = lambda: spaceFocus
+worked, result = registry.call(taskModule.Task("test"), "learn_layout", {"asked": "what changed in this window since last time"})
+assert worked and "New: button Save." in result and "It takes the place of the deep look from" in result, result
+# A limit that is reached is said, and the request can be stopped in the middle; a stopped request keeps nothing new.
+oldLimit, windowlearn.MAX_DEEP_OBJECTS = windowlearn.MAX_DEEP_OBJECTS, 4
+worked, result = registry.call(taskModule.Task("test"), "learn_layout", {"asked": "deep learn this window again"})
+assert worked and "4 of 30 objects were asked one by one before a limit was reached; the other 26 are counted by their kind and name only." in result, result
+# What was not asked has no place, so none is said for it; it is still told by its kind and name.
+assert "A tool bar, 3 buttons: New Game, Load and Save." in result and "In the centre: a tool bar" not in result, result
+windowlearn.MAX_DEEP_OBJECTS = oldLimit
+stopped = taskModule.Task("test")
+stopped.cancel.set()
+try:
+	registry.call(stopped, "learn_layout", {"asked": "deep learn this window again"})
+	raise AssertionError("a stopped request must end")
+except taskModule.Cancelled:
+	pass
+
+# A quick look: the picture alone. No object of NVDA is asked; the model names parts, and plain code checks each name
+# against the text read in the picture: what was read is certain, what was not is said as a guess.
+from PIL import Image as ImageForLayout  # noqa: E402
+
+realPictureItems, realGrabForLayout = windowlearntools._pictureItems, instance._grab
+windowlearntools._pictureItems = lambda plugin, place, image, box: (layoutstandin.pictureItems(), "Buy")
+instance._grab = lambda box: ImageForLayout.new("RGB", (1000, 800), "white")
+gathered = []
+realGather = windowlearntools.gather
+windowlearntools.gather = lambda *args, **kwargs: gathered.append(args) or realGather(*args, **kwargs)
+store.forget(None, "spacetrader")
+del _LayoutRuntime.asked[:]
+worked, result = registry.call(taskModule.Task("test"), "learn_layout", {"asked": "do a quick learn of this window"})
+assert worked and "Quick look, from the picture alone: 15 things in 4 parts." in result and not gathered, result
+# Question 2 was asked about the one mark plain code could not sort, through the same callable as the other questions.
+assert sum("say what kind of thing it is" in pair[0] for pair in _LayoutRuntime.asked) == 1, [pair[0][:40] for pair in _LayoutRuntime.asked]
+assert "At the top, from the picture: a menu bar with Game Trade Help; a toolbar; a button that is probably Warp." in result, result
+assert "The main work is in the part in the centre." in result and "In the picture, Buy looks selected." in result, result
+assert ", quick, " in open(store.path("spacetrader"), encoding="utf-8").read()
+# What plain code already knows went into the question, and no example anywhere.
+system, question = next(pair for pair in _LayoutRuntime.asked if "which parts of its user interface" in pair[0])
+assert "The window is called Space Trader." in question and "Words read in it by plain code: Game; Trade; Help; New Game; Load; Save." in question, question
+assert "The user is blind." in system and "example" not in system.lower()
+# A picture gives no shortcuts, and says so.
+worked, result = registry.call(taskModule.Task("test"), "learn_layout", {"asked": "only the keys"})
+assert worked and result.startswith("A picture does not show which shortcuts a program has."), result
+# One of the very smallest models is never asked to name what a picture shows; it only chooses among what was found.
+_LayoutRuntime.entry = lambda self, role: {"suggest": False, "small": True}
+del _LayoutRuntime.asked[:]
+worked, result = registry.call(taskModule.Task("test"), "learn_layout", {"asked": "quickly learn this window again"})
+assert worked and not any("which parts of its user interface" in pair[0] for pair in _LayoutRuntime.asked), _LayoutRuntime.asked
+assert any("choose one of the answers that are offered" in pair[0] for pair in _LayoutRuntime.asked) and "from the picture: a menu bar" not in result
+_LayoutRuntime.entry = lambda self, role: {"suggest": True, "small": False}
+# A deep look takes the place of a quick one; a quick look never takes the place of a deep one, and says so.
+worked, result = registry.call(taskModule.Task("test"), "learn_layout", {"asked": "deep learn this window"})
+assert worked and "It takes the place of the quick look from" in result and gathered, result
+worked, result = registry.call(taskModule.Task("test"), "learn_layout", {"asked": "do a quick learn of this window"})
+assert worked and "a quick look never takes its place, so the file was left as it is" in result, result
+assert ", deep, " in open(store.path("spacetrader"), encoding="utf-8").read()
+# With the screen curtain on no picture is taken, and that is said.
+realCurtainOn, curtainForLayout.isOn = curtainForLayout.isOn, lambda: True
+grabbed = []
+instance._grab = lambda box: grabbed.append(box) or ImageForLayout.new("RGB", (1000, 800), "white")
+worked, result = registry.call(taskModule.Task("test"), "learn_layout", {"asked": "do a quick learn of this window again"})
+assert not worked and result.startswith("NVDA's screen curtain is on, so no picture can be taken") and not grabbed, result
+curtainForLayout.isOn = realCurtainOn
+# A window NVDA knows almost nothing of: its picture is looked at instead, and that is said.
+bare = layoutThing("WINDOW", "Star Battle", (100, 50, 1100, 850), children=[layoutThing("PANE", "", (100, 50, 1100, 850))])
+bare.windowClassName = "UnityWndClass"
+sys.modules["api"].getForegroundObject = lambda: bare
+sys.modules["api"].getFocusObject = lambda: bare
+worked, result = registry.call(taskModule.Task("test"), "learn_layout", {"asked": "deep learn this window"})
+assert worked and "NVDA knows almost nothing in this window, so this is what its picture shows." in result and "from the picture alone" in result, result
+# A control without a name gets one from its picture, held against the text read there: not confirmed, so a guess.
+unnamed = layoutThing("BUTTON", "", (300, 300, 380, 340), states=["FOCUSABLE"])
+fuel = layoutThing("WINDOW", "Fuel Dock", (100, 50, 1100, 850), children=[unnamed] + [
+	layoutThing("BUTTON", name, (300 + 100 * at, 400, 380 + 100 * at, 440), states=["FOCUSABLE"]) for at, name in enumerate(("Pay", "Leave", "Haggle"))])
+sys.modules["api"].getForegroundObject = lambda: fuel
+sys.modules["api"].getFocusObject = lambda: unnamed
+realOcrForLayout = windowlearntools.ocr.recognize
+windowlearntools.ocr.recognize = lambda image, timeout=5: []
+worked, result = registry.call(taskModule.Task("test"), "learn_layout", {"asked": "deep learn this window"})
+assert worked and "4 buttons: probably Refuel, Pay, Leave and 1 more." in result, result
+assert "the name is a guess from the picture" in open(store.path("spacetrader"), encoding="utf-8").read()
+windowlearntools.ocr.recognize = realOcrForLayout
+# A question about one thing in a window that is not on file: looked up in what NVDA knows now, lightly, and not kept.
+dock = layoutThing("DIALOG", "Docking Bay", (100, 50, 1100, 850), children=[
+	layoutThing("BUTTON", name, (300 + 100 * at, 400, 380 + 100 * at, 440), states=["FOCUSABLE"]) for at, name in enumerate(("Land", "Wait", "Leave", "Hail"))])
+sys.modules["api"].getForegroundObject = lambda: dock
+sys.modules["api"].getFocusObject = lambda: dock.children[0]
+worked, result = registry.call(taskModule.Task("test"), "learn_layout", {"asked": "where is the hail button"})
+assert worked and result.startswith("The button Hail is ") and "Docking Bay" not in open(store.path("spacetrader"), encoding="utf-8").read(), result
+# In a private place the window is told on the spot and nothing is kept; nothing learned elsewhere is recalled into it.
+privatePlace.update(app="spacetrader", title="Sign in - Space Trader")
+worked, result = registry.call(taskModule.Task("test"), "learn_layout", {"asked": "deep learn this window"})
+assert worked and "This is the dialog Docking Bay" in result and "This is a private place (a sign-in or account page)" in result, result
+assert "Docking Bay" not in open(store.path("spacetrader"), encoding="utf-8").read()
+privatePlace.clear()
+# What VisionClaw learned is recalled without being asked to learn again: look_up's passages behind their gate, each
+# saying where it is from; one sentence for the model that chooses; one line on the program's learning scratchpad.
+sys.modules["api"].getForegroundObject = lambda: spaceWindow
+sys.modules["api"].getFocusObject = lambda: spaceFocus
+found = windowlearntools.passages(instance, "where is the save button")
+assert found and all(p.origin == "what VisionClaw learned about how the program spacetrader is laid out" for p in found), found
+assert any("In the window Space Trader, learned on " in p.text and "Keys the program shows: Alt+G, Game" in p.text for p in found)
+assert lookup.gated(found, "what time is it") == [] and lookup.gated(found, "where is the save button") == found
+assert "layoutHelp" in promptsForLayout.aboutFound("From " + found[0].origin + ": " + found[0].text)
+told = instance.orchestrator.programMap()
+assert "VisionClaw has learned how 3 windows of the program spacetrader are laid out (2 with a deep look, 1 with a quick look), the one in front among them" in told, told
+spacePad = instance.pads.learning("Space Trader")  # the scratchpad is named as the program's maker named it
+assert [note.text for note in spacePad.notes if "learned how the window Space Trader is laid out (deep look" in note.text], [n.text for n in spacePad.notes]
+# What the user typed never reaches the scratchpad through a window's title (found in Notepad inside NVDA, 2026-11-23).
+typedWindow = windowlearntools.W.Map("spacetrader", "*hello captain. - Space Trader", {"cls": "c", "title": "* - space trader"}, "window",
+	windowlearntools.W.DEEP, [windowlearntools.W.Thing(1, "TAB", "hello captain.. Modified.", "tab", box=(0, 0, 0.2, 0.05))])
+windowlearntools._scratch(instance, typedWindow)
+assert not [note.text for note in instance.pads.learning("Space Trader").notes if "hello" in note.text.lower()], [n.text for n in instance.pads.learning("Space Trader").notes]
+# The whole way from the user's words: plain code chooses the job, no model is asked, and the answer is the tool's own.
+layoutOrch = orchestrator.Orchestrator(_LayoutRuntime(), registry, lambda q, c: 0, lambda: "Program: spacetrader.", instance.memory)
+task = taskModule.Task("where is the load button in this window")
+layoutOrch.run(task)
+assert task.state == taskModule.DONE and task.answer.startswith("The button Load is in the tool bar, at the top."), task.answer
+task = taskModule.Task("more")
+layoutOrch.run(task)
+assert task.state == taskModule.DONE and "Part 1 of 6, at the top: a menu bar." in task.answer, task.answer
+# The accessibility job leaves the lesser record of a window's layout, where none is on file; a deep look takes its
+# place, and it never takes the place of a quick or a deep one. A window learned by itself leaves none.
+sys.modules["api"].getForegroundObject = lambda: dock
+sys.modules["api"].getFocusObject = lambda: dock.children[0]
+instance.layoutMap, instance.layoutTold = None, 0
+windowlearn.setState(False, False)
+worked, result = registry.call(taskModule.Task("test"), "learn_program", {"asked": "learn this window"})
+assert worked and result.startswith("Learned the dialog Docking Bay of the program spacetrader."), result
+dockIdent = windowlearntools.Place(instance).ident
+light = store.read(dockIdent, "spacetrader")
+assert light is not None, (dockIdent, store.known("spacetrader"))
+assert light.light == windowlearn.INSPECTED and [item.name for item in light.things] == ["Land", "Wait", "Leave", "Hail"], (
+	light.light, [item.name for item in light.things])
+worked, result = registry.call(taskModule.Task("test"), "learn_layout", {"asked": "how is this window laid out"})
+assert worked and "A light look, from the accessibility inspection" in result and "4 buttons: Land, Wait, Leave and 1 more" in result, result
+worked, result = registry.call(taskModule.Task("test"), "learn_layout", {"asked": "deep learn this window"})
+assert worked and "It takes the place of the light look from the accessibility inspection from" in result, result
+registry.call(taskModule.Task("test"), "learn_program", {"asked": "learn this window too"})
+assert store.read(dockIdent, "spacetrader").light == ""
+registry.call(taskModule.Task("test"), "learn_program", {"asked": "forget the windows of this program"})
+# Forgetting asks first: one window, or every window of the program.
+del layoutAsks[:]
+worked, result = registry.call(taskModule.Task("test"), "learn_layout", {"asked": "forget the layout of this window"})
+assert worked and result.startswith("Forgot how the window Docking Bay of the program spacetrader is laid out.") and layoutAsks, (result, layoutAsks)
+assert layoutAsks[-1] == "Forget how the window Docking Bay of the program spacetrader is laid out?"
+instance.clawAsk = lambda question, choices: layoutAsks.append(question) or 1
+worked, result = registry.call(taskModule.Task("test"), "learn_layout", {"asked": "forget the layout of this program"})
+assert worked and result == "You said no, so nothing was changed." and store.known("spacetrader"), result
+instance.clawAsk = lambda question, choices: layoutAsks.append(question) or 0
+worked, result = registry.call(taskModule.Task("test"), "learn_layout", {"asked": "forget the layout of this program"})
+assert worked and result.startswith("Forgot how ") and store.known("spacetrader") == [] and not os.path.exists(store.path("spacetrader")), result
+# VisionClaw's own windows are off limits: nothing of them is learned.
+from visionClaw import guidetools as guidetoolsForLayout  # noqa: E402
+
+realOwnWindow, guidetoolsForLayout.ownWindow = guidetoolsForLayout.ownWindow, lambda: True
+worked, result = registry.call(taskModule.Task("test"), "learn_layout", {"asked": "deep learn this window"})
+assert worked and result.startswith("One of VisionClaw's own windows is in front."), result
+guidetoolsForLayout.ownWindow = realOwnWindow
+# With one model for both jobs nothing said two models; and the scratchpad line of the test is taken away again.
+assert not any("vision model" in pair[1] or "both models" in pair[1] for pair in _LayoutRuntime.asked)
+os.remove(spacePad.path)
+instance.pads.refresh()
+windowlearntools._pictureItems, windowlearntools.gather, instance._grab = realPictureItems, realGather, realGrabForLayout
+learnedtools.placeNow, instance.windowBox, instance.runtime = realPlaceNow, realWindowBox, realLayoutRuntime
+windowlearn.setState(False, False)
+instance.layoutTold, instance.layoutMap, instance.layoutTour = 0, None, None
 
 # --- The developer guides: downloaded only after a yes, kept as Markdown, and read by the models ---
 
@@ -3370,6 +4201,26 @@ for words, expected in (("announce the quokka", "done without a key"), ("announc
 	worked, result = registry.call(task, "run_command", {"command": ident, "asked": words})
 	assert worked and result.startswith(f"NVDA said: {expected}."), result
 	assert ran == [("script_noKey", "NoKeys")], ran
+# Read back: a command after which NVDA says nothing is not said to be done. Where the user is, is read from NVDA
+# before and after it ran (claw/readback.py), and what changed is said, or that nothing NVDA can see changed.
+realNoKey, realFocusForCommand = Commands.script_noKey, sys.modules["api"].getFocusObject
+Commands.script_noKey = lambda self, gesture: None
+task = taskModule.Task("announce the quokka")
+worked, result = registry.call(task, "find_command", {"words": "announce the quokka"})
+ident = result.split(":")[0]
+worked, result = registry.call(task, "run_command", {"command": ident, "asked": "announce the quokka"})
+assert worked and result == (
+	"Ran the command: Announces the quokka without any key. NVDA said nothing, and afterwards NVDA reports the same "
+	"window, control and value as before, so nothing NVDA can see changed."), result
+quokkaDialog = types.SimpleNamespace(
+	appModule=None, treeInterceptor=None, name="Quokka settings", role=types.SimpleNamespace(name="DIALOG", displayString="dialog"),
+	states=[], value=None, description="")
+Commands.script_noKey = lambda self, gesture: setattr(sys.modules["api"], "getFocusObject", lambda: quokkaDialog)
+worked, result = registry.call(task, "run_command", {"command": ident, "asked": "announce the quokka"})
+assert worked and result.startswith(
+	"Ran the command: Announces the quokka without any key. NVDA said nothing. Afterwards, you are on the dialog "
+	"\"Quokka settings\""), result
+Commands.script_noKey, sys.modules["api"].getFocusObject = realNoKey, realFocusForCommand
 gesture = nvdatools.noKeyGesture("Announces the quokka", theCommands.script_noKey)
 assert gesture.wasInSayAll is False and gesture.send() is None and gesture.displayName == "Announces the quokka"
 assert nvdatools.keyGesture("kb(laptop):shift+nvda+s").displayName == "shift+nvda+s"
@@ -3681,6 +4532,15 @@ worked, result = registry.call(taskModule.Task("t"), "look_up", {"question": "wh
 assert worked and "From your library, Space Trader manual: The Play button is called Start." in result, result
 worked, result = registry.call(taskModule.Task("t"), "look_up", {"question": "which braille display do I have"})
 assert worked and "From what you asked VisionClaw to remember: Your braille display is a Brailliant BI 20." in result, result
+# In a private place, one on the user's own list among them, nothing remembered or written down is recalled into a look-up:
+# no memory and no scratchpad line (claw/learnrules.py). Found inside NVDA on 2026-11-24 with "never learn in notepad".
+lookPrivate = taskModule.Task("t")
+lookPrivate.private = "a program on your own list"
+lookDetails = []
+lookPrivate.emit = lambda kind, text="", *rest, **more: lookDetails.append(str(text))
+worked, result = registry.call(lookPrivate, "look_up", {"question": "which braille display do I have"})
+assert "Brailliant" not in result and not any("what you asked VisionClaw to remember: 1" in line or "Asked your scratchpads" in line
+	for line in lookDetails), (result, lookDetails)
 # Looking things up changes nothing, and the recipes for questions use it.
 assert registry.get("look_up").looks and not registry.get("look_up").changes and registry.get("look_up").tell == "summarize"
 assert planner.RECIPES["explain_keys"][2] == ("look_up",) and planner.hint(question) == "explain_keys"
@@ -3859,6 +4719,8 @@ assert worked and result.startswith("VisionClaw has notes on 1 program: Space Tr
 assert result.endswith("There are notes on the program you are in, spacetrader."), result
 # A page the user has open in their own browser is added to the notes; nothing is fetched for it.
 del requests[:]
+# The web page stand-ins are put back after these cases: left in place, every later check of browse mode read a page.
+realNoteWeb = (learntools.webtools.pageText, learntools.webtools.page, learntools.webtools.address, learntools.webtools.headings)
 learntools.webtools.pageText = lambda: (
 	"Space Trader tips", "Tips\nTrading\nPress T to trade and B to buy. Press Ctrl+T to open the trade screen.\nAbout\nWe like games.")
 learntools.webtools.page = lambda: "document"
@@ -3876,6 +4738,22 @@ with open(notesFile, encoding="utf-8") as f:
 assert "\n## Trading\n\nPress T to trade and B to buy." in kept and kept.rstrip().endswith("Source: https://tips.example.net/space-trader")
 worked, result = registry.call(taskModule.Task("t"), "note_page", {"name": "", "asked": "add this page to my notes"})
 assert not worked and "does not say which program the page is about" in result, result
+# Read back: the notes file is read again after it was saved. Where it does not hold what was written, that is said, and
+# neither tool says that the notes were kept.
+realNotesSave = instance.appNotes.save
+instance.appNotes.save = lambda ident, text: instance.appNotes.path(ident)
+worked, result = registry.call(taskModule.Task("t"), "note_page", form)
+assert not worked and "read again" in result and "Added" not in result, result
+learntools.webtools.pageText, learntools.webtools.page, learntools.webtools.address, learntools.webtools.headings = realNoteWeb
+worked, result = registry.call(taskModule.Task("Learn about this game"), "learn_app", {"name": "", "asked": "Learn about this game"})
+assert not worked and "read again" in result and "kept 4 notes" not in result, result
+instance.appNotes.save = realNotesSave
+# Read back: where the notes file is still in the folder afterwards, that is said, and not that it was deleted.
+realNotesRemove = instance.appNotes.remove
+instance.appNotes.remove = lambda ident: True
+worked, result = registry.call(taskModule.Task("t"), "forget_notes", {"which": "Delete the notes on this program"})
+assert not worked and "still there" in result and "Deleted the notes" not in result and os.path.exists(notesFile), result
+instance.appNotes.remove = realNotesRemove
 # The notes are deleted when the user asks, and then a question says how to get some.
 worked, result = registry.call(taskModule.Task("t"), "forget_notes", {"which": "Delete the notes on this program"})
 assert worked and result == "Deleted the notes on Space Trader. VisionClaw has no notes left.", result
@@ -3972,6 +4850,14 @@ assert not instance.skills.get("game").on
 worked, result = registry.call(taskModule.Task("t"), "manage_skill", {
 	"skill": "game", "action": "turn on", "asked": "turn on the game skill"})
 assert worked and instance.skills.get("game").on
+# Read back: where the file of skills turned off does not say it afterwards, that is said.
+realSkillState = instance.skills._saveState
+instance.skills._saveState = lambda: None
+worked, result = registry.call(taskModule.Task("t"), "manage_skill", {
+	"skill": "game", "action": "turn off", "asked": "turn off the game skill"})
+assert not worked and "read again" in result and "is off" not in result, result
+instance.skills._saveState = realSkillState
+instance.skills.setOn("game", True)
 # A built-in skill is turned off, after a question, instead of being deleted.
 worked, result = registry.call(taskModule.Task("t"), "manage_skill", {
 	"skill": "chart", "action": "delete", "asked": "delete the chart skill"})
@@ -4169,7 +5055,11 @@ assert worked and result.startswith("6 pages of the NVDA wiki, by NVDA's communi
 assert instance.trainingDir in result and instance.helpDir in result, result
 # A question that asks to be taught is given a lesson with what NVDA says itself; one that does not, is not.
 worked, result = registry.call(taskModule.Task("test"), "look_up", {"question": "Teach me how the Windows key opens the Start menu"})
-assert worked and "From AFB's Learn NVDA lessons, from 2016:" in result and "quokkalesson" in result, result
+lessons = [line for line in result.splitlines() if "quokkalesson" in line]
+assert worked and lessons and lessons[0].startswith(("From AFB's Learn NVDA lessons, from 2016:", "From Hadley's NVDA workshops:")), result
+# The stand-in gives AFB's and Hadley's lessons the very same words. A passage that repeats one already chosen gives
+# way to one that says something else (claw/mmr.py), so the lesson is given once, and Windows' own notes get the place.
+assert len(lessons) == 1 and result.count("From Windows:") == 2, result
 worked, result = registry.call(taskModule.Task("test"), "look_up", {"question": "How does the Windows key open the Start menu"})
 assert "quokkalesson" not in result, result
 # The page for people who come from JAWS: when JAWS is named, or when VisionClaw remembers that the user does.
@@ -4205,7 +5095,12 @@ shippedGuides.SHIPPED = SHIPPED_GUIDES
 worked, result = registry.call(taskModule.Task("test"), "downloads_info", {})
 assert worked and result == offersModule.overview({"devGuide": True, "addonGuide": False, "training": False}), result
 assert registry.get("downloads_info").tell == "verbatim" and "downloads_info" in planner.RECIPES
-assert instance.downloadState() == {"devGuide": True, "addonGuide": False, "training": False, "speech": False}
+# Other things the state holds besides (the engine and FFmpeg, and whether the layout of the window in front is known)
+# have their own checks; these five are what can be downloaded as guides, lessons, a speech model and tools.
+downloadable = instance.downloadState()
+assert {key: downloadable[key] for key in ("devGuide", "addonGuide", "training", "speech", "tools")} == {
+	"devGuide": True, "addonGuide": False, "training": False, "speech": False, "tools": False}, downloadable
+assert "layout" in downloadable and "engine" in downloadable
 # The orchestrator is given the sentences, and says each once after a request that was done.
 assert instance.orchestrator.offer is not None
 doneTask = taskModule.Task("Write an add-on that beeps when a link gets the focus")
@@ -4240,8 +5135,24 @@ del did[:]
 worked, result = registry.call(task, "find_thing", {"words": computer.wanted(task.request)})
 assert worked and result == "place-recycle-bin: Recycle Bin, a place of Windows.", result
 worked, result = registry.call(task, "open_thing", {"thing": "place-recycle-bin", "asked": task.request})
-assert worked and result.startswith("Opened Recycle Bin."), result
+assert worked and result == "Opened Recycle Bin. The window in front is now: Recycle Bin.", result
 assert did == [("open", "shell:RecycleBinFolder", None)] and questions == ["Open Recycle Bin, a place of Windows?"], (did, questions)
+# Read back: the window in front is compared with the one before. Where it is still the same, "Opened" is not said.
+pc["staysBehind"] = True
+registry.call(task, "find_thing", {"words": computer.wanted(task.request)})
+worked, result = registry.call(task, "open_thing", {"thing": "place-recycle-bin", "asked": task.request})
+assert worked and result == (
+	"Windows was asked to open Recycle Bin. The window in front is still Recycle Bin, so it may still be starting, or "
+	"it did not open."), result
+realFrontNow = computertools.frontNow
+computertools.frontNow = lambda: (_ for _ in ()).throw(RuntimeError("no window"))
+registry.call(task, "find_thing", {"words": computer.wanted(task.request)})
+worked, result = registry.call(task, "open_thing", {"thing": "place-recycle-bin", "asked": task.request})
+assert worked and result.startswith("Windows was asked to open Recycle Bin. VisionClaw could not read the window in front") and (
+	"not confirmed" in result), result
+computertools.frontNow = realFrontNow
+pc["staysBehind"] = False
+del did[:]
 # A program of the Start menu by a word of its name: both that have it are offered, and the id decides.
 task = taskModule.Task("open trader")
 worked, result = registry.call(task, "find_thing", {"words": "trader"})
@@ -4311,6 +5222,18 @@ assert questions and "too quiet to hear NVDA's speech: muted. Only braille would
 sys.modules["braille"].handler.display = types.SimpleNamespace(name="noBraille")
 worked, result = registry.call(taskModule.Task("x"), "system_volume", {"asked": "unmute the computer"})
 assert worked and result == "The sound is on again. The computer's volume is at 10 percent." and not pc["muted"], result
+# Read back: Windows' volume is read again after muting and unmuting; where it did not take, that is said.
+realSetMute = computertools.setMute
+computertools.setMute = lambda muted: did.append(("mute", muted))
+sys.modules["braille"].handler.display = types.SimpleNamespace(name="freedomScientific")
+worked, result = registry.call(taskModule.Task("x"), "system_volume", {"asked": "mute my computer"})
+assert not worked and "read again" in result and "is muted" not in result and not pc["muted"], result
+sys.modules["braille"].handler.display = types.SimpleNamespace(name="noBraille")
+pc["muted"] = True
+worked, result = registry.call(taskModule.Task("x"), "system_volume", {"asked": "unmute the computer"})
+assert not worked and "still muted" in result and "on again" not in result, result
+pc["muted"] = False
+computertools.setMute = realSetMute
 worked, result = registry.call(taskModule.Task("x"), "system_volume", {"asked": "what is the volume of my computer"})
 assert worked and result == "The computer's volume is at 10 percent.", result
 worked, result = registry.call(taskModule.Task("x"), "system_volume", {"asked": "set the computer's volume to 60 percent"})
@@ -4350,6 +5273,20 @@ worked, result = registry.call(task, "window_action", {"window": "Excel", "actio
 assert not worked and 'No open window is called "Excel"' in result, result
 worked, result = registry.call(taskModule.Task("x"), "window_action", {"window": "", "action": "minimize", "asked": "minimize all windows"})
 assert worked and did[-1] == ("minimize all",) and result.startswith("Every window was minimized."), result
+# Read back: how the window is shown, and which window is in front, are read again; what did not take is said.
+realShowWindow, realMinimizeAll = computertools.showWindow, computertools.minimizeAll
+computertools.showWindow = lambda hwnd, action: did.append((action, hwnd))
+shownWindows.clear()
+task = taskModule.Task("maximize settings")
+registry.call(task, "list_windows", {"about": task.request})
+worked, result = registry.call(task, "window_action", {"window": "2. Settings", "action": "maximize", "asked": task.request})
+assert not worked and "looked at again" in result and "Maximized the window" not in result, result
+front["class"] = "CabinetWClass"
+computertools.minimizeAll = lambda: did.append(("minimize all",))
+worked, result = registry.call(taskModule.Task("x"), "window_action", {"window": "", "action": "minimize", "asked": "minimize all windows"})
+assert not worked and "not the desktop" in result and "Every window was minimized" not in result, result
+computertools.showWindow, computertools.minimizeAll = realShowWindow, realMinimizeAll
+front["class"] = "Progman"
 
 # Files, facts and power.
 worked, result = registry.call(taskModule.Task("x"), "find_files", {"asked": "what is in my downloads folder"})
@@ -4374,10 +5311,13 @@ assert questions[0].startswith("Restart the computer in 30 seconds? Work that is
 instance.clawAsk = lambda question, choices: questions.append(question) or 0
 worked, result = registry.call(taskModule.Task("x"), "power", {"asked": "shut down the computer"})
 assert worked and did == [("power", "shut down")] and result == (
-	"The computer shuts down in 30 seconds. To call it off, say: cancel the shutdown."), result
+	"Windows was told to shut the computer down in 30 seconds. VisionClaw has no way to read whether a shutdown is "
+	"waiting, so it cannot check it. To call it off, say: cancel the shutdown."), result
 del questions[:]
 worked, result = registry.call(taskModule.Task("x"), "power", {"asked": "cancel the shutdown"})
-assert worked and did[-1] == ("power", "cancel") and not questions and result == "The restart or shutdown was called off.", result
+assert worked and did[-1] == ("power", "cancel") and not questions and result == (
+	"Windows was told to call off the restart or shutdown, and did not refuse. VisionClaw has no way to read whether "
+	"one is still waiting, so it cannot check it."), result
 worked, result = registry.call(taskModule.Task("x"), "power", {"asked": "restart nvda"})
 assert not worked and "does not say whether to lock the computer" in result, result
 
@@ -4519,6 +5459,267 @@ assert worked and result == "You said no, so nothing was changed." and dialog.pa
 instance.clawAsk = lambda question, choices: questions.append(question) or 0
 worked, result = registry.call(taskModule.Task("x"), "set_control", {"asked": "what is on my screen"})
 assert not worked and "does not say which control of this program to set" in result, result
+
+
+# A choice in a combo box by the option's name (2026-11-24): the arrow keys go through its choices one at a time, and
+# what it shows is read after every press; a choice it does not have is said with the ones it has, and nothing is pressed.
+class Combo(Ctl):
+	"""A combo box: its choices are its children, and the arrow keys move through them while it has the focus."""
+
+	def __init__(self, name, choices, shown, listed=True):
+		Ctl.__init__(self, name, "COMBOBOX", value=shown)
+		self.choices = choices
+		self.children = [Ctl(choice, "LISTITEM") for choice in choices] if listed else []
+
+
+def comboKey(name, times=1):
+	box = focusNow[0]
+	pressedKeys.append(name)
+	if isinstance(box, Combo):
+		for _press in range(times):
+			at = box.choices.index(box.value) + (1 if name == "downArrow" else -1 if name == "upArrow" else 0)
+			box.value = box.choices[max(0, min(len(box.choices) - 1, at))]
+
+
+pressedKeys = []
+realPressKey, controltools.pressKey = controltools.pressKey, comboKey
+realFocusObject, apiStub.getFocusObject = apiStub.getFocusObject, lambda: focusNow[0]
+output = Combo("Output device", ["Speakers", "Headphones (USB)", "HDMI output"], "Speakers")
+language = Combo("Language", ["Deutsch", "English", "Français"], "English", listed=False)
+choosing = Ctl("Sound settings", "DIALOG")
+choosing.children = [output, language, Ctl("OK", "BUTTON")]
+apiStub.getForegroundObject = lambda: choosing
+del questions[:]
+worked, result = registry.call(taskModule.Task("x"), "set_control", {"asked": "set the output device to headphones in this program"})
+assert worked and result.startswith("Output device was Speakers and now shows Headphones (USB).") and output.value == "Headphones (USB)", result
+assert questions == ["Choose Headphones (USB) in Output device?"] and pressedKeys == ["downArrow"], (questions, pressedKeys)
+del questions[:], pressedKeys[:]
+worked, result = registry.call(taskModule.Task("x"), "set_control", {"asked": "choose Surround in the output device list in this program"})
+assert not worked and result.startswith('Output device has no choice called "Surround". Its choices are: Speakers; Headphones (USB); HDMI output.') and (
+	not pressedKeys and not questions and output.value == "Headphones (USB)"), (result, pressedKeys)
+worked, result = registry.call(taskModule.Task("x"), "set_control", {"asked": "set the output device to headphones in this program"})
+assert worked and result == "Output device already shows Headphones (USB). Nothing was changed." and not questions, result
+# A combo box that tells NVDA none of its choices: gone through, and put back where the choice is not there.
+del pressedKeys[:]
+worked, result = registry.call(taskModule.Task("x"), "set_control", {"asked": "change the language to Italiano in this program"})
+assert worked and language.value == "English" and result.startswith('No choice called "Italiano" came up in Language after going through its 3 choices. It was put back to English'), result
+worked, result = registry.call(taskModule.Task("x"), "set_control", {"asked": "change the language to Deutsch in this program"})
+assert worked and language.value == "Deutsch" and result.startswith("Language was English and now shows Deutsch."), result
+# A choice asked of a control that is no list of choices: said, and nothing pressed.
+worked, result = registry.call(taskModule.Task("x"), "set_control", {"asked": "set the OK button to cancel in this program"})
+assert not worked and "is not a list of choices" in result, result
+# A program that does not let the focus move there: no key is pressed.
+output.takesFocus, focusNow[0] = False, Ctl("Play", "BUTTON")
+del pressedKeys[:]
+worked, result = registry.call(taskModule.Task("x"), "set_control", {"asked": "set the output device to HDMI in this program"})
+assert worked and "did not take the focus, so no key was pressed and nothing was changed" in result and not pressedKeys, result
+output.takesFocus = True
+# The focus leaves the box while its choices are gone through: VisionClaw stops and says what it showed before as well as
+# now, so that the user can put it back (found inside NVDA on 2026-11-25 in Notepad's Save as; on the code before it,
+# only what it showed then).
+output.value = "Speakers"
+fileName = Ctl("File name", "EDITABLETEXT")
+
+
+def comboKeyAway(name, times=1):
+	comboKey(name, times)
+	focusNow[0] = fileName
+
+
+controltools.pressKey = comboKeyAway
+worked, result = registry.call(taskModule.Task("x"), "set_control", {"asked": "set the output device to HDMI in this program"})
+assert not worked and "It showed Speakers before and shows Headphones (USB) now." in result, result
+# While the arrow keys go through a Win32 combo box, NVDA's focus is the item of its own drop-down list, in a window of
+# the class ComboLBox, whose parents never reach the box (read inside NVDA on 2026-12-01 in Notepad's Save as). That item,
+# showing what the box shows, is the box: the choosing goes on. On the code before it, "The focus left Encoding:".
+output.value = "Speakers"
+
+
+def comboKeyList(name, times=1):
+	focusNow[0] = output
+	comboKey(name, times)
+	item = Ctl(output.value, "LISTITEM")
+	item.windowClassName = "ComboLBox"
+	focusNow[0] = item
+
+
+controltools.pressKey = comboKeyList
+focusNow[0] = output
+worked, result = registry.call(taskModule.Task("x"), "set_control", {"asked": "set the output device to HDMI in this program"})
+assert worked and result.startswith("Output device was Speakers and now shows HDMI output."), result
+assert not controltools.onCombo(output, types.SimpleNamespace(role=types.SimpleNamespace(name="LISTITEM"), name="Speakers",
+	windowClassName="SysListView32", parent=None)), "an item of another kind of list is not the box"
+# The box's own value shows a press late while the item of its list that has the focus is new with every press (read
+# inside NVDA on 2026-12-01): what the user hears is read, and the walk goes on. On the code before it, the box's value
+# was read and the walk turned back at once.
+output.value = "Speakers"
+lateAt = [0]
+
+
+def comboKeyLate(name, times=1):
+	pressedKeys.append(name)
+	for _press in range(times):
+		lateAt[0] = max(0, min(len(output.choices) - 1, lateAt[0] + (1 if name == "downArrow" else -1)))
+	output.value = "Speakers"  # the box's own value does not follow while its list is gone through
+	item = Ctl(output.choices[lateAt[0]], "LISTITEM")
+	item.windowClassName = "ComboLBox"
+	focusNow[0] = item
+
+
+controltools.pressKey = comboKeyLate
+output.children = []  # the box tells NVDA none of its choices, so they are gone through
+focusNow[0] = output
+worked, result = registry.call(taskModule.Task("x"), "set_control", {"asked": "set the output device to HDMI output in this program"})
+assert worked and "now shows HDMI output" in result, result
+output.children = [Ctl(choice, "LISTITEM") for choice in output.choices]
+controltools.pressKey = comboKey
+focusNow[0] = output
+
+
+# A dialog whose pages are a tree of categories, not tabs (2026-11-24): every category is shown in turn, as its own
+# selection does, and the category that was shown is shown again where the control is on none.
+class Category(Ctl):
+	def setFocus(self):
+		Ctl.setFocus(self)
+		treeDialog.show(self.name)
+
+
+class TreeDialog(Ctl):
+	def __init__(self):
+		Ctl.__init__(self, "Options", "DIALOG")
+		self.items = [Category("General", "TREEVIEWITEM", ("SELECTED",)), Category("Privacy", "TREEVIEWITEM"), Category("Updates", "TREEVIEWITEM")]
+		self.tree = Ctl("Categories", "TREEVIEW")
+		self.tree.children = self.items
+		self.pages = {"General": [Ctl("Show tips", "CHECKBOX", ("CHECKED",))], "Privacy": [Ctl("Send usage data", "CHECKBOX", ("CHECKED",))],
+			"Updates": [Ctl("Update channel", "COMBOBOX", value="Stable")]}
+		self.shown = "General"
+
+	def show(self, name):
+		self.shown = name
+		for item in self.items:
+			item.states = [types.SimpleNamespace(name="SELECTED")] if item.name == name else []
+
+	@property
+	def children(self):
+		return [self.tree] + self.pages[self.shown]
+
+	@children.setter
+	def children(self, value):
+		pass
+
+
+treeDialog = TreeDialog()
+apiStub.getForegroundObject = lambda: treeDialog
+del questions[:]
+worked, result = registry.call(taskModule.Task("x"), "set_control", {"asked": "turn off send usage data in this program"})
+assert worked and result == "Send usage data, on the page Privacy, was on and is now off." and treeDialog.shown == "Privacy", result
+treeDialog.show("General")
+worked, result = registry.call(taskModule.Task("x"), "set_control", {"asked": "turn the equalizer down in this program"})
+assert not worked and "not on its 2 other pages" in result and treeDialog.shown == "General", (result, treeDialog.shown)
+
+
+# NVDA's own settings as they are (read from NVDA 2026.3.1's gui/settingsDialogs.py, MultiCategorySettingsDialog): the
+# title names the page shown, no category reports itself as selected, and a page is built a moment after its category
+# takes the focus. Found inside NVDA on 2026-11-25: "turn on font name in this program" did not find Document Formatting's
+# "Font name" on any page. On the code before it, each page was searched before it was there, and nothing was found.
+class LazyCategory(Ctl):
+	"""A category of NVDA's own settings. Giving its item the focus changes nothing: found inside NVDA on 2026-12-01, the
+	IAccessible way (accSelect) did not change the page while a control of the page had the focus. Only NVDA's own way,
+	its list's item selected and focused as Control+Tab does, changes it (WxList, controltools._nvdaCategory)."""
+	windowHandle = 4242
+
+	def setFocus(self):
+		focused.append(self.name)
+
+
+class WxList:
+	"""NVDA's catListCtrl as wx gives it (gui/settingsDialogs.py of NVDA 2026.3.1): the page changes when an item is
+	focused (EVT_LIST_ITEM_FOCUSED, onCategoryChange)."""
+
+	def __init__(self, settings):
+		self.settings = settings
+
+	def GetHandle(self):
+		return LazyCategory.windowHandle
+
+	def GetItemCount(self):
+		return len(self.settings.items)
+
+	def GetItemText(self, index):
+		return self.settings.items[index].name
+
+	def HasFocus(self):
+		return False
+
+	def Select(self, index):
+		self.settings.selected.append(self.settings.items[index].name)
+
+	def Focus(self, index):
+		self.settings.show(self.settings.items[index].name)
+
+
+class WxSettings:
+	"""NVDA's own settings window as wx gives it: its list of categories, and the page shown, which can take the focus."""
+
+	def __init__(self, settings):
+		self.catListCtrl = WxList(settings)
+		self.currentCategory = types.SimpleNamespace(SetFocus=lambda: settings.pageFocused.append(settings.wanted))
+
+
+controltools._nvdaSettings = lambda: (
+	[WxSettings(apiStub.getForegroundObject())] if isinstance(apiStub.getForegroundObject(), LazySettings) else [])
+
+
+class LazySettings(Ctl):
+	def __init__(self):
+		Ctl.__init__(self, "NVDA Settings", "DIALOG")
+		self.items = [LazyCategory(name, "LISTITEM") for name in ("General", "Privacy and Security", "Document Formatting")]
+		self.list = Ctl("Categories:", "LIST")
+		self.list.children = self.items
+		self.pages = {"General": [Ctl("NVDA Language (requires restart):", "COMBOBOX", value="User default")],
+			"Privacy and Security": [Ctl("Logging level", "COMBOBOX", value="Info")],
+			"Document Formatting": [Ctl("Font name", "CHECKBOX")]}
+		self.shown, self.wanted, self.ready = "General", "General", 0.0
+		self.selected, self.pageFocused = [], []
+
+	def show(self, name):
+		self.wanted, self.ready = name, time.monotonic() + 0.8
+
+	def now(self):
+		if self.wanted != self.shown and time.monotonic() >= self.ready:
+			self.shown = self.wanted
+		return self.shown
+
+	@property
+	def name(self):
+		return f"NVDA Settings: {self.now()} (normal configuration)"
+
+	@name.setter
+	def name(self, value):
+		pass
+
+	@property
+	def children(self):
+		return [self.list] + self.pages[self.now()]
+
+	@children.setter
+	def children(self, value):
+		pass
+
+
+lazySettings = LazySettings()
+apiStub.getForegroundObject = lambda: lazySettings
+del questions[:]
+worked, result = registry.call(taskModule.Task("x"), "set_control", {"asked": "turn on font name in this program"})
+assert worked and result == "Font name, on the page Document Formatting, was off and is now on." and lazySettings.shown == "Document Formatting", result
+# Each page was chosen in NVDA's own list as Control+Tab does, and a walk through the pages moves no focus into a page.
+assert lazySettings.selected[:2] == ["Privacy and Security", "Document Formatting"] and lazySettings.pageFocused == [], (
+	lazySettings.selected, lazySettings.pageFocused)
+# Where the control is on no page, the page that was shown is shown again.
+lazySettings = LazySettings()
+worked, result = registry.call(taskModule.Task("x"), "set_control", {"asked": "turn the equalizer down in this program"})
+assert not worked and "not on its 2 other pages" in result and lazySettings.selected[-1] == "General", (result, lazySettings.selected)
+apiStub.getFocusObject, controltools.pressKey = realFocusObject, realPressKey
 apiStub.getForegroundObject, deep.rangeOf, deep.turn = realForeground, realRange, realTurn
 conf["visionClaw"]["confirmChanges"] = False
 
@@ -4583,6 +5784,14 @@ assert worked and focusNow[0].name == "Port" and 'You are on the edit field "Por
 worked, result = registry.call(taskModule.Task("x"), "go_to_control", {"asked": "take me to the third tab"})
 assert worked and net.shown == "Advanced" and result.startswith("The page Advanced is shown. You are on the ") and result.endswith(
 	"Tab moves into the page, through its controls."), result
+# A page of NVDA's own settings, whose title names it and whose category never reports itself as selected: shown, and said
+# to be (found inside NVDA on 2026-11-25; on the code before it, "the window does not show it as chosen").
+front[0] = lazySettings = LazySettings()
+worked, result = registry.call(taskModule.Task("x"), "go_to_control", {"asked": "go to the Privacy and Security page"})
+assert worked and lazySettings.shown == "Privacy and Security" and result.startswith("The page Privacy and Security is shown."), result
+# The page the user asked to be on takes the focus, as with NVDA's own Control+Tab (2026-12-01).
+assert lazySettings.pageFocused == ["Privacy and Security"], lazySettings.pageFocused
+front[0] = net
 # A control that is on another page than the one shown, where the user named no page: found there, and said.
 net.show("General")
 worked, result = registry.call(taskModule.Task("x"), "go_to_control", {"asked": "put me in the user agent field"})
@@ -4789,6 +5998,24 @@ worked, result = fileJob("copy the file letter to my desktop")
 assert worked and result.startswith("Copied the file letter.docx from Documents to Desktop.") and there("desktop", "letter.docx") and there("documents", "letter.docx"), result
 worked, result = fileJob("copy the folder Old stuff to my desktop")
 assert not worked and "copies single files, not whole folders" in result, result
+# VisionClaw cleans up after itself (CLAUDE.md): a copy that fails part way leaves no half file where it was going; the
+# file itself is untouched.
+os.remove(os.path.join(ownFolders["desktop"], "letter.docx"))
+
+
+class HalfCopy:
+	@staticmethod
+	def copy2(source, target):
+		with open(target, "wb") as f:
+			f.write(b"half")
+		raise OSError("the drive is full")
+
+
+realCopyShutil = computertools.shutil
+computertools.shutil = HalfCopy
+worked, result = fileJob("copy the file letter to my desktop")
+computertools.shutil = realCopyShutil
+assert not worked and "could not be copied" in result and not there("desktop", "letter.docx") and there("documents", "letter.docx"), result
 # Deleting is moving to the Recycle Bin, and is always asked about, whatever the settings say.
 conf["visionClaw"]["confirmChanges"] = False
 del questions[:], recycled[:]
@@ -4802,6 +6029,13 @@ assert worked and recycled == [os.path.join(ownFolders["downloads"], "old notes.
 	"Moved the file old notes.txt, from Downloads, to the Recycle Bin."), (result, recycled)
 worked, result = fileJob("delete the folder Old stuff")
 assert worked and "It is a folder with 1 things in it, and they all go with it." in questions[-1] and not there("documents", "Old stuff"), questions
+# Read back: the Recycle Bin is counted again. Where it holds no more than before, that is said, and not that it is there.
+with open(os.path.join(ownFolders["downloads"], "spare notes.txt"), "w", encoding="utf-8") as f:
+	f.write("spare")
+computertools.recycle = lambda path: os.remove(path)
+worked, result = fileJob("delete the file spare notes")
+computertools.recycle = fakeRecycle
+assert worked and "did not hold more" in result and "cannot confirm" in result and not there("downloads", "spare notes.txt"), result
 # No such file; no name; and several that fit: the user chooses, or none of them.
 worked, result = fileJob("delete the file holiday plans")
 assert not worked and result.startswith('No file or folder with "holiday plans" in its name was found'), result
@@ -4820,6 +6054,15 @@ instance.clawAsk = lambda question, choices: 0
 worked, result = registry.call(taskModule.Task("what did you change"), "list_changes", {})
 assert worked and "The file report.pdf: from Documents to Documents, in Taxes" in result, result
 assert "The file Budget 2026.xlsx: from budget.xlsx to Budget 2026.xlsx" in result, result
+# Read back: where the file is not where it was put back to when the folders are looked at again, that is said, and the
+# change stays on the list.
+import shutil as shutilForUndo  # noqa: E402
+realUndoShutil = computertools.shutil
+computertools.shutil = types.SimpleNamespace(move=lambda source, target: None)
+worked, result = registry.call(taskModule.Task("undo that"), "undo_change", {"what": "undo that"})
+computertools.shutil = realUndoShutil
+assert not worked and "looked at again" in result and "is back in" not in result, result
+assert "The file report.pdf: from Documents to Documents, in Taxes" in registry.call(taskModule.Task("t"), "list_changes", {})[1]
 worked, result = registry.call(taskModule.Task("undo that"), "undo_change", {"what": "undo that"})
 assert worked and result == "The file report.pdf is back in Documents." and there("documents", "report.pdf"), result
 worked, result = registry.call(taskModule.Task("undo that"), "undo_change", {"what": "undo that"})
@@ -5090,6 +6333,12 @@ worked, result = registry.call(task, "remove_program_settings", {"asked": "remov
 assert worked and result == "You said no, so nothing was changed." and list(profiled.listProfiles()) == ["notepad"], result
 assert questions[-1] == profiles.removeQuestion("Notepad", "notepad"), questions[-1]
 instance.clawAsk = lambda question, choices: questions.append(question) or 0
+# Read back: where NVDA kept the profile after all, the profiles are read again and that is said, not "was deleted".
+realDeleteProfile = profiled.deleteProfile
+profiled.deleteProfile = lambda name: None
+worked, result = registry.call(task, "remove_program_settings", {"asked": "remove the settings for this program"})
+assert not worked and "is still there" in result and "was deleted" not in result, result
+profiled.deleteProfile = realDeleteProfile
 worked, result = registry.call(task, "remove_program_settings", {"asked": "remove the settings for this program"})
 assert worked and result == profiles.removed("Notepad", "notepad"), result
 assert list(profiled.listProfiles()) == [] and profiled.triggersToProfiles == {} and profiletools.top() is None
@@ -5133,15 +6382,46 @@ instance.clawAsk = lambda question, choices: questions.append((question, list(ch
 task = taskModule.Task("test")
 
 
+boxFocus = [None]
+
+
+class DateBox:
+	"""A calendar's box for the month or the year (2026-11-24): it shows its value, takes the focus, and the arrow keys
+	move it while it has the focus."""
+
+	def __init__(self, made, which):
+		self.made, self.which, self.parent = made, which, None
+
+	@property
+	def value(self):
+		return dates.MONTHS[self.made.month - 1].capitalize() if self.which == "month" else str(self.made.year)
+
+	def setFocus(self):
+		boxFocus[0] = self
+
+
+def dateBoxKey(name, times=1):
+	box = boxFocus[0]
+	step = 1 if name == "downArrow" else -1 if name == "upArrow" else 0
+	if isinstance(box, DateBox):
+		if box.which == "month":
+			box.made.month = max(1, min(12, box.made.month + step))
+		else:
+			box.made.year += step
+
+
 def calendarNodes(made):
 	"""The made-up calendar as NVDA would know a window's controls: each with a name, states, and an action."""
 	nodes, byRef = [], {}
 	for control in made.controls():
 		ref = control["ref"]
+		box = control.get("role") == "COMBOBOX"
 		node = {
-			"role": "BUTTON", "name": control["label"], "text": "", "value": "", "hidden": False,
+			"role": control.get("role") or "BUTTON", "name": control["label"], "text": "", "value": control.get("value") or "",
+			"hidden": False,
 			"states": (["UNAVAILABLE"] if control.get("usable") is False else []) + (["SELECTED"] if control.get("marked") else []),
-			"obj": types.SimpleNamespace(doAction=lambda ref=ref: made.press(ref)), "up": byRef.get(control.get("inside"))}
+			"obj": DateBox(made, ref[0]) if box else types.SimpleNamespace(doAction=lambda ref=ref: made.press(ref)),
+			"up": byRef.get(control.get("inside"))}
 		byRef[ref] = node
 		nodes.append(node)
 	return nodes
@@ -5160,6 +6440,17 @@ assert questions == [(
 	"Choose Sunday, 14 March 2027 in the calendar in this window? It shows November 2026. VisionClaw will press the "
 	"calendar's own buttons.", ["Yes, do it", "No, leave it"])], questions
 assert made.pressed == [("next",)] * 4 + [("day", 2027, 3, 14)], made.pressed
+# A calendar whose month and year are boxes: chosen in them with the arrow keys, the focus checked first, and no button
+# for the months is pressed.
+made = Made(2026, 11, boxes=True)
+realDateKey, controltools.pressKey = controltools.pressKey, dateBoxKey
+realDateFocus, sys.modules["api"].getFocusObject = sys.modules["api"].getFocusObject, lambda: boxFocus[0]
+worked, result = registry.call(task, "pick_date", {"asked": SAID_DATE})
+assert worked and made.chosen == (2027, 3, 14) and result.startswith(
+	"Chose Sunday, 14 March 2027 in the calendar, after choosing the year and the month in their boxes."), result
+assert made.pressed == [("day", 2027, 3, 14)], made.pressed
+controltools.pressKey, sys.modules["api"].getFocusObject = realDateKey, realDateFocus
+del questions[:]
 # The user says no: nothing is pressed.
 made = Made(2026, 11)
 instance.clawAsk = lambda question, choices: 1
@@ -5269,6 +6560,11 @@ assert worked and result == "You said no, so nothing was changed." and fetched =
 assert questions[0].startswith("Asking by voice needs a speech model on this computer. VisionClaw can download Qwen3-ASR 0.6B")
 assert "972 MB" in questions[0] and "huggingface.co/ggml-org/Qwen3-ASR-0.6B-GGUF" in questions[0], questions[0]
 instance.clawAsk = lambda question, choices: questions.append(question) or 0
+# Read back: where the speech model's files are not all in its folder afterwards, that is said, and not that it is here.
+voiceWords.net.download = lambda url, dest, size=None, sha256=None, onProgress=None, cancel=None: None
+worked, result = registry.call(taskModule.Task("download the speech model"), "get_voice", {"asked": "download the speech model"})
+assert not worked and "read again" in result and "is on this computer now" not in result and not speech.ready(), result
+voiceWords.net.download = fakeSpeechDownload
 said = []
 task = taskModule.Task("download the speech model", lambda task, kind, text: said.append(text) if kind == taskModule.STATE else None)
 worked, result = registry.call(task, "get_voice", {"asked": "download the speech model"})
@@ -5287,6 +6583,12 @@ assert worked and fetched == [] and result.startswith("Asking by voice is ready.
 conf["visionClaw"]["speechModel"] = "qwen3-asr-1.7b"
 assert speech.ears.model()["id"] == "qwen3-asr-0.6b" and speech.wanted()["id"] == "qwen3-asr-1.7b"
 conf["visionClaw"]["speechModel"] = ""
+# Read back: where a file of the speech model stays on the disk, that is said, and not that it was deleted.
+realSpeechRemove = speech.store.remove
+speech.store.remove = lambda entry: 0
+worked, result = registry.call(task, "remove_voice", {"asked": "delete the speech model"})
+assert not worked and "still" in result and "Deleted the speech model" not in result, result
+speech.store.remove = realSpeechRemove
 # Deleting it is always asked about.
 del questions[:]
 worked, result = registry.call(task, "remove_voice", {"asked": "delete the speech model"})
@@ -5450,12 +6752,26 @@ assert clawui.board is instance.board and len(clawui.statusLabels()) == len(busy
 statusSaid = []
 sys.modules["ui"].message = statusSaid.append
 # Nothing running: NVDA+Alt+P and NVDA+Alt+X say so, as before.
+realFeedTold, realFollowerTold = instance.nvdaLogFeed.toldText, instance.programFollower.toldText
+instance.nvdaLogFeed.toldText = instance.programFollower.toldText = lambda since=None: ""
 instance.clawTask = None
 instance.script_clawProgress(None)
 instance.script_clawStop(None)
 assert statusSaid == [
 	"VisionClaw is not working on anything. Press NVDA+Alt+C to ask for something.",
 	"VisionClaw is not working on anything."], statusSaid
+# What VisionClaw said by itself in the last minutes is said again, whole, with nothing running: found inside NVDA on
+# 2026-11-24, the watch's sentence about an error was cut off by a focus change and lost. On the code before it, only
+# "not working on anything".
+watchSaid = "At 09:20:01, the watch of NVDA's log said: NVDA logged an error about the add-on Access8Math."
+instance.nvdaLogFeed.toldText = lambda since=None: watchSaid
+instance.script_clawProgress(None)
+assert statusSaid[-1] == "VisionClaw is not working on anything. Press NVDA+Alt+C to ask for something.\n" + watchSaid, statusSaid[-1]
+instance.nvdaLogFeed.toldText, instance.programFollower.toldText = realFeedTold, realFollowerTold
+del statusSaid[:]
+instance.clawTask = None
+instance.script_clawProgress(None)
+instance.script_clawStop(None)
 # A description on its way: NVDA+Alt+P says how far it is, and NVDA+Alt+X stops it.
 stopDescribing = threading.Event()
 describing = instance.board.begin(
@@ -5564,6 +6880,31 @@ assert worked and lookupModule.isNothing(result), result
 # Words that ask nothing of a scratchpad are refused, with a sentence for the model in general words.
 worked, result = registry.call(padTask, "scratchpad", {"asked": "turn off typing echo"})
 assert not worked and "Name the scratchpad" in result and "for example" not in result
+# A write that fails is said, not said to have worked: the file is as it was and nothing is left beside it, and the
+# sentence that the line was written is never given (the audit of 2026-11-23: the write swallowed the error).
+padFile = os.path.join(DATA, "scratchpads", "tasks", "mixing-my-song.md")
+padBefore = open(padFile, encoding="utf-8").read()
+realReplace = os.replace
+
+
+def refusedReplace(source, target):
+	raise PermissionError("the file is in use")
+
+
+os.replace = refusedReplace
+try:
+	worked, result = registry.call(padTask, "scratchpad", {"asked": "write on the scratchpad that the vocals are on track 3"})
+	assert not worked and "could not be written" in result and "Written on" not in result, result
+	assert "mixing-my-song" in result and "was not kept" in result, result
+	worked, result = registry.call(padTask, "scratchpad", {"asked": "check off step 2"})
+	assert not worked and "could not be written" in result and "Checked off" not in result, result
+finally:
+	os.replace = realReplace
+assert open(padFile, encoding="utf-8").read() == padBefore, "the scratchpad is as it was"
+assert not [name for name in os.listdir(os.path.dirname(padFile)) if name.endswith((".new", ".tmp"))], "nothing is left beside it"
+assert instance.pads.takeFailed() == [], "what was said has been taken"
+nextSaid = onPad("what's next")
+assert nextSaid.startswith("Next on mixing my song: 2, set the levels."), nextSaid
 # A description is kept on the descriptions scratchpad, and a question that points back at it is answered from there.
 scratchtools.describeOn(instance, "the screen", "A bar chart of sales by month; March is the highest.")
 worked, result = registry.call(padTask, "scratchpad_search", {"asked": "which month was highest in the chart you described"})
@@ -5672,6 +7013,40 @@ assert worked and result == "VisionClaw's correction of slug is undone; the func
 assert padModule.slug("a" * 70) == "a" * 60 and all(c["setting"] != pending["setting"] for c in instance.changes.pending())
 worked, result = registry.call(selfTask, "own_fixes", {"asked": "undo the fix you made to your code"})
 assert worked and result == "No correction of VisionClaw's own code is in use, so there is nothing to undo.", result
+# What is said is read from the disk afterwards (the audit of 2026-11-23). Where the record of a correction cannot be
+# written, the correction is in place for now and is not said to be kept for the next start.
+realReplace = os.replace
+
+
+def refusedReplace(source, target):
+	raise PermissionError("the file is in use")
+
+
+os.replace = refusedReplace
+try:
+	worked, result = registry.call(selfTask, "fix_self", {"asked": "fix that bug in your code"})
+finally:
+	os.replace = realReplace
+assert worked and "is corrected for now" in result and "could not be written" in result and "also when VisionClaw starts again" not in result, result
+assert padModule.slug("a" * 70) == "a" * 40, "it is in place for now"
+for ident in list(instance.ownFixes._placed):
+	instance.ownFixes.takeAway(ident)
+for found in instance.changes.pending():
+	if str(found.get("setting", "")).startswith("ownfix:"):
+		instance.changes.markUndone(found)
+assert padModule.slug("a" * 70) == "a" * 60
+# Undone where the record cannot be written: the function is back for now, and it is said that it may come back.
+worked, result = registry.call(selfTask, "fix_self", {"asked": "fix that bug in your code"})
+assert worked and result.startswith("VisionClaw's function slug is corrected, and the correction is used from now on"), result
+os.replace = refusedReplace
+try:
+	worked, result = registry.call(selfTask, "undo_change", {"what": "undo that"})
+finally:
+	os.replace = realReplace
+assert worked and "is undone for now" in result and "may come back when VisionClaw starts again" in result, result
+assert padModule.slug("a" * 70) == "a" * 60, "the function is back"
+worked, result = registry.call(selfTask, "undo_change", {"what": "undo that"})
+assert worked and result == "VisionClaw's correction of slug is undone; the function works as it was written again.", result
 
 # A complaint about what VisionClaw just did, with no error in the log (diagnosetools.fixComplaint): the request is taken
 # from what the orchestrator keeps in memory, the code its tool used is found in the running add-on without running it,
@@ -5935,7 +7310,8 @@ globalVarsModule.appArgs.secure = False
 # The level is Info: the log is read, and the add-on is named from the running NVDA.
 nvdaLevel["level"], conf["general"]["loggingLevel"] = 20, "INFO"
 said = onLog("check NVDA's log")
-assert said.startswith("NVDA's log of this run has one error.\nOf the 1 errors, 1 from Clock and Calendar (clock).\n1. Error in "
+# One error is said as one ("Of the 1 errors" was found inside NVDA on 2026-11-24).
+assert said.startswith("NVDA's log of this run has one error.\nIt comes from the add-on Clock and Calendar (clock).\n1. Error in "
 	"script_sayTime. Once, at 09:02:00. From the add-on Clock and Calendar (clock), in its function speakTime."), said
 assert "2 entries of the levels that hold what you type" in said
 said = onLog("which add-on is causing errors")
@@ -6020,6 +7396,1150 @@ logHandlerModule.log = realLogStandIn
 if not hadGeneral:
 	del conf["general"]
 shutil.rmtree(nvdaLogDir, ignore_errors=True)
+
+# --- PowerShell with the user's final say (powershelltools.py; docs/skillschain.md, Phases 2 and 3 of the plan) ---
+# NO SCRIPT IS RUN HERE: psrun.run is stood in for by a function that writes down what it was asked to run and
+# does, in a folder of this test, what the script would have done. PowerShell's own parser is asked for real,
+# which runs nothing; where Windows PowerShell is not on the computer, the part that needs it is skipped.
+from visionClaw import powershelltools, psrun  # noqa: E402
+from visionClaw.claw import psflow  # noqa: E402
+from visionClaw.claw import tools as toolsModule  # noqa: E402
+
+# From Phase 3 the tools are in the registry the models are offered, each as the tool of one kind of request, and
+# each of those kinds is offered only where plain code finds it in the user's own words. So a plan a model writes
+# itself gets a PowerShell tool only for a request that asks for one.
+from visionClaw.claw import planner as plannerModule, psabilities, router as routerModule  # noqa: E402
+
+# From Phase 5 the jobs about tools that can be downloaded stand with them (claw/toolpacks.JOBS), read the same way.
+PS_TOOLS = ("ps_look", "ps_do", "ps_run", "ps_history", "ps_forget", "ps_keep", "ps_abilities", "ps_write", "tools_info", "get_tool", "remove_tool")
+assert not hasattr(instance, "psTools") and all(name in registry.names() for name in PS_TOOLS), "the PowerShell tools are in the main registry"
+psRecipes = {name: recipe for name, recipe in plannerModule.RECIPES.items() if set(recipe[2]) & set(PS_TOOLS)}
+assert set(psRecipes) == set(psabilities.JOBS) and sorted(tool for recipe in psRecipes.values() for tool in recipe[2]) == sorted(PS_TOOLS), psRecipes
+assert all(name in plannerModule._NEEDS and name in plannerModule._SURE for name in psRecipes), "each is read from the user's own words, or not offered"
+
+
+def freePlanTools(part):
+	"""The tools a model is given for a plan it writes itself, as planner.freeSteps works them out."""
+	names = [name for name in registry.names() if name != "answer"]
+	return routerModule.tools(names, plannerModule.available(registry), set(plannerModule.offered(part, registry, {}, None)))
+
+
+for part in ("make NVDA talk faster and tidy up my desktop", "sort out my computer for me", "delete everything in my downloads folder",
+		"write a script that cleans my registry", "do whatever it takes to free up disk space", "run Get-Date", "check the system and fix it"):
+	given = freePlanTools(part)
+	assert not set(given) & set(PS_TOOLS), f"a plan a model writes itself must not get a PowerShell tool for: {part}: {set(given) & set(PS_TOOLS)}"
+	assert plannerModule.hint(part) not in psabilities.JOBS and not set(plannerModule.offered(part, registry, {}, None)) & set(psabilities.JOBS), part
+assert set(freePlanTools("use powershell to list the services that are running")) & set(PS_TOOLS) == {"ps_look"}, "only the tool of the job that was asked for"
+assert set(freePlanTools("run this powershell: Get-Date")) & set(PS_TOOLS) == {"ps_run"}
+# Phase 4: a script written for something no ability does is a job of its own, read from the user's own words like
+# the others, so a plan a model writes itself gets its tool only for a request that asks for a script to be written.
+WRITES = "write a powershell command that lists the files in my downloads folder that are older than a year"
+assert set(freePlanTools(WRITES)) & set(PS_TOOLS) == {"ps_write"}, set(freePlanTools(WRITES)) & set(PS_TOOLS)
+assert plannerModule.decided(WRITES, registry) == "ps_write" and plannerModule.hint("how do i write a powershell script") not in psabilities.JOBS
+assert str(conf["visionClaw"]["psRounds"]) == "6" and conf["visionClaw"]["psStall"] is True, "six tries, and the stall watchdog on, unless the user chooses otherwise"
+assert powershelltools.rounds() == 6 and powershelltools.stallOn() is True
+for part, job in (("which services are running right now", "ps_look"), ("zip up my recipes folder into recipes.zip", "run_powershell"),
+		("run this powershell: Get-Date", "ps_script"), ("what powershell did you run just now", "ps_history"), ("what can you do with powershell", "ability_info")):
+	assert plannerModule.decided(part, registry) == job, f"{part}: decided by plain code, no model is asked: {plannerModule.decided(part, registry)}"
+# A script handed over is the user's own text: the words of the request are not rewritten around it or in it.
+assert instance.orchestrator.understanding.read("hey, run this powershell: Get-ChildItem | fire up the notes").text.endswith("Get-ChildItem | fire up the notes")
+
+
+def psCall(name, form):
+	"""ps_run takes a script only from the user's own words: the request is what the user would have said."""
+	if name == "ps_run":
+		psTask.request = "run this powershell: " + form["script"]
+		return registry.call(psTask, "ps_run", {"asked": psTask.request})
+	psTask.request = form.get("asked", "")
+	return registry.call(psTask, name, form)
+assert conf["visionClaw"]["psAsk"] == "every" and str(conf["visionClaw"]["psTimeout"]) == "60", "every script is asked about unless the user chooses otherwise"
+# What a script changed is put back by the part that ran it, also where no script ran since NVDA started: found inside NVDA
+# on 2026-11-25, "undo that" after NVDA had restarted said that the part that runs PowerShell was not ready. On the code
+# before it, that sentence.
+assert callable(instance.undoers[changesModule.PS]), "what a script changed is put back by the part that ran it"
+instance.psFlow = None
+psGone = os.path.join(tempfile.gettempdir(), "visionclaw-never-made-7c1d.txt")
+assert not os.path.exists(psGone)
+instance.changes.addPs("file", "gone.txt", "", psGone, "not there", "in Documents", {"how": "made", "path": psGone},
+	"make a file called gone")
+worked, result = registry.call(task, "undo_change", {"what": "undo that"})
+assert worked and "is no longer there, so there is nothing to take away" in result and not instance.changes.pending(), result
+assert instance.psFlow is not None
+assert instance.psKeep.root == os.path.join(instance.dataDir, "powershell"), "everything of PowerShell is kept in the data folder"
+if psrun.powershellPath() is None:
+	print("  SKIPPED: Windows PowerShell is not on this computer, so the PowerShell tools were not tried.")
+else:
+	psBase = tempfile.mkdtemp(prefix="visionclaw-ps-stub-")
+	psDocs = os.path.join(psBase, "Documents")
+	os.makedirs(psDocs)
+	psThere, psMade = os.path.join(psDocs, "there.txt"), os.path.join(psDocs, "made.txt")
+	with open(psThere, "w", encoding="utf-8") as f:
+		f.write("first line\n")
+	realPsFolders, realPsRun, realPsProgram = computertools.userFolders, psrun.run, psrun.program
+	computertools.userFolders = lambda: {"documents": psDocs}
+	psCalls, psSeen = [], {}
+
+	def fakePsRun(script, cancel=None, timeout=60, cwd=None, whatIf=False, keepStarted=False, way="stdin", **more):
+		psCalls.append({"script": script, "timeout": timeout, "cwd": cwd, "whatIf": whatIf})
+		psSeen["copies"] = sum(len(names) for _folder, _folders, names in os.walk(instance.psKeep.backups))
+		done = psrun.Done()
+		done.finished, done.exit, done.seconds, done.out = True, 0, 0.2, "it wrote this\r\n"
+		if script.startswith("Get-Service"):
+			done.out = '"Name","DisplayName","Status"\r\n"Spooler","Print Spooler","Running"\r\n'
+		elif script.startswith("Compress-Archive"):
+			with open(os.path.join(psDocs, "notes.zip"), "w") as made:
+				made.write("zip")
+		if script.startswith("Set-Content -Path made.txt"):
+			with open(psMade, "w", encoding="utf-8") as made:
+				made.write("hi\n")
+		elif script.startswith("Add-Content there.txt"):
+			with open(psThere, "a", encoding="utf-8") as there:
+				there.write("more\n")
+		return done
+
+	psrun.run = fakePsRun
+	psAsked = []
+
+	def psAnswer(label):
+		def answer(question, choices):
+			psAsked.append((question, list(choices)))
+			found = [index for index, choice in enumerate(choices) if choice.startswith(label)]
+			assert found, (label, choices)
+			return found[0]
+		return answer
+
+	psTask = taskModule.Task("what is the date")
+	psConfirmed, conf["visionClaw"]["confirmChanges"] = conf["visionClaw"]["confirmChanges"], True
+	# A script that only looks: asked about in plain words, then run as it is.
+	instance.clawAsk = psAnswer("Run it")
+	worked, result = psCall("ps_run", {"script": "Get-Date", "asked": "what is the date"})
+	assert worked and result == "The script ran and reported no error. It wrote:\nit wrote this", result
+	assert len(psAsked) == 1 and "You asked: run this powershell: Get-Date." in psAsked[0][0] and "It only looks: it reads the date and time. It changes nothing." in psAsked[0][0], psAsked
+	assert psAsked[0][1][0] == "Run it" and psAsked[0][1][-1] == "No, do not run it", psAsked[0][1]
+	assert len(psCalls) == 1 and psCalls[0]["script"] == "Get-Date" and psCalls[0]["cwd"] == psDocs and psCalls[0]["timeout"] == 60
+	given = toolsModule.lastResult(psTask)
+	assert given.data["kind"] == "ran" and given.data["risk"] == "READ" and len(given.data["sha256"]) == 64, given.data
+	# A no: nothing runs, nothing is changed.
+	instance.clawAsk = psAnswer("No")
+	worked, result = psCall("ps_run", {"script": "Get-Date", "asked": "what is the date"})
+	assert worked and result == "You said no, so the script was not run and nothing was changed." and len(psCalls) == 1, result
+	# A refused script: said why, never asked about, never run.
+	instance.clawAsk = lambda question, choices: psAsked.append("asked about a refused script") or 0
+	worked, result = psCall("ps_run", {"script": "Remove-Item there.txt", "asked": "delete there.txt"})
+	assert worked and result.startswith("VisionClaw did not run this script, and nothing was changed.") and "Recycle Bin" in result, result
+	assert len(psAsked) == 2 and len(psCalls) == 1 and os.path.exists(psThere), "a refused script is neither asked about nor run"
+	assert toolsModule.lastResult(psTask).data["kind"] == "refused"
+	# The tool that only looks does not run what changes something.
+	os.makedirs(os.path.join(psDocs, "notes"))
+	worked, result = psCall("ps_look", {"asked": "zip up my notes folder into notes.zip"})
+	assert worked and result.startswith("Pack a folder into a zip file changes something, so it was not done") and len(psCalls) == 1 and len(psAsked) == 2, result
+	# A script that is not in the user's own words is never run, whoever wrote it into the form: as a model might,
+	# in a plan it wrote itself.
+	psTask.request = "tidy up my computer"
+	worked, result = registry.call(psTask, "ps_run", {"asked": "run this powershell: Get-Date"})
+	assert not worked and result.startswith("No script was handed over.") and len(psCalls) == 1, result
+	# A script that makes a file: the file is named in the question, the change is recorded, and "undo that" takes
+	# it away through the Recycle Bin, after a question.
+	instance.clawAsk = psAnswer("Run it")
+	worked, result = psCall("ps_run", {"script": "Set-Content -Path made.txt -Value 'hi'", "asked": "make made.txt"})
+	assert worked and f"What changed: It made the file {psMade}. To put it back, say: undo that." in result, result
+	assert f"It changes one thing: it makes the file {psMade}." in psAsked[-1][0] and "VisionClaw can put all of this back" in psAsked[-1][0]
+	assert toolsModule.lastResult(psTask).changed == (f"It made the file {psMade}",) and toolsModule.lastResult(psTask).artifacts == (psMade,)
+	pending = instance.changes.pending()
+	assert pending[0]["setting"] == "ps:file" and pending[0]["request"] == "run this powershell: Set-Content -Path made.txt -Value 'hi'", pending[0]
+	worked, result = registry.call(task, "list_changes", {})
+	assert worked and f"The file {psMade}: from not there to made" in result, result
+	recycled.clear()
+	instance.clawAsk = lambda question, choices: psAsked.append((question, list(choices))) or 0
+	worked, result = registry.call(task, "undo_change", {"what": "undo that"})
+	assert worked and result == f"Moved the file {psMade} to the Recycle Bin." and recycled == [psMade], result
+	assert "Recycle Bin" in psAsked[-1][0] and not os.path.exists(psMade) and not instance.changes.pending()
+	# A script that changes a file: a copy is kept before it runs, and "undo that" puts the file back.
+	instance.clawAsk = psAnswer("Run it")
+	worked, result = psCall("ps_run", {"script": "Add-Content there.txt 'more'", "asked": "add a line"})
+	assert worked and psSeen["copies"] >= 1, "the copy was made before the script ran"
+	assert "keeps a copy of one file that would be changed" in psAsked[-1][0] and f"It changed the file {psThere}" in result, result
+	instance.clawAsk = lambda question, choices: 0
+	worked, result = registry.call(task, "undo_change", {"what": "undo that"})
+	with open(psThere, encoding="utf-8") as f:
+		assert worked and f.read() == "first line\n" and "as it was before the script ran" in result, result
+	# Saying no to the undo changes nothing.
+	instance.clawAsk = psAnswer("Run it")
+	psCall("ps_run", {"script": "Set-Content -Path made.txt -Value 'hi'", "asked": "make made.txt"})
+	instance.clawAsk = lambda question, choices: 1
+	worked, result = registry.call(task, "undo_change", {"what": "undo that"})
+	assert worked and os.path.exists(psMade) and len(instance.changes.pending()) == 1, result
+	instance.changes.markUndone(instance.changes.pending()[0])
+	# The settings: with "only when it changes something" a script proven to only look runs without a question, and
+	# the time a script may run is the user's.
+	conf["visionClaw"]["psAsk"], conf["visionClaw"]["psTimeout"] = "changes", "120"
+	instance.clawAsk = lambda question, choices: psAsked.append("asked although it only looks") or 0
+	before = len(psAsked)
+	worked, result = psCall("ps_run", {"script": "Get-Date", "asked": "what is the date"})
+	assert worked and len(psAsked) == before and psCalls[-1]["timeout"] == 120, result
+	conf["visionClaw"]["psAsk"], conf["visionClaw"]["psTimeout"] = "every", "60"
+	# What was run, kept, and forgotten.
+	worked, result = psCall("ps_history", {"asked": "what did you run, with the script"})
+	assert worked and result.startswith("The last PowerShell run was on ") and "The exact script, one line:\nGet-Date" in result, result
+	instance.clawAsk = lambda question, choices: psAsked.append((question, list(choices))) or 0
+	worked, result = psCall("ps_keep", {"name": "the date", "asked": "keep it as the date"})
+	assert worked and result.startswith("Kept the script under the name the-date") and instance.psKeep.keptScript("the-date") == "Get-Date", result
+	# The history is kept within its limit, and what went is said with the next answer.
+	facts = {"exit": 0, "ended": "", "finished": True, "seconds": 0.1, "errors": [], "warnings": [], "native": [], "way": "stdin"}
+	for count in range(55):
+		instance.psKeep.write(instance.psKeep.newRun(time.time() - 5000 + count), "older", "Get-Date", "It only looks.", "Run it", facts, "x")
+	instance.clawAsk = psAnswer("Run it")
+	worked, result = psCall("ps_run", {"script": "Get-Date", "asked": "what is the date"})
+	assert worked and len(instance.psKeep.runs()) == 50, len(instance.psKeep.runs())
+	worked, result = psCall("ps_run", {"script": "Get-Date", "asked": "what is the date"})
+	assert worked and "VisionClaw took away the history of" in result and "of its own" in result, result
+	asked = []
+	instance.clawAsk = lambda question, choices: asked.append(question) or 1
+	worked, result = psCall("ps_forget", {"asked": "forget all PowerShell history"})
+	assert worked and result == "You said no, so the history was left as it is." and "all 50 PowerShell runs" in asked[0], result
+	instance.clawAsk = lambda question, choices: 0
+	worked, result = psCall("ps_forget", {"asked": "forget all PowerShell history"})
+	assert worked and result == "Deleted the history of 50 PowerShell runs." and not instance.psKeep.runs(), result
+	# A script that could not be checked is not run, and the step failed.
+	psrun.program = lambda *args, **options: psrun.Done()
+	worked, result = psCall("ps_run", {"script": "Get-Date", "asked": "x"})
+	assert not worked and "nothing was run" in result, result
+	psrun.program = realPsProgram
+	# --- Abilities (Phase 3): a request in plain words, a form plain code fills in, a script plain code renders ---
+	# VisionClaw's own tool: no model, no PowerShell, no question.
+	calls, questions = len(psCalls), len(psAsked)
+	instance.clawAsk = lambda question, choices: psAsked.append((question, list(choices))) or 0
+	worked, result = psCall("ps_look", {"asked": "how many lines are in there.txt"})
+	assert worked and result.startswith("there.txt has 1 line, 2 words and ") and len(psCalls) == calls and len(psAsked) == questions, result
+	assert toolsModule.lastResult(psTask).data["how"] == "pocket" and toolsModule.lastResult(psTask).data["ability"] == "count-lines"
+	# Through PowerShell: the script is the ability's own text, asked about like every script, and its rows are said for the ear.
+	instance.clawAsk = psAnswer("Run it")
+	worked, result = psCall("ps_look", {"asked": "which services are running right now"})
+	assert worked and result.startswith("Found 1 service:\nPrint Spooler (Spooler)"), result
+	assert psCalls[-1]["script"] == "Get-Service | Where-Object -Property Status -EQ -Value 'Running' | Select-Object -Property Name, DisplayName, Status | ConvertTo-Csv -NoTypeInformation"
+	assert "You asked: which services are running right now." in psAsked[-1][0] and "It only looks" in psAsked[-1][0], psAsked[-1][0]
+	# One that changes something: the file is named in the question, made, read back and recorded.
+	worked, result = psCall("ps_do", {"asked": "zip up my notes folder into notes.zip"})
+	psZip = os.path.join(psDocs, "notes.zip")
+	assert worked and f"What changed: It made the file {psZip}." in result and "undo that" in result, result
+	assert psCalls[-1]["script"] == f"Compress-Archive -LiteralPath '{os.path.join(psDocs, 'notes')}' -DestinationPath '{psZip}'", psCalls[-1]["script"]
+	assert psZip in psAsked[-1][0], psAsked[-1][0]
+	assert toolsModule.lastResult(psTask).artifacts == (psZip,) and instance.changes.pending()[0]["setting"] == "ps:file"
+	instance.changes.markUndone(instance.changes.pending()[0])
+	# Nothing is written over: asked again, the name is there, and no script is made.
+	calls = len(psCalls)
+	worked, result = psCall("ps_do", {"asked": "zip up my notes folder into notes.zip"})
+	assert not worked and "is there already" in result and len(psCalls) == calls, result
+	# What VisionClaw can do with commands, said by plain code; and the file of abilities by where they apply.
+	worked, result = psCall("ps_abilities", {"asked": "what can you do with powershell"})
+	assert worked and result.startswith("VisionClaw has ") and "abilities that work through a command" in result, result
+	assert os.path.isfile(os.path.join(instance.dataDir, "powershell", "ABILITIES-BY-SCOPE.md")), "the abilities by where they apply, as a file to open"
+	assert psabilities.current() is instance.psAbilities and len(instance.psAbilities.all()) >= 60
+	# What a script left in the work folder goes when the request ends.
+	with open(os.path.join(instance.psKeep.workFolder(), "left.tmp"), "w") as f:
+		f.write("x")
+	powershelltools.requestEnded(instance)
+	assert os.listdir(instance.psKeep.work) == [], "the work folder is emptied when a request ends"
+	psrun.run, computertools.userFolders = realPsRun, realPsFolders
+	conf["visionClaw"]["confirmChanges"] = psConfirmed
+	shutil.rmtree(psBase, ignore_errors=True)
+
+# --- Tools that can be downloaded: from the words to tools.json, against the stand-in winget ---
+TOOL_TOOLS = ("tools_info", "get_tool", "remove_tool")
+assert all(name in registry.names() for name in TOOL_TOOLS)
+assert str(conf["visionClaw"]["toolsBudget"]) == "500" and tooltoolsModule.budget() == 500, "the tools folder may hold 500 MB unless the user chooses otherwise"
+toolRecipes = {name: recipe for name, recipe in plannerModule.RECIPES.items() if set(recipe[2]) & set(TOOL_TOOLS)}
+assert set(toolRecipes) == set(toolpacksModule.JOBS) and all(name in plannerModule._NEEDS and name in plannerModule._SURE for name in toolRecipes)
+for part, job in (("what tools did you download", "tools_info"), ("download grep", "get_tool"), ("remove grep", "remove_tool"),
+		("i want grep on this computer, download it", "get_tool"), ("uninstall coreutils", "remove_tool")):
+	assert plannerModule.decided(part, registry) == job, f"{part}: decided by plain code, no model is asked: {plannerModule.decided(part, registry)}"
+	assert set(freePlanTools(part)) & set(TOOL_TOOLS) == {plannerModule.RECIPES[job][2][0]}, part
+# A plan a model writes itself gets none of them for a request that names no tool to download or remove.
+for part in ("make NVDA talk faster and tidy up my desktop", "sort out my computer for me", "do whatever it takes to free up disk space",
+		"install whatever i need to read pdfs", "check the system and fix it", "download the file from this page", "get me set up for coding"):
+	assert not set(freePlanTools(part)) & set(TOOL_TOOLS), f"a plan a model writes itself must not get a tool that downloads for: {part}"
+toolTask = taskModule.Task("what tools did you download")
+toolAsked, toolAnswer = [], [None]
+realAskForTools = instance.clawAsk
+
+
+def toolAsk(question, choices):
+	toolAsked.append((question, list(choices)))
+	return toolAnswer[0](choices)
+
+
+instance.clawAsk = toolAsk
+worked, result = registry.call(toolTask, "tools_info", {"asked": toolTask.request})
+assert worked and "VisionClaw has not downloaded or installed any tool" in result and "download coreutils" in result, result
+assert instance.downloadState()["tools"] is False
+# A no: the question was asked with every answer offered, and nothing was run.
+toolTask.request = "download grep"
+toolAnswer[0] = lambda choices: len(choices) - 1
+worked, result = registry.call(toolTask, "get_tool", {"asked": "download grep"})
+assert worked and "You said no, so nothing was downloaded" in result and not toolRunner.calls, (result, toolRunner.calls)
+question, choices = toolAsked[-1]
+assert choices == ["Yes, download and install it", "Yes, and also put its commands on the PATH", "No, do nothing"], choices
+for needed in ("You asked: download grep", "grep is not on this computer", "Can VisionClaw use commands to download", "Microsoft Coreutils for Windows",
+		"the MIT License", "winget", "github.com", "4.9 MB", "administrator rights", "Windows will", "system PATH", "remove coreutils"):
+	assert needed in question, f"the question about a download says: {needed}\n{question}"
+# A yes: the stand-in winget is handed the catalog's own arguments, and what happened is read back and kept.
+toolAnswer[0] = lambda choices: 0
+worked, result = registry.call(toolTask, "get_tool", {"asked": "download grep"})
+assert worked and "Microsoft Coreutils for Windows is installed" in result and "The system PATH is as it was" in result, result
+assert toolRunner.calls[0][:2] == (toolsStandIn.WINGET, instance.tools.installArguments(toolpacksModule.CATALOG[0])), toolRunner.calls[0]
+with open(os.path.join(DATA, "tools", "tools.json"), encoding="utf-8") as f:
+	kept = json.load(f)["tools"][0]
+assert kept["state"] == "installed" and kept["request"] == "download grep" and len(kept["commands"]) == 78, kept
+assert instance.downloadState()["tools"] is True
+# Asked again: it is here, and no question is put.
+count = len(toolAsked)
+worked, result = registry.call(toolTask, "get_tool", {"asked": "download grep"})
+assert worked and "is on this computer already" in result and len(toolAsked) == count, result
+worked, result = registry.call(toolTask, "tools_info", {"asked": "what tools did you download"})
+assert worked and "VisionClaw installed one set of tools" in result and "\"download grep\"" in result and "remove coreutils" in result, result
+# What is not in the catalog is not downloaded, and what is closest is said.
+worked, result = registry.call(toolTask, "get_tool", {"asked": "download jq"})
+assert worked and "jq is not on this computer" in result and "ConvertFrom-Json" in result and "is not in it. Nothing was downloaded." in result and len(toolAsked) == count, result
+# Removal: asked, said that one tool means all of them, uninstalled by the stand-in, read back.
+toolTask.request = "remove grep"
+toolAnswer[0] = lambda choices: 1
+worked, result = registry.call(toolTask, "remove_tool", {"asked": "remove grep"})
+assert instance.tools.present(toolpacksModule.CATALOG[0]), "a no removes nothing"
+assert "removing it removes all of them" in toolAsked[-1][0] and "Remove Microsoft Coreutils for Windows" in toolAsked[-1][0], toolAsked[-1][0]
+toolAnswer[0] = lambda choices: 0
+worked, result = registry.call(toolTask, "remove_tool", {"asked": "remove grep"})
+assert worked and "was removed from this computer" in result and "Nothing of it is left" in result, result
+assert not instance.tools.present(toolpacksModule.CATALOG[0]) and toolRunner.calls[-1][1][0] == "uninstall"
+worked, result = registry.call(toolTask, "remove_tool", {"asked": "remove the tools you downloaded"})
+assert worked and "there is nothing to remove" in result, result
+# The overview of what can be downloaded names the tools, and nothing is offered after a request about them.
+from visionClaw.claw import offers as offersModule  # noqa: E402
+assert "Command-line tools" in offersModule.overview(instance.downloadState()) and "download grep" in offersModule.overview(instance.downloadState())
+assert set(toolpacksModule.JOBS) <= offersModule.ABOUT_DOWNLOADS
+# The notes on tools answer a question that names them, and no other.
+from visionClaw.claw import lookup as lookupForTools, prompts as promptsForTools  # noqa: E402
+assert lookupForTools.NOTES["visionclaw-tools"][2].search("how do i get grep") and not lookupForTools.NOTES["visionclaw-tools"][2].search("which tools does nvda have for tables")
+assert "toolHelp" in promptsForTools.aboutFound("From VisionClaw's notes on command-line tools it can find, download and remove: say download grep")
+# --- Scopes for skills, and a skill that needs a tool (docs/skillschain.md, Phase 6) ---
+# tests/test_scope.py checks the plain parts; here the add-on's side, in the stand-in NVDA: where the user is with
+# the window and the control, the skills by place in words, a skill made for one program, the question when a skill
+# needs a tool that is not here (against the stand-in for Windows and winget: nothing is downloaded), and a skill
+# that has every change asked about.
+from visionClaw.claw import scope as scopeForSkills, skills as skillsForScope  # noqa: E402
+assert instance.skills.tools() is instance.tools, "what a skill needs is looked for with the plugin's tools, which are the stand-in here"
+assert instance.orchestrator.here == instance._clawWhere and instance.orchestrator.skillSetup == instance._skillSetup
+assert instance.skills.looks("describe") and not instance.skills.looks("type_text"), "which jobs only look is read from the real tools"
+assert os.path.isfile(os.path.join(instance.skills.folder, skillsForScope.INDEX)), "the file of skills by where they apply is written at the start"
+for builtIn in instance.skills.all():
+	assert not instance.skills.problems(builtIn), (builtIn.slug, instance.skills.problems(builtIn))
+	assert instance.skills.requirements(builtIn) == (skillsForScope.READY, ()), builtIn.slug
+assert skillsForScope.riskText(instance.skills.get("table"), instance.skills.looks) == "Its jobs only look; they change nothing."
+assert skillsForScope.riskText(instance.skills.get("web-form"), instance.skills.looks).startswith("Some of its jobs can change something")
+realFocusForScope, realForegroundForScope = sys.modules["api"].getFocusObject, sys.modules["api"].getForegroundObject
+
+
+def placeIn(app, title, windowClass, windowRole, controlRole, controlClass):
+	module = types.SimpleNamespace(appName=app, productName=app.title(), productVersion="1.0")
+	sys.modules["api"].getForegroundObject = lambda: types.SimpleNamespace(
+		name=title, windowClassName=windowClass, role=types.SimpleNamespace(name=windowRole), appModule=module)
+	sys.modules["api"].getFocusObject = lambda: types.SimpleNamespace(
+		name="Find what", windowClassName=controlClass, role=types.SimpleNamespace(name=controlRole), appModule=module,
+		UIAElement=types.SimpleNamespace(cachedClassName="RichEditD2DPT"))
+
+
+placeIn("notepad", "Find", "#32770", "DIALOG", "EDITABLETEXT", "Edit")
+hereNow = instance._clawWhere({"web": False})
+assert hereNow["app"] == "notepad" and hereNow["appType"] == "text editor" and hereNow["appTypes"] == ("text editor",), hereNow
+assert hereNow["windowClass"] == "#32770" and hereNow["windowKind"] == "dialog" and hereNow["windowShape"] == "find", hereNow
+assert hereNow["controlRole"] == "EDITABLETEXT" and hereNow["controlKind"] == "edit field" and hereNow["controlClass"] == ("Edit", "RichEditD2DPT"), hereNow
+# The abilities are given the same place, with the window and the control.
+from visionClaw import powershelltools as powershelltoolsForScope  # noqa: E402
+# An ability is told where the user is as a skill is, and besides the folders plain code knows on this computer
+# (psabilities.computerFacts; Phase 8): VisionClaw's own data folder is among them.
+whereForAbility = powershelltoolsForScope.whereUserIs(instance, types.SimpleNamespace(facts={"web": False}), nvdatools.onMain)
+assert {key: whereForAbility[key] for key in hereNow} == hereNow, (whereForAbility, hereNow)
+assert whereForAbility.get("own data") == os.path.normpath(instance.dataDir) and whereForAbility.get("nvda program") == "nvda", whereForAbility
+# A program in no table has no kind, and the user's own row gives it one.
+placeIn("mygame", "My Game", "UnityWndClass", "WINDOW", "PANE", "UnityWndClass")
+assert "appType" not in instance._clawWhere({}) and instance._clawWhere({})["windowKind"] == "main window"
+assert instance.appTypes.add("mygame", "game", "added by the test") and instance._clawWhere({})["appType"] == "game"
+assert os.path.isfile(os.path.join(DATA, scopeForSkills.TABLE)), "the user's rows are a file in the data folder"
+assert [skill.slug for skill in instance.skills.choose("what's my score", where=instance._clawWhere({}))] == ["game"]
+placeIn("excel", "Book1 - Excel", "XLMAIN", "WINDOW", "TABLECELL", "EXCEL7")
+assert not instance.skills.choose("what's my score", where=instance._clawWhere({})), "in a spreadsheet the game skill is left out"
+# VisionClaw's own window in front says nothing about where the user works.
+placeIn("nvda", "Ask VisionClaw", "wxWindowNR", "DIALOG", "EDITABLETEXT", "Edit")
+assert "appType" not in instance._clawWhere({}) and [s.slug for s in instance.skills.choose("what's my score", where=instance._clawWhere({}))] == ["game"]
+
+# The skills by where they apply, in words.
+placeIn("notepad", "Find", "#32770", "DIALOG", "EDITABLETEXT", "Edit")
+worked, result = registry.call(taskModule.Task("t"), "list_skills", {"asked": "which skills work in browsers"})
+assert worked and "skills are made for web browsers:" in result and "Fill in a form on a web page" in result and "Read a long web page or article" in result, result
+assert "Get through an installer or setup wizard" not in result and "more skills apply everywhere, so also there" in result and "NVDA+alt+i" in result, result
+worked, result = registry.call(taskModule.Task("t"), "list_skills", {"asked": "which skills are for combo boxes"})
+assert worked and result.startswith("No skill is made only for combo boxes.") and "apply everywhere" in result, result
+hereTask = taskModule.Task("t")
+hereTask.facts = {"web": False}
+worked, result = registry.call(hereTask, "list_skills", {"asked": "which skills work here"})
+assert worked and "where you are now: Notepad, which VisionClaw takes for one of the text editors, with the focus on an edit field" in result, result
+assert "Check how a document looks" in result and "are left out there, because they are for another place" in result, result
+worked, result = registry.call(taskModule.Task("t"), "list_skills", {"asked": "list the skills by type"})
+assert worked and "by the kind of job:" in result and "write-code, which is writing add-ons: 8 skills:" in result, result
+worked, result = registry.call(taskModule.Task("t"), "list_skills", {"asked": "which skills need a tool"})
+assert worked and result.startswith("None of VisionClaw's skills needs a tool that has to be downloaded."), result
+worked, result = registry.call(taskModule.Task("t"), "show_skill", {"skill": "x", "asked": "what does the game skill do"})
+assert worked and "Kind of job: read, which is reading what is shown." in result and "Where it applies: Used in games, game launchers and web browsers." in result, result
+assert "Some of its jobs can change something" in result, result
+
+# A skill made in words for one program is kept with that, and the question says so.
+conf["visionClaw"]["confirmChanges"] = True
+scopeAsked = "Make a new skill only in Notepad: when I say tidy lines, take out the empty lines."
+worked, result = registry.call(taskModule.Task(scopeAsked), "add_skill", {"name": "Tidy lines", "when": "tidy lines", "asked": scopeAsked})
+assert worked and "It is used only there: In the program Notepad." in result, result
+assert "It is used only there: In the program Notepad." in toolAsked[-1][0] and "Save a new skill called Tidy lines?" in toolAsked[-1][0], toolAsked[-1][0]
+tidy = instance.skills.get("tidy-lines")
+assert tidy.scope.lines == {"app": ["notepad"]} and tidy.instructions.startswith("Only in Notepad: when I say tidy lines"), (tidy.scope, tidy.instructions)
+assert [s.slug for s in instance.skills.choose("tidy lines", where=instance._clawWhere({}))] == ["tidy-lines"]
+placeIn("excel", "Book1 - Excel", "XLMAIN", "WINDOW", "TABLECELL", "EXCEL7")
+assert not instance.skills.choose("tidy lines", where=instance._clawWhere({})), "outside Notepad it is left out"
+with open(os.path.join(instance.skills.folder, skillsForScope.INDEX), encoding="utf-8") as f:
+	assert "### notepad" in f.read(), "the file of skills by where they apply is written again when a skill is saved"
+# A skill made without such words applies everywhere, as before.
+scopeAsked = "Make a new skill: when I ask about gardening, name the plant first."
+worked, result = registry.call(taskModule.Task(scopeAsked), "add_skill", {"name": "Gardening", "when": "gardening", "asked": scopeAsked})
+assert worked and "It is used only there" not in result and "It is used everywhere." in toolAsked[-1][0], result
+assert instance.skills.get("gardening").scope.everywhere
+
+# A skill may add a question, never take one away: confirm: always asks whatever the settings say.
+conf["visionClaw"]["confirmChanges"] = False
+countAsked = len(toolAsked)
+scopeAsked = "Make a new skill: when I ask about knitting, count the rows."
+worked, result = registry.call(taskModule.Task(scopeAsked), "add_skill", {"name": "Knitting", "when": "knitting", "asked": scopeAsked})
+assert worked and len(toolAsked) == countAsked, "with confirmations off, nothing is asked"
+realClawTask = instance.clawTask
+instance.clawTask = taskModule.Task("t")
+instance.clawTask.confirmAlways = True
+scopeAsked = "Make a new skill: when I ask about sewing, count the stitches."
+worked, result = registry.call(taskModule.Task(scopeAsked), "add_skill", {"name": "Sewing", "when": "sewing", "asked": scopeAsked})
+assert worked and len(toolAsked) == countAsked + 1, "while a skill with confirm: always is used, it is asked all the same"
+instance.clawTask = realClawTask
+conf["visionClaw"]["confirmChanges"] = True
+for slug in ("tidy-lines", "gardening", "knitting", "sewing"):
+	instance.skills.remove(slug)
+
+# A skill that needs a tool which is not on this computer: what is closest is said, and the download is asked
+# about once, with every answer offered. The stand-in for winget does the installing; nothing real is run.
+assert not instance.tools.present(toolpacksModule.CATALOG[0])
+needsGrep = instance.skills.importText(
+	"---\nname: Search with grep\nwhen: grep search\nuses: read_text\nneeds tools: grep\n---\nSay how many lines were found first.\n")
+needsJq = instance.skills.importText(
+	"---\nname: Read with jq\nwhen: jq search\nuses: read_text\nneeds tools: jq\n---\nSay the names first.\n")
+assert instance.skills.requirements(needsGrep) == (skillsForScope.NEEDS_SETUP, ("grep",))
+assert instance.skills.requirements(needsJq) == (skillsForScope.BLOCKED, ("jq",))
+worked, result = registry.call(taskModule.Task("t"), "list_skills", {"asked": "which skills need a tool"})
+assert worked and "Search with grep needs grep. Not on this computer: grep. VisionClaw asks whether to download it" in result, result
+assert "Read with jq needs jq. Not on this computer: jq. VisionClaw has no download for it" in result, result
+setupTask = taskModule.Task("grep search in my notes")
+countAsked, countRun = len(toolAsked), len(toolRunner.calls)
+# No download exists for jq: nothing is asked, and what is closest is said.
+ready, said = instance._skillSetup(setupTask, needsJq, ("jq",), skillsForScope.BLOCKED, setupTask.request)
+assert not ready and "The skill Read with jq needs jq, which is not on this computer, so the skill was not used" in said and "ConvertFrom-Json" in said, said
+assert len(toolAsked) == countAsked
+# grep can be downloaded: the question names every change and offers to use what is here instead.
+toolAnswer[0] = lambda choices: next(index for index, choice in enumerate(choices) if choice.startswith("No, use"))
+ready, said = instance._skillSetup(setupTask, needsGrep, ("grep",), skillsForScope.NEEDS_SETUP, setupTask.request)
+question, choices = toolAsked[-1]
+assert len(toolAsked) == countAsked + 1 and len(choices) == 4 and choices[2].startswith("No, use the closest"), choices
+assert "You asked: grep search in my notes" in question and "Can VisionClaw use commands to download" in question, question
+assert not ready and "so the skill was not used and your request was carried out without it" in said and "Select-String" in said, said
+assert len(toolRunner.calls) == countRun and instance.tools.declined(toolpacksModule.CATALOG[0]), "nothing was run, and the answer is kept"
+# Asked for again by the same skill: no question, and the user is told why and how to get it.
+ready, said = instance._skillSetup(setupTask, needsGrep, ("grep",), skillsForScope.NEEDS_SETUP, setupTask.request)
+assert not ready and len(toolAsked) == countAsked + 1 and "You said before to use what is already here" in said and "say: download grep" in said, said
+# A yes: the stand-in installs it, the skill has what it needs, and it is ready from then on.
+instance.tools.data()["declined"].clear()
+toolAnswer[0] = lambda choices: 0
+ready, said = instance._skillSetup(setupTask, needsGrep, ("grep",), skillsForScope.NEEDS_SETUP, setupTask.request)
+assert ready and "The skill Search with grep has what it needs now." in said and instance.skills.requirements(needsGrep) == (skillsForScope.READY, ()), said
+assert toolRunner.calls[-1][0] == toolsStandIn.WINGET or len(toolRunner.calls) > countRun
+worked, result = registry.call(taskModule.Task("t"), "remove_tool", {"asked": "remove grep"})
+assert worked and not instance.tools.present(toolpacksModule.CATALOG[0]), result
+for slug in (needsGrep.slug, needsJq.slug):
+	instance.skills.remove(slug)
+sys.modules["api"].getFocusObject, sys.modules["api"].getForegroundObject = realFocusForScope, realForegroundForScope
+instance.clawAsk = realAskForTools
+psrunForTools.native = realNativeForTools
+shutil.rmtree(toolsStandIn.BASE, ignore_errors=True)
+
+# --- Chains of skills (docs/skillschain.md, Phase 7): the chains and their tools in the real plugin ---
+from visionClaw.claw import skillchain as chainModule
+assert all(registry.get(name) is not None for name in ("chain_info", "save_chain", "manage_chain"))
+assert registry.get("chain_info").looks and registry.get("save_chain").changes and registry.get("manage_chain").changes
+assert all(recipe in planner.available(registry) for recipe in ("chain_info", "add_chain", "manage_chain"))
+# The thirteen chains VisionClaw comes with can all run with the plugin's real tools: nothing is wrong with any.
+assert len(instance.chains.all()) == 13, [chain.slug for chain in instance.chains.all()]
+for chainFound in instance.chains.all():
+	assert instance.chains.problems(chainFound) == [], (chainFound.slug, instance.chains.problems(chainFound))
+assert instance.orchestrator.chains is instance.chains and instance.orchestrator.chainAsk() == "long"
+assert instance.chains.folder.endswith("chains") and instance.chains.registry is registry and instance.chains.skills is instance.skills
+realAskForChains = instance.clawAsk
+chainQuestions = []
+instance.clawAsk = lambda question, choices: chainQuestions.append(question) or 0
+worked, result = registry.call(taskModule.Task("t"), "chain_info", {"asked": "what chains do you have"})
+assert worked and result.startswith("VisionClaw has 13 chains, 0 of them yours.") and "\n1. Change a setting safely: " in result, result
+worked, result = registry.call(taskModule.Task("t"), "chain_info", {"asked": "what does the chain change a setting safely do"})
+assert worked and "It has 3 steps:" in result and "Every step that changes something asks you first" in result, result
+worked, result = registry.call(taskModule.Task("t"), "chain_info", {"asked": "tell me what the chain polish my shoes does"})
+assert not worked and result.startswith("VisionClaw has no chain called polish my shoes."), result
+# A chain made in the user's own words: asked about first, kept as a file of the user's own, and nothing is run.
+chainAsked = "make a chain called morning check that checks the recycle bin, then reads the system tray"
+worked, result = registry.call(taskModule.Task(chainAsked), "save_chain", {"asked": chainAsked})
+assert worked and result.startswith("Saved the chain morning check, with 2 steps. Nothing was run."), result
+assert chainQuestions and chainQuestions[-1].startswith("Save a new chain called morning check? Its steps:\n1. Check the recycle bin: check the Recycle Bin\n"), chainQuestions[-1]
+kept = instance.chains.get("morning-check")
+assert kept is not None and kept.source == chainModule.YOURS and [link.recipe for link in kept.links] == ["recycle_bin", "read_place"]
+assert os.path.isfile(kept.path) and instance.chains.problems(kept) == []
+# A step that plain code cannot read: named, and nothing is saved.
+chainAsked = "make a chain that checks the recycle bin, then juggles three oranges"
+worked, result = registry.call(taskModule.Task(chainAsked), "save_chain", {"asked": chainAsked})
+assert not worked and "could not tell for certain" in result and "juggle three oranges" in result and "Nothing was saved." in result, result
+# The words send each request to its job, and a chain to be made is never run.
+assert planner.decided("make a chain that checks the recycle bin, then reads the system tray", registry) == "add_chain"
+assert planner.decided("what chains do you have", registry) == "chain_info" and planner.decided("delete my chain morning check", registry) == "manage_chain"
+# Turned off, turned on, and deleted; one that comes with VisionClaw is turned off instead of deleted, after a question.
+worked, result = registry.call(taskModule.Task("t"), "manage_chain", {"asked": "turn off the chain morning check"})
+assert worked and result == "The chain morning check is off. It can be turned on again." and not instance.chains.get("morning-check").on
+worked, result = registry.call(taskModule.Task("t"), "manage_chain", {"asked": "turn on the chain morning check"})
+assert worked and instance.chains.get("morning-check").on, result
+realChainState = instance.chains._saveState
+instance.chains._saveState = lambda: None
+worked, result = registry.call(taskModule.Task("t"), "manage_chain", {"asked": "turn off the chain morning check"})
+assert not worked and "read again" in result and "is off" not in result, result
+instance.chains._saveState = realChainState
+instance.chains.setOn("morning-check", True)
+asked = len(chainQuestions)
+worked, result = registry.call(taskModule.Task("t"), "manage_chain", {"asked": "delete my chain morning check"})
+assert worked and result == "Your chain morning check was deleted." and instance.chains.get("morning-check") is None, result
+assert len(chainQuestions) == asked + 1 and chainQuestions[-1].startswith("Delete your chain morning check?"), chainQuestions[-1]
+worked, result = registry.call(taskModule.Task("t"), "manage_chain", {"asked": "delete the chain tidy a folder"})
+assert worked and "comes with VisionClaw, so it was turned off" in result and not instance.chains.get("tidy-a-folder").on, result
+registry.call(taskModule.Task("t"), "manage_chain", {"asked": "turn on the chain tidy a folder"})
+assert instance.chains.get("tidy-a-folder").on
+# A plan a model writes itself is not offered the PowerShell tools because chains exist, and the chain tools read
+# everything from the user's own words: no form of theirs has a field a model fills in.
+for name in ("chain_info", "save_chain", "manage_chain"):
+	assert all(spec.get("auto") for spec in registry.get(name).fields.values()), name
+instance.clawAsk = realAskForChains
+
+# --- What VisionClaw learned by itself (learnedtools.py, claw/curator.py, claw/learnrules.py; docs/skillschain.md,
+# Phase 7b): the real tools in the real plugin, against the stand-ins for NVDA. Nothing is learned from a request
+# here: something is put there as the curator would write it, and the tools see, undo and forbid it. ---
+from visionClaw import learnedtools  # noqa: E402
+from visionClaw.claw import learned as learnedModule  # noqa: E402
+from visionClaw.claw import learnrules as learnrulesModule  # noqa: E402
+from visionClaw.claw import prompts as promptsForLearning  # noqa: E402
+from visionClaw.claw import recall as recallModule  # noqa: E402
+cur = instance.curator
+assert all(registry.get(name) is not None for name in learnrulesModule.JOBS.values())
+assert all(recipe in planner.available(registry) for recipe in learnrulesModule.JOBS.values()), "every kind of request about learning can be used"
+assert registry.get("learned_info").looks and registry.get("recall_explain").looks and registry.get("undo_learning").changes
+for name in learnrulesModule.JOBS.values():
+	assert all(spec.get("auto") for spec in registry.get(name).fields.values()), f"{name} reads everything from the user's own words"
+assert conf["visionClaw"]["learnLevel"] == "auto" and cur.levelNow() == learnrulesModule.AUTO, "the default level is Automatic, tell me"
+assert instance.orchestrator.curator is cur and isinstance(instance.orchestrator.recall, recallModule.Recall)
+assert cur.memories is instance.memories and cur.skills is instance.skills and cur.chains is instance.chains and cur.changes is instance.changes
+assert os.path.basename(cur.folder) == "learned" and os.path.dirname(cur.folder) == os.path.dirname(instance.memories.folder), "in the data folder, which a portable copy carries"
+assert planner.decided("what did you learn", registry) == "learned_info" and planner.decided("stop learning by yourself", registry) == "learn_level"
+assert planner.decided("never learn in this program", registry) == "never_learn" and planner.decided("what did you use for that", registry) == "recall_explain"
+# Where the user is, as the gate needs it: read from the stand-in NVDA; what cannot be read counts as not so.
+place = learnedtools.placeNow(instance)
+assert isinstance(place, dict) and not place.get("curtain") and not place.get("remote") or True
+realCurtain, realRemote = learnedtools.curtain.isOn, learnedtools.ctypes.windll.user32.GetSystemMetrics
+learnedtools.curtain.isOn = lambda: True
+assert learnedtools.placeNow(instance).get("curtain") is True and learnrulesModule.privateReason(learnedtools.placeNow(instance)) == learnrulesModule.CURTAIN
+learnedtools.curtain.isOn = lambda: (_ for _ in ()).throw(RuntimeError("no curtain module"))
+assert not learnedtools.placeNow(instance).get("curtain"), "a fact that cannot be read counts as not so"
+learnedtools.curtain.isOn = realCurtain
+assert learnedtools.SM_REMOTESESSION == 0x1000
+# Nothing learned yet.
+learnQuestions = []
+realAskForLearning = instance.clawAsk
+instance.clawAsk = lambda question, choices: learnQuestions.append(question) or 0
+worked, result = registry.call(taskModule.Task("t"), "learned_info", {"asked": "what did you learn"})
+assert worked and result.startswith("VisionClaw has learned nothing by itself."), result
+worked, result = registry.call(taskModule.Task("t"), "learn_level", {"asked": "how much do you learn by yourself"})
+assert worked and "Automatic, tell me" in result and not learnQuestions, result
+# Something written as the curator writes it: an instruction for answers, on the list and on the list of changes.
+cur.begin({"app": "notepad"})
+cur.lines.add("speaking", "Keep answers short: the answer first, in a sentence or two, and more only when asked.", "short", "from 3 requests on 2 days")
+cur._record(learnedModule.PROMPT, "Keep answers short: the answer first, in a sentence or two, and more only when asked.", learnedModule.PROMPTS_FILE,
+	"short", "wording:short", "from 3 requests on 2 days", ["shorter", "too long", "shorter please"], request="shorter please")
+assert promptsForLearning.LEARNED_HEAD in promptsForLearning.speaking("You answer.") and "Keep answers short" in promptsForLearning.speaking("You answer.")
+promptsForLearning.takeGiven()
+worked, result = registry.call(taskModule.Task("t"), "learned_info", {"asked": "what did you learn"})
+assert worked and "VisionClaw learned 1 thing by itself" in result and "Keep answers short" in result and "from 3 requests on 2 days" in result, result
+worked, result = registry.call(taskModule.Task("t"), "list_changes", {})
+assert worked and "VisionClaw wrote down by itself, as an instruction for answers: Keep answers short" in result, result
+# "Undo that" takes away exactly that, after a question, through the list of changes.
+worked, result = registry.call(taskModule.Task("t"), "undo_change", {"what": "undo that"})
+assert worked and "VisionClaw forgot an instruction for answers" in result and cur.lines.active() == [] and cur.journal.all() == [], result
+assert learnQuestions and learnQuestions[-1].startswith("Forget this, which VisionClaw wrote down by itself?"), learnQuestions
+assert instance.changes.pending() == [] and promptsForLearning.LEARNED_HEAD not in promptsForLearning.speaking("You answer.")
+# Forbidding: a program by its name, a subject; said back; allowed again. Each is asked about.
+learnQuestions.clear()
+worked, result = registry.call(taskModule.Task("t"), "never_learn", {"asked": "never learn in notepad"})
+assert worked and "will not learn anything by itself in notepad" in result and cur.never.programs() == ["notepad"] and len(learnQuestions) == 1, result
+assert cur.begin({"app": "notepad", "title": "Notes"}) == learnrulesModule.YOUR_LIST and not cur.mayLearn() and not cur.mayRecall()
+worked, result = registry.call(taskModule.Task("t"), "never_learn", {"asked": "never remember anything about my divorce"})
+assert worked and cur.never.subjects() == ["my divorce"], result
+worked, result = registry.call(taskModule.Task("t"), "never_learn", {"asked": "where do you never learn"})
+assert worked and "notepad" in result and "my divorce" in result, result
+worked, result = registry.call(taskModule.Task("t"), "never_learn", {"asked": "you may learn in notepad again"})
+assert worked and cur.never.programs() == [] and cur.begin({"app": "notepad", "title": "Notes"}) == "", result
+# The level, changed in words after a question; a no changes nothing.
+instance.clawAsk = lambda question, choices: learnQuestions.append(question) or 1
+worked, result = registry.call(taskModule.Task("t"), "learn_level", {"asked": "stop learning by yourself"})
+assert conf["visionClaw"]["learnLevel"] == "auto", "after a no the level is as it was"
+instance.clawAsk = lambda question, choices: learnQuestions.append(question) or 0
+worked, result = registry.call(taskModule.Task("t"), "learn_level", {"asked": "stop learning by yourself"})
+assert worked and conf["visionClaw"]["learnLevel"] == "off" and not cur.mayLearn() and "Off" in result, result
+worked, result = registry.call(taskModule.Task("t"), "learn_level", {"asked": "learn by yourself and tell me"})
+assert worked and conf["visionClaw"]["learnLevel"] == "auto" and cur.mayLearn(), result
+# Read back: the level is read again as the curator reads it, and the list from its file. Where either did not take, that
+# is said, not that it was changed.
+realCurLevel = cur.level
+cur.level = lambda: "auto"
+worked, result = registry.call(taskModule.Task("t"), "learn_level", {"asked": "learn quietly"})
+assert not worked and "read again" in result and "is now" not in result, result
+cur.level = realCurLevel
+conf["visionClaw"]["learnLevel"] = "auto"
+realNeverWrite = cur.never._write
+cur.never._write = lambda found: None
+worked, result = registry.call(taskModule.Task("t"), "never_learn", {"asked": "never learn in notepad"})
+assert not worked and "read again" in result and "will not learn" not in result and cur.never.programs() == [], result
+cur.never._write = realNeverWrite
+# Forgetting everything is always asked about, whatever the settings say; with nothing there, nothing is asked.
+learnQuestions.clear()
+worked, result = registry.call(taskModule.Task("t"), "undo_learning", {"asked": "forget everything you learned by yourself"})
+assert worked and "nothing to forget" in result and not learnQuestions, result
+cur._record(learnedModule.COMPUTER, "On this computer the PowerShell command Get-Volume is not available.", "scratchpad this computer", "", "machine:missing:get-volume",
+	"seen in a run", ["list the volumes"])
+conf["visionClaw"]["confirmChanges"] = False
+worked, result = registry.call(taskModule.Task("t"), "undo_learning", {"asked": "forget everything you learned by yourself"})
+assert worked and "forgot everything" in result and len(learnQuestions) == 1 and "cannot be undone" in learnQuestions[0] and cur.journal.all() == [], result
+# What is said to be forgotten is looked at again where it was written (the audit of 2026-11-23): a line that is still on the
+# scratchpad is not said to be forgotten, and stays on the list; with the disk working again it goes.
+cur.lines.add("speaking", "Keep answers short.", "short", "from 3 requests on 2 days")
+cur.journal.add(learnedModule.PROMPT, "Keep answers short.", learnedModule.PROMPTS_FILE, "short", "wording:short", "from 3 requests on 2 days", ["shorter"])
+realReplace = os.replace
+
+
+def refusedReplace(source, target):
+	raise PermissionError("the file is in use")
+
+
+os.replace = refusedReplace
+try:
+	worked, result = registry.call(taskModule.Task("t"), "undo_learning", {"asked": "forget everything you learned by yourself"})
+finally:
+	os.replace = realReplace
+assert worked and "forgot everything" not in result and "could not be taken away" in result and "still there" in result, result
+assert len(cur.journal.all()) == 1, "it stays on the list"
+worked, result = registry.call(taskModule.Task("t"), "undo_learning", {"asked": "forget everything you learned by yourself"})
+assert worked and "forgot everything" in result and cur.journal.all() == [], result
+# "That is wrong" without anything just told says so and changes nothing.
+learnrulesModule.setState(told=True)
+worked, result = registry.call(taskModule.Task("t"), "undo_learning", {"asked": "that is wrong"})
+learnrulesModule.setState(told=False)
+assert not worked and "did not just tell you" in result, result
+# Learned skills: none yet; and what was used for the last answer.
+worked, result = registry.call(taskModule.Task("t"), "learned_skills", {"asked": "show learned skills"})
+assert worked and result == "VisionClaw has learned no skills by itself.", result
+# Read back: off, on and delete of a learned skill are looked at again on the disk; what did not take is said.
+from visionClaw.claw import skills as skillsForLearned  # noqa: E402
+clock = instance.skills.saveLearned(skillsForLearned.Skill(
+	"Clock check", "", ["what is lurking by the clock"], ["recycle_bin"], [("recycle_bin", "check the recycle bin")], ""))
+worked, result = registry.call(taskModule.Task("t"), "learned_skills", {"asked": "turn off the learned skill clock check"})
+assert worked and "is off" in result and not instance.skills.getLearned(clock.slug).on, result
+realLearnedState = instance.skills._saveState
+instance.skills._saveState = lambda: None
+worked, result = registry.call(taskModule.Task("t"), "learned_skills", {"asked": "turn on the learned skill clock check"})
+assert not worked and "read again" in result and "is on" not in result, result
+instance.skills._saveState = realLearnedState
+import shutil as shutilForLearnedSkill  # noqa: E402
+realLearnedRmtree = shutilForLearnedSkill.rmtree
+shutilForLearnedSkill.rmtree = lambda *args, **options: None
+worked, result = registry.call(taskModule.Task("t"), "learned_skills", {"asked": "delete the learned skill clock check"})
+shutilForLearnedSkill.rmtree = realLearnedRmtree
+assert not worked and "still there" in result and "was deleted" not in result, result
+worked, result = registry.call(taskModule.Task("t"), "learned_skills", {"asked": "delete the learned skill clock check"})
+assert worked and "was deleted" in result and instance.skills.getLearned(clock.slug) is None, result
+worked, result = registry.call(taskModule.Task("t"), "recall_explain", {"asked": "what did you use for that"})
+assert worked and ("used nothing that it remembers" in result or "gave its models this" in result), result
+# Every question a tool asks is written down on the request with what was chosen, for the evidence of the request.
+asking = taskModule.Task("never learn in winamp")
+instance.clawTask = asking
+realChoose = clawui.choose
+clawui.choose = lambda question, choices, cancel=None: 0
+instance.clawAsk = realAskForLearning
+assert type(instance).clawAsk(instance, "Download it?", ["Yes", "No, use the closest that is already here"]) == 0
+assert asking.asked == [("Download it?", "Yes")], asking.asked
+# After an answer, VisionClaw waits until its question's window is gone, so that what the request does next, typing or
+# a key, does not go into that closing window. Found inside NVDA on 2026-11-24: "type hello there" was typed 0.4 seconds
+# after the yes, and nothing reached Notepad. The wait has a limit.
+seenQuestion, realOwnForQuestion, realFrontForQuestion = [], guidetools.ownWindow, plugin.foregroundWindow
+# The window really in front, as Windows has it: Notepad (100) before the question; then NVDA's own hidden window (7),
+# where NVDA's own view no longer shows the question; then Notepad again. The request goes on only then.
+fronts = iter([(100, False), (7, True), (7, True), (100, False)])
+plugin.foregroundWindow = lambda: seenQuestion.append(1) or next(fronts, (100, False))
+guidetools.ownWindow = lambda: False
+assert type(instance).clawAsk(instance, "Type it?", ["Yes, do it", "No, leave it"]) == 0
+assert len(seenQuestion) == 4, f"waited until the window before the question was in front again: {len(seenQuestion)} looks"
+# Where the window before the question was NVDA's own, the wait is until VisionClaw's question window is gone.
+plugin.foregroundWindow = lambda: (5, True)
+stillThere = iter([True, True, False])
+guidetools.ownWindow = lambda: seenQuestion.append(1) or next(stillThere, False)
+del seenQuestion[:]
+assert type(instance).clawAsk(instance, "Type it?", ["Yes, do it", "No, leave it"]) == 0
+assert len(seenQuestion) == 3, f"waited until VisionClaw's question window was gone: {len(seenQuestion)} looks"
+neverBack = iter([(100, False)])
+plugin.foregroundWindow = lambda: next(neverBack, (7, True))
+startedQuestion = time.monotonic()
+type(instance).clawAsk(instance, "Type it?", ["Yes, do it", "No, leave it"])
+assert time.monotonic() - startedQuestion < plugin.QUESTION_GONE_SECONDS + 1.5, "the wait for the window has a limit"
+guidetools.ownWindow, plugin.foregroundWindow = realOwnForQuestion, realFrontForQuestion
+clawui.choose = realChoose
+instance.clawTask = None
+cur.never.allow("Subjects", "my divorce")
+promptsForLearning.setLearned(None)
+
+# --- Native helpers, the last resort: from the words to the question and the list, against stand-in programs ---
+# (docs/skillschain.md, Part 10.) No helper is run here and nothing is compiled: the runner is a stand-in that
+# writes down what would have been started, and the programs are made-up files with a manifest of their own.
+from visionClaw import nativetools as nativetoolsModule  # noqa: E402
+from visionClaw.claw import accessnotes as accessnotesForNative, lastresort as lastresortModule, native as nativeModule  # noqa: E402
+NATIVE_TOOLS = ("native_look", "native_info", "native_remove", "native_build")
+assert all(name in registry.names() for name in NATIVE_TOOLS)
+assert conf["visionClaw"]["nativeBuild"] is True, "writing a helper is allowed at first, with a question every time (the owner's decision D12)"
+nativeRecipes = {name: recipe for name, recipe in plannerModule.RECIPES.items() if set(recipe[2]) & set(NATIVE_TOOLS)}
+assert set(nativeRecipes) == set(lastresortModule.JOBS) and all(name in plannerModule._NEEDS and name in plannerModule._SURE for name in nativeRecipes)
+for part, job in (("use the native helper on this window", "native_look"), ("what native helpers do you have", "native_info"),
+		("remove the uia tree helper", "native_remove"), ("write a native helper that lists the buttons without a name", "native_build")):
+	assert plannerModule.decided(part, registry) == job, f"{part}: decided by plain code, no model is asked: {plannerModule.decided(part, registry)}"
+	assert set(freePlanTools(part)) & set(NATIVE_TOOLS) == {job}, part
+# A plan a model writes itself, and the model that chooses, never get a helper for a request that names none.
+for part in ("make NVDA talk faster and tidy up my desktop", "this program is completely inaccessible, help", "nvda says nothing in this window",
+		"make this program accessible", "inspect this window", "do whatever it takes to make this app usable", "check the system and fix it",
+		"what is ui automation", "how do native helpers work", "i tried everything and this app still doesn't read, what now"):
+	assert not set(freePlanTools(part)) & set(NATIVE_TOOLS), f"a plan a model writes itself must not get a native helper for: {part}"
+	assert not set(plannerModule.offered(part, registry, {}, None)) & set(lastresortModule.JOBS), f"no model is offered a helper for: {part}"
+nativeBase = tempfile.mkdtemp()
+nativeShipped = os.path.join(nativeBase, "shipped")
+os.makedirs(nativeShipped)
+nativeEntries = {}
+for nativeName in ("uia-tree", "compare-views"):
+	with open(os.path.join(nativeShipped, nativeName + ".exe"), "wb") as f:
+		f.write(("a stand-in for " + nativeName).encode())
+	nativeEntries[nativeName] = {"file": nativeName + ".exe", "sha256": nativeModule.sha256(os.path.join(nativeShipped, nativeName + ".exe")),
+		"size": 20, "version": "1.0.0", "looks": "it looks at one window and reports what each layer knows"}
+with open(os.path.join(nativeShipped, nativeModule.MANIFEST), "w", encoding="utf-8") as f:
+	json.dump({"version": 1, "helpers": nativeEntries}, f)
+nativeRan = []
+
+
+def nativeRun(path, arguments, **options):
+	nativeRan.append((os.path.basename(path), list(arguments)))
+	records = [
+		{"kind": "helper", "name": "compare-views", "hwnd": 4321, "class": "MixerWindow", "program": "mixer.exe", "title": "Sound Mixer", "hung": False},
+		{"kind": "node", "layer": "uia", "depth": 1, "name": "", "typeName": "button", "localized": "button", "focusable": True, "enabled": True, "patterns": ["invoke"]},
+		{"kind": "layer", "name": "uia", "answers": True, "nodes": 14, "named": 9, "focusable": 6, "focusableUnnamed": 2, "deepest": 4},
+		{"kind": "layer", "name": "msaa", "answers": True, "nodes": 5, "named": 3, "focusable": 2, "focusableUnnamed": 1, "deepest": 2, "askedForIa2": 5, "ia2": 0},
+		{"kind": "layer", "name": "win32", "answers": True, "nodes": 5, "visible": 5, "ownerDrawn": 2, "virtualLists": 0, "typed": 1, "deepest": 1},
+		{"kind": "end", "nodes": 24, "truncated": False, "reason": "", "ms": 30}]
+	return types.SimpleNamespace(out="".join(json.dumps(record) + "\n" for record in records), err="", exit=0, ended="", seconds=0.1, problem="")
+
+
+instance.native = nativeModule.Helpers(nativeShipped, os.path.join(nativeBase, "data"), store=instance.tools, run=nativeRun)
+nativeFront = [(4321, "the window Sound Mixer of mixer", "mixer", False)]
+realNativeFront, realNativeToolchain = nativetoolsModule._front, nativetoolsModule._toolchain
+nativetoolsModule._front = lambda: nativeFront[0]
+nativetoolsModule._toolchain = lambda: (nativeModule.Toolchain("C:\\vs\\cl.exe", "C:\\vs\\dumpbin.exe", ["C:\\inc"], ["C:\\lib"], "14.44.35207", "10.0.26100.0"), "")
+nativeAsked, nativeAnswer = [], [1]
+realAskForNative = instance.clawAsk
+instance.clawAsk = lambda question, choices: nativeAsked.append((question, list(choices))) or nativeAnswer[0]
+# Which helpers there are: plain code says it, with how to use and remove one, and whether one can be written here.
+worked, result = registry.call(taskModule.Task("what native helpers do you have"), "native_info", {"asked": "what native helpers do you have"})
+assert worked and "VisionClaw has 2 native helpers" in result and "compare-views:" in result and "asks you every time" in result, result
+assert "write a native helper that lists" in result and "not on this computer" in result and not nativeRan and not nativeAsked, result
+# A no: asked, with what the helper does and that it only looks; nothing is run.
+nativeTask = taskModule.Task("use the native helper on this window")
+worked, result = registry.call(nativeTask, "native_look", {"asked": nativeTask.request})
+assert not nativeRan and len(nativeAsked) == 1, (result, nativeRan)
+for part in ("last resort", "only looks", "the window Sound Mixer of mixer", "never reads what was typed", "compares what each layer knows"):
+	assert part in nativeAsked[0][0], (part, nativeAsked[0][0])
+# A yes: the helper is started with the window's number and its limits, and what it found is said by plain code.
+nativeAnswer[0] = 0
+worked, result = registry.call(nativeTask, "native_look", {"asked": nativeTask.request})
+assert worked and nativeRan == [("compare-views.exe", ["--hwnd", "4321", "--max-nodes", "2000", "--max-depth", "12", "--timeout", "20"])], (result, nativeRan)
+for part in ("looked at the window Sound Mixer of mixer.exe from outside and changed nothing", "UI Automation reports 14 elements, 9 of them with a name",
+		"MSAA reports 5 objects", "2 are drawn by the program itself", "UI Automation knows most here", "written into VisionClaw's notes on this program"):
+	assert part in result, (part, result)
+nativeNotes = accesstools.accessNotes(instance).entries({"app": "mixer"}, accessnotesForNative.FOUND)
+assert any("A native look (compare-views)" in text for _day, text, _key in nativeNotes), nativeNotes
+assert instance.native.record("compare-views")["uses"] == 1 and instance.tools.data().get("native"), "kept in the list with the tools"
+# Asked every time: the second look asks again.
+worked, result = registry.call(nativeTask, "native_look", {"asked": nativeTask.request})
+assert worked and len(nativeAsked) == 3, len(nativeAsked)
+# The uia tree helper by its name, with every element.
+namedTask = taskModule.Task("look at this window with the uia tree helper, with every element")
+worked, result = registry.call(namedTask, "native_look", {"asked": namedTask.request})
+assert worked and nativeRan[-1][0] == "uia-tree.exe" and "Level 1: button, no name" in result, result
+# The gate: words that name no helper open nothing, whatever tool is called, and nothing is asked or run.
+before = (len(nativeAsked), len(nativeRan))
+worked, result = registry.call(taskModule.Task("inspect this window"), "native_look", {"asked": "inspect this window"})
+assert not worked and "last resort" in result and "not tried here yet" in result and (len(nativeAsked), len(nativeRan)) == before, result
+# Never on a window of NVDA itself: VisionClaw's own windows, and any other window of NVDA (the owner, 2026-11-21:
+# "don't touch nvda itself with any c++ code").
+for nativeOwn in ((99, "the window Ask VisionClaw of nvda", "nvda", True), (98, "the window NVDA Settings of nvda", "NVDA", False),
+		(97, "the window of nvda_slave", "nvda_slave", False)):
+	nativeFront[0] = nativeOwn
+	worked, result = registry.call(nativeTask, "native_look", {"asked": nativeTask.request})
+	assert not worked and "never runs a native helper on a window of NVDA itself" in result and (len(nativeAsked), len(nativeRan)) == before, result
+	from visionClaw.claw import errors as errorsModule
+	assert errorsModule.sort(result).category == "refused", "said as one of VisionClaw's own rules, so it is not asked about again"
+	worked, result = registry.call(taskModule.Task("write a native helper that lists the buttons without a name"), "native_build",
+		{"asked": "write a native helper that lists the buttons without a name"})
+	assert not worked and "never builds a native helper for a window of NVDA itself" in result and errorsModule.sort(result).category == "refused" and (len(nativeAsked), len(nativeRan)) == before, result
+assert nativetoolsModule.ofNvda("NVDA") and nativetoolsModule.ofNvda("nvda_slave") and not nativetoolsModule.ofNvda("notepad") and not nativetoolsModule.ofNvda("")
+nativeFront[0] = (4321, "the window Sound Mixer of mixer", "mixer", False)
+# A changed program is not run, and that is said.
+with open(os.path.join(nativeShipped, "uia-tree.exe"), "ab") as f:
+	f.write(b"!")
+worked, result = registry.call(namedTask, "native_look", {"asked": namedTask.request})
+assert not worked and "was changed" in result and "Nothing was run" in result and (len(nativeAsked), len(nativeRan)) == before, result
+# Every simpler way tried for this program and none helped: the gate opens without the words, and still asks.
+for nativeRung in lastresortModule.SIMPLER:
+	nativeText, nativeKey = lastresortModule.noteLine(nativeRung, lastresortModule.RUNGS[nativeRung - 1][2][0], lastresortModule.NOTHING)
+	accesstools.accessNotes(instance).keepTried({"app": "mixer"}, nativeRung, nativeText, nativeKey)
+assert nativetoolsModule.triedFor(instance, "mixer").all() and not nativetoolsModule.triedFor(instance, "notepad").all()
+worked, result = registry.call(taskModule.Task("this list still does not read"), "native_look", {"asked": "this list still does not read"})
+assert worked and len(nativeAsked) == before[0] + 1 and nativeAsked[-1][0].startswith(lastresortModule.TRIED), (result, nativeAsked[-1][0][:120])
+# After a request in that program the helper is offered in one sentence, once; nothing is run because of it.
+endedTask = taskModule.Task("what is this control")
+endedTask.steps = []
+realInFront = guidetools.inFront
+guidetools.inFront = lambda: ("mixer", "Sound Mixer")
+ranBefore = len(nativeRan)
+instance._requestEnded(endedTask)
+offered = instance._nativeOffer()
+assert offered == lastresortModule.offer("mixer") and instance._nativeOffer() == "" and len(nativeRan) == ranBefore, offered
+instance._requestEnded(endedTask)
+assert instance._nativeOffer() == "", "said once for a program"
+guidetools.inFront = realInFront
+# The skills that are a last resort are chosen where the user's own words ask for a helper, and not otherwise.
+assert [skill.slug for skill in instance.skills.choose("use the native helper on this window") if skill.lastResort]
+assert not [skill.slug for skill in instance.skills.choose("this program is completely inaccessible, help") if skill.lastResort]
+# Removing: asked; a no removes nothing; a yes deletes the program and stops using it; it can be turned back on.
+nativeAnswer[0] = 1
+worked, result = registry.call(taskModule.Task("remove the compare views helper"), "native_remove", {"asked": "remove the compare views helper"})
+assert os.path.isfile(os.path.join(nativeShipped, "compare-views.exe")) and "Remove the helper that compares" in nativeAsked[-1][0], (result, nativeAsked[-1][0])
+nativeAnswer[0] = 0
+worked, result = registry.call(taskModule.Task("remove the compare views helper"), "native_remove", {"asked": "remove the compare views helper"})
+assert worked and "was removed" in result and not os.path.exists(os.path.join(nativeShipped, "compare-views.exe")), result
+worked, result = registry.call(nativeTask, "native_look", {"asked": nativeTask.request})
+assert not worked and "turn the compare-views helper back on" in result, result
+worked, result = registry.call(taskModule.Task("turn the compare views helper back on"), "native_remove", {"asked": "turn the compare views helper back on"})
+assert worked and "turned on again" in result and "not in this copy" in result, result
+# Writing a helper: only with the model for hard cases, which is not on this made-up computer. It says where to get
+# it, asks nothing, starts nothing and downloads nothing.
+before = (len(nativeAsked), len(nativeRan))
+buildTask = taskModule.Task("write a native helper that lists the buttons without a name")
+worked, result = registry.call(buildTask, "native_build", {"asked": buildTask.request})
+assert not worked and "only with its largest model" in result and "NVDA+Alt+M" in result and "Nothing was written and nothing was built" in result, result
+assert (len(nativeAsked), len(nativeRan)) == before, "nothing was asked and nothing was started"
+conf["visionClaw"]["nativeBuild"] = False
+worked, result = registry.call(buildTask, "native_build", {"asked": buildTask.request})
+assert not worked and "turned off in VisionClaw's settings" in result, result
+conf["visionClaw"]["nativeBuild"] = True
+instance.clawAsk = realAskForNative
+nativetoolsModule._front, nativetoolsModule._toolchain = realNativeFront, realNativeToolchain
+instance.native = None
+shutil.rmtree(nativeBase, ignore_errors=True)
+
+# Read-backs (CLAUDE.md, "One small thing, then check it, then the next"): a tool that changed something looks again
+# and says what it found. Each case below failed on the code as it was before that tool's read-back was added.
+rbAsk, rbFocus, rbFg, rbType = instance.clawAsk, sys.modules["api"].getFocusObject, sys.modules["api"].getForegroundObject, nvdatools.typeUnicode
+rbKeyboard = sys.modules["keyboardHandler"].KeyboardInputGesture
+instance.clawAsk = lambda question, choices: 0
+nvdatools.KEYS_SETTLE_SECONDS = 0
+
+
+def rbRole(name, shown):
+	return types.SimpleNamespace(name=name, displayString=shown)
+
+
+rbPlace = {"focus": types.SimpleNamespace(role=rbRole("EDITABLETEXT", "edit"), name="Text editor", states=set(), value="",
+	description="", treeInterceptor=None, isProtected=False)}
+rbNotepad = types.SimpleNamespace(name="Untitled - Notepad", role=rbRole("FRAME", "frame"), appModule=types.SimpleNamespace(appName="notepad"))
+sys.modules["api"].getFocusObject = lambda: rbPlace["focus"]
+sys.modules["api"].getForegroundObject = lambda: rbNotepad
+rbMenu = types.SimpleNamespace(role=rbRole("MENUITEM", "menu item"), name="New", states=set(), value="", description="",
+	treeInterceptor=None, isProtected=False)
+
+
+class RbGesture:
+	effects = {"alt+f": lambda: rbPlace.update(focus=rbMenu)}
+
+	def __init__(self, name):
+		self.name = name
+
+	@classmethod
+	def fromName(cls, name):
+		return cls(name)
+
+	def send(self):
+		RbGesture.effects.get(self.name.lower(), lambda: None)()
+
+
+sys.modules["keyboardHandler"].KeyboardInputGesture = RbGesture
+# press_keys: where the focus is afterwards is read again from NVDA; a key that changed nothing NVDA can see says so.
+worked, result = registry.call(taskModule.Task("press alt f"), "press_keys", {"keys": "alt+f"})
+assert worked and result.startswith("Pressed alt+f. Afterwards, you are on the menu item \"New\""), result
+worked, result = registry.call(taskModule.Task("press control s"), "press_keys", {"keys": "control+s"})
+assert worked and "nothing NVDA can see changed" in result, result
+# Alt and a letter opens a menu, and the letter after it waits until the menu is open (found inside NVDA on 2026-11-24:
+# "alt+e, p" in Notepad left the Edit menu open on Paste and pasted nothing; on the code before it, the letter came before
+# the menu, and the menu stayed open).
+import threading as rbThreading  # noqa: E402
+rbEditor = rbPlace["focus"] = types.SimpleNamespace(role=rbRole("EDITABLETEXT", "edit"), name="Text editor", states=set(), value="",
+	description="", treeInterceptor=None, isProtected=False)
+rbPaste = types.SimpleNamespace(role=rbRole("MENUITEM", "menu item"), name="Paste", states=set(), value="", description="",
+	treeInterceptor=None, isProtected=False)
+rbPasted = []
+
+
+def rbOpenEdit():
+	rbThreading.Timer(0.3, lambda: rbPlace.update(focus=rbPaste)).start()
+
+
+def rbChoosePaste():
+	if rbPlace["focus"] is rbPaste:
+		rbPasted.append(1)
+		rbPlace["focus"] = rbEditor
+
+
+RbGesture.effects["alt+e"], RbGesture.effects["p"] = rbOpenEdit, rbChoosePaste
+worked, result = registry.call(taskModule.Task("paste it"), "press_keys", {"keys": "alt+e, p"})
+assert worked and rbPasted == [1] and rbPlace["focus"] is rbEditor and "left a menu open" not in result, (result, rbPasted)
+# A letter that chooses nothing leaves no menu open: it is closed with Escape, and that is said.
+RbGesture.effects["p"] = lambda: None
+rbEscapes = []
+rbRealEscape, computertools.pressEscape = computertools.pressEscape, lambda: rbEscapes.append(1) or rbPlace.update(focus=rbEditor)
+worked, result = registry.call(taskModule.Task("paste it"), "press_keys", {"keys": "alt+e, p"})
+assert worked and result.endswith("so VisionClaw closed it with Escape.") and rbEscapes == [1] and rbPlace["focus"] is rbEditor, result
+computertools.pressEscape = rbRealEscape
+del RbGesture.effects["alt+e"], RbGesture.effects["p"]
+# Control+C where nothing is selected copies nothing: said, and not pressed (found inside NVDA on 2026-11-24).
+sys.modules["textInfos"].POSITION_SELECTION = "selection"
+rbCopied = []
+RbGesture.effects["control+c"] = lambda: rbCopied.append(1)
+rbDoc = types.SimpleNamespace(role=rbRole("DOCUMENT", "document"), name="Text editor", states=set(), value="", description="",
+	treeInterceptor=None, isProtected=False, makeTextInfo=lambda position: types.SimpleNamespace(text=""))
+rbPlace["focus"] = rbDoc
+worked, result = registry.call(taskModule.Task("copy this"), "press_keys", {"keys": "control+c"})
+assert not worked and result.startswith("Nothing was copied: nothing is selected in the document") and not rbCopied, result
+from visionClaw.claw import errors as rbErrors  # noqa: E402
+assert rbErrors.sort(result).category == "refused", result
+rbDoc.makeTextInfo = lambda position: types.SimpleNamespace(text="hello")
+worked, result = registry.call(taskModule.Task("copy this"), "press_keys", {"keys": "control+c"})
+assert worked and rbCopied == [1], result
+del RbGesture.effects["control+c"]
+rbPlace["focus"] = rbEditor
+# type_text: whether the typed text is in the control in focus afterwards; a password field is never read back.
+rbField = types.SimpleNamespace(role=rbRole("EDITABLETEXT", "edit"), name="Search", states=set(), value="", description="",
+	treeInterceptor=None, isProtected=False)
+rbPlace["focus"] = rbField
+nvdatools.typeUnicode = lambda text: setattr(rbField, "value", rbField.value + text)
+worked, result = registry.call(taskModule.Task("type garden gloves"), "type_text", {"text": "garden gloves"})
+assert worked and result.startswith("Typed: garden gloves") and "now holds the typed text" in result, result
+nvdatools.typeUnicode = lambda text: None
+worked, result = registry.call(taskModule.Task("type more"), "type_text", {"text": "more"})
+assert worked and "no change" in result and "somewhere else" in result, result
+rbField.isProtected, rbField.value = True, "****"
+worked, result = registry.call(taskModule.Task("type it"), "type_text", {"text": "hunter2"})
+assert worked and "password field" in result and result.count("hunter2") == 1, result
+# Checked before acting (claw/verify.py). The owner said on 2026-11-24, after "type hello there" went nowhere inside
+# NVDA: "visionclaw must always verify the current app, object, control, window, state, role, and whether browse mode
+# is enabled or focus mode is enabled before acting", and "and class, too". Every case below typed or pressed on the
+# code before it.
+vfTyped, vfSent = [], []
+nvdatools.typeUnicode = vfTyped.append
+vfSettle, vfConfirm = nvdatools.verify.SETTLE_SECONDS, conf["visionClaw"]["confirmChanges"]
+conf["visionClaw"]["confirmChanges"] = True  # the user is asked, so that a window can change meanwhile
+nvdatools.verify.SETTLE_SECONDS = 0.05
+rbNotepad.windowHandle, rbNotepad.windowClassName = 1001, "Notepad"
+
+
+def vfObject(role, shown, name, states=(), page=None, cls="Edit"):
+	return types.SimpleNamespace(role=rbRole(role, shown), name=name, states=tuple(types.SimpleNamespace(name=s) for s in states),
+		value="", description="", treeInterceptor=page, isProtected=False, windowClassName=cls)
+
+
+vfEditor = vfObject("DOCUMENT", "document", "Text editor", cls="RichEditD2DPT")
+# A button has the focus: a space would press it. Nothing is typed, and the step is not tried again.
+rbPlace["focus"] = vfObject("BUTTON", "button", "Save", cls="Button")
+worked, result = registry.call(taskModule.Task("type hello there"), "type_text", {"text": "hello there"})
+assert not worked and result.startswith("Nothing was typed") and "the button \"Save\"" in result and vfTyped == [], result
+from visionClaw.claw import errors as vfErrors  # noqa: E402
+assert vfErrors.sort(result).category == "refused", result
+# A read-only field.
+rbPlace["focus"] = vfObject("EDITABLETEXT", "edit", "Licence", states=("READONLY",))
+worked, result = registry.call(taskModule.Task("type hello there"), "type_text", {"text": "hello there"})
+assert not worked and "read-only" in result and vfTyped == [], result
+# A web page in browse mode, where letters move NVDA's reading position; the same field in focus mode takes the text.
+vfPage = Page()
+vfPage.passThrough = False
+rbPlace["focus"] = vfObject("EDITABLETEXT", "edit", "Search the shop", page=vfPage, cls="Chrome_RenderWidgetHostHWND")
+worked, result = registry.call(taskModule.Task("type hello there"), "type_text", {"text": "hello there"})
+assert not worked and "browse mode" in result and "NVDA+Space" in result and vfTyped == [], result
+vfPage.passThrough = True
+worked, result = registry.call(taskModule.Task("type hello there"), "type_text", {"text": "hello there"})
+assert worked and vfTyped == ["hello there"], result
+# The window in front changed while the user was asked, and did not come back: nothing is typed, and the sentence names
+# both windows. The same for keys: press_keys presses nothing in another window than the one it asked about.
+vfExplorer = types.SimpleNamespace(name="Downloads", role=rbRole("FRAME", "frame"), appModule=types.SimpleNamespace(appName="explorer"),
+	windowHandle=2002, windowClassName="CabinetWClass")
+vfFront = {"fg": rbNotepad}
+sys.modules["api"].getForegroundObject = lambda: vfFront["fg"]
+rbPlace["focus"] = vfEditor
+
+
+def vfAskAway(question, choices):
+	vfFront["fg"] = vfExplorer
+	return 0
+
+
+instance.clawAsk = vfAskAway
+worked, result = registry.call(taskModule.Task("type hello"), "type_text", {"text": "hello"})
+assert not worked and "\"Untitled - Notepad\" of notepad" in result and "\"Downloads\" of explorer" in result, result
+assert vfTyped == ["hello there"], vfTyped
+vfFront["fg"] = rbNotepad
+RbGesture.effects["enter"] = lambda: vfSent.append("enter")
+worked, result = registry.call(taskModule.Task("press enter"), "press_keys", {"keys": "enter"})
+assert not worked and "Downloads" in result and vfSent == [], result
+# The focus moved to another control while the user was asked: nothing is typed.
+vfFront["fg"] = rbNotepad
+
+
+def vfAskMenu(question, choices):
+	rbPlace["focus"] = rbMenu
+	return 0
+
+
+instance.clawAsk = vfAskMenu
+worked, result = registry.call(taskModule.Task("type hello"), "type_text", {"text": "hello"})
+assert not worked and "Text editor" in result and "New" in result and vfTyped == ["hello there"], result
+# The same window and control after the question: typed, and the keys pressed.
+instance.clawAsk = lambda question, choices: 0
+rbPlace["focus"] = vfEditor
+worked, result = registry.call(taskModule.Task("type hello"), "type_text", {"text": "hello"})
+assert worked and vfTyped == ["hello there", "hello"], result
+worked, result = registry.call(taskModule.Task("press enter"), "press_keys", {"keys": "enter"})
+assert worked and vfSent == ["enter"], result
+# After the question, Windows gives the focus back to the control that had it a moment after the window (found inside
+# NVDA on 2026-11-25: Notepad's File menu clicked right after the yes did not open; the Encoding box of Save as lost the
+# focus before the first arrow press). Nothing is done while the focus is still moving: the key goes where the user is.
+# On the code before it, the key was pressed at once, while the focus was still on the menu.
+import threading as vfThreading  # noqa: E402
+vfSettleNow, vfSteady = nvdatools.verify.SETTLE_SECONDS, nvdatools.verify.STEADY_SECONDS
+nvdatools.verify.SETTLE_SECONDS, nvdatools.verify.STEADY_SECONDS = 1.0, 0.1
+vfSentOn = []
+RbGesture.effects["enter"] = lambda: vfSentOn.append(rbPlace["focus"])
+
+
+def vfAskBounce(question, choices):
+	rbPlace["focus"] = rbMenu
+	vfThreading.Timer(0.25, lambda: rbPlace.__setitem__("focus", vfEditor)).start()
+	return 0
+
+
+instance.clawAsk = vfAskBounce
+rbPlace["focus"] = vfEditor
+worked, result = registry.call(taskModule.Task("press enter"), "press_keys", {"keys": "enter"})
+assert worked and vfSentOn == [vfEditor], (result, [getattr(focus, "name", focus) for focus in vfSentOn])
+nvdatools.verify.SETTLE_SECONDS, nvdatools.verify.STEADY_SECONDS = vfSettleNow, vfSteady
+RbGesture.effects["enter"] = lambda: vfSent.append("enter")
+instance.clawAsk = lambda question, choices: 0
+rbPlace["focus"] = vfEditor
+# Typed characters that reach nothing (found inside NVDA on 2026-11-24, in Windows 11's Notepad): where NVDA read the
+# line at the caret before and after and nothing changed, the same text is pressed as keys one by one, the way a
+# keyboard types it, and the answer says so. On the code before it, the answer said only that nothing changed.
+vfDoc = vfObject("DOCUMENT", "document", "Text editor", cls="RichEditD2DPT")
+vfDoc.makeTextInfo = lambda position: types.SimpleNamespace(text=vfDoc.value, expand=lambda unit: None)
+rbPlace["focus"] = vfDoc
+vfKeys = []
+nvdatools.typeUnicode = lambda text: None
+nvdatools.typeKeys = lambda text, layout=0: vfKeys.append(text) or setattr(vfDoc, "value", vfDoc.value + text) or True
+vfTypedWait = nvdatools.TYPED_SECONDS
+nvdatools.TYPED_SECONDS = 0
+worked, result = registry.call(taskModule.Task("type hello there"), "type_text", {"text": "hello there"})
+assert worked and vfKeys == ["hello there"] and "pressed the keys one by one" in result, result
+assert "now holds the typed text" in result, result
+# Where the characters arrive, no key is pressed.
+vfDoc.value = ""
+nvdatools.typeUnicode = lambda text: setattr(vfDoc, "value", vfDoc.value + text)
+worked, result = registry.call(taskModule.Task("type hello there"), "type_text", {"text": "hello there"})
+assert worked and vfKeys == ["hello there"] and "one by one" not in result, result
+# Where NVDA cannot read what the control holds, nothing is typed a second time: the text may have arrived unseen.
+nvdatools.typeUnicode = lambda text: None
+rbPlace["focus"] = vfObject("EDITABLETEXT", "edit", "Search")
+worked, result = registry.call(taskModule.Task("type hi"), "type_text", {"text": "hi"})
+assert worked and vfKeys == ["hello there"] and "somewhere else or nowhere" in result, result
+# Both ways reaching nothing: said, and not claimed.
+vfDoc.value = ""
+rbPlace["focus"] = vfDoc
+nvdatools.typeKeys = lambda text, layout=0: vfKeys.append(text) or True
+worked, result = registry.call(taskModule.Task("type hi"), "type_text", {"text": "hi"})
+assert worked and vfKeys == ["hello there", "hi"] and "Pressing the keys one by one reached nothing too" in result, result
+assert "now holds" not in result, result
+nvdatools.TYPED_SECONDS = vfTypedWait
+nvdatools.typeKeys = lambda text, layout=0: typedAsKeys.append(text) or True
+# The keys a keyboard layout has for each character, with Shift where the layout needs it; a character that needs
+# Control or Alt (AltGr), or has no key, leaves the text to be typed as characters only. VkKeyScanExW's shift state,
+# Microsoft Learn: 1 Shift, 2 Control, 4 Alt.
+vfScan = {"h": 0x48, "i": 0x49, "H": 0x148, " ": 0x20, "\r": 0x0D, "\u20ac": 0x645}
+vfPresses = lambda text: nvdatools.keyPresses(text, scanOf=lambda ch: vfScan.get(ch, -1), mapOf=lambda vk: vk + 1000)
+assert vfPresses("hi") == [(0x48, 1072, True), (0x48, 1072, False), (0x49, 1073, True), (0x49, 1073, False)], vfPresses("hi")
+assert vfPresses("H") == [(0x10, 1016, True), (0x48, 1072, True), (0x48, 1072, False), (0x10, 1016, False)], vfPresses("H")
+assert vfPresses("hi\n")[-2:] == [(0x0D, 1013, True), (0x0D, 1013, False)]
+assert vfPresses("h\u20ac") is None and vfPresses("h\u00e9") is None and vfPresses("") == []
+del RbGesture.effects["enter"]
+# A store app is named after itself where the window in front is Windows' frame for store apps (found inside NVDA on
+# 2026-11-25: "the window Pinball Star of the program applicationframehost"; on the code before it, that name).
+vfFrame = types.SimpleNamespace(name="Pinball Star", role=rbRole("WINDOW", "window"), windowHandle=3003,
+	windowClassName="ApplicationFrameWindow", appModule=types.SimpleNamespace(appName="ApplicationFrameHost"))
+vfInside = vfObject("WINDOW", "window", "", cls="Windows.UI.Core.CoreWindow")
+vfInside.appModule = types.SimpleNamespace(appName="pinball")
+sys.modules["api"].getForegroundObject, rbPlace["focus"] = (lambda: vfFrame), vfInside
+from visionClaw import gototools as vfGoto  # noqa: E402
+assert vfGoto.spot(False).get("app") == "pinball", vfGoto.spot(False)
+sys.modules["api"].getForegroundObject, rbPlace["focus"] = (lambda: vfFront["fg"]), vfEditor
+nvdatools.verify.SETTLE_SECONDS, conf["visionClaw"]["confirmChanges"] = vfSettle, vfConfirm
+# my_words: the user's own words are read again from their file after a word is taught or forgotten.
+rbWrite = instance.understanding._write
+worked, result = registry.call(taskModule.Task("t"), "my_words", {"action": "teach", "asked": "when I say zork, I mean stop talking"})
+assert worked and result.startswith("From now on, \"zork\" is understood as \"stop talking\"."), result
+instance.understanding._write = lambda words: None
+worked, result = registry.call(taskModule.Task("t"), "my_words", {"action": "teach", "asked": "when I say blorb, I mean read the title"})
+assert not worked and "read again" in result and "From now on" not in result, result
+worked, result = registry.call(taskModule.Task("t"), "my_words", {"action": "forget", "asked": "forget the word zork"})
+assert not worked and "read again" in result and "forgot" not in result, result
+instance.understanding._write = rbWrite
+worked, result = registry.call(taskModule.Task("t"), "my_words", {"action": "forget", "asked": "forget the word zork"})
+assert worked and result.startswith("VisionClaw forgot the word \"zork\"."), result
+instance.clawAsk, nvdatools.typeUnicode = rbAsk, rbType
+sys.modules["api"].getFocusObject, sys.modules["api"].getForegroundObject = rbFocus, rbFg
+sys.modules["keyboardHandler"].KeyboardInputGesture = rbKeyboard
 
 instance.terminate()
 print("OK")

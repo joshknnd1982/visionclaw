@@ -26,15 +26,29 @@ import re
 from . import lookup, training
 
 GUIDES, TRAINING, OVERVIEW = "guides", "training", "overview"
+# Not a download: that VisionClaw can do a thing itself, through a command on this computer, where a question asked
+# how to do it by hand (Phase 8 of docs/skillschain.md; claw/aboutself.py finds the ability by its own words).
+ABILITY = "ability"
+ASK_ABILITIES = "what can you do with PowerShell"
+# Not a download either: that VisionClaw can learn how the window in front is laid out (claw/windowlearn.py), said
+# after an answer that looked at a window whose layout it has not learned.
+LAYOUT = "layout"
+ASK_LAYOUT = "how is this window laid out"
+ASK_DEEP = "deep learn this window"
+LOOKED = frozenset(("describe", "where_am_i", "about_focus", "check_access", "read_text"))
 # The words that get each thing, as the user can say them.
 ASK_OVERVIEW = "what can you download for me"
 ASK_GUIDES = "get the latest NVDA developer guides"
 ASK_TRAINING = "get the free NVDA training material"
 ASK_VOICE = "download the speech model"
+ASK_TOOLS = "download grep"
+ASK_ENGINE = "update the engine"
+ASK_FFMPEG = "get FFmpeg for video"
 # Requests that are about downloading or about what is here already: nothing is offered after them.
 ABOUT_DOWNLOADS = frozenset((
 	"downloads_info", "update_guides", "guides_info", "remove_guides", "update_training", "training_info", "remove_training",
-	"learn_app", "update_visionclaw", "voice_info", "get_voice", "remove_voice"))
+	"learn_app", "update_visionclaw", "voice_info", "get_voice", "remove_voice", "tools_info", "get_tool", "remove_tool",
+	"engine_info", "update_engine", "engine_back", "get_ffmpeg", "remove_engine"))
 WRITES_ADDONS = frozenset(("write_addon", "fix_addon"))
 QUESTIONS = frozenset(("explain_keys", "nvda_question", "addon_question", "coach"))
 _OTHER_READER = re.compile(r"\b(jaws|window[- ]?eyes)\b", re.IGNORECASE)
@@ -48,6 +62,14 @@ SENTENCES = {
 	OVERVIEW: (
 		"This is said once: VisionClaw can download more guides and lessons to help you with. To hear which, ask: "
 		f"{ASK_OVERVIEW}."),
+	ABILITY: (
+		"This is said once: some things like this VisionClaw can do for you itself, through a command on this computer. "
+		"Say it as an instruction instead of a question, and it says in plain words what it would change and asks "
+		f"first. To hear what there is, ask: {ASK_ABILITIES}."),
+	LAYOUT: (
+		"This is said once: VisionClaw can learn how a whole window is laid out and tell you its parts, its shortcuts "
+		f"and what is next to what, in a few sentences. To hear it, say: {ASK_LAYOUT}. To have NVDA asked about every "
+		f"control of it, say: {ASK_DEEP}."),
 }
 
 
@@ -78,9 +100,24 @@ def overview(have):
 		"A newer version of VisionClaw. Say: check for updates.",
 		"Newer AI models: in the models window, the button Look for newer models.",
 		f"A speech model, so that you can speak your requests. {speechLine} Say: {ASK_VOICE}.",
+		"Command-line tools such as grep, as Microsoft Coreutils for Windows. " + (
+			"They are on this computer." if have.get("tools")
+			else "They are not on this computer; VisionClaw's own tools search and count without them.")
+		+ f" Say: {ASK_TOOLS}.",
+		f"A newer engine for the models, tested before it is used, and FFmpeg for video. Say: {ASK_ENGINE}, or: {ASK_FFMPEG}.",
 		"To hear what is on this computer already, say: which developer guides do I have, or: which training material "
 		"do I have.",
 	))
+
+
+def _canDoIt(request):
+	"""Whether a question asks how to do something that one of VisionClaw's abilities does: plain code, by the
+	ability's own starting words (claw/aboutself.py). Never raises."""
+	try:
+		from . import aboutself, psabilities
+		return bool(aboutself.abilityPassages(request, psabilities.current()))
+	except Exception:
+		return False
 
 
 class Offers:
@@ -124,6 +161,11 @@ class Offers:
 		asksToLearn = training._LEARNING.search(request) or _OTHER_READER.search(request) or "coach" in recipes
 		if TRAINING not in said and not have.get("training") and asksToLearn and recipes & QUESTIONS:
 			return TRAINING
+		if ABILITY not in said and recipes & QUESTIONS and _canDoIt(request):
+			return ABILITY
+		# Only where the add-on says that the layout of the window in front is not known; unknown offers nothing.
+		if LAYOUT not in said and recipes & LOOKED and have.get("layout") is False:
+			return LAYOUT
 		if OVERVIEW not in said and recipes & QUESTIONS and not (have.get("addonGuide") and have.get("training")):
 			return OVERVIEW
 		return ""

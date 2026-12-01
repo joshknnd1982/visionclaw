@@ -12,7 +12,7 @@
 import html
 import re
 
-from . import commands, match, ranking
+from . import commands, match, mmr, ranking
 from .llm import clip, uncut
 from .memory import _COMMON, _WORD, stem
 
@@ -73,6 +73,33 @@ _PLACING = re.compile(
 	r"|\b(most useful|most helpful) (control|item|thing|button|field)\b|\bwhere (am i|i am|i end up|i'?m left)\b.{0,40}\b(after|done)\b"
 	r"|\b(left|lost) in the middle of nowhere\b|\b(page|tab) (two|2|three|3) of\b|\b(edit field|check box|tab) (of|in) (a|the|this) dialog\b",
 	re.IGNORECASE)
+# The notes on native helpers: asked only where the question names a native helper, a C++ helper or VisionClaw's
+# last resort. "What is MSAA" and "how do I compile C++" name none of them.
+_NATIVE_NOTES = re.compile(
+	r"\b(native|c\s?\+\+|cpp) (deep[- ]query )?helpers?\b|\bnative deep[- ]quer(y|ies)\b|\blast resort\b"
+	r"|\b(uia[- ]tree|msaa[- ]tree|win[- ]controls|a11y[- ]probe|compare[- ]views) helper\b", re.IGNORECASE)
+# PowerShell, commands and VisionClaw's abilities: asked only when the question names one of these.
+# The notes on tools: asked only where the question names a command-line tool, tools VisionClaw downloads, winget
+# or Coreutils. "Which tools does NVDA have for tables" names none of them.
+_TOOLS = re.compile(
+	r"\b(grep|coreutils|winget|command[- ]line tools?)\b|\btools? (you|visionclaw) (can |could |have |has )?(download|install|get|remove)(ed|s)?\b"
+	r"|\b(download|install|remove|uninstall)(ed|ing)? (a |the |any |some )?(command[- ]line )?tools?\b|\bclosest (tool|command)\b"
+	r"|\b(unix|linux) (tools?|commands?)\b", re.IGNORECASE)
+_POWERSHELL = re.compile(
+	r"\bpower\s?shell\b|\bcmdlets?\b|\b(your|visionclaw'?s?) (abilities|commands|own tools?)\b|\babilit(y|ies)\b"
+	r"|\b(run|ran|running) (a |any |my |this )?(scripts?|commands?)\b|\bscripts? (history|you ran)\b|\bcommand line\b",
+	re.IGNORECASE)
+# What VisionClaw learns by itself (claw/curator.py): asked only when the question is about VisionClaw learning,
+# noticing or writing down by itself, its learned skills, or where it never learns. "How do I learn braille" is not.
+# Words typed in a hurry, misspelled or heard wrongly (claw/spelling.py): asked only when the question names them.
+_TYPING = re.compile(r"\btypos?\b|\bmis-?typ\w*|\bmis-?spel\w*|\bspelling\b|\bspelled\b|\bspellers?\b|\bspell ?check\w*|\bmis-?heard\b|\bmis-?hear\w*|\bheard (me |it |that |my \w+ )?wrong(ly)?\b|\b(typing|spelling) (mistakes?|errors?)\b|\btyp\w* (too )?(fast|quickly|in a hurry)\b", re.IGNORECASE)
+_LEARNING = re.compile(
+	r"\b(you|visionclaw|it) (learn|learns|learned|learnt|notice|notices|noticed)\b.{0,40}\b(by (yourself|itself)|on (your|its) own|about me|from me)\b"
+	r"|\blearn(ing|s|ed)? by (yourself|itself)\b|\b(stop|quit) (you |visionclaw )?(from )?learning\b|\blearned (skills?|chains?|instructions?)\b"
+	r"|\bwhat (you|visionclaw) (have |has )?(learn(ed|t)|noticed) (by (yourself|itself)|about me)\b|\bnever[- ]learn\b"
+	r"|\b(forbid|stop|prevent)\b.{0,30}\b(learning|remembering|noticing)\b|\blearning inbox\b"
+	r"|\b(undo|forget|delete)\b.{0,30}\b(you|visionclaw) (have |has )?(learn(ed|t)|noticed)\b"
+	r"|\b(memor(y|ies)|things) (you|visionclaw) (noticed|wrote (down )?by (yourself|itself))\b", re.IGNORECASE)
 # Scratchpads, and VisionClaw's own logs, bugs and code: asked only when the question names one of these.
 _SCRATCH = re.compile(
 	r"\bscratch[ -]?pads?\b|\b(your|visionclaw'?s?) (own )?(logs?|bugs?|errors?|code|corrections?|fix(es)?)\b"
@@ -141,6 +168,14 @@ _PROGRAM_MAP = re.compile(
 	r"\b(every|each|all|other|new|its|program'?s?|app'?s?)\s+(windows?|dialogs?|screens?)\b|\b(windows?|dialogs?) of (this|the|a|my) "
 	r"(program|app|application|game)\b|\b(whole|entire) (program|app|application|game)\b|\b(accessibility )?plan\b"
 	r"|\blearn\w* (this|the|a|each|every|new|other) (window|dialog|screen)s?\b|\bplanned fix(es)?\b", re.IGNORECASE)
+# How a window is laid out, learned quick or deep (claw/windowlearn.py): asked only when the question names learning a
+# window's layout, a quick or a deep look, a tour of a window, or the file of layouts.
+_LAYOUT_NOTES = re.compile(
+	r"\b(quick|deep) (look|learn\w*|mode)\b|\b(learn\w*|learning) (a|this|the|how a) (window|dialog|screen|program'?s? window)\b.{0,40}"
+	r"\b(laid out|layout|quick|deep)\b|\b(window|dialog|screen|program|app)\b.{0,30}\b(laid out|layout)\b"
+	r"|\b(layout|laid out)\b.{0,30}\b(window|dialog|screen|program|app)\b|\btour of (a|this|the) (window|dialog|program|app|screen)\b"
+	r"|\b(file|folder) of layouts\b|\blayouts? (file|folder)\b|\blens(es)?\b|\bhow visionclaw learns a window\b"
+	r"|\b(sheet|list) of (its |the |a window'?s? )?(shortcuts|keys)\b|\bwhat (holds|is next to) what\b", re.IGNORECASE)
 # Where each knowledge file belongs, and what it is called when an answer is taken from it, and, for some,
 # what a question or the program in front must name for the file to be asked. A file that is not listed is
 # NVDA's.
@@ -163,6 +198,10 @@ NOTES = {
 	"visionclaw-inputs": (NVDA, "VisionClaw's notes on game controllers, touch, pressure and games", _INPUTS),
 	"visionclaw-computer": (NVDA, "VisionClaw's notes on what it does on the computer for you", _COMPUTER),
 	"visionclaw-scratchpad": (NVDA, "VisionClaw's notes on its scratchpads and its own logs and code", _SCRATCH),
+	"visionclaw-powershell": (NVDA, "VisionClaw's notes on PowerShell, commands and its abilities", _POWERSHELL),
+	"visionclaw-tools": (NVDA, "VisionClaw's notes on command-line tools it can find, download and remove", _TOOLS),
+	"visionclaw-native": (NVDA, "VisionClaw's notes on native helpers, its last resort for a window that tells NVDA little", _NATIVE_NOTES),
+	"visionclaw-learning": (NVDA, "VisionClaw's notes on what it learns by itself, and how to see, undo and forbid it", _LEARNING),
 	"visionclaw-placing": (NVDA, "VisionClaw's notes on putting you on a control, page or window, and on help it offers", _PLACING),
 	"visionclaw-asking": (
 		NVDA, "VisionClaw's notes on settings for one program, follow-up requests, calendars, asking by voice and models",
@@ -175,7 +214,40 @@ NOTES = {
 	"visionclaw-nvdalog": (NVDA, "VisionClaw's notes on reading NVDA's own log", _NVDA_LOG),
 	"visionclaw-program-access": (
 		NVDA, "VisionClaw's notes on making a whole program accessible, window after window", _PROGRAM_MAP),
+	"visionclaw-layout": (
+		NVDA, "VisionClaw's notes on learning how a window is laid out, quick or deep", _LAYOUT_NOTES),
+	"visionclaw-typing": (
+		NVDA, "VisionClaw's notes on words typed in a hurry, misspelled or heard wrongly", _TYPING),
 }
+# Chains of steps (claw/skillchain.py, chaintools.py): asked only when the question names a chain, with the gate
+# claw/knowledge.py keeps for it (2026-11-24).
+from . import knowledge as _gates  # noqa: E402
+
+NOTES["visionclaw-chains"] = (NVDA, "VisionClaw's notes on chains of steps", _gates.ONLY_FOR["visionclaw-chains"])
+# The notes of Phase 8 (docs/skillschain.md, Part 08, section 9), each behind the gate claw/knowledge.py keeps for
+# it: asked only where the question, or the program in front, names its subject.
+from . import knowledge as _knowledge  # noqa: E402
+
+NOTES.update({
+	"powershell-basics": (SYSTEM, "VisionClaw's notes on PowerShell itself, from Microsoft's pages", _knowledge.GATED["powershell-basics"]),
+	"powershell-files": (
+		SYSTEM, "VisionClaw's notes on PowerShell's commands for files, from Microsoft's pages", _knowledge.GATED["powershell-files"]),
+	"powershell-processes": (
+		SYSTEM, "VisionClaw's notes on PowerShell's commands for running programs, from Microsoft's pages",
+		_knowledge.GATED["powershell-processes"]),
+	"powershell-registry": (
+		SYSTEM, "VisionClaw's notes on PowerShell and the registry, from Microsoft's pages", _knowledge.GATED["powershell-registry"]),
+	"powershell-uia": (
+		SYSTEM, "VisionClaw's notes on UI Automation from PowerShell, from Microsoft's pages", _knowledge.GATED["powershell-uia"]),
+	"coreutils-for-windows": (
+		SYSTEM, "VisionClaw's notes on Coreutils for Windows, from Microsoft's pages", _knowledge.GATED["coreutils-for-windows"]),
+	"winget": (SYSTEM, "VisionClaw's notes on winget, from Microsoft's pages", _knowledge.GATED["winget"]),
+	"powershell-errors": (
+		NVDA, "VisionClaw's notes on what went wrong with a PowerShell command", _knowledge.GATED["powershell-errors"]),
+	"powershell-nvda": (NVDA, "VisionClaw's notes on NVDA's own folders and files", _knowledge.GATED["powershell-nvda"]),
+	"powershell-settings": (
+		SYSTEM, "VisionClaw's notes on the settings of Windows it can read and change", _knowledge.GATED["powershell-settings"]),
+})
 # Written for people who write add-ons. Left out unless the question is about that.
 DEVELOPER_NOTES = frozenset(("addon-development", "objects-and-events", "nvda-inside", "guides"))
 _DEVELOPER = re.compile(
@@ -261,12 +333,19 @@ def roots(found):
 # Names of two short words, joined into one, because a word of two letters is not a word here: "UI" of
 # "UI Automation" would be lost, and every section that says "automation" would look alike.
 _JOINED = ((re.compile(r"\bui[ -]?automation\b|\buia\b", re.IGNORECASE), "uiautomation"),)
+# The name of a model whose first part, before a dot, is a single letter, like the Eurobraille displays b.book and b.note in
+# NVDA's user guide: written as one word, on both sides of every comparison, so that the "book" of "b.book" is no word of
+# its own (a word here has three letters or more, so the "b" was dropped and "book" was left). Found inside NVDA on
+# 2026-11-25: "How do I read this book" was given the b.book's key table. Kept to one letter: in ui.message, wx.CallLater
+# and ls.exe the part after the dot is what the text is about, and nvda.ini and www.nvaccess.org keep their words. A dot
+# followed by a space, as at the end of a sentence, joins nothing.
+_DOTTED = re.compile(r"(?<![\w.])([a-z])\.([a-z][a-z0-9]{2,})\b", re.IGNORECASE)
 
 
 def joined(text):
 	for pattern, name in _JOINED:
 		text = pattern.sub(name, text or "")
-	return text
+	return _DOTTED.sub(r"\1\2", text)
 
 
 def textWords(text):
@@ -319,6 +398,15 @@ class Passage:
 		if self.title and not match.plain(text).startswith(match.plain(self.title)):
 			text = f"{self.title.rstrip('.:')}. {text}"
 		return f"From {self.origin}: {shorten(text, chars)}"
+
+
+def windowsPassage(release, build):
+	"""Which Windows this is, as a passage of Windows itself, in the words people ask with: its version and build
+	number. Found inside NVDA on 2026-11-24: without "number", "which build number is my windows?" was answered with
+	an add-on's help that names "build number"."""
+	name = f"{release or 'Windows'}, build number {build}" if build else (release or "Windows")
+	return Passage(SYSTEM, "The version and build number of Windows on this computer", f"This computer runs {name}.",
+		here=False)
 
 
 def shorten(text, chars):
@@ -536,7 +624,9 @@ def _ranked(question, passages, limit, cover, share, inOrder=False, extra=""):
 				kinds.add(kindOf(passage))
 				chosen.append(passage)
 	chosen += [passage for passage in found if passage not in chosen]
-	chosen = chosen[:limit]
+	# A passage that says nearly the same as one chosen before it gives way to the next that says something else
+	# (claw/mmr.py): of the few passages a model is given, none repeats another while something else was found.
+	chosen = [chosen[place] for place in mmr.spread([passage.text for passage in chosen], limit)]
 	return [passage for passage in found if passage in chosen]
 
 

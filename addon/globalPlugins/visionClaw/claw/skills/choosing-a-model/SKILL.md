@@ -5,6 +5,7 @@ when: which model, what model should, switch model, smaller model, bigger model,
 uses: model_advice, visionclaw_models
 log: errors
 lands: stay
+type: tools
 ---
 
 Suggest; switch no model yourself. If the user let VisionClaw pick the model for each job, say so, what it picked last and why, and that the setting Which model does each job brings back their own choice. Else say which model fits what the user wants on this computer, then why in a few words: the graphics card, what was measured and when, how requests went here. Say what was not measured, and praise nothing beyond it. End with the models window, NVDA+Alt+M, which asks before any download or removal.

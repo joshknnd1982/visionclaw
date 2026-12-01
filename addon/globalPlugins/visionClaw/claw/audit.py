@@ -782,3 +782,55 @@ def pressRule(node):
 		if name in group:
 			names = list(group)
 	return {"role": node["role"], "names": names}
+
+
+# --- A key of a control's own ---
+
+# A key written in a control's name or description, as programs write it: "Bold (Ctrl+B)", "Close Tab (Ctrl+F4)", one
+# or more of Control, Alt, Shift and Windows with a key, or a function key alone in brackets ("Refresh (F5)").
+_KEY_WRITTEN = re.compile(
+	r"(?<![\w+])(?:(?:ctrl|control|alt|shift|windows|win)\s*\+\s*)+(?:f(?:1[0-9]|2[0-4]|[1-9])|page\s?up|page\s?down|"
+	r"backspace|delete|del|insert|ins|home|end|space|enter|tab|escape|esc|up|down|left|right|plus|minus|[a-z0-9]|"
+	r"[,./;'`=\[\]\\-])(?!\w)|(?<=\()f(?:1[0-9]|2[0-4]|[1-9])(?=\))", re.IGNORECASE)
+
+
+def ownKey(name="", description="", shortcut=""):
+	"""The key a control shows of its own, as the program gives it, or "": NVDA's shortcut for it first (an access key or an
+	accelerator), then a key written in its name or description. A control that has one needs no key made for it."""
+	shortcut = " ".join(str(shortcut or "").split())
+	if shortcut:
+		return shortcut
+	for text in (name, description):
+		found = _KEY_WRITTEN.search(" ".join(str(text or "").split()))
+		if found:
+			return found.group(0)
+	return ""
+
+
+def unreached(nodes, keys, limit):
+	"""The finding for controls that never take the keyboard focus and that a sighted person clicks, with a fix that makes
+	a key for each, and a sentence for those among them that have a key of their own, for which no key is made: that key is
+	said instead. nodes: the controls, in order; keys: {index in nodes: its own key (ownKey)}; limit: how many fixes are
+	offered at most. Returns (the finding or None, the sentence or ""). Found inside NVDA on 2026-11-24: a key that presses
+	Close Tab was offered in Notepad, which closes a tab with a key of its own."""
+	own = [(str(labelOf(node) or "").strip(), keys[at]) for at, node in enumerate(nodes or ()) if keys.get(at)]
+	pressed = [node for at, node in enumerate(nodes or ()) if not keys.get(at)]
+	said = ""
+	if len(own) == 1:
+		said = f"{own[0][0]} is not reached by the Tab key, but has a key of its own: {own[0][1]}."
+	elif own:
+		said = (f"{_plural(len(own), 'control')} here are not reached by the Tab key, but each has a key of its own: "
+			+ "; ".join(f"{label}, {key}" for label, key in own) + ".")
+	if not pressed:
+		return None, said
+	offered = pressed[:max(0, int(limit))]
+	names = ", ".join(str(labelOf(node) or "").strip() for node in offered)
+	more = f", and {len(pressed) - len(offered)} more" if len(pressed) > len(offered) else ""
+	one = len(pressed) == 1
+	finding = Finding("unreached",
+		f"{_plural(len(pressed), 'control')} here never {'takes' if one else 'take'} the keyboard focus, so the Tab key does "
+		f"not reach {'it' if one else 'them'}; a sighted person clicks {'it' if one else 'them'}: {names}{more}.",
+		"focus tab reach reached unreachable click clicked mouse",
+		fixes=[{"kind": fixes.PRESS, "rule": pressRule(node), "label": str(labelOf(node) or "").strip(), "keys": []} for node in offered],
+		advice="VisionClaw can make a key that presses each.")
+	return finding, said

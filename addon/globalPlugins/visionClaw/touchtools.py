@@ -16,7 +16,7 @@ import addonHandler
 
 from . import mousetools, touchinput
 from .claw import pointer, scrolling, touch
-from .claw.tools import ToolError
+from .claw.tools import PICTURE, ToolError
 from .vclog import log
 
 addonHandler.initTranslation()
@@ -138,7 +138,7 @@ def register(add, plugin, text, confirm, mustAgree, shared):
 		touchGesture, {
 			"asked": text("what the user asked for, in their own words, with the gesture and the number of fingers",
 				maxLength=300, auto=True),
-		}, changes=True, title="Touching the screen")
+		}, changes=True, title="Touching the screen", readback=PICTURE)
 
 	def penStroke(task, asked):
 		words = asked or task.request
@@ -183,4 +183,4 @@ def register(add, plugin, text, confirm, mustAgree, shared):
 		"and controls that feel how hard they are pressed",
 		penStroke, {
 			"asked": text("what the user asked for, in their own words, with how hard to press", maxLength=300, auto=True),
-		}, changes=True, title="Pressing with pressure")
+		}, changes=True, title="Pressing with pressure", readback=PICTURE)

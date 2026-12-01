@@ -94,6 +94,17 @@ def asks(part):
 	return bool(_ASKS.search(_clean(part))) and bool(_stems(goalOf(part)))
 
 
+def chooseQuestion(goal, numbered, remembered=()):
+	"""The question to the model that chooses the next thing in a walk: what the user wants, the few lines the recall
+	facade gave for it (claw/recall.py: memories and scratchpad lines, none in a private place), and the things found.
+	Without remembered lines it is the question as it always was."""
+	parts = [f"The user wants to: \"{goal}\""]
+	if remembered:
+		parts.append("Known from before:\n" + "\n".join(f"- {line}" for line in remembered))
+	parts += [f"Things in the window:\n{numbered}", "Which one is pressed next? Give its number, or 0 if none leads there."]
+	return "\n".join(parts)
+
+
 def goalOf(part):
 	"""What the user wants done, in their own words, without the words that say they are stuck: "I'm stuck, I want
 	to attach a file to this email" gives "attach a file to this email"."""
@@ -179,6 +190,54 @@ def rank(goal, things, done=(), fresh=()):
 	return scored[:MAX_OFFERED]
 
 
+# A thing a remembered line names (claw/recall.py: what the user asked VisionClaw to remember, a scratchpad) is offered
+# with this much where rank left it out, though it shares no word with what is wanted: less than plain code is sure of.
+# The owner said yes on 2026-11-24, after hearing that a line such as "Track Changes is on the Review tab" could not
+# help while the Review tab was not offered. At most NAMED_MOST such things a step.
+NAMED_POINTS = 0.3
+NAMED_MOST = 3
+
+
+def namedIn(lines, things):
+	"""The things whose whole name stands in a remembered line: "Attach File is on the Insert tab" names Insert. The
+	label before the line ("From a scratchpad: ") is left out; a name of fewer than three letters names nothing."""
+	texts = [re.sub(r"^From [^:]{1,90}:\s*", "", str(line)).lower() for line in lines or ()]
+	named, seen = [], set()
+	for thing in things:
+		name = " ".join(thing.name.lower().split())
+		if len(name) < 3 or name in seen:
+			continue
+		if any(re.search(r"(?<!\w)" + re.escape(name) + r"(?!\w)", text) for text in texts):
+			named.append(thing)
+			seen.add(name)
+	return named
+
+
+def aboutGoal(goal, line):
+	"""Whether a remembered line is about what is wanted: it shares a telling word with it (the stems rank uses). Measured
+	on 2026-11-25 (tests/live_guide_recall.py): a line about something else of the same program brought in the thing it
+	named, and Qwen3.5 2B chose it in 2 of 14 windows; none of those lines shared a word with what was wanted."""
+	text = re.sub(r"^From [^:]{1,90}:\s*", "", str(line))
+	return bool(set(_stems(goal)) & set(_stems(text)))
+
+
+def offer(goal, things, done=(), fresh=(), remembered=()):
+	"""What one step of a walk offers: (ranked, the thing plain code is sure of or None, whether the model is asked).
+	ranked is rank's, and a thing named by a remembered line about the goal (aboutGoal) is added where rank left it out;
+	then plain code is sure of nothing, and the model chooses with the line before it."""
+	ranked = rank(goal, things, done, fresh)
+	kept = {thing.name.lower() for _points, thing in ranked}
+	gone = {name.lower() for name in done}
+	remembered = [line for line in remembered or () if aboutGoal(goal, line)]
+	added = [thing for thing in namedIn(remembered, things)
+		if thing.usable and thing.name.lower() not in kept and thing.name.lower() not in gone][:NAMED_MOST]
+	if added:
+		ranked = sorted(ranked[:MAX_OFFERED - len(added)] + [(NAMED_POINTS, thing) for thing in added], key=lambda found: -found[0])
+		return ranked, None, True
+	thing = sure(ranked)
+	return ranked, thing, bool(ranked) and thing is None and (len(ranked) > 1 or ranked[0][0] < 0.5)
+
+
 def sure(ranked):
 	"""The thing plain code is sure of: one that is clearly about what is wanted, and well ahead of the next. None
 	where a model, or the user, must choose."""
@@ -245,29 +304,32 @@ NOT_OWN = (
 OFF_LIMITS = frozenset((
 	"click_item", "press_keys", "type_text", "drag_item", "scroll_view", "draw_gesture", "timed_click", "touch_gesture",
 	"pen_stroke", "set_control", "pick_date", "work_control", "fill_field", "work_through", "name_control",
-	"fill_blank", "step_through", "format_document", "human_check", "pick_option", "pick_seat", "go_to_control"))
+	"fill_blank", "step_through", "format_document", "human_check", "pick_option", "pick_seat", "go_to_control",
+	# Learning how a window is laid out presses nothing but a menu the user asks to have read, and Escape after it;
+	# VisionClaw's own windows are not what it is for.
+	"learn_layout"))
 NO_GOAL = "Say what you want to get done, in your own words, and VisionClaw works through it with you."
 
 
-def walk(goal, look, press, choose, ask, check=None, pause=None, steps=MAX_STEPS, checkAfter=CHECK_AFTER):
+def walk(goal, look, press, choose, ask, check=None, pause=None, steps=MAX_STEPS, checkAfter=CHECK_AFTER, remembered=()):
 	"""Work through a task. look() gives (the things in front, the window's title, the program's name);
 	press(thing) presses one; choose(goal, things) is a model's choice among a few things, as an index, or None
-	for none of them; ask(question, choices) is the user's choice, as an index, or None. Returns the sentences
-	that say what was done and where things stand, and the names of what was pressed."""
+	for none of them; ask(question, choices) is the user's choice, as an index, or None. remembered: the lines the
+	recall facade gave for the goal; a thing they name is offered too (offer). Returns the sentences that say what
+	was done and where things stand, and the names of what was pressed."""
 	check = check or (lambda: None)
 	pause = pause or (lambda: None)
 	things, title, program = look()
 	said, pressed, fresh, quiet = [], [], [], 0
 	for number in range(1, steps + 1):
 		check()
-		ranked = rank(goal, things, pressed, fresh)
+		ranked, thing, asked = offer(goal, things, pressed, fresh, remembered)
 		if not ranked:
 			said.append(f"VisionClaw finds nothing here that is about this: {goal}. " + hereText(things, title))
 			break
-		candidates = [thing for _points, thing in ranked]
-		thing = sure(ranked)
+		candidates = [found for _points, found in ranked]
 		if thing is None:
-			index = choose(goal, candidates) if len(candidates) > 1 or ranked[0][0] < 0.5 else 0
+			index = choose(goal, candidates) if asked else 0
 			if index is None or not 0 <= index < len(candidates):
 				said.append(
 					f"Nothing here is clearly the way to {goal}. The nearest things are: "

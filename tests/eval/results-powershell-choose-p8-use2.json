@@ -1,0 +1,2909 @@
+{
+ "label": "p8-use2",
+ "what": "choose",
+ "models": {
+  "backend": "auto",
+  "visionModel": "qwen3.5-9b",
+  "coderModel": "qwen3.5-9b-coder"
+ },
+ "rows": [
+  {
+   "request": "do i see file extensions in explorer or are they hidden",
+   "mode": "built",
+   "expect": "file-extensions-shown",
+   "expectLinks": [],
+   "got": [
+    "file-extensions-shown"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "file-extensions-shown"
+   }
+  },
+  {
+   "request": "do i see file extensions in explorer or are they hidden",
+   "mode": "alone",
+   "expect": "file-extensions-shown",
+   "expectLinks": [],
+   "got": [
+    "file-extensions-shown"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 1,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- file-extensions-shown: Says whether File Explorer shows the endings of file names, such as .txt, or hides them.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"do i see file extensions in explorer or are they hidden\"\nWhich one fits?",
+     "answer": {
+      "ability": "file-extensions-shown"
+     },
+     "seconds": 11.7
+    }
+   ],
+   "seconds": 11.7,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "file-extensions-shown"
+   }
+  },
+  {
+   "request": "are hidden files being shown",
+   "mode": "built",
+   "expect": "hidden-files-shown",
+   "expectLinks": [],
+   "got": [
+    "hidden-files-shown"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "hidden-files-shown"
+   }
+  },
+  {
+   "request": "are hidden files being shown",
+   "mode": "alone",
+   "expect": "hidden-files-shown",
+   "expectLinks": [],
+   "got": [
+    "hidden-files-shown"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 1,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- hidden-files-shown: Says whether File Explorer shows files and folders that are marked as hidden.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"are hidden files being shown\"\nWhich one fits?",
+     "answer": {
+      "ability": "hidden-files-shown"
+     },
+     "seconds": 0.8
+    }
+   ],
+   "seconds": 0.8,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "hidden-files-shown"
+   }
+  },
+  {
+   "request": "am i in dark mode",
+   "mode": "built",
+   "expect": "colour-mode",
+   "expectLinks": [],
+   "got": [
+    "colour-mode"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "colour-mode"
+   }
+  },
+  {
+   "request": "am i in dark mode",
+   "mode": "alone",
+   "expect": "colour-mode",
+   "expectLinks": [],
+   "got": [
+    "colour-mode"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 1,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- colour-mode: Says whether programs and Windows itself are set to the dark or the light colour mode.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"am i in dark mode\"\nWhich one fits?",
+     "answer": {
+      "ability": "colour-mode"
+     },
+     "seconds": 0.6
+    }
+   ],
+   "seconds": 0.7,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "colour-mode"
+   }
+  },
+  {
+   "request": "where is the taskbar aligned, left or centre",
+   "mode": "built",
+   "expect": "taskbar-alignment",
+   "expectLinks": [],
+   "got": [
+    "taskbar-alignment"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "taskbar-alignment"
+   }
+  },
+  {
+   "request": "where is the taskbar aligned, left or centre",
+   "mode": "alone",
+   "expect": "taskbar-alignment",
+   "expectLinks": [],
+   "got": [
+    "taskbar-alignment"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 1,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- taskbar-alignment: Says whether the buttons of the taskbar begin at the left or sit in the centre.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"where is the taskbar aligned, left or centre\"\nWhich one fits?",
+     "answer": {
+      "ability": "taskbar-alignment"
+     },
+     "seconds": 0.8
+    }
+   ],
+   "seconds": 0.8,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "taskbar-alignment"
+   }
+  },
+  {
+   "request": "how fast is my mouse pointer set and are the buttons swapped",
+   "mode": "built",
+   "expect": "mouse-settings",
+   "expectLinks": [],
+   "got": [
+    "mouse-settings"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "mouse-settings"
+   }
+  },
+  {
+   "request": "how fast is my mouse pointer set and are the buttons swapped",
+   "mode": "alone",
+   "expect": "mouse-settings",
+   "expectLinks": [],
+   "got": [
+    "mouse-settings"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 1,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- mouse-settings: Says whether the mouse buttons are swapped and how fast the pointer is set.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"how fast is my mouse pointer set and are the buttons swapped\"\nWhich one fits?",
+     "answer": {
+      "ability": "mouse-settings"
+     },
+     "seconds": 0.7
+    }
+   ],
+   "seconds": 0.7,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "mouse-settings"
+   }
+  },
+  {
+   "request": "what's my keyboard repeat delay and rate",
+   "mode": "built",
+   "expect": "keyboard-repeat",
+   "expectLinks": [],
+   "got": [
+    "keyboard-repeat"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "keyboard-repeat"
+   }
+  },
+  {
+   "request": "what's my keyboard repeat delay and rate",
+   "mode": "alone",
+   "expect": "keyboard-repeat",
+   "expectLinks": [],
+   "got": [
+    "keyboard-repeat"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 1,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- keyboard-repeat: Says how fast a key repeats while it is held down and how long Windows waits before it starts repeating.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"what's my keyboard repeat delay and rate\"\nWhich one fits?",
+     "answer": {
+      "ability": "keyboard-repeat"
+     },
+     "seconds": 0.7
+    }
+   ],
+   "seconds": 0.7,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "keyboard-repeat"
+   }
+  },
+  {
+   "request": "list the time zones that have europe in them",
+   "mode": "built",
+   "expect": "time-zones-list",
+   "expectLinks": [],
+   "got": [
+    "time-zones-list"
+   ],
+   "fields": {
+    "text": {
+     "got": "europe",
+     "wanted": "europe",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "time-zones-list"
+   }
+  },
+  {
+   "request": "list the time zones that have europe in them",
+   "mode": "alone",
+   "expect": "time-zones-list",
+   "expectLinks": [],
+   "got": [
+    "time-zones-list"
+   ],
+   "fields": {
+    "text": {
+     "got": null,
+     "wanted": "europe",
+     "right": false
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": false,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 1,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- time-zones-list: Lists the time zones Windows knows, all of them or those with a word in their name, each with the name to say when setting it.\n- time-zone: Says which time zone the computer is set to.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"list the time zones that have europe in them\"\nWhich one fits?",
+     "answer": {
+      "ability": "time-zones-list"
+     },
+     "seconds": 0.8
+    }
+   ],
+   "seconds": 0.8,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "time-zones-list"
+   }
+  },
+  {
+   "request": "which power plans does this pc have",
+   "mode": "built",
+   "expect": "power-plans-list",
+   "expectLinks": [],
+   "got": [
+    "power-plans-list"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "power-plans-list"
+   }
+  },
+  {
+   "request": "which power plans does this pc have",
+   "mode": "alone",
+   "expect": "power-plans-list",
+   "expectLinks": [],
+   "got": [
+    "power-plans-list"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 1,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- power-plans-list: Lists the power plans this computer has, with the one in use marked by Windows.\n- power-plan: Says which power plan Windows uses now.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"which power plans does this pc have\"\nWhich one fits?",
+     "answer": {
+      "ability": "power-plans-list"
+     },
+     "seconds": 0.7
+    }
+   ],
+   "seconds": 0.7,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "power-plans-list"
+   }
+  },
+  {
+   "request": "hide file extensions again",
+   "mode": "built",
+   "expect": "hide-file-extensions",
+   "expectLinks": [],
+   "got": [
+    "hide-file-extensions"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "run_powershell",
+    "explicit": false,
+    "ability": "hide-file-extensions"
+   }
+  },
+  {
+   "request": "hide file extensions again",
+   "mode": "alone",
+   "expect": "hide-file-extensions",
+   "expectLinks": [],
+   "got": [
+    "hide-file-extensions"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 1,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- hide-file-extensions: Sets File Explorer to hide the endings of file names of kinds it knows.\n- file-extensions-shown: Says whether File Explorer shows the endings of file names, such as .txt, or hides them.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"hide file extensions again\"\nWhich one fits?",
+     "answer": {
+      "ability": "hide-file-extensions"
+     },
+     "seconds": 0.8
+    }
+   ],
+   "seconds": 0.8,
+   "wish": {
+    "job": "run_powershell",
+    "explicit": false,
+    "ability": "hide-file-extensions"
+   }
+  },
+  {
+   "request": "make explorer show file extensions",
+   "mode": "built",
+   "expect": "show-file-extensions",
+   "expectLinks": [],
+   "got": [
+    "show-file-extensions"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "run_powershell",
+    "explicit": false,
+    "ability": "show-file-extensions"
+   }
+  },
+  {
+   "request": "make explorer show file extensions",
+   "mode": "alone",
+   "expect": "show-file-extensions",
+   "expectLinks": [],
+   "got": [
+    "show-file-extensions"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 1,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- show-file-extensions: Sets File Explorer to show the endings of file names, such as .txt.\n- file-extensions-shown: Says whether File Explorer shows the endings of file names, such as .txt, or hides them.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"make explorer show file extensions\"\nWhich one fits?",
+     "answer": {
+      "ability": "show-file-extensions"
+     },
+     "seconds": 0.8
+    }
+   ],
+   "seconds": 0.8,
+   "wish": {
+    "job": "run_powershell",
+    "explicit": false,
+    "ability": "show-file-extensions"
+   }
+  },
+  {
+   "request": "hide the hidden files again",
+   "mode": "built",
+   "expect": "hide-hidden-files",
+   "expectLinks": [],
+   "got": [
+    "show-hidden-files"
+   ],
+   "fields": {},
+   "abilityRight": false,
+   "linksRight": true,
+   "right": false,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 1,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- file-extensions-shown: Says whether File Explorer shows the endings of file names, such as .txt, or hides them.\n- hide-file-extensions: Sets File Explorer to hide the endings of file names of kinds it knows.\n- show-hidden-files: Sets File Explorer to show files and folders that are marked as hidden.\n- hidden-files-shown: Says whether File Explorer shows files and folders that are marked as hidden.\n- show-file-extensions: Sets File Explorer to show the endings of file names, such as .txt.\n- make-text-file: Makes a new text file with a text you give, in one of your own folders.\n- nvda-profiles-list: Lists the files of NVDA's configuration profiles on the disk, with when each was last changed.\n- nvda-config-sections: Lists the names of the sections in NVDA's settings file, without any of the values.\n- nvda-addon-files: Lists the files of an add-on in NVDA's configuration folder, by a word in the add-on's name, each with its size.\n- visionclaw-log-files: Lists VisionClaw's own log files with their sizes and when each was last written.\n- unswap-mouse-buttons: Sets the mouse so that the left button is the main one again.\n- visionclaw-files-facts: Counts the files of VisionClaw's own folder, its data included, and says how much room they take together.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"hide the hidden files again\"\nWhich one fits?",
+     "answer": {
+      "ability": "show-hidden-files"
+     },
+     "seconds": 0.9
+    }
+   ],
+   "seconds": 0.9,
+   "wish": null
+  },
+  {
+   "request": "hide the hidden files again",
+   "mode": "alone",
+   "expect": "hide-hidden-files",
+   "expectLinks": [],
+   "got": [
+    "show-hidden-files"
+   ],
+   "fields": {},
+   "abilityRight": false,
+   "linksRight": true,
+   "right": false,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 1,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- file-extensions-shown: Says whether File Explorer shows the endings of file names, such as .txt, or hides them.\n- hide-file-extensions: Sets File Explorer to hide the endings of file names of kinds it knows.\n- show-hidden-files: Sets File Explorer to show files and folders that are marked as hidden.\n- hidden-files-shown: Says whether File Explorer shows files and folders that are marked as hidden.\n- show-file-extensions: Sets File Explorer to show the endings of file names, such as .txt.\n- make-text-file: Makes a new text file with a text you give, in one of your own folders.\n- nvda-profiles-list: Lists the files of NVDA's configuration profiles on the disk, with when each was last changed.\n- nvda-config-sections: Lists the names of the sections in NVDA's settings file, without any of the values.\n- nvda-addon-files: Lists the files of an add-on in NVDA's configuration folder, by a word in the add-on's name, each with its size.\n- visionclaw-log-files: Lists VisionClaw's own log files with their sizes and when each was last written.\n- unswap-mouse-buttons: Sets the mouse so that the left button is the main one again.\n- visionclaw-files-facts: Counts the files of VisionClaw's own folder, its data included, and says how much room they take together.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"hide the hidden files again\"\nWhich one fits?",
+     "answer": {
+      "ability": "show-hidden-files"
+     },
+     "seconds": 0.5
+    }
+   ],
+   "seconds": 0.5,
+   "wish": null
+  },
+  {
+   "request": "put windows in dark mode",
+   "mode": "built",
+   "expect": "dark-mode-on",
+   "expectLinks": [],
+   "got": [
+    "dark-mode-on"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "run_powershell",
+    "explicit": false,
+    "ability": "dark-mode-on"
+   }
+  },
+  {
+   "request": "put windows in dark mode",
+   "mode": "alone",
+   "expect": "dark-mode-on",
+   "expectLinks": [],
+   "got": [
+    "dark-mode-on"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 1,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- dark-mode-on: Sets programs and Windows itself to the dark colour mode.\n- colour-mode: Says whether programs and Windows itself are set to the dark or the light colour mode.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"put windows in dark mode\"\nWhich one fits?",
+     "answer": {
+      "ability": "dark-mode-on"
+     },
+     "seconds": 0.9
+    }
+   ],
+   "seconds": 0.9,
+   "wish": {
+    "job": "run_powershell",
+    "explicit": false,
+    "ability": "dark-mode-on"
+   }
+  },
+  {
+   "request": "go back to light mode",
+   "mode": "built",
+   "expect": "light-mode-on",
+   "expectLinks": [],
+   "got": [
+    "light-mode-on"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "run_powershell",
+    "explicit": false,
+    "ability": "light-mode-on"
+   }
+  },
+  {
+   "request": "go back to light mode",
+   "mode": "alone",
+   "expect": "light-mode-on",
+   "expectLinks": [],
+   "got": [
+    "light-mode-on"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 1,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- light-mode-on: Sets programs and Windows itself to the light colour mode.\n- colour-mode: Says whether programs and Windows itself are set to the dark or the light colour mode.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"go back to light mode\"\nWhich one fits?",
+     "answer": {
+      "ability": "light-mode-on"
+     },
+     "seconds": 0.9
+    }
+   ],
+   "seconds": 0.9,
+   "wish": {
+    "job": "run_powershell",
+    "explicit": false,
+    "ability": "light-mode-on"
+   }
+  },
+  {
+   "request": "centre the taskbar buttons",
+   "mode": "built",
+   "expect": "taskbar-to-centre",
+   "expectLinks": [],
+   "got": [
+    "taskbar-alignment"
+   ],
+   "fields": {},
+   "abilityRight": false,
+   "linksRight": true,
+   "right": false,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "taskbar-alignment"
+   }
+  },
+  {
+   "request": "centre the taskbar buttons",
+   "mode": "alone",
+   "expect": "taskbar-to-centre",
+   "expectLinks": [],
+   "got": [
+    "taskbar-alignment"
+   ],
+   "fields": {},
+   "abilityRight": false,
+   "linksRight": true,
+   "right": false,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 1,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- taskbar-alignment: Says whether the buttons of the taskbar begin at the left or sit in the centre.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"centre the taskbar buttons\"\nWhich one fits?",
+     "answer": {
+      "ability": "taskbar-alignment"
+     },
+     "seconds": 0.7
+    }
+   ],
+   "seconds": 0.7,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "taskbar-alignment"
+   }
+  },
+  {
+   "request": "put the mouse buttons back the normal way round",
+   "mode": "built",
+   "expect": "unswap-mouse-buttons",
+   "expectLinks": [],
+   "got": [
+    "unswap-mouse-buttons"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "run_powershell",
+    "explicit": false,
+    "ability": "unswap-mouse-buttons"
+   }
+  },
+  {
+   "request": "put the mouse buttons back the normal way round",
+   "mode": "alone",
+   "expect": "unswap-mouse-buttons",
+   "expectLinks": [],
+   "got": [
+    "unswap-mouse-buttons"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 1,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- unswap-mouse-buttons: Sets the mouse so that the left button is the main one again.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"put the mouse buttons back the normal way round\"\nWhich one fits?",
+     "answer": {
+      "ability": "unswap-mouse-buttons"
+     },
+     "seconds": 0.9
+    }
+   ],
+   "seconds": 0.9,
+   "wish": {
+    "job": "run_powershell",
+    "explicit": false,
+    "ability": "unswap-mouse-buttons"
+   }
+  },
+  {
+   "request": "make the mouse pointer speed 6",
+   "mode": "built",
+   "expect": "mouse-pointer-speed",
+   "expectLinks": [],
+   "got": [
+    "mouse-pointer-speed"
+   ],
+   "fields": {
+    "speed": {
+     "got": 6,
+     "wanted": 6,
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "run_powershell",
+    "explicit": false,
+    "ability": "mouse-pointer-speed"
+   }
+  },
+  {
+   "request": "make the mouse pointer speed 6",
+   "mode": "alone",
+   "expect": "mouse-pointer-speed",
+   "expectLinks": [],
+   "got": [
+    "mouse-pointer-speed"
+   ],
+   "fields": {
+    "speed": {
+     "got": 6,
+     "wanted": 6,
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- mouse-pointer-speed: Sets how fast the mouse pointer moves, from 1, the slowest, to 20.\n- mouse-settings: Says whether the mouse buttons are swapped and how fast the pointer is set.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"make the mouse pointer speed 6\"\nWhich one fits?",
+     "answer": {
+      "ability": "mouse-pointer-speed"
+     },
+     "seconds": 0.9
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"make the mouse pointer speed 6\"\nFill in for \"Set the mouse pointer's speed\":\n- speed: the speed, from 1 to 20",
+     "answer": {
+      "speed": 6
+     },
+     "seconds": 0.6
+    }
+   ],
+   "seconds": 1.5,
+   "wish": {
+    "job": "run_powershell",
+    "explicit": false,
+    "ability": "mouse-pointer-speed"
+   }
+  },
+  {
+   "request": "set the keyboard repeat delay to 0",
+   "mode": "built",
+   "expect": "keyboard-repeat-delay",
+   "expectLinks": [],
+   "got": [
+    "keyboard-repeat-delay"
+   ],
+   "fields": {
+    "delay": {
+     "got": 0,
+     "wanted": 0,
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "run_powershell",
+    "explicit": false,
+    "ability": "keyboard-repeat-delay"
+   }
+  },
+  {
+   "request": "set the keyboard repeat delay to 0",
+   "mode": "alone",
+   "expect": "keyboard-repeat-delay",
+   "expectLinks": [],
+   "got": [
+    "keyboard-repeat-delay"
+   ],
+   "fields": {
+    "delay": {
+     "got": 0,
+     "wanted": 0,
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- keyboard-repeat-delay: Sets how long Windows waits before a held key starts to repeat, from 0, the shortest, to 3, the longest.\n- keyboard-repeat: Says how fast a key repeats while it is held down and how long Windows waits before it starts repeating.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"set the keyboard repeat delay to 0\"\nWhich one fits?",
+     "answer": {
+      "ability": "keyboard-repeat-delay"
+     },
+     "seconds": 0.8
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"set the keyboard repeat delay to 0\"\nFill in for \"Set the delay before keys repeat\":\n- delay: the delay, from 0 to 3",
+     "answer": {
+      "delay": 0
+     },
+     "seconds": 0.5
+    }
+   ],
+   "seconds": 1.2,
+   "wish": {
+    "job": "run_powershell",
+    "explicit": false,
+    "ability": "keyboard-repeat-delay"
+   }
+  },
+  {
+   "request": "change my time zone to Central European Standard Time",
+   "mode": "built",
+   "expect": "set-time-zone",
+   "expectLinks": [],
+   "got": [
+    "set-time-zone"
+   ],
+   "fields": {
+    "zone": {
+     "got": "Central European Standard Time",
+     "wanted": "Central European Standard Time",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "run_powershell",
+    "explicit": false,
+    "ability": "set-time-zone"
+   }
+  },
+  {
+   "request": "change my time zone to Central European Standard Time",
+   "mode": "alone",
+   "expect": "set-time-zone",
+   "expectLinks": [],
+   "got": [
+    "set-time-zone"
+   ],
+   "fields": {
+    "zone": {
+     "got": "Central European Standard Time",
+     "wanted": "Central European Standard Time",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- set-time-zone: Sets the computer's time zone to the one you name.\n- time-zone: Says which time zone the computer is set to.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"change my time zone to Central European Standard Time\"\nWhich one fits?",
+     "answer": {
+      "ability": "set-time-zone"
+     },
+     "seconds": 0.8
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"change my time zone to Central European Standard Time\"\nFill in for \"Set the time zone\":\n- zone: the time zone's name as Windows writes it, such as the names the list of time zones gives",
+     "answer": {
+      "zone": "Central European Standard Time"
+     },
+     "seconds": 0.6
+    }
+   ],
+   "seconds": 1.3,
+   "wish": {
+    "job": "run_powershell",
+    "explicit": false,
+    "ability": "set-time-zone"
+   }
+  },
+  {
+   "request": "set the regional format to de-DE",
+   "mode": "built",
+   "expect": "set-region-format",
+   "expectLinks": [],
+   "got": [
+    "set-region-format"
+   ],
+   "fields": {
+    "culture": {
+     "got": "de-DE",
+     "wanted": "de-DE",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "run_powershell",
+    "explicit": false,
+    "ability": "set-region-format"
+   }
+  },
+  {
+   "request": "set the regional format to de-DE",
+   "mode": "alone",
+   "expect": "set-region-format",
+   "expectLinks": [],
+   "got": [
+    "set-region-format"
+   ],
+   "fields": {
+    "culture": {
+     "got": "de-DE",
+     "wanted": "de-DE",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- set-region-format: Sets how Windows writes dates, times and numbers, by a language and country code such as en-GB.\n- language-region: Says which regional format Windows uses for dates and numbers.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"set the regional format to de-DE\"\nWhich one fits?",
+     "answer": {
+      "ability": "set-region-format"
+     },
+     "seconds": 0.7
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"set the regional format to de-DE\"\nFill in for \"Set the regional format\":\n- culture: the code of the language and country, two letters, a hyphen, two letters",
+     "answer": {
+      "culture": "de-DE"
+     },
+     "seconds": 0.5
+    }
+   ],
+   "seconds": 1.3,
+   "wish": {
+    "job": "run_powershell",
+    "explicit": false,
+    "ability": "set-region-format"
+   }
+  },
+  {
+   "request": "open notes.txt in wordpad",
+   "mode": "built",
+   "expect": "open-file-with",
+   "expectLinks": [],
+   "got": [
+    "open-file-with"
+   ],
+   "fields": {
+    "program": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-mzgahdu2\\own\\wordpad.exe",
+     "wanted": "wordpad",
+     "right": true
+    },
+    "file": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-mzgahdu2\\Documents\\notes.txt",
+     "wanted": "notes.txt",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "run_powershell",
+    "explicit": false,
+    "ability": "open-file-with"
+   }
+  },
+  {
+   "request": "open notes.txt in wordpad",
+   "mode": "alone",
+   "expect": "open-file-with",
+   "expectLinks": [],
+   "got": [
+    "open-file-with"
+   ],
+   "fields": {
+    "program": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-mzgahdu2\\own\\wordpad.exe",
+     "wanted": "wordpad",
+     "right": true
+    },
+    "file": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-mzgahdu2\\Documents\\notes.txt",
+     "wanted": "notes.txt",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- open-file-with: Opens one of your files with the program you name, instead of the program Windows would use for it.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"open notes.txt in wordpad\"\nWhich one fits?",
+     "answer": {
+      "ability": "open-file-with"
+     },
+     "seconds": 0.7
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"open notes.txt in wordpad\"\nFill in for \"Open a file with a program you name\":\n- program: the program's name, such as notepad\n- file: the name of the file, with its ending",
+     "answer": {
+      "program": "wordpad",
+      "file": "notes.txt"
+     },
+     "seconds": 0.7
+    }
+   ],
+   "seconds": 1.4,
+   "wish": {
+    "job": "run_powershell",
+    "explicit": false,
+    "ability": "open-file-with"
+   }
+  },
+  {
+   "request": "start msedge with the option --inprivate",
+   "mode": "built",
+   "expect": "start-with-arguments",
+   "expectLinks": [],
+   "got": [
+    "start-with-arguments"
+   ],
+   "fields": {
+    "program": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-mzgahdu2\\own\\msedge.exe",
+     "wanted": "msedge",
+     "right": true
+    },
+    "arguments": {
+     "got": "--inprivate",
+     "wanted": "--inprivate",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "run_powershell",
+    "explicit": false,
+    "ability": "start-with-arguments"
+   }
+  },
+  {
+   "request": "start msedge with the option --inprivate",
+   "mode": "alone",
+   "expect": "start-with-arguments",
+   "expectLinks": [],
+   "got": [
+    "start-with-arguments"
+   ],
+   "fields": {
+    "program": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-mzgahdu2\\own\\msedge.exe",
+     "wanted": "msedge",
+     "right": true
+    },
+    "arguments": {
+     "got": "--inprivate",
+     "wanted": "--inprivate",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- start-with-arguments: Starts a program you name with the argument or option you give it.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"start msedge with the option --inprivate\"\nWhich one fits?",
+     "answer": {
+      "ability": "start-with-arguments"
+     },
+     "seconds": 0.8
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"start msedge with the option --inprivate\"\nFill in for \"Start a program with an argument\":\n- program: the program's name, such as chrome\n- arguments: the argument, exactly as it is to be handed to the program",
+     "answer": {
+      "program": "msedge",
+      "arguments": "--inprivate"
+     },
+     "seconds": 0.7
+    }
+   ],
+   "seconds": 1.5,
+   "wish": {
+    "job": "run_powershell",
+    "explicit": false,
+    "ability": "start-with-arguments"
+   }
+  },
+  {
+   "request": "which programs with a window are running",
+   "mode": "built",
+   "expect": "programs-with-windows",
+   "expectLinks": [],
+   "got": [
+    "programs-with-windows"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "programs-with-windows"
+   }
+  },
+  {
+   "request": "which programs with a window are running",
+   "mode": "alone",
+   "expect": "programs-with-windows",
+   "expectLinks": [],
+   "got": [
+    "programs-with-windows"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 1,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- programs-with-windows: Lists the programs that are running and have a window, each with its window's title and the memory it uses.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"which programs with a window are running\"\nWhich one fits?",
+     "answer": {
+      "ability": "programs-with-windows"
+     },
+     "seconds": 0.8
+    }
+   ],
+   "seconds": 0.8,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "programs-with-windows"
+   }
+  },
+  {
+   "request": "facts about the program winword please: its path, start time and memory",
+   "mode": "built",
+   "expect": "program-facts",
+   "expectLinks": [],
+   "got": [
+    "program-facts"
+   ],
+   "fields": {
+    "name": {
+     "got": "winword",
+     "wanted": "winword",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "program-facts"
+   }
+  },
+  {
+   "request": "facts about the program winword please: its path, start time and memory",
+   "mode": "alone",
+   "expect": "program-facts",
+   "expectLinks": [],
+   "got": [
+    "program-facts"
+   ],
+   "fields": {
+    "name": {
+     "got": "winword",
+     "wanted": "winword",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- program-facts: Says where a running program's file is, when it was started, how much memory it uses, its window's title and whether it responds.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"facts about the program winword please: its path, start time and memory\"\nWhich one fits?",
+     "answer": {
+      "ability": "program-facts"
+     },
+     "seconds": 0.7
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"facts about the program winword please: its path, start time and memory\"\nFill in for \"Say the facts about a running program\":\n- name: the program's name, without .exe",
+     "answer": {
+      "name": "winword"
+     },
+     "seconds": 0.5
+    }
+   ],
+   "seconds": 1.2,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "program-facts"
+   }
+  },
+  {
+   "request": "force close vlc, it's frozen",
+   "mode": "built",
+   "expect": "end-program",
+   "expectLinks": [],
+   "got": [
+    "end-program"
+   ],
+   "fields": {
+    "name": {
+     "got": "vlc",
+     "wanted": "vlc",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "run_powershell",
+    "explicit": false,
+    "ability": "end-program"
+   }
+  },
+  {
+   "request": "force close vlc, it's frozen",
+   "mode": "alone",
+   "expect": "end-program",
+   "expectLinks": [],
+   "got": [
+    "end-program"
+   ],
+   "fields": {
+    "name": {
+     "got": "vlc",
+     "wanted": "vlc",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- end-program: Ends a running program at once, without letting it save, for a program that hangs.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"force close vlc, it's frozen\"\nWhich one fits?",
+     "answer": {
+      "ability": "end-program"
+     },
+     "seconds": 0.7
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"force close vlc, it's frozen\"\nFill in for \"End a program that does not respond\":\n- name: the program's name, without .exe",
+     "answer": {
+      "name": "vlc"
+     },
+     "seconds": 0.4
+    }
+   ],
+   "seconds": 1.2,
+   "wish": {
+    "job": "run_powershell",
+    "explicit": false,
+    "ability": "end-program"
+   }
+  },
+  {
+   "request": "list the installed programs",
+   "mode": "built",
+   "expect": "installed-programs",
+   "expectLinks": [],
+   "got": [
+    "installed-programs"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "installed-programs"
+   }
+  },
+  {
+   "request": "list the installed programs",
+   "mode": "alone",
+   "expect": "installed-programs",
+   "expectLinks": [],
+   "got": [
+    "installed-programs"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 1,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- installed-programs: Lists the programs Windows has as installed, all of them or those with a word in their name, each with its version and maker.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"list the installed programs\"\nWhich one fits?",
+     "answer": {
+      "ability": "installed-programs"
+     },
+     "seconds": 0.7
+    }
+   ],
+   "seconds": 0.8,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "installed-programs"
+   }
+  },
+  {
+   "request": "is anything with python in its name installed",
+   "mode": "built",
+   "expect": "installed-programs",
+   "expectLinks": [],
+   "got": [
+    "installed-programs"
+   ],
+   "fields": {
+    "text": {
+     "got": "python in its name installed",
+     "wanted": "python",
+     "right": false
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": false,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 1,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- nvda-addon-code-search: Finds the lines of the installed add-ons' Python files that hold a text, to see which add-on uses something.\n- installed-programs: Lists the programs Windows has as installed, all of them or those with a word in their name, each with its version and maker.\n- closest-tool: Says which command or tool on this computer does the same job as a command-line tool the user names, such as grep, sed or curl, and whether VisionClaw can download the tool itself.\n- installed-updates: Lists the updates Windows itself reports as installed, the latest first.\n- start-menu-programs: Lists the programs and apps the Start menu has.\n- command-here: Says whether a command-line tool or a PowerShell command of a given name is on this computer, and what is closest to it where it is not.\n- printers-list: Lists the printers that are set up on this computer.\n- nvda-addon-files: Lists the files of an add-on in NVDA's configuration folder, by a word in the add-on's name, each with its size.\n- this-program-facts: Says which file the program in front runs from, who made it, its version and when it was started.\n- alias-of: Says which PowerShell command a short name, such as ls, stands for.\n- network-connections: Names the programs that have a connection to another computer open right now.\n- commands-for: Lists the PowerShell commands on this computer whose names have a word in them.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"is anything with python in its name installed\"\nWhich one fits?",
+     "answer": {
+      "ability": "installed-programs"
+     },
+     "seconds": 0.9
+    }
+   ],
+   "seconds": 1.0,
+   "wish": null
+  },
+  {
+   "request": "is anything with python in its name installed",
+   "mode": "alone",
+   "expect": "installed-programs",
+   "expectLinks": [],
+   "got": [
+    "installed-programs"
+   ],
+   "fields": {
+    "text": {
+     "got": null,
+     "wanted": "python",
+     "right": false
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": false,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 1,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- nvda-addon-code-search: Finds the lines of the installed add-ons' Python files that hold a text, to see which add-on uses something.\n- installed-programs: Lists the programs Windows has as installed, all of them or those with a word in their name, each with its version and maker.\n- closest-tool: Says which command or tool on this computer does the same job as a command-line tool the user names, such as grep, sed or curl, and whether VisionClaw can download the tool itself.\n- installed-updates: Lists the updates Windows itself reports as installed, the latest first.\n- start-menu-programs: Lists the programs and apps the Start menu has.\n- command-here: Says whether a command-line tool or a PowerShell command of a given name is on this computer, and what is closest to it where it is not.\n- printers-list: Lists the printers that are set up on this computer.\n- nvda-addon-files: Lists the files of an add-on in NVDA's configuration folder, by a word in the add-on's name, each with its size.\n- this-program-facts: Says which file the program in front runs from, who made it, its version and when it was started.\n- alias-of: Says which PowerShell command a short name, such as ls, stands for.\n- network-connections: Names the programs that have a connection to another computer open right now.\n- commands-for: Lists the PowerShell commands on this computer whose names have a word in them.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"is anything with python in its name installed\"\nWhich one fits?",
+     "answer": {
+      "ability": "installed-programs"
+     },
+     "seconds": 0.5
+    }
+   ],
+   "seconds": 0.5,
+   "wish": null
+  },
+  {
+   "request": "where is this program installed and what version is its file",
+   "mode": "built",
+   "expect": "this-program-facts",
+   "expectLinks": [],
+   "got": [
+    "this-program-facts"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "this-program-facts"
+   }
+  },
+  {
+   "request": "where is this program installed and what version is its file",
+   "mode": "alone",
+   "expect": "this-program-facts",
+   "expectLinks": [],
+   "got": [
+    "this-program-facts"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 1,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- this-program-facts: Says which file the program in front runs from, who made it, its version and when it was started.\n- installed-programs: Lists the programs Windows has as installed, all of them or those with a word in their name, each with its version and maker.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"where is this program installed and what version is its file\"\nWhich one fits?",
+     "answer": {
+      "ability": "this-program-facts"
+     },
+     "seconds": 0.8
+    }
+   ],
+   "seconds": 0.8,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "this-program-facts"
+   }
+  },
+  {
+   "request": "who signed this program",
+   "mode": "built",
+   "expect": "this-program-signature",
+   "expectLinks": [],
+   "got": [
+    "this-program-signature"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "this-program-signature"
+   }
+  },
+  {
+   "request": "who signed this program",
+   "mode": "alone",
+   "expect": "this-program-signature",
+   "expectLinks": [],
+   "got": [
+    "this-program-signature"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 1,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- this-program-signature: Says whether the file of the program in front carries a digital signature, whether Windows accepts it, and who signed it.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"who signed this program\"\nWhich one fits?",
+     "answer": {
+      "ability": "this-program-signature"
+     },
+     "seconds": 0.8
+    }
+   ],
+   "seconds": 0.8,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "this-program-signature"
+   }
+  },
+  {
+   "request": "list the controls windows reports for this window, from outside nvda",
+   "mode": "built",
+   "expect": "window-controls-outside",
+   "expectLinks": [],
+   "got": [
+    "window-controls-outside"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "window-controls-outside"
+   }
+  },
+  {
+   "request": "list the controls windows reports for this window, from outside nvda",
+   "mode": "alone",
+   "expect": "window-controls-outside",
+   "expectLinks": [],
+   "got": [
+    "window-controls-outside"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 1,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- window-controls-outside: Lists what UI Automation, Windows' own interface for screen readers, reports in the window of the program in front, three levels deep.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"list the controls windows reports for this window, from outside nvda\"\nWhich one fits?",
+     "answer": {
+      "ability": "window-controls-outside"
+     },
+     "seconds": 0.8
+    }
+   ],
+   "seconds": 0.8,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "window-controls-outside"
+   }
+  },
+  {
+   "request": "in which folders does this program keep its settings",
+   "mode": "built",
+   "expect": "this-program-settings-folders",
+   "expectLinks": [],
+   "got": [
+    "this-program-settings-folders"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "this-program-settings-folders"
+   }
+  },
+  {
+   "request": "in which folders does this program keep its settings",
+   "mode": "alone",
+   "expect": "this-program-settings-folders",
+   "expectLinks": [],
+   "got": [
+    "this-program-settings-folders"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 1,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- this-program-settings-folders: Finds the folders with this program's name in the two places where programs usually keep their settings.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"in which folders does this program keep its settings\"\nWhich one fits?",
+     "answer": {
+      "ability": "this-program-settings-folders"
+     },
+     "seconds": 0.8
+    }
+   ],
+   "seconds": 0.8,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "this-program-settings-folders"
+   }
+  },
+  {
+   "request": "from outside, where is nvda running from and how much memory does it use",
+   "mode": "built",
+   "expect": "nvda-program-facts",
+   "expectLinks": [],
+   "got": [
+    "nvda-program-facts"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 1,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- nvda-program-facts: Says from outside NVDA where NVDA runs from, its file's version, when it was started, its memory and whether it responds.\n- window-controls-outside: Lists what UI Automation, Windows' own interface for screen readers, reports in the window of the program in front, three levels deep.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"from outside, where is nvda running from and how much memory does it use\"\nWhich one fits?",
+     "answer": {
+      "ability": "nvda-program-facts"
+     },
+     "seconds": 0.8
+    }
+   ],
+   "seconds": 0.8,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "nvda-program-facts"
+   }
+  },
+  {
+   "request": "from outside, where is nvda running from and how much memory does it use",
+   "mode": "alone",
+   "expect": "nvda-program-facts",
+   "expectLinks": [],
+   "got": [
+    "nvda-program-facts"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 1,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- nvda-program-facts: Says from outside NVDA where NVDA runs from, its file's version, when it was started, its memory and whether it responds.\n- window-controls-outside: Lists what UI Automation, Windows' own interface for screen readers, reports in the window of the program in front, three levels deep.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"from outside, where is nvda running from and how much memory does it use\"\nWhich one fits?",
+     "answer": {
+      "ability": "nvda-program-facts"
+     },
+     "seconds": 0.5
+    }
+   ],
+   "seconds": 0.5,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "nvda-program-facts"
+   }
+  },
+  {
+   "request": "which add-on folders are in nvda's configuration folder, with their versions",
+   "mode": "built",
+   "expect": "nvda-addon-folders",
+   "expectLinks": [],
+   "got": [
+    "nvda-addon-folders"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "nvda-addon-folders"
+   }
+  },
+  {
+   "request": "which add-on folders are in nvda's configuration folder, with their versions",
+   "mode": "alone",
+   "expect": "nvda-addon-folders",
+   "expectLinks": [],
+   "got": [
+    "nvda-addon-folders"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 1,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- nvda-addon-folders: Lists the add-ons that are in NVDA's configuration folder on the disk, each with the version its own file states.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"which add-on folders are in nvda's configuration folder, with their versions\"\nWhich one fits?",
+     "answer": {
+      "ability": "nvda-addon-folders"
+     },
+     "seconds": 0.8
+    }
+   ],
+   "seconds": 0.8,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "nvda-addon-folders"
+   }
+  },
+  {
+   "request": "list the sections of nvda's settings file",
+   "mode": "built",
+   "expect": "nvda-config-sections",
+   "expectLinks": [],
+   "got": [
+    "nvda-config-sections"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "nvda-config-sections"
+   }
+  },
+  {
+   "request": "list the sections of nvda's settings file",
+   "mode": "alone",
+   "expect": "nvda-config-sections",
+   "expectLinks": [],
+   "got": [
+    "nvda-config-sections"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 1,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- nvda-config-sections: Lists the names of the sections in NVDA's settings file, without any of the values.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"list the sections of nvda's settings file\"\nWhich one fits?",
+     "answer": {
+      "ability": "nvda-config-sections"
+     },
+     "seconds": 0.8
+    }
+   ],
+   "seconds": 0.8,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "nvda-config-sections"
+   }
+  },
+  {
+   "request": "what profile files are in nvda's configuration folder",
+   "mode": "built",
+   "expect": "nvda-profiles-list",
+   "expectLinks": [],
+   "got": [
+    "nvda-profiles-list"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "nvda-profiles-list"
+   }
+  },
+  {
+   "request": "what profile files are in nvda's configuration folder",
+   "mode": "alone",
+   "expect": "nvda-profiles-list",
+   "expectLinks": [],
+   "got": [
+    "nvda-profiles-list"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 1,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- nvda-profiles-list: Lists the files of NVDA's configuration profiles on the disk, with when each was last changed.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"what profile files are in nvda's configuration folder\"\nWhich one fits?",
+     "answer": {
+      "ability": "nvda-profiles-list"
+     },
+     "seconds": 0.7
+    }
+   ],
+   "seconds": 0.7,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "nvda-profiles-list"
+   }
+  },
+  {
+   "request": "which files does the add-on resourceMonitor have",
+   "mode": "built",
+   "expect": "nvda-addon-files",
+   "expectLinks": [],
+   "got": [
+    "nvda-addon-files"
+   ],
+   "fields": {
+    "name": {
+     "got": "resourceMonitor have",
+     "wanted": "resourceMonitor",
+     "right": false
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": false,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "nvda-addon-files"
+   }
+  },
+  {
+   "request": "which files does the add-on resourceMonitor have",
+   "mode": "alone",
+   "expect": "nvda-addon-files",
+   "expectLinks": [],
+   "got": [
+    "nvda-addon-files"
+   ],
+   "fields": {
+    "name": {
+     "got": "resourceMonitor",
+     "wanted": "resourceMonitor",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- nvda-addon-files: Lists the files of an add-on in NVDA's configuration folder, by a word in the add-on's name, each with its size.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"which files does the add-on resourceMonitor have\"\nWhich one fits?",
+     "answer": {
+      "ability": "nvda-addon-files"
+     },
+     "seconds": 0.7
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"which files does the add-on resourceMonitor have\"\nFill in for \"List the files of an installed add-on\":\n- name: the add-on's name, or a word in it",
+     "answer": {
+      "name": "resourceMonitor"
+     },
+     "seconds": 0.5
+    }
+   ],
+   "seconds": 1.2,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "nvda-addon-files"
+   }
+  },
+  {
+   "request": "search my installed add-ons' code for ui.message",
+   "mode": "built",
+   "expect": "nvda-addon-code-search",
+   "expectLinks": [],
+   "got": [
+    "nvda-addon-code-search"
+   ],
+   "fields": {
+    "text": {
+     "got": "ui.message",
+     "wanted": "ui.message",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "nvda-addon-code-search"
+   }
+  },
+  {
+   "request": "search my installed add-ons' code for ui.message",
+   "mode": "alone",
+   "expect": "nvda-addon-code-search",
+   "expectLinks": [],
+   "got": [
+    "nvda-addon-code-search"
+   ],
+   "fields": {
+    "text": {
+     "got": "ui.message",
+     "wanted": "ui.message",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- nvda-addon-code-search: Finds the lines of the installed add-ons' Python files that hold a text, to see which add-on uses something.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"search my installed add-ons' code for ui.message\"\nWhich one fits?",
+     "answer": {
+      "ability": "nvda-addon-code-search"
+     },
+     "seconds": 0.8
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"search my installed add-ons' code for ui.message\"\nFill in for \"Search the code of the installed add-ons\":\n- text: the text to look for, exactly as the user said it",
+     "answer": {
+      "text": "ui.message"
+     },
+     "seconds": 0.5
+    }
+   ],
+   "seconds": 1.3,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "nvda-addon-code-search"
+   }
+  },
+  {
+   "request": "is the syntax of clockHelper.py all right",
+   "mode": "built",
+   "expect": "python-syntax-check",
+   "expectLinks": [],
+   "got": [
+    "python-syntax-check"
+   ],
+   "fields": {
+    "file": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-mzgahdu2\\Documents\\clockHelper.py",
+     "wanted": "clockHelper.py",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "python-syntax-check"
+   }
+  },
+  {
+   "request": "is the syntax of clockHelper.py all right",
+   "mode": "alone",
+   "expect": "python-syntax-check",
+   "expectLinks": [],
+   "got": [
+    "python-syntax-check"
+   ],
+   "fields": {
+    "file": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-mzgahdu2\\Documents\\clockHelper.py",
+     "wanted": "clockHelper.py",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- python-syntax-check: Says whether a Python file of yours can be read as Python at all, and where the first mistake is, without running it.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"is the syntax of clockHelper.py all right\"\nWhich one fits?",
+     "answer": {
+      "ability": "python-syntax-check"
+     },
+     "seconds": 0.7
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"is the syntax of clockHelper.py all right\"\nFill in for \"Check a Python file for syntax errors\":\n- file: the name of the Python file, with its ending",
+     "answer": {
+      "file": "clockHelper.py"
+     },
+     "seconds": 0.5
+    }
+   ],
+   "seconds": 1.2,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "python-syntax-check"
+   }
+  },
+  {
+   "request": "check broken.py for syntax errors",
+   "mode": "built",
+   "expect": "python-syntax-check",
+   "expectLinks": [],
+   "got": [
+    "python-syntax-check"
+   ],
+   "fields": {
+    "file": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-mzgahdu2\\Documents\\broken.py",
+     "wanted": "broken.py",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": null
+  },
+  {
+   "request": "check broken.py for syntax errors",
+   "mode": "alone",
+   "expect": "python-syntax-check",
+   "expectLinks": [],
+   "got": [
+    "python-syntax-check"
+   ],
+   "fields": {
+    "file": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-mzgahdu2\\Documents\\broken.py",
+     "wanted": "broken.py",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- python-syntax-check: Says whether a Python file of yours can be read as Python at all, and where the first mistake is, without running it.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"check broken.py for syntax errors\"\nWhich one fits?",
+     "answer": {
+      "ability": "python-syntax-check"
+     },
+     "seconds": 0.5
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"check broken.py for syntax errors\"\nFill in for \"Check a Python file for syntax errors\":\n- file: the name of the Python file, with its ending",
+     "answer": {
+      "file": "broken.py"
+     },
+     "seconds": 0.5
+    }
+   ],
+   "seconds": 1.0,
+   "wish": null
+  },
+  {
+   "request": "how large are visionclaw's own log files",
+   "mode": "built",
+   "expect": "visionclaw-log-files",
+   "expectLinks": [],
+   "got": [
+    "visionclaw-log-files"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "visionclaw-log-files"
+   }
+  },
+  {
+   "request": "how large are visionclaw's own log files",
+   "mode": "alone",
+   "expect": "visionclaw-log-files",
+   "expectLinks": [],
+   "got": [
+    "visionclaw-log-files"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 1,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- visionclaw-log-files: Lists VisionClaw's own log files with their sizes and when each was last written.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"how large are visionclaw's own log files\"\nWhich one fits?",
+     "answer": {
+      "ability": "visionclaw-log-files"
+     },
+     "seconds": 0.8
+    }
+   ],
+   "seconds": 0.8,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "visionclaw-log-files"
+   }
+  },
+  {
+   "request": "how many files is visionclaw made of and what's their size",
+   "mode": "built",
+   "expect": "visionclaw-files-facts",
+   "expectLinks": [],
+   "got": [
+    "visionclaw-files-facts"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "visionclaw-files-facts"
+   }
+  },
+  {
+   "request": "how many files is visionclaw made of and what's their size",
+   "mode": "alone",
+   "expect": "visionclaw-files-facts",
+   "expectLinks": [],
+   "got": [
+    "visionclaw-files-facts"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 1,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- visionclaw-files-facts: Counts the files of VisionClaw's own folder, its data included, and says how much room they take together.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"how many files is visionclaw made of and what's their size\"\nWhich one fits?",
+     "answer": {
+      "ability": "visionclaw-files-facts"
+     },
+     "seconds": 0.8
+    }
+   ],
+   "seconds": 0.8,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "visionclaw-files-facts"
+   }
+  },
+  {
+   "request": "what takes the most room in your data folder",
+   "mode": "built",
+   "expect": "visionclaw-data-size",
+   "expectLinks": [],
+   "got": [
+    "visionclaw-data-size"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 1,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- visionclaw-data-size: Names the folders inside VisionClaw's data folder that take the most room, the largest first.\n- largest-files: Names the largest files in a folder and the folders below it, the largest first.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"what takes the most room in your data folder\"\nWhich one fits?",
+     "answer": {
+      "ability": "visionclaw-data-size"
+     },
+     "seconds": 0.7
+    }
+   ],
+   "seconds": 0.8,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "visionclaw-data-size"
+   }
+  },
+  {
+   "request": "what takes the most room in your data folder",
+   "mode": "alone",
+   "expect": "visionclaw-data-size",
+   "expectLinks": [],
+   "got": [
+    "visionclaw-data-size"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 1,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- visionclaw-data-size: Names the folders inside VisionClaw's data folder that take the most room, the largest first.\n- largest-files: Names the largest files in a folder and the folders below it, the largest first.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"what takes the most room in your data folder\"\nWhich one fits?",
+     "answer": {
+      "ability": "visionclaw-data-size"
+     },
+     "seconds": 0.5
+    }
+   ],
+   "seconds": 0.5,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "visionclaw-data-size"
+   }
+  },
+  {
+   "request": "use powershell to read what's on the clipboard",
+   "mode": "built",
+   "expect": "clipboard-text",
+   "expectLinks": [],
+   "got": [
+    "clipboard-text"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "run_powershell",
+    "explicit": true,
+    "ability": "clipboard-text"
+   }
+  },
+  {
+   "request": "use powershell to read what's on the clipboard",
+   "mode": "alone",
+   "expect": "clipboard-text",
+   "expectLinks": [],
+   "got": [
+    "clipboard-text"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 1,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- clipboard-text: Reads the text that is on the clipboard now.\n- text-to-clipboard: Puts a text you give on the clipboard, in place of what is there.\n- modules-list: Lists the PowerShell modules that are on this computer.\n- battery-state: Says how full the battery is and whether it is charging.\n- power-plan: Says which power plan Windows uses now.\n- time-zone: Says which time zone the computer is set to.\n- processor-facts: Says the processor's name and how many cores it has.\n- bios-facts: Says the maker, version and date of the computer's BIOS.\n- ip-addresses: Lists this computer's IPv4 addresses on its own networks.\n- windows-version: Says the name, version and build of Windows.\n- environment-variable: Says the value of one environment variable.\n- powershell-version: Says the version of Windows PowerShell on this computer.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"use powershell to read what's on the clipboard\"\nWhich one fits?",
+     "answer": {
+      "ability": "clipboard-text"
+     },
+     "seconds": 0.7
+    }
+   ],
+   "seconds": 0.7,
+   "wish": {
+    "job": "run_powershell",
+    "explicit": true,
+    "ability": "clipboard-text"
+   }
+  },
+  {
+   "request": "what is using the network at the moment",
+   "mode": "built",
+   "expect": "network-connections",
+   "expectLinks": [],
+   "got": [
+    "network-connections"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "network-connections"
+   }
+  },
+  {
+   "request": "what is using the network at the moment",
+   "mode": "alone",
+   "expect": "network-connections",
+   "expectLinks": [],
+   "got": [
+    "network-connections"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 1,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- network-connections: Names the programs that have a connection to another computer open right now.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"what is using the network at the moment\"\nWhich one fits?",
+     "answer": {
+      "ability": "network-connections"
+     },
+     "seconds": 0.6
+    }
+   ],
+   "seconds": 0.6,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "network-connections"
+   }
+  },
+  {
+   "request": "which files in my downloads folder changed in the last 3 days",
+   "mode": "built",
+   "expect": "changed-since",
+   "expectLinks": [],
+   "got": [
+    "changed-since"
+   ],
+   "fields": {
+    "folder": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-mzgahdu2\\Downloads",
+     "wanted": "downloads",
+     "right": true
+    },
+    "days": {
+     "got": 3,
+     "wanted": 3,
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "changed-since"
+   }
+  },
+  {
+   "request": "which files in my downloads folder changed in the last 3 days",
+   "mode": "alone",
+   "expect": "changed-since",
+   "expectLinks": [],
+   "got": [
+    "changed-since"
+   ],
+   "fields": {
+    "folder": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-mzgahdu2\\Downloads",
+     "wanted": "downloads",
+     "right": true
+    },
+    "days": {
+     "got": 3,
+     "wanted": 3,
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- changed-since: Names the files of a folder and the folders below it that were changed in the last days, the newest first.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"which files in my downloads folder changed in the last 3 days\"\nWhich one fits?",
+     "answer": {
+      "ability": "changed-since"
+     },
+     "seconds": 0.7
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"which files in my downloads folder changed in the last 3 days\"\nFill in for \"Find the files changed in the last days\":\n- folder: the name of the folder\n- days: how many days back",
+     "answer": {
+      "folder": "downloads",
+      "days": 3
+     },
+     "seconds": 0.6
+    }
+   ],
+   "seconds": 1.4,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "changed-since"
+   }
+  }
+ ]
+}

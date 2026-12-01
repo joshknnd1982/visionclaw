@@ -3,6 +3,7 @@ name: Start my day
 description: Says the time, the date, the battery and the notifications waiting, one after the other.
 when: start my day, morning briefing, daily briefing, what did i miss, catch me up
 uses: do_command, read_place
+type: query
 steps:
 - do_command: what time is it
 - do_command: what is the date today

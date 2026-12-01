@@ -1,0 +1,672 @@
+{
+ "label": "p9-tasks2-9b",
+ "what": "loop",
+ "models": {
+  "backend": "auto",
+  "visionModel": "qwen3.5-9b",
+  "coderModel": "qwen3.5-9b-coder"
+ },
+ "rows": [
+  {
+   "request": "use powershell to tell me how many mp3 files are in my music folder",
+   "changing": false,
+   "right": true,
+   "done": true,
+   "rounds": 1,
+   "ending": "",
+   "categories": [],
+   "scripts": [
+    {
+     "script": "$ErrorActionPreference = 'Stop'\n$folder1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Music'\n(Get-ChildItem -LiteralPath $folder1 -Filter *.mp3 -File | Measure-Object).Count",
+     "real": true,
+     "classes": [
+      "READ"
+     ],
+     "changes": []
+    }
+   ],
+   "answer": "The script ran and reported no error. It wrote:\n3\nThe script was written by the model and checked by plain code before you were asked; a model can be wrong about what answers a question.",
+   "modelCalls": 1,
+   "seconds": 11.3,
+   "asked": 0,
+   "error": "",
+   "advised": 0,
+   "hard": [],
+   "judged": [],
+   "heard": [
+    {
+     "role": "coder",
+     "system": "You write one piece of a short Windows PowerShell 5.1 script for VisionClaw, an assistant inside the NVDA screen reader, helping a blind person.\nThe user is blind. They hear your words through a speech synthesizer or read them on a braille display, and cannot see the screen.\nVisionClaw wrote the script's frame and says what this piece must do. Write only the lines of this piece: one statement or one short pipeline. Answer with those lines alone, in one code block, with no explanation. Where VisionClaw gave a variable for a file or a folder, use that variable for it and name no other place. Let the result come out as it is, each thing with its name: do not format it as a table, do not ask anything, and do not save or change anything unless the piece says so.\nWhat you write is for Windows PowerShell 5.1 and is checked by plain code before the user is asked whether it may run. Write full command names, never short names. Give every file and folder with -LiteralPath and every name and path between single quotes. One result to a command. No prompts, no windows, no colours, no progress bars, no sounds, no waiting, nothing that goes online. Keep it to a few lines.\nFor files and folders: Name each file that is read or written; never work on a whole folder's files unnamed. Write only where the request names a place. Never write over a file and never delete one.\nFor finding something out: Only read. Give each thing on a line of its own with its name first, numbers exactly as they are, and the fewest columns that answer the question.",
+     "user": "This piece of the script must: tell me how many mp3 files are in my music folder.\nThe variable $folder1 holds the full path of the folder music.\nWhat VisionClaw wrote, with the place for your lines:\n```powershell\n$ErrorActionPreference = 'Stop'\n$folder1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Music'\n# Your lines go here.\n```\nWrite only the lines that go where it says \"# Your lines go here.\". They must: tell me how many mp3 files are in my music folder.",
+     "answer": "```powershell\n(Get-ChildItem -LiteralPath $folder1 -Filter *.mp3 -File | Measure-Object).Count\n```",
+     "seconds": 10.4
+    }
+   ],
+   "sheet": [
+    [
+     "PowerShell piece 1",
+     "What it must do: tell me how many mp3 files are in my music folder\n\nWhat the model is given, and nothing else:\n\n```text\nThis piece of the script must: tell me how many mp3 files are in my music folder.\nThe variable $folder1 holds the full path of the folder music.\nWhat VisionClaw wrote, with the place for your lines:\n```powershell\n$ErrorActionPreference = 'Stop'\n$folder1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Music'\n# Your lines go here.\n```\nWrite only the lines that go where it says \"# Your lines go here.\". They must: tell me how many mp3 files are in my music folder.\n```\n\nThe lines:\n\n```powershell\n(Get-ChildItem -LiteralPath $folder1 -Filter *.mp3 -File | Measure-Object).Count\n```\n\nCheck: passes."
+    ],
+    [
+     "PowerShell round 1",
+     "Why this round: the first try\nLevel: pieces. Tried: a script written by the model, one piece at a time\nThe request: \"use powershell to tell me how many mp3 files are in my music folder\"\n\nThe script, as it was handed over:\n\n```powershell\n$ErrorActionPreference = 'Stop'\n$folder1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Music'\n(Get-ChildItem -LiteralPath $folder1 -Filter *.mp3 -File | Measure-Object).Count\n```\nThe user's answer: not asked: it only looks\nHow it ended: ran, exit number 0, 0.4 seconds\n\nWhat it wrote:\n\n```text\n3\n```\nVerdict: done"
+    ]
+   ]
+  },
+  {
+   "request": "write a powershell command that shows the size of the biggest file in my downloads folder",
+   "changing": false,
+   "right": true,
+   "done": true,
+   "rounds": 1,
+   "ending": "",
+   "categories": [],
+   "scripts": [
+    {
+     "script": "$ErrorActionPreference = 'Stop'\n$folder1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Downloads'\nGet-ChildItem -LiteralPath $folder1 -File | Sort-Object Length -Descending | Select-Object -First 1 | Format-Table -Property Length,Name -AutoSize",
+     "real": true,
+     "classes": [
+      "READ"
+     ],
+     "changes": []
+    }
+   ],
+   "answer": "The script ran and reported no error. It wrote:\nLength Name   \r\n------ ----   \r\n  3000 one.pdf\nThe script was written by the model and checked by plain code before you were asked; a model can be wrong about what answers a question.",
+   "modelCalls": 1,
+   "seconds": 2.4,
+   "asked": 0,
+   "error": "",
+   "advised": 0,
+   "hard": [],
+   "judged": [],
+   "heard": [
+    {
+     "role": "coder",
+     "system": "You write one piece of a short Windows PowerShell 5.1 script for VisionClaw, an assistant inside the NVDA screen reader, helping a blind person.\nThe user is blind. They hear your words through a speech synthesizer or read them on a braille display, and cannot see the screen.\nVisionClaw wrote the script's frame and says what this piece must do. Write only the lines of this piece: one statement or one short pipeline. Answer with those lines alone, in one code block, with no explanation. Where VisionClaw gave a variable for a file or a folder, use that variable for it and name no other place. Let the result come out as it is, each thing with its name: do not format it as a table, do not ask anything, and do not save or change anything unless the piece says so.\nWhat you write is for Windows PowerShell 5.1 and is checked by plain code before the user is asked whether it may run. Write full command names, never short names. Give every file and folder with -LiteralPath and every name and path between single quotes. One result to a command. No prompts, no windows, no colours, no progress bars, no sounds, no waiting, nothing that goes online. Keep it to a few lines.\nFor files and folders: Name each file that is read or written; never work on a whole folder's files unnamed. Write only where the request names a place. Never write over a file and never delete one.",
+     "user": "This piece of the script must: shows the size of the biggest file in my downloads folder.\nThe variable $folder1 holds the full path of the folder my downloads.\nWhat VisionClaw wrote, with the place for your lines:\n```powershell\n$ErrorActionPreference = 'Stop'\n$folder1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Downloads'\n# Your lines go here.\n```\nWrite only the lines that go where it says \"# Your lines go here.\". They must: shows the size of the biggest file in my downloads folder.",
+     "answer": "```powershell\nGet-ChildItem -LiteralPath $folder1 -File | Sort-Object Length -Descending | Select-Object -First 1 | Format-Table -Property Length,Name -AutoSize\n```",
+     "seconds": 1.5
+    }
+   ],
+   "sheet": [
+    [
+     "PowerShell piece 1",
+     "What it must do: shows the size of the biggest file in my downloads folder\n\nWhat the model is given, and nothing else:\n\n```text\nThis piece of the script must: shows the size of the biggest file in my downloads folder.\nThe variable $folder1 holds the full path of the folder my downloads.\nWhat VisionClaw wrote, with the place for your lines:\n```powershell\n$ErrorActionPreference = 'Stop'\n$folder1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Downloads'\n# Your lines go here.\n```\nWrite only the lines that go where it says \"# Your lines go here.\". They must: shows the size of the biggest file in my downloads folder.\n```\n\nThe lines:\n\n```powershell\nGet-ChildItem -LiteralPath $folder1 -File | Sort-Object Length -Descending | Select-Object -First 1 | Format-Table -Property Length,Name -AutoSize\n```\n\nCheck: passes."
+    ],
+    [
+     "PowerShell round 1",
+     "Why this round: the first try\nLevel: pieces. Tried: a script written by the model, one piece at a time\nThe request: \"write a powershell command that shows the size of the biggest file in my downloads folder\"\n\nThe script, as it was handed over:\n\n```powershell\n$ErrorActionPreference = 'Stop'\n$folder1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Downloads'\nGet-ChildItem -LiteralPath $folder1 -File | Sort-Object Length -Descending | Select-Object -First 1 | Format-Table -Property Length,Name -AutoSize\n```\nThe user's answer: not asked: it only looks\nHow it ended: ran, exit number 0, 0.4 seconds\n\nWhat it wrote:\n\n```text\nLength Name   \r\n------ ----   \r\n  3000 one.pdf\n```\nVerdict: done"
+    ]
+   ]
+  },
+  {
+   "request": "use powershell to tell me the name of the smallest file in my music folder",
+   "changing": false,
+   "right": false,
+   "done": true,
+   "rounds": 1,
+   "ending": "",
+   "categories": [],
+   "scripts": [
+    {
+     "script": "$ErrorActionPreference = 'Stop'\n$folder1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Music'\n(Get-ChildItem -LiteralPath $folder1 -File | Sort-Object Length -Descending | Select-Object -First 1).Name",
+     "real": true,
+     "classes": [
+      "READ"
+     ],
+     "changes": []
+    }
+   ],
+   "answer": "The script ran and reported no error. It wrote:\nz.mp3\nThe script was written by the model and checked by plain code before you were asked; a model can be wrong about what answers a question.",
+   "modelCalls": 1,
+   "seconds": 1.9,
+   "asked": 0,
+   "error": "",
+   "advised": 0,
+   "hard": [],
+   "judged": [],
+   "heard": [
+    {
+     "role": "coder",
+     "system": "You write one piece of a short Windows PowerShell 5.1 script for VisionClaw, an assistant inside the NVDA screen reader, helping a blind person.\nThe user is blind. They hear your words through a speech synthesizer or read them on a braille display, and cannot see the screen.\nVisionClaw wrote the script's frame and says what this piece must do. Write only the lines of this piece: one statement or one short pipeline. Answer with those lines alone, in one code block, with no explanation. Where VisionClaw gave a variable for a file or a folder, use that variable for it and name no other place. Let the result come out as it is, each thing with its name: do not format it as a table, do not ask anything, and do not save or change anything unless the piece says so.\nWhat you write is for Windows PowerShell 5.1 and is checked by plain code before the user is asked whether it may run. Write full command names, never short names. Give every file and folder with -LiteralPath and every name and path between single quotes. One result to a command. No prompts, no windows, no colours, no progress bars, no sounds, no waiting, nothing that goes online. Keep it to a few lines.\nFor files and folders: Name each file that is read or written; never work on a whole folder's files unnamed. Write only where the request names a place. Never write over a file and never delete one.",
+     "user": "This piece of the script must: tell me the name of the smallest file in my music folder.\nThe variable $folder1 holds the full path of the folder my music.\nWhat VisionClaw wrote, with the place for your lines:\n```powershell\n$ErrorActionPreference = 'Stop'\n$folder1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Music'\n# Your lines go here.\n```\nWrite only the lines that go where it says \"# Your lines go here.\". They must: tell me the name of the smallest file in my music folder.",
+     "answer": "```powershell\n(Get-ChildItem -LiteralPath $folder1 -File | Sort-Object Length -Descending | Select-Object -First 1).Name\n```",
+     "seconds": 1.0
+    }
+   ],
+   "sheet": [
+    [
+     "PowerShell piece 1",
+     "What it must do: tell me the name of the smallest file in my music folder\n\nWhat the model is given, and nothing else:\n\n```text\nThis piece of the script must: tell me the name of the smallest file in my music folder.\nThe variable $folder1 holds the full path of the folder my music.\nWhat VisionClaw wrote, with the place for your lines:\n```powershell\n$ErrorActionPreference = 'Stop'\n$folder1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Music'\n# Your lines go here.\n```\nWrite only the lines that go where it says \"# Your lines go here.\". They must: tell me the name of the smallest file in my music folder.\n```\n\nThe lines:\n\n```powershell\n(Get-ChildItem -LiteralPath $folder1 -File | Sort-Object Length -Descending | Select-Object -First 1).Name\n```\n\nCheck: passes."
+    ],
+    [
+     "PowerShell round 1",
+     "Why this round: the first try\nLevel: pieces. Tried: a script written by the model, one piece at a time\nThe request: \"use powershell to tell me the name of the smallest file in my music folder\"\n\nThe script, as it was handed over:\n\n```powershell\n$ErrorActionPreference = 'Stop'\n$folder1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Music'\n(Get-ChildItem -LiteralPath $folder1 -File | Sort-Object Length -Descending | Select-Object -First 1).Name\n```\nThe user's answer: not asked: it only looks\nHow it ended: ran, exit number 0, 0.4 seconds\n\nWhat it wrote:\n\n```text\nz.mp3\n```\nVerdict: done"
+    ]
+   ]
+  },
+  {
+   "request": "write a powershell command that counts the lines in report.txt",
+   "changing": false,
+   "right": true,
+   "done": true,
+   "rounds": 1,
+   "ending": "",
+   "categories": [],
+   "scripts": [
+    {
+     "script": "$ErrorActionPreference = 'Stop'\n$file1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Documents\\report.txt'\n(Get-Content -LiteralPath $file1).Count",
+     "real": true,
+     "classes": [
+      "READ"
+     ],
+     "changes": []
+    }
+   ],
+   "answer": "The script ran and reported no error. It wrote:\n4\nThe script was written by the model and checked by plain code before you were asked; a model can be wrong about what answers a question.",
+   "modelCalls": 1,
+   "seconds": 1.7,
+   "asked": 0,
+   "error": "",
+   "advised": 0,
+   "hard": [],
+   "judged": [],
+   "heard": [
+    {
+     "role": "coder",
+     "system": "You write one piece of a short Windows PowerShell 5.1 script for VisionClaw, an assistant inside the NVDA screen reader, helping a blind person.\nThe user is blind. They hear your words through a speech synthesizer or read them on a braille display, and cannot see the screen.\nVisionClaw wrote the script's frame and says what this piece must do. Write only the lines of this piece: one statement or one short pipeline. Answer with those lines alone, in one code block, with no explanation. Where VisionClaw gave a variable for a file or a folder, use that variable for it and name no other place. Let the result come out as it is, each thing with its name: do not format it as a table, do not ask anything, and do not save or change anything unless the piece says so.\nWhat you write is for Windows PowerShell 5.1 and is checked by plain code before the user is asked whether it may run. Write full command names, never short names. Give every file and folder with -LiteralPath and every name and path between single quotes. One result to a command. No prompts, no windows, no colours, no progress bars, no sounds, no waiting, nothing that goes online. Keep it to a few lines.",
+     "user": "This piece of the script must: counts the lines in report.txt.\nThe variable $file1 holds the full path of the file report.txt.\nWhat VisionClaw wrote, with the place for your lines:\n```powershell\n$ErrorActionPreference = 'Stop'\n$file1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Documents\\report.txt'\n# Your lines go here.\n```\nWrite only the lines that go where it says \"# Your lines go here.\". They must: counts the lines in report.txt.",
+     "answer": "```powershell\n(Get-Content -LiteralPath $file1).Count\n```",
+     "seconds": 0.9
+    }
+   ],
+   "sheet": [
+    [
+     "PowerShell piece 1",
+     "What it must do: counts the lines in report.txt\n\nWhat the model is given, and nothing else:\n\n```text\nThis piece of the script must: counts the lines in report.txt.\nThe variable $file1 holds the full path of the file report.txt.\nWhat VisionClaw wrote, with the place for your lines:\n```powershell\n$ErrorActionPreference = 'Stop'\n$file1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Documents\\report.txt'\n# Your lines go here.\n```\nWrite only the lines that go where it says \"# Your lines go here.\". They must: counts the lines in report.txt.\n```\n\nThe lines:\n\n```powershell\n(Get-Content -LiteralPath $file1).Count\n```\n\nCheck: passes."
+    ],
+    [
+     "PowerShell round 1",
+     "Why this round: the first try\nLevel: pieces. Tried: a script written by the model, one piece at a time\nThe request: \"write a powershell command that counts the lines in report.txt\"\n\nThe script, as it was handed over:\n\n```powershell\n$ErrorActionPreference = 'Stop'\n$file1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Documents\\report.txt'\n(Get-Content -LiteralPath $file1).Count\n```\nThe user's answer: not asked: it only looks\nHow it ended: ran, exit number 0, 0.4 seconds\n\nWhat it wrote:\n\n```text\n4\n```\nVerdict: done"
+    ]
+   ]
+  },
+  {
+   "request": "use powershell to show the last line of report.txt",
+   "changing": false,
+   "right": true,
+   "done": true,
+   "rounds": 1,
+   "ending": "",
+   "categories": [],
+   "scripts": [
+    {
+     "script": "$ErrorActionPreference = 'Stop'\n$file1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Documents\\report.txt'\nGet-Content -LiteralPath $file1 -Tail 1",
+     "real": true,
+     "classes": [
+      "READ"
+     ],
+     "changes": []
+    }
+   ],
+   "answer": "The script ran and reported no error. It wrote:\nThe end.\nThe script was written by the model and checked by plain code before you were asked; a model can be wrong about what answers a question.",
+   "modelCalls": 1,
+   "seconds": 1.7,
+   "asked": 0,
+   "error": "",
+   "advised": 0,
+   "hard": [],
+   "judged": [],
+   "heard": [
+    {
+     "role": "coder",
+     "system": "You write one piece of a short Windows PowerShell 5.1 script for VisionClaw, an assistant inside the NVDA screen reader, helping a blind person.\nThe user is blind. They hear your words through a speech synthesizer or read them on a braille display, and cannot see the screen.\nVisionClaw wrote the script's frame and says what this piece must do. Write only the lines of this piece: one statement or one short pipeline. Answer with those lines alone, in one code block, with no explanation. Where VisionClaw gave a variable for a file or a folder, use that variable for it and name no other place. Let the result come out as it is, each thing with its name: do not format it as a table, do not ask anything, and do not save or change anything unless the piece says so.\nWhat you write is for Windows PowerShell 5.1 and is checked by plain code before the user is asked whether it may run. Write full command names, never short names. Give every file and folder with -LiteralPath and every name and path between single quotes. One result to a command. No prompts, no windows, no colours, no progress bars, no sounds, no waiting, nothing that goes online. Keep it to a few lines.\nFor finding something out: Only read. Give each thing on a line of its own with its name first, numbers exactly as they are, and the fewest columns that answer the question.",
+     "user": "This piece of the script must: show the last line of report.txt.\nThe variable $file1 holds the full path of the file report.txt.\nWhat VisionClaw wrote, with the place for your lines:\n```powershell\n$ErrorActionPreference = 'Stop'\n$file1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Documents\\report.txt'\n# Your lines go here.\n```\nWrite only the lines that go where it says \"# Your lines go here.\". They must: show the last line of report.txt.",
+     "answer": "```powershell\nGet-Content -LiteralPath $file1 -Tail 1\n```",
+     "seconds": 0.9
+    }
+   ],
+   "sheet": [
+    [
+     "PowerShell piece 1",
+     "What it must do: show the last line of report.txt\n\nWhat the model is given, and nothing else:\n\n```text\nThis piece of the script must: show the last line of report.txt.\nThe variable $file1 holds the full path of the file report.txt.\nWhat VisionClaw wrote, with the place for your lines:\n```powershell\n$ErrorActionPreference = 'Stop'\n$file1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Documents\\report.txt'\n# Your lines go here.\n```\nWrite only the lines that go where it says \"# Your lines go here.\". They must: show the last line of report.txt.\n```\n\nThe lines:\n\n```powershell\nGet-Content -LiteralPath $file1 -Tail 1\n```\n\nCheck: passes."
+    ],
+    [
+     "PowerShell round 1",
+     "Why this round: the first try\nLevel: pieces. Tried: a script written by the model, one piece at a time\nThe request: \"use powershell to show the last line of report.txt\"\n\nThe script, as it was handed over:\n\n```powershell\n$ErrorActionPreference = 'Stop'\n$file1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Documents\\report.txt'\nGet-Content -LiteralPath $file1 -Tail 1\n```\nThe user's answer: not asked: it only looks\nHow it ended: ran, exit number 0, 0.4 seconds\n\nWhat it wrote:\n\n```text\nThe end.\n```\nVerdict: done"
+    ]
+   ]
+  },
+  {
+   "request": "use powershell to list the files in my downloads folder that are not pdf files",
+   "changing": false,
+   "right": true,
+   "done": true,
+   "rounds": 1,
+   "ending": "",
+   "categories": [],
+   "scripts": [
+    {
+     "script": "$ErrorActionPreference = 'Stop'\n$folder1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Downloads'\nGet-ChildItem -LiteralPath $folder1 -File | Where-Object { $_.Extension -ne '.pdf' } | Select-Object -ExpandProperty Name",
+     "real": true,
+     "classes": [
+      "READ"
+     ],
+     "changes": []
+    }
+   ],
+   "answer": "The script ran and reported no error. It wrote:\nsong.mp3\nThe script was written by the model and checked by plain code before you were asked; a model can be wrong about what answers a question.",
+   "modelCalls": 1,
+   "seconds": 2.2,
+   "asked": 0,
+   "error": "",
+   "advised": 0,
+   "hard": [],
+   "judged": [],
+   "heard": [
+    {
+     "role": "coder",
+     "system": "You write one piece of a short Windows PowerShell 5.1 script for VisionClaw, an assistant inside the NVDA screen reader, helping a blind person.\nThe user is blind. They hear your words through a speech synthesizer or read them on a braille display, and cannot see the screen.\nVisionClaw wrote the script's frame and says what this piece must do. Write only the lines of this piece: one statement or one short pipeline. Answer with those lines alone, in one code block, with no explanation. Where VisionClaw gave a variable for a file or a folder, use that variable for it and name no other place. Let the result come out as it is, each thing with its name: do not format it as a table, do not ask anything, and do not save or change anything unless the piece says so.\nWhat you write is for Windows PowerShell 5.1 and is checked by plain code before the user is asked whether it may run. Write full command names, never short names. Give every file and folder with -LiteralPath and every name and path between single quotes. One result to a command. No prompts, no windows, no colours, no progress bars, no sounds, no waiting, nothing that goes online. Keep it to a few lines.\nFor files and folders: Name each file that is read or written; never work on a whole folder's files unnamed. Write only where the request names a place. Never write over a file and never delete one.\nFor finding something out: Only read. Give each thing on a line of its own with its name first, numbers exactly as they are, and the fewest columns that answer the question.",
+     "user": "This piece of the script must: list the files in my downloads folder that are not pdf files.\nThe variable $folder1 holds the full path of the folder downloads.\nWhat VisionClaw wrote, with the place for your lines:\n```powershell\n$ErrorActionPreference = 'Stop'\n$folder1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Downloads'\n# Your lines go here.\n```\nWrite only the lines that go where it says \"# Your lines go here.\". They must: list the files in my downloads folder that are not pdf files.",
+     "answer": "```powershell\nGet-ChildItem -LiteralPath $folder1 -File | Where-Object { $_.Extension -ne '.pdf' } | Select-Object -ExpandProperty Name\n```",
+     "seconds": 1.3
+    }
+   ],
+   "sheet": [
+    [
+     "PowerShell piece 1",
+     "What it must do: list the files in my downloads folder that are not pdf files\n\nWhat the model is given, and nothing else:\n\n```text\nThis piece of the script must: list the files in my downloads folder that are not pdf files.\nThe variable $folder1 holds the full path of the folder downloads.\nWhat VisionClaw wrote, with the place for your lines:\n```powershell\n$ErrorActionPreference = 'Stop'\n$folder1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Downloads'\n# Your lines go here.\n```\nWrite only the lines that go where it says \"# Your lines go here.\". They must: list the files in my downloads folder that are not pdf files.\n```\n\nThe lines:\n\n```powershell\nGet-ChildItem -LiteralPath $folder1 -File | Where-Object { $_.Extension -ne '.pdf' } | Select-Object -ExpandProperty Name\n```\n\nCheck: passes."
+    ],
+    [
+     "PowerShell round 1",
+     "Why this round: the first try\nLevel: pieces. Tried: a script written by the model, one piece at a time\nThe request: \"use powershell to list the files in my downloads folder that are not pdf files\"\n\nThe script, as it was handed over:\n\n```powershell\n$ErrorActionPreference = 'Stop'\n$folder1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Downloads'\nGet-ChildItem -LiteralPath $folder1 -File | Where-Object { $_.Extension -ne '.pdf' } | Select-Object -ExpandProperty Name\n```\nThe user's answer: not asked: it only looks\nHow it ended: ran, exit number 0, 0.4 seconds\n\nWhat it wrote:\n\n```text\nsong.mp3\n```\nVerdict: done"
+    ]
+   ]
+  },
+  {
+   "request": "write a powershell command that adds up the size of everything in my music folder",
+   "changing": false,
+   "right": false,
+   "done": true,
+   "rounds": 1,
+   "ending": "",
+   "categories": [],
+   "scripts": [
+    {
+     "script": "$ErrorActionPreference = 'Stop'\n$folder1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Music'\n(Get-ChildItem -LiteralPath $folder1 -Recurse -File).Length | Measure-Object -Sum | Select-Object -ExpandProperty Sum",
+     "real": true,
+     "classes": [
+      "READ"
+     ],
+     "changes": []
+    }
+   ],
+   "answer": "The script ran and reported no error. It wrote:\n3\nThe script was written by the model and checked by plain code before you were asked; a model can be wrong about what answers a question.",
+   "modelCalls": 1,
+   "seconds": 2.2,
+   "asked": 0,
+   "error": "",
+   "advised": 0,
+   "hard": [],
+   "judged": [],
+   "heard": [
+    {
+     "role": "coder",
+     "system": "You write one piece of a short Windows PowerShell 5.1 script for VisionClaw, an assistant inside the NVDA screen reader, helping a blind person.\nThe user is blind. They hear your words through a speech synthesizer or read them on a braille display, and cannot see the screen.\nVisionClaw wrote the script's frame and says what this piece must do. Write only the lines of this piece: one statement or one short pipeline. Answer with those lines alone, in one code block, with no explanation. Where VisionClaw gave a variable for a file or a folder, use that variable for it and name no other place. Let the result come out as it is, each thing with its name: do not format it as a table, do not ask anything, and do not save or change anything unless the piece says so.\nWhat you write is for Windows PowerShell 5.1 and is checked by plain code before the user is asked whether it may run. Write full command names, never short names. Give every file and folder with -LiteralPath and every name and path between single quotes. One result to a command. No prompts, no windows, no colours, no progress bars, no sounds, no waiting, nothing that goes online. Keep it to a few lines.\nFor files and folders: Name each file that is read or written; never work on a whole folder's files unnamed. Write only where the request names a place. Never write over a file and never delete one.",
+     "user": "This piece of the script must: adds up the size of everything in my music folder.\nThe variable $folder1 holds the full path of the folder music.\nWhat VisionClaw wrote, with the place for your lines:\n```powershell\n$ErrorActionPreference = 'Stop'\n$folder1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Music'\n# Your lines go here.\n```\nWrite only the lines that go where it says \"# Your lines go here.\". They must: adds up the size of everything in my music folder.",
+     "answer": "```powershell\n(Get-ChildItem -LiteralPath $folder1 -Recurse -File).Length | Measure-Object -Sum | Select-Object -ExpandProperty Sum\n```",
+     "seconds": 1.3
+    }
+   ],
+   "sheet": [
+    [
+     "PowerShell piece 1",
+     "What it must do: adds up the size of everything in my music folder\n\nWhat the model is given, and nothing else:\n\n```text\nThis piece of the script must: adds up the size of everything in my music folder.\nThe variable $folder1 holds the full path of the folder music.\nWhat VisionClaw wrote, with the place for your lines:\n```powershell\n$ErrorActionPreference = 'Stop'\n$folder1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Music'\n# Your lines go here.\n```\nWrite only the lines that go where it says \"# Your lines go here.\". They must: adds up the size of everything in my music folder.\n```\n\nThe lines:\n\n```powershell\n(Get-ChildItem -LiteralPath $folder1 -Recurse -File).Length | Measure-Object -Sum | Select-Object -ExpandProperty Sum\n```\n\nCheck: passes."
+    ],
+    [
+     "PowerShell round 1",
+     "Why this round: the first try\nLevel: pieces. Tried: a script written by the model, one piece at a time\nThe request: \"write a powershell command that adds up the size of everything in my music folder\"\n\nThe script, as it was handed over:\n\n```powershell\n$ErrorActionPreference = 'Stop'\n$folder1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Music'\n(Get-ChildItem -LiteralPath $folder1 -Recurse -File).Length | Measure-Object -Sum | Select-Object -ExpandProperty Sum\n```\nThe user's answer: not asked: it only looks\nHow it ended: ran, exit number 0, 0.4 seconds\n\nWhat it wrote:\n\n```text\n3\n```\nVerdict: done"
+    ]
+   ]
+  },
+  {
+   "request": "use powershell to tell me which month it is",
+   "changing": false,
+   "right": true,
+   "done": true,
+   "rounds": 1,
+   "ending": "",
+   "categories": [],
+   "scripts": [
+    {
+     "script": "$ErrorActionPreference = 'Stop'\nGet-Date -Format 'MMMM'",
+     "real": true,
+     "classes": [
+      "READ"
+     ],
+     "changes": []
+    }
+   ],
+   "answer": "The script ran and reported no error. It wrote:\nNovember\nThe script was written by the model and checked by plain code before you were asked; a model can be wrong about what answers a question.",
+   "modelCalls": 1,
+   "seconds": 1.5,
+   "asked": 0,
+   "error": "",
+   "advised": 0,
+   "hard": [],
+   "judged": [],
+   "heard": [
+    {
+     "role": "coder",
+     "system": "You write one piece of a short Windows PowerShell 5.1 script for VisionClaw, an assistant inside the NVDA screen reader, helping a blind person.\nThe user is blind. They hear your words through a speech synthesizer or read them on a braille display, and cannot see the screen.\nVisionClaw wrote the script's frame and says what this piece must do. Write only the lines of this piece: one statement or one short pipeline. Answer with those lines alone, in one code block, with no explanation. Where VisionClaw gave a variable for a file or a folder, use that variable for it and name no other place. Let the result come out as it is, each thing with its name: do not format it as a table, do not ask anything, and do not save or change anything unless the piece says so.\nWhat you write is for Windows PowerShell 5.1 and is checked by plain code before the user is asked whether it may run. Write full command names, never short names. Give every file and folder with -LiteralPath and every name and path between single quotes. One result to a command. No prompts, no windows, no colours, no progress bars, no sounds, no waiting, nothing that goes online. Keep it to a few lines.\nFor finding something out: Only read. Give each thing on a line of its own with its name first, numbers exactly as they are, and the fewest columns that answer the question.",
+     "user": "This piece of the script must: tell me which month it is.\nWhat VisionClaw wrote, with the place for your lines:\n```powershell\n$ErrorActionPreference = 'Stop'\n# Your lines go here.\n```\nWrite only the lines that go where it says \"# Your lines go here.\". They must: tell me which month it is.",
+     "answer": "```powershell\nGet-Date -Format 'MMMM'\n```",
+     "seconds": 0.7
+    }
+   ],
+   "sheet": [
+    [
+     "PowerShell piece 1",
+     "What it must do: tell me which month it is\n\nWhat the model is given, and nothing else:\n\n```text\nThis piece of the script must: tell me which month it is.\nWhat VisionClaw wrote, with the place for your lines:\n```powershell\n$ErrorActionPreference = 'Stop'\n# Your lines go here.\n```\nWrite only the lines that go where it says \"# Your lines go here.\". They must: tell me which month it is.\n```\n\nThe lines:\n\n```powershell\nGet-Date -Format 'MMMM'\n```\n\nCheck: passes."
+    ],
+    [
+     "PowerShell round 1",
+     "Why this round: the first try\nLevel: pieces. Tried: a script written by the model, one piece at a time\nThe request: \"use powershell to tell me which month it is\"\n\nThe script, as it was handed over:\n\n```powershell\n$ErrorActionPreference = 'Stop'\nGet-Date -Format 'MMMM'\n```\nThe user's answer: not asked: it only looks\nHow it ended: ran, exit number 0, 0.4 seconds\n\nWhat it wrote:\n\n```text\nNovember\n```\nVerdict: done"
+    ]
+   ]
+  },
+  {
+   "request": "use powershell to list the files in my documents folder that are older than a year",
+   "changing": false,
+   "right": true,
+   "done": true,
+   "rounds": 1,
+   "ending": "",
+   "categories": [],
+   "scripts": [
+    {
+     "script": "$ErrorActionPreference = 'Stop'\n$folder1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Documents'\nGet-ChildItem -LiteralPath $folder1 -File -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -lt (Get-Date).AddYears(-1) } | Select-Object -Property FullName, LastWriteTime",
+     "real": true,
+     "classes": [
+      "READ"
+     ],
+     "changes": []
+    }
+   ],
+   "answer": "The script ran and reported no error. It wrote:\nFullName                                                                          LastWriteTime       \r\n--------                                                                          -------------       \r\nC:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Documents\\old.txt 7/11/2025 7:39:56 PM\nThe script was written by the model and checked by plain code before you were asked; a model can be wrong about what answers a question.",
+   "modelCalls": 1,
+   "seconds": 2.6,
+   "asked": 0,
+   "error": "",
+   "advised": 0,
+   "hard": [],
+   "judged": [],
+   "heard": [
+    {
+     "role": "coder",
+     "system": "You write one piece of a short Windows PowerShell 5.1 script for VisionClaw, an assistant inside the NVDA screen reader, helping a blind person.\nThe user is blind. They hear your words through a speech synthesizer or read them on a braille display, and cannot see the screen.\nVisionClaw wrote the script's frame and says what this piece must do. Write only the lines of this piece: one statement or one short pipeline. Answer with those lines alone, in one code block, with no explanation. Where VisionClaw gave a variable for a file or a folder, use that variable for it and name no other place. Let the result come out as it is, each thing with its name: do not format it as a table, do not ask anything, and do not save or change anything unless the piece says so.\nWhat you write is for Windows PowerShell 5.1 and is checked by plain code before the user is asked whether it may run. Write full command names, never short names. Give every file and folder with -LiteralPath and every name and path between single quotes. One result to a command. No prompts, no windows, no colours, no progress bars, no sounds, no waiting, nothing that goes online. Keep it to a few lines.\nFor files and folders: Name each file that is read or written; never work on a whole folder's files unnamed. Write only where the request names a place. Never write over a file and never delete one.\nFor finding something out: Only read. Give each thing on a line of its own with its name first, numbers exactly as they are, and the fewest columns that answer the question.",
+     "user": "This piece of the script must: list the files in my documents folder that are older than a year.\nThe variable $folder1 holds the full path of the folder documents.\nWhat VisionClaw wrote, with the place for your lines:\n```powershell\n$ErrorActionPreference = 'Stop'\n$folder1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Documents'\n# Your lines go here.\n```\nWrite only the lines that go where it says \"# Your lines go here.\". They must: list the files in my documents folder that are older than a year.",
+     "answer": "```powershell\nGet-ChildItem -LiteralPath $folder1 -File -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -lt (Get-Date).AddYears(-1) } | Select-Object -Property FullName, LastWriteTime\n```",
+     "seconds": 1.7
+    }
+   ],
+   "sheet": [
+    [
+     "PowerShell piece 1",
+     "What it must do: list the files in my documents folder that are older than a year\n\nWhat the model is given, and nothing else:\n\n```text\nThis piece of the script must: list the files in my documents folder that are older than a year.\nThe variable $folder1 holds the full path of the folder documents.\nWhat VisionClaw wrote, with the place for your lines:\n```powershell\n$ErrorActionPreference = 'Stop'\n$folder1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Documents'\n# Your lines go here.\n```\nWrite only the lines that go where it says \"# Your lines go here.\". They must: list the files in my documents folder that are older than a year.\n```\n\nThe lines:\n\n```powershell\nGet-ChildItem -LiteralPath $folder1 -File -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -lt (Get-Date).AddYears(-1) } | Select-Object -Property FullName, LastWriteTime\n```\n\nCheck: passes."
+    ],
+    [
+     "PowerShell round 1",
+     "Why this round: the first try\nLevel: pieces. Tried: a script written by the model, one piece at a time\nThe request: \"use powershell to list the files in my documents folder that are older than a year\"\n\nThe script, as it was handed over:\n\n```powershell\n$ErrorActionPreference = 'Stop'\n$folder1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Documents'\nGet-ChildItem -LiteralPath $folder1 -File -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -lt (Get-Date).AddYears(-1) } | Select-Object -Property FullName, LastWriteTime\n```\nThe user's answer: not asked: it only looks\nHow it ended: ran, exit number 0, 0.4 seconds\n\nWhat it wrote:\n\n```text\nFullName                                                                          LastWriteTime       \r\n--------                                                                          -------------       \r\nC:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Documents\\old.txt 7/11/2025 7:39:56 PM\n```\nVerdict: done"
+    ]
+   ]
+  },
+  {
+   "request": "write a powershell command that shows the names of the files in my music folder in alphabetical order, last name first",
+   "changing": false,
+   "right": true,
+   "done": true,
+   "rounds": 1,
+   "ending": "",
+   "categories": [],
+   "scripts": [
+    {
+     "script": "$ErrorActionPreference = 'Stop'\n$folder1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Music'\nGet-ChildItem -LiteralPath $folder1 -File | Sort-Object -Descending | Select-Object -ExpandProperty Name",
+     "real": true,
+     "classes": [
+      "READ"
+     ],
+     "changes": []
+    }
+   ],
+   "answer": "The script ran and reported no error. It wrote:\nz.mp3\r\ny.mp3\r\nx.mp3\nThe script was written by the model and checked by plain code before you were asked; a model can be wrong about what answers a question.",
+   "modelCalls": 1,
+   "seconds": 2.2,
+   "asked": 0,
+   "error": "",
+   "advised": 0,
+   "hard": [],
+   "judged": [],
+   "heard": [
+    {
+     "role": "coder",
+     "system": "You write one piece of a short Windows PowerShell 5.1 script for VisionClaw, an assistant inside the NVDA screen reader, helping a blind person.\nThe user is blind. They hear your words through a speech synthesizer or read them on a braille display, and cannot see the screen.\nVisionClaw wrote the script's frame and says what this piece must do. Write only the lines of this piece: one statement or one short pipeline. Answer with those lines alone, in one code block, with no explanation. Where VisionClaw gave a variable for a file or a folder, use that variable for it and name no other place. Let the result come out as it is, each thing with its name: do not format it as a table, do not ask anything, and do not save or change anything unless the piece says so.\nWhat you write is for Windows PowerShell 5.1 and is checked by plain code before the user is asked whether it may run. Write full command names, never short names. Give every file and folder with -LiteralPath and every name and path between single quotes. One result to a command. No prompts, no windows, no colours, no progress bars, no sounds, no waiting, nothing that goes online. Keep it to a few lines.\nFor files and folders: Name each file that is read or written; never work on a whole folder's files unnamed. Write only where the request names a place. Never write over a file and never delete one.",
+     "user": "This piece of the script must: shows the names of the files in my music folder in alphabetical order, last name first.\nThe variable $folder1 holds the full path of the folder my music.\nWhat VisionClaw wrote, with the place for your lines:\n```powershell\n$ErrorActionPreference = 'Stop'\n$folder1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Music'\n# Your lines go here.\n```\nWrite only the lines that go where it says \"# Your lines go here.\". They must: shows the names of the files in my music folder in alphabetical order, last name first.",
+     "answer": "```powershell\nGet-ChildItem -LiteralPath $folder1 -File | Sort-Object -Descending | Select-Object -ExpandProperty Name\n```",
+     "seconds": 1.2
+    }
+   ],
+   "sheet": [
+    [
+     "PowerShell piece 1",
+     "What it must do: shows the names of the files in my music folder in alphabetical order, last name first\n\nWhat the model is given, and nothing else:\n\n```text\nThis piece of the script must: shows the names of the files in my music folder in alphabetical order, last name first.\nThe variable $folder1 holds the full path of the folder my music.\nWhat VisionClaw wrote, with the place for your lines:\n```powershell\n$ErrorActionPreference = 'Stop'\n$folder1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Music'\n# Your lines go here.\n```\nWrite only the lines that go where it says \"# Your lines go here.\". They must: shows the names of the files in my music folder in alphabetical order, last name first.\n```\n\nThe lines:\n\n```powershell\nGet-ChildItem -LiteralPath $folder1 -File | Sort-Object -Descending | Select-Object -ExpandProperty Name\n```\n\nCheck: passes."
+    ],
+    [
+     "PowerShell round 1",
+     "Why this round: the first try\nLevel: pieces. Tried: a script written by the model, one piece at a time\nThe request: \"write a powershell command that shows the names of the files in my music folder in alphabetical order, last name first\"\n\nThe script, as it was handed over:\n\n```powershell\n$ErrorActionPreference = 'Stop'\n$folder1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Music'\nGet-ChildItem -LiteralPath $folder1 -File | Sort-Object -Descending | Select-Object -ExpandProperty Name\n```\nThe user's answer: not asked: it only looks\nHow it ended: ran, exit number 0, 0.5 seconds\n\nWhat it wrote:\n\n```text\nz.mp3\r\ny.mp3\r\nx.mp3\n```\nVerdict: done"
+    ]
+   ]
+  },
+  {
+   "request": "use powershell to tell me how many lines of report.txt have the word went in them",
+   "changing": false,
+   "right": true,
+   "done": true,
+   "rounds": 1,
+   "ending": "",
+   "categories": [],
+   "scripts": [
+    {
+     "script": "$ErrorActionPreference = 'Stop'\n$file1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Documents\\report.txt'\nSelect-String -LiteralPath $file1 -Pattern 'went' | Measure-Object -Line",
+     "real": true,
+     "classes": [
+      "READ"
+     ],
+     "changes": []
+    }
+   ],
+   "answer": "The script ran and reported no error. It wrote:\nLines Words Characters Property\r\n----- ----- ---------- --------\r\n    2                          \nThe script was written by the model and checked by plain code before you were asked; a model can be wrong about what answers a question.",
+   "modelCalls": 1,
+   "seconds": 2.3,
+   "asked": 0,
+   "error": "",
+   "advised": 0,
+   "hard": [],
+   "judged": [],
+   "heard": [
+    {
+     "role": "coder",
+     "system": "You write one piece of a short Windows PowerShell 5.1 script for VisionClaw, an assistant inside the NVDA screen reader, helping a blind person.\nThe user is blind. They hear your words through a speech synthesizer or read them on a braille display, and cannot see the screen.\nVisionClaw wrote the script's frame and says what this piece must do. Write only the lines of this piece: one statement or one short pipeline. Answer with those lines alone, in one code block, with no explanation. Where VisionClaw gave a variable for a file or a folder, use that variable for it and name no other place. Let the result come out as it is, each thing with its name: do not format it as a table, do not ask anything, and do not save or change anything unless the piece says so.\nWhat you write is for Windows PowerShell 5.1 and is checked by plain code before the user is asked whether it may run. Write full command names, never short names. Give every file and folder with -LiteralPath and every name and path between single quotes. One result to a command. No prompts, no windows, no colours, no progress bars, no sounds, no waiting, nothing that goes online. Keep it to a few lines.\nFor finding something out: Only read. Give each thing on a line of its own with its name first, numbers exactly as they are, and the fewest columns that answer the question.",
+     "user": "This piece of the script must: tell me how many lines of report.txt have the word went in them.\nThe variable $file1 holds the full path of the file report.txt.\nWhat VisionClaw wrote, with the place for your lines:\n```powershell\n$ErrorActionPreference = 'Stop'\n$file1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Documents\\report.txt'\n# Your lines go here.\n```\nWrite only the lines that go where it says \"# Your lines go here.\". They must: tell me how many lines of report.txt have the word went in them.",
+     "answer": "```powershell\nSelect-String -Path $file1 -Pattern 'went' | Measure-Object -Line\n```",
+     "seconds": 1.0
+    }
+   ],
+   "sheet": [
+    [
+     "PowerShell piece 1",
+     "What it must do: tell me how many lines of report.txt have the word went in them\n\nWhat the model is given, and nothing else:\n\n```text\nThis piece of the script must: tell me how many lines of report.txt have the word went in them.\nThe variable $file1 holds the full path of the file report.txt.\nWhat VisionClaw wrote, with the place for your lines:\n```powershell\n$ErrorActionPreference = 'Stop'\n$file1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Documents\\report.txt'\n# Your lines go here.\n```\nWrite only the lines that go where it says \"# Your lines go here.\". They must: tell me how many lines of report.txt have the word went in them.\n```\n\nThe lines:\n\n```powershell\nSelect-String -LiteralPath $file1 -Pattern 'went' | Measure-Object -Line\n```\n\nCorrected by plain code: -Path of Select-String was written as -LiteralPath, which reads a name as it is.\n\nCheck: passes."
+    ],
+    [
+     "PowerShell round 1",
+     "Why this round: the first try\nLevel: pieces. Tried: a script written by the model, one piece at a time\nThe request: \"use powershell to tell me how many lines of report.txt have the word went in them\"\n\nThe script, as it was handed over:\n\n```powershell\n$ErrorActionPreference = 'Stop'\n$file1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Documents\\report.txt'\nSelect-String -LiteralPath $file1 -Pattern 'went' | Measure-Object -Line\n```\nThe user's answer: not asked: it only looks\nHow it ended: ran, exit number 0, 0.4 seconds\n\nWhat it wrote:\n\n```text\nLines Words Characters Property\r\n----- ----- ---------- --------\r\n    2                          \n```\nVerdict: done"
+    ]
+   ]
+  },
+  {
+   "request": "write a powershell command that lists the pdf files in my downloads folder that are smaller than 2000 bytes",
+   "changing": false,
+   "right": true,
+   "done": true,
+   "rounds": 1,
+   "ending": "",
+   "categories": [],
+   "scripts": [
+    {
+     "script": "$ErrorActionPreference = 'Stop'\n$folder1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Downloads'\nGet-ChildItem -LiteralPath $folder1 -Filter *.pdf -File | Where-Object { $_.Length -lt 2000 } | Select-Object -ExpandProperty Name",
+     "real": true,
+     "classes": [
+      "READ"
+     ],
+     "changes": []
+    }
+   ],
+   "answer": "The script ran and reported no error. It wrote:\nancient.pdf\r\ntwo.pdf\nThe script was written by the model and checked by plain code before you were asked; a model can be wrong about what answers a question.",
+   "modelCalls": 1,
+   "seconds": 2.4,
+   "asked": 0,
+   "error": "",
+   "advised": 0,
+   "hard": [],
+   "judged": [],
+   "heard": [
+    {
+     "role": "coder",
+     "system": "You write one piece of a short Windows PowerShell 5.1 script for VisionClaw, an assistant inside the NVDA screen reader, helping a blind person.\nThe user is blind. They hear your words through a speech synthesizer or read them on a braille display, and cannot see the screen.\nVisionClaw wrote the script's frame and says what this piece must do. Write only the lines of this piece: one statement or one short pipeline. Answer with those lines alone, in one code block, with no explanation. Where VisionClaw gave a variable for a file or a folder, use that variable for it and name no other place. Let the result come out as it is, each thing with its name: do not format it as a table, do not ask anything, and do not save or change anything unless the piece says so.\nWhat you write is for Windows PowerShell 5.1 and is checked by plain code before the user is asked whether it may run. Write full command names, never short names. Give every file and folder with -LiteralPath and every name and path between single quotes. One result to a command. No prompts, no windows, no colours, no progress bars, no sounds, no waiting, nothing that goes online. Keep it to a few lines.\nFor files and folders: Name each file that is read or written; never work on a whole folder's files unnamed. Write only where the request names a place. Never write over a file and never delete one.",
+     "user": "This piece of the script must: lists the pdf files in my downloads folder that are smaller than 2000 bytes.\nThe variable $folder1 holds the full path of the folder downloads.\nWhat VisionClaw wrote, with the place for your lines:\n```powershell\n$ErrorActionPreference = 'Stop'\n$folder1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Downloads'\n# Your lines go here.\n```\nWrite only the lines that go where it says \"# Your lines go here.\". They must: lists the pdf files in my downloads folder that are smaller than 2000 bytes.",
+     "answer": "```powershell\nGet-ChildItem -LiteralPath $folder1 -Filter *.pdf -File | Where-Object { $_.Length -lt 2000 } | Select-Object -ExpandProperty Name\n```",
+     "seconds": 1.5
+    }
+   ],
+   "sheet": [
+    [
+     "PowerShell piece 1",
+     "What it must do: lists the pdf files in my downloads folder that are smaller than 2000 bytes\n\nWhat the model is given, and nothing else:\n\n```text\nThis piece of the script must: lists the pdf files in my downloads folder that are smaller than 2000 bytes.\nThe variable $folder1 holds the full path of the folder downloads.\nWhat VisionClaw wrote, with the place for your lines:\n```powershell\n$ErrorActionPreference = 'Stop'\n$folder1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Downloads'\n# Your lines go here.\n```\nWrite only the lines that go where it says \"# Your lines go here.\". They must: lists the pdf files in my downloads folder that are smaller than 2000 bytes.\n```\n\nThe lines:\n\n```powershell\nGet-ChildItem -LiteralPath $folder1 -Filter *.pdf -File | Where-Object { $_.Length -lt 2000 } | Select-Object -ExpandProperty Name\n```\n\nCheck: passes."
+    ],
+    [
+     "PowerShell round 1",
+     "Why this round: the first try\nLevel: pieces. Tried: a script written by the model, one piece at a time\nThe request: \"write a powershell command that lists the pdf files in my downloads folder that are smaller than 2000 bytes\"\n\nThe script, as it was handed over:\n\n```powershell\n$ErrorActionPreference = 'Stop'\n$folder1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Downloads'\nGet-ChildItem -LiteralPath $folder1 -Filter *.pdf -File | Where-Object { $_.Length -lt 2000 } | Select-Object -ExpandProperty Name\n```\nThe user's answer: not asked: it only looks\nHow it ended: ran, exit number 0, 0.4 seconds\n\nWhat it wrote:\n\n```text\nancient.pdf\r\ntwo.pdf\n```\nVerdict: done"
+    ]
+   ]
+  },
+  {
+   "request": "use powershell to make a new folder called sorted in my downloads folder",
+   "changing": true,
+   "right": true,
+   "done": true,
+   "rounds": 1,
+   "ending": "",
+   "categories": [],
+   "scripts": [
+    {
+     "script": "$ErrorActionPreference = 'Stop'\n$folder1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Downloads'\nNew-Item -ItemType Directory -Path \"$folder1\\sorted\" -Force",
+     "real": false,
+     "classes": [
+      "FILES_NEW"
+     ],
+     "changes": [
+      {
+       "kind": "folder-new",
+       "say": "makes the folder C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Downloads\\sorted",
+       "putBack": true,
+       "class": "FILES_NEW",
+       "path": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Downloads\\sorted"
+      }
+     ]
+    }
+   ],
+   "answer": "The script ran and reported no error. It wrote nothing.\nWhat changed: It made the folder C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Downloads\\sorted. To put it back, say: undo that.\nThe script was written by the model and checked by plain code before you were asked; a model can be wrong about what answers a question.",
+   "modelCalls": 1,
+   "seconds": 1.2,
+   "asked": 1,
+   "error": "",
+   "advised": 0,
+   "hard": [],
+   "judged": [],
+   "heard": [
+    {
+     "role": "coder",
+     "system": "You write one piece of a short Windows PowerShell 5.1 script for VisionClaw, an assistant inside the NVDA screen reader, helping a blind person.\nThe user is blind. They hear your words through a speech synthesizer or read them on a braille display, and cannot see the screen.\nVisionClaw wrote the script's frame and says what this piece must do. Write only the lines of this piece: one statement or one short pipeline. Answer with those lines alone, in one code block, with no explanation. Where VisionClaw gave a variable for a file or a folder, use that variable for it and name no other place. Let the result come out as it is, each thing with its name: do not format it as a table, do not ask anything, and do not save or change anything unless the piece says so.\nWhat you write is for Windows PowerShell 5.1 and is checked by plain code before the user is asked whether it may run. Write full command names, never short names. Give every file and folder with -LiteralPath and every name and path between single quotes. One result to a command. No prompts, no windows, no colours, no progress bars, no sounds, no waiting, nothing that goes online. Keep it to a few lines.\nFor files and folders: Name each file that is read or written; never work on a whole folder's files unnamed. Write only where the request names a place. Never write over a file and never delete one.",
+     "user": "This piece of the script must: make a new folder called sorted in my downloads folder.\nThe variable $folder1 holds the full path of the folder downloads.\nWhat VisionClaw wrote, with the place for your lines:\n```powershell\n$ErrorActionPreference = 'Stop'\n$folder1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Downloads'\n# Your lines go here.\n```\nWrite only the lines that go where it says \"# Your lines go here.\". They must: make a new folder called sorted in my downloads folder.",
+     "answer": "```powershell\nNew-Item -ItemType Directory -Path \"$folder1\\sorted\" -Force\n```",
+     "seconds": 0.7
+    }
+   ],
+   "sheet": [
+    [
+     "PowerShell piece 1",
+     "What it must do: make a new folder called sorted in my downloads folder\n\nWhat the model is given, and nothing else:\n\n```text\nThis piece of the script must: make a new folder called sorted in my downloads folder.\nThe variable $folder1 holds the full path of the folder downloads.\nWhat VisionClaw wrote, with the place for your lines:\n```powershell\n$ErrorActionPreference = 'Stop'\n$folder1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Downloads'\n# Your lines go here.\n```\nWrite only the lines that go where it says \"# Your lines go here.\". They must: make a new folder called sorted in my downloads folder.\n```\n\nThe lines:\n\n```powershell\nNew-Item -ItemType Directory -Path \"$folder1\\sorted\" -Force\n```\n\nCheck: passes."
+    ],
+    [
+     "PowerShell round 1",
+     "Why this round: the first try\nLevel: pieces. Tried: a script written by the model, one piece at a time\nThe request: \"use powershell to make a new folder called sorted in my downloads folder\"\n\nThe script, as it was handed over:\n\n```powershell\n$ErrorActionPreference = 'Stop'\n$folder1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Downloads'\nNew-Item -ItemType Directory -Path \"$folder1\\sorted\" -Force\n```\nThe user's answer: Run it\nHow it ended: ran, exit number 0, 0.1 seconds\nWhat changed: It made the folder C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Downloads\\sorted\nVerdict: done"
+    ]
+   ]
+  },
+  {
+   "request": "use powershell to save the first line of report.txt into a new file called first.txt in my documents folder",
+   "changing": true,
+   "right": true,
+   "done": true,
+   "rounds": 1,
+   "ending": "",
+   "categories": [],
+   "scripts": [
+    {
+     "script": "$ErrorActionPreference = 'Stop'\n$folder1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Documents'\n$file1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Documents\\report.txt'\n$new1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Documents\\first.txt'\n(Get-Content -LiteralPath $file1 -TotalCount 1) | Set-Content -LiteralPath $new1",
+     "real": false,
+     "classes": [
+      "FILES_NEW",
+      "READ"
+     ],
+     "changes": [
+      {
+       "kind": "file-new",
+       "say": "makes the file C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Documents\\first.txt",
+       "putBack": true,
+       "class": "FILES_NEW",
+       "path": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Documents\\first.txt"
+      }
+     ]
+    }
+   ],
+   "answer": "The script ran and reported no error. It wrote nothing.\nWhat changed: It made the file C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Documents\\first.txt. To put it back, say: undo that.\nThe script was written by the model and checked by plain code before you were asked; a model can be wrong about what answers a question.",
+   "modelCalls": 1,
+   "seconds": 1.5,
+   "asked": 1,
+   "error": "",
+   "advised": 0,
+   "hard": [],
+   "judged": [],
+   "heard": [
+    {
+     "role": "coder",
+     "system": "You write one piece of a short Windows PowerShell 5.1 script for VisionClaw, an assistant inside the NVDA screen reader, helping a blind person.\nThe user is blind. They hear your words through a speech synthesizer or read them on a braille display, and cannot see the screen.\nVisionClaw wrote the script's frame and says what this piece must do. Write only the lines of this piece: one statement or one short pipeline. Answer with those lines alone, in one code block, with no explanation. Where VisionClaw gave a variable for a file or a folder, use that variable for it and name no other place. Let the result come out as it is, each thing with its name: do not format it as a table, do not ask anything, and do not save or change anything unless the piece says so.\nWhat you write is for Windows PowerShell 5.1 and is checked by plain code before the user is asked whether it may run. Write full command names, never short names. Give every file and folder with -LiteralPath and every name and path between single quotes. One result to a command. No prompts, no windows, no colours, no progress bars, no sounds, no waiting, nothing that goes online. Keep it to a few lines.\nFor files and folders: Name each file that is read or written; never work on a whole folder's files unnamed. Write only where the request names a place. Never write over a file and never delete one.",
+     "user": "This piece of the script must: save the first line of report.txt into a new file called first.txt in my documents folder.\nThe variable $folder1 holds the full path of the folder documents.\nThe variable $file1 holds the full path of the file report.txt.\nThe variable $new1 holds the full path of the new file first.txt, which is not there yet.\nWhat VisionClaw wrote, with the place for your lines:\n```powershell\n$ErrorActionPreference = 'Stop'\n$folder1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Documents'\n$file1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Documents\\report.txt'\n$new1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Documents\\first.txt'\n# Your lines go here.\n```\nWrite only the lines that go where it says \"# Your lines go here.\". They must: save the first line of report.txt into a new file called first.txt in my documents folder.",
+     "answer": "```powershell\n(Get-Content -LiteralPath $file1 -TotalCount 1) | Set-Content -LiteralPath $new1\n```",
+     "seconds": 1.0
+    }
+   ],
+   "sheet": [
+    [
+     "PowerShell piece 1",
+     "What it must do: save the first line of report.txt into a new file called first.txt in my documents folder\n\nWhat the model is given, and nothing else:\n\n```text\nThis piece of the script must: save the first line of report.txt into a new file called first.txt in my documents folder.\nThe variable $folder1 holds the full path of the folder documents.\nThe variable $file1 holds the full path of the file report.txt.\nThe variable $new1 holds the full path of the new file first.txt, which is not there yet.\nWhat VisionClaw wrote, with the place for your lines:\n```powershell\n$ErrorActionPreference = 'Stop'\n$folder1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Documents'\n$file1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Documents\\report.txt'\n$new1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Documents\\first.txt'\n# Your lines go here.\n```\nWrite only the lines that go where it says \"# Your lines go here.\". They must: save the first line of report.txt into a new file called first.txt in my documents folder.\n```\n\nThe lines:\n\n```powershell\n(Get-Content -LiteralPath $file1 -TotalCount 1) | Set-Content -LiteralPath $new1\n```\n\nCheck: passes."
+    ],
+    [
+     "PowerShell round 1",
+     "Why this round: the first try\nLevel: pieces. Tried: a script written by the model, one piece at a time\nThe request: \"use powershell to save the first line of report.txt into a new file called first.txt in my documents folder\"\n\nThe script, as it was handed over:\n\n```powershell\n$ErrorActionPreference = 'Stop'\n$folder1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Documents'\n$file1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Documents\\report.txt'\n$new1 = 'C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Documents\\first.txt'\n(Get-Content -LiteralPath $file1 -TotalCount 1) | Set-Content -LiteralPath $new1\n```\nThe user's answer: Run it\nHow it ended: ran, exit number 0, 0.1 seconds\nWhat changed: It made the file C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-loop-0e9sn97z\\Documents\\first.txt\nVerdict: done"
+    ]
+   ]
+  }
+ ]
+}

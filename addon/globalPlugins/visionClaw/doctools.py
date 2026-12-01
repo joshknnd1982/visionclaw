@@ -44,7 +44,7 @@ import addonHandler
 import api
 
 from .claw import docformat
-from .claw.tools import PASSED_ON, PASSED_ON_KINDS, VERBATIM, ToolError
+from .claw.tools import PASSED_ON, PASSED_ON_KINDS, STATE, VERBATIM, ToolError
 
 addonHandler.initTranslation()
 
@@ -246,6 +246,50 @@ def _setWhole(document, application, where, change):
 	return None
 
 
+def _close(value, wanted):
+	"""Whether a number Word gave is the one wanted, to a twentieth of a point."""
+	try:
+		return abs(float(value) - float(wanted)) < 0.05
+	except (TypeError, ValueError):
+		return False
+
+
+def _keptWhole(document, application, where, change):
+	"""Looked at again: whether Word has a change that is the same for all of the text (_setWhole). Text with several
+	values does not have it. Raises where Word does not say."""
+	what, value = change["what"], change["value"]
+	if what == docformat.FONT:
+		return str(where.Font.Name or "").lower() == str(value).lower()
+	if what == docformat.SIZE:
+		return _close(where.Font.Size, value)
+	if what == docformat.SPACING:
+		return int(where.ParagraphFormat.LineSpacingRule) == LINE_SPACING[value]
+	if what == docformat.SPACE_AROUND:
+		form = where.ParagraphFormat
+		return _close(form.SpaceBefore, 0) and _close(form.SpaceAfter, 0)
+	if what == docformat.MARGINS:
+		setup = document.PageSetup
+		return all(_close(getattr(setup, side), _points(value)) for side in ("TopMargin", "BottomMargin", "LeftMargin", "RightMargin"))
+	if what == docformat.ALIGN:
+		return int(where.ParagraphFormat.Alignment) == ALIGNMENT[value]
+	return None
+
+
+def _keptIndent(where, points, hanging):
+	"""Looked at again: whether a range has the first-line indent, or the hanging indent, of points. Raises where Word
+	does not say."""
+	form = where.ParagraphFormat
+	if hanging:
+		return _close(form.LeftIndent, points) and _close(form.FirstLineIndent, -points)
+	return _close(form.FirstLineIndent, points)
+
+
+def _keptIndents(document, numbers, points):
+	"""Looked at again: how many of the paragraphs numbered numbers have the first-line indent of points."""
+	paragraphs = document.Paragraphs
+	return sum(1 for number in numbers if _close(paragraphs.Item(number).FirstLineIndent, points))
+
+
 def _scan(document, first, count, deep):
 	"""What is needed to know of some paragraphs, the first numbered 1: their text, outline level, alignment and
 	where they begin and end; with deep also whether each is in a table or a list."""
@@ -363,6 +407,23 @@ def applyTo(document, application, asked, planned, run=_direct, check=lambda: No
 				scanned["all"] = _paragraphs(document, deep, run, check)
 			return scanned["all"]
 
+		def readAgain(fn, *args):
+			"""Looked at again after a change: what fn read from Word, or None where Word did not say."""
+			try:
+				return run(fn, *args)
+			except Exception as fault:
+				if type(fault).__name__ in PASSED_ON or isinstance(fault, PASSED_ON_KINDS):
+					raise
+				return None
+
+		def judge(result, kept):
+			"""What reading again found: a change Word does not have is not done; where Word did not say, it is not
+			confirmed."""
+			if kept is None:
+				result["unread"] = True
+			elif not kept:
+				result.update(ok=False, why=docformat.NOT_KEPT)
+
 		for change in planned["changes"]:
 			check()
 			what, result = change["what"], {"change": change, "ok": True}
@@ -371,12 +432,15 @@ def applyTo(document, application, asked, planned, run=_direct, check=lambda: No
 					why = run(_setWhole, document, application, where, change)
 					if why:
 						result.update(ok=False, why=why)
+					else:
+						judge(result, readAgain(_keptWhole, document, application, where, change))
 				elif selection:
 					points = _points(change["value"])
 					if what == docformat.FIRST_LINE:
 						run(_firstLine, where, points)
 					else:
 						run(_hang, where, points, False)
+					judge(result, readAgain(_keptIndent, where, points, what != docformat.FIRST_LINE))
 				elif what == docformat.FIRST_LINE:
 					found = paragraphs()
 					if found is None:
@@ -393,6 +457,16 @@ def applyTo(document, application, asked, planned, run=_direct, check=lambda: No
 							check()
 							run(_indent, document, numbers[first:first + CHUNK], _points(change["value"]))
 						result.update(count=len(numbers), skipped=skipped)
+						# Looked at again, a few paragraphs at a time: every one of them has the indent.
+						kept = 0
+						for first in range(0, len(numbers), CHUNK):
+							check()
+							counted = readAgain(_keptIndents, document, numbers[first:first + CHUNK], _points(change["value"]))
+							if counted is None:
+								kept = None
+								break
+							kept += counted
+						judge(result, None if kept is None else kept == len(numbers))
 				else:
 					found = paragraphs()
 					sources = sectionOf(found, change["section"]) if found is not None else None
@@ -408,6 +482,7 @@ def applyTo(document, application, asked, planned, run=_direct, check=lambda: No
 						run(_hang, span, _points(change["value"]), bool(change.get("noGap")))
 						result.update(
 							heading=found[at]["text"], entries=sum(1 for facts in found[at + 1:last + 1] if facts["text"]))
+						judge(result, readAgain(_keptIndent, span, _points(change["value"]), True))
 			except Exception as fault:
 				# Stopping is passed on; anything else is this one change that did not work.
 				if type(fault).__name__ in PASSED_ON or isinstance(fault, PASSED_ON_KINDS):
@@ -601,7 +676,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree, screen):
 		"spacing, the margins, the alignment, a first-line indent or a hanging indent for the list of sources; for a "
 		"document in Google Docs it says which keys do it",
 		formatDocument, {"asked": text("what the user asked for, in their own words", maxLength=300, auto=True)},
-		changes=True, title="Formatting the document", tell=VERBATIM)
+		changes=True, title="Formatting the document", tell=VERBATIM, readback=STATE)
 
 	def checkLayout(task, asked):
 		words = asked or task.request

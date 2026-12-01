@@ -20,18 +20,26 @@
 # plain code, is given to the steps after it; and so are the lines of the lasting scratchpads (the open task, what was
 # learned in this program) that are about the step. No NVDA dependencies.
 
+import json
 import os
 import re
 import time
 
-from . import debuglog, scratchpad
+from . import debuglog, scratchpad, scrub
 from . import task as taskModule
 from .llm import clip, uncut
+from . import safewrite
 
 FOLDER = "work"
 PREFIX = "request-"
 # How much of a step's result is given to the step after it, as before (agent.RESULT_CHARS).
 RESULT_CHARS = 500
+# The lines of the learned layout of the window in front (claw/windowlearn.stepLines) about the thing a step names, given
+# after the scratchpads' lines where there is room (2026-11-24). Off until it is measured with the real model: a step
+# is given exactly what it was given before. layout(query) is set by whoever runs the request.
+LAYOUT_ON = False
+# How much of one fact a tool gave beside its sentence is shown in the sheet.
+FACT_CHARS = 200
 # A part that speaks of "it" or "there" leans on what came before: it is given everything found so far.
 _LEANS = re.compile(r"\b(it|its|they|them|their|that one|this one|there|those|these)\b|\(this follows:", re.IGNORECASE)
 _MARK = {
@@ -52,7 +60,7 @@ def clean(folder):
 	except OSError:
 		return 0
 	for name in names:
-		if name.startswith(PREFIX) and name.endswith(".md"):
+		if name.startswith(PREFIX) and name.endswith((".md", ".md.new")):  # a sheet, or one half written when NVDA closed
 			try:
 				os.remove(os.path.join(folder, name))
 				gone += 1
@@ -66,6 +74,12 @@ def relevant(steps, index):
 	A step a model planned itself, one that leans on what came before ("it", "there"), and one added to finish what
 	was missing are given every earlier step, as before."""
 	step = steps[index]
+	# A link of a chain file (claw/skillchain.py) is given what the steps of its own link found, and the values it
+	# names, which feed() adds as what was passed on; nothing else. Its words may be the same as another link's.
+	link = getattr(step, "link", None)
+	if link is not None and getattr(link, "narrow", False):
+		return [i for i, earlier in enumerate(steps[:index])
+			if getattr(earlier, "link", None) is link or earlier is step.onlyIf]
 	wide = step.recipe is None or getattr(step, "wide", False) or bool(_LEANS.search(step.part or ""))
 	chosen = []
 	for i, earlier in enumerate(steps[:index]):
@@ -79,10 +93,23 @@ def stepQuery(step):
 	return f"{step.part or ''} {step.title or ''} {step.detail or ''}".strip()
 
 
-def feed(steps, index, notes=()):
+def factsText(data):
+	"""The plain facts a tool gave beside its sentence (tools.Result), as one line for the sheet: name and value."""
+	said = []
+	for name, value in (data or {}).items():
+		try:
+			shown = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, default=str)
+		except Exception:
+			shown = str(value)
+		said.append(f"{name}: {clip(' '.join(str(shown).split()), FACT_CHARS)}")
+	return "; ".join(said)
+
+
+def feed(steps, index, notes=(), slots=None):
 	"""What step index is given of what was found so far, in the form the models know. A result longer than
 	RESULT_CHARS is given by its parts about this step (scratchpad.relevantText). notes: lines written on a scratchpad
-	that are about this step, given after the results; nothing is added when there are none."""
+	that are about this step, given after the results; nothing is added when there are none. slots: the slots of the
+	request (task.Slots); the step is given those it names (step.reads) that are there, and none where it names none."""
 	lines = []
 	query = stepQuery(steps[index])
 	for i in relevant(steps, index):
@@ -95,6 +122,11 @@ def feed(steps, index, notes=()):
 	written = [note for note in notes if note]
 	if written:
 		given += "\nWritten on the scratchpad:\n" + "\n".join(f"- {text}" for text in written)
+	reads = tuple(getattr(steps[index], "reads", ()) or ())
+	if slots is not None and reads:
+		passed = slots.lines(reads)
+		if passed:
+			given += "\nPassed on from the steps before:\n" + "\n".join(passed)
 	return given
 
 
@@ -117,7 +149,11 @@ class Sheet:
 		self.pad = scratchpad.Pad(scratchpad.REQUEST, clock=clock)
 		self.noteFrom = {}
 		self.lasting = None
+		self.layout = None
 		self.given = []
+		# The slots of the request (task.Slots): what the steps pass on to each other under a name. Set by whoever
+		# runs the request; shown in the sheet, and given to the steps that name them.
+		self.slots = None
 		self.closed = False
 		self.path = None
 		if folder:
@@ -161,13 +197,20 @@ class Sheet:
 				debuglog.error("scratchpad", "The scratchpads could not be read for a step", e)
 		# The lasting lines a step was given: how the request went is counted on them (scratchpad.Pads.judge).
 		self.given += [note for note in lasting if note not in self.given]
+		if LAYOUT_ON and self.layout is not None and len(found) < scratchpad.FED_NOTES:
+			try:
+				for line in self.layout(stepQuery(steps[index])) or ():
+					if line not in found and len(found) < scratchpad.FED_NOTES:
+						found.append(line)
+			except Exception as e:
+				debuglog.error("layout", "The learned layout could not be read for a step", e)
 		return found[:scratchpad.FED_NOTES]
 
 	def feed(self, steps, index):
 		"""What step index is given of what was found so far; written into the sheet with the step."""
 		self.steps = steps
 		notes = self.notesFor(steps, index)
-		given = feed(steps, index, notes)
+		given = feed(steps, index, notes, self.slots)
 		chosen = relevant(steps, index)
 		steps[index].given = chosen
 		steps[index].notes = notes
@@ -203,7 +246,16 @@ class Sheet:
 						lines.append(f"Step {number} was given: " + (
 							", ".join(f"step {i + 1}" for i in given) if given else "nothing found before it") + ".")
 					lines.append(f"Step {number} found: {clip(step.result, RESULT_CHARS)}")
+					# What its tool gave beside the sentence (tools.Result): nothing for nearly every tool.
+					facts = factsText(getattr(step, "data", None))
+					if facts:
+						lines.append(f"Step {number} facts: {facts}")
+					for label, items in (("changed", getattr(step, "changed", ())), ("made these files", getattr(step, "artifacts", ()))):
+						if items:
+							lines.append(f"Step {number} {label}: " + "; ".join(str(item) for item in items))
 					lines.append("")
+		if self.slots:
+			lines += ["", "## Passed on between steps", ""] + self.slots.lines()
 		if self.pad.notes:
 			lines += ["", "## Scratchpad", ""] + [note.line() for note in self.pad.notes]
 		for heading, text in self.sections.items():
@@ -216,10 +268,12 @@ class Sheet:
 			return
 		try:
 			os.makedirs(self.folder, exist_ok=True)
-			temporary = self.path + ".new"
-			with open(temporary, "w", encoding="utf-8") as f:
-				f.write(self.text())
-			os.replace(temporary, self.path)
+			# What looks like a secret is not written to the disk (claw/scrub.py): [hidden] stands in its place, and
+			# the sheet says so. What the steps are fed is taken from memory, not from this file, and is as it was.
+			text, hidden = scrub.scrub(self.text())
+			if hidden:
+				text = text.rstrip() + "\n\n" + scrub.said(hidden) + "\n"
+			safewrite.writeText(self.path, text, suffix=".new", encoding="utf-8")
 		except Exception as e:
 			debuglog.error("worksheet", "The work sheet could not be written", e)
 

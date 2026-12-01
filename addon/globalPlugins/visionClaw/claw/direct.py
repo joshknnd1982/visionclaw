@@ -18,6 +18,7 @@ import threading
 import time
 
 from . import pointer
+from . import safewrite
 
 # How the mouse is moved in a program: Windows' own pointer is put somewhere, as everywhere else; the program
 # draws a pointer of its own that follows the mouse's movement; or the mouse turns the view and nothing points.
@@ -272,10 +273,8 @@ class AppWays:
 
 	def _save(self):
 		try:
-			tmp = self._path + ".tmp"
-			with open(tmp, "w", encoding="utf-8") as f:
+			with safewrite.atomic(self._path, encoding="utf-8") as f:
 				json.dump(self._data, f, indent=1)
-			os.replace(tmp, self._path)
 		except OSError:
 			pass
 
@@ -293,6 +292,18 @@ class AppWays:
 			else:
 				self._data.setdefault(app, {})[key] = value
 			self._save()
+
+	def kept(self, app, key, value):
+		"""Looked at again after set(): whether the file on the disk holds value for app and key (None: holds none).
+		Read from the file, not from what is in memory."""
+		try:
+			with open(self._path, encoding="utf-8") as f:
+				data = json.load(f)
+		except (OSError, ValueError):
+			return False
+		values = data.get(app or "") if isinstance(data, dict) else None
+		found = values.get(key) if isinstance(values, dict) else None
+		return found == value
 
 	def mouse(self, app):
 		way = self.get(app, "mouse", PLAIN)

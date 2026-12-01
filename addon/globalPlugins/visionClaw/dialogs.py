@@ -16,7 +16,7 @@ import wx
 from .vclog import log
 
 from . import checklist, net, sounds
-from .claw import advice, catalog, hardcase
+from .claw import advice, catalog, fitcheck, hardcase
 
 addonHandler.initTranslation()
 
@@ -123,7 +123,23 @@ def modelLabel(models, entry, suggestedId):
 	if catalog.isEdge(entry):
 		# Translators: Added to the larger model in the list that VisionClaw keeps for hard cases.
 		label += _(", for hard cases: larger and slower")
+	if catalog.isMoe(entry):
+		# Translators: Added to a mixture-of-experts model in the list. {total} and {active} are billions of parameters.
+		label += _(", mixture of experts: {total}B in all, {active}B at a time").format(
+			total=_billions(entry.get("totalB")), active=_billions(entry.get("activeB")))
+	if catalog.isAbliterated(entry):
+		# Translators: Added to a model in the list whose habit of refusing was taken out.
+		label += _(", abliterated: refusals taken out, not suggested")
+	if catalog.isFound(entry):
+		# Translators: Added to a model that "Look for newer models" found on Hugging Face's own lists.
+		label += _(", found on Hugging Face, not tried by VisionClaw's makers")
 	return label
+
+
+def _billions(value):
+	"""Billions of parameters as a short number: 35, 30.5, 3."""
+	value = float(value or 0)
+	return str(int(value)) if value == int(value) else f"{value:.1f}"
 
 
 def hardLabel(models, entry):
@@ -137,16 +153,20 @@ def hardLabel(models, entry):
 	else:
 		# Translators: A model for hard cases that is not downloaded yet. {name} is like "Qwen3 14B Q4_K_M", {size} megabytes.
 		label = _("{name}, {size} MB to download").format(name=catalog.displayName(entry), size=_mb(models.missingBytes(entry)))
-	if catalog.quantOf(entry) == catalog.suggestedQuant(entry):
+	if catalog.isAbliterated(entry):
+		# Translators: Added to the abliterated model for hard cases, whose habit of refusing was taken out.
+		label += _(", abliterated: refusals taken out, not suggested")
+	elif catalog.quantOf(entry) == catalog.suggestedQuant(entry):
 		# Translators: Added to the quant of the model for hard cases that is suggested. The owner, 2026-11-19: Q4_K_M
 		# "should be plenty good".
 		label += _(", suggested")
 	return label
 
 
-def quantLabel(models, entry, suggestedQuant):
+def quantLabel(models, entry, suggestedQuant, fit=None):
 	"""One quant of the chosen model in the list of quants: what it means, how large its model file is, whether
-	it is on this computer or what is left to download, and whether it is the suggested one."""
+	it is on this computer or what is left to download, whether it is the suggested one, and, with fit (a
+	fitcheck.Fit), about how fast it would write on this computer."""
 	if entry is None:
 		# Translators: The only item of the quant list when no coder model is chosen.
 		return _("No coder model, so there is no quant to choose")
@@ -168,6 +188,9 @@ def quantLabel(models, entry, suggestedQuant):
 	if quant == suggestedQuant:
 		# Translators: Added to the quant that is suggested for the chosen model.
 		label += _(", suggested")
+	if fit is not None:
+		# fitcheck's own words: "here about 5 to 12 words a second, a guess".
+		label += ", " + fitcheck.label(fit, fit.words[0] == fit.words[1] and fit.words[0] > 0)
 	return label
 
 
@@ -197,19 +220,54 @@ def lookResult(found):
 	return " ".join(lines)
 
 
+def moeResult(found, error=""):
+	"""What looking on Hugging Face's own lists found, in sentences. found is what catalog.Catalog.lookMoe returns, or
+	None with error when Hugging Face could not be read."""
+	if found is None:
+		# Translators: Shown when Hugging Face's lists could not be read. {error} is the reason.
+		return _("Hugging Face's lists of models could not be read: {error}").format(error=error)
+	lines = []
+	if found["names"]:
+		# Translators: Shown after looking on Hugging Face. {count} is how many models, {names} their names.
+		lines.append(_(
+			"On Hugging Face, {count} new Qwen mixture-of-experts models were found and added to the lists: {names}. "
+			"VisionClaw's makers have not tried them; each says so in the list."
+		).format(count=len(found["names"]), names=", ".join(found["names"])))
+	else:
+		# Translators: Shown after looking on Hugging Face when nothing new was found.
+		lines.append(_("On Hugging Face, no new Qwen mixture-of-experts models were found."))
+	if found.get("tooNew"):
+		# Translators: Shown when found models need a newer engine. {count} is how many.
+		lines.append(_(
+			"{count} more need a newer version of VisionClaw, whose engine knows them, and are not offered here."
+		).format(count=found["tooNew"]))
+	if found.get("refused"):
+		# Translators: Shown when found models could not be offered. {count} is how many.
+		lines.append(_(
+			"{count} more were left out, because they did not pass VisionClaw's checks, such as having both quants."
+		).format(count=found["refused"]))
+	if found.get("more"):
+		# Translators: Shown when there were more models than VisionClaw reads at once.
+		lines.append(_("There are more to look at: press Look for newer models again to read the next ones."))
+	return " ".join(lines)
+
+
 class ModelsDialog(wx.Dialog):
 	"""Lets the user choose a vision model and a coder model, and downloads what is missing.
 	Enter starts, Space reads the progress while working. Every model is always offered: the computer only
 	decides which one is suggested."""
 
-	def __init__(self, parent, models, conf, suggested, onInstalled, notes=(), onChosen=None, machine=None):
+	def __init__(self, parent, models, conf, suggested, onInstalled, notes=(), onChosen=None, machine=None, here=None):
 		"""models: the catalog. conf: the add-on's settings. suggested: {role: model id}.
 		notes: sentences about this computer, shown under the welcome text.
 		onChosen(keys) is called with the stored models the new choice uses, once they are ready.
 		machine() gives (dedicated graphics memory in MB, memory in GB), for the suggestion by what the user wants to
-		do; without it that button is not shown."""
+		do; without it that button is not shown.
+		here: what VisionClaw found about this computer (fitcheck.Machine): with it, each quant says about how fast it
+		would write here, and a model too heavy for this computer is asked about before it is downloaded or used."""
 		self._suggested = suggested
 		self._machine = machine
+		self._here = here
 		self._looking = False
 		# Translators: Title of the window for choosing and downloading the models.
 		super().__init__(parent, title=_("VisionClaw models"))
@@ -235,6 +293,10 @@ class ModelsDialog(wx.Dialog):
 			"larger, slower and more exact, which helps most when add-ons are written for you. The choice is yours. "
 			"The very small ones are for a computer that can run nothing larger: they make more mistakes, so "
 			"VisionClaw asks them one small question at a time. "
+			"A mixture of experts has many parameters in all and only a few at work for each word: about as fast as a "
+			"small model, with the memory of a large one, best chosen for both jobs. An abliterated model is the same "
+			"model with its refusals taken out. Neither is suggested; each says so in the list. Each quant says about "
+			"how fast it would write on this computer, a rough guess, and a model too heavy for it is asked about first. "
 			"A model is downloaded only once, and you can change your choice here at any time.\n\n"
 			"The model for hard cases, under the two lists, is larger and slower. It is never used every day: only "
 			"when the chosen models could not write or correct an add-on, or could not tell how a stubborn control is "
@@ -368,7 +430,7 @@ class ModelsDialog(wx.Dialog):
 		self._kinds[role] = kinds
 		suggestedQuant = catalog.suggestedQuant(model)
 		choice = self._quantChoices[role]
-		choice.Set([quantLabel(self._models, kind, suggestedQuant) for kind in kinds])
+		choice.Set([quantLabel(self._models, kind, suggestedQuant, self._fit(kind)) for kind in kinds])
 		names = [catalog.quantOf(kind) for kind in kinds]
 		for wanted in (quant, suggestedQuant):
 			if wanted in names:
@@ -377,6 +439,42 @@ class ModelsDialog(wx.Dialog):
 		else:
 			choice.SetSelection(0)
 		self._updateButton()
+
+	def _fit(self, entry, missing=None):
+		"""What this model is likely to be like here (fitcheck.Fit), or None without the facts of this computer."""
+		if self._here is None or entry is None or entry["id"] == catalog.VISIONMATE_ID:
+			return None
+		try:
+			return fitcheck.check(entry, self._here, self._models.missingBytes(entry) if missing is None else missing)
+		except Exception:
+			log.debugWarning("VisionClaw: how a model fits this computer could not be worked out", exc_info=True)
+			return None
+
+	def _heavyOk(self, chosen, missing):
+		"""Whether the chosen models may be tried: the drive must have room for what is left to download, and a model too
+		heavy for this computer (fitcheck.heavy) is asked about first, No being the default. A model in use already is
+		not asked about again. Says why not in the box at the top. chosen: the entries; missing: bytes to download."""
+		if self._here is None:
+			return True
+		if fitcheck.diskOk(missing, self._here) is False:
+			self._setText(fitcheck.roomText(missing, self._here))
+			return False
+		inUse = {self._conf.get("visionModel"), self._conf.get("coderModel"), self._conf.get("hardModel")}
+		heavy, seen = [], set()
+		for entry in chosen:
+			if entry is None or entry["id"] in inUse or (entry["dir"], catalog.quantOf(entry)) in seen:
+				continue
+			seen.add((entry["dir"], catalog.quantOf(entry)))
+			fit = self._fit(entry)
+			if fit is not None and fit.heavy:
+				heavy.append((entry, fit))
+		if not heavy:
+			return True
+		# Translators: Title of the question asked before a model that is heavy for this computer is tried.
+		title = _("Really try this model?")
+		# The question is fitcheck's own words, from plain facts about this computer.
+		return gui.messageBox(fitcheck.question(heavy, self._here), title,
+			wx.YES_NO | wx.NO_DEFAULT | wx.ICON_QUESTION, self) == wx.YES
 
 	def _modelChanged(self, role):
 		"""Another model was chosen: its quants are listed, the quant chosen before kept where the model has it."""
@@ -513,9 +611,11 @@ class ModelsDialog(wx.Dialog):
 		# Translators: Asked before VisionClaw goes online to read the list of models.
 		question = _(
 			"VisionClaw will go online once, to its own page on GitHub, and read the list of Qwen models it can "
-			"offer. Nothing about you, your computer or what you do is sent; GitHub sees your internet address, as "
-			"any website does. Nothing is downloaded or changed except the lists in this window.\n\nLook now?"
-		)
+			"offer. Then it reads Hugging Face's own lists of models, where the Qwen team, Unsloth and mradermacher "
+			"publish them, to find new Qwen mixture-of-experts models: three lists and the facts of at most {count} "
+			"models. Nothing about you, your computer or what you do is sent; GitHub and Hugging Face see your internet "
+			"address, as any website does. Nothing is downloaded or changed except the lists in this window.\n\nLook now?"
+		).format(count=catalog.HF_MAX_REPOS)
 		# Translators: Title of the question asked before VisionClaw goes online to read the list of models.
 		if gui.messageBox(question, _("Look for newer models"), wx.YES_NO | wx.NO_DEFAULT | wx.ICON_QUESTION, self) != wx.YES:
 			return
@@ -531,31 +631,41 @@ class ModelsDialog(wx.Dialog):
 		threading.Thread(target=self._lookWork, args=(version,), name="visionClaw-look", daemon=True).start()
 
 	def _lookWork(self, version):
+		found = error = moe = moeError = None
 		try:
 			found = self._models.look(version)
 		except Exception as e:
 			log.warning("VisionClaw: the list of models could not be read", exc_info=True)
-			self._after(self._looked, None, str(e))
-			return
-		self._after(self._looked, found, "")
+			error = str(e)
+		try:
+			moe = self._models.lookMoe()
+		except Exception as e:
+			log.warning("VisionClaw: Hugging Face's lists of models could not be read", exc_info=True)
+			moeError = str(e)
+		self._after(self._looked, found, error or "", moe, moeError or "")
 
-	def _looked(self, found, error):
+	def _looked(self, found, error, moe=None, moeError=""):
 		self._looking = False
 		self.lookBtn.Enable()
-		if found is None:
+		if found is None and moe is None:
 			# Translators: Shown when the list of models could not be read. {error} is the reason.
 			self._setText(_(
 				"The list of models could not be read: {error}\n\nNothing was changed. Check your internet "
 				"connection and try again later."
-			).format(error=error))
+			).format(error=error or moeError))
 			return
-		if found["new"]:
+		if (found and found["new"]) or (moe and moe["names"]):
 			# The new models join the lists; what was selected stays selected.
 			chosen = self._selected()
 			for role in self._choices:
 				self._fill(role, chosen[role])
 			self._updateButton()
-		self._setText(lookResult(found))
+		if found is None:
+			# Translators: Shown when VisionClaw's own list could not be read but Hugging Face's could. {error} is why.
+			text = _("VisionClaw's own list of models could not be read: {error}").format(error=error)
+		else:
+			text = lookResult(found)
+		self._setText(text + "\n\n" + moeResult(moe, moeError))
 
 	def _setText(self, text, focus=True):
 		self.text.SetValue(text)
@@ -567,6 +677,9 @@ class ModelsDialog(wx.Dialog):
 		if self._working:
 			return
 		wanted = self._toDownload()
+		chosen = list(self._selected().values()) + [self._hardSelected()]
+		if not self._heavyOk(chosen, self._missingBytes(wanted)):
+			return
 		if not wanted:
 			self._finished()
 			return
@@ -948,6 +1061,57 @@ def show(dialog):
 	gui.mainFrame.postPopup()
 
 
+class LearnedLinesDialog(wx.Dialog):
+	"""The instructions for answers that VisionClaw learned by itself (docs/skillschain.md, Part 11): a list of
+	them, each read whole, and a button that forgets the chosen one. They stand below the user's own instructions
+	and never take their place. lines(): the texts now; forget(text): take one away, True where it was there."""
+
+	def __init__(self, parent, lines, forget):
+		# Translators: Title of the window that lists the instructions VisionClaw learned by itself.
+		super().__init__(parent, title=_("Instructions VisionClaw learned by itself"))
+		self._lines, self._forget = lines, forget
+		main = wx.BoxSizer(wx.VERTICAL)
+		# Translators: Label of the list of instructions VisionClaw learned by itself.
+		main.Add(wx.StaticText(self, label=_("&Learned instructions, which go with VisionClaw's answers after its own wording and before yours:")),
+			flag=wx.LEFT | wx.RIGHT | wx.TOP, border=10)
+		self.list = wx.ListBox(self, choices=[], size=(600, 160))
+		main.Add(self.list, flag=wx.LEFT | wx.RIGHT | wx.EXPAND, border=10)
+		row = wx.BoxSizer(wx.HORIZONTAL)
+		# Translators: Button that forgets the learned instruction chosen in the list.
+		self.forgetBtn = wx.Button(self, label=_("&Forget this line"))
+		closeBtn = wx.Button(self, wx.ID_CLOSE)
+		row.Add(self.forgetBtn)
+		row.Add(closeBtn, flag=wx.LEFT, border=10)
+		main.Add(row, flag=wx.ALL, border=10)
+		self.SetSizerAndFit(main)
+		self.CentreOnScreen()
+		self.forgetBtn.Bind(wx.EVT_BUTTON, lambda e: self.forget())
+		closeBtn.Bind(wx.EVT_BUTTON, lambda e: self.Destroy())
+		self.Bind(wx.EVT_CLOSE, lambda e: self.Destroy())
+		self.SetEscapeId(wx.ID_CLOSE)
+		self.fill()
+		self.list.SetFocus()
+
+	def fill(self):
+		texts = list(self._lines() or [])
+		self._texts = texts
+		# Translators: The one line of the list of learned instructions when there is none.
+		self.list.Set(texts or [_("VisionClaw has learned no instruction for its answers.")])
+		self.list.SetSelection(0)
+		self.forgetBtn.Enable(bool(texts) and self._forget is not None)
+
+	def forget(self):
+		index = self.list.GetSelection()
+		if not self._texts or index < 0 or index >= len(self._texts) or self._forget is None:
+			return
+		text = self._texts[index]
+		done = self._forget(text)
+		self.fill()
+		# Translators: Said after a learned instruction was forgotten, or could not be.
+		ui.message(_("Forgotten: {text}").format(text=text) if done else _("That line could not be forgotten."))
+		self.list.SetFocus()
+
+
 class AnswersDialog(wx.Dialog):
 	"""How VisionClaw answers: the user's own instructions and every part of claw/prompts.py the user may rewrite.
 	A list of them, and one edit box with the chosen one's text, which can be read line by line and rewritten.
@@ -955,9 +1119,11 @@ class AnswersDialog(wx.Dialog):
 	names: (key, name) in the order shown, the user's own instructions first under "own"; values maps each key
 	to its text now; defaults maps each key to the original ("" for "own"); onSave(values) keeps them."""
 
-	def __init__(self, parent, names, values, defaults, onSave):
+	def __init__(self, parent, names, values, defaults, onSave, learnedLines=None, forgetLine=None):
 		# Translators: Title of the window where the user reads and changes how VisionClaw answers.
 		super().__init__(parent, title=_("How VisionClaw answers"))
+		# learnedLines(): the instructions VisionClaw learned by itself, as texts; forgetLine(text): take one away.
+		self._learnedLines, self._forgetLine = learnedLines, forgetLine
 		self._names = list(names)
 		self._values = dict(values)
 		self._defaults = dict(defaults)
@@ -981,6 +1147,12 @@ class AnswersDialog(wx.Dialog):
 		self.restoreAllBtn = wx.Button(self, label=_("Restore &all originals"))
 		row.Add(self.restoreOneBtn)
 		row.Add(self.restoreAllBtn, flag=wx.LEFT, border=10)
+		# Translators: Button in the window "How VisionClaw answers" that opens the list of instructions VisionClaw
+		# learned by itself from what the user asked for more than once; each can be forgotten there.
+		self.learnedBtn = wx.Button(self, label=_("Instructions VisionClaw &learned by itself..."))
+		row.Add(self.learnedBtn, flag=wx.LEFT, border=10)
+		self.learnedBtn.Bind(wx.EVT_BUTTON, lambda e: self.showLearned())
+		self.learnedBtn.Enable(learnedLines is not None)
 		main.Add(row, flag=wx.LEFT | wx.RIGHT | wx.TOP, border=10)
 		buttons = wx.BoxSizer(wx.HORIZONTAL)
 		okBtn = wx.Button(self, wx.ID_OK)
@@ -1000,6 +1172,13 @@ class AnswersDialog(wx.Dialog):
 		self.list.SetSelection(0)
 		self.show(0)
 		self.list.SetFocus()
+
+	def showLearned(self):
+		"""The instructions VisionClaw learned by itself, in a list; one can be forgotten."""
+		if self._learnedLines is None:
+			return
+		self._learnedDialog = LearnedLinesDialog(self, self._learnedLines, self._forgetLine)
+		self._learnedDialog.Show()
 
 	def _changed(self, key):
 		text = " ".join(str(self._values.get(key) or "").split())

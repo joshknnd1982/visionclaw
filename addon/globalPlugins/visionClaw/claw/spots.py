@@ -220,6 +220,91 @@ def squares(image, scale=1.0):
 	return [{"box": box, "ticked": ticked} for box, ticked in sorted(found, key=lambda item: (item[0][1], item[0][0]))]
 
 
+# The width of a printed radio button's ring, from and to, at 100 percent (2026-11-24).
+MIN_RING, MAX_RING = 9, 26
+# How much of a ring's box its own ink may fill: a ring is a thin line round an empty middle, a dot is filled.
+RING_FILL = 0.45
+
+
+def _component(rows, width, height, seen, x, y, most):
+	"""The ink joined to one pixel, corners included: (its pixels, its box), or None where it is larger than most."""
+	stack, pixels_ = [(x, y)], []
+	seen[y * width + x] = 1
+	left = right = x
+	top = bottom = y
+	while stack:
+		px, py = stack.pop()
+		pixels_.append((px, py))
+		if len(pixels_) > most:
+			return None
+		left, right, top, bottom = min(left, px), max(right, px), min(top, py), max(bottom, py)
+		for nx in (px - 1, px, px + 1):
+			for ny in (py - 1, py, py + 1):
+				if 0 <= nx < width and 0 <= ny < height and not seen[ny * width + nx] and rows[ny][nx]:
+					seen[ny * width + nx] = 1
+					stack.append((nx, ny))
+	return pixels_, (left, top, right + 1, bottom + 1)
+
+
+def circles(image, scale=1.0, words=()):
+	"""The small printed rings in a picture, as a paper form's radio buttons are: {"box": (left, top, right, bottom),
+	"chosen": whether a dot is drawn inside}, from the top down. A ring is ink round an empty middle, about as wide as
+	tall, with its corners empty; a square has ink in its corners. A ring inside a word read from the picture is a
+	letter, as O is, and is left out: words are the lines of words ocr.py gives."""
+	width, height, rows = _rows(image)
+	low, high = pixels(MIN_RING, scale), pixels(MAX_RING, scale)
+	letters = [(word["x"] - 1, word["y"] - 1, word["x"] + word["width"] + 1, word["y"] + word["height"] + 1)
+		for line in (words or ()) for word in line]
+	seen = bytearray(width * height)
+	found = []
+	for y in range(height):
+		x = rows[y].find(b"\x01")
+		while x != -1:
+			if not seen[y * width + x]:
+				part = _component(rows, width, height, seen, x, y, 4 * high * high)
+				if part is not None:
+					ring = _ring(rows, part, low, high)
+					if ring is not None:
+						middle = middleOf(ring["box"])
+						if not any(left <= middle[0] <= right and top <= middle[1] <= bottom for left, top, right, bottom in letters):
+							found.append(ring)
+			x = rows[y].find(b"\x01", x + 1)
+	return sorted(found, key=lambda ring: (ring["box"][1], ring["box"][0]))
+
+
+def _ring(rows, part, low, high):
+	"""The ring one piece of ink makes, or None where it is no ring."""
+	pixels_, (left, top, right, bottom) = part
+	wide, tall = right - left, bottom - top
+	if not (low <= wide <= high and low <= tall <= high) or not 0.8 <= wide / tall <= 1.25:
+		return None
+	if len(pixels_) > RING_FILL * wide * tall:
+		return None
+	mine = set(pixels_)
+	# A circle's ink comes to about three tenths of its radius from each corner; a square's is in the corner itself.
+	corner = max(2, wide // 7)
+	for cx, cy in ((left, top), (right - corner, top), (left, bottom - corner), (right - corner, bottom - corner)):
+		if any((x, y) in mine for x in range(cx, cx + corner) for y in range(cy, cy + corner)):
+			return None
+	# Its ink goes round: on the middle row at both ends, on the middle column at the top and at the bottom.
+	midY, midX = (top + bottom) // 2, (left + right) // 2
+	sideLeft = any((x, midY) in mine for x in range(left, left + max(2, wide // 4)))
+	sideRight = any((x, midY) in mine for x in range(right - max(2, wide // 4), right))
+	sideTop = any((midX, y) in mine for y in range(top, top + max(2, tall // 4)))
+	sideBottom = any((midX, y) in mine for y in range(bottom - max(2, tall // 4), bottom))
+	if not (sideLeft and sideRight and sideTop and sideBottom):
+		return None
+	inner = max(1, wide // 4)
+	chosen = _inkShare(rows, top + inner + 1, bottom - inner - 1, left + inner + 1, right - inner - 1) > 0.25
+	return {"box": (left, top, right, bottom), "chosen": chosen}
+
+
+def circleFor(label, found):
+	"""The radio button that belongs to a label: the nearest ring on the label's own line, before it or after it, or
+	None; found is what circles() gave. The same rule as for a check box (squareFor)."""
+	return squareFor(label, found)
+
+
 def blankFor(label, found, side=ANY):
 	"""The line to write on that belongs to a label: (the rule, how it lies to the label: NEXT, UNDER or ABOVE), or
 	None. label is the label's box; found is what rules() gave. To the right on the same line first; else the

@@ -305,6 +305,14 @@ def pickPage(names, page):
 	return found[0] if len(found) == 1 else (found[0] if found else None)
 
 
+def titleNames(title, page):
+	"""Whether a window's title names a page of it, word for word: NVDA's own settings say the page in their title
+	("NVDA Settings: Privacy and Security (normal configuration)"). Found inside NVDA on 2026-11-25: the page was shown, and
+	VisionClaw said it was not, because its item in the list of pages did not report itself as selected."""
+	page = " ".join(str(page or "").replace("&", "").lower().split())
+	return bool(page) and page in " ".join(str(title or "").replace("&", "").lower().split())
+
+
 def windowFits(title, name):
 	"""Whether a window's title is the one the user named: every telling word of the name is in the title."""
 	if name is None or name == "":

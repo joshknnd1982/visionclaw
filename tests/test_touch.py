@@ -277,6 +277,15 @@ assert json.load(open(path, encoding="utf-8")) == {"doom": {"mouse": "view", "sp
 again.set("doom", "mouse", None)
 again.set("doom", "speed", None)
 assert again.mouse("doom") == direct.PLAIN and "doom" not in json.load(open(path, encoding="utf-8"))
+# Read back from the disk (CLAUDE.md, "One small thing, then check it"): what the file holds, not what is in memory.
+assert again.kept("doom", "mouse", None) and again.kept("maps", "touch", {"pinch": "the mouse wheel"})
+assert not again.kept("maps", "touch", {"pinch": "two fingers"}) and not again.kept("doom", "mouse", direct.VIEW)
+again._path = tempfile.mkdtemp(prefix="vcways-dir-")
+again.set("doom", "mouse", direct.VIEW)
+assert again.mouse("doom") == direct.VIEW and not again.kept("doom", "mouse", direct.VIEW)
+os.rmdir(again._path)
+again._path = path
+again.set("doom", "mouse", None)
 assert again.forget("maps") and not again.forget("maps") and again.lines() == []
 # A file that is broken, or holds something else, is nothing kept; and a made-up way is the usual one.
 with open(path, "w", encoding="utf-8") as f:

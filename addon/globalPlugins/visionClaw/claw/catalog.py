@@ -19,8 +19,10 @@
 import json
 import os
 import re
+import time
 
 from .. import net
+from . import safewrite
 
 VISION, CODER = "vision", "coder"
 _HF = "https://huggingface.co/{repo}/resolve/{rev}/{name}"
@@ -42,6 +44,91 @@ _C7 = ("Qwen/Qwen2.5-Coder-7B-Instruct-GGUF", "13fb94bfda8c8cf22497dc57b78f391a9
 # pictures (Qwen3.5, 3.6 and 3.8 go from 9B to 27B; Qwen3-VL from 8B to 32B), so the model for hard cases reads and
 # writes text only: what NVDA and Windows report about a control, and add-ons. Qwen's own conversion, one file per quant.
 _Q3_14B = ("Qwen/Qwen3-14B-GGUF", "530227a7d994db8eca5ab5ced2fb692b614357fd")
+
+# Added on 2026-11-21 (the owner: "add more models for the user to choose from at q4_k_m and q6_k quant choices; both
+# standard and abliterated or uncensored if they exist. Add some modern qwen mixture of expert mmoe models 3.5 and 3.6
+# series"). Every revision, size and SHA-256 was read from Hugging Face's API (/api/models/<repo>?blobs=true) that day,
+# and every licence there is Apache 2.0. The comment after each repository is its architecture and its parameters in
+# all, as Hugging Face reads them from the file; the bundled engine (build 11435) knows every one of these
+# architectures (read from its llama.dll the same day).
+# Mixture of experts: Qwen3.5 35B A3B, Qwen3.6 35B A3B, Qwen3-VL 30B A3B Instruct and Qwen3-Coder 30B A3B Instruct, from
+# Unsloth's conversions. Unsloth publishes Qwen3.6 35B A3B only in its dynamic quants, UD-Q4_K_M and UD-Q6_K: Q4_K_M and
+# Q6_K with some layers kept larger. The Qwen team's own Qwen3-VL conversion has no Q6_K, so Unsloth's is used.
+# Abliterated: huihui-ai's abliterations, in which the model's habit of refusing was taken out, converted by mradermacher;
+# one for every built-in model where both quants exist. Qwen3 14B is huihui-ai's second version (v2).
+# Each: ((repository, revision), Q4_K_M file, Q6_K file, vision projector file or None), a file as (name, size, SHA-256).
+_ADDED = {
+	"qwen3.5-35b-a3b": (("unsloth/Qwen3.5-35B-A3B-GGUF", "bc014a17be43adabd7066b7a86075ff935c6a4e2"),  # qwen35moe, 34660610688 parameters
+		("Qwen3.5-35B-A3B-Q4_K_M.gguf", 22016023168, "3b46d1066bc91cc2d613e3bc22ce691dd77e6f0d33c9060690d24ce6de494375"),
+		("Qwen3.5-35B-A3B-Q6_K.gguf", 28852861568, "56ddab06cc049b66fee8cff294c0b0e5e848f3381ed0da1a3a16a7bd80e8280a"),
+		("mmproj-F16.gguf", 899283648, "a516ab92e8240da4734d68352bdfba84c16e830ee40010b8fac80d69c77272ff")),
+	"qwen3.6-35b-a3b": (("unsloth/Qwen3.6-35B-A3B-GGUF", "a483e9e6cbd595906af30beda3187c2663a1118c"),  # qwen35moe, 34660610688 parameters
+		("Qwen3.6-35B-A3B-UD-Q4_K_M.gguf", 22134528992, "ac0e2c1189e055faa36eff361580e79c5bd6f8e76bffb4ce547f167d53e31a61"),
+		("Qwen3.6-35B-A3B-UD-Q6_K.gguf", 29308320736, "4fe53b148b46f9b88830e2a3055c5b15c3a4d1e3ddc9a1384a108d8b9d59f043"),
+		("mmproj-F16.gguf", 899283680, "8971ee4f331ff0a4c609374f32984b3d4e6dc086c0aa35f1d637fad1829e887f")),
+	"qwen3-vl-30b-a3b": (("unsloth/Qwen3-VL-30B-A3B-Instruct-GGUF", "0af19e7479857aa7f3246466a4ad16c7e7299639"),  # qwen3vlmoe, 30532122624 parameters
+		("Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf", 18556688096, "7ea0a652b4bda1c1911a93a79a7cd98b92011dfea078e87328285294b2b4ab44"),
+		("Qwen3-VL-30B-A3B-Instruct-Q6_K.gguf", 25092533984, "b451503c305bf6af2dd891edde8d33acc02dc82ae664a783ecc2642c1bcbe11c"),
+		("mmproj-F16.gguf", 1083500224, "9f248089357599a08a23af40cb5ce0030de14a2e119b7ef57f66cb339bd20819")),
+	"qwen3-coder-30b-a3b": (("unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF", "b17cb02dd882d5b6ab62fc777ad2995f19668350"),  # qwen3moe, 30532122624 parameters
+		("Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf", 18556689568, "fadc3e5f8d42bf7e894a785b05082e47daee4df26680389817e2093056f088ad"),
+		("Qwen3-Coder-30B-A3B-Instruct-Q6_K.gguf", 25092535456, "100b5121d09553fb1af3b873b21fb3ec3da5c306fc5cb09bd338c48e21b10875"),
+		None),
+	"qwen3.5-0.8b-abliterated": (("mradermacher/Huihui-Qwen3.5-0.8B-abliterated-GGUF", "a8afb4737641a05ee0d02b0cef43ac3b6404db28"),  # qwen35, 752393024 parameters
+		("Huihui-Qwen3.5-0.8B-abliterated.Q4_K_M.gguf", 527503840, "411e0f945a5d57c63f33bcb5bfa4d5c2711d1ce28cb7635201ac0c311a7dfdf0"),
+		("Huihui-Qwen3.5-0.8B-abliterated.Q6_K.gguf", 629744608, "631e126473dcd1452145cb4c203f873b3c3b3eb02e10f198fc1e2471ff225693"),
+		("Huihui-Qwen3.5-0.8B-abliterated.mmproj-f16.gguf", 204987168, "97f83d38af8508f8ea48b6fe10f120773b5a8760616a5c43f0f2d049ed4b3c90")),
+	"qwen3.5-2b-abliterated": (("mradermacher/Huihui-Qwen3.5-2B-abliterated-GGUF", "7f5aee7d2dc4df18bd67eab85ea81e0bc2e98a2c"),  # qwen35, 1881825088 parameters
+		("Huihui-Qwen3.5-2B-abliterated.Q4_K_M.gguf", 1270809024, "aa25eea787afe56a097268f7ed3460cb623e1901d2e89cd2b654cabb42f80636"),
+		("Huihui-Qwen3.5-2B-abliterated.Q6_K.gguf", 1556391360, "7774b240ec1e14990baa58ca844019778d130953b6db8c905b6b230961e3d96c"),
+		("Huihui-Qwen3.5-2B-abliterated.mmproj-f16.gguf", 668227200, "ca72dabcfb10c4954d533dd73e1365f790df0b9fe4941d9030b6a0d2c46abb7c")),
+	"qwen3.5-4b-abliterated": (("mradermacher/Huihui-Qwen3.5-4B-abliterated-GGUF", "9d3aebb998fcf084086a3d1c60c31035fcfbf8e1"),  # qwen35, 4205751296 parameters
+		("Huihui-Qwen3.5-4B-abliterated.Q4_K_M.gguf", 2707514688, "423f10b6ec2d99c3378143d7cd3b80eb4887b3ed92103103ac59173b404f4f7c"),
+		("Huihui-Qwen3.5-4B-abliterated.Q6_K.gguf", 3464056128, "8deb9dcea61455b5c2ca5523e08c41c5c5d884c6180e4536dd85f6b51c37c7c6"),
+		("Huihui-Qwen3.5-4B-abliterated.mmproj-f16.gguf", 672423552, "f14643c11f1e8244c59bca670e2a4c843be4234aa6bb88d0647dae7297798686")),
+	"qwen3.5-9b-abliterated": (("mradermacher/Huihui-Qwen3.5-9B-abliterated-GGUF", "419ca34f424adbd9276c09e0271cb6b718e8da1d"),  # qwen35, 8953803264 parameters
+		("Huihui-Qwen3.5-9B-abliterated.Q4_K_M.gguf", 5627045248, "ea1858ef4dc4b648b8dbb44612962a0333e945060dd0545ac0f28d7c4416e4b3"),
+		("Huihui-Qwen3.5-9B-abliterated.Q6_K.gguf", 7359260032, "c57ef5dc56ead87f054e808c14e4edbd4be60b3a32717cc38ea54e90dc296d2c"),
+		("Huihui-Qwen3.5-9B-abliterated.mmproj-f16.gguf", 918166016, "56f07ff42fc9ab24fc06a93dce5a48fb2dbe08bff1a1c6e519d50af450820148")),
+	"qwen3.5-35b-a3b-abliterated": (("mradermacher/Huihui-Qwen3.5-35B-A3B-abliterated-GGUF", "c7e3d847d132643fbde5fab97a08a48c578043ec"),  # qwen35moe, 34660610688 parameters
+		("Huihui-Qwen3.5-35B-A3B-abliterated.Q4_K_M.gguf", 21169118016, "f3321b73521fbab3b95c2b05d8ea940042933527d8056f7d1f6c3bf569011cea"),
+		("Huihui-Qwen3.5-35B-A3B-abliterated.Q6_K.gguf", 28514153280, "53183100bbeac453ae52bd81b126953ced67b217406e1cdabf620c54da883cbe"),
+		("Huihui-Qwen3.5-35B-A3B-abliterated.mmproj-f16.gguf", 899283616, "5d16c59baba77510779993dba610cc771280dfd7301f1d348ecdf50cb6171326")),
+	"qwen3.6-35b-a3b-abliterated": (("mradermacher/Huihui-Qwen3.6-35B-A3B-abliterated-GGUF", "0693fc2b47f66380f4b568b01e05195d22edd3a2"),  # qwen35moe, 34660610688 parameters
+		("Huihui-Qwen3.6-35B-A3B-abliterated.Q4_K_M.gguf", 21166758784, "fbaa4eb3e2365abffd495c5efa7df88c2b2a5088ba32cd2895973d130991e92b"),
+		("Huihui-Qwen3.6-35B-A3B-abliterated.Q6_K.gguf", 28514153344, "420f7a99363f9ac98b532aef0897096b0a68704180a6b8b680ee121bb76720ee"),
+		("Huihui-Qwen3.6-35B-A3B-abliterated.mmproj-f16.gguf", 899283616, "284a01871fea0abae77672967576d53717cf7fa465ba3eb9d6deb98521f943a6")),
+	"qwen3-vl-30b-a3b-abliterated": (("mradermacher/Huihui-Qwen3-VL-30B-A3B-Instruct-abliterated-GGUF", "142f6bfe954151b2142e8dd7609dc11dcf63ec22"),  # qwen3vlmoe, 30532122624 parameters
+		("Huihui-Qwen3-VL-30B-A3B-Instruct-abliterated.Q4_K_M.gguf", 18556688128, "157808caa031a7bb70451730afb8229c2c51bbfe573fa1e6f5cf64eccfca9f74"),
+		("Huihui-Qwen3-VL-30B-A3B-Instruct-abliterated.Q6_K.gguf", 25092534016, "80a66cef6bfde542c24f32405249a5d9213a1bb3611e2b77a182b5ae5575e99f"),
+		("Huihui-Qwen3-VL-30B-A3B-Instruct-abliterated.mmproj-f16.gguf", 1083500032, "4bfd655851a5609b29201154e0bd4fe5f9274073766b8ab35b3a8acba0dd77a7")),
+	"qwen3-coder-30b-a3b-abliterated": (("mradermacher/Huihui-Qwen3-Coder-30B-A3B-Instruct-abliterated-GGUF", "d7da518983e85529d7e7de7c9ef3901bcf9d8f51"),  # qwen3moe, 30532122624 parameters
+		("Huihui-Qwen3-Coder-30B-A3B-Instruct-abliterated.Q4_K_M.gguf", 18556689600, "78e46edeaa74d5557bcbb8a5da2d134fb448c4a5dcbee5ce12022484bde0705d"),
+		("Huihui-Qwen3-Coder-30B-A3B-Instruct-abliterated.Q6_K.gguf", 25092535488, "e003c747b938efe3239ccd1a49913f633313ea4a6c4498f83d6a3b35175ab4d8"),
+		None),
+	"qwen2.5-coder-0.5b-abliterated": (("mradermacher/Qwen2.5-Coder-0.5B-Instruct-abliterated-GGUF", "ba00c047b5580dc71ff76af2321f753f0c882e15"),  # qwen2, 494032768 parameters
+		("Qwen2.5-Coder-0.5B-Instruct-abliterated.Q4_K_M.gguf", 397808608, "382f58d920bdb6c59ca25c581be4138f47b5e6d906a5d41f58ce85253a455e73"),
+		("Qwen2.5-Coder-0.5B-Instruct-abliterated.Q6_K.gguf", 505737184, "59acebf7e6ddda16613ab206534e4ec0d8044fc3d5a921bf45c0b36292037912"),
+		None),
+	"qwen2.5-coder-1.5b-abliterated": (("mradermacher/Qwen2.5-Coder-1.5B-Instruct-abliterated-GGUF", "502d1522271c6c09b28543ea9226a0c28637927c"),  # qwen2, 1777088000 parameters
+		("Qwen2.5-Coder-1.5B-Instruct-abliterated.Q4_K_M.gguf", 1117321856, "bd511369c915b7732992dc24e416af0d52cf6735639c0c996557635cad3e7a73"),
+		("Qwen2.5-Coder-1.5B-Instruct-abliterated.Q6_K.gguf", 1464179840, "edaec50fc0562f795c0a408f1604f9dc856d05978edd97c6afd58ac539b13ada"),
+		None),
+	"qwen2.5-coder-7b-abliterated": (("mradermacher/Qwen2.5-Coder-7B-Instruct-abliterated-GGUF", "f9a10af6d18b4c26072b8e3ca8e64dd76139f6f7"),  # qwen2, 7615616512 parameters
+		("Qwen2.5-Coder-7B-Instruct-abliterated.Q4_K_M.gguf", 4683074560, "faa3bca10192d6186d8f0aed88232f28d1db3c0508444df8c79688de7e858458"),
+		("Qwen2.5-Coder-7B-Instruct-abliterated.Q6_K.gguf", 6254199808, "da8df8b79c7832531e1625599ffe3c50b7cfc28d8006a3d44762b3c0610fcf01"),
+		None),
+	"qwen3-14b-abliterated": (("mradermacher/Huihui-Qwen3-14B-abliterated-v2-GGUF", "daac977bbc287a398b4e46e190149142bb46c184"),  # qwen3, 14768307200 parameters
+		("Huihui-Qwen3-14B-abliterated-v2.Q4_K_M.gguf", 9001749792, "66effa781874858e2d2efefa8d6d1d5b7c16f808fe018fe67c57f9014c18668f"),
+		("Huihui-Qwen3-14B-abliterated-v2.Q6_K.gguf", 12121934112, "689193a7b56d598eb3929d5a9324bb0deef708c60b3f0f254a077172b5f69473"),
+		None),
+}
+
+
+def _moeFile(key, at, kind="model"):
+	"""One file of an added model: at 1 for its Q4_K_M file, 2 for its Q6_K file, 3 for its vision projector."""
+	(repo, rev), *files = _ADDED[key]
+	return _file(repo, rev, *files[at - 1], kind)
 
 _Q35_2B_MODEL = _file(*_Q35_2B, "Qwen3.5-2B-Q4_K_M.gguf", 1280835840,
 	"aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223")
@@ -80,6 +167,10 @@ _Q6_FILES = {
 	"qwen3-14b": _file(*_Q3_14B, "Qwen3-14B-Q6_K.gguf", 12121937248,
 		"ec1f1d1421d7636a23e17645cac6fda39ee4b5f1f11e42eb09238089705ef699"),
 }
+for _key in ("qwen3.5-35b-a3b", "qwen3.6-35b-a3b", "qwen3-vl-30b-a3b", "qwen3-coder-30b-a3b"):
+	_Q6_FILES[_key] = _file(*_ADDED[_key][0], *_ADDED[_key][2])
+_Q6_FILES["qwen3.5-35b-a3b-coder"] = _Q6_FILES["qwen3.5-35b-a3b"]
+_Q6_FILES["qwen3.6-35b-a3b-coder"] = _Q6_FILES["qwen3.6-35b-a3b"]
 _Q6_FILES["qwen3.5-4b-coder"] = _Q6_FILES["qwen3.5-4b"]
 _Q6_FILES["qwen3.5-9b-coder"] = _Q6_FILES["qwen3.5-9b"]
 
@@ -94,6 +185,14 @@ _Q6_FILES["qwen3.5-9b-coder"] = _Q6_FILES["qwen3.5-9b"]
 #   for everyday use, and used for one step when the chosen models could not do a hard job, after the user says yes
 #   (claw/hardcase.py). It may not fit on the graphics card; then it is split between the card and the processor.
 # quant: which quant its weights file is (QUANTS). The entries of one model in other quants follow it.
+# moe: True for a mixture-of-experts model: totalB billion parameters in all, of which only about activeB billion work for
+#   each word, so that it is about as fast as a small model and needs the memory of a large one. Larger than the
+#   graphics card, the engine keeps its experts on the processor and the rest on the card (backend.splits).
+# abliterated: True for a model whose habit of refusing was taken out (huihui-ai's abliteration), published by one of
+#   ABLITERATED_PUBLISHERS. Listed right after the model it comes from, and like it in everything else.
+# found: the day a model was found on Hugging Face's own lists by the button "Look for newer models" (findMoe), for a
+#   model VisionClaw's makers have not tried. Built-in models have no found.
+# Mixture-of-experts, abliterated and found models are offered, never suggested or picked by VisionClaw (suggestable).
 # The models of one role are listed from the smallest to the largest.
 _Q4_ENTRIES = [
 	{
@@ -133,6 +232,26 @@ _Q4_ENTRIES = [
 			_file(*_Q35_9B, "mmproj-F16.gguf", 918166080,
 				"f70dc3509053962b0d0d3ee8a7eacebf5d60aa560cad78254ae8698516ae029f", "mmproj"),
 		],
+	},
+	# The mixture-of-experts models that see pictures. memoryGb: the files and about 1 GB more for the context and the
+	# engine's working memory (2 GB for Qwen3-VL, which keeps more of each word); a rough figure, not measured.
+	{
+		"id": "qwen3-vl-30b-a3b", "quant": Q4, "dir": "qwen3-vl-30b-a3b", "role": VISION, "name": "Qwen3-VL 30B A3B Instruct",
+		"small": False, "moe": True, "activeB": 3.0, "totalB": 30.0, "thinking": False, "memoryGb": 20.3,
+		"maxContext": 16384, "licence": "Apache 2.0", "source": _ADDED["qwen3-vl-30b-a3b"][0][0],
+		"files": [_moeFile("qwen3-vl-30b-a3b", 1), _moeFile("qwen3-vl-30b-a3b", 3, "mmproj")],
+	},
+	{
+		"id": "qwen3.5-35b-a3b", "quant": Q4, "dir": "qwen3.5-35b-a3b", "role": VISION, "name": "Qwen3.5 35B A3B",
+		"small": False, "moe": True, "activeB": 3.0, "totalB": 35.0, "thinking": True, "memoryGb": 22.3,
+		"maxContext": 16384, "licence": "Apache 2.0", "source": _ADDED["qwen3.5-35b-a3b"][0][0],
+		"files": [_moeFile("qwen3.5-35b-a3b", 1), _moeFile("qwen3.5-35b-a3b", 3, "mmproj")],
+	},
+	{
+		"id": "qwen3.6-35b-a3b", "quant": Q4, "dir": "qwen3.6-35b-a3b", "role": VISION, "name": "Qwen3.6 35B A3B",
+		"small": False, "moe": True, "activeB": 3.0, "totalB": 35.0, "thinking": True, "memoryGb": 22.5,
+		"maxContext": 16384, "licence": "Apache 2.0", "source": _ADDED["qwen3.6-35b-a3b"][0][0],
+		"files": [_moeFile("qwen3.6-35b-a3b", 1), _moeFile("qwen3.6-35b-a3b", 3, "mmproj")],
 	},
 	{
 		"id": "qwen2.5-coder-0.5b", "quant": Q4, "dir": "qwen2.5-coder-0.5b", "role": CODER, "name": "Qwen2.5 Coder 0.5B",
@@ -182,6 +301,26 @@ _Q4_ENTRIES = [
 				"500a8806e85ee9c83f3ae08420295592451379b4f8cf2d0f41c15dffeb6b81f0"),
 		],
 	},
+	# The mixture-of-experts models for coding. memoryGb: the file and about 1.5 GB for 8192 tokens of context and the
+	# engine's working memory; a rough figure, not measured.
+	{
+		"id": "qwen3-coder-30b-a3b", "quant": Q4, "dir": "qwen3-coder-30b-a3b", "role": CODER,
+		"name": "Qwen3-Coder 30B A3B Instruct", "small": False, "moe": True, "activeB": 3.0, "totalB": 30.0,
+		"thinking": False, "memoryGb": 18.8, "maxContext": 32768, "licence": "Apache 2.0",
+		"source": _ADDED["qwen3-coder-30b-a3b"][0][0], "files": [_moeFile("qwen3-coder-30b-a3b", 1)],
+	},
+	{
+		"id": "qwen3.5-35b-a3b-coder", "quant": Q4, "dir": "qwen3.5-35b-a3b", "role": CODER,
+		"name": "Qwen3.5 35B A3B, used for coding", "small": False, "moe": True, "activeB": 3.0, "totalB": 35.0,
+		"thinking": True, "memoryGb": 21.5, "maxContext": 32768, "licence": "Apache 2.0",
+		"source": _ADDED["qwen3.5-35b-a3b"][0][0], "files": [_moeFile("qwen3.5-35b-a3b", 1)],
+	},
+	{
+		"id": "qwen3.6-35b-a3b-coder", "quant": Q4, "dir": "qwen3.6-35b-a3b", "role": CODER,
+		"name": "Qwen3.6 35B A3B, used for coding", "small": False, "moe": True, "activeB": 3.0, "totalB": 35.0,
+		"thinking": True, "memoryGb": 21.6, "maxContext": 32768, "licence": "Apache 2.0",
+		"source": _ADDED["qwen3.6-35b-a3b"][0][0], "files": [_moeFile("qwen3.6-35b-a3b", 1)],
+	},
 ]
 
 
@@ -195,11 +334,31 @@ def _inQuant(entry, quant, modelFile):
 		files=[modelFile] + [f for f in entry["files"] if f["kind"] != "model"])
 
 
+def _abliterated(entry):
+	"""The abliterated twin of a built-in model, in Q4_K_M, or None where there is none (_ADDED): the same model with its
+	habit of refusing taken out, in a folder of its own, like the model it comes from in everything else."""
+	key = f"{entry['dir']}-abliterated"
+	if key not in _ADDED:
+		return None
+	files = [_moeFile(key, 1)]
+	if any(f["kind"] == "mmproj" for f in entry["files"]):
+		files.append(_moeFile(key, 3, "mmproj"))
+	ident = entry["id"]
+	ident = f"{ident[:-6]}-abliterated-coder" if ident.endswith("-coder") else f"{ident}-abliterated"
+	head, sep, tail = entry["name"].partition(", ")
+	grown = (sum(f["size"] for f in files) - sum(f["size"] for f in entry["files"])) / 2 ** 30
+	return dict(entry, id=ident, dir=key, name=f"{head} abliterated{sep}{tail}", abliterated=True,
+		source=_ADDED[key][0][0], memoryGb=round(entry["memoryGb"] + grown, 1), files=files)
+
+
 CATALOG = []
 for _entry in _Q4_ENTRIES:
-	CATALOG.append(_entry)
-	CATALOG.append(_inQuant(_entry, Q6, _Q6_FILES[_entry["id"]]))
-del _entry
+	for _one, _six in ((_entry, _Q6_FILES[_entry["id"]]), (_abliterated(_entry), None)):
+		if _one is None:
+			continue
+		CATALOG.append(_one)
+		CATALOG.append(_inQuant(_one, Q6, _six or _moeFile(_one["dir"], 2)))
+del _entry, _one, _six, _key
 
 # VisionMate's vision data (Qwen3-VL 2B), if that add-on downloaded it on this computer. It is used where it is.
 VISIONMATE_ID = "visionmate-data"
@@ -217,11 +376,20 @@ _VISIONMATE = {
 LIST_URL = "https://raw.githubusercontent.com/joshknnd1982/visionclaw/main/models.json"
 LIST_FORMAT = 1
 # When the list in this version was last brought up to date with what the Qwen team has published.
-LIST_UPDATED = "2026-11-19"
+LIST_UPDATED = "2026-11-21"
 LIST_BYTES = 400000
 MAX_OFFERED = 40
+# The most found entries kept (findMoe): eight models, each in four entries at most, and a few more.
+MAX_FOUND = 48
 # Who may publish the files: the Qwen team itself, and Unsloth, whose conversions the built-in models use.
 PUBLISHERS = ("Qwen", "unsloth")
+# Who may publish an abliterated model, and only that: mradermacher, whose conversions of huihui-ai's abliterations the
+# built-in abliterated models use (the owner, 2026-11-21: "both standard and abliterated or uncensored if they exist").
+ABLITERATED_PUBLISHERS = ("mradermacher",)
+# The version of VisionClaw that knows mixture-of-experts and abliterated entries; an older one is told it needs a newer
+# VisionClaw (minVersion in the published list).
+MOE_VERSION = "1.23.0"
+_DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 LICENCE = "Apache 2.0"
 _ID = re.compile(r"^qwen[a-z0-9.-]{1,44}$")
 _FILE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{1,100}\.gguf$")
@@ -254,6 +422,60 @@ def quantOf(entry):
 def isEdge(entry):
 	"""Whether a model is kept for hard cases (the entry's edge), and so never suggested or picked for everyday use."""
 	return bool(entry) and entry.get("edge") is True
+
+
+def isMoe(entry):
+	"""Whether a model is a mixture of experts: many parameters in all, a few at a time."""
+	return bool(entry) and entry.get("moe") is True
+
+
+def isAbliterated(entry):
+	"""Whether a model is one whose habit of refusing was taken out."""
+	return bool(entry) and entry.get("abliterated") is True
+
+
+def isFound(entry):
+	"""Whether a model was found on Hugging Face's own lists, and so has not been tried by VisionClaw's makers."""
+	return bool(entry) and bool(entry.get("found"))
+
+
+# The mixtures of experts VisionClaw suggests, by the id of the model's vision entry, on a computer that can hold them
+# (canHold). Only a model that was measured, and only with the owner's yes: Qwen3.5 35B A3B, measured on 2026-11-21 on
+# every routing and answer set (1,143 of 1,220 right where Qwen3.5 9B was right on 1,131, asking the user 7 times where
+# the 9B asked 3, about four times as long; docs/STATUS.md). Asked whether VisionClaw should suggest it on computers that
+# can hold it, the owner said: "Suggest it".
+SUGGESTED_MOE = ("qwen3.5-35b-a3b",)
+# What Windows, NVDA and the programs that are open need beside a model, and what a graphics card keeps for itself and
+# the screen, in GB: the same figures as claw/fitcheck.py.
+HOLD_SPARE_GB, HOLD_CARD_SPARE_GB = 3.0, 1.0
+
+
+def _modelOf(entry):
+	"""The id of a model's vision entry in Q4_K_M, from any of its entries: qwen3.5-35b-a3b-coder-q6k is qwen3.5-35b-a3b."""
+	ident = str((entry or {}).get("id", ""))
+	for end in ("-q6k", "-coder"):
+		if ident.endswith(end):
+			ident = ident[:-len(end)]
+	return ident
+
+
+def suggestable(entry):
+	"""Whether VisionClaw may suggest a model by itself: not for hard cases, nothing abliterated and nothing found, and of
+	the mixtures of experts only those measured and said yes to (SUGGESTED_MOE). The user can always choose any of them."""
+	if not entry or isEdge(entry) or isAbliterated(entry) or isFound(entry):
+		return False
+	return not isMoe(entry) or _modelOf(entry) in SUGGESTED_MOE
+
+
+def canHold(entry, memoryGb, dedicatedMb):
+	"""Whether this computer can hold a mixture of experts that is suggested: a dedicated graphics card, on which it was
+	measured (without one, it reads a request far more slowly), and the computer's memory and the card's together with room
+	for Windows and NVDA beside it, for the model with its vision projector, as one model for both jobs."""
+	if not dedicatedMb or not memoryGb:
+		return False
+	need = max((e["memoryGb"] for e in CATALOG if e["dir"] == entry.get("dir") and quantOf(e) == quantOf(entry)),
+		default=entry.get("memoryGb", 99))
+	return memoryGb - HOLD_SPARE_GB + max(0.0, dedicatedMb / 1024 - HOLD_CARD_SPARE_GB) >= need
 
 
 def _modelKey(entry):
@@ -345,7 +567,18 @@ def checkEntry(raw):
 	_need(isinstance(name, str) and 3 <= len(name) <= 60 and name.isprintable() and "qwen" in name.lower(), "the name is not allowed")
 	_need(raw.get("licence") == LICENCE, "the licence is not Apache 2.0")
 	source = raw.get("source")
-	_need(isinstance(source, str) and source.count("/") == 1 and source.split("/")[0] in PUBLISHERS, "the publisher is not known")
+	abliterated = raw.get("abliterated") is True
+	_need(raw.get("abliterated") in (None, False, True), "abliterated is not yes or no")
+	publishers = ABLITERATED_PUBLISHERS if abliterated else PUBLISHERS
+	_need(isinstance(source, str) and source.count("/") == 1 and source.split("/")[0] in publishers, "the publisher is not known")
+	moe = raw.get("moe") is True
+	_need(raw.get("moe") in (None, False, True), "moe is not yes or no")
+	active, total = raw.get("activeB"), raw.get("totalB")
+	if moe:
+		_need(isinstance(active, (int, float)) and not isinstance(active, bool) and 0.1 <= active <= 64, "the active parameters are not allowed")
+		_need(isinstance(total, (int, float)) and not isinstance(total, bool) and active < total <= 1000, "the parameters in all are not allowed")
+	foundOn = raw.get("found", "")
+	_need(foundOn == "" or (isinstance(foundOn, str) and _DAY.match(foundOn)), "the day it was found is not a day")
 	memory, context = raw.get("memoryGb"), raw.get("maxContext")
 	_need(isinstance(memory, (int, float)) and not isinstance(memory, bool) and 0.3 <= memory <= 64, "the memory figure is not allowed")
 	_need(isinstance(context, int) and not isinstance(context, bool) and 2048 <= context <= 131072, "the context size is not allowed")
@@ -360,6 +593,7 @@ def checkEntry(raw):
 		_need(isinstance(f, dict) and f.get("kind") in ("model", "mmproj"), "a file's kind is unknown")
 		fileName, size, sha, url = f.get("name"), f.get("size"), f.get("sha256"), f.get("url")
 		_need(isinstance(fileName, str) and _FILE_NAME.match(fileName), "a file's name is not allowed")
+		_need(not abliterated or f["kind"] != "model" or "abliterated" in fileName.lower(), "an abliterated model's file is not named so")
 		_need(isinstance(size, int) and not isinstance(size, bool) and 50 * 2 ** 20 <= size <= 40 * 2 ** 30, "a file's size is not allowed")
 		_need(isinstance(sha, str) and _SHA256.match(sha), "a file has no SHA-256")
 		found = _FILE_URL.match(url) if isinstance(url, str) else None
@@ -381,6 +615,12 @@ def checkEntry(raw):
 		entry["suggest"] = False
 	if raw.get("edge") is True:
 		entry["edge"] = True
+	if moe:
+		entry.update(moe=True, activeB=float(active), totalB=float(total))
+	if abliterated:
+		entry["abliterated"] = True
+	if foundOn:
+		entry["found"] = foundOn
 	if needs:
 		entry["minVersion"] = needs
 	if quant:
@@ -428,11 +668,237 @@ def readList(data, version=""):
 	return entries, tooNew, refused, updated if isinstance(updated, str) and len(updated) <= 20 and updated.isprintable() else ""
 
 
+# --- New mixture-of-experts models on Hugging Face's own lists ---
+# The owner, 2026-11-21: "have visionclaw look for new qwen mmoe models too so when a new one comes out, user can easily
+# download it right from visionclaw." Read only when the user presses "Look for newer models" and says yes (the eighth
+# exception under "Local only" in CLAUDE.md). Nothing but these addresses is ever read, and what comes back is data: an
+# entry is made of it only where checkEntry passes it like any other.
+
+_HF_API = "https://huggingface.co/api/models"
+# (publisher, address) of each list read, newest first: the Qwen team's GGUF files, Unsloth's GGUF files of Qwen models,
+# and mradermacher's GGUF files of huihui-ai's abliterated Qwen models.
+HF_LISTINGS = (
+	("Qwen", _HF_API + "?author=Qwen&filter=gguf&sort=createdAt&direction=-1&limit=100"),
+	("unsloth", _HF_API + "?author=unsloth&search=Qwen&filter=gguf&sort=createdAt&direction=-1&limit=100"),
+	("mradermacher", _HF_API + "?author=mradermacher&search=Huihui-Qwen&filter=gguf&sort=createdAt&direction=-1&limit=100"),
+)
+# The facts of one repository: its revision, licence, architecture and every file with its size and SHA-256.
+HF_REPO = _HF_API + "/{repo}?blobs=true"
+# At most this many repositories are read for one look; looking again reads the next ones.
+HF_MAX_REPOS = 8
+HF_LIST_BYTES = 2000000
+HF_REPO_BYTES = 2000000
+# The largest found mixture of experts, in billions of parameters in all, read from its name: its Q6_K, about 0.83 bytes a
+# parameter (Qwen3.5 35B A3B: 28.9 GB), stays one file of at most 40 GiB (checkEntry).
+MOE_MAX_TOTAL_B = 48
+# The mixture-of-experts architectures the bundled engine knows, read from its llama.dll (build 11435) on 2026-11-21.
+# A found model of another architecture needs a newer engine, and so a newer VisionClaw. Bring this up to date when a
+# newer engine is bundled, from its llama.dll, never from memory.
+ENGINE_ARCHITECTURES = ("qwen2moe", "qwen3moe", "qwen3next", "qwen35moe", "qwen3vlmoe")
+# Whether the engine in use knows an architecture that is not in the list above: set by the add-on to a function that
+# reads the llama.dll of the engine in use in the same way (claw/engines.knows, engineupdate.py), so that a newer build
+# of llama.cpp downloaded here lets a newer kind of model be offered without a newer VisionClaw. None: the list counts.
+engineKnows = None
+
+
+def knownArchitecture(name):
+	"""Whether the engine in use can run a model of this architecture: one of the list, or one its llama.dll names."""
+	if name in ENGINE_ARCHITECTURES:
+		return True
+	try:
+		return bool(engineKnows is not None and engineKnows(name))
+	except Exception:
+		return False
+# Architectures whose models have their own thinking, switched on and off like Qwen3.5's. Of qwen3moe, a model without
+# Instruct or Coder in its name is one of these too (Qwen3 30B A3B); one with them never thinks.
+_THINKING_ARCHITECTURES = ("qwen35moe",)
+# A Qwen mixture of experts: Qwen<version>[-<kind>...]-<total>B-A<active>B[-Instruct[-<date>]], for huihui-ai's
+# abliteration with Huihui- before it and -abliterated after it. A model that always thinks ("-Thinking") is left out:
+# VisionClaw asks most of its small questions with thinking off, and such a model cannot answer them so.
+_MOE_NAME = re.compile(
+	r"^(?P<huihui>Huihui-)?(?P<base>Qwen\d+(?:\.\d+)?(?:-[A-Za-z]+)*-(?P<total>\d+(?:\.\d+)?)B-A(?P<active>\d+(?:\.\d+)?)B"
+	r"(?:-Instruct(?:-\d{4})?)?)(?P<abl>-abliterated(?:-v\d+)?)?-GGUF$")
+_F16 = re.compile(r"(^|[-_.])f16([-.]|$)")
+_REVISION = re.compile(r"^[0-9a-f]{40}$")
+
+
+class NeedsNewer(Exception):
+	"""A found model of an architecture the bundled engine does not know."""
+
+
+def moeName(repo):
+	"""(the key a found model is known by, its name in words, billions in all, billions at a time, abliterated) of a
+	repository that holds a Qwen mixture of experts as GGUF files, or None. The Qwen team and Unsloth publish standard
+	models only, mradermacher abliterated ones of huihui-ai only."""
+	owner, _sep, name = str(repo or "").partition("/")
+	found = _MOE_NAME.match(name)
+	if not found:
+		return None
+	abliterated = bool(found.group("abl"))
+	if owner in PUBLISHERS:
+		if abliterated or found.group("huihui"):
+			return None
+	elif owner not in ABLITERATED_PUBLISHERS or not (abliterated and found.group("huihui")):
+		return None
+	total, active, base = float(found.group("total")), float(found.group("active")), found.group("base")
+	if total > MOE_MAX_TOTAL_B or active >= total:
+		return None
+	head, _sep, rest = base.partition(f"-{found.group('total')}B-")
+	words = f"{head} {found.group('total')}B {rest.replace('-', ' ')}" + (" abliterated" if abliterated else "")
+	return base.lower() + ("-abliterated" if abliterated else ""), words, total, active, abliterated
+
+
+def _ggufFiles(info, repo, rev):
+	"""The GGUF files at the top of a repository, as {name: file entry}, only those with a size and a SHA-256."""
+	found = {}
+	for s in info.get("siblings") or ():
+		name = s.get("rfilename") if isinstance(s, dict) else None
+		lfs = s.get("lfs") if isinstance(s, dict) else None
+		if not isinstance(name, str) or "/" in name or not _FILE_NAME.match(name) or not isinstance(lfs, dict):
+			continue
+		size, sha = lfs.get("size", s.get("size")), lfs.get("sha256")
+		if isinstance(size, int) and not isinstance(size, bool) and isinstance(sha, str) and _SHA256.match(sha):
+			found[name] = _file(repo, rev, name, size, sha)
+	return found
+
+
+def _quantFile(files, quant):
+	"""The one file of a quant: its plain file before Unsloth's dynamic one, never a file split into parts."""
+	named = sorted((n for n in files if _namesQuant(n, quant) and "mmproj" not in n.lower() and "-of-" not in n.lower()),
+		key=lambda n: ("UD-" in n.upper(), len(n), n))
+	if not named:
+		raise ValueError(f"it has no {quant} file")
+	return files[named[0]]
+
+
+def foundEntries(info, today):
+	"""The entries of one found repository (its facts from HF_REPO), each checked by checkEntry: a model that sees
+	pictures as a vision entry and an entry "used for coding" of the same file, a model of text as a coder entry; each in
+	Q4_K_M and Q6_K. Raises ValueError where it may not be offered, NeedsNewer where the engine does not know it."""
+	_need(isinstance(info, dict), "the facts are not a repository's")
+	repo, rev = info.get("id"), info.get("sha")
+	named = moeName(repo)
+	_need(named is not None, "it is no Qwen mixture of experts of a known publisher")
+	key, words, total, active, abliterated = named
+	_need(isinstance(rev, str) and _REVISION.match(rev) is not None, "it has no revision")
+	card = info.get("cardData") if isinstance(info.get("cardData"), dict) else {}
+	licence = card.get("license")
+	_need(licence == "apache-2.0" or licence == ["apache-2.0"], "its licence is not Apache 2.0")
+	bases = card.get("base_model")
+	bases = [b.lower() for b in ([bases] if isinstance(bases, str) else bases if isinstance(bases, list) else []) if isinstance(b, str)]
+	if abliterated:
+		_need(any(b.startswith("huihui-ai/") for b in bases), "it is not huihui-ai's abliteration")
+	elif not repo.startswith("Qwen/"):
+		# Unsloth's conversion of the Qwen team's own model, never of a model others made from one (a pruned one, say).
+		_need(f"qwen/{key}" in bases, "it is not a conversion of the Qwen team's own model")
+	gguf = info.get("gguf") if isinstance(info.get("gguf"), dict) else {}
+	if not knownArchitecture(gguf.get("architecture")):
+		raise NeedsNewer(str(gguf.get("architecture")))
+	files = _ggufFiles(info, repo, rev)
+	four, six = _quantFile(files, Q4), _quantFile(files, Q6)
+	projectors = sorted(n for n in files if "mmproj" in n.lower() and _F16.search(n.lower()))
+	thinking = gguf["architecture"] in _THINKING_ARCHITECTURES or (
+		gguf["architecture"] == "qwen3moe" and "instruct" not in key and "coder" not in key)
+	common = {"quant": Q4, "dir": key, "small": False, "moe": True, "activeB": active, "totalB": total,
+		"thinking": thinking, "licence": LICENCE, "source": repo, "found": today}
+	if abliterated:
+		common["abliterated"] = True
+	gb = four["size"] / 2 ** 30
+	made = []
+	if projectors:
+		projector = dict(files[projectors[0]], kind="mmproj")
+		vision = dict(common, id=key, role=VISION, name=words, maxContext=16384, files=[four, projector],
+			memoryGb=round(gb + projector["size"] / 2 ** 30 + 1.5, 1))
+		coder = dict(common, id=f"{key}-coder", role=CODER, name=f"{words}, used for coding", maxContext=32768,
+			files=[four], memoryGb=round(gb + 1.5, 1))
+		made += [vision, _inQuant(vision, Q6, six), coder, _inQuant(coder, Q6, six)]
+	else:
+		coder = dict(common, id=key, role=CODER, name=words, maxContext=32768, files=[four], memoryGb=round(gb + 1.5, 1))
+		made += [coder, _inQuant(coder, Q6, six)]
+	return [checkEntry(entry) for entry in made]
+
+
+def findMoe(fetch, known, today=None):
+	"""Look on Hugging Face's own lists (HF_LISTINGS) for Qwen mixture-of-experts models not offered yet, newest first,
+	the Qwen team's own conversion before Unsloth's, and read at most HF_MAX_REPOS of them. Only ever called when the user
+	asked and said yes. fetch(url) returns Python data. known: the entries offered now. Returns a dictionary: entries (the
+	new entries), names (their models, once each), tooNew (how many need a newer VisionClaw), refused (how many could not
+	be offered, with why in reasons), more (whether there were more than could be read this time), read (the addresses).
+	Raises OSError if Hugging Face cannot be reached, ValueError if a list cannot be read."""
+	today = today or time.strftime("%Y-%m-%d")
+	known = list(known)
+	knownKeys = {named[0] for named in (moeName(e.get("source")) for e in known) if named}
+	knownIds = {e.get("id") for e in known}
+	candidates, read = {}, []
+	for order, (_publisher, url) in enumerate(HF_LISTINGS):
+		read.append(url)
+		listing = fetch(url)
+		_need(isinstance(listing, list), "Hugging Face's list is not in a form VisionClaw can read.")
+		for item in listing[:200]:
+			repo = item.get("id") if isinstance(item, dict) else None
+			named = moeName(repo)
+			if named is None or named[0] in knownKeys or named[0] in knownIds:
+				continue
+			when = item.get("createdAt") if isinstance(item.get("createdAt"), str) else ""
+			candidates.setdefault(named[0], []).append((order, when, repo))
+	keys = sorted(candidates, key=lambda k: max(when for _o, when, _r in candidates[k]), reverse=True)
+	entries, names, tooNew, refused, reasons, reads, more = [], [], 0, 0, [], 0, False
+	for key in keys:
+		if reads >= HF_MAX_REPOS:
+			more = True
+			break
+		done = False
+		for _order, _when, repo in sorted(candidates[key]):
+			if reads >= HF_MAX_REPOS:
+				more = True
+				break
+			reads += 1
+			url = HF_REPO.format(repo=repo)
+			read.append(url)
+			try:
+				made = foundEntries(fetch(url), today)
+			except NeedsNewer:
+				tooNew += 1
+				done = True
+				break
+			except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+				reasons.append(f"{repo}: {e}")
+				continue
+			if not _fits(made[0], CATALOG + known + entries):
+				reasons.append(f"{repo}: a file of the same name is another file")
+				continue
+			entries += made
+			names.append(modelName(made[0]))
+			done = True
+			break
+		if not done and not more:
+			refused += 1
+	return {"entries": entries, "names": names, "tooNew": tooNew, "refused": refused, "reasons": reasons,
+		"more": more, "read": read}
+
+
+def readFound(raw, known):
+	"""The found entries kept on the disk, checked again like fresh ones: each must pass checkEntry, say the day it was
+	found, and not be offered already."""
+	entries, ids = [], {e["id"] for e in known}
+	for item in raw if isinstance(raw, list) else ():
+		try:
+			entry = checkEntry(item)
+		except ValueError:
+			continue
+		if entry.get("found") and entry["id"] not in ids and len(entries) < MAX_FOUND and _fits(entry, list(known) + entries):
+			ids.add(entry["id"])
+			entries.append(entry)
+	return entries
+
+
 def publishedList():
 	"""The list as it is published on VisionClaw's page: every built-in model, so that an older VisionClaw is
-	offered the models a newer one has built in. models.json in the repository must be exactly this."""
+	offered the models a newer one has built in. models.json in the repository must be exactly this. A mixture of experts
+	and an abliterated model need MOE_VERSION: an older VisionClaw says that it needs a newer one, instead of offering a
+	model it knows nothing about (an older one refuses mradermacher anyway)."""
 	return {"format": LIST_FORMAT, "updated": LIST_UPDATED, "models": [
-		{key: value for key, value in entry.items()} for entry in CATALOG]}
+		dict(entry, minVersion=MOE_VERSION) if isMoe(entry) or isAbliterated(entry) else dict(entry) for entry in CATALOG]}
 
 
 class Catalog:
@@ -446,17 +912,33 @@ class Catalog:
 	def _listPath(self):
 		return os.path.join(self.modelsDir, "offered.json")
 
+	def _saved(self):
+		try:
+			with open(self._listPath(), encoding="utf-8") as f:
+				saved = json.load(f)
+			return saved if isinstance(saved, dict) else {}
+		except (OSError, ValueError):
+			return {}
+
+	def _keep(self, saved):
+		os.makedirs(self.modelsDir, exist_ok=True)
+		with safewrite.atomic(self._listPath(), encoding="utf-8") as f:
+			json.dump(saved, f, indent=1)
+		# What was just kept is read back and checked at once, and held from then on like a list read at the start.
+		self._offered = None
+		self.offered()
+
 	def offered(self):
-		"""The models from the list that was last fetched, beyond the built-in ones. The saved list is checked
-		again each time it is read, like a fresh one."""
+		"""The models from the list that was last fetched, then those found on Hugging Face's lists, beyond the
+		built-in ones. What is saved is checked again each time it is read, like a fresh list."""
 		if self._offered is None:
-			self._offered = []
+			listed = []
+			saved = self._saved()
 			try:
-				with open(self._listPath(), encoding="utf-8") as f:
-					saved = json.load(f)
-				self._offered = readList(saved, saved.get("forVersion", ""))[0]
-			except (OSError, ValueError, AttributeError):
+				listed = readList(saved, saved.get("forVersion", ""))[0]
+			except (ValueError, AttributeError):
 				pass
+			self._offered = listed + readFound(saved.get("found"), CATALOG + listed)
 		return self._offered
 
 	def all(self):
@@ -473,16 +955,29 @@ class Catalog:
 		data = fetch(LIST_URL)
 		entries, tooNew, refused, updated = readList(data, version)
 		before = {entry["id"] for entry in self.offered()}
-		os.makedirs(self.modelsDir, exist_ok=True)
-		tmp = self._listPath() + ".tmp"
-		with open(tmp, "w", encoding="utf-8") as f:
-			json.dump({"format": LIST_FORMAT, "updated": updated, "forVersion": str(version), "models": entries}, f, indent=1)
-		os.replace(tmp, self._listPath())
-		self._offered = entries
+		found = self._saved().get("found", [])
+		self._keep({"format": LIST_FORMAT, "updated": updated, "forVersion": str(version), "models": entries,
+			"found": found if isinstance(found, list) else []})
 		return {
 			"new": [entry["name"] for entry in entries if entry["id"] not in before], "tooNew": tooNew,
 			"refused": refused, "updated": updated,
 		}
+
+	def lookMoe(self, fetch=None, today=None):
+		"""Look on Hugging Face's own lists for Qwen mixture-of-experts models not offered yet (findMoe), and keep what
+		was found beside the fetched list. Only ever called when the user asked for it and said yes. Returns what
+		findMoe returns. Raises OSError if Hugging Face cannot be reached, ValueError if a list cannot be read; then
+		nothing is changed."""
+		if fetch is None:
+			lists = {url for _publisher, url in HF_LISTINGS}
+			fetch = lambda url: net.fetchJson(url, limit=HF_LIST_BYTES if url in lists else HF_REPO_BYTES)  # noqa: E731
+		result = findMoe(fetch, self.all(), today)
+		if result["entries"]:
+			saved = self._saved()
+			kept = saved.get("found") if isinstance(saved.get("found"), list) else []
+			saved["found"] = (kept + result["entries"])[-MAX_FOUND:]
+			self._keep(saved)
+		return result
 
 	def _visionMatePaths(self):
 		if not self._visionMateDir:
@@ -714,11 +1209,18 @@ class Catalog:
 
 
 def recommend(role, memoryGb=None, dedicatedMb=0):
-	"""The catalog id to offer first: the larger model only where it clearly fits, in the suggested quant. Only
-	built-in models are suggested, since those are the ones that were tried, and never the very smallest."""
+	"""The catalog id to offer first: a measured mixture of experts where this computer can hold it (SUGGESTED_MOE,
+	canHold), for both jobs, so that one model is loaded; else the larger model only where it clearly fits; in the
+	suggested quant. Only built-in models are suggested, since those are the ones that were tried, and never the very
+	smallest."""
+	for ident in SUGGESTED_MOE:
+		moe = next((e for e in CATALOG if _modelOf(e) == ident and e["role"] == role and quantOf(e) == DEFAULT_QUANT
+			and suggestable(e)), None)
+		if moe is not None and canHold(moe, memoryGb, dedicatedMb):
+			return (variant(CATALOG, moe, suggestedQuant(moe)) or moe)["id"]
 	roomy = (dedicatedMb or 0) >= 11000 or (memoryGb or 0) >= 30
-	choices = [e for e in CATALOG if e["role"] == role and e.get("suggest", True) and not isEdge(e)
-		and quantOf(e) == DEFAULT_QUANT]
+	choices = [e for e in CATALOG if e["role"] == role and e.get("suggest", True) and suggestable(e)
+		and not isMoe(e) and quantOf(e) == DEFAULT_QUANT]
 	chosen = next((e for e in choices if e["small"] != roomy), choices[0])
 	# The quant too is only a suggestion: Q4_K_M, unless measuring showed another clearly better for this model.
 	return (variant(CATALOG, chosen, suggestedQuant(chosen)) or chosen)["id"]

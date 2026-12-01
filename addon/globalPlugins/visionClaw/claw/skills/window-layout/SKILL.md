@@ -5,6 +5,7 @@ when: layout, laid out, where things are, where everything is, arrangement, arra
 uses: describe, page_outline
 log: errors, objects
 lands: stay
+type: read
 ---
 
 Go from top to bottom, then left to right. Name each area by what it is for, such as a menu bar, a toolbar, a list, a side panel or a status bar, and say what is in it. Say where something is in plain words such as near the top left or below the list, never in pixels. Say which part has the focus.

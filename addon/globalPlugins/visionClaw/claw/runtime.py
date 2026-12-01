@@ -8,10 +8,11 @@
 # the processor so both stay loaded; only when there is no room anywhere do they take turns. No NVDA dependencies.
 
 import contextlib
+import os
 import threading
 import time
 
-from . import backend
+from . import backend, pace
 from .catalog import CODER, VISION, displayName
 from . import debuglog
 from ..engine import Engine, EngineError, imageMessages
@@ -24,6 +25,10 @@ except ImportError:
 	log.debugWarning = log.warning
 
 DEFAULT_CONTEXT = {VISION: 4096, CODER: 8192}
+# Said where the engine's program is not on this computer (Engine.present): what happened, and the words that get one.
+ENGINE_MISSING = (
+	"VisionClaw's engine is not on this computer: its program vcengine.exe is missing, so no model can start. Say "
+	"\"update the engine\" to download llama.cpp's newest build, after a question, or install VisionClaw again.")
 CONTEXT_SIZES = (4096, 8192, 16384, 32768)
 # Memory kept free for Windows and other programs when deciding whether both models fit.
 SPARE_GB = 1.0
@@ -68,6 +73,11 @@ class ModelRuntime:
 		# The backend each engine is running on, and whether its model is split between a chip and the processor.
 		self.backends = {VISION: None, CODER: None}
 		self.split = {VISION: False, CODER: False}
+		# How fast each model really answers here, timed with every question (claw/pace.py). In memory only.
+		self.pace = pace.Pace()
+		# The engine the models run in, in words ("llama.cpp build 12651"), as the add-on read it (engineupdate.py), for
+		# aboutText; "" where nobody said.
+		self.engineName = ""
 
 	# --- What is available ---
 
@@ -148,6 +158,33 @@ class ModelRuntime:
 		self._failed.clear()
 		self._devices = None
 
+	def useEngine(self, engineDir, extraArgs=(), name="", cancel=None):
+		"""Run the models with the engine in another folder from now on: a newer build of llama.cpp, or the one before
+		it (claw/engines.py). Waits until no answer is being written, stops both engines, and tries every backend again,
+		since a newer engine may reach a graphics chip an older one could not. name: the engine in words, for aboutText."""
+		with self._idle:
+			while any(self._busy.values()):
+				if cancel is not None and cancel.is_set():
+					raise EngineError("Cancelled.")
+				self._idle.wait(0.2)
+			for slot in (VISION, CODER):
+				self.engines[slot].useDir(engineDir, extraArgs)
+				self.backends[slot] = None
+				self.split[slot] = False
+			self.resetFailures()
+			self.engineName = name or self.engineName
+		debuglog.log("runtime", f"The models now run with the engine in {engineDir}" + (f", {name}" if name else "") + ".")
+
+	def stopWhenIdle(self, cancel=None):
+		"""Unload both models once no answer is being written, so that a graphics card has room for something else,
+		such as a newer engine being tested (engineupdate.py). They start again when they are next needed."""
+		with self._idle:
+			while any(self._busy.values()):
+				if cancel is not None and cancel.is_set():
+					raise EngineError("Cancelled.")
+				self._idle.wait(0.2)
+			self.stop()
+
 	# --- Starting and stopping ---
 
 	def ensure(self, role, context=None, cancel=None):
@@ -177,6 +214,11 @@ class ModelRuntime:
 					if cancel is not None and cancel.is_set():
 						raise EngineError("Cancelled.")
 					self._idle.wait(0.2)
+			if not getattr(engine, "present", True):
+				# Said at once, and no graphics chip is tried and given up for it: the engine's program is not there,
+				# which is no fault of a chip. An old engine is deleted once a newer one works (engineupdate.py), so
+				# this is reached only where the one in use was taken away afterwards.
+				raise EngineError(ENGINE_MISSING)
 			chain = self.chain()
 			other = CODER if slot == VISION else VISION
 			if self.engines[other].running:
@@ -301,6 +343,8 @@ class ModelRuntime:
 			lines.append(where)
 		elif vision or coder:
 			lines.append("No model is loaded at the moment. A model is loaded when it is needed.")
+		if self.engineName:
+			lines.append(f"The models run in VisionClaw's engine, {self.engineName}.")
 		return " ".join(lines)
 
 	def markFailed(self, role):
@@ -347,8 +391,28 @@ class ModelRuntime:
 			context=None):
 		"""One request to the model of a role. Returns the answer, or None if cancelled."""
 		engine = self.ensure(role, context, cancel)
+		info = {} if info is None else info
 		with self._use(self._slot(role)):
-			return engine.chat(messages, maxTokens, onText, cancel, options, raw, info)
+			answer = engine.chat(messages, maxTokens, onText, cancel, options, raw, info)
+		if answer is not None:
+			# What this question took, for the model as it runs now: plain code makes its waiting limits from it.
+			self.pace.note(self.paceKey(role), pace.size(messages), info.get("first"), info.get("pieces"), info.get("seconds"))
+		return answer
+
+	def paceKey(self, role):
+		"""The model of a role as it runs now, for what is kept of its speed (claw/pace.py): its file, which says the
+		model and the quant, the chip it runs on, and whether it is shared with the processor. "" where none is loaded."""
+		try:
+			slot = self._slot(role)
+			engine = self.engines[slot]
+			if not engine.running:
+				return ""
+			where = self.backends.get(slot)
+			return (
+				os.path.basename(str(engine.modelPath or "")) + " on " + (backend.describe(where) if where is not None else "this computer")
+				+ (", shared with the processor" if self.split.get(slot) else ""))
+		except Exception:
+			return ""
 
 	def describe(self, jpegBytes, prompt, maxTokens, onText=None, cancel=None, options=None, system=None):
 		"""One image and a prompt, to the vision model. system: what it is told first (claw/prompts.py), or None."""

@@ -1,0 +1,815 @@
+{
+ "label": "audit-2b15-on-requests-learn2",
+ "models": {
+  "backend": "auto",
+  "visionModel": "qwen3.5-2b",
+  "coderModel": "qwen2.5-coder-1.5b"
+ },
+ "stepwise": "always",
+ "rows": [
+  {
+   "request": "have a quick look at this window and learn it",
+   "got": [
+    "learn_layout"
+   ],
+   "asked": [],
+   "seconds": 0.6,
+   "state": "done",
+   "expect": [
+    [
+     "learn_layout"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "learn this dialog fast, picture only",
+   "got": [
+    "learn_layout"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "learn_layout"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "quick layout of this app please",
+   "got": [
+    "learn_layout"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "learn_layout"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "by sight alone, how is this screen laid out",
+   "got": [
+    "learn_layout"
+   ],
+   "asked": [],
+   "seconds": 0.2,
+   "state": "done",
+   "expect": [
+    [
+     "learn_layout"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "do a thorough learn of this window",
+   "got": [
+    "program_access"
+   ],
+   "asked": [],
+   "seconds": 3.9,
+   "state": "done",
+   "expect": [
+    [
+     "learn_layout"
+    ]
+   ],
+   "chain": false,
+   "verdict": "wrong"
+  },
+  {
+   "request": "deeply learn this app's main window",
+   "got": [
+    "learn_layout"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "learn_layout"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "learn each object in this dialog and how they fit together",
+   "got": [
+    "learn_layout"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "learn_layout"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "i want the in depth layout of this program",
+   "got": [
+    "learn_layout"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "learn_layout"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "hows this dialog organised",
+   "got": [
+    "learn_layout"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "expect": [
+    [
+     "learn_layout"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "map out this window for me",
+   "got": [
+    "learn_layout"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "expect": [
+    [
+     "learn_layout"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "can you tell me how this program's screen is arranged",
+   "got": [
+    "learn_layout"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "expect": [
+    [
+     "learn_layout"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "layout of this window please",
+   "got": [
+    "learn_layout"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "expect": [
+    [
+     "learn_layout"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "whats the lay of the land in this window",
+   "got": [
+    "learn_layout"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "learn_layout"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "more detail on this window's layout",
+   "got": [
+    "learn_layout"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "learn_layout"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "read me every shortcut this dialog has",
+   "got": [
+    "learn_layout"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "expect": [
+    [
+     "learn_layout"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "just the keys",
+   "got": [
+    "learn_layout"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "expect": [
+    [
+     "learn_layout"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "just the layout",
+   "got": [
+    "learn_layout"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "expect": [
+    [
+     "learn_layout"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "go into more detail",
+   "got": [
+    "learn_layout"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "expect": [
+    [
+     "learn_layout"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "how do the parts of this window relate to each other",
+   "got": [
+    "learn_layout"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "expect": [
+    [
+     "learn_layout"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "wheres the play button in this app",
+   "got": [
+    "learn_layout"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "expect": [
+    [
+     "learn_layout"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "where would i find the font list here",
+   "got": [
+    "learn_layout"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "learn_layout"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "whats beside the search field",
+   "got": [
+    "learn_layout"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "learn_layout"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what sits below the toolbar",
+   "got": [
+    "learn_layout"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "learn_layout"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "has this window changed since you learned it",
+   "got": [
+    "learn_layout"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "expect": [
+    [
+     "learn_layout"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "start a tour of this dialog",
+   "got": [
+    "learn_layout"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "expect": [
+    [
+     "learn_layout"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "tour this program with me",
+   "got": [
+    "learn_layout"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "expect": [
+    [
+     "learn_layout"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "next part",
+   "got": [
+    "learn_layout"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "learn_layout"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "previous",
+   "got": [
+    "learn_layout"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "learn_layout"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "stop the tour",
+   "got": [
+    "learn_layout"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "expect": [
+    [
+     "learn_layout"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what does the menu bar have in it",
+   "got": [
+    "learn_layout"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "expect": [
+    [
+     "learn_layout"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "throw away the layout you learned for this app",
+   "got": [
+    "learn_layout"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "expect": [
+    [
+     "learn_layout"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "learn this dialog too",
+   "got": [
+    "program_access"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "expect": [
+    [
+     "program_access"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "study this window and plan the fixes",
+   "got": [
+    "program_access"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "program_access"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "which windows of this program have you learned",
+   "got": [
+    "program_access"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "expect": [
+    [
+     "program_access"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "read up on this app online",
+   "got": [
+    "learn_app"
+   ],
+   "asked": [],
+   "seconds": 2.8,
+   "state": "done",
+   "expect": [
+    [
+     "learn_app"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "whats this control im on",
+   "got": [
+    "about_focus"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "about_focus",
+     "where_am_i"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "give me an overview of this web page",
+   "got": [
+    "explore_page"
+   ],
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done",
+   "expect": [
+    [
+     "explore_page"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what does the screen look like",
+   "got": [
+    "describe"
+   ],
+   "asked": [],
+   "seconds": 0.8,
+   "state": "done",
+   "expect": [
+    [
+     "describe"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "check this dialog for unlabelled buttons",
+   "got": [
+    "name_button"
+   ],
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done",
+   "expect": [
+    [
+     "check_access"
+    ]
+   ],
+   "chain": false,
+   "verdict": "wrong"
+  },
+  {
+   "request": "whats the shortcut for the file menu",
+   "got": [
+    "explain_keys"
+   ],
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done",
+   "expect": [
+    [
+     "explain_keys"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "take me to the search field",
+   "got": [
+    "go_to_control"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "go_to_control",
+     "go_to"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what did you learn in this program",
+   "got": [
+    "scratchpad"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "ask_scratchpad",
+     "scratchpad"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "open the layout tab",
+   "got": [
+    "explore_page"
+   ],
+   "asked": [],
+   "seconds": 6.8,
+   "state": "done",
+   "expect": [
+    [
+     "click",
+     "open_thing",
+     "go_to_control"
+    ]
+   ],
+   "chain": false,
+   "verdict": "wrong"
+  },
+  {
+   "request": "change the keyboard layout to laptop",
+   "got": [
+    "change_setting"
+   ],
+   "asked": [],
+   "seconds": 1.1,
+   "state": "done",
+   "expect": [
+    [
+     "change_setting",
+     "do_command"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "does this document fit on one page",
+   "got": [
+    "check_layout"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "check_layout"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "whats in the recycle bin",
+   "got": [
+    "recycle_bin"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "recycle_bin"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "where am i",
+   "got": [
+    "where_am_i"
+   ],
+   "asked": [],
+   "seconds": 1.5,
+   "state": "done",
+   "expect": [
+    [
+     "where_am_i",
+     "about_focus"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "previous",
+   "got": [
+    "read_text"
+   ],
+   "asked": [
+    "The two models do not agree on how to handle this: \"previous\". What should VisionClaw do?"
+   ],
+   "seconds": 1.6,
+   "state": "done",
+   "expect": [
+    [
+     "nvda_question",
+     "press_keys",
+     "do_command",
+     "click",
+     "explain_keys",
+     "describe",
+     "other",
+     "page_navigate"
+    ]
+   ],
+   "chain": false,
+   "verdict": "asked"
+  },
+  {
+   "request": "just the keys",
+   "got": [
+    "explain_keys"
+   ],
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done",
+   "expect": [
+    [
+     "nvda_question",
+     "explain_keys",
+     "press_keys",
+     "describe",
+     "other"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  }
+ ]
+}

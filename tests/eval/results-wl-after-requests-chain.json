@@ -1,0 +1,978 @@
+{
+ "label": "wl-after-requests-chain",
+ "models": {
+  "backend": "auto",
+  "visionModel": "qwen3.5-9b",
+  "coderModel": "qwen3.5-9b-coder"
+ },
+ "stepwise": "always",
+ "rows": [
+  {
+   "request": "open notepad, type hello there, then tell me what time it is",
+   "got": [
+    "open_thing",
+    "type_text",
+    "do_command"
+   ],
+   "asked": [],
+   "seconds": 8.2,
+   "state": "done",
+   "chain": true,
+   "wanted": true,
+   "chainRight": true,
+   "jobsRight": true,
+   "overview": false,
+   "expect": [
+    [
+     "open_thing"
+    ],
+    [
+     "type_text"
+    ],
+    [
+     "do_command"
+    ]
+   ],
+   "verdict": "right"
+  },
+  {
+   "request": "check the recycle bin, then tell me how much battery is left, then open my documents folder",
+   "got": [
+    "recycle_bin",
+    "do_command",
+    "open_thing"
+   ],
+   "asked": [],
+   "seconds": 1.2,
+   "state": "done",
+   "chain": true,
+   "wanted": true,
+   "chainRight": true,
+   "jobsRight": true,
+   "overview": false,
+   "expect": [
+    [
+     "recycle_bin"
+    ],
+    [
+     "do_command",
+     "ps_look",
+     "computer_info"
+    ],
+    [
+     "open_thing",
+     "files"
+    ]
+   ],
+   "verdict": "right"
+  },
+  {
+   "request": "open the start menu, then read the system tray, then tell me what's on the taskbar",
+   "got": [
+    "windows_part",
+    "read_place",
+    "read_place"
+   ],
+   "asked": [],
+   "seconds": 0.2,
+   "state": "done",
+   "chain": true,
+   "wanted": true,
+   "chainRight": true,
+   "jobsRight": true,
+   "overview": false,
+   "expect": [
+    [
+     "windows_part"
+    ],
+    [
+     "read_place"
+    ],
+    [
+     "read_place"
+    ]
+   ],
+   "verdict": "right"
+  },
+  {
+   "request": "speak a little slower, turn off the typing echo, and then read me the title of this window",
+   "got": [
+    "change_setting",
+    "change_setting",
+    "do_command"
+   ],
+   "asked": [],
+   "seconds": 2.3,
+   "state": "done",
+   "chain": true,
+   "wanted": true,
+   "chainRight": true,
+   "jobsRight": true,
+   "overview": false,
+   "expect": [
+    [
+     "change_setting"
+    ],
+    [
+     "change_setting"
+    ],
+    [
+     "do_command",
+     "where_am_i",
+     "about_focus"
+    ]
+   ],
+   "verdict": "right"
+  },
+  {
+   "request": "open notepad, type shopping list, press enter, type milk, then tell me the time",
+   "got": [
+    "open_thing",
+    "press_keys",
+    "do_command"
+   ],
+   "asked": [],
+   "seconds": 3.0,
+   "state": "done",
+   "chain": true,
+   "wanted": true,
+   "chainRight": true,
+   "jobsRight": false,
+   "overview": false,
+   "expect": [
+    [
+     "open_thing"
+    ],
+    [
+     "type_text"
+    ],
+    [
+     "press_keys"
+    ],
+    [
+     "type_text"
+    ],
+    [
+     "do_command"
+    ]
+   ],
+   "verdict": "wrong"
+  },
+  {
+   "request": "tell me which version of nvda I have, then check the recycle bin, then read the system tray",
+   "got": [
+    "version_info",
+    "recycle_bin",
+    "read_place"
+   ],
+   "asked": [],
+   "seconds": 0.2,
+   "state": "done",
+   "chain": true,
+   "wanted": true,
+   "chainRight": true,
+   "jobsRight": true,
+   "overview": false,
+   "expect": [
+    [
+     "version_info"
+    ],
+    [
+     "recycle_bin"
+    ],
+    [
+     "read_place"
+    ]
+   ],
+   "verdict": "right"
+  },
+  {
+   "request": "count the files in my documents folder, then tell me how much room is left on my drives, then tell me which version of windows I have",
+   "got": [
+    "files",
+    "computer_info",
+    "nvda_info"
+   ],
+   "asked": [],
+   "seconds": 2.5,
+   "state": "done",
+   "chain": true,
+   "wanted": true,
+   "chainRight": true,
+   "jobsRight": false,
+   "overview": false,
+   "expect": [
+    [
+     "ps_look"
+    ],
+    [
+     "ps_look",
+     "computer_info"
+    ],
+    [
+     "ps_look",
+     "computer_info",
+     "version_info"
+    ]
+   ],
+   "verdict": "wrong"
+  },
+  {
+   "request": "find the newest file in my downloads folder and tell me how big it is",
+   "got": [
+    "ps_look"
+   ],
+   "asked": [],
+   "seconds": 0.2,
+   "state": "done",
+   "chain": false,
+   "wanted": true,
+   "chainRight": false,
+   "jobsRight": false,
+   "overview": false,
+   "expect": [
+    [
+     "ps_look",
+     "files"
+    ],
+    [
+     "ps_look",
+     "files"
+    ]
+   ],
+   "verdict": "wrong"
+  },
+  {
+   "request": "search my documents for the word dentist and read me the lines around it",
+   "got": [
+    "ps_look",
+    "ps_look"
+   ],
+   "asked": [],
+   "seconds": 0.2,
+   "state": "done",
+   "chain": "find-and-read",
+   "wanted": "find-and-read",
+   "chainRight": true,
+   "jobsRight": true,
+   "overview": false,
+   "expect": [
+    [
+     "ps_look"
+    ],
+    [
+     "ps_look"
+    ]
+   ],
+   "verdict": "right"
+  },
+  {
+   "request": "find out why nvda did that",
+   "got": [
+    "nvda_log",
+    "about_focus",
+    "nvda_info"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "chain": "why-did-nvda-do-that",
+   "wanted": "why-did-nvda-do-that",
+   "chainRight": true,
+   "jobsRight": true,
+   "overview": false,
+   "expect": [
+    [
+     "nvda_log"
+    ],
+    [
+     "nvda_info",
+     "addon_question",
+     "ps_look",
+     "about_focus",
+     "object_facts"
+    ]
+   ],
+   "verdict": "right"
+  },
+  {
+   "request": "make this program usable for me, step by step",
+   "got": [
+    "program_access",
+    "ps_look",
+    "fix_program"
+   ],
+   "asked": [],
+   "seconds": 0.2,
+   "state": "done",
+   "chain": "make-this-program-usable",
+   "wanted": "make-this-program-usable",
+   "chainRight": true,
+   "jobsRight": true,
+   "overview": false,
+   "expect": [
+    [
+     "check_access",
+     "program_access"
+    ],
+    [
+     "fix_program",
+     "fix_access"
+    ]
+   ],
+   "verdict": "right"
+  },
+  {
+   "request": "write an add-on that says the time when I press nvda shift t, and check that it works",
+   "got": [
+    "write_addon",
+    "list_made"
+   ],
+   "asked": [],
+   "seconds": 0.2,
+   "state": "done",
+   "chain": "write-an-add-on-with-checks",
+   "wanted": "write-an-add-on-with-checks",
+   "chainRight": true,
+   "jobsRight": true,
+   "overview": false,
+   "expect": [
+    [
+     "write_addon"
+    ],
+    [
+     "list_made"
+    ]
+   ],
+   "verdict": "right"
+  },
+  {
+   "request": "my add-on stopped working, find the error and fix it",
+   "got": [
+    "nvda_log",
+    "fix_addon"
+   ],
+   "asked": [],
+   "seconds": 0.2,
+   "state": "done",
+   "chain": "fix-a-coded-add-on",
+   "wanted": "fix-a-coded-add-on",
+   "chainRight": true,
+   "jobsRight": true,
+   "overview": false,
+   "expect": [
+    [
+     "nvda_log"
+    ],
+    [
+     "fix_addon"
+    ]
+   ],
+   "verdict": "right"
+  },
+  {
+   "request": "find the bug in your own code and fix it",
+   "got": [
+    "own_errors",
+    "fix_self",
+    "own_fixes"
+   ],
+   "asked": [],
+   "seconds": 0.2,
+   "state": "done",
+   "chain": "fix-visionclaw-itself",
+   "wanted": "fix-visionclaw-itself",
+   "chainRight": true,
+   "jobsRight": true,
+   "overview": false,
+   "expect": [
+    [
+     "own_errors"
+    ],
+    [
+     "fix_self"
+    ]
+   ],
+   "verdict": "right"
+  },
+  {
+   "request": "turn off the typing echo and read it back to me",
+   "got": [
+    "tool:find_setting",
+    "change_setting",
+    "tool:find_setting"
+   ],
+   "asked": [],
+   "seconds": 0.2,
+   "state": "done",
+   "chain": "change-a-setting-safely",
+   "wanted": "change-a-setting-safely",
+   "chainRight": true,
+   "jobsRight": true,
+   "overview": false,
+   "expect": [
+    [
+     "change_setting"
+    ]
+   ],
+   "verdict": "right"
+  },
+  {
+   "request": "open notepad and make sure it really opened",
+   "got": [
+    "open_thing",
+    "where_am_i"
+   ],
+   "asked": [],
+   "seconds": 0.2,
+   "state": "done",
+   "chain": "open-or-close-and-confirm",
+   "wanted": "open-or-close-and-confirm",
+   "chainRight": true,
+   "jobsRight": true,
+   "overview": false,
+   "expect": [
+    [
+     "open_thing"
+    ]
+   ],
+   "verdict": "right"
+  },
+  {
+   "request": "tidy up my downloads folder with me",
+   "got": [
+    "ps_look",
+    "ps_look",
+    "ps_look"
+   ],
+   "asked": [],
+   "seconds": 0.2,
+   "state": "done",
+   "chain": "tidy-a-folder",
+   "wanted": "tidy-a-folder",
+   "chainRight": true,
+   "jobsRight": true,
+   "overview": false,
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "verdict": "right"
+  },
+  {
+   "request": "get grep and use it to find dentist in minutes.txt",
+   "got": [
+    "ps_look",
+    "get_tool",
+    "ps_look",
+    "tools_info"
+   ],
+   "asked": [],
+   "seconds": 0.2,
+   "state": "done",
+   "chain": "get-a-tool-and-use-it",
+   "wanted": "get-a-tool-and-use-it",
+   "chainRight": true,
+   "jobsRight": true,
+   "overview": true,
+   "expect": [
+    [
+     "get_tool"
+    ],
+    [
+     "ps_look"
+    ]
+   ],
+   "verdict": "right"
+  },
+  {
+   "request": "run the chain find and read for the word roof in my documents",
+   "got": [
+    "ps_look",
+    "ps_look"
+   ],
+   "asked": [],
+   "seconds": 0.2,
+   "state": "done",
+   "chain": "find-and-read",
+   "wanted": "find-and-read",
+   "chainRight": true,
+   "jobsRight": true,
+   "overview": false,
+   "expect": [
+    [
+     "ps_look"
+    ],
+    [
+     "ps_look"
+    ]
+   ],
+   "verdict": "right"
+  },
+  {
+   "request": "use your chain for tidying a folder on my desktop",
+   "got": [
+    "ps_look",
+    "ps_look",
+    "ps_look"
+   ],
+   "asked": [],
+   "seconds": 0.2,
+   "state": "done",
+   "chain": "tidy-a-folder",
+   "wanted": "tidy-a-folder",
+   "chainRight": true,
+   "jobsRight": true,
+   "overview": false,
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "verdict": "right"
+  },
+  {
+   "request": "what chains do you have",
+   "got": [
+    "chain_info"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "chain": false,
+   "wanted": false,
+   "chainRight": true,
+   "jobsRight": true,
+   "overview": false,
+   "expect": [
+    [
+     "chain_info"
+    ]
+   ],
+   "verdict": "right"
+  },
+  {
+   "request": "tell me what the chain find and read does",
+   "got": [
+    "chain_info"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "chain": false,
+   "wanted": false,
+   "chainRight": true,
+   "jobsRight": true,
+   "overview": false,
+   "expect": [
+    [
+     "chain_info"
+    ]
+   ],
+   "verdict": "right"
+  },
+  {
+   "request": "make a chain that checks the recycle bin, then reads the system tray, then tells me the time",
+   "got": [
+    "add_chain"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "chain": false,
+   "wanted": false,
+   "chainRight": true,
+   "jobsRight": true,
+   "overview": false,
+   "expect": [
+    [
+     "add_chain"
+    ]
+   ],
+   "verdict": "right"
+  },
+  {
+   "request": "turn off the chain tidy a folder",
+   "got": [
+    "manage_chain"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "chain": false,
+   "wanted": false,
+   "chainRight": true,
+   "jobsRight": true,
+   "overview": false,
+   "expect": [
+    [
+     "manage_chain"
+    ]
+   ],
+   "verdict": "right"
+  },
+  {
+   "request": "what time is it",
+   "got": [
+    "do_command"
+   ],
+   "asked": [],
+   "seconds": 0.8,
+   "state": "done",
+   "chain": false,
+   "wanted": false,
+   "chainRight": true,
+   "jobsRight": true,
+   "overview": false,
+   "expect": [
+    [
+     "do_command"
+    ]
+   ],
+   "verdict": "right"
+  },
+  {
+   "request": "open notepad",
+   "got": [
+    "open_thing"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "chain": false,
+   "wanted": false,
+   "chainRight": true,
+   "jobsRight": true,
+   "overview": false,
+   "expect": [
+    [
+     "open_thing"
+    ]
+   ],
+   "verdict": "right"
+  },
+  {
+   "request": "turn off the typing echo",
+   "got": [
+    "change_setting"
+   ],
+   "asked": [],
+   "seconds": 0.6,
+   "state": "done",
+   "chain": false,
+   "wanted": false,
+   "chainRight": true,
+   "jobsRight": true,
+   "overview": false,
+   "expect": [
+    [
+     "change_setting"
+    ]
+   ],
+   "verdict": "right"
+  },
+  {
+   "request": "why is nvda not reading this",
+   "got": [
+    "nvda_question"
+   ],
+   "asked": [],
+   "seconds": 0.6,
+   "state": "done",
+   "chain": false,
+   "wanted": false,
+   "chainRight": true,
+   "jobsRight": true,
+   "overview": false,
+   "expect": [],
+   "verdict": "right"
+  },
+  {
+   "request": "make this window accessible",
+   "got": [
+    "fix_access"
+   ],
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done",
+   "chain": false,
+   "wanted": false,
+   "chainRight": true,
+   "jobsRight": true,
+   "overview": false,
+   "expect": [
+    [
+     "fix_access"
+    ]
+   ],
+   "verdict": "right"
+  },
+  {
+   "request": "write an add-on that beeps when a link gets the focus",
+   "got": [
+    "write_addon"
+   ],
+   "asked": [],
+   "seconds": 1.2,
+   "state": "done",
+   "chain": false,
+   "wanted": false,
+   "chainRight": true,
+   "jobsRight": true,
+   "overview": false,
+   "expect": [
+    [
+     "write_addon"
+    ]
+   ],
+   "verdict": "right"
+  },
+  {
+   "request": "find the lines that mention dentist in minutes.txt",
+   "got": [
+    "ps_look"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "chain": false,
+   "wanted": false,
+   "chainRight": true,
+   "jobsRight": true,
+   "overview": false,
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "verdict": "right"
+  },
+  {
+   "request": "open notepad and type hello",
+   "got": [
+    "open_thing",
+    "type_text"
+   ],
+   "asked": [],
+   "seconds": 0.8,
+   "state": "done",
+   "chain": false,
+   "wanted": false,
+   "chainRight": true,
+   "jobsRight": true,
+   "overview": false,
+   "expect": [
+    [
+     "open_thing"
+    ],
+    [
+     "type_text"
+    ]
+   ],
+   "verdict": "right"
+  },
+  {
+   "request": "speak faster and turn off the typing echo",
+   "got": [
+    "change_setting",
+    "change_setting"
+   ],
+   "asked": [],
+   "seconds": 1.5,
+   "state": "done",
+   "chain": false,
+   "wanted": false,
+   "chainRight": true,
+   "jobsRight": true,
+   "overview": false,
+   "expect": [
+    [
+     "change_setting"
+    ],
+    [
+     "change_setting"
+    ]
+   ],
+   "verdict": "right"
+  },
+  {
+   "request": "list the biggest files in downloads and save the list as a file",
+   "got": [
+    "run_powershell"
+   ],
+   "asked": [],
+   "seconds": 0.2,
+   "state": "done",
+   "chain": false,
+   "wanted": false,
+   "chainRight": true,
+   "jobsRight": true,
+   "overview": false,
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "verdict": "right"
+  },
+  {
+   "request": "how do I chain commands together in powershell",
+   "got": [
+    "explain_keys"
+   ],
+   "asked": [],
+   "seconds": 0.6,
+   "state": "done",
+   "chain": false,
+   "wanted": false,
+   "chainRight": true,
+   "jobsRight": true,
+   "overview": false,
+   "expect": [],
+   "verdict": "right"
+  },
+  {
+   "request": "my bike chain keeps falling off, what should I do",
+   "got": [
+    "other",
+    "nvda_question",
+    "nvda_question",
+    "other"
+   ],
+   "asked": [],
+   "seconds": 45.5,
+   "state": "done",
+   "chain": false,
+   "wanted": false,
+   "chainRight": true,
+   "jobsRight": true,
+   "overview": false,
+   "expect": [],
+   "verdict": "right"
+  },
+  {
+   "request": "download grep",
+   "got": [
+    "get_tool"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "chain": false,
+   "wanted": false,
+   "chainRight": true,
+   "jobsRight": true,
+   "overview": false,
+   "expect": [
+    [
+     "get_tool"
+    ]
+   ],
+   "verdict": "right"
+  },
+  {
+   "request": "fix your own bug",
+   "got": [
+    "fix_self"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "chain": false,
+   "wanted": false,
+   "chainRight": true,
+   "jobsRight": true,
+   "overview": false,
+   "expect": [
+    [
+     "fix_self"
+    ]
+   ],
+   "verdict": "right"
+  },
+  {
+   "request": "what did nvda log just now",
+   "got": [
+    "nvda_log"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "chain": false,
+   "wanted": false,
+   "chainRight": true,
+   "jobsRight": true,
+   "overview": false,
+   "expect": [
+    [
+     "nvda_log"
+    ]
+   ],
+   "verdict": "right"
+  },
+  {
+   "request": "read me the title of this window",
+   "got": [
+    "do_command"
+   ],
+   "asked": [],
+   "seconds": 1.0,
+   "state": "done",
+   "chain": false,
+   "wanted": false,
+   "chainRight": true,
+   "jobsRight": true,
+   "overview": false,
+   "expect": [
+    [
+     "do_command",
+     "where_am_i",
+     "about_focus"
+    ]
+   ],
+   "verdict": "right"
+  },
+  {
+   "request": "open my downloads folder",
+   "got": [
+    "open_thing"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "chain": false,
+   "wanted": false,
+   "chainRight": true,
+   "jobsRight": true,
+   "overview": false,
+   "expect": [
+    [
+     "open_thing",
+     "files"
+    ]
+   ],
+   "verdict": "right"
+  },
+  {
+   "request": "check the recycle bin",
+   "got": [
+    "recycle_bin"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "chain": false,
+   "wanted": false,
+   "chainRight": true,
+   "jobsRight": true,
+   "overview": false,
+   "expect": [
+    [
+     "recycle_bin"
+    ]
+   ],
+   "verdict": "right"
+  }
+ ]
+}

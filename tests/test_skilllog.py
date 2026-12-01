@@ -221,4 +221,41 @@ assert all(entry.when is None or entry.when >= NOW - skilllog.RECENT_SECONDS for
 off = nvdalogfeed.Feed(lambda: False, lambda: False, lambda text: None, None)
 assert off.mark() is None and off.recent() == []
 
+# --- What the watch says by itself is written to VisionClaw's log and kept, to be heard again ---
+# Found inside NVDA on 2026-11-25: the watch said a sentence that nothing wrote down, and a focus change can cut it off before
+# it is heard. Every sentence is written to VisionClaw's own log and kept in memory; "what's new in NVDA's log" says them again
+# (nvdalogtools.py). While the microphone is open it is not said, and kept all the same.
+spoken, logged, listening = [], [], [False]
+realLog = nvdalogfeed.debuglog.log
+nvdalogfeed.debuglog.log = lambda area, text: logged.append((area, text))
+try:
+	watch = nvdalogfeed.Feed(lambda: True, lambda: True, spoken.append, None, listening=lambda: listening[0], clock=lambda: clock[0])
+	first = "NVDA logged an error from the add-on Clock and Calendar. To hear more, ask VisionClaw to check NVDA's log."
+	watch.tell(first)
+	listening[0] = True
+	clock[0] += 5
+	watch.tell("NVDA logged an error.")
+finally:
+	nvdalogfeed.debuglog.log = realLog
+assert spoken == [first], spoken
+assert any(area == "nvdalog" and first in text for area, text in logged), f"said by itself, and in VisionClaw's log: {logged}"
+assert any("microphone was open" in text and "NVDA logged an error." in text for _area, text in logged), logged
+told = watch.toldText()
+assert first in told and "NVDA logged an error." in told and "microphone was open, so it was not said" in told, told
+assert watch.toldText(since=clock[0] + 1) == "" and "Clock and Calendar" not in watch.toldText(since=clock[0]), "only what was said since"
+for number in range(nvdalogfeed.TOLD_KEPT + 3):
+	watch.tell(f"Sentence {number}.")
+assert watch.toldText().count("\n") == nvdalogfeed.TOLD_KEPT - 1 and f"Sentence {nvdalogfeed.TOLD_KEPT + 2}." in watch.toldText()
+# An error NVDA's own code wrote about an add-on its message names: the watch and the skills' lines name the add-on.
+storeEntry = nvdalog.parse(
+	"ERROR - addonStore.models.scanResults.VirusTotalScanResults.fromDict (11:59:50.000) - _checkForUpdatableAddons (1):\n"
+	"Malformed add-on scan results.: {'addonId': 'Access8Math', 'displayName': 'Access8Math', 'scanResults': None}\n")
+nvdalog.stamp(storeEntry, NOW)
+storeNames, storeModules = dict(NAMES, Access8Math="Access8Math"), dict(MODULES, **{"globalPlugins.Access8Math": "Access8Math"})
+aboutWatch = nvdalogfeed.Feed(lambda: True, lambda: True, lambda text: None, None, clock=lambda: NOW)
+aboutWatch.addons = lambda: (storeModules, storeNames)
+assert aboutWatch.news(storeEntry)[0].startswith("NVDA logged an error about the add-on Access8Math."), aboutWatch.news(storeEntry)
+storeLines = skilllog.lines(storeEntry, ["errors"], NOW + 10, storeModules, storeNames)
+assert storeLines and "NVDA's own code wrote it about the add-on Access8Math" in storeLines[0], storeLines
+
 print("test_skilllog: OK")

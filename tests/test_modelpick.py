@@ -38,6 +38,24 @@ for request in ("describe the screen", "write an add-on", "speak faster"):
 	for wrong in ("both models", "the two models", "the other model", "the vision model", "the coder model", "agree"):
 		assert wrong not in said, (request, wrong, said)
 
+# The owner's computer on 2026-11-24, as the engine reported it that day (7,810 MiB on the card), with the small 2B
+# downloaded for a test and the 4B only as the coder (no picture part): a small model never plans while a model that
+# is not small fits the memory, also where the small one fits the card and the other does not. The owner said that day,
+# asked whether to change it: "Yes, change it". Before, the 2B planned, as "the largest model here that fits your
+# graphics card".
+today = {"qwen3.5-2b", "qwen3.5-4b-coder", "qwen3.5-9b", "qwen3.5-9b-coder", "qwen2.5-coder-1.5b"}
+for request in ("What errors did nvda log?", "describe the screen", "speak faster"):
+	found = picked(request, today, 7810, 31)
+	assert ids(found) == ("qwen3.5-9b", "qwen3.5-9b-coder"), (request, found)
+	assert "not a small one" in found.why[VISION] and "slower" in found.why[VISION], found.why
+said = modelpick.pickedText(picked("speak faster", today, 7810, 31))
+assert said.startswith("For planning what to do, VisionClaw picked Qwen3.5 9B: the largest model here that is not a small "
+	"one;"), said
+# Where no model that is not small fits the memory, a small one still plans.
+assert ids(picked("speak faster", today, 7810, 6))[0] == "qwen3.5-2b"
+# The user who asked for speed still gets the fastest suggested model for a simple request.
+assert ids(picked("speak faster", today, 7810, 31, remembered=("the 9B is too slow for me",)))[0] == "qwen3.5-2b"
+
 # Several models here, an 8 GB card: the largest that fits plans; the 9B does not fit beside it with a coder.
 several = {"qwen3.5-2b", "qwen3.5-4b", "qwen3.5-4b-coder", "qwen2.5-coder-1.5b", "qwen3.5-0.8b"}
 found = picked("turn off the typing echo", several, 8151)

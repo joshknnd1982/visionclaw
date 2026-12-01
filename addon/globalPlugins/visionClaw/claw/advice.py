@@ -28,7 +28,7 @@
 import re
 
 from . import voice
-from .catalog import CODER, VISION, DEFAULT_QUANT, Q6, isEdge, quantOf, variant
+from .catalog import CODER, VISION, DEFAULT_QUANT, Q6, canHold, isAbliterated, isEdge, isMoe, quantOf, suggestable, variant
 
 PLAN, SEE, CODE, FAST = "plan", "see", "code", "fast"
 ACCESS, HARD, VOICE = "access", "hard", "voice"
@@ -59,13 +59,35 @@ MEASURED = (
 		"On 2026-11-19, as one model for both jobs, it chose the right job for 58 of 65 requests in words it had never "
 		"seen, and carried out all 213 requests of VisionClaw's full test"),
 	("qwen3.5-9b", SEE, "On 2026-11-18 it said rightly how each of 12 drawn controls is worked"),
+	# Measured in Phase 9 of the plan (docs/STATUS.md): the first sentence of a model and a purpose is the one said.
+	("qwen3.5-4b", PLAN,
+		"On 2026-11-23 it was right on 1231 of 1328 test requests, the 9B on 1230, but it asked the user more"),
 	("qwen3.5-4b", PLAN, "On 2026-11-17, with Qwen3.5 9B as the coder, it handled 20 of 21 requests of the full test rightly"),
+	("qwen3.5-2b", PLAN,
+		"On 2026-11-23 it was right on 1207 of 1328 test requests, the 9B on 1230, and it asked the user more"),
+	("qwen2.5-coder-1.5b", CODE,
+		"On 2026-11-23 nine add-ons it wrote piece by piece all did what was asked, where as one piece 4 did"),
+	("qwen2.5-coder-7b", CODE,
+		"On 2026-11-23 nine add-ons it wrote piece by piece all did what was asked, and it wrote 12 of 12 short "
+		"PowerShell scripts for new tasks right; it does not fit a graphics card of 8 GB beside the 9B"),
 	("qwen2.5-coder-1.5b", CODE,
 		"On 2026-11-18 its add-ons passed VisionClaw's checks 12 of 12 times in Q4_K_M, and 9 of 12 in Q6_K"),
 	("qwen3-14b", HARD,
 		"On 2026-11-19, in Q4_K_M shared between a graphics card of 8 GB and the processor, nine add-ons it wrote piece by "
 		"piece all did what was asked, where those of the 9B did 8, in about the same time; of twelve controls a program "
 		"draws itself it told 6 rightly, as the 9B did, with fewer wrong guesses, about 17 seconds each"),
+	# A mixture of experts, suggested for planning where the computer can hold it (catalog.SUGGESTED_MOE, canHold), as the
+	# owner said on 2026-11-21 ("Suggest it"); not for pictures, add-ons or stubborn programs, where it was not measured.
+	("qwen3.5-35b-a3b", PLAN,
+		"On 2026-11-21, as one model for both jobs, in Q4_K_M shared between a graphics card of 8 GB and the processor, it "
+		"was right on 1143 of VisionClaw's 1220 test requests where the 9B was right on 1131 on the same code, 17 better "
+		"and 5 worse, but it asked the user 7 times where the 9B asked 3, and took about four times as long"),
+	# Measured the same way and offered, but not suggested: the owner said yes to Qwen3.5 35B A3B only.
+	("qwen3.6-35b-a3b", PLAN,
+		"On 2026-11-21, as one model for both jobs, in Q4_K_M shared between a graphics card of 8 GB and the processor, it "
+		"was right on 1143 of VisionClaw's 1220 test requests, as the other 35B model was, where the 9B was right on 1131 "
+		"on the same code; it answered a little better and chose a little worse than the other 35B model, asked the user "
+		"6 times where the 9B asked 3, and took about four times as long as the 9B"),
 )
 # The least memory a dedicated graphics card should have left over beside a model, in GB. Qwen3.5 9B (7.6 GB) ran
 # on the owner's card of 8 GB on 2026-11-19.
@@ -92,10 +114,11 @@ def purposesOf(words):
 
 def _models(entries, role):
 	"""The models a job can use every day, each once, in the suggested quant, from the smallest to the largest. The
-	model for hard cases is not one of them."""
+	model for hard cases is not one of them, and neither is a mixture of experts, an abliterated model or one found on
+	Hugging Face: none of them was measured, so none is suggested (catalog.suggestable)."""
 	seen, models = set(), []
 	for entry in entries:
-		if entry.get("role") != role or quantOf(entry) != DEFAULT_QUANT or entry["id"] in seen or isEdge(entry):
+		if entry.get("role") != role or quantOf(entry) != DEFAULT_QUANT or entry["id"] in seen or not suggestable(entry):
 			continue
 		seen.add(entry["id"])
 		models.append(entry)
@@ -119,7 +142,14 @@ def pick(purpose, entries, dedicatedMb, ramGb, chosen=None, oneModel=False):
 		return voice.model(voice.SUGGESTED), "the smaller speech model, measured in VisionClaw's own tests; it runs on the processor"
 	role = {PLAN: VISION, SEE: VISION, CODE: CODER, FAST: VISION, ACCESS: VISION}[purpose]
 	models = _models(entries, role)
+	# A mixture of experts is suggested only for planning, where it was measured, and only where the computer holds it.
+	held = [entry for entry in models if isMoe(entry) and canHold(entry, ramGb, dedicatedMb)]
+	models = [entry for entry in models if not isMoe(entry)]
 	suggested = [entry for entry in models if entry.get("suggest", True) is not False]
+	if purpose == PLAN and held:
+		return held[-1], (
+			"the mixture of experts this computer can hold, shared between its graphics card and the processor, best as "
+			"one model for both jobs so that it stays loaded")
 	onCard = [entry for entry in suggested if fitsCard(entry, dedicatedMb)]
 	if purpose == FAST:
 		fast = [entry for entry in suggested if not entry.get("small")] if dedicatedMb else suggested
@@ -149,7 +179,7 @@ def pick(purpose, entries, dedicatedMb, ramGb, chosen=None, oneModel=False):
 def hardPick(entries, dedicatedMb, ramGb):
 	"""The model for hard cases in the suggested quant, and how it would run here, as (entry, why); (None, why) when this
 	computer cannot hold it."""
-	models = [entry for entry in entries if isEdge(entry) and quantOf(entry) == DEFAULT_QUANT]
+	models = [entry for entry in entries if isEdge(entry) and quantOf(entry) == DEFAULT_QUANT and not isAbliterated(entry)]
 	if not models:
 		return None, "there is no model for hard cases in the list"
 	entry = models[0]
@@ -181,9 +211,18 @@ def quantText(entry, dedicatedMb, entries):
 		"and answer more slowly.")
 
 
+def _measuredIds(entry):
+	"""The ids a model's measurements may stand under in MEASURED: its own id without its quant, and, for a model that
+	sees used for coding ("qwen3.5-9b-coder"), the id of the model itself. Until 2026-11-23 "-coder" was taken out of
+	the middle of an id too, so that Qwen2.5 Coder 1.5B, the coder VisionClaw suggests, was said to be not measured."""
+	ident = re.sub(r"-q6k$", "", str(entry["id"]))
+	return (ident, re.sub(r"-coder$", "", ident))
+
+
 def _measured(entry, purpose):
 	purpose = SEE if purpose == ACCESS else purpose
-	said = [sentence for ident, about, sentence in MEASURED if ident == entry["id"].replace("-coder", "") and about == purpose]
+	ids = _measuredIds(entry)
+	said = [sentence for ident, about, sentence in MEASURED if ident in ids and about == purpose]
 	return f"Measured: {said[0]}." if said else "It has not been measured in VisionClaw's tests yet."
 
 
@@ -229,9 +268,18 @@ def choices(words, entries, dedicatedMb, ramGb, chosen=None, oneModel=False):
 			found[CODER] = found[CODER] or entry
 		elif purpose != VOICE:
 			found[VISION] = found[VISION] or entry
+	# A mixture of experts does both jobs from one file: two large models would take turns, each loaded again.
+	if found[VISION] is not None and isMoe(found[VISION]):
+		found[CODER] = _twin(entries, found[VISION]) or found[CODER]
 	if ACCESS in purposes and found[HARD] is None:
 		found[HARD] = hardPick(entries, dedicatedMb, ramGb)[0]
 	return found
+
+
+def _twin(entries, entry):
+	"""The entry "used for coding" of a model that sees pictures, in the same quant and folder, or None."""
+	return next((e for e in entries if e.get("role") == CODER and e.get("dir") == entry.get("dir")
+		and quantOf(e) == quantOf(entry) and not isEdge(e)), None)
 
 
 def advise(words, entries, chosen, stored, dedicatedMb, ramGb, outcomes=None, remembered=(), oneModel=False, speech=()):
@@ -248,7 +296,7 @@ def advise(words, entries, chosen, stored, dedicatedMb, ramGb, outcomes=None, re
 	# The user's own review: a model they said is too slow brings the faster choice in.
 	if FAST not in purposes and any(re.search(r"\b(too )?slow\b", str(text), re.IGNORECASE) for text in remembered or ()):
 		purposes.append(FAST)
-	quantFor = None
+	quantFor = moe = None
 	for purpose in purposes:
 		if purpose == HARD:
 			parts.append(_hardSentence(*hardPick(entries, dedicatedMb, ramGb), stored))
@@ -261,6 +309,19 @@ def advise(words, entries, chosen, stored, dedicatedMb, ramGb, outcomes=None, re
 		entry, why = pick(purpose, entries, dedicatedMb, ramGb, chosen, oneModel)
 		if entry is None:
 			continue
+		if purpose == CODE and moe is not None and _twin(entries, moe) is not None:
+			# The mixture of experts suggested for planning does this job too, from the same file.
+			parts.append(
+				f"For {_WORDS[purpose]}: the same model, {_name(moe)}, so that one model does both jobs and stays loaded; "
+				"it was not measured on writing add-ons.")
+			continue
+		if purpose == SEE and moe is not None:
+			# Planning and pictures are one job's model: the one suggested for planning sees pictures too.
+			parts.append(f"For {_WORDS[purpose]}: the same model, {_name(moe)}, which sees pictures too; it was not "
+				"measured on describing them.")
+			continue
+		if isMoe(entry):
+			moe = entry
 		quantFor = quantFor or entry
 		sameModel = current is not None and _name(current) == _name(entry)
 		head = (f"For {_WORDS[purpose]}: keep {_name(entry)}, which you use now"

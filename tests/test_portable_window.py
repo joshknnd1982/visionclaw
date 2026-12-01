@@ -125,6 +125,28 @@ make(out, portableui.FILE)
 assert "not enough room" in said[-1] and "10.0 GB" in said[-1] and not started, said
 portable.check = realCheck
 
+# A folder Windows does not let VisionClaw write to. Found inside NVDA on 2026-11-25: pointed at C:\Program Files\NVDA,
+# the one-file copy failed with Python's own "[Errno 13] Permission denied". It is now found before anything is copied
+# and said in plain words, with where to put the copy instead; and where it still happens while copying, the same.
+realUnwritable = portable.unwritable if hasattr(portable, "unwritable") else None
+programFiles = os.path.join(work, "Program Files", "NVDA")
+os.makedirs(programFiles, exist_ok=True)
+portable.unwritable = lambda path: PermissionError(13, "Permission denied", os.path.join(path, "VisionClaw.nvda-addon.part"))
+make(programFiles, portableui.FILE)
+assert not started and said and "could not be written to" in said[0] and "Windows" in said[0] and "Documents" in said[0] \
+	and "USB drive" in said[0] and programFiles in said[0], said
+assert "Errno" not in said[0] and "Permission denied" not in said[0], said
+portable.unwritable = realUnwritable
+for kind, keeps in ((portableui.FILE, "Nothing that was there before was harmed."),
+		(portableui.INTO_NVDA, "what was copied already is skipped")):
+	del said[:]
+	dialog._stop = threading.Event()
+	dialog._finished(kind, os.path.join(programFiles, "VisionClaw-9.9.9-portable.nvda-addon"), None,
+		PermissionError(13, "Permission denied", os.path.join(programFiles, "VisionClaw-9.9.9-portable.nvda-addon.part")))
+	assert "could not be written to" in said[0] and "Windows" in said[0] and "Documents" in said[0] and "USB drive" in said[0] \
+		and programFiles in said[0] and keeps in said[0], said
+	assert "Errno" not in said[0] and "Permission denied" not in said[0], said
+
 # Into a portable NVDA: none there, and NVDA's own window is offered; an installed NVDA is refused.
 answers.append(wx.YES)
 make(out, portableui.INTO_NVDA)

@@ -285,6 +285,12 @@ def byFacts(facts):
 	span = facts.get("range")
 	if span is not None or "a value in a range" in patterns:
 		return UPDOWN if upright else SIDEWAYS
+	# A slider is what NVDA, or Windows at the control's middle (deepquery.under), says it is, whatever its picture looks
+	# like: its picture is never asked, and it takes the arrow keys where it takes the focus (remedy). From the walk-through
+	# inside NVDA on 2026-11-24, where two controls of Notepad were judged dragged from their picture alone.
+	under = facts.get("under")
+	if facts.get("role") == "SLIDER" or (isinstance(under, (list, tuple)) and under and under[0] == "SLIDER"):
+		return UPDOWN if upright else SIDEWAYS
 	said = bySaid(facts)
 	if said is not None:
 		return said

@@ -34,6 +34,13 @@ QUESTION = "answering your question about the picture"
 ICONS = "naming the icons in the overlay"
 VOICE = "working out what you said"
 REPAIR = "correcting the add-on {what}"
+# Kinds of job of docs/skillschain.md: a PowerShell script or a tool that runs, a tool that is downloaded or installed
+# after the user said yes, and a chain of steps (begun by the orchestrator while a chain runs, 2026-11-24).
+POWERSHELL = "running a PowerShell script"
+TOOL = "running the tool {what}"
+DOWNLOAD = "downloading {what}"
+INSTALL = "installing {what}"
+CHAIN = "working through the chain {what}"
 
 
 def seconds(choice):
@@ -60,6 +67,31 @@ def _sentence(text):
 	if text and text[-1] not in ".!?":
 		text += "."
 	return text
+
+
+class Stage:
+	"""Where a job that goes through rounds or links is, as a sentence for its status update: "Round 2 of 6:
+	waiting for PowerShell." Give it to a job as its activity: it is asked each time an update is due, so the job
+	says how far it is without anything being spoken for every round.
+	word: what one pass is called; of: how many there are at most, or 0 where that is not known."""
+
+	def __init__(self, word="Round", of=0):
+		self.word = word
+		self.of = max(0, int(of or 0))
+		self.number = 0
+		self.doing = ""
+
+	def at(self, number, doing=""):
+		"""The pass that is running now, and what it is doing or waiting for, in a few words."""
+		self.number = max(0, int(number or 0))
+		self.doing = " ".join(str(doing or "").split())
+		return self
+
+	def __call__(self):
+		if not self.number:
+			return _sentence(self.doing)
+		where = f"{self.word} {self.number}" + (f" of {self.of}" if self.of >= self.number else "")
+		return _sentence(f"{where}: {self.doing}" if self.doing else where)
 
 
 class Job:

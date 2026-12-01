@@ -10,10 +10,10 @@ Nothing may stand between this comment and the first heading but the title, or i
 # VisionClaw doing what a sighted helper was needed for
 
 ## A scanned PDF or a form that is only a picture: clicking a line or a box and typing on it
-Say: click the line next to Full Name and type my name; click the dotted line labelled Signature; check the box
-next to Yes in this scanned form. VisionClaw finds the label in the picture's text and its line or box in the
-pixels, asks, clicks and types, and says whether the text shows there. It never signs for you. In Adobe Acrobat,
-choose the Fill and Sign tool first.
+Say: click the line next to Full Name and type my name; check the box next to Yes in this scanned form; choose
+the radio button next to Married on this scanned form. VisionClaw finds the label in the picture's text and its line,
+box or circle in the pixels, asks, clicks and types, and says whether the text shows there. It never signs for you.
+In Adobe Acrobat, choose the Fill and Sign tool first.
 
 ## An installer or setup wizard: pressing Next page after page, and unchecking offers
 Say: uncheck any bundled toolbars in this installer and click Next until the installation starts. VisionClaw asks
@@ -46,14 +46,15 @@ by its name, a swatch with no name by its measured colour, and VisionClaw then s
 chosen. Before a button that buys or pays is pressed, the page's total is read to you and you are always asked.
 
 ## A seat map: finding a free window or aisle seat and choosing it
-Say: find a free window seat near the front; is seat 14C free; pick an aisle seat in an exit row. VisionClaw
-reads the seats from their names, or from the map's picture and legend, says the best few with the reason for
-each, and clicks one only after asking. Where the map does not say where the wing is, it says so.
+Say: find a free window seat near the front; find two seats together; pick an aisle seat in an exit row. VisionClaw
+reads the seats from their names, or from the map's picture and legend, says the best few with the reason for each,
+and clicks only after asking. Seats together are side by side in one row, never across the aisle.
 
 ## A drawn knob, dial or fader set to a number, as in an audio plug-in
 Say: turn the Mix knob down to 35 percent. Where NVDA cannot read the knob, VisionClaw moves it a step at a time
 and reads the number shown next to it after every step, until it is the number you asked for or as near as the
-knob goes. Where no number shows, it says so and leaves the knob where it was.
+knob goes. Where no number shows, it says so and leaves the knob where it was. How it is worked is kept for the
+program, and tried first the next time.
 
 ## A form that will not send when the only sign is a red border or red text
 Say: why won't this form submit. Where the page tells NVDA nothing, VisionClaw measures the picture of the page:

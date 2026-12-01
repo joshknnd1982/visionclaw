@@ -253,6 +253,8 @@ combo = [{"label": "Size", "role": "COMBOBOX", "states": [], "group": "", "colou
 wish = shopping.optionWish("choose the Large size")
 said = shopping.comboText(wish, combo)
 assert said.startswith("On this page that is chosen in the combo box \"Size\", which shows Medium now.") and "Up Arrow and Down Arrow" in said, said
+# 2026-11-24: VisionClaw chooses in a combo box by the option's name (set_control); the sentence says the words for it.
+assert "set the Size to Large in this page" in said and "does not choose in a combo box" not in said, said
 assert shopping.comboText(shopping.optionWish("click the red swatch"), combo) == ""
 assert shopping.namedExactly(shopping.optionWish("Click the Medium size swatch"), shopping.asOptions(CONTROLS, shopping.optionWish("Click the Medium size swatch")))
 assert not shopping.namedExactly(wish, [{"label": "Large print books"}])
@@ -294,7 +296,9 @@ seatWish("which seats are free in row 20", row=20)
 seatWish("get me an exit row seat", zone=seats.EXIT, act=True)
 seatWish("a middle seat at the back", kind=seats.MIDDLE, zone=seats.BACK)
 seatWish("show me five window seats", kind=seats.WINDOW, count=5)
-seatWish("find two seats together", together=True)
+seatWish("find two seats together", together=2)
+seatWish("seats for three of us side by side", together=3)
+seatWish("a pair of seats next to each other near the back", zone=seats.BACK, together=2)
 seatWish("a seat over the wing", zone=seats.OVER_WING)
 seatWish("book a seat behind the wing", zone=seats.BEHIND_WING, act=True)
 # "In front of the wing" is no wish for the front; "this window" is the program's window, not a window seat.
@@ -381,8 +385,31 @@ assert [seat.id for seat in seats.choose(full, seats.seatWish("choose seat 12B")
 assert seats.choose(full, seats.seatWish("choose seat 10A")) == ([], ["Seat 10A is taken."])
 assert seats.choose(full, seats.seatWish("choose seat 15C")) == ([], ["Seat 15C is the seat that is chosen now."])
 assert seats.choose(full, seats.seatWish("choose seat 45K")) == ([], ["This map has no seat 45K."])
-found, notes = seats.choose(full, seats.seatWish("find two seats together"))
-assert found and notes == ["VisionClaw looks for one seat at a time; it does not look for seats next to each other yet."]
+# 2026-11-24: seats next to each other: free seats in one row whose letters follow each other, never across the aisle
+# (C and D here), for as many people as the words say; a seat is in one group only.
+groups, notes = seats.together(full, seats.seatWish("find two seats together"))
+assert [[seat.id for seat in group] for group in groups] == [["10B", "10C"], ["10D", "10E"], ["11B", "11C"]] and notes == [], (groups, notes)
+said = seats.toldTogether(full, seats.seatWish("find two seats together"), groups, notes)
+assert "The best 3 for 2 people side by side: 10B and 10C, row 10: middle and aisle, free;" in said and said.endswith(
+	"To choose them, say: choose 2 seats together in row 10."), said
+groups, _notes = seats.together(full, seats.seatWish("two seats together with a window"))
+assert [seat.id for seat in groups[0]] == ["14E", "14F"], groups
+groups, _notes = seats.together(full, seats.seatWish("three seats together in row 20"))
+assert [[seat.id for seat in group] for group in groups] == [["20D", "20E", "20F"]], groups
+groups, notes = seats.together(full, seats.seatWish("seats for seven of us together"))
+assert groups == [] and seats.toldTogether(full, seats.seatWish("seats for seven of us together"), groups, notes).endswith(
+	"No 7 free seats side by side fit what you asked for."), notes
+question, choices = seats.questionTogether([[full.seats["10B"], full.seats["10C"]]])
+assert question == "Choose seats 10B and 10C, row 10: middle and aisle, free? Choosing seats may cost money." and choices == ["Yes, choose them", "No, only tell me"]
+question, choices = seats.questionTogether(seats.together(full, seats.seatWish("find two seats together"))[0])
+assert question.startswith("Which seats should VisionClaw choose?") and len(choices) == 4 and choices[-1] == "None, only tell me"
+# Where the map does not say where the aisle is, that is said.
+plain = seats.fromNames(shopdrawn.seatControls("seat", range(1, 4), "ABCDEF"))
+plain.kindsFrom = None
+for seat in plain.seats.values():
+	seat.kind = None
+groups, notes = seats.together(plain, seats.seatWish("find two seats together"))
+assert groups and any("aisle" in note for note in notes), notes
 assert seats.told(full, seats.seatWish("find me a window seat at the front"), *seats.choose(full, seats.seatWish("find me a window seat at the front"))).endswith(
 	"To choose one, say: choose seat 14A.")
 
@@ -734,6 +761,17 @@ assert pressed == [] and result.endswith("15A: window, row 15, free, exit row. Y
 # Only asked to find: nothing is asked and nothing is pressed.
 result, task = run("pick_seat", "find me an aisle seat near the front")
 assert questions == [] and pressed == [] and result.endswith("To choose one, say: choose seat 10C."), result
+# 2026-11-24: seats next to each other: one question for the whole group, then each seat of it pressed in order, and
+# what the map says of each afterwards.
+front["page"], front["react"] = seatPage()
+answers[:] = [0]
+result, task = run("pick_seat", "choose two seats together in row 12")
+assert questions == [("Which seats should VisionClaw choose? Choosing seats may cost money.", [
+	"12B and 12C, row 12: middle and aisle, free", "12D and 12E, row 12: aisle and middle, free", "None, only tell me"])], questions
+assert pressed == ["12B, middle, available", "12C, aisle, available"], pressed
+assert result.endswith("Pressed seat 12B. The map now marks 12B as chosen. Pressed seat 12C. The map now marks 12C as chosen."), result
+result, task = run("pick_seat", "find three seats together near the back")
+assert questions == [] and pressed == [] and "for 3 people side by side: 30A, 30B and 30C, row 30" in result, result
 # A page that takes no notice of the press: said.
 front["page"], front["react"] = seatPage()[0], None
 answers[:] = [0]

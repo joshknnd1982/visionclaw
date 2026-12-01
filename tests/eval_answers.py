@@ -84,6 +84,12 @@ def runItem(rt, item, stepwise="auto", reasoning="auto"):
 	orch.program = lambda: "chrome" if web else "spacetrader"
 	orch.skills = live.SKILLS
 	orch.facts = lambda: {router.WEB: web, router.CONTROLLER: False, router.DIRECT: False}
+	# The chains of skills, checked against the stand-in tools (a copy from before chains has none).
+	chains = getattr(live, "chainsFor", lambda registry: None)(orch.registry)
+	if chains is not None:
+		orch.chains = chains
+	# What learned things do (tests/live_learning.py): only where VC_LEARNED names a folder of them.
+	getattr(live, "learnedFor", lambda found: None)(orch)
 	if live.understand is not None:
 		orch.understanding = live.understand.Grammar(None)
 		orch.workFolder = live.WORK

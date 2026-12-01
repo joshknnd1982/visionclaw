@@ -11,8 +11,13 @@ token*.txt
 # The engine binaries come from a release package, see BUILD.md.
 addon/engine/*.dll
 addon/engine/*.exe
+# The native helpers are built by tools/build_native.py; their source is in native/, with their SHA-256 in
+# native/MANIFEST.json. What is in addon/native is made from that.
+addon/native/
 # Reference clone of SmallClaw, not part of this repository.
 SmallClaw/
+# Reference clone of NVDA's own source (NV Access, GPL v2 or later), for reading only; see CLAUDE.md.
+nvda-source/
 .claude/
 # VisionClaw's data folder, when the add-on runs from this folder.
 addon/data/

@@ -209,9 +209,48 @@ def namesSaid(text, names):
 	return found
 
 
+# Keys the user names after "press": each a key, or keys joined by plus, as NVDA names them. Found inside NVDA on
+# 2026-12-01: "press alt+e, then p" was filled in by the model as "alt+e" alone, and the Edit menu was left open.
+_PRESS = re.compile(r"^\W*(?:please\s+)?(?:press|hit|push|tap)\s+(?:the\s+)?(?P<keys>.+?)[\s.!]*$", re.IGNORECASE)
+_PRESS_JOIN = re.compile(r"\s*,\s*(?:and\s+)?(?:then\s+)?|\s+(?:and\s+then|then|and|followed\s+by)\s+", re.IGNORECASE)
+_MODIFIERS = ("nvda", "control", "alt", "shift", "windows", "insert")
+_KEY_NAMES = {"up arrow": "upArrow", "down arrow": "downArrow", "left arrow": "leftArrow", "right arrow": "rightArrow",
+	"page up": "pageUp", "page down": "pageDown", "caps lock": "capsLock", "esc": "escape", "return": "enter",
+	"spacebar": "space", "del": "delete", "ctrl": "control", "win": "windows"}
+_ONE_KEY = re.compile(
+	r"^(?:[a-z0-9]|f(?:[1-9]|1[0-9]|2[0-4])|escape|tab|enter|space|backspace|delete|home|end|insert|applications|"
+	r"(?:up|down|left|right)arrow|page(?:up|down)|capslock|nvda|control|alt|shift|windows)$", re.IGNORECASE)
+
+
+def keysSaid(part):
+	"""The keys the user's words name after "press", as NVDA names them and joined as press_keys takes them ("alt+e, p"),
+	or None where the words are anything but keys ("press the Save button", "copy this")."""
+	found = _PRESS.match(" ".join(str(part or "").split()))
+	if not found:
+		return None
+	pieces = [piece for piece in _PRESS_JOIN.split(found.group("keys")) if piece.strip()]
+	keys = []
+	for piece in pieces:
+		piece = re.sub(r"^(?:the\s+)|\s+keys?$", "", piece.strip().lower())
+		parts = [one.strip() for one in re.split(r"\s*\+\s*|\s+plus\s+", piece) if one.strip()]
+		named = []
+		for one in parts:
+			one = _KEY_NAMES.get(one, one)
+			if not _ONE_KEY.match(one.replace(" ", "")):
+				return None
+			named.append(one if one.lower() in _MODIFIERS or len(one) == 1 or one.lower().startswith("f") else
+				(one[0].lower() + one[1:]).replace(" ", ""))
+		if not named or any(one.lower() not in _MODIFIERS for one in named[:-1]):
+			return None
+		keys.append("+".join(named))
+	return ", ".join(keys) if keys else None
+
+
 def said(toolName, name, part, steps, index, form=None):
 	"""A field's value where the user's own words give it and the results say what it may be. A person's
 	words are more reliable than a small model's choice from a list. None where the words do not decide."""
+	if (toolName, name) == ("press_keys", "keys"):
+		return keysSaid(part)
 	second = _SECOND.get((toolName, name))
 	if second:
 		names = namesSaid(part, namesIn(_source(steps, index, second) or ""))
@@ -271,14 +310,43 @@ def _asked(question):
 	return {word for word in words(_oneWord(question)) if word not in {stem(w) for w in _ASKING}}
 
 
+# Words written with a full stop that do not end a sentence: a title before a name, an abbreviation. Found inside NVDA on
+# 2026-11-25: the list of 25 add-ons was cut at "Dr." of the add-on "Dr. Sbaitso", and the user heard 16 of them.
+_NOT_AN_END = frozenset(("dr", "mr", "mrs", "ms", "st", "jr", "sr", "prof", "mt", "vs", "eg", "ie", "inc", "ltd", "fig",
+	"approx", "ver", "vol"))
+
+
+def sentencesOf(paragraph):
+	"""A paragraph cut into its sentences, at a full stop, question mark or exclamation mark followed by a space, but
+	never after a title or an abbreviation ("Dr.", "e.g.") or a single letter (an initial). Nothing is dropped."""
+	parts, start = [], 0
+	for found in re.finditer(r"(?<=[.!?])\s+", paragraph):
+		before = paragraph[start:found.start()]
+		word = re.search(r"([A-Za-z.]+)\.$", before)
+		last = (word.group(1).replace(".", "").lower() if word else "")
+		if word and (last in _NOT_AN_END or len(last) == 1):
+			continue
+		parts.append(before)
+		start = found.end()
+	parts.append(paragraph[start:])
+	return [part.strip() for part in parts if part.strip()]
+
+
+def isList(paragraph):
+	"""Whether a paragraph is one list said in a line: words, a colon, then items between semicolons ("Add-ons installed
+	(25): Access8Math 5.0 (enabled); ..."). Such a list is quoted whole: a list the user asked for is never cut."""
+	head, colon, rest = paragraph.partition(":")
+	return bool(colon) and len(head) <= 80 and rest.count(";") >= 2
+
+
 def quote(question, text):
 	"""The lines of a looked-up text that mention what a question asks about, best first, each with the line
 	after a heading joined to it. Returns (lines, the words of the question that were looked for)."""
 	lines = _lines(text)
-	if len(lines) == 1 and not _ID.match(lines[0]):
+	if len(lines) == 1 and not _ID.match(lines[0]) and not isList(lines[0]):
 		# One paragraph: its sentences. Several lines are kept whole, so that the keys at the end of a line
 		# that names a command stay with it.
-		lines = [part.strip() for part in re.split(r"(?<=[.!?])\s+", lines[0]) if part.strip()]
+		lines = sentencesOf(lines[0])
 	asked = _asked(question)
 	scored = []
 	for at, line in enumerate(lines):

@@ -21,6 +21,7 @@ Taken away only at the very start of a request.
 
 - "hey visionclaw", "hi visionclaw", "hello visionclaw", "ok visionclaw", "okay visionclaw", "visionclaw"
 - "hey there", "hey", "hi", "hello", "ok so", "okay so", "so", "um", "umm", "uh", "erm", "er", "ugh", "oh", "ah", "well", "alright", "all right", "please"
+- "request:", "my request:", "prompt:", "my prompt:", "question:", "my question:", "query:", "task:", "command:", "instruction:"
 
 ## Said for nothing at the end
 
@@ -62,6 +63,29 @@ Changed wherever they stand. Said to nobody, because the meaning stays the same.
 - "add ons", "addons" mean "add-ons"
 - "what's on screen" means "what's on the screen"
 - "what is on screen" means "what is on the screen"
+- "layed out" means "laid out"
+
+## Heard wrongly
+
+Words a speech model writes down for others that sound alike, or a name it splits or hears as a word it knows
+better. Changed wherever they stand, and said in the answer, because a guess may be wrong. A word you typed in a hurry
+or spelled the way it sounds is read as the word you meant without a line here: VisionClaw compares it with the words
+it knows, and says "Understood as" when it changed one.
+
+- "and vda", "in vda", "envy da", "envy d a", "end vda", "en vda" mean "nvda"
+- "and vda's", "in vda's", "envy da's", "end vda's" mean "nvda's"
+- "nvidia speak" means "nvda speak"
+- "nvidia talk" means "nvda talk"
+- "nvidia say" means "nvda say"
+- "nvidia read" means "nvda read"
+- "make nvidia" means "make nvda"
+- "ask nvidia" means "ask nvda"
+- "the nvidia menu", "nvidia's menu" mean "the nvda menu"
+- "nvidia key" means "nvda key"
+- "nvidia plus" means "nvda plus"
+- "write click", "write-click" mean "right click"
+- "vision claw", "vision claude", "vision clawed", "vision clock" mean "VisionClaw"
+- "vision claw's", "vision claude's" mean "VisionClaw's"
 
 ## Same meaning
 
@@ -111,6 +135,8 @@ Changed only where something to do begins: at the start of a request, or after "
 - "check out this picture", "check out the picture", "check out this photo", "check out the photo", "check out this image", "check out the image", "check out this pic" mean "look at this picture"
 - "check out this chart", "check out the chart", "check out this graph", "check out the graph" mean "look at this chart"
 - "give [x] a look", "give [x] a once-over", "give [x] the once-over" mean "look at [x]"
+- "turn of" means "turn off"
+- "switch of" means "switch off"
 - "fire up", "boot up", "spin up", "start up", "load up", "pull up", "bring up", "open up", "pop open", "crack open" mean "open"
 - "get rid of [window]", "kill [window]", "ditch [window]", "shut [window]", "x out of [window]", "exit out of [window]", "close out of [window]", "close out [window]" mean "close [window]"
 - "smack [thing]", "whack [thing]", "bash [thing]", "jab [thing]", "poke [thing]", "hit [thing]", "tap on [thing]", "hit on [thing]" mean "click [thing]"

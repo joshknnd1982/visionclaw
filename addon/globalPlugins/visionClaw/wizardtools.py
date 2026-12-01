@@ -17,7 +17,7 @@ import addonHandler
 
 from . import guidetools
 from .claw import guide, wizard
-from .claw.tools import VERBATIM, ToolError
+from .claw.tools import STATE, VERBATIM, ToolError
 
 addonHandler.initTranslation()
 
@@ -46,4 +46,4 @@ def register(add, plugin, text, onMain, confirm, mustAgree, screen):
 		"until something is reached; uncheck boxes that offer extra software; ask before terms are accepted and before "
 		"the installation starts",
 		stepThrough, {"asked": text("what the user asked for, in their own words", maxLength=300, auto=True)},
-		changes=True, title="Going through the pages", tell=VERBATIM)
+		changes=True, title="Going through the pages", tell=VERBATIM, readback=STATE)

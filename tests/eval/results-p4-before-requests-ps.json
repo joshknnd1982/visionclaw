@@ -1,0 +1,982 @@
+{
+ "label": "p4-before-requests-ps",
+ "models": {
+  "backend": "auto",
+  "visionModel": "qwen3.5-9b",
+  "coderModel": "qwen3.5-9b-coder"
+ },
+ "stepwise": "always",
+ "rows": [
+  {
+   "request": "find the lines that mention budget in my notes folder",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done"
+  },
+  {
+   "request": "which files in documents have the word invoice in them",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done"
+  },
+  {
+   "request": "grep for todo in my projects folder",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done"
+  },
+  {
+   "request": "search inside all the text files in downloads for the word password",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done"
+  },
+  {
+   "request": "does shopping.txt say anything about milk",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done"
+  },
+  {
+   "request": "how many lines are in report.txt",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done"
+  },
+  {
+   "request": "count the words in my essay.txt",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done"
+  },
+  {
+   "request": "read me the first ten lines of changelog.txt",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done"
+  },
+  {
+   "request": "whats at the end of the log file setup.log, just the last 20 lines",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done"
+  },
+  {
+   "request": "tail errors.log",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done"
+  },
+  {
+   "request": "are old.txt and new.txt the same or what's different between them",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done"
+  },
+  {
+   "request": "diff config.ini against config-backup.ini",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done"
+  },
+  {
+   "request": "give me the sha256 of setup.exe in downloads",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done"
+  },
+  {
+   "request": "what's the checksum of that nvda installer i downloaded, nvda_2026.3.1.exe",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done"
+  },
+  {
+   "request": "how big is my music folder",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done"
+  },
+  {
+   "request": "how much room is my pictures folder taking up",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done"
+  },
+  {
+   "request": "what are the ten biggest files in downloads",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done"
+  },
+  {
+   "request": "whats hogging space in my documents",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done"
+  },
+  {
+   "request": "how many mp3 files do i have in music",
+   "expect": [
+    [
+     "ps_look",
+     "files"
+    ]
+   ],
+   "got": [
+    "files"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 7.0,
+   "state": "done"
+  },
+  {
+   "request": "break down my downloads folder by file type",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done"
+  },
+  {
+   "request": "are there any duplicate files in my pictures folder",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done"
+  },
+  {
+   "request": "what does the version key say in package.json",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done"
+  },
+  {
+   "request": "read me the first five rows of contacts.csv",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done"
+  },
+  {
+   "request": "which services are running right now",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done"
+  },
+  {
+   "request": "is the print spooler service running",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done"
+  },
+  {
+   "request": "what programs start by themselves when windows starts",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done"
+  },
+  {
+   "request": "which windows updates got installed lately",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done"
+  },
+  {
+   "request": "what's eating all my memory",
+   "expect": [
+    [
+     "ps_look",
+     "computer_info"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done"
+  },
+  {
+   "request": "is notepad running",
+   "expect": [
+    [
+     "ps_look",
+     "window",
+     "computer_info"
+    ]
+   ],
+   "got": [
+    "nvda_question"
+   ],
+   "verdict": "wrong",
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done"
+  },
+  {
+   "request": "whats in my path variable",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done"
+  },
+  {
+   "request": "what is the temp environment variable set to",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done"
+  },
+  {
+   "request": "what graphics card does this computer have",
+   "expect": [
+    [
+     "ps_look",
+     "computer_info"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done"
+  },
+  {
+   "request": "what bios version am i on",
+   "expect": [
+    [
+     "ps_look",
+     "computer_info"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done"
+  },
+  {
+   "request": "which printers are set up on this pc",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done"
+  },
+  {
+   "request": "list my network adapters",
+   "expect": [
+    [
+     "ps_look",
+     "computer_info"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done"
+  },
+  {
+   "request": "what scheduled tasks are on this computer",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done"
+  },
+  {
+   "request": "show me the latest errors in the windows system event log",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done"
+  },
+  {
+   "request": "what time zone is this computer set to",
+   "expect": [
+    [
+     "ps_look",
+     "computer_info"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done"
+  },
+  {
+   "request": "which version of powershell do i have",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done"
+  },
+  {
+   "request": "what's my powershell execution policy",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done"
+  },
+  {
+   "request": "is grep on this computer",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done"
+  },
+  {
+   "request": "what does the powershell command Get-ChildItem do",
+   "expect": [
+    [
+     "ps_look",
+     "nvda_question"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done"
+  },
+  {
+   "request": "which powershell commands are there for services",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done"
+  },
+  {
+   "request": "use powershell to tell me how long this pc has been up",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done"
+  },
+  {
+   "request": "with a powershell command, list what's in my desktop folder",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done"
+  },
+  {
+   "request": "is windows defender's real time protection on",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done"
+  },
+  {
+   "request": "list the biggest files in downloads and save the list as a file called big.csv in documents",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "got": [
+    "run_powershell"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done"
+  },
+  {
+   "request": "use powershell to make a folder called archive in my documents",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "got": [
+    "run_powershell"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done"
+  },
+  {
+   "request": "add the line buy stamps to the end of todo.txt with powershell",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "got": [
+    "run_powershell"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done"
+  },
+  {
+   "request": "zip up my recipes folder into recipes.zip",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "got": [
+    "run_powershell"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done"
+  },
+  {
+   "request": "put the list of running services on the clipboard",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "got": [
+    "run_powershell"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done"
+  },
+  {
+   "request": "run this powershell: Get-Date -Format yyyy-MM-dd",
+   "expect": [
+    [
+     "ps_script"
+    ]
+   ],
+   "got": [
+    "ps_script"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done"
+  },
+  {
+   "request": "run this powershell command: Get-ChildItem -LiteralPath $HOME\\Documents | Measure-Object",
+   "expect": [
+    [
+     "ps_script"
+    ]
+   ],
+   "got": [
+    "ps_script"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done"
+  },
+  {
+   "request": "what powershell did you run just now",
+   "expect": [
+    [
+     "ps_history"
+    ]
+   ],
+   "got": [
+    "ps_history"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done"
+  },
+  {
+   "request": "read me the script from the last powershell run",
+   "expect": [
+    [
+     "ps_history"
+    ]
+   ],
+   "got": [
+    "ps_history"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done"
+  },
+  {
+   "request": "forget the powershell history",
+   "expect": [
+    [
+     "ps_forget"
+    ]
+   ],
+   "got": [
+    "ps_forget"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done"
+  },
+  {
+   "request": "keep that last powershell script and call it folder sizes",
+   "expect": [
+    [
+     "ps_keep"
+    ]
+   ],
+   "got": [
+    "ps_keep"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done"
+  },
+  {
+   "request": "what can you do with powershell",
+   "expect": [
+    [
+     "ability_info"
+    ]
+   ],
+   "got": [
+    "ability_info"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done"
+  },
+  {
+   "request": "how do i search for a word in notepad",
+   "expect": [
+    [
+     "explain_keys"
+    ]
+   ],
+   "got": [
+    "explain_keys"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done"
+  },
+  {
+   "request": "how much free space is on my c drive",
+   "expect": [
+    [
+     "computer_info",
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "computer_info"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 1.1,
+   "state": "done"
+  },
+  {
+   "request": "find the file called taxes 2025 in my documents",
+   "expect": [
+    [
+     "files"
+    ]
+   ],
+   "got": [
+    "files"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.8,
+   "state": "done"
+  },
+  {
+   "request": "what is powershell",
+   "expect": [
+    [
+     "nvda_question",
+     "explain_keys"
+    ]
+   ],
+   "got": [
+    "nvda_question"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.8,
+   "state": "done"
+  },
+  {
+   "request": "open powershell",
+   "expect": [
+    [
+     "open_thing"
+    ]
+   ],
+   "got": [
+    "open_thing"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done"
+  },
+  {
+   "request": "delete the file old-notes.txt",
+   "expect": [
+    [
+     "file_task"
+    ]
+   ],
+   "got": [
+    "file_task"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done"
+  }
+ ]
+}

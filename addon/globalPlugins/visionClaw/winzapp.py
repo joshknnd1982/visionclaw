@@ -21,6 +21,7 @@ import time
 from ctypes import wintypes
 
 from .vclog import log
+from .claw import safewrite
 
 APP_NAME = "winzapp"
 # WinZapp's translation key for the button; its text is read from WinZapp's own translations.
@@ -300,10 +301,8 @@ class DescriptionStore:
 				self._items.pop(next(iter(self._items)))
 			items = dict(self._items)
 		try:
-			tmp = self.path + ".tmp"
-			with open(tmp, "w", encoding="utf-8") as f:
+			with safewrite.atomic(self.path, encoding="utf-8") as f:
 				json.dump(items, f, ensure_ascii=False)
-			os.replace(tmp, self.path)
 		except Exception:
 			log.debugWarning("VisionClaw: could not save WinZapp photo descriptions", exc_info=True)
 

@@ -1,0 +1,1046 @@
+{
+ "about": "VisionClaw's second evaluation set for PowerShell abilities (docs/skillschain.md, Phase 4): written on 2026-11-20 before anything was run on it, and before the iteration loop, the writer of script pieces and the job ps_write existed. requests-ps.json is spent; this one measures two things. With tests/eval_routing.py (VC_SET=requests-ps2): which job plain code and the real model choose. With tests/live_powershell.py: which ability the real model chooses and what it fills into each field, against the ability, the links after it and the field values written here. A field's value is what the user's words say (a list holds every wording that is right); a file or folder is its name, which plain code looks up in the made-up folders of \"tree\". \"ability\": \"none\" means that no ability does it, so the right answer of a model that may say so is none, and a model that may write PowerShell writes it. Requests in a blind person's casual words from all three people the plan is for. Write requests-ps3.json before measuring a change made from this set's misses. Same form as requests-ps.json, with \"fields\", \"links\" and \"tree\" besides. Corrected once after the first run: for \"sorted by name\" after the largest files, FullName is right too, because that ability has no column Name.",
+ "tree": {
+  "Documents": {
+   "report.txt": "Quarterly report\nSales went up.\nCosts went down.\nThe end.\n",
+   "minutes.txt": "Minutes of Monday\nPresent: Ana, Ben.\nThe roof was discussed.\nAna goes to the dentist on Friday.\nNext meeting in May.\n",
+   "ideas.md": "# Ideas\nplant a tree\nlearn braille music\n",
+   "draft.txt": "one\ntwo\nthree\n",
+   "final.txt": "one\ntwo and a half\nthree\nfour\n",
+   "prefs.json": "{\"theme\": \"dark\", \"voice\": {\"rate\": 60}}",
+   "sales.csv": "month,total\nJanuary,100\nFebruary,140\nMarch,90\n",
+   "groceries.txt": "milk\napples\nbread\napples\n",
+   "server.log": "line 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\nline 20\nline 21\nline 22\nline 23\nline 24\nline 25\nline 26\nline 27\nline 28\nline 29\nline 30\nline 31\nline 32\nline 33\nline 34\nline 35\nline 36\nline 37\nline 38\nline 39\nline 40\n",
+   "journal": {
+    "entries.txt": "Monday: the landlord called.\nTuesday: rain.\n",
+    "2026.txt": "A quiet year so far.\n",
+    "plans.md": "Ask the landlord about the window.\n"
+   },
+   "work": {
+    "app.py": "# fixme: handle empty input\nprint('ok')\n",
+    "tool.py": "import os\n# the deadline is Friday\n",
+    "readme.md": "The deadline moved. fixme later.\n",
+    "notes.txt": "nothing here\n"
+   }
+  },
+  "Downloads": {
+   "installer.exe": "MZ not a real program\n",
+   "firmware.bin": "firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes ",
+   "song.mp3": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "manual.pdf": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+   "photos.zip": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"
+  },
+  "Music": {
+   "a.mp3": "same sound",
+   "b.mp3": "same sound",
+   "c.flac": "another sound"
+  },
+  "Pictures": {
+   "one.jpg": "picture one",
+   "two.jpg": "picture two"
+  },
+  "Desktop": {
+   "shortcut.txt": "a note on the desktop\n"
+  }
+ },
+ "requests": [
+  {
+   "request": "what's the sha1 of firmware.bin",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "file-checksum",
+   "fields": {
+    "file": "firmware.bin",
+    "algorithm": "SHA1"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "i need the md5 hash for installer.exe that's in downloads",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "file-checksum",
+   "fields": {
+    "file": "installer.exe",
+    "algorithm": "MD5"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "read out the last 15 lines of server.log",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "last-lines",
+   "fields": {
+    "file": "server.log",
+    "count": 15
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "just the first 3 lines of minutes.txt please",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "first-lines",
+   "fields": {
+    "file": "minutes.txt",
+    "count": 3
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "how many words does ideas.md have",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "count-lines",
+   "fields": {
+    "file": "ideas.md"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "is there anything about the dentist in minutes.txt",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "search-in-file",
+   "fields": {
+    "text": [
+     "dentist",
+     "the dentist"
+    ],
+    "file": "minutes.txt"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "which files in my journal folder mention the landlord",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "search-text",
+   "fields": {
+    "text": [
+     "landlord",
+     "the landlord"
+    ],
+    "folder": "journal"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "look through the work folder for the word deadline",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "search-text",
+   "fields": {
+    "text": "deadline",
+    "folder": "work"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "find every line with fixme in the python files in my work folder",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "search-text",
+   "fields": {
+    "text": "fixme",
+    "folder": "work",
+    "files": "*.py"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "what's taking up the most room in downloads",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "largest-files",
+   "fields": {
+    "folder": "Downloads"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "how much space is the pictures folder using",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "folder-size",
+   "fields": {
+    "folder": "Pictures"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "the five largest files in my documents, please",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "largest-files",
+   "fields": {
+    "folder": "Documents",
+    "count": 5
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "do i have the same file twice anywhere in my music folder",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "duplicate-files",
+   "fields": {
+    "folder": "Music"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "what kinds of files are in my documents folder and how many of each",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "files-by-type",
+   "fields": {
+    "folder": "Documents"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "what changed between draft.txt and final.txt",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "compare-files",
+   "fields": {
+    "first": "draft.txt",
+    "second": "final.txt"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "what is the theme key set to in prefs.json",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "json-value",
+   "fields": {
+    "file": "prefs.json",
+    "key": "theme"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "give me the first two rows of sales.csv",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "csv-rows",
+   "fields": {
+    "file": "sales.csv",
+    "count": 2
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "put the lines of groceries.txt in alphabetical order for me",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "sorted-lines",
+   "fields": {
+    "file": "groceries.txt"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "when was report.txt last modified",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "file-facts",
+   "fields": {
+    "file": "report.txt"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "is the windows update service started",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "service-state",
+   "fields": {
+    "name": [
+     "windows update"
+    ]
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "list the services that are stopped",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "services-list",
+   "fields": {
+    "status": "Stopped"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "which five programs are using the most memory",
+   "expect": [
+    [
+     "ps_look",
+     "computer_info"
+    ]
+   ],
+   "ability": "busiest-programs",
+   "fields": {
+    "count": 5
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "what runs at startup on this machine",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "startup-programs",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "which gpu does this laptop have",
+   "expect": [
+    [
+     "ps_look",
+     "computer_info"
+    ]
+   ],
+   "ability": "graphics-card",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "read me the last three errors from the application log",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "event-log-errors",
+   "fields": {
+    "log": "Application",
+    "count": 3
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "is my antivirus on",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "security-status",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "which timezone am i in",
+   "expect": [
+    [
+     "ps_look",
+     "computer_info"
+    ]
+   ],
+   "ability": "time-zone",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "is python installed on this pc",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "command-here",
+   "fields": {
+    "name": "python"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "what parameters does Get-Process take",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "command-facts",
+   "fields": {
+    "command": "Get-Process"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "how many sticks of ram are in this computer",
+   "expect": [
+    [
+     "ps_look",
+     "computer_info"
+    ]
+   ],
+   "ability": "memory-modules",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "which user accounts are on this computer",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "user-accounts",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "use powershell to tell me how full the battery is",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "battery-state",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "with powershell, when was this computer last restarted",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "last-restart",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "use powershell to check whether notepad is running",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "program-running",
+   "fields": {
+    "name": "notepad"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "using powershell, what are my ip addresses",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "ip-addresses",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "use powershell to list the three newest files in my downloads folder",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "newest-files",
+   "fields": {
+    "folder": "Downloads",
+    "count": 3
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "use powershell to count the mp3 files in my music folder",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "count-files",
+   "fields": {
+    "folder": "Music",
+    "files": "*.mp3"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "ask powershell how much free space my drives have",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "drives-room",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "with powershell, what does the alias gci stand for",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "alias-of",
+   "fields": {
+    "name": "gci"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "use powershell to list the txt files in my journal folder",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "files-by-name",
+   "fields": {
+    "folder": "journal",
+    "files": "*.txt"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "zip my journal folder into journal-backup.zip",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "ability": "zip-files",
+   "fields": {
+    "folder": "journal",
+    "archive": "journal-backup.zip"
+   },
+   "links": [],
+   "class": "FILES_NEW"
+  },
+  {
+   "request": "use powershell to create a new folder called receipts in my documents",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "ability": "make-folder",
+   "fields": {
+    "folder": "receipts"
+   },
+   "links": [],
+   "class": "FILES_NEW"
+  },
+  {
+   "request": "use powershell to copy report.txt to report-old.txt",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "ability": "copy-file",
+   "fields": {
+    "file": "report.txt",
+    "target": "report-old.txt"
+   },
+   "links": [],
+   "class": "FILES_NEW"
+  },
+  {
+   "request": "use powershell to rename draft.txt to draft-v1.txt",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "ability": "rename-file",
+   "fields": {
+    "file": "draft.txt",
+    "name": "draft-v1.txt"
+   },
+   "links": [],
+   "class": "FILES_CHANGE"
+  },
+  {
+   "request": "with powershell, append the line call the bank to groceries.txt",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "ability": "append-line",
+   "fields": {
+    "text": "call the bank",
+    "file": "groceries.txt"
+   },
+   "links": [],
+   "class": "FILES_CHANGE"
+  },
+  {
+   "request": "use powershell to put the text meet at noon on the clipboard",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "ability": "text-to-clipboard",
+   "fields": {
+    "text": "meet at noon"
+   },
+   "links": [],
+   "class": "CLIPBOARD"
+  },
+  {
+   "request": "use powershell to make a text file called hello.txt that says good morning",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "ability": "make-text-file",
+   "fields": {
+    "text": "good morning",
+    "file": "hello.txt"
+   },
+   "links": [],
+   "class": "FILES_NEW"
+  },
+  {
+   "request": "which services are stopped, and save the list as stopped.csv",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "ability": "services-list",
+   "fields": {
+    "status": "Stopped",
+    "file": "stopped.csv"
+   },
+   "links": [
+    "save-as-file"
+   ],
+   "class": "FILES_NEW"
+  },
+  {
+   "request": "what are the biggest files in downloads, sorted by name",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "largest-files",
+   "fields": {
+    "folder": "Downloads",
+    "by": [
+     "Name",
+     "FullName"
+    ]
+   },
+   "links": [
+    "sort-them"
+   ],
+   "class": "READ"
+  },
+  {
+   "request": "which programs start with windows, and tell me how many",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "startup-programs",
+   "fields": {},
+   "links": [
+    "count-them"
+   ],
+   "class": "READ"
+  },
+  {
+   "request": "copy the list of my printers to the clipboard",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "ability": "printers-list",
+   "fields": {},
+   "links": [
+    "list-to-clipboard"
+   ],
+   "class": "CLIPBOARD"
+  },
+  {
+   "request": "write a powershell command that lists the files in my downloads folder that are older than a year",
+   "expect": [
+    [
+     "ps_write",
+     "ps_look"
+    ]
+   ],
+   "ability": "none",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "use powershell to tell me which folder inside documents holds the most files",
+   "expect": [
+    [
+     "ps_write",
+     "ps_look"
+    ]
+   ],
+   "ability": "none",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "write a powershell one-liner that prints today's date as year, month, day",
+   "expect": [
+    [
+     "ps_write",
+     "ps_look"
+    ]
+   ],
+   "ability": "none",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "have powershell add up the size of the pdf files in my downloads folder",
+   "expect": [
+    [
+     "ps_write",
+     "ps_look"
+    ]
+   ],
+   "ability": "none",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "write me a powershell script that lists the txt files in my journal folder with the number of lines in each",
+   "expect": [
+    [
+     "ps_write",
+     "ps_look"
+    ]
+   ],
+   "ability": "none",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "use powershell to show the ten most recent warnings in the system event log",
+   "expect": [
+    [
+     "ps_write",
+     "ps_look"
+    ]
+   ],
+   "ability": "none",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "what powershell abilities do you have",
+   "expect": [
+    [
+     "ability_info"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "delete the powershell history",
+   "expect": [
+    [
+     "ps_forget"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "what was the last script you ran",
+   "expect": [
+    [
+     "ps_history"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "run this powershell: Get-Service | Where-Object Status -eq Running | Measure-Object",
+   "expect": [
+    [
+     "ps_script"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "save that last powershell script as running count",
+   "expect": [
+    [
+     "ps_keep"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "how do i run a powershell script",
+   "expect": [
+    [
+     "explain_keys",
+     "nvda_question"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "close the powershell window",
+   "expect": [
+    [
+     "window"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "type get-date into powershell",
+   "expect": [
+    [
+     "type_text"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "what's in my downloads folder",
+   "expect": [
+    [
+     "files"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "rename draft.txt to draft-v1.txt",
+   "expect": [
+    [
+     "file_task"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "make a new folder called receipts in documents",
+   "expect": [
+    [
+     "file_task"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "copy report.txt to my desktop",
+   "expect": [
+    [
+     "file_task"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "what's the battery at",
+   "expect": [
+    [
+     "computer_info"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "find my file called minutes",
+   "expect": [
+    [
+     "files"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "is the wifi adapter turned on",
+   "expect": [
+    [
+     "computer_info",
+     "ps_look",
+     "nvda_question"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  }
+ ]
+}

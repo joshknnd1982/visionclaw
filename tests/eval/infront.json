@@ -1,0 +1,88 @@
+{
+ "about": "Requests read against the window in front: where the words name something the window has (a page of a dialog, a tab, a control, a link or heading of a web page in browse mode) and say nothing of Windows or another program, the window's own thing comes first (claw/infront.py). The owner, 2026-11-25: 'I typed privacy settings the first time and it took me to windows settings. It did not take into account the program I was in and the dialog and the window, objejct, control, role, state, class, any web elements, browse or focus mode... all this must be accounted for.' Written on 2026-11-25 before any code of it existed and before anything was run on them. windows: stand-in windows (the place, and the things of the window as name, NVDA role and the role of what holds it); the names of NVDA's settings pages were read from NVDA 2026.3.1's source (gui/settingsDialogs.py). pairs: window, said, and meant, the request as it is to be understood; where said and meant are the same, nothing may be changed. The development set; its held-out twin is infront-held.json.",
+ "windows": {
+  "nvda-settings": {
+   "place": {"app": "nvda", "title": "NVDA Settings: General (normal configuration)", "windowClass": "#32770", "web": false},
+   "things": [
+    ["Categories:", "LIST", "DIALOG"], ["General", "LISTITEM", "LIST"], ["Speech", "LISTITEM", "LIST"], ["Braille", "LISTITEM", "LIST"],
+    ["Audio", "LISTITEM", "LIST"], ["Privacy and Security", "LISTITEM", "LIST"], ["Vision", "LISTITEM", "LIST"],
+    ["Magnifier", "LISTITEM", "LIST"], ["Keyboard", "LISTITEM", "LIST"], ["Mouse", "LISTITEM", "LIST"],
+    ["Review Cursor", "LISTITEM", "LIST"], ["Input Composition", "LISTITEM", "LIST"], ["Object Presentation", "LISTITEM", "LIST"],
+    ["Browse Mode", "LISTITEM", "LIST"], ["Document Formatting", "LISTITEM", "LIST"], ["Document Navigation", "LISTITEM", "LIST"],
+    ["Remote Access", "LISTITEM", "LIST"], ["Math", "LISTITEM", "LIST"], ["Add-on Store", "LISTITEM", "LIST"],
+    ["Windows OCR", "LISTITEM", "LIST"], ["Advanced", "LISTITEM", "LIST"],
+    ["General", "PROPERTYPAGE", "DIALOG"], ["Language", "COMBOBOX", "PROPERTYPAGE"],
+    ["Save configuration when exiting NVDA", "CHECKBOX", "PROPERTYPAGE"], ["Show exit options when exiting NVDA", "CHECKBOX", "PROPERTYPAGE"],
+    ["Play sounds when starting or exiting NVDA", "CHECKBOX", "PROPERTYPAGE"], ["Logging level", "COMBOBOX", "PROPERTYPAGE"],
+    ["OK", "BUTTON", "DIALOG"], ["Cancel", "BUTTON", "DIALOG"], ["Apply", "BUTTON", "DIALOG"]]
+  },
+  "notepad": {
+   "place": {"app": "notepad", "title": "Untitled - Notepad", "windowClass": "Notepad", "web": false},
+   "things": [["File", "MENUITEM", "MENUBAR"], ["Edit", "MENUITEM", "MENUBAR"], ["View", "MENUITEM", "MENUBAR"],
+    ["Settings", "BUTTON", "PANE"], ["Text editor", "EDITABLETEXT", "PANE"]]
+  },
+  "web-shop": {
+   "place": {"app": "firefox", "title": "Garden Shop — Mozilla Firefox", "windowClass": "MozillaWindowClass", "web": true, "browse": true},
+   "things": [["Home", "LINK", "DOCUMENT"], ["Refund policy", "LINK", "DOCUMENT"], ["Contact us", "LINK", "DOCUMENT"],
+    ["Privacy", "LINK", "DOCUMENT"], ["Refund policy", "HEADING", "DOCUMENT"], ["Shipping", "HEADING", "DOCUMENT"],
+    ["Add to cart", "BUTTON", "DOCUMENT"], ["Search", "BUTTON", "DOCUMENT"], ["Search", "EDITABLETEXT", "DOCUMENT"]]
+  },
+  "win-settings": {
+   "place": {"app": "systemsettings", "title": "Settings", "windowClass": "ApplicationFrameWindow", "web": false},
+   "things": [["System", "LISTITEM", "LIST"], ["Bluetooth & devices", "LISTITEM", "LIST"], ["Network & internet", "LISTITEM", "LIST"],
+    ["Personalization", "LISTITEM", "LIST"], ["Apps", "LISTITEM", "LIST"], ["Accounts", "LISTITEM", "LIST"],
+    ["Time & language", "LISTITEM", "LIST"], ["Gaming", "LISTITEM", "LIST"], ["Accessibility", "LISTITEM", "LIST"],
+    ["Privacy & security", "LISTITEM", "LIST"], ["Windows Update", "LISTITEM", "LIST"], ["Back", "BUTTON", "PANE"]]
+  },
+  "reaper-prefs": {
+   "place": {"app": "reaper", "title": "REAPER Preferences", "windowClass": "#32770", "web": false},
+   "things": [["General", "TREEVIEWITEM", "TREEVIEW"], ["Paths", "TREEVIEWITEM", "TREEVIEW"],
+    ["Keyboard/Multitouch", "TREEVIEWITEM", "TREEVIEW"], ["Project", "TREEVIEWITEM", "TREEVIEW"], ["Audio", "TREEVIEWITEM", "TREEVIEW"],
+    ["Device", "TREEVIEWITEM", "TREEVIEW"], ["Playback", "TREEVIEWITEM", "TREEVIEW"], ["Recording", "TREEVIEWITEM", "TREEVIEW"],
+    ["Appearance", "TREEVIEWITEM", "TREEVIEW"], ["Plug-ins", "TREEVIEWITEM", "TREEVIEW"],
+    ["OK", "BUTTON", "DIALOG"], ["Cancel", "BUTTON", "DIALOG"], ["Apply", "BUTTON", "DIALOG"]]
+  },
+  "explorer": {
+   "place": {"app": "explorer", "title": "Downloads - File Explorer", "windowClass": "CabinetWClass", "web": false},
+   "things": [["report.pdf", "LISTITEM", "LIST"], ["budget.xlsx", "LISTITEM", "LIST"], ["Privacy notes.txt", "LISTITEM", "LIST"],
+    ["Home", "TREEVIEWITEM", "TREEVIEW"], ["Desktop", "TREEVIEWITEM", "TREEVIEW"], ["Downloads", "TREEVIEWITEM", "TREEVIEW"],
+    ["Documents", "TREEVIEWITEM", "TREEVIEW"], ["Pictures", "TREEVIEWITEM", "TREEVIEW"], ["New", "BUTTON", "TOOLBAR"],
+    ["Sort", "BUTTON", "TOOLBAR"], ["View", "BUTTON", "TOOLBAR"]]
+  }
+ },
+ "pairs": [
+  {"window": "nvda-settings", "said": "go to the privacy and security", "meant": "go to the Privacy and Security page"},
+  {"window": "nvda-settings", "said": "go to privacy settings", "meant": "go to the Privacy and Security page"},
+  {"window": "nvda-settings", "said": "open the advanced settings", "meant": "go to the Advanced page"},
+  {"window": "nvda-settings", "said": "take me to speech", "meant": "go to the Speech page"},
+  {"window": "nvda-settings", "said": "show me the keyboard settings", "meant": "go to the Keyboard page"},
+  {"window": "nvda-settings", "said": "go to privcy", "meant": "go to the Privacy and Security page"},
+  {"window": "nvda-settings", "said": "open the add-on store", "meant": "go to the Add-on Store page"},
+  {"window": "nvda-settings", "said": "go to logging level", "meant": "go to the Logging level combo box"},
+  {"window": "nvda-settings", "said": "go to the braille page", "meant": "go to the braille page"},
+  {"window": "nvda-settings", "said": "open windows privacy settings", "meant": "open windows privacy settings"},
+  {"window": "nvda-settings", "said": "open notepad", "meant": "open notepad"},
+  {"window": "nvda-settings", "said": "what is the privacy and security page", "meant": "what is the privacy and security page"},
+  {"window": "nvda-settings", "said": "turn off speak typed characters", "meant": "turn off speak typed characters"},
+  {"window": "nvda-settings", "said": "go to windows update", "meant": "go to windows update"},
+  {"window": "notepad", "said": "open settings", "meant": "click the Settings button"},
+  {"window": "notepad", "said": "open notepad settings", "meant": "click the Settings button"},
+  {"window": "notepad", "said": "open the downloads folder", "meant": "open the downloads folder"},
+  {"window": "notepad", "said": "go to the edit menu", "meant": "go to the edit menu"},
+  {"window": "web-shop", "said": "go to refund policy", "meant": "go to the heading Refund policy"},
+  {"window": "web-shop", "said": "open refund policy", "meant": "click the Refund policy link"},
+  {"window": "web-shop", "said": "open privacy", "meant": "click the Privacy link"},
+  {"window": "web-shop", "said": "show me shipping", "meant": "go to the heading Shipping"},
+  {"window": "web-shop", "said": "go to contact", "meant": "go to the Contact us link"},
+  {"window": "web-shop", "said": "go to the search box", "meant": "go to the search box"},
+  {"window": "web-shop", "said": "open bbc.co.uk", "meant": "open bbc.co.uk"},
+  {"window": "win-settings", "said": "go to privacy and security", "meant": "go to privacy and security"},
+  {"window": "reaper-prefs", "said": "go to audio", "meant": "go to the Audio page"},
+  {"window": "reaper-prefs", "said": "open the keyboard settings", "meant": "go to the Keyboard/Multitouch page"},
+  {"window": "reaper-prefs", "said": "open windows settings", "meant": "open windows settings"},
+  {"window": "reaper-prefs", "said": "go to the playback page", "meant": "go to the playback page"},
+  {"window": "reaper-prefs", "said": "press ok", "meant": "press ok"},
+  {"window": "explorer", "said": "open downloads", "meant": "open downloads"},
+  {"window": "explorer", "said": "open report.pdf", "meant": "open report.pdf"}
+ ]
+}

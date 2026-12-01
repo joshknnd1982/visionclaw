@@ -84,7 +84,8 @@ class _View(_Strict):
 	def __setattr__(self, name, value):
 		if name not in self._FIELDS:
 			raise AttributeError(f"{type(self).__name__} has no member {name}")
-		self._document._refuse(name)
+		if self._document._refuse(name):
+			return
 		for para in self._paras:
 			setattr(para, self._FIELDS[name], value)
 		self._document._wrote(name, value, self._span)
@@ -196,7 +197,8 @@ class Paragraph(_Strict):
 	def __setattr__(self, name, value):
 		if name not in self._MEMBERS:
 			raise AttributeError(f"Paragraph has no member {name}")
-		self._document._refuse(name)
+		if self._document._refuse(name):
+			return
 		setattr(self._para, _FORMAT[name], value)
 		self._document._wrote(name, value, (self._para.start, self._para.end))
 
@@ -213,7 +215,8 @@ class PageSetup(_Strict):
 	def __setattr__(self, name, value):
 		if name not in self._MEMBERS:
 			raise AttributeError(f"PageSetup has no member {name}")
-		self._document._refuse(name)
+		if self._document._refuse(name):
+			return
 		object.__setattr__(self, name, float(value))
 		self._document._wrote(name, float(value), None)
 
@@ -287,6 +290,8 @@ class Document:
 		self.log = []
 		# A member that Word is made to refuse, to try what happens then.
 		self.refuses = set()
+		# A member that Word takes without an error and does not keep, to try what reading it again finds then.
+		self.ignores = set()
 		at = 0
 		for para in self._paras:
 			para.start, para.end = at, at + len(para.text) + 1
@@ -314,8 +319,10 @@ class Document:
 		return "".join(para.text + "\r" for para in self._paras)
 
 	def _refuse(self, member):
+		"""Raises where Word is made to refuse the member; True where it takes it without keeping it."""
 		if member in self.refuses:
 			raise OSError(f"Word refused to set {member}.")
+		return member in self.ignores
 
 	def _wrote(self, member, value, span):
 		self.log.append((member, value, span, getattr(self._application.UndoRecord, "IsRecordingCustomRecord", False)))

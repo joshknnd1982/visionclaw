@@ -336,6 +336,10 @@ ocr.recognize = lambda image, *more: [list(line) for line in world.drawing["page
 checktools._nodeBox = lambda document, node: world.places.get(id(node))
 checktools._pressNode = lambda document, node: world.press(document, node)
 checktools._pointerOn = lambda plugin, point: world.events.append(("pointer", point)) or (20, 4)
+# Pointer mode as VisionClaw reads it again after turning it on: (whether it is on, where it put the pointer, where the
+# mouse pointer is). Unless a case says otherwise, it is on with the pointer where it was put.
+pointerState = {"now": None}
+checktools._pointerNow = lambda plugin: pointerState["now"] or (True, (5, 5), (5, 5))
 mousetools.click = lambda x, y, *more: world.click(x, y)
 mousetools.position = lambda: (5, 5)
 mousetools.moveTo = lambda x, y: world.events.append(("move", x, y))
@@ -356,7 +360,7 @@ checktools.register(
 assert list(registered) == ["human_check"]
 description, tool, fields, options = registered["human_check"]
 assert list(fields) == ["asked"] and fields["asked"]["auto"] is True and fields["asked"]["maxLength"] == 300
-assert options == {"changes": True, "title": "Looking at the check", "tell": tools.VERBATIM}
+assert options == {"changes": True, "title": "Looking at the check", "tell": tools.VERBATIM, "readback": tools.STATE}
 assert "the user answers the check, never VisionClaw" in description
 
 
@@ -576,6 +580,20 @@ world.place(handle, drawing["handle"])
 result = ask("take hold of the slider")
 pointerOn = [event for event in world.events if event[0] == "pointer"]
 assert close(pointerOn[0][1], middle(drawing["handle"])) and "where NVDA has it" in result and "presses of Right Arrow wide" in result
+# Read back: pointer mode is looked at again after it was turned on. Found off: the step fails with a sentence that
+# says so and how to turn it on, and nothing is claimed about the pointer.
+pointerState["now"] = (False, (5, 5), (5, 5))
+try:
+	ask("take hold of the slider")
+	raise AssertionError("pointer mode that is off was said to be on")
+except tools.ToolError as e:
+	assert str(e).startswith("Pointer mode did not turn on: when VisionClaw looked again it was off") and "NVDA+Alt+K" in str(e), e
+# On, but the mouse pointer is not where VisionClaw put it: said, with the key that says what is at the pointer.
+pointerState["now"] = (True, (300, 200), (5, 5))
+result = ask("take hold of the slider")
+assert result.startswith("Pointer mode is on") and "the mouse pointer is not where VisionClaw put it" in result and (
+	"W says what is at the pointer" in result), result
+pointerState["now"] = None
 
 # 11. No check here: said plainly, whatever was asked; nothing is asked of a model and nothing is pressed.
 for said in ("what kind of check is this", "describe the squares", "select squares 1 and 2", "click the I'm not a robot box",

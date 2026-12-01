@@ -15,6 +15,8 @@ to see that the names told do not make the model hear them where they were not s
 import os
 import subprocess
 import sys
+import atexit
+import shutil
 import tempfile
 import time
 
@@ -99,6 +101,7 @@ def main():
 		sys.exit(f"No speech model is in {sys.argv[1]}.")
 	ears = voiceinput.Ears(harness.ENGINE_DIR, store, lambda: "")
 	folder = tempfile.mkdtemp(prefix="vcvoice-")
+	atexit.register(shutil.rmtree, folder, True)  # a test cleans up after itself (CLAUDE.md, the rule on cleaning up)
 	print(f"Speech model: {entry['name']}, on the processor alone. Recordings in {folder}.")
 	cases = CASES2 if "--second" in sys.argv else CASES
 	scores = {"before": 0, "now": 0}

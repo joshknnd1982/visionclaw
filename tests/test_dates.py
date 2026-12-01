@@ -170,6 +170,27 @@ made = Made(2026, 11, heading="Departure")
 done, said, moved = choose(made, MARCH_14)
 assert not done and said == dates.NO_HEADING and made.pressed == []
 # No calendar at all.
+# 2026-11-24: a calendar whose month and year are combo boxes: the year and the month are chosen in their boxes by
+# name, the calendar is read again after each, and only then is the day pressed; no button is pressed for the months.
+made = Made(2026, 11, boxes=True)
+view = made.read()
+assert view.shown == (2026, 11) and view.monthBox == ("month",) and view.yearBox == ("year",), (view.shown, view.monthBox)
+done, said, moved = dates.choose(made.read, made.press, MARCH_14, pick=made.pick)
+assert done and made.picked == [(("year",), "2027"), (("month",), "March")] and moved == 0 and made.chosen == MARCH_14, (made.picked, said)
+assert said == "Chose Sunday, 14 March 2027 in the calendar, after choosing the year and the month in their boxes.", said
+assert [ref for ref in made.pressed if ref[0] in ("next", "previous")] == []
+# The same year: only the month is chosen.
+made = Made(2027, 1, boxes=True)
+done, said, moved = dates.choose(made.read, made.press, MARCH_14, pick=made.pick)
+assert made.picked == [(("month",), "March")] and made.chosen == MARCH_14 and said.endswith("after choosing the month in its box."), said
+# Boxes that take no notice: the buttons for the months are used as before, and that works.
+made = Made(2027, 1, boxes=True)
+made.boxes = False
+done, said, moved = dates.choose(made.read, made.press, MARCH_14, pick=made.pick)
+assert done and moved == 2 and made.chosen == MARCH_14, said
+# Without a way to choose in a box, nothing changes: the buttons, as before.
+made = Made(2027, 1, boxes=True)
+assert dates.choose(made.read, made.press, MARCH_14)[0] and not made.picked
 assert dates.choose(lambda: None, lambda ref: 1 / 0, MARCH_14)[:2] == (False, dates.NO_CALENDAR)
 other = dates.fromControls([{"label": str(number), "ref": number, "inside": None} for number in (1, 2, 3, 10, 20, 30)])
 assert not other.isCalendar()

@@ -84,6 +84,13 @@ assert "maths" in pad.topicsOf("the equation is read as MathML")
 assert "music and audio" in pad.topicsOf("the mixer of Reaper has a fader for each track")
 assert "accessibility interfaces" in pad.topicsOf("its UI Automation id is PlayButton")
 assert "games" in pad.topicsOf("", "Steam game")
+# 2026-11-24: PowerShell and its commands, and the tools VisionClaw downloaded, are topics of their own; an add-on, a
+# make-up and NVDA's own commands are not PowerShell.
+assert "powershell and commands" in pad.topicsOf("Get-ChildItem with -Recurse finds the files in the folders below")
+assert "powershell and commands" in pad.topicsOf("the PowerShell script needs -LiteralPath for brackets")
+assert "tools downloaded" in pad.topicsOf("grep from Coreutils needs the full path here") and "tools downloaded" in pad.topicsOf("winget asked for administrator rights")
+for line in ("the add-on reads the make-up of the page", "NVDA's command for the title is NVDA+T", "a check-box for dark mode"):
+	assert not {"powershell and commands", "tools downloaded"} & pad.topicsOf(line), (line, pad.topicsOf(line))
 note = pad.Note("The Mixer button is on the toolbar, after Play.", pad.BY_MODEL, "Reaper", "step 1, Listing")
 line = note.line()
 assert line.startswith("- The Mixer button is on the toolbar, after Play. (by the model; in Reaper; from step 1, Listing; about ")
@@ -208,6 +215,18 @@ sheet.lasting = lambda query: [pad.Note("The Mixer opens with Control+M in Reape
 given = sheet.feed(steps, 1)
 assert given.endswith("Written on the scratchpad:\n- The Mixer button is item 80.\n- The Mixer opens with Control+M in Reaper."), given
 assert "## Scratchpad" in sheet.text() and steps[1].notes == ["The Mixer button is item 80.", "The Mixer opens with Control+M in Reaper."]
+# The lines of the window's learned layout about the thing a step names (2026-11-24): built, and off until measured
+# with the real model (worksheet.LAYOUT_ON); where it is off, a step is given exactly what it was given before.
+sheet.layout = lambda query: ['In the layout VisionClaw learned of Reaper on 2026-11-23: [button] "Mixer", shortcut Control+M.']
+assert worksheet.LAYOUT_ON is False
+assert sheet.feed(steps, 1) == given
+worksheet.LAYOUT_ON = True
+withLayout = sheet.feed(steps, 1)
+assert withLayout.endswith('shortcut Control+M.') and "learned of Reaper" in withLayout and len(steps[1].notes) == scratchpad.FED_NOTES, withLayout
+sheet.layout = lambda query: (_ for _ in ()).throw(RuntimeError("no layout"))
+assert sheet.feed(steps, 1) == given  # a fault in the layout is no fault
+worksheet.LAYOUT_ON = False
+sheet.layout = None
 # A short result is given whole, as before, and without lines nothing is added.
 steps[0].result = "1. Play\n2. Mixer"
 assert worksheet.feed(steps, 1) == "1. Listing the items: 1. Play\n2. Mixer"

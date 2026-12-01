@@ -184,6 +184,21 @@ said = tools.call("fill_blank", task, asked="click the line labelled Date and ty
 assert plugin.asked[0] == ("The words \"Date\" stand in this picture 2 times. Which one do you mean?",
 	["Number 1, near the top, on the left", "Number 2, near the bottom"]), plugin.asked
 assert inRule(mouse["clicks"][0], where["dateRule"]) and typed == ["tomorrow"]
+# 2026-11-24: a printed radio button: the ring on the label's line is clicked after the question, which says whether
+# it looks chosen; the word's own round letters are no ring.
+radioPage = drawn.Page(500, 220)
+radioPage.text(64, 30, "Single")
+singleRing = radioPage.circle(40, 30)
+radioPage.text(64, 60, "Married")
+radioPage.circle(40, 60, chosen=True)
+world, plugin, tools = setUp(radioPage)
+tools.register(papertools)
+ocr.recognize = lambda image: radioPage.lines if image.size == radioPage.image.size else []
+mousetools.click = lambda x, y, *more: mouse["clicks"].append((x, y))
+said = tools.call("fill_blank", task, asked="choose the radio button next to Single on this scanned form")
+assert tools.asked == ["Click the round option at \"Single\" with the mouse? It looks not chosen."], tools.asked
+x, y = mouse["clicks"][0][0] - ORIGIN[0], mouse["clicks"][0][1] - ORIGIN[1]
+assert singleRing[0] <= x <= singleRing[2] and singleRing[1] <= y <= singleRing[3] and said.startswith("Clicked the round option at \"Single\"."), (mouse["clicks"], said)
 # A line that is written on already: the question says so.
 world, plugin, tools, where = paperWorld()
 tools.call("fill_blank", task, asked="click the line next to Email and type sam@example.org")
@@ -474,8 +489,10 @@ class Knob:
 	def _box(self):
 		return (ORIGIN[0], ORIGIN[1], ORIGIN[0] + 400, ORIGIN[1] + 300)
 
-	def start(self, control):
-		self.control = control
+	def start(self, control, way=None):
+		# The way it was handed to try first, and the way the trying found (2026-11-24).
+		self.control, self.way = control, way
+		control["method"] = getattr(self, "found", None) or control.get("method")
 		return True, ""
 
 	def stop(self, say=True):
@@ -526,5 +543,39 @@ try:
 	raise AssertionError("it went on after a no")
 except nvdastandin.Refused:
 	assert knob.strokes == [] and knob.value == 80
+# 2026-11-24: how the drawn knob is worked, found by trying it one step and back, is kept in the program's access notes,
+# and the next time that way is tried right after the wheel; nothing is kept where the program cannot be told.
+import os  # noqa: E402
+import shutil  # noqa: E402
+import tempfile  # noqa: E402
+
+from visionClaw.claw import accessnotes, dragcontrol  # noqa: E402
+
+notesDir = tempfile.mkdtemp(prefix="vc-knob-notes-")
+try:
+	tools.no = False
+	plugin.dataDir, plugin._accessNotes = notesDir, None
+	realProgramNow, controltools.programNow = controltools.programNow, lambda: "mixer"
+	knob = Knob(80)
+	knob.found = dragcontrol.AROUND
+	plugin.controlKeys = knob
+	tools.call("set_control", task, asked="Turn the Mix knob down to 35 percent")
+	key = accessnotes.keyOf(None, controltools.DRAWN, "Mix")
+	kept = accessnotes.AccessNotes(os.path.join(notesDir, accessnotes.FOLDER))
+	assert knob.way is None and kept.known({"app": "mixer"}, key) == "turn in a circle", kept.text({"app": "mixer"})
+	assert "the drawn control Mix: turn in a circle. found by trying it one step and back" in kept.text({"app": "mixer"})
+	knob = Knob(80)
+	plugin.controlKeys = knob
+	tools.call("set_control", task, asked="Turn the Mix knob down to 35 percent")
+	assert knob.way == "turn in a circle" and knob.value == 35, knob.way
+	assert dragcontrol.order("turn in a circle")[:2] == [dragcontrol.WHEEL, dragcontrol.AROUND]
+	controltools.programNow = lambda: ""
+	knob = Knob(80)
+	plugin.controlKeys = knob
+	tools.call("set_control", task, asked="Turn the Mix knob down to 35 percent")
+	assert knob.way is None
+	controltools.programNow = realProgramNow
+finally:
+	shutil.rmtree(notesDir, ignore_errors=True)
 
 print("OK")

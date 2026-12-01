@@ -5,7 +5,10 @@
 """The skills window (skillsui.py) with the real wxPython and stand-ins for NVDA's gui and ui: the list shows
 every skill, the chosen one is shown whole, turning off and on, making a skill with a step, changing a built-in
 skill keeps the user's copy, deleting asks first and only the user's own, a skill file is shown before it is
-taken in. Skipped when wxPython is not installed. Nothing is shown on the screen.
+taken in; the skills shown by where they apply (kind of job, kind of program, program, window, control, class,
+NVDA's role), for where the user was when the window opened, and by the tools they need; the PowerShell abilities
+read in the same window; and the fields for where a skill applies in the window that makes or changes one. Every
+control is a standard one with a label. Skipped when wxPython is not installed. Nothing is shown on the screen.
 
   python tests/test_skills_window.py
 """
@@ -57,7 +60,7 @@ builtins._ = getattr(builtins, "_", None) or (lambda text: text)
 sys.modules.setdefault("addonHandler", types.SimpleNamespace(initTranslation=lambda: None))
 
 from visionClaw import skillsui  # noqa: E402
-from visionClaw.claw import planner, skills  # noqa: E402
+from visionClaw.claw import planner, psabilities, scope, skills  # noqa: E402
 
 app = wx.App(False)
 folder = os.path.join(tempfile.mkdtemp(), "skills")
@@ -138,5 +141,182 @@ assert lib.get("morning") is None and said[-1] == "Your skill Morning was delete
 
 # The folder the button opens is made, with a note on writing skills in it.
 assert os.path.isfile(os.path.join(lib.prepare(), skills.README))
+
+# --- The skills by where they apply (docs/skillschain.md, Part 05) ---
+# Without abilities and without a place the window has every view but the abilities.
+labels = [dialog.view.GetString(at) for at in range(dialog.view.GetCount())]
+assert labels == ["All skills", "For where I am now", "By kind of job", "By kind of program", "By program", "By window",
+	"By kind of control", "By class", "By NVDA's role", "Skills that need a tool", "Learned by VisionClaw itself"], labels
+assert dialog.group.GetCount() == 1 and dialog.group.GetString(0) == "Every skill, in order of its name"
+dialog.Destroy()
+
+
+class Tools:
+	"""Stands in for claw/toolpacks.Tools: no tool is on this computer."""
+
+	def resolve(self, name):
+		return None
+
+
+lib.tools = Tools()
+lib.importText("---\nname: Only grep\nwhen: grep search\nuses: read_text\nneeds tools: grep\napp: notepad\nwindow: dialog\n---\nSay the count first.\n")
+abilities = psabilities.Abilities([(psabilities.BUILT_IN, psabilities.OURS)])
+asked = []
+here = scope.where("notepad", {}, windowKind="dialog", controlRole="EDITABLETEXT")
+# The chains of steps (docs/skillschain.md, Phase 7) are read in this window too, and turned off or on.
+from visionClaw.claw import skillchain
+chains = skillchain.Chains(tempfile.mkdtemp(), recipes=set(planner.RECIPES))
+dialog = skillsui.SkillsDialog(None, lib, where=lambda: asked.append(1) or here, abilities=abilities, chains=chains)
+assert asked == [1], "where the user is, is asked once, while the window is made"
+labels = [dialog.view.GetString(at) for at in range(dialog.view.GetCount())]
+assert labels[-3:] == ["PowerShell abilities, by kind of job", "Chains of steps", "Learned by VisionClaw itself"] and len(labels) == 13, labels
+# Without chains handed over, the window has no such view.
+assert "Chains of steps" not in [skillsui.SkillsDialog(None, lib).view.GetString(at) for at in range(10)]
+
+
+def show(label, group=None):
+	"""Choose a view by its label, and a group in it by the start of its label; returns the groups' labels."""
+	dialog.view.SetSelection(labels.index(label))
+	dialog._viewChanged()
+	groups = [dialog.group.GetString(at) for at in range(dialog.group.GetCount())]
+	if group is not None:
+		dialog.group.SetSelection(next(at for at, text in enumerate(groups) if text.startswith(group)))
+		dialog._fill()
+	return groups
+
+
+def listed():
+	return [dialog.list.GetString(at) for at in range(dialog.list.GetCount())]
+
+
+# For where the user was: said in plain words, the most specific skill first, what is for another place left out.
+groups = show("For where I am now")
+assert groups == ["Where you were when this window opened: Notepad, one of the text editors, window: dialog, focus on: edit field"], groups
+names = listed()
+assert names[0] == "Only grep (yours, needs setup: grep)", names[:3]
+assert "Read a table or spreadsheet" in names and "Check how a document looks" in names, "what applies everywhere, and what is for text editors"
+assert "Fill in a form on a web page" not in names and "Get through an installer or setup wizard" not in names, "what is for another kind of program"
+assert dialog.total.GetLabel().startswith(f"{len(names)} of {len(lib.all())} skills shown;"), dialog.total.GetLabel()
+about = dialog.about.GetValue()
+assert "Where it applies: In the program Notepad. In dialogs." in about and "It needs the tool grep. Not on this computer: grep." in about, about
+assert "VisionClaw can download it after asking you; until then the skill is not ready." in about, about
+
+# By kind of job: each kind says what it is, and the skills are under it.
+groups = show("By kind of job", "write-code")
+assert any(text.startswith("accessibility: making something usable with NVDA (") for text in groups), groups
+assert len(listed()) == 8 and all("add-on" in name.lower() for name in listed()), listed()
+# By kind of program: the groups are said as a person says them; everywhere comes last.
+groups = show("By kind of program", "web browsers")
+# The skills that are a last resort have a group of their own after it, at the end of every list.
+assert groups[-2].startswith("everywhere (") and groups[-1].startswith("last resort: used only when you ask for it") and any(
+	text.startswith("installers (1)") for text in groups), groups
+assert any(text.startswith("not in Windows' own desktop, taskbar and Start menu (1)") for text in groups), groups
+assert "Fill in a form on a web page" in listed() and "Shop online safely" in listed() and "Read a table or spreadsheet" not in listed(), listed()
+groups = show("By program", "Notepad")
+assert listed() == ["Only grep (yours, needs setup: grep)"] and groups[-2].startswith("everywhere (") and groups[-1].startswith("last resort"), (groups, listed())
+groups = show("By window", "dialog")
+assert listed() == ["Only grep (yours, needs setup: grep)"], listed()
+for label in ("By kind of control", "By class", "By NVDA's role"):
+	groups = show(label)
+	# No built-in skill is narrowed by these: everything is under everywhere, but for the group of the last resort.
+	assert len(groups) == 2 and groups[0] == f"everywhere ({len(lib.all()) - 5})" and groups[1].startswith("last resort") and groups[1].endswith("(5)"), (label, groups)
+	assert len(listed()) == len(lib.all()) - 5, (label, len(listed()))
+# By what they still need.
+groups = show("Skills that need a tool")
+assert groups == ["Needs setup: a tool is missing that VisionClaw can download after asking (1)"] and listed() == ["Only grep (yours, needs setup: grep)"], groups
+# The skill's own buttons work in every view, and the view stays.
+assert dialog.changeBtn.IsEnabled() and dialog.onBtn.IsEnabled() and dialog.deleteBtn.IsEnabled()
+dialog._toggle()
+assert said[-1] == "Only grep is off." and listed() == ["Only grep (yours, off, needs setup: grep)"] and dialog._by() == "tools", listed()
+dialog._toggle()
+
+# The PowerShell abilities are read in the same window, by kind of job; they are not changed here.
+groups = show("PowerShell abilities, by kind of job")
+assert sum(int(text.rsplit("(", 1)[1].rstrip(")")) for text in groups) == len(abilities.all()), groups
+assert dialog.total.GetLabel().endswith("They are read here; they are not changed in this window."), dialog.total.GetLabel()
+about = dialog.about.GetValue()
+assert "Comes with VisionClaw." in about and "Kind of job: " in about and "Where it applies: " in about, about
+assert ("It only looks and changes nothing." in about) != ("It changes something:" in about), about
+assert not dialog.changeBtn.IsEnabled() and not dialog.onBtn.IsEnabled() and not dialog.deleteBtn.IsEnabled(), "an ability is not changed here"
+dialog._toggle()
+dialog._delete()
+dialog._change()
+# Back to every skill: all of them again, in order of their names.
+show("All skills")
+assert len(listed()) == len(lib.all()) and dialog.total.GetLabel().startswith(f"{len(lib.all())} skills, "), dialog.total.GetLabel()
+# Every control a person meets has a label of its own, so that nothing needs sight: the three lists and the box.
+texts = [child.GetLabel() for child in dialog.GetChildren() if isinstance(child, wx.StaticText)]
+assert texts[:4] == ["Sho&w:", "&Group:", "&Skills:", "&About this skill:"], texts
+
+# The window that changes a skill shows where it applies, and keeps what it has no field for.
+form = lib.get("web-form")
+edit = skillsui.EditSkillDialog(dialog, form)
+assert edit.type.GetStringSelection() == "text: writing and text" and edit.appTypes.GetValue() == "browser", edit.type.GetStringSelection()
+assert edit.apps.GetValue() == edit.windows.GetValue() == edit.controls.GetValue() == edit.classes.GetValue() == edit.roles.GetValue() == ""
+made = edit.skill()
+assert (made.scope, made.log, made.lands, set(made.uses), made.when) == (form.scope, form.log, form.lands, set(form.uses), form.when), "nothing is lost by opening and saving"
+edit.apps.SetValue("Chrome, msedge")
+edit.controls.SetValue("text fields, drop-downs")
+edit.roles.SetValue("editabletext")
+edit.needs.SetValue("grep")
+edit.confirm.SetValue(True)
+made = edit.skill()
+assert made.scope.lines == {"app type": ["browser"], "app": ["chrome", "msedge"], "control": ["edit field", "combo box"],
+	"role": ["editabletext"]} and made.needs == ("grep",) and made.confirm == "always", made.scope
+assert not skills.check(made, planner.RECIPES)
+# A kind of control VisionClaw does not know is said in a plain sentence, and the window stays open.
+edit.controls.SetValue("wobble")
+answers.append(wx.OK)
+edit._onOk(types.SimpleNamespace(Skip=lambda: said.append("closed")))
+assert "The kind of control wobble is not one VisionClaw knows" in said[-1] and "closed" not in said, said[-1]
+edit.Destroy()
+# A new skill starts with no kind of job said and every field of where it applies empty: it applies everywhere.
+edit = skillsui.EditSkillDialog(dialog)
+assert edit.type.GetSelection() == 0 and edit.appTypes.GetValue() == "" and not edit.confirm.GetValue()
+edit.name.SetValue("Evening")
+edit.when.SetValue("good evening")
+edit.instructions.SetValue("Say each thing in a few words.")
+assert edit.skill().scope.everywhere and not skills.check(edit.skill(), planner.RECIPES)
+edit.Destroy()
+
+# Chains of steps: the chains that come with VisionClaw, each said step by step; turned off and on here, and made
+# and deleted in words.
+groups = show("Chains of steps")
+assert groups == ["Chains that come with VisionClaw (13)"], groups
+assert "Find and read" in listed() and "Change a setting safely" in listed() and len(listed()) == 13, listed()
+assert dialog.total.GetLabel().startswith("13 of 13 chains shown. A chain does several small steps in order"), dialog.total.GetLabel()
+dialog.list.SetSelection(listed().index("Change a setting safely"))
+dialog._showChosen()
+about = dialog.about.GetValue()
+assert about.startswith("Change a setting safely: Reads an NVDA setting as it is") and "It has 3 steps:" in about, about
+assert "Every step that changes something asks you first" in about and "Or say: run the chain Change a setting safely." in about, about
+assert not dialog.changeBtn.IsEnabled() and not dialog.deleteBtn.IsEnabled() and dialog.onBtn.IsEnabled()
+assert dialog.onBtn.GetLabel() == "&Turn off", dialog.onBtn.GetLabel()
+dialog._toggle()
+assert not chains.get("change-a-setting-safely").on and "Change a setting safely (off)" in listed(), listed()
+dialog.list.SetSelection(listed().index("Change a setting safely (off)"))
+dialog._showChosen()
+assert dialog.onBtn.GetLabel() == "&Turn on" and "Comes with VisionClaw. Off." in dialog.about.GetValue()
+dialog._toggle()
+assert chains.get("change-a-setting-safely").on and "Change a setting safely" in listed()
+# Changing and deleting do nothing to a chain here.
+dialog._change()
+dialog._delete()
+assert len(chains.all()) == 13
 dialog.Destroy()
 print("OK")
+
+
+# What VisionClaw learned by itself is a view of its own (Phase 8): its groups say how many skills and chains there
+# are, and nothing of it is changed in this window.
+dialog = skillsui.SkillsDialog(None, lib, abilities=abilities, chains=chains)
+if dialog is not None:
+	names = [dialog.view.GetString(i) for i in range(dialog.view.GetCount())]
+	dialog.view.SetSelection(names.index("Learned by VisionClaw itself"))
+	dialog._viewChanged()
+	learnedGroups = [dialog.group.GetString(i) for i in range(dialog.group.GetCount())]
+	assert learnedGroups[0].startswith("Skills VisionClaw learned by itself (") and learnedGroups[1].startswith("Chains VisionClaw learned by itself ("), learnedGroups
+	assert "used only for the very same words" in dialog.total.GetLabel(), dialog.total.GetLabel()
+	dialog.Destroy()
+# The runner looks for a last line that is OK.
+print("The view of what VisionClaw learned by itself: OK")

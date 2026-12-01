@@ -124,6 +124,25 @@ HELP = {
 	"computer_info": "how much disk space do i have left",
 	"set_control": "in this dialog, turn on my nvidia gpu for this program",
 	"go_to_control": "put me on page two of the advanced dialog, in the proxy",
+	# PowerShell with the user's final say, and VisionClaw's abilities (docs/skillschain.md, Phase 3).
+	"ps_look": "find the lines that mention budget in my notes folder",
+	"run_powershell": "zip up my recipes folder into recipes.zip",
+	"ps_script": "run this powershell: get-date",
+	# A script written for something no ability does, one piece at a time, and tried again where it fails (Phase 4).
+	"ps_write": "write a powershell command that lists the files in my downloads folder that are older than a year",
+	"ps_history": "what powershell did you run",
+	"ps_forget": "forget the powershell history",
+	"ps_keep": "keep that last powershell script and call it folder sizes",
+	"ability_info": "what can you do with powershell",
+	# Tools that can be downloaded, always after a question (Phase 5).
+	"tools_info": "what tools did you download",
+	"get_tool": "download grep",
+	"remove_tool": "remove grep",
+	# Native helpers, the last resort, always after a question (Phase 8b).
+	"native_look": "use the native helper on this window",
+	"native_info": "what native helpers do you have",
+	"native_remove": "remove the uia tree helper",
+	"native_build": "write a native helper that lists the buttons without a name",
 	"file_task": "create a folder called taxes in my documents",
 	"pick_date": "pick 14 march 2027 in this calendar",
 	"classic_speech": "set classicspeech to advanced",
@@ -143,8 +162,29 @@ HELP = {
 	"human_check": "click the verify you are human box",
 	"pick_option": "select the dark blue colour option",
 	"pick_seat": "find a free window seat near the front",
+	# Chains of skills (docs/skillschain.md, Phase 7): which there are and what one does, one made in words, one
+	# turned off, on or deleted. Running a chain is no kind of request of its own.
+	"chain_info": "what chains do you have",
+	"add_chain": "make a chain that checks the recycle bin, then reads the system tray",
+	"manage_chain": "turn off the chain tidy a folder",
+	# What VisionClaw learned by itself (docs/skillschain.md, Phase 7b): seeing it, undoing it, how much, where never,
+	# its learned skills, and what it used for an answer.
+	"learned_info": "what did you learn",
+	"undo_learning": "forget what you learned about",
+	"learn_level": "stop learning by yourself",
+	"never_learn": "never learn in this program",
+	"learned_skills": "show learned skills",
+	"recall_explain": "what did you use for that",
 	"program_access": "learn this window too",
+	# How a window is laid out, learned quick or deep (windowlearntools.py, claw/windowlearn.py).
+	"learn_layout": "how is this window laid out",
 	"fix_program": "make every window of this program accessible",
+	# The engine that runs the models, llama.cpp, kept up to date, and FFmpeg for it (engineupdate.py, claw/engines.py).
+	"engine_info": "which engine do you use",
+	"update_engine": "update the engine",
+	"engine_back": "switch back to the older engine",
+	"get_ffmpeg": "get ffmpeg for video",
+	"remove_engine": "remove the old engines",
 }
 
 
@@ -163,11 +203,14 @@ def read(path):
 
 
 def section(text, heading):
-	"""The part of readme.html under the heading of level 2 that begins with heading, as plain words with their
-	case kept."""
-	found = re.search(r"<h2>" + re.escape(heading) + r".*?</h2>(.*?)(?=<h2>|</body>)", text, re.S)
+	"""The part of readme.html under the heading (of level 2, 3 or 4) that begins with heading, up to the next heading
+	of the same or a higher level, as plain words with their case kept."""
+	found = re.search(r"<h([2-4])[^>]*>" + re.escape(heading) + r".*?</h\1>", text, re.S)
 	assert found, f"readme.html has no part {heading!r}"
-	return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", found.group(1))))
+	rest = text[found.end():]
+	end = re.search(r"<h[1-%d][ >]|</body>" % int(found.group(1)), rest)
+	body = rest[:end.start()] if end else rest
+	return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", body)))
 
 
 def settingLabels():
@@ -185,9 +228,25 @@ def settingLabels():
 	return result
 
 
+import write_help_html  # noqa: E402
+
 htmlText = read(write_help.HTML)
 readmeText = read(write_help.README)
 files = {"readme.html": plain(htmlText), "README.md": plain(readmeText)}
+
+# README.md is the one document: the add-on's help page is written from it (tools/write_help_html.py), so that the two
+# have the same parts in the same order.
+assert write_help_html.wanted() == htmlText, "addon/doc/en/readme.html is not what README.md gives. Run python tools/write_help_html.py."
+
+# The help is a user guide, not a brochure (the add-on store's reviewer rejected a README that read like one, 2026-11-25):
+# nothing that sells, no countdown, and no exclamation marks.
+for words in ("powerful", "amazing", "outdo", "outdoes", "supercharge", "effortless", "revolution", "game-changing",
+		"cutting-edge", "ten things that used to", "more than jaws", "than any other", "state of the art"):
+	for name, text in files.items():
+		assert words not in text, f"{name} reads like a brochure: it says {words!r}"
+for name, text in files.items():
+	assert "!" not in re.sub(r"<!--.*?-->", "", text), f"{name} has an exclamation mark"
+assert not re.search(r"^#{2,4} +\d+\. ", readmeText, re.M), "a heading of README.md is numbered like a countdown"
 
 # What is new: the part written from the changelog, for the version in the manifest.
 problems = write_help.stale()
@@ -274,5 +333,29 @@ assert not set(HELP) - set(planner.RECIPES), sorted(set(HELP) - set(planner.RECI
 for recipe, words in HELP.items():
 	for name, text in files.items():
 		assert words in text, f"{name} does not explain {recipe}: no {words!r}"
+
+# Where a skill applies (docs/skillschain.md, Phase 6): both files explain it, name every view of the skills window
+# by its own label, and say the words that ask for the skills by place.
+viewLabels = re.findall(r'_\("([^"]+)"\)\),', read(os.path.join(PLUGIN, "skillsui.py")).split("def views():", 1)[1].split("def hereSaid", 1)[0])
+# The last view shows the chains of steps (Phase 7), read there and turned off or on.
+assert len(viewLabels) == 13 and viewLabels[0] == "All skills" and viewLabels[-3:] == [
+	"PowerShell abilities, by kind of job", "Chains of steps", "Learned by VisionClaw itself"], viewLabels
+for name, text in files.items():
+	assert plain("Where a skill applies") in text, name
+	for label in viewLabels:
+		assert plain(label) in text, f"{name} does not name the view {label!r} of the skills window"
+	for words in ("which skills work in browsers", "which skills are for combo boxes", "which skills work here",
+			"list the skills by type", "which skills need a tool", "only in Notepad", "SKILLS-BY-SCOPE.md", "apptypes.md",
+			"needs setup"):
+		assert plain(words) in text, f"{name} does not say: {words}"
+
+# The use cases of Phase 8 (docs/skillschain.md, Part 08): both files give the words that ask for each, name the
+# chains made for them, and say where what VisionClaw learned by itself is read.
+for words in ("show file extensions", "turn on dark mode", "is dark mode on", "open report.txt with notepad", "force close",
+		"what controls does Windows itself report", "ask Windows about NVDA itself", "check the syntax of", "how big are your own log files",
+		"Change a Windows setting safely", "Look at NVDA inside and out", "check my add-on code in", "Learned by VisionClaw itself",
+		"Instructions VisionClaw learned by itself", "A question never changes anything"):
+	for name, text in files.items():
+		assert plain(words) in text, (name, words)
 
 print("OK")

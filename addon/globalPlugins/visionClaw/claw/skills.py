@@ -16,6 +16,22 @@
 #   lands: told                             where the job leaves the user (LANDS): stay (it only looks, and must not
 #                                           move the focus), moved (told where they are when the focus moved), told
 #                                           (always told where they are at the end); checked by claw/landing.py
+#   type: read                              the kind of job (claw/scope.py TYPES); every skill of VisionClaw's has one
+#   app type: browser                       optional, and so are app, window, control, class and role: where the skill
+#                                           applies (claw/scope.py). A skill is left out where one of these lines
+#                                           contradicts what is known about where the user is, and among the skills
+#                                           the words start, the one that says most about the place comes first.
+#                                           These lines narrow; they never start a skill.
+#   needs tools: grep                       optional: command-line tools the skill cannot do without (requirements)
+#   risk: read                              optional: read (its jobs only look) or change; checked against its jobs
+#   confirm: always                         optional: always (every change is asked about while this skill is used,
+#                                           whatever the settings say) or changes (as the settings say; the default)
+#   gives: files                            optional, for chains of skills (claw/skillchain.py): what it hands on,
+#   takes: files                            and what it is handed, by name; works with: skills that help it;
+#   works with: another-skill               after: and before: skills whose step comes before or after its own;
+#   guards: no secrets, no buying           guards: rules that plain code checks before a step it guides is done
+#   verifies: change_setting                (GUARD_NAMES); verifies: the jobs whose result it has checked, and
+#   check: numbers                          check: how (CHECKS). A guard can only forbid, a check can only judge.
 #   steps:                                  optional: a fixed list of recipes, each with the words it is given
 #   - where_am_i
 #   - describe: say what this window shows
@@ -40,7 +56,7 @@ import re
 import shutil
 import threading
 
-from . import debuglog
+from . import debuglog, scope as scopeModule
 from .llm import CUT, clip
 from .memory import wordList
 
@@ -48,6 +64,14 @@ FILE = "SKILL.md"
 BUILT_IN = os.path.join(os.path.dirname(os.path.abspath(__file__)), "skills")
 STATE = "skills.json"
 YOURS, OURS = "yours", "built-in"
+# A skill VisionClaw wrote by itself, from a request that went well more than once (claw/curator.py; docs/skillschain.md,
+# Part 11). Learned skills are a layer of their own, in the folder "learned" inside the user's skills folder: below the
+# user's own skills and VisionClaw's own, never in place of either. A learned skill is not chosen by starting words: it
+# is used only where the request is, word for word, one of the requests it was learned from (Skills.learnedFor).
+LEARNED = "learned"
+LEARNED_FOLDER = "learned"
+# How many of the user's requests a learned skill keeps, each whole.
+MAX_SAID = 6
 README = "README.md"
 README_TEXT = """# Your VisionClaw skills
 
@@ -64,6 +88,21 @@ A SKILL.md file is plain text. It starts with a few lines between two lines of t
     uses: the jobs it is for, separated by commas; leave this line out for every job
     ---
     Then, in plain sentences, what VisionClaw should do or keep to for this kind of job.
+
+A skill may also say where it applies, each on a line of its own between the dashes; leave them all out and it
+applies everywhere:
+
+    app type: the kinds of program it is for, such as browser or text editor
+    app: the programs it is for, by the names NVDA reports, such as notepad
+    window: dialog, main window, menu, a window class, or a title with a star in it
+    control: the kinds of control it is for, such as combo box or edit field
+    class: the classes of control it is for
+    role: NVDA's roles it is for, such as COMBOBOX
+    needs tools: command-line tools it cannot do without, such as grep
+
+A skill is started only by its words. Where it applies only leaves it out where it does not belong, and puts it
+first where it does. The file SKILLS-BY-SCOPE.md in this folder, which VisionClaw writes again whenever the skills
+change, lists every skill by where it applies; do not edit that file.
 
 A skill is text, never a program. It can only tell VisionClaw how to work; VisionClaw still asks you before it
 changes anything. Your skill with the same name as one of VisionClaw's own takes its place.
@@ -88,7 +127,27 @@ _STEP = re.compile(r"^\s*(?:[-*]|\d+[.)])\s*([a-z_]+)\s*(?::\s*(.*))?$")
 _HEADING = re.compile(r"^\s*#+\s*(.+?)\s*$")
 _ALIASES = {
 	"triggers": "when", "trigger": "when", "keywords": "when", "trigger words": "when", "starts when": "when",
-	"recipes": "uses", "recipe": "uses", "use": "uses", "for": "uses", "title": "name"}
+	"recipes": "uses", "recipe": "uses", "use": "uses", "for": "uses", "title": "name",
+	"needs": "needs tools", "needs tool": "needs tools", "tools": "needs tools", "requires": "needs tools",
+	"confirms": "confirm", "last-resort": "last resort"}
+_ALIASES.update(scopeModule.ALIASES)
+# The file plain code writes into the user's skills folder: every skill by where it applies.
+INDEX = "SKILLS-BY-SCOPE.md"
+# What a skill may say of its own risk, and of the questions asked while it is used.
+RISKS = ("read", "change")
+CONFIRMS = ("always", "changes")
+# What a skill is, for a job: ready, or it needs a tool that is not on this computer and can be downloaded, or one
+# that cannot.
+READY, NEEDS_SETUP, BLOCKED = "ready", "needs setup", "blocked"
+RUNGS = (1, 7)
+# The group of the skills that are a last resort, wherever skills are shown in groups.
+LAST_RESORT = "last resort"
+# The rules a skill may name to guard the steps it guides in a chain (guards:), and the ways it may have a step's
+# result checked (check:). Plain code has each rule (claw/skillchain.py): a skill stays text and names them only.
+GUARD_NAMES = ("only looks", "no secrets", "no buying", "no deleting", "no power", "no downloads", "stay in program",
+	"ask every change")
+CHECKS = ("found", "numbers", "changed")
+_TOOL_NAME = re.compile(r"^[a-z0-9][a-z0-9_.+-]{0,40}$")
 
 
 class SkillError(Exception):
@@ -117,7 +176,7 @@ class Skill:
 	"""One skill. slug: its folder name. source: YOURS or OURS. on: whether it is used."""
 
 	def __init__(self, name, description="", when=(), uses=(), steps=(), instructions="", slug="", source=YOURS,
-			path="", instead=(), log=(), lands=""):
+			path="", instead=(), log=(), lands="", scope=None, needs=(), risk="", confirm="", lastResort=False, rung=0):
 		self.name = " ".join(str(name or "").split())[:NAME_CHARS]
 		self.description = " ".join(str(description or "").split())[:DESCRIPTION_CHARS]
 		self.when = _phrases(when)
@@ -132,12 +191,31 @@ class Skill:
 		self.steps = tuple(
 			(recipe, " ".join(str(words or "").split())[:STEP_WORDS_CHARS]) for recipe, words in steps)[:MAX_STEPS]
 		self.instructions = str(instructions or "").strip()[:INSTRUCTION_CHARS]
+		# Where it applies (claw/scope.py): its kind of job, and the lines that narrow it. Without lines: everywhere.
+		self.scope = scope if scope is not None else scopeModule.Scope()
+		# What could not be read of its scope lines, as a plain sentence; check() says it, and the skill is not used.
+		self.scopeError = ""
+		# The command-line tools it cannot do without, by their names (claw/toolpacks.py finds them).
+		self.needs = tuple(dict.fromkeys(name for name in _names(needs) if name))
+		self.risk = " ".join(str(risk or "").split()).lower()
+		self.confirm = " ".join(str(confirm or "").split()).lower()
+		# A last resort (docs/skillschain.md, Part 10): never chosen from its words alone.
+		self.lastResort = bool(lastResort)
+		self.rung = rung
 		self.slug = slug or slugOf(self.name)
 		self.source = source
 		self.path = path
 		self.on = True
 		# Set by Skills when one of the user's skills takes the place of a built-in skill of the same name.
 		self.replaces = False
+		# For chains of skills (claw/skillchain.py), each from a line of its own: what it hands on and is handed, by
+		# name; the skills that help it; those whose step comes before or after its own; the rules that guard the
+		# steps it guides (GUARD_NAMES); the jobs whose result it has checked, and how (CHECKS).
+		self.gives, self.takes, self.worksWith, self.after, self.before = (), (), (), (), ()
+		self.guards, self.verifies, self.check = (), (), ""
+		# For a skill VisionClaw learned by itself (LEARNED): the user's own requests it was learned from, each whole;
+		# what it was learned from, in a few words; and the day it was written.
+		self.said, self.evidence, self.made = (), "", ""
 
 	def __repr__(self):
 		return f"Skill({self.slug}, {self.source}, on={self.on})"
@@ -192,10 +270,58 @@ def parse(text, slug="", source=YOURS, path=""):
 				break
 	if not head.get("name"):
 		raise SkillError("The skill has no name.")
-	return Skill(
+	problem = ""
+	try:
+		where = scopeModule.checked(head)
+	except scopeModule.ScopeError as e:
+		# The skill is kept, so that the user is told what is wrong with it; check() says it, and it is not used.
+		where, problem = scopeModule.Scope(), str(e)
+	last = str(head.get("last resort", "")).strip().lower() in ("yes", "true", "on", "1")
+	try:
+		rung = int(str(head.get("rung", "") or 0).strip())
+	except ValueError:
+		rung = -1
+	skill = Skill(
 		head.get("name"), head.get("description", ""), head.get("when", ""), head.get("uses", ""),
 		head.get("steps", ()), "\n".join(body).strip(), slug, source, path, head.get("instead of", head.get("instead", "")),
-		head.get("log", ""), head.get("lands", ""))
+		head.get("log", ""), head.get("lands", ""), where, head.get("needs tools", ""), head.get("risk", ""),
+		head.get("confirm", ""), last, rung)
+	skill.scopeError = problem
+	skill.gives = tuple(_names(head.get("gives", "")))
+	skill.takes = tuple(_names(head.get("takes", "")))
+	skill.worksWith = tuple(slugOf(name) for name in _names(head.get("works with", "")))
+	skill.after = tuple(slugOf(name) for name in _names(head.get("after", "")))
+	skill.before = tuple(slugOf(name) for name in _names(head.get("before", "")))
+	skill.guards = tuple(dict.fromkeys(
+		" ".join(str(rule).lower().split()) for rule in _listed(head.get("guards", "")) if str(rule).strip()))
+	skill.verifies = tuple(_names(head.get("verifies", "")))
+	skill.check = " ".join(str(head.get("check", "") or "").lower().split())
+	skill.said = saidOf(head.get("said", ""))
+	skill.evidence = " ".join(str(head.get("evidence", "") or "").split())
+	skill.made = " ".join(str(head.get("made", "") or "").split())
+	return skill
+
+
+def saidOf(value):
+	"""The requests a learned skill or chain was learned from, each whole, from its "said:" line: they stand one
+	after the other with " | " between them, because a request may have commas of its own."""
+	if isinstance(value, (list, tuple)):
+		value = " | ".join(str(item) for item in value)
+	found = []
+	for item in str(value or "").split(" | "):
+		item = " ".join(item.split())
+		if item and item not in found:
+			found.append(item)
+	return tuple(found[:MAX_SAID])
+
+
+def sameWords(first, second):
+	"""Whether two requests are the same words: letters and digits alike, whatever the capitals and the punctuation."""
+	return bool(_plain(first).strip()) and _plain(first) == _plain(second)
+
+
+def _listed(value):
+	return value if isinstance(value, (list, tuple)) else str(value or "").split(",")
 
 
 def _head(lines):
@@ -242,6 +368,29 @@ def toText(skill):
 		lines.append(f"log: {', '.join(skill.log)}")
 	if skill.lands:
 		lines.append(f"lands: {skill.lands}")
+	lines += skill.scope.head()
+	if skill.needs:
+		lines.append(f"needs tools: {', '.join(skill.needs)}")
+	if skill.risk:
+		lines.append(f"risk: {skill.risk}")
+	if skill.confirm:
+		lines.append(f"confirm: {skill.confirm}")
+	if skill.lastResort:
+		lines += ["last resort: yes", f"rung: {skill.rung}"]
+	for key, value in (("gives", skill.gives), ("takes", skill.takes), ("works with", skill.worksWith), ("after", skill.after),
+			("before", skill.before), ("guards", skill.guards), ("verifies", skill.verifies)):
+		if value:
+			lines.append(f"{key}: {', '.join(value)}")
+	if skill.check:
+		lines.append(f"check: {skill.check}")
+	if skill.source == LEARNED or skill.said:
+		lines.append("learned: yes")
+		if skill.said:
+			lines.append("said: " + " | ".join(skill.said))
+		if skill.evidence:
+			lines.append(f"evidence: {skill.evidence}")
+		if skill.made:
+			lines.append(f"made: {skill.made}")
 	if skill.steps:
 		lines.append("steps:")
 		lines += [f"- {recipe}: {words}" if words else f"- {recipe}" for recipe, words in skill.steps]
@@ -249,9 +398,15 @@ def toText(skill):
 	return "\n".join(lines)
 
 
-def check(skill, recipes):
+def jobs(skill):
+	"""Every job a skill names: those it is for and those of its steps, each once."""
+	return tuple(dict.fromkeys(list(skill.uses) + [recipe for recipe, _words in skill.steps]))
+
+
+def check(skill, recipes, looks=None):
 	"""What is wrong with a skill, in plain sentences; empty when nothing is. recipes: the names of the recipes
-	that can be used."""
+	that can be used. looks(recipe): whether a job only looks and changes nothing, where that is known; a skill
+	that says of itself that it only reads is then held against its jobs."""
 	problems = []
 	if not skill.name:
 		problems.append("It has no name.")
@@ -275,6 +430,35 @@ def check(skill, recipes):
 				+ ", ".join(LOG_KINDS) + ".")
 	if skill.lands and skill.lands not in LANDS:
 		problems.append(f"It says it lands \"{skill.lands}\", which VisionClaw does not know. It can say: " + ", ".join(LANDS) + ".")
+	if skill.scopeError:
+		problems.append("Where it applies could not be read. " + skill.scopeError)
+	for name in skill.needs:
+		if not _TOOL_NAME.match(name):
+			problems.append(f"It needs the tool \"{name}\", which is not the plain name of a command-line tool.")
+	if skill.risk and skill.risk not in RISKS:
+		problems.append(f"It says its risk is \"{skill.risk}\", which VisionClaw does not know. It can say: " + ", ".join(RISKS) + ".")
+	if skill.risk == "read" and looks is not None:
+		changing = [name for name in jobs(skill) if name in recipes and not looks(name)]
+		if changing:
+			problems.append("It says that it only reads, but it is for \"" + "\", \"".join(changing)
+				+ "\", which can change something. Say risk: change, or take those jobs out.")
+	if skill.confirm and skill.confirm not in CONFIRMS:
+		problems.append(f"It says confirm \"{skill.confirm}\", which VisionClaw does not know. It can say: " + ", ".join(CONFIRMS) + ".")
+	if skill.lastResort and not RUNGS[0] <= skill.rung <= RUNGS[1]:
+		problems.append(f"It is a last resort, so it must say its rung, a number from {RUNGS[0]} to {RUNGS[1]}.")
+	if skill.rung and not skill.lastResort:
+		problems.append("It names a rung, which only a skill that says last resort: yes has.")
+	for rule in skill.guards:
+		if rule not in GUARD_NAMES:
+			problems.append(f"It guards with \"{rule}\", which is no rule VisionClaw has. It can say: " + ", ".join(GUARD_NAMES) + ".")
+	for name in skill.verifies:
+		if name not in recipes:
+			problems.append(f"It checks \"{name}\", which is not something VisionClaw can do.")
+	if skill.check and skill.check not in CHECKS:
+		problems.append(f"It checks by \"{skill.check}\", which VisionClaw does not know. It can say: " + ", ".join(CHECKS) + ".")
+	for name in skill.gives + skill.takes:
+		if not re.match(r"^[a-z][a-z0-9_]{0,39}$", name):
+			problems.append(f"It hands on or takes \"{name}\", which is no name for that: a letter, then letters, digits or underscores.")
 	return problems
 
 
@@ -334,7 +518,10 @@ def guide(chosen, recipe=None, chars=GUIDE_CHARS, anyRecipe=None):
 # What, besides a skill's starting phrase, asks for something of its own: a question or a thing to do.
 _MORE = re.compile(
 	r"\b(how|what|which|where|why|who|when|can you|could you|please|help me|i want|i need|open|close|print|send|save|"
-	r"click|type|read|find|turn|set|make|delete|go|switch)\b", re.IGNORECASE)
+	r"click|type|read|find|turn|set|make|delete|go|switch"
+	# "is the windows update service started" asks about the service of that name, not for the steps of looking
+	# after Windows updates (found by tests/eval/requests-ps2.json, 2026-11-20).
+	r"|service|services)\b", re.IGNORECASE)
 
 
 def planned(chosen, request):
@@ -387,14 +574,143 @@ def stepGuide(task):
 class Skills:
 	"""VisionClaw's own skills and the user's. folder: the user's skills; builtIn: VisionClaw's own."""
 
-	def __init__(self, folder, builtIn=BUILT_IN, recipes=None):
+	# choose() takes where the user is (claw/scope.py); a stand-in without this is asked the older way.
+	scoped = True
+
+	def __init__(self, folder, builtIn=BUILT_IN, recipes=None, tools=None, looks=None):
 		self.folder = folder
 		self.builtIn = builtIn
 		# The names of the recipes that can be used; a skill for anything else is not used.
 		self.recipes = recipes
+		# What finds a command-line tool on this computer: anything with resolve(name), as claw/toolpacks.Tools has,
+		# or something to call that gives it. Without it nothing is known about tools, and every skill counts as ready.
+		self.tools = tools
+		# looks(recipe): whether a job only looks, where the add-on knows its tools; for a skill's risk: line.
+		self.looks = looks
+		# What opens the gate for a last-resort skill (docs/skillschain.md, Part 10); nothing does yet.
+		self.lastResort = None
+		# Called with nothing when the skills changed, so that the file of skills by where they apply is written again.
+		self.onChange = None
 		self._lock = threading.RLock()
 		self._skills = None
 		self._off = None
+		self._learned = None
+
+	# The skills VisionClaw learned by itself: a layer of their own, below the user's and VisionClaw's own.
+
+	@property
+	def learnedFolder(self):
+		return os.path.join(self.folder, LEARNED_FOLDER)
+
+	def learned(self):
+		"""Every learned skill, in order of its name. Read from the files, so one the user changed or deleted by hand
+		is as they left it."""
+		with self._lock:
+			if self._learned is None:
+				self._load()
+				found = self._read(self.learnedFolder, LEARNED)
+				for slug, skill in found.items():
+					skill.on = (LEARNED_FOLDER + "/" + slug) not in self._off
+				self._learned = found
+			return sorted(self._learned.values(), key=lambda s: s.name.lower())
+
+	def getLearned(self, slug):
+		self.learned()
+		return self._learned.get(slug)
+
+	def learnedFor(self, request, where=None):
+		"""The learned skill for a request, or None: one that is on, has nothing wrong, fits where the user is, and
+		was learned from these very words. Never one whose words a skill of the user's or of VisionClaw's own has
+		word for word and with steps: those come first (planned)."""
+		for skill in self.learned():
+			if not skill.on or not skill.steps or not any(sameWords(said, request) for said in skill.said):
+				continue
+			if self.recipes is not None and check(skill, self.recipes, self.looks):
+				continue
+			if not scopeModule.fits(skill.scope, where)[0]:
+				continue
+			return skill
+		return None
+
+	def saveLearned(self, skill):
+		"""Keep a skill VisionClaw learned by itself, in the learned folder. Returns the saved Skill; raises
+		SkillError where something is wrong with it, so that nothing that would not pass for the user's own is kept."""
+		problems = check(skill, self.recipes, self.looks) if self.recipes is not None else []
+		if problems:
+			raise SkillError(" ".join(problems))
+		with self._lock:
+			self.learned()
+			slug, number = skill.slug or slugOf(skill.name), 2
+			base = slug
+			while slug in self._learned:
+				slug, number = f"{base}-{number}", number + 1
+			path = os.path.join(self.learnedFolder, slug, FILE)
+			os.makedirs(os.path.dirname(path), exist_ok=True)
+			skill.slug, skill.source, skill.path = slug, LEARNED, path
+			with open(path, "w", encoding="utf-8", newline="\n") as f:
+				f.write(toText(skill))
+			debuglog.log("skills", f"Kept the learned skill {slug} in {path}")
+			self._learned = None
+		self._changed()
+		return self.getLearned(slug)
+
+	def removeLearned(self, slug):
+		"""Delete a learned skill. Only a folder inside the learned folder is deleted. Looked at again: returns True
+		where its folder is gone from the disk, False where it is still there, and None where there was none to delete."""
+		with self._lock:
+			skill = self.getLearned(slug)
+			if skill is None:
+				return None
+			folder = os.path.dirname(skill.path)
+			if os.path.dirname(os.path.abspath(folder)) != os.path.abspath(self.learnedFolder):
+				return None
+			shutil.rmtree(folder, ignore_errors=True)
+			self._learned = None
+			gone = not os.path.isdir(folder)
+			debuglog.log("skills", f"Deleted the learned skill {slug}" if gone else f"The learned skill {slug} is still in {folder}")
+		self._changed()
+		return gone
+
+	def offOnDisk(self):
+		"""What is turned off, as the state file on the disk holds it, read again: to look again after a change. None
+		where the file cannot be read."""
+		try:
+			with open(self._statePath(), encoding="utf-8") as f:
+				data = json.load(f)
+		except (OSError, ValueError):
+			return None
+		off = data.get("off") if isinstance(data, dict) else None
+		return set(off) if isinstance(off, list) else None
+
+	def setLearnedOn(self, slug, on):
+		"""Turn a learned skill off or on; off is how one that went badly is set aside, never deleted. Looked at again:
+		returns whether the state file on the disk now says so."""
+		with self._lock:
+			self._load()
+			key = LEARNED_FOLDER + "/" + slug
+			if on:
+				self._off.discard(key)
+			else:
+				self._off.add(key)
+			self._saveState()
+			self._learned = None
+		self._changed()
+		off = self.offOnDisk()
+		return off is not None and (key in off) != bool(on)
+
+	def keepLearned(self, slug):
+		"""Make a learned skill the user's own: a copy among their skills, started by the words it was learned from,
+		and the learned one deleted. Returns the saved Skill."""
+		skill = self.getLearned(slug)
+		if skill is None:
+			raise SkillError("There is no such learned skill.")
+		mine = Skill(
+			skill.name, skill.description, [said.lower() for said in skill.said] or skill.when, skill.uses, skill.steps,
+			skill.instructions or "Kept from a skill VisionClaw learned by itself.", "", YOURS, "", skill.instead, skill.log,
+			skill.lands, skill.scope, skill.needs, skill.risk, skill.confirm)
+		saved = self.save(mine)
+		self.removeLearned(slug)
+		return saved
 
 	# Loading
 
@@ -454,10 +770,11 @@ class Skills:
 	def reload(self):
 		with self._lock:
 			self._skills = None
+			self._learned = None
 		return self.all()
 
 	def all(self):
-		"""Every skill, in order of its name."""
+		"""Every skill, in order of its name. The learned ones are not among them (learned)."""
 		return sorted(self._load().values(), key=lambda s: s.name.lower())
 
 	def get(self, slug):
@@ -487,25 +804,89 @@ class Skills:
 				best, most = skill, shared
 		return best if most and most * 2 >= len(wanted) else None
 
-	def usable(self, skill):
-		return skill.on and (self.recipes is None or not check(skill, self.recipes))
+	def problems(self, skill):
+		"""What is wrong with a skill, in plain sentences, with everything this computer knows."""
+		return check(skill, self.recipes if self.recipes is not None else set(jobs(skill)), self.looks)
 
-	def choose(self, request, limit=MAX_CHOSEN):
-		"""The skills that fit a request, best first, by their starting words. Plain code; no model."""
-		scored = []
+	def usable(self, skill):
+		if not skill.on or skill.scopeError:
+			return False
+		return self.recipes is None or not check(skill, self.recipes, self.looks)
+
+	def requirements(self, skill):
+		"""(READY, NEEDS_SETUP or BLOCKED, the tools that are not here). A skill is ready where every tool it
+		needs is on this computer; it needs setup where what is missing can be downloaded after a question
+		(claw/toolpacks.py); it is blocked where a missing tool is in no pack VisionClaw may download. Where
+		nothing can look for tools, a skill counts as ready."""
+		if not skill.needs or self.tools is None:
+			return READY, ()
+		missing = []
+		finder = self.tools() if callable(self.tools) else self.tools
+		for name in skill.needs:
+			try:
+				found = finder.resolve(name)
+			except Exception as e:
+				debuglog.error("skills", f"The tool {name} could not be looked for", e)
+				found = None
+			if found is None:
+				missing.append(name)
+		if not missing:
+			return READY, ()
+		from . import toolpacks
+		blocked = any(toolpacks.packOf(name) is None for name in missing)
+		return (BLOCKED if blocked else NEEDS_SETUP), tuple(missing)
+
+	def fitting(self, where=None, onlyUsable=True):
+		"""[(skill, how specific its fit is)] for every skill whose scope fits where the user is."""
+		found = []
+		for skill in self._load().values():
+			if onlyUsable and not self.usable(skill):
+				continue
+			fit, specific = scopeModule.fits(skill.scope, where)
+			if fit:
+				found.append((skill, specific))
+		return found
+
+	def choose(self, request, limit=MAX_CHOSEN, where=None):
+		"""The skills that fit a request, best first, by their starting words. Plain code; no model.
+		where: where the user is (claw/scope.py), or None where that is not known. A skill whose scope contradicts
+		a known fact is left out; among those the words start, the one whose scope says most about the place comes
+		first, then the better words, then the user's own. Without where, nothing is left out and the order is by
+		the words alone. A scope never starts a skill: only its words do."""
+		scored, left = [], []
 		for skill in self._load().values():
 			if not self.usable(skill):
 				continue
+			# A last resort is never chosen from its words alone (docs/skillschain.md, Part 10).
+			if skill.lastResort and not (self.lastResort is not None and self.lastResort(skill, request, where)):
+				continue
 			found = score(skill, request)
-			if found:
-				# Among equals, the user's own skill comes first.
-				scored.append((-found, 0 if skill.source == YOURS else 1, skill.name.lower(), skill))
-		scored.sort(key=lambda item: item[:3])
+			if not found:
+				continue
+			fit, specific = scopeModule.fits(skill.scope, where)
+			if not fit:
+				left.append(skill.slug)
+				continue
+			# Among equals, the user's own skill comes first.
+			scored.append((-specific, -found, 0 if skill.source == YOURS else 1, skill.name.lower(), skill))
+		scored.sort(key=lambda item: item[:4])
 		# A skill that fits takes the place of those it names, wherever they stand.
-		replaced = {slug for item in scored for slug in item[3].instead}
-		chosen = [item[3] for item in scored if item[3].slug not in replaced][:limit]
-		if chosen:
-			debuglog.log("skills", f"Skills chosen for {request!r}: {[skill.slug for skill in chosen]}")
+		replaced = {slug for item in scored for slug in item[4].instead}
+		# At most `limit` skills that are ready. One that still needs a tool takes no place among them: it is
+		# given too, so that the user can be asked about its tool, and whoever asked drops it where it stays unready.
+		chosen, ready = [], 0
+		for item in scored:
+			if item[4].slug in replaced:
+				continue
+			if ready >= limit:
+				break
+			chosen.append(item[4])
+			if not item[4].needs or self.requirements(item[4])[0] == READY:
+				ready += 1
+		if chosen or left:
+			debuglog.log("skills", f"Skills chosen for {request!r}: {[skill.slug for skill in chosen]}"
+				+ (f"; where: {scopeModule.hereText(where)}" if where else "")
+				+ (f"; left out because they are for another place: {left}" if left else ""))
 		return chosen
 
 	# Changing
@@ -526,11 +907,15 @@ class Skills:
 			skill = self._skills.get(slug)
 			if skill:
 				skill.on = bool(on)
+		self._changed()
+		# Looked at again: whether the state file on the disk now says so.
+		off = self.offOnDisk()
+		return off is not None and (slug in off) != bool(on)
 
 	def save(self, skill, replace=""):
 		"""Keep a skill of the user's. replace: the folder name of the skill it is a new version of, "" for a new
 		skill. A skill with the name of one of VisionClaw's own takes its place. Returns the saved Skill."""
-		problems = check(skill, self.recipes) if self.recipes is not None else []
+		problems = check(skill, self.recipes, self.looks) if self.recipes is not None else []
 		if problems:
 			raise SkillError(" ".join(problems))
 		with self._lock:
@@ -553,6 +938,7 @@ class Skills:
 				f.write(toText(skill))
 			debuglog.log("skills", f"Saved the skill {slug} to {path}")
 			self._skills = None
+			self._changed()
 			return self.get(slug)
 
 	def remove(self, slug):
@@ -569,11 +955,134 @@ class Skills:
 			if os.path.dirname(os.path.abspath(folder)) != os.path.abspath(self.folder):
 				raise SkillError("This skill is not in your skills folder.")
 			shutil.rmtree(folder, ignore_errors=True)
+			# Looked at again, not hoped for: the skill's file is what makes it a skill.
+			if os.path.exists(skill.path):
+				debuglog.log("skills", f"The skill {slug} could not be deleted: {skill.path} is still there")
+				raise SkillError(
+					f"Your skill {skill.name} could not be deleted: its file is still there. Close any program that has it "
+					"open, and say it again.")
 			debuglog.log("skills", f"Deleted the skill {slug}")
 			self._skills = None
+			self._changed()
 			ours = self.get(slug)
-			return (f"Your skill {skill.name} was deleted. VisionClaw's own skill of that name is used again."
-				if ours is not None else f"Your skill {skill.name} was deleted.")
+			left = " Some other files of it are still in its folder." if os.path.exists(folder) else ""
+			return (f"Your skill {skill.name} was deleted. VisionClaw's own skill of that name is used again.{left}"
+				if ours is not None and ours.source != YOURS else f"Your skill {skill.name} was deleted.{left}")
+
+	def _changed(self):
+		if self.onChange is not None:
+			try:
+				self.onChange()
+			except Exception as e:
+				debuglog.error("skills", "What follows a change of the skills failed", e)
+
+	# By where they apply
+
+	def groups(self, by, where=None):
+		"""{value: [skills]} for one way of sorting the skills, each list in order of name. by: "type", one of the
+		lines of the ladder (scope.LINE_NAMES), "here" (the skills for where the user is, under the one value ""),
+		"tools" (those that need a tool, by whether it is here) or "all"."""
+		every = self.all()
+		found = {}
+		if by == "all":
+			return {"": every}
+		if by == "here":
+			fitting = sorted(self.fitting(where, onlyUsable=False), key=lambda item: (-item[1], item[0].name.lower()))
+			return {"": [skill for skill, _specific in fitting]}
+		for skill in every:
+			if skill.lastResort and by != "tools":
+				# A last resort has a group of its own, at the end of every list (docs/skillschain.md, Part 10).
+				keys = [LAST_RESORT]
+			elif by == "type":
+				keys = [skill.scope.type or "no type"]
+			elif by == "tools":
+				if not skill.needs:
+					continue
+				keys = [self.requirements(skill)[0]]
+			else:
+				keys = skill.scope.lines.get(by) or ["everywhere"]
+			for key in keys:
+				found.setdefault(key, []).append(skill)
+		return found
+
+	def marks(self, skill):
+		"""What is said of a skill beside its name in a list: yours, off, what it still needs, what is wrong."""
+		marks = []
+		if skill.source == YOURS:
+			marks.append("yours")
+		if not skill.on:
+			marks.append("off")
+		status, missing = self.requirements(skill)
+		if status == NEEDS_SETUP:
+			marks.append("needs setup: " + ", ".join(missing))
+		elif status == BLOCKED:
+			marks.append("needs a tool that is not here: " + ", ".join(missing))
+		if skill.scopeError or (self.recipes is not None and skill.on and check(skill, self.recipes, self.looks)):
+			marks.append("not used, something is wrong with it")
+		return marks
+
+	def indexText(self):
+		"""Every skill by where it applies, as the Markdown file the user can open."""
+		every = self.all()
+		lines = [
+			"# VisionClaw's skills, by where they apply", "",
+			"Made by VisionClaw from its skills and yours; it is written again when they change, so do not edit it. A "
+			"skill tells VisionClaw how a kind of job is done well for someone who works with speech, braille and the "
+			"keyboard. A skill is started only by the words of a request. Where it applies only narrows that: a skill "
+			"is left out where it is for another kind of program, another program, window or control than the one you "
+			"are in, and among the skills your words start, the one made for where you are comes first. The skills "
+			"window, NVDA+Alt+I, shows the same.", ""]
+
+		def entry(skill):
+			marks = self.marks(skill)
+			return f"- {skill.name}" + (f" ({'; '.join(marks)})" if marks else "") + (f": {skill.description}" if skill.description else "")
+
+		lines.append("## By type of job")
+		byType = self.groups("type")
+		for kind in sorted(byType):
+			said = scopeModule.TYPE_SAID.get(kind)
+			lines += ["", f"### {kind}" + (f": {said}" if said else ""), ""] + [entry(skill) for skill in byType[kind]]
+		titles = {"app type": "By type of program", "app": "By program", "window": "By window", "control": "By kind of control",
+			"role": "By NVDA's role", "class": "By class"}
+		for line in scopeModule.LINE_NAMES:
+			found = {key: skills for key, skills in self.groups(line).items() if key != "everywhere"}
+			if not found:
+				continue
+			lines += ["", f"## {titles[line]}"]
+			for value in sorted(found):
+				lines += ["", f"### {value}", ""] + [f"- {skill.name}" for skill in found[value]]
+		everywhere = [skill.name for skill in every if skill.scope.everywhere]
+		lines += ["", "## Everywhere", "", ", ".join(everywhere) + "." if everywhere else "None."]
+		needing = [skill for skill in every if skill.needs]
+		lines += ["", "## Skills that need a tool", ""]
+		if needing:
+			for skill in needing:
+				status, missing = self.requirements(skill)
+				lines.append(f"- {skill.name}: needs {', '.join(skill.needs)}. "
+					+ ("All of it is on this computer." if status == READY else "Not on this computer: " + ", ".join(missing) + "."))
+		else:
+			lines.append("No skill needs a tool that has to be downloaded.")
+		return "\n".join(lines) + "\n"
+
+	def writeIndex(self):
+		"""Write the file of skills by where they apply into the user's skills folder, where it changed. Returns
+		its path, or "" where it could not be written; a fault here is no fault of a request."""
+		path = os.path.join(self.folder, INDEX)
+		try:
+			text = self.indexText()
+			try:
+				with open(path, encoding="utf-8") as f:
+					if f.read() == text:
+						return path
+			except (OSError, UnicodeDecodeError):
+				pass
+			os.makedirs(self.folder, exist_ok=True)
+			with open(path, "w", encoding="utf-8", newline="\n") as f:
+				f.write(text)
+			return path
+		except Exception as e:
+			debuglog.error("skills", "The file of skills by where they apply could not be written", e)
+			return ""
 
 	def importText(self, text, fileName=""):
 		"""Keep a skill from the text of a SKILL.md or other Markdown file someone shared. Returns the Skill."""
@@ -582,8 +1091,31 @@ class Skills:
 		return self.save(skill)
 
 
-def describe(skill, label=None):
-	"""Everything about a skill, as the user reads or hears it. label(recipe) says a recipe in words."""
+def scopeText(skill):
+	"""Where a skill applies, as a sentence or two for the user."""
+	said = skill.scope.text()
+	return "Where it applies: " + (said if said else "everywhere.")
+
+
+def riskText(skill, looks=None):
+	"""What a skill may do, in a sentence: from its own risk: line, else from its jobs where their tools are known."""
+	risk = skill.risk
+	if not risk and looks is not None and jobs(skill):
+		risk = "read" if all(looks(name) for name in jobs(skill)) else "change"
+	if risk == "read":
+		said = "Its jobs only look; they change nothing."
+	elif risk == "change":
+		said = "Some of its jobs can change something; each change is asked about first, as your settings say."
+	else:
+		said = ""
+	if skill.confirm == "always":
+		said = (said + " " if said else "") + "While this skill is used, every change is asked about, whatever your settings say."
+	return said
+
+
+def describe(skill, label=None, lib=None):
+	"""Everything about a skill, as the user reads or hears it. label(recipe) says a recipe in words. lib: the
+	Skills it is one of, for what it still needs on this computer."""
 	say = label or (lambda name: name)
 	lines = [skill.name + (f": {skill.description}" if skill.description else "")]
 	where = "Yours" if skill.source == YOURS else "Comes with VisionClaw"
@@ -600,4 +1132,38 @@ def describe(skill, label=None):
 	if skill.instructions:
 		lines.append("What it tells VisionClaw:")
 		lines.append(skill.instructions)
+	if skill.scope.type:
+		said = scopeModule.TYPE_SAID.get(skill.scope.type)
+		lines.append(f"Kind of job: {skill.scope.type}" + (f", which is {said}." if said else "."))
+	lines.append(scopeText(skill))
+	if skill.lastResort:
+		lines.append("A last resort: used only after simpler ways were tried.")
+	risk = riskText(skill, lib.looks if lib is not None else None)
+	if risk:
+		lines.append(risk)
+	if skill.guards:
+		lines.append("In a chain of steps it guards the steps it guides: " + ", ".join(skill.guards)
+			+ ". A step that breaks one of these is not done, and you are told why.")
+	if skill.verifies:
+		lines.append("In a chain of steps it has these jobs checked afterwards: " + "; ".join(say(name) for name in skill.verifies)
+			+ f" (by: {skill.check or 'found'}).")
+	if skill.gives or skill.takes:
+		lines.append("In a chain of steps" + (f" it hands on {', '.join(skill.gives)}" if skill.gives else "")
+			+ (" and" if skill.gives and skill.takes else "") + (f" it is handed {', '.join(skill.takes)}" if skill.takes else "") + ".")
+	if skill.needs:
+		line = "It needs " + ("the tool " if len(skill.needs) == 1 else "the tools ") + ", ".join(skill.needs) + "."
+		if lib is not None and lib.tools is not None:
+			status, missing = lib.requirements(skill)
+			if status == READY:
+				line += " All of it is on this computer."
+			elif status == NEEDS_SETUP:
+				line += (" Not on this computer: " + ", ".join(missing) + ". VisionClaw can download it after asking you; "
+					"until then the skill is not ready.")
+			else:
+				line += (" Not on this computer: " + ", ".join(missing) + ", and VisionClaw has no download for it, so the "
+					"skill is not used.")
+		lines.append(line)
+	problems = lib.problems(skill) if lib is not None else ([("Where it applies could not be read. " + skill.scopeError)] if skill.scopeError else [])
+	if problems:
+		lines.append("Not used, because something is wrong with it: " + " ".join(problems))
 	return "\n".join(lines)

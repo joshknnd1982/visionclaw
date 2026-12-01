@@ -23,12 +23,19 @@ from .vclog import log
 import addonHandler
 
 from .claw import dragcontrol, gamepad, match, microaddons, pointer
+from .claw import safewrite
 
 addonHandler.initTranslation()
 
 CLICK, READ = "click", "read"
 # How often an add-on is corrected by itself after failing, before it is turned off and the user is told.
 MAX_AUTO_REPAIRS = 3
+
+
+# The methods of a generated add-on that are guarded (Helpers._guard): what NVDA or a frame of claw/codeplan.py calls.
+GUARDED = ("script_", "event_", "timer_", "start_", "menu_")
+# What a generated add-on does once when NVDA has started (claw/codeplan.py, a frame registered on core.postNvdaStartup).
+STARTING = "start_"
 
 
 class Helpers:
@@ -43,6 +50,15 @@ class Helpers:
 		# Add-ons that failed while running: what went wrong, and which are paused until they are corrected.
 		self.errors = {}
 		self._paused = set()
+		# Whether NVDA has said that its start is done (core.postNvdaStartup, notified once from NVDA's core loop after
+		# the global plugins were made; core.py of NVDA 2026.3.1). The add-ons VisionClaw starts a moment later
+		# (loadEnabled) have missed it, so what they do at NVDA's start is run for them then, once.
+		self._nvdaStarted = False
+		try:
+			import core
+			core.postNvdaStartup.register(self._onNvdaStarted)
+		except Exception:
+			log.debugWarning("VisionClaw: NVDA's start could not be followed", exc_info=True)
 		try:
 			with open(self._path, encoding="utf-8") as f:
 				data = json.load(f)
@@ -71,10 +87,8 @@ class Helpers:
 
 	def _save(self):
 		try:
-			tmp = self._path + ".tmp"
-			with open(tmp, "w", encoding="utf-8") as f:
+			with safewrite.atomic(self._path, encoding="utf-8") as f:
 				json.dump(self._bindings, f, indent=1)
-			os.replace(tmp, self._path)
 		except OSError:
 			log.warning("VisionClaw: could not save the app helpers", exc_info=True)
 
@@ -82,6 +96,33 @@ class Helpers:
 		with self._lock:
 			self._bindings.setdefault(app, {})[keyId] = {"key": key, "action": action, "item": item}
 			self._save()
+
+	def _onDisk(self):
+		"""The helpers as the file holds them, read again from the disk; None where it cannot be read."""
+		try:
+			with open(self._path, encoding="utf-8") as f:
+				data = json.load(f)
+		except (OSError, ValueError):
+			return None
+		return data if isinstance(data, dict) else None
+
+	def keptOnDisk(self, app, keyId):
+		"""Looked at again after a helper was made: what the file of helpers holds for this key, or None."""
+		found = (self._onDisk() or {}).get(app)
+		return found.get(keyId) if isinstance(found, dict) else None
+
+	def stillThere(self, name):
+		"""Looked at again after a remove: whether the add-on's files, or a helper with this key in the file of helpers,
+		are still on the disk."""
+		ident = microaddons.slug(name)
+		if self.store.meta(ident) is not None or os.path.isfile(self.store.path(ident)):
+			return True
+		keyId = self.keyId(name)
+		for bindings in (self._onDisk() or {}).values():
+			for identifier, binding in (bindings.items() if isinstance(bindings, dict) else ()):
+				if identifier == keyId or match.plain(str((binding or {}).get("key", ""))) == match.plain(name):
+					return True
+		return False
 
 	def addBinding(self, app, keyId, binding):
 		"""Keep a helper given as data. Used for controls that the arrow keys work."""
@@ -224,6 +265,15 @@ class Helpers:
 
 	# --- Add-ons written by the coder model ---
 
+	def runningNow(self, name, source=None):
+		"""Looked at again after an add-on was turned on: (whether it runs in NVDA now, whether its file on the disk holds
+		source; True where no source is given). Main thread."""
+		ident = microaddons.slug(name)
+		instance = self._loaded.get(ident)
+		runs = instance is not None and ident not in self._paused and any(
+			plugin is instance for plugin in globalPluginHandler.runningPlugins)
+		return runs, source is None or self.store.source(ident) == source
+
 	def loadAddon(self, name):
 		"""Check and start a stored add-on. Must be called on NVDA's main thread. Raises if it cannot start."""
 		ident = microaddons.slug(name)
@@ -238,6 +288,11 @@ class Helpers:
 		module = importlib.util.module_from_spec(spec)
 		spec.loader.exec_module(module)
 		self._guard(module.GlobalPlugin, ident)
+		# A class of NVDA's controls the add-on adds (an overlay class, claw/codeplan.py): its own key commands and events
+		# are guarded too, and never what it has from NVDA's own classes.
+		for value in list(vars(module).values()):
+			if isinstance(value, type) and value is not module.GlobalPlugin and value.__module__ == module.__name__:
+				self._guard(value, ident, owner=value)
 		self._paused.discard(ident)
 		instance = module.GlobalPlugin()
 		running = globalPluginHandler.runningPlugins
@@ -246,17 +301,45 @@ class Helpers:
 		self.store.setEnabled(ident, True)
 		return instance
 
-	def _guard(self, cls, ident):
+	def _guard(self, cls, ident, owner=None):
 		"""Put a guard around every key command and event of a generated add-on, so that an error in it never
 		reaches NVDA: the error is caught and kept, NVDA's own handling still runs, the add-on is paused, and
-		VisionClaw is told so the models can debug it."""
-		for name in dir(cls):
+		VisionClaw is told so the models can debug it. owner: a class of NVDA's controls the add-on adds; only the
+		methods it defines itself are guarded."""
+		for name in (list(vars(cls)) if owner is not None else dir(cls)):
 			original = getattr(cls, name)
-			if name.startswith(("script_", "event_")) and callable(original):
-				setattr(cls, name, self._guarded(original, ident, name))
+			# Key commands, events, and the methods the frames of claw/codeplan.py run by themselves: a timer's, what is
+			# done at NVDA's start, an item of the Tools menu.
+			if name.startswith(GUARDED) and callable(original):
+				setattr(cls, name, self._guarded(original, ident, name, owner))
 
-	def _guarded(self, original, ident, name):
+	def _nvdaOwn(self, owner, instance, name, args, kwargs):
+		"""NVDA's own event of a control whose class the add-on added: the same event of the class after it."""
+		try:
+			own = getattr(super(owner, instance), name, None)
+			if own is not None:
+				return own(*args, **kwargs)
+		except Exception:
+			log.debugWarning(f"VisionClaw: NVDA's own {name} failed after an add-on's", exc_info=True)
+		return None
+
+	def _guarded(self, original, ident, name, owner=None):
 		isEvent = name.startswith("event_")
+		if owner is not None and isEvent:
+			# An event of a class of NVDA's controls: NVDA calls it last, with no next handler (eventHandler.py of NVDA
+			# 2026.3.1). Paused, NVDA's own event of the control runs in its place; failed, it runs after the error, so
+			# that NVDA still says what it would have said (once more, where the add-on's code had already called it).
+			@functools.wraps(original)
+			def guardedOfObject(instance, *args, **kwargs):
+				if ident in self._paused:
+					return self._nvdaOwn(owner, instance, name, args, kwargs)
+				try:
+					return original(instance, *args, **kwargs)
+				except Exception as e:
+					self._failed(ident, name, e, traceback.format_exc())
+					self._nvdaOwn(owner, instance, name, args, kwargs)
+					return None
+			return guardedOfObject
 
 		@functools.wraps(original)
 		def guarded(instance, *args, **kwargs):
@@ -316,13 +399,33 @@ class Helpers:
 		for meta in self.store.list():
 			if meta.get("enabled"):
 				try:
-					self.loadAddon(meta["name"])
+					instance = self.loadAddon(meta["name"])
 				except Exception as e:
 					# An add-on that no longer starts, for example after an NVDA update, is debugged like one
 					# that fails while running.
 					self._failed(meta["name"], "starting", e, traceback.format_exc())
+					continue
+				if self._nvdaStarted:
+					self._runStart(instance)
+
+	def _onNvdaStarted(self):
+		self._nvdaStarted = True
+
+	def _runStart(self, instance):
+		"""Run what a generated add-on does once when NVDA has started, for an add-on started after NVDA said its start
+		was done. Each of these methods is guarded like the add-on's other methods (_guard)."""
+		for name in dir(type(instance)):
+			if name.startswith(STARTING):
+				method = getattr(instance, name, None)
+				if callable(method):
+					method()
 
 	def terminate(self):
+		try:
+			import core
+			core.postNvdaStartup.unregister(self._onNvdaStarted)
+		except Exception:
+			pass
 		for name in list(self._loaded):
 			self.unloadAddon(name)
 

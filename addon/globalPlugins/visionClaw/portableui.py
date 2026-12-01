@@ -70,6 +70,32 @@ def fileSystemOf(folder):
 	return ""
 
 
+def _folderOf(error, place, kind):
+	"""The folder a copy could not be written in, for saying it: the one Windows named in its error, else the place's."""
+	named = str(getattr(error, "filename", "") or "")
+	if named:
+		return named if os.path.isdir(named) else os.path.dirname(named)
+	return os.path.dirname(place) if kind == FILE else place
+
+
+def cannotWriteText(folder, error):
+	"""In plain words, why nothing can be written in a folder, and where to put the copy instead (never Python's own
+	"[Errno 13] Permission denied", which was said inside NVDA on 2026-11-25 for C:\\Program Files\\NVDA)."""
+	if portable.refused(error):
+		# Translators: Reported before a portable copy is made, when Windows does not let VisionClaw write in the folder
+		# chosen, as in C:\Program Files. {folder} is the folder.
+		return _("The folder {folder} could not be written to: Windows refused. Choose another folder, such as Documents "
+			"or a USB drive.").format(folder=folder)
+	if portable.full(error):
+		# Translators: Reported before a portable copy is made, when the drive of the folder chosen is full.
+		return _("The folder {folder} could not be written to: its drive is full. Choose another drive, such as a USB "
+			"drive, or make room on this one.").format(folder=folder)
+	# Translators: Reported before a portable copy is made, when a file could not be written in the folder chosen for
+	# another reason. {folder} is the folder, {why} what Windows said, in its own words.
+	return _("The folder {folder} could not be written to. Windows said: {why}. Choose another folder, such as Documents "
+		"or a USB drive.").format(folder=folder, why=getattr(error, "strerror", None) or error)
+
+
 def _ask(question, title, parent):
 	gui.mainFrame.prePopup()
 	try:
@@ -234,6 +260,12 @@ class PortableDialog(wx.Dialog):
 				# Translators: Reported when the portable NVDA chosen is the one running now.
 				_tell(_("That is the NVDA running now, which has VisionClaw already."), title, self)
 				return
+			# Whether anything can be written there is tried before anything is copied or asked.
+			trouble = portable.unwritable(target)
+			if trouble is not None:
+				_tell(cannotWriteText(_folderOf(trouble, target, kind), trouble), title, self, wx.ICON_WARNING)
+				self.folder.SetFocus()
+				return
 			if os.path.isdir(target) and not _ask(
 				# Translators: Asked when the portable NVDA has VisionClaw already.
 				_("The portable NVDA in {folder} has VisionClaw already. Bring it up to this computer's copy? Its "
@@ -243,6 +275,13 @@ class PortableDialog(wx.Dialog):
 			place = target
 		else:
 			place = os.path.join(folder, portable.BUNDLE_NAME.format(version=self.version()))
+			# Whether anything can be written there is tried before anything is copied or asked (found inside NVDA on
+			# 2026-11-25: C:\Program Files\NVDA was only found out about when the copy began, in Python's own words).
+			trouble = portable.unwritable(folder)
+			if trouble is not None:
+				_tell(cannotWriteText(_folderOf(trouble, place, kind), trouble), title, self, wx.ICON_WARNING)
+				self.folder.SetFocus()
+				return
 			if os.path.exists(place) and not _ask(
 				# Translators: Asked when the file of a portable copy is there already.
 				_("{path} is there already. Replace it?").format(path=place), title, self):
@@ -329,6 +368,14 @@ class PortableDialog(wx.Dialog):
 				text = _("Stopped partway. VisionClaw in the portable NVDA may not be whole yet. Make the copy again to "
 					"finish it: what was copied already is skipped.")
 			debuglog.log("portable", "The portable copy was stopped by the user")
+		elif error is not None and (portable.refused(error) or portable.full(error)):
+			# Said in plain words, never as Python's own "[Errno 13] Permission denied" (inside NVDA, 2026-11-25).
+			why = cannotWriteText(_folderOf(error, place, kind), error)
+			# Translators: Reported when a portable copy could not be made because the folder could not be written to.
+			# {why} says why and where to put it instead.
+			text = _("The copy could not be made. {why} Nothing that was there before was harmed.").format(why=why) \
+				if kind == FILE else _("The copy could not be made. {why} Make it again to finish it; what was copied "
+				"already is skipped.").format(why=why)
 		elif error is not None:
 			# Translators: Reported when a portable copy could not be made. {error} is what Windows said.
 			text = _("The copy could not be made: {error}. Nothing that was there before was harmed.").format(error=error) \

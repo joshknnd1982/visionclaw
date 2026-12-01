@@ -28,12 +28,12 @@ from .vclog import log
 
 from . import computertools, hardtools, mousetools, net, nvdainfo, ocr, placetools, profiletools, webtools
 from .claw import changes, commands, computer, debuglog, drivers, fixes, gamepad, guides, helpfiles, inside, lookup, match, microaddons, offers, pointer, policy, profiles, prompts, training, web
-from .claw import accessnotes, audit, codeplan, focus, guide, hardcase, naming, pictures, places, planning, working
+from .claw import accessnotes, audit, codeplan, focus, guide, hardcase, naming, pictures, places, planning, readback, shapes, verify, working
 from .claw.catalog import CODER, VISION
 from .claw.llm import LLM, clip, uncut
 from .claw.memory import score, wordList, words as wordsOf
 from .claw.knowledge import Knowledge
-from .claw.tools import ANSWER, VERBATIM, Registry, Tool, ToolError
+from .claw.tools import ANSWER, FILE, PICTURE, STATE, VERBATIM, Registry, Tool, ToolError, notPossible
 from .claw import shopping
 from .claw.skills import addonGuide, stepGuide
 from .engine import EngineError, prepareImage
@@ -43,6 +43,12 @@ addonHandler.initTranslation()
 MAX_ITEMS_SHOWN = 45
 MAX_FOUND = 6
 CLICK_SETTLE_SECONDS = 0.7
+# After keys are pressed or text is typed, NVDA is given this long to see where the focus went before it is read again.
+KEYS_SETTLE_SECONDS = 0.4
+# How long a key that opens a menu (Alt and a letter) may take to open it before the next key is pressed.
+MENU_KEYS_SECONDS = 1.0
+# Kinds of control whose selected text Control+C and Control+X copy; where nothing is selected there, nothing is copied.
+_COPIES_FROM = ("EDITABLETEXT", "DOCUMENT", "RICHEDIT", "TERMINAL")
 # Some commands speak a moment after they were run; what they say is waited for this long.
 COMMAND_SETTLE_SECONDS = 0.6
 # After an address is given to the browser: the shortest and longest wait for the page to be there.
@@ -206,6 +212,137 @@ def typeUnicode(text):
 		raise ToolError("Windows did not accept the typing. The program in front may not allow it.")
 
 
+# Typing as key presses, and where Windows sends keys (fix 9 of 2026-11-24). Found inside NVDA that day: in Windows 11's
+# Notepad, text typed as characters (VK_PACKET) reached nothing, though NVDA said the document had the focus. What was
+# read on Microsoft Learn on 2026-11-24, and is used here: GetGUIThreadInfo and GUITHREADINFO (hwndActive, hwndFocus: "the
+# window that has the keyboard focus"), GetWindowThreadProcessId, GetKeyboardLayout ("the active input locale
+# identifier" of a thread), GetClassNameW, GetAsyncKeyState, VkKeyScanExW (low byte the virtual key, high byte the
+# shift state: 1 Shift, 2 Control, 4 Alt, 8 Hankaku; -1 where no key gives the character), MapVirtualKeyExW
+# (MAPVK_VK_TO_VSC, 0), KEYBDINPUT (wVk and wScan of a real key; KEYEVENTF_KEYUP 0x0002), and the virtual-key codes on
+# "Virtual-Key Codes". NVDA itself types braille input as characters (braille/input/inputHandler.py, sendChars, of
+# release-2026.3.1) and presses a key it emulates with keybd_event (keyboardHandler.py, KeyboardInputGesture.send).
+# How long VisionClaw waits for the user's keys to be up and the keyboard focus to be back before it types.
+READY_SECONDS = 2.0
+# How long VisionClaw looks, at most, for typed text to show in the control before it says it did not.
+TYPED_SECONDS = 1.0
+# The user's keys that must be up before VisionClaw types: Enter, Space and Tab answer a question; Shift, Control, Alt and
+# the Windows keys held down turn typed letters into commands.
+_HELD_KEYS = {"Enter": 0x0D, "Space": 0x20, "Tab": 0x09, "Shift": 0x10, "Control": 0x11, "Alt": 0x12,
+	"left Windows key": 0x5B, "right Windows key": 0x5C}
+_VK_SHIFT = 0x10
+
+
+class _GUITHREADINFO(ctypes.Structure):
+	_fields_ = [
+		("cbSize", ctypes.c_ulong), ("flags", ctypes.c_ulong), ("hwndActive", ctypes.c_void_p), ("hwndFocus", ctypes.c_void_p),
+		("hwndCapture", ctypes.c_void_p), ("hwndMenuOwner", ctypes.c_void_p), ("hwndMoveSize", ctypes.c_void_p),
+		("hwndCaret", ctypes.c_void_p), ("rcCaret", ctypes.c_long * 4),
+	]
+
+
+def _className(hwnd):
+	buffer = ctypes.create_unicode_buffer(256)
+	ctypes.windll.user32.GetClassNameW(ctypes.c_void_p(hwnd), buffer, 256)
+	return buffer.value
+
+
+def _held():
+	"""Which of the user's keys are held down now, as Windows says. Only read."""
+	return [name for name, code in _HELD_KEYS.items() if ctypes.windll.user32.GetAsyncKeyState(code) & 0x8000]
+
+
+def keyboardFacts():
+	"""Where Windows sends typed keys now, read from Windows itself and not from NVDA's view of it: the window in front,
+	the window of its thread that has the keyboard focus, their classes, that thread's keyboard layout, and which of the
+	user's keys are held down. Only read. {} where it cannot be read."""
+	try:
+		user32 = ctypes.windll.user32
+		user32.GetForegroundWindow.restype = ctypes.c_void_p
+		front = user32.GetForegroundWindow() or 0
+		thread = user32.GetWindowThreadProcessId(ctypes.c_void_p(front), None) if front else 0
+		info = _GUITHREADINFO(cbSize=ctypes.sizeof(_GUITHREADINFO))
+		focus = info.hwndFocus or 0 if thread and user32.GetGUIThreadInfo(thread, ctypes.byref(info)) else 0
+		layout = ctypes.WINFUNCTYPE(ctypes.c_void_p, ctypes.c_ulong)(("GetKeyboardLayout", user32))(thread) or 0
+		return {"front": int(front), "frontClass": _className(front) if front else "", "focus": int(focus),
+			"focusClass": _className(focus) if focus else "", "layout": int(layout), "held": _held()}
+	except Exception:
+		return {}
+
+
+def keysWhere(facts):
+	"""Where Windows sends keys, in one line for VisionClaw's log."""
+	if not facts:
+		return "not read"
+	return (f"window in front {facts.get('frontClass') or '?'} ({facts.get('front')}), keyboard focus "
+		f"{facts.get('focusClass') or 'none'} ({facts.get('focus')}), keys held: {', '.join(facts.get('held') or ()) or 'none'}")
+
+
+def readyToType(before, cancel=None, seconds=None):
+	"""Wait until Windows will send typed keys where it did before the question: the user's keys are up, and the window
+	in front and the window with the keyboard focus are the ones there were (or, where none was read, some window has the
+	keyboard focus). At most READY_SECONDS; a stop ends it. Gives keyboardFacts() as they are at the end."""
+	end = time.monotonic() + (READY_SECONDS if seconds is None else seconds)
+	while True:
+		now = keyboardFacts()
+		if not now:
+			return now
+		back = not (before or {}).get("focus") or (now.get("front"), now.get("focus")) == (before.get("front"), before.get("focus"))
+		if back and now.get("focus") and not now.get("held"):
+			return now
+		if time.monotonic() >= end or (cancel is not None and cancel.is_set()):
+			debuglog.log("verify", f"Not ready to type after waiting: {keysWhere(now)}; before: {keysWhere(before)}.")
+			return now
+		time.sleep(0.05)
+
+
+def keyPresses(text, layout=0, scanOf=None, mapOf=None):
+	"""The key presses that type a text the way a keyboard does: (virtual key, scan code, down) for the key the keyboard
+	layout has for each character, with Shift around it where the layout needs Shift. None where a character has no key,
+	or needs Control or Alt (AltGr): then the text is not pressed as keys at all. scanOf and mapOf stand in for Windows in
+	the tests."""
+	if scanOf is None:
+		scanFn = ctypes.WINFUNCTYPE(ctypes.c_short, ctypes.c_wchar, ctypes.c_void_p)(("VkKeyScanExW", ctypes.windll.user32))
+		scanOf = lambda ch: scanFn(ch, layout)  # noqa: E731
+	if mapOf is None:
+		mapFn = ctypes.WINFUNCTYPE(ctypes.c_uint, ctypes.c_uint, ctypes.c_uint, ctypes.c_void_p)(("MapVirtualKeyExW", ctypes.windll.user32))
+		mapOf = lambda vk: mapFn(vk, 0, layout)  # noqa: E731
+	presses = []
+	for ch in text.replace("\r\n", "\r").replace("\n", "\r"):
+		if ord(ch) > 0xFFFF:
+			return None
+		code = scanOf(ch)
+		if code is None or code == -1 or code & 0xFFFF == 0xFFFF:
+			return None
+		vk, shift = code & 0xFF, (code >> 8) & 0xFF
+		if shift & ~1:
+			return None
+		key = (vk, mapOf(vk))
+		if shift:
+			presses.append((_VK_SHIFT, mapOf(_VK_SHIFT), True))
+		presses += [key + (True,), key + (False,)]
+		if shift:
+			presses.append((_VK_SHIFT, mapOf(_VK_SHIFT), False))
+	return presses
+
+
+def typeKeys(text, layout=0):
+	"""Type a text as key presses through Windows itself. False where the keyboard layout has no plain key for one of
+	its characters, and nothing is pressed then."""
+	presses = keyPresses(text, layout)
+	if not presses:
+		return False
+	events = []
+	for vk, scan, down in presses:
+		event = _INPUT(type=_INPUT_KEYBOARD)
+		event.u.ki = _KEYBDINPUT(wVk=vk, wScan=scan, dwFlags=0 if down else _KEYEVENTF_KEYUP, time=0, dwExtraInfo=0)
+		events.append(event)
+	block = (_INPUT * len(events))(*events)
+	sent = ctypes.windll.user32.SendInput(len(events), block, ctypes.sizeof(_INPUT))
+	if sent != len(events):
+		raise ToolError("Windows did not accept the key presses. The program in front may not allow it.")
+	return True
+
+
 def pickItem(reference, items, prefer=()):
 	"""Which item a model means. A number from the list, the item's full text ("Refund policy heading"), or its
 	name. Where several items have the same name, one of the preferred kinds wins: a heading when moving
@@ -270,6 +407,42 @@ def _safe(fn, default=None):
 		return fn()
 	except Exception:
 		return default
+
+
+def selectionFacts():
+	"""(the kind of control that has the focus, its selected text) for Control+C and Control+X, or None where that cannot be
+	read: a password field, browse mode, a control without text. Main thread."""
+	focus = api.getFocusObject()
+	role = getattr(_safe(lambda: focus.role), "name", "") or ""
+	if role not in _COPIES_FROM or _safe(lambda: focus.isProtected, False) is True:
+		return None
+	interceptor = _safe(lambda: focus.treeInterceptor)
+	if interceptor is not None and not _safe(lambda: interceptor.passThrough, True):
+		return None
+	try:
+		import textInfos
+		return role, str(focus.makeTextInfo(textInfos.POSITION_SELECTION).text or "")
+	except Exception:
+		return None
+
+
+def _typedFacts():
+	"""The control in focus, for looking again after typing (claw/readback.py): its value, the line at the caret, and
+	whether it is a password field. A password field's text is never read (NVDA's NVDAObject.isProtected: the protected
+	state or the role of a password edit, NVDAObjects/__init__.py of release-2026.3.1). Main thread."""
+	focus = api.getFocusObject()
+	if _safe(lambda: focus.isProtected, False) is True:
+		return {"value": "", "line": "", "protected": True}
+	line, readable = "", False
+	try:
+		import textInfos
+		info = focus.makeTextInfo(textInfos.POSITION_CARET)
+		info.expand(textInfos.UNIT_LINE)
+		line, readable = str(info.text or ""), True
+	except Exception:
+		line, readable = "", False
+	# readable: NVDA read the line at the caret, so a line that did not change is known not to have changed.
+	return {"value": str(_safe(lambda: focus.value, "") or ""), "line": line, "protected": False, "readable": readable}
 
 
 class Refused(Exception):
@@ -464,10 +637,17 @@ def _findSettings(query):
 	]
 
 
+# Words that only say what kind of setting something is: shared with the request, they say nothing about which setting.
+# Found inside NVDA on 2026-12-01: "turn on dark mode." shared only "mode" with "highlight browse mode", and that setting
+# was "changed" from on to on.
+_SETTING_KIND_WORDS = frozenset(wordsOf("mode level option setting type kind on off enabled"))
+
+
 def related(asked, ident, label):
-	"""Whether a request says anything about a setting. Used to refuse changing a setting nobody asked about."""
+	"""Whether a request says anything about a setting: a word that names it, not only one that says what kind of
+	setting it is. Used to refuse changing a setting nobody asked about."""
 	named, also = settingWords(ident, label)
-	return bool(wordsOf(asked) & (named | also))
+	return bool((wordsOf(asked) - _SETTING_KIND_WORDS) & (named | also))
 
 
 def _resolveSetting(ident):
@@ -771,7 +951,8 @@ class Screen:
 		"""(program name, window title, the window in front, the focused control). Main thread."""
 		fg = api.getForegroundObject()
 		focus = api.getFocusObject()
-		return (_safe(lambda: fg.appModule.appName) or "?", _safe(lambda: fg.name) or "", fg, focus)
+		return (verify.programOf(_safe(lambda: fg.appModule.appName), _safe(lambda: focus.appModule.appName)) or "?",
+			_safe(lambda: fg.name) or "", fg, focus)
 
 	def controlFacts(self):
 		"""What NVDA knows about the focused control, in the terms add-on code uses to pick it out."""
@@ -1293,7 +1474,8 @@ def logLines(plugin, purpose):
 		entries = feed.recent()
 		if not entries:
 			return ""
-		program = onMain(lambda: _safe(lambda: api.getForegroundObject().appModule.appName) or "") or ""
+		program = onMain(lambda: verify.programOf(_safe(lambda: api.getForegroundObject().appModule.appName),
+			_safe(lambda: api.getFocusObject().appModule.appName))) or ""
 		return skilllog.objectLines(entries, program, _time.time(), purpose)
 	except Exception:
 		return ""
@@ -1319,7 +1501,8 @@ def accessLines(plugin, purpose):
 	"""What VisionClaw found before about the program in front (claw/accessnotes.py): only the lines that share a telling
 	word with what the add-on is for, or "". Never a fault: it only helps."""
 	try:
-		app = onMain(lambda: _safe(lambda: api.getForegroundObject().appModule.appName) or "")
+		app = onMain(lambda: verify.programOf(_safe(lambda: api.getForegroundObject().appModule.appName),
+			_safe(lambda: api.getFocusObject().appModule.appName)))
 		if not app:
 			return ""
 		notes = accessnotes.AccessNotes(os.path.join(plugin.dataDir, accessnotes.FOLDER))
@@ -1441,19 +1624,76 @@ def build(plugin):
 	registry = Registry()
 	screen = plugin.clawScreen
 
+	# Set while a tool that works the window in front runs (notOwn), in that tool's thread.
+	acting = threading.local()
+
+	def placeNow():
+		"""Where VisionClaw is about to act, read from the running NVDA at this moment (gototools.spot), never taken
+		from what was remembered. {} where it cannot be read."""
+		from . import gototools
+		return _safe(lambda: onMain(gototools.spot, False), {}) or {}
+
+	def settled(before, *checks):
+		"""The place read again after a question, until every check finds it the same as before, or
+		verify.SETTLE_SECONDS have passed: NVDA's own facts may come a moment after Windows gave the window back."""
+		now = placeNow()
+		end = time.monotonic() + verify.SETTLE_SECONDS
+		while any(check(before, now) for check in checks) and time.monotonic() < end:
+			task = getattr(plugin, "clawTask", None)
+			if task is not None and task.cancel.is_set():
+				break
+			time.sleep(verify.LOOK_SECONDS)
+			now = placeNow()
+		return now
+
+	def steady(now):
+		"""The place read again until the focus has stayed on one control for verify.STEADY_SECONDS, or
+		verify.SETTLE_SECONDS have passed: what is done next lands where the user is, not on a focus that is still
+		moving after a question (claw/verify.py, found inside NVDA on 2026-11-25). Returns the last reading."""
+		start = time.monotonic()
+		since = start
+		while time.monotonic() - start < verify.SETTLE_SECONDS:
+			task = getattr(plugin, "clawTask", None)
+			if task is not None and task.cancel.is_set():
+				break
+			time.sleep(verify.LOOK_SECONDS)
+			again = placeNow()
+			if not verify.sameFocus(now, again):
+				now, since = again, time.monotonic()
+			elif time.monotonic() - since >= verify.STEADY_SECONDS:
+				break
+		return now
+
+	def asked(question, choices):
+		"""The question, and for a tool that works the window in front the check after it: the window in front must be
+		the one that was there when the question was asked (claw/verify.py; the owner, 2026-11-24). Otherwise nothing
+		is done, and the sentence names both windows. Then the focus is waited for: Windows gives it back to the control
+		that had it before the question a moment after the window, and nothing is done while it is still moving."""
+		before = placeNow() if getattr(acting, "on", False) else None
+		if plugin.clawAsk(question, choices) != 0:
+			raise UserSaidNo()
+		if before:
+			now = settled(before, verify.moved, verify.focusMoved)
+			refusal = verify.moved(before, now)
+			if refusal:
+				debuglog.log("verify", refusal)
+				raise ToolError(refusal)
+			steady(now)
+
 	def confirm(question):
-		"""Ask the user before changing something, unless they turned that off."""
-		if not config.conf["visionClaw"]["confirmChanges"]:
+		"""Ask the user before changing something, unless they turned that off. A skill that is used with the
+		request may say confirm: always (claw/skills.py): then it is asked whatever the settings say. A skill can
+		add a question; it can never take one away."""
+		always = bool(getattr(getattr(plugin, "clawTask", None), "confirmAlways", False))
+		if not config.conf["visionClaw"]["confirmChanges"] and not always:
 			return
 		# Translators: The two choices when VisionClaw asks before it changes something.
-		if plugin.clawAsk(question, [_("Yes, do it"), _("No, leave it")]) != 0:
-			raise UserSaidNo()
+		asked(question, [_("Yes, do it"), _("No, leave it")])
 
 	def mustAgree(question):
 		"""For anything that could take speech or braille away: always asked, whatever the settings say."""
 		# Translators: The two choices when VisionClaw asks before something that could cut off speech or braille.
-		if plugin.clawAsk(question, [_("Yes, do it"), _("No, leave it")]) != 0:
-			raise UserSaidNo()
+		asked(question, [_("Yes, do it"), _("No, leave it")])
 
 	def guarded(fn, pointing=False):
 		"""A tool function where the user saying no ends the step quietly instead of as an error.
@@ -1480,7 +1720,13 @@ def build(plugin):
 			from . import guidetools
 			if _safe(lambda: onMain(guidetools.ownWindow), False) is True:
 				return guide.NOT_OWN
-			return fn(task, **form)
+			# Its questions are followed by the check that the window in front is still the one asked about.
+			was = getattr(acting, "on", False)
+			acting.on = True
+			try:
+				return fn(task, **form)
+			finally:
+				acting.on = was
 		return run
 
 	def add(name, description, fn, fields=None, **options):
@@ -1703,6 +1949,9 @@ def build(plugin):
 			if len(hits) != 1:
 				continue
 			item = next(one for one in result.items if one["text"] == hits[0])
+			# The whole screen as it is before the click, to look again afterwards: a menu of the taskbar or the
+			# notification area may open anywhere (claw/readback.py).
+			before = mousetools._pictureOf(plugin, None)
 			# Translators: Asked when what the user named is not in the window in front, and is on the taskbar or in the notification area of Windows. {named} is what the user said, {item} what was found, {place} where.
 			if plugin.clawAsk(_("Nothing in this window is called {named}. {item} is in {place} of Windows. Use it there?").format(
 					named=named, item=item["text"], place=result.title), [_("Yes, do it"), _("No, leave it")]) != 0:
@@ -1716,8 +1965,31 @@ def build(plugin):
 			done = {pointer.CLICK: "clicked", pointer.DOUBLE: "double-clicked", pointer.RIGHT: "right-clicked",
 				pointer.MIDDLE: "clicked with the middle mouse button", pointer.TRIPLE: "triple-clicked",
 				pointer.HOVER: "rested the mouse pointer on"}.get(action, "clicked")
-			return f"Nothing in the window in front was called {named}, so VisionClaw {done} {item['text']} in {result.title} of Windows."
+			return (f"Nothing in the window in front was called {named}, so VisionClaw {done} {item['text']} in "
+				f"{result.title} of Windows.{clickLook(task, None, before)}")
 		return None
+
+	def clickBox(result, found):
+		"""Where a click is looked at again (claw/readback.py): the window as it was listed, the window in front for a
+		web page, and the whole screen (None) for a place of Windows, where a menu may open anywhere, or where the
+		window's place is not known."""
+		if getattr(result, "place", None):
+			return None
+		if found.get("web") is not None:
+			return _safe(lambda: onMain(screen.box, "window"))
+		return _safe(lambda: mousetools._windowBox(result))
+
+	def clickLook(task, box, before):
+		"""Looked at again after a click: nothing is added where the window's picture changed, so the usual sentence
+		stays; where it did not, it is looked at once more after a moment, for a window that answers slowly, and that it
+		may have done nothing is said; where it could not be compared, that nothing is confirmed."""
+		after = mousetools._pictureOf(plugin, box)
+		said = readback.clickText(before, after)
+		if said and before is not None and after is not None:
+			time.sleep(CLICK_SETTLE_SECONDS)
+			task.check()
+			said = readback.clickText(before, mousetools._pictureOf(plugin, box))
+		return f" {said}" if said else ""
 
 	def elsewhere(task, words, chosen=None, action=None):
 		"""Where the thing the user named is not in the window in front: a part of Windows itself, an icon of the
@@ -1753,12 +2025,17 @@ def build(plugin):
 		if plugin.clawAsk(_("Nothing in this window is called {named}. Open {name}, {kind}, instead?").format(
 				named=named, name=thing["name"], kind=thing["kind"]), [_("Yes, do it"), _("No, leave it")]) != 0:
 			raise UserSaidNo()
+		front = _safe(lambda: onMain(computertools.frontNow))
 		try:
 			computertools.shellOpen(thing["target"])
 		except OSError as e:
 			raise ToolError(f"{thing['name']} could not be opened. {e}")
 		task.items = None
-		return f"Nothing in the window in front was called {named}, so VisionClaw opened {thing['name']}, {thing['kind']}."
+		# Looked at again: the window in front, compared with the one before (claw/readback.py), as open_thing does.
+		changed, said = readback.openedText(front, computertools.watchFront(front, onMain, task.cancel))
+		task.check()
+		did = "opened" if changed else "asked Windows to open"
+		return f"Nothing in the window in front was called {named}, so VisionClaw {did} {thing['name']}, {thing['kind']}. {uncut(said)}".strip()
 
 	def clickItem(task, item, action, asked):
 		result = getattr(task, "items", None)
@@ -1827,10 +2104,13 @@ def build(plugin):
 			task.items = None  # the window has probably changed
 			said = f"Held the mouse button down on {found['text']} for {pointer.secondsText(seconds)}."
 			if before is None or after is None:
-				return said
+				return f"{said} {readback.clickText(before, after)}"
 			changed, shown = mousetools.appearedText(before, after, read)
 			return said + (f" This appeared: {shown}" if shown else " What the window shows changed." if changed
 				else " Nothing VisionClaw can see changed in the window.")
+		# The window as it is before the click, before any question, to look again afterwards (claw/readback.py).
+		box = clickBox(result, found)
+		before = mousetools._pictureOf(plugin, box)
 		# What only the user's own words can say: keys held down during the click, and where on the item it lands.
 		words = asked or task.request
 		keys = pointer.modifiersOf(words)
@@ -1861,6 +2141,14 @@ def build(plugin):
 				# Translators: Asked before VisionClaw clicks something three times in a row.
 				pointer.TRIPLE: _("Triple-click {item}?"),
 			}[action].format(item=what))
+		# A menu of the window's menu bar is opened with its own action, as NVDA's own keys open it, never the mouse first,
+		# and what happened is said from NVDA's focus (windowlearntools.openMenu; found inside NVDA on 2026-11-25).
+		if action == pointer.CLICK and not keys and spot is None and not getattr(result, "web", False):
+			from . import windowlearntools
+			opened = windowlearntools.openMenu(task, _safe(lambda: onMain(api.getForegroundObject)), found.get("plain") or found["text"])
+			if opened is not None:
+				task.items = None
+				return opened
 		if onMain(Screen.click, result, found, action, spot, keys) is False:
 			raise ToolError(
 				f"Where {found['text']} is on the screen is not known, so the mouse could not be used on it. Pointer "
@@ -1870,7 +2158,7 @@ def build(plugin):
 		done = {
 			pointer.CLICK: "Clicked", pointer.DOUBLE: "Double-clicked", pointer.RIGHT: "Right-clicked",
 			pointer.MIDDLE: "Clicked with the middle mouse button:", pointer.TRIPLE: "Triple-clicked"}[action]
-		return f"{done} {what}."
+		return f"{done} {what}.{clickLook(task, box, before)}"
 
 	add("click_item",
 		"click, double-click, triple-click, right-click, click with the middle button, hover over, or press and hold "
@@ -1880,38 +2168,121 @@ def build(plugin):
 			"item": text("the number or the name of the item, from list_items", maxLength=80),
 			"action": text("what to do with the mouse", enum=pointer.ACTIONS, auto=pointer.actionOf),
 			"asked": text("what the user asked for, in their own words", maxLength=300, auto=True),
-		}, changes=True, before="list_items", title="Clicking the item")
+		}, changes=True, before="list_items", title="Clicking the item", readback=PICTURE)
 
 	def pressKeys(task, keys):
 		from keyboardHandler import KeyboardInputGesture
 		names = [k.strip().replace(" ", "") for k in re.split(r",|\bthen\b", keys) if k.strip()]
 		if not names:
-			raise ToolError("Give at least one key, like enter or control+s.")
+			# No example here: a model reads this after a failure and copies an example as if it were the answer (CLAUDE.md).
+			raise ToolError("Give at least one key, named as NVDA names keys.")
 		gestures = []
 		for name in names[:8]:
 			try:
 				gestures.append(KeyboardInputGesture.fromName(name))
 			except Exception:
-				raise ToolError(f"\"{name}\" is not a key. Examples: enter, escape, tab, control+s, alt+f4, downArrow.")
+				raise ToolError(
+					f"\"{name}\" is not a key. Give keys named as NVDA names them: a plus between keys held together, a comma "
+					"between keys pressed one after the other. Words of the request are no keys.")
+		# Copying or cutting where nothing is selected copies nothing: said, and nothing is pressed (found inside NVDA on
+		# 2026-11-24: "copy this" pressed Control+C in Notepad with nothing selected, and the paste after it pasted nothing).
+		if [name.lower().replace("ctrl", "control") for name in names] in (["control+c"], ["control+x"]):
+			selected = _safe(lambda: onMain(selectionFacts))
+			if selected is not None and not selected[1].strip():
+				raise ToolError(
+					f"Nothing was copied: nothing is selected in the {'document' if selected[0] == 'DOCUMENT' else 'field'} "
+					f"that has the focus, so VisionClaw does not press {names[0]}, which would copy nothing. Select the text "
+					"first: Shift with the arrow keys selects it, and Control+A selects all of it.")
 		# Translators: Asked before VisionClaw presses keys for the user. {keys} are the keys.
 		confirm(_("Press {keys} in the program?").format(keys=", ".join(names)))
-		for gesture in gestures:
+		from . import gototools, windowlearntools
+		before = _safe(lambda: onMain(gototools.spot, False), {}) or {}
+		inMenu = lambda default: _safe(lambda: onMain(windowlearntools.inMenu), default)
+		menuBefore = inMenu(False)
+		for index, gesture in enumerate(gestures):
 			onMain(gesture.send)
 			time.sleep(0.12)
-		return f"Pressed {', '.join(names)}."
+			# Alt and a letter opens a menu, and the letter after it chooses in it: the next key waits until the menu is
+			# open (found inside NVDA on 2026-11-24: "alt+e, p" in Notepad left the Edit menu open on Paste, and nothing
+			# was pasted).
+			if index + 1 < len(gestures) and re.fullmatch(r"alt\+\w", names[index].lower()):
+				end = time.monotonic() + MENU_KEYS_SECONDS
+				while not inMenu(False) and time.monotonic() < end:
+					time.sleep(0.05)
+				time.sleep(0.15)
+		# Looked at again: where the focus is now, from NVDA, compared with where it was (claw/readback.py).
+		time.sleep(KEYS_SETTLE_SECONDS)
+		closed = ""
+		if len(gestures) > 1 and not menuBefore and inMenu(False):
+			# The keys were to pass through a menu, and the focus is still in one: nothing in it was chosen. It is closed
+			# with Escape, so that the user is not left in a menu, and that is said.
+			for _press in range(3):
+				if not inMenu(True):
+					break
+				_safe(lambda: onMain(computertools.pressEscape))
+				time.sleep(0.2)
+			closed = (" The keys left a menu open with nothing chosen in it, so VisionClaw closed it with Escape."
+				if not inMenu(True) else " The keys left a menu open with nothing chosen in it: press Escape to close it.")
+		after = _safe(lambda: onMain(gototools.spot, False), {}) or {}
+		return f"Pressed {', '.join(names)}. {readback.keysText(before, after)}{closed}"
 
 	add("press_keys", "press keys in the program in front, as if the user typed them", pressKeys,
 		{"keys": text("the keys, separated by commas, like alt+f, enter", maxLength=120)}, changes=True,
-		title="Pressing keys")
+		title="Pressing keys", readback=STATE)
 
 	def typeText(task, textToType):
+		# Checked before acting (claw/verify.py): the program, the window with its class, the control that has the focus
+		# with its kind, class, name and states, and browse mode or focus mode, read from NVDA now. Where they do not
+		# take typed text, nothing is asked and nothing is typed.
+		before = placeNow()
+		refusal = verify.typing(before)
+		if refusal:
+			debuglog.log("verify", verify.checked(before))
+			raise ToolError(refusal)
+		# Where Windows sends keys before the question, read from Windows itself.
+		keysBefore = keyboardFacts()
 		# Translators: Asked before VisionClaw types text for the user. {text} is the text.
 		confirm(_("Type \"{text}\" into the program?").format(text=uncut(textToType)))
+		# Read again right before typing: the window and the control must be the ones asked about, and still take text.
+		now = settled(before, verify.moved, verify.focusMoved)
+		debuglog.log("verify", verify.checked(now))
+		refusal = verify.moved(before, now) or verify.focusMoved(before, now) or verify.typing(now)
+		if refusal:
+			raise ToolError(refusal)
+		# Windows sends typed keys to the window that has its keyboard focus: VisionClaw waits until the user's keys are up
+		# and that window is the one there was before the question, and writes where it is to its log.
+		ready = readyToType(keysBefore, getattr(task, "cancel", None))
+		debuglog.log("verify", f"Before typing, Windows sends keys to: {keysWhere(ready)}.")
+		before = _safe(lambda: onMain(_typedFacts), None)
 		onMain(typeUnicode, textToType)
-		return f"Typed: {uncut(textToType)}"
+		# Looked at again: whether the typed text is in the control in focus; a password field is never read.
+		after = lookTyped(task, textToType)
+		again = ""
+		if not readback.holdsTyped(textToType, after) and readback.nothingArrived(before, after):
+			# The characters certainly reached nothing: the same text pressed as keys, the way a keyboard types it.
+			debuglog.log("verify", f"The typed characters reached nothing; Windows sends keys to: {keysWhere(keyboardFacts())}.")
+			if onMain(typeKeys, textToType, (ready or {}).get("layout") or 0):
+				after = lookTyped(task, textToType)
+				again = (" The characters did not reach the program, so VisionClaw pressed the keys one by one instead."
+					if readback.holdsTyped(textToType, after) else " Pressing the keys one by one reached nothing too.")
+			else:
+				again = " The keyboard layout has no plain key for every character, so the keys were not pressed one by one."
+		debuglog.log("verify", f"After typing, Windows sends keys to: {keysWhere(keyboardFacts())}.")
+		return f"Typed: {uncut(textToType)}.{again} {readback.typedText(textToType, before, after)}"
+
+	def lookTyped(task, textToType):
+		"""The control in focus read after typing, again for up to TYPED_SECONDS until it holds the text."""
+		time.sleep(KEYS_SETTLE_SECONDS)
+		after = _safe(lambda: onMain(_typedFacts), None)
+		end = time.monotonic() + max(0.0, TYPED_SECONDS - KEYS_SETTLE_SECONDS)
+		while after and not readback.holdsTyped(textToType, after) and time.monotonic() < end:
+			task.check()
+			time.sleep(0.1)
+			after = _safe(lambda: onMain(_typedFacts), None)
+		return after
 
 	registry.add(Tool("type_text", "type text into the program in front", guarded(notOwn(lambda task, text: typeText(task, text))),
-		{"text": text("the text to type", maxLength=400)}, changes=True, title="Typing"))
+		{"text": text("the text to type", maxLength=400)}, changes=True, title="Typing", readback=STATE))
 
 	def nameControl(task, name):
 		def work():
@@ -1919,13 +2290,16 @@ def build(plugin):
 			here = plugin.namer.current()
 			if not isinstance(here, dict):
 				raise ToolError(here or "Nothing here can be named.")
-			plugin.namer.giveName(here, name.strip())
-		onMain(work)
+			return plugin.namer.giveName(here, name.strip())
+		# Looked at again: the file of names is read back from the disk.
+		if onMain(work) is False:
+			return (f"The object where you are is called {name} for now, but when the file of names was read again it "
+				"did not hold the name, so NVDA will not say it after a restart.")
 		return f"The object where you are is now called {name}. NVDA says that name from now on."
 
 	add("name_control", "give the focused button, which has no useful name, a name that NVDA will say from now on",
 		nameControl, {"name": text("the new name, 1 to 4 words", maxLength=40)}, changes=True,
-		title="Naming the button")
+		title="Naming the button", readback=FILE)
 
 	# Settings.
 	def findSetting(task, words):
@@ -1956,6 +2330,20 @@ def build(plugin):
 				raise ToolError(f"There is no setting with the id {setting}. Copy an id exactly from find_setting.")
 			# Only the setting the user asked about may be changed, whatever a model decided.
 			if about and not related(about, found.id, found.label):
+				# Where no setting find_setting found is about the request, no other choice can work: said at once, and not
+				# tried again (found inside NVDA on 2026-11-25: "turn on darkmode" went round three times among NVDA's
+				# settings, none of which is about dark mode, and the user was asked twice whether to try again).
+				listed = []
+				for step in reversed(getattr(task, "steps", None) or []):
+					if step.tool == "find_setting" and step.result:
+						listed = shapes.idsIn(step.result)
+						break
+				if listed and not any(related(about, one.id, one.label) for one in
+						filter(None, (_resolveSetting(ident) for ident in listed))):
+					raise ToolError(
+						f"Nothing was changed: none of the NVDA settings that were found is about \"{uncut(about)}\", and "
+						"VisionClaw does not change a setting nobody asked about. It may not be one of NVDA's settings. If it is a "
+						"setting of Windows or of the program in front, say so, as in: of Windows, or in this program.")
 				raise ToolError(
 					f"The user asked: \"{uncut(asked)}\". That says nothing about {found.label}. "
 					"Choose the setting from find_setting that the request is about. If none is, this cannot be done.")
@@ -1972,6 +2360,10 @@ def build(plugin):
 			return found, new, old, found.read(), _("Change {setting} from {old} to {new}?").format(
 				setting=found.label, old=old, new=found.shown(new)), False
 		found, new, old, before, question, risky = onMain(work)
+		# A setting that already has the value asked for is not changed and not written down: said as it is (found inside
+		# NVDA on 2026-12-01: "was on and is now on", and "undo that" then had nothing to put back).
+		if scope is None and not everywhere and _safe(lambda: onMain(found.shown, new)) == old:
+			return f"{found.label.capitalize()} is already {old}, so nothing was changed."
 		if scope is not None:
 			return setForProgram(task, scope, found, new, question, risky, words)
 		# Everywhere, or only in the program in front? NVDA writes a change to the profile that is on. So where the
@@ -2077,19 +2469,29 @@ def build(plugin):
 		"value": text("the new value: on, off, a number, +10 or -10 to change a number, or one of the allowed values",
 			maxLength=60),
 		"asked": text("what the user asked for, in their own words", maxLength=300, auto=True),
-	}, changes=True, before="find_setting", title="Changing the setting")
+	}, changes=True, before="find_setting", title="Changing the setting", readback=STATE)
 
-	def undoChange(task, what):
+	def undoChange(task, what, only=None):
 		def known(change):
 			named, also = settingWords(change["setting"], change["label"])
 			return named | also
-		change, reason = changes.choose(what, plugin.changes.pending(), known)
-		if reason == "nothing":
-			return "VisionClaw has not changed any setting, so there is nothing to put back."
-		if reason == "other":
-			return (
-				"VisionClaw has not changed that, so it cannot put it back. What it has changed, and can put back:\n"
-				+ plugin.changes.text())
+		if only is not None:
+			change = only
+		else:
+			pending = plugin.changes.pending()
+			change, reason = changes.choose(what, pending, known)
+			if reason == "nothing":
+				return "VisionClaw has not changed any setting, so there is nothing to put back."
+			if reason == "other":
+				return (
+					"VisionClaw has not changed that, so it cannot put it back. What it has changed, and can put back:\n"
+					+ plugin.changes.text())
+			# "Undo that" puts back everything the last request changed at once, as one script that set two values
+			# (claw/changes.together; found inside NVDA on 2026-11-25), each its own way and each said.
+			if not changes.meant(what):
+				group = changes.together(pending)
+				if len(group) > 1:
+					return " ".join(undoChange(task, what, only=one) for one in group)
 
 		if str(change["setting"]).startswith("classicspeech:"):
 			# What VisionClaw changed in the add-on ClassicSpeech: put back with that add-on's own calls.
@@ -2105,6 +2507,17 @@ def build(plugin):
 				return computertools.undoFile(plugin, change, confirm)
 			except OSError as e:
 				raise ToolError(f"It could not be put back. {e}")
+		kind = changes.kindOf(change)
+		if kind in (changes.PS, changes.LEARN, changes.ENGINE):
+			# What a PowerShell script changed, or what VisionClaw wrote down by itself: put back by the part of
+			# VisionClaw that made it, which says so to the plugin (plugin.undoers). It is never taken for a setting
+			# of NVDA. Nothing records such a change yet.
+			undo = (getattr(plugin, "undoers", None) or {}).get(kind)
+			if undo is None:
+				raise ToolError(
+					f"VisionClaw cannot put {change['label']} back from here: the part of VisionClaw that changed it "
+					"is not running. Nothing was changed.")
+			return undo(plugin, change, confirm)
 
 		profile = change.get("profile") or ""
 
@@ -2155,7 +2568,7 @@ def build(plugin):
 
 	add("undo_change", "put a setting back to what it was before VisionClaw changed it", undoChange,
 		{"what": text("which change to undo, in the user's words", maxLength=300, auto=True)},
-		changes=True, title="Putting it back")
+		changes=True, title="Putting it back", readback=STATE)
 
 	add("list_changes", "say which settings VisionClaw has changed, and from what to what",
 		lambda task: plugin.changes.text() or "VisionClaw has not changed any setting.",
@@ -2179,13 +2592,17 @@ def build(plugin):
 			onMain(profiletools.remove, profile)
 		except profiletools.NotPossible as e:
 			return str(e)
+		# Looked at again: NVDA's profiles and triggers are read after the delete.
+		listed, triggered = onMain(profiletools.stillThere, profile)
+		if listed or triggered:
+			raise ToolError(profiles.notRemoved(program, profile, listed, triggered))
 		plugin.changes.markProfileGone(profile)
 		return profiles.removed(program, profile)
 
 	add("remove_program_settings",
 		"delete the NVDA settings one program has for itself, so that NVDA behaves there as it does everywhere else",
 		removeProgramSettings, {"asked": text("what the user asked for, in their own words", maxLength=300, auto=True)},
-		changes=True, title="Removing the program's own settings")
+		changes=True, title="Removing the program's own settings", readback=STATE)
 
 	# Commands.
 	def findCommand(task, words):
@@ -2221,6 +2638,9 @@ def build(plugin):
 		# Many commands do something else on a second or third press: the time once, the date twice. What the
 		# user asked for decides how often, read from the command's own description by plain code.
 		wanted = commands.presses(asked or task.request, chosen.scriptName, chosen.description)
+		# Where the user is before the command, to look again where NVDA says nothing (claw/readback.py).
+		from . import gototools
+		before = _safe(lambda: onMain(gototools.spot, False), {}) or {}
 		with _SpeechCapture() as heard:
 			start = onMain(_runCommand, chosen, wanted, heard)
 			task.cancel.wait(COMMAND_SETTLE_SECONDS)
@@ -2228,13 +2648,20 @@ def build(plugin):
 		debuglog.log("command", f"{chosen.id} ran. NVDA said: {said!r}")
 		often = "" if wanted[-1] == 1 else f" {commands.pressText(wanted[-1])}"
 		keys = f" Next time you can press {' or '.join(chosen.keys)}{often} for this." if chosen.keys else ""
-		done = f"NVDA said: {uncut(said)}" if said else f"Done: {chosen.description or chosen.id}"
-		return f"{done.rstrip('.')}.{keys}"
+		if said:
+			# What NVDA said is its own report of what the command did.
+			return f"NVDA said: {uncut(said).rstrip('.')}.{keys}"
+		# NVDA said nothing: what the command did is read from where the user is now, never assumed.
+		after = _safe(lambda: onMain(gototools.spot, False), {}) or {}
+		looked = readback.keysText(before, after)
+		ran = f"Ran the command: {(chosen.description or chosen.id).rstrip('.')}. NVDA said nothing"
+		joined = f"{ran}, and a" + looked[1:] if looked.startswith("Afterwards NVDA reports the same") else f"{ran}. {looked}"
+		return f"{joined}{keys}"
 
 	add("run_command", "run one NVDA command for the user", runCommand, {
 		"command": text("the id of the command, copied from find_command", maxLength=60),
 		"asked": text("what the user asked for, in their own words", maxLength=300, auto=True),
-	}, changes=True, before="find_command", title="Running the command")
+	}, changes=True, before="find_command", title="Running the command", readback=STATE)
 
 	# Learning about NVDA.
 	def searchHelp(task, words):
@@ -2268,7 +2695,7 @@ def build(plugin):
 	add("update_guides",
 		"download the latest NVDA developer guide and NVDA add-on development guide from the internet and keep them "
 		"for the models to read; only when the user asks for exactly this",
-		updateGuides, changes=True, title="Getting the latest developer guides", tell=VERBATIM)
+		updateGuides, changes=True, title="Getting the latest developer guides", tell=VERBATIM, readback=FILE)
 
 	def guidesInfo(task, asked):
 		# What VisionClaw knows, plain code says: which guides are here, from which day, and where.
@@ -2299,15 +2726,21 @@ def build(plugin):
 		gone = guides.remove(plugin.guidesDir)
 		plugin.knowledge.replaceSource(guides.SOURCE, lambda: guides.load(plugin.guidesDir))
 		plugin.devGuides.reload()
+		# Looked at again: the folder is read after the delete.
+		still = guides.left(plugin.guidesDir)
 		if not gone:
 			raise ToolError("The developer guides could not be deleted. Their files are in the folder " + plugin.guidesDir + ".")
+		if still:
+			return (f"Deleted from this computer: the {' and the '.join(gone)}. When the folder was read again, the "
+				f"{' and the '.join(still)} was still there; a program may have it open. Its files are in the folder "
+				f"{plugin.guidesDir}.")
 		return (
 			f"Deleted from this computer: the {' and the '.join(gone)}. To have them again, ask VisionClaw to get the "
 			"latest NVDA developer guides." + (
 				" The copy that came with VisionClaw is used again." if plugin.devGuides.here() else ""))
 
 	add("remove_guides", "delete the downloaded NVDA developer guides from this computer",
-		removeGuides, changes=True, title="Deleting the developer guides", tell=VERBATIM)
+		removeGuides, changes=True, title="Deleting the developer guides", tell=VERBATIM, readback=FILE)
 
 	# What VisionClaw can download for the user, whether it is here already, and the words that get it.
 	add("downloads_info",
@@ -2330,7 +2763,7 @@ def build(plugin):
 		"download free material that teaches NVDA from the internet, the NVDA wiki, the lessons of the American "
 		"Foundation for the Blind and the workshops of Hadley, and keep it for looking things up; only when the "
 		"user asks for exactly this",
-		updateTraining, changes=True, title="Getting the free training material", tell=VERBATIM)
+		updateTraining, changes=True, title="Getting the free training material", tell=VERBATIM, readback=FILE)
 
 	def trainingInfo(task, asked):
 		# What VisionClaw has to read, said by plain code: the training material, and NVDA's own help as Markdown.
@@ -2361,14 +2794,14 @@ def build(plugin):
 			"up in it. It can be downloaded again at any time."))
 		gone = training.remove(plugin.trainingDir)
 		plugin.knowledge.replaceSource(training.SOURCE, lambda: training.load(plugin.trainingDir))
+		# Looked at again: the folder is read after the delete, and what is still there is said.
+		still = training.left(plugin.trainingDir)
 		if not gone:
 			raise ToolError("The training material could not be deleted. Its files are in the folder " + plugin.trainingDir + ".")
-		return (
-			f"Deleted from this computer: {', '.join(gone)}. To have it again, ask VisionClaw to get the free NVDA "
-			"training material.")
+		return training.removedText(gone, still, plugin.trainingDir)
 
 	add("remove_training", "delete the downloaded NVDA training material from this computer",
-		removeTraining, changes=True, title="Deleting the training material", tell=VERBATIM)
+		removeTraining, changes=True, title="Deleting the training material", tell=VERBATIM, readback=FILE)
 
 	add("search_help", "read NVDA's user guide, the developer guides and VisionClaw's notes on NVDA and its add-on system", searchHelp,
 		{"words": text("2 to 4 keywords for what you need to know", maxLength=80, auto=True)}, looks=True,
@@ -2515,6 +2948,11 @@ def build(plugin):
 		# Translators: Asked before VisionClaw saves a hotkey for a program.
 		confirm(_("In {app}, make {key} {action} \"{item}\"?").format(app=app, key=key, action=action, item=name))
 		plugin.helpers.add(app, key, keyId, action, name)
+		# Looked at again: the file of helpers is read from the disk.
+		kept = onMain(plugin.helpers.keptOnDisk, app, keyId)
+		if not kept or kept.get("item") != name:
+			return (f"In {app}, pressing {key} works now: {action} \"{name}\". But when the file of helpers was read "
+				"again it did not hold it, so it will be gone after NVDA restarts.")
 		more = {
 			pointer.HOVER: " It rests the mouse pointer on it and says what appears.",
 			pointer.HOLD: " The mouse button stays down on it until you press the hotkey again, or Escape.",
@@ -2538,7 +2976,7 @@ def build(plugin):
 				enum=pointer.ACTIONS + ["read"], auto=helperAction),
 			"item": text("the name of the item, from list_items", maxLength=80),
 			"asked": text("what the user asked for, in their own words", maxLength=300, auto=True),
-		}, changes=True, before="list_items", title="Making the hotkey")
+		}, changes=True, before="list_items", title="Making the hotkey", readback=FILE)
 
 	def usedKeys():
 		"""The keys VisionClaw's own add-ons and helpers already use, so that a key chosen for a new one is free."""
@@ -2578,7 +3016,7 @@ def build(plugin):
 
 		def writing(llm, params):
 			return codeplan.write(llm, task, purpose, facts, notes, params, CODER, VISION, notesFor=notesFor,
-				sheet=getattr(task, "sheet", None), usedKeys=usedKeys())
+				sheet=getattr(task, "sheet", None), usedKeys=usedKeys(), name=name)
 
 		source = None
 		if hardcase.asked(getattr(task, "request", "")):
@@ -2639,11 +3077,23 @@ def build(plugin):
 				plugin.helpers.store.save(name, state["source"], purpose)
 				try:
 					onMain(plugin.helpers.loadAddon, name)
-					return f"The add-on {microaddons.slug(name)} is on.{keyText}"
 				except Exception as e:
 					state["error"] = f"{type(e).__name__}: {e}"
 					task.emit("detail", f"The add-on did not start: {state['error']}")
 					plugin.helpers.store.remove(name)
+					continue
+				# Looked at again: whether it runs in NVDA now, and whether its file holds what was written.
+				runs, kept = onMain(plugin.helpers.runningNow, name, state["source"])
+				ident = microaddons.slug(name)
+				if not runs:
+					raise ToolError(
+						f"The add-on {ident} was turned on, but it was not running in NVDA when VisionClaw looked again, "
+						"so it does nothing now. Ask VisionClaw to list its add-ons, or to turn it on again.")
+				said = f"The add-on {ident} is on.{keyText}"
+				if not kept:
+					said += (" But when its file was read again it did not hold what was written, so it may not start the "
+						"next time NVDA starts.")
+				return said
 			return None
 
 		started = starting(llm, params, True)
@@ -2662,7 +3112,7 @@ def build(plugin):
 			"name": text("a short name for the add-on, 1 to 3 words", maxLength=40),
 			"purpose": text("exactly what the add-on must do, when, in which program, and with which key", maxLength=500,
 				auto=True),
-		}, changes=True, title="Writing the add-on")
+		}, changes=True, title="Writing the add-on", readback=STATE)
 
 	add("list_helpers", "list the app helpers and add-ons VisionClaw has made on this computer",
 		lambda task: "\n".join(part for part in (plugin.helpers.listText(), "\n".join(plugin.appWays.lines())) if part)
@@ -2674,11 +3124,15 @@ def build(plugin):
 		confirm(_("Remove {name}?").format(name=name))
 		if not onMain(plugin.helpers.remove, name):
 			raise ToolError(f"Nothing called \"{name}\" was found. Use a name or key from list_helpers.")
+		# Looked at again: the add-on's files and the file of helpers are read from the disk.
+		if onMain(plugin.helpers.stillThere, name):
+			raise ToolError(f"{name} was taken out of what runs now, but when the disk was read again it was still there, "
+				"so it may come back after NVDA restarts.")
 		return f"Removed {name}."
 
 	add("remove_helper", "remove an app helper hotkey or an add-on that VisionClaw made", removeHelper,
 		{"name": text("the add-on's name or the helper's key, from list_helpers", maxLength=60)},
-		changes=True, before="list_helpers", title="Removing it")
+		changes=True, before="list_helpers", title="Removing it", readback=FILE)
 
 	add("repair_addon",
 		"have the models debug and correct an add-on VisionClaw wrote that fails or does the wrong thing",
@@ -2801,7 +3255,7 @@ def build(plugin):
 		switchDriver, {
 			"kind": text("which kind of driver", enum=drivers.KINDS, auto=drivers.kindOf),
 			"name": text("the name of the synthesizer or braille display to switch to, from nvda_info", maxLength=80),
-		}, changes=True, before="nvda_info", title="Switching the driver")
+		}, changes=True, before="nvda_info", title="Switching the driver", readback=STATE)
 
 	# The web, through the user's own browser and NVDA's browse mode.
 	def pageNow():
@@ -2958,13 +3412,17 @@ def build(plugin):
 		confirm(_("Type \"{text}\" into {field}?").format(text=uncut(typed), field=found["text"]))
 		onMain(Screen.click, result, found)  # in a web page this goes into the field, as Enter does
 		time.sleep(0.5)
+		before = _safe(lambda: onMain(_typedFacts), None)
 		onMain(typeUnicode, typed)
+		# Looked at again before Enter: whether the typed text is in the field in focus; a password field is never read.
+		time.sleep(KEYS_SETTLE_SECONDS)
+		back = readback.typedText(typed, before, _safe(lambda: onMain(_typedFacts), None))
 		if enter == "yes":
 			time.sleep(0.2)
 			onMain(KeyboardInputGesture.fromName("enter").send)
 			time.sleep(CLICK_SETTLE_SECONDS)
 		task.items = None
-		return f"Typed \"{uncut(typed)}\" into {found['text']}" + (" and pressed Enter." if enter == "yes" else ".")
+		return f"Typed \"{uncut(typed)}\" into {found['text']}. {back}" + (" Then pressed Enter." if enter == "yes" else "")
 
 	registry.add(Tool(
 		"fill_field", "type text into one field from list_items, such as a search box or a field of a form",
@@ -2974,7 +3432,7 @@ def build(plugin):
 			"enter": text("yes to press Enter afterwards, to search or send", enum=["yes", "no"],
 				auto=lambda part: "yes" if _SUBMITS.search(part) else "no"),
 			"asked": text("what the user asked for, in their own words", maxLength=300, auto=True),
-		}, changes=True, before="list_items", title="Typing into the field"))
+		}, changes=True, before="list_items", title="Typing into the field", readback=STATE))
 
 	# The mouse from the keyboard: dragging, and pointer mode.
 	shared = mousetools.register(add, plugin, text, confirm, screen, pickItem, mentioned)
@@ -2992,12 +3450,25 @@ def build(plugin):
 	# A whole program made accessible window after window: learned, planned and fixed (appaccesstools.py, claw/appaccess.py).
 	from . import appaccesstools
 	appaccesstools.register(plugin, add, text)
+	# How the window, dialog or page in front is laid out, learned quick or deep (windowlearntools.py, claw/windowlearn.py).
+	from . import windowlearntools
+	windowlearntools.register(plugin, add, text)
 	# A newer version of VisionClaw itself, when the user asks for it in words.
 	from . import updater
 	updater.register(plugin, add, text)
+	# The engine the models run in, llama.cpp, kept up to date when the user asks, and FFmpeg for it (engineupdate.py).
+	from . import engineupdate
+	engineupdate.register(plugin, add, text, onMain, confirm, mustAgree)
 	# Skills: making, listing, reading, turning off and deleting them, in words.
 	from . import skilltools
 	skilltools.register(plugin, add, text, onMain, confirm)
+	# Chains of skills: which there are, what one does, a new one made in words, one turned off or deleted
+	# (claw/skillchain.py). Running a chain is no tool: the orchestrator does it.
+	from . import chaintools
+	chaintools.register(plugin, add, text, onMain, confirm)
+	# What VisionClaw learned by itself: seeing it, undoing it, forbidding it, how much is learned (claw/curator.py).
+	from . import learnedtools
+	learnedtools.register(plugin, add, text, onMain, confirm, mustAgree)
 	# A question: NVDA is asked, then the program, then its window, then Windows.
 	from . import asktools
 	asktools.register(plugin, add, text, onMain, _commands)
@@ -3087,6 +3558,21 @@ def build(plugin):
 		"it, or say whether it has one",
 		ownVoice, {"asked": text("what the user asked for, in their own words", maxLength=300, auto=True)},
 		title="Looking at VisionClaw's own voice", tell=VERBATIM)
+
+	# PowerShell with the user's final say (powershelltools.py; docs/skillschain.md, Parts 02 and 03). From Phase 3
+	# of the plan the tools are among those the models are offered, each as the tool of a kind of request that is
+	# offered only where plain code finds it in the user's own words (planner._NEEDS), so that a plan a model writes
+	# itself gets them only for a request that asks for them.
+	from . import powershelltools
+	powershelltools.register(add, plugin, text, onMain, confirm, mustAgree)
+	# Tools that can be downloaded, always after a question, and removed again (tooltools.py; Part 04 of the plan).
+	# Each is the tool of a kind of request that plain code reads from the user's own words (claw/toolpacks.wish).
+	from . import tooltools
+	tooltools.register(add, plugin, text, onMain, confirm, mustAgree)
+	# Native deep-query helpers, the last resort (nativetools.py; Part 10 of the plan). Each is the tool of a kind of
+	# request that plain code reads from the user's own words (claw/lastresort.wish), and each asks every time.
+	from . import nativetools
+	nativetools.register(add, plugin, text, onMain, confirm, mustAgree)
 
 	registry.add(Tool(ANSWER, "tell the user the result in plain words; always the last step", lambda task: ""))
 	return registry

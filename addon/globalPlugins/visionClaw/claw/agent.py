@@ -11,8 +11,9 @@
 
 import json
 
-from . import debuglog, policy, prompts, shapes
+from . import debuglog, errors, policy, prompts, shapes
 from . import task as taskModule
+from . import tools as toolsModule
 from .llm import LLMError, clip, uncut
 
 _FORM_SYSTEM = (
@@ -161,13 +162,29 @@ def askHint(llm, role, request, steps, index, tool, tries, given=None):
 		return ""
 
 
+def _refused(result):
+	"""Whether a tool's error says that one of VisionClaw's own rules refused the step, as the orchestrator reads it
+	(orchestrator._onFailure): "VisionClaw cannot" is something that could not be done, and may be tried again."""
+	try:
+		return errors.sort(str(result)).category == "refused" and "visionclaw cannot" not in str(result).lower()
+	except Exception:
+		return False
+
+
 def runStep(llm, task, registry, request, steps, index, params, lead=policy.LEAD, other=policy.OTHER):
 	"""Carry out steps[index]. Returns True if it worked; the step's status and result are set."""
 	step = steps[index]
 	tool = registry.get(step.tool)
 	step.status = taskModule.RUNNING
-	# In a recipe, code fills in what it can from the user's own words. That is tried first.
-	auto = tool.autoForm(step.part) if step.recipe and step.part else {}
+	# In a recipe, code fills in what it can from the user's own words. That is tried first. A field that names a
+	# slot is filled in from what an earlier step passed on, whatever the step comes from, and stays code's own:
+	# no model copies a value from one result into the next form.
+	auto = tool.autoForm(step.part if step.recipe else "", getattr(task, "slots", None))
+	passedOn = tuple(name for name in auto if isinstance(tool.fields[name].get("auto"), toolsModule.FromSlot))
+	# A field that holds the user's own words whole (auto=True) is never rewritten by a model, also not after a failure
+	# (CLAUDE.md, "the user's own words are never cut"). Found inside NVDA on 2026-11-25: after undo_change failed, the
+	# model wrote "null" for "undo that", and the answer said that VisionClaw had not changed that.
+	own = tuple(name for name in auto if tool.fields[name].get("auto") is True)
 	tries = []
 	hint = ""
 	asked = False
@@ -179,10 +196,10 @@ def runStep(llm, task, registry, request, steps, index, params, lead=policy.LEAD
 	while attempt < attempts:
 		task.check()
 		attempt += 1
-		skip = tuple(auto) if not tries else ()  # after a failure the model fills in every field itself
+		skip = tuple(auto) if not tries else passedOn + own  # after a failure the model fills in the other fields itself
 		if params.oneByOne and tries:
 			# A very small model never rewrites the user's own words; it corrects the other fields.
-			skip = tuple(name for name in auto if name == "asked")
+			skip = tuple(name for name in auto if name == "asked" or name in passedOn or name in own)
 		form = {name: auto[name] for name in skip}
 		if any(name not in skip for name in tool.fields):
 			try:
@@ -213,6 +230,12 @@ def runStep(llm, task, registry, request, steps, index, params, lead=policy.LEAD
 		task.check()
 		worked, result = registry.call(task, tool.name, form)
 		task.emit(taskModule.DETAIL, ("Result: " if worked else "Problem: ") + uncut(result))
+		# What the tool gave back beside its sentence (tools.Result), kept with the step for plain code: of the last
+		# try, also where that did not work.
+		beside = toolsModule.lastResult(task)
+		step.data = dict(beside.data) if beside is not None else {}
+		step.changed = beside.changed if beside is not None else ()
+		step.artifacts = beside.artifacts if beside is not None else ()
 		if worked:
 			step.status, step.result = taskModule.STEP_DONE, result
 			# A form that was corrected is worth remembering, but not for a tool that only searches: that
@@ -227,10 +250,21 @@ def runStep(llm, task, registry, request, steps, index, params, lead=policy.LEAD
 		# The same form again would fail again, and a tool without fields cannot be corrected.
 		repeated = any(form == old for old, _e in tries)
 		tries.append((form, result))
-		if repeated or not tool.fields:
+		# Nor can one whose every field the next try leaves as it is: for a very small model, a tool that takes
+		# only the user's own words and what an earlier step passed on. Found inside NVDA on 2026-11-24: ps_look,
+		# whose one field is the request, was tried three times with the same form and a hint was asked that
+		# nothing could use, then all of it again after "Try this step again".
+		nextSkip = (tuple(name for name in auto if name == "asked" or name in passedOn or name in own) if params.oneByOne
+			else passedOn + own)
+		correctable = any(name not in nextSkip for name in tool.fields)
+		# Nor one that VisionClaw's own rules refused: the place it would act on is wrong, or the thing is never done,
+		# whatever is filled in (claw/verify.py, errors "refused"). Found inside NVDA on 2026-11-24.
+		if _refused(result):
+			correctable = False
+		if repeated or not correctable:
 			attempt = attempts
 		# Out of tries: ask the other model for a hint, once, and try one more time with it.
-		if attempt >= attempts and not asked and tool.fields:
+		if attempt >= attempts and not asked and correctable:
 			asked = True
 			# With one model for both jobs the hint is the same model's, asked in another way; it is not
 			# called another model's.

@@ -1,0 +1,31 @@
+{
+ "about": "Held out: spoken requests as a speech model may write them down wrongly, written on 2026-11-25 together with misheard.json, before any code of VisionClaw's correction of mis-heard words existed and before anything was run on them. Never write a line or a rule from this set's misses; once it was run to measure a change, it is spent for that change. said: what the speech model wrote; meant: what the user said. Where said and meant are the same, nothing may be changed.",
+ "pairs": [
+  {"said": "Make in VDA talk slower.", "meant": "Make NVDA talk slower."},
+  {"said": "N.V.D.A., what's the date?", "meant": "NVDA, what's the date?"},
+  {"said": "Turn off brows mode.", "meant": "Turn off browse mode."},
+  {"said": "Turn on focus mood.", "meant": "Turn on focus mode."},
+  {"said": "How many icons are in the system trey?", "meant": "How many icons are in the system tray?"},
+  {"said": "Is the recycling bend empty?", "meant": "Is the recycle bin empty?"},
+  {"said": "Turn off the typing ego.", "meant": "Turn off the typing echo."},
+  {"said": "Right clique the start button.", "meant": "Right click the start button."},
+  {"said": "What brayle display do I have?", "meant": "What braille display do I have?"},
+  {"said": "Is vision clause up to date?", "meant": "Is VisionClaw up to date?"},
+  {"said": "Turn off vision claws voice.", "meant": "Turn off VisionClaw's voice."},
+  {"said": "Read the status par.", "meant": "Read the status bar."},
+  {"said": "Press all F4.", "meant": "Press alt F4."},
+  {"said": "Double clique the file.", "meant": "Double click the file."},
+  {"said": "Look at my scream.", "meant": "Look at my screen."},
+  {"said": "Minimize this wind oh.", "meant": "Minimize this window."},
+  {"said": "Empty the re cycle bin.", "meant": "Empty the recycle bin."},
+  {"said": "Switch my synthesizer to one core.", "meant": "Switch my synthesizer to OneCore."},
+  {"said": "Clothes the start menu.", "meant": "Close the start menu."},
+  {"said": "Where is the cancel but ton?", "meant": "Where is the cancel button?"},
+  {"said": "Close all windows.", "meant": "Close all windows."},
+  {"said": "Write an email to Sam.", "meant": "Write an email to Sam."},
+  {"said": "It has been raining, what's the weather?", "meant": "It has been raining, what's the weather?"},
+  {"said": "I can't hear the speech.", "meant": "I can't hear the speech."},
+  {"said": "What's the date?", "meant": "What's the date?"},
+  {"said": "Read me a poem about the sea.", "meant": "Read me a poem about the sea."}
+ ]
+}

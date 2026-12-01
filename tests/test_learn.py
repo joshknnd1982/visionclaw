@@ -170,6 +170,8 @@ with tempfile.TemporaryDirectory() as folder:
 	text = learn.notesText(result, "notepad++", today="2026-11-17")
 	path = store.save("notepad++", text)
 	assert path == os.path.join(folder, "notes", "notepad.md") and os.path.isfile(path)
+	# Read back from the disk (CLAUDE.md, "One small thing, then check it"): the file holds what was saved, and only that.
+	assert store.holds("notepad++", text) and not store.holds("notepad++", text + "\n- One more.") and not store.holds("vim", text)
 	assert text.splitlines()[0] == "# Notes on Notepad++ (program notepad++)"
 	assert "Made by VisionClaw on 2026-11-17 from pages on the internet, for the program Notepad++. They may be wrong" in text
 	assert "\n## What Notepad++ is\n\nNotepad++ is a text and source-code editor" in text

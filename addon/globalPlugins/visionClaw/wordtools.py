@@ -11,7 +11,7 @@
 import addonHandler
 
 from .claw import understand
-from .claw.tools import VERBATIM, ToolError
+from .claw.tools import FILE, VERBATIM, ToolError
 
 addonHandler.initTranslation()
 
@@ -30,6 +30,14 @@ def register(plugin, add, text, confirm, mustAgree):
 		return (f"You have taught VisionClaw {len(words)} word{'s' if len(words) != 1 else ''} of your own:\n{lines}\n"
 			"To forget one, say forget the word, and then the word.")
 
+	def onDisk():
+		"""Looked at again: the words the file of the user's own words holds, lowercased, read from the disk."""
+		return [(said.lower(), meant.lower()) for said, meant in grammar.ownOnDisk()]
+
+	def notKept(what):
+		return (f"{what}, but when your words were read again from their file, it was not so. Your words are in the file "
+			f"{grammar.ownPath}.")
+
 	def myWords(task, action, asked):
 		wish = understand.wishOf(asked) or {"what": action if action in understand.ACTIONS else understand.TEACH}
 		what = wish["what"]
@@ -42,6 +50,8 @@ def register(plugin, add, text, confirm, mustAgree):
 			# Translators: Asked before VisionClaw forgets every word the user taught it. {count} is how many.
 			mustAgree(_("Forget all {count} words you taught VisionClaw?").format(count=len(words)))
 			gone = grammar.forget(None)
+			if onDisk():
+				raise ToolError(notKept("VisionClaw was to forget all your words"))
 			return f"VisionClaw forgot all {len(gone)} words you taught it. Your words are understood as they are again."
 		if what == understand.FORGET:
 			said = wish.get("said", "")
@@ -54,6 +64,8 @@ def register(plugin, add, text, confirm, mustAgree):
 			# Translators: Asked before VisionClaw forgets one word the user taught it.
 			confirm(_("Forget the word \"{said}\"?").format(said=known[0]))
 			gone = grammar.forget(said)
+			if any(word == known[0].lower() for word, _meant in onDisk()):
+				raise ToolError(notKept(f"VisionClaw was to forget the word \"{known[0]}\""))
 			return f"VisionClaw forgot the word \"{gone[0][0]}\". It no longer means \"{gone[0][1]}\"."
 		said, meant = understand.cleanSaid(wish.get("said", "")), understand.cleanMeant(wish.get("meant", ""))
 		if not said or not meant:
@@ -72,6 +84,8 @@ def register(plugin, add, text, confirm, mustAgree):
 			return f"{e} Nothing was kept."
 		except OSError as e:
 			raise ToolError(f"The word could not be saved: {e}")
+		if (said.lower(), meant.lower()) not in onDisk():
+			raise ToolError(notKept(f"VisionClaw was to understand \"{said}\" as \"{meant}\""))
 		return (f"From now on, \"{said}\" is understood as \"{meant}\"."
 			+ (" It replaces what that word meant before." if replaced else "")
 			+ f" To undo it, say forget the word {said}.")
@@ -83,4 +97,4 @@ def register(plugin, add, text, confirm, mustAgree):
 			"action": text("teach a new word, list the words taught, forget one word, or forget all of them",
 				enum=list(understand.ACTIONS), auto=understand.actionOf),
 			"asked": text("what the user asked for, in their own words", maxLength=300, auto=True),
-		}, changes=True, title="Your own words", tell=VERBATIM)
+		}, changes=True, title="Your own words", tell=VERBATIM, readback=FILE)

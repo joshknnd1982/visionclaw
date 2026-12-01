@@ -1,0 +1,208 @@
+# Copyright (C) 2026 Josh Kennedy
+# This file is licensed under the GNU General Public License, version 2 or later.
+# See LICENSE for the full terms.
+
+# VisionClaw - tools that can be downloaded, as the user meets them (docs/skillschain.md, Part 04; Phase 5 of the
+# plan). The owner said on 2026-11-20: "If tools can't be found, user must always be asked 'can visionclaw use
+# commands to download needed tools such as grep and many others?' must keep track of what tools are downloaded and
+# have ability to delete tools. Must never intentionally clutter user's pc storage."
+#
+#   tools_info   say what VisionClaw downloaded or installed, how much room it takes, when it was last used, what
+#                was here already, and what it can download; only looks
+#   get_tool     download and install a tool pack of VisionClaw's own catalog, after a question that names the tool,
+#                its size, where it comes from, what it changes on the computer and how to remove it
+#   remove_tool  remove a tool pack VisionClaw installed, after a question
+#
+# The work is in claw/toolpacks.py (the catalog, finding what is here, the question, the manifest tools.json,
+# installing and removing through winget and reading back what really happened) and claw/psalike.py (the closest
+# similar tool or command). This file hands them what NVDA has: the asking, the board of jobs, the runner, and what
+# Windows will do about administrator rights.
+#
+# Nothing here downloads or installs by itself: never at start-up, never after an error, never because a model or
+# a fetched text named a tool. The command line is built by plain code from the catalog entry and from nothing
+# else, and is run by its full path with a list of arguments and no shell (psrun.native). The question is asked
+# whatever the settings say, with the user's own choice of answers; a no downloads nothing.
+
+import os
+
+import config
+
+from . import psrun
+from .claw import busy, debuglog, psalike, toolpacks
+from .claw.tools import STATE, VERBATIM, ToolError
+
+BUDGETS = (250, 500, 1000)
+
+
+def budget():
+	"""How many megabytes VisionClaw's own tools folder may hold, as the user set it; 500 unless they chose otherwise."""
+	try:
+		found = int(config.conf["visionClaw"]["toolsBudget"])
+	except Exception:
+		found = toolpacks.BUDGET_MB
+	return found if found in BUDGETS else toolpacks.BUDGET_MB
+
+
+def startUp(plugin):
+	"""When VisionClaw starts: the tools it knows about, with the list of what it downloaded. Nothing is run and
+	nothing is looked for yet; what is on the computer is looked at when a request needs it."""
+	plugin.tools = toolpacks.Tools(
+		os.path.join(plugin.dataDir, toolpacks.FOLDER),
+		run=lambda path, arguments, **options: psrun.native(path, arguments, **options), budget=budget)
+
+
+def toolsFor(plugin):
+	if getattr(plugin, "tools", None) is None:
+		startUp(plugin)
+	return plugin.tools
+
+
+def _facts(plugin):
+	return getattr(plugin, "psFacts", None)
+
+
+def _job(plugin, task, doing, activity, work):
+	"""Do work() as a job that says how far it is and can be stopped."""
+	board = getattr(plugin, "board", None)
+	job = board.begin(doing, activity, cancel=getattr(task, "cancel", None)) if board is not None else None
+	try:
+		return work()
+	finally:
+		if job is not None:
+			board.end(job, said=False)
+
+
+def offerAndInstall(plugin, task, entry, request, wanted="", closest=False):
+	"""The question before a pack is downloaded, and the install after a yes. Returns (answer, sentences for the
+	user): answer is "installed", "closest" (use what is here), "nothing" or "failed". Asked whatever the settings
+	say, with the answers the user can choose among."""
+	tools = toolsFor(plugin)
+	tools.forget()
+	if tools.present(entry):
+		return "installed", f"{entry['name']} is on this computer already."
+	room = tools.roomProblem(entry)
+	if room:
+		return "failed", room
+	winget = tools.winget()
+	try:
+		uac = psrun.uacWords()
+	except Exception as e:
+		debuglog.error("tools", "What Windows does about administrator rights could not be read", e)
+		uac = "Whether Windows will ask you again about that could not be found out."
+	question = tools.question(entry, request, wanted, _facts(plugin), uac, winget=bool(winget))
+	if not winget:
+		return "failed", (
+			f"winget, Windows' own package manager, is not on this computer, and it is the only way VisionClaw installs "
+			f"{entry['name']}. Nothing was downloaded.")
+	choices = tools.choices(closest)
+	index = plugin.clawAsk(question, choices)
+	choice = choices[index] if index is not None and 0 <= index < len(choices) else choices[-1]
+	debuglog.log("tools", f"The user's answer about downloading {entry['id']}: {choice}")
+	if choice.startswith("No, use"):
+		tools.decline(entry)
+		return "closest", ""
+	if not choice.startswith("Yes"):
+		return "nothing", "You said no, so nothing was downloaded and nothing was changed."
+	onPath = "PATH" in choice
+	worked, text = _job(
+		plugin, task, busy.INSTALL.format(what=entry["name"]),
+		"Waiting for winget to download and install it; that can take a few minutes",
+		lambda: tools.install(entry, request, onPath, getattr(task, "cancel", None)))
+	return ("installed" if worked else "failed"), text
+
+
+def getTool(plugin, task, tool, request, closest):
+	"""For an ability that names a tool which is not here (claw/psabilities.Runner): the pack that has it is offered.
+	Returns (answer, a sentence to say besides)."""
+	entry = toolpacks.packOf(tool)
+	if entry is None:
+		return "closest", ""
+	return offerAndInstall(plugin, task, entry, request, tool, closest)
+
+
+def register(add, plugin, text, onMain, confirm, mustAgree):
+	"""Build the tools. add(name, description, fn, fields, **options) puts one into the registry it is for."""
+	toolsFor(plugin)
+	asked = text("what the user asked for, in their own words", maxLength=300, auto=True)
+
+	def info(task, asked):
+		tools = toolsFor(plugin)
+		tools.forget()
+		return tools.infoText(asked or getattr(task, "request", ""))
+
+	def get(task, asked):
+		tools = toolsFor(plugin)
+		request = str(asked or getattr(task, "request", "") or "")
+		wish = toolpacks.wish(request) or toolpacks.wish(str(getattr(task, "request", "") or ""))
+		name = (wish or {}).get("tool") or psalike.mentioned(request) or ""
+		if not name:
+			raise ToolError("Which tool? Say its name, as in: download grep. Nothing was downloaded.")
+		entry = toolpacks.packOf(name)
+		tools.forget()
+		if entry is None:
+			# Not in the catalog: the closest that is here, and plainly that VisionClaw does not download it.
+			found = psalike.said(tools.suggestion(name, _facts(plugin)))
+			return (
+				f"{found} VisionClaw downloads only what its own catalog holds, and that is {toolpacks.CATALOG[0]['name']}; "
+				f"{name} is not in it. Nothing was downloaded.")
+		wanted = name if name in entry["tools"] else ""
+		if tools.present(entry):
+			where = tools.resolve(wanted) if wanted else None
+			return (
+				f"{entry['name']} is on this computer already" + (f", and {wanted} with it, at {where.path}" if where else "")
+				+ ". " + ("VisionClaw installed it." if tools.ours(entry) else "VisionClaw did not install it; it uses its tools where you name one.")
+				+ " Nothing was downloaded.")
+		answer, said = offerAndInstall(plugin, task, entry, request, wanted, closest=False)
+		if answer == "installed" and wanted:
+			said += f" To use it, name it in what you ask, as in: use {wanted} to find the lines that mention a word in my documents folder." if wanted == "grep" else ""
+		return said
+
+	def remove(task, asked):
+		tools = toolsFor(plugin)
+		request = str(asked or getattr(task, "request", "") or "")
+		wish = toolpacks.wish(request) or toolpacks.wish(str(getattr(task, "request", "") or "")) or {}
+		name = wish.get("tool") or ""
+		tools.forget()
+		if wish.get("all") or not name:
+			ours = [entry for entry in toolpacks.CATALOG if tools.ours(entry)]
+			if not ours:
+				return "VisionClaw has not downloaded or installed any tool on this computer, so there is nothing to remove."
+			entries = ours
+		else:
+			entry = toolpacks.packOf(name)
+			if entry is None:
+				found = tools.resolve(name)
+				return (
+					(f"{name} is on this computer, at {found.path}, but it did not come from VisionClaw, so VisionClaw does not remove it."
+						if found else f"{name} is not on this computer, and VisionClaw did not download it.") + " Nothing was removed.")
+			entries = [entry]
+		said = []
+		for entry in entries:
+			if not tools.ours(entry):
+				said.append(tools.remove(entry)[1])
+				continue
+			question = tools.removeQuestion(entry)
+			if name and name in entry["tools"]:
+				question = (
+					f"{name} is one of the {len(entry['tools'])} tools of {entry['name']}, which are one program: removing it "
+					"removes all of them. " + question)
+			mustAgree(question)
+			_worked, text = _job(
+				plugin, task, f"removing {entry['name']}", "Waiting for winget to uninstall it",
+				lambda entry=entry: tools.remove(entry, getattr(task, "cancel", None)))
+			said.append(text)
+		return " ".join(said)
+
+	add("tools_info",
+		"say which command-line tools VisionClaw downloaded or installed, how much room they take, when each was last "
+		"used, and which it can download",
+		info, {"asked": asked}, looks=True, title="Looking at the tools VisionClaw downloaded", tell=VERBATIM)
+
+	add("get_tool",
+		"download and install a command-line tool such as grep from VisionClaw's own catalog, after a question that says "
+		"what it is, where it comes from, what it changes on the computer and how to remove it",
+		get, {"asked": asked}, changes=True, title="Getting ready to ask about a download", tell=VERBATIM, readback=STATE)
+
+	add("remove_tool",
+		"remove a command-line tool that VisionClaw downloaded or installed, after a question",
+		remove, {"asked": asked}, changes=True, title="Looking at the tool to remove", tell=VERBATIM, readback=STATE)

@@ -291,6 +291,39 @@ assert [result["ok"] for result in results] == [True, True, False, True, True], 
 assert results[2]["why"] == docformat.REFUSED and application.UndoRecord.log[-1][0] == "end"
 assert "Not done, the line spacing: double: Word refused it." in docformat.done(results, plan, wish, "Paper.docx")
 
+# Read back: every change is read again from Word afterwards. One that Word took without an error and did not keep is
+# said not to be done; the others are said done.
+for member, failed in (("LineSpacingRule", 2), ("Name", 0), ("Size", 1), ("LeftMargin", 3)):
+	application, document = paper()
+	document.ignores.add(member)
+	wish = docformat.wish(ARTICLE, WORD_FONTS)
+	plan = docformat.plan(wish)
+	results, facts = doctools.applyTo(document, application, wish, plan)
+	assert [result["ok"] for result in results] == [index != failed for index in range(5)], (member, results)
+	assert results[failed]["why"] == docformat.NOT_KEPT, (member, results[failed])
+said = docformat.done(results, plan, wish, "Paper.docx")
+assert "Not done, the margins: 1 inch on every side: when Word was asked again afterwards, it did not have it." in said, said
+# The hanging indent and the first-line indent: read again paragraph by paragraph.
+application, document = paper()
+document._paras[9].text = "Works Cited"
+document.ignores.add("FirstLineIndent")
+wishMla = docformat.wish("Format this document in MLA style")
+planMla = docformat.plan(wishMla, doctools.nowOf(document, application, False))
+results, facts = doctools.applyTo(document, application, wishMla, planMla)
+missed = [result["change"]["what"] for result in results if not result["ok"]]
+assert missed == [docformat.FIRST_LINE, docformat.HANGING], results
+assert all(result["why"] == docformat.NOT_KEPT for result in results if not result["ok"]), results
+# Where Word does not say what it has when it is asked again, the change is not said to be confirmed.
+application, document = paper()
+wishSpaced = docformat.wish("double-space this document")
+planSpaced = docformat.plan(wishSpaced)
+realKept = doctools._keptWhole
+doctools._keptWhole = lambda *args: None
+results, facts = doctools.applyTo(document, application, wishSpaced, planSpaced)
+doctools._keptWhole = realKept
+assert results[0]["ok"] and results[0].get("unread"), results
+assert "not confirmed" in docformat.resultText(results[0]), docformat.resultText(results[0])
+
 
 # The user stops it: that is passed on, and the undo entry is closed all the same.
 class Cancelled(Exception):

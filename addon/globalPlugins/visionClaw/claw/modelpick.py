@@ -32,7 +32,7 @@
 
 import re
 
-from .catalog import CODER, DEFAULT_QUANT, VISION, quantOf
+from .catalog import CODER, DEFAULT_QUANT, VISION, isAbliterated, isFound, quantOf
 
 MINE, AUTO = "mine", "auto"
 CHOICES = (MINE, AUTO)
@@ -127,10 +127,11 @@ def _poor(entry, outcomes):
 
 
 def _usable(entries, installed, role):
-	"""The models of a role that are on this computer and may be picked, one entry for each model file."""
+	"""The models of a role that are on this computer and may be picked, one entry for each model file. An abliterated
+	model and one found on Hugging Face are never picked by VisionClaw: the user chooses those."""
 	return [entry for entry in entries
 		if entry.get("role") == role and entry.get("id") in installed and not entry.get("edge")
-		and "memoryGb" in entry]
+		and not isAbliterated(entry) and not isFound(entry) and "memoryGb" in entry]
 
 
 def _oneQuant(models, chosen, loaded):
@@ -164,6 +165,19 @@ def _planner(models, dedicatedMb, ramGb, outcomes, fast):
 		quick = _smallestSuggested(onCard or good)
 		if quick is not None:
 			return quick, "you asked for faster answers, and this request is not a hard one: the fastest suggested model here"
+	# Accuracy first (the owner, 2026-11-24): a small model never plans while a model that is not small fits the
+	# computer's memory, also where the small one fits the graphics card and the other does not.
+	big = [entry for entry in good if not entry.get("small")]
+	bigOnCard = [entry for entry in onCard if not entry.get("small")]
+	if bigOnCard:
+		return _largest(bigOnCard), "the largest model here that fits your graphics card, which runs it fastest"
+	bigInMemory = [entry for entry in big if _fitsMemory(entry, ramGb)]
+	if bigInMemory:
+		return _largest(bigInMemory), (
+			"the largest model here that is not a small one; it does not fit your graphics card whole, so part of it may "
+			"run on the processor, which is slower" if dedicatedMb > 0 else
+			"the largest model here that is not a small one and fits your computer's memory; without a graphics card it "
+			"runs slower")
 	if onCard:
 		return _largest(onCard), "the largest model here that fits your graphics card, which runs it fastest"
 	inMemory = [entry for entry in good if _fitsMemory(entry, ramGb)]

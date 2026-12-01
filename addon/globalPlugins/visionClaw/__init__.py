@@ -36,8 +36,9 @@ from speech import extensions as speechExtensions
 
 from . import autodescribe, clawui, controlkeys, curtain, dialogs, explorer, followup, hardware, helpers, imaging, labels, localmedia, mousetools, nvdatools, ocr, sounds, updater, viewers, winzapp
 from . import asktools, memorytools, nametools, ownvoice, padtools, scratchtools, touchinput, voiceui
+from . import engineupdate
 from .claw import busy, catalog, direct, drivers, guides, learn, offers, planning, policy, portable, prompts, training, understand, worksheet
-from .claw import modelpick, naming, scratchpad, sentences
+from .claw import fitcheck, modelpick, naming, scratchpad, sentences, verify, windowlearn
 from .claw.changes import ChangeLog
 from .claw import debuglog
 from .claw import task as clawTask
@@ -49,6 +50,7 @@ from .claw.memory import Memory
 from .claw.orchestrator import Orchestrator
 from .claw.runtime import ModelRuntime
 from .claw.planner import RECIPES
+from .claw import planner
 from .claw.skills import Skills
 from .engine import EngineError, imageMessages, prepareImage
 
@@ -120,6 +122,31 @@ OVERLAY_REOPEN_MS = 700
 OVERLAY_FOLLOW_SECONDS = 3
 # NVDA+Alt+N pressed twice within NVDA's own time for a second press opens the window of saved names.
 NAME_TWICE_MS = 550
+# How long VisionClaw waits, at most, after the user answers one of its questions, for the question's window to be gone
+# before the request goes on, and how often it looks (clawAsk, _questionGone; 2026-11-24).
+QUESTION_GONE_SECONDS = 2.0
+# How far back NVDA+Alt+P says again what VisionClaw said by itself, with nothing running.
+TOLD_AGAIN_SECONDS = 600
+QUESTION_LOOK_SECONDS = 0.05
+
+
+def foregroundWindow():
+	"""The window Windows has in front now, as (its handle, whether it is NVDA's own), read from Windows itself and not
+	from NVDA's view of it, which follows a moment later. (0, False) where it cannot be read. GetForegroundWindow and
+	GetWindowThreadProcessId ("lpdwProcessId ... receives the process identifier"), Microsoft Learn, read 2026-11-24.
+	NVDA's own windows are those of this process, where VisionClaw runs."""
+	try:
+		import ctypes
+		user32 = ctypes.windll.user32
+		user32.GetForegroundWindow.restype = ctypes.c_void_p
+		hwnd = user32.GetForegroundWindow() or 0
+		pid = ctypes.c_ulong(0)
+		user32.GetWindowThreadProcessId(ctypes.c_void_p(hwnd), ctypes.byref(pid))
+		return int(hwnd), pid.value == os.getpid()
+	except Exception:
+		return 0, False
+
+
 # The beep that says a name for the object the user is on is on its way: high, short and soft.
 NAME_BEEP_HZ = 1320
 NAME_BEEP_MS = 18
@@ -166,6 +193,10 @@ confspec = {
 	# When to look for a newer version of VisionClaw: only when asked, or also when NVDA starts.
 	"updateCheck": 'option("manual", "auto", default="manual")',
 	"updateLastCheck": 'string(default="")',
+	# When VisionClaw looks for a newer build of its engine, llama.cpp (engineupdate.py): only when asked, or also once a
+	# day when NVDA starts. The owner chose "Only when asked, daily as a choice" on 2026-11-23.
+	"engineCheck": 'option("manual", "auto", default="manual")',
+	"engineLastCheck": 'string(default="")',
 	# VisionClaw's own log, in its data folder: everything, the main events only, or nothing.
 	"debugLog": 'option("detailed", "brief", "off", default="detailed")',
 	# When VisionClaw keeps a memory: when asked or when the user says something lasting, only when asked, never.
@@ -197,9 +228,36 @@ confspec = {
 	# After how many seconds of quiet VisionClaw says how far a long request or description is, or never
 	# (claw/busy.py).
 	"statusUpdates": 'option("10", "15", "30", "60", "off", default="15")',
+	# PowerShell (powershelltools.py): whether every script is asked about, which is what VisionClaw does unless
+	# the user chooses otherwise, or only one that changes or opens something; and how long a script may run.
+	"psAsk": 'option("every", "changes", default="every")',
+	"psTimeout": 'option("30", "60", "120", "300", default="60")',
+	# How many tries one PowerShell job may have by itself, each fed what the one before showed (claw/psloop.py); and
+	# whether a model that sends nothing for a long time has its question ended (claw/stall.py; the owner's decision
+	# D8 of 2026-11-20: built and on, with a setting to turn it off).
+	"psRounds": 'option("3", "6", "10", default="6")',
+	"psStall": 'boolean(default=True)',
+	# How many megabytes VisionClaw's own tools folder may hold (tooltools.py, claw/toolpacks.py; the owner's
+	# decision D6 of 2026-11-20: 500).
+	"toolsBudget": 'option("250", "500", "1000", default="500")',
+	# Whether VisionClaw may have its model for hard cases write a new native helper on this computer (nativetools.py,
+	# claw/nativebuild.py; the owner's decision D12 of 2026-11-20: on, with a question every time it would build).
+	"nativeBuild": 'boolean(default=True)',
+	# Before a chain of steps starts (claw/skillchain.py): its steps are always said first. "long": the user is also
+	# asked to go ahead where it has four steps or more; "always": also where a shorter one changes something;
+	# "never": only told. Each step that changes something asks for itself whatever this says.
+	"chainAsk": 'option("long", "always", "never", default="long")',
+	# How much VisionClaw learns by itself (claw/learnrules.py; docs/skillschain.md, Part 11): off; ask first;
+	# automatic and tell me in one sentence (the default, the owner's choice of 2026-11-20); quiet.
+	"learnLevel": 'option("off", "ask", "auto", "quiet", default="auto")',
 	# What VisionClaw does when the user moves to another window of a program they asked it to make accessible
 	# (appaccesstools.Follower, claw/appaccess.py): learn it and say so in one sentence, learn it quietly, or nothing.
 	"programFollow": 'option("tell", "quiet", "off", default="tell")',
+	# How VisionClaw learns how a window is laid out where the user's words name neither a quick nor a deep look
+	# (windowlearntools.py, claw/windowlearn.py): ask each time, a quick look from the picture alone, or a deep look
+	# through NVDA's objects. Deep is the owner's choice of 2026-11-23; where NVDA knows almost nothing of a window,
+	# the picture is looked at instead, and that is said.
+	"learnMode": 'option("ask", "quick", "deep", default="deep")',
 	# Whether VisionClaw offers help, in one sentence, where it notices that a window, dialog or control tells NVDA little
 	# (helpoffer.py, claw/troubles.py). Nothing is done without NVDA+Alt+Y; the owner asked for it on 2026-11-19.
 	"offerHelp": "boolean(default=True)",
@@ -224,6 +282,21 @@ confspec = {
 	"promptCodeLog": 'string(default="")',
 	"promptCodeFocus": 'string(default="")',
 	"promptProgramHelp": 'string(default="")',
+	"promptLayoutHelp": 'string(default="")',
+	"promptPs": 'string(default="")',
+	"promptPsFiles": 'string(default="")',
+	"promptPsSettings": 'string(default="")',
+	"promptPsProcess": 'string(default="")',
+	"promptPsQuery": 'string(default="")',
+	"promptPsNvda": 'string(default="")',
+	"promptPsAddon": 'string(default="")',
+	"promptPsHelp": 'string(default="")',
+	"promptToolHelp": 'string(default="")',
+	"promptNativeHelp": 'string(default="")',
+	"promptNativeCode": 'string(default="")',
+	"promptChainHelp": 'string(default="")',
+	"promptAbilityHelp": 'string(default="")',
+	"promptLearnedHelp": 'string(default="")',
 	"promptQuick": 'string(default="")',
 	"promptDetailed": 'string(default="")',
 	"promptBrief": 'string(default="")',
@@ -292,7 +365,11 @@ PROMPT_KEYS = {
 	"codeKey": "promptCodeKey", "codeAuto": "promptCodeAuto", "codeProgram": "promptCodeProgram", "codeFocus": "promptCodeFocus",
 	"codeGuide": "promptCodeGuide", "devGuide": "promptDevGuide", "addonHelp": "promptAddonHelp",
 	"trainingHelp": "promptTrainingHelp", "padHelp": "promptPadHelp", "codePad": "promptCodePad",
-	"nvdaLogHelp": "promptNvdaLogHelp", "codeLog": "promptCodeLog", "programHelp": "promptProgramHelp",
+	"nvdaLogHelp": "promptNvdaLogHelp", "codeLog": "promptCodeLog", "programHelp": "promptProgramHelp", "layoutHelp": "promptLayoutHelp",
+	"ps": "promptPs", "psFiles": "promptPsFiles", "psSettings": "promptPsSettings", "psProcess": "promptPsProcess",
+	"psQuery": "promptPsQuery", "psNvda": "promptPsNvda", "psAddon": "promptPsAddon", "psHelp": "promptPsHelp", "toolHelp": "promptToolHelp",
+	"nativeHelp": "promptNativeHelp", "nativeCode": "promptNativeCode",
+	"chainHelp": "promptChainHelp", "abilityHelp": "promptAbilityHelp", "learnedHelp": "promptLearnedHelp",
 	"quick": "promptQuick", "detailed": "promptDetailed", "brief": "promptBrief",
 }
 
@@ -334,8 +411,10 @@ def _safe(fn):
 
 def _windowContext():
 	fg = _safe(api.getForegroundObject)
+	focus = _safe(api.getFocusObject)
 	return [
-		("app", _safe(lambda: fg.appModule.appName)),
+		# A store app is named after itself, not after Windows' frame around it (claw/verify.programOf, 2026-11-25).
+		("app", verify.programOf(_safe(lambda: fg.appModule.appName), _safe(lambda: focus.appModule.appName)) or None),
 		("window title", _safe(lambda: fg.name)),
 	]
 
@@ -422,6 +501,25 @@ def _nameOnTheWay():
 	if conf()["progressBeeps"]:
 		import tones
 		tones.beep(NAME_BEEP_HZ, NAME_BEEP_MS, NAME_BEEP_VOLUME, NAME_BEEP_VOLUME)
+
+
+def securitySince(seconds):
+	"""What Windows security did in the last seconds to a file VisionClaw's work opened, in plain words, or "".
+	Reads Microsoft Defender's own log with Windows' wevtutil.exe, which only reads, by its full path with a list of
+	arguments and no shell (claw/defender.py says what was read on Microsoft Learn). Never a fault."""
+	try:
+		from . import psrun
+		from .claw import defender
+		program = os.path.join(os.environ.get("SystemRoot") or r"C:\Windows", "System32", "wevtutil.exe")
+		done = psrun.native(program, defender.arguments(seconds), timeout=15)
+		if done.ended or done.exit not in (0, None):
+			# A log that is not there, or cannot be read, says nothing: Windows security is not asked another way.
+			debuglog.log("defender", f"Windows security's log could not be read: exit {done.exit}, {done.ended or ''} {done.err or ''}")
+			return ""
+		return defender.sentence(defender.parse(done.out))
+	except Exception as e:
+		debuglog.error("defender", "Windows security's log could not be read", e)
+		return ""
 
 
 class _VisionEngine:
@@ -540,8 +638,18 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			VISION: os.path.join(DATA_DIR, "logs", "engine.log"), CODER: os.path.join(DATA_DIR, "logs", "coder.log"),
 		} if debug else None
 		self.models = catalog.Catalog(MODELS_DIR, VISIONMATE_DATA)
+		# The engine the models run in: the newest build of llama.cpp on this computer, the one that came with VisionClaw
+		# or one downloaded later, unless the user went back to an older one (engineupdate.py, claw/engines.py).
+		self.engines = engineupdate.Keeper(self, ENGINE_DIR, DATA_DIR, conf)
+		try:
+			engineDir, engineExtra, engineName = self.engines.start()
+		except Exception as e:
+			debuglog.error("engine", "Which engine to use could not be read; the one that came with VisionClaw is used", e)
+			engineDir, engineExtra, engineName = ENGINE_DIR, [], ""
+		self.engineDir = engineDir
 		# The runtime is given the user's choices as a plain dictionary, so it needs nothing of NVDA's settings object.
-		self.runtime = ModelRuntime(ENGINE_DIR, self.models, _runtimeSettings, hardware.freeMemoryGb, logs)
+		self.runtime = ModelRuntime(engineDir, self.models, _runtimeSettings, hardware.freeMemoryGb, logs)
+		self.runtime.useEngine(engineDir, engineExtra, engineName)
 		self._engine = _VisionEngine(self.runtime)
 		# What VisionClaw is busy with for the user, and a status update when it has been quiet too long: a large
 		# model, or one that thinks a lot first, can take minutes (claw/busy.py). NVDA+Alt+P asks it at any time.
@@ -580,12 +688,45 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		self.driverNotes = drivers.DriverNotes(os.path.join(DATA_DIR, "drivers.json"))
 		# Every setting VisionClaw changes is written down, so that it can be put back.
 		self.changes = ChangeLog(os.path.join(DATA_DIR, "changes.json"))
+		# Who puts back a recorded change that is no setting of NVDA and is made by a part of VisionClaw added later,
+		# by how the change begins (claw/changes.py: PS, LEARN): {kind: function(plugin, change, confirm)}. Empty
+		# until such a part says how; the tool undo_change asks here.
+		self.undoers = {}
+		# PowerShell runs: their history, the copies of files a script changed, a script's work folder, all in the
+		# data folder. Made here and tidied; nothing is run (powershelltools.py).
+		from . import powershelltools
+		powershelltools.startUp(self)
+		# The tools VisionClaw knows about and the list of what it downloaded (data/tools/tools.json). Nothing is
+		# run, downloaded or looked for here (tooltools.py).
+		from . import tooltools
+		tooltools.startUp(self)
+		# The native helpers that came with VisionClaw and those built here, in the same list (nativetools.py).
+		# Nothing is run, built or looked for here.
+		from . import nativetools
+		nativetools.startUp(self)
 		# How and when VisionClaw does a kind of job: its own skills, and the user's in a folder of their own.
 		self.skills = Skills(os.path.join(DATA_DIR, "skills"), recipes=set(RECIPES))
+		# Which program is which kind of program: VisionClaw's own table and the user's additions (claw/scope.py).
+		from .claw import scope as scopeModule
+		self.appTypes = scopeModule.AppTable(os.path.join(DATA_DIR, scopeModule.TABLE))
+		# What a skill needs is looked for with the tools VisionClaw knows about (claw/toolpacks.py): only looking.
+		self.skills.tools = lambda: tooltools.toolsFor(self)
+		# A skill marked as a last resort is chosen only where the last-resort gate is open: the user's own words ask
+		# for a native helper, or every simpler way was tried for the program in front (claw/lastresort.py).
+		self.skills.lastResort = self._lastResortOpen
+		# Chains of skills: VisionClaw's own and the user's in a folder of their own (claw/skillchain.py). What they
+		# may name (the tools, the abilities, the skills) is handed over once the tools are made.
+		from .claw import skillchain
+		self.chains = skillchain.Chains(os.path.join(DATA_DIR, "chains"), recipes=set(RECIPES))
 		self.helpers = helpers.Helpers(self, DATA_DIR)
 		# The words VisionClaw understands: its own lines, and the user's own words in understanding.md
 		# (claw/understand.py).
 		self.understanding = understand.Grammar(DATA_DIR)
+		# Words typed in a hurry or heard wrongly are read as the words that were meant (claw/spelling.py): Windows' own
+		# spell checker on this computer says which words are real words, so that none is "corrected", and NVDA's own
+		# help and the user's skills add words VisionClaw knows (spellingtools.py). Nothing goes online.
+		from . import spellingtools
+		spellingtools.setUp(self, DATA_DIR)
 		# The same grammar for every orchestrator: the add-on writer and the questions about a picture read with it too,
 		# with lines of their own (understand.current).
 		understand.use(self.understanding)
@@ -609,16 +750,22 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		# Newer versions of VisionClaw itself. Looks by itself only if the user chose that in the settings.
 		self.updater = updater.Updater(self, DATA_DIR, conf)
 		self.updater.startLater()
+		# A newer engine, likewise only if the user chose the daily look; found by itself, it is only said.
+		self.engines.startLater()
 		self.controlKeys = controlkeys.ControlKeys(self)
 		self.controller.start()
 		# Asking by voice, with a speech model on this computer (claw/voice.py, voiceinput.py, voiceui.py).
-		self.voice = voiceui.Voice(self, ENGINE_DIR, DATA_DIR, lambda: conf()["speechModel"])
+		self.voice = voiceui.Voice(self, self.engineDir, DATA_DIR, lambda: conf()["speechModel"])
 		self.clawTask = None
 		self._askDialog = None
 		# The corrections of VisionClaw's own code the user said yes to, put in place again (diagnosetools.py). Before the
 		# tools are made, so that a corrected function is the one they use.
 		from . import diagnosetools
 		diagnosetools.startUp(self)
+		# What VisionClaw learns by itself, in the folder "learned" of the data: nothing is read or written yet
+		# (learnedtools.py, claw/curator.py).
+		from . import learnedtools
+		learnedtools.startUp(self, DATA_DIR)
 		registry = nvdatools.build(self)
 		# Earlier versions learned from searches that happened to find something; those lessons misled.
 		searching = tuple(f"Tool {name}:" for name in registry.names() if registry.get(name).looks)
@@ -629,12 +776,38 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		self.orchestrator.program = lambda: nvdatools.onMain(asktools.programNow)["app"]
 		self.orchestrator.remembering = memorytools.when
 		self.orchestrator.skills = self.skills
+		# Whether a job only looks, from its tools as they are: for what a skill says of its own risk.
+		self.skills.looks = lambda recipe: planner.onlyLooks(recipe, registry)
+		# Where the user is, for the scope of skills, and what is done where a skill needs a tool that is not here.
+		self.orchestrator.here = self._clawWhere
+		self.orchestrator.skillSetup = self._skillSetup
+		# The chains: a chain file is checked against the tools as they are, the PowerShell abilities and the skills.
+		self.chains.registry, self.chains.skills = registry, self.skills
+		self.chains.abilities = getattr(self, "psAbilities", None)
+		self.chains.recipes = set(planner.available(registry))
+		self.orchestrator.chains = self.chains
+		self.orchestrator.abilities = self.chains.abilities
+		self.orchestrator.chainAsk = lambda: conf()["chainAsk"]
+		# Learning and recalling by itself: the curator and the recall facade are handed the stores, the gate is
+		# given where the user is, and the learned instructions become a third layer of the prompts.
+		learnedtools.wire(self, nvdatools.onMain)
+		# The skills by where they apply, as a file the user can open; written again when the skills change.
+		self.skills.onChange = self.skills.writeIndex
+		try:
+			self.skills.writeIndex()
+		except Exception as e:
+			debuglog.error("skills", "The file of skills by where they apply could not be written at the start", e)
 		# How requests were done well on this computer, as data, for planning the next ones (claw/planning.py).
 		self.orchestrator.plans = planning.Plans(os.path.join(DATA_DIR, "plans.json"))
 		# How requests went with each model on this computer: the user's own review of a model (claw/advice.py).
 		self.orchestrator.outcomes = planning.Outcomes(os.path.join(DATA_DIR, "models-went.json"))
 		self.orchestrator.facts = self._clawFacts
 		self.orchestrator.understanding = self.understanding
+		# The names of where the user is, whose words count as known when a request typed in a hurry is read.
+		self.orchestrator.wordsHere = lambda: spellingtools.wordsHere(self)
+		# The window in front, read only for a request to go somewhere, open or show something: what it names there
+		# comes first (claw/infront.py; the owner, 2026-11-25).
+		self.orchestrator.thingsHere = lambda: spellingtools.thingsHere(self)
 		self.orchestrator.workFolder = self.workDir
 		# Whether a request's answer is spoken a sentence at a time while the model writes it (claw/orchestrator.py).
 		self.orchestrator.streaming = lambda: not _whole()
@@ -644,7 +817,11 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		self.orchestrator.subject = lambda: nvdatools.onMain(scratchtools.subjectNow)
 		# Telling the user, once, what can be downloaded for them (claw/offers.py).
 		self.offers = offers.Offers(os.path.join(DATA_DIR, "offered.json"))
-		self.orchestrator.offer = lambda request, recipes: self.offers.next(request, recipes, self.downloadState())
+		self.orchestrator.offer = lambda request, recipes: (
+			self._nativeOffer() or self.offers.next(request, recipes, self.downloadState()) or self._unusedTools(recipes))
+		# When a request has ended: how each simpler way went for the program in front is written into its access
+		# notes, and where every one was tried and none helped, a native helper is offered in one sentence, once.
+		self.orchestrator.ended = self._requestEnded
 		wx.CallLater(2000, self.helpers.loadEnabled)
 		# When the user lets VisionClaw pick the model for each job, the everyday pick, made off NVDA's main thread:
 		# finding the graphics cards runs the engine once (claw/modelpick.py).
@@ -674,11 +851,20 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		from . import helpoffer
 		self.helpOffers = helpoffer.HelpOffers(self, DATA_DIR, _speak)
 		# The model that chooses is told, in one sentence, when the user is in such a program (orchestrator._context).
-		self.orchestrator.programMap = lambda: appaccesstools.contextText(self)
+		# And when the user is in a program whose windows VisionClaw has learned the layout of (windowlearntools.py).
+		from . import windowlearntools
+		self.orchestrator.programMap = lambda: " ".join(part for part in (
+			appaccesstools.contextText(self), windowlearntools.contextText(self)) if part)
+		# The lines of that window's learned layout about the thing a step names (only while worksheet.LAYOUT_ON).
+		self.orchestrator.layoutLines = lambda query: windowlearntools.stepLines(self, query)
+		# A chain that runs is a job on the board of what VisionClaw is busy with (busy.CHAIN).
+		self.orchestrator.board = self.board
 		# Where the user is at the start and the end of a request, so that they are told where they ended up
 		# (claw/landing.py, gototools.spot).
 		from . import gototools
 		self.orchestrator.spot = lambda count=True: nvdatools.onMain(lambda: gototools.spot(count), timeout=5)
+		# What Windows security did to a file VisionClaw's work opened, read at the end of a request (claw/defender.py).
+		self.orchestrator.security = securitySince
 		# True after the memory was given back because Windows ran low.
 		self._freedForMemory = False
 		self.labels = labels.LabelStore(os.path.join(DATA_DIR, "labels.json"))
@@ -786,12 +972,93 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			"addonGuide": self.devGuides.has("nvda-addon-development-guide"),
 			"training": training.here(self.trainingDir),
 			"speech": self.voice.ready(),
+			"tools": self._toolsHere(),
+			"engine": self.engines.using() if getattr(self, "engines", None) is not None else None,
+			"ffmpeg": bool(self.engines.ffmpegs()) if getattr(self, "engines", None) is not None else False,
+			"layout": self._layoutKnown(),
 		}
+
+	def _layoutKnown(self):
+		"""Whether VisionClaw has learned how the window in front is laid out: True, False, or None where that cannot be
+		told, and then nothing is offered (claw/offers.py). Never a fault."""
+		try:
+			from . import windowlearntools
+			place = nvdatools.onMain(windowlearntools.Place, self, timeout=5)
+			if not (place.program or place.site) or place.program == "nvda":
+				return None
+			known = windowlearntools.layouts(self).known(place.program, place.site)
+			return any(windowlearn.identKey(entry[3]) == windowlearn.identKey(place.ident) for entry in known)
+		except Exception:
+			return None
+
+	def _lastResortOpen(self, skill, request, where):
+		"""Whether a skill marked as a last resort may be chosen (claw/lastresort.py). Plain code; never a fault."""
+		try:
+			from . import nativetools
+			from .claw import lastresort
+			if lastresort.asked(request):
+				return True
+			program = str((where or {}).get("app") or "") if isinstance(where, dict) else ""
+			return lastresort.opens(skill, request, nativetools.triedFor(self, program))
+		except Exception:
+			return False
+
+	def _requestEnded(self, task):
+		"""After a request: what was tried for the program in front is kept, and a native helper may be offered."""
+		from . import guidetools, nativetools
+		program = nvdatools.onMain(lambda: guidetools.inFront()[0], timeout=5)
+		if not program or program.lower() in guidetools.OWN_APPS:
+			return
+		nativetools.keepTried(self, program, getattr(task, "steps", None) or ())
+		self._nativeOfferText = nativetools.offerFor(self, task, program)
+
+	def _nativeOffer(self):
+		"""The sentence that offers a native helper, said once where every simpler way was tried; else ""."""
+		said, self._nativeOfferText = getattr(self, "_nativeOfferText", ""), ""
+		return said
+
+	def _unusedTools(self, recipes):
+		"""One sentence, said once, that offers tools for removal which VisionClaw installed and which were not used for
+		a long time (claw/toolpacks.Tools.unused); "" after a request that was itself about downloads. Never removes."""
+		try:
+			if set(recipes or ()) & offers.ABOUT_DOWNLOADS:
+				return ""
+			said = self.tools.unused()
+			if not said and getattr(self, "native", None) is not None:
+				# A native helper that was built on this computer and not used for a long time (claw/native.py).
+				said = self.native.unused()
+			return said
+		except Exception:
+			return ""
+
+	def _toolsHere(self):
+		"""Whether the tools VisionClaw can download are on this computer already; False where that cannot be found out."""
+		try:
+			from .claw import toolpacks
+			return all(self.tools.present(entry) for entry in toolpacks.CATALOG)
+		except Exception:
+			return False
+
+	def useEngine(self, engineDir, extraArgs=(), name=""):
+		"""Run the models, and asking by voice, with the engine in this folder from now on (engineupdate.py). Running
+		engines are stopped once no answer is being written; they start with the new one when they are next needed."""
+		self.engineDir = engineDir
+		self.runtime.useEngine(engineDir, extraArgs, name)
+		voice = getattr(self, "voice", None)
+		if voice is not None and getattr(voice, "ears", None) is not None:
+			voice.ears.useDir(engineDir)
 
 	def showDownloads(self):
 		"""Show what VisionClaw can download for the user, in a window that is read line by line."""
 		# Translators: Title of the window that says what VisionClaw can download for the user.
 		ui.browseableMessage(offers.overview(self.downloadState()), _("What VisionClaw can download for you"))
+
+	def showTools(self):
+		"""Say which tools VisionClaw downloaded, what is on this computer and how much room it takes, in a window
+		whose text is read line by line, with a list of the tools VisionClaw installed and a button that removes the
+		chosen one after a question (toolsui.py). Nothing is downloaded here."""
+		from . import toolsui
+		toolsui.show(self)
 
 	def openLog(self):
 		"""Open VisionClaw's log in the program Windows uses for text files."""
@@ -828,6 +1095,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		self.pointerMode.stop(say=False)
 		touchinput.close()
 		self.updater.stop()
+		self.engines.stop()
 		self.controlKeys.stop(say=False)
 		self.helpers.terminate()
 		self.runtime.stop()
@@ -932,12 +1200,22 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		if any(a.name == "visionMate" and not a.isDisabled for a in addonHandler.getAvailableAddons()):
 			# Translators: Shown in the models window when the VisionMate add-on is also installed.
 			notes.append(_(
-				"The VisionMate add-on is also installed. VisionClaw includes everything VisionMate does and "
-				"uses the same keys, so please disable VisionMate in the Add-on Store."
+				"The VisionMate add-on is also installed. VisionClaw has the same commands as VisionMate and uses the "
+				"same keys for them. Both add-ons can stay enabled if their commands have different keys: change them in "
+				"NVDA's Input gestures dialog, as the help explains."
 			))
+		here = None
+		try:
+			# What VisionClaw found about this computer, for the speed each model would have here and the question before
+			# one that is too heavy (claw/fitcheck.py). Only read; a fact that cannot be found out is left unknown.
+			free, kind, drive = hardware.diskFacts(self.models.modelsDir)
+			here = fitcheck.machine(memory, devices, conf()["backend"], free, kind, drive)
+			notes.append(fitcheck.machineText(here))
+		except Exception:
+			log.debugWarning("VisionClaw: the facts of this computer for the models window could not be read", exc_info=True)
 		self._dataDialog = dialogs.ModelsDialog(
 			gui.mainFrame, self.models, conf(), suggested, self._onDataInstalled, notes, self._offerCleanup,
-			machine=lambda: (dedicated, memory))
+			machine=lambda: (dedicated, memory), here=here)
 		dialogs.show(self._dataDialog)
 
 	# --- The models on this computer ---
@@ -1011,6 +1289,28 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			("padHelp", _("Answers taken from VisionClaw's scratchpads")),
 			("nvdaLogHelp", _("Answers taken from NVDA's own log")),
 			("programHelp", _("Answers about the windows of a program VisionClaw is making accessible")),
+			# Translators: A label of a part of the instructions the user can rewrite, in "How VisionClaw answers".
+			("layoutHelp", _("Answers about how a window VisionClaw learned is laid out")),
+			# Translators: Labels of parts of the instructions the user can rewrite, in "How VisionClaw answers".
+			("psHelp", _("Answers taken from what PowerShell says about its commands")),
+			# Translators: A label of a part of the instructions the user can rewrite, in "How VisionClaw answers".
+			("toolHelp", _("Answers taken from VisionClaw's notes on command-line tools")),
+			# Translators: A label of a part of the instructions the user can rewrite, in "How VisionClaw answers".
+			("nativeHelp", _("Answers taken from VisionClaw's notes on native helpers")),
+			# Translators: Labels of parts of the instructions the user can rewrite, in "How VisionClaw answers".
+			("chainHelp", _("Answers about VisionClaw's chains of steps")),
+			("abilityHelp", _("Answers about what VisionClaw can do with a command")),
+			("learnedHelp", _("Answers about what VisionClaw learned by itself")),
+			("ps", _("PowerShell that a model writes: every script")),
+			("psFiles", _("PowerShell for files and folders")),
+			("psSettings", _("PowerShell for settings")),
+			("psProcess", _("PowerShell for programs and services")),
+			("psQuery", _("PowerShell that finds something out")),
+			("psNvda", _("PowerShell about NVDA")),
+			("psAddon", _("PowerShell about an add-on's files")),
+			# Translators: A label of a part of the instructions the user can rewrite, in "How VisionClaw answers": what the
+			# model for hard cases is told when it writes a native helper's lines.
+			("nativeCode", _("The lines of a native helper, written by the model for hard cases")),
 		]
 		values = {part: prompts.part(part) if prompts.isCustom(part) else "" for part in prompts.PARTS}
 		values["own"] = c["ownInstructions"]
@@ -1020,16 +1320,37 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			c = conf()
 			c["ownInstructions"] = prompts.oneLine(values.get("own"), prompts.OWN_CHARS)
 			for part, key in PROMPT_KEYS.items():
-				text = prompts.oneLine(values.get(part), prompts.PART_CHARS)
+				text = prompts.oneLine(values.get(part), prompts.partChars(part))
 				# Empty, or VisionClaw's own wording: kept as "", so a newer VisionClaw's wording is used.
-				c[key] = "" if text in ("", prompts.DEFAULTS[part]) else text
+				c[key] = "" if text in ("", prompts.DEFAULTS[part], prompts.oneLine(prompts.DEFAULTS[part], prompts.partChars(part))) else text
 			applyPrompts()
 			debuglog.log("start", f"How VisionClaw answers was changed: own instructions {c['ownInstructions']!r}, "
 				f"rewritten parts {prompts.customized()}")
 			# Translators: Said after the user's changes to how VisionClaw answers were kept.
 			ui.message(_("Kept. Every answer and description from now on follows these instructions."))
 
-		self._answersDialog = dialogs.AnswersDialog(parent or gui.mainFrame, names, values, defaults, onSave)
+		def learnedLines():
+			# The instructions for answers that VisionClaw learned by itself (claw/learned.py), as they are kept.
+			curator = getattr(self, "curator", None)
+			return [line.text for line in curator.lines.active()] if curator is not None else []
+
+		def forgetLine(text):
+			# One learned instruction taken away: through the curator where it wrote the line down, so that its list
+			# is brought up to date; a line the user wrote into the file by hand is taken out of the file.
+			curator = getattr(self, "curator", None)
+			if curator is None:
+				return False
+			from .claw import learned
+			items = [item for item in curator.journal.find(kind=learned.PROMPT) if " ".join(str(item.get("text", "")).split()) == " ".join(text.split())]
+			if items:
+				curator.forget(items)
+			elif curator.lines.remove(text=text) is None:
+				return False
+			debuglog.log("learn", f"A learned instruction was forgotten in the window How VisionClaw answers: {text!r}")
+			return True
+
+		self._answersDialog = dialogs.AnswersDialog(
+			parent or gui.mainFrame, names, values, defaults, onSave, learnedLines=learnedLines, forgetLine=forgetLine)
 		dialogs.show(self._answersDialog)
 
 	def showManageModels(self):
@@ -1046,7 +1367,9 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			self._skillsDialog.Raise()
 			return
 		from . import skillsui
-		self._skillsDialog = skillsui.SkillsDialog(parent or gui.mainFrame, self.skills)
+		self._skillsDialog = skillsui.SkillsDialog(
+			parent or gui.mainFrame, self.skills, where=self._clawWhere, abilities=getattr(self, "psAbilities", None),
+			chains=getattr(self, "chains", None))
 		dialogs.show(self._skillsDialog)
 
 	def _offerCleanup(self, keep):
@@ -1091,9 +1414,47 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		task = self.clawTask
 		_sound("receive")
 		debuglog.log("ask", f"Asking the user: {question} Choices: {choices}")
+		# The window that was really in front before the question: the request goes on only once it is again.
+		front = foregroundWindow()
 		chosen = clawui.choose(question, choices, task.cancel if task is not None else None)
 		debuglog.log("ask", f"The user chose: {choices[chosen] if chosen is not None and 0 <= chosen < len(choices) else chosen}")
+		self._questionGone(task, front)
+		# Every question, also one a tool asks, is written down on the request with what was chosen: the evidence of
+		# the request (claw/curator.py), from which what the user chooses again and again is noticed. In memory only.
+		try:
+			if task is not None:
+				picked = choices[chosen] if isinstance(chosen, int) and 0 <= chosen < len(choices) else None
+				task.asked.append((str(question), None if picked is None else str(picked)))
+		except Exception:
+			pass
 		return chosen
+
+	def _questionGone(self, task, front=(0, False)):
+		"""Wait until the window that was really in front before the question is in front again, so that what the
+		request does next, typing or a key, goes to the program and not elsewhere. front: foregroundWindow() before the
+		question. NVDA raises its own hidden main window for a question and gives the foreground back afterwards
+		(gui.MainFrame.prePopup and postPopup, NVDA 2026.3.1), and meanwhile keys go to that hidden window. Found inside
+		NVDA on 2026-11-24: "type hello there" was typed 0.4 seconds after the yes, and nothing reached Notepad, also when
+		NVDA's own view no longer had the question in front. Where the window before was NVDA's own, or unknown, the
+		wait is until VisionClaw's question window is no longer in front. At most QUESTION_GONE_SECONDS; a stop ends it.
+		Never a fault."""
+		from . import guidetools
+		hwnd, ours = front if isinstance(front, tuple) and len(front) == 2 else (0, False)
+		end = time.monotonic() + QUESTION_GONE_SECONDS
+		while time.monotonic() < end:
+			if task is not None and task.cancel.is_set():
+				return
+			try:
+				if hwnd and not ours:
+					if foregroundWindow()[0] == hwnd:
+						return
+				elif not nvdatools.onMain(lambda: guidetools.ownWindow(), timeout=2):
+					return
+			except Exception as e:
+				debuglog.error("ask", "Whether the window before the question is in front again could not be read", e)
+				return
+			time.sleep(QUESTION_LOOK_SECONDS)
+		debuglog.log("ask", f"The window that was in front before the question was not in front again after {QUESTION_GONE_SECONDS} seconds.")
 
 	def onAddonFailed(self, ident):
 		"""An add-on VisionClaw wrote raised an error. It is already paused, and NVDA is unharmed."""
@@ -1189,7 +1550,91 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			partnertools.refresh()
 		except Exception:
 			pass
+		# Whether a window's layout was told a moment ago, or a tour of one is open: only then are "more", "only the
+		# keys" and "next" taken as being about it (windowlearntools.refresh, claw/windowlearn.py).
+		try:
+			from . import windowlearntools
+			windowlearntools.refresh(self)
+		except Exception:
+			pass
 		return facts
+
+	def _clawWhere(self, facts=None):
+		"""Where the user is, for the scope of skills and abilities (claw/scope.py): the program in front and its
+		kind, its window (class, the shape of its title, what kind of window it is, the shape of a web page's
+		address) and the control that has the focus (NVDA's role, the kind of control a person would call it, its
+		class). A fact that cannot be found out is left out, and then hides nothing. In browse mode the control is
+		still the one that has the focus, not what the reading position is on."""
+		from .claw import appaccess, scope
+		if facts is None:
+			facts = self._clawFacts()
+		known = {}
+
+		def roleName(obj):
+			role = getattr(obj, "role", None)
+			return str(getattr(role, "name", "") or "")
+
+		def look():
+			now = asktools.programNow()
+			app = (now.get("app") or "").lower()
+			known["app"] = "" if app == "unknown" else app
+			foreground = api.getForegroundObject()
+			focus = api.getFocusObject()
+			title = getattr(foreground, "name", "") or ""
+			windowClass = getattr(foreground, "windowClassName", "") or ""
+			known["windowClass"] = windowClass
+			known["windowShape"] = appaccess.titleShape(title, (app, now.get("product") or "")).lower()
+			known["windowKind"] = scope.windowKind(app, windowClass, roleName(foreground), title)
+			known["controlRole"] = roleName(focus)
+			classes = []
+			for found in (getattr(focus, "windowClassName", ""), getattr(getattr(focus, "UIAElement", None), "cachedClassName", "")):
+				if found and isinstance(found, str) and found not in classes:
+					classes.append(found)
+			known["controlClass"] = tuple(classes)
+			try:
+				from . import webtools
+				page = webtools.page()
+				address = webtools.address(page) if page is not None else ""
+				if address:
+					known["pageShape"] = appaccess.pageId(address).get("page", "")
+			except Exception:
+				pass
+
+		try:
+			nvdatools.onMain(look)
+		except Exception as e:
+			debuglog.error("skills", "Where the user is could not be read for the scope of skills", e)
+		app = known.pop("app", "")
+		return scope.where(app, facts, table=self.appTypes, **known)
+
+	def _skillSetup(self, task, skill, missing, status, request):
+		"""A skill the user's words start needs a tool that is not on this computer (claw/skills.py, requirements):
+		the ladder for tools, once. What is closest and already here is said; where VisionClaw can download the
+		tool, the user is asked, with every change named (tooltools.offerAndInstall), unless they said before to
+		use what is here. Returns (whether the skill is ready now, a sentence for the user)."""
+		from . import tooltools
+		from .claw import psalike, skills as skillsModule, toolpacks
+		tools = tooltools.toolsFor(self)
+		wanted = missing[0]
+		needs = ", ".join(missing)
+		try:
+			closest = psalike.said(tools.suggestion(wanted, getattr(self, "psFacts", None)))
+		except Exception as e:
+			debuglog.error("skills", f"What is closest to {wanted} could not be found", e)
+			closest = ""
+		unused = f"The skill {skill.name} needs {needs}, which is not on this computer, so the skill was not used and your request was carried out without it."
+		entry = toolpacks.packOf(wanted)
+		if status == skillsModule.BLOCKED or entry is None:
+			return False, " ".join(part for part in (unused, closest) if part)
+		if tools.declined(entry):
+			return False, " ".join(part for part in (
+				unused, f"You said before to use what is already here instead of downloading {entry['name']}.", closest,
+				f"To have it downloaded after all, say: download {wanted}.") if part)
+		answer, said = tooltools.offerAndInstall(self, task, entry, request, wanted, closest=True)
+		tools.forget()
+		if answer == "installed" and self.skills.requirements(skill)[0] == skillsModule.READY:
+			return True, " ".join(part for part in (said, f"The skill {skill.name} has what it needs now.") if part)
+		return False, " ".join(part for part in (said, unused, closest) if part)
 
 	def _onClawEvent(self, task, kind, text):
 		if kind in (clawTask.STATE, clawTask.STEP):
@@ -1263,6 +1708,9 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			if self._speakingCancel is getattr(task, "quiet", None):
 				self._speakingCancel = None
 			self._lastRequest = time.monotonic()
+			# What a PowerShell script left in VisionClaw's work folder goes with the request, as the work sheet does.
+			from . import powershelltools
+			powershelltools.requestEnded(self)
 			# Between requests, descriptions use the everyday pick, not one made for the request that ended.
 			self._pickModels(None)
 
@@ -1409,7 +1857,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		# Translators: Description of a command in the Input Gestures dialog.
 		description=_(
 			"Says how far VisionClaw is with what it is working on: a request, a description, an answer about a picture, "
-			"the words you spoke, or the icons of the overlay."),
+			"the words you spoke, or the icons of the overlay. With nothing running, also says again what VisionClaw said "
+			"by itself in the last few minutes."),
 		gesture="kb:NVDA+alt+p",
 	)
 	def script_clawProgress(self, gesture):
@@ -1418,11 +1867,30 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		if busyText:
 			ui.message(busyText)
 			return
+		# What VisionClaw said by itself in the last few minutes, whole, so that a sentence cut off by a focus change can be
+		# heard again (found inside NVDA on 2026-11-24: the watch's sentence about an error was lost).
+		told = self._toldByItself()
 		if self.clawTask is None:
 			# Translators: Reported when progress is asked for and nothing was requested yet.
-			ui.message(_("VisionClaw is not working on anything. Press NVDA+Alt+C to ask for something."))
+			said = _("VisionClaw is not working on anything. Press NVDA+Alt+C to ask for something.")
+			ui.message(f"{said}\n{told}" if told else said)
 			return
-		ui.message(clawui.progressText(self.clawTask))
+		progress = clawui.progressText(self.clawTask)
+		ui.message(f"{progress}\n{told}" if told and self.clawTask.finished else progress)
+
+	def _toldByItself(self):
+		"""What the watch of NVDA's log and the follower of a program said by itself in the last TOLD_AGAIN_SECONDS, whole,
+		or "". Never a fault."""
+		since = time.time() - TOLD_AGAIN_SECONDS
+		lines = []
+		for name in ("nvdaLogFeed", "programFollower"):
+			try:
+				part = getattr(self, name).toldText(since=since)
+			except Exception:
+				part = ""
+			if part:
+				lines.append(part)
+		return "\n".join(lines)
 
 	@script(
 		# Translators: Description of a command in the Input Gestures dialog.

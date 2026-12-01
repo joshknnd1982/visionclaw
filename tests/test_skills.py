@@ -116,8 +116,14 @@ lib.setOn("cooking-recipes", False)
 assert not lib.choose("read the ingredients of this recipe")
 assert json.load(open(os.path.join(folder, skills.STATE), encoding="utf-8")) == {"off": ["cooking-recipes"]}
 assert not skills.Skills(folder, recipes=RECIPES).get("cooking-recipes").on  # remembered
-lib.setOn("cooking-recipes", True)
+assert lib.setOn("cooking-recipes", True) is True, "read back: the file of skills turned off says it is on"
 assert lib.choose("read the ingredients of this recipe")
+# Read back (CLAUDE.md, "One small thing, then check it"): where the file was not written, turning it off says so.
+realSaveState = lib._saveState
+lib._saveState = lambda: None
+assert lib.setOn("cooking-recipes", False) is False
+lib._saveState = realSaveState
+lib.setOn("cooking-recipes", True)
 # A second skill of the same name gets a folder of its own.
 again = lib.save(skills.Skill("Cooking recipes", "", "baking", (), (), "Say oven temperatures exactly."))
 assert again.slug == "cooking-recipes-2"
@@ -138,6 +144,21 @@ assert copy.slug == "chart" and copy.source == skills.YOURS and copy.replaces
 assert lib.get("chart").instructions.startswith("Say the title")
 assert "used again" in lib.remove("chart")
 assert lib.get("chart").source == skills.OURS
+# A file that is still there after the delete is said so: the skill is not said to be gone, nor to be replaced by
+# VisionClaw's own (the audit of 2026-11-23: the answer was read from what the delete hoped for, not from the disk).
+stays = lib.save(skills.Skill("Stays on disk", "", "stubborn", (), (), "Say it twice."))
+realRmtree = skills.shutil.rmtree
+skills.shutil.rmtree = lambda *args, **options: None
+try:
+	lib.remove(stays.slug)
+	raise AssertionError("a skill whose file stayed was said to be deleted")
+except skills.SkillError as e:
+	assert "could not be deleted" in str(e) and "still there" in str(e) and "used again" not in str(e), str(e)
+finally:
+	skills.shutil.rmtree = realRmtree
+assert lib.get(stays.slug) is not None and os.path.isfile(stays.path), "it is still the user's skill, as the disk says"
+said = lib.remove(stays.slug)
+assert "was deleted" in said and "used again" not in said and not os.path.exists(os.path.dirname(stays.path)), said
 
 # A skill with something wrong is not kept, and says why in words.
 for bad, why in (

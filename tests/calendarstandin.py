@@ -18,10 +18,12 @@ class Made:
 	the month after are shown too, as most calendars do; named: whether its buttons have names."""
 
 	def __init__(self, year, month, style="number", lead=True, named=True, greyed=(), backwards=False, dead=False,
-			heading="{month} {year}", closes=False, split=False):
+			heading="{month} {year}", closes=False, split=False, boxes=False):
 		self.year, self.month, self.style, self.lead, self.named = year, month, style, lead, named
 		self.greyed, self.backwards, self.dead, self.heading = set(greyed), backwards, dead, heading
-		self.closes, self.split = closes, split
+		# boxes: the month and the year are combo boxes, which a choice by name sets (pick), as many booking pages have.
+		self.closes, self.split, self.boxes = closes, split or boxes, boxes
+		self.picked = []
 		self.chosen, self.pressed, self.open = None, [], True
 
 	def _days(self):
@@ -60,7 +62,10 @@ class Made:
 			return [{"label": "Departure date", "ref": ("field",), "inside": None}]
 		name = dates.MONTHS[self.month - 1].capitalize()
 		found = [{"label": "Book a flight", "ref": ("title",), "inside": None}]
-		if self.split:
+		if self.boxes:
+			found += [{"label": "Month", "value": name, "role": "COMBOBOX", "ref": ("month",), "inside": None},
+				{"label": "Year", "value": str(self.year), "role": "COMBOBOX", "ref": ("year",), "inside": None}]
+		elif self.split:
 			found += [{"label": name, "ref": ("month",), "inside": None}, {"label": str(self.year), "ref": ("year",), "inside": None}]
 		else:
 			found.append({"label": self.heading.format(month=name, year=self.year), "ref": ("heading",), "inside": None})
@@ -90,6 +95,17 @@ class Made:
 				self.year, self.month = ref[1], ref[2]  # a day of another month takes the calendar there
 			if self.closes:
 				self.open = False
+
+	def pick(self, ref, text):
+		"""Choose in the month or the year box by the option's name, as a person does with the arrow keys."""
+		self.picked.append((ref, text))
+		if self.dead or not self.boxes:
+			return False
+		if ref == ("month",) and dates.monthAlone(text):
+			self.month = dates.monthAlone(text)
+		elif ref == ("year",) and dates.yearAlone(text):
+			self.year = dates.yearAlone(text)
+		return True
 
 	def read(self):
 		# Controls are found anew at every reading; the same control keeps its ref.

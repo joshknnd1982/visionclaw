@@ -32,6 +32,7 @@ import os
 import re
 
 from . import guides, lookup
+from . import safewrite
 
 SOURCE = "training"
 RECORD = "training.json"
@@ -191,10 +192,12 @@ def update(folder, fetch, cancel=None, today=None):
 				failed.append((f"{title}, from {source['title']}", f"{type(e).__name__}: {e}"[:160]))
 				continue
 			os.makedirs(_folder(folder, source), exist_ok=True)
-			tmp = _path(folder, source, name) + ".tmp"
-			with open(tmp, "w", encoding="utf-8") as f:
-				f.write(_head(source, title, url, day) + body + "\n")
-			os.replace(tmp, _path(folder, source, name))
+			written = _head(source, title, url, day) + body + "\n"
+			safewrite.writeText(_path(folder, source, name), written, encoding="utf-8")
+			# Looked at again: the file is read back, and counted only where it holds what was written.
+			if not guides.holds(_path(folder, source, name), written):
+				failed.append((f"{title}, from {source['title']}", "its file did not hold the page when it was read again"))
+				continue
 			count += 1
 		if count:
 			got.append((source["title"], count))
@@ -282,6 +285,28 @@ def remove(folder):
 	except OSError:
 		pass
 	return gone
+
+
+def left(folder):
+	"""Looked at again after a delete: what the sources whose pages are still in the folder are called."""
+	return [source["title"] for source in SETS if any(
+		os.path.isfile(_path(folder, source, name)) for name, _title, _url, _gate in source["pages"])]
+
+
+def removedText(gone, still, folder):
+	"""What the user is told after the material was deleted, from what went and what the folder, read again, still
+	holds. Raises nothing: an empty sentence is never given."""
+	parts = []
+	if gone:
+		parts.append(f"Deleted from this computer: {', '.join(gone)}.")
+	if still:
+		parts.append(f"When the folder was read again, these were still there: {', '.join(still)}. A program may have "
+			f"them open; their files are in the folder {folder}.")
+	if not parts:
+		return "Nothing was deleted, and no training material is in the folder."
+	if gone and not still:
+		parts.append("To have it again, ask VisionClaw to get the free NVDA training material.")
+	return " ".join(parts)
 
 
 def summary(result):

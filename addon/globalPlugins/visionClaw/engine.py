@@ -280,8 +280,11 @@ class CodeGuard(_PassThrough):
 class Engine:
 	"""Owns one llama-server process. Thread safe; all methods may block."""
 
-	def __init__(self, engineDir, logPath=None):
+	def __init__(self, engineDir, logPath=None, extraArgs=()):
 		self._exe = os.path.join(engineDir, "vcengine.exe")
+		# What is added to every start of this engine: where FFmpeg is, for an engine that knows the option
+		# (claw/engines.extraArgs). Nothing else.
+		self._extra = list(extraArgs)
 		self._logPath = logPath
 		self._lock = threading.RLock()
 		self._proc = None
@@ -292,6 +295,19 @@ class Engine:
 	@property
 	def exe(self):
 		return self._exe
+
+	@property
+	def present(self):
+		"""Whether the engine's program is in its folder (claw/runtime.py says so in words where it is not)."""
+		return os.path.isfile(self._exe)
+
+	def useDir(self, engineDir, extraArgs=()):
+		"""Use the engine in another folder from the next start on: a newer build, or the one before it
+		(engineupdate.py). A running engine is stopped, so that nothing goes on running from the old folder."""
+		with self._lock:
+			self.stop()
+			self._exe = os.path.join(engineDir, "vcengine.exe")
+			self._extra = list(extraArgs)
 
 	@property
 	def running(self):
@@ -329,7 +345,7 @@ class Engine:
 		]
 		if mmprojPath:
 			args += ["--mmproj", mmprojPath]
-		args += list(backendArgs)
+		args += list(backendArgs) + self._extra
 		log.debug(f"VisionClaw: starting {args}")
 		debuglog.log("engine", f"Starting the engine: {args}")
 		started = time.monotonic()
@@ -428,6 +444,10 @@ class Engine:
 		guard = CodeGuard(onText) if raw == "code" else _PassThrough(onText) if raw else RepeatGuard(onText)
 		thinking = []
 		asked = time.monotonic()
+		if info is not None:
+			# How long this question takes, for whoever keeps how fast the model answers here (claw/pace.py).
+			for key in ("first", "pieces", "seconds"):
+				info.pop(key, None)
 		if debuglog.detailed():
 			debuglog.detail("engine", (
 				f"Question to the model on port {self._port} (at most {maxTokens} tokens, options {options}):\n"
@@ -456,6 +476,17 @@ class Engine:
 				if not msg.get("choices"):
 					continue
 				choice = msg["choices"][0]
+				if info is not None:
+					# When the first piece came, and how many came: the model had read the question by then.
+					info.setdefault("first", time.monotonic() - asked)
+					info["pieces"] = info.get("pieces", 0) + 1
+				# Whoever watches for a model that has stopped answering is told that something came, a piece of
+				# the answer or of its thinking alike (claw/stall.py).
+				if info is not None and info.get("beat") is not None:
+					try:
+						info["beat"]()
+					except Exception:
+						pass
 				if info is not None and choice.get("finish_reason"):
 					info["finish"] = choice["finish_reason"]
 				delta = choice.get("delta") or {}
@@ -479,6 +510,7 @@ class Engine:
 			conn.close()
 			if info is not None:
 				info["thinking"] = "".join(thinking)
+				info["seconds"] = time.monotonic() - asked
 		if cancel is not None and cancel.is_set():
 			debuglog.log("engine", f"The question was stopped after {time.monotonic() - asked:.2f} s.")
 			return None

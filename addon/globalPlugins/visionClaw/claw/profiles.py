@@ -380,6 +380,14 @@ def removed(program, profile):
 	return f"The configuration profile {profile} was deleted. NVDA now behaves in {program} as it does everywhere else."
 
 
+def notRemoved(program, profile, listed, triggered):
+	"""Said where NVDA's profiles, read again after a delete, still have the profile or its trigger."""
+	what = "is still there" if listed else "is gone, but NVDA still has the trigger that turns it on in " + program
+	return (f"When NVDA's profiles were read again, the configuration profile {profile} {what}, so NVDA may still "
+		f"behave in {program} as its own settings say. NVDA's own window Configuration profiles, in the NVDA menu, can "
+		"delete it.")
+
+
 def noProfile(program):
 	return f"{program} has no NVDA settings of its own, so there is nothing to remove."
 

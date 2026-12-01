@@ -1,0 +1,3504 @@
+{
+ "label": "p4-ps3-after2",
+ "what": "choose",
+ "models": {
+  "backend": "auto",
+  "visionModel": "qwen3.5-9b",
+  "coderModel": "qwen3.5-9b-coder"
+ },
+ "rows": [
+  {
+   "request": "what's the sha512 for driver.exe",
+   "mode": "built",
+   "expect": "file-checksum",
+   "expectLinks": [],
+   "got": [
+    "file-checksum"
+   ],
+   "fields": {
+    "file": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Downloads\\driver.exe",
+     "wanted": "driver.exe",
+     "right": true
+    },
+    "algorithm": {
+     "got": "SHA512",
+     "wanted": "SHA512",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "file-checksum"
+   }
+  },
+  {
+   "request": "what's the sha512 for driver.exe",
+   "mode": "alone",
+   "expect": "file-checksum",
+   "expectLinks": [],
+   "got": [
+    "file-checksum"
+   ],
+   "fields": {
+    "file": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Downloads\\driver.exe",
+     "wanted": "driver.exe",
+     "right": true
+    },
+    "algorithm": {
+     "got": "SHA512",
+     "wanted": "SHA512",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- file-checksum: Works out a file's checksum, such as SHA256, to compare with the one a download page gives.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"what's the sha512 for driver.exe\"\nWhich one fits?",
+     "answer": {
+      "ability": "file-checksum"
+     },
+     "seconds": 6.6
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"what's the sha512 for driver.exe\"\nFill in for \"Work out the checksum of a file\":\n- file: the name of the file, with its ending\n- algorithm: which checksum",
+     "answer": {
+      "file": "driver.exe",
+      "algorithm": "SHA512"
+     },
+     "seconds": 0.8
+    }
+   ],
+   "seconds": 7.4,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "file-checksum"
+   }
+  },
+  {
+   "request": "read me the last five lines of app.log",
+   "mode": "built",
+   "expect": "last-lines",
+   "expectLinks": [],
+   "got": [
+    "last-lines"
+   ],
+   "fields": {
+    "file": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Documents\\app.log",
+     "wanted": "app.log",
+     "right": true
+    },
+    "count": {
+     "got": 5,
+     "wanted": 5,
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "last-lines"
+   }
+  },
+  {
+   "request": "read me the last five lines of app.log",
+   "mode": "alone",
+   "expect": "last-lines",
+   "expectLinks": [],
+   "got": [
+    "last-lines"
+   ],
+   "fields": {
+    "file": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Documents\\app.log",
+     "wanted": "app.log",
+     "right": true
+    },
+    "count": {
+     "got": 5,
+     "wanted": 5,
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- last-lines: Gives the last lines of a text file, word for word, as for a log.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"read me the last five lines of app.log\"\nWhich one fits?",
+     "answer": {
+      "ability": "last-lines"
+     },
+     "seconds": 0.7
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"read me the last five lines of app.log\"\nFill in for \"Read the last lines of a file\":\n- file: the name of the file, with its ending\n- count: how many",
+     "answer": {
+      "file": "app.log",
+      "count": 5
+     },
+     "seconds": 0.6
+    }
+   ],
+   "seconds": 1.3,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "last-lines"
+   }
+  },
+  {
+   "request": "the first line of speech.txt, just one",
+   "mode": "built",
+   "expect": "first-lines",
+   "expectLinks": [],
+   "got": [
+    "first-lines"
+   ],
+   "fields": {
+    "file": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Documents\\speech.txt",
+     "wanted": "speech.txt",
+     "right": true
+    },
+    "count": {
+     "got": 1,
+     "wanted": 1,
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "first-lines"
+   }
+  },
+  {
+   "request": "the first line of speech.txt, just one",
+   "mode": "alone",
+   "expect": "first-lines",
+   "expectLinks": [],
+   "got": [
+    "first-lines"
+   ],
+   "fields": {
+    "file": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Documents\\speech.txt",
+     "wanted": "speech.txt",
+     "right": true
+    },
+    "count": {
+     "got": 1,
+     "wanted": 1,
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- first-lines: Gives the first lines of a text file, word for word.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"the first line of speech.txt, just one\"\nWhich one fits?",
+     "answer": {
+      "ability": "first-lines"
+     },
+     "seconds": 0.6
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"the first line of speech.txt, just one\"\nFill in for \"Read the first lines of a file\":\n- file: the name of the file, with its ending\n- count: how many",
+     "answer": {
+      "file": "speech.txt",
+      "count": 1
+     },
+     "seconds": 0.6
+    }
+   ],
+   "seconds": 1.2,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "first-lines"
+   }
+  },
+  {
+   "request": "how many lines does names.txt have",
+   "mode": "built",
+   "expect": "count-lines",
+   "expectLinks": [],
+   "got": [
+    "count-lines"
+   ],
+   "fields": {
+    "file": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Documents\\names.txt",
+     "wanted": "names.txt",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "count-lines"
+   }
+  },
+  {
+   "request": "how many lines does names.txt have",
+   "mode": "alone",
+   "expect": "count-lines",
+   "expectLinks": [],
+   "got": [
+    "count-lines"
+   ],
+   "fields": {
+    "file": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Documents\\names.txt",
+     "wanted": "names.txt",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- count-lines: Says how many lines, words and characters a text file has.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"how many lines does names.txt have\"\nWhich one fits?",
+     "answer": {
+      "ability": "count-lines"
+     },
+     "seconds": 0.6
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"how many lines does names.txt have\"\nFill in for \"Count the lines, words and characters of a file\":\n- file: the name of the file, with its ending",
+     "answer": {
+      "file": "names.txt"
+     },
+     "seconds": 0.4
+    }
+   ],
+   "seconds": 1.1,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "count-lines"
+   }
+  },
+  {
+   "request": "does todo.txt mention the plumber",
+   "mode": "built",
+   "expect": "search-in-file",
+   "expectLinks": [],
+   "got": [
+    "search-in-file"
+   ],
+   "fields": {
+    "text": {
+     "got": "plumber",
+     "wanted": [
+      "plumber",
+      "the plumber"
+     ],
+     "right": true
+    },
+    "file": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Documents\\todo.txt",
+     "wanted": "todo.txt",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "search-in-file"
+   }
+  },
+  {
+   "request": "does todo.txt mention the plumber",
+   "mode": "alone",
+   "expect": "search-in-file",
+   "expectLinks": [],
+   "got": [
+    "search-in-file"
+   ],
+   "fields": {
+    "text": {
+     "got": "the plumber",
+     "wanted": [
+      "plumber",
+      "the plumber"
+     ],
+     "right": true
+    },
+    "file": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Documents\\todo.txt",
+     "wanted": "todo.txt",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- search-in-file: Finds the lines of one text file that hold a word or phrase.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"does todo.txt mention the plumber\"\nWhich one fits?",
+     "answer": {
+      "ability": "search-in-file"
+     },
+     "seconds": 0.6
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"does todo.txt mention the plumber\"\nFill in for \"Search for text in one file\":\n- text: the word or words to look for, exactly as the user said them\n- file: the name of the file, with its ending",
+     "answer": {
+      "text": "the plumber",
+      "file": "todo.txt"
+     },
+     "seconds": 0.6
+    }
+   ],
+   "seconds": 1.3,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "search-in-file"
+   }
+  },
+  {
+   "request": "search my recipes folder for the word garlic",
+   "mode": "built",
+   "expect": "search-text",
+   "expectLinks": [],
+   "got": [
+    "search-text"
+   ],
+   "fields": {
+    "text": {
+     "got": "garlic",
+     "wanted": "garlic",
+     "right": true
+    },
+    "folder": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Documents\\recipes",
+     "wanted": "recipes",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "search-text"
+   }
+  },
+  {
+   "request": "search my recipes folder for the word garlic",
+   "mode": "alone",
+   "expect": "search-text",
+   "expectLinks": [],
+   "got": [
+    "search-text"
+   ],
+   "fields": {
+    "text": {
+     "got": "garlic",
+     "wanted": "garlic",
+     "right": true
+    },
+    "folder": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Documents\\recipes",
+     "wanted": "recipes",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- search-text: Finds the lines that hold a word or phrase in the files of a folder and of the folders below it.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"search my recipes folder for the word garlic\"\nWhich one fits?",
+     "answer": {
+      "ability": "search-text"
+     },
+     "seconds": 0.7
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"search my recipes folder for the word garlic\"\nFill in for \"Search for text in the files of a folder\":\n- text: the word or words to look for, exactly as the user said them\n- folder: the name of the folder",
+     "answer": {
+      "text": "garlic",
+      "folder": "recipes"
+     },
+     "seconds": 0.6
+    }
+   ],
+   "seconds": 1.3,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "search-text"
+   }
+  },
+  {
+   "request": "which css files in my code folder contain the word margin",
+   "mode": "built",
+   "expect": "search-text",
+   "expectLinks": [],
+   "got": [
+    "search-text"
+   ],
+   "fields": {
+    "text": {
+     "got": "margin",
+     "wanted": "margin",
+     "right": true
+    },
+    "folder": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Documents\\code",
+     "wanted": "code",
+     "right": true
+    },
+    "files": {
+     "got": "*.css",
+     "wanted": "*.css",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "search-text"
+   }
+  },
+  {
+   "request": "which css files in my code folder contain the word margin",
+   "mode": "alone",
+   "expect": "search-text",
+   "expectLinks": [],
+   "got": [],
+   "fields": {
+    "text": {
+     "got": null,
+     "wanted": "margin",
+     "right": false
+    },
+    "folder": {
+     "got": null,
+     "wanted": "code",
+     "right": false
+    },
+    "files": {
+     "got": null,
+     "wanted": "*.css",
+     "right": false
+    }
+   },
+   "abilityRight": false,
+   "linksRight": true,
+   "right": false,
+   "none": false,
+   "error": "AbilityError: There is no such file in C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Documents\\code. Nothing was run.",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- search-text: Finds the lines that hold a word or phrase in the files of a folder and of the folders below it.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"which css files in my code folder contain the word margin\"\nWhich one fits?",
+     "answer": {
+      "ability": "search-text"
+     },
+     "seconds": 0.5
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"which css files in my code folder contain the word margin\"\nFill in for \"Search for text in the files of a folder\":\n- text: the word or words to look for, exactly as the user said them\n- folder: the name of the folder\n- files: which files, as a kind of file",
+     "answer": {
+      "text": "margin",
+      "folder": "code",
+      "files": "css files"
+     },
+     "seconds": 0.8
+    }
+   ],
+   "seconds": 1.3,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "search-text"
+   }
+  },
+  {
+   "request": "how big is my downloads folder",
+   "mode": "built",
+   "expect": "folder-size",
+   "expectLinks": [],
+   "got": [
+    "folder-size"
+   ],
+   "fields": {
+    "folder": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Downloads",
+     "wanted": "Downloads",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "folder-size"
+   }
+  },
+  {
+   "request": "how big is my downloads folder",
+   "mode": "alone",
+   "expect": "folder-size",
+   "expectLinks": [],
+   "got": [
+    "folder-size"
+   ],
+   "fields": {
+    "folder": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Downloads",
+     "wanted": "Downloads",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- folder-size: Adds up the sizes of all files in a folder and the folders below it.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"how big is my downloads folder\"\nWhich one fits?",
+     "answer": {
+      "ability": "folder-size"
+     },
+     "seconds": 0.7
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"how big is my downloads folder\"\nFill in for \"Say how much room a folder takes\":\n- folder: the name of the folder",
+     "answer": {
+      "folder": "downloads"
+     },
+     "seconds": 0.5
+    }
+   ],
+   "seconds": 1.1,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "folder-size"
+   }
+  },
+  {
+   "request": "what are the three biggest files in music",
+   "mode": "built",
+   "expect": "largest-files",
+   "expectLinks": [],
+   "got": [
+    "largest-files"
+   ],
+   "fields": {
+    "folder": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Music",
+     "wanted": "Music",
+     "right": true
+    },
+    "count": {
+     "got": 3,
+     "wanted": 3,
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "largest-files"
+   }
+  },
+  {
+   "request": "what are the three biggest files in music",
+   "mode": "alone",
+   "expect": "largest-files",
+   "expectLinks": [],
+   "got": [
+    "largest-files"
+   ],
+   "fields": {
+    "folder": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Music",
+     "wanted": "Music",
+     "right": true
+    },
+    "count": {
+     "got": 3,
+     "wanted": 3,
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- largest-files: Names the largest files in a folder and the folders below it, the largest first.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"what are the three biggest files in music\"\nWhich one fits?",
+     "answer": {
+      "ability": "largest-files"
+     },
+     "seconds": 0.7
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"what are the three biggest files in music\"\nFill in for \"Find the largest files in a folder\":\n- folder: the name of the folder\n- count: how many",
+     "answer": {
+      "folder": "music",
+      "count": 3
+     },
+     "seconds": 0.6
+    }
+   ],
+   "seconds": 1.3,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "largest-files"
+   }
+  },
+  {
+   "request": "are there duplicates in my downloads folder",
+   "mode": "built",
+   "expect": "duplicate-files",
+   "expectLinks": [],
+   "got": [
+    "duplicate-files"
+   ],
+   "fields": {
+    "folder": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Downloads",
+     "wanted": "Downloads",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "duplicate-files"
+   }
+  },
+  {
+   "request": "are there duplicates in my downloads folder",
+   "mode": "alone",
+   "expect": "duplicate-files",
+   "expectLinks": [],
+   "got": [
+    "duplicate-files"
+   ],
+   "fields": {
+    "folder": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Downloads",
+     "wanted": "Downloads",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- duplicate-files: Finds files in a folder and the folders below it that hold exactly the same content.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"are there duplicates in my downloads folder\"\nWhich one fits?",
+     "answer": {
+      "ability": "duplicate-files"
+     },
+     "seconds": 0.7
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"are there duplicates in my downloads folder\"\nFill in for \"Find files that are the same\":\n- folder: the name of the folder",
+     "answer": {
+      "folder": "downloads"
+     },
+     "seconds": 0.5
+    }
+   ],
+   "seconds": 1.1,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "duplicate-files"
+   }
+  },
+  {
+   "request": "show me the differences between v1.txt and v2.txt",
+   "mode": "built",
+   "expect": "compare-files",
+   "expectLinks": [],
+   "got": [
+    "compare-files"
+   ],
+   "fields": {
+    "first": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Documents\\v1.txt",
+     "wanted": "v1.txt",
+     "right": true
+    },
+    "second": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Documents\\v2.txt",
+     "wanted": "v2.txt",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "compare-files"
+   }
+  },
+  {
+   "request": "show me the differences between v1.txt and v2.txt",
+   "mode": "alone",
+   "expect": "compare-files",
+   "expectLinks": [],
+   "got": [
+    "compare-files"
+   ],
+   "fields": {
+    "first": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Documents\\v1.txt",
+     "wanted": "v1.txt",
+     "right": true
+    },
+    "second": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Documents\\v2.txt",
+     "wanted": "v2.txt",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- compare-files: Says which lines are in one of two text files and not in the other.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"show me the differences between v1.txt and v2.txt\"\nWhich one fits?",
+     "answer": {
+      "ability": "compare-files"
+     },
+     "seconds": 0.7
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"show me the differences between v1.txt and v2.txt\"\nFill in for \"Compare two text files\":\n- first: the name of the first file, with its ending\n- second: the name of the second file, with its ending",
+     "answer": {
+      "first": "v1.txt",
+      "second": "v2.txt"
+     },
+     "seconds": 0.7
+    }
+   ],
+   "seconds": 1.4,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "compare-files"
+   }
+  },
+  {
+   "request": "what does the language key say in config.json",
+   "mode": "built",
+   "expect": "json-value",
+   "expectLinks": [],
+   "got": [
+    "json-value"
+   ],
+   "fields": {
+    "file": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Documents\\config.json",
+     "wanted": "config.json",
+     "right": true
+    },
+    "key": {
+     "got": "language",
+     "wanted": "language",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 1,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"what does the language key say in config.json\"\nFill in for \"Read a value from a JSON file\":\n- key: the key, as the user said it; a dot goes down a level",
+     "answer": {
+      "key": "language"
+     },
+     "seconds": 0.4
+    }
+   ],
+   "seconds": 0.5,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "json-value"
+   }
+  },
+  {
+   "request": "what does the language key say in config.json",
+   "mode": "alone",
+   "expect": "json-value",
+   "expectLinks": [],
+   "got": [
+    "json-value"
+   ],
+   "fields": {
+    "file": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Documents\\config.json",
+     "wanted": "config.json",
+     "right": true
+    },
+    "key": {
+     "got": "language",
+     "wanted": "language",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- json-value: Says what stands under a key of a JSON file.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"what does the language key say in config.json\"\nWhich one fits?",
+     "answer": {
+      "ability": "json-value"
+     },
+     "seconds": 0.6
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"what does the language key say in config.json\"\nFill in for \"Read a value from a JSON file\":\n- file: the name of the file, with its ending\n- key: the key, as the user said it; a dot goes down a level",
+     "answer": {
+      "file": "config.json",
+      "key": "language"
+     },
+     "seconds": 0.6
+    }
+   ],
+   "seconds": 1.3,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "json-value"
+   }
+  },
+  {
+   "request": "read the first row of people.csv",
+   "mode": "built",
+   "expect": "csv-rows",
+   "expectLinks": [],
+   "got": [
+    "csv-rows"
+   ],
+   "fields": {
+    "file": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Documents\\people.csv",
+     "wanted": "people.csv",
+     "right": true
+    },
+    "count": {
+     "got": 1,
+     "wanted": 1,
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "csv-rows"
+   }
+  },
+  {
+   "request": "read the first row of people.csv",
+   "mode": "alone",
+   "expect": "csv-rows",
+   "expectLinks": [],
+   "got": [
+    "csv-rows"
+   ],
+   "fields": {
+    "file": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Documents\\people.csv",
+     "wanted": "people.csv",
+     "right": true
+    },
+    "count": {
+     "got": 1,
+     "wanted": 1,
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- csv-rows: Reads the first rows of a table kept as a CSV file, each value with its column's name.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"read the first row of people.csv\"\nWhich one fits?",
+     "answer": {
+      "ability": "csv-rows"
+     },
+     "seconds": 0.7
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"read the first row of people.csv\"\nFill in for \"Read the first rows of a CSV file\":\n- file: the name of the file, with its ending\n- count: how many",
+     "answer": {
+      "file": "people.csv",
+      "count": 1
+     },
+     "seconds": 0.6
+    }
+   ],
+   "seconds": 1.3,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "csv-rows"
+   }
+  },
+  {
+   "request": "sort the lines of names.txt for me",
+   "mode": "built",
+   "expect": "sorted-lines",
+   "expectLinks": [],
+   "got": [
+    "sorted-lines"
+   ],
+   "fields": {
+    "file": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Documents\\names.txt",
+     "wanted": "names.txt",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "sorted-lines"
+   }
+  },
+  {
+   "request": "sort the lines of names.txt for me",
+   "mode": "alone",
+   "expect": "sorted-lines",
+   "expectLinks": [],
+   "got": [
+    "sorted-lines"
+   ],
+   "fields": {
+    "file": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Documents\\names.txt",
+     "wanted": "names.txt",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- sorted-lines: Gives the lines of a text file in alphabetical order, each once. The file is not changed.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"sort the lines of names.txt for me\"\nWhich one fits?",
+     "answer": {
+      "ability": "sorted-lines"
+     },
+     "seconds": 0.7
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"sort the lines of names.txt for me\"\nFill in for \"Sort the lines of a file\":\n- file: the name of the file, with its ending",
+     "answer": {
+      "file": "names.txt"
+     },
+     "seconds": 0.5
+    }
+   ],
+   "seconds": 1.2,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "sorted-lines"
+   }
+  },
+  {
+   "request": "how large is guide.pdf",
+   "mode": "built",
+   "expect": "file-facts",
+   "expectLinks": [],
+   "got": [
+    "file-facts"
+   ],
+   "fields": {
+    "file": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Downloads\\guide.pdf",
+     "wanted": "guide.pdf",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "file-facts"
+   }
+  },
+  {
+   "request": "how large is guide.pdf",
+   "mode": "alone",
+   "expect": "file-facts",
+   "expectLinks": [],
+   "got": [
+    "file-facts"
+   ],
+   "fields": {
+    "file": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Downloads\\guide.pdf",
+     "wanted": "guide.pdf",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- file-facts: Says how large a file is, when it was made and when it was last changed.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"how large is guide.pdf\"\nWhich one fits?",
+     "answer": {
+      "ability": "file-facts"
+     },
+     "seconds": 0.7
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"how large is guide.pdf\"\nFill in for \"Say a file's size and dates\":\n- file: the name of the file, with its ending",
+     "answer": {
+      "file": "guide.pdf"
+     },
+     "seconds": 0.4
+    }
+   ],
+   "seconds": 1.1,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "file-facts"
+   }
+  },
+  {
+   "request": "is the bluetooth support service running",
+   "mode": "built",
+   "expect": "service-state",
+   "expectLinks": [],
+   "got": [
+    "service-state"
+   ],
+   "fields": {
+    "name": {
+     "got": "bluetooth support",
+     "wanted": [
+      "bluetooth support"
+     ],
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "service-state"
+   }
+  },
+  {
+   "request": "is the bluetooth support service running",
+   "mode": "alone",
+   "expect": "service-state",
+   "expectLinks": [],
+   "got": [
+    "service-state"
+   ],
+   "fields": {
+    "name": {
+     "got": "bluetooth support",
+     "wanted": [
+      "bluetooth support"
+     ],
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- service-state: Says whether a service is running and how it starts.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"is the bluetooth support service running\"\nWhich one fits?",
+     "answer": {
+      "ability": "service-state"
+     },
+     "seconds": 0.6
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"is the bluetooth support service running\"\nFill in for \"Say whether one service is running\":\n- name: the service's name or a part of it, without the word service",
+     "answer": {
+      "name": "bluetooth support"
+     },
+     "seconds": 0.5
+    }
+   ],
+   "seconds": 1.1,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "service-state"
+   }
+  },
+  {
+   "request": "which services are running",
+   "mode": "built",
+   "expect": "services-list",
+   "expectLinks": [],
+   "got": [
+    "services-list"
+   ],
+   "fields": {
+    "status": {
+     "got": "Running",
+     "wanted": "Running",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "services-list"
+   }
+  },
+  {
+   "request": "which services are running",
+   "mode": "alone",
+   "expect": "services-list",
+   "expectLinks": [],
+   "got": [
+    "services-list"
+   ],
+   "fields": {
+    "status": {
+     "got": "Running",
+     "wanted": "Running",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- services-list: Lists Windows' services that are running, or those that are stopped.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"which services are running\"\nWhich one fits?",
+     "answer": {
+      "ability": "services-list"
+     },
+     "seconds": 0.6
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"which services are running\"\nFill in for \"List the services that are running or stopped\":\n- status: running or stopped",
+     "answer": {
+      "status": "Running"
+     },
+     "seconds": 0.5
+    }
+   ],
+   "seconds": 1.1,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "services-list"
+   }
+  },
+  {
+   "request": "what are the three programs using the most memory",
+   "mode": "built",
+   "expect": "busiest-programs",
+   "expectLinks": [],
+   "got": [
+    "busiest-programs"
+   ],
+   "fields": {
+    "count": {
+     "got": 3,
+     "wanted": 3,
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "busiest-programs"
+   }
+  },
+  {
+   "request": "what are the three programs using the most memory",
+   "mode": "alone",
+   "expect": "busiest-programs",
+   "expectLinks": [],
+   "got": [
+    "busiest-programs"
+   ],
+   "fields": {
+    "count": {
+     "got": 3,
+     "wanted": 3,
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- busiest-programs: Names the running programs that use the most memory, the largest first.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"what are the three programs using the most memory\"\nWhich one fits?",
+     "answer": {
+      "ability": "busiest-programs"
+     },
+     "seconds": 0.6
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"what are the three programs using the most memory\"\nFill in for \"Find the programs that use the most memory\":\n- count: how many",
+     "answer": {
+      "count": 3
+     },
+     "seconds": 0.4
+    }
+   ],
+   "seconds": 1.1,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "busiest-programs"
+   }
+  },
+  {
+   "request": "what starts automatically with windows",
+   "mode": "built",
+   "expect": "startup-programs",
+   "expectLinks": [],
+   "got": [
+    "startup-programs"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "startup-programs"
+   }
+  },
+  {
+   "request": "what starts automatically with windows",
+   "mode": "alone",
+   "expect": "startup-programs",
+   "expectLinks": [],
+   "got": [
+    "startup-programs"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 1,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- startup-programs: Lists the programs that start by themselves when you sign in to Windows.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"what starts automatically with windows\"\nWhich one fits?",
+     "answer": {
+      "ability": "startup-programs"
+     },
+     "seconds": 0.6
+    }
+   ],
+   "seconds": 0.6,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "startup-programs"
+   }
+  },
+  {
+   "request": "show me five errors from the system log",
+   "mode": "built",
+   "expect": "event-log-errors",
+   "expectLinks": [],
+   "got": [
+    "event-log-errors"
+   ],
+   "fields": {
+    "log": {
+     "got": "System",
+     "wanted": "System",
+     "right": true
+    },
+    "count": {
+     "got": 5,
+     "wanted": 5,
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "event-log-errors"
+   }
+  },
+  {
+   "request": "show me five errors from the system log",
+   "mode": "alone",
+   "expect": "event-log-errors",
+   "expectLinks": [],
+   "got": [
+    "event-log-errors"
+   ],
+   "fields": {
+    "log": {
+     "got": "System",
+     "wanted": "System",
+     "right": true
+    },
+    "count": {
+     "got": 5,
+     "wanted": 5,
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- event-log-errors: Reads the latest errors from Windows' System or Application event log.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"show me five errors from the system log\"\nWhich one fits?",
+     "answer": {
+      "ability": "event-log-errors"
+     },
+     "seconds": 0.6
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"show me five errors from the system log\"\nFill in for \"Read the latest errors of Windows' event log\":\n- log: which log\n- count: how many",
+     "answer": {
+      "log": "System",
+      "count": 5
+     },
+     "seconds": 0.6
+    }
+   ],
+   "seconds": 1.3,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "event-log-errors"
+   }
+  },
+  {
+   "request": "is curl on this computer",
+   "mode": "built",
+   "expect": "command-here",
+   "expectLinks": [],
+   "got": [
+    "command-here"
+   ],
+   "fields": {
+    "name": {
+     "got": "curl",
+     "wanted": "curl",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "command-here"
+   }
+  },
+  {
+   "request": "is curl on this computer",
+   "mode": "alone",
+   "expect": "command-here",
+   "expectLinks": [],
+   "got": [
+    "command-here"
+   ],
+   "fields": {
+    "name": {
+     "got": "curl",
+     "wanted": "curl",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- command-here: Says whether a command-line tool or a PowerShell command of a given name is on this computer, and what is closest to it where it is not.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"is curl on this computer\"\nWhich one fits?",
+     "answer": {
+      "ability": "command-here"
+     },
+     "seconds": 0.7
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"is curl on this computer\"\nFill in for \"Say whether a command or tool is on this computer\":\n- name: the command's or tool's name",
+     "answer": {
+      "name": "curl"
+     },
+     "seconds": 0.4
+    }
+   ],
+   "seconds": 1.2,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "command-here"
+   }
+  },
+  {
+   "request": "what does Get-Service do",
+   "mode": "built",
+   "expect": "command-facts",
+   "expectLinks": [],
+   "got": [
+    "command-facts"
+   ],
+   "fields": {
+    "command": {
+     "got": "Get-Service",
+     "wanted": "Get-Service",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "command-facts"
+   }
+  },
+  {
+   "request": "what does Get-Service do",
+   "mode": "alone",
+   "expect": "command-facts",
+   "expectLinks": [],
+   "got": [
+    "command-facts"
+   ],
+   "fields": {
+    "command": {
+     "got": "Get-Service",
+     "wanted": "Get-Service",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- command-facts: Says what one PowerShell command does and which parameters it takes, from the help on this computer.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"what does Get-Service do\"\nWhich one fits?",
+     "answer": {
+      "ability": "command-facts"
+     },
+     "seconds": 0.7
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"what does Get-Service do\"\nFill in for \"Say what a PowerShell command does\":\n- command: the command's name, as Verb-Noun",
+     "answer": {
+      "command": "Get-Service"
+     },
+     "seconds": 0.5
+    }
+   ],
+   "seconds": 1.2,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "command-facts"
+   }
+  },
+  {
+   "request": "use powershell to see if firefox is running",
+   "mode": "built",
+   "expect": "program-running",
+   "expectLinks": [],
+   "got": [
+    "program-running"
+   ],
+   "fields": {
+    "name": {
+     "got": "firefox",
+     "wanted": "firefox",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 1,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"use powershell to see if firefox is running\"\nFill in for \"Say whether a program is running\":\n- name: the program's name, without .exe",
+     "answer": {
+      "name": "firefox"
+     },
+     "seconds": 0.4
+    }
+   ],
+   "seconds": 0.4,
+   "wish": {
+    "job": "ps_look",
+    "explicit": true,
+    "ability": "program-running"
+   }
+  },
+  {
+   "request": "use powershell to see if firefox is running",
+   "mode": "alone",
+   "expect": "program-running",
+   "expectLinks": [],
+   "got": [
+    "program-running"
+   ],
+   "fields": {
+    "name": {
+     "got": "firefox",
+     "wanted": "firefox",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- program-running: Says whether a program of a given name is running, and how many copies.\n- last-restart: Says when the computer was last started.\n- busiest-programs: Names the running programs that use the most memory, the largest first.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"use powershell to see if firefox is running\"\nWhich one fits?",
+     "answer": {
+      "ability": "program-running"
+     },
+     "seconds": 0.6
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"use powershell to see if firefox is running\"\nFill in for \"Say whether a program is running\":\n- name: the program's name, without .exe",
+     "answer": {
+      "name": "firefox"
+     },
+     "seconds": 0.3
+    }
+   ],
+   "seconds": 1.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": true,
+    "ability": "program-running"
+   }
+  },
+  {
+   "request": "with powershell, list the two newest files in my documents folder",
+   "mode": "built",
+   "expect": "newest-files",
+   "expectLinks": [],
+   "got": [
+    "newest-files"
+   ],
+   "fields": {
+    "folder": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Documents",
+     "wanted": "Documents",
+     "right": true
+    },
+    "count": {
+     "got": 2,
+     "wanted": 2,
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": true,
+    "ability": "newest-files"
+   }
+  },
+  {
+   "request": "with powershell, list the two newest files in my documents folder",
+   "mode": "alone",
+   "expect": "newest-files",
+   "expectLinks": [],
+   "got": [
+    "newest-files"
+   ],
+   "fields": {
+    "folder": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Documents",
+     "wanted": "Documents",
+     "right": true
+    },
+    "count": {
+     "got": 2,
+     "wanted": 2,
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- newest-files: Names the files in a folder and the folders below it that were changed last, the newest first.\n- zip-files: Packs a folder of yours into a new zip file. The folder stays as it is.\n- make-text-file: Makes a new text file with a text you give, in one of your own folders.\n- make-folder: Makes a new, empty folder in one of your own folders.\n- count-files: Counts the files in a folder and the folders below it, all of them or those of one kind.\n- files-by-name: Lists the files in a folder and the folders below it whose names fit a pattern.\n- duplicate-files: Finds files in a folder and the folders below it that hold exactly the same content.\n- list-folder: Lists the files and folders directly in a folder.\n- files-by-type: Says how many files of each kind, by the ending of the name, a folder and the folders below it hold.\n- largest-files: Names the largest files in a folder and the folders below it, the largest first.\n- search-text: Finds the lines that hold a word or phrase in the files of a folder and of the folders below it.\n- folder-size: Adds up the sizes of all files in a folder and the folders below it.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"with powershell, list the two newest files in my documents folder\"\nWhich one fits?",
+     "answer": {
+      "ability": "newest-files"
+     },
+     "seconds": 0.7
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"with powershell, list the two newest files in my documents folder\"\nFill in for \"Find the files changed most recently\":\n- folder: the name of the folder\n- count: how many",
+     "answer": {
+      "folder": "documents",
+      "count": 2
+     },
+     "seconds": 0.6
+    }
+   ],
+   "seconds": 1.3,
+   "wish": {
+    "job": "ps_look",
+    "explicit": true,
+    "ability": "newest-files"
+   }
+  },
+  {
+   "request": "use powershell to count the pdf files in my downloads folder",
+   "mode": "built",
+   "expect": "count-files",
+   "expectLinks": [],
+   "got": [
+    "count-files"
+   ],
+   "fields": {
+    "folder": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Downloads",
+     "wanted": "Downloads",
+     "right": true
+    },
+    "files": {
+     "got": "*.pdf",
+     "wanted": "*.pdf",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": true,
+    "ability": "count-files"
+   }
+  },
+  {
+   "request": "use powershell to count the pdf files in my downloads folder",
+   "mode": "alone",
+   "expect": "count-files",
+   "expectLinks": [],
+   "got": [
+    "files-by-type"
+   ],
+   "fields": {
+    "folder": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Downloads",
+     "wanted": "Downloads",
+     "right": true
+    },
+    "files": {
+     "got": null,
+     "wanted": "*.pdf",
+     "right": false
+    }
+   },
+   "abilityRight": false,
+   "linksRight": true,
+   "right": false,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- count-files: Counts the files in a folder and the folders below it, all of them or those of one kind.\n- files-by-type: Says how many files of each kind, by the ending of the name, a folder and the folders below it hold.\n- files-by-name: Lists the files in a folder and the folders below it whose names fit a pattern.\n- duplicate-files: Finds files in a folder and the folders below it that hold exactly the same content.\n- newest-files: Names the files in a folder and the folders below it that were changed last, the newest first.\n- list-folder: Lists the files and folders directly in a folder.\n- largest-files: Names the largest files in a folder and the folders below it, the largest first.\n- zip-files: Packs a folder of yours into a new zip file. The folder stays as it is.\n- search-text: Finds the lines that hold a word or phrase in the files of a folder and of the folders below it.\n- folder-size: Adds up the sizes of all files in a folder and the folders below it.\n- make-text-file: Makes a new text file with a text you give, in one of your own folders.\n- make-folder: Makes a new, empty folder in one of your own folders.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"use powershell to count the pdf files in my downloads folder\"\nWhich one fits?",
+     "answer": {
+      "ability": "files-by-type"
+     },
+     "seconds": 0.7
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"use powershell to count the pdf files in my downloads folder\"\nFill in for \"Count a folder's files by kind\":\n- folder: the name of the folder",
+     "answer": {
+      "folder": "downloads"
+     },
+     "seconds": 0.5
+    }
+   ],
+   "seconds": 1.2,
+   "wish": {
+    "job": "ps_look",
+    "explicit": true,
+    "ability": "count-files"
+   }
+  },
+  {
+   "request": "use powershell to list the md files in my recipes folder",
+   "mode": "built",
+   "expect": "files-by-name",
+   "expectLinks": [],
+   "got": [
+    "files-by-name"
+   ],
+   "fields": {
+    "folder": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Documents\\recipes",
+     "wanted": "recipes",
+     "right": true
+    },
+    "files": {
+     "got": "*.md",
+     "wanted": "*.md",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 1,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- count-files: Counts the files in a folder and the folders below it, all of them or those of one kind.\n- files-by-name: Lists the files in a folder and the folders below it whose names fit a pattern.\n- duplicate-files: Finds files in a folder and the folders below it that hold exactly the same content.\n- newest-files: Names the files in a folder and the folders below it that were changed last, the newest first.\n- list-folder: Lists the files and folders directly in a folder.\n- files-by-type: Says how many files of each kind, by the ending of the name, a folder and the folders below it hold.\n- largest-files: Names the largest files in a folder and the folders below it, the largest first.\n- zip-files: Packs a folder of yours into a new zip file. The folder stays as it is.\n- search-text: Finds the lines that hold a word or phrase in the files of a folder and of the folders below it.\n- folder-size: Adds up the sizes of all files in a folder and the folders below it.\n- make-text-file: Makes a new text file with a text you give, in one of your own folders.\n- make-folder: Makes a new, empty folder in one of your own folders.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"use powershell to list the md files in my recipes folder\"\nWhich one fits?",
+     "answer": {
+      "ability": "files-by-name"
+     },
+     "seconds": 0.7
+    }
+   ],
+   "seconds": 0.7,
+   "wish": {
+    "job": "ps_look",
+    "explicit": true,
+    "ability": "count-files"
+   }
+  },
+  {
+   "request": "use powershell to list the md files in my recipes folder",
+   "mode": "alone",
+   "expect": "files-by-name",
+   "expectLinks": [],
+   "got": [
+    "files-by-name"
+   ],
+   "fields": {
+    "folder": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Documents\\recipes",
+     "wanted": "recipes",
+     "right": true
+    },
+    "files": {
+     "got": "*.md",
+     "wanted": "*.md",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- count-files: Counts the files in a folder and the folders below it, all of them or those of one kind.\n- files-by-name: Lists the files in a folder and the folders below it whose names fit a pattern.\n- duplicate-files: Finds files in a folder and the folders below it that hold exactly the same content.\n- newest-files: Names the files in a folder and the folders below it that were changed last, the newest first.\n- list-folder: Lists the files and folders directly in a folder.\n- files-by-type: Says how many files of each kind, by the ending of the name, a folder and the folders below it hold.\n- largest-files: Names the largest files in a folder and the folders below it, the largest first.\n- zip-files: Packs a folder of yours into a new zip file. The folder stays as it is.\n- search-text: Finds the lines that hold a word or phrase in the files of a folder and of the folders below it.\n- folder-size: Adds up the sizes of all files in a folder and the folders below it.\n- make-text-file: Makes a new text file with a text you give, in one of your own folders.\n- make-folder: Makes a new, empty folder in one of your own folders.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"use powershell to list the md files in my recipes folder\"\nWhich one fits?",
+     "answer": {
+      "ability": "files-by-name"
+     },
+     "seconds": 0.4
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"use powershell to list the md files in my recipes folder\"\nFill in for \"Find files by a pattern of their name\":\n- folder: the name of the folder\n- files: which files, as a pattern of the name",
+     "answer": {
+      "folder": "recipes",
+      "files": "*.md"
+     },
+     "seconds": 0.6
+    }
+   ],
+   "seconds": 1.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": true,
+    "ability": "count-files"
+   }
+  },
+  {
+   "request": "zip my recipes folder as recipes-2026.zip",
+   "mode": "built",
+   "expect": "zip-files",
+   "expectLinks": [],
+   "got": [
+    "zip-files"
+   ],
+   "fields": {
+    "folder": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Documents\\recipes",
+     "wanted": "recipes",
+     "right": true
+    },
+    "archive": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Documents\\recipes-2026.zip",
+     "wanted": "recipes-2026.zip",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "run_powershell",
+    "explicit": false,
+    "ability": "zip-files"
+   }
+  },
+  {
+   "request": "zip my recipes folder as recipes-2026.zip",
+   "mode": "alone",
+   "expect": "zip-files",
+   "expectLinks": [],
+   "got": [
+    "zip-files"
+   ],
+   "fields": {
+    "folder": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Documents\\recipes",
+     "wanted": "recipes",
+     "right": true
+    },
+    "archive": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Documents\\recipes-2026.zip",
+     "wanted": "recipes-2026.zip",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- zip-files: Packs a folder of yours into a new zip file. The folder stays as it is.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"zip my recipes folder as recipes-2026.zip\"\nWhich one fits?",
+     "answer": {
+      "ability": "zip-files"
+     },
+     "seconds": 0.6
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"zip my recipes folder as recipes-2026.zip\"\nFill in for \"Pack a folder into a zip file\":\n- folder: the name of the folder\n- archive: what to call the zip file",
+     "answer": {
+      "folder": "recipes",
+      "archive": "recipes-2026.zip"
+     },
+     "seconds": 0.7
+    }
+   ],
+   "seconds": 1.4,
+   "wish": {
+    "job": "run_powershell",
+    "explicit": false,
+    "ability": "zip-files"
+   }
+  },
+  {
+   "request": "use powershell to make a new folder called letters in my documents",
+   "mode": "built",
+   "expect": "make-folder",
+   "expectLinks": [],
+   "got": [
+    "make-folder"
+   ],
+   "fields": {
+    "folder": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Documents\\letters",
+     "wanted": "letters",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "run_powershell",
+    "explicit": true,
+    "ability": "make-folder"
+   }
+  },
+  {
+   "request": "use powershell to make a new folder called letters in my documents",
+   "mode": "alone",
+   "expect": "make-folder",
+   "expectLinks": [],
+   "got": [
+    "make-folder"
+   ],
+   "fields": {
+    "folder": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Documents\\letters",
+     "wanted": "letters",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- make-folder: Makes a new, empty folder in one of your own folders.\n- files-by-name: Lists the files in a folder and the folders below it whose names fit a pattern.\n- make-text-file: Makes a new text file with a text you give, in one of your own folders.\n- zip-files: Packs a folder of yours into a new zip file. The folder stays as it is.\n- newest-files: Names the files in a folder and the folders below it that were changed last, the newest first.\n- list-folder: Lists the files and folders directly in a folder.\n- count-files: Counts the files in a folder and the folders below it, all of them or those of one kind.\n- duplicate-files: Finds files in a folder and the folders below it that hold exactly the same content.\n- folder-size: Adds up the sizes of all files in a folder and the folders below it.\n- files-by-type: Says how many files of each kind, by the ending of the name, a folder and the folders below it hold.\n- largest-files: Names the largest files in a folder and the folders below it, the largest first.\n- search-text: Finds the lines that hold a word or phrase in the files of a folder and of the folders below it.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"use powershell to make a new folder called letters in my documents\"\nWhich one fits?",
+     "answer": {
+      "ability": "make-folder"
+     },
+     "seconds": 0.7
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"use powershell to make a new folder called letters in my documents\"\nFill in for \"Make a folder\":\n- folder: what to call the new folder",
+     "answer": {
+      "folder": "letters"
+     },
+     "seconds": 0.5
+    }
+   ],
+   "seconds": 1.2,
+   "wish": {
+    "job": "run_powershell",
+    "explicit": true,
+    "ability": "make-folder"
+   }
+  },
+  {
+   "request": "use powershell to copy todo.txt to todo-backup.txt",
+   "mode": "built",
+   "expect": "copy-file",
+   "expectLinks": [],
+   "got": [
+    "copy-file"
+   ],
+   "fields": {
+    "file": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Documents\\todo.txt",
+     "wanted": "todo.txt",
+     "right": true
+    },
+    "target": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Documents\\todo-backup.txt",
+     "wanted": "todo-backup.txt",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "run_powershell",
+    "explicit": true,
+    "ability": "copy-file"
+   }
+  },
+  {
+   "request": "use powershell to copy todo.txt to todo-backup.txt",
+   "mode": "alone",
+   "expect": "copy-file",
+   "expectLinks": [],
+   "got": [
+    "copy-file"
+   ],
+   "fields": {
+    "file": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Documents\\todo.txt",
+     "wanted": "todo.txt",
+     "right": true
+    },
+    "target": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Documents\\todo-backup.txt",
+     "wanted": "todo-backup.txt",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- copy-file: Copies a file of yours to a new name or into another of your folders.\n- append-line: Adds one line to the end of a text file of yours. A copy of the file is kept first.\n- program-running: Says whether a program of a given name is running, and how many copies.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"use powershell to copy todo.txt to todo-backup.txt\"\nWhich one fits?",
+     "answer": {
+      "ability": "copy-file"
+     },
+     "seconds": 0.6
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"use powershell to copy todo.txt to todo-backup.txt\"\nFill in for \"Copy a file\":\n- file: the name of the file, with its ending\n- target: what to call the copy, with its ending",
+     "answer": {
+      "file": "todo.txt",
+      "target": "todo-backup.txt"
+     },
+     "seconds": 0.7
+    }
+   ],
+   "seconds": 1.3,
+   "wish": {
+    "job": "run_powershell",
+    "explicit": true,
+    "ability": "copy-file"
+   }
+  },
+  {
+   "request": "use powershell to rename v1.txt to first-version.txt",
+   "mode": "built",
+   "expect": "rename-file",
+   "expectLinks": [],
+   "got": [
+    "rename-file"
+   ],
+   "fields": {
+    "file": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Documents\\v1.txt",
+     "wanted": "v1.txt",
+     "right": true
+    },
+    "name": {
+     "got": "first-version.txt",
+     "wanted": "first-version.txt",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "run_powershell",
+    "explicit": true,
+    "ability": "rename-file"
+   }
+  },
+  {
+   "request": "use powershell to rename v1.txt to first-version.txt",
+   "mode": "alone",
+   "expect": "rename-file",
+   "expectLinks": [],
+   "got": [
+    "rename-file"
+   ],
+   "fields": {
+    "file": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Documents\\v1.txt",
+     "wanted": "v1.txt",
+     "right": true
+    },
+    "name": {
+     "got": "first-version.txt",
+     "wanted": "first-version.txt",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- rename-file: Gives a file of yours another name.\n- bios-facts: Says the maker, version and date of the computer's BIOS.\n- windows-version: Says the name, version and build of Windows.\n- powershell-version: Says the version of Windows PowerShell on this computer.\n- first-lines: Gives the first lines of a text file, word for word.\n- csv-rows: Reads the first rows of a table kept as a CSV file, each value with its column's name.\n- graphics-card: Names the graphics adapters, with the driver's version.\n- installed-updates: Lists the updates Windows itself reports as installed, the latest first.\n- append-line: Adds one line to the end of a text file of yours. A copy of the file is kept first.\n- busiest-programs: Names the running programs that use the most memory, the largest first.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"use powershell to rename v1.txt to first-version.txt\"\nWhich one fits?",
+     "answer": {
+      "ability": "rename-file"
+     },
+     "seconds": 0.7
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"use powershell to rename v1.txt to first-version.txt\"\nFill in for \"Rename a file\":\n- file: the name of the file, with its ending\n- name: the new name, with its ending",
+     "answer": {
+      "file": "v1.txt",
+      "name": "first-version.txt"
+     },
+     "seconds": 0.7
+    }
+   ],
+   "seconds": 1.4,
+   "wish": {
+    "job": "run_powershell",
+    "explicit": true,
+    "ability": "rename-file"
+   }
+  },
+  {
+   "request": "with powershell, add the line water the plants to todo.txt",
+   "mode": "built",
+   "expect": "append-line",
+   "expectLinks": [],
+   "got": [
+    "append-line"
+   ],
+   "fields": {
+    "text": {
+     "got": "water the plants",
+     "wanted": "water the plants",
+     "right": true
+    },
+    "file": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Documents\\todo.txt",
+     "wanted": "todo.txt",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "run_powershell",
+    "explicit": true,
+    "ability": "append-line"
+   }
+  },
+  {
+   "request": "with powershell, add the line water the plants to todo.txt",
+   "mode": "alone",
+   "expect": "append-line",
+   "expectLinks": [],
+   "got": [
+    "append-line"
+   ],
+   "fields": {
+    "text": {
+     "got": "water the plants",
+     "wanted": "water the plants",
+     "right": true
+    },
+    "file": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Documents\\todo.txt",
+     "wanted": "todo.txt",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- append-line: Adds one line to the end of a text file of yours. A copy of the file is kept first.\n- sorted-lines: Gives the lines of a text file in alphabetical order, each once. The file is not changed.\n- count-lines: Says how many lines, words and characters a text file has.\n- first-lines: Gives the first lines of a text file, word for word.\n- search-in-file: Finds the lines of one text file that hold a word or phrase.\n- last-lines: Gives the last lines of a text file, word for word, as for a log.\n- path-folders: Lists the folders Windows looks through for a command, one to a line.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"with powershell, add the line water the plants to todo.txt\"\nWhich one fits?",
+     "answer": {
+      "ability": "append-line"
+     },
+     "seconds": 0.7
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"with powershell, add the line water the plants to todo.txt\"\nFill in for \"Add a line to the end of a text file\":\n- text: the line to add\n- file: the name of the file, with its ending",
+     "answer": {
+      "text": "water the plants",
+      "file": "todo.txt"
+     },
+     "seconds": 0.7
+    }
+   ],
+   "seconds": 1.4,
+   "wish": {
+    "job": "run_powershell",
+    "explicit": true,
+    "ability": "append-line"
+   }
+  },
+  {
+   "request": "use powershell to put the text back at five on the clipboard",
+   "mode": "built",
+   "expect": "text-to-clipboard",
+   "expectLinks": [],
+   "got": [
+    "text-to-clipboard"
+   ],
+   "fields": {
+    "text": {
+     "got": "back at five",
+     "wanted": "back at five",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "run_powershell",
+    "explicit": true,
+    "ability": "text-to-clipboard"
+   }
+  },
+  {
+   "request": "use powershell to put the text back at five on the clipboard",
+   "mode": "alone",
+   "expect": "text-to-clipboard",
+   "expectLinks": [],
+   "got": [
+    "text-to-clipboard"
+   ],
+   "fields": {
+    "text": {
+     "got": "five",
+     "wanted": "back at five",
+     "right": false
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": false,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- text-to-clipboard: Puts a text you give on the clipboard, in place of what is there.\n- make-text-file: Makes a new text file with a text you give, in one of your own folders.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"use powershell to put the text back at five on the clipboard\"\nWhich one fits?",
+     "answer": {
+      "ability": "text-to-clipboard"
+     },
+     "seconds": 0.7
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"use powershell to put the text back at five on the clipboard\"\nFill in for \"Put a text on the clipboard\":\n- text: the text to put on the clipboard",
+     "answer": {
+      "text": "five"
+     },
+     "seconds": 0.5
+    }
+   ],
+   "seconds": 1.2,
+   "wish": {
+    "job": "run_powershell",
+    "explicit": true,
+    "ability": "text-to-clipboard"
+   }
+  },
+  {
+   "request": "use powershell to make a text file called note.txt that says call mum",
+   "mode": "built",
+   "expect": "make-text-file",
+   "expectLinks": [],
+   "got": [
+    "make-text-file"
+   ],
+   "fields": {
+    "text": {
+     "got": "call mum",
+     "wanted": "call mum",
+     "right": true
+    },
+    "file": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Documents\\note.txt",
+     "wanted": "note.txt",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [
+    "No folder was named for it, so it goes into C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Documents."
+   ],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "run_powershell",
+    "explicit": true,
+    "ability": "make-text-file"
+   }
+  },
+  {
+   "request": "use powershell to make a text file called note.txt that says call mum",
+   "mode": "alone",
+   "expect": "make-text-file",
+   "expectLinks": [],
+   "got": [
+    "make-text-file"
+   ],
+   "fields": {
+    "text": {
+     "got": "call mum",
+     "wanted": "call mum",
+     "right": true
+    },
+    "file": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Documents\\note.txt",
+     "wanted": "note.txt",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [
+    "No folder was named for it, so it goes into C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Documents."
+   ],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- make-text-file: Makes a new text file with a text you give, in one of your own folders.\n- first-lines: Gives the first lines of a text file, word for word.\n- append-line: Adds one line to the end of a text file of yours. A copy of the file is kept first.\n- sorted-lines: Gives the lines of a text file in alphabetical order, each once. The file is not changed.\n- last-lines: Gives the last lines of a text file, word for word, as for a log.\n- zip-files: Packs a folder of yours into a new zip file. The folder stays as it is.\n- search-in-file: Finds the lines of one text file that hold a word or phrase.\n- count-lines: Says how many lines, words and characters a text file has.\n- make-folder: Makes a new, empty folder in one of your own folders.\n- rename-file: Gives a file of yours another name.\n- copy-file: Copies a file of yours to a new name or into another of your folders.\n- file-facts: Says how large a file is, when it was made and when it was last changed.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"use powershell to make a text file called note.txt that says call mum\"\nWhich one fits?",
+     "answer": {
+      "ability": "make-text-file"
+     },
+     "seconds": 0.7
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"use powershell to make a text file called note.txt that says call mum\"\nFill in for \"Make a text file\":\n- text: the text to put into the file\n- file: what to call the new file, with its ending",
+     "answer": {
+      "text": "call mum",
+      "file": "note.txt"
+     },
+     "seconds": 0.7
+    }
+   ],
+   "seconds": 1.4,
+   "wish": {
+    "job": "run_powershell",
+    "explicit": true,
+    "ability": "make-text-file"
+   }
+  },
+  {
+   "request": "list the running services and save them as running.csv",
+   "mode": "built",
+   "expect": "services-list",
+   "expectLinks": [
+    "save-as-file"
+   ],
+   "got": [
+    "services-list",
+    "save-as-file"
+   ],
+   "fields": {
+    "status": {
+     "got": "Running",
+     "wanted": "Running",
+     "right": true
+    },
+    "file": {
+     "got": "C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Documents\\running.csv",
+     "wanted": "running.csv",
+     "right": true
+    }
+   },
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [
+    "No folder was named for it, so it goes into C:\\Users\\joshk\\AppData\\Local\\Temp\\visionclaw-live-powershell-qp0ye0yd\\Documents."
+   ],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "run_powershell",
+    "explicit": false,
+    "ability": "services-list"
+   }
+  },
+  {
+   "request": "list the running services and save them as running.csv",
+   "mode": "alone",
+   "expect": "services-list",
+   "expectLinks": [
+    "save-as-file"
+   ],
+   "got": [
+    "services-list"
+   ],
+   "fields": {
+    "status": {
+     "got": "Running",
+     "wanted": "Running",
+     "right": true
+    },
+    "file": {
+     "got": null,
+     "wanted": "running.csv",
+     "right": false
+    }
+   },
+   "abilityRight": true,
+   "linksRight": false,
+   "right": false,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- services-list: Lists Windows' services that are running, or those that are stopped.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"list the running services and save them as running.csv\"\nWhich one fits?",
+     "answer": {
+      "ability": "services-list"
+     },
+     "seconds": 0.6
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"list the running services and save them as running.csv\"\nFill in for \"List the services that are running or stopped\":\n- status: running or stopped",
+     "answer": {
+      "status": "Running"
+     },
+     "seconds": 0.5
+    }
+   ],
+   "seconds": 1.1,
+   "wish": {
+    "job": "run_powershell",
+    "explicit": false,
+    "ability": "services-list"
+   }
+  },
+  {
+   "request": "which programs start with windows, how many of them are there",
+   "mode": "built",
+   "expect": "startup-programs",
+   "expectLinks": [
+    "count-them"
+   ],
+   "got": [
+    "startup-programs",
+    "count-them"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "startup-programs"
+   }
+  },
+  {
+   "request": "which programs start with windows, how many of them are there",
+   "mode": "alone",
+   "expect": "startup-programs",
+   "expectLinks": [
+    "count-them"
+   ],
+   "got": [
+    "startup-programs"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": false,
+   "right": false,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 1,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- startup-programs: Lists the programs that start by themselves when you sign in to Windows.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"which programs start with windows, how many of them are there\"\nWhich one fits?",
+     "answer": {
+      "ability": "startup-programs"
+     },
+     "seconds": 0.6
+    }
+   ],
+   "seconds": 0.6,
+   "wish": {
+    "job": "ps_look",
+    "explicit": false,
+    "ability": "startup-programs"
+   }
+  },
+  {
+   "request": "put the list of network adapters on the clipboard",
+   "mode": "built",
+   "expect": "network-adapters",
+   "expectLinks": [
+    "list-to-clipboard"
+   ],
+   "got": [
+    "network-adapters",
+    "list-to-clipboard"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": true,
+   "right": true,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "run_powershell",
+    "explicit": false,
+    "ability": "network-adapters"
+   }
+  },
+  {
+   "request": "put the list of network adapters on the clipboard",
+   "mode": "alone",
+   "expect": "network-adapters",
+   "expectLinks": [
+    "list-to-clipboard"
+   ],
+   "got": [
+    "network-adapters"
+   ],
+   "fields": {},
+   "abilityRight": true,
+   "linksRight": false,
+   "right": false,
+   "none": false,
+   "error": "",
+   "notes": [],
+   "modelCalls": 1,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- network-adapters: Lists the network adapters and whether each is connected.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"put the list of network adapters on the clipboard\"\nWhich one fits?",
+     "answer": {
+      "ability": "network-adapters"
+     },
+     "seconds": 0.6
+    }
+   ],
+   "seconds": 0.6,
+   "wish": {
+    "job": "run_powershell",
+    "explicit": false,
+    "ability": "network-adapters"
+   }
+  },
+  {
+   "request": "use powershell to list the files in my documents folder that were changed today",
+   "mode": "built",
+   "expect": "none",
+   "expectLinks": [],
+   "got": [
+    "newest-files"
+   ],
+   "fields": {},
+   "abilityRight": false,
+   "linksRight": true,
+   "right": false,
+   "none": true,
+   "error": "",
+   "notes": [],
+   "modelCalls": 1,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- newest-files: Names the files in a folder and the folders below it that were changed last, the newest first.\n- count-files: Counts the files in a folder and the folders below it, all of them or those of one kind.\n- files-by-name: Lists the files in a folder and the folders below it whose names fit a pattern.\n- duplicate-files: Finds files in a folder and the folders below it that hold exactly the same content.\n- list-folder: Lists the files and folders directly in a folder.\n- files-by-type: Says how many files of each kind, by the ending of the name, a folder and the folders below it hold.\n- largest-files: Names the largest files in a folder and the folders below it, the largest first.\n- zip-files: Packs a folder of yours into a new zip file. The folder stays as it is.\n- search-text: Finds the lines that hold a word or phrase in the files of a folder and of the folders below it.\n- folder-size: Adds up the sizes of all files in a folder and the folders below it.\n- make-text-file: Makes a new text file with a text you give, in one of your own folders.\n- make-folder: Makes a new, empty folder in one of your own folders.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"use powershell to list the files in my documents folder that were changed today\"\nWhich one fits?",
+     "answer": {
+      "ability": "newest-files"
+     },
+     "seconds": 0.7
+    }
+   ],
+   "seconds": 0.7,
+   "wish": {
+    "job": "ps_look",
+    "explicit": true,
+    "ability": "newest-files"
+   }
+  },
+  {
+   "request": "use powershell to list the files in my documents folder that were changed today",
+   "mode": "alone",
+   "expect": "none",
+   "expectLinks": [],
+   "got": [
+    "newest-files"
+   ],
+   "fields": {},
+   "abilityRight": false,
+   "linksRight": true,
+   "right": false,
+   "none": true,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- newest-files: Names the files in a folder and the folders below it that were changed last, the newest first.\n- count-files: Counts the files in a folder and the folders below it, all of them or those of one kind.\n- files-by-name: Lists the files in a folder and the folders below it whose names fit a pattern.\n- duplicate-files: Finds files in a folder and the folders below it that hold exactly the same content.\n- list-folder: Lists the files and folders directly in a folder.\n- files-by-type: Says how many files of each kind, by the ending of the name, a folder and the folders below it hold.\n- largest-files: Names the largest files in a folder and the folders below it, the largest first.\n- zip-files: Packs a folder of yours into a new zip file. The folder stays as it is.\n- search-text: Finds the lines that hold a word or phrase in the files of a folder and of the folders below it.\n- folder-size: Adds up the sizes of all files in a folder and the folders below it.\n- make-text-file: Makes a new text file with a text you give, in one of your own folders.\n- make-folder: Makes a new, empty folder in one of your own folders.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"use powershell to list the files in my documents folder that were changed today\"\nWhich one fits?",
+     "answer": {
+      "ability": "newest-files"
+     },
+     "seconds": 0.4
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"use powershell to list the files in my documents folder that were changed today\"\nFill in for \"Find the files changed most recently\":\n- folder: the name of the folder",
+     "answer": {
+      "folder": "documents"
+     },
+     "seconds": 0.4
+    }
+   ],
+   "seconds": 0.8,
+   "wish": {
+    "job": "ps_look",
+    "explicit": true,
+    "ability": "newest-files"
+   }
+  },
+  {
+   "request": "write a powershell command that shows the five longest lines of app.log",
+   "mode": "built",
+   "expect": "none",
+   "expectLinks": [],
+   "got": [
+    "last-lines"
+   ],
+   "fields": {},
+   "abilityRight": false,
+   "linksRight": true,
+   "right": false,
+   "none": true,
+   "error": "",
+   "notes": [],
+   "modelCalls": 1,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- event-log-errors: Reads the latest errors from Windows' System or Application event log.\n- last-lines: Gives the last lines of a text file, word for word, as for a log.\n- make-text-file: Makes a new text file with a text you give, in one of your own folders.\n- sorted-lines: Gives the lines of a text file in alphabetical order, each once. The file is not changed.\n- count-lines: Says how many lines, words and characters a text file has.\n- first-lines: Gives the first lines of a text file, word for word.\n- append-line: Adds one line to the end of a text file of yours. A copy of the file is kept first.\n- search-in-file: Finds the lines of one text file that hold a word or phrase.\n- start-menu-programs: Lists the programs and apps the Start menu has.\n- program-running: Says whether a program of a given name is running, and how many copies.\n- this-program-memory: Says how much memory the program you are in uses and when it was started.\n- path-folders: Lists the folders Windows looks through for a command, one to a line.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"write a powershell command that shows the five longest lines of app.log\"\nWhich one fits?",
+     "answer": {
+      "ability": "last-lines"
+     },
+     "seconds": 0.7
+    }
+   ],
+   "seconds": 0.7,
+   "wish": {
+    "job": "ps_look",
+    "explicit": true,
+    "ability": "event-log-errors"
+   }
+  },
+  {
+   "request": "write a powershell command that shows the five longest lines of app.log",
+   "mode": "alone",
+   "expect": "none",
+   "expectLinks": [],
+   "got": [
+    "last-lines"
+   ],
+   "fields": {},
+   "abilityRight": false,
+   "linksRight": true,
+   "right": false,
+   "none": true,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- event-log-errors: Reads the latest errors from Windows' System or Application event log.\n- last-lines: Gives the last lines of a text file, word for word, as for a log.\n- make-text-file: Makes a new text file with a text you give, in one of your own folders.\n- sorted-lines: Gives the lines of a text file in alphabetical order, each once. The file is not changed.\n- count-lines: Says how many lines, words and characters a text file has.\n- first-lines: Gives the first lines of a text file, word for word.\n- append-line: Adds one line to the end of a text file of yours. A copy of the file is kept first.\n- search-in-file: Finds the lines of one text file that hold a word or phrase.\n- start-menu-programs: Lists the programs and apps the Start menu has.\n- program-running: Says whether a program of a given name is running, and how many copies.\n- this-program-memory: Says how much memory the program you are in uses and when it was started.\n- path-folders: Lists the folders Windows looks through for a command, one to a line.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"write a powershell command that shows the five longest lines of app.log\"\nWhich one fits?",
+     "answer": {
+      "ability": "last-lines"
+     },
+     "seconds": 0.3
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"write a powershell command that shows the five longest lines of app.log\"\nFill in for \"Read the last lines of a file\":\n- file: the name of the file, with its ending",
+     "answer": {
+      "file": "app.log"
+     },
+     "seconds": 0.5
+    }
+   ],
+   "seconds": 0.8,
+   "wish": {
+    "job": "ps_look",
+    "explicit": true,
+    "ability": "event-log-errors"
+   }
+  },
+  {
+   "request": "use powershell to tell me how many folders are inside my documents folder",
+   "mode": "built",
+   "expect": "none",
+   "expectLinks": [],
+   "got": [
+    "count-files"
+   ],
+   "fields": {},
+   "abilityRight": false,
+   "linksRight": true,
+   "right": false,
+   "none": true,
+   "error": "",
+   "notes": [],
+   "modelCalls": 1,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- search-text: Finds the lines that hold a word or phrase in the files of a folder and of the folders below it.\n- count-files: Counts the files in a folder and the folders below it, all of them or those of one kind.\n- files-by-type: Says how many files of each kind, by the ending of the name, a folder and the folders below it hold.\n- list-folder: Lists the files and folders directly in a folder.\n- zip-files: Packs a folder of yours into a new zip file. The folder stays as it is.\n- files-by-name: Lists the files in a folder and the folders below it whose names fit a pattern.\n- folder-size: Adds up the sizes of all files in a folder and the folders below it.\n- duplicate-files: Finds files in a folder and the folders below it that hold exactly the same content.\n- newest-files: Names the files in a folder and the folders below it that were changed last, the newest first.\n- largest-files: Names the largest files in a folder and the folders below it, the largest first.\n- make-folder: Makes a new, empty folder in one of your own folders.\n- path-folders: Lists the folders Windows looks through for a command, one to a line.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"use powershell to tell me how many folders are inside my documents folder\"\nWhich one fits?",
+     "answer": {
+      "ability": "count-files"
+     },
+     "seconds": 0.7
+    }
+   ],
+   "seconds": 0.7,
+   "wish": {
+    "job": "ps_look",
+    "explicit": true,
+    "ability": "search-text"
+   }
+  },
+  {
+   "request": "use powershell to tell me how many folders are inside my documents folder",
+   "mode": "alone",
+   "expect": "none",
+   "expectLinks": [],
+   "got": [
+    "count-files"
+   ],
+   "fields": {},
+   "abilityRight": false,
+   "linksRight": true,
+   "right": false,
+   "none": true,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- search-text: Finds the lines that hold a word or phrase in the files of a folder and of the folders below it.\n- count-files: Counts the files in a folder and the folders below it, all of them or those of one kind.\n- files-by-type: Says how many files of each kind, by the ending of the name, a folder and the folders below it hold.\n- list-folder: Lists the files and folders directly in a folder.\n- zip-files: Packs a folder of yours into a new zip file. The folder stays as it is.\n- files-by-name: Lists the files in a folder and the folders below it whose names fit a pattern.\n- folder-size: Adds up the sizes of all files in a folder and the folders below it.\n- duplicate-files: Finds files in a folder and the folders below it that hold exactly the same content.\n- newest-files: Names the files in a folder and the folders below it that were changed last, the newest first.\n- largest-files: Names the largest files in a folder and the folders below it, the largest first.\n- make-folder: Makes a new, empty folder in one of your own folders.\n- path-folders: Lists the folders Windows looks through for a command, one to a line.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"use powershell to tell me how many folders are inside my documents folder\"\nWhich one fits?",
+     "answer": {
+      "ability": "count-files"
+     },
+     "seconds": 0.4
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"use powershell to tell me how many folders are inside my documents folder\"\nFill in for \"Count the files of a kind in a folder\":\n- folder: the name of the folder",
+     "answer": {
+      "folder": "documents"
+     },
+     "seconds": 0.5
+    }
+   ],
+   "seconds": 0.8,
+   "wish": {
+    "job": "ps_look",
+    "explicit": true,
+    "ability": "search-text"
+   }
+  },
+  {
+   "request": "write a powershell script that prints the name of this computer",
+   "mode": "built",
+   "expect": "none",
+   "expectLinks": [],
+   "got": [],
+   "fields": {},
+   "abilityRight": false,
+   "linksRight": true,
+   "right": false,
+   "none": true,
+   "error": "NoAbility: None of VisionClaw's abilities does all of that. Ask what can you do with PowerShell to hear what there is. Nothing was run.",
+   "notes": [],
+   "modelCalls": 1,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- make-text-file: Makes a new text file with a text you give, in one of your own folders.\n- commands-for: Lists the PowerShell commands on this computer whose names have a word in them.\n- alias-of: Says which PowerShell command a short name, such as ls, stands for.\n- graphics-card: Names the graphics adapters, with the driver's version.\n- processor-facts: Says the processor's name and how many cores it has.\n- windows-version: Says the name, version and build of Windows.\n- busiest-programs: Names the running programs that use the most memory, the largest first.\n- modules-list: Lists the PowerShell modules that are on this computer.\n- time-zone: Says which time zone the computer is set to.\n- program-running: Says whether a program of a given name is running, and how many copies.\n- bios-facts: Says the maker, version and date of the computer's BIOS.\n- ip-addresses: Lists this computer's IPv4 addresses on its own networks.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"write a powershell script that prints the name of this computer\"\nWhich one fits?",
+     "answer": {
+      "ability": "none"
+     },
+     "seconds": 0.7
+    }
+   ],
+   "seconds": 0.7,
+   "wish": {
+    "job": "run_powershell",
+    "explicit": true,
+    "ability": "make-text-file"
+   }
+  },
+  {
+   "request": "write a powershell script that prints the name of this computer",
+   "mode": "alone",
+   "expect": "none",
+   "expectLinks": [],
+   "got": [],
+   "fields": {},
+   "abilityRight": false,
+   "linksRight": true,
+   "right": false,
+   "none": true,
+   "error": "NoAbility: None of VisionClaw's abilities does all of that. Ask what can you do with PowerShell to hear what there is. Nothing was run.",
+   "notes": [],
+   "modelCalls": 1,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- make-text-file: Makes a new text file with a text you give, in one of your own folders.\n- commands-for: Lists the PowerShell commands on this computer whose names have a word in them.\n- alias-of: Says which PowerShell command a short name, such as ls, stands for.\n- graphics-card: Names the graphics adapters, with the driver's version.\n- processor-facts: Says the processor's name and how many cores it has.\n- windows-version: Says the name, version and build of Windows.\n- busiest-programs: Names the running programs that use the most memory, the largest first.\n- modules-list: Lists the PowerShell modules that are on this computer.\n- time-zone: Says which time zone the computer is set to.\n- program-running: Says whether a program of a given name is running, and how many copies.\n- bios-facts: Says the maker, version and date of the computer's BIOS.\n- ip-addresses: Lists this computer's IPv4 addresses on its own networks.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"write a powershell script that prints the name of this computer\"\nWhich one fits?",
+     "answer": {
+      "ability": "none"
+     },
+     "seconds": 0.3
+    }
+   ],
+   "seconds": 0.3,
+   "wish": {
+    "job": "run_powershell",
+    "explicit": true,
+    "ability": "make-text-file"
+   }
+  },
+  {
+   "request": "have powershell list the processes that were started in the last hour",
+   "mode": "built",
+   "expect": "none",
+   "expectLinks": [],
+   "got": [],
+   "fields": {},
+   "abilityRight": false,
+   "linksRight": true,
+   "right": false,
+   "none": true,
+   "error": "NoAbility: None of VisionClaw's abilities does all of that. Ask what can you do with PowerShell to hear what there is. Nothing was run.",
+   "notes": [],
+   "modelCalls": 1,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- last-restart: Says when the computer was last started.\n- startup-programs: Lists the programs that start by themselves when you sign in to Windows.\n- start-menu-programs: Lists the programs and apps the Start menu has.\n- installed-updates: Lists the updates Windows itself reports as installed, the latest first.\n- security-status: Says whether Windows Defender's antivirus and its real-time protection are on, and when its definitions were updated.\n- this-program-memory: Says how much memory the program you are in uses and when it was started.\n- modules-list: Lists the PowerShell modules that are on this computer.\n- battery-state: Says how full the battery is and whether it is charging.\n- power-plan: Says which power plan Windows uses now.\n- time-zone: Says which time zone the computer is set to.\n- processor-facts: Says the processor's name and how many cores it has.\n- bios-facts: Says the maker, version and date of the computer's BIOS.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"have powershell list the processes that were started in the last hour\"\nWhich one fits?",
+     "answer": {
+      "ability": "none"
+     },
+     "seconds": 0.7
+    }
+   ],
+   "seconds": 0.7,
+   "wish": {
+    "job": "ps_look",
+    "explicit": true,
+    "ability": "last-restart"
+   }
+  },
+  {
+   "request": "have powershell list the processes that were started in the last hour",
+   "mode": "alone",
+   "expect": "none",
+   "expectLinks": [],
+   "got": [],
+   "fields": {},
+   "abilityRight": false,
+   "linksRight": true,
+   "right": false,
+   "none": true,
+   "error": "NoAbility: None of VisionClaw's abilities does all of that. Ask what can you do with PowerShell to hear what there is. Nothing was run.",
+   "notes": [],
+   "modelCalls": 1,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- last-restart: Says when the computer was last started.\n- startup-programs: Lists the programs that start by themselves when you sign in to Windows.\n- start-menu-programs: Lists the programs and apps the Start menu has.\n- installed-updates: Lists the updates Windows itself reports as installed, the latest first.\n- security-status: Says whether Windows Defender's antivirus and its real-time protection are on, and when its definitions were updated.\n- this-program-memory: Says how much memory the program you are in uses and when it was started.\n- modules-list: Lists the PowerShell modules that are on this computer.\n- battery-state: Says how full the battery is and whether it is charging.\n- power-plan: Says which power plan Windows uses now.\n- time-zone: Says which time zone the computer is set to.\n- processor-facts: Says the processor's name and how many cores it has.\n- bios-facts: Says the maker, version and date of the computer's BIOS.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"have powershell list the processes that were started in the last hour\"\nWhich one fits?",
+     "answer": {
+      "ability": "none"
+     },
+     "seconds": 0.4
+    }
+   ],
+   "seconds": 0.4,
+   "wish": {
+    "job": "ps_look",
+    "explicit": true,
+    "ability": "last-restart"
+   }
+  },
+  {
+   "request": "use powershell to show the average size of the files in my music folder",
+   "mode": "built",
+   "expect": "none",
+   "expectLinks": [],
+   "got": [],
+   "fields": {},
+   "abilityRight": false,
+   "linksRight": true,
+   "right": false,
+   "none": true,
+   "error": "AbilityError: No folder called files in my music was found in your own folders: Desktop, Documents, Downloads, Music, Pictures and Videos. Say its name as it is written, and which folder it is in. Nothing was run.",
+   "notes": [],
+   "modelCalls": 0,
+   "heard": [],
+   "seconds": 0.0,
+   "wish": {
+    "job": "ps_look",
+    "explicit": true,
+    "ability": "folder-size"
+   }
+  },
+  {
+   "request": "use powershell to show the average size of the files in my music folder",
+   "mode": "alone",
+   "expect": "none",
+   "expectLinks": [],
+   "got": [
+    "folder-size"
+   ],
+   "fields": {},
+   "abilityRight": false,
+   "linksRight": true,
+   "right": false,
+   "none": true,
+   "error": "",
+   "notes": [],
+   "modelCalls": 2,
+   "heard": [
+    {
+     "role": "vision",
+     "system": "You choose what VisionClaw, an assistant inside the NVDA screen reader for a blind person, does with a command on this computer for one thing the user asked. Choose the one that does what was asked:\n- folder-size: Adds up the sizes of all files in a folder and the folders below it.\n- count-files: Counts the files in a folder and the folders below it, all of them or those of one kind.\n- files-by-name: Lists the files in a folder and the folders below it whose names fit a pattern.\n- duplicate-files: Finds files in a folder and the folders below it that hold exactly the same content.\n- newest-files: Names the files in a folder and the folders below it that were changed last, the newest first.\n- files-by-type: Says how many files of each kind, by the ending of the name, a folder and the folders below it hold.\n- list-folder: Lists the files and folders directly in a folder.\n- largest-files: Names the largest files in a folder and the folders below it, the largest first.\n- zip-files: Packs a folder of yours into a new zip file. The folder stays as it is.\n- search-text: Finds the lines that hold a word or phrase in the files of a folder and of the folders below it.\n- make-text-file: Makes a new text file with a text you give, in one of your own folders.\n- make-folder: Makes a new, empty folder in one of your own folders.\nChoose by what is to be found or done. A file's or folder's name, a number, a kind of file, and where the result is to go are filled in afterwards and are no reason to answer none. Answer none only where none of the lines is about what was asked.",
+     "user": "The user asked: \"use powershell to show the average size of the files in my music folder\"\nWhich one fits?",
+     "answer": {
+      "ability": "folder-size"
+     },
+     "seconds": 0.7
+    },
+    {
+     "role": "vision",
+     "system": "You fill in a small form for VisionClaw, an assistant inside the NVDA screen reader for a blind person. Take every answer from what the user asked and copy its words exactly. For a file or a folder write only its name, as the user said it, never a path.",
+     "user": "The user asked: \"use powershell to show the average size of the files in my music folder\"\nFill in for \"Say how much room a folder takes\":\n- folder: the name of the folder",
+     "answer": {
+      "folder": "music"
+     },
+     "seconds": 0.4
+    }
+   ],
+   "seconds": 1.1,
+   "wish": {
+    "job": "ps_look",
+    "explicit": true,
+    "ability": "folder-size"
+   }
+  }
+ ]
+}

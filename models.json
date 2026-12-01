@@ -1,6 +1,6 @@
 {
  "format": 1,
- "updated": "2026-11-19",
+ "updated": "2026-11-21",
  "models": [
   {
    "id": "qwen3.5-0.8b",
@@ -63,6 +63,70 @@
    ]
   },
   {
+   "id": "qwen3.5-0.8b-abliterated",
+   "quant": "Q4_K_M",
+   "dir": "qwen3.5-0.8b-abliterated",
+   "role": "vision",
+   "name": "Qwen3.5 0.8B abliterated",
+   "small": true,
+   "suggest": false,
+   "thinking": true,
+   "memoryGb": 1.4,
+   "maxContext": 16384,
+   "licence": "Apache 2.0",
+   "source": "mradermacher/Huihui-Qwen3.5-0.8B-abliterated-GGUF",
+   "files": [
+    {
+     "kind": "model",
+     "name": "Huihui-Qwen3.5-0.8B-abliterated.Q4_K_M.gguf",
+     "size": 527503840,
+     "sha256": "411e0f945a5d57c63f33bcb5bfa4d5c2711d1ce28cb7635201ac0c311a7dfdf0",
+     "url": "https://huggingface.co/mradermacher/Huihui-Qwen3.5-0.8B-abliterated-GGUF/resolve/a8afb4737641a05ee0d02b0cef43ac3b6404db28/Huihui-Qwen3.5-0.8B-abliterated.Q4_K_M.gguf"
+    },
+    {
+     "kind": "mmproj",
+     "name": "Huihui-Qwen3.5-0.8B-abliterated.mmproj-f16.gguf",
+     "size": 204987168,
+     "sha256": "97f83d38af8508f8ea48b6fe10f120773b5a8760616a5c43f0f2d049ed4b3c90",
+     "url": "https://huggingface.co/mradermacher/Huihui-Qwen3.5-0.8B-abliterated-GGUF/resolve/a8afb4737641a05ee0d02b0cef43ac3b6404db28/Huihui-Qwen3.5-0.8B-abliterated.mmproj-f16.gguf"
+    }
+   ],
+   "abliterated": true,
+   "minVersion": "1.23.0"
+  },
+  {
+   "id": "qwen3.5-0.8b-abliterated-q6k",
+   "quant": "Q6_K",
+   "dir": "qwen3.5-0.8b-abliterated",
+   "role": "vision",
+   "name": "Qwen3.5 0.8B abliterated Q6_K",
+   "small": true,
+   "suggest": false,
+   "thinking": true,
+   "memoryGb": 1.5,
+   "maxContext": 16384,
+   "licence": "Apache 2.0",
+   "source": "mradermacher/Huihui-Qwen3.5-0.8B-abliterated-GGUF",
+   "files": [
+    {
+     "kind": "model",
+     "name": "Huihui-Qwen3.5-0.8B-abliterated.Q6_K.gguf",
+     "size": 629744608,
+     "sha256": "631e126473dcd1452145cb4c203f873b3c3b3eb02e10f198fc1e2471ff225693",
+     "url": "https://huggingface.co/mradermacher/Huihui-Qwen3.5-0.8B-abliterated-GGUF/resolve/a8afb4737641a05ee0d02b0cef43ac3b6404db28/Huihui-Qwen3.5-0.8B-abliterated.Q6_K.gguf"
+    },
+    {
+     "kind": "mmproj",
+     "name": "Huihui-Qwen3.5-0.8B-abliterated.mmproj-f16.gguf",
+     "size": 204987168,
+     "sha256": "97f83d38af8508f8ea48b6fe10f120773b5a8760616a5c43f0f2d049ed4b3c90",
+     "url": "https://huggingface.co/mradermacher/Huihui-Qwen3.5-0.8B-abliterated-GGUF/resolve/a8afb4737641a05ee0d02b0cef43ac3b6404db28/Huihui-Qwen3.5-0.8B-abliterated.mmproj-f16.gguf"
+    }
+   ],
+   "abliterated": true,
+   "minVersion": "1.23.0"
+  },
+  {
    "id": "qwen3.5-2b",
    "quant": "Q4_K_M",
    "dir": "qwen3.5-2b",
@@ -119,6 +183,68 @@
      "url": "https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/f6d5376be1edb4d416d56da11e5397a961aca8ae/mmproj-F16.gguf"
     }
    ]
+  },
+  {
+   "id": "qwen3.5-2b-abliterated",
+   "quant": "Q4_K_M",
+   "dir": "qwen3.5-2b-abliterated",
+   "role": "vision",
+   "name": "Qwen3.5 2B abliterated",
+   "small": true,
+   "thinking": true,
+   "memoryGb": 2.6,
+   "maxContext": 16384,
+   "licence": "Apache 2.0",
+   "source": "mradermacher/Huihui-Qwen3.5-2B-abliterated-GGUF",
+   "files": [
+    {
+     "kind": "model",
+     "name": "Huihui-Qwen3.5-2B-abliterated.Q4_K_M.gguf",
+     "size": 1270809024,
+     "sha256": "aa25eea787afe56a097268f7ed3460cb623e1901d2e89cd2b654cabb42f80636",
+     "url": "https://huggingface.co/mradermacher/Huihui-Qwen3.5-2B-abliterated-GGUF/resolve/7f5aee7d2dc4df18bd67eab85ea81e0bc2e98a2c/Huihui-Qwen3.5-2B-abliterated.Q4_K_M.gguf"
+    },
+    {
+     "kind": "mmproj",
+     "name": "Huihui-Qwen3.5-2B-abliterated.mmproj-f16.gguf",
+     "size": 668227200,
+     "sha256": "ca72dabcfb10c4954d533dd73e1365f790df0b9fe4941d9030b6a0d2c46abb7c",
+     "url": "https://huggingface.co/mradermacher/Huihui-Qwen3.5-2B-abliterated-GGUF/resolve/7f5aee7d2dc4df18bd67eab85ea81e0bc2e98a2c/Huihui-Qwen3.5-2B-abliterated.mmproj-f16.gguf"
+    }
+   ],
+   "abliterated": true,
+   "minVersion": "1.23.0"
+  },
+  {
+   "id": "qwen3.5-2b-abliterated-q6k",
+   "quant": "Q6_K",
+   "dir": "qwen3.5-2b-abliterated",
+   "role": "vision",
+   "name": "Qwen3.5 2B abliterated Q6_K",
+   "small": true,
+   "thinking": true,
+   "memoryGb": 2.9,
+   "maxContext": 16384,
+   "licence": "Apache 2.0",
+   "source": "mradermacher/Huihui-Qwen3.5-2B-abliterated-GGUF",
+   "files": [
+    {
+     "kind": "model",
+     "name": "Huihui-Qwen3.5-2B-abliterated.Q6_K.gguf",
+     "size": 1556391360,
+     "sha256": "7774b240ec1e14990baa58ca844019778d130953b6db8c905b6b230961e3d96c",
+     "url": "https://huggingface.co/mradermacher/Huihui-Qwen3.5-2B-abliterated-GGUF/resolve/7f5aee7d2dc4df18bd67eab85ea81e0bc2e98a2c/Huihui-Qwen3.5-2B-abliterated.Q6_K.gguf"
+    },
+    {
+     "kind": "mmproj",
+     "name": "Huihui-Qwen3.5-2B-abliterated.mmproj-f16.gguf",
+     "size": 668227200,
+     "sha256": "ca72dabcfb10c4954d533dd73e1365f790df0b9fe4941d9030b6a0d2c46abb7c",
+     "url": "https://huggingface.co/mradermacher/Huihui-Qwen3.5-2B-abliterated-GGUF/resolve/7f5aee7d2dc4df18bd67eab85ea81e0bc2e98a2c/Huihui-Qwen3.5-2B-abliterated.mmproj-f16.gguf"
+    }
+   ],
+   "abliterated": true,
+   "minVersion": "1.23.0"
   },
   {
    "id": "qwen3.5-4b",
@@ -179,6 +305,68 @@
    ]
   },
   {
+   "id": "qwen3.5-4b-abliterated",
+   "quant": "Q4_K_M",
+   "dir": "qwen3.5-4b-abliterated",
+   "role": "vision",
+   "name": "Qwen3.5 4B abliterated",
+   "small": false,
+   "thinking": true,
+   "memoryGb": 4.4,
+   "maxContext": 16384,
+   "licence": "Apache 2.0",
+   "source": "mradermacher/Huihui-Qwen3.5-4B-abliterated-GGUF",
+   "files": [
+    {
+     "kind": "model",
+     "name": "Huihui-Qwen3.5-4B-abliterated.Q4_K_M.gguf",
+     "size": 2707514688,
+     "sha256": "423f10b6ec2d99c3378143d7cd3b80eb4887b3ed92103103ac59173b404f4f7c",
+     "url": "https://huggingface.co/mradermacher/Huihui-Qwen3.5-4B-abliterated-GGUF/resolve/9d3aebb998fcf084086a3d1c60c31035fcfbf8e1/Huihui-Qwen3.5-4B-abliterated.Q4_K_M.gguf"
+    },
+    {
+     "kind": "mmproj",
+     "name": "Huihui-Qwen3.5-4B-abliterated.mmproj-f16.gguf",
+     "size": 672423552,
+     "sha256": "f14643c11f1e8244c59bca670e2a4c843be4234aa6bb88d0647dae7297798686",
+     "url": "https://huggingface.co/mradermacher/Huihui-Qwen3.5-4B-abliterated-GGUF/resolve/9d3aebb998fcf084086a3d1c60c31035fcfbf8e1/Huihui-Qwen3.5-4B-abliterated.mmproj-f16.gguf"
+    }
+   ],
+   "abliterated": true,
+   "minVersion": "1.23.0"
+  },
+  {
+   "id": "qwen3.5-4b-abliterated-q6k",
+   "quant": "Q6_K",
+   "dir": "qwen3.5-4b-abliterated",
+   "role": "vision",
+   "name": "Qwen3.5 4B abliterated Q6_K",
+   "small": false,
+   "thinking": true,
+   "memoryGb": 5.2,
+   "maxContext": 16384,
+   "licence": "Apache 2.0",
+   "source": "mradermacher/Huihui-Qwen3.5-4B-abliterated-GGUF",
+   "files": [
+    {
+     "kind": "model",
+     "name": "Huihui-Qwen3.5-4B-abliterated.Q6_K.gguf",
+     "size": 3464056128,
+     "sha256": "8deb9dcea61455b5c2ca5523e08c41c5c5d884c6180e4536dd85f6b51c37c7c6",
+     "url": "https://huggingface.co/mradermacher/Huihui-Qwen3.5-4B-abliterated-GGUF/resolve/9d3aebb998fcf084086a3d1c60c31035fcfbf8e1/Huihui-Qwen3.5-4B-abliterated.Q6_K.gguf"
+    },
+    {
+     "kind": "mmproj",
+     "name": "Huihui-Qwen3.5-4B-abliterated.mmproj-f16.gguf",
+     "size": 672423552,
+     "sha256": "f14643c11f1e8244c59bca670e2a4c843be4234aa6bb88d0647dae7297798686",
+     "url": "https://huggingface.co/mradermacher/Huihui-Qwen3.5-4B-abliterated-GGUF/resolve/9d3aebb998fcf084086a3d1c60c31035fcfbf8e1/Huihui-Qwen3.5-4B-abliterated.mmproj-f16.gguf"
+    }
+   ],
+   "abliterated": true,
+   "minVersion": "1.23.0"
+  },
+  {
    "id": "qwen3.5-9b",
    "quant": "Q4_K_M",
    "dir": "qwen3.5-9b",
@@ -237,6 +425,470 @@
    ]
   },
   {
+   "id": "qwen3.5-9b-abliterated",
+   "quant": "Q4_K_M",
+   "dir": "qwen3.5-9b-abliterated",
+   "role": "vision",
+   "name": "Qwen3.5 9B abliterated",
+   "small": false,
+   "thinking": true,
+   "memoryGb": 7.6,
+   "maxContext": 16384,
+   "licence": "Apache 2.0",
+   "source": "mradermacher/Huihui-Qwen3.5-9B-abliterated-GGUF",
+   "files": [
+    {
+     "kind": "model",
+     "name": "Huihui-Qwen3.5-9B-abliterated.Q4_K_M.gguf",
+     "size": 5627045248,
+     "sha256": "ea1858ef4dc4b648b8dbb44612962a0333e945060dd0545ac0f28d7c4416e4b3",
+     "url": "https://huggingface.co/mradermacher/Huihui-Qwen3.5-9B-abliterated-GGUF/resolve/419ca34f424adbd9276c09e0271cb6b718e8da1d/Huihui-Qwen3.5-9B-abliterated.Q4_K_M.gguf"
+    },
+    {
+     "kind": "mmproj",
+     "name": "Huihui-Qwen3.5-9B-abliterated.mmproj-f16.gguf",
+     "size": 918166016,
+     "sha256": "56f07ff42fc9ab24fc06a93dce5a48fb2dbe08bff1a1c6e519d50af450820148",
+     "url": "https://huggingface.co/mradermacher/Huihui-Qwen3.5-9B-abliterated-GGUF/resolve/419ca34f424adbd9276c09e0271cb6b718e8da1d/Huihui-Qwen3.5-9B-abliterated.mmproj-f16.gguf"
+    }
+   ],
+   "abliterated": true,
+   "minVersion": "1.23.0"
+  },
+  {
+   "id": "qwen3.5-9b-abliterated-q6k",
+   "quant": "Q6_K",
+   "dir": "qwen3.5-9b-abliterated",
+   "role": "vision",
+   "name": "Qwen3.5 9B abliterated Q6_K",
+   "small": false,
+   "thinking": true,
+   "memoryGb": 9.3,
+   "maxContext": 16384,
+   "licence": "Apache 2.0",
+   "source": "mradermacher/Huihui-Qwen3.5-9B-abliterated-GGUF",
+   "files": [
+    {
+     "kind": "model",
+     "name": "Huihui-Qwen3.5-9B-abliterated.Q6_K.gguf",
+     "size": 7359260032,
+     "sha256": "c57ef5dc56ead87f054e808c14e4edbd4be60b3a32717cc38ea54e90dc296d2c",
+     "url": "https://huggingface.co/mradermacher/Huihui-Qwen3.5-9B-abliterated-GGUF/resolve/419ca34f424adbd9276c09e0271cb6b718e8da1d/Huihui-Qwen3.5-9B-abliterated.Q6_K.gguf"
+    },
+    {
+     "kind": "mmproj",
+     "name": "Huihui-Qwen3.5-9B-abliterated.mmproj-f16.gguf",
+     "size": 918166016,
+     "sha256": "56f07ff42fc9ab24fc06a93dce5a48fb2dbe08bff1a1c6e519d50af450820148",
+     "url": "https://huggingface.co/mradermacher/Huihui-Qwen3.5-9B-abliterated-GGUF/resolve/419ca34f424adbd9276c09e0271cb6b718e8da1d/Huihui-Qwen3.5-9B-abliterated.mmproj-f16.gguf"
+    }
+   ],
+   "abliterated": true,
+   "minVersion": "1.23.0"
+  },
+  {
+   "id": "qwen3-vl-30b-a3b",
+   "quant": "Q4_K_M",
+   "dir": "qwen3-vl-30b-a3b",
+   "role": "vision",
+   "name": "Qwen3-VL 30B A3B Instruct",
+   "small": false,
+   "moe": true,
+   "activeB": 3.0,
+   "totalB": 30.0,
+   "thinking": false,
+   "memoryGb": 20.3,
+   "maxContext": 16384,
+   "licence": "Apache 2.0",
+   "source": "unsloth/Qwen3-VL-30B-A3B-Instruct-GGUF",
+   "files": [
+    {
+     "kind": "model",
+     "name": "Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf",
+     "size": 18556688096,
+     "sha256": "7ea0a652b4bda1c1911a93a79a7cd98b92011dfea078e87328285294b2b4ab44",
+     "url": "https://huggingface.co/unsloth/Qwen3-VL-30B-A3B-Instruct-GGUF/resolve/0af19e7479857aa7f3246466a4ad16c7e7299639/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf"
+    },
+    {
+     "kind": "mmproj",
+     "name": "mmproj-F16.gguf",
+     "size": 1083500224,
+     "sha256": "9f248089357599a08a23af40cb5ce0030de14a2e119b7ef57f66cb339bd20819",
+     "url": "https://huggingface.co/unsloth/Qwen3-VL-30B-A3B-Instruct-GGUF/resolve/0af19e7479857aa7f3246466a4ad16c7e7299639/mmproj-F16.gguf"
+    }
+   ],
+   "minVersion": "1.23.0"
+  },
+  {
+   "id": "qwen3-vl-30b-a3b-q6k",
+   "quant": "Q6_K",
+   "dir": "qwen3-vl-30b-a3b",
+   "role": "vision",
+   "name": "Qwen3-VL 30B A3B Instruct Q6_K",
+   "small": false,
+   "moe": true,
+   "activeB": 3.0,
+   "totalB": 30.0,
+   "thinking": false,
+   "memoryGb": 26.4,
+   "maxContext": 16384,
+   "licence": "Apache 2.0",
+   "source": "unsloth/Qwen3-VL-30B-A3B-Instruct-GGUF",
+   "files": [
+    {
+     "kind": "model",
+     "name": "Qwen3-VL-30B-A3B-Instruct-Q6_K.gguf",
+     "size": 25092533984,
+     "sha256": "b451503c305bf6af2dd891edde8d33acc02dc82ae664a783ecc2642c1bcbe11c",
+     "url": "https://huggingface.co/unsloth/Qwen3-VL-30B-A3B-Instruct-GGUF/resolve/0af19e7479857aa7f3246466a4ad16c7e7299639/Qwen3-VL-30B-A3B-Instruct-Q6_K.gguf"
+    },
+    {
+     "kind": "mmproj",
+     "name": "mmproj-F16.gguf",
+     "size": 1083500224,
+     "sha256": "9f248089357599a08a23af40cb5ce0030de14a2e119b7ef57f66cb339bd20819",
+     "url": "https://huggingface.co/unsloth/Qwen3-VL-30B-A3B-Instruct-GGUF/resolve/0af19e7479857aa7f3246466a4ad16c7e7299639/mmproj-F16.gguf"
+    }
+   ],
+   "minVersion": "1.23.0"
+  },
+  {
+   "id": "qwen3-vl-30b-a3b-abliterated",
+   "quant": "Q4_K_M",
+   "dir": "qwen3-vl-30b-a3b-abliterated",
+   "role": "vision",
+   "name": "Qwen3-VL 30B A3B Instruct abliterated",
+   "small": false,
+   "moe": true,
+   "activeB": 3.0,
+   "totalB": 30.0,
+   "thinking": false,
+   "memoryGb": 20.3,
+   "maxContext": 16384,
+   "licence": "Apache 2.0",
+   "source": "mradermacher/Huihui-Qwen3-VL-30B-A3B-Instruct-abliterated-GGUF",
+   "files": [
+    {
+     "kind": "model",
+     "name": "Huihui-Qwen3-VL-30B-A3B-Instruct-abliterated.Q4_K_M.gguf",
+     "size": 18556688128,
+     "sha256": "157808caa031a7bb70451730afb8229c2c51bbfe573fa1e6f5cf64eccfca9f74",
+     "url": "https://huggingface.co/mradermacher/Huihui-Qwen3-VL-30B-A3B-Instruct-abliterated-GGUF/resolve/142f6bfe954151b2142e8dd7609dc11dcf63ec22/Huihui-Qwen3-VL-30B-A3B-Instruct-abliterated.Q4_K_M.gguf"
+    },
+    {
+     "kind": "mmproj",
+     "name": "Huihui-Qwen3-VL-30B-A3B-Instruct-abliterated.mmproj-f16.gguf",
+     "size": 1083500032,
+     "sha256": "4bfd655851a5609b29201154e0bd4fe5f9274073766b8ab35b3a8acba0dd77a7",
+     "url": "https://huggingface.co/mradermacher/Huihui-Qwen3-VL-30B-A3B-Instruct-abliterated-GGUF/resolve/142f6bfe954151b2142e8dd7609dc11dcf63ec22/Huihui-Qwen3-VL-30B-A3B-Instruct-abliterated.mmproj-f16.gguf"
+    }
+   ],
+   "abliterated": true,
+   "minVersion": "1.23.0"
+  },
+  {
+   "id": "qwen3-vl-30b-a3b-abliterated-q6k",
+   "quant": "Q6_K",
+   "dir": "qwen3-vl-30b-a3b-abliterated",
+   "role": "vision",
+   "name": "Qwen3-VL 30B A3B Instruct abliterated Q6_K",
+   "small": false,
+   "moe": true,
+   "activeB": 3.0,
+   "totalB": 30.0,
+   "thinking": false,
+   "memoryGb": 26.4,
+   "maxContext": 16384,
+   "licence": "Apache 2.0",
+   "source": "mradermacher/Huihui-Qwen3-VL-30B-A3B-Instruct-abliterated-GGUF",
+   "files": [
+    {
+     "kind": "model",
+     "name": "Huihui-Qwen3-VL-30B-A3B-Instruct-abliterated.Q6_K.gguf",
+     "size": 25092534016,
+     "sha256": "80a66cef6bfde542c24f32405249a5d9213a1bb3611e2b77a182b5ae5575e99f",
+     "url": "https://huggingface.co/mradermacher/Huihui-Qwen3-VL-30B-A3B-Instruct-abliterated-GGUF/resolve/142f6bfe954151b2142e8dd7609dc11dcf63ec22/Huihui-Qwen3-VL-30B-A3B-Instruct-abliterated.Q6_K.gguf"
+    },
+    {
+     "kind": "mmproj",
+     "name": "Huihui-Qwen3-VL-30B-A3B-Instruct-abliterated.mmproj-f16.gguf",
+     "size": 1083500032,
+     "sha256": "4bfd655851a5609b29201154e0bd4fe5f9274073766b8ab35b3a8acba0dd77a7",
+     "url": "https://huggingface.co/mradermacher/Huihui-Qwen3-VL-30B-A3B-Instruct-abliterated-GGUF/resolve/142f6bfe954151b2142e8dd7609dc11dcf63ec22/Huihui-Qwen3-VL-30B-A3B-Instruct-abliterated.mmproj-f16.gguf"
+    }
+   ],
+   "abliterated": true,
+   "minVersion": "1.23.0"
+  },
+  {
+   "id": "qwen3.5-35b-a3b",
+   "quant": "Q4_K_M",
+   "dir": "qwen3.5-35b-a3b",
+   "role": "vision",
+   "name": "Qwen3.5 35B A3B",
+   "small": false,
+   "moe": true,
+   "activeB": 3.0,
+   "totalB": 35.0,
+   "thinking": true,
+   "memoryGb": 22.3,
+   "maxContext": 16384,
+   "licence": "Apache 2.0",
+   "source": "unsloth/Qwen3.5-35B-A3B-GGUF",
+   "files": [
+    {
+     "kind": "model",
+     "name": "Qwen3.5-35B-A3B-Q4_K_M.gguf",
+     "size": 22016023168,
+     "sha256": "3b46d1066bc91cc2d613e3bc22ce691dd77e6f0d33c9060690d24ce6de494375",
+     "url": "https://huggingface.co/unsloth/Qwen3.5-35B-A3B-GGUF/resolve/bc014a17be43adabd7066b7a86075ff935c6a4e2/Qwen3.5-35B-A3B-Q4_K_M.gguf"
+    },
+    {
+     "kind": "mmproj",
+     "name": "mmproj-F16.gguf",
+     "size": 899283648,
+     "sha256": "a516ab92e8240da4734d68352bdfba84c16e830ee40010b8fac80d69c77272ff",
+     "url": "https://huggingface.co/unsloth/Qwen3.5-35B-A3B-GGUF/resolve/bc014a17be43adabd7066b7a86075ff935c6a4e2/mmproj-F16.gguf"
+    }
+   ],
+   "minVersion": "1.23.0"
+  },
+  {
+   "id": "qwen3.5-35b-a3b-q6k",
+   "quant": "Q6_K",
+   "dir": "qwen3.5-35b-a3b",
+   "role": "vision",
+   "name": "Qwen3.5 35B A3B Q6_K",
+   "small": false,
+   "moe": true,
+   "activeB": 3.0,
+   "totalB": 35.0,
+   "thinking": true,
+   "memoryGb": 28.7,
+   "maxContext": 16384,
+   "licence": "Apache 2.0",
+   "source": "unsloth/Qwen3.5-35B-A3B-GGUF",
+   "files": [
+    {
+     "kind": "model",
+     "name": "Qwen3.5-35B-A3B-Q6_K.gguf",
+     "size": 28852861568,
+     "sha256": "56ddab06cc049b66fee8cff294c0b0e5e848f3381ed0da1a3a16a7bd80e8280a",
+     "url": "https://huggingface.co/unsloth/Qwen3.5-35B-A3B-GGUF/resolve/bc014a17be43adabd7066b7a86075ff935c6a4e2/Qwen3.5-35B-A3B-Q6_K.gguf"
+    },
+    {
+     "kind": "mmproj",
+     "name": "mmproj-F16.gguf",
+     "size": 899283648,
+     "sha256": "a516ab92e8240da4734d68352bdfba84c16e830ee40010b8fac80d69c77272ff",
+     "url": "https://huggingface.co/unsloth/Qwen3.5-35B-A3B-GGUF/resolve/bc014a17be43adabd7066b7a86075ff935c6a4e2/mmproj-F16.gguf"
+    }
+   ],
+   "minVersion": "1.23.0"
+  },
+  {
+   "id": "qwen3.5-35b-a3b-abliterated",
+   "quant": "Q4_K_M",
+   "dir": "qwen3.5-35b-a3b-abliterated",
+   "role": "vision",
+   "name": "Qwen3.5 35B A3B abliterated",
+   "small": false,
+   "moe": true,
+   "activeB": 3.0,
+   "totalB": 35.0,
+   "thinking": true,
+   "memoryGb": 21.5,
+   "maxContext": 16384,
+   "licence": "Apache 2.0",
+   "source": "mradermacher/Huihui-Qwen3.5-35B-A3B-abliterated-GGUF",
+   "files": [
+    {
+     "kind": "model",
+     "name": "Huihui-Qwen3.5-35B-A3B-abliterated.Q4_K_M.gguf",
+     "size": 21169118016,
+     "sha256": "f3321b73521fbab3b95c2b05d8ea940042933527d8056f7d1f6c3bf569011cea",
+     "url": "https://huggingface.co/mradermacher/Huihui-Qwen3.5-35B-A3B-abliterated-GGUF/resolve/c7e3d847d132643fbde5fab97a08a48c578043ec/Huihui-Qwen3.5-35B-A3B-abliterated.Q4_K_M.gguf"
+    },
+    {
+     "kind": "mmproj",
+     "name": "Huihui-Qwen3.5-35B-A3B-abliterated.mmproj-f16.gguf",
+     "size": 899283616,
+     "sha256": "5d16c59baba77510779993dba610cc771280dfd7301f1d348ecdf50cb6171326",
+     "url": "https://huggingface.co/mradermacher/Huihui-Qwen3.5-35B-A3B-abliterated-GGUF/resolve/c7e3d847d132643fbde5fab97a08a48c578043ec/Huihui-Qwen3.5-35B-A3B-abliterated.mmproj-f16.gguf"
+    }
+   ],
+   "abliterated": true,
+   "minVersion": "1.23.0"
+  },
+  {
+   "id": "qwen3.5-35b-a3b-abliterated-q6k",
+   "quant": "Q6_K",
+   "dir": "qwen3.5-35b-a3b-abliterated",
+   "role": "vision",
+   "name": "Qwen3.5 35B A3B abliterated Q6_K",
+   "small": false,
+   "moe": true,
+   "activeB": 3.0,
+   "totalB": 35.0,
+   "thinking": true,
+   "memoryGb": 28.4,
+   "maxContext": 16384,
+   "licence": "Apache 2.0",
+   "source": "mradermacher/Huihui-Qwen3.5-35B-A3B-abliterated-GGUF",
+   "files": [
+    {
+     "kind": "model",
+     "name": "Huihui-Qwen3.5-35B-A3B-abliterated.Q6_K.gguf",
+     "size": 28514153280,
+     "sha256": "53183100bbeac453ae52bd81b126953ced67b217406e1cdabf620c54da883cbe",
+     "url": "https://huggingface.co/mradermacher/Huihui-Qwen3.5-35B-A3B-abliterated-GGUF/resolve/c7e3d847d132643fbde5fab97a08a48c578043ec/Huihui-Qwen3.5-35B-A3B-abliterated.Q6_K.gguf"
+    },
+    {
+     "kind": "mmproj",
+     "name": "Huihui-Qwen3.5-35B-A3B-abliterated.mmproj-f16.gguf",
+     "size": 899283616,
+     "sha256": "5d16c59baba77510779993dba610cc771280dfd7301f1d348ecdf50cb6171326",
+     "url": "https://huggingface.co/mradermacher/Huihui-Qwen3.5-35B-A3B-abliterated-GGUF/resolve/c7e3d847d132643fbde5fab97a08a48c578043ec/Huihui-Qwen3.5-35B-A3B-abliterated.mmproj-f16.gguf"
+    }
+   ],
+   "abliterated": true,
+   "minVersion": "1.23.0"
+  },
+  {
+   "id": "qwen3.6-35b-a3b",
+   "quant": "Q4_K_M",
+   "dir": "qwen3.6-35b-a3b",
+   "role": "vision",
+   "name": "Qwen3.6 35B A3B",
+   "small": false,
+   "moe": true,
+   "activeB": 3.0,
+   "totalB": 35.0,
+   "thinking": true,
+   "memoryGb": 22.5,
+   "maxContext": 16384,
+   "licence": "Apache 2.0",
+   "source": "unsloth/Qwen3.6-35B-A3B-GGUF",
+   "files": [
+    {
+     "kind": "model",
+     "name": "Qwen3.6-35B-A3B-UD-Q4_K_M.gguf",
+     "size": 22134528992,
+     "sha256": "ac0e2c1189e055faa36eff361580e79c5bd6f8e76bffb4ce547f167d53e31a61",
+     "url": "https://huggingface.co/unsloth/Qwen3.6-35B-A3B-GGUF/resolve/a483e9e6cbd595906af30beda3187c2663a1118c/Qwen3.6-35B-A3B-UD-Q4_K_M.gguf"
+    },
+    {
+     "kind": "mmproj",
+     "name": "mmproj-F16.gguf",
+     "size": 899283680,
+     "sha256": "8971ee4f331ff0a4c609374f32984b3d4e6dc086c0aa35f1d637fad1829e887f",
+     "url": "https://huggingface.co/unsloth/Qwen3.6-35B-A3B-GGUF/resolve/a483e9e6cbd595906af30beda3187c2663a1118c/mmproj-F16.gguf"
+    }
+   ],
+   "minVersion": "1.23.0"
+  },
+  {
+   "id": "qwen3.6-35b-a3b-q6k",
+   "quant": "Q6_K",
+   "dir": "qwen3.6-35b-a3b",
+   "role": "vision",
+   "name": "Qwen3.6 35B A3B Q6_K",
+   "small": false,
+   "moe": true,
+   "activeB": 3.0,
+   "totalB": 35.0,
+   "thinking": true,
+   "memoryGb": 29.2,
+   "maxContext": 16384,
+   "licence": "Apache 2.0",
+   "source": "unsloth/Qwen3.6-35B-A3B-GGUF",
+   "files": [
+    {
+     "kind": "model",
+     "name": "Qwen3.6-35B-A3B-UD-Q6_K.gguf",
+     "size": 29308320736,
+     "sha256": "4fe53b148b46f9b88830e2a3055c5b15c3a4d1e3ddc9a1384a108d8b9d59f043",
+     "url": "https://huggingface.co/unsloth/Qwen3.6-35B-A3B-GGUF/resolve/a483e9e6cbd595906af30beda3187c2663a1118c/Qwen3.6-35B-A3B-UD-Q6_K.gguf"
+    },
+    {
+     "kind": "mmproj",
+     "name": "mmproj-F16.gguf",
+     "size": 899283680,
+     "sha256": "8971ee4f331ff0a4c609374f32984b3d4e6dc086c0aa35f1d637fad1829e887f",
+     "url": "https://huggingface.co/unsloth/Qwen3.6-35B-A3B-GGUF/resolve/a483e9e6cbd595906af30beda3187c2663a1118c/mmproj-F16.gguf"
+    }
+   ],
+   "minVersion": "1.23.0"
+  },
+  {
+   "id": "qwen3.6-35b-a3b-abliterated",
+   "quant": "Q4_K_M",
+   "dir": "qwen3.6-35b-a3b-abliterated",
+   "role": "vision",
+   "name": "Qwen3.6 35B A3B abliterated",
+   "small": false,
+   "moe": true,
+   "activeB": 3.0,
+   "totalB": 35.0,
+   "thinking": true,
+   "memoryGb": 21.6,
+   "maxContext": 16384,
+   "licence": "Apache 2.0",
+   "source": "mradermacher/Huihui-Qwen3.6-35B-A3B-abliterated-GGUF",
+   "files": [
+    {
+     "kind": "model",
+     "name": "Huihui-Qwen3.6-35B-A3B-abliterated.Q4_K_M.gguf",
+     "size": 21166758784,
+     "sha256": "fbaa4eb3e2365abffd495c5efa7df88c2b2a5088ba32cd2895973d130991e92b",
+     "url": "https://huggingface.co/mradermacher/Huihui-Qwen3.6-35B-A3B-abliterated-GGUF/resolve/0693fc2b47f66380f4b568b01e05195d22edd3a2/Huihui-Qwen3.6-35B-A3B-abliterated.Q4_K_M.gguf"
+    },
+    {
+     "kind": "mmproj",
+     "name": "Huihui-Qwen3.6-35B-A3B-abliterated.mmproj-f16.gguf",
+     "size": 899283616,
+     "sha256": "284a01871fea0abae77672967576d53717cf7fa465ba3eb9d6deb98521f943a6",
+     "url": "https://huggingface.co/mradermacher/Huihui-Qwen3.6-35B-A3B-abliterated-GGUF/resolve/0693fc2b47f66380f4b568b01e05195d22edd3a2/Huihui-Qwen3.6-35B-A3B-abliterated.mmproj-f16.gguf"
+    }
+   ],
+   "abliterated": true,
+   "minVersion": "1.23.0"
+  },
+  {
+   "id": "qwen3.6-35b-a3b-abliterated-q6k",
+   "quant": "Q6_K",
+   "dir": "qwen3.6-35b-a3b-abliterated",
+   "role": "vision",
+   "name": "Qwen3.6 35B A3B abliterated Q6_K",
+   "small": false,
+   "moe": true,
+   "activeB": 3.0,
+   "totalB": 35.0,
+   "thinking": true,
+   "memoryGb": 28.5,
+   "maxContext": 16384,
+   "licence": "Apache 2.0",
+   "source": "mradermacher/Huihui-Qwen3.6-35B-A3B-abliterated-GGUF",
+   "files": [
+    {
+     "kind": "model",
+     "name": "Huihui-Qwen3.6-35B-A3B-abliterated.Q6_K.gguf",
+     "size": 28514153344,
+     "sha256": "420f7a99363f9ac98b532aef0897096b0a68704180a6b8b680ee121bb76720ee",
+     "url": "https://huggingface.co/mradermacher/Huihui-Qwen3.6-35B-A3B-abliterated-GGUF/resolve/0693fc2b47f66380f4b568b01e05195d22edd3a2/Huihui-Qwen3.6-35B-A3B-abliterated.Q6_K.gguf"
+    },
+    {
+     "kind": "mmproj",
+     "name": "Huihui-Qwen3.6-35B-A3B-abliterated.mmproj-f16.gguf",
+     "size": 899283616,
+     "sha256": "284a01871fea0abae77672967576d53717cf7fa465ba3eb9d6deb98521f943a6",
+     "url": "https://huggingface.co/mradermacher/Huihui-Qwen3.6-35B-A3B-abliterated-GGUF/resolve/0693fc2b47f66380f4b568b01e05195d22edd3a2/Huihui-Qwen3.6-35B-A3B-abliterated.mmproj-f16.gguf"
+    }
+   ],
+   "abliterated": true,
+   "minVersion": "1.23.0"
+  },
+  {
    "id": "qwen2.5-coder-0.5b",
    "quant": "Q4_K_M",
    "dir": "qwen2.5-coder-0.5b",
@@ -283,6 +935,56 @@
    ]
   },
   {
+   "id": "qwen2.5-coder-0.5b-abliterated",
+   "quant": "Q4_K_M",
+   "dir": "qwen2.5-coder-0.5b-abliterated",
+   "role": "coder",
+   "name": "Qwen2.5 Coder 0.5B abliterated",
+   "small": true,
+   "suggest": false,
+   "thinking": false,
+   "memoryGb": 0.9,
+   "maxContext": 32768,
+   "licence": "Apache 2.0",
+   "source": "mradermacher/Qwen2.5-Coder-0.5B-Instruct-abliterated-GGUF",
+   "files": [
+    {
+     "kind": "model",
+     "name": "Qwen2.5-Coder-0.5B-Instruct-abliterated.Q4_K_M.gguf",
+     "size": 397808608,
+     "sha256": "382f58d920bdb6c59ca25c581be4138f47b5e6d906a5d41f58ce85253a455e73",
+     "url": "https://huggingface.co/mradermacher/Qwen2.5-Coder-0.5B-Instruct-abliterated-GGUF/resolve/ba00c047b5580dc71ff76af2321f753f0c882e15/Qwen2.5-Coder-0.5B-Instruct-abliterated.Q4_K_M.gguf"
+    }
+   ],
+   "abliterated": true,
+   "minVersion": "1.23.0"
+  },
+  {
+   "id": "qwen2.5-coder-0.5b-abliterated-q6k",
+   "quant": "Q6_K",
+   "dir": "qwen2.5-coder-0.5b-abliterated",
+   "role": "coder",
+   "name": "Qwen2.5 Coder 0.5B abliterated Q6_K",
+   "small": true,
+   "suggest": false,
+   "thinking": false,
+   "memoryGb": 1.1,
+   "maxContext": 32768,
+   "licence": "Apache 2.0",
+   "source": "mradermacher/Qwen2.5-Coder-0.5B-Instruct-abliterated-GGUF",
+   "files": [
+    {
+     "kind": "model",
+     "name": "Qwen2.5-Coder-0.5B-Instruct-abliterated.Q6_K.gguf",
+     "size": 505737184,
+     "sha256": "59acebf7e6ddda16613ab206534e4ec0d8044fc3d5a921bf45c0b36292037912",
+     "url": "https://huggingface.co/mradermacher/Qwen2.5-Coder-0.5B-Instruct-abliterated-GGUF/resolve/ba00c047b5580dc71ff76af2321f753f0c882e15/Qwen2.5-Coder-0.5B-Instruct-abliterated.Q6_K.gguf"
+    }
+   ],
+   "abliterated": true,
+   "minVersion": "1.23.0"
+  },
+  {
    "id": "qwen2.5-coder-1.5b",
    "quant": "Q4_K_M",
    "dir": "qwen2.5-coder-1.5b",
@@ -325,6 +1027,54 @@
      "url": "https://huggingface.co/Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF/resolve/f86cb2c1fa58255f8052cc32aeede1b7482d4361/qwen2.5-coder-1.5b-instruct-q6_k.gguf"
     }
    ]
+  },
+  {
+   "id": "qwen2.5-coder-1.5b-abliterated",
+   "quant": "Q4_K_M",
+   "dir": "qwen2.5-coder-1.5b-abliterated",
+   "role": "coder",
+   "name": "Qwen2.5 Coder 1.5B abliterated",
+   "small": true,
+   "thinking": false,
+   "memoryGb": 1.8,
+   "maxContext": 32768,
+   "licence": "Apache 2.0",
+   "source": "mradermacher/Qwen2.5-Coder-1.5B-Instruct-abliterated-GGUF",
+   "files": [
+    {
+     "kind": "model",
+     "name": "Qwen2.5-Coder-1.5B-Instruct-abliterated.Q4_K_M.gguf",
+     "size": 1117321856,
+     "sha256": "bd511369c915b7732992dc24e416af0d52cf6735639c0c996557635cad3e7a73",
+     "url": "https://huggingface.co/mradermacher/Qwen2.5-Coder-1.5B-Instruct-abliterated-GGUF/resolve/502d1522271c6c09b28543ea9226a0c28637927c/Qwen2.5-Coder-1.5B-Instruct-abliterated.Q4_K_M.gguf"
+    }
+   ],
+   "abliterated": true,
+   "minVersion": "1.23.0"
+  },
+  {
+   "id": "qwen2.5-coder-1.5b-abliterated-q6k",
+   "quant": "Q6_K",
+   "dir": "qwen2.5-coder-1.5b-abliterated",
+   "role": "coder",
+   "name": "Qwen2.5 Coder 1.5B abliterated Q6_K",
+   "small": true,
+   "thinking": false,
+   "memoryGb": 2.2,
+   "maxContext": 32768,
+   "licence": "Apache 2.0",
+   "source": "mradermacher/Qwen2.5-Coder-1.5B-Instruct-abliterated-GGUF",
+   "files": [
+    {
+     "kind": "model",
+     "name": "Qwen2.5-Coder-1.5B-Instruct-abliterated.Q6_K.gguf",
+     "size": 1464179840,
+     "sha256": "edaec50fc0562f795c0a408f1604f9dc856d05978edd97c6afd58ac539b13ada",
+     "url": "https://huggingface.co/mradermacher/Qwen2.5-Coder-1.5B-Instruct-abliterated-GGUF/resolve/502d1522271c6c09b28543ea9226a0c28637927c/Qwen2.5-Coder-1.5B-Instruct-abliterated.Q6_K.gguf"
+    }
+   ],
+   "abliterated": true,
+   "minVersion": "1.23.0"
   },
   {
    "id": "qwen3.5-4b-coder",
@@ -371,6 +1121,54 @@
    ]
   },
   {
+   "id": "qwen3.5-4b-abliterated-coder",
+   "quant": "Q4_K_M",
+   "dir": "qwen3.5-4b-abliterated",
+   "role": "coder",
+   "name": "Qwen3.5 4B abliterated, used for coding",
+   "small": false,
+   "thinking": true,
+   "memoryGb": 3.8,
+   "maxContext": 32768,
+   "licence": "Apache 2.0",
+   "source": "mradermacher/Huihui-Qwen3.5-4B-abliterated-GGUF",
+   "files": [
+    {
+     "kind": "model",
+     "name": "Huihui-Qwen3.5-4B-abliterated.Q4_K_M.gguf",
+     "size": 2707514688,
+     "sha256": "423f10b6ec2d99c3378143d7cd3b80eb4887b3ed92103103ac59173b404f4f7c",
+     "url": "https://huggingface.co/mradermacher/Huihui-Qwen3.5-4B-abliterated-GGUF/resolve/9d3aebb998fcf084086a3d1c60c31035fcfbf8e1/Huihui-Qwen3.5-4B-abliterated.Q4_K_M.gguf"
+    }
+   ],
+   "abliterated": true,
+   "minVersion": "1.23.0"
+  },
+  {
+   "id": "qwen3.5-4b-abliterated-coder-q6k",
+   "quant": "Q6_K",
+   "dir": "qwen3.5-4b-abliterated",
+   "role": "coder",
+   "name": "Qwen3.5 4B abliterated Q6_K, used for coding",
+   "small": false,
+   "thinking": true,
+   "memoryGb": 4.6,
+   "maxContext": 32768,
+   "licence": "Apache 2.0",
+   "source": "mradermacher/Huihui-Qwen3.5-4B-abliterated-GGUF",
+   "files": [
+    {
+     "kind": "model",
+     "name": "Huihui-Qwen3.5-4B-abliterated.Q6_K.gguf",
+     "size": 3464056128,
+     "sha256": "8deb9dcea61455b5c2ca5523e08c41c5c5d884c6180e4536dd85f6b51c37c7c6",
+     "url": "https://huggingface.co/mradermacher/Huihui-Qwen3.5-4B-abliterated-GGUF/resolve/9d3aebb998fcf084086a3d1c60c31035fcfbf8e1/Huihui-Qwen3.5-4B-abliterated.Q6_K.gguf"
+    }
+   ],
+   "abliterated": true,
+   "minVersion": "1.23.0"
+  },
+  {
    "id": "qwen2.5-coder-7b",
    "quant": "Q4_K_M",
    "dir": "qwen2.5-coder-7b",
@@ -413,6 +1211,54 @@
      "url": "https://huggingface.co/Qwen/Qwen2.5-Coder-7B-Instruct-GGUF/resolve/13fb94bfda8c8cf22497dc57b78f391a9acb426a/qwen2.5-coder-7b-instruct-q6_k.gguf"
     }
    ]
+  },
+  {
+   "id": "qwen2.5-coder-7b-abliterated",
+   "quant": "Q4_K_M",
+   "dir": "qwen2.5-coder-7b-abliterated",
+   "role": "coder",
+   "name": "Qwen2.5 Coder 7B abliterated",
+   "small": false,
+   "thinking": false,
+   "memoryGb": 5.8,
+   "maxContext": 32768,
+   "licence": "Apache 2.0",
+   "source": "mradermacher/Qwen2.5-Coder-7B-Instruct-abliterated-GGUF",
+   "files": [
+    {
+     "kind": "model",
+     "name": "Qwen2.5-Coder-7B-Instruct-abliterated.Q4_K_M.gguf",
+     "size": 4683074560,
+     "sha256": "faa3bca10192d6186d8f0aed88232f28d1db3c0508444df8c79688de7e858458",
+     "url": "https://huggingface.co/mradermacher/Qwen2.5-Coder-7B-Instruct-abliterated-GGUF/resolve/f9a10af6d18b4c26072b8e3ca8e64dd76139f6f7/Qwen2.5-Coder-7B-Instruct-abliterated.Q4_K_M.gguf"
+    }
+   ],
+   "abliterated": true,
+   "minVersion": "1.23.0"
+  },
+  {
+   "id": "qwen2.5-coder-7b-abliterated-q6k",
+   "quant": "Q6_K",
+   "dir": "qwen2.5-coder-7b-abliterated",
+   "role": "coder",
+   "name": "Qwen2.5 Coder 7B abliterated Q6_K",
+   "small": false,
+   "thinking": false,
+   "memoryGb": 7.3,
+   "maxContext": 32768,
+   "licence": "Apache 2.0",
+   "source": "mradermacher/Qwen2.5-Coder-7B-Instruct-abliterated-GGUF",
+   "files": [
+    {
+     "kind": "model",
+     "name": "Qwen2.5-Coder-7B-Instruct-abliterated.Q6_K.gguf",
+     "size": 6254199808,
+     "sha256": "da8df8b79c7832531e1625599ffe3c50b7cfc28d8006a3d44762b3c0610fcf01",
+     "url": "https://huggingface.co/mradermacher/Qwen2.5-Coder-7B-Instruct-abliterated-GGUF/resolve/f9a10af6d18b4c26072b8e3ca8e64dd76139f6f7/Qwen2.5-Coder-7B-Instruct-abliterated.Q6_K.gguf"
+    }
+   ],
+   "abliterated": true,
+   "minVersion": "1.23.0"
   },
   {
    "id": "qwen3.5-9b-coder",
@@ -459,6 +1305,54 @@
    ]
   },
   {
+   "id": "qwen3.5-9b-abliterated-coder",
+   "quant": "Q4_K_M",
+   "dir": "qwen3.5-9b-abliterated",
+   "role": "coder",
+   "name": "Qwen3.5 9B abliterated, used for coding",
+   "small": false,
+   "thinking": true,
+   "memoryGb": 7.0,
+   "maxContext": 32768,
+   "licence": "Apache 2.0",
+   "source": "mradermacher/Huihui-Qwen3.5-9B-abliterated-GGUF",
+   "files": [
+    {
+     "kind": "model",
+     "name": "Huihui-Qwen3.5-9B-abliterated.Q4_K_M.gguf",
+     "size": 5627045248,
+     "sha256": "ea1858ef4dc4b648b8dbb44612962a0333e945060dd0545ac0f28d7c4416e4b3",
+     "url": "https://huggingface.co/mradermacher/Huihui-Qwen3.5-9B-abliterated-GGUF/resolve/419ca34f424adbd9276c09e0271cb6b718e8da1d/Huihui-Qwen3.5-9B-abliterated.Q4_K_M.gguf"
+    }
+   ],
+   "abliterated": true,
+   "minVersion": "1.23.0"
+  },
+  {
+   "id": "qwen3.5-9b-abliterated-coder-q6k",
+   "quant": "Q6_K",
+   "dir": "qwen3.5-9b-abliterated",
+   "role": "coder",
+   "name": "Qwen3.5 9B abliterated Q6_K, used for coding",
+   "small": false,
+   "thinking": true,
+   "memoryGb": 8.7,
+   "maxContext": 32768,
+   "licence": "Apache 2.0",
+   "source": "mradermacher/Huihui-Qwen3.5-9B-abliterated-GGUF",
+   "files": [
+    {
+     "kind": "model",
+     "name": "Huihui-Qwen3.5-9B-abliterated.Q6_K.gguf",
+     "size": 7359260032,
+     "sha256": "c57ef5dc56ead87f054e808c14e4edbd4be60b3a32717cc38ea54e90dc296d2c",
+     "url": "https://huggingface.co/mradermacher/Huihui-Qwen3.5-9B-abliterated-GGUF/resolve/419ca34f424adbd9276c09e0271cb6b718e8da1d/Huihui-Qwen3.5-9B-abliterated.Q6_K.gguf"
+    }
+   ],
+   "abliterated": true,
+   "minVersion": "1.23.0"
+  },
+  {
    "id": "qwen3-14b",
    "quant": "Q4_K_M",
    "dir": "qwen3-14b",
@@ -503,6 +1397,374 @@
      "url": "https://huggingface.co/Qwen/Qwen3-14B-GGUF/resolve/530227a7d994db8eca5ab5ced2fb692b614357fd/Qwen3-14B-Q6_K.gguf"
     }
    ]
+  },
+  {
+   "id": "qwen3-14b-abliterated",
+   "quant": "Q4_K_M",
+   "dir": "qwen3-14b-abliterated",
+   "role": "coder",
+   "name": "Qwen3 14B abliterated",
+   "small": false,
+   "edge": true,
+   "thinking": true,
+   "memoryGb": 10.4,
+   "maxContext": 32768,
+   "licence": "Apache 2.0",
+   "source": "mradermacher/Huihui-Qwen3-14B-abliterated-v2-GGUF",
+   "files": [
+    {
+     "kind": "model",
+     "name": "Huihui-Qwen3-14B-abliterated-v2.Q4_K_M.gguf",
+     "size": 9001749792,
+     "sha256": "66effa781874858e2d2efefa8d6d1d5b7c16f808fe018fe67c57f9014c18668f",
+     "url": "https://huggingface.co/mradermacher/Huihui-Qwen3-14B-abliterated-v2-GGUF/resolve/daac977bbc287a398b4e46e190149142bb46c184/Huihui-Qwen3-14B-abliterated-v2.Q4_K_M.gguf"
+    }
+   ],
+   "abliterated": true,
+   "minVersion": "1.23.0"
+  },
+  {
+   "id": "qwen3-14b-abliterated-q6k",
+   "quant": "Q6_K",
+   "dir": "qwen3-14b-abliterated",
+   "role": "coder",
+   "name": "Qwen3 14B abliterated Q6_K",
+   "small": false,
+   "edge": true,
+   "thinking": true,
+   "memoryGb": 13.4,
+   "maxContext": 32768,
+   "licence": "Apache 2.0",
+   "source": "mradermacher/Huihui-Qwen3-14B-abliterated-v2-GGUF",
+   "files": [
+    {
+     "kind": "model",
+     "name": "Huihui-Qwen3-14B-abliterated-v2.Q6_K.gguf",
+     "size": 12121934112,
+     "sha256": "689193a7b56d598eb3929d5a9324bb0deef708c60b3f0f254a077172b5f69473",
+     "url": "https://huggingface.co/mradermacher/Huihui-Qwen3-14B-abliterated-v2-GGUF/resolve/daac977bbc287a398b4e46e190149142bb46c184/Huihui-Qwen3-14B-abliterated-v2.Q6_K.gguf"
+    }
+   ],
+   "abliterated": true,
+   "minVersion": "1.23.0"
+  },
+  {
+   "id": "qwen3-coder-30b-a3b",
+   "quant": "Q4_K_M",
+   "dir": "qwen3-coder-30b-a3b",
+   "role": "coder",
+   "name": "Qwen3-Coder 30B A3B Instruct",
+   "small": false,
+   "moe": true,
+   "activeB": 3.0,
+   "totalB": 30.0,
+   "thinking": false,
+   "memoryGb": 18.8,
+   "maxContext": 32768,
+   "licence": "Apache 2.0",
+   "source": "unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF",
+   "files": [
+    {
+     "kind": "model",
+     "name": "Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf",
+     "size": 18556689568,
+     "sha256": "fadc3e5f8d42bf7e894a785b05082e47daee4df26680389817e2093056f088ad",
+     "url": "https://huggingface.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF/resolve/b17cb02dd882d5b6ab62fc777ad2995f19668350/Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf"
+    }
+   ],
+   "minVersion": "1.23.0"
+  },
+  {
+   "id": "qwen3-coder-30b-a3b-q6k",
+   "quant": "Q6_K",
+   "dir": "qwen3-coder-30b-a3b",
+   "role": "coder",
+   "name": "Qwen3-Coder 30B A3B Instruct Q6_K",
+   "small": false,
+   "moe": true,
+   "activeB": 3.0,
+   "totalB": 30.0,
+   "thinking": false,
+   "memoryGb": 24.9,
+   "maxContext": 32768,
+   "licence": "Apache 2.0",
+   "source": "unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF",
+   "files": [
+    {
+     "kind": "model",
+     "name": "Qwen3-Coder-30B-A3B-Instruct-Q6_K.gguf",
+     "size": 25092535456,
+     "sha256": "100b5121d09553fb1af3b873b21fb3ec3da5c306fc5cb09bd338c48e21b10875",
+     "url": "https://huggingface.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF/resolve/b17cb02dd882d5b6ab62fc777ad2995f19668350/Qwen3-Coder-30B-A3B-Instruct-Q6_K.gguf"
+    }
+   ],
+   "minVersion": "1.23.0"
+  },
+  {
+   "id": "qwen3-coder-30b-a3b-abliterated",
+   "quant": "Q4_K_M",
+   "dir": "qwen3-coder-30b-a3b-abliterated",
+   "role": "coder",
+   "name": "Qwen3-Coder 30B A3B Instruct abliterated",
+   "small": false,
+   "moe": true,
+   "activeB": 3.0,
+   "totalB": 30.0,
+   "thinking": false,
+   "memoryGb": 18.8,
+   "maxContext": 32768,
+   "licence": "Apache 2.0",
+   "source": "mradermacher/Huihui-Qwen3-Coder-30B-A3B-Instruct-abliterated-GGUF",
+   "files": [
+    {
+     "kind": "model",
+     "name": "Huihui-Qwen3-Coder-30B-A3B-Instruct-abliterated.Q4_K_M.gguf",
+     "size": 18556689600,
+     "sha256": "78e46edeaa74d5557bcbb8a5da2d134fb448c4a5dcbee5ce12022484bde0705d",
+     "url": "https://huggingface.co/mradermacher/Huihui-Qwen3-Coder-30B-A3B-Instruct-abliterated-GGUF/resolve/d7da518983e85529d7e7de7c9ef3901bcf9d8f51/Huihui-Qwen3-Coder-30B-A3B-Instruct-abliterated.Q4_K_M.gguf"
+    }
+   ],
+   "abliterated": true,
+   "minVersion": "1.23.0"
+  },
+  {
+   "id": "qwen3-coder-30b-a3b-abliterated-q6k",
+   "quant": "Q6_K",
+   "dir": "qwen3-coder-30b-a3b-abliterated",
+   "role": "coder",
+   "name": "Qwen3-Coder 30B A3B Instruct abliterated Q6_K",
+   "small": false,
+   "moe": true,
+   "activeB": 3.0,
+   "totalB": 30.0,
+   "thinking": false,
+   "memoryGb": 24.9,
+   "maxContext": 32768,
+   "licence": "Apache 2.0",
+   "source": "mradermacher/Huihui-Qwen3-Coder-30B-A3B-Instruct-abliterated-GGUF",
+   "files": [
+    {
+     "kind": "model",
+     "name": "Huihui-Qwen3-Coder-30B-A3B-Instruct-abliterated.Q6_K.gguf",
+     "size": 25092535488,
+     "sha256": "e003c747b938efe3239ccd1a49913f633313ea4a6c4498f83d6a3b35175ab4d8",
+     "url": "https://huggingface.co/mradermacher/Huihui-Qwen3-Coder-30B-A3B-Instruct-abliterated-GGUF/resolve/d7da518983e85529d7e7de7c9ef3901bcf9d8f51/Huihui-Qwen3-Coder-30B-A3B-Instruct-abliterated.Q6_K.gguf"
+    }
+   ],
+   "abliterated": true,
+   "minVersion": "1.23.0"
+  },
+  {
+   "id": "qwen3.5-35b-a3b-coder",
+   "quant": "Q4_K_M",
+   "dir": "qwen3.5-35b-a3b",
+   "role": "coder",
+   "name": "Qwen3.5 35B A3B, used for coding",
+   "small": false,
+   "moe": true,
+   "activeB": 3.0,
+   "totalB": 35.0,
+   "thinking": true,
+   "memoryGb": 21.5,
+   "maxContext": 32768,
+   "licence": "Apache 2.0",
+   "source": "unsloth/Qwen3.5-35B-A3B-GGUF",
+   "files": [
+    {
+     "kind": "model",
+     "name": "Qwen3.5-35B-A3B-Q4_K_M.gguf",
+     "size": 22016023168,
+     "sha256": "3b46d1066bc91cc2d613e3bc22ce691dd77e6f0d33c9060690d24ce6de494375",
+     "url": "https://huggingface.co/unsloth/Qwen3.5-35B-A3B-GGUF/resolve/bc014a17be43adabd7066b7a86075ff935c6a4e2/Qwen3.5-35B-A3B-Q4_K_M.gguf"
+    }
+   ],
+   "minVersion": "1.23.0"
+  },
+  {
+   "id": "qwen3.5-35b-a3b-coder-q6k",
+   "quant": "Q6_K",
+   "dir": "qwen3.5-35b-a3b",
+   "role": "coder",
+   "name": "Qwen3.5 35B A3B Q6_K, used for coding",
+   "small": false,
+   "moe": true,
+   "activeB": 3.0,
+   "totalB": 35.0,
+   "thinking": true,
+   "memoryGb": 27.9,
+   "maxContext": 32768,
+   "licence": "Apache 2.0",
+   "source": "unsloth/Qwen3.5-35B-A3B-GGUF",
+   "files": [
+    {
+     "kind": "model",
+     "name": "Qwen3.5-35B-A3B-Q6_K.gguf",
+     "size": 28852861568,
+     "sha256": "56ddab06cc049b66fee8cff294c0b0e5e848f3381ed0da1a3a16a7bd80e8280a",
+     "url": "https://huggingface.co/unsloth/Qwen3.5-35B-A3B-GGUF/resolve/bc014a17be43adabd7066b7a86075ff935c6a4e2/Qwen3.5-35B-A3B-Q6_K.gguf"
+    }
+   ],
+   "minVersion": "1.23.0"
+  },
+  {
+   "id": "qwen3.5-35b-a3b-abliterated-coder",
+   "quant": "Q4_K_M",
+   "dir": "qwen3.5-35b-a3b-abliterated",
+   "role": "coder",
+   "name": "Qwen3.5 35B A3B abliterated, used for coding",
+   "small": false,
+   "moe": true,
+   "activeB": 3.0,
+   "totalB": 35.0,
+   "thinking": true,
+   "memoryGb": 20.7,
+   "maxContext": 32768,
+   "licence": "Apache 2.0",
+   "source": "mradermacher/Huihui-Qwen3.5-35B-A3B-abliterated-GGUF",
+   "files": [
+    {
+     "kind": "model",
+     "name": "Huihui-Qwen3.5-35B-A3B-abliterated.Q4_K_M.gguf",
+     "size": 21169118016,
+     "sha256": "f3321b73521fbab3b95c2b05d8ea940042933527d8056f7d1f6c3bf569011cea",
+     "url": "https://huggingface.co/mradermacher/Huihui-Qwen3.5-35B-A3B-abliterated-GGUF/resolve/c7e3d847d132643fbde5fab97a08a48c578043ec/Huihui-Qwen3.5-35B-A3B-abliterated.Q4_K_M.gguf"
+    }
+   ],
+   "abliterated": true,
+   "minVersion": "1.23.0"
+  },
+  {
+   "id": "qwen3.5-35b-a3b-abliterated-coder-q6k",
+   "quant": "Q6_K",
+   "dir": "qwen3.5-35b-a3b-abliterated",
+   "role": "coder",
+   "name": "Qwen3.5 35B A3B abliterated Q6_K, used for coding",
+   "small": false,
+   "moe": true,
+   "activeB": 3.0,
+   "totalB": 35.0,
+   "thinking": true,
+   "memoryGb": 27.6,
+   "maxContext": 32768,
+   "licence": "Apache 2.0",
+   "source": "mradermacher/Huihui-Qwen3.5-35B-A3B-abliterated-GGUF",
+   "files": [
+    {
+     "kind": "model",
+     "name": "Huihui-Qwen3.5-35B-A3B-abliterated.Q6_K.gguf",
+     "size": 28514153280,
+     "sha256": "53183100bbeac453ae52bd81b126953ced67b217406e1cdabf620c54da883cbe",
+     "url": "https://huggingface.co/mradermacher/Huihui-Qwen3.5-35B-A3B-abliterated-GGUF/resolve/c7e3d847d132643fbde5fab97a08a48c578043ec/Huihui-Qwen3.5-35B-A3B-abliterated.Q6_K.gguf"
+    }
+   ],
+   "abliterated": true,
+   "minVersion": "1.23.0"
+  },
+  {
+   "id": "qwen3.6-35b-a3b-coder",
+   "quant": "Q4_K_M",
+   "dir": "qwen3.6-35b-a3b",
+   "role": "coder",
+   "name": "Qwen3.6 35B A3B, used for coding",
+   "small": false,
+   "moe": true,
+   "activeB": 3.0,
+   "totalB": 35.0,
+   "thinking": true,
+   "memoryGb": 21.6,
+   "maxContext": 32768,
+   "licence": "Apache 2.0",
+   "source": "unsloth/Qwen3.6-35B-A3B-GGUF",
+   "files": [
+    {
+     "kind": "model",
+     "name": "Qwen3.6-35B-A3B-UD-Q4_K_M.gguf",
+     "size": 22134528992,
+     "sha256": "ac0e2c1189e055faa36eff361580e79c5bd6f8e76bffb4ce547f167d53e31a61",
+     "url": "https://huggingface.co/unsloth/Qwen3.6-35B-A3B-GGUF/resolve/a483e9e6cbd595906af30beda3187c2663a1118c/Qwen3.6-35B-A3B-UD-Q4_K_M.gguf"
+    }
+   ],
+   "minVersion": "1.23.0"
+  },
+  {
+   "id": "qwen3.6-35b-a3b-coder-q6k",
+   "quant": "Q6_K",
+   "dir": "qwen3.6-35b-a3b",
+   "role": "coder",
+   "name": "Qwen3.6 35B A3B Q6_K, used for coding",
+   "small": false,
+   "moe": true,
+   "activeB": 3.0,
+   "totalB": 35.0,
+   "thinking": true,
+   "memoryGb": 28.3,
+   "maxContext": 32768,
+   "licence": "Apache 2.0",
+   "source": "unsloth/Qwen3.6-35B-A3B-GGUF",
+   "files": [
+    {
+     "kind": "model",
+     "name": "Qwen3.6-35B-A3B-UD-Q6_K.gguf",
+     "size": 29308320736,
+     "sha256": "4fe53b148b46f9b88830e2a3055c5b15c3a4d1e3ddc9a1384a108d8b9d59f043",
+     "url": "https://huggingface.co/unsloth/Qwen3.6-35B-A3B-GGUF/resolve/a483e9e6cbd595906af30beda3187c2663a1118c/Qwen3.6-35B-A3B-UD-Q6_K.gguf"
+    }
+   ],
+   "minVersion": "1.23.0"
+  },
+  {
+   "id": "qwen3.6-35b-a3b-abliterated-coder",
+   "quant": "Q4_K_M",
+   "dir": "qwen3.6-35b-a3b-abliterated",
+   "role": "coder",
+   "name": "Qwen3.6 35B A3B abliterated, used for coding",
+   "small": false,
+   "moe": true,
+   "activeB": 3.0,
+   "totalB": 35.0,
+   "thinking": true,
+   "memoryGb": 20.7,
+   "maxContext": 32768,
+   "licence": "Apache 2.0",
+   "source": "mradermacher/Huihui-Qwen3.6-35B-A3B-abliterated-GGUF",
+   "files": [
+    {
+     "kind": "model",
+     "name": "Huihui-Qwen3.6-35B-A3B-abliterated.Q4_K_M.gguf",
+     "size": 21166758784,
+     "sha256": "fbaa4eb3e2365abffd495c5efa7df88c2b2a5088ba32cd2895973d130991e92b",
+     "url": "https://huggingface.co/mradermacher/Huihui-Qwen3.6-35B-A3B-abliterated-GGUF/resolve/0693fc2b47f66380f4b568b01e05195d22edd3a2/Huihui-Qwen3.6-35B-A3B-abliterated.Q4_K_M.gguf"
+    }
+   ],
+   "abliterated": true,
+   "minVersion": "1.23.0"
+  },
+  {
+   "id": "qwen3.6-35b-a3b-abliterated-coder-q6k",
+   "quant": "Q6_K",
+   "dir": "qwen3.6-35b-a3b-abliterated",
+   "role": "coder",
+   "name": "Qwen3.6 35B A3B abliterated Q6_K, used for coding",
+   "small": false,
+   "moe": true,
+   "activeB": 3.0,
+   "totalB": 35.0,
+   "thinking": true,
+   "memoryGb": 27.6,
+   "maxContext": 32768,
+   "licence": "Apache 2.0",
+   "source": "mradermacher/Huihui-Qwen3.6-35B-A3B-abliterated-GGUF",
+   "files": [
+    {
+     "kind": "model",
+     "name": "Huihui-Qwen3.6-35B-A3B-abliterated.Q6_K.gguf",
+     "size": 28514153344,
+     "sha256": "420f7a99363f9ac98b532aef0897096b0a68704180a6b8b680ee121bb76720ee",
+     "url": "https://huggingface.co/mradermacher/Huihui-Qwen3.6-35B-A3B-abliterated-GGUF/resolve/0693fc2b47f66380f4b568b01e05195d22edd3a2/Huihui-Qwen3.6-35B-A3B-abliterated.Q6_K.gguf"
+    }
+   ],
+   "abliterated": true,
+   "minVersion": "1.23.0"
   }
  ]
 }

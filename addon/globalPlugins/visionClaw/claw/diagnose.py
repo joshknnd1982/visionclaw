@@ -52,6 +52,7 @@ from . import corrections, debuglog, inside, match, ranking
 from .llm import clip, uncut
 from .memory import words
 from .prompts import IDENTITY
+from . import safewrite
 
 FOLDER = "ownfixes"
 FIXES_FILE = "fixes.json"
@@ -816,6 +817,9 @@ class Fixes:
 		self._load = load if load is not None else importlib.import_module
 		# What each correction put aside while it is in place: id -> (owner, name, original, wrapper).
 		self._placed = {}
+		# The corrections that could not be taken away again: when the function was looked at afterwards it was not the
+		# one it was (something else took its place), so it is not said to work as written.
+		self._stuck = set()
 
 	def _path(self):
 		return os.path.join(self.folder, FIXES_FILE)
@@ -831,10 +835,8 @@ class Fixes:
 	def _save(self, fixes):
 		try:
 			os.makedirs(self.folder, exist_ok=True)
-			temporary = self._path() + ".new"
-			with open(temporary, "w", encoding="utf-8", newline="\n") as f:
+			with safewrite.atomic(self._path(), suffix=".new", encoding="utf-8", newline="\n") as f:
 				json.dump([fix.asDict() for fix in fixes], f, indent=1)
-			os.replace(temporary, self._path())
 		except OSError as e:
 			debuglog.error("ownfix", "The list of corrections could not be written", e)
 
@@ -918,6 +920,10 @@ class Fixes:
 		wrapper = guarded(fix, original, fixed, onFail or self._failed)
 		with self._lock:
 			setattr(owner, name, wrapper)
+			# Looked at again, not hoped for: the function is corrected only if it is the correction that is there now.
+			if getattr(owner, name, None) is not wrapper:
+				debuglog.log("ownfix", f"The correction {fix.id} of {fix.qualname} was not in place when looked at again.")
+				return False, f"{fix.qualname} was not in place when VisionClaw looked at it again, so it is not corrected."
 			# A function others took in by its name ("from .llm import clip") is given to them too.
 			if owner is module:
 				for other in list(self._modules.values()):
@@ -946,7 +952,25 @@ class Fixes:
 				spaced = getattr(other, "__dict__", None)
 				if spaced is not None and spaced.get(name) is wrapper:
 					spaced[name] = original
+			# Looked at again: put back means that the function is the one it was.
+			if getattr(owner, name, None) is original:
+				self._stuck.discard(ident)
+			else:
+				self._stuck.add(ident)
 			return True
+
+	def restored(self, ident):
+		"""Whether the function of a correction that was taken away is the one it was, as looked at after it was taken
+		away. True where the correction was not in place at all: the function is then as it always was."""
+		return ident not in self._stuck
+
+	def isKept(self, ident):
+		"""Whether the disk has this correction on, read from the file now: it is then used when VisionClaw starts."""
+		return any(fix.id == ident and fix.state == "on" for fix in self.all())
+
+	def isUndone(self, ident):
+		"""Whether the disk has this correction as undone, read from the file now: it is then not used at the next start."""
+		return any(fix.id == ident and fix.state == "undone" for fix in self.all())
 
 	def remove(self, ident):
 		"""A correction undone: the function as it was is used again, and the correction is kept as undone, with its

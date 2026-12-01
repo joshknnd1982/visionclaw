@@ -141,6 +141,23 @@ steps = [step("name_control", status=taskModule.PENDING, part="Call this button 
 assert agent.runStep(llm, taskModule.Task("Call this button Play"), registry, "Call this button Play", steps, 0, small)
 assert steps[0].result == "Named Call this button Play."
 
+# A tool whose only field is the user's own words cannot be corrected by a very small model, which never rewrites
+# them: it is tried once and the step fails, with no model asked for a hint. Found inside NVDA on 2026-11-24, where
+# ps_look was tried three times with the same form and a hint was asked that nothing could use.
+calls = []
+def lookLike(task, asked):
+	calls.append(asked)
+	raise tools.ToolError("Nothing was run.")
+
+
+lookTool = tools.Tool("look_like", "find something out", lookLike, {
+	"asked": {"type": "string", "description": "what the user asked for, in their own words", "maxLength": 300, "auto": True}}, looks=True)
+registry.add(lookTool)
+llm = Scripted([])
+steps = [step("look_like", status=taskModule.PENDING, part="find the budget lines")]
+assert not agent.runStep(llm, taskModule.Task("find the budget lines"), registry, "find the budget lines", steps, 0, small)
+assert calls == ["find the budget lines"] and llm.calls == [] and steps[0].status == taskModule.STEP_FAILED, (calls, llm.calls)
+
 # With a model that fills in a whole form at once, the form is narrowed all the same.
 whole = policy.select({"complexity": "simple"}, "off")
 llm = Scripted([{"setting": "speech.rate", "value": "+10"}])
@@ -156,6 +173,21 @@ steps = [step("find_setting", "speech.rate: Speech rate. Now: 50. Allowed: a num
 	step("set_setting", status=taskModule.PENDING, part="Speak much slower")]
 assert agent.runStep(llm, taskModule.Task("Speak much slower"), registry, "Speak much slower", steps, 1, whole)
 assert steps[1].result == "speech.rate is now -25." and list(llm.calls[0][2]["properties"]) == ["setting"]
+
+# A step that one of VisionClaw's own rules refused is not tried again in another form, and no hint is asked: the place
+# it would act on is wrong, whatever is filled in (claw/verify.py). Found inside NVDA on 2026-11-24.
+typedCalls = []
+def typeLike(task, text):
+	typedCalls.append(text)
+	raise tools.ToolError("Nothing was typed: VisionClaw does not type on a web page in browse mode.")
+
+
+registry.add(tools.Tool("type_like", "type text", typeLike, {"text": {"type": "string", "description": "the text to type"}}, changes=True))
+llm = Scripted([{"text": "hello there"}, {"text": "hello"}, {"text": "hi"}, {"text": "hey"}, {"hint": ""}])
+steps = [step("type_like", status=taskModule.PENDING, part="type hello there")]
+assert not agent.runStep(llm, taskModule.Task("type hello there"), registry, "type hello there", steps, 0, whole)
+assert typedCalls == ["hello there"] and len(llm.calls) == 1 and steps[0].status == taskModule.STEP_FAILED, (typedCalls, llm.calls)
+assert steps[0].result.startswith("Nothing was typed"), steps[0].result
 
 # --- What the user's own words already say ---
 
@@ -218,5 +250,23 @@ assert answer in shapes.quote("What does the shop sell and what is its refund po
 assert llm.calls[0][2]["properties"]["line"]["enum"][0] == 1
 # What the vision model saw is told as it is.
 assert orch._quoted(Scripted([]), "What is on my screen?", "A game menu with four buttons.", "look") == "A game menu with four buttons."
+# A list of the add-ons is said whole: found inside NVDA on 2026-11-25, the list of 25 was cut at "Dr." of the add-on
+# "Dr. Sbaitso" and the user heard 16 of them. On the code before it, the answer ended at "Dr.".
+addonsLine = ("Add-ons installed (4): Access8Math 5.0 (enabled); SAPI5 Organizer 2026.1.2 (enabled); Dr. Sbaitso "
+	"(SmoothTalker) synthesizer 1.1 (enabled); VLC Media Player 2026.1.2 (enabled).")
+assert orch._quoted(Scripted([]), "which add-ons does NVDA have, from its folder?", addonsLine, "nvda_info") == addonsLine
+# A title or an abbreviation ends no sentence; a full stop after a number or a word does.
+assert shapes.sentencesOf("Ask Dr. Smith. He knows, e.g. about keys. Build 26300. Done") == [
+	"Ask Dr. Smith.", "He knows, e.g. about keys.", "Build 26300.", "Done"], shapes.sentencesOf("Ask Dr. Smith. He knows, e.g. about keys. Build 26300. Done")
+assert shapes.sentencesOf("The answer is no. Then stop.") == ["The answer is no.", "Then stop."]
+# The keys the user names after "press" are read by plain code, all of them, and no model fills them in (found inside NVDA
+# on 2026-12-01: "press alt+e, then p" became "alt+e" alone, and the Edit menu was left open; on the code before it, the
+# model's form).
+for words, keys in (("press alt+e, then p.", "alt+e, p"), ("press alt+e and then p", "alt+e, p"), ("Press Control+S", "control+s"),
+		("hit tab then enter", "tab, enter"), ("press alt + f4", "alt+f4"), ("press page down", "pageDown"),
+		("press control plus home", "control+home"), ("press the Save button", None), ("copy this.", None),
+		("press the down arrow key twice", None), ("press p in notepad", None)):
+	assert shapes.keysSaid(words) == keys, (words, shapes.keysSaid(words))
+	assert shapes.said("press_keys", "keys", words, [], 0) == keys
 
 print("OK")

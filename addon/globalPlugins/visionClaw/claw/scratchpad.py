@@ -31,16 +31,19 @@ import re
 import threading
 import time
 
-from . import concepts, debuglog
+from . import concepts, debuglog, mmr, scrub
 from .learn import _keysIn
 from .llm import clip, uncut
 from .memory import words
 from .planning import alike, bm25
 from .prompts import IDENTITY, PAD_HEAD
+from . import safewrite
 
 FOLDER = "scratchpads"
 TASKS = "tasks"
 LEARNED = "learned"
+# The learning scratchpad that holds facts about this computer, whatever program the user is in.
+COMPUTER = "this computer"
 DESCRIPTIONS_FILE = "descriptions.md"
 INDEX = "SCRATCHPADS.md"
 # The kinds of scratchpad.
@@ -108,6 +111,12 @@ TOPICS = (
 	("accessibility interfaces", r"\b(apis?|ui ?automation|uia|iaccessible2?|ia2|msaa|aria|java access bridge|"
 		r"automation ids?|accessibility (apis?|interfaces?)|com objects?|window class(es)?|roles?|states?)\b"),
 	("keys", r"\b(keys?|shortcuts?|hot ?keys?|key commands?|keyboard)\b|\b(nvda|control|ctrl|alt|shift|windows)\s*\+"),
+	# 2026-11-24: PowerShell and its commands (a command is Verb-Noun with one of PowerShell's own verbs, so that an
+	# add-on or a make-up is none), and the tools VisionClaw downloaded or found.
+	("powershell and commands", r"\b(power\s?shell|cmdlets?|ps1|pipelines?|-literalpath|-recurse|-erroraction)\b"
+		r"|\b(get|set|new|remove|start|stop|select|where|sort|measure|copy|move|rename|test|invoke|import|export|"
+		r"convertto|convertfrom|group|format|out|add|clear|write|read|resolve|join|split)-[a-z]{3,}\b"),
+	("tools downloaded", r"\b(grep|coreutils|winget|sed|awk|ripgrep|rg\.exe|command[- ]line tools?|tool ?packs?)\b"),
 )
 _TOPICS = tuple((name, re.compile(pattern, re.IGNORECASE)) for name, pattern in TOPICS)
 # Topics nearly every line has: they do not make a line of another program fit a question.
@@ -537,7 +546,8 @@ def rank(query, notes, program="", limit=FED_NOTES):
 		sameTopic = bool((wanted & note.topics) - BROAD)
 		cover = len(shared) / len(asked)
 		# A line learned in another program fits only by a topic of its own that the question shares, and its words.
-		if here and note.program and not sameProgram and not (sameTopic and cover >= COVER):
+		# A line about this computer (the scratchpad of that name, claw/learned.py) is true in every program.
+		if here and note.program and note.program.lower() != COMPUTER and not sameProgram and not (sameTopic and cover >= COVER):
 			continue
 		if not sameTopic and cover < COVER:
 			continue
@@ -547,7 +557,11 @@ def rank(query, notes, program="", limit=FED_NOTES):
 		scored.append((score, note.when, at))
 	scored.sort(key=lambda entry: (-round(entry[0], 6), -entry[1]))
 	best = scored[0][0] if scored else 0
-	return [notes[at] for score, _when, at in scored[:limit] if score >= RELATIVE * best]
+	fitting = [(score, at) for score, _when, at in scored if score >= RELATIVE * best]
+	# Of two lines that say nearly the same, the second gives way to a line that says something else (claw/mmr.py):
+	# a small model is given few lines, and none of them should be a repeat while another line fits.
+	chosen = mmr.order([score for score, _at in fitting], [notes[at].text for _score, at in fitting], limit)
+	return [notes[fitting[place][1]] for place in chosen]
 
 
 def relevantText(result, query, chars):
@@ -630,6 +644,25 @@ def checkedNote(note, *sources):
 	if not mine or len(mine & words(body)) / len(mine) < 0.6:
 		return None
 	return text
+
+
+def fileText(pad):
+	"""(a scratchpad as it is written to its file, how many things were hidden in it). What looks like a secret in a
+	line the models or VisionClaw wrote is not written to the disk: [hidden] stands in its place (claw/scrub.py). A
+	line the user wrote or dictated, the list of things to do, the goal and a question the user asked are the user's
+	own words and are written as they are. The scratchpad in memory is not changed."""
+	lines, hidden = [], 0
+	for line in pad.text().split("\n"):
+		if pad.kind == DESCRIBED:
+			theirs = not line.startswith("Question: ")
+		else:
+			note = parseNote(line) if line.lstrip().startswith(("-", "*")) else None
+			theirs = note is not None and note.by != BY_YOU
+		if theirs:
+			line, count = scrub.scrub(line)
+			hidden += count
+		lines.append(line)
+	return "\n".join(lines), hidden
 
 
 # --- A scratchpad as a Markdown file ---
@@ -839,6 +872,9 @@ class Pads:
 		self._clock = clock
 		self._lock = threading.RLock()
 		self._cache = {}
+		# The files that could not be written since the last takeFailed(): a tool that writes on a scratchpad asks, so that
+		# it never says a line was written when it was not.
+		self._failed = []
 		self.refresh()
 
 	# Files.
@@ -868,19 +904,36 @@ class Pads:
 		self._cache[path] = (stamp, pad)
 		return pad
 
+	def takeFailed(self):
+		"""The files that could not be written since this was last asked, each once, and then forgotten."""
+		with self._lock:
+			found, self._failed = list(dict.fromkeys(self._failed)), []
+			return found
+
 	def _write(self, pad):
+		"""Write a pad's file. Returns whether it was written; where it was not, the file is noted for takeFailed() and
+		the log says why, and the work goes on."""
 		if not pad.path:
-			return
+			return True
+		ok = False
 		try:
 			os.makedirs(os.path.dirname(pad.path), exist_ok=True)
-			temporary = pad.path + ".new"
-			with open(temporary, "w", encoding="utf-8", newline="\n") as f:
-				f.write(pad.text())
-			os.replace(temporary, pad.path)
+			text, hidden = fileText(pad)
+			if hidden:
+				debuglog.log("scratchpad", (
+					f"{scrub.said(hidden)} That was in what the models or VisionClaw wrote on the scratchpad {pad.path}; "
+					"your own lines there are written as you said them."))
+			safewrite.writeText(pad.path, text, suffix=".new", encoding="utf-8", newline="\n")
 			self._cache[pad.path] = (os.path.getmtime(pad.path), pad)
+			ok = True
 		except OSError as e:
 			debuglog.error("scratchpad", f"A scratchpad could not be written: {pad.path}", e)
+			with self._lock:
+				self._failed.append(pad.path)
+				# What the caller changed in memory was not kept: the next read is of the file, as it is.
+				self._cache.pop(pad.path, None)
 		self._index()
+		return ok
 
 	def _all(self, kind):
 		folder = os.path.join(self.folder, TASKS if kind == TASK else LEARNED)

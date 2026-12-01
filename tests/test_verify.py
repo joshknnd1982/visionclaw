@@ -1,0 +1,132 @@
+# Copyright (C) 2026 Josh Kennedy
+# This file is licensed under the GNU General Public License, version 2 or later.
+# See LICENSE for the full terms.
+
+"""Where VisionClaw acts, checked by plain code right before it acts (claw/verify.py). The owner said on 2026-11-24,
+after "type hello there" went nowhere inside NVDA: "visionclaw must always verify the current app, object, control,
+window, state, role, and whether browse mode is enabled or focus mode is enabled before acting", and: "and class, too.
+and any other object properties I may have forgotten to mention. including in web browsers, websites, and all
+foreground apps. current window and everything in it should take priority."
+
+The places are made up in the form gototools.spot gives them; the add-on's side, with stand-ins for NVDA, is in
+tests/test_nvda_stub.py.
+
+  python tests/test_verify.py
+"""
+import harness  # noqa: F401
+from visionClaw.claw import errors, readback, verify
+
+NOTEPAD = {"app": "notepad", "title": "Untitled - Notepad", "window": 1001, "windowClass": "Notepad", "windowRole": "FRAME",
+	"focusRole": "DOCUMENT", "focusRoleText": "document", "focusName": "Text editor", "focusClass": "RichEditD2DPT",
+	"focusStates": ["FOCUSED", "FOCUSABLE", "MULTILINE", "EDITABLE"], "browse": None, "own": False}
+
+
+def at(**changes):
+	place = dict(NOTEPAD)
+	place.update(changes)
+	return place
+
+
+def refused(sentence):
+	"""A refusal is sorted as one by plain code, so that it is not tried again in another form."""
+	return bool(sentence) and errors.sort(sentence).category == "refused" and "visionclaw cannot" not in sentence.lower()
+
+
+# --- Typing: where it goes is checked first ---
+
+# A program's text: typed.
+assert verify.typing(NOTEPAD) == "", verify.typing(NOTEPAD)
+assert verify.typing(at(focusRole="EDITABLETEXT", focusRoleText="edit", focusName="Search", focusStates=["FOCUSED"])) == ""
+# A web page in focus mode: typed. In browse mode, letters move NVDA's reading position: nothing is typed, and the
+# sentence says how to turn on focus mode, with keys every keyboard has.
+web = at(app="chrome", title="Shop - Google Chrome", windowClass="Chrome_WidgetWin_1", focusRole="EDITABLETEXT",
+	focusRoleText="edit", focusName="Search the shop", focusStates=["FOCUSED", "EDITABLE"], browse=False)
+assert verify.typing(web) == ""
+said = verify.typing(at(**dict(web, browse=True)))
+assert refused(said) and "browse mode" in said and "NVDA+Space" in said and "Enter" in said and said.startswith("Nothing was typed"), said
+# A button: a space would press it. A check box, a link, a menu item, a tab: the same. Nothing is typed.
+for role, shown in (("BUTTON", "button"), ("CHECKBOX", "check box"), ("LINK", "link"), ("MENUITEM", "menu item"),
+		("TAB", "tab"), ("RADIOBUTTON", "radio button"), ("TOGGLEBUTTON", "toggle button"), ("SLIDER", "slider")):
+	said = verify.typing(at(focusRole=role, focusRoleText=shown, focusName="Save", focusStates=["FOCUSED", "FOCUSABLE"]))
+	assert refused(said) and f"the {shown} \"Save\"" in said and said.startswith("Nothing was typed"), (role, said)
+# A control of those kinds that says it can be edited takes text all the same.
+assert verify.typing(at(focusRole="BUTTON", focusRoleText="button", focusStates=["EDITABLE"])) == ""
+# A list takes letters as a way to jump to an item, which is a keyboard way of its own: not refused.
+assert verify.typing(at(focusRole="LISTITEM", focusRoleText="list item", focusName="Budget.xlsx", focusStates=["SELECTED"])) == ""
+# Read-only and unavailable: nothing is typed, and the sentence says which.
+said = verify.typing(at(focusRole="EDITABLETEXT", focusRoleText="edit", focusName="Licence", focusStates=["READONLY"]))
+assert refused(said) and "read-only" in said, said
+said = verify.typing(at(focusRole="EDITABLETEXT", focusRoleText="edit", focusName="Port", focusStates=["UNAVAILABLE"]))
+assert refused(said) and "unavailable" in said, said
+# A terminal takes typing whatever it says of itself.
+assert verify.typing(at(app="windowsterminal", focusRole="TERMINAL", focusRoleText="terminal", focusStates=["READONLY"])) == ""
+# NVDA itself in front, with nothing of it that takes text: the hidden window NVDA raises for a question, found inside
+# NVDA on 2026-11-24. A field of NVDA's own settings takes text.
+said = verify.typing(at(app="nvda", title="NVDA", windowClass="wxWindowNR", focusRole="FRAME", focusRoleText="frame",
+	focusName="NVDA", focusStates=[]))
+assert refused(said) and "NVDA" in said, said
+assert verify.typing(at(app="nvda", title="NVDA Settings", focusRole="EDITABLETEXT", focusRoleText="edit", focusName="Rate")) == ""
+# Nothing that could be read hides nothing: the place is not known, so nothing is held against it.
+assert verify.typing({}) == ""
+
+# --- The window: the one there was before the question, or nothing is done ---
+
+assert verify.moved(NOTEPAD, at()) == ""
+# The same window whose title changed (Notepad adds a star after typing): the same window.
+assert verify.moved(NOTEPAD, at(title="*Untitled - Notepad")) == ""
+said = verify.moved(NOTEPAD, at(app="explorer", title="Downloads", window=2002, windowClass="CabinetWClass"))
+assert refused(said) and "Untitled - Notepad" in said and "Downloads" in said and "ask again" in said, said
+# Another window of the same program, told by its handle; and by its class where no handle could be read.
+said = verify.moved(NOTEPAD, at(window=1003, title="Save as", windowClass="#32770"))
+assert refused(said) and "Save as" in said, said
+assert verify.moved(at(window=0), at(window=0, windowClass="#32770", title="Save as"))
+assert verify.moved(at(window=0), at(window=0, title="*Untitled - Notepad")) == ""
+# What could not be read moves nothing.
+assert verify.moved({}, NOTEPAD) == "" and verify.moved(NOTEPAD, {}) == ""
+
+# --- The control: the one that had the focus before the question ---
+
+assert verify.focusMoved(NOTEPAD, at()) == ""
+# Its states may change (selected, typed into): the same control.
+assert verify.focusMoved(NOTEPAD, at(focusStates=["FOCUSED"])) == ""
+said = verify.focusMoved(NOTEPAD, at(focusRole="MENUITEM", focusRoleText="menu item", focusName="New", focusClass="Notepad"))
+assert refused(said) and "Text editor" in said and "New" in said, said
+# Another control of the same kind and name but another class: another control.
+assert verify.focusMoved(NOTEPAD, at(focusClass="Edit"))
+assert verify.focusMoved({}, NOTEPAD) == ""
+
+# --- What was checked, for VisionClaw's log: never the value of a field ---
+
+line = verify.checked(at(focusValue="my secret note"))
+assert "notepad" in line and "Text editor" in line and "RichEditD2DPT" in line and "Notepad" in line, line
+assert "my secret note" not in line, line
+assert "focus mode" in verify.checked(web) and "browse mode" in verify.checked(at(**dict(web, browse=True)))
+
+# --- After typing: whether the text arrived, and whether it may be typed another way without typing it twice ---
+# Found inside NVDA on 2026-11-24: in Windows 11's Notepad, typed characters reached nothing, though the window and the
+# control were the right ones.
+empty = {"value": "", "line": "", "protected": False, "readable": True}
+assert not readback.holdsTyped("hello there", empty) and readback.holdsTyped("hello there", dict(empty, line="hello there"))
+assert readback.holdsTyped("hello there", dict(empty, value="Dear Sam, hello there"))
+assert readback.nothingArrived(empty, dict(empty)), "NVDA read the line before and after, and nothing changed"
+assert not readback.nothingArrived(empty, dict(empty, line="hello")), "something changed: it may have arrived in part"
+assert not readback.nothingArrived(dict(empty, readable=False), dict(empty, readable=False)), "NVDA could not tell"
+assert not readback.nothingArrived(empty, dict(empty, readable=False))
+assert not readback.nothingArrived(dict(empty, protected=True), dict(empty, protected=True)), "a password field is never read"
+assert not readback.nothingArrived(None, empty) and not readback.nothingArrived(empty, None)
+
+# Every sentence the user is told is whole, and names no key a keyboard may lack.
+for sentence in (verify.typing(at(**dict(web, browse=True))), verify.moved(NOTEPAD, at(window=9, title="Other"))):
+	for key in ("Page Up", "Page Down", "Home", "End", "Insert", "Applications key"):
+		assert key not in sentence, (key, sentence)
+
+# A store app is named after itself, not after Windows' frame around it: found inside NVDA on 2026-11-25, the game Pinball
+# Star was "applicationframehost" in the answer and in the file of layouts.
+assert verify.programOf("ApplicationFrameHost", "pinball") == "pinball"
+assert verify.programOf("applicationframehost", "") == "applicationframehost", "nothing better is known"
+assert verify.programOf("notepad", "pinball") == "notepad" and verify.programOf("", "x") == ""
+# The focus waited for after a question: the same control, or nothing known, is steady.
+assert verify.sameFocus(NOTEPAD, NOTEPAD) and verify.sameFocus({}, NOTEPAD)
+assert not verify.sameFocus(NOTEPAD, dict(NOTEPAD, focusName="File", focusRole="MENUITEM"))
+
+print("OK")

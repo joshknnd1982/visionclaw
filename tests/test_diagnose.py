@@ -257,6 +257,58 @@ try:
 	assert module.slug("a" * 30) == "a" * 10 and other.slug("a" * 30) == "a" * 10
 	fixes.remove(slugFix.id)
 	assert module.slug("a" * 70) == "a" * 60 and other.slug("a" * 70) == "a" * 60
+	# What is said is read from what is there afterwards (the audit of 2026-11-23). A record that is on the disk is kept; one
+	# that could not be written is not, and the sentence for the user says so.
+	originalSlug = module.slug
+	lateFix = d.Fix(**dict(slugFix.asDict(), id="fix-7-slug", state="on"))
+	realReplace = os.replace
+
+	def refusedReplace(source, target):
+		raise PermissionError("the file is in use")
+
+	os.replace = refusedReplace
+	try:
+		worked, why = fixes.add(lateFix, "report")
+	finally:
+		os.replace = realReplace
+	assert worked, why
+	assert module.slug("a" * 30) == "a" * 10, "it is in place for now"
+	assert fixes.isKept(lateFix.id) is False, "but the record was not written, and that is what the disk says"
+	fixes.takeAway(lateFix.id)
+	assert module.slug("a" * 70) == "a" * 60 and fixes.restored(lateFix.id), "taken away again, and the function is the one it was"
+	# A correction that is written and placed is kept, as the disk says.
+	nowFix = d.Fix(**dict(slugFix.asDict(), id="fix-8-slug", state="on"))
+	assert fixes.add(nowFix, "report")[0] and fixes.isKept(nowFix.id) is True and fixes.isUndone(nowFix.id) is False
+	# Undone where the record cannot be written: the function is back for now, but the disk still says on, so it would come
+	# back at the next start; that is read, not hoped for.
+	os.replace = refusedReplace
+	try:
+		fixes.remove(nowFix.id)
+	finally:
+		os.replace = realReplace
+	assert module.slug("a" * 70) == "a" * 60 and fixes.restored(nowFix.id), "the function is back"
+	assert fixes.isUndone(nowFix.id) is False and fixes.isKept(nowFix.id) is True, "but the disk still has it on"
+	fixes.remove(nowFix.id)
+	assert fixes.isUndone(nowFix.id) is True, "undone, and the disk says so"
+	# Something else put its own function over a correction: taking the correction away cannot put the function back, and
+	# the user is not told it works as written.
+	again2 = d.Fix(**dict(slugFix.asDict(), id="fix-9-slug", state="on"))
+	assert fixes.add(again2, "report")[0]
+	covered = lambda name: "covered"  # noqa: E731
+	module.slug = covered
+	other.slug = covered
+	fixes.remove(again2.id)
+	assert not fixes.restored(again2.id) and module.slug is covered, "what is not the corrected function is not touched, and that is said"
+	module.slug = other.slug = originalSlug
+	# A function that is not in place when looked at again is not said to be corrected.
+	ghost = d.Fix(**dict(slugFix.asDict(), id="fix-10-slug", state="on"))
+	ghostKeeper = d.Fixes(folder, root, "1.17.0", modules=modules)
+	d.setattr = lambda *args: None  # shadows the builtin inside the module only
+	try:
+		worked, why = ghostKeeper.apply(ghost)
+	finally:
+		del d.setattr
+	assert worked is False and "not in place" in why, (worked, why)
 	# A correction that fails itself turns itself off: the error is passed on once, then the old function is used.
 	broken = d.Fix(id="fix-3-readAhead", file="claw/reader.py", qualname="Reader.readAhead", version="1.17.0",
 		oldDigest=d.digest(place["text"]), old=place["text"], made="2026-11-19 18:02:00", error="x",

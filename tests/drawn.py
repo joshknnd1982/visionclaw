@@ -65,6 +65,13 @@ class Page:
 			self.draw.line((x + 3, y + side - 3, x + side - 3, y + 3), fill=fill, width=2)
 		return (x, y, x + side + 1, y + side + 1)
 
+	def circle(self, x, y, side=14, chosen=False, fill=INK):
+		"""A printed radio button: a ring, with a dot in it where it is chosen."""
+		self.draw.ellipse((x, y, x + side, y + side), outline=fill, width=1)
+		if chosen:
+			self.draw.ellipse((x + 4, y + 4, x + side - 4, y + side - 4), fill=fill)
+		return (x, y, x + side + 1, y + side + 1)
+
 	def field(self, box, outline=GREY, width=1):
 		"""An edit field of a web page, as its outline."""
 		self.draw.rectangle(box, outline=outline, width=width)

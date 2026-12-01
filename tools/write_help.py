@@ -61,11 +61,17 @@ def _heading(index, number):
 	return f"What is new in {number}" if index == 0 else f"What was new in {number}"
 
 
+def slug(title):
+	"""The anchor of a heading, as GitHub makes it: lower case, no punctuation, hyphens for spaces."""
+	text = re.sub(r"[`*]", "", title).lower()
+	return re.sub(r"[^\w\- ]", "", text, flags=re.UNICODE).strip().replace(" ", "-")
+
+
 def htmlNews(text=None):
 	text = text or manifestText()
 	parts = [NEWS_START, f"<p>This help is for VisionClaw {html.escape(version(text))}.</p>"]
 	for index, (number, lines) in enumerate(sections(text)[:NEWS_COUNT]):
-		parts.append(f"<h2>{_heading(index, number)}</h2>")
+		parts.append(f'<h2 id="{slug(_heading(index, number))}">{_heading(index, number)}</h2>')
 		points = [words for kind, words in lines if kind == "point"]
 		plain = [words for kind, words in lines if kind == "plain"]
 		if points:

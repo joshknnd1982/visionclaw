@@ -5,6 +5,7 @@ when: what just happened, happened just now, a moment ago, anything new in nvda'
 uses: nvda_log
 log: errors, add-ons, freezes, speech, audio, braille, session, settings, objects, input help, remote
 lands: stay
+type: query
 ---
 
 Say what NVDA wrote in the order it happened, each with its time, in the words of the result: a speech synthesizer or braille display loaded or lost, an error and the add-on it came from, a freeze. Say when nothing was written. Never say what the user typed or what NVDA said: those lines are only counted. Say that a line of the log tells what NVDA did, not why, and guess no cause.

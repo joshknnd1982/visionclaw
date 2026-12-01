@@ -1,0 +1,340 @@
+{
+ "label": "audit-2b15-off-requests-place2",
+ "models": {
+  "backend": "auto",
+  "visionModel": "qwen3.5-2b",
+  "coderModel": "qwen2.5-coder-1.5b"
+ },
+ "stepwise": "always",
+ "rows": [
+  {
+   "request": "pop me into the comments box",
+   "got": [
+    "go_to_control"
+   ],
+   "asked": [],
+   "seconds": 0.6,
+   "state": "done",
+   "expect": [
+    [
+     "go_to_control"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "could you move the focus to the save as type combo box",
+   "got": [
+    "go_to_control"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "go_to_control"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "I wanna be in the search field",
+   "got": [
+    "go_to_control"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "go_to_control"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "put me on tab 2 of this window",
+   "got": [
+    "go_to_control"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "go_to_control"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "take me over to the Privacy tab",
+   "got": [
+    "go_to_control"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "go_to_control"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "focus on the file name field",
+   "got": [
+    "go_to_control"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "go_to_control"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "bring the focus back to the OK button",
+   "got": [
+    "go_to_control"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "go_to_control"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "get me onto the second list",
+   "got": [
+    "go_to_control"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "go_to_control"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "put me on the slider for brightness",
+   "got": [
+    "go_to_control"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "go_to_control"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "navigate to the spin box called quantity",
+   "got": [
+    "go_to_control"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "go_to_control"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "move me to the last tab",
+   "got": [
+    "go_to_control"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "go_to_control"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "put me in the edit box for my phone number",
+   "got": [
+    "go_to_control"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "go_to_control"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "I need to get to the Display page in the advanced settings dialog",
+   "got": [
+    "go_to_control"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "go_to_control"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "put the cursor on the first link",
+   "got": [
+    "go_to_control"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "go_to_control"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "where do I begin in this window? put me there",
+   "got": [
+    "go_to_control"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "go_to_control"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what tab am I on",
+   "got": [
+    "about_focus"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "about_focus",
+     "where_am_i",
+     "nvda_question"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "read the text in the comments box",
+   "got": [
+    "read_text"
+   ],
+   "asked": [],
+   "seconds": 5.9,
+   "state": "done",
+   "expect": [
+    [
+     "read_text",
+     "about_focus",
+     "web_page"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "press the OK button",
+   "got": [
+    "click"
+   ],
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done",
+   "expect": [
+    [
+     "click",
+     "press_keys"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "go to google.com",
+   "got": [
+    "open_website"
+   ],
+   "asked": [],
+   "seconds": 1.0,
+   "state": "done",
+   "expect": [
+    [
+     "open_website"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "how many tabs does this dialog have",
+   "got": [
+    "nvda_question"
+   ],
+   "asked": [],
+   "seconds": 0.8,
+   "state": "done",
+   "expect": [
+    [
+     "describe",
+     "nvda_question",
+     "about_focus",
+     "object_facts",
+     "explain_keys"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  }
+ ]
+}

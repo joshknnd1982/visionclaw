@@ -36,7 +36,7 @@ from . import deepquery, fixruntime, mousetools, ocr, pagetools
 from .claw import dragcontrol, humancheck, pointer, policy, prompts, spots
 from .claw.catalog import VISION
 from .claw.llm import clip
-from .claw.tools import VERBATIM
+from .claw.tools import STATE, VERBATIM, ToolError
 from .engine import prepareImage
 from .vclog import log
 
@@ -100,6 +100,13 @@ def _pointerOn(plugin, point):
 		mousetools.moveTo(mode.x, mode.y)
 		mode.scale = mousetools.scaleAt(mode.x, mode.y)
 	return pointer.stepFor(pointer.STEP, box, mode.scale), pointer.stepFor(pointer.FINE, box, mode.scale)
+
+
+def _pointerNow(plugin):
+	"""Looked at again after pointer mode was turned on: (whether it is on, where VisionClaw put the pointer, where the
+	mouse pointer is as Windows says). Main thread."""
+	mode = plugin.pointerMode
+	return bool(mode.active), (mode.x, mode.y), mousetools.position()
 
 
 def readPage(task, onMain):
@@ -478,11 +485,21 @@ class Check:
 			log.debugWarning("VisionClaw: the model that sees could not be asked where the gap is", exc_info=True)
 			gap = ""
 		plain, fine = self.onMain(_pointerOn, self.plugin, point)
+		# Looked at again: pointer mode is on, and the mouse pointer is where it was put.
+		try:
+			on, wanted, at = self.onMain(_pointerNow, self.plugin)
+		except Exception as e:
+			if type(e).__name__ == "Cancelled":
+				raise
+			log.debugWarning("VisionClaw: pointer mode could not be looked at again", exc_info=True)
+			on, wanted, at = True, None, None
+		if not on:
+			raise ToolError(humancheck.POINTER_OFF)
 		steps = None
 		if area is not None and plain and fine:
 			wide = area[2] - area[0]
 			steps = (math.ceil(wide / plain), math.ceil(wide / fine))
-		return humancheck.holdText(where, gap, self.seer(), steps)
+		return humancheck.holdText(where, gap, self.seer(), steps, humancheck.pointerAtText(wanted, at))
 
 
 def register(add, plugin, text, onMain, confirm, mustAgree, screen):
@@ -509,4 +526,4 @@ def register(add, plugin, text, onMain, confirm, mustAgree, screen):
 		"say what the puzzle asks and what each square shows, click the squares the user names by their numbers, press "
 		"a button of the check, or turn on pointer mode on its handle; the user answers the check, never VisionClaw",
 		humanCheck, {"asked": text("what the user asked for, in their own words", maxLength=300, auto=True)},
-		changes=True, title="Looking at the check", tell=VERBATIM)
+		changes=True, title="Looking at the check", tell=VERBATIM, readback=STATE)

@@ -37,13 +37,23 @@ for entry in catalog.CATALOG:
 		assert len(f["sha256"]) == 64 and f["size"] > 100 * 2 ** 20
 # Every model is offered, whatever the computer: the computer only changes which one is suggested.
 assert catalog.recommend(VISION, 8, 0) == "qwen3.5-2b" and catalog.recommend(CODER, 8, 0) == "qwen2.5-coder-1.5b"
-assert catalog.recommend(VISION, 64, 0) == "qwen3.5-4b" and catalog.recommend(CODER, 16, 12000) == "qwen3.5-4b-coder"
+assert catalog.recommend(VISION, 64, 0) == "qwen3.5-4b" and catalog.recommend(CODER, 16, 8000) == "qwen2.5-coder-1.5b"
+# Where the computer can hold it, the measured mixture of experts is suggested for both jobs (the owner, 2026-11-21:
+# "Suggest it"); tests/test_moremodels.py checks where.
+assert catalog.recommend(CODER, 16, 12000) == "qwen3.5-35b-a3b-coder" and catalog.recommend(VISION, 31, 8151) == "qwen3.5-35b-a3b"
 assert {"qwen2.5-coder-7b", "qwen3.5-9b"} <= set(ids)
 # Several small sizes of each kind are offered, the smallest first; the very smallest are never the suggestion.
-assert [e["id"] for e in catalog.CATALOG if e["role"] == VISION] == [
+standard = lambda e: not catalog.isMoe(e) and not catalog.isAbliterated(e)  # noqa: E731
+assert [e["id"] for e in catalog.CATALOG if e["role"] == VISION and standard(e)] == [
 	"qwen3.5-0.8b", "qwen3.5-0.8b-q6k", "qwen3.5-2b", "qwen3.5-2b-q6k", "qwen3.5-4b", "qwen3.5-4b-q6k", "qwen3.5-9b",
 	"qwen3.5-9b-q6k"]
-assert [e["id"] for e in catalog.CATALOG if e["role"] == CODER][:4] == [
+# Mixture-of-experts and abliterated models (the owner, 2026-11-21) follow, each abliterated one right after the model it
+# comes from (tests/test_moremodels.py checks them in full).
+assert [e["id"] for e in catalog.models(catalog.CATALOG) if e["role"] == VISION] == [
+	"qwen3.5-0.8b", "qwen3.5-0.8b-abliterated", "qwen3.5-2b", "qwen3.5-2b-abliterated", "qwen3.5-4b",
+	"qwen3.5-4b-abliterated", "qwen3.5-9b", "qwen3.5-9b-abliterated", "qwen3-vl-30b-a3b", "qwen3-vl-30b-a3b-abliterated",
+	"qwen3.5-35b-a3b", "qwen3.5-35b-a3b-abliterated", "qwen3.6-35b-a3b", "qwen3.6-35b-a3b-abliterated"]
+assert [e["id"] for e in catalog.CATALOG if e["role"] == CODER and standard(e)][:4] == [
 	"qwen2.5-coder-0.5b", "qwen2.5-coder-0.5b-q6k", "qwen2.5-coder-1.5b", "qwen2.5-coder-1.5b-q6k"]
 for memory, card in ((2, 0), (8, 0), (16, 4000)):
 	assert catalog.recommend(VISION, memory, card) == "qwen3.5-2b" and catalog.recommend(CODER, memory, card) == "qwen2.5-coder-1.5b"
@@ -163,7 +173,8 @@ finally:
 
 assert catalog.QUANTS == ("Q4_K_M", "Q6_K") and catalog.DEFAULT_QUANT == "Q4_K_M"
 fours = [e for e in catalog.CATALOG if catalog.quantOf(e) == catalog.Q4]
-assert len(fours) == 10 and len(catalog.CATALOG) == 20
+assert len(fours) == 32 and len(catalog.CATALOG) == 64
+assert len([e for e in fours if standard(e)]) == 10
 for four in fours:
 	six = catalog.variant(catalog.CATALOG, four, catalog.Q6)
 	# Every model, the 7B and 9B included, can be had as Q6_K: from the same publisher, at the same revision,
@@ -180,16 +191,21 @@ for four in fours:
 	assert catalog.displayName(four).startswith(four["name"].split(",")[0] + " Q4_K_M")
 	assert catalog.variants(catalog.CATALOG, six) == [four, six] and catalog.storeKey(four) == four["dir"]
 	assert catalog.storeKey(six) == four["dir"] + "@Q6_K"
-assert catalog.displayName(catalog.CATALOG[-3]) == "Qwen3.5 9B Q6_K, used for coding"
+assert catalog.displayName(next(e for e in catalog.CATALOG if e["id"] == "qwen3.5-9b-coder-q6k")) == "Qwen3.5 9B Q6_K, used for coding"
 # The model for hard cases (the owner, 2026-11-19: "capped at 9b parameter models, with edge cases using a 14b parameter
 # model"): Qwen3 14B, Qwen's own files, in both quants like every model, for the coder's job, never suggested, and
 # every everyday model is 9B or smaller.
 edges = [e for e in catalog.CATALOG if catalog.isEdge(e)]
-assert [e["id"] for e in edges] == ["qwen3-14b", "qwen3-14b-q6k"] and [catalog.quantOf(e) for e in edges] == ["Q4_K_M", "Q6_K"]
-assert all(e["role"] == CODER and e["source"] == "Qwen/Qwen3-14B-GGUF" and e["licence"] == "Apache 2.0" for e in edges)
+assert [e["id"] for e in edges] == ["qwen3-14b", "qwen3-14b-q6k", "qwen3-14b-abliterated", "qwen3-14b-abliterated-q6k"]
+assert [catalog.quantOf(e) for e in edges] == ["Q4_K_M", "Q6_K"] * 2
+assert all(e["role"] == CODER and e["licence"] == "Apache 2.0" for e in edges)
+assert [e["source"] for e in edges[:2]] == ["Qwen/Qwen3-14B-GGUF"] * 2 and all(catalog.isAbliterated(e) for e in edges[2:])
+edges = edges[:2]
 assert all(catalog.checkEntry(e)["edge"] is True for e in edges)
 assert catalog.displayName(edges[1]) == "Qwen3 14B Q6_K" and edges[0]["memoryGb"] > 9 and edges[1]["memoryGb"] > edges[0]["memoryGb"]
-assert all(float(re.search(r"(\d+(?:\.\d+)?)B", e["name"]).group(1)) <= 9 for e in catalog.CATALOG if not catalog.isEdge(e))
+# The cap of 9B is for dense models; a mixture of experts is offered beside them (the owner, 2026-11-21).
+assert all(float(re.search(r"(\d+(?:\.\d+)?)B", e["name"]).group(1)) <= 9 for e in catalog.CATALOG
+	if not catalog.isEdge(e) and not catalog.isMoe(e))
 for role in (VISION, CODER):
 	for memory, card in ((8, 0), (31, 8192), (64, 24576), (128, 49152)):
 		assert not catalog.isEdge(next(e for e in catalog.CATALOG if e["id"] == catalog.recommend(role, memory, card))), (role, memory, card)
@@ -290,6 +306,9 @@ assert published["updated"] == catalog.LIST_UPDATED and catalog.LIST_URL.startsw
 	"https://raw.githubusercontent.com/joshknnd1982/visionclaw/main/")
 # A VisionClaw that has every model of the list built in is offered nothing new by it.
 assert catalog.readList(published, "0.4.0") == ([], 0, 0, catalog.LIST_UPDATED)
+# An older VisionClaw is told that the mixture-of-experts and abliterated models need a newer one.
+assert all(m.get("minVersion") == catalog.MOE_VERSION for m in published["models"] if m.get("moe") or m.get("abliterated"))
+assert all("minVersion" not in m for m in published["models"] if not (m.get("moe") or m.get("abliterated")))
 
 
 def newer(**changes):
@@ -364,12 +383,12 @@ for wrong in ({"format": 2, "models": []}, {"format": 1}, [], "list", {"format":
 folder = tempfile.mkdtemp()
 asked = []
 shelf = catalog.Catalog(folder)
-assert shelf.offered() == [] and len(shelf.entries(VISION)) == 8
+assert shelf.offered() == [] and len(shelf.entries(VISION)) == len([e for e in catalog.CATALOG if e["role"] == VISION]) == 28
 found = shelf.look("0.4.0", lambda url: asked.append(url) or copy.deepcopy(later))
 assert asked == [catalog.LIST_URL]
 assert found == {"new": ["Qwen9 1B"], "tooNew": 1, "refused": 0, "updated": "2027-03-01"}, found
 assert [e["id"] for e in catalog.models(shelf.entries(VISION))] == [
-	"qwen3.5-0.8b", "qwen3.5-2b", "qwen3.5-4b", "qwen3.5-9b", "qwen9-1b"]
+	e["id"] for e in catalog.models(catalog.CATALOG) if e["role"] == VISION] + ["qwen9-1b"]
 assert shelf.get("qwen9-1b") == good and catalog.recommend(VISION, 8, 0) == "qwen3.5-2b"
 assert shelf.look("0.4.0", lambda url: copy.deepcopy(later))["new"] == []  # nothing is new the second time
 again = catalog.Catalog(folder)

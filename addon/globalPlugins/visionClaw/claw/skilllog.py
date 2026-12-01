@@ -61,6 +61,10 @@ def lines(entries, kinds, now, modules=None, names=None, limit=MAX_LINES):
 				name = (names or {}).get(addon) or addon
 				if name and name.lower() not in said.lower():
 					said = f"{said.rstrip('.')}, from the add-on {name}."
+				# An entry of NVDA's own code whose message names an add-on (nvdalog.addonInMessage) is about that add-on.
+				about = str(fact.get("about") or "")
+				if about and not addon:
+					said = f"{said.rstrip('.')}; NVDA's own code wrote it about the add-on {(names or {}).get(about) or about}."
 				found.append((when, said))
 		found.sort(key=lambda item: -item[0])
 		chosen, seen = [], set()

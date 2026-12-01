@@ -35,7 +35,10 @@ MAX_FOR_MODELS = 4
 WAYS, NAMES, KIND, FOUND = "How controls are worked", "Names read from pictures", "What the window is", "What inspections found"
 # The program's map (claw/appaccess.py): its windows and pages, and the plan to fix them.
 WINDOWS, PLAN = "Windows and pages learned", "The plan to fix it"
-SECTIONS = (WAYS, NAMES, KIND, FOUND, WINDOWS, PLAN)
+# How each simpler way went for this program, one line for each rung of the ladder (claw/lastresort.py): what the
+# last-resort gate reads before a native helper may be offered.
+TRIED = "Ways tried here"
+SECTIONS = (WAYS, NAMES, KIND, FOUND, WINDOWS, PLAN, TRIED)
 # The sections MAX_LINES counts. The map has limits of its own (appaccess.MAX_WINDOWS, MAX_STEPS).
 FINDINGS = (WAYS, NAMES, KIND, FOUND)
 HEAD = (
@@ -44,6 +47,8 @@ HEAD = (
 	"line, or the whole file: VisionClaw only adds lines, and reads the file as it is.")
 # How sure a line is, as the words at its end say.
 AGREED, SETTLED, ONE = "agreed", "settled by the model for hard cases", "one model's answer, not sure"
+# A way a drawn control was found to be worked by trying it one step and back (2026-11-24, controltools): sure too.
+FOUND_BY_TRYING = "found by trying it one step and back"
 _LINE = re.compile(r"^- (\d{4}-\d\d-\d\d): (.+?)(?: \[(\{.*\})\])?\s*$")
 # How keepName writes a name, so that knownName can read it back.
 _NAMED = re.compile(r"\bis called (.+?), from its picture\.?$")
@@ -166,10 +171,10 @@ class AccessNotes:
 	# --- What is kept ---
 
 	def keepWay(self, scope, key, calling, way, how, today=None):
-		"""How a control is worked. how: AGREED, SETTLED or ONE. Only a sure answer is used again (known)."""
+		"""How a control is worked. how: AGREED, SETTLED, FOUND_BY_TRYING or ONE. Only a sure answer is used again (known)."""
 		if key is None or not way:
 			return False
-		return self._add(scope, WAYS, f"{calling}: {way}. {how}", key, today, replace=how in (AGREED, SETTLED))
+		return self._add(scope, WAYS, f"{calling}: {way}. {how}", key, today, replace=how in (AGREED, SETTLED, FOUND_BY_TRYING))
 
 	def keepName(self, scope, key, kind, name, today=None):
 		"""A name read from the picture of a control that has none."""
@@ -184,6 +189,17 @@ class AccessNotes:
 	def keepFound(self, scope, text, today=None):
 		"""What one inspection found, in one line."""
 		return self._add(scope, FOUND, text, None, today)
+
+	def keepTried(self, scope, rung, text, key, today=None):
+		"""How one rung of the ladder went here (claw/lastresort.py): one line for each rung, the newer in place of the
+		older. Never raises."""
+		try:
+			lines = [line for line in self.entries(scope, TRIED) if not (isinstance(line[2], dict) and line[2].get("rung") == rung)]
+			text = " ".join(str(text or "").split())
+			lines.append((today or datetime.date.today().isoformat(), text.rstrip(".") + ".", dict(key)))
+			return self.setEntries(scope, TRIED, lines)
+		except Exception:
+			return False
 
 	# --- The program's map: whole sections, written by plain code (claw/appaccess.py) ---
 
@@ -210,7 +226,7 @@ class AccessNotes:
 		if key is None:
 			return None
 		for _day, text, oldKey in reversed(self._read(scope)[WAYS]):
-			if _same(key, oldKey) and (text.endswith(AGREED + ".") or text.endswith(SETTLED + ".")):
+			if _same(key, oldKey) and any(text.endswith(sure + ".") for sure in (AGREED, SETTLED, FOUND_BY_TRYING)):
 				way = text.rsplit(": ", 1)[-1].split(". ", 1)[0].strip(". ")
 				return way or None
 		return None

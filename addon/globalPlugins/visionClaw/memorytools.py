@@ -17,7 +17,7 @@ import config
 
 from . import asktools
 from .claw import debuglog, library, memories
-from .claw.tools import VERBATIM, ToolError
+from .claw.tools import FILE, VERBATIM, ToolError
 
 addonHandler.initTranslation()
 
@@ -88,6 +88,11 @@ def register(plugin, add, text, onMain, confirm):
 			raise ToolError(str(e))
 		except OSError as e:
 			raise ToolError(f"The memory could not be saved: {e}")
+		# Looked at again: the memory's file is read from the disk.
+		if not kept.holds(entry):
+			raise ToolError(
+				f"When the memory's file was read again it did not hold this, so it may not be kept: {entry.text()} The "
+				f"memories are in the folder {kept.folder}.")
 		told = f"VisionClaw will remember this: {entry.text()}"
 		if replaced:
 			told += f" It replaces what it remembered before: {replaced.text()}"
@@ -99,7 +104,7 @@ def register(plugin, add, text, onMain, confirm):
 		remember, {
 			"fact": text("what is to be remembered, in the user's own words", maxLength=500, auto=memories.factOf),
 			"asked": text("what the user asked for, in their own words", maxLength=500, auto=True),
-		}, title="Remembering", tell=VERBATIM)
+		}, title="Remembering", tell=VERBATIM, readback=FILE)
 
 	def listMemories(task, asked):
 		if _OPEN.search(asked or "") or _MANAGE.search(asked or ""):
@@ -155,7 +160,7 @@ def register(plugin, add, text, onMain, confirm):
 	add("forget_memory",
 		"delete something VisionClaw remembers: what the user names, the last thing it remembered, or everything",
 		forgetMemory, {"which": text("what to forget, in the user's own words", maxLength=300, auto=True)},
-		changes=True, title="Forgetting", tell=VERBATIM)
+		changes=True, title="Forgetting", tell=VERBATIM, readback=FILE)
 
 	def library(task, asked):
 		shelf.prepare()

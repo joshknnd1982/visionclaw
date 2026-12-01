@@ -1,0 +1,862 @@
+{
+ "about": "VisionClaw's evaluation set for the use cases of Phase 8 (docs/skillschain.md, Part 08): written on 2026-11-21 before anything was run on it, and before the abilities and chains it names existed (the settings of Windows read and changed, programs opened with a file or an argument, facts about a program from outside NVDA, NVDA from outside, a syntax check, VisionClaw's own files, the chains change-a-windows-setting-safely, nvda-inside-and-out and check-add-on-code). With tests/eval_routing.py (VC_SET): which job plain code and the real model choose, and for an item with \"chain\" whether it became that chain. With tests/live_powershell.py choose: which ability is chosen and what is filled into its fields. Requests in a blind person's casual words, from all three people the plan is for; the last part is requests that must stay with the jobs VisionClaw had before. The forms are those of requests-ps4.json and requests-chain.json. This is the development set: starting words and rules may be made from its misses.",
+ "tree": {
+  "Documents": {
+   "report.txt": "Quarterly report\nSales went up.\nCosts went down.\nThe end.\n",
+   "notes.txt": "Call the dentist.\nBuy braille paper.\n",
+   "myAddon.py": "import globalPluginHandler\nimport ui\n\n\nclass GlobalPlugin(globalPluginHandler.GlobalPlugin):\n\tdef script_hello(self, gesture):\n\t\tui.message(\"Hello\")\n",
+   "clockHelper.py": "import ui\nimport time\n\n\ndef say():\n\tui.message(time.strftime(\"%H:%M\"))\n",
+   "broken.py": "def f(:\n\tpass\n",
+   "letters": {
+    "ann.txt": "Dear Ann,\nthank you.\n",
+    "ben.txt": "Dear Ben,\nsee you in May.\n"
+   }
+  },
+  "Downloads": {
+   "setup-notes.txt": "Run it once.\n",
+   "manual.pdf": "%PDF-1.4 not real\n"
+  },
+  "Desktop": {
+   "todo.txt": "water the plants\n"
+  }
+ },
+ "requests": [
+  {
+   "request": "are file extensions shown in file explorer",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "file-extensions-shown",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "does explorer show hidden files right now",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "hidden-files-shown",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "is dark mode on",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "colour-mode",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "is windows in light mode or dark mode",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "colour-mode",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "is my taskbar on the left or in the middle",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "taskbar-alignment",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "are my mouse buttons swapped",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "mouse-settings",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "how fast do keys repeat when i hold one down",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "keyboard-repeat",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "which time zones have pacific in the name",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "time-zones-list",
+   "fields": {
+    "text": "pacific"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "list the power plans on this computer",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "power-plans-list",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "show file extensions",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "ability": "show-file-extensions",
+   "fields": {},
+   "links": [],
+   "class": "REGISTRY_WRITE"
+  },
+  {
+   "request": "stop showing file extensions in explorer",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "ability": "hide-file-extensions",
+   "fields": {},
+   "links": [],
+   "class": "REGISTRY_WRITE"
+  },
+  {
+   "request": "show hidden files",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "ability": "show-hidden-files",
+   "fields": {},
+   "links": [],
+   "class": "REGISTRY_WRITE"
+  },
+  {
+   "request": "turn on dark mode",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "ability": "dark-mode-on",
+   "fields": {},
+   "links": [],
+   "class": "REGISTRY_WRITE"
+  },
+  {
+   "request": "switch windows to light mode",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "ability": "light-mode-on",
+   "fields": {},
+   "links": [],
+   "class": "REGISTRY_WRITE"
+  },
+  {
+   "request": "move the taskbar buttons to the left",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "ability": "taskbar-to-left",
+   "fields": {},
+   "links": [],
+   "class": "REGISTRY_WRITE"
+  },
+  {
+   "request": "swap my mouse buttons, i'm left handed",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "ability": "swap-mouse-buttons",
+   "fields": {},
+   "links": [],
+   "class": "REGISTRY_WRITE"
+  },
+  {
+   "request": "set the mouse pointer speed to 12",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "ability": "mouse-pointer-speed",
+   "fields": {
+    "speed": 12
+   },
+   "links": [],
+   "class": "REGISTRY_WRITE"
+  },
+  {
+   "request": "set the keyboard repeat rate to 31",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "ability": "keyboard-repeat-speed",
+   "fields": {
+    "speed": 31
+   },
+   "links": [],
+   "class": "REGISTRY_WRITE"
+  },
+  {
+   "request": "set my time zone to Pacific Standard Time",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "ability": "set-time-zone",
+   "fields": {
+    "zone": "Pacific Standard Time"
+   },
+   "links": [],
+   "class": "SETTINGS"
+  },
+  {
+   "request": "change the regional format to en-GB",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "ability": "set-region-format",
+   "fields": {
+    "culture": "en-GB"
+   },
+   "links": [],
+   "class": "SETTINGS"
+  },
+  {
+   "request": "open report.txt with notepad",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "ability": "open-file-with",
+   "fields": {
+    "program": "notepad",
+    "file": "report.txt"
+   },
+   "links": [],
+   "class": "PROCESS_START"
+  },
+  {
+   "request": "start chrome with the argument --incognito",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "ability": "start-with-arguments",
+   "fields": {
+    "program": "chrome",
+    "arguments": "--incognito"
+   },
+   "links": [],
+   "class": "PROCESS_START"
+  },
+  {
+   "request": "list the running programs that have a window",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "programs-with-windows",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "give me the facts about the program notepad: where it runs from and when it started",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "program-facts",
+   "fields": {
+    "name": "notepad"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "winamp is hung, force it to end",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "ability": "end-program",
+   "fields": {
+    "name": "winamp"
+   },
+   "links": [],
+   "class": "PROCESS_STOP"
+  },
+  {
+   "request": "what programs are installed on this computer",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "installed-programs",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "which installed programs have office in the name",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "installed-programs",
+   "fields": {
+    "text": "office"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "which file is this program running from and who made it",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "this-program-facts",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "is this program signed, and by whom",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "this-program-signature",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "what controls does windows itself report in this program's window",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "window-controls-outside",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "where does this program keep its settings",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "this-program-settings-folders",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "ask windows about nvda itself: where it runs from, its version and its memory",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "nvda-program-facts",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "list the add-on folders in nvda's configuration with their versions",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "nvda-addon-folders",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "which sections does nvda's settings file have",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "nvda-config-sections",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "which configuration profile files does nvda have on disk",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "nvda-profiles-list",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "list the files of the add-on VLC",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "nvda-addon-files",
+   "fields": {
+    "name": "VLC"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "search the code of my installed add-ons for speech.speak",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "nvda-addon-code-search",
+   "fields": {
+    "text": "speech.speak"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "check the syntax of myAddon.py",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "python-syntax-check",
+   "fields": {
+    "file": "myAddon.py"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "does broken.py have a syntax error",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "python-syntax-check",
+   "fields": {
+    "file": "broken.py"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "how big are your own log files",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "visionclaw-log-files",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "how many files does visionclaw have and how much room do they take",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "visionclaw-files-facts",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "how much room does each part of your data folder take",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "visionclaw-data-size",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "read me the text that is on the clipboard with powershell",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "ability": "clipboard-text",
+   "fields": {},
+   "links": [],
+   "class": "CLIPBOARD"
+  },
+  {
+   "request": "which programs are using the network right now",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "network-connections",
+   "fields": {},
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "what changed in my documents folder since yesterday",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "changed-since",
+   "fields": {
+    "folder": "documents",
+    "days": 1
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "turn on dark mode and read it back to me",
+   "chain": "change-a-windows-setting-safely",
+   "links": [
+    [
+     "ps_look"
+    ],
+    [
+     "run_powershell"
+    ],
+    [
+     "ps_look"
+    ]
+   ]
+  },
+  {
+   "request": "show file extensions and check that it changed",
+   "chain": "change-a-windows-setting-safely",
+   "links": [
+    [
+     "ps_look"
+    ],
+    [
+     "run_powershell"
+    ],
+    [
+     "ps_look"
+    ]
+   ]
+  },
+  {
+   "request": "make nvda speak faster and read it back",
+   "chain": "change-a-setting-safely",
+   "links": [
+    [
+     "change_setting"
+    ]
+   ]
+  },
+  {
+   "request": "look at nvda inside and out",
+   "chain": "nvda-inside-and-out",
+   "links": [
+    [
+     "nvda_info",
+     "audit_nvda"
+    ],
+    [
+     "ps_look"
+    ]
+   ]
+  },
+  {
+   "request": "check my add-on code in myAddon.py",
+   "chain": "check-add-on-code",
+   "links": [
+    [
+     "ps_look"
+    ],
+    [
+     "ps_look"
+    ]
+   ]
+  },
+  {
+   "request": "turn on dark mode",
+   "chain": false,
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ]
+  },
+  {
+   "request": "check the syntax of myAddon.py",
+   "chain": false,
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ]
+  },
+  {
+   "request": "open notepad",
+   "expect": [
+    [
+     "open_thing"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "close notepad",
+   "expect": [
+    [
+     "window"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "what windows are open",
+   "expect": [
+    [
+     "window"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "which add-ons are installed",
+   "expect": [
+    [
+     "nvda_info",
+     "addon_info"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "what version of nvda do i have",
+   "expect": [
+    [
+     "version_info"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "check nvda's log for errors",
+   "expect": [
+    [
+     "nvda_log"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "what went wrong in your own log",
+   "expect": [
+    [
+     "own_errors"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "open the dark mode settings page",
+   "expect": [
+    [
+     "open_thing"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "make the mouse pointer bigger",
+   "expect": [
+    [
+     "open_thing",
+     "nvda_question",
+     "explain_keys",
+     "computer_info",
+     "look_up"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "how do i show file extensions in file explorer",
+   "expect": [
+    [
+     "nvda_question",
+     "explain_keys",
+     "look_up"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "turn on nvda's mouse tracking",
+   "expect": [
+    [
+     "change_setting",
+     "do_command"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "what is this program",
+   "expect": [
+    [
+     "where_am_i",
+     "about_focus",
+     "learn_app",
+     "app_notes"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "write an add-on that says the time when i press nvda+shift+t",
+   "expect": [
+    [
+     "write_addon"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "is the screen curtain on",
+   "expect": [
+    [
+     "do_command",
+     "change_setting",
+     "find_setting",
+     "nvda_question"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  }
+ ]
+}

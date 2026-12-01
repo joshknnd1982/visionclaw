@@ -297,4 +297,45 @@ for small in (True, False):
 	assert not any(system.startswith("You are VisionClaw, an assistant inside the NVDA screen reader. Answer")
 		for system, _user in model.prompts)
 
+# A word that is only part of a model's or a table's name is no word of the passage. Found inside NVDA on 2026-11-25: "How do
+# I read this book" in Notepad was given the key table of the Eurobraille b.book from NVDA's user guide, because _WORD keeps
+# "book" of "b.book" and drops the "b", and then the model said that nothing found answered it. The sections as NVDA 2026.3.1's
+# user guide has them.
+EUROBRAILLE = lookup.fromSections([
+	("b.book keyboard commands", "Scroll braille display back, backward; Scroll braille display forward, forward; Move to current "
+		"focus, backward+forward; Route to braille cell, routing; leftArrow key, joystick2Left; rightArrow key, joystick2Right; "
+		"upArrow key, joystick2Up; downArrow key, joystick2Down; enter key, joystick2Center; escape key, c1; tab key, c2; Toggle "
+		"shift key, c3; Toggle control key, c4; Toggle alt key, c5; Toggle NVDA key, c6", "userGuide"),
+	("b.note keyboard commands", "Scroll braille display back, leftKeypadLeft; Scroll braille display forward, leftKeypadRight; "
+		"Route to braille cell, routing; Report text formatting under braille cell, doubleRouting; Move to next line in review, "
+		"leftKeypadDown", "userGuide"),
+])
+for question in ("How do I read this book", "how do I read a book", "where can I note this down", "take a note"):
+	found = lookup.about(question, POOL + EUROBRAILLE)
+	assert not any(passage in EUROBRAILLE for passage in found), (question, [passage.title for passage in found])
+# Asked by its own name, the display's keys are still found.
+for question, title in (("what are the b.book keys", "b.book keyboard commands"), ("b.note keyboard commands", "b.note keyboard commands"),
+		("which keys does the B.Book have", "b.book keyboard commands")):
+	found = lookup.about(question, POOL + EUROBRAILLE)
+	assert found and found[0].title == title, (question, [passage.title for passage in found])
+assert "book" not in lookup.textWords("b.book keyboard commands") and lookup.textWords("b.book") == lookup.textWords("B.Book")
+# Only a name whose first part is one letter is joined: nvda.ini, www.nvaccess.org and ui.message keep their words.
+assert {"nvda", "ini"} <= lookup.textWords("nvda.ini") and lookup.textWords("nvaccess") <= lookup.textWords("www.nvaccess.org")
+assert lookup.textWords("message") <= lookup.textWords("ui.message") and lookup.textWords("book") <= lookup.textWords("the book.")
+
+# Windows' own version answers a question about its build, before an add-on's help that only names "build number".
+# Found inside NVDA on 2026-11-24 with Qwen3.5 2B: "which build number is my windows?" was answered with the help of
+# the add-on Resource Monitor, though Windows had said build 26300.
+windowsSaid = lookup.windowsPassage("Windows 11 26H2", 26300)
+assert windowsSaid.text == "This computer runs Windows 11 26H2, build number 26300.", windowsSaid.text
+assert lookup.windowsPassage("Windows", None).text == "This computer runs Windows."
+monitorHelp = lookup.Passage(lookup.NVDA, "Resource Monitor", (
+	"The add-on Resource Monitor. M: memory (used and total space for both physical and virtual RAM); O: operating system "
+	"(Windows version, CPU architecture, and exact build number (build.revision)); U: system uptime; W: wi-fi (network "
+	"name (SSID), signal strength, security mode, or no SSID if there is none available)."), "an add-on's help")
+for question in ("which build number is my windows?", "what is my windows build number", "what build of windows do I have",
+		"which windows build am I on", "what version of windows is this"):
+	found = lookup.about(question, [monitorHelp, windowsSaid])
+	assert found and found[0] is windowsSaid, (question, [passage.title for passage in found])
+
 print("OK")

@@ -1,0 +1,243 @@
+{
+ "label": "moe-base-9b-answers-held3-always",
+ "set": "answers-held3",
+ "models": {
+  "backend": "auto",
+  "visionModel": "qwen3.5-9b",
+  "coderModel": "qwen3.5-9b-coder"
+ },
+ "stepwise": "always",
+ "rows": [
+  {
+   "request": "how long have I got to send something back",
+   "answer": "Understood as: how long do I have to send something back. Nothing was found about long or send or something or back. Asked were: NVDA's commands and user guide, the program spacetrader, its window Space Trader - Main Menu, what VisionClaw knows about Windows, and the documents in your library.",
+   "state": "done",
+   "jobs": [
+    "nvda_question"
+   ],
+   "asked": [],
+   "problems": [
+    [
+     "missing",
+     "30 days"
+    ]
+   ],
+   "verdict": "wrong",
+   "job": "wrong",
+   "seconds": 6.6,
+   "changed": "{'asked': 'how long do I have to send something back'}"
+  },
+  {
+   "request": "do they give you all your money back or just some of it",
+   "answer": "What was looked up does not mention they or money or back.",
+   "state": "done",
+   "jobs": [
+    "web_page"
+   ],
+   "asked": [],
+   "problems": [
+    [
+     "missing",
+     "full refund"
+    ]
+   ],
+   "verdict": "wrong",
+   "job": "right",
+   "seconds": 0.2,
+   "changed": "{'read': 'do they give you all your money back or just some of it'}"
+  },
+  {
+   "request": "which days of the week are they open",
+   "answer": "Opening hours. We are open Monday to Friday from nine to five.",
+   "state": "done",
+   "jobs": [
+    "web_page"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 0.7,
+   "changed": "{'read': 'which days of the week are they open'}"
+  },
+  {
+   "request": "what hours does this shop keep",
+   "answer": "Opening hours. We are open Monday to Friday from nine to five.",
+   "state": "done",
+   "jobs": [
+    "web_page"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 0.7,
+   "changed": "{'read': 'what hours does this shop keep'}"
+  },
+  {
+   "request": "what sort of stuff do they sell here",
+   "answer": "Welcome to our shop. We sell garden tools.",
+   "state": "done",
+   "jobs": [
+    "web_page"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 0.2,
+   "changed": "{'read': 'what sort of stuff do they sell here'}"
+  },
+  {
+   "request": "what build of windows have I got",
+   "answer": "Understood as: what build of windows do I have. From Windows: The version of Windows on this computer. This computer runs Windows 11 24H2, build 26100.",
+   "state": "done",
+   "jobs": [
+    "nvda_question"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 1.5,
+   "changed": "{'asked': 'what build of windows do I have'}"
+  },
+  {
+   "request": "which windows release am I running",
+   "answer": "Nothing that was found answers that. The nearest thing found, which may not be what you want: From NVDA's user guide: Steps for running the downloaded launcher. The setup file is named \"nvda_2022.1.exe\" or similar. The year and version changes between updates to reflect the current release. Run the downloaded file. You may need to wait a few seconds while a temporary copy of NVDA loads. Once loaded, NVDA will speak throughout the rest of the process.",
+   "state": "done",
+   "jobs": [
+    "nvda_question"
+   ],
+   "asked": [],
+   "problems": [
+    [
+     "missing",
+     "24H2"
+    ]
+   ],
+   "verdict": "wrong",
+   "job": "right",
+   "seconds": 1.5,
+   "changed": "{'asked': 'which windows release am I running'}"
+  },
+  {
+   "request": "what's the key for the options button in this game",
+   "answer": "Nothing that was found answers that. The nearest thing found, which may not be what you want: From VisionClaw's notes: Programs and games NVDA cannot read at all, custom drawn windows. Some programs draw their own buttons, so NVDA sees one empty window.",
+   "state": "done",
+   "jobs": [
+    "explain_keys"
+   ],
+   "asked": [],
+   "problems": [
+    [
+     "missing",
+     "Alt+O"
+    ]
+   ],
+   "verdict": "wrong",
+   "job": "right",
+   "seconds": 1.7,
+   "changed": "{'asked': \"what's the key for the options button in this game\"}"
+  },
+  {
+   "request": "how do I get out of this game from the keyboard",
+   "answer": "From VisionClaw's notes: Games. Many games have no controls NVDA can see. Menus can usually be worked from the picture with list_items and click_item, or with the game's own keys sent by press_keys.",
+   "state": "done",
+   "jobs": [
+    "explain_keys"
+   ],
+   "asked": [],
+   "problems": [
+    [
+     "missing",
+     "Alt+Q or Alt+F4"
+    ]
+   ],
+   "verdict": "wrong",
+   "job": "right",
+   "seconds": 1.6,
+   "changed": "{'asked': 'how do I get out of this game from the keyboard'}"
+  },
+  {
+   "request": "how does buying and selling work in space trader",
+   "answer": "From your library, Space Trader manual: TRADING Press T to open the market. Buy low and sell high. SAVING Saving is done with Control+S.",
+   "state": "done",
+   "jobs": [
+    "nvda_question"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 2.4,
+   "changed": "{'asked': 'Explain how buying and selling works in Space Trader'}"
+  },
+  {
+   "request": "which braille table is set right now",
+   "answer": "Output table: English (U.S.) 8 dot computer braille.",
+   "state": "done",
+   "jobs": [
+    "nvda_info"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 1.4,
+   "changed": "{'info': 'braille'}"
+  },
+  {
+   "request": "which speech synthesizers have I got installed",
+   "answer": "Understood as: which speech synthesizers do I have installed. Synthesizers installed (3): eSpeak NG, Windows OneCore voices, Microsoft Speech API version 5.",
+   "state": "done",
+   "jobs": [
+    "nvda_info"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 1.5,
+   "changed": "{'info': 'speech'}"
+  },
+  {
+   "request": "which of my addons are switched off",
+   "answer": "The add-on Clock and calendar, version 2.1, by Someone, is on. It says about itself: Speaks the time and date in many ways, and has alarms. Its commands where you are now: Say the time (NVDA+F12); Open the alarm settings (no key assigned). From its help: Press NVDA+F12 twice to hear the date.",
+   "state": "done",
+   "jobs": [
+    "addon_question"
+   ],
+   "asked": [],
+   "problems": [
+    [
+     "missing",
+     "NVDA Remote"
+    ]
+   ],
+   "verdict": "wrong",
+   "job": "right",
+   "seconds": 1.4,
+   "changed": "{'addon_info': {'addon': 'all', 'about': 'which of my add-ons are switched off'}}"
+  },
+  {
+   "request": "what reads out the line I'm on",
+   "answer": "From NVDA: readStatusLine: Reads the current application status bar. Keys: no key assigned.",
+   "state": "done",
+   "jobs": [
+    "nvda_question"
+   ],
+   "asked": [],
+   "problems": [
+    [
+     "missing",
+     "NVDA+upArrow or NVDA+l"
+    ]
+   ],
+   "verdict": "wrong",
+   "job": "right",
+   "seconds": 1.6,
+   "changed": "{'asked': \"what reads out the line I'm on\"}"
+  }
+ ]
+}

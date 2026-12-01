@@ -26,8 +26,9 @@
 #   parse(lines, check)          the entries of a log; private ones keep no lines
 #   stamp(entries, lastWritten)  each entry's time as seconds since the epoch (NVDA writes the time of day only)
 #   entriesSince(entries, since, until)   the entries of a stretch of time, for "what just happened"
-#   facts(entries, modules)      what NVDA reported, one plain dict each: when, kind, group, the sentence, the add-on
-#   errors(entries, modules)     the errors, each once, newest first, with how often and where from
+#   facts(entries, modules, names)   what NVDA reported, one plain dict each: when, kind, group, the sentence, the add-on,
+#                                and the add-on an entry of NVDA's own code names in its message (about)
+#   errors(entries, modules, names)  the errors, each once, newest first, with how often and where from
 #   freezes(entries, modules)    every time NVDA stopped responding, how long, and where it was working
 #   ending(entries)              how a run ended: closed, crashed, Windows shut down, frozen, or not told
 #   counted(entries)             how many private entries there were, never what they said
@@ -551,6 +552,50 @@ def addonPlace(frames, addon):
 	return None
 
 
+def _quotedOrAfterAddon(text):
+	"""The ways a message names an add-on beyond doubt: quoted ('Access8Math', "clock"), or right after the word add-on."""
+	name = re.escape(text)
+	return re.compile(rf"(['\"]){name}\1|\badd-?on\s+{name}(?![\w-])", re.IGNORECASE)
+
+
+def _distinctive(text):
+	"""Whether a name could be no everyday word: written as an id is (a capital inside it, or a digit), or of two words
+	or more."""
+	return bool(re.search(r"[a-z][A-Z]|\d", text)) or len(text.split()) >= 2
+
+
+def addonInMessage(message, ids=(), names=None):
+	"""The installed add-on an entry's message names, by its id or its name from its manifest, or "". NVDA's own code writes
+	about an add-on in some messages, as the add-on store's data about it ("Malformed add-on scan results.: {'addonId':
+	'Access8Math', ...}", addonStore/models/scanResults.py in NVDA 2026.3.1): the error is then about that add-on, though
+	NVDA's code wrote it. Found inside NVDA on 2026-11-24: "which add-on caused that error?" was answered that none did.
+	Kept narrow, since an add-on's name can be an everyday word ("clock", "math"): a name counts quoted, right after the
+	word add-on, or, unquoted, only where it could be no everyday word (_distinctive), and always as a whole name, never
+	inside another word. Of several, the one the message names first. ids: the installed add-ons' ids; names: {id: name}."""
+	message = str(message or "")
+	if not message:
+		return ""
+	candidates = []
+	for addon in sorted(set(ids or ()) | set(names or {})):
+		addon = str(addon or "")
+		if not addon:
+			continue
+		candidates.append((addon, addon))
+		name = str((names or {}).get(addon) or "")
+		if name and name.lower() != addon.lower():
+			candidates.append((name, addon))
+	first = None
+	for text, addon in candidates:
+		places = [found.start() for found in _quotedOrAfterAddon(text).finditer(message)]
+		if _distinctive(text):
+			# Unquoted: as a whole name. An id keeps its own capitals; a name of several words may be written in any case.
+			flags = re.IGNORECASE if " " in text.strip() else 0
+			places += [found.start() for found in re.finditer(rf"(?<![\w-]){re.escape(text)}(?![\w-])", message, flags)]
+		if places and (first is None or min(places) < first[0]):
+			first = (min(places), addon)
+	return first[1] if first else ""
+
+
 def addonName(addon, names=None):
 	"""An add-on as the user knows it: its name from its manifest, with its id where they differ."""
 	if not addon:
@@ -754,10 +799,11 @@ _FACT_PATTERNS = [(kind, group, levels, re.compile(pattern), say) for kind, grou
 _NOT_FACTS = re.compile(r"^(?:Listing stacks for Python threads:|Config loaded |Config before schema update)")
 
 
-def factOf(entry, modules=None):
+def factOf(entry, modules=None, names=None):
 	"""What one readable entry reports, as a plain dict, or None for a private entry or one that says nothing of its own:
-	{clock, when, level, kind, group, said, addon}. A known message is said in plain words; another error or warning is
-	said as NVDA wrote its first line; other info is kind "info"."""
+	{clock, when, level, kind, group, said, addon, about}. A known message is said in plain words; another error or warning
+	is said as NVDA wrote its first line; other info is kind "info". addon: the add-on whose code wrote it; about: where it is
+	NVDA's own code, the installed add-on its message names (addonInMessage), else ""."""
 	if entry.private:
 		return None
 	message = entry.message
@@ -765,6 +811,15 @@ def factOf(entry, modules=None):
 		return None
 	frames = trace(entry)
 	addon = addonOf(entry, modules, frames)
+	fact = _factOf(entry, message, frames, addon)
+	if fact is not None:
+		fact["about"] = "" if addon or entry.codepath.startswith("external:") or fact["level"] not in (
+			"ERROR", "CRITICAL", "WARNING") else addonInMessage(message, _ids(modules, names), names)
+	return fact
+
+
+def _factOf(entry, message, frames, addon):
+	"""factOf without the add-on its message is about."""
 	for kind, group, levels, pattern, say in _FACT_PATTERNS:
 		if entry.level not in levels:
 			continue
@@ -787,9 +842,9 @@ def factOf(entry, modules=None):
 		"group": OTHER, "said": message, "addon": addon}
 
 
-def facts(entries, modules=None):
+def facts(entries, modules=None, names=None):
 	"""What NVDA reported, one plain dict for each readable entry that says something of its own, in the order written."""
-	return [fact for fact in (factOf(entry, modules) for entry in entries) if fact is not None]
+	return [fact for fact in (factOf(entry, modules, names) for entry in entries) if fact is not None]
 
 
 def isOwn(fact_or_entry, modules=None):
@@ -819,6 +874,8 @@ class Problem:
 		self.frames = frames
 		self.exception = exceptionLine
 		self.addon = addon
+		# The add-on an error of NVDA's own code is about, where its message names one (addonInMessage), else "".
+		self.about = ""
 		self.count = 1
 		self.first = self.last = entry.clock[:8]
 		self.firstWhen = self.lastWhen = entry.when
@@ -834,18 +891,28 @@ class Problem:
 		return f"Problem({self.message[:40]!r}, {self.count}, {self.addon!r})"
 
 
-def errors(entries, modules=None):
+def _ids(modules=None, names=None):
+	"""The ids of the installed add-ons: those whose modules are known, and those whose names are."""
+	return set((modules or {}).values()) | set(names or {})
+
+
+def errors(entries, modules=None, names=None):
 	"""The errors and critical errors of a log, each kind once, the newest first, with how often. Freezes and crashes are
-	told by freezes() and ending(), not here."""
+	told by freezes() and ending(), not here. names: {add-on id: its name}, so that an error of NVDA's own code whose
+	message names an installed add-on is told as about it (Problem.about)."""
 	grouped = {}
+	ids = _ids(modules, names)
 	for order, entry in enumerate(entries):
 		if entry.level not in ("ERROR", "CRITICAL"):
 			continue
-		fact = factOf(entry, modules)
+		fact = factOf(entry, modules, names)
 		if fact and fact["kind"] in _NOT_ERRORS_HERE:
 			continue
 		frames = trace(entry)
 		problem = Problem(entry, frames, exception(entry), addonOf(entry, modules, frames))
+		if not problem.addon and not entry.codepath.startswith("external:"):
+			# Only NVDA's own code: code outside NVDA that no add-on could be matched to is not said to be NVDA's.
+			problem.about = addonInMessage(entry.message, ids, names)
 		problem.order = order
 		problem.kind = fact["kind"] if fact else "error"
 		if problem.kind != "error":
@@ -881,6 +948,7 @@ _NVDA_PARTS = {
 	"browseMode": "browse mode", "treeInterceptorHandler": "browse mode", "cursorManager": "the review of text",
 	"UIAHandler": "UI Automation", "IAccessibleHandler": "IAccessible", "JABHandler": "Java programs",
 	"appModules": "a program's support", "appModuleHandler": "programs' support", "config": "settings", "gui": "its windows",
+	"addonStore": "the add-on store",
 	"watchdog": "the freeze watch", "core": "its core", "inputCore": "input", "keyboardHandler": "the keyboard",
 	"mouseHandler": "the mouse", "touchHandler": "touch", "addonHandler": "add-ons", "globalCommands": "its commands",
 	"scriptHandler": "its commands", "_remoteClient": "NVDA Remote", "mathPres": "math", "updateCheck": "updates",
@@ -907,9 +975,44 @@ def fileWords(relative):
 	return f"its file {relative}"
 
 
+def errorCount(count):
+	"""A number of errors as a person says it: "1 error", "2 errors"."""
+	return f"{count} {'error' if count == 1 else 'errors'}"
+
+
+def aboutWords(problem, names=None):
+	"""The add-on an error of NVDA's own code is about, where its message names one, as a person says it: "the add-on store's
+	data about Access8Math", or "NVDA's own part for add-ons, about the add-on Clock"; "" where it names none."""
+	about = getattr(problem, "about", "")
+	if not about or problem.addon:
+		return ""
+	name = addonName(about, names)
+	part = partOf(problem.codepath)
+	if part == "the add-on store":
+		return f"the add-on store's data about {name}"
+	return f"NVDA's own part for {part}, about the add-on {name}"
+
+
+def _aboutText(problems, names=None):
+	"""One sentence on the errors of NVDA's own code that are about an add-on, or ""."""
+	about = [problem for problem in problems if aboutWords(problem, names)]
+	if not about:
+		return ""
+	count = sum(problem.count for problem in about)
+	places = []
+	for problem in about:
+		place = aboutWords(problem, names)
+		if place not in places:
+			places.append(place)
+	return ("One of them is" if count == 1 else f"{count} of them are") + " about an add-on: in " + "; in ".join(places) + "."
+
+
 def whereText(problem, names=None, detail=False):
-	"""Where an error came from, in a sentence: the add-on and its function, or NVDA's own part. detail: also the file and
-	line of the add-on, and NVDA's codepath, for one error the user asked about."""
+	"""Where an error came from, in a sentence: the add-on and its function, or NVDA's own part, with the add-on its message
+	names where it names one. detail: also the file and line of the add-on, and NVDA's codepath, for one error the user
+	asked about."""
+	if not problem.addon and aboutWords(problem, names):
+		return f"In {aboutWords(problem, names)}" + (f", {problem.codepath}." if detail and problem.codepath else ".")
 	if problem.addon:
 		place = addonPlace(problem.frames, problem.addon)
 		said = f"From the add-on {addonName(problem.addon, names)}"
@@ -948,13 +1051,23 @@ def addonsSummary(problems, names=None):
 		return ""
 	total = sum(problem.count for problem in problems)
 	fromAddons = byAddon(problems)
+	about = _aboutText(problems, names)
 	if not fromAddons:
+		if total == 1:
+			place = aboutWords(problems[0], names)
+			if place:
+				return f"It happened in NVDA's own code, in {place}, not in an add-on's own code."
+			return "It does not come from an add-on: it happened in NVDA's own code."
+		if about:
+			return f"None of them comes from an add-on's own code: they happened in NVDA's own code. {about}"
 		return "None of them comes from an add-on: they happened in NVDA's own code."
+	if total == 1:
+		return f"It comes from the add-on {addonName(fromAddons[0][0], names)}."
 	parts = [f"{count} from {addonName(addon, names)}" for addon, count, _kinds in fromAddons]
 	inAddons = sum(count for _addon, count, _kinds in fromAddons)
 	rest = total - inAddons
 	tail = f", and {rest} in NVDA's own code" if rest else ""
-	return f"Of the {total} errors, " + ", ".join(parts) + tail + "."
+	return f"Of the {total} errors, " + ", ".join(parts) + tail + "." + (f" {about}" if about else "")
 
 
 def errorsText(problems, names=None, run="this run", about=""):
@@ -993,34 +1106,63 @@ def addonsText(problems, freezeList, names=None, run="this run", about=""):
 	named = addonNamed(about, names)
 	if named:
 		own = [problem for problem in problems if problem.addon == named]
-		if not own:
+		aboutIt = [problem for problem in problems if not problem.addon and problem.about == named]
+		if not own and not aboutIt:
 			return f"NVDA's log of {run} has no errors from the add-on {addonName(named, names)}."
-		return errorsText(own, names, run).replace(f"NVDA's log of {run} has", f"From the add-on {addonName(named, names)}, NVDA's log of {run} has", 1)
+		if not own:
+			# Errors of NVDA's own code whose message names the add-on: about it, not from its own code.
+			return errorsText(aboutIt, names, run).replace(
+				f"NVDA's log of {run} has", f"About the add-on {addonName(named, names)}, NVDA's log of {run} has", 1)
+		said = errorsText(own, names, run).replace(f"NVDA's log of {run} has", f"From the add-on {addonName(named, names)}, NVDA's log of {run} has", 1)
+		if aboutIt:
+			count = sum(problem.count for problem in aboutIt)
+			said += (f"\nNVDA's own code also wrote {errorCount(count)} about it: in "
+				+ "; in ".join(dict.fromkeys(aboutWords(problem, names) for problem in aboutIt)) + ".")
+		return said
 	fromAddons = byAddon(problems)
+	aboutAddons = {}
+	for problem in problems:
+		if not problem.addon and problem.about:
+			aboutAddons.setdefault(problem.about, []).append(problem)
 	frozenIn = {}
 	for freeze in freezeList:
 		if freeze.addon:
 			frozenIn[freeze.addon] = frozenIn.get(freeze.addon, 0) + 1
-	if not fromAddons and not frozenIn:
+	if not fromAddons and not frozenIn and not aboutAddons:
 		if not problems:
 			return f"NVDA's log of {run} has no errors, and no add-on was working when NVDA froze."
-		return (f"NVDA's log of {run} has {sum(p.count for p in problems)} errors, and none of them comes from an add-on: they "
-			"happened in NVDA's own code.")
+		total = sum(p.count for p in problems)
+		return (f"NVDA's log of {run} has {errorCount(total)}, and "
+			+ ("it does not come from an add-on: it happened" if total == 1 else "none of them comes from an add-on: they happened")
+			+ " in NVDA's own code.")
 	lines = []
 	if fromAddons:
 		lines.append(f"Errors in NVDA's log of {run} that come from add-ons, the most first:")
 		for number, (addon, total, kinds) in enumerate(fromAddons, 1):
 			newest = next(problem for problem in problems if problem.addon == addon)
-			lines.append(f"{number}. {addonName(addon, names)}: {total} {'error' if total == 1 else 'errors'}"
+			lines.append(f"{number}. {addonName(addon, names)}: {errorCount(total)}"
 				+ (f" of {kinds} kinds" if kinds > 1 else "") + f". The newest, at {newest.last}: {newest.message.rstrip('.:')}.")
 		rest = sum(p.count for p in problems if not p.addon)
 		if rest:
 			lines.append(f"{rest} more {'error' if rest == 1 else 'errors'} happened in NVDA's own code.")
+	if aboutAddons:
+		# Errors NVDA's own code wrote about an add-on its message names (found inside NVDA on 2026-11-24: the add-on store's
+		# data about Access8Math): the add-on is said, and that its own code was not what failed.
+		total = sum(problem.count for found in aboutAddons.values() for problem in found)
+		lines.append(("An error" if total == 1 else f"{total} errors") + f" in NVDA's log of {run} "
+			+ ("happened in NVDA's own code, but its message is about an add-on:" if total == 1
+				else "happened in NVDA's own code, but their messages are about add-ons:"))
+		for number, (addon, found) in enumerate(aboutAddons.items(), 1):
+			count = sum(problem.count for problem in found)
+			lines.append(f"{number}. {addonName(addon, names)}: {errorCount(count)}, in "
+				+ "; in ".join(dict.fromkeys(aboutWords(problem, names) for problem in found)) + f", the newest at {found[0].last}.")
+		lines.append("No code of the add-on itself is in " + ("that error." if total == 1 else "those errors."))
 	for addon, times in sorted(frozenIn.items(), key=lambda item: -item[1]):
 		lines.append(f"While NVDA was frozen, it was working in the add-on {addonName(addon, names)}"
 			+ (f", {times} times." if times > 1 else ", once."))
-	lines.append("An add-on can be turned off in NVDA's Add-on Store, to see whether the trouble stops; VisionClaw never turns "
-		"one off itself.")
+	if fromAddons or frozenIn:
+		lines.append("An add-on can be turned off in NVDA's Add-on Store, to see whether the trouble stops; VisionClaw never turns "
+			"one off itself.")
 	return "\n".join(lines)
 
 
@@ -1261,11 +1403,11 @@ def lastRunText(entries, names=None, modules=None):
 	if end["version"]:
 		lines.append(f"The run before this one was NVDA {end['version']}, started at {end['started']}.")
 	lines.append(end["said"])
-	problems = errors(entries, modules)
+	problems = errors(entries, modules, names)
 	if problems:
 		total = sum(problem.count for problem in problems)
-		lines.append(f"It had {total} {'error' if total == 1 else 'errors'}." + (" " + addonsSummary(problems, names)
-			if byAddon(problems) else ""))
+		lines.append(f"It had {errorCount(total)}." + (" " + addonsSummary(problems, names)
+			if byAddon(problems) or any(aboutWords(problem, names) for problem in problems) else ""))
 		newest = problems[0]
 		lines.append(f"The last error, at {newest.last}: {newest.message.rstrip('.:')}. {whereText(newest, names, True)}".rstrip())
 	else:
@@ -1309,7 +1451,7 @@ def _clockOf(when):
 def recentText(entries, stretch, modules=None, names=None):
 	"""What NVDA wrote in a stretch of time, in plain words, in the order written. VisionClaw's own entries are left out and
 	counted; private ones are only counted."""
-	found = facts([entry for entry in entries if not entry.private], modules)
+	found = facts([entry for entry in entries if not entry.private], modules, names)
 	own = [fact for fact in found if isOwn(fact)]
 	found = [fact for fact in found if not isOwn(fact)]
 	told = [fact for fact in found if fact["kind"] != "info" and fact["kind"] != "note"]
@@ -1321,6 +1463,8 @@ def recentText(entries, stretch, modules=None, names=None):
 		lines.append(f"What NVDA wrote to its log {stretch}, in order:")
 		for fact in told:
 			fromAddon = f" From the add-on {addonName(fact['addon'], names)}." if fact["addon"] and fact["kind"] in ("error", "warning") else ""
+			if not fromAddon and fact.get("about") and fact["kind"] in ("error", "warning"):
+				fromAddon = f" NVDA's own code wrote it about the add-on {addonName(fact['about'], names)}."
 			lines.append(f"At {fact['clock']}: {_sentence(fact['said'])}{fromAddon}")
 	else:
 		lines.append(f"NVDA wrote no error, warning or change of its speech, sound or braille {stretch}.")
@@ -1460,7 +1604,8 @@ def chosen(problems, want, names=None):
 	if about:
 		addon = addonNamed(" ".join(about), names)
 		if addon:
-			own = [problem for problem in problems if problem.addon == addon]
+			own = [problem for problem in problems if problem.addon == addon] or [
+				problem for problem in problems if not problem.addon and getattr(problem, "about", "") == addon]
 			if own:
 				return own[0]
 		scored = []
@@ -1487,6 +1632,8 @@ def modelFacts(problem, names=None, clip=None):
 		lines.append(f"It came from the add-on {addonName(problem.addon, names)}.")
 	elif problem.codepath:
 		lines.append(f"Where NVDA wrote it from: {problem.codepath}")
+		if aboutWords(problem, names):
+			lines.append(f"NVDA's own code wrote it, in {aboutWords(problem, names)}; no code of that add-on is in it.")
 	if problem.frames:
 		where = "; ".join(
 			f"{(addonPlace([frame], addonOfPath(frame[0])) or (os.path.basename(str(frame[0]).replace(chr(92), '/')),))[0]} "
@@ -2016,12 +2163,13 @@ def troubleText(entries, modules=None, names=None):
 	try:
 		readable = [entry for entry in entries or () if not getattr(entry, "private", True)]
 		said = []
-		problems = [problem for problem in errors(readable, modules) if problem.kind not in _TROUBLE]
+		problems = [problem for problem in errors(readable, modules, names) if problem.kind not in _TROUBLE]
 		if problems:
 			total = sum(problem.count for problem in problems)
 			parts = []
 			for problem in problems:
 				source = (f"from the add-on {addonName(problem.addon, names)}" if problem.addon
+					else f"in {aboutWords(problem, names)}" if aboutWords(problem, names)
 					else f"in NVDA's own part for {partOf(problem.codepath)}")
 				parts.append(f"{problem.message.rstrip('.:')}, {source}" + (f", {problem.count} times" if problem.count > 1 else ""))
 			said.append(("NVDA wrote an error: " if total == 1 else f"NVDA wrote {total} errors: ") + "; ".join(parts) + ".")
@@ -2058,11 +2206,11 @@ def factsFor(entries, kind, modules=None, names=None, describe=None):
 			return [{"clock": item["clock"], "when": item["when"], "level": "INFO", "kind": "inputHelp", "group": INPUT_GROUP,
 				"said": f"In input help, {keySaid(item, names, describe)}.", "addon": item["addon"]}
 				for item in inputHelp(readable, modules)]
-		found = facts(readable, modules)
+		found = facts(readable, modules, names)
 		if kind == "errors":
 			return [fact for fact in found if fact["level"] in ("ERROR", "CRITICAL")]
 		if kind == "add-ons":
-			return [fact for fact in found if fact["addon"] or fact["group"] == ADDON]
+			return [fact for fact in found if fact["addon"] or fact.get("about") or fact["group"] == ADDON]
 		if kind in ("speech", "audio", "braille"):
 			return [fact for fact in found if fact["group"] == kind]
 		if kind == "freezes":

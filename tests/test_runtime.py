@@ -229,4 +229,18 @@ with world.runtime.hardCase(HARD):
 	world.runtime.ensure(CODER)
 	assert world.where()[VISION] == "none"
 assert [backend.key(b) for b in world.runtime.chain()] == ["dedicated:Vulkan0", "cpu"]
+
+# 13. The engine's program is not there (an old engine is deleted once a newer one works, engineupdate.py, so this is
+#     reached only where the one in use was taken away afterwards): said in words at once, with how to get one, no chip
+#     is tried, and none is marked as broken.
+world = World([DEDICATED, BUILT_IN], SMALL_VISION, SMALL_CODER)
+for engine in world.runtime.engines.values():
+	engine.present = False
+try:
+	world.runtime.ensure(VISION)
+	raise AssertionError("a missing engine started")
+except EngineError as e:
+	assert str(e) == runtime.ENGINE_MISSING and "update the engine" in str(e), e
+assert world.runtime.engines[VISION].starts == [] and [backend.key(b) for b in world.runtime.chain()] == [
+	"dedicated:Vulkan0", "vulkan:Vulkan1", "cpu"], world.runtime.chain()
 print("OK")

@@ -11,6 +11,7 @@ import json
 import os
 import threading
 import time
+from . import safewrite
 
 SYNTH, DISPLAY = "synthesizer", "braille display"
 KINDS = [SYNTH, DISPLAY]
@@ -55,10 +56,8 @@ class DriverNotes:
 			note["time"] = time.time()
 			try:
 				os.makedirs(os.path.dirname(self._path), exist_ok=True)
-				tmp = self._path + ".tmp"
-				with open(tmp, "w", encoding="utf-8") as f:
+				with safewrite.atomic(self._path, encoding="utf-8") as f:
 					json.dump(self._notes, f, indent=1)
-				os.replace(tmp, self._path)
 			except OSError:
 				pass
 

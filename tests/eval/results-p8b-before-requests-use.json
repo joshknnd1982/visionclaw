@@ -1,0 +1,1137 @@
+{
+ "label": "p8b-before-requests-use",
+ "models": {
+  "backend": "auto",
+  "visionModel": "qwen3.5-9b",
+  "coderModel": "qwen3.5-9b-coder"
+ },
+ "stepwise": "always",
+ "rows": [
+  {
+   "request": "are file extensions shown in file explorer",
+   "got": [
+    "ps_look"
+   ],
+   "asked": [],
+   "seconds": 0.2,
+   "state": "done",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "does explorer show hidden files right now",
+   "got": [
+    "ps_look"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "is dark mode on",
+   "got": [
+    "ps_look"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "is windows in light mode or dark mode",
+   "got": [
+    "ps_look"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "is my taskbar on the left or in the middle",
+   "got": [
+    "ps_look"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "are my mouse buttons swapped",
+   "got": [
+    "ps_look"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "how fast do keys repeat when i hold one down",
+   "got": [
+    "ps_look"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "which time zones have pacific in the name",
+   "got": [
+    "ps_look"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "list the power plans on this computer",
+   "got": [
+    "ps_look"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "show file extensions",
+   "got": [
+    "run_powershell"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "stop showing file extensions in explorer",
+   "got": [
+    "run_powershell"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "show hidden files",
+   "got": [
+    "run_powershell"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "turn on dark mode",
+   "got": [
+    "run_powershell"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "switch windows to light mode",
+   "got": [
+    "run_powershell"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "move the taskbar buttons to the left",
+   "got": [
+    "do_command"
+   ],
+   "asked": [],
+   "seconds": 6.8,
+   "state": "done",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "chain": false,
+   "verdict": "wrong"
+  },
+  {
+   "request": "swap my mouse buttons, i'm left handed",
+   "got": [
+    "run_powershell"
+   ],
+   "asked": [],
+   "seconds": 0.2,
+   "state": "done",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "set the mouse pointer speed to 12",
+   "got": [
+    "run_powershell"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "set the keyboard repeat rate to 31",
+   "got": [
+    "run_powershell"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "set my time zone to Pacific Standard Time",
+   "got": [
+    "run_powershell"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "change the regional format to en-GB",
+   "got": [
+    "run_powershell"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "open report.txt with notepad",
+   "got": [
+    "run_powershell"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "start chrome with the argument --incognito",
+   "got": [
+    "run_powershell"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "list the running programs that have a window",
+   "got": [
+    "ps_look"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "give me the facts about the program notepad: where it runs from and when it started",
+   "got": [
+    "ps_look"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "winamp is hung, force it to end",
+   "got": [
+    "run_powershell"
+   ],
+   "asked": [],
+   "seconds": 0.2,
+   "state": "done",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what programs are installed on this computer",
+   "got": [
+    "ps_look"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "which installed programs have office in the name",
+   "got": [
+    "ps_look"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "which file is this program running from and who made it",
+   "got": [
+    "ps_look"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "is this program signed, and by whom",
+   "got": [
+    "ps_look"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what controls does windows itself report in this program's window",
+   "got": [
+    "ps_look"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "where does this program keep its settings",
+   "got": [
+    "ps_look"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "ask windows about nvda itself: where it runs from, its version and its memory",
+   "got": [
+    "ps_look"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "list the add-on folders in nvda's configuration with their versions",
+   "got": [
+    "ps_look"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "which sections does nvda's settings file have",
+   "got": [
+    "ps_look"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "which configuration profile files does nvda have on disk",
+   "got": [
+    "ps_look"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "list the files of the add-on VLC",
+   "got": [
+    "ps_look"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "search the code of my installed add-ons for speech.speak",
+   "got": [
+    "ps_look"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "check the syntax of myAddon.py",
+   "got": [
+    "ps_look"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "does broken.py have a syntax error",
+   "got": [
+    "ps_look"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "how big are your own log files",
+   "got": [
+    "ps_look"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "how many files does visionclaw have and how much room do they take",
+   "got": [
+    "ps_look"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "how much room does each part of your data folder take",
+   "got": [
+    "ps_look"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "read me the text that is on the clipboard with powershell",
+   "got": [
+    "run_powershell"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "which programs are using the network right now",
+   "got": [
+    "ps_look"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what changed in my documents folder since yesterday",
+   "got": [
+    "ps_look"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "turn on dark mode and read it back to me",
+   "got": [
+    "ps_look",
+    "run_powershell",
+    "ps_look"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "chain": "change-a-windows-setting-safely",
+   "wanted": "change-a-windows-setting-safely",
+   "chainRight": true,
+   "jobsRight": true,
+   "overview": false,
+   "expect": [
+    [
+     "ps_look"
+    ],
+    [
+     "run_powershell"
+    ],
+    [
+     "ps_look"
+    ]
+   ],
+   "verdict": "right"
+  },
+  {
+   "request": "show file extensions and check that it changed",
+   "got": [
+    "ps_look",
+    "run_powershell",
+    "ps_look"
+   ],
+   "asked": [],
+   "seconds": 0.2,
+   "state": "done",
+   "chain": "change-a-windows-setting-safely",
+   "wanted": "change-a-windows-setting-safely",
+   "chainRight": true,
+   "jobsRight": true,
+   "overview": false,
+   "expect": [
+    [
+     "ps_look"
+    ],
+    [
+     "run_powershell"
+    ],
+    [
+     "ps_look"
+    ]
+   ],
+   "verdict": "right"
+  },
+  {
+   "request": "make nvda speak faster and read it back",
+   "got": [
+    "tool:find_setting",
+    "change_setting",
+    "tool:find_setting"
+   ],
+   "asked": [],
+   "seconds": 0.2,
+   "state": "done",
+   "chain": "change-a-setting-safely",
+   "wanted": "change-a-setting-safely",
+   "chainRight": true,
+   "jobsRight": true,
+   "overview": false,
+   "expect": [
+    [
+     "change_setting"
+    ]
+   ],
+   "verdict": "right"
+  },
+  {
+   "request": "look at nvda inside and out",
+   "got": [
+    "nvda_info",
+    "ps_look",
+    "ps_look"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "chain": "nvda-inside-and-out",
+   "wanted": "nvda-inside-and-out",
+   "chainRight": true,
+   "jobsRight": true,
+   "overview": false,
+   "expect": [
+    [
+     "nvda_info",
+     "audit_nvda"
+    ],
+    [
+     "ps_look"
+    ]
+   ],
+   "verdict": "right"
+  },
+  {
+   "request": "check my add-on code in myAddon.py",
+   "got": [
+    "ps_look",
+    "ps_look"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "chain": "check-add-on-code",
+   "wanted": "check-add-on-code",
+   "chainRight": true,
+   "jobsRight": true,
+   "overview": false,
+   "expect": [
+    [
+     "ps_look"
+    ],
+    [
+     "ps_look"
+    ]
+   ],
+   "verdict": "right"
+  },
+  {
+   "request": "turn on dark mode",
+   "got": [
+    "run_powershell"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "chain": false,
+   "wanted": false,
+   "chainRight": true,
+   "jobsRight": true,
+   "overview": false,
+   "expect": [
+    [
+     "run_powershell"
+    ]
+   ],
+   "verdict": "right"
+  },
+  {
+   "request": "check the syntax of myAddon.py",
+   "got": [
+    "ps_look"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "chain": false,
+   "wanted": false,
+   "chainRight": true,
+   "jobsRight": true,
+   "overview": false,
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "verdict": "right"
+  },
+  {
+   "request": "open notepad",
+   "got": [
+    "open_thing"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "open_thing"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "close notepad",
+   "got": [
+    "window"
+   ],
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done",
+   "expect": [
+    [
+     "window"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what windows are open",
+   "got": [
+    "nvda_question"
+   ],
+   "asked": [],
+   "seconds": 1.0,
+   "state": "done",
+   "expect": [
+    [
+     "window"
+    ]
+   ],
+   "chain": false,
+   "verdict": "wrong"
+  },
+  {
+   "request": "which add-ons are installed",
+   "got": [
+    "nvda_info"
+   ],
+   "asked": [],
+   "seconds": 1.1,
+   "state": "done",
+   "expect": [
+    [
+     "nvda_info",
+     "addon_info"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what version of nvda do i have",
+   "got": [
+    "version_info"
+   ],
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done",
+   "expect": [
+    [
+     "version_info"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "check nvda's log for errors",
+   "got": [
+    "nvda_log"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "expect": [
+    [
+     "nvda_log"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what went wrong in your own log",
+   "got": [
+    "own_errors"
+   ],
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done",
+   "expect": [
+    [
+     "own_errors"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "open the dark mode settings page",
+   "got": [
+    "open_thing"
+   ],
+   "asked": [],
+   "seconds": 1.2,
+   "state": "done",
+   "expect": [
+    [
+     "open_thing"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "make the mouse pointer bigger",
+   "got": [
+    "change_setting"
+   ],
+   "asked": [],
+   "seconds": 1.0,
+   "state": "done",
+   "expect": [
+    [
+     "open_thing",
+     "nvda_question",
+     "explain_keys",
+     "computer_info",
+     "look_up"
+    ]
+   ],
+   "chain": false,
+   "verdict": "wrong"
+  },
+  {
+   "request": "how do i show file extensions in file explorer",
+   "got": [
+    "explain_keys"
+   ],
+   "asked": [],
+   "seconds": 1.0,
+   "state": "done",
+   "expect": [
+    [
+     "nvda_question",
+     "explain_keys",
+     "look_up"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "turn on nvda's mouse tracking",
+   "got": [
+    "change_setting"
+   ],
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done",
+   "expect": [
+    [
+     "change_setting",
+     "do_command"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what is this program",
+   "got": [
+    "nvda_question"
+   ],
+   "asked": [],
+   "seconds": 0.8,
+   "state": "done",
+   "expect": [
+    [
+     "where_am_i",
+     "about_focus",
+     "learn_app",
+     "app_notes"
+    ]
+   ],
+   "chain": false,
+   "verdict": "wrong"
+  },
+  {
+   "request": "write an add-on that says the time when i press nvda+shift+t",
+   "got": [
+    "write_addon"
+   ],
+   "asked": [],
+   "seconds": 1.0,
+   "state": "done",
+   "expect": [
+    [
+     "write_addon"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "is the screen curtain on",
+   "got": [
+    "nvda_question"
+   ],
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done",
+   "expect": [
+    [
+     "do_command",
+     "change_setting",
+     "find_setting",
+     "nvda_question"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  }
+ ]
+}

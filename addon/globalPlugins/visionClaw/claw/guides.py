@@ -29,6 +29,7 @@ import textwrap
 from html.parser import HTMLParser
 
 from . import lookup
+from . import safewrite
 
 SOURCE = "guides"
 SOURCES = (
@@ -447,6 +448,15 @@ def _path(folder, source):
 	return os.path.join(folder, source["id"] + ".md")
 
 
+def holds(path, text):
+	"""Whether a file on the disk holds exactly this text: to look again after it was written."""
+	try:
+		with open(path, encoding="utf-8") as f:
+			return f.read().replace("\r\n", "\n") == str(text).replace("\r\n", "\n")
+	except (OSError, UnicodeDecodeError):
+		return False
+
+
 def update(folder, fetch, cancel=None, today=None):
 	"""Download every guide and keep it as Markdown. fetch(url) returns the text at an address, or raises.
 	A guide that cannot be fetched or does not look like a guide leaves the copy that is there untouched.
@@ -465,10 +475,11 @@ def update(folder, fetch, cancel=None, today=None):
 		except Exception as e:
 			failed.append((source["title"], f"{type(e).__name__}: {e}"[:160]))
 			continue
-		tmp = _path(folder, source) + ".tmp"
-		with open(tmp, "w", encoding="utf-8") as f:
-			f.write(markdown)
-		os.replace(tmp, _path(folder, source))
+		safewrite.writeText(_path(folder, source), markdown, encoding="utf-8")
+		# Looked at again: the file is read back, and counted only where it holds what was written.
+		if not holds(_path(folder, source), markdown):
+			failed.append((source["title"], "its file did not hold the guide when it was read again"))
+			continue
 		got.append((source["title"], count))
 	if got:
 		kept = stored(folder)
@@ -601,6 +612,11 @@ def remove(folder):
 	except OSError:
 		pass
 	return gone
+
+
+def left(folder):
+	"""Looked at again after a delete: the titles of the downloaded guides still in the folder."""
+	return [source["title"] for source in SOURCES if os.path.isfile(_path(folder, source))]
 
 
 def summary(result):

@@ -294,6 +294,84 @@ assert (found["what"], found["name"], found["value"], found["percent"]) == (cont
 # Nothing to set: a question about how, something that names no control, or says nothing to do with one.
 for said in ("how do I turn on dark mode", "what is on my screen", "close settings", "turn it on", "open the volume mixer"):
 	assert controls.wish(said) is None, (said, controls.wish(said))
+# A choice in a combo box, by the option's own name: "set the output device to headphones", "choose HDMI in the output
+# device list". The option keeps the user's own spelling; on or off as the option is on or off.
+for said, name, option in (
+	("set the output device to Headphones in this program", "output device", "Headphones"),
+	("change the theme to dark in this app", "theme", "dark"),
+	("switch the view to Details", "view", "Details"),
+	("choose HDMI output in the output device list", "output device", "HDMI output"),
+	("select Large icons from the view drop-down", "view", "Large icons"),
+	("please pick English (United Kingdom) in the language combo box", "language", "English (United Kingdom)"),
+):
+	found = controls.wish(said)
+	assert found and (found["what"], found["name"], found["option"]) == (controls.CHOOSE, name, option), (said, found)
+assert controls.wish("set dark mode to on in this program")["what"] == controls.ON
+assert controls.wish("set the volume to 70 in this program")["what"] == controls.SET
+for said in ("switch to the next tab", "select all in this document", "pick up the call in teams", "set it to dark",
+		"choose a file from the downloads folder", "how do I change the theme to dark"):
+	assert controls.wish(said) is None or controls.wish(said)["what"] != controls.CHOOSE, (said, controls.wish(said))
+assert controls.optionFits("Headphones", "Headphones (USB)") and controls.optionFits("hdmi output", "HDMI output")
+assert not controls.optionFits("Headphones", "Speakers") and not controls.optionFits("", "Speakers")
+
+
+def stepper(values, start, opens=None):
+	"""A combo box that the arrow keys move through: values in order, at its first and last it stays."""
+	state = {"at": values.index(start), "presses": []}
+
+	def read():
+		return values[state["at"]]
+
+	def press(direction):
+		state["presses"].append(direction)
+		state["at"] = max(0, min(len(values) - 1, state["at"] + direction))
+	return read, press, state
+
+
+# Found below: Down arrow until it shows; found above: Down to the end, then Up.
+read, press, state = stepper(["Speakers", "Headphones (USB)", "HDMI output"], "Speakers")
+outcome = controls.seekOption("HDMI output", read, press)
+assert outcome["found"] and outcome["after"] == "HDMI output" and state["presses"] == [1, 1], (outcome, state)
+read, press, state = stepper(["Speakers", "Headphones (USB)", "HDMI output"], "HDMI output")
+outcome = controls.seekOption("Speakers", read, press)
+# At the end of the list, two presses that change nothing before it turns (controls.SAME_TO_END).
+assert outcome["found"] and state["presses"] == [1, 1, -1, -1], (outcome, state)
+# A box that shows the first press late is not taken to be at its end: found inside NVDA on 2026-12-01, the walk through
+# Notepad's Encoding box turned up at once and never saw UTF-8 with BOM, the choice below UTF-8. On the code before it,
+# not found.
+late = {"values": ["ANSI", "UTF-16 LE", "UTF-16 BE", "UTF-8", "UTF-8 with BOM"], "at": 3, "presses": 0}
+
+
+def lateRead():
+	return late["values"][late["at"]]
+
+
+def latePress(direction):
+	# The first press shows nothing new; every press after it moves one choice.
+	late["presses"] += 1
+	if late["presses"] > 1:
+		late["at"] = max(0, min(len(late["values"]) - 1, late["at"] + direction))
+
+
+outcome = controls.seekOption("UTF-8 with BOM", lateRead, latePress)
+assert outcome["found"] and outcome["before"] == "UTF-8" and outcome["after"] == "UTF-8 with BOM", outcome
+# No such choice: every one was gone through, and it is put back as it was.
+read, press, state = stepper(["Speakers", "Headphones (USB)", "HDMI output"], "Headphones (USB)")
+outcome = controls.seekOption("Surround", read, press)
+assert not outcome["found"] and outcome["back"] and read() == "Headphones (USB)" and outcome["seen"] == 3, (outcome, state)
+assert controls.chosenText("Output device", "Surround", outcome) == (
+	'No choice called "Surround" came up in Output device after going through its 3 choices. It was put back to '
+	"Headphones (USB), so nothing was changed."), controls.chosenText("Output device", "Surround", outcome)
+read, press, state = stepper(["Speakers", "HDMI output"], "Speakers")
+outcome = controls.seekOption("HDMI", read, press)
+assert controls.chosenText("Output device", "HDMI", outcome) == "Output device was Speakers and now shows HDMI output."
+# A stop between presses ends it: the check raises, as task.check does.
+read, press, state = stepper(["a", "b", "c"], "a")
+try:
+	controls.seekOption("c", read, press, check=lambda: (_ for _ in ()).throw(KeyboardInterrupt()))
+	raise AssertionError("not stopped")
+except KeyboardInterrupt:
+	assert state["presses"] == []
 assert controls.inApp("turn on my nvidia gpu for this program") and controls.inApp("In this multipage dialog, turn on x")
 assert not controls.inApp("turn off the typing echo") and not controls.inApp("turn down my system volume")
 LABELS = ["Start with Windows", "Volume", "Use NVIDIA GPU (high performance)", "Enable media keys", "Media key volume step", "OK"]
@@ -418,8 +496,16 @@ for request, before, recipe in (
 	("Turn the volume up a bit", None, "change_setting"), ("Turn off the typing echo", None, "change_setting"),
 	("Turn off the typing echo", "change_setting", "change_setting"), ("Close settings", "set_control", "window"),
 	("turn down my system volume", "click", "system_volume"),
+	# A choice in a combo box by the option's name: in the program in front only where the words or a click there
+	# say so; NVDA's own and Windows' own stay what they were.
+	("set the output device to Headphones in this program", None, "set_control"),
+	("choose HDMI output in the output device list", "click", "set_control"),
 ):
 	assert planner.hint(request, before) == recipe, (request, before, planner.hint(request, before))
+for request, before in (("switch my speech synthesizer to espeak", "click"), ("change the keyboard layout to laptop", None),
+		("switch the synthesizer to onecore", "set_control"), ("set classicspeech to advanced", None)):
+	assert planner.hint(request, before) != "set_control" and planner.controlWish(request, before) is None, (
+		request, planner.hint(request, before))
 # Something that is only to be found is pointed at; found before more is done, it is clicked.
 assert pointer.actionOf("find the settings button") == pointer.HOVER
 assert pointer.actionOf("Find and click the settings button") == pointer.CLICK and pointer.actionOf("Click Options") == pointer.CLICK
@@ -478,6 +564,30 @@ assert "mouse_way" not in offeredFor("what now", NOWHERE) and "mouse_way" in off
 assert "power" in offeredFor("restart my computer") and "power" not in offeredFor("restart the game")
 assert "touch" in offeredFor("Pinch the Options button with two fingers.") and "turn_view" in offeredFor("Turn left.")
 assert "remember" in offeredFor("Remember that my display is a Focus 40") and "remember" in offeredFor("I prefer short answers")
+# PowerShell jobs (claw/psabilities.py; docs/skillschain.md, Phase 3): each is offered exactly when plain code reads
+# it from the words, and is then what the words point to; for anything else no model is offered one.
+for request, job in (
+		("find the lines that mention budget in my notes folder", "ps_look"), ("how many lines are in report.txt", "ps_look"),
+		("is the print spooler service running", "ps_look"), ("zip up my recipes folder into recipes.zip", "run_powershell"),
+		("use powershell to make a folder called archive in my documents", "run_powershell"),
+		("run this powershell: Get-Date", "ps_script"), ("what powershell did you run", "ps_history"),
+		("forget the powershell history", "ps_forget"), ("keep that last powershell script and call it folder sizes", "ps_keep"),
+		("what can you do with powershell", "ability_info")):
+	assert job in offeredFor(request) and planner.hint(request) == job, (request, planner.hint(request), offeredFor(request))
+# Tools (claw/toolpacks.py; Phase 5): the same holds for what was downloaded, a download and a removal.
+for request, job in (
+		("what tools did you download", "tools_info"), ("download grep", "get_tool"), ("install microsoft coreutils", "get_tool"),
+		("remove grep", "remove_tool"), ("remove the tools you downloaded", "remove_tool"),
+		("what can i use instead of grep", "ps_look"), ("use grep to find the lines that mention budget in my notes folder", "ps_look")):
+	assert job in offeredFor(request) and planner.hint(request) == job, (request, planner.hint(request), offeredFor(request))
+for request in ("download the speech model", "remove the training material", "how do i install grep on windows", "sort this column by date",
+		"find the download button", "delete the file old-notes.txt"):
+	assert not {"tools_info", "get_tool", "remove_tool"} & set(offeredFor(request)), request
+assert not set(planner.psabilities.JOBS) & set(plain), "no PowerShell job is offered for a request that asks for none"
+for request in ("open powershell", "what is powershell", "delete the file old-notes.txt", "make a folder called archive in my documents",
+		"how do I list my services with powershell", "restart my computer"):
+	assert not set(planner.psabilities.JOBS) & set(offeredFor(request)) or planner.hint(request) == "explain_keys", request
+assert planner.hint("how do I list my services with powershell") == "explain_keys", "a how-question is answered, and nothing is run"
 # A named control of the program in front is offered where the words say so or right after a click there, and
 # not for words that alone mean NVDA's own setting.
 assert "set_control" in offeredFor("turn on my nvidia gpu for this program") and "set_control" in offeredFor("Turn the volume up a bit", NOWHERE, "click")
@@ -788,7 +898,7 @@ for request in ("Make NVDA speak a little faster", "What is on my screen?", "ope
 	assert not {"work-the-computer", "control-in-a-program"} & {skill.slug for skill in lib.choose(request)}, request
 # The notes answer questions about what VisionClaw does on the computer, and only those.
 sections = [(title, body) for title, body, source in Knowledge().everything() if source == "visionclaw-computer"]
-assert len(sections) == 13, len(sections)
+assert len(sections) == 14, len(sections)  # 2026-11-24: choosing in a combo box
 for title, body in sections:
 	assert len(body) <= 360 and (":" in title or "," in title), (title, len(body))
 gate = lookup.NOTES["visionclaw-computer"][2]

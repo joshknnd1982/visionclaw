@@ -19,7 +19,7 @@ from . import fixruntime
 from .claw import controls, guide, policy, prompts
 from .claw.fixmatch import labelOf
 from .claw.llm import LLM, LLMError, clip, uncut
-from .claw.tools import ToolError
+from .claw.tools import STATE, ToolError
 from .vclog import log
 
 addonHandler.initTranslation()
@@ -154,14 +154,32 @@ def register(add, plugin, text, onMain, screen):
 			return False
 		pressThing(task, thing, onMain)
 
-	def choose(task, goal, things):
+	def remembered(goal):
+		"""The few lines of memories and scratchpads that fit the goal, from the recall facade (claw/recall.py, the
+		budget of a step), labelled with where each is from; nothing in a private place, and nothing where there is no
+		facade. A fault gives nothing."""
+		orchestrator = getattr(plugin, "orchestrator", None)
+		facade = getattr(orchestrator, "recall", None)
+		if facade is None:
+			return []
+		try:
+			from .claw import recall as recallModule
+			program = _safe(lambda: orchestrator.program(), "") or ""
+			return [line.labelled() for line in facade.lines(
+				recallModule.STEP, goal, program, False, stores=(recallModule.MEMORY, recallModule.PAD))]
+		except Exception as e:
+			from .claw import debuglog
+			debuglog.error("guide", "The recall facade gave nothing for a step of a walk", e)
+			return []
+
+	def choose(task, goal, things, lines=None):
 		"""A model's choice among a few things, or None. A very small model is not given "none of these": it takes
-		that at random; for it plain code's best is taken."""
+		that at random; for it plain code's best is taken. lines: what the recall facade gave for the goal."""
 		entry = _safe(lambda: plugin.runtime.entry(policy.LEAD)) or {}
 		if entry.get("suggest") is False:
 			return 0
 		numbered = "\n".join(f"{number}. {clip(thing.said(), 80)}" for number, thing in enumerate(things, 1))
-		user = f"The user wants to: \"{uncut(goal)}\"\nThings in the window:\n{numbered}\nWhich one is pressed next? Give its number, or 0 if none leads there."
+		user = guide.chooseQuestion(uncut(goal), numbered, remembered(goal) if lines is None else lines)
 		schema = {
 			"type": "object", "properties": {"thing": {"type": "integer", "enum": list(range(0, len(things) + 1))}},
 			"required": ["thing"]}
@@ -177,9 +195,12 @@ def register(add, plugin, text, onMain, screen):
 			return guide.NO_GOAL
 		if onMain(ownWindow):
 			return guide.NOT_OWN
+		# The lines the recall facade gives for the goal, once for the walk: shown to the model at each step, and a thing
+		# they name is offered though it shares no word with the goal (guide.offer).
+		lines = remembered(goal)
 		said, pressed = guide.walk(
-			goal, lambda: look(task), lambda thing: press(task, thing), lambda goal, things: choose(task, goal, things),
-			plugin.clawAsk, task.check, lambda: time.sleep(SETTLE_SECONDS))
+			goal, lambda: look(task), lambda thing: press(task, thing), lambda goal, things: choose(task, goal, things, lines),
+			plugin.clawAsk, task.check, lambda: time.sleep(SETTLE_SECONDS), remembered=lines)
 		return said or f"VisionClaw found nothing to do for this: {goal}."
 
 	add("work_through",
@@ -187,4 +208,4 @@ def register(add, plugin, text, onMain, screen):
 		"does not work: finds the thing that leads to what they want, says its key, presses it if they say yes, and "
 		"goes on step by step",
 		workThrough, {"asked": text("what the user asked for, in their own words", maxLength=300, auto=True)},
-		changes=True, title="Working through it with you")
+		changes=True, title="Working through it with you", readback=STATE)

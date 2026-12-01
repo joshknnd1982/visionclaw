@@ -246,6 +246,17 @@ assert said.startswith("VisionClaw could not tell which scheme you mean. Classic
 said = classicSpeech(task, "turn sound schemes off")
 assert said == "ClassicSpeech's speech and sound schemes are now off." and schemeState["enabled"] is False
 assert classicSpeech(task, "turn sound schemes off") == "Speech and sound schemes are off already."
+# Read back (CLAUDE.md, "One small thing, then check it"): ClassicSpeech is read again after a change. Where it did not take,
+# that is said, and nothing is put on the list of changes.
+from visionClaw.claw.tools import ToolError  # noqa: E402
+realSchemesOn, recorded = store.set_schemes_enabled, len(changes)
+store.set_schemes_enabled = lambda on: None
+try:
+	classicSpeech(task, "turn sound schemes on")
+	raise AssertionError("a change that did not take was said to be done")
+except ToolError as e:
+	assert "read again" in str(e) and "now on" not in str(e) and len(changes) == recorded, str(e)
+store.set_schemes_enabled = realSchemesOn
 # Its windows are opened with its own commands.
 assert classicSpeech(task, "open voice profiles") == "Opened ClassicSpeech's Voice Profiles." and called == ["voice profiles"]
 # How it is set, with its commands that have keys.
@@ -258,6 +269,11 @@ undo = lambda kind, old, shown: partnertools.undoClassic(vc, {  # noqa: E731
 assert undo("level", "Beginner", "Beginner").endswith("is back to Beginner, as it was before.") and conf["classicSpeech"]["defaultProfile"] == "Beginner"
 assert undo("scheme", "Default", "Default") and schemeState["activeScheme"] == "Default"
 assert undo("schemes", True, "on") and schemeState["enabled"] is True
+realSetProfile = classic.processor.set_profile
+classic.processor.set_profile = lambda name: None
+said = undo("level", "Advanced", "Advanced")
+assert "read again" in said and "is back to" not in said and conf["classicSpeech"]["defaultProfile"] == "Beginner", said
+classic.processor.set_profile = realSetProfile
 # A newer ClassicSpeech that keeps the level another way: nothing is changed, and that is said.
 classic.processor = types.SimpleNamespace()
 assert classicSpeech(task, "set ClassicSpeech to advanced") == P.CLASSIC_CHANGED and conf["classicSpeech"]["defaultProfile"] == "Beginner"

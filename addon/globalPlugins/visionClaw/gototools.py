@@ -29,13 +29,15 @@ import api
 import config
 
 from . import computertools, controltools, fixruntime, focustools, mousetools, webtools
-from .claw import colours, debuglog, focus as focusWords, placing, planning
+from .claw import colours, debuglog, focus as focusWords, placing, planning, verify
 from .claw.llm import uncut
 from .claw.tools import VERBATIM, ToolError
 
 addonHandler.initTranslation()
 
 SETTLE = 0.45
+# How long a page of a dialog may take to be built and shown the first time it is chosen.
+PAGE_WAIT = 1.5
 WINDOW_SECONDS = 3.0
 OVERLAY_SECONDS = 6.0
 # How many controls the user chooses among in one question.
@@ -44,8 +46,6 @@ MAX_ASKED = 9
 FEW_NAMED = 3
 # The roles of what labels a field that has no name of its own.
 _LABELS = ("STATICTEXT", "LABEL")
-# How a list of categories that stands for pages is called (NVDA's own settings window has one).
-_CATEGORY_WORDS = ("categor", "page", "section", "setting", "option")
 
 
 def _safe(fn, default=None):
@@ -90,42 +90,45 @@ def controlsHere():
 
 
 def pagesHere():
-	"""The pages of the window in front: its tabs, or the items of a list of categories at its side, as NVDA's own
-	settings have. [(name, object, shown)], and the kind ("tab" or "category"). Main thread."""
-	tabs = controltools.pagesOf()
-	if tabs:
-		return tabs, "tab"
-	nodes = controltools._nodes()
-	for node in nodes:
-		if node.get("role") != "LIST" or not any(word in (controltools._label(node) or "").lower() for word in _CATEGORY_WORDS):
-			continue
-		items = [(controltools._label(child), child["obj"], "SELECTED" in (child.get("states") or ()))
-			for child in nodes if child.get("up") is node and child.get("role") == "LISTITEM" and controltools._label(child)]
-		if items:
-			return items, "category"
-	return [], ""
+	"""The pages of the window in front: its tabs, or the items of a list or a tree of categories at its side, as NVDA's
+	own settings have. [(name, object, shown)], and the kind ("tab" or "category"). Main thread. The same reading as
+	set_control's (controltools.pageList), so that both find the same pages."""
+	return controltools.pageList()
 
 
-def showPage(obj, kind):
-	"""Show a page: a tab is pressed with its own action, a category is given the focus, which selects it. Main thread."""
-	if kind == "category":
-		obj.setFocus()
-		return
-	fixruntime.pressObject(obj)
+def showPage(obj, kind, focusPage=False):
+	"""Show a page: a tab is pressed with its own action, a category is chosen in its list (controltools.showPage).
+	focusPage: the page shown takes the focus where its list did not have it, as NVDA's own Control+Tab does. Main thread."""
+	controltools.showPage(obj, kind, focusPage)
+
+
+def _number(value):
+	return value if isinstance(value, int) and not isinstance(value, bool) else 0
+
+
+def _word(value):
+	return value if isinstance(value, str) else ""
 
 
 def spot(count=True):
 	"""Where the user is, as plain facts (claw/landing.py, claw/troubles.py): the program, the window's title and kind,
-	the focused control's kind, name, states and value, whether a web page is in browse mode (True), in focus mode (False)
+	the window's handle and class, the focused control's kind, class, name, states and value, whether a web page is in browse mode (True), in focus mode (False)
 	or none (None), and, where count is True, how many controls of the window NVDA can name. Never a fault. Main thread."""
 	facts = {}
 	try:
 		fg = api.getForegroundObject()
 		focus = api.getFocusObject()
 		facts.update({
-			"app": _safe(lambda: fg.appModule.appName, "") or "",
+			# A store app is named after itself, not after Windows' frame around it (claw/verify.programOf).
+			"app": verify.programOf(_safe(lambda: fg.appModule.appName, ""), _safe(lambda: focus.appModule.appName, "")),
 			"title": " ".join(str(_safe(lambda: fg.name, "") or "").split()),
 			"windowRole": _safe(lambda: fg.role.name, "") or "",
+			# The window's handle and class, and the focused control's classes: what tells one window or control from
+			# another of the same name, for the check before acting (claw/verify.py).
+			"window": _number(_safe(lambda: fg.windowHandle, 0)),
+			"windowClass": _word(_safe(lambda: fg.windowClassName, "")),
+			"focusClass": _word(_safe(lambda: focus.windowClassName, "")),
+			"focusUIAClass": _word(_safe(lambda: focus.UIAElement.cachedClassName, "")),
 			"focusRole": _safe(lambda: focus.role.name, "") or "",
 			"focusRoleText": _safe(lambda: focus.role.displayString, "") or "",
 			"focusName": " ".join(str(_safe(lambda: focus.name, "") or "").split()),
@@ -164,7 +167,7 @@ def spot(count=True):
 def placeContext():
 	"""What kind of place the window in front is, for choosing the most helpful item: a game, a dialog. Main thread."""
 	fg = api.getForegroundObject()
-	app = _safe(lambda: fg.appModule.appName, "") or ""
+	app = verify.programOf(_safe(lambda: fg.appModule.appName, ""), _safe(lambda: api.getFocusObject().appModule.appName, ""))
 	where = planning.place(app, _safe(lambda: fg.name, "") or "", _safe(lambda: fg.windowClassName, "") or "")
 	return {"game": "game" in where, "dialog": _safe(lambda: fg.role.name, "") == "DIALOG" or "dialog" in where}
 
@@ -255,11 +258,21 @@ def register(add, plugin, text, onMain, confirm, screen):
 		if shown:
 			return True, "", name
 		task.check()
-		onMain(showPage, obj, kind)
+		# The user asked to be on this page: it takes the focus, as with NVDA's own Control+Tab.
+		onMain(showPage, obj, kind, True)
 		time.sleep(SETTLE)
-		after, _kind = onMain(pagesHere)
-		if any(n == name and isShown for n, _o, isShown in after):
-			return True, f"The page {name} is shown.", name
+		# A page is shown where its item says it is chosen, or where the window's title names it, as NVDA's own settings do
+		# (placing.titleNames; found inside NVDA on 2026-11-25); a page built the first time it is shown is waited for.
+		end = time.monotonic() + PAGE_WAIT
+		while True:
+			after, _kind = onMain(pagesHere)
+			title = _safe(lambda: onMain(lambda: api.getForegroundObject().name), "") or ""
+			if any(n == name and isShown for n, _o, isShown in after) or placing.titleNames(title, name):
+				return True, f"The page {name} is shown.", name
+			if time.monotonic() >= end:
+				break
+			task.check()
+			time.sleep(0.1)
 		return False, f"VisionClaw pressed the page {name}, but the window does not show it as chosen.", ""
 
 	def onOtherPages(task, found):

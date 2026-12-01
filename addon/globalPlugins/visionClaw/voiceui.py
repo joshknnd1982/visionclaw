@@ -221,7 +221,7 @@ def namesHere(plugin=None):
 
 def register(add, plugin, text, mustAgree):
 	"""Add the tools about asking by voice. add and text are nvdatools' own."""
-	from .claw.tools import VERBATIM, ToolError
+	from .claw.tools import FILE, VERBATIM, ToolError
 	asked = {"asked": text("what the user asked for, in their own words", maxLength=300, auto=True)}
 
 	add("voice_info", "say whether asking VisionClaw by voice is set up, which speech model it listens with, and how to speak a request",
@@ -244,12 +244,16 @@ def register(add, plugin, text, mustAgree):
 			return "The download was stopped. What arrived is kept, so asking again goes on from there."
 		except (OSError, ValueError) as e:
 			raise ToolError(f"The speech model could not be downloaded: {e}")
+		# Looked at again: the speech model's folder is read, every file whole.
+		if not speech.store.installed(entry):
+			raise ToolError(f"The download of {entry['name']} ended, but when its folder was read again not all of its files "
+				"were there whole, so it cannot be used yet. Asking for it again goes on from what arrived.")
 		return (
 			f"The speech model {entry['name']} is on this computer now. To ask by voice, press NVDA+Alt+V and speak "
 			"after the high beep.")
 
 	add("get_voice", "download the speech model for asking VisionClaw by voice, after a question", getVoice, asked,
-		title="Getting the speech model", tell=VERBATIM)
+		title="Getting the speech model", tell=VERBATIM, readback=FILE)
 
 	def removeVoice(task, asked):
 		speech = plugin.voice
@@ -265,7 +269,15 @@ def register(add, plugin, text, mustAgree):
 			freed = speech.remove()
 		except OSError as e:
 			raise ToolError(f"It could not be deleted: {e}")
+		# Looked at again: the speech models' folder is read after the delete.
+		still = speech.store.stored()
+		if still:
+			left = " and ".join(entry["name"] for entry, _size, _whole in still)
+			raise ToolError(
+				f"When the folder of speech models was read again, {left} was still there, "
+				f"{voice.sizeText(sum(size for _entry, size, _whole in still))}. A program may have its files open; they "
+				f"are in the folder {speech.store.folder}.")
 		return f"Deleted the speech model {names}. That freed {voice.sizeText(freed)}."
 
 	add("remove_voice", "delete the speech model for asking by voice from this computer", removeVoice, asked,
-		changes=True, title="Deleting the speech model")
+		changes=True, title="Deleting the speech model", readback=FILE)

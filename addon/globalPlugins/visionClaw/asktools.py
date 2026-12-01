@@ -17,7 +17,7 @@ import addonHandler
 import api
 
 from .claw import partners
-from .claw import debuglog, helpfiles, learn, lookup, memories, policy, training
+from .claw import aboutself, debuglog, helpfiles, learn, lookup, memories, policy, training
 from .claw import task as taskModule
 from .claw.catalog import VISION
 from .claw.llm import LLM
@@ -275,6 +275,16 @@ def openWindows():
 	return found
 
 
+def _release():
+	import winVersion
+	return winVersion.getWinVer().releaseName
+
+
+def _build():
+	import winVersion
+	return winVersion.getWinVer().build
+
+
 def windowsName():
 	"""Which Windows this is, as NVDA knows it."""
 	import winVersion
@@ -288,14 +298,24 @@ def systemPassages():
 	"""What Windows itself says: which Windows this is, and which windows are open."""
 	found = []
 	name = _safe(windowsName) or "Windows"
-	found.append(lookup.Passage(
-		lookup.SYSTEM, "The version of Windows on this computer", f"This computer runs {name}.", here=False))
+	found.append(lookup.windowsPassage(_safe(_release) or "Windows", _safe(_build)))
 	titles = _safe(openWindows, []) or []
 	if titles:
 		found.append(lookup.Passage(
 			lookup.SYSTEM, "The windows that are open now",
 			f"{len(titles)} windows are open now: " + "; ".join(titles) + ".", here=False))
 	return found, name, len(titles)
+
+
+def _ownPassages(plugin, question, task):
+	"""VisionClaw's chains, abilities, tools and what it learned by itself, as passages (claw/aboutself.py)."""
+	from .claw import learned
+	curator = getattr(plugin, "curator", None)
+	found = aboutself.passages(
+		question, chains=getattr(plugin, "chains", None), abilities=getattr(plugin, "psAbilities", None),
+		tools=getattr(plugin, "tools", None), journal=getattr(curator, "journal", None), kinds=learned.TOLD,
+		said=learned.KIND_SAID, private=bool(getattr(task, "private", "")))
+	return [lookup.Passage(lookup.NVDA, title, text, origin, lead=True) for title, text, origin in found]
 
 
 def register(plugin, add, text, onMain, commandsNow):
@@ -335,10 +355,13 @@ def register(plugin, add, text, onMain, commandsNow):
 		# Then the documents the user put into the library, and what the user asked VisionClaw to remember.
 		names = [name for name in (app, who["product"]) if name and name != "unknown"]
 		shelved = _safe(lambda: plugin.library.passages(names), []) or []
-		mine = _safe(lambda: lookup.fromMemories(plugin.memories.all()), []) or []
+		# In a private place, one on the user's own list among them, nothing remembered or written down is recalled
+		# (claw/learnrules.py): no memory and no scratchpad line. The library, the user's own documents, is still asked.
+		recalling = not getattr(task, "private", "")
+		mine = (_safe(lambda: lookup.fromMemories(plugin.memories.all()), []) or []) if recalling else []
 		# What the user asked to be remembered about themselves opens what is only asked when it is named:
 		# someone who said once that they come from JAWS is given the page for that without saying it again.
-		about = _safe(lambda: [entry.text() for entry in plugin.memories.all() if entry.kind == memories.YOU], []) or []
+		about = (_safe(lambda: [entry.text() for entry in plugin.memories.all() if entry.kind == memories.YOU], []) or []) if recalling else []
 		passages += shelved + mine
 		if shelved or mine:
 			task.emit(taskModule.DETAIL, (
@@ -346,7 +369,7 @@ def register(plugin, add, text, onMain, commandsNow):
 		# What is written on the scratchpads about the question: the open task, what was learned in this program or
 		# website, and the descriptions where the question points back at one (scratchtools.passages).
 		from . import scratchtools
-		padded = _safe(lambda: scratchtools.passages(plugin, question, getattr(task, "where", "") or app), []) or []
+		padded = (_safe(lambda: scratchtools.passages(plugin, question, getattr(task, "where", "") or app), []) or []) if recalling else []
 		if padded:
 			passages += padded
 			task.emit(taskModule.DETAIL, f"Asked your scratchpads: {len(padded)} lines about the question.")
@@ -357,6 +380,29 @@ def register(plugin, add, text, onMain, commandsNow):
 		if mapped:
 			passages += mapped
 			task.emit(taskModule.DETAIL, f"Asked what VisionClaw learned about this program's windows: {len(mapped)} lines.")
+		# How the windows of this program are laid out, where VisionClaw learned that (windowlearntools.passages): only a
+		# question about a window's layout, where something is in it, its keys or what is next to what opens them, and
+		# never in a private place.
+		from . import windowlearntools
+		laidOut = [] if getattr(task, "private", "") else lookup.gated(
+			_safe(lambda: windowlearntools.passages(plugin, question), []) or [], question)
+		if laidOut:
+			passages += laidOut
+			task.emit(taskModule.DETAIL, f"Asked what VisionClaw learned about how this program's windows are laid out: {len(laidOut)} lines.")
+		# What the PowerShell on this computer says about a command the question names (claw/psfacts.py): from the
+		# facts VisionClaw kept, never by starting PowerShell here; nothing where the question names no command.
+		facts = getattr(plugin, "psFacts", None)
+		told = _safe(lambda: facts.passages(question), []) if facts is not None else []
+		if told:
+			passages += [lookup.Passage(lookup.SYSTEM, title, text, "PowerShell on this computer", lead=True) for title, text in told]
+			task.emit(taskModule.DETAIL, f"Asked what PowerShell on this computer says: {len(told)} lines.")
+		# What VisionClaw itself has (claw/aboutself.py; Phase 8 of docs/skillschain.md): its chains of steps, the
+		# abilities whose own words are in a question that asks how, the tools it downloaded, and what it learned by
+		# itself. Each only where the question names it; what was learned never in a private place.
+		own = _safe(lambda: _ownPassages(plugin, question, task), []) or []
+		if own:
+			passages += own
+			task.emit(taskModule.DETAIL, f"Asked what VisionClaw itself has (chains, abilities, tools, what it learned): {len(own)} lines.")
 		task.check()
 		# A question that points at something, "what does this do", is put to a model with where the user is:
 		# it says whether the program, the window or the focused control is meant. Plain code offers the three.

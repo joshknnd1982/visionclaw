@@ -718,8 +718,8 @@ def planText(plan, scope, places, memoryMoved=0):
 	names = namesOf(places)
 	lines = [countText(plan, scope, places)]
 	if memoryMoved:
-		lines.append(f"{_count(memoryMoved, 'step')} that what you asked VisionClaw to remember is about "
-			f"{'comes' if memoryMoved == 1 else 'come'} first.")
+		lines.append(f"{_count(memoryMoved, 'step')} {'is' if memoryMoved == 1 else 'are'} about what you asked VisionClaw to "
+			f"remember, so {'it comes' if memoryMoved == 1 else 'they come'} first.")
 	for number, step in enumerate(plan, 1):
 		lines.append(f"{number}. {stepLine(step, names, scope)}")
 	make = counts(plan)[0]
@@ -761,6 +761,32 @@ def knownText(places, scope, place):
 		f"every one, say: which windows of this program have you learned.")
 
 
+# How NVDA's log names a program, as claw/nvdalog.py says it: "in the program notepad", "NVDA's support for the program
+# notepad", "NVDA's own support for the program notepad".
+_THE_PROGRAM = "the program "
+# How many lines of the log are said after a window was learned, at most (as skilllog.MAX_LINES).
+LOG_LINES = 3
+
+
+def programLines(lines, names, limit=LOG_LINES):
+	"""The lines of NVDA's log that are about the program being learned: those that name it as NVDA's log names a program,
+	in the order given, at most limit. names: what the program is called (its file's name, the name its maker gave it).
+	A line that names no program, or another one, is left out. Found inside NVDA on 2026-11-24: a line about a password
+	field in Chrome was said after a window of Notepad was learned."""
+	wanted = [" ".join(str(name or "").split()).lower() for name in names or ()]
+	patterns = [re.compile(r"\b" + re.escape(_THE_PROGRAM + name) + r"(?![\w+#-])") for name in wanted if name]
+	if not patterns:
+		return []
+	kept = []
+	for line in lines or ():
+		text = " ".join(str(line or "").split()).lower()
+		if any(pattern.search(text) for pattern in patterns):
+			kept.append(line)
+			if len(kept) >= limit:
+				break
+	return kept
+
+
 def learnedText(place, scope, findings, mine, plan, places, logLines=(), memoryMoved=0, followed=FOLLOW_TELL, counted=True,
 		nextStep=True):
 	"""What is said after a window was learned: what it is, every problem found in it, its steps in the plan, how many
@@ -786,7 +812,7 @@ def learnedText(place, scope, findings, mine, plan, places, logLines=(), memoryM
 	if counted:
 		lines.append(countText(plan, scope, places))
 		if memoryMoved:
-			lines.append("Steps that what you asked VisionClaw to remember is about come first.")
+			lines.append("Steps about what you asked VisionClaw to remember come first.")
 	lines += list(logLines)
 	make = counts(plan)[0]
 	if make and nextStep:

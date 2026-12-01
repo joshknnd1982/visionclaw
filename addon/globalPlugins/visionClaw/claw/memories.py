@@ -20,6 +20,7 @@ import time
 from . import concepts, debuglog, ranking
 from .llm import clip, uncut
 from .memory import _COMMON, _WORD, stem
+from . import safewrite
 
 INDEX = "MEMORY.md"
 # What a memory is about. The words are those the user hears.
@@ -261,11 +262,14 @@ class Entry:
 	program: the program it is about, or "". saved: the day it was kept. body: what it says. asked: the user's
 	own words."""
 
-	__slots__ = ("name", "title", "kind", "program", "saved", "body", "asked", "time")
+	__slots__ = ("name", "title", "kind", "program", "saved", "body", "asked", "time", "observed")
 
-	def __init__(self, name, title, kind, program="", saved="", body="", asked="", time=0.0):
+	def __init__(self, name, title, kind, program="", saved="", body="", asked="", time=0.0, observed=""):
 		self.name, self.title, self.kind, self.program = name, title, kind, program
 		self.saved, self.body, self.asked, self.time = saved, body, asked, time
+		# For a memory VisionClaw wrote from what the user did, never from a model (claw/curator.py): what it was
+		# seen from, as "3 times on 2 days"; "" for a memory in the user's own words.
+		self.observed = observed
 
 	def text(self):
 		"""What the memory says, as one line."""
@@ -275,7 +279,10 @@ class Entry:
 	def markdown(self):
 		lines = [
 			"---", f"name: {self.name}", f"description: {self.title}", f"type: {self.kind}",
-			f"program: {self.program}", f"saved: {self.saved}", "---", "", self.body.strip()]
+			f"program: {self.program}", f"saved: {self.saved}"]
+		if self.observed:
+			lines.append(f"observed: yes, {self.observed}")
+		lines += ["---", "", self.body.strip()]
 		if self.asked:
 			lines += ["", f"In your words: \"{self.asked}\""]
 		return "\n".join(lines) + "\n"
@@ -300,7 +307,9 @@ def parse(name, text, modified=0.0):
 	body = body.strip()
 	title = head.get("description") or next((line.strip("# ").strip() for line in body.splitlines() if line.strip()), "")
 	kind = head.get("type") if head.get("type") in KINDS else kindOf(body)
-	return Entry(name, uncut(title), kind, head.get("program", ""), head.get("saved", ""), body, asked, modified)
+	observed = head.get("observed", "")
+	observed = re.sub(r"^(yes|true)\b[,;: ]*", "", observed, flags=re.IGNORECASE).strip() or ("seen" if observed else "")
+	return Entry(name, uncut(title), kind, head.get("program", ""), head.get("saved", ""), body, asked, modified, observed)
 
 
 class Memories:
@@ -339,10 +348,15 @@ class Memories:
 
 	def _write(self, entry):
 		os.makedirs(self.folder, exist_ok=True)
-		tmp = self.path(entry.name) + ".tmp"
-		with open(tmp, "w", encoding="utf-8", newline="\n") as f:
-			f.write(entry.markdown())
-		os.replace(tmp, self.path(entry.name))
+		safewrite.writeText(self.path(entry.name), entry.markdown(), encoding="utf-8", newline="\n")
+
+	def holds(self, entry):
+		"""Looked at again after add(): whether the memory's file on the disk holds this memory as it was kept."""
+		try:
+			with open(self.path(entry.name), encoding="utf-8", errors="replace") as f:
+				return f.read().replace("\r\n", "\n") == entry.markdown().replace("\r\n", "\n")
+		except OSError:
+			return False
 
 	def writeIndex(self):
 		"""MEMORY.md: one line for each memory, for the user to read. It is made from the files, so it never
@@ -356,7 +370,8 @@ class Memories:
 			mine = [entry for entry in kept if entry.kind == kind]
 			if mine:
 				lines += [f"## {KIND_NAMES[kind][0].upper()}{KIND_NAMES[kind][1:]}", ""]
-				lines += [f"- [{entry.text()}]({entry.name}.md) (kept {entry.saved or 'earlier'})" for entry in mine]
+				lines += [f"- [{entry.text()}]({entry.name}.md) (kept {entry.saved or 'earlier'}"
+					+ (f"; noticed by VisionClaw, {entry.observed}" if entry.observed else "") + ")" for entry in mine]
 				lines.append("")
 		if not kept:
 			lines.append("Nothing yet.")
@@ -407,6 +422,39 @@ class Memories:
 		debuglog.log("memories", f"Kept the memory {name}: {said!r} ({kind}{', ' + program if program else ''})"
 			+ (f", replacing {replaced.title!r}" if replaced else ""))
 		return entry, replaced
+
+	def addObserved(self, sentence, seen, kind=LIKES, today=None):
+		"""Keep a memory VisionClaw wrote from what the user did: a fixed sentence of plain code, never a model's
+		(claw/curator.py), marked as observed with what it was seen from ("3 times on 2 days"). What the user said
+		themselves always beats what was only seen: where a memory in their own words is about the same thing,
+		nothing is written and None is returned. Returns the entry otherwise."""
+		sentence = " ".join(str(sentence or "").split())
+		mine = words(sentence)
+		if not mine:
+			return None
+		same = None
+		for old in self.all():
+			theirs = words(old.body)
+			if theirs and len(mine & theirs) / len(mine | theirs) >= SAME:
+				if not old.observed:
+					return None
+				same = old
+		name = same.name if same else slug(sentence)
+		if not same:
+			taken = {entry.name for entry in self.all()}
+			base, number = name, 2
+			while name in taken or name.lower() == INDEX[:-3].lower():
+				name, number = f"{base}-{number}", number + 1
+		entry = Entry(
+			name, uncut(sentence), kind if kind in KINDS else LIKES, "", time.strftime("%Y-%m-%d", time.localtime(today)),
+			sentence, "", time.time(), " ".join(str(seen or "seen").split()))
+		self._write(entry)
+		self.writeIndex()
+		debuglog.log("memories", f"Kept the observed memory {name}: {sentence!r} ({entry.observed})")
+		return entry
+
+	def get(self, name):
+		return next((entry for entry in self.all() if entry.name == name), None)
 
 	def remove(self, name):
 		try:

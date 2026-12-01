@@ -14,6 +14,8 @@ import io
 import json
 import os
 import sys
+import atexit
+import shutil
 import tempfile
 import time
 
@@ -26,7 +28,13 @@ try:
 	from visionClaw.claw import understand
 except ImportError:
 	understand = None
+try:
+	# Chains of skills came with Phase 7 of docs/skillschain.md; an older copy scored with VC_PLUGIN has none.
+	from visionClaw.claw import skillchain
+except ImportError:
+	skillchain = None
 WORK = tempfile.mkdtemp(prefix="visionclaw-work-")
+atexit.register(shutil.rmtree, WORK, True)  # a test cleans up after itself (CLAUDE.md, the rule on cleaning up)
 from visionClaw.claw.knowledge import Knowledge
 from visionClaw.claw import task as taskModule
 from visionClaw.claw.catalog import CODER, VISION
@@ -860,6 +868,116 @@ def makeRegistry(rt, state):
 	simple("computer_info", "say a fact about the computer itself: free room on its drives, its memory, its processor",
 		"Drive C: (System) has 200 GB free of 500 GB, 40 percent. Asked about: {topic}.", "Asking the computer",
 		{"topic": text("which fact", enum=computer.TOPICS, auto=computer.topicOf)}, looks=True, tell=V)
+	# PowerShell with the user's final say (powershelltools.py): the stand-ins say what would be found or done; no
+	# script is made and nothing is run.
+	simple("ps_look", "find something out on this computer through one of VisionClaw's abilities, which only looks: text in "
+		"files, facts about files, folders, programs, services and Windows",
+		"Found 2 lines:\nplan.txt, line 3: The budget is due in March.\nlast-year.txt, line 9: budget again",
+		"Finding it out with a command", dict(askedField), looks=True, tell=V)
+	simple("ps_do", "do something on this computer through one of VisionClaw's abilities that changes something, after saying "
+		"what it changes and asking",
+		"What changed: It made the file recipes.zip in Documents. To put it back, say: undo that.",
+		"Getting a command ready", dict(askedField), changes=True, tell=V)
+	looked = reg.get("ps_look") if hasattr(reg, "get") else None
+	if looked is not None:
+		# Once the stand-in for a change ran in the same request, the stand-in for a look says that what it reads is
+		# now different, so that a chain that reads a setting, changes it and reads it back sees a difference
+		# (Phase 8 of docs/skillschain.md; added after the routing and answer sets of that phase were measured).
+		plainLook = looked.fn
+		looked.fn = lambda task, **form: plainLook(task, **form) + (
+			"\nRead after the change: it is now set as was asked." if state.get("ps_do") else "")
+	simple("ps_write", "have a short PowerShell script written for something none of VisionClaw's abilities does, one small "
+		"piece at a time, checked, said in plain words and asked about before it runs",
+		"old-report.txt\nold-notes.txt\nThe script was written by the model and checked by plain code before you were asked; "
+		"a model can be wrong about what answers a question.",
+		"Getting a PowerShell script written", dict(askedField), changes=True, tell=V)
+	simple("tools_info", "say which command-line tools VisionClaw downloaded or installed, how much room they take, when "
+		"each was last used, and which it can download",
+		"VisionClaw has not downloaded or installed any tool on this computer.\nVisionClaw can download Microsoft Coreutils "
+		"for Windows: grep and about 75 other everyday command-line tools. The download is 4.9 MB. To get it, say: download coreutils.",
+		"Looking at the tools VisionClaw downloaded", dict(askedField), looks=True, tell=V)
+	simple("get_tool", "download and install a command-line tool such as grep from VisionClaw's own catalog, after a question "
+		"that says what it is, where it comes from, what it changes on the computer and how to remove it",
+		"You said no, so nothing was downloaded and nothing was changed.",
+		"Getting ready to ask about a download", dict(askedField), changes=True, tell=V)
+	simple("remove_tool", "remove a command-line tool that VisionClaw downloaded or installed, after a question",
+		"VisionClaw has not downloaded or installed any tool on this computer, so there is nothing to remove.",
+		"Looking at the tool to remove", dict(askedField), changes=True, tell=V)
+	# Native deep-query helpers, the last resort (Phase 8b of docs/skillschain.md): nothing is run or built here.
+	simple("native_look", "run one of VisionClaw's small native helper programs on the window in front, as a last resort, "
+		"after a question: it looks deeper through UI Automation, MSAA and the window's own controls and changes nothing",
+		"A native helper, compare-views, looked at the window Sound Mixer of mixer from outside and changed nothing.\n"
+		"UI Automation reports 14 elements, 9 of them with a name, down to level 4. The keyboard can reach 6 of them, and 2 "
+		"of those have no name.\nMSAA reports 5 objects, 3 of them with a name.\nThe window has 5 child windows of its own, "
+		"5 of them shown. 2 are drawn by the program itself, which is why a screen reader may get no text from them.\n"
+		"UI Automation knows most here: a fix or an add-on for this window should read its controls through UI Automation.",
+		"Getting ready to ask about a native helper", dict(askedField), looks=True, tell=V)
+	simple("native_info", "say which native helper programs VisionClaw has, what each looks at, when it was last used and "
+		"how to remove it",
+		"VisionClaw has 5 native helpers. Each is a small program that only looks at one window and changes nothing; each is "
+		"a last resort, used only when you ask for it, and VisionClaw asks you every time before it runs one.\n"
+		"uia-tree: it looks at one window through UI Automation and reports every element. It came with VisionClaw. It has "
+		"not been used yet. To remove it, say: remove the uia-tree helper.",
+		"Looking at VisionClaw's native helpers", dict(askedField), looks=True, tell=V)
+	simple("native_remove", "remove one of VisionClaw's native helper programs, or all of them, after a question; or turn "
+		"one back on",
+		"You said no, so nothing was removed.",
+		"Looking at the native helper to remove", dict(askedField), changes=True, tell=V)
+	simple("native_build", "have VisionClaw's model for hard cases write a new native helper program and build it on this "
+		"computer, as a last resort, after three questions",
+		"VisionClaw writes C and C++ only with its largest model, Qwen3 14B, the model for hard cases, and that model is not "
+		"on this computer. A smaller model is not tried for this. Nothing was written and nothing was built.",
+		"Getting ready to ask about writing a native helper", dict(askedField), changes=True, tell=V)
+	simple("ps_run", "run a PowerShell script the user wrote out themselves, after plain code has said what it does and the "
+		"user has said yes", "The script ran and reported no error. It wrote:\n2026-11-20",
+		"Checking your PowerShell script", dict(askedField), changes=True, tell=V)
+	# Chains of skills (chaintools.py): the stand-ins say what would be said or kept; no chain is saved or changed.
+	simple("chain_info", "say which chains of steps VisionClaw has, or what one of them does step by step",
+		"VisionClaw has 10 chains. A chain does several small steps in order for one request, and each step that changes "
+		"something asks you first.\n1. Find and read: Searches the files of one of your folders for a word, then reads the "
+		"beginning of the first file that has it.\n2. Tidy a folder: Says how much room one of your folders takes.",
+		"Looking at the chains", dict(askedField), looks=True, tell=V)
+	simple("save_chain", "make a new chain: the steps the user says, one after the other, kept under a name; nothing is run now",
+		"Saved the chain. Nothing was run. To run it, say: run the chain, and its name.",
+		"Making the chain", dict(askedField), changes=True, tell=V)
+	simple("manage_chain", "delete one of the user's chains, or turn a chain off or on",
+		"The chain is off. It can be turned on again.", "Changing the chain", dict(askedField), changes=True, tell=V)
+	# What VisionClaw learned by itself (learnedtools.py): the stand-ins say what would be said; nothing is forgotten,
+	# forbidden or changed.
+	simple("learned_info", "say what VisionClaw learned by itself: memories from what the user did, instructions for its "
+		"answers, skills and chains it kept, and lines it wrote down",
+		"VisionClaw learned 1 thing by itself, the newest first:\n1. An instruction for answers: Keep answers short: the "
+		"answer first, in a sentence or two, and more only when asked. (from 3 requests on 2 days)\nTo take the newest "
+		"away, say: undo that.", "Looking at what was learned", dict(askedField), looks=True, tell=V)
+	simple("undo_learning", "forget something VisionClaw learned by itself, all of it, or what it just said it noticed "
+		"because that is wrong; or tidy what it learned",
+		"VisionClaw forgot this, which it had written by itself: An instruction for answers: Keep answers short.",
+		"Forgetting what was learned", dict(askedField), changes=True, tell=V)
+	simple("learn_level", "say or change how much VisionClaw learns by itself: off, ask first, automatic and tell me, or quiet",
+		"How much VisionClaw learns by itself is set to: Automatic, tell me: written by itself, and said in one sentence.",
+		"How much is learned", dict(askedField), changes=True, tell=V)
+	simple("never_learn", "forbid VisionClaw to learn by itself in a program or website, or about a subject; allow it "
+		"again; or say what is forbidden",
+		"VisionClaw will not learn anything by itself in notepad, and will not use there what it learned elsewhere.",
+		"Where nothing is learned", dict(askedField), changes=True, tell=V)
+	simple("learned_skills", "say which skills or chains VisionClaw learned by itself, make one the user's own, turn one "
+		"off or on, or delete one",
+		"VisionClaw has learned no skills by itself.", "Looking at the learned skills", dict(askedField), changes=True, tell=V)
+	simple("recall_explain", "say what VisionClaw used for its last answer of what it remembers, wrote down or learned",
+		"For the last answer VisionClaw used nothing that it remembers, wrote down or learned: only your words, where you "
+		"were, and what its tools found.", "Looking at what was used", dict(askedField), looks=True, tell=V)
+	simple("ps_abilities", "say what VisionClaw can do through a command on this computer",
+		"VisionClaw has 63 abilities that work through a command on this computer. Ask for one in plain words.",
+		"Looking at what commands can do", dict(askedField), looks=True, tell=V)
+	simple("ps_history", "say which PowerShell scripts VisionClaw ran, what each did and how it ended",
+		"The last PowerShell run was on 2026-11-20 at 10:00. You asked: what is the date. It ended by itself.",
+		"Looking at the PowerShell history", dict(askedField), looks=True, tell=V)
+	simple("ps_forget", "delete the history of the last PowerShell run, or of all runs after a question",
+		"Deleted the history of the last PowerShell run.", "Deleting PowerShell history", dict(askedField), changes=True, tell=V)
+	simple("ps_keep", "keep the script of the last PowerShell run under a name",
+		"Kept the script under the name {name}.", "Keeping a PowerShell script",
+		dict(askedField, name=text("the name to keep the script under", maxLength=60)), changes=True, tell=V)
+
 	def changeFile(task, asked):
 		job = computer.fileTask(asked)
 		if job is None:
@@ -1013,6 +1131,33 @@ def makeRegistry(rt, state):
 		{"name": text("the name, from list_helpers", maxLength=80)}, changes=True, before="list_helpers", tell=V)
 	simple("export_addon", "save an add-on VisionClaw wrote as a file", "Saved {name} as a file on your desktop.", "Saving the add-on",
 		{"name": text("the name, from list_helpers", maxLength=80)}, before="list_helpers", tell=V)
+	# A whole program made accessible (appaccesstools.py, 1.19.0): the stand-ins say what would be learned and made.
+	# They were missing until Phase 7 of docs/skillschain.md, so that the jobs program_access and fix_program were
+	# never offered in a live test, and the chain that uses them could not be made ready.
+	simple("learn_program", "learn the window in front of the program the user is in, put it on the program's map, and plan the "
+		"fixes for all its windows",
+		"Learned the window Main Menu of Space Trader. 2 of its windows are known. The plan has 3 fixes: 2 buttons without a "
+		"name, and a list that takes no arrow keys. To have them made, say: make the fixes for this program.",
+		"Learning this window of the program", dict(askedField), looks=True, tell=V)
+	simple("fix_program", "make the planned fixes for every window of the program in front, as one add-on, after one question",
+		"Made 3 fixes for Space Trader as one add-on. They work in the 2 windows that are known. To take them out again, "
+		"say: remove the fixes for this program.",
+		"Making the planned fixes", dict(askedField), changes=True, before="learn_program", tell=V)
+	# How the window in front is laid out, learned quick or deep (windowlearntools.py): the stand-in answers about a
+	# made-up window, Space Trader (tests/layoutstandin.py), with the real plain code of claw/windowlearn.py. Nothing is
+	# looked at or kept. tests/eval/answers-learn.json takes its words from that window's facts.
+	if "learn_layout" not in os.environ.get("VC_WITHOUT", "").split("|"):
+		def learnLayout(task, asked):
+			import layoutstandin
+			state["learn_layout"] = {"asked": asked}
+			return layoutstandin.answer(asked)
+
+		reg.add(tools.Tool("learn_layout",
+			"learn how the window, dialog or web page in front is laid out, quickly from its picture or deeply by asking NVDA "
+			"about every control, and say it for a blind person: its parts, what is in each, its keyboard shortcuts, what is "
+			"next to what; also more detail, only the keys, where a named thing is, what changed, a tour part by part, or "
+			"forgetting it",
+			learnLayout, dict(askedField), looks=True, title="Learning how this window is laid out", tell=V))
 	simple("learn_app", "go online after a question and learn about the program in front or one named, and keep notes",
 		"Learned about Space Trader and kept notes.", "Learning about the program", dict(askedField), changes=True, tell=V)
 	simple("note_page", "add what the web page in the browser says to the notes on a program", "Added the page to the notes.",
@@ -1036,11 +1181,50 @@ def makeRegistry(rt, state):
 
 # What the user asks VisionClaw to remember, and the user's library, for the requests below.
 _FOLDER = tempfile.mkdtemp()
+atexit.register(shutil.rmtree, _FOLDER, True)  # a test cleans up after itself (CLAUDE.md, the rule on cleaning up)
 KEPT = memories.Memories(os.path.join(_FOLDER, "memories"))
 SHELF = library.Library(os.path.join(_FOLDER, "library"))
 SHELF.prepare()
 # VisionClaw's own skills, and a folder for the user's that starts empty.
 SKILLS = skills.Skills(os.path.join(_FOLDER, "skills"), recipes=set(planner.RECIPES))
+
+
+def learnedFor(orch):
+	"""For measuring what learned things do to a real model (tests/live_learning.py): where VC_LEARNED names a data
+	folder, an orchestrator of the live tests is given a curator on it, frozen: the learned instructions in its
+	learned/prompts.md go with every answer, and the sentences in its file observed.txt are memories VisionClaw
+	noticed; nothing new is learned while the sets run. Without VC_LEARNED nothing is attached, as before."""
+	folder = os.environ.get("VC_LEARNED")
+	if not folder:
+		return None
+	from visionClaw.claw import curator as curatorModule
+	from visionClaw.claw import prompts as promptsModule
+	from visionClaw.claw import recall as recallModule
+	cur = curatorModule.Curator(folder)
+	cur.frozen = True
+	cur.memories, cur.skills, cur.registry = orch.memories, orch.skills, orch.registry
+	cur.small = orch._smallLead
+	cur.own = promptsModule.own
+	try:
+		with open(os.path.join(folder, "observed.txt"), encoding="utf-8") as f:
+			for line in f.read().splitlines():
+				if line.strip() and orch.memories is not None:
+					orch.memories.addObserved(line.strip(), "3 times on 2 days")
+	except OSError:
+		pass
+	orch.curator = cur
+	orch.recall = recallModule.Recall(orch.memories, None, None, cur)
+	promptsModule.setLearned(cur.promptLines)
+	return cur
+
+
+def chainsFor(registry):
+	"""VisionClaw's own chains for an orchestrator of the live tests, checked against its stand-in tools; None for a
+	copy of the add-on from before chains."""
+	if skillchain is None:
+		return None
+	return skillchain.Chains(os.path.join(_FOLDER, "chains"), recipes=set(planner.available(registry)), registry=registry,
+		skills=SKILLS)
 with open(os.path.join(SHELF.folder, "Space Trader manual.txt"), "w", encoding="utf-8") as _f:
 	_f.write("TRADING\nPress T to open the market. Buy low and sell high.\n\nSAVING\nSaving is done with Control+S.\n")
 
@@ -1352,6 +1536,10 @@ def runOne(orch, request, reasoning, state, follows):
 	orch.skills = SKILLS
 	# Where the user is, for the router: a game in front, no web page, no controller.
 	orch.facts = lambda: {router.WEB: False, router.CONTROLLER: False, router.DIRECT: False}
+	# The chains of skills, checked against the stand-in tools (a copy from before chains has none).
+	chains = getattr(sys.modules[__name__], "chainsFor", lambda registry: None)(orch.registry)
+	if chains is not None:
+		orch.chains = chains
 	if understand is not None:
 		orch.understanding = understand.Grammar(None)
 		orch.workFolder = WORK

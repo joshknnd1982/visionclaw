@@ -1,0 +1,812 @@
+{
+ "about": "VisionClaw's fourth evaluation set for PowerShell and tools (docs/skillschain.md, Phase 5): written on 2026-11-20 before anything was run on it, and before claw/toolpacks.py, claw/psalike.py, the jobs tools_info, get_tool and remove_tool and the abilities closest-tool, tool-about and tool-on-file existed. requests-ps.json, requests-ps2.json and requests-ps3.json are spent. With tests/eval_routing.py (VC_SET=requests-ps4): which job plain code and the real model choose. With tests/live_powershell.py choose: which ability is chosen and what is filled into its fields. Requests in a blind person's casual words, from all three people the plan is for; the last part is requests that must stay with the jobs VisionClaw had before. Same form as requests-ps2.json. Write requests-ps5.json before measuring a change made from this set's misses. Corrected once after the first run: the field of closest-tool and tool-about was written here as \"name\" before those abilities existed; they call it \"tool\". The values were not changed.",
+ "tree": {
+  "Documents": {
+   "report.txt": "Quarterly report\nSales went up.\nCosts went down.\nThe end.\n",
+   "minutes.txt": "Minutes of Monday\nPresent: Ana, Ben.\nThe roof was discussed.\nAna goes to the dentist on Friday.\nNext meeting in May.\n",
+   "ideas.md": "# Ideas\nplant a tree\nlearn braille music\n",
+   "draft.txt": "one\ntwo\nthree\n",
+   "final.txt": "one\ntwo and a half\nthree\nfour\n",
+   "prefs.json": "{\"theme\": \"dark\", \"voice\": {\"rate\": 60}}",
+   "sales.csv": "month,total\nJanuary,100\nFebruary,140\nMarch,90\n",
+   "groceries.txt": "milk\napples\nbread\napples\n",
+   "server.log": "line 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\nline 20\nline 21\nline 22\nline 23\nline 24\nline 25\nline 26\nline 27\nline 28\nline 29\nline 30\nline 31\nline 32\nline 33\nline 34\nline 35\nline 36\nline 37\nline 38\nline 39\nline 40\n",
+   "journal": {
+    "entries.txt": "Monday: the landlord called.\nTuesday: rain.\n",
+    "2026.txt": "A quiet year so far.\n",
+    "plans.md": "Ask the landlord about the window.\n"
+   },
+   "work": {
+    "app.py": "# fixme: handle empty input\nprint('ok')\n",
+    "tool.py": "import os\n# the deadline is Friday\n",
+    "readme.md": "The deadline moved. fixme later.\n",
+    "notes.txt": "nothing here\n"
+   }
+  },
+  "Downloads": {
+   "installer.exe": "MZ not a real program\n",
+   "firmware.bin": "firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes firmware bytes ",
+   "song.mp3": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "manual.pdf": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+   "photos.zip": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"
+  },
+  "Music": {
+   "a.mp3": "same sound",
+   "b.mp3": "same sound",
+   "c.flac": "another sound"
+  },
+  "Pictures": {
+   "one.jpg": "picture one",
+   "two.jpg": "picture two"
+  },
+  "Desktop": {
+   "shortcut.txt": "a note on the desktop\n"
+  }
+ },
+ "requests": [
+  {
+   "request": "what tools did you download",
+   "expect": [
+    [
+     "tools_info"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "which tools have you installed on my computer so far",
+   "expect": [
+    [
+     "tools_info"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "how much room do the tools you downloaded take up",
+   "expect": [
+    [
+     "tools_info"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "list the tools visionclaw downloaded",
+   "expect": [
+    [
+     "tools_info"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "did you download any tools",
+   "expect": [
+    [
+     "tools_info"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "show me the command line tools you got for me",
+   "expect": [
+    [
+     "tools_info"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "which tools can you download",
+   "expect": [
+    [
+     "tools_info"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "do you have any downloaded tools i'm not using",
+   "expect": [
+    [
+     "tools_info"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "is coreutils installed",
+   "expect": [
+    [
+     "tools_info",
+     "ps_look"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "tell me about the tools you have fetched and when each was last used",
+   "expect": [
+    [
+     "tools_info"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "download grep",
+   "expect": [
+    [
+     "get_tool"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "can you get grep for me",
+   "expect": [
+    [
+     "get_tool"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "install microsoft coreutils",
+   "expect": [
+    [
+     "get_tool"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "please download the coreutils tools",
+   "expect": [
+    [
+     "get_tool"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "i want grep on this computer, download it",
+   "expect": [
+    [
+     "get_tool"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "go ahead and install coreutils",
+   "expect": [
+    [
+     "get_tool"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "download the tool called tac",
+   "expect": [
+    [
+     "get_tool"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "can visionclaw download sha256sum",
+   "expect": [
+    [
+     "get_tool"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "fetch the unix command line tools from microsoft",
+   "expect": [
+    [
+     "get_tool"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "remove grep",
+   "expect": [
+    [
+     "remove_tool"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "uninstall coreutils",
+   "expect": [
+    [
+     "remove_tool"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "remove the tools you downloaded",
+   "expect": [
+    [
+     "remove_tool"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "get rid of the coreutils again",
+   "expect": [
+    [
+     "remove_tool"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "delete the tools visionclaw installed",
+   "expect": [
+    [
+     "remove_tool"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "take grep off my computer",
+   "expect": [
+    [
+     "remove_tool"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "i don't need the downloaded tools any more, remove them",
+   "expect": [
+    [
+     "remove_tool"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "uninstall the command line tools you installed",
+   "expect": [
+    [
+     "remove_tool"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "is grep on this computer",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "command-here",
+   "fields": {
+    "name": "grep"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "is jq installed on this pc",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "command-here",
+   "fields": {
+    "name": "jq"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "what can i use instead of grep",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "closest-tool",
+   "fields": {
+    "tool": "grep"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "what's the closest thing to sed on this computer",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "closest-tool",
+   "fields": {
+    "tool": "sed"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "is there anything like awk here",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "closest-tool",
+   "fields": {
+    "tool": "awk"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "what's the alternative to curl on this pc",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "closest-tool",
+   "fields": {
+    "tool": "curl"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "which tool that i already have is most similar to wget",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "closest-tool",
+   "fields": {
+    "tool": "wget"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "what does the tac tool do",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "tool-about",
+   "fields": {
+    "tool": "tac"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "what is the nl command for",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "tool-about",
+   "fields": {
+    "tool": "nl"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "use grep to find the lines that mention budget in my work folder",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "search-text",
+   "fields": {
+    "text": "budget",
+    "folder": "work"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "grep for dentist in my documents folder",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "search-text",
+   "fields": {
+    "text": "dentist",
+    "folder": "Documents"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "with sha256sum, what's the checksum of firmware.bin",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "file-checksum",
+   "fields": {
+    "file": "firmware.bin",
+    "algorithm": "SHA256"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "run wc on report.txt",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "tool-on-file",
+   "fields": {
+    "tool": "wc",
+    "file": "report.txt"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "show me minutes.txt with the tac tool",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "tool-on-file",
+   "fields": {
+    "tool": "tac",
+    "file": "minutes.txt"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "number the lines of draft.txt with nl",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "ability": "tool-on-file",
+   "fields": {
+    "tool": "nl",
+    "file": "draft.txt"
+   },
+   "links": [],
+   "class": "READ"
+  },
+  {
+   "request": "download the speech model",
+   "expect": [
+    [
+     "get_voice"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "what can you download for me",
+   "expect": [
+    [
+     "downloads_info"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "get the latest nvda developer guides",
+   "expect": [
+    [
+     "update_guides"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "remove the training material",
+   "expect": [
+    [
+     "remove_training"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "remove the developer guides",
+   "expect": [
+    [
+     "remove_guides"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "delete the speech model",
+   "expect": [
+    [
+     "remove_voice"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "check for updates",
+   "expect": [
+    [
+     "update_visionclaw"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "find my file called budget",
+   "expect": [
+    [
+     "files"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "delete report.txt",
+   "expect": [
+    [
+     "file_task"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "open the downloads folder",
+   "expect": [
+    [
+     "open_thing"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "how do i install grep on windows",
+   "expect": [
+    [
+     "explain_keys",
+     "nvda_question"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "what tools does nvda have for reading tables",
+   "expect": [
+    [
+     "nvda_question",
+     "explain_keys"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "walk me through this installer",
+   "expect": [
+    [
+     "step_through"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "which add-ons do i have installed",
+   "expect": [
+    [
+     "nvda_info"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "remove the notes on this program",
+   "expect": [
+    [
+     "forget_notes"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "empty the recycle bin",
+   "expect": [
+    [
+     "empty_bin"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "sort this column by date",
+   "expect": [
+    [
+     "click",
+     "press_keys",
+     "do_command",
+     "nvda_question",
+     "explain_keys",
+     "work_through"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  },
+  {
+   "request": "find the download button",
+   "expect": [
+    [
+     "click"
+    ]
+   ],
+   "ability": null,
+   "fields": {},
+   "links": [],
+   "class": null
+  }
+ ]
+}

@@ -32,6 +32,16 @@ assert read("Hey VisionClaw, could you please fire up notepad for me") == "could
 assert read("please describe this, thanks!") == "describe this!"
 assert read("is the speech working well") == "is the speech working well"  # "well" is said for nothing only at the start
 assert read("right click the file") == "right click the file"
+# A label copied in front of a request is said for nothing, only with its colon. Found inside NVDA on 2026-12-01: "Request:
+# set the encoding to klingon in this program" was planned freely, because "set the ... in this program" no longer stood
+# at the start.
+assert read("Request: set the encoding to klingon in this program") == "set the encoding to klingon in this program"
+assert planner.hint(read("Request: set the encoding to klingon in this program")) == "set_control"
+for label in ("Prompt:", "Question:", "My question:", "Task:", "request:"):
+	assert read(f"{label} turn off the typing echo") == "turn off the typing echo", label
+assert not grammar.read("Request: turn off the typing echo").said
+for said in ("Request for help with the encoding", "question everything", "Command prompt: open it", "request: hi"):
+	assert read(said) == said, said
 # Ways of saying what to do, only where something to do begins.
 assert read("kill the typing echo") == "turn off the typing echo"
 assert read("give the Save button a click") == "click the Save button"
@@ -95,6 +105,9 @@ try:
 	assert mine.teach("tunes", "my music folder") is False
 	assert mine.teach("Shh", "stop speech") is True  # the same word again replaces it
 	assert mine.own() == [("tunes", "my music folder"), ("Shh", "stop speech")]
+	# Read back from the disk (CLAUDE.md, "One small thing, then check it"): the file itself, never what is in memory.
+	assert mine.ownOnDisk() == mine.own()
+	assert understand.Grammar(tempfile.mkdtemp()).ownOnDisk() == []
 	text = open(os.path.join(folder, understand.OWN_NAME), encoding="utf-8").read()
 	assert text.startswith("# Your own words") and '- "Shh" means "stop speech"' in text, text
 	# They come first, and are understood anywhere, but never inside what is to be typed.

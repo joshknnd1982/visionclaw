@@ -613,19 +613,39 @@ def noButton(button, names):
 		(f" NVDA can reach these buttons in it: {have}." if have else ""))
 
 
-def holdText(where, gap="", seer="model that sees", steps=None):
+# Said where pointer mode was turned on for a handle and was found off when it was looked at again.
+POINTER_OFF = (
+	"Pointer mode did not turn on: when VisionClaw looked again it was off, so the pointer was not put on the check. "
+	"Press NVDA+Alt+K to turn pointer mode on yourself, then move the pointer onto the handle with the arrow keys.")
+# How far, in pixels, the mouse pointer may be from where VisionClaw put it and still count as there.
+POINTER_SLACK = 3
+
+
+def pointerAtText(wanted, at):
+	"""Looked at again after pointer mode was turned on: "" where the mouse pointer is where VisionClaw put it, a
+	sentence where it is not, or where where it is could not be read."""
+	if not wanted or not at:
+		return " VisionClaw could not read where the mouse pointer is afterwards, so where it is is not confirmed; W says what is at the pointer."
+	if abs(at[0] - wanted[0]) <= POINTER_SLACK and abs(at[1] - wanted[1]) <= POINTER_SLACK:
+		return ""
+	return (" But when VisionClaw looked again, the mouse pointer is not where VisionClaw put it, so something may have "
+		"moved it; W says what is at the pointer.")
+
+
+def holdText(where, gap="", seer="model that sees", steps=None, looked=""):
 	"""Said when pointer mode was turned on for a handle or a piece that must be dragged. where: how the place was
 	found ("page": from the page as NVDA has it; "words": at the start of the line of the check's words in the
 	picture; "middle": nothing was found, so the pointer is in the middle of the window). gap: the model's words
 	for where the piece and the cut-out are. steps: (how many presses of Right Arrow cross the check, and of
-	Shift+Right Arrow), when the check's width is known."""
+	Shift+Right Arrow), when the check's width is known. looked: what looking again found (pointerAtText), said right
+	after the sentence that says where the pointer is."""
 	place = {
 		"page": "with the mouse pointer on the handle, where NVDA has it",
 		"words": "with the mouse pointer at the start of the line that holds the check's words, where such a check usually has its handle; this is a guess",
 		"middle": "but VisionClaw could not find the handle, so the mouse pointer is in the middle of the window; move it onto the handle with the arrow keys",
 	}[where]
 	said = (
-		f"Pointer mode is on, {place}. W says what is at the pointer. G holds the mouse button down; then Right Arrow "
+		f"Pointer mode is on, {place}.{looked} W says what is at the pointer. G holds the mouse button down; then Right Arrow "
 		"drags to the right and Left Arrow back, with Shift in small steps; G again lets go, and letting go is your "
 		"answer to the check. Escape turns pointer mode off.")
 	if steps:

@@ -431,6 +431,9 @@ class OverlayRecognizer(ContentRecognizer):
 			for item in members:
 				item["plain"] = item.get("text", "")
 				item["text"] = itemText(item)
+				# The area of the picture the item is in (layout.arrange), for what learns a window from its picture
+				# (windowlearntools.py); "" where the window has only one area.
+				item["area"] = (_area or {}).get("kind") or ""
 		items = [item for _area, members in groups for item in members]
 		if unnamed:
 			self._plugin.nameIcons(self.app, unnamed, self.namesChanged)

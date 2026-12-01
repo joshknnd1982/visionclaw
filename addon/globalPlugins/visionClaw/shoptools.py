@@ -28,7 +28,7 @@ from . import deepquery, fixruntime, mousetools, ocr
 from .claw import colours, dragcontrol, seats, shopping, spots
 from .claw.fixmatch import labelOf
 from .claw.scrolling import pixels
-from .claw.tools import VERBATIM, ToolError
+from .claw.tools import STATE, VERBATIM, ToolError
 from .vclog import log
 
 addonHandler.initTranslation()
@@ -461,7 +461,37 @@ def register(add, plugin, text, onMain, confirm, mustAgree, screen):
 		"choose an option of a product on a shopping page, such as a size, a colour or a storage size, by its name or "
 		"by its colour; or say whether an option is the one chosen",
 		pickOption, {"asked": text("what the user asked for, in their own words", maxLength=300, auto=True)},
-		changes=True, title="Choosing the option", tell=VERBATIM)
+		changes=True, title="Choosing the option", tell=VERBATIM, readback=STATE)
+
+	def pickTogether(task, reader, seatMap, wish):
+		"""Seats next to each other (2026-11-24): the groups that fit are told; to choose, one question for the whole
+		group, always, then each seat of it pressed in order, and the map read again to say what it shows of each."""
+		groups, notes = seats.together(seatMap, wish)
+		said = seats.toldTogether(seatMap, wish, groups, notes)
+		if not wish["act"] or not groups:
+			return said
+		question, choices = seats.questionTogether(groups)
+		answer = plugin.clawAsk(question, choices)
+		if answer is None or not 0 <= answer < len(groups):
+			return said + " You did not choose any, so nothing was pressed."
+		group = groups[answer]
+		after = {}
+		try:
+			for seat in group:
+				task.check()
+				reader.press(seat)
+				time.sleep(SETTLE_SECONDS)
+			try:
+				again = reader.read()
+				after = {seat.id: again.seats.get(seat.id) for seat in group} if again is not None else {}
+			except ToolError:
+				raise
+			except Exception:
+				log.debugWarning("VisionClaw: the seat map could not be read again", exc_info=True)
+		finally:
+			reader.finish()
+		task.items = None  # the page has probably changed
+		return " ".join([seats.mapText(seatMap)] + list(notes) + [seats.done(seat, after.get(seat.id)) for seat in group])
 
 	def pickSeat(task, asked):
 		wish = seats.seatWish(asked or task.request)
@@ -471,6 +501,8 @@ def register(add, plugin, text, onMain, confirm, mustAgree, screen):
 		seatMap = reader.read()
 		if seatMap is None:
 			return seats.NO_MAP
+		if wish.get("together"):
+			return pickTogether(task, reader, seatMap, wish)
 		found, notes = seats.choose(seatMap, wish)
 		said = seats.told(seatMap, wish, found, notes)
 		if not wish["act"] or not found:
@@ -500,7 +532,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree, screen):
 
 	add("pick_seat",
 		"on a seat map that is showing, such as an airline's: find the free seats that fit what the user asks (window, "
-		"aisle, front, back, near a row, ahead of the wing, an exit row, or one seat by its number) and, if asked to, "
-		"choose one after a question",
+		"aisle, front, back, near a row, ahead of the wing, an exit row, one seat by its number, or seats next to each "
+		"other) and, if asked to, choose after a question",
 		pickSeat, {"asked": text("what the user asked for, in their own words", maxLength=300, auto=True)},
-		changes=True, title="Finding a seat", tell=VERBATIM)
+		changes=True, title="Finding a seat", tell=VERBATIM, readback=STATE)

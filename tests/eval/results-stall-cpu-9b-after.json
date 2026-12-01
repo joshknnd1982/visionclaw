@@ -1,0 +1,104 @@
+{
+ "label": "cpu-9b-after",
+ "backend": "cpu",
+ "models": {
+  "backend": "cpu",
+  "visionModel": "qwen3.5-9b",
+  "coderModel": "qwen3.5-9b-coder"
+ },
+ "where": "One model does both jobs and runs on the processor.",
+ "questions": [
+  {
+   "loaded": false,
+   "first": 12.9,
+   "pieces": 51,
+   "allowed": 180.0,
+   "longest": 12.9,
+   "took": 17.8,
+   "stalled": false
+  },
+  {
+   "loaded": true,
+   "first": 5.6,
+   "pieces": 64,
+   "allowed": 180.0,
+   "longest": 5.6,
+   "took": 11.8,
+   "stalled": false
+  },
+  {
+   "loaded": true,
+   "first": 3.2,
+   "pieces": 72,
+   "allowed": 180.0,
+   "longest": 3.2,
+   "took": 10.3,
+   "stalled": false
+  },
+  {
+   "loaded": true,
+   "first": 4.4,
+   "pieces": 74,
+   "allowed": 180.0,
+   "longest": 4.4,
+   "took": 11.7,
+   "stalled": false
+  },
+  {
+   "loaded": true,
+   "first": 4.5,
+   "pieces": 18,
+   "allowed": 180.0,
+   "longest": 4.5,
+   "took": 6.1,
+   "stalled": false
+  },
+  {
+   "loaded": true,
+   "first": 5.7,
+   "pieces": 44,
+   "allowed": 180.0,
+   "longest": 5.7,
+   "took": 10.2,
+   "stalled": false
+  }
+ ],
+ "tasks": [
+  {
+   "request": "write a powershell command that lists the files in my downloads folder that are older than a year",
+   "right": true,
+   "done": true,
+   "rounds": 1,
+   "ending": "",
+   "seconds": 18.7,
+   "modelCalls": 1
+  },
+  {
+   "request": "use powershell to tell me which folder inside documents holds the most files",
+   "right": false,
+   "done": false,
+   "rounds": 0,
+   "ending": "not-begun",
+   "seconds": 35.5,
+   "modelCalls": 3
+  },
+  {
+   "request": "write a powershell one-liner that prints today's date as year, month, day",
+   "right": true,
+   "done": true,
+   "rounds": 1,
+   "ending": "",
+   "seconds": 7.0,
+   "modelCalls": 1
+  },
+  {
+   "request": "have powershell add up the size of the pdf files in my downloads folder",
+   "right": false,
+   "done": true,
+   "rounds": 1,
+   "ending": "",
+   "seconds": 11.1,
+   "modelCalls": 1
+  }
+ ]
+}

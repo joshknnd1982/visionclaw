@@ -111,6 +111,24 @@ dialog = {"app": "notepad", "title": "Save As", "windowRole": "DIALOG", "focusRo
 	"focusRoleText": "edit", "focusName": "File name:", "focusValue": "notes.txt", "browse": None, "named": 30,
 	"message": "Where do you want to save it?", "defaultButton": "Save"}
 assert landing.sentence(here, here) == ""
+# The control the user is on shows another value at the end, and no step that changes something worked: said first, with
+# the way back (found inside NVDA on 2026-11-25: NVDA's Language box went from User default to Afrikaans while VisionClaw
+# looked through the pages of NVDA's settings, and nothing said so; on the code before it there was no such sentence).
+language = {"app": "nvda", "title": "NVDA Settings: General (normal configuration)", "windowRole": "DIALOG", "window": 1050218,
+	"focusClass": "ComboBox", "focusRole": "COMBOBOX", "focusRoleText": "combo box", "focusName": "NVDA Language (requires restart):",
+	"focusValue": "User default", "own": False}
+afrikaans = dict(language, focusValue="Afrikaans (South Africa), af_ZA")
+assert landing.valueChanged(language, afrikaans, False) == (
+	'Warning: the combo box "NVDA Language (requires restart)" changed from User default to Afrikaans (South Africa), af_ZA '
+	"while VisionClaw worked, and no step was meant to change it. Nothing is kept until you press OK: Escape or Cancel "
+	"closes this window and leaves it as it was.")
+assert landing.valueChanged(language, afrikaans, True) == "", "a step that changes something says itself what it changed"
+assert landing.valueChanged(language, language, False) == "" and landing.valueChanged(here, dialog, False) == ""
+assert landing.valueChanged(language, dict(afrikaans, focusName="Synthesizer"), False) == "", "another control"
+# A page named in the window's title is shown (NVDA's own settings), whatever its item reports.
+assert placing.titleNames("NVDA Settings: Privacy and Security (normal configuration)", "Privacy and Security")
+assert placing.titleNames("NVDA Settings: &Document Formatting", "Document &Formatting")
+assert not placing.titleNames("NVDA Settings: General (normal configuration)", "Privacy and Security") and not placing.titleNames("x", "")
 said = landing.sentence(here, dialog)
 assert said.startswith('You are on the edit "File name:" in the window "Save As" of notepad; it shows notes.txt.'), said
 assert "A dialog came up. It says: Where do you want to save it?" in said and "Its default button, which Enter presses, is Save." in said

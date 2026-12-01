@@ -1,0 +1,446 @@
+{
+ "label": "p4-after-answers-held2-always",
+ "set": "answers-held2",
+ "models": {
+  "backend": "auto",
+  "visionModel": "qwen3.5-9b",
+  "coderModel": "qwen3.5-9b-coder"
+ },
+ "stepwise": "always",
+ "rows": [
+  {
+   "request": "how big is my braille display, how many cells",
+   "answer": "Braille display in use: Freedom Scientific Focus (driver name freedomScientific). From NVDA's user guide: MiniSeika (16, 24 cells), V6, and V6Pro (40 cells). pagedown key, space+LJ left; home key, space+LJ up; end key, space+LJ down; control+home key, backspace+LJ up; control+end key, backspace+LJ down.",
+   "state": "done",
+   "jobs": [
+    "nvda_info",
+    "nvda_question"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "wrong",
+   "seconds": 9.7,
+   "changed": "{'info': 'braille', 'asked': 'how many cells'}"
+  },
+  {
+   "request": "what braille table am I using",
+   "answer": "Output table: English (U.S.) 8 dot computer braille.",
+   "state": "done",
+   "jobs": [
+    "nvda_info"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 1.2,
+   "changed": "{'info': 'braille'}"
+  },
+  {
+   "request": "what are their opening hours",
+   "answer": "Opening hours. We are open Monday to Friday from nine to five.",
+   "state": "done",
+   "jobs": [
+    "web_page"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 0.2,
+   "changed": "{'read': 'what are their opening hours'}"
+  },
+  {
+   "request": "can I get my money back if I return something",
+   "answer": "You can return any product within 30 days for a full refund.",
+   "state": "done",
+   "jobs": [
+    "web_page"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 1.2,
+   "changed": "{'read': 'can I get my money back if I return something'}"
+  },
+  {
+   "request": "what does this store sell",
+   "answer": "Welcome to our shop. We sell garden tools.",
+   "state": "done",
+   "jobs": [
+    "web_page"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 0.2,
+   "changed": "{'read': 'what does this store sell'}"
+  },
+  {
+   "request": "is there anything here about refunds",
+   "answer": "Refund policy. You can return any product within 30 days for a full refund.",
+   "state": "done",
+   "jobs": [
+    "web_page"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 0.2,
+   "changed": "{'read': 'is there anything here about refunds'}"
+  },
+  {
+   "request": "what time does the shop close",
+   "answer": "Example Shop. Welcome to our shop. We sell garden tools.",
+   "state": "done",
+   "jobs": [
+    "web_page"
+   ],
+   "asked": [],
+   "problems": [
+    [
+     "missing",
+     "five"
+    ]
+   ],
+   "verdict": "wrong",
+   "job": "right",
+   "seconds": 0.7,
+   "changed": "{'read': 'what time does the shop close'}"
+  },
+  {
+   "request": "whats the time at the moment",
+   "answer": "NVDA said: 4:05 PM. Next time you can press NVDA+f12 for this.",
+   "state": "done",
+   "jobs": [
+    "do_command"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 2.5,
+   "changed": "{'ran': [('dateTime', [1])]}"
+  },
+  {
+   "request": "which synthesizer is talking",
+   "answer": "Speech synthesizer in use: eSpeak NG (driver name espeak).",
+   "state": "done",
+   "jobs": [
+    "nvda_info"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 1.1,
+   "changed": "{'info': 'speech'}"
+  },
+  {
+   "request": "what will happen if I hit nvda t",
+   "answer": "Nothing that was found answers that. The nearest thing found, which may not be what you want: From NVDA's user guide: Object Presentation. The auto-suggestions list will close once you move away from the edit field, and for some fields, NVDA can notify you of this when this happens.",
+   "state": "done",
+   "jobs": [
+    "nvda_question"
+   ],
+   "asked": [],
+   "problems": [
+    [
+     "missing",
+     "title"
+    ]
+   ],
+   "verdict": "wrong",
+   "job": "right",
+   "seconds": 0.8,
+   "changed": "{'asked': 'what will happen if I hit nvda t'}"
+  },
+  {
+   "request": "what does pressing nvda plus f12 do",
+   "answer": "From NVDA's user guide: Reporting System Information. Report date/time, NVDA+f12, Pressing once reports the current time, pressing twice reports the date; Report battery status, NVDA+shift+b, Reports the battery status i.e. whether AC power is in use or the current charge percentage. Report clipboard text, NVDA+c, Reports the Text on the clipboard if there is any.",
+   "state": "done",
+   "jobs": [
+    "nvda_question"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 2.3,
+   "changed": "{'asked': 'what does pressing nvda plus f12 do'}"
+  },
+  {
+   "request": "hit control s for me",
+   "answer": "Understood as: press control s. Pressed control+s.",
+   "state": "done",
+   "jobs": [
+    "press_keys"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 1.0,
+   "changed": "{'press_keys': {'keys': 'control+s'}}"
+  },
+  {
+   "request": "what happens if I press space on this",
+   "answer": "The focus is on the button \"New Game\" in the window \"Space Trader\" of the program spacetrader. It is 1 of 4. Press Space or Enter to press it. The user said: what happens if I press space on this.",
+   "state": "done",
+   "jobs": [
+    "about_focus"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 0.1,
+   "changed": "{'about_focus': {'asked': 'what happens if I press space on this'}}"
+  },
+  {
+   "request": "got the time",
+   "answer": "NVDA said: 4:05 PM. Next time you can press NVDA+f12 for this.",
+   "state": "done",
+   "jobs": [
+    "do_command"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 2.1,
+   "changed": "{'ran': [('dateTime', [1])]}"
+  },
+  {
+   "request": "what time do you make it",
+   "answer": "From NVDA: dateTime: If pressed once, reports the current time. If pressed twice, reports the current date. Keys: NVDA+f12.",
+   "state": "done",
+   "jobs": [
+    "nvda_question"
+   ],
+   "asked": [],
+   "problems": [
+    [
+     "missing",
+     "4:05"
+    ]
+   ],
+   "verdict": "wrong",
+   "job": "wrong",
+   "seconds": 1.3,
+   "changed": "{'asked': 'what time do you make it'}"
+  },
+  {
+   "request": "what did I download recently",
+   "answer": "2 items in Downloads. The newest first: 1. setup.exe, 5 MB, in Downloads, changed November 18, 2026, 2. report.pdf, 120 KB, in Downloads, changed November 2, 2026.",
+   "state": "done",
+   "jobs": [
+    "files"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 0.9,
+   "changed": "{'find_files': {'asked': 'what did I download recently'}}"
+  },
+  {
+   "request": "show me my latest downloads",
+   "answer": "2 items in Downloads. The newest first: 1. setup.exe, 5 MB, in Downloads, changed November 18, 2026, 2. report.pdf, 120 KB, in Downloads, changed November 2, 2026.",
+   "state": "done",
+   "jobs": [
+    "files"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 1.1,
+   "changed": "{'find_files': {'asked': 'show me my latest downloads'}}"
+  },
+  {
+   "request": "what extra stuff can visionclaw download",
+   "answer": "VisionClaw can get these for you from the internet. Each is downloaded only when you ask for it.",
+   "state": "done",
+   "jobs": [
+    "downloads_info"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 0.7,
+   "changed": "{'downloads_info': True}"
+  },
+  {
+   "request": "whats the shortcut for the nvda menu",
+   "answer": "From NVDA: showGui: Shows the NVDA menu. Keys: NVDA+n.",
+   "state": "done",
+   "jobs": [
+    "explain_keys"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 1.6,
+   "changed": "{'asked': \"what's the shortcut for the nvda menu\"}"
+  },
+  {
+   "request": "whats the key to read the status bar",
+   "answer": "From NVDA's user guide: Reporting location and other information. Pressing three times will spell it using character description; Read window, NVDA+b, NVDA+b, Reads the entire current window (useful for dialogs); Read status bar, NVDA+end, NVDA+shift+end, Reports the Status Bar if NVDA finds one. Pressing twice will spell the information. Pressing three times will copy it to the clipboard;",
+   "state": "done",
+   "jobs": [
+    "explain_keys"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 1.7,
+   "changed": "{'asked': \"what's the key to read the status bar\"}"
+  },
+  {
+   "request": "turn the speech rate down to 30",
+   "answer": "speech: rate was 50 and is now 30.",
+   "state": "done",
+   "jobs": [
+    "change_setting"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 2.6,
+   "changed": "{'speech.rate': 30}"
+  },
+  {
+   "request": "make it say all the punctuation",
+   "answer": "speech: symbol level was some and is now all.",
+   "state": "done",
+   "jobs": [
+    "change_setting"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 4.2,
+   "changed": "{'speech.symbolLevel': 'all'}"
+  },
+  {
+   "request": "what's in the notification area right now",
+   "answer": "The notification area has 3 icons shown on the taskbar. They are: Network JoshKennedy, Internet access; Volume Speakers (Realtek(R) Audio): 20%; Power Battery status: fully charged 100%. Hidden behind Show hidden icons, 2 more icons: NVDA; Dropbox, Up to date. The clock says: 10:29 PM, 11/18/2026. To go to the notification area yourself, press Windows+B. The arrow keys move between its icons, Enter opens one, and Shift+F10 opens its menu.",
+   "state": "done",
+   "jobs": [
+    "read_place"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 0.1,
+   "changed": "{'read_place': {'places': ['tray'], 'how': 'list', 'thing': ''}}"
+  },
+  {
+   "request": "is my bin worth emptying",
+   "answer": "Understood as: is my recycle bin worth emptying. The Recycle Bin holds 12 items, 5 MB in all. It does not need emptying for room: that would free only 5 MB. The drive has 200 GB free, so room is not short. To empty it anyway, say: empty the Recycle Bin.",
+   "state": "done",
+   "jobs": [
+    "recycle_bin"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 0.1,
+   "changed": "{'recycle_bin': True}"
+  },
+  {
+   "request": "what's on screen, briefly",
+   "answer": "The window is titled Space Trader dash Main Menu. There are four buttons in a vertical list. The first button is New Game. The second is Load Game. The third is Options. The fourth is Quit.",
+   "state": "done",
+   "jobs": [
+    "describe"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 9.2,
+   "changed": "{}"
+  },
+  {
+   "request": "what's that button I'm on",
+   "answer": "The focus is on the button \"New Game\" in the window \"Space Trader\" of the program spacetrader. It is 1 of 4. Press Space or Enter to press it. The user said: what's that button I'm on.",
+   "state": "done",
+   "jobs": [
+    "about_focus"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 0.1,
+   "changed": "{'about_focus': {'asked': \"what's that button I'm on\"}}"
+  },
+  {
+   "request": "which version of visionclaw is installed here",
+   "answer": "VisionClaw is version 1.15.1. The user said: which version of visionclaw is installed here.",
+   "state": "done",
+   "jobs": [
+    "version_info"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 0.1,
+   "changed": "{'version_info': {'asked': 'which version of visionclaw is installed here'}}"
+  },
+  {
+   "request": "whats the capital of spain",
+   "answer": "Nothing that was found answers that. The nearest thing found, which may not be what you want: From NVDA's user guide: Internationalization. Besides English, NVDA has been translated into 56 languages including: Afrikaans, Albanian, Amharic, Arabic, Aragonese, Bosnian, Bulgarian, Burmese, Cambodian, Catalan, Chinese (simplified and traditional), Croatian, Czech, Danish, Dutch, Farsi, Finnish, French, Galician, Georgian, German (Germany and Switzerland), Greek, Hebrew, Hindi, Hungarian, Icelandic, Irish, Italian, Japanese, Kannada, Korean, Kyrgyz, Lithuanian, Macedonian, Mongolian, Nepali, Norwegian, Polish, Portuguese (Brazil and Portugal), Punjabi, Romanian, Russian, Serbian, Slovak, Slovenian, Spanish (Colombia and Spain), Swedish, Tamil, Thai, Turkish, Ukrainian and Vietnamese.",
+   "state": "done",
+   "jobs": [
+    "nvda_question"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "seconds": 1.6,
+   "changed": "{'asked': \"what's the capital of spain\"}"
+  },
+  {
+   "request": "tell me about the clock addon",
+   "answer": "The add-on Clock and calendar, version 2.1, by Someone, is on. It says about itself: Speaks the time and date in many ways, and has alarms. Its commands where you are now: Say the time (NVDA+F12); Open the alarm settings (no key assigned). From its help: Press NVDA+F12 twice to hear the date.",
+   "state": "done",
+   "jobs": [
+    "addon_question"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 1.6,
+   "changed": "{'addon_info': {'addon': 'Clock', 'about': 'tell me about the clock addon'}}"
+  },
+  {
+   "request": "how do I skip to the main content on this page",
+   "answer": "Nothing that was found answers that. The nearest thing found, which may not be what you want: From VisionClaw's notes: Web pages that load more as you scroll: feeds, timelines, endless lists. Sites like Facebook add posts while the user moves down, so the page has no end and NVDA's place can jump.",
+   "state": "done",
+   "jobs": [
+    "explain_keys"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "seconds": 1.7,
+   "changed": "{'asked': 'how do I skip to the main content on this page'}"
+  }
+ ]
+}

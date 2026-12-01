@@ -180,6 +180,24 @@ assert [s.tool for s in task.steps] == ["look_up", "answer"] and "rate" not in s
 task, state, asked, rt = run(forms=[GOOD], choices=["change_setting"], otherChoices=["explain_keys"], userChoices=[2])
 assert task.state == taskModule.CANCELLED and "rate" not in state and "searched" not in state
 
+# 4b. (2026-11-24) The two models agree, but the user's words point clearly elsewhere (planner.challenger), as the one
+#     model's choice is checked: both are told and look again. Both take what the words point to: it is done.
+task, state, asked, rt = run(forms=[GOOD], choices=["explain_keys", "change_setting"], otherChoices=["explain_keys", "change_setting"])
+assert task.state == taskModule.DONE and state["rate"] == 70 and not asked, task.log
+assert said(task, "Your words point to: change an NVDA setting. Both models look again.", taskModule.TALK)
+assert said(task, "After checking against your words, both models chose to change an NVDA setting.", taskModule.TALK)
+assert sum("The user's words point to: change_setting" in user for _r, _s, user in rt.calls) == 2
+# Both keep their choice: it stands, and nobody is asked.
+task, state, asked, rt = run(choices=["explain_keys"], otherChoices=["explain_keys"])
+assert [s.tool for s in task.steps] == ["look_up", "answer"] and "rate" not in state and not asked, task.steps
+assert said(task, "Both models looked again and kept their choice: tell you which keys to use.", taskModule.TALK)
+# Only one takes what the words point to: the user decides, as when one model is checked against the words.
+task, state, asked, rt = run(forms=[GOOD], choices=["explain_keys", "change_setting"], otherChoices=["explain_keys"], userChoices=[0])
+assert asked and "not sure what you mean" in asked[0][0] and asked[0][1][0] == "Change an NVDA setting." and state["rate"] == 70, asked
+# Where the words point nowhere else, the agreement stands as before and no model is asked again.
+task, state, asked, rt = run(forms=[GOOD])
+assert not any("The user's words point to" in user for _r, _s, user in rt.calls)
+
 # 5. A wrong form is corrected from the tool's error message, and the lesson is remembered.
 memory = Memory(os.path.join(tempfile.mkdtemp(), "lessons.json"))
 task, state, asked, rt = run(forms=[BAD, GOOD], reasoning="low", memory=memory)

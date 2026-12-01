@@ -1,0 +1,351 @@
+# Copyright (C) 2026 Josh Kennedy
+# This file is licensed under the GNU General Public License, version 2 or later.
+# See LICENSE for the full terms.
+
+"""More models (the owner, 2026-11-21): mixture-of-experts models and abliterated ones in Q4_K_M and Q6_K, never suggested
+or picked by VisionClaw itself; new Qwen mixture-of-experts models found on Hugging Face's own lists by plain code, with a
+stand-in for Hugging Face; and what a model is likely to be like on this computer, with the question before one that is too
+heavy (claw/fitcheck.py). Plain Python; nothing goes online and nothing is downloaded."""
+import copy
+import json
+import os
+import tempfile
+
+import harness  # noqa: F401
+from visionClaw.claw import advice, backend, catalog, fitcheck, hardcase, modelpick
+from visionClaw.claw.catalog import CODER, VISION
+
+
+def refused(entry, why):
+	try:
+		catalog.checkEntry(entry)
+	except ValueError as e:
+		assert why in str(e), (why, str(e))
+		return
+	raise AssertionError(f"not refused: {why}")
+
+
+# --- The built-in models ---
+
+byId = {e["id"]: e for e in catalog.CATALOG}
+moe = [e for e in catalog.CATALOG if catalog.isMoe(e)]
+abliterated = [e for e in catalog.CATALOG if catalog.isAbliterated(e)]
+# The three the owner named, and Qwen3-Coder 30B A3B for the coder's job, each in both quants, standard and abliterated.
+for ident in ("qwen3.6-35b-a3b", "qwen3.5-35b-a3b", "qwen3-vl-30b-a3b", "qwen3-coder-30b-a3b"):
+	for suffix in ("", "-q6k", "-abliterated", "-abliterated-q6k"):
+		assert ident + suffix in byId, ident + suffix
+		entry = byId[ident + suffix]
+		assert catalog.isMoe(entry) and entry["activeB"] == 3.0 and entry["totalB"] in (30.0, 35.0)
+		assert catalog.quantOf(entry) == ("Q6_K" if suffix.endswith("q6k") else "Q4_K_M")
+assert byId["qwen3-vl-30b-a3b"]["role"] == VISION and byId["qwen3-coder-30b-a3b"]["role"] == CODER
+# Qwen3.5 and 3.6 35B A3B see pictures, and are offered for coding too, from the same file.
+for ident in ("qwen3.5-35b-a3b", "qwen3.6-35b-a3b"):
+	vision, coder = byId[ident], byId[ident + "-coder"]
+	assert vision["dir"] == coder["dir"] and coder["files"] == [f for f in vision["files"] if f["kind"] == "model"]
+	assert vision["thinking"] and coder["thinking"]
+assert not byId["qwen3-vl-30b-a3b"]["thinking"] and not byId["qwen3-coder-30b-a3b"]["thinking"]
+# Every built-in model has an abliterated twin from mradermacher, right after it, in its own folder, like it otherwise.
+for at, entry in enumerate(catalog.CATALOG):
+	if catalog.isAbliterated(entry):
+		continue
+	twin = byId.get(entry["id"][:-6] + "-abliterated-coder" if entry["id"].endswith("-coder") else None) or byId.get(
+		entry["id"].replace("-q6k", "") + "-abliterated" + ("-q6k" if entry["id"].endswith("-q6k") else ""))
+	if entry["id"].endswith("-coder-q6k"):
+		twin = byId[entry["id"][:-10] + "-abliterated-coder-q6k"]
+	assert twin is not None, entry["id"]
+	assert twin["source"].startswith("mradermacher/") and twin["dir"] == entry["dir"] + "-abliterated", twin["id"]
+	for key in ("role", "small", "thinking", "maxContext", "quant", "licence"):
+		assert twin.get(key) == entry.get(key), (twin["id"], key)
+	assert twin.get("suggest", True) == entry.get("suggest", True) and twin.get("edge") == entry.get("edge")
+	assert all("abliterated" in f["name"].lower() for f in twin["files"]), twin["id"]
+	assert abs(twin["memoryGb"] - entry["memoryGb"]) < 1.0, twin["id"]
+assert len(abliterated) == 32 and len(moe) == 24
+names = [catalog.modelName(e) for e in catalog.models(catalog.CATALOG)]
+assert names.index("Qwen3.5 9B abliterated") == names.index("Qwen3.5 9B") + 1
+# Qwen3.6 35B A3B is in Unsloth's dynamic quants only, which are still its Q4_K_M and Q6_K.
+assert [f["name"] for f in byId["qwen3.6-35b-a3b"]["files"]][0] == "Qwen3.6-35B-A3B-UD-Q4_K_M.gguf"
+assert [f["name"] for f in byId["qwen3.6-35b-a3b-q6k"]["files"]][0] == "Qwen3.6-35B-A3B-UD-Q6_K.gguf"
+
+# Who may publish what: mradermacher only abliterated models, the Qwen team and Unsloth only standard ones.
+four = copy.deepcopy(byId["qwen3.5-9b-abliterated"])
+refused(dict(four, abliterated=False), "the publisher is not known")
+standard = copy.deepcopy(byId["qwen3.5-9b"])
+refused(dict(standard, abliterated=True), "the publisher is not known")
+renamed = copy.deepcopy(four)
+renamed["files"][0]["name"] = renamed["files"][0]["url"].rsplit("/", 1)[1].replace("-abliterated", "")
+renamed["files"][0]["url"] = renamed["files"][0]["url"].replace("abliterated.Q4", "Q4")
+renamed["files"][0]["name"] = renamed["files"][0]["url"].rsplit("/", 1)[1]
+refused(renamed, "an abliterated model's file is not named so")
+refused(dict(copy.deepcopy(byId["qwen3.5-35b-a3b"]), activeB=None), "the active parameters are not allowed")
+refused(dict(copy.deepcopy(byId["qwen3.5-35b-a3b"]), totalB=2.0), "the parameters in all are not allowed")
+refused(dict(copy.deepcopy(byId["qwen3.5-35b-a3b"]), moe="yes"), "moe is not yes or no")
+refused(dict(copy.deepcopy(byId["qwen3.5-35b-a3b"]), found="last week"), "the day it was found is not a day")
+assert catalog.checkEntry(dict(copy.deepcopy(byId["qwen3.5-35b-a3b"]), found="2026-11-21"))["found"] == "2026-11-21"
+assert "moe" not in catalog.checkEntry(copy.deepcopy(byId["qwen3.5-9b"]))
+
+# Suggested only where measured and said yes to: Qwen3.5 35B A3B (the owner, 2026-11-21: "Suggest it"), in either quant
+# and for either job, on a computer that can hold it; never Qwen3.6 35B A3B, the other mixtures of experts, anything
+# abliterated or found.
+assert catalog.SUGGESTED_MOE == ("qwen3.5-35b-a3b",)
+assert all(catalog.suggestable(byId[i]) for i in ("qwen3.5-35b-a3b", "qwen3.5-35b-a3b-q6k", "qwen3.5-35b-a3b-coder",
+	"qwen3.5-35b-a3b-coder-q6k"))
+assert not any(catalog.suggestable(byId[i]) for i in ("qwen3.6-35b-a3b", "qwen3-vl-30b-a3b", "qwen3-coder-30b-a3b",
+	"qwen3.5-35b-a3b-abliterated", "qwen3.5-35b-a3b-abliterated-coder"))
+moe35 = byId["qwen3.5-35b-a3b"]
+# Can hold it: a dedicated card, and the memory and the card's together with room beside it (as fitcheck counts).
+assert catalog.canHold(moe35, 31.3, 8151) and catalog.canHold(moe35, 16, 12000) and catalog.canHold(moe35, 24, 24576)
+assert not catalog.canHold(moe35, 16, 8151) and not catalog.canHold(moe35, 128, 0) and not catalog.canHold(moe35, 0, 8151)
+assert catalog.canHold(byId["qwen3.5-35b-a3b-coder"], 25, 2048) == catalog.canHold(moe35, 25, 2048)  # one model for both
+for ram, card in ((31.3, 8151), (64, 24576)):
+	assert (catalog.recommend(VISION, ram, card), catalog.recommend(CODER, ram, card)) == (
+		"qwen3.5-35b-a3b", "qwen3.5-35b-a3b-coder")
+	held = fitcheck.check(moe35, fitcheck.machine(ram, [backend.Device("V0", "card", card, card, True)]))
+	assert held.memoryOk and not held.heavy  # what is suggested is never one the hardware check asks about
+for ram, card in ((16, 8151), (128, 0), (8, 0)):
+	assert not catalog.isMoe(byId[catalog.recommend(VISION, ram, card)])
+
+# Never suggested or picked by VisionClaw itself: the user chooses them.
+for role in (VISION, CODER):
+	for memory, card in ((8, 0), (31, 8192), (64, 24576), (128, 49152), (256, 98304)):
+		suggested = byId[catalog.recommend(role, memory, card)]
+		assert catalog.suggestable(suggested), (role, memory, card)
+for purpose in (advice.PLAN, advice.SEE, advice.CODE, advice.FAST, advice.ACCESS):
+	for card, ram in ((0, 8), (8151, 31), (24576, 64), (98304, 256)):
+		entry, _why = advice.pick(purpose, catalog.CATALOG, card, ram, {}, False)
+		assert entry is None or catalog.suggestable(entry), (purpose, card, ram, entry and entry["id"])
+assert not catalog.isAbliterated(advice.hardPick(catalog.CATALOG, 24576, 64)[0])
+installed = {e["id"] for e in catalog.CATALOG}
+assert not any(catalog.isAbliterated(e) for role in (VISION, CODER) for e in modelpick._usable(catalog.CATALOG, installed, role))
+assert any(catalog.isMoe(e) for e in modelpick._usable(catalog.CATALOG, installed, VISION))
+assert [catalog.isAbliterated(e) for e in hardcase.candidates(catalog.CATALOG)] == [False, False, True, True]
+
+# --- New mixture-of-experts models found on Hugging Face's own lists ---
+
+REV = "b" * 40
+
+
+def sibling(name, size=19 * 2 ** 30, sha="c"):
+	return {"rfilename": name, "size": size, "lfs": {"sha256": sha * 64, "size": size}}
+
+
+def repoFacts(repo, files, arch="qwen35moe", licence="apache-2.0", base=None, rev=REV):
+	return {"id": repo, "sha": rev, "cardData": {"license": licence, "base_model": base}, "gguf": {"architecture": arch},
+		"siblings": [sibling(n, s, h) for n, s, h in files]}
+
+
+LISTS = {url: [] for _publisher, url in catalog.HF_LISTINGS}
+QWEN, UNSLOTH, MRADERMACHER = (url for _publisher, url in catalog.HF_LISTINGS)
+LISTS[QWEN] = [
+	{"id": "Qwen/Qwen3.7-35B-A3B-GGUF", "createdAt": "2027-02-01T00:00:00.000Z"},
+	{"id": "Qwen/Qwen3.7-35B-A3B-Base-GGUF", "createdAt": "2027-02-01T00:00:00.000Z"},  # no Base model is offered
+	{"id": "Qwen/Qwen3.7-12B-GGUF", "createdAt": "2027-02-01T00:00:00.000Z"},  # no mixture of experts
+	{"id": "Qwen/Qwen3.5-35B-A3B-GGUF", "createdAt": "2026-02-24T00:00:00.000Z"},  # built in, by its key: never read
+	{"id": "Qwen/Qwen3.7-397B-A17B-GGUF", "createdAt": "2027-02-02T00:00:00.000Z"},  # too large in all
+	{"id": "Qwen/Qwen3.7-30B-A3B-Thinking-GGUF", "createdAt": "2027-02-03T00:00:00.000Z"},  # always thinks
+	{"id": "Qwen/Qwen3.8-30B-A3B-GGUF", "createdAt": "2027-01-01T00:00:00.000Z"},
+	{"id": "Qwen/Qwen3.9-30B-A3B-GGUF", "createdAt": "2027-03-01T00:00:00.000Z"},
+]
+LISTS[UNSLOTH] = [
+	{"id": "unsloth/Qwen3.7-35B-A3B-GGUF", "createdAt": "2027-02-01T10:00:00.000Z"},
+	{"id": "unsloth/Qwen3.7-16B-A3B-GGUF", "createdAt": "2027-01-20T00:00:00.000Z"},  # pruned by someone else
+	{"id": "unsloth/Huihui-Qwen3.7-35B-A3B-abliterated-GGUF", "createdAt": "2027-01-21T00:00:00.000Z"},  # not theirs to do
+	{"id": "unsloth/Qwen3.6-35B-A3B-GGUF", "createdAt": "2026-04-16T00:00:00.000Z"},  # built in: never read
+]
+LISTS[MRADERMACHER] = [
+	{"id": "mradermacher/Huihui-Qwen3.7-35B-A3B-abliterated-GGUF", "createdAt": "2027-02-05T00:00:00.000Z"},
+	{"id": "mradermacher/Huihui-Qwen3.7-35B-A3B-abliterated-i1-GGUF", "createdAt": "2027-02-05T00:00:00.000Z"},
+	{"id": "mradermacher/Qwen3.7-35B-A3B-GGUF", "createdAt": "2027-02-05T00:00:00.000Z"},  # not abliterated: not theirs
+]
+REPOS = {
+	# The Qwen team's own conversion has no Q6_K, so Unsloth's is read next.
+	"Qwen/Qwen3.7-35B-A3B-GGUF": repoFacts("Qwen/Qwen3.7-35B-A3B-GGUF", [("Qwen3.7-35B-A3B-Q4_K_M.gguf", 21 * 2 ** 30, "1"),
+		("mmproj-Qwen3.7-35B-A3B-F16.gguf", 2 ** 30, "2")]),
+	"unsloth/Qwen3.7-35B-A3B-GGUF": repoFacts("unsloth/Qwen3.7-35B-A3B-GGUF", [
+		("Qwen3.7-35B-A3B-Q4_K_M.gguf", 21 * 2 ** 30, "3"), ("Qwen3.7-35B-A3B-UD-Q4_K_M.gguf", 22 * 2 ** 30, "4"),
+		("Qwen3.7-35B-A3B-Q6_K.gguf", 28 * 2 ** 30, "5"), ("Qwen3.7-35B-A3B-UD-Q6_K_XL.gguf", 30 * 2 ** 30, "6"),
+		("mmproj-F16.gguf", 2 ** 30, "7"), ("mmproj-BF16.gguf", 2 ** 30, "8"),
+		("Q8_0/Qwen3.7-35B-A3B-Q8_0-00001-of-00002.gguf", 20 * 2 ** 30, "9")], base=["Qwen/Qwen3.7-35B-A3B"]),
+	"unsloth/Qwen3.7-16B-A3B-GGUF": repoFacts("unsloth/Qwen3.7-16B-A3B-GGUF", [("Qwen3.7-16B-A3B-Q4_K_M.gguf", 9 * 2 ** 30, "a"),
+		("Qwen3.7-16B-A3B-Q6_K.gguf", 12 * 2 ** 30, "b")], base=["someone/Qwen3.7-16B-A3B"]),
+	"mradermacher/Huihui-Qwen3.7-35B-A3B-abliterated-GGUF": repoFacts(
+		"mradermacher/Huihui-Qwen3.7-35B-A3B-abliterated-GGUF", [
+			("Huihui-Qwen3.7-35B-A3B-abliterated.Q4_K_M.gguf", 21 * 2 ** 30, "d"),
+			("Huihui-Qwen3.7-35B-A3B-abliterated.Q6_K.gguf", 28 * 2 ** 30, "e")], base="huihui-ai/Huihui-Qwen3.7-35B-A3B-abliterated"),
+	# Of an architecture the bundled engine does not know: it needs a newer VisionClaw.
+	"Qwen/Qwen3.9-30B-A3B-GGUF": repoFacts("Qwen/Qwen3.9-30B-A3B-GGUF", [("Qwen3.9-30B-A3B-Q4_K_M.gguf", 18 * 2 ** 30, "f"),
+		("Qwen3.9-30B-A3B-Q6_K.gguf", 25 * 2 ** 30, "0")], arch="qwen39moe"),
+	# Not under Apache 2.0.
+	"Qwen/Qwen3.8-30B-A3B-GGUF": repoFacts("Qwen/Qwen3.8-30B-A3B-GGUF", [("Qwen3.8-30B-A3B-Q4_K_M.gguf", 18 * 2 ** 30, "1"),
+		("Qwen3.8-30B-A3B-Q6_K.gguf", 25 * 2 ** 30, "2")], arch="qwen3moe", licence="other"),
+}
+asked = []
+
+
+def fetch(url):
+	asked.append(url)
+	if url in LISTS:
+		return copy.deepcopy(LISTS[url])
+	for repo, facts in REPOS.items():
+		if url == catalog.HF_REPO.format(repo=repo):
+			return copy.deepcopy(facts)
+	raise OSError(f"not found: {url}")
+
+
+assert catalog.moeName("Qwen/Qwen3.7-35B-A3B-GGUF") == ("qwen3.7-35b-a3b", "Qwen3.7 35B A3B", 35.0, 3.0, False)
+assert catalog.moeName("unsloth/Qwen3-VL-30B-A3B-Instruct-GGUF")[:2] == ("qwen3-vl-30b-a3b-instruct", "Qwen3-VL 30B A3B Instruct")
+assert catalog.moeName("mradermacher/Huihui-Qwen3.7-35B-A3B-abliterated-GGUF")[0] == "qwen3.7-35b-a3b-abliterated"
+for repo in ("Qwen/Qwen3.7-35B-A3B-Base-GGUF", "Qwen/Qwen3.7-12B-GGUF", "Qwen/Qwen3.7-397B-A17B-GGUF",
+		"Qwen/Qwen3.7-30B-A3B-Thinking-GGUF", "unsloth/Huihui-Qwen3.7-35B-A3B-abliterated-GGUF",
+		"mradermacher/Qwen3.7-35B-A3B-GGUF", "mradermacher/Huihui-Qwen3.7-35B-A3B-abliterated-i1-GGUF",
+		"someone/Qwen3.7-35B-A3B-GGUF", "unsloth/Qwen3.7-35B-A3B-MTP-GGUF", None, ""):
+	assert catalog.moeName(repo) is None, repo
+found = catalog.findMoe(fetch, catalog.CATALOG, "2027-03-02")
+# Only the fixed lists and the repositories of candidates are read; nothing built in, and nothing that is no candidate.
+assert asked[:3] == [url for _publisher, url in catalog.HF_LISTINGS]
+assert all(url.startswith("https://huggingface.co/api/models") for url in asked)
+assert not any("Qwen3.5-35B" in url or "Qwen3.6-35B" in url or "Thinking" in url or "397B" in url for url in asked), asked
+assert found["names"] == ["Qwen3.7 35B A3B abliterated", "Qwen3.7 35B A3B"], found
+assert found["tooNew"] == 1 and found["refused"] == 2 and not found["more"], found
+assert any("no Q6_K" in why for why in found["reasons"]) and any("Apache" in why for why in found["reasons"])
+assert any("Qwen team's own model" in why for why in found["reasons"]), found["reasons"]
+made = {e["id"]: e for e in found["entries"]}
+assert sorted(made) == sorted(["qwen3.7-35b-a3b", "qwen3.7-35b-a3b-q6k", "qwen3.7-35b-a3b-coder", "qwen3.7-35b-a3b-coder-q6k",
+	"qwen3.7-35b-a3b-abliterated", "qwen3.7-35b-a3b-abliterated-q6k"]), sorted(made)
+seen = made["qwen3.7-35b-a3b"]
+assert seen["source"] == "unsloth/Qwen3.7-35B-A3B-GGUF" and seen["found"] == "2027-03-02" and seen["role"] == VISION
+assert [f["name"] for f in seen["files"]] == ["Qwen3.7-35B-A3B-Q4_K_M.gguf", "mmproj-F16.gguf"]  # the plain file, F16
+assert [f["name"] for f in made["qwen3.7-35b-a3b-q6k"]["files"]][0] == "Qwen3.7-35B-A3B-Q6_K.gguf"
+assert seen["thinking"] and catalog.isMoe(seen) and seen["activeB"] == 3.0 and seen["totalB"] == 35.0
+assert all(f["url"].startswith(f"https://huggingface.co/unsloth/Qwen3.7-35B-A3B-GGUF/resolve/{REV}/") for f in seen["files"])
+assert made["qwen3.7-35b-a3b-abliterated"]["role"] == CODER and catalog.isAbliterated(made["qwen3.7-35b-a3b-abliterated"])
+for entry in found["entries"]:
+	assert catalog.checkEntry(copy.deepcopy(entry)) == entry and not catalog.suggestable(entry)
+# At most HF_MAX_REPOS repositories are read for one look; the rest are said to be there.
+before = catalog.HF_MAX_REPOS
+catalog.HF_MAX_REPOS = 1
+asked.clear()
+few = catalog.findMoe(fetch, catalog.CATALOG, "2027-03-02")
+assert few["more"] and len(asked) == 4 and few["refused"] == 0, (few, asked)
+catalog.HF_MAX_REPOS = before
+# A list that is not a list is refused; Hugging Face out of reach is said by the error.
+for broken in ({"error": "x"}, "text"):
+	try:
+		catalog.findMoe(lambda url, broken=broken: broken, catalog.CATALOG)
+		raise AssertionError("must not pass")
+	except ValueError:
+		pass
+# The catalog keeps what was found beside the fetched list, checks it again when it is read, and keeps it when the
+# fetched list is read again.
+folder = tempfile.mkdtemp()
+shelf = catalog.Catalog(folder)
+result = shelf.lookMoe(fetch, "2027-03-02")
+assert result["names"] == found["names"] and shelf.get("qwen3.7-35b-a3b")["found"] == "2027-03-02"
+assert catalog.Catalog(folder).get("qwen3.7-35b-a3b-coder") is not None
+assert shelf.lookMoe(fetch, "2027-03-03")["names"] == []  # found once, not again
+listed = {"format": catalog.LIST_FORMAT, "updated": "2027-03-01", "models": []}
+shelf.look("1.23.0", lambda url: copy.deepcopy(listed))
+assert catalog.Catalog(folder).get("qwen3.7-35b-a3b") is not None
+with open(os.path.join(folder, "offered.json"), encoding="utf-8") as f:
+	saved = json.load(f)
+saved["found"][0]["files"][0]["url"] = "https://example.com/evil.gguf"
+saved["found"][1]["found"] = ""
+with open(os.path.join(folder, "offered.json"), "w", encoding="utf-8") as f:
+	json.dump(saved, f)
+again = catalog.Catalog(folder)
+assert again.get(saved["found"][0]["id"]) is None and again.get(saved["found"][1]["id"]) is None
+assert again.get("qwen3.7-35b-a3b-coder") is not None
+
+# --- What a model is like on this computer ---
+
+# What was measured on the owner's computer is kept, for the same file in both jobs; the guesses below are tested
+# without it, and it is put back at the end.
+measuredOnOwner = {ident: list(rows) for ident, rows in fitcheck.MEASURED.items()}
+assert measuredOnOwner["qwen3.5-35b-a3b"][0][:2] == (21.0, "NVIDIA GeForce RTX 5060 Laptop GPU")
+assert measuredOnOwner["qwen3.5-9b"][0][0] == measuredOnOwner["qwen3.5-9b-coder"][0][0]
+assert all(ident in byId and rows for ident, rows in measuredOnOwner.items())
+fitcheck.MEASURED.clear()
+
+D = backend.Device
+OWNER = fitcheck.machine(31.3, [D("Vulkan0", "NVIDIA GeForce RTX 5060 Laptop GPU", 8151, 7500, True),
+	D("Vulkan1", "AMD Radeon 780M Graphics", 16000, 15000, False)], "auto", 600 * 2 ** 30, "ssd", "C:")
+SMALL = fitcheck.machine(8, [D("Vulkan0", "Intel UHD Graphics", 4000, 3500, False)], "auto", 100 * 2 ** 30, "hdd", "C:")
+NOCHIP = fitcheck.machine(32, [], "auto", 200 * 2 ** 30, None, "D:")
+nine, moe35 = byId["qwen3.5-9b"], byId["qwen3.5-35b-a3b"]
+# Where it runs is what the runtime does: whole on the card, shared with the processor, the built-in chip, the processor.
+assert fitcheck.place(nine, OWNER)[0::2] == ("card", 1.0)
+kind, device, share = fitcheck.place(moe35, OWNER)
+assert kind == "card" and 0 < share < 0.5 and device.name.startswith("NVIDIA")
+assert fitcheck.place(nine, SMALL)[0] == "chip" and fitcheck.place(nine, NOCHIP)[0] == "processor"
+# The graphics setting is followed: Vulkan on the built-in chip leaves the card free; the processor only.
+assert fitcheck.place(nine, OWNER._replace(choice=backend.VULKAN))[1].name == "AMD Radeon 780M Graphics"
+assert fitcheck.place(nine, OWNER._replace(choice=backend.CPU))[0] == "processor"
+# A mixture of experts reads only the share of its active experts for each word: much faster than a dense model of its size.
+assert fitcheck.perWordGb(moe35) < fitcheck.perWordGb(nine) / 2
+dense = dict(moe35, moe=False)
+assert fitcheck.wordsRange(moe35, OWNER)[0] > 3 * fitcheck.wordsRange(dense, OWNER)[0]
+fit = fitcheck.check(nine, OWNER, catalog.entrySize(nine))
+assert not fit.heavy and fit.memoryOk and fit.diskOk and fit.words[0] > fitcheck.SPEECH_WORDS
+assert fitcheck.label(fit).startswith("here about ") and fitcheck.label(fit).endswith(" words a second, a guess")
+assert not fitcheck.check(moe35, OWNER, catalog.entrySize(moe35)).heavy
+# Too heavy: not in the memory, slower than speech, or minutes of loading from a hard disk.
+small = fitcheck.check(moe35, SMALL, catalog.entrySize(moe35))
+assert small.heavy and small.memoryOk is False
+assert fitcheck.label(small) == "may not fit this computer's memory: if it starts, far slower than speech"
+slow = fitcheck.check(byId["qwen3-14b-q6k"], NOCHIP, 0)
+assert slow.heavy and fitcheck.middle(slow.words) < fitcheck.SPEECH_WORDS and ", slower than speech" in fitcheck.label(slow)
+assert not fitcheck.check(nine, NOCHIP).heavy  # Qwen3.5 9B on the processor: about 3 to 7 words a second
+loading = fitcheck.check(byId["qwen3-vl-30b-a3b"], fitcheck.machine(64, [D("V0", "Big card", 24576, 24000, True)], "auto",
+	500 * 2 ** 30, "hdd", "E:"))
+assert loading.heavy and loading.memoryOk and loading.load[0] > fitcheck.LOAD_SLOW_SECONDS
+assert not fitcheck.check(byId["qwen3.5-2b"], SMALL, 0).heavy
+# Room on the drive.
+assert fitcheck.diskOk(0, NOCHIP) and fitcheck.diskOk(90 * 2 ** 30, SMALL) is True
+assert fitcheck.diskOk(99 * 2 ** 30, SMALL) is False and fitcheck.diskOk(5, NOCHIP._replace(diskFree=None)) is None
+room = fitcheck.roomText(99 * 2 ** 30, SMALL)
+assert room.startswith("There is not enough room on drive C: for this download: it needs about 101 GB") and "Nothing was downloaded" in room
+# The question: the owner's own words, the facts in plain words, every guess said to be one, and how to remove it again.
+question = fitcheck.question([(moe35, small)], SMALL)
+assert question.startswith("Are you really sure you want to try Qwen3.5 35B A3B? Here is what to expect on this computer.")
+assert "may not start at all" in question and "Loading it from your hard disk takes about" in question
+assert "You can always remove it again if it does not work for you, with the button See, remove or swap models" in question
+assert "If slow answers do not matter to you, you can still try it." in question and question.endswith("Try it anyway?")
+assert "mixture of experts" in question and "best chosen for both jobs" in question
+two = fitcheck.question([(moe35, small), (byId["qwen3-14b-q6k"], slow)], SMALL)
+assert "try Qwen3.5 35B A3B and Qwen3 14B?" in two and two.endswith("Try them anyway?") and "a rough guess" in two
+assert "slower than speech, which is about 3 words a second" in two
+# What VisionClaw found about this computer, said once at the top of the models window.
+said = fitcheck.machineText(OWNER)
+assert said.startswith("What VisionClaw found about this computer: 31 GB of memory; NVIDIA GeForce RTX 5060 Laptop GPU, a "
+	"dedicated graphics card, with 8 GB; AMD Radeon 780M Graphics, a graphics chip built into the processor, used through "
+	"Vulkan, with 16 GB."), said
+assert "drive C:, an SSD, with 600 GB free" in said and "a rough guess, not measured" in said
+assert "no graphics chip the engine can use" in fitcheck.machineText(NOCHIP)
+assert "a drive whose kind Windows did not say" in fitcheck.machineText(NOCHIP)
+# Nothing a sighted person alone could follow, and no speed said without saying it is a guess.
+for text in (question, two, said, room, fitcheck.label(fit)):
+	low = text.lower()
+	assert not any(word in low for word in ("click", "look at", "as you can see", "colour", "color", "icon")), text
+assert all("guess" in fitcheck.label(f) or "may not fit" in fitcheck.label(f) for f in (fit, small, slow, loading))
+# A speed that was measured replaces the guess, but only on a computer like the one it was measured on: the same graphics
+# chip first in line, the same graphics setting, about as much memory.
+saved = dict(fitcheck.MEASURED)
+fitcheck.MEASURED.clear()
+fitcheck.MEASURED["qwen3.5-9b"] = [(40.0, "NVIDIA GeForce RTX 5060 Laptop GPU", 31.3, "auto", "2026-11-21")]
+assert fitcheck.wordsRange(nine, OWNER) == (40.0, 40.0)
+assert "as measured on 2026-11-21 on a computer with the same graphics chip" in " ".join(
+	fitcheck.explain(nine, fitcheck.check(nine, OWNER), OWNER))
+assert fitcheck.label(fitcheck.check(nine, OWNER), True) == "here about 40 words a second, measured"
+for other in (SMALL, NOCHIP, OWNER._replace(ramGb=16), OWNER._replace(choice=backend.CPU)):
+	assert fitcheck.measuredHere(nine, other) is None and fitcheck.wordsRange(nine, other)[0] != fitcheck.wordsRange(nine, other)[1]
+fitcheck.MEASURED.clear()
+fitcheck.MEASURED.update(measuredOnOwner)
+# Each measured speed is inside the range the guess gives for that computer: the figures of READ_GBPS hold there.
+for ident, rows in measuredOnOwner.items():
+	for words, chip, ramGb, choice, _day in rows:
+		where = fitcheck.machine(ramGb, [D("Vulkan0", chip, 8151, 7500, True)], choice, 600 * 2 ** 30, "ssd", "C:")
+		assert fitcheck.measuredHere(byId[ident], where)[0] == words
+		saved = fitcheck.MEASURED.pop(ident)
+		low, high = fitcheck.wordsRange(byId[ident], where)
+		fitcheck.MEASURED[ident] = saved
+		assert low <= words <= high, (ident, low, words, high)
+print("OK")

@@ -17,6 +17,7 @@ import unicodedata
 
 from . import audit, working
 from .fixmatch import nodeFromField, plainText
+from . import safewrite
 
 # --- Which objects are named ---
 
@@ -673,6 +674,19 @@ class NameStore:
 				return self._overridingPlaces
 			return self._overridingPlaces.get(scope, set())
 
+	def kept(self, scope, key, name):
+		"""Whether the file of names on the disk holds name as the user's name for key (or, for an empty name, no name
+		of the user's): read again from the file, not from what is in memory, to look again after a name was given."""
+		name = cleanName(name)
+		try:
+			with open(self._path, encoding="utf-8") as f:
+				data = json.load(f)
+		except (OSError, ValueError):
+			return False
+		place = data.get(scope or "?") if isinstance(data, dict) else None
+		user = place.get("user") if isinstance(place, dict) and isinstance(place.get("user"), dict) else {}
+		return user.get(key) == name if name else key not in user
+
 	def setUser(self, scope, key, name, role=""):
 		"""A name the user gave; an empty name takes the user's name away."""
 		name = cleanName(name)
@@ -796,11 +810,8 @@ class NameStore:
 				return True
 			data = json.dumps(self._data, ensure_ascii=False)
 			self._dirty = False
-		tmp = self._path + ".tmp"
 		try:
-			with open(tmp, "w", encoding="utf-8") as f:
-				f.write(data)
-			os.replace(tmp, self._path)
+			safewrite.writeText(self._path, data, encoding="utf-8")
 			return True
 		except OSError:
 			with self._lock:

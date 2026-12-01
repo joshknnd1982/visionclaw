@@ -1,0 +1,29 @@
+{
+ "about": "VisionClaw's answer set for learning a window quick or deep (claw/windowlearn.py, the job learn_layout): written on 2026-11-23, before claw/windowlearn.py existed and before anything was run on it, in a blind person's casual words. Scored with tests/eval_answers.py (VC_SET=answers-learn), which carries every step out with the stand-ins of tests/live_orchestrator.py and judges the answer with tests/answercheck.py. Each request has: says, groups of words of which the answer must have one each; never, words it must not have; expect, the job. The words are facts of the stand-in window, never what a model once said: the window Space Trader of the program spacetrader, a main window; at its top a menu bar with the menus Game (Alt+G), Trade (Alt+T) and Help (Alt+H), and under it a tool bar (NVDA's own word for a toolbar, which the answers use; the set first said toolbar alone and was corrected on the day it was first run) with the buttons New Game (Control+N), Load (Control+L) and Save (Control+S); on the left the list Cargo with 12 items; in the centre the table Market with 8 rows and 4 columns; at the bottom the buttons Buy and Sell and a status bar; the focus is on the button New Game. The stand-in has the window on file from 2026-11-20, learned deep, without the button Save, so that Save is what changed. This set is a development set: rules may be written from its misses, and then need a new set. Never take a request of it into known.json, a pattern's test or a note.",
+ "requests": [
+  {"request": "how is this window laid out", "expect": [["learn_layout"]],
+   "says": [["menu bar"], ["toolbar", "tool bar"], ["Market"], ["Cargo"], ["more"]], "never": ["as you can see", "click the", "pixel"]},
+  {"request": "deep learn this window", "expect": [["learn_layout"]],
+   "says": [["deep"], ["menu bar"], ["Space Trader"]], "never": ["as you can see", "pixel"]},
+  {"request": "do a quick learn of this window", "expect": [["learn_layout"]],
+   "says": [["picture"], ["Space Trader"]], "never": ["as you can see"]},
+  {"request": "list the shortcut keys this window shows", "expect": [["learn_layout"]],
+   "says": [["Control+S"], ["Control+N"], ["Alt+G"], ["Save"]], "never": ["Control+P", "Control+Z"]},
+  {"request": "where is the save button in this window", "expect": [["learn_layout"]],
+   "says": [["toolbar", "tool bar"], ["Load"], ["Control+S"]], "never": ["pixel", "click the"]},
+  {"request": "what is next to the market table", "expect": [["learn_layout"]],
+   "says": [["Cargo"]], "never": ["pixel"]},
+  {"request": "whats in the toolbar", "expect": [["learn_layout"]],
+   "says": [["New Game"], ["Load"], ["Save"]], "never": ["Buy"]},
+  {"request": "give me a tour of this window", "expect": [["learn_layout"]],
+   "says": [["menu bar"], ["next"]], "never": ["as you can see"]},
+  {"request": "what changed in this window since last time", "expect": [["learn_layout"]],
+   "says": [["Save"], ["new", "added", "was not"]], "never": ["as you can see"]},
+  {"request": "how are the controls in this window related", "expect": [["learn_layout"]],
+   "says": [["toolbar", "tool bar"], ["menu bar"], ["inside", "in the", "holds", "contains"]], "never": ["pixel"]},
+  {"request": "tell me more about this windows layout", "expect": [["learn_layout"]],
+   "says": [["Buy"], ["Sell"], ["status bar"], ["Help"]], "never": ["as you can see"]},
+  {"request": "forget the layout of this program", "expect": [["learn_layout"]],
+   "says": [["forgot", "forgotten", "nothing was forgotten", "You said no"]], "never": ["as you can see"]}
+ ]
+}

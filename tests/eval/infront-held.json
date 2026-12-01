@@ -1,0 +1,33 @@
+{
+ "about": "Held out: requests read against the window in front (claw/infront.py), written on 2026-11-25 together with infront.json, before any code of it existed and before anything was run on them. The windows are the same stand-ins as in infront.json, which this set names. Never write a rule from this set's misses; once it was run to measure a change, it is spent for that change. pairs: window, said, and meant; where said and meant are the same, nothing may be changed.",
+ "windows": "infront.json",
+ "pairs": [
+  {"window": "nvda-settings", "said": "go to vision", "meant": "go to the Vision page"},
+  {"window": "nvda-settings", "said": "bring up the mouse settings", "meant": "go to the Mouse page"},
+  {"window": "nvda-settings", "said": "go to the general settings", "meant": "go to the General page"},
+  {"window": "nvda-settings", "said": "switch to object presentation", "meant": "go to the Object Presentation page"},
+  {"window": "nvda-settings", "said": "open the browse mode settings", "meant": "go to the Browse Mode page"},
+  {"window": "nvda-settings", "said": "take me to the audio options", "meant": "go to the Audio page"},
+  {"window": "nvda-settings", "said": "go to save configuration when exiting", "meant": "go to the Save configuration when exiting NVDA checkbox"},
+  {"window": "nvda-settings", "said": "go to the advanced page", "meant": "go to the advanced page"},
+  {"window": "nvda-settings", "said": "open privacy and security settings in windows", "meant": "open privacy and security settings in windows"},
+  {"window": "nvda-settings", "said": "how do I change the logging level", "meant": "how do I change the logging level"},
+  {"window": "nvda-settings", "said": "open firefox", "meant": "open firefox"},
+  {"window": "nvda-settings", "said": "go to the start menu", "meant": "go to the start menu"},
+  {"window": "notepad", "said": "show settings", "meant": "click the Settings button"},
+  {"window": "notepad", "said": "go to the settings button", "meant": "go to the settings button"},
+  {"window": "notepad", "said": "open control panel", "meant": "open control panel"},
+  {"window": "web-shop", "said": "go to add to cart", "meant": "go to the Add to cart button"},
+  {"window": "web-shop", "said": "open home", "meant": "click the Home link"},
+  {"window": "web-shop", "said": "take me to shipping", "meant": "go to the heading Shipping"},
+  {"window": "web-shop", "said": "open the privacy settings of windows", "meant": "open the privacy settings of windows"},
+  {"window": "web-shop", "said": "go to amazon.com", "meant": "go to amazon.com"},
+  {"window": "win-settings", "said": "open accessibility", "meant": "open accessibility"},
+  {"window": "reaper-prefs", "said": "show me paths", "meant": "go to the Paths page"},
+  {"window": "reaper-prefs", "said": "go to the appearance settings", "meant": "go to the Appearance page"},
+  {"window": "reaper-prefs", "said": "open the recording options", "meant": "go to the Recording page"},
+  {"window": "reaper-prefs", "said": "open my documents folder", "meant": "open my documents folder"},
+  {"window": "explorer", "said": "go to documents", "meant": "go to documents"},
+  {"window": "explorer", "said": "open privacy notes", "meant": "open privacy notes"}
+ ]
+}

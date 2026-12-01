@@ -146,6 +146,24 @@ assert [word["text"] for _distance, word in spots.near(form.lines, where["nameRu
 # A larger screen: the same form at 240 percent is read with the same rules.
 big = form.image.resize((1920, 1488))
 assert len(spots.rules(big, 2.4)) == len(rules) and len(spots.squares(big, 2.4)) == 2
+# 2026-11-24: a printed radio button, a ring with a dot in it where it is chosen; the round letters of the words read in
+# the picture are no radio buttons, and neither is a square.
+radio = drawn.Page(500, 220)
+radio.text(64, 30, "Single")
+singleRing = radio.circle(40, 30)
+radio.text(64, 60, "Married")
+marriedRing = radio.circle(40, 60, chosen=True)
+radio.text(40, 100, "OK Other ODD 0000 Opportunity")
+radio.text(64, 140, "Maybe")
+radio.square(40, 140)
+rings = spots.circles(radio.image, 1.0, radio.lines)
+assert len(rings) == 2 and has(singleRing, rings, 2) and has(marriedRing, rings, 2), [ring["box"] for ring in rings]
+assert [ring["chosen"] for ring in rings] == [False, True], rings
+assert len(spots.squares(radio.image)) == 1
+married = spots.phrase(radio.lines, "Married")[0]
+assert spots.circleFor(married, rings)["chosen"] is True and spots.circleFor(spots.phrase(radio.lines, "Single")[0], rings)["chosen"] is False
+assert spots.circleFor(spots.phrase(radio.lines, "Maybe")[0], rings) is None
+assert len(spots.circles(radio.image.resize((1200, 528)), 2.4, [])) >= 2  # the same rings at 240 percent
 
 # A grid of tiles, as a puzzle of pictures has; a form is no grid.
 for rows, columns, side, gap in ((3, 3, 100, 6), (4, 4, 80, 3), (2, 3, 120, 8)):
@@ -186,6 +204,18 @@ for said, expected in (
 ):
 	assert paper.wish(said) == expected, (said, paper.wish(said))
 assert paper.wish("click the signature line")["label"] == "signature" and paper.wish("click the signature line")["signs"]
+# 2026-11-24: a printed radio button, a circle or bubble to fill in, on a paper form; a radio button of a program or a
+# web page is worked by its own name.
+for said, label in (("choose the radio button next to Married on this scanned form", "Married"),
+		("fill in the circle beside Single on the printed form", "Single"), ("mark the bubble for Yes in this PDF", "Yes")):
+	found = paper.wish(said)
+	assert found and found["kind"] == paper.RADIO and found["label"] == label and found["typed"] is None, (said, found)
+for said in ("choose the radio button next to Married", "draw a circle on the canvas", "click the Yes radio button in this dialog"):
+	assert (paper.wish(said) or {}).get("kind") != paper.RADIO, (said, paper.wish(said))
+chooses = paper.wish("choose the radio button next to Married on this scanned form")
+assert paper.question(chooses, spots.NEXT, None, ticked=True) == "Click the round option at \"Married\" with the mouse? It looks chosen already."
+assert paper.done(chooses, spots.NEXT, None, changed=True) == "Clicked the round option at \"Married\". The picture of it changed, so the click was taken."
+assert paper.noBlank(chooses).startswith("Nothing was clicked: \"Married\" was found, but no round option next to it")
 # What is no line or box of a paper form: a real check box is worked by its name, a button is clicked, a question is answered.
 for said in (
 	"check the box next to I agree to the rules", "how do I type on the line next to Name", "Click the Next button",

@@ -139,6 +139,31 @@ def expected(lands, looksOnly):
 	return MOVED
 
 
+# Kinds of control whose value the user would want to hear has changed: what they show is a choice or an amount.
+_VALUED = frozenset(("COMBOBOX", "SLIDER", "SPINBUTTON", "EDITABLETEXT", "LIST", "TREEVIEW", "PROGRESSBAR"))
+
+
+def valueChanged(before, after, changedSomething):
+	"""A sentence where the control that has the focus is the same at the start and at the end of a request, shows another
+	value now, and no step of the request that changes something worked; "" otherwise. Found inside NVDA on 2026-11-25:
+	in NVDA's own settings the focused box "NVDA Language" went from User default to Afrikaans while VisionClaw looked for a
+	check box on the other pages, and nothing said so. Said first, with the way back."""
+	if changedSomething or not before or not after or before.get("own") or after.get("own"):
+		return ""
+	keys = ("window", "focusRole", "focusName", "focusClass")
+	if any(before.get(key) != after.get(key) for key in keys) or str(after.get("focusRole") or "") not in _VALUED:
+		return ""
+	old, new = (" ".join(str(facts.get("focusValue") or "").split()) for facts in (before, after))
+	if not old or not new or old == new:
+		return ""
+	name = str(after.get("focusName") or "").strip().rstrip(":")
+	role = str(after.get("focusRoleText") or "control")
+	thing = f"the {role} \"{name}\"" if name else f"the {role} you are on"
+	back = (" Nothing is kept until you press OK: Escape or Cancel closes this window and leaves it as it was."
+		if str(after.get("windowRole") or "") == "DIALOG" else " Set it back to " + old + " if that was not meant.")
+	return f"Warning: {thing} changed from {old} to {new} while VisionClaw worked, and no step was meant to change it.{back}"
+
+
 def sentence(before, after, expect=MOVED, toldAlready=False):
 	"""What the user is told at the end of a request about where they are, or "". before and after: the facts at the
 	start and at the end. expect: STAY, MOVED or TOLD. toldAlready: a step's own result said where the user is."""

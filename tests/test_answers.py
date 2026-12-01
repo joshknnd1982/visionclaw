@@ -122,6 +122,25 @@ for kept in ("The page has information about refunds.", "eSpeak NG is the synthe
 for corrected in (llm.nvdaKeys("The key is NVDA plus t."), llm.unframed("Based on the information found, press NVDA+t.")):
 	assert check.problems(corrected) == [], corrected
 
+# A combination said in words with "and" or commas is written as it stands in what was looked up, and only where it
+# stands there (Qwen3.5 9B and 2B, 2026-11-21 and 2026-11-23): two keys that may be meant one after the other are
+# never made one key press by plain code.
+lookedUp = ["how do I start a new game", "New Game (button): Alt+N; Load Game (button): Alt+L. Screen curtain: NVDA+control+escape."]
+for said, written in (
+		("To start a new game, press the Alt key and then the N key.", "To start a new game, press Alt+N."),
+		("Press the NVDA key, Control, and Escape together twice.", "Press NVDA+control+escape twice."),
+		("Press Alt and N together.", "Press Alt+N."),
+		("Press the Alt key, then the L key to load.", "Press Alt+L to load."),
+		("Hold Alt, then L.", "Hold Alt+L."),
+		("Press NVDA plus control plus escape.", "Press NVDA+control+escape.")):
+	assert llm.nvdaKeys(said, lookedUp) == written, (said, llm.nvdaKeys(said, lookedUp))
+for kept in (
+		"Press Control and S together.", "Press Alt and a menu opens.", "Press Tab and then Enter.",
+		"Press Alt, then use the arrow keys.", "Hold Shift and click.", "Press Alt+N."):
+	assert llm.nvdaKeys(kept, lookedUp) == kept, (kept, llm.nvdaKeys(kept, lookedUp))
+# Without anything that was looked up, only "plus" is joined, as before.
+assert llm.nvdaKeys("Press the Alt key and then the N key.") == "Press the Alt key and then the N key."
+
 
 class Scripted(object):
 	"""A model that chooses the job and words the answer as Qwen3.5 4B did on 2026-11-19."""
@@ -170,6 +189,30 @@ assert check.MADE_UP_KEY in rules("Press the Jump key to move to the next item."
 assert rules("Press the Enter key.") == [] and rules("Press the Fire key.", ["the Fire key shoots"]) == []
 
 
+# --- A number or a name nothing looked up has (llm.factsNotFound) ---
+
+known = ["what build of windows have I got", "what is the capital of France",
+	"This computer runs Windows 11 24H2, build 26100. New Game (button): Alt+N. Keys: NVDA+f12. Synthesizers installed (3): "
+	"eSpeak NG, Windows OneCore voices, Microsoft Speech API version 5."]
+for said, missing in (
+		("I have the Windows 11 build 22631.", ["22631"]),
+		("You are running the Windows 2022 release.", ["2022"]),
+		("The capital of France is Paris.", ["Paris"]),
+		("The play was written by William Shakespeare in 1597.", ["1597", "William", "Shakespeare"]),
+		("Water boils at 100 degrees.", ["100"])):
+	assert llm.factsNotFound(said, known) == missing, (said, llm.factsNotFound(said, known))
+# What stands in the user's words or in what was looked up, a single digit, a word that begins a sentence, the name
+# of a key, and a program's name written with capitals inside it are not held against an answer.
+for fine in (
+		"You have Windows 11 24H2, build 26100.", "The shortcut to start a new game is Alt+N.",
+		"Press NVDA+f12 once for the time. Twice gives the date.", "There are 3 synthesizers: eSpeak NG is in use.",
+		"Press Enter, then Tab, and then Escape.", "I could not find that. NVDA has no such key, and VisionClaw found none.",
+		"The capital of France is not in what was looked up.", "Use the Windows key. OneCore is installed.", "",
+		# What an answer counts off by itself: an ordinal, an item of its own list, the number of a list's line.
+		"Item 12 of the list: press NVDA+f12 for the 12th thing.", "Do step 10 next. 11. Press Alt+N. 12. Press Enter."):
+	assert llm.factsNotFound(fine, known) == [], (fine, llm.factsNotFound(fine, known))
+
+
 class MakesUpAKey(Scripted):
 	def chat(self, role, messages, maxTokens, **options):
 		system = messages[0]["content"]
@@ -183,6 +226,11 @@ task, asked, _state = eval_answers.runItem(
 assert "Jump key" not in task.answer and "NVDA+Shift+J" not in task.answer, task.answer
 assert "NVDA+control+escape" in task.answer, task.answer
 assert any("named a key that nothing looked up has" in text for _seconds, _kind, text in task.log), task.log
+# The same for a number nothing looked up has: the answer is given in the words that were found.
+task, asked, _state = eval_answers.runItem(
+	MakesUpAKey("Press NVDA+control+escape. This has worked since version 2019 of NVDA."), curtain)
+assert "2019" not in task.answer and "NVDA+control+escape" in task.answer, task.answer
+assert any("named a number or a name that nothing looked up has" in text for _seconds, _kind, text in task.log), task.log
 
 # --- Jobs the answer sets showed were chosen wrongly, in words of the tests' own ---
 
@@ -248,7 +296,9 @@ routing = set()
 for name in os.listdir(EVAL):
 	if name.startswith("requests") and name.endswith(".json"):
 		with open(os.path.join(EVAL, name), encoding="utf-8") as f:
-			routing |= {plainWords(item["request"]) for item in json.load(f)["requests"]}
+			# A set of another kind has no "requests": the scope sets (requests-scope*.json) measure which skills a
+			# request gets by where the user is, not which job is chosen, and keep their rows under "rows".
+			routing |= {plainWords(item["request"]) for item in json.load(f).get("requests") or ()}
 
 sets = {}
 # The development set, and the held-out sets, each written before anything was run on it.

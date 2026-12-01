@@ -34,15 +34,23 @@ import api
 import config
 
 from . import ocr
-from .claw import computer, debuglog, policy, prompts, scrolling
+from .claw import computer, debuglog, policy, prompts, readback, scrolling
 from .claw.catalog import VISION
 from .claw.llm import uncut
-from .claw.tools import VERBATIM, ToolError
+from .claw.tools import FILE, STATE, VERBATIM, ToolError, notPossible
 from .engine import prepareImage
 
 addonHandler.initTranslation()
 
 MAX_WINDOWS = 30
+# After a window was minimized, maximized or restored, Windows is given this long before it is looked at again.
+WINDOW_SETTLE_SECONDS = 0.3
+# After something was opened, the window in front is looked at again after OPEN_SETTLE_SECONDS, and then every
+# OPEN_LOOK_SECONDS until it is another one, for at most OPEN_WAIT_SECONDS in all: a program may take a while to start.
+# First numbers, not measured in NVDA.
+OPEN_SETTLE_SECONDS = 1.2
+OPEN_LOOK_SECONDS = 0.4
+OPEN_WAIT_SECONDS = 6.0
 # The programs of the Start menu and the things on the desktop are read again after this many seconds.
 THINGS_SECONDS = 120
 # A search for files gives up after this long or this many files, and says so.
@@ -54,6 +62,12 @@ _NOT_PROGRAMS = ("uninstall", "readme", "read me", "license", "licence", "websit
 _things = {"at": 0.0, "found": []}
 _SW_SHOWNORMAL, _SW_MAXIMIZE, _SW_MINIMIZE, _SW_RESTORE = 1, 3, 6, 9
 _WM_CLOSE = 0x0010
+# A key no keyboard has, pressed so that Windows lets a window be brought to the front (focusWindow): Microsoft Learn,
+# "Virtual-Key Codes", lists 0x97 to 0x9F as "Unassigned"; keybd_event's KEYEVENTF_KEYUP is 0x0002 (both read
+# 2026-11-24). NVDA passes an injected key through to the program (keyboardHandler.internal_keyDownEvent, NVDA
+# 2026.3.1), which does nothing with a key it does not know.
+_NO_KEY = 0x97
+_KEYEVENTF_KEYUP = 0x0002
 
 
 def _safe(fn, default=None):
@@ -64,6 +78,27 @@ def _safe(fn, default=None):
 
 
 # --- Opening ---
+
+def frontNow():
+	"""The window in front as (its handle, its name), to look again after something was opened. Main thread."""
+	window = api.getForegroundObject()
+	return (getattr(window, "windowHandle", None), " ".join(str(getattr(window, "name", "") or "").split()))
+
+
+def watchFront(before, onMain, cancel):
+	"""After something was opened (claw/readback.py, openedText): the window in front once it is another one than
+	before, looked at every OPEN_LOOK_SECONDS for at most OPEN_WAIT_SECONDS; the window in front at the end of that
+	time where it stayed the same; None where it could not be read. Ends at once when the request is stopped."""
+	waited = OPEN_SETTLE_SECONDS
+	cancel.wait(OPEN_SETTLE_SECONDS)
+	while True:
+		after = _safe(lambda: onMain(frontNow))
+		if after is None or before is None or tuple(after) != tuple(before) or waited >= OPEN_WAIT_SECONDS or (
+				cancel.is_set()):
+			return after
+		cancel.wait(OPEN_LOOK_SECONDS)
+		waited += OPEN_LOOK_SECONDS
+
 
 def shellOpen(target, arguments=None):
 	"""Hand something to Windows to open, as a double click on it would. A place of Windows ("shell:...") is
@@ -385,9 +420,12 @@ def focusWindow(hwnd):
 		user32.ShowWindow(handle, _SW_RESTORE)
 	user32.SetForegroundWindow(handle)
 	if user32.GetForegroundWindow() != hwnd:
-		# Windows lets a program bring a window to the front right after a key was pressed: Alt, down and up.
-		user32.keybd_event(0x12, 0, 0, 0)
-		user32.keybd_event(0x12, 0, 2, 0)
+		# Windows lets a program bring a window to the front where "the calling process received the last input event"
+		# (SetForegroundWindow, Microsoft Learn, read 2026-11-24): so a key is pressed first, down and up. It is one that
+		# no keyboard has, so that no program and no menu does anything with it. Found inside NVDA on 2026-11-24: Alt was
+		# pressed here, and it opened Notepad's menu bar, so the user was left on its File menu.
+		user32.keybd_event(_NO_KEY, 0, 0, 0)
+		user32.keybd_event(_NO_KEY, 0, _KEYEVENTF_KEYUP, 0)
 		user32.SetForegroundWindow(handle)
 	time.sleep(0.3)
 	return user32.GetForegroundWindow() == hwnd
@@ -408,6 +446,19 @@ def closeWindow(hwnd):
 def showWindow(hwnd, action):
 	command = {computer.MINIMIZE: _SW_MINIMIZE, computer.MAXIMIZE: _SW_MAXIMIZE, computer.RESTORE: _SW_RESTORE}[action]
 	ctypes.windll.user32.ShowWindow(ctypes.c_void_p(hwnd), command)
+
+
+def windowShown(hwnd):
+	"""How a window is shown now, read from Windows: "minimized", "maximized", "normal", or None where it is gone.
+	IsWindow, IsIconic ("Determines whether the specified window is minimized (iconic)") and IsZoomed ("Determines
+	whether a window is maximized"), winuser.h, read on Microsoft Learn on 2026-11-23. Only asks."""
+	user32 = ctypes.windll.user32
+	handle = ctypes.c_void_p(hwnd)
+	if not user32.IsWindow(handle):
+		return None
+	if user32.IsIconic(handle):
+		return "minimized"
+	return "maximized" if user32.IsZoomed(handle) else "normal"
 
 
 def pressEscape():
@@ -670,6 +721,18 @@ def insideOwn(path, folders):
 	return any(path.startswith(os.path.abspath(root).lower() + os.sep) for root in folders.values())
 
 
+def _putBackCheck(what, new, old, shown):
+	"""Looked at again after a file was put back: it must be at its old place and gone from where VisionClaw put it.
+	Raises ToolError with what the folders show otherwise; the change then stays on the list of changes."""
+	there, still = os.path.exists(old), os.path.exists(new)
+	if there and not still:
+		return
+	found = ("it is in neither place" if not there and not still else "it is still where VisionClaw had put it" if not there
+		else "it is in both places")
+	raise ToolError(f"VisionClaw put {what} back ({shown}), but when the folders were looked at again {found}. It stays on the "
+		"list of changes.")
+
+
 def undoFile(plugin, change, confirm):
 	"""Put back what VisionClaw did to a file: a rename or a move is turned round, and something it made is
 	removed again if it is still empty. Returns the sentence for the user."""
@@ -688,6 +751,9 @@ def undoFile(plugin, change, confirm):
 		# Translators: Asked before VisionClaw removes an empty folder or file it made. {what} is which.
 		confirm(_("Remove {what} again? It is empty.").format(what=what))
 		os.rmdir(new) if os.path.isdir(new) else os.remove(new)
+		# Looked at again: the folder is read after the removal.
+		if os.path.exists(new):
+			raise ToolError(f"{What} was to be removed again, but when its folder was looked at again it was still there.")
 		plugin.changes.markUndone(change)
 		return f"Removed {what} again."
 	if os.path.exists(old):
@@ -696,11 +762,13 @@ def undoFile(plugin, change, confirm):
 		# Translators: Asked before VisionClaw gives a file its old name back. {what} is the file, {name} the old name.
 		confirm(_("Rename {what} back to {name}?").format(what=what, name=os.path.basename(old)))
 		os.rename(new, old)
+		_putBackCheck(what, new, old, os.path.basename(old))
 		plugin.changes.markUndone(change)
 		return f"{What} is called {os.path.basename(old)} again."
 	# Translators: Asked before VisionClaw puts a file back. {what} is the file, {where} where it was.
 	confirm(_("Put {what} back in {where}?").format(what=what, where=change.get("oldShown") or os.path.dirname(old)))
 	shutil.move(new, old)
+	_putBackCheck(what, new, old, change.get("oldShown") or os.path.dirname(old))
 	plugin.changes.markUndone(change)
 	return f"{What} is back in {change.get('oldShown') or os.path.dirname(old)}."
 
@@ -759,13 +827,17 @@ def register(add, plugin, text, onMain, confirm, mustAgree, Refused, screen):
 			raise ToolError(f"There is no thing with the id {thing}. Copy an id exactly from find_thing.")
 		# Translators: Asked before VisionClaw opens a program, folder or file. {name} is its name, {kind} what it is.
 		confirm(_("Open {name}, {kind}?").format(name=item["name"], kind=item["kind"]))
+		before = _safe(lambda: onMain(frontNow))
 		try:
 			shellOpen(item["target"])
 		except OSError as e:
 			raise ToolError(f"{item['name']} could not be opened. {e}")
-		time.sleep(1.2)
-		front = _safe(lambda: onMain(lambda: api.getForegroundObject().name), "") or ""
-		return f"Opened {item['name']}." + (f" The window in front is now: {uncut(front)}." if front else "")
+		# Looked at again: the window in front, compared with the one before (claw/readback.py). "Opened" is said only
+		# where another window came to the front.
+		changed, said = readback.openedText(before, watchFront(before, onMain, task.cancel))
+		task.check()
+		first = f"Opened {item['name']}." if changed else f"Windows was asked to open {item['name']}."
+		return f"{first} {uncut(said)}".strip()
 
 	add("open_thing",
 		"open one thing found by find_thing, as a double click on it would: start the program, or open the folder, "
@@ -773,7 +845,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree, Refused, screen):
 		openThing, {
 			"thing": text("the id of the thing to open, from find_thing", maxLength=120),
 			"asked": text("what the user asked for, in their own words", maxLength=300, auto=True),
-		}, changes=True, before="find_thing", title="Opening it", tell=VERBATIM)
+		}, changes=True, before="find_thing", title="Opening it", tell=VERBATIM, readback=STATE)
 
 	# A part of Windows itself: the Start menu, search, the taskbar, the notification area and the rest. Opening
 	# one changes nothing and is closed with Escape, so nothing is asked.
@@ -827,9 +899,18 @@ def register(add, plugin, text, onMain, confirm, mustAgree, Refused, screen):
 
 	add("empty_recycle_bin", "empty the Recycle Bin, which deletes what is in it for good; always asks first",
 		emptyRecycleBin, {"asked": text("what the user asked for, in their own words", maxLength=300, auto=True)},
-		changes=True, title="Emptying the Recycle Bin", tell=VERBATIM)
+		changes=True, title="Emptying the Recycle Bin", tell=VERBATIM, readback=STATE)
 
 	# The computer's volume.
+	def _volumeAgain(done):
+		"""The volume and whether it is muted, read again from Windows after a change. A read that fails is a failed step:
+		what was done is then not confirmed."""
+		try:
+			return volumeNow()
+		except OSError as e:
+			raise ToolError(f"Windows was told that {done}, but the computer's volume could not be read again, so it is not "
+				f"confirmed. {e}")
+
 	def systemVolume(task, asked):
 		wish = computer.volumeOf(asked or task.request)
 		if wish is None:
@@ -847,7 +928,11 @@ def register(add, plugin, text, onMain, confirm, mustAgree, Refused, screen):
 			if not muted:
 				return "The sound was not muted. " + computer.volumeText(level, muted)
 			setMute(False)
-			return "The sound is on again. " + computer.volumeText(level, False)
+			# Looked at again: Windows' volume is read after the change.
+			level, muted = _volumeAgain("the sound was to come on again")
+			if muted:
+				raise ToolError("When the computer's volume was read again, the sound was still muted. " + computer.volumeText(level, muted))
+			return "The sound is on again. " + computer.volumeText(level, muted)
 		new, held = (0, False) if what == computer.MUTE else computer.volumeNew(level, wish)
 		if new < computer.QUIET:
 			# NVDA speaks through the computer's sound. Without sound and without braille the user has nothing.
@@ -869,15 +954,23 @@ def register(add, plugin, text, onMain, confirm, mustAgree, Refused, screen):
 			confirm(_("Change the computer's volume from {old} to {new} percent?").format(old=level, new=new))
 		if what == computer.MUTE:
 			setMute(True)
+			# Looked at again: Windows' volume is read after the change.
+			_level, nowMuted = _volumeAgain("the sound was to be muted")
+			if not nowMuted:
+				raise ToolError("When the computer's volume was read again, the sound was not muted. " + computer.volumeText(_level, nowMuted))
 			return "The computer's sound is muted. To get it back, say: unmute the computer."
 		if new == level:
 			return (
 				f"The computer's volume stays at {level} percent: VisionClaw does not turn it below {computer.QUIET} "
 				"percent, so that NVDA's speech can still be heard. To go lower, say the number.") if held else (
 				f"The computer's volume is already at {level} percent.")
-		now = setVolume(new)
+		setVolume(new)
 		if muted and what in (computer.UP, computer.SET):
 			setMute(False)
+		# Looked at again: the volume, and whether it is muted, read from Windows after the change.
+		now, nowMuted = _volumeAgain("the volume was changed")
+		if nowMuted:
+			return f"The computer's volume was {level} percent and is now {now} percent, but the sound is still muted. To get it back, say: unmute the computer."
 		return f"The computer's volume was {level} percent and is now {now} percent." + (
 			f" It was not turned lower than {computer.QUIET} percent, so that NVDA's speech can still be heard." if held else "")
 
@@ -885,7 +978,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree, Refused, screen):
 		"turn the volume of the computer itself up or down, set it to a number of percent, mute or unmute it, or say "
 		"how loud it is; not the volume of NVDA's voice, which is a setting of NVDA",
 		systemVolume, {"asked": text("what the user asked for, in their own words", maxLength=300, auto=True)},
-		changes=True, title="Working the computer's volume", tell=VERBATIM)
+		changes=True, title="Working the computer's volume", tell=VERBATIM, readback=STATE)
 
 	# Windows that are open.
 	def listWindows(task, about):
@@ -904,6 +997,12 @@ def register(add, plugin, text, onMain, confirm, mustAgree, Refused, screen):
 			# Translators: Asked before VisionClaw minimizes every window.
 			confirm(_("Minimize every window and show the desktop?"))
 			onMain(minimizeAll)
+			# Looked at again: which window is in front, read from NVDA (the desktop's classes, placetools.py).
+			time.sleep(WINDOW_SETTLE_SECONDS)
+			from . import placetools
+			if _safe(lambda: onMain(placetools.frontClass), "") not in ("Progman", "WorkerW"):
+				raise ToolError("Windows+D was pressed, but when the window in front was read again it was not the desktop, so the "
+					"windows may not be minimized. Windows+D shows the desktop.")
 			return "Every window was minimized. The desktop is in front. Windows+D brings the windows back."
 		windows = getattr(task, "windows", None)
 		if windows is None:
@@ -959,6 +1058,13 @@ def register(add, plugin, text, onMain, confirm, mustAgree, Refused, screen):
 				return f"Switched to the window {name}."
 			raise ToolError(f"Windows did not bring the window {name} to the front. Alt+Tab switches between windows.")
 		showWindow(target["hwnd"], action)
+		# Looked at again: how the window is shown, read from Windows.
+		time.sleep(WINDOW_SETTLE_SECONDS)
+		wanted = {computer.MINIMIZE: "minimized", computer.MAXIMIZE: "maximized", computer.RESTORE: "normal"}[action]
+		shown = _safe(lambda: windowShown(target["hwnd"]), "unknown")
+		if shown != wanted:
+			said = {None: "gone", "unknown": "not readable", "normal": "neither minimized nor maximized"}.get(shown, shown)
+			raise ToolError(f"Windows was told to {action} the window {name}, but when it was looked at again it was {said}.")
 		done = {computer.MINIMIZE: "Minimized", computer.MAXIMIZE: "Maximized", computer.RESTORE: "Restored"}[action]
 		return f"{done} the window {name}."
 
@@ -968,7 +1074,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree, Refused, screen):
 			"window": text("the number or the name of the window, from list_windows", maxLength=120),
 			"action": text("what to do with the window", enum=computer.WINDOW_ACTIONS, auto=computer.windowActionOf),
 			"asked": text("what the user asked for, in their own words", maxLength=300, auto=True),
-		}, changes=True, before="list_windows", title="Working the window", tell=VERBATIM)
+		}, changes=True, before="list_windows", title="Working the window", tell=VERBATIM, readback=STATE)
 
 	# Files in the user's own folders.
 	def findFiles(task, asked):
@@ -1057,12 +1163,22 @@ def register(add, plugin, text, onMain, confirm, mustAgree, Refused, screen):
 			# Translators: Asked before VisionClaw moves a file or folder to the Recycle Bin.
 			mustAgree(_("Move the {kind} {name}, in {where}, to the Recycle Bin?").format(kind=kind, name=name, where=where)
 				+ inside + " " + _("It can be brought back from there."))
+			binBefore = _safe(binInfo)
 			try:
 				recycle(path)
 			except OSError as e:
 				raise ToolError(f"{name} was not deleted. {e}")
 			if os.path.exists(path):
 				raise ToolError(f"{name} is still in {where}: Windows did not move it to the Recycle Bin.")
+			# Looked at again: the Recycle Bin is counted, in Windows' own numbers, to see that it holds one more.
+			binAfter = _safe(binInfo)
+			if not binBefore or not binAfter:
+				return (f"The {kind} {name} is gone from {where}. Whether it is in the Recycle Bin could not be read from "
+					"Windows; to check, open the Recycle Bin.")
+			if binAfter[0] <= binBefore[0]:
+				return (f"The {kind} {name} is gone from {where}, but the Recycle Bin did not hold more items when it was "
+					"counted again, so VisionClaw cannot confirm that it is there. Windows deletes for good what does not "
+					"fit in the Recycle Bin; to check, open the Recycle Bin.")
 			return (
 				f"Moved the {kind} {name}, from {where}, to the Recycle Bin. To bring it back, open the Recycle Bin and "
 				"restore it there.")
@@ -1117,6 +1233,11 @@ def register(add, plugin, text, onMain, confirm, mustAgree, Refused, screen):
 		try:
 			shutil.copy2(path, goal) if copying else shutil.move(path, goal)
 		except OSError as e:
+			# VisionClaw cleans up after itself: what it made at the target before it failed is taken away again, only while
+			# the original is still where it was, so that nothing of the user's can be lost (nothing was there before:
+			# VisionClaw overwrites nothing).
+			if os.path.exists(path) and os.path.exists(goal):
+				shutil.rmtree(goal, ignore_errors=True) if os.path.isdir(goal) else _safe(lambda: os.remove(goal))
 			raise ToolError(f"{name} could not be {'copied' if copying else 'moved'}. It may be open in a program. {e}")
 		if copying:
 			return f"Copied the file {name} from {where} to {there}. To undo that, ask to delete the copy."
@@ -1127,7 +1248,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree, Refused, screen):
 		"make a new folder or text file, rename, move or copy a file or folder of the user's, or move one to the Recycle "
 		"Bin, in their Desktop, Documents, Downloads, Pictures, Music or Videos folders; asks first, overwrites nothing",
 		changeFile, {"asked": text("what the user asked for, in their own words", maxLength=300, auto=True)},
-		changes=True, title="Working on your file", tell=VERBATIM)
+		changes=True, title="Working on your file", tell=VERBATIM, readback=FILE)
 
 	# Facts about the computer.
 	def computerInfo(task, topic):
@@ -1190,18 +1311,29 @@ def register(add, plugin, text, onMain, confirm, mustAgree, Refused, screen):
 			if what == computer.CANCEL:
 				return f"There was no restart or shutdown waiting to be called off. Windows said: {uncut(str(e))}"
 			raise ToolError(f"Windows did not do it. {uncut(str(e))}")
+		# Nothing can be looked at again here (readback below): the sentence says what Windows was told, and that.
 		return {
-			computer.LOCK: "The computer is locked.", computer.SLEEP: "The computer was told to sleep.",
-			computer.RESTART: f"The computer restarts in {wait} seconds. To call it off, say: cancel the restart.",
-			computer.SHUTDOWN: f"The computer shuts down in {wait} seconds. To call it off, say: cancel the shutdown.",
-			computer.SIGN_OUT: "Signing out of Windows.", computer.CANCEL: "The restart or shutdown was called off.",
+			computer.LOCK: "Windows was told to lock the computer. VisionClaw cannot check it: it can no longer look once "
+				"the computer is locked.",
+			computer.SLEEP: "Windows was told to put the computer to sleep. VisionClaw cannot check it: nothing runs while "
+				"the computer sleeps.",
+			computer.RESTART: f"Windows was told to restart the computer in {wait} seconds. VisionClaw has no way to read "
+				"whether a restart is waiting, so it cannot check it. To call it off, say: cancel the restart.",
+			computer.SHUTDOWN: f"Windows was told to shut the computer down in {wait} seconds. VisionClaw has no way to "
+				"read whether a shutdown is waiting, so it cannot check it. To call it off, say: cancel the shutdown.",
+			computer.SIGN_OUT: "Windows was told to sign you out. VisionClaw cannot check it: it closes with every other "
+				"program.",
+			computer.CANCEL: "Windows was told to call off the restart or shutdown, and did not refuse. VisionClaw has no "
+				"way to read whether one is still waiting, so it cannot check it.",
 		}[what]
 
 	add("power",
 		"lock the computer, put it to sleep, restart it, shut it down, sign out of Windows, or call off a restart or "
 		"shutdown that is waiting; always asks first",
 		powerTool, {"asked": text("what the user asked for, in their own words", maxLength=300, auto=True)},
-		changes=True, title="Locking or shutting down", tell=VERBATIM)
+		changes=True, title="Locking or shutting down", tell=VERBATIM, readback=notPossible(
+			"the computer is locked, asleep or closing at once, and VisionClaw has no way to read whether a restart or "
+			"shutdown is waiting"))
 
 	# Whether something is on the screen: for a request that depends on it.
 	def namesNearFocus():

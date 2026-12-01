@@ -1,0 +1,26 @@
+{
+ "about": "VisionClaw's fourth set for learning a window, a program or a page, quick or deep (claw/windowlearn.py, the job learn_layout). Written on 2026-11-23 in the session that tried it inside NVDA, after the owner typed \"where is the Settings button\" in Notepad and VisionClaw asked him what he meant instead of saying where it is: the word \"settings\" kept the question away from this job. Written before the change it measures and before anything was run on it, in the owner's own style. The first request is his, word for word; the rest are written for this set: a thing named with its kind and no place, and questions that are about something outside the window in front and must stay with their own jobs. Never write a rule from this set's misses: write requests-learn5.json before measuring a change made after it was run. Same form as requests-learn.json.",
+ "requests": [
+  {"request": "where is the Settings button", "expect": [["learn_layout"]], "wish": {"do": "where"}},
+  {"request": "Where's the Settings button?", "expect": [["learn_layout"]], "wish": {"do": "where"}},
+  {"request": "where is the Downloads button", "expect": [["learn_layout"]], "wish": {"do": "where"}},
+  {"request": "Where is the Music tab?", "expect": [["learn_layout"]], "wish": {"do": "where"}},
+  {"request": "where can i find the Files menu", "expect": [["learn_layout"]], "wish": {"do": "where"}},
+  {"request": "Where is the Pictures link?", "expect": [["learn_layout"]], "wish": {"do": "where"}},
+  {"request": "Where is the Bold button?", "expect": [["learn_layout"]], "wish": {"do": "where"}},
+  {"request": "where is the search box", "expect": [["learn_layout"]], "wish": {"do": "where"}},
+  {"request": "Where is the Help menu?", "expect": [["learn_layout"]], "wish": {"do": "where"}},
+  {"request": "what is next to the Bold button", "expect": [["learn_layout"]], "wish": {"do": "near"}},
+  {"request": "Whats next to the Settings button?", "expect": [["learn_layout"]], "wish": {"do": "near"}},
+  {"request": "What is below the Videos tab?", "expect": [["learn_layout"]], "wish": {"do": "near"}},
+  {"request": "Where are my settings?", "expect": [["nvda_question", "change_setting", "open_thing", "do_command", "explain_keys", "where_am_i"]]},
+  {"request": "where are my downloads", "expect": [["files", "open_thing"]]},
+  {"request": "Where is my Documents folder?", "expect": [["files", "open_thing"]]},
+  {"request": "Where is the NVDA menu?", "expect": [["nvda_question", "explain_keys", "do_command"]]},
+  {"request": "Where is the mouse pointer?", "expect": [["where_am_i", "keyboard_mouse", "nvda_question", "describe"]]},
+  {"request": "where is the focus", "expect": [["where_am_i", "about_focus"]]},
+  {"request": "Where is the start button?", "expect": [["windows_part", "click", "read_place"]]},
+  {"request": "where are the NVDA settings", "expect": [["nvda_question", "do_command", "change_setting", "explain_keys"]]},
+  {"request": "Where is my music?", "expect": [["files", "open_thing"]]}
+ ]
+}

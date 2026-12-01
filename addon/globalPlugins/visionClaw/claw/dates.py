@@ -395,11 +395,13 @@ class Cell:
 class View:
 	"""A calendar as it shows now. shown: (year, month), or None when its heading could not be read. next and
 	previous: what presses the button for the next and the previous month, or None. arrows: buttons beside the
-	heading whose names say nothing, in the order they stand; which is which is found by trying."""
+	heading whose names say nothing, in the order they stand; which is which is found by trying. monthBox and
+	yearBox: the combo boxes the month and the year are chosen in, where the calendar has them (2026-11-24), or None."""
 
-	def __init__(self, shown, cells, next=None, previous=None, arrows=(), source=""):
+	def __init__(self, shown, cells, next=None, previous=None, arrows=(), source="", monthBox=None, yearBox=None):
 		self.shown, self.cells, self.next, self.previous = shown, list(cells), next, previous
 		self.arrows, self.source = list(arrows), source
+		self.monthBox, self.yearBox = monthBox, yearBox
 
 	def isCalendar(self):
 		"""Whether this is a calendar at all: a run of days, or days that say their whole date."""
@@ -470,12 +472,22 @@ def fromControls(controls):
 			parents.add(id(inside))
 	shown, month, year = None, None, None
 	cells, nextRef, previousRef = [], None, None
+	monthBox = yearBox = None
 	for control in controls:
 		if id(control["ref"]) in parents:
 			continue
 		label = _clean(control["label"])
 		if not label:
 			continue
+		if control.get("role") == "COMBOBOX":
+			# A box the month or the year is chosen in: what it shows is its value, and its name only says what it is for.
+			value = _clean(control.get("value") or "")
+			if monthAlone(value) is not None and monthBox is None:
+				monthBox, month = control["ref"], month if month is not None else monthAlone(value)
+				continue
+			if yearAlone(value) is not None and yearBox is None:
+				yearBox, year = control["ref"], year if year is not None else yearAlone(value)
+				continue
 		if dayNumber(label) is not None or labelDate(label) is not None or (
 				shown is not None and labelDate(label, shown) is not None):
 			cells.append(Cell(label, control["ref"], control.get("usable", True), control.get("marked", False)))
@@ -497,7 +509,7 @@ def fromControls(controls):
 			previousRef = previousRef if previousRef is not None else control["ref"]
 	if shown is None and month is not None and year is not None:
 		shown = (year, month)
-	return View(shown, cells, nextRef, previousRef, source="controls")
+	return View(shown, cells, nextRef, previousRef, source="controls", monthBox=monthBox, yearBox=yearBox)
 
 
 def fromWords(lines, icons=()):
@@ -581,18 +593,50 @@ NO_HEADING = (
 	"has boxes for the month and the year, set them first and ask again for the day.")
 
 
-def choose(read, press, date, pause=None, check=None):
+def _boxes(read, view, date, pick, pause, check):
+	"""Where the calendar has a box for the year or the month: the year, then the month, chosen in its box by name
+	(pick(ref, text)), and the calendar read again after each to see that it took. Returns (the calendar as it shows
+	now, the kinds of box that took it: "year", "month"). A box that does not take it is left; the buttons for the
+	months do the rest."""
+	used = []
+	for kind in ("year", "month"):
+		if view is None or view.shown is None:
+			break
+		ref = view.yearBox if kind == "year" else view.monthBox
+		wanted = date[0] if kind == "year" else date[1]
+		now = view.shown[0] if kind == "year" else view.shown[1]
+		if ref is None or now == wanted:
+			continue
+		check()
+		try:
+			pick(ref, str(wanted) if kind == "year" else MONTHS[wanted - 1].capitalize())
+		except Exception:
+			break
+		pause()
+		check()
+		again = read()
+		if again is not None and again.shown is not None and (again.shown[0] if kind == "year" else again.shown[1]) == wanted:
+			used.append(kind)
+		view = again
+	return view, used
+
+
+def choose(read, press, date, pause=None, check=None, pick=None):
 	"""Get a calendar to a date and press its day. read() gives the calendar as it shows now (a View) or None;
 	press(ref) presses one of its buttons; pause() waits for the calendar to change; check() ends everything when
 	the request is stopped. Returns (whether the day was pressed, the sentence that says what happened, how many
 	times the month was changed). After every press the calendar is read again, and what it shows decides the
-	next step: nothing is counted blind."""
+	next step: nothing is counted blind. pick(ref, text): chooses in a combo box by an option's name, for a calendar
+	whose year and month are boxes; None where that cannot be done."""
 	pause = pause or (lambda: None)
 	check = check or (lambda: None)
 	moved, stuck, swapped, guessed = 0, 0, False, False
 	wanted = said(date)
 	target = (date[0], date[1])
 	view = read()
+	boxed = []
+	if pick is not None and view is not None and (view.monthBox is not None or view.yearBox is not None):
+		view, boxed = _boxes(read, view, date, pick, pause, check)
 	while True:
 		check()
 		if view is None or not view.isCalendar():
@@ -605,7 +649,7 @@ def choose(read, press, date, pause=None, check=None):
 					f"The calendar shows {wanted}, but that day is greyed out there: it cannot be chosen. Nothing was pressed"
 					+ (" for the day." if moved else ".")), moved
 			press(cell.ref)
-			return True, _doneText(wanted, view, moved, guessed), moved
+			return True, _doneText(wanted, view, moved, guessed, boxed), moved
 		if view.shown is None:
 			return False, NO_HEADING, moved
 		apart = monthsApart(view.shown, date)
@@ -655,8 +699,11 @@ def choose(read, press, date, pause=None, check=None):
 			swapped = not swapped
 
 
-def _doneText(wanted, view, moved, guessed):
+def _doneText(wanted, view, moved, guessed, boxed=()):
 	text = f"Chose {wanted} in the calendar"
+	if boxed and not moved:
+		text += (", after choosing the year and the month in their boxes" if len(boxed) == 2 else
+			f", after choosing the {boxed[0]} in its box")
 	if moved:
 		text += f", after going {moved} month{'s' if moved != 1 else ''} to {monthSaid(view.shown)}" if view.shown else ""
 	text += "."

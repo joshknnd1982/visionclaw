@@ -29,7 +29,7 @@ import addonHandler
 from .claw import debuglog, diagnose, policy, prompts
 from .claw.catalog import CODER, VISION
 from .claw.llm import LLM, LLMError, plainSpeech, uncut
-from .claw.tools import VERBATIM
+from .claw.tools import STATE, VERBATIM
 from .nvdatools import _safe
 
 addonHandler.initTranslation()
@@ -187,6 +187,11 @@ def fixError(plugin, task, asked, error, mustAgree):
 		return f"The correction was written, but it could not be put in place: {why} Nothing was changed."
 	plugin.changes.add(f"{CHANGE}{fix.id}", f"VisionClaw's correction of its function {place['qualname']}", "", fix.id,
 		"as it was written", "corrected", asked)
+	# Looked at again, not hoped for: the record is on the disk now only if it can be read from there.
+	if not fixes.isKept(fix.id):
+		return (f"VisionClaw's function {place['qualname']} is corrected for now, but the record of the correction could not be "
+			f"written to the folder ownfixes of VisionClaw's data, so it is not used when VisionClaw starts again. {change} To "
+			"take it away, restart NVDA.")
 	return (f"VisionClaw's function {place['qualname']} is corrected, and the correction is used from now on, also when "
 		f"VisionClaw starts again. {change} A report of it is in the folder ownfixes of VisionClaw's data. If the "
 		"correction itself fails, it turns itself off and the function works as before. To undo it, say undo that.")
@@ -367,6 +372,10 @@ def fixComplaint(plugin, task, asked, complaint, target, mustAgree):
 		return f"The correction was written, but it could not be put in place: {why} Nothing was changed."
 	plugin.changes.add(f"{CHANGE}{fix.id}", f"VisionClaw's correction of its function {entry['qualname']}", "", fix.id,
 		"as it was written", "corrected", asked)
+	if not fixes.isKept(fix.id):
+		return (f"VisionClaw put a correction of its function {entry['qualname']} in place for now, but the record of it could "
+			f"not be written to the folder ownfixes of VisionClaw's data, so it is not used when VisionClaw starts again. "
+			f"{change} To take it away, restart NVDA.")
 	return (f"VisionClaw put a correction of its function {entry['qualname']} in place. {change} Nobody knows yet whether "
 		f"it does what you wanted: ask for the same thing again, \"{said}\", and listen to what happens. If it is worse, or "
 		"no better, say undo that. A report of it is in the folder ownfixes of VisionClaw's data.")
@@ -459,7 +468,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		"did was wrong: the model that writes code corrects the function where an error from VisionClaw's log happened, or "
 		"the one that did what the user says was wrong, and the user is asked before it is used",
 		fixSelf, {"asked": text("what the user asked for, in their own words", maxLength=300, auto=True)},
-		changes=True, title="Correcting VisionClaw's own code", tell=VERBATIM)
+		changes=True, title="Correcting VisionClaw's own code", tell=VERBATIM, readback=STATE)
 
 	def ownFixes(task, asked):
 		want = diagnose.wish(asked)
@@ -476,7 +485,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 	add("own_fixes",
 		"say which corrections VisionClaw made of its own code, or undo one, only when the user asks",
 		ownFixes, {"asked": text("what the user asked for, in their own words", maxLength=300, auto=True)},
-		changes=True, title="VisionClaw's corrections of its own code", tell=VERBATIM)
+		changes=True, title="VisionClaw's corrections of its own code", tell=VERBATIM, readback=STATE)
 
 
 def undoOne(plugin, ident, confirm, asked=""):
@@ -487,7 +496,17 @@ def undoOne(plugin, ident, confirm, asked=""):
 	# Translators: Asked before VisionClaw undoes a correction of its own code. {where} is the function.
 	confirm(_("Undo VisionClaw's correction of its function {where}, so that it works as it was written again?").format(
 		where=fix.qualname))
-	plugin.ownFixes.remove(ident)
+	keeper = plugin.ownFixes
+	keeper.remove(ident)
+	# Looked at again, not hoped for: is the function the one it was, and does the disk say that it is undone?
+	if not keeper.restored(ident):
+		return (f"VisionClaw's correction of {fix.qualname} was taken away, but when VisionClaw looked at the function again it "
+			"was not the one it was, because something else had taken its place, so it may not work as it was written. "
+			"Restart NVDA to be sure.")
+	if not keeper.isUndone(ident):
+		return (f"VisionClaw's correction of {fix.qualname} is undone for now, and the function works as it was written. But "
+			"the record could not be written, so the correction may come back when VisionClaw starts again. Say undo that "
+			"again to try once more.")
 	for change in plugin.changes.pending():
 		if change.get("setting") == f"{CHANGE}{ident}":
 			plugin.changes.markUndone(change)

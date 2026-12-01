@@ -941,10 +941,12 @@ class Namer:
 			"name": "" if naming.unlabelled(name, node["role"]) else name}
 
 	def giveName(self, here, name):
-		"""Keep the name the user gave the object or control where they are; an empty name takes theirs away."""
+		"""Keep the name the user gave the object or control where they are; an empty name takes theirs away. Returns
+		whether the file of names, read again from the disk, holds it (claw/naming.py, NameStore.kept)."""
 		for key in here["keys"]:
 			self.store.setUser(here["scope"], key, name, here["role"])
 		self._remember(here["ident"], here["scope"], here["keys"])
+		return all(self.store.kept(here["scope"], key, name) for key in here["keys"])
 
 	# --- A name the user asks the model for ---
 

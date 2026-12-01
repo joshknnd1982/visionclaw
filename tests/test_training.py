@@ -84,6 +84,16 @@ def fetch(url):
 
 
 folder = tempfile.mkdtemp()
+# Read back (CLAUDE.md, "One small thing, then check it"): a page whose file does not hold what was written when it is read
+# again is not counted as downloaded.
+import types as typesForTraining  # noqa: E402
+unwritten = tempfile.mkdtemp()
+realTrainingWrite = training.safewrite
+training.safewrite = typesForTraining.SimpleNamespace(writeText=lambda *args, **options: None)
+lost = training.update(unwritten, fetch, today="2026-11-18")
+training.safewrite = realTrainingWrite
+assert lost["got"] == [] and lost["failed"] and all("read again" in why for _page, why in lost["failed"]), lost
+del fetched[:]
 result = training.update(folder, fetch, today="2026-11-18")
 assert fetched == urls, fetched
 assert result == {"got": [("the NVDA wiki", 6), ("AFB's Learn NVDA lessons, from 2016", 8), ("Hadley's NVDA workshops", 4)], "failed": []}, result
@@ -154,6 +164,20 @@ assert training.remove(folder) == ["the NVDA wiki", "AFB's Learn NVDA lessons, f
 assert not training.here(folder) and training.passages(folder) == [] and training.stored(folder) == {}
 assert not os.path.exists(os.path.join(folder, "afb-learn-nvda")) and training.remove(folder) == []
 assert training.storedText(folder).startswith("No training material is on this computer yet.")
+# Read back (CLAUDE.md, "One small thing, then check it"): a page that Windows would not delete, because a program has
+# it open, is found still there when the folder is read again, and the sentence says so.
+hadley = next(source for source in training.SETS if source["title"].startswith("Hadley"))
+heldPage = training._path(folder, hadley, hadley["pages"][0][0])
+os.makedirs(os.path.dirname(heldPage), exist_ok=True)
+with open(heldPage, "w", encoding="utf-8") as f:
+	f.write("# A page\n\nFrom Hadley.\n\nA lesson.")
+with open(heldPage, encoding="utf-8") as held:
+	gone = training.remove(folder)
+	left = training.left(folder)
+	said = training.removedText(gone, left, folder)
+assert left == [hadley["title"]] and "still there" in said and hadley["title"] in said and folder in said, said
+assert training.removedText(training.remove(folder), training.left(folder), folder).startswith("Deleted from this computer: " + hadley["title"])
+assert training.left(folder) == [] and not training.here(folder)
 
 # --- 5. What the user says about themselves is kept, and where the requests are sent ---
 
@@ -257,13 +281,19 @@ assert "The NVDA Developer Guide is on this computer; the NVDA Add-on Developmen
 assert "It is not on this computer yet. Say: get the free NVDA training material." in told
 for said in ("JAWS", "American Foundation for the Blind", "Hadley", "learn about this program", "check for updates"):
 	assert said in told, said
-assert len(told) < 1400 and "Both are on this computer" in offers.overview({"devGuide": True, "addonGuide": True, "training": True})
+# Short enough to be listened to: 1,400 characters until 2026-11-23, when the line for a newer engine and FFmpeg
+# (claw/engines.py) made it about 1,500.
+assert len(told) < 1550 and "Both are on this computer" in offers.overview({"devGuide": True, "addonGuide": True, "training": True})
 # Every sentence the user is told to say is sent where it says.
 for words, recipe in (
 		(offers.ASK_OVERVIEW, "downloads_info"), (offers.ASK_GUIDES, "update_guides"), (offers.ASK_TRAINING, "update_training"),
 		("learn about this program", "learn_app"), ("check for updates", "update_visionclaw"),
 		("which developer guides do I have", "guides_info"), ("which training material do I have", "training_info"),
-		("What guides can VisionClaw download?", "downloads_info"), ("what help can you get for me from the internet", "downloads_info")):
+		("What guides can VisionClaw download?", "downloads_info"), ("what help can you get for me from the internet", "downloads_info"),
+		# Tools that can be downloaded (claw/toolpacks.py): the overview's own words lead to the question about them.
+		(offers.ASK_TOOLS, "get_tool"),
+		# The engine that runs the models, and FFmpeg for its video (claw/engines.py).
+		(offers.ASK_ENGINE, "update_engine"), (offers.ASK_FFMPEG, "get_ffmpeg")):
 	assert planner.hint(words) == recipe, (words, planner.hint(words))
 assert offers.ASK_GUIDES in told and offers.ASK_TRAINING in told and offers.ASK_OVERVIEW in offers.SENTENCES[offers.OVERVIEW]
 
@@ -298,5 +328,15 @@ assert blocked.next("How do I read the title?", ["explain_keys"], nothingHere) =
 # Nothing in what is said names a model, and each sentence says how to get the thing.
 for sentence in offers.SENTENCES.values():
 	assert not re.search(r"\bmodels?\b", sentence, re.IGNORECASE) and ("say: " in sentence or "ask: " in sentence), sentence
+
+# Not a download: after a question that asks how to do something one of VisionClaw's abilities does, it is said
+# once that VisionClaw can do it itself (Phase 8); the words it tells the user to ask with reach that job.
+from visionClaw.claw import planner as plannerForOffers  # noqa: E402
+
+able = offers.Offers(os.path.join(tempfile.mkdtemp(), "offered.json"))
+assert able.next("how do i show file extensions in file explorer", ["explain_keys"], nothingHere) == offers.SENTENCES[offers.ABILITY]
+assert able.next("how do i turn on dark mode", ["nvda_question"], nothingHere) != offers.SENTENCES[offers.ABILITY], "it is said once"
+assert offers.Offers(os.path.join(tempfile.mkdtemp(), "offered.json")).next("how do I read the title", ["explain_keys"], nothingHere) != offers.SENTENCES[offers.ABILITY]
+assert plannerForOffers.hint(offers.ASK_ABILITIES) == "ability_info" and offers.ASK_ABILITIES in offers.SENTENCES[offers.ABILITY]
 
 print("OK")

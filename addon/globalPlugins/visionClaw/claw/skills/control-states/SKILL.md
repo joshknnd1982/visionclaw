@@ -5,6 +5,7 @@ when: does not say checked, doesn't say checked, does not say pressed, doesn't s
 uses: check_access, fix_access, add_fix, object_facts, describe
 log: errors, objects
 lands: moved
+type: accessibility
 ---
 
 NVDA says a state only when the program reports it. Read first what is reported about the control: its kind, its states and its actions. Where a state is missing, its picture may show it; then say the state in words, such as checked or not checked, never by a colour. A lasting fix can give a key that reads the control, or announce when it changes. Say which state was missing, how sure the reading is, and what was made.

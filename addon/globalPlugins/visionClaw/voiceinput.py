@@ -172,6 +172,11 @@ class Ears:
 		self._engineDir, self._store, self._chosenId, self._logPath = engineDir, store, chosenId, logPath
 		self._lock = threading.Lock()
 
+	def useDir(self, engineDir):
+		"""Use the engine in another folder from the next recording on (engineupdate.py)."""
+		with self._lock:
+			self._engineDir = engineDir
+
 	def model(self):
 		return self._store.chosen(self._chosenId())
 

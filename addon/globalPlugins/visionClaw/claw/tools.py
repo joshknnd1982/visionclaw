@@ -20,7 +20,61 @@ VERBATIM, SUMMARIZE = "verbatim", "summarize"
 
 
 class ToolError(Exception):
-	"""A tool could not do what was asked. The message is shown to the model so it can correct the form."""
+	"""A tool could not do what was asked. The message is shown to the model so it can correct the form.
+	data: plain facts about what went wrong beside the sentence, as a dictionary, or None (see Result)."""
+
+	def __init__(self, message="", data=None):
+		super().__init__(message)
+		self.data = data
+
+
+class Result:
+	"""What a tool gives back when it has more to give than a sentence. A tool may still return a plain text.
+	text: what the user is told and what the next step reads, kept whole, as a plain text result is.
+	data: plain facts beside the sentence, as a dictionary, for plain code: a number that was read, the lines that
+	were found, how a program ended. A model is not shown it unless plain code puts it into words.
+	changed: what the tool changed, one short sentence or name for each thing; nothing for a tool that only looked.
+	artifacts: the files it made or left, as paths."""
+
+	__slots__ = ("text", "data", "changed", "artifacts")
+
+	def __init__(self, text, data=None, changed=(), artifacts=()):
+		self.text = "" if text is None else str(text)
+		self.data = dict(data) if data else {}
+		self.changed = tuple(str(item) for item in (changed or ()))
+		self.artifacts = tuple(str(item) for item in (artifacts or ()))
+
+	def __str__(self):
+		return self.text
+
+	def __repr__(self):
+		return f"Result({self.text!r}, data={self.data!r}, changed={self.changed!r}, artifacts={self.artifacts!r})"
+
+
+class FromSlot:
+	"""Marks a field of a form that plain code fills in from a slot of the request (task.Slots): what an earlier
+	step passed on under a name. Written as "auto": slot("files") in a tool's fields."""
+
+	__slots__ = ("name",)
+
+	def __init__(self, name):
+		self.name = str(name)
+
+	def __repr__(self):
+		return f"slot({self.name!r})"
+
+
+def slot(name):
+	"""For a tool's field: filled in by plain code from the slot of this name, so that no model copies a value
+	from one result into the next form."""
+	return FromSlot(name)
+
+
+def lastResult(task):
+	"""What the tool that was called last for this task gave back beside its sentence, as a Result, or None where
+	it gave a plain text. Registry.call keeps it on the task; whoever ran the step reads it right after the call."""
+	found = getattr(task, "toolResult", None)
+	return found if isinstance(found, Result) else None
 
 
 # What is not a fault of a tool but ends more than its step: the user stopped the request or said no to all of
@@ -29,20 +83,76 @@ class ToolError(Exception):
 PASSED_ON = frozenset(("Cancelled", "Declined", "EngineError", "LLMError", "ModelMissing"))
 PASSED_ON_KINDS = (KeyboardInterrupt, SystemExit)
 
+# How a tool that changes something looks again afterwards (CLAUDE.md, "One small thing, then check it, then the
+# next"). A tool declares one of these as readback=:
+#   STATE, PICTURE, FILE: its own code reads the state again from NVDA, the window or Windows, compares the picture
+#     before and after, or reads the file again, and says what it found;
+#   a function look(task, form, text): Registry.call runs it right after the tool worked, so that the step is not done
+#     until something looked. It returns None where what it read agrees, a sentence of what it found to add to the
+#     result, or raises ToolError with the whole sentence where the change is not there;
+#   notPossible(reason): nothing can be read back, and the tool's own sentence says so.
+# An API's return value, or a question before the change, is no read-back.
+STATE, PICTURE, FILE = "state re-read", "picture compared", "file re-read"
+OWN_KINDS = (STATE, PICTURE, FILE)
+# Said where a look could not look: the change may have happened, and nothing confirmed it.
+NOT_LOOKED = "VisionClaw could not look again afterwards, so this is not confirmed."
+
+
+class NotPossible:
+	"""A read-back that cannot be done, with the reason in plain words."""
+
+	__slots__ = ("reason",)
+
+	def __init__(self, reason):
+		reason = " ".join(str(reason or "").split())
+		if not reason:
+			raise ValueError("a read-back that is not possible needs its reason")
+		self.reason = reason
+
+	def __repr__(self):
+		return f"notPossible({self.reason!r})"
+
+
+def notPossible(reason):
+	"""For readback=: nothing can be read back after this tool, because of reason. Its sentence must say so."""
+	return NotPossible(reason)
+
+
+def _checkedReadback(readback):
+	if readback is None or readback in OWN_KINDS or isinstance(readback, NotPossible) or (
+			callable(readback) and not isinstance(readback, (str, int))):
+		return readback
+	raise ValueError(f"{readback!r} is no read-back: use STATE, PICTURE, FILE, a function or notPossible(reason)")
+
+
+def readbackOf(tool):
+	"""How a tool looks again: ("own", kind), ("check", function), ("not possible", reason), or None."""
+	readback = getattr(tool, "readback", None)
+	if readback is None:
+		return None
+	if isinstance(readback, NotPossible):
+		return ("not possible", readback.reason)
+	if isinstance(readback, str):
+		return ("own", readback)
+	return ("check", readback)
+
 
 class Tool:
 	"""fields: {name: JSON schema of the field, with a "description"}. All fields are required.
 	  A field with "auto" is filled in by code, not by a model, when the step comes from a recipe:
-	  auto=True puts in the part of the request the step is for; auto=function puts in function(part).
-	fn(task, **fields) returns a text result or raises ToolError.
+	  auto=True puts in the part of the request the step is for; auto=function puts in function(part);
+	  auto=slot(name) puts in what an earlier step passed on under that name, whatever the step comes from.
+	fn(task, **fields) returns a text result, or a Result with facts beside the text, or raises ToolError.
 	looks: the tool only finds things out, so the plan may be rethought after it.
 	changes: the tool changes something, so the user is asked first unless they turned that off.
 	before: a tool that a plan must use before this one, like find_setting before set_setting.
 	title: what the tool is doing, for telling the user the progress.
-	tell: VERBATIM if the result is a sentence for the user as it is; SUMMARIZE if a model must put it in words."""
+	tell: VERBATIM if the result is a sentence for the user as it is; SUMMARIZE if a model must put it in words.
+	readback: how the tool looks again after it changed something: STATE, PICTURE or FILE where its own code does,
+	  a function Registry.call runs right after it, or notPossible(reason) (see STATE above)."""
 
 	def __init__(self, name, description, fn, fields=None, looks=False, changes=False, before=None, title=None,
-			tell=None):
+			tell=None, readback=None):
 		self.name = name
 		self.description = description
 		self.fn = fn
@@ -52,13 +162,21 @@ class Tool:
 		self.before = before
 		self.title = title or description[:1].upper() + description[1:60]
 		self.tell = tell or (VERBATIM if changes else SUMMARIZE)
+		self.readback = _checkedReadback(readback)
 
-	def autoForm(self, part):
-		"""The fields code can fill in for a part of the request."""
+	def autoForm(self, part, slots=None):
+		"""The fields code can fill in: from a part of the request, and from the slots of the request (task.Slots)
+		where a field names one. With no part, only the fields that name a slot are filled in; a slot that nothing
+		has written yet fills in nothing, and the field is left to whoever fills in the rest."""
 		form = {}
 		for name, spec in self.fields.items():
 			auto = spec.get("auto")
-			if auto is True:
+			if isinstance(auto, FromSlot):
+				if slots is not None and slots.has(auto.name):
+					form[name] = slots.forField(auto.name, spec)
+			elif not part:
+				continue
+			elif auto is True:
 				# The user's own words, whole: a tool that reads them must see all of them, however long.
 				form[name] = uncut(part)
 			elif callable(auto):
@@ -120,8 +238,46 @@ class Registry:
 		"""One line per tool, for the planning prompt."""
 		return "\n".join(f"- {t.name}: {t.description}" for t in self._tools.values())
 
+	def undeclared(self):
+		"""The tools that change something and do not say how they look again afterwards (readback)."""
+		return [t.name for t in self._tools.values() if t.changes and t.readback is None]
+
+	@staticmethod
+	def _lookAgain(task, tool, form, text):
+		"""Run a tool's read-back function after it worked. Returns (worked, what it found to add, or a sentence
+		that replaces the tool's where the change is not there)."""
+		if not callable(tool.readback) or isinstance(tool.readback, (str, NotPossible)):
+			if tool.readback is not None:
+				debuglog.detail("tool", f"{tool.name} looks again itself: {readbackOf(tool)[1]}")
+			return True, ""
+		started = time.monotonic()
+		try:
+			found = tool.readback(task, form, text)
+		except ToolError as e:
+			debuglog.log("tool", f"{tool.name}: looked again, and the change is not there: {e}")
+			return False, uncut(str(e))
+		except Exception as e:
+			if type(e).__name__ in PASSED_ON or isinstance(e, PASSED_ON_KINDS):
+				raise
+			debuglog.error("tool", f"{tool.name}: looking again failed after {time.monotonic() - started:.2f} s", e)
+			return True, NOT_LOOKED
+		found = "" if found is None else uncut(str(found)).strip()
+		debuglog.log("tool", f"{tool.name} looked again after {time.monotonic() - started:.2f} s: {found or 'as said'}")
+		return True, found
+
+	@staticmethod
+	def _keep(task, result):
+		"""Keep what a tool gave back beside its sentence on the task, for whoever ran the step (lastResult). None
+		for a tool that gave a plain text, so that nothing of the tool before it is taken for this one's."""
+		try:
+			task.toolResult = result
+		except Exception:
+			pass  # a stand-in for a task that takes no attributes: the sentence is still given back
+
 	def call(self, task, name, form):
-		"""Run a tool. Returns (worked, result text)."""
+		"""Run a tool. Returns (worked, result text). What the tool gave back beside the text, where it gave a
+		Result or a ToolError with data, is kept on the task (lastResult)."""
+		self._keep(task, None)
 		tool = self._tools.get(name)
 		if tool is None:
 			debuglog.log("tool", f"{name}: there is no such tool. Form: {form}")
@@ -136,6 +292,10 @@ class Registry:
 			result = tool.fn(task, **{f: form[f] for f in tool.fields})
 		except ToolError as e:
 			debuglog.log("tool", f"{name} could not do it after {time.monotonic() - started:.2f} s: {e}")
+			data = getattr(e, "data", None)
+			if data:
+				debuglog.detail("tool", f"{name} facts about what went wrong:\n{data}")
+				self._keep(task, Result(str(e), data))
 			return False, uncut(str(e))
 		except Exception as e:
 			if type(e).__name__ in PASSED_ON or isinstance(e, PASSED_ON_KINDS):
@@ -148,6 +308,28 @@ class Registry:
 				f"This did not work because of a fault inside VisionClaw ({type(e).__name__}: {uncut(str(e))}). "
 				"Where it happened is written in VisionClaw's log.")
 		debuglog.log("tool", f"{name} worked after {time.monotonic() - started:.2f} s.")
-		debuglog.detail("tool", f"{name} result:\n{result}")
+		# The step is not done until something looked again: the read-back runs here, before anything goes on.
+		said = result.text if isinstance(result, Result) else ("" if result is None else str(result))
+		agrees, found = self._lookAgain(task, tool, {f: form[f] for f in tool.fields}, said)
+		if not agrees:
+			self._keep(task, Result(found, dict(result.data) if isinstance(result, Result) else None))
+			return False, found
+		if found:
+			said = f"{said} {found}".strip()
+			if isinstance(result, Result):
+				result = Result(said, dict(result.data, readback=found), result.changed, result.artifacts)
+			else:
+				result = said
+		if isinstance(result, Result):
+			# Facts beside the sentence: kept for plain code, written to the log, and the sentence goes on as before.
+			self._keep(task, result)
+			debuglog.detail("tool", f"{name} result:\n{result.text}")
+			if result.data or result.changed or result.artifacts:
+				debuglog.detail("tool", (
+					f"{name} facts beside the result:\n{result.data}\nChanged: {list(result.changed)}\n"
+					f"Files: {list(result.artifacts)}"))
+			result = result.text
+		else:
+			debuglog.detail("tool", f"{name} result:\n{result}")
 		# The whole result: what the user is told of it is never cut, and a model's prompt trims it where it is made.
 		return True, uncut(result if result else "Done.")

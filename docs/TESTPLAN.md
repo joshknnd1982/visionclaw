@@ -978,5 +978,533 @@ None of these has run inside NVDA. Each is one real run; say what you hear.
 - [ ] Offers: stay a moment in a window NVDA cannot read: one sentence offers help; NVDA+Alt+Y takes it; press it twice:
       no more offers there; once again: back. Uncheck the setting: nothing is offered.
 
+## Tools such as grep, and a download only after a question (the plan's Phase 5; not released)
+- [ ] "what can I use instead of grep", "what is the closest thing to sed", "what does the tac tool do": each is answered
+      at once, names at most three things that are here, and downloads nothing.
+- [ ] "sort this column by date" in a table, "find my file called budget": neither is taken for a tool.
+- [ ] With no grep on the computer: "use grep to find the lines that mention a word in my documents folder". VisionClaw
+      says grep is not here, says what is closest, and asks the question about the download. Listen to the whole
+      question: is it too long? Does it say whether Windows will ask again? Answer "No, use the closest that is already
+      here": VisionClaw's own tool gives the lines and the answer says so. Ask the same again: no question this time.
+- [ ] "download grep", then "No, do nothing": nothing is installed ("what tools did you download" says none).
+- [ ] Only with the owner's yes at that moment: "download grep", "Yes, download and install it". NVDA+Alt+P says that it
+      is installing; the answer says how many commands, that the system PATH is as it was, what grep answered, and the
+      room it takes. In a new command window, `where find` still names Windows' own find first.
+- [ ] Then: "use grep to find the lines that mention a word in my documents folder": asked first, grep's own lines are
+      said; "run wc on" a text file; "what tools did you download"; "remove grep": asked, removed, and nothing is left.
+
+## Skills by where they apply (the plan's Phase 6; not released)
+- [ ] First of all, because everything rests on it: in Notepad, ask "which skills work here". The answer must name
+      Notepad and "text editors", and say what has the focus. If it names NVDA or the Ask VisionClaw window instead,
+      the place is read too early: write that down, with what it said.
+- [ ] In Excel or LibreOffice Calc: "what's my score" and "read the price column". VisionClaw's log (say "open your log"; Detailed) says
+      which skills were chosen, where, and which were left out "because they are for another place": the game skill
+      and the shopping skill must be among those left out. In a browser on a shop's page, "what's the price of this
+      product" must name the shopping skill among the skills used.
+- [ ] In Word: "help me fill in this form" must not use the skill for web forms; on a web page it must.
+- [ ] "open example.com and fill in the contact form", said in Notepad: the skill for web forms is used all the same.
+- [ ] NVDA+Alt+I. The first control is Show: go through its eleven choices with the Down Arrow. For each, Tab to
+      Group, to Skills and to About this skill: is every one announced with its label? "For where I am now": does its
+      group say the program you came from? "PowerShell abilities, by kind of job": the buttons Change, Turn off and
+      Delete must be unavailable. Alt+W, Alt+G, Alt+S and Alt+A must go to the four controls; Escape closes.
+- [ ] New skill: the choice Kind of job, the six fields for where it applies, the tools field and the check box are
+      each announced with their label. Give "Only in these programs" the value notepad, save, and check that the
+      skill is under "By program", Notepad. Change one of VisionClaw's own skills and save it: its box must still
+      end with where it applies, and its copy must be chosen as before.
+- [ ] "make a new skill only in Notepad: when I say tidy lines, take out the empty lines": the question says "It is
+      used only there: In the program Notepad." Say "tidy lines" in Notepad and in another program.
+- [ ] "which skills work in browsers", "which skills are for combo boxes", "list the skills by type", "which skills
+      need a tool": each is answered at once, and reads well.
+- [ ] A skill of your own with the line `needs tools: grep` (the skills folder; Read the skills again): it says
+      "needs setup: grep" in the list. Say its words: VisionClaw says what is closest and asks about the download.
+      Answer "No, use the closest that is already here": the request is carried out, and the answer says that the
+      skill was not used. Say its words again: no question this time, and the answer says how to get grep.
+- [ ] Open `SKILLS-BY-SCOPE.md` from the skills folder and `apptypes.md` from VisionClaw's data folder (the second is
+      there only after a row was added): both read well line by line.
+
+## Native helpers, the last resort (Phase 8b of docs/skillschain.md)
+None of this has run inside NVDA. A helper only looks; each run is asked about.
+- [ ] In a program window (not one of VisionClaw's own): "what native helpers do you have": five are named, each with
+      what it looks at, and nothing is asked.
+- [ ] "use the native helper on this window": the question says that it is a last resort, what the helper looks at
+      and that it only looks. Answer No: nothing is run, and the answer says so. Ask again and answer Yes: within a
+      second or two the summary is spoken: how much UI Automation, MSAA and the window's own controls each know, and
+      which layer a fix should read from. Is the summary good to listen to, and is the focus where it was?
+- [ ] "use the native helper on this window, with every element": every element is said on a line of its own. Too
+      long to listen to, or usable with the review cursor in the Ask window?
+- [ ] "run the uia tree helper on this window", and the same for the msaa tree helper, the win controls helper and
+      the a11y probe helper: each asks, and each answer fits the helper named.
+- [ ] In the Ask window itself, and in NVDA's own Settings window: "use the native helper on this window": refused,
+      with the words to go to the window that is meant; nothing is asked and nothing is run. No helper ever looks at
+      a window of NVDA itself.
+- [ ] "this window says nothing" in a program where nothing else was tried: no helper is run and none is offered.
+- [ ] In a field with typed text and in a password field's window: after a look "with every element", the text
+      that was typed and the password are nowhere in the answer or in VisionClaw's log.
+- [ ] "remove the uia tree helper": asked; after a yes "use the uia tree helper here" says how to turn it back on;
+      "turn the uia tree helper back on" does.
+- [ ] "write a native helper that lists the buttons without a name" without Qwen3 14B on the computer: it says where
+      to get the model, asks nothing and builds nothing. With the model there: three questions, each said whole.
+- [ ] VisionClaw's settings: the check box "Let VisionClaw write small native helpers as a last resort, after
+      asking each time" is read with its label and is checked at first; unchecked, the request above is refused.
+
+## How a window is laid out, learned quick or deep (phase 3.74; not released)
+- [ ] In a program with a menu bar and a tool bar (Notepad, a browser's settings window, REAPER): "how is this window
+      laid out". Within some seconds: what the window is, "Deep look", one sentence for each part, how to move, the
+      first shortcuts, "You are on ...", and how to hear more. Is it short enough to listen to? Is anything wrong?
+- [ ] How long did the deep look take, and was NVDA responsive meanwhile? In a large window (a settings dialog with
+      many controls, a mixer): is "... objects were asked one by one before a limit was reached" said, and after how
+      long? Write the times down: the limits (300 objects, a minute, 12 items of a list) were never measured.
+- [ ] "tell me more", "only the keys", "only the layout", "how are the controls in this window related": each gives
+      its part, about this window, without learning it again. Are the shortcuts the program's own, exactly?
+- [ ] "where is the" and a button you know; "what is next to" it: the part it is in, before and after, its shortcut.
+      Then press that shortcut or Tab to it: was the answer right? Nothing was clicked and the focus did not move.
+- [ ] "give me a tour of this window", then "next", "go back", "go to the status bar", "stop the tour".
+- [ ] "do a quick learn of this window": "Quick look, from the picture alone"; names the model only saw are said
+      with "probably"; "only the keys" says that a picture shows no shortcuts. After a deep look of the same window
+      it says that a quick look never takes the place of a deep one.
+- [ ] In a game or another window NVDA says nothing in: "deep learn this window": it says that NVDA knows almost
+      nothing here and tells what the picture shows; NVDA+Alt+O is named.
+- [ ] With the screen curtain on: "do a quick learn of this window" says that no picture can be taken.
+- [ ] On a web page: "deep learn this page": its parts in their order, the fields on which Enter switches to focus
+      mode, "explore this page" named. Is it too long on a large page?
+- [ ] The file: VisionClaw's data folder, layouts, the program's name. Read it with NVDA. Does it hold anything you
+      typed? Change a name, delete a line, ask "how is this window laid out" again: "From what VisionClaw learned on
+      ...", with your change. "what changed in this window since last time" after the program changed.
+- [ ] Ask "where is the save button" (or another question about the window) some minutes later without learning:
+      answered from the file. "learn this window" (the accessibility job) in another window, then "how is this window
+      laid out" there: "A light look, from the accessibility inspection".
+- [ ] In a sign-in window or a private browser window: the window is told, and "keeps nothing" is said; the file has
+      no such window.
+- [ ] "forget the layout of this window": asked first. VisionClaw's settings: "How VisionClaw learns a window, when
+      you name neither a quick nor a deep look" is read with its label and says a deep look at first.
+
+## Phase 10 of the plan: PowerShell, tools, a chain, skills by place, native helpers, and Phase 9's changes (not released)
+Written 2026-11-23 from Part 09's list for Phase 10. Every request is said with NVDA+Alt+C: type the words, press Enter.
+NVDA+Alt+P says how far a request is, NVDA+Alt+X stops it. Tick an item only after a real run inside NVDA; an item
+that was not run is listed as not run, with why. Models: Qwen3.5 9B for both jobs unless an item says otherwise.
+- [x] **A script that only looks.** (Run 2026-11-24 with Qwen3.5 4B, picked by VisionClaw: as written; "Say first
+      what it would do" is not offered for this script, which PowerShell cannot say first.) In any program: "is the print spooler service running". The question says what
+      PowerShell looks at and that it changes nothing, and offers: Run it; Run it, and whatever only looks for the rest
+      of this request; Say first what it would do; Read me the exact script; No. Choose "Read me the exact script": the
+      whole script is read, then the question comes back. Choose Run it: the answer says whether the spooler is
+      running. Then "what PowerShell did you run": when, what you asked, your answer and how it ended.
+- [x] **A script that makes a file, its question, and "undo that".** (Run 2026-11-24 with Qwen3.5 4B: as written;
+      the file went into OneDrive\Documents, which the question named; "Say first what it would do" was offered and
+      said; "undo that" asked first and moved the file to the Recycle Bin.) "use powershell to make a text file called
+      vctest.txt that says hello from VisionClaw". The question names the new file and its folder before anything
+      runs; say Run it. The answer says the file was made, read back. Open the folder it names: vctest.txt is there and
+      says hello from VisionClaw. Then "undo that": asked first; after the yes the file is in the Recycle Bin, not
+      deleted for good, and the answer says so.
+- [x] **A refusal.** (Run 2026-11-24: refused, nothing asked, nothing run; it said why, but not what to do instead,
+      which the rule asks for.) "run this powershell: Invoke-WebRequest https://example.com". Nothing is asked and nothing runs:
+      the answer says the script goes online, which VisionClaw does not run, and what you can do instead.
+- [x] **A missing tool, with the closest one said.** (Run 2026-11-24, three builds. First it ended before grep was
+      asked about, spoke of PowerShell and tried the same step six times: fixed in psabilities.py and agent.py. Then the
+      question came and "No, use the closest" was taken, but VisionClaw's own search opened all of 27,334 files for
+      minutes and Defender quarantined one: fixed in pocket.py, and Windows security's actions are now said
+      (claw/defender.py). On the third build: no question, as chosen before; the lines found in 3.4 seconds, with how
+      many files were left out and that VisionClaw's own tool did it.) "use grep to find the lines that mention budget
+      in my documents folder". VisionClaw says grep is not on this computer, names what is closest and already here, and asks about the
+      download. Listen to the whole question: is it too long; does it say whether Windows will ask again? Answer "No,
+      use the closest that is already here": the lines are found with VisionClaw's own tool, and the answer says which
+      tool did the job. Ask the same again: no question this time.
+- [x] **The download question answered No.** (First run 2026-11-24: the question was said whole, but "Yes, and also
+      put its commands on the PATH" was chosen by mistake, so Coreutils was installed. Run again the same day: "You said
+      no, so nothing was downloaded and nothing was changed"; "what tools did you download" said none is installed and
+      that Coreutils was removed again that day, though its first sentence, "has not downloaded or installed any tool",
+      does not fit a day on which it did.) "download grep". Listen to the whole question, then answer "No, do
+      nothing". Then "what tools did you download": none.
+- [x] **A chain of three links.** (Run 2026-11-24: the three steps were said first, opening Notepad was asked about
+      and then done, the Recycle Bin counted, the tray read with its hidden icons, 20 seconds in all. Found: the
+      overview says "3 steps" and the steps then say "Step 1 of 4" with the answer counted; and at the end the focus
+      was on Notepad's File menu, because bringing Notepad back to the front taps Alt. Fixed the same day; run again on
+      the next build: "You are on the document Text editor", the arrow keys in the document. VisionClaw also kept the
+      request as a learned chain, as it went well twice, and said so.) "open notepad, check the recycle bin, then read
+      the system tray". Before anything
+      happens: "VisionClaw will do this in 3 steps", each step numbered, and which of them change something. Then
+      "Step 1 of 3" and so on; Notepad opens, the Recycle Bin is counted, the system tray is read. At the end you are
+      told where you are. Press NVDA+Alt+P while it runs: it says which step it is on.
+- [x] **The skills window by place.** (Run 2026-11-24: as written, the owner: "everything checks out".) In Notepad,
+      press NVDA+Alt+I. The first control is Show. Down Arrow to "For
+      where I am now", Tab to Group: its group names Notepad and text editors. Show "By kind of program", Tab to Group,
+      Tab to Skills, Tab to About this skill: each is said with its label. Show "Chains of steps": the chains, and About
+      this skill says the chosen one step by step. Alt+W, Alt+G, Alt+S and Alt+A go to the four controls; Escape closes.
+- [x] **The tools window.** (Run 2026-11-24: read well line by line; it said nothing is installed, what can be
+      downloaded, the room, and the words to get or remove a tool. It does not list tools that were on the computer
+      already, and its first sentence does not fit a day on which one was installed and removed.) NVDA+N, Preferences,
+      Settings, VisionClaw. Tab to the button "Tools VisionClaw downloaded"
+      and press Space. The window says, line by line, what VisionClaw installed (nothing yet), what was on this
+      computer already, how much room it takes and the words that remove a tool. Nothing is downloaded or removed
+      from it. Escape closes it.
+- [x] **A native helper asked for in words.** (Run 2026-11-24: No ran nothing; Yes gave the summary in a second, the
+      focus stayed in Notepad. The Ask window closes on Enter, so the refusal was tried in NVDA's own Settings window:
+      refused, nothing run, but the user was asked to skip, try again or stop, and the answer lost the reason; fixed the
+      same day, with tests/test_refused.py.) In Notepad: "use the native helper on this window". The question says
+      it is a last resort, what the helper looks at and that it only looks. Answer No: nothing runs. Ask again, answer
+      Yes: within a second or two the summary is said, and the focus is still in Notepad. Then the same request in the
+      Ask VisionClaw window itself: refused, nothing asked, nothing run.
+- [x] **An answer that would have named a made-up number** (Phase 9). (Run 2026-11-24 inside NVDA with Qwen3.5 2B as the
+      vision model and Qwen3.5 4B as the coder, both downloaded that day; "VisionClaw only suggests". The leap year and
+      the capital of Italy: "Nothing that was found answers that", with the nearest thing found; no number and no name
+      made up. The build: no number made up, but an add-on's help that names "build number" was given though Windows
+      had said build 26300 (fix 10, a test that failed on the code before it: Windows' own passage says "build number");
+      with that build, "This computer runs Windows 11 26H2, build number 26300." VisionClaw then learned a skill from it
+      "went well 2 times", counting the wrong answer before as well: a finding.) In VisionClaw's settings, set "Which model does
+      each job" to "The models I chose in the models window; VisionClaw only suggests", so that VisionClaw does not pick
+      another; then choose Qwen3.5 2B for both jobs in the models window, NVDA+Alt+M. Then: "how many days are there in a leap year", "what's the capital of italy" and "which build number is
+      my windows". The first two must not say 366 or Rome unless the answer says it found them: VisionClaw answers only
+      with what it looked up, or says that nothing it has is about the question. The third must say 26100, read from
+      the computer. VisionClaw's log (say "open your log") says where a number or a name was held back.
+- [x] **A PowerShell script written by Qwen3.5 4B** (Phase 9). (Run 2026-11-24 inside NVDA, the 2B choosing and the 4B
+      as the coder. First the 2B, which is never given "none", was made to take the text search, which looked for the
+      words "older than a year" in the files; the 4B was never asked (fix 11, two tests that failed on the code before
+      it: a script the user asked to have written is written where a very small model chooses). With that build the 4B
+      wrote it: Get-ChildItem -LiteralPath $folder1 -File | Where-Object LastWriteTime older than a year | Select-Object
+      Name; checked as only looking, asked, run: nothing, which is true (the Downloads folder is empty); the second try
+      wrote the same script and it was not run again. Findings: the answer said "the first did not work: It wrote
+      nothing" where it should say that no file is older than a year; with reasoning High the 4B's thinking ran long and
+      repeated itself, and was shown whole in the progress.) Choose Qwen3.5 4B for both jobs, as above. Then "write
+      a powershell command that lists the files in my downloads folder that are older than a year". The question says
+      that a model wrote the script, names the folder, and says that it only looks; choose "Read me the exact script",
+      then Run it. The answer lists the files, or says there are none. Before, the 4B said that a larger model could
+      write it. Afterwards choose Qwen3.5 9B again in NVDA+Alt+M, and "Which model does each job" as it was.
+- [x] **A check after every change** (the read-back session, 2026-11-23). In Notepad: "press control+end", then "type
+      hello there". After the keys the answer says "Afterwards, you are on" and where the focus is; after typing it
+      says whether the text is in the field. Then "turn on dark mode" (asked first; say No): nothing changes, and
+      nothing claims it did. (Run inside NVDA on 2026-11-24: the keys and dark mode as written. Typing found three
+      faults, each fixed with a test that failed on the code before it: VisionClaw typed while its question window was
+      closing (fix 7, 7c); a step whose own look saw no change counted as gone well, and a skill was learned from it (fix
+      7b); and Windows 11's Notepad takes no text typed as characters (fix 9, below). With the build of fix 9 the text
+      went in, and the read-back said so.)
+- [x] **Checked before acting** (the owner, 2026-11-24: VisionClaw reads the program, the window and its class, the
+      control's kind, class, name and states, and browse or focus mode before it acts). In Notepad's text, "type hello
+      there", Yes: the text is in Notepad. Press Windows+R, then Tab until NVDA says the OK button, then ask "type
+      hello": nothing is asked and nothing is typed, and the answer names the button "OK"; Escape closes the Run dialog.
+      On a web page in browse mode, away from any field, ask "type hello": nothing is typed, and the answer says the page
+      is in browse mode, with Enter on the field or NVDA+Space. (All three run inside NVDA on 2026-11-24 with the build of
+      fix 9. Notepad: typed by the second way; VisionClaw's log showed Notepad in front, the keyboard focus on
+      RichEditD2DPT and no key held, and the characters (VK_PACKET) reached nothing; pressed as keys one by one they went
+      in, and the answer said so. The OK button and browse mode: nothing typed, the sentence said whole, not tried again
+      and not put to the user again. Both answers end with "This could not be done: type hello", which repeats the
+      sentence before it: a small finding.)
+- [ ] **Only if you say yes at that moment: the real Microsoft Coreutils install, and its removal.** (Partly run
+      2026-11-24: installed inside NVDA by a yes chosen by mistake, with the PATH: 79 commands, 8.9 MB, find and sort as
+      they were, grep answered; removed at the owner's word by VisionClaw's own removal from a terminal
+      (tools/tools_try.py --remove): folder, PATH entry and Windows' entry gone. Not run: grep used, "what tools did you
+      download", and "remove coreutils" inside NVDA.) "download grep",
+      "Yes, download and install it". If Windows asks about administrator rights, you answer it yourself. NVDA+Alt+P
+      says that it is installing. The answer says how many commands, that the system PATH is as it was, what grep
+      answered, and the room it takes. Then "use grep to find the lines that mention budget in my documents folder":
+      asked first, grep's own lines are said. "what tools did you download"; then "remove grep": asked, removed, and the
+      answer says nothing is left. The tools window says nothing installed.
+
+## NVDA's own log (3.70; added to the plan 2026-11-24)
+- [x] With NVDA's logging level Off (NVDA settings, Privacy and Security): "what errors did NVDA log" says that logging
+      is off and where to turn it on, offers to open that panel, and does not change the level itself. (Run 2026-11-24
+      inside NVDA, the level set to Disabled by the owner: the question said the level is Disabled and VisionClaw has
+      nothing to read; after "Yes, open them" the page opened with the focus on the Logging level combo box, and nothing
+      was changed. A small finding: after the answer VisionClaw waited the whole two seconds for Notepad to come back.)
+- [x] With the level on Info: "what errors did NVDA log", "which add-on caused that error", "did NVDA freeze",
+      "what happened the last time NVDA ran". Each says only what the log has, names the add-on, and never says
+      what you typed or what was spoken. (Run 2026-11-24 inside NVDA: each said only what the log has; nothing typed or
+      spoken. Findings: the one error, NVDA's Add-on Store reporting Access8Math's store data as malformed, was said to
+      come from no add-on, though it names Access8Math; and "1 errors". The run also showed that VisionClaw picked the
+      small 2B to plan over the 9B (fix 12).)
+- [x] Turn a setting off and on, then press NVDA+F1 on a control and ask about it: the developer info is used, and a
+      password field's value is never said. (Run 2026-11-24 inside NVDA: NVDA+F1 in Notepad's text, then "what does
+      NVDA's developer info say about the last control I checked": kind, states, interface, classes, patterns, product
+      and version, and the add-on class NVDA uses there (Markdown Navigator's MarkdownEditorOverlay); none of the text.
+      In Chrome's password field: "Its value is not said, because it is a protected field.")
+- [x] VisionClaw's settings: the watch for errors is off at first; turned on, an error an add-on logs is said in one
+      sentence, not again for that add-on within the quiet time, never about VisionClaw's own errors, and never while
+      the microphone is open. (Run 2026-11-24 inside NVDA with "Say when NVDA logs an error" checked, and the Add-on
+      Store, which logs an error about Access8Math's store data each time it loads: "NVDA logged an error." was heard
+      once NVDA had read the store out. Opened and closed at once, nothing was heard: the sentence waited in NVDA's
+      speech queue behind the store's reading and Escape silenced it, and since it is said once a minute it was lost.
+      Findings: the watch writes nothing of what it says to VisionClaw's log; a sentence that is cut off is not said
+      again. Not run: VisionClaw's own errors, and the microphone open.)
+
+## A whole program made accessible, window after window (3.71; added to the plan 2026-11-24)
+- [x] In a program with several windows: "learn this program's windows" or "make this whole program accessible":
+      the window in front is learned and put on the program's map; the plan names the fixes for all its windows,
+      the simplest first, and what no add-on can fix with what to do instead. (Run 2026-11-24 inside NVDA in Notepad,
+      "make this whole program accessible": the window was learned (45 controls), put on Notepad's map in the access
+      notes, and the plan had 2 steps, the simplest first. Findings: the answer was only "You said no, so nothing was
+      changed.": what the learning found, said in the progress, was left out of the answer once the fixes were declined;
+      two controls without a name were judged from their picture alone to be dragged, which nothing NVDA reports says;
+      the fix "a key that presses Close Tab" duplicates Notepad's own Control+W, which was not named; a line of NVDA's log
+      about Chrome's password field came with Notepad's result (no value in it, but about another program); and "Steps
+      that what you asked VisionClaw to remember is about come first." is not a sentence.)
+- [x] "fix this program": one question for all of it; then a fix made in one window works in another of the program
+      (a control named in one window keeps its name in the others). (Run 2026-11-24 as part of the request above: one
+      question for all of it, naming the key (NVDA+Alt+1 presses Close Tab, only in Notepad); the owner chose "Do not
+      make them" and nothing was made. Not run: a fix made and used in another window of the program.)
+- [x] With following on (tell is the default) for a program you asked about: move to another window of it; after a
+      moment it is learned quietly or with one sentence, never while a request runs, and no fix is made by itself. (Run
+      2026-11-24 inside NVDA. First nothing: the owner's setting was "Only when I ask", though "tell" is the default.
+      With "Learn it and tell me in one sentence", Control+O in Notepad: the Open dialog was learned by itself and the
+      sentence was said; from the log and the code it was "VisionClaw learned this dialog of notepad: 2 problems, 2
+      steps for it in the plan. Say: make the planned fixes for this program." Nothing was made. Findings: the sentence
+      is not written to VisionClaw's log, and the owner could not catch all of it; one of the two problems, an edit field
+      without a name (control 1148), may be the file name field that NVDA labels from its combo box; Notepad's notes
+      record that making the fixes "helped here" though the owner had said no.)
+- [x] "learn this window" alone still inspects one window, and "learn about this program" still goes to the notes
+      from the internet, after its question. (Run 2026-11-24 inside NVDA in Notepad. "learn this window": that window
+      inspected and put on the map, which then held both windows learned, and the answer said all of it. "learn about
+      this program": Notepad identified; the question named everything sent (the name to Wikipedia, Wikidata, up to 6
+      pages of the program's own site, no search engine, the internet address seen as in a browser); No: "VisionClaw
+      did not go online and no notes were made.")
+
+## Learning by itself (7.7b; added to the plan 2026-11-24)
+- [ ] Answer the same way three times on two days to a question VisionClaw asks (as "use what is here" for a tool):
+      one sentence says what it noticed; "that is wrong" right after forgets it for good. (Not run: it needs two days.)
+- [x] Say "shorter" three times after answers: an instruction for answers is learned and said once; "what did you
+      learn" lists it with what it came from; "undo that" takes exactly it away. (Run 2026-11-24 inside NVDA: after the
+      third "shorter" the answer said once that from now on answers are told "Keep answers short ..."; "what did you
+      learn" listed it with "from 3 requests on 1 day", besides two skills and a chain learned earlier; "undo that"
+      asked "Forget this, which VisionClaw wrote down by itself? Keep answers short ...", and the owner kept it. A fault:
+      each "shorter" was sent to a model, which chose to change an NVDA setting with "short" in its name (the user's no
+      stopped it; with questions turned off it would have changed it). Fix 13, a test that failed on the code before
+      it: a request that is nothing but a fixed correction of how answers sound is answered at once by plain code,
+      "Noted: keep answers short.", and counted; one made of the user's own words, which may be a setting, is not.)
+- [x] In a password field, a private browser window, a sign-in page, with the screen curtain on, and in a program on
+      your own list ("never learn in notepad"): nothing is learned there, and nothing learned elsewhere is used. (Run
+      2026-11-24 inside NVDA with a program on the owner's own list only: "never learn in notepad" said so and how to
+      allow it again; in Notepad "what is browse mode" no longer followed the skill learned there. A fault: what worked
+      before for the same words was still told to the model ("Earlier ... was done well this way"), and the look-up still
+      gave a scratchpad line; the look-up gave memories too. Fix 14, two tests that failed on the code before it: in a
+      private place the remembered plans, the memories and the scratchpad lines of a look-up are held back. "you may
+      learn in notepad again" allowed it. Not run: a password field, a private browser window, a sign-in page, the
+      screen curtain.)
+- [x] "ask me before you learn", "learn quietly", "stop learning by yourself": each takes, and the setting How much
+      VisionClaw learns by itself shows it. "Forget everything you learned by yourself" is always asked about. (Run
+      2026-11-24 inside NVDA: each level said in words what it is now and where the setting is; after "stop learning by
+      yourself" the setting showed Nothing; "learn by yourself again" put Automatic back; "forget everything you learned
+      by yourself" asked first, and the owner said No.)
+
+## The engine kept up to date, and FFmpeg (3.75; added to the plan 2026-11-24)
+- [x] "which engine do you use": the build and where it is from, said by plain code. (Run 2026-11-24 inside NVDA:
+      llama.cpp build 12676, the Vulkan build for Windows x64, downloaded that day, its folder and size; FFmpeg not
+      there yet; the engine that came with VisionClaw, build 11435, named as also on this computer, with the words to
+      switch back or remove it.)
+- [x] "update the engine" (asks before it goes online; say yes only if you want the download now): the newer build is
+      named with its size, asked about, downloaded, tested with your own models before it is used; then the older
+      engines are deleted, the one that came with VisionClaw too (the question named them), the room made free is said,
+      the folder engine of VisionClaw's data holds only the new one, and the add-on's own folder engine is gone. Then
+      ask a question that needs a model: it answers with the new engine. "switch back to the older engine" says there is
+      none to go back to. (Run 2026-11-24 inside NVDA, the owner saying yes: asked first whether to look on GitHub,
+      then build 12686, 37 MB, ten builds newer than 12676, with the test and the two engines to be deleted named and
+      that none would be left to go back to; tested with Qwen3.5 9B Q4_K_M on the card in 5 seconds, its form and a
+      small picture; builds 12676 and 11435 deleted, 179 MB free; the engine folder holds only b12686, and the add-on's
+      own folder engine is gone. Then "what is focus mode" was answered with the new engine running the 9B, and
+      "switch back to the older engine" said there is no other engine to go back to. Finding: the engine's log of the
+      test, test.log (5 KB), stays in the engine folder.)
+- [x] "get FFmpeg for video": its size, source and licence are said before anything is downloaded. (Run 2026-11-24
+      inside NVDA: first asked whether to look on FFmpeg-Builds' page on GitHub, saying nothing about the user is
+      sent; then FFmpeg 9.0.2, 74 MB, from github.com/FFmpeg-Builds/FFmpeg-Builds, the GNU Lesser General Public
+      License version 3, PATH not changed, how to remove it. The owner said yes to both: downloaded, both programs
+      started and said their version; 151 MB on the disk.)
+- [x] The setting "Look for a newer engine, llama.cpp" is "only when I ask" at first; on the daily choice, a newer
+      build is only said in one sentence when NVDA starts, at most once a day. (Run 2026-11-24 inside NVDA: the setting
+      showed "only when I ask". Not run: the daily choice.)
+
+## More models, and what each is like on this computer (3.73; added to the plan 2026-11-24)
+- [x] The models window: what VisionClaw found about this computer is said once at the top; every model has Q4_K_M
+      and Q6_K in the quant list with a speed guess, said to be a guess; mixture-of-experts and abliterated models
+      have their labels in words. (Run 2026-11-24 inside NVDA, reached with NVDA+Alt+M and then "Choose or download
+      other models": the top text ended with 31 GB of memory, the RTX 5060 with 8 GB, the Radeon 780M with 16 GB,
+      which chip is used first, drive C: as an SSD with 722 GB free, and that the speeds are rough guesses beside
+      speech; the lists and their labels as written, the owner said.)
+- [ ] Choose a model too heavy for this computer: the facts are said and you are asked whether to try it anyway, with
+      No as the default; a drive without room stops the download with how much room is needed. (Not run: on the
+      owner's computer (31 GB of memory, an 8 GB card, an SSD) fitcheck finds no model of the catalog too heavy; the
+      slowest, Qwen3 14B Q6_K, is guessed at 3.7 words a second. Pressing Download would have downloaded it.)
+- [x] "Look for newer models": asked first, names Hugging Face and how many pages are read; a found model is said to
+      be not tried by VisionClaw's makers, and nothing is downloaded until you press Download. (Run 2026-11-24 inside
+      NVDA: as written, the owner said; nothing was downloaded.)
+
+## Everyday skills (4.3; added to the plan 2026-11-24)
+- [x] "how do I read this book", "I can't hear anything", "help me print this", "copy this and paste it in notepad":
+      each is guided by its skill, keys as NVDA names them, and a how-question presses nothing. (Run 2026-11-24 inside
+      NVDA in Notepad, the owner's setting One small question at a time on Always, so answers quote what was looked
+      up. "how do I read this book": the skill was chosen and nothing was pressed, but the answer was "Nothing that was
+      found answers that" with the key table of the braille display b.book as the nearest, matched by the word book;
+      and a skill was learned from it as "went well 2 times". "copy this and paste it in notepad": every key asked
+      about; the first form sent "Copy this" as keys and was refused, then Control+C; the paste was chosen as Alt+E, P,
+      which left the owner on the menu item Paste in the open Edit menu, and nothing was pasted (the look afterwards
+      said where he was); nothing checked first whether anything was selected. "help me print this": Control+P after
+      a yes; NVDA froze for 15.5 seconds in the add-on Markdown Navigator (navigator.py, makeTextInfo, asking Notepad
+      for the text at the caret as its Print dialog opened), which VisionClaw read from NVDA's log and said; then NVDA
+      restarted. Not run: "I can't hear anything". Rerun 2026-12-01 on the build with the fixes, reasoning High: "copy
+      this." with nothing selected: Control+C refused and not pressed, with how to select; with text selected: pressed.
+      The first form still sent "copy this." as keys, and its error named six keys as examples, against the rule on
+      examples after a failure: fixed the same day. The paste and "how do I read this book" are to be run again.
+      Rerun 2026-12-01 on the next build: "press alt+e, then p." gave the form "alt+e, p" from plain code, the menu was
+      waited for, Paste was chosen, the text was pasted and the focus was back in the document. Passed.)
+- [ ] A skill with steps (one of the six) runs its steps only when your words ask for the thing itself, and every step
+      that changes something still asks. (Not run as such: in the run above no skill ran its own steps; every step
+      that changed something asked.)
+
+## The portable copy (3.43; added to the plan 2026-11-24)
+- [x] VisionClaw's settings, Make a portable copy: the window says what goes in, with the size measured now; room on
+      the drive and FAT32's 4 GB limit are checked before the copy starts. (Run 2026-11-25 inside NVDA: 155 files, 12.8
+      GB in all, each part with its size measured then, the settings that come along, both kinds explained, FAT32's
+      limit and the copyright of the downloaded lessons said.)
+- [ ] Make the one-file copy: the progress bar is reported, Cancel stops it and leaves no half file; the finished
+      .nvda-addon installs on another computer after NVDA's own question, with the models, memories, skills, notes and
+      settings. (Partly run 2026-11-25 inside NVDA: the copy into Downloads was made whole, 697 files, 13.6 GB, in 17
+      seconds on the owner's SSD, so there was no time to press Cancel; a copy pointed at C:\Program Files\NVDA failed at
+      once with nothing harmed, but its sentence holds Python's own "[Errno 13] Permission denied" instead of plain
+      words, a finding. Not run: Cancel, and the install on another computer.)
+- [ ] Into a portable NVDA: an installed NVDA and the running one are refused with a sentence; a portable NVDA starts
+      with VisionClaw and everything in it. (Not run: the try with C:\Program Files\NVDA was made with the one-file kind
+      still chosen; no portable NVDA is on the computer.)
+
+## The use cases: settings of Windows, programs, NVDA from outside (7.8; added to the plan 2026-11-24)
+- [x] "is dark mode on", "what is my time zone": read and said, nothing asked. (Run 2026-11-25 inside NVDA with
+      Qwen3.5 9B: "Programs are set to the light mode and Windows itself to the light mode."; "The time zone is
+      (UTC-05:00) Eastern Time (US & Canada) (Eastern Standard Time)." Both through ps_look, nothing asked.)
+- [x] "turn on dark mode" (Windows itself): asked first with what changes; read back afterwards; "undo that" puts it
+      back. "turn on dark mode in this program" stays the program's control. (Partly run 2026-11-25: written as one
+      word, "turn on darkmode" went to NVDA's own settings; no NVDA setting is about dark mode, the model could choose
+      only among unrelated ones, set_setting refused each rightly, and it went round three times with two questions
+      before "This could not be done". Nothing changed. Two findings: "darkmode" is not read as "dark mode"; set_setting
+      should stop at once where no found setting relates to the words. Then, two words, "turn on dark mode": asked
+      first with both values named, after "Run it" read back, each from 1 to 0, with "say: undo that". That part
+      passed. "undo that" put back only SystemUsesLightTheme, the newest of the two entries the script recorded;
+      programs stayed dark (read from the registry). A second "undo that" after NVDA had restarted said the part that
+      runs PowerShell was not ready, the model then wrote "null" for the user's words, and the answer said VisionClaw
+      had not changed that. Three findings. "in this program" not run inside NVDA; tests/test_usecases.py holds it.)
+      (Rerun 2026-12-01 on the build with the batch of fixes: "turn on dark mode." with a full stop went to NVDA's own
+      settings, and the browse-mode highlight was "changed" from on to on; "undo that" said it was already on. Three
+      findings, fixed the same day: a sentence's full stop no longer hides an ability, "mode" alone no longer ties a
+      request to a setting, and a setting already at the value is said to be so. To be run again on the next build.
+      Rerun 2026-12-01 on that build: "turn on dark mode." went to the Windows ability, asked, read back both values from
+      1 to 0; "undo that" put back both in one request, and the registry read afterwards held 1 and 1. Passed. Not run:
+      "undo that" after an NVDA restart, which the stub harness holds.)
+- [x] "end notepad": the question says that unsaved work is lost; NVDA and Windows' own programs are refused.
+      (Run 2026-11-25 inside NVDA. "end notepad" names none of the ability's starting words, so the model chose
+      press_keys Alt+F4, asked, and the owner's No changed nothing: safe, but not this item. "force close notepad"
+      reached end-program {name: notepad}; the question said "it ends the program notepad; what was not saved in it
+      is lost. VisionClaw cannot put this back afterwards."; No, nothing changed. Passed. "force close explorer" was
+      refused without a question: "VisionClaw does not end this program: Windows, NVDA or sound needs it." NVDA itself
+      was not tried inside NVDA, on purpose: tests/test_pscheck.py holds it.)
+- [x] "which add-ons does NVDA have, from its folder": only version lines and section names are read, never a value.
+      (Run 2026-11-25 inside NVDA. Those words went to nvda_info, whose result was whole, 25 add-ons, but whose quoted
+      answer stopped at "Dr." of "Dr. Sbaitso": a finding against the rule that nothing is cut. "list the add-on
+      folders in nvda" reached the ability: 25 folders, each with only its version line, said whole. Lesser finding:
+      the line is said raw, "version = 5.0", one with quotes.)
+      (Rerun 2026-12-01 on build 18, reasoning High, Qwen3.5 9B, one small question at a time Always: "which add-ons does NVDA
+      have?" went to nvda_info, and the answer said all 26 add-ons whole, past "Dr. Sbaitso" to VLC Media Player. Passed.)
+
+## New settings controls of the plan (7.8; added to the plan 2026-11-24)
+- [x] Each control of VisionClaw's settings added by the plan is read with its label and keeps its value after OK:
+      how chains are asked about, the PowerShell question, the PowerShell rounds, the stall watchdog, the room tools
+      may take, how much VisionClaw learns by itself, and the button Tools VisionClaw downloaded. (Run 2026-11-25
+      inside NVDA by the owner: every control read with its label and value; the PowerShell rounds changed from 6 to
+      10, kept after OK and reopening, and set back; the button opened its window and Escape closed it.)
+
+## Built from the audit of promised features (2026-11-24; not released)
+- [ ] In a dialog with a combo box (a program's Output device, a language list): "set the output device to Headphones
+      in this program". Asked first; the focus goes to the combo box; it is moved with the arrow keys and read after
+      every press; the answer says what it was and what it shows now. A choice it does not have: its choices are said
+      and nothing changes. Where it tells NVDA none of its choices and the choice never comes up, it is put back.
+      (Run 2026-11-25 inside NVDA in Notepad's Save as, Encoding: FAILED. "set the encoding to UTF-16 LE in this
+      program" asked, focused the box, pressed, then stopped one press short: "The focus left Encoding: ... It shows
+      UTF-16 BE now", though the focus was on the box; it had been UTF-8 and was left changed. "set the encoding to
+      Klingon" stopped the same way before its first press. The box told NVDA none of its choices. Likely cause: the
+      dialog takes its focus back after VisionClaw's question closes. A finding for the batch; to be run again.)
+      (Rerun 2026-12-01 on the batch build: stopped the same way. Its new log line showed NVDA's focus on the item
+      "UTF-16 BE" of the box's own drop-down list, a window of the class ComboLBox, whose parents never reach the box:
+      fixed the same day; to be run again on the next build. "Request: set the encoding to klingon ..." with a pasted
+      label was planned by the model instead, with nothing changed: handed to the typo session.)
+      (Rerun 2026-12-01 on the next build: "set the encoding to UTF-16 LE in this program." asked, went through the
+      choices and said "Encoding: was UTF-8 and now shows UTF-16 LE." Passed. "Request: set the encoding to klingon in
+      this program." had its label left out by the typo session's line, went through the box and said "No choice called
+      klingon came up ... after going through its 2 choices. It was put back to UTF-16 LE": nothing changed, but the
+      box has five choices, so the walk may stop early; checked next with UTF-8 with BOM.)
+      ("set the encoding to UTF-8 with BOM in this program." from UTF-8: "No choice ... after going through its 4
+      choices", though it is the next one down: the first press showed nothing new and the walk turned up. Fixed the same
+      day; to be run again on the next build.)
+      (Rerun 2026-12-01 on build 18, reasoning High, Qwen3.5 9B: "set the encoding to UTF-8 with BOM in this program."
+      from UTF-8, decided by plain code, asked, "Encoding: was UTF-8 and now shows UTF-8 with BOM." Passed. "Request: set
+      the encoding to klingon in this program", run twice, each in a newly opened Save as: the label left out, decided by
+      plain code, asked, all five choices gone through (the log read each press), "No choice called "klingon" came up in
+      Encoding: after going through its 5 choices. It was put back to UTF-8, so nothing was changed." Passed. Finding 52,
+      fixed the same day with a test that failed on the old code: the first run learned a skill for those words, which
+      plain code decides anyway once the label is left out (the curator held only the words with the label against plain
+      code), and its name was cut in the middle, "Learned: Request: set the encoding to klingon in this progra"; the curator
+      now holds the understood words against plain code too, and a learned name is never cut (curator.learnedName). The
+      second run followed that learned skill, with the same right result.)
+- [ ] On a shopping page with a size combo box: "choose the Large size" says the words "set the Size to Large in this
+      page"; say them: does it choose there in browse mode? (Not run yet: choosing in a combo box failed in a dialog,
+      the item above, for a cause that would apply here too; to be run on the build with the fixes.)
+- [ ] In a dialog whose pages are a list or tree of categories (NVDA's own settings, or a program's Options): "turn off
+      ... in this program" for an option on another page: the categories are gone through and the page is said; the
+      page you were on is shown again where nothing fits. "go to the Privacy page" in such a dialog.
+      (Run 2026-11-25 inside NVDA in NVDA's own settings: FAILED. "go to the Privacy and Security page" showed it (the
+      window's title said so) but answered "the window does not show it as chosen". "turn on font name in this program"
+      went through "its 14 other pages" and did not find Document Formatting's "Font name"; General was shown again; the
+      focused "NVDA Language" box had gone from "User default" to "Afrikaans" without the owner pressing a key; Escape
+      threw it away and nvda.ini kept no language. Without "page", "go to the privacy and security" opened Windows'
+      Privacy settings: handed to the typo session. Findings for the batch; to be run again.)
+      (Rerun 2026-12-01 on build 18, reasoning High, Qwen3.5 9B: FAILED. "go to the Privacy and Security page", twice, and
+      "go to privacy settings" from the General page (read as "go to the Privacy and Security page" against the window in
+      front, as it must be: that part passed) each said "VisionClaw pressed the page Privacy and Security, but the window
+      does not show it as chosen", and the window stayed on General. "turn on font name in this program" looked at all 14
+      other pages, but the log showed the title "General" and the focus on the NVDA Language box after every one: no page
+      was ever shown. The Language box did not change this time. Finding 53, fixed the same day with a test that fails on
+      the old code: giving a category's item NVDA's focus (IAccessible accSelect) does not change NVDA's settings page while
+      a control of the page has the focus; a page of NVDA's own settings is now chosen as NVDA's own Control+Tab chooses it,
+      its list's item selected and focused (controltools._nvdaCategory, read from gui/settingsDialogs.py of NVDA 2026.3.1),
+      and the page the user asked to be on takes the focus. Finding 54, fixed the same day with a test that fails on the old
+      code: those three requests were each kept as gone well; a page that is not shown now counts as not gone well. A
+      category of another program's dialog is still given the focus, as before, not tried in a real program. To be run
+      again on the next build.)
+- [ ] In Notepad: "what's in the File menu", "read me the Edit menu": the items with their shortcuts, then "Escape
+      closed it", and the focus is back in the document. "what's in the Ship menu": the menus there are named. "open
+      the File menu" still opens it as a click. (Run 2026-11-25 inside NVDA. File, 13 items, and Edit, 16, read with
+      their keys and "Escape closed it": passed, though "New tab, Alt, N Ctrl+N" is hard to follow. Ship: the right
+      sentence, "no menu called ship. Its menus are File, Edit and View", but as a failed step with a question, and the
+      answer dropped it. "open the File menu": clicked File with the mouse after "Click File?"; the picture did not
+      change and the menu did not open. Failed; findings for the batch, to be run again. Rerun 2026-12-01 on the build
+      with the fixes, reasoning High: "open the File menu." asked "Click File?", opened it with its own action, and said
+      "The File menu is open; the focus is on New tab, Ctrl+N, access key N. The arrow keys move through it, Enter
+      chooses an item, and Escape closes it."; the landing said the menu item New tab. Passed. "What's in the ship
+      menu?": an answer now, no question: "This window's menu bar has no menu called sub. Its menus are File, Edit and
+      View." Passed, but the typo corrector read the real word "ship" as "sub" ("Understood as"): handed to the typo
+      session. Rerun 2026-12-01 on build 18 with the typo session's fix: "What's in the ship menu?" kept "ship", decided by
+      plain code, no question: "This window's menu bar has no menu called ship. Its menus are File, Edit and View." Passed.)
+- [x] A quick look of a game or a drawn window with an icon without words: the log shows the model asked what kind of
+      thing it is, and a name it gave that was not read in the picture is said as a guess. (Run 2026-11-25 inside NVDA
+      on the store game Pinball Star's main menu. "take a quick look at this window" names no word of learn_layout and
+      was described instead, well. "quick learn this window": the picture alone, 8 buttons in the centre, each name
+      the model gave said as a guess ("probably PLAY"); four marks plain code could not sort were put to the model,
+      which called them edit fields, two of them "a button called edit field". Passed as built, with findings: a name
+      that is only a kind's word is kept; the program is called "applicationframehost", Windows' frame for store apps,
+      in the answer, the landing and the file of layouts, while the skills saw "pinball".)
+- [x] Settings, Tools VisionClaw downloaded: the text, then the list Tools VisionClaw installed and the button Remove
+      the chosen tool. Only with a tool installed and your yes at that moment: Remove asks, winget removes it, what was
+      read back is said, and the list is read again. Escape closes the window; closing while it removes is refused.
+      (Run 2026-11-25 inside NVDA with the owner's yes at that moment. "install microsoft coreutils": the question named
+      the tool, version 2026.9.3, the MIT License, winget and github.com, 4.9 MB, what it changes, that Windows would not
+      ask again on this computer, the PATH as the user's choice and how to remove it; after "Yes, download and install
+      it" winget installed it in 4 seconds, and the answer said 79 commands, the PATH and find and sort as they were,
+      grep 0.2.0, 8.9 MB. Remove in the window asked, winget removed it in 2 seconds, "left behind: nothing", and the
+      window then said no tool is installed and that it was removed again; winget and the disk agree. Not run: closing
+      the window while it removes, which took 2 seconds. Lesser finding: the question says 78 tools, the answer 79
+      commands.)
+- [ ] With the model for hard cases on the disk, a PowerShell request of several things the everyday model cannot
+      write: after your yes, the log shows it writing the pieces again one at a time, and a whole short script only
+      where a piece fails again. (Not run inside NVDA: Qwen3 14B, the model for hard cases, is not on the owner's disk.)
+- [ ] With two different models chosen: a request whose words point clearly elsewhere than both models chose (watch
+      the progress: "Your words point to: ... Both models look again"). Is the result right? This needs a measurement
+      with the real models before it is trusted. (Not run inside NVDA, by the owner's choice on 2026-11-25: it needs that
+      measurement first; his NVDA has VisionClaw pick one model for both jobs.)
+
 ## Stopping NVDA
-- [ ] NVDA exits without an error, and no `vcengine.exe` is left running (Task Manager).
+- [x] NVDA exits without an error, and no `vcengine.exe` is left running (Task Manager). (Read 2026-11-25 from the
+      restart of NVDA at 09:42:58, right after a request had used the engine: VisionClaw's log says "VisionClaw is closing
+      with NVDA" and "Stopping the engine on port 60955"; NVDA's old log goes from "Exiting" through "Base configuration
+      saved" to "NVDA exit" with no error (its only error that run is the add-on store's scan of Access8Math, at 09:20);
+      afterwards tasklist found no vcengine.exe running.)

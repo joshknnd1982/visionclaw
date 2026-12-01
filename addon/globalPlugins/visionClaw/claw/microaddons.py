@@ -323,20 +323,115 @@ _MADE_UP_NAME = re.compile(
 
 # Measured with Qwen2.5 Coder 1.5B the same day: controlTypes.Role.PROGRESS_BAR, which NVDA writes PROGRESSBAR, and
 # datetime.now() where the module datetime is imported, which has no now.
-_ROLE_NAME = re.compile(r"\bcontrolTypes\.Role\.([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)\b")
+# A kind of control written with an underscore or in another case than NVDA's: Role.CHECK_BOX, Role.checkBox (Qwen3 14B
+# wrote controlTypes.Role.checkBox on 2026-12-01; NVDA 2026.3.1 has Role.CHECKBOX, controlTypes/role.py).
+_ROLE_NAME = re.compile(r"\bcontrolTypes\.Role\.([A-Za-z][A-Za-z0-9_]*)\b")
+# A control's states are its states, a set (NVDAObjects/__init__.py of NVDA 2026.3.1, _get_states); it has no state. Qwen3
+# 14B wrote "controlTypes.State.CHECKED in self.state" on 2026-12-01, which raises and so says nothing.
+_STATE_OF = re.compile(r"(\bcontrolTypes\.State\.\w+\s+(?:not\s+)?in\s+[\w.()]+?)\.state\b(?![\w(])")
+# What is on the clipboard is api.getClipData() (api.py of NVDA 2026.3.1); NVDA has no module clipboard, and api has no
+# other function that gets it. Qwen3 14B wrote clipboard.getClipboardData() and api.getClipBoardText() on 2026-12-01.
+_CLIPBOARD = re.compile(r"(?<![\w.])(?:api\.(?:get_?clip_?board\w*|getClip(?!Data\b)\w*)|(?P<module>clipboard)\.(?:get\w*|paste|read\w*))"
+	r"\(\s*\)", re.IGNORECASE)
+_CLIPBOARD_NAMED = re.compile(r"^\s*clipboard\s*=|\bas\s+clipboard\b|\bfor\s+clipboard\b|\bdef\s+\w+\([^)]*\bclipboard\b", re.MULTILINE)
+# NVDA's controls have no window: the window in front is api.getForegroundObject() (api.py of NVDA 2026.3.1; NVDAObjects
+# have windowHandle, windowText and windowClassName, no window). Qwen3 14B wrote obj.window.name for "the title of the
+# window in front" on 2026-12-01.
+_WINDOW_OF = re.compile(r"(?<![\w.])(?:api\.get(?:Focus|Navigator|Foreground)Object\(\)|obj|focus|self|fg|nav|control)\.window"
+	r"(?P<name>\.(?:name|title|windowTitle|label))?\b(?![\w(])(?!\s*=[^=])")
+# The names of a control as an add-on's lines write it.
+_CONTROL = r"(?:api\.get(?:Focus|Navigator|Foreground)Object\(\)|obj|self|focus|nav|control|fg)"
+# NVDA's states (controlTypes/state.py of NVDA 2026.3.1), and the words people use for those a line compares with a word.
+_STATE_NAMES = frozenset((
+	"UNAVAILABLE FOCUSED SELECTED BUSY PRESSED CHECKED HALFCHECKED READONLY EXPANDED COLLAPSED INVISIBLE VISITED LINKED "
+	"HASPOPUP PROTECTED REQUIRED DEFUNCT INVALID_ENTRY MODAL AUTOCOMPLETE MULTILINE ICONIFIED OFFSCREEN SELECTABLE "
+	"FOCUSABLE CLICKABLE EDITABLE CHECKABLE DRAGGABLE DRAGGING DROPTARGET SORTED SORTED_ASCENDING SORTED_DESCENDING "
+	"HASLONGDESC PINNED HASFORMULA HASCOMMENT OBSCURED CROPPED OVERFLOWING UNLOCKED HAS_ARIA_DETAILS HASNOTE INDETERMINATE "
+	"HALF_PRESSED ON HASPOPUP_DIALOG HASPOPUP_GRID HASPOPUP_LIST HASPOPUP_TREE INTERNAL_LINK MULTISELECTABLE").split())
+# (the word, NVDA's state, whether the control has it when the word is said)
+_STATE_WORDS = {"checked": ("CHECKED", True), "unchecked": ("CHECKED", False), "not checked": ("CHECKED", False),
+	"pressed": ("PRESSED", True), "not pressed": ("PRESSED", False), "selected": ("SELECTED", True),
+	"unselected": ("SELECTED", False), "not selected": ("SELECTED", False), "expanded": ("EXPANDED", True),
+	"collapsed": ("COLLAPSED", True), "focused": ("FOCUSED", True), "busy": ("BUSY", True),
+	"disabled": ("UNAVAILABLE", True), "unavailable": ("UNAVAILABLE", True), "enabled": ("UNAVAILABLE", False),
+	"read only": ("READONLY", True), "readonly": ("READONLY", True), "visited": ("VISITED", True),
+	"required": ("REQUIRED", True), "invisible": ("INVISIBLE", True)}
+# A state compared with a word, or tested as a bit (Qwen3.5 4B wrote self.state == "checked", Qwen3 14B
+# self.state & controlTypes.State.CHECKED, on 2026-12-01): a control's states are a set to look in.
+_STATE_SAID = re.compile(rf"(?<![\w.])(?P<root>{_CONTROL})\.states?\s*(?P<op>==|!=)\s*(?P<q>['\"])(?P<word>[A-Za-z ]+)(?P=q)")
+_STATE_BIT = re.compile(rf"(?<![\w.])(?P<root>{_CONTROL})\.states?\s*&\s*(?P<state>controlTypes\.State\.\w+)"
+	rf"|(?P<state2>controlTypes\.State\.\w+)\s*&\s*(?P<root2>{_CONTROL})\.states?\b")
+# NVDAObjects have no ariaLabel: what a web page's aria-label gives is the control's name (NVDA 2026.3.1 reads it into
+# name, NVDAObjects/IAccessible/MSHTML.py). Qwen3.5 4B wrote self.ariaLabel for "its name" on 2026-12-01.
+_ARIA_LABEL = re.compile(rf"(?<![\w.])(?P<root>{_CONTROL})\.aria_?[Ll]abel\b(?!\s*=[^=])")
+# The window in front is api.getForegroundObject(); NVDA's api has no getActiveWindow and the like (api.py of NVDA
+# 2026.3.1). Qwen3.5 4B wrote api.getActiveWindow() on 2026-12-01.
+_ACTIVE_WINDOW = re.compile(r"\bapi\.get(?:Active|Current|Front|Top|Focused|Focus|Main)?Window(?:Object)?\(\s*\)")
+# The old names of NVDA's kinds and states, kept by NVDA 2026.3.1 only as deprecated aliases, which it asks add-ons to
+# write as Role and State (controlTypes/deprecatedAliases.py). Qwen3.5 4B wrote controlTypes.ROLE_WINDOW on 2026-12-01.
+_OLD_NAME = re.compile(r"\bcontrolTypes\.(?P<kind>ROLE|STATE)_(?P<name>[A-Z][A-Z0-9_]*)\b")
+# What api.getClipData() gives is the clipboard's text itself; Qwen3.5 4B used it as an object (.get('text'), ['text'],
+# .getData()) on 2026-12-01.
+_CLIP_VARIABLE = re.compile(r"^\s*(?P<name>[A-Za-z_]\w*)\s*=\s*api\.getClipData\(\)\s*$", re.MULTILINE)
+
+
+def _stateSaid(found):
+	"""A control's state compared with a word, as NVDA asks it: is the state in the control's states."""
+	known = _STATE_WORDS.get(" ".join(found.group("word").lower().split()))
+	if known is None:
+		return found.group(0)
+	name, has = known
+	inside = has == (found.group("op") == "==")
+	return f"controlTypes.State.{name} {'in' if inside else 'not in'} {found.group('root')}.states"
+
+
+def _oldName(found):
+	from . import working
+	name = found.group("name")
+	if found.group("kind") == "ROLE":
+		for role in (name, name.replace("_", "")):
+			if working.knownRole(role):
+				return f"controlTypes.Role.{role}"
+		return found.group(0)
+	return f"controlTypes.State.{name}" if name in _STATE_NAMES else found.group(0)
+
+
+def _clipText(source):
+	"""Lines where api.getClipData()'s text is used as an object, written with the text itself."""
+	for found in _CLIP_VARIABLE.finditer(source):
+		name = re.escape(found.group("name"))
+		source = re.sub(rf"\b{name}\.(?:get|getData|getText|text|data|content)\(\s*(?:['\"]\w+['\"])?\s*\)", found.group("name"), source)
+		source = re.sub(rf"\b{name}\[\s*['\"]\w+['\"]\s*\]", found.group("name"), source)
+		source = re.sub(rf"\b{name}\.(?:text|data|content)\b(?!\s*[(=])", found.group("name"), source)
+	return source
 _DATETIME = re.compile(r"(?<![\w.])datetime\.(now|today|utcnow|fromtimestamp)\(")
 
 
 def fixNames(source):
 	"""Names NVDA and Python do not have, written as the names they have: a title or label of a control, a kind of
-	control with an underscore NVDA does not write, datetime's now on the module. Plain code corrects them, because a
-	small model keeps what it once wrote however often it is told."""
+	control with an underscore or in a case NVDA does not write, a control's state for its states, the clipboard got
+	another way than api.getClipData(), a control's window for the window in front, datetime's now on the module. Plain
+	code corrects them, because a small model keeps what it once wrote however often it is told; Qwen3 14B, the model for
+	hard cases, wrote the role, the state, the clipboard and the window ones on 2026-12-01."""
 	from . import working
 	source = _APP_TITLE.sub("api.getForegroundObject().name", source)
 	source = _MADE_UP_NAME.sub(lambda found: found.group("root") + ".name", source)
 	source = _ROLE_NAME.sub(lambda found: found.group(0) if working.knownRole(found.group(1))
-		or not working.knownRole(found.group(1).replace("_", "")) else "controlTypes.Role." + found.group(1).replace("_", ""),
-		source)
+		or not working.knownRole(found.group(1).replace("_", "").upper())
+		else "controlTypes.Role." + found.group(1).replace("_", "").upper(), source)
+	source = _OLD_NAME.sub(_oldName, source)
+	source = _STATE_OF.sub(lambda found: found.group(1) + ".states", source)
+	source = _STATE_SAID.sub(_stateSaid, source)
+	source = _STATE_BIT.sub(lambda found: f"{found.group('state') or found.group('state2')} in "
+		f"{found.group('root') or found.group('root2')}.states", source)
+	source = _ARIA_LABEL.sub(lambda found: found.group("root") + ".name", source)
+	source = _ACTIVE_WINDOW.sub("api.getForegroundObject()", source)
+	named = bool(_CLIPBOARD_NAMED.search(source))
+	source = _CLIPBOARD.sub(lambda found: found.group(0) if found.group("module") and named else "api.getClipData()", source)
+	source = _clipText(source)
+	# An add-on that makes a window of its own (self.window = ...) keeps its own.
+	if not re.search(r"\.window\s*=[^=]", source):
+		source = _WINDOW_OF.sub(lambda found: "api.getForegroundObject()" + (".name" if found.group("name") else ""), source)
 	if not re.search(r"^\s*from\s+datetime\s+import\b", source, re.MULTILINE):
 		source = _DATETIME.sub(lambda found: f"datetime.datetime.{found.group(1)}(", source)
 	return source
@@ -483,6 +578,31 @@ def check(source):
 		problems.append("The file must define class GlobalPlugin(globalPluginHandler.GlobalPlugin).")
 	elif not any(getattr(b, "attr", getattr(b, "id", "")) == "GlobalPlugin" for b in plugin.bases):
 		problems.append("class GlobalPlugin must inherit from globalPluginHandler.GlobalPlugin.")
+	# The methods of a class of NVDA's controls (an overlay class, chosen in chooseNVDAObjectOverlayClasses): NVDA calls
+	# their events last, with no next handler, so they take what NVDA gives (eventHandler.py of NVDA 2026.3.1) and must
+	# call the same event of super() for NVDA to do its own work (NVDAObjects/__init__.py).
+	# Such a class is one put into clsList, or one made from another class than a plugin's; a class of its own with no
+	# base (as the fixes add-on's FixRuntime) is a part of the plugin, and its events take a next handler.
+	ofObjects = set()
+	chosen = {node.args[-1].id for node in ast.walk(tree) if isinstance(node, ast.Call)
+		and getattr(node.func, "attr", "") in ("insert", "append") and "clsList" in ast.unparse(node.func)
+		and node.args and isinstance(node.args[-1], ast.Name)}
+	for node in tree.body:
+		bases = {getattr(b, "attr", getattr(b, "id", "")) for b in getattr(node, "bases", [])}
+		if isinstance(node, ast.ClassDef) and node.name != "GlobalPlugin" and (
+				node.name in chosen or (bases and not bases & {"GlobalPlugin", "AppModule", "object"})):
+			for item in node.body:
+				if isinstance(item, ast.FunctionDef) and item.name.startswith("event_"):
+					ofObjects.add(item)
+					args = [a.arg for a in item.args.args]
+					calls = [c for c in ast.walk(item) if isinstance(c, ast.Call) and getattr(c.func, "attr", "") == item.name
+						and isinstance(c.func.value, ast.Call) and getattr(c.func.value.func, "id", "") == "super"]
+					if "nextHandler" in args:
+						problems.append(f"{item.name} of the class {node.name} is called by NVDA with no next handler: it "
+							f"takes (self) and calls super().{item.name}() at its end.")
+					elif not calls:
+						problems.append(f"{item.name} of the class {node.name} must call super().{item.name}() at its end, so "
+							"that NVDA still does its own work.")
 	imported = set()
 	for node in ast.walk(tree):
 		if isinstance(node, ast.Import):
@@ -504,7 +624,7 @@ def check(source):
 				problems.append(f"os.{fn.attr}() is not allowed. Remove it.")
 		if isinstance(node, ast.FunctionDef):
 			args = [a.arg for a in node.args.args]
-			if node.name.startswith("event_"):
+			if node.name.startswith("event_") and node not in ofObjects:
 				if "nextHandler" not in args:
 					problems.append(f"{node.name} must take (self, obj, nextHandler).")
 				elif not any(isinstance(c, ast.Call) and getattr(c.func, "id", "") == "nextHandler" for c in ast.walk(node)):
@@ -662,6 +782,86 @@ _EVENT_WORDS = {
 }
 
 
+def duration(ms):
+	"""A number of milliseconds in plain words: "5 minutes", "1 hour and 30 minutes"."""
+	seconds = int(round((ms or 0) / 1000))
+	parts = []
+	for size, word in ((86400, "day"), (3600, "hour"), (60, "minute"), (1, "second")):
+		if seconds >= size:
+			count, seconds = divmod(seconds, size)
+			parts.append(f"{count} {word}{'s' if count != 1 else ''}")
+	return " and ".join(parts) or "less than a second"
+
+
+def every(ms):
+	"""How often, in plain words: "every hour", "every 5 minutes"."""
+	text = duration(ms)
+	return "every " + (text[2:] if text.startswith("1 ") and " and " not in text else text)
+
+
+def _timerFacts(tree):
+	"""What the timers of an add-on do, read from its code: wx.PyTimer(method) and .Start(ms) or .Start(ms,
+	oneShot=True); a time of day compared with time.localtime()'s hour and minute."""
+	facts, clocks = [], set()
+	made = {}
+	for node in ast.walk(tree):
+		if (isinstance(node, ast.Assign) and isinstance(node.value, ast.Call)
+				and getattr(node.value.func, "attr", "") in ("PyTimer", "Timer") and node.value.args):
+			made[ast.unparse(node.targets[0])] = getattr(node.value.args[0], "attr", "")
+		if (isinstance(node, ast.Compare) and isinstance(node.left, ast.Tuple)
+				and [getattr(e, "attr", "") for e in node.left.elts] == ["tm_hour", "tm_min"]
+				and node.comparators and isinstance(node.comparators[0], ast.Tuple)):
+			values = [getattr(e, "value", None) for e in node.comparators[0].elts]
+			if all(isinstance(v, int) for v in values):
+				clocks.add(f"It acts by itself each day at {values[0]:02d}:{values[1]:02d}.")
+	for node in ast.walk(tree):
+		if not (isinstance(node, ast.Call) and getattr(node.func, "attr", "") == "Start" and node.args
+				and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, int)):
+			continue
+		owner = ast.unparse(node.func.value)
+		# Only a timer's Start; plain code's own look at the clock is said as the time of day it compares.
+		if owner not in made and "timer" not in owner.lower():
+			continue
+		if made.get(owner, "").startswith("_clock"):
+			continue
+		once = any(k.arg == "oneShot" and getattr(k.value, "value", False) for k in node.keywords)
+		ms = node.args[0].value
+		facts.append(f"It acts by itself once, {duration(ms)} after it starts." if once
+			else f"It acts by itself {every(ms)}.")
+	return facts + sorted(clocks)
+
+
+def _settingsFacts(tree):
+	"""A category an add-on adds to NVDA's settings, read from its code: the class it appends to categoryClasses, that
+	class's title, its check boxes (wx.CheckBox(label=...)) and its labelled fields (addLabeledControl(label, ...))."""
+	classes = {node.name: node for node in tree.body if isinstance(node, ast.ClassDef)}
+	facts = []
+	for node in ast.walk(tree):
+		if not (isinstance(node, ast.Call) and getattr(node.func, "attr", "") == "append" and node.args
+				and "categoryClasses" in ast.unparse(node.func) and isinstance(node.args[0], ast.Name)):
+			continue
+		panel = classes.get(node.args[0].id)
+		if panel is None:
+			facts.append("It adds a category to NVDA's settings.")
+			continue
+		title = next((item.value.value for item in panel.body if isinstance(item, ast.Assign)
+			and any(getattr(t, "id", "") == "title" for t in item.targets) and isinstance(item.value, ast.Constant)), "")
+		controls = []
+		for inner in ast.walk(panel):
+			if not isinstance(inner, ast.Call):
+				continue
+			name = getattr(inner.func, "attr", getattr(inner.func, "id", ""))
+			if name == "CheckBox":
+				label = next((k.value.value for k in inner.keywords if k.arg == "label" and isinstance(k.value, ast.Constant)), "")
+				controls.append((inner.lineno, f"a check box \"{uncut(label)}\"" if label else "a check box"))
+			elif name == "addLabeledControl" and inner.args and isinstance(inner.args[0], ast.Constant):
+				controls.append((inner.lineno, f"a field \"{uncut(str(inner.args[0].value).rstrip(':'))}\""))
+		controls = [text for _line, text in sorted(controls)]
+		facts.append((f"It adds the category \"{uncut(title)}\" to NVDA's settings" if title else
+			"It adds a category to NVDA's settings") + (", with: " + "; ".join(controls) + "." if controls else "."))
+	return facts
+
+
 def describe(source):
 	"""What an add-on does, as plain sentences found by checking its code, for someone who cannot read code.
 	These are facts about the code, not the coder's claims: its keys, what it reacts to, the programs it
@@ -677,6 +877,25 @@ def describe(source):
 		if isinstance(node, ast.FunctionDef) and node.name.startswith("event_"):
 			what = _EVENT_WORDS.get(node.name[6:], f"on NVDA's event {node.name[6:]}")
 			facts.append(f"It acts by itself {what}.")
+	facts += _timerFacts(tree)
+	if any(isinstance(node, ast.Call) and getattr(node.func, "attr", "") == "register"
+			and "postNvdaStartup" in ast.unparse(node.func) for node in ast.walk(tree)):
+		facts.append("It acts by itself once each time NVDA has started, from the next start of NVDA on.")
+	for node in ast.walk(tree):
+		# An item of NVDA's Tools menu: toolsMenu.Append(wx.ID_ANY, label).
+		if (isinstance(node, ast.Call) and getattr(node.func, "attr", "") in ("Append", "Insert")
+				and "toolsMenu" in ast.unparse(node.func)):
+			labels = [arg.value for arg in node.args if isinstance(arg, ast.Constant) and isinstance(arg.value, str)]
+			facts.append(f"It adds the item \"{uncut(labels[0])}\" to NVDA's Tools menu." if labels
+				else "It adds an item to NVDA's Tools menu.")
+	facts += _settingsFacts(tree)
+	for node in ast.walk(tree):
+		# A class of NVDA's controls, put in front of NVDA's own class for the controls its condition names.
+		if isinstance(node, ast.FunctionDef) and node.name == "chooseNVDAObjectOverlayClasses":
+			roles = sorted({n.attr.lower() for n in ast.walk(node) if isinstance(n, ast.Attribute)
+				and getattr(n.value, "attr", "") == "Role"})
+			facts.append("It changes how NVDA treats " + (", ".join(roles) + " controls" if roles else "some controls")
+				+ ": it gives them a class of its own, with the keys and events above.")
 	programs = set()
 	for node in ast.walk(tree):
 		if isinstance(node, ast.Compare) and any(getattr(side, "attr", "") == "appName"

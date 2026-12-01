@@ -76,6 +76,13 @@ text = open(kept.path(entry.name), encoding="utf-8").read()
 assert text.startswith("---\nname: your-braille-display-is-a-focus-40\ndescription: Your braille display is a Focus 40.\n"
 	"type: you\n"), text
 assert 'In your words: "remember that my braille display is a Focus 40"' in text
+# Read back from the disk (CLAUDE.md, "One small thing, then check it"): the file holds the memory as it was kept.
+assert kept.holds(entry)
+realWrite = kept._write
+kept._write = lambda written: None
+lost, _replaced = kept.add("my favourite synthesizer is eSpeak NG")
+kept._write = realWrite
+assert not kept.holds(lost) and not os.path.exists(kept.path(lost.name))
 index = open(os.path.join(folder, memories.INDEX), encoding="utf-8").read()
 assert "# What VisionClaw remembers" in index and "- [Your braille display is a Focus 40.](your-braille-display-is-a-focus-40.md)" in index
 # The same thing said again replaces the old memory instead of keeping two.

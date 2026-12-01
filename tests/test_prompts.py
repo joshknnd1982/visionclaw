@@ -21,7 +21,14 @@ for name in prompts.PARTS:
 	assert not re.search(r"\b(like|such as|for example|e\.g\.)\b", text, re.IGNORECASE), name
 	# Nothing in them names a model's role: one model is never called two.
 	assert not re.search(r"\b(both|two|other|vision|coder) models?\b|\bagree", text, re.IGNORECASE), name
-	assert len(text) < 700, name
+	# Parts read with every answer are short. The one read only by the model for hard cases, which writes a native
+	# helper's lines, keeps its measured wording, and a rewrite of it may be as long (2026-11-24).
+	assert len(text) < (prompts.partChars(name) if name in prompts.LONG_PARTS else 700), name
+assert prompts.LONG_PARTS == {"nativeCode": 1600} and len(prompts.NATIVE_CODE) < prompts.partChars("nativeCode")
+assert prompts.partChars("speaking") == prompts.PART_CHARS
+prompts.configure({"nativeCode": prompts.NATIVE_CODE.replace("one small C++ function", "one short C++ function")})
+assert prompts.part("nativeCode").endswith("exactly as the request gives them.")  # a long rewrite is not cut
+prompts.configure()
 assert "blind" in prompts.USER and "braille" in prompts.USER
 assert "Start with the answer" in prompts.SPEAKING and "Markdown" in prompts.SPEAKING
 assert "exactly" in prompts.SEEING and "cannot be read" in prompts.SEEING and prompts.HONESTY in prompts.QUICK

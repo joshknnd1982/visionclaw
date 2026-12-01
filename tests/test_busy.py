@@ -279,4 +279,45 @@ assert rt.oneModel() and rt.loaded(CODER) and rt.loaded(VISION)
 entries[CODER] = None
 assert not rt.loaded(CODER)
 
+# --- Kinds of job for what is built later: a script or a tool that runs, a download, an install, a chain ---
+# Nothing begins one yet. Each is a job like the others: it says how far it is after the quiet, names NVDA+Alt+P the
+# first time, and NVDA+Alt+X where it can be stopped.
+
+clock, every = Clock(), [15]
+board = busy.Board(speak=None, every=lambda: every[0], clock=clock)
+for doing in (busy.POWERSHELL, busy.TOOL.format(what="grep"), busy.DOWNLOAD.format(what="the tools of Microsoft Coreutils"),
+		busy.INSTALL.format(what="Microsoft Coreutils"), busy.CHAIN.format(what="tidy my downloads")):
+	assert doing[0].islower() and "{" not in doing and not doing.endswith("."), doing
+	cancel = threading.Event()
+	job = board.begin(doing, cancel=cancel)
+	clock.now += 15
+	assert board.due() == [
+		f"Still {doing}, 15 seconds so far. Press NVDA+Alt+P at any time to hear how far it is, or NVDA+Alt+X to stop it."]
+	assert board.progressText() == f"{doing[:1].upper()}{doing[1:]}, 15 seconds so far."
+	assert board.stop() == 1 and cancel.is_set()
+	board.end(job)
+	clock.now += 100
+assert board.running() == []
+assert busy.POWERSHELL == "running a PowerShell script" and busy.DOWNLOAD.format(what="grep") == "downloading grep"
+
+# A job that goes through rounds says which round it is in, without a word spoken for every round.
+stage = busy.Stage("Round", 6)
+assert stage() == "", "before the first round there is nothing to say"
+cancel = threading.Event()
+job = board.begin(busy.POWERSHELL, stage, cancel=cancel)
+stage.at(1, "waiting for your answer to its question")
+clock.now += 15
+assert board.due() == [
+	"Still running a PowerShell script, 15 seconds so far. Round 1 of 6: waiting for your answer to its question. "
+	"Press NVDA+Alt+P at any time to hear how far it is, or NVDA+Alt+X to stop it."]
+stage.at(2, "the command was not found, trying the closest one")
+clock.now += 15
+assert board.due() == [
+	"Still running a PowerShell script, 30 seconds so far. Round 2 of 6: the command was not found, trying the closest one."]
+assert board.progressText() == "Running a PowerShell script, 30 seconds so far. Round 2 of 6: the command was not found, trying the closest one."
+board.end(job)
+assert busy.Stage("Link", 3).at(2)() == "Link 2 of 3." and busy.Stage("Round").at(4, "reading what came back")() == "Round 4: reading what came back."
+assert busy.Stage("Round", 2).at(3)() == "Round 3.", "past the most, it does not say of how many"
+assert busy.Stage().at(0, "getting ready")() == "getting ready.", "before the first round, only what it is doing"
+
 print("OK")

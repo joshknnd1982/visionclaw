@@ -86,11 +86,17 @@ def wantsKept(words):
 	return bool(_KEEP.search(words or ""))
 
 
+# How each way of the mouse is called among the ways a control is worked (working.WAYS), so that a way found by trying
+# can be kept in a program's access notes and tried first the next time (2026-11-24; claw/accessnotes.py).
+WAY_OF = {WHEEL: "mouse wheel", UPDOWN: "drag up and down", SIDEWAYS: "drag sideways", AROUND: "turn in a circle"}
+WAY_METHOD = {way: method for method, way in WAY_OF.items() if method != WHEEL}
+
+
 def order(way=None, hasValue=False):
 	"""The ways to try, in order. The wheel comes first: it presses nothing, so it can do no harm. Dragging
 	around comes late: on some dials a press on the rim sets the value at once. way: how the control is
 	thought to be worked (a word of working.WAYS), which moves that way forward."""
-	first = {"drag sideways": SIDEWAYS, "drag up and down": UPDOWN}.get(way)
+	first = WAY_METHOD.get(way)
 	tried = [WHEEL] + ([first] if first else []) + [UPDOWN, SIDEWAYS, AROUND]
 	found = ([VALUE] if hasValue else [])
 	for method in tried:

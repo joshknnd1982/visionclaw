@@ -3,6 +3,7 @@ name: No sound from the computer
 description: For when the computer plays no sound or plays it on the wrong speakers or headphones: the volume, the output device, and NVDA's own audio.
 when: no sound, can't hear anything, cannot hear anything, sound is not working, sound stopped working, wrong speakers, headphones not working, audio output, sound output, which speakers
 uses: system_volume, open_thing, set_control, nvda_info, nvda_log, explain_keys
+type: repair
 steps:
 - system_volume: what is the computer volume
 - open_thing: open sound settings

@@ -18,9 +18,64 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-TESTS = ("test_speaker.py", "test_busy.py", "test_core.py", "test_one_model.py", "test_prompts.py", "test_skills.py", "test_skills_window.py", "test_portable.py", "test_portable_window.py", "test_models_window.py", "test_parts.py", "test_codeplan.py", "test_understand.py", "test_pointer.py", "test_touch.py", "test_gamepad.py", "test_computer.py", "test_planning.py", "test_places.py", "test_eval_patterns.py", "test_advice.py", "test_stubborn.py", "test_modelpick.py", "test_votes.py", "test_corrections.py", "test_words_everywhere.py", "test_profiles.py", "test_followups.py", "test_dates.py", "test_voice.py", "test_ask_window.py", "test_guide.py", "test_partners.py", "test_scrolling.py", "test_working.py", "test_guides.py", "test_training.py", "test_shapes.py", "test_commands.py", "test_lookup.py", "test_learn.py", "test_memories.py", "test_memories_window.py", "test_updates.py", "test_access.py", "test_pageview.py", "test_runtime.py", "test_help.py", "test_nvda_stub.py",
+TESTS = ("test_speaker.py", "test_busy.py", "test_core.py", "test_one_model.py", "test_prompts.py", "test_skills.py", "test_skills_window.py", "test_portable.py", "test_portable_window.py", "test_tools_window.py", "test_pot.py", "test_models_window.py", "test_moremodels.py", "test_parts.py", "test_codeplan.py", "test_understand.py", "test_pointer.py", "test_touch.py", "test_gamepad.py", "test_computer.py", "test_planning.py", "test_places.py", "test_eval_patterns.py", "test_advice.py", "test_stubborn.py", "test_modelpick.py", "test_votes.py", "test_corrections.py", "test_words_everywhere.py", "test_profiles.py", "test_followups.py", "test_dates.py", "test_voice.py", "test_ask_window.py", "test_guide.py", "test_partners.py", "test_scrolling.py", "test_working.py", "test_guides.py", "test_training.py", "test_shapes.py", "test_commands.py", "test_lookup.py", "test_learn.py", "test_memories.py", "test_memories_window.py", "test_updates.py", "test_access.py", "test_pageview.py", "test_runtime.py", "test_help.py", "test_nvda_stub.py",
 	"test_ten.py", "test_ten_tools.py", "test_docformat.py", "test_shopping.py", "test_humancheck.py", "test_naming.py", "test_focus.py", "test_whole.py", "test_versions.py", "test_answers.py", "test_stream_answers.py", "test_scratchpad.py", "test_diagnose.py", "test_scratch_ways.py", "test_nvdalog.py", "test_skilllog.py",
-	"test_appaccess.py", "test_focustools.py", "test_placing.py", "test_everyday_skills.py")
+	"test_appaccess.py", "test_focustools.py", "test_placing.py", "test_everyday_skills.py",
+	"test_foundation.py", "test_scrub.py", "test_errors.py", "test_curator.py",
+	"test_pscheck.py", "test_psdescribe.py", "test_psrun.py", "test_psflow.py",
+	"test_psforms.py", "test_pocket.py", "test_psabilities.py",
+	# The iteration loop for PowerShell (docs/skillschain.md, Phase 4): rounds, stop rules, the writer of pieces.
+	"test_psloop.py",
+	# Tools (docs/skillschain.md, Phase 5): the closest similar, the catalog, the question, the manifest, removal. A
+	# stand-in for Windows and for winget: nothing is installed, removed or downloaded.
+	"test_psalike.py", "test_toolpacks.py",
+	# Where a skill applies (docs/skillschain.md, Phase 6): the scope ladder for skills, what a skill needs, the file
+	# of skills by where they apply, and the two scope evaluation sets, measured by plain code.
+	"test_scope.py",
+	# Chains of skills (docs/skillschain.md, Phase 7): the parser and compiler of up to ten skills, CHAIN.md and the ten
+	# chains VisionClaw comes with; and whole chains from the request to the answer with stand-in tools.
+	"test_skillchain.py", "test_chain_run.py",
+	# Learning and recalling by itself (docs/skillschain.md, Phase 7b): the gate with every place where nothing is
+	# learned, the curator with its detectors and the replayed sequences, and the recall facade.
+	"test_learnrules.py", "test_learning.py", "test_recall.py",
+	# Phase 8 of docs/skillschain.md: the abilities and chains of the use cases, and what VisionClaw says about itself.
+	"test_usecases.py", "test_aboutself.py",
+	# The last-resort gate and the native helpers (Phase 8b of docs/skillschain.md): plain logic, a scripted model and
+	# stand-ins for the compiler and the helper programs; nothing is compiled and no helper is run.
+	"test_lastresort.py", "test_native.py",
+	# VisionClaw's Python port held against SmallClaw's own algorithm; its TypeScript side is skipped without Node.js.
+	"parity_mmr.py",
+	# How fast each model really answers on this computer, and the waiting limits plain code makes of it (Phase 9 of
+	# docs/skillschain.md): made-up times, no engine and no model.
+	"test_pace.py",
+	# The engine the models run in, llama.cpp, kept up to date, and FFmpeg for it: plain code, then NVDA's side against
+	# stand-ins for GitHub, the engine's programs and the models. Nothing goes online and nothing is run.
+	"test_engines.py", "test_engine_update.py",
+	# A window, a program or a page learned quick or deep (claw/windowlearn.py): the words, the parts, the relations, the
+	# sentences, the file, the lenses and the small questions' checks, with plain Python and a made-up window.
+	"test_windowlearn.py",
+	# Words typed in a hurry, spelled the way they sound or heard wrongly (claw/spelling.py, 2026-11-25): the slips, the
+	# grammar, learned spellings, a doubt put to a scripted model, and the correctly spelled requests left alone.
+	"test_spelling.py",
+	# A request to go somewhere read against the window in front first (claw/infront.py, 2026-11-25): stand-in windows,
+	# the planner's sure job, and whole requests with a scripted model.
+	"test_infront.py",
+	# VisionClaw cleans up after itself (the owner, 2026-11-23): a safe write that fails leaves no file beside the real
+	# one, every ending of a request leaves the work folder empty and only the user's own stores behind, and what NVDA
+	# closing in the middle leaves is swept at the next start. Plain Python and stand-ins; the data folder is the test's own.
+	"test_cleanup.py",
+	# Every tool that changes something says how it looks again afterwards, and Registry.call runs that look before the
+	# step is done (claw/tools.py, readback=); the few that do not yet are named with their reason.
+	"test_readback.py",
+	# What Windows security did to a file VisionClaw's work opened, read from its own log and said with the answer
+	# (claw/defender.py; found inside NVDA on 2026-11-24). Made-up events; the real log is never read here.
+	"test_defender.py",
+	# A step one of VisionClaw's own rules refuses is not offered to be tried again, and the answer says why (found
+	# inside NVDA on 2026-11-24). Whole requests with a scripted model.
+	"test_refused.py",
+	# Where VisionClaw acts is read from NVDA and checked right before it acts: the window, the control, its kind,
+	# class and states, browse or focus mode (claw/verify.py; the owner, 2026-11-24).
+	"test_verify.py")
 
 
 def main():

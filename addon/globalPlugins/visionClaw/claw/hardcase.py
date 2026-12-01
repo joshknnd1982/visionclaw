@@ -17,7 +17,7 @@
 
 import re
 
-from .catalog import QUANTS, displayName, isEdge, quantOf
+from .catalog import QUANTS, displayName, isAbliterated, isEdge, quantOf
 from .working import UNSURE, WAYS
 
 ASK, ALWAYS = "ask", "always"
@@ -46,9 +46,11 @@ def asked(words):
 
 
 def candidates(entries):
-	"""The models for hard cases among these entries, in the order of QUANTS (Q4_K_M first)."""
+	"""The models for hard cases among these entries, the standard model before the abliterated one, each in the order
+	of QUANTS (Q4_K_M first)."""
 	found = [entry for entry in entries or () if isEdge(entry)]
-	return sorted(found, key=lambda entry: QUANTS.index(quantOf(entry)) if quantOf(entry) in QUANTS else len(QUANTS))
+	return sorted(found, key=lambda entry: (isAbliterated(entry),
+		QUANTS.index(quantOf(entry)) if quantOf(entry) in QUANTS else len(QUANTS)))
 
 
 def chosen(entries, setting, installed):

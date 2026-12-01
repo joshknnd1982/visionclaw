@@ -33,11 +33,11 @@ from . import controlkeys, deepquery, fixruntime, hardtools, mousetools, nvdainf
 from .claw import accessnotes, hardcase
 from .claw import addons as addonsModule
 from .claw import audit, direct, dragcontrol, fixes, helpfiles, lookup, match, microaddons, pointer, policy, prompts, scrolling
-from .claw import web, working
+from .claw import verify, web, working
 from .claw.catalog import CODER, VISION
 from .claw.fixmatch import hostOf, labelOf, matches, nodeFromObject, plainText
 from .claw.llm import LLM, MEDIUM, LLMError, uncut
-from .claw.tools import VERBATIM, ToolError
+from .claw.tools import FILE, VERBATIM, ToolError
 from .engine import prepareImage
 from .nvdatools import UserSaidNo, _safe, onMain
 
@@ -87,7 +87,9 @@ def _situation():
 	document = getattr(focus, "treeInterceptor", None)
 	if document is not None and not (_safe(lambda: fixruntime.isPage(document)) and getattr(document, "isReady", True)):
 		document = None
-	app = _safe(lambda: window.appModule.appName) or _safe(lambda: focus.appModule.appName) or ""
+	# A store app is named after itself, not after Windows' frame around it (claw/verify.programOf, 2026-11-25).
+	app = verify.programOf(_safe(lambda: window.appModule.appName), _safe(lambda: focus.appModule.appName)) or (
+		_safe(lambda: focus.appModule.appName) or "")
 	title = _safe(lambda: document.rootNVDAObject.name) if document is not None else _safe(lambda: window.name)
 	return focus, window, document, app, " ".join(str(title or "").split())
 
@@ -541,17 +543,22 @@ def _worked(plugin, task, place, deep, site="", scope=None):
 		finding.controls = controls
 		findings.append(finding)
 	if pressed:
-		offered = pressed[:working.MAX_KEYS_OFFERED]
-		names = ", ".join(uncut(labelOf(node)) for node in offered)
-		more = f", and {len(pressed) - len(offered)} more" if len(pressed) > len(offered) else ""
-		findings.append(audit.Finding("unreached",
-			f"{audit._plural(len(pressed), 'control')} here never "
-			f"{'takes' if len(pressed) == 1 else 'take'} the keyboard focus, so the Tab key does not reach "
-			f"{'it' if len(pressed) == 1 else 'them'}; a sighted person clicks {'it' if len(pressed) == 1 else 'them'}: {names}{more}.",
-			"focus tab reach reached unreachable click clicked mouse",
-			fixes=[{"kind": fixes.PRESS, "rule": audit.pressRule(node), "label": uncut(labelOf(node)), "keys": []} for node in offered],
-			advice="VisionClaw can make a key that presses each."))
+		# A control that has a key of its own (NVDA's shortcut for it, or a key written in its name or description) needs no
+		# key made for it: its own key is said instead (audit.unreached).
+		keys = onMain(lambda: {at: _ownKey(node) for at, node in enumerate(pressed)})
+		finding, said = audit.unreached(pressed, keys, working.MAX_KEYS_OFFERED)
+		if finding is not None:
+			findings.append(finding)
+		sentences.append(said)
 	return " ".join(sentence for sentence in sentences if sentence), findings
+
+
+def _ownKey(node):
+	"""The key a control of the inspection shows of its own, or "" (audit.ownKey). Main thread."""
+	obj = node.get("obj")
+	if obj is None:
+		return audit.ownKey(labelOf(node))
+	return audit.ownKey(labelOf(node), _safe(lambda: obj.description, "") or "", _safe(lambda: obj.keyboardShortcut, "") or "")
 
 
 def keepControls(plugin, task, entries):
@@ -584,13 +591,22 @@ def keepControls(plugin, task, entries):
 	# Translators: The choices when hotkeys for dials and sliders are ready.
 	if plugin.clawAsk(question, [_("Make the hotkeys"), _("Do not make them")]) != 0:
 		raise UserSaidNo()
+	lost = 0
 	for control, key in made:
-		plugin.helpers.addBinding(app, onMain(plugin.helpers.keyId, key), controlkeys.bindingOf(control, key))
+		keyId = onMain(plugin.helpers.keyId, key)
+		binding = controlkeys.bindingOf(control, key)
+		plugin.helpers.addBinding(app, keyId, binding)
+		# Looked at again: the file of helpers is read from the disk.
+		kept = onMain(plugin.helpers.keptOnDisk, app, keyId)
+		if not kept or kept.get("key") != binding["key"]:
+			lost += 1
 	return (
 		f"Made {len(made)} {'hotkey' if len(made) == 1 else 'hotkeys'} in {app}: {listed}."
 		+ (" After pressing one that is for a dial or slider, the arrow keys work that control and Escape gives them back."
 			if dragged and any(control.get("action") for control, _key in made)
 			else " After pressing one, the arrow keys work that control and Escape gives them back." if dragged else "")
+		+ (f" But when the file of helpers was read again it did not hold {'it' if len(made) == 1 else f'{lost} of them'}, "
+			f"so {'it works' if lost == 1 else 'they work'} now and will be gone after NVDA restarts." if lost else "")
 		+ " Ask VisionClaw to remove a hotkey to undo one.")
 
 
@@ -854,6 +870,9 @@ def install(plugin, task, inspection, new, notes=()):
 	store.save(name, source, purpose)
 	try:
 		onMain(plugin.helpers.loadAddon, ident)
+		# Looked at again: the add-on runs in NVDA now (helpers.runningNow).
+		if not onMain(plugin.helpers.runningNow, ident)[0]:
+			raise _NotRunning()
 	except Exception as e:
 		log.error("VisionClaw: the fixes add-on did not start", exc_info=True)
 		if oldSource:
@@ -861,14 +880,34 @@ def install(plugin, task, inspection, new, notes=()):
 			_safe(lambda: onMain(plugin.helpers.loadAddon, ident))
 		else:
 			store.remove(ident)
+		if isinstance(e, _NotRunning):
+			raise ToolError(
+				f"The fixes could not be turned on: the add-on {ident} was not running in NVDA when VisionClaw looked "
+				"again, so " + ("the fixes it had before were put back." if oldSource else "nothing was kept."))
 		raise ToolError(f"The fixes could not be turned on: {type(e).__name__}: {e}")
-	made = " ".join(fixes.describeFix(fix) for fix in cleaned[:6])
-	more = f" And {len(cleaned) - 6} more." if len(cleaned) > 6 else ""
+	# Looked at again: the add-on's file holds every fix that was made. One that is not there is not said to be made.
+	parsed = fixes.parse(store.source(ident) or "")
+	held = parsed[1] if parsed is not None and parsed[0] == scope else []
+	kept = [fix for fix in cleaned if any(fixes.same(fix, other) for other in held)]
+	if len(kept) < len(cleaned):
+		lost = len(cleaned) - len(kept)
+		lostText = ("the new fix was not in it" if len(cleaned) == 1
+			else f"{lost} of the {len(cleaned)} new fixes were not in it")
+		if not kept:
+			raise ToolError(
+				f"The fixes were not made: {lostText} when the add-on {ident} was read again, so the writing did not take.")
+		notes.append(f"When the add-on {ident} was read again, {lostText}, so only these were made.")
+	made = " ".join(fixes.describeFix(fix) for fix in kept[:6])
+	more = f" And {len(kept) - 6} more." if len(kept) > 6 else ""
 	return (
-		f"Made {len(cleaned)} {'fix' if len(cleaned) == 1 else 'fixes'} for {where}. {made}{more} "
+		f"Made {len(kept)} {'fix' if len(kept) == 1 else 'fixes'} for {where}. {made}{more} "
 		+ (" ".join(notes) + " " if notes else "")
 		+ f"They are in the add-on {ident} and stay until you ask VisionClaw to remove that add-on."
 	)
+
+
+class _NotRunning(Exception):
+	"""Raised inside install where the fixes add-on was turned on and is not running when it is looked at again."""
 
 
 _ANY_ADDON = frozenset(("", "all", "any", "list", "every", "installed", "add on", "add ons", "addon", "addons", "the add on"))
@@ -1190,7 +1229,7 @@ def register(plugin, add, text, registry=None):
 		fixAccess, {
 			"which": text("which problems to fix, in the user's words: all of them, or the number of one", maxLength=200,
 				auto=True),
-		}, changes=True, before="check_access", title="Making the accessibility fixes")
+		}, changes=True, before="check_access", title="Making the accessibility fixes", readback=FILE)
 
 	def addFix(task, kind, item, key, name, asked):
 		found = inspection(task)
@@ -1255,7 +1294,7 @@ def register(plugin, add, text, registry=None):
 			"key": text("the hotkey the user named, or empty to have a free one chosen", maxLength=30, auto=fixes.keyIn),
 			"name": text("for the kind name: the new name. Otherwise empty", maxLength=60),
 			"asked": text("what the user asked for, in their own words", maxLength=300, auto=True),
-		}, changes=True, before="check_access", title="Making the fix")
+		}, changes=True, before="check_access", title="Making the fix", readback=FILE)
 
 	def coach(task, asked):
 		state, folder, progress, languages = onMain(coachNow)

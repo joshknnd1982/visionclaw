@@ -309,3 +309,11 @@ def remove(name):
 		raise NotPossible(profiles.READ_ONLY)
 	config.conf.deleteProfile(name)
 	log.info(f"VisionClaw: deleted the configuration profile {name!r}")
+
+
+def stillThere(name):
+	"""Looked at again after a delete: (whether NVDA still lists the profile, whether a trigger still leads to it),
+	read from NVDA's configuration. Main thread."""
+	listed = name in list(config.conf.listProfiles())
+	triggered = any(mapped == name for mapped in dict(config.conf.triggersToProfiles).values())
+	return listed, triggered

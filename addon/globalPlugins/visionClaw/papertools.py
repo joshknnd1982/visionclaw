@@ -20,7 +20,7 @@ import config
 
 from . import mousetools, ocr
 from .claw import dragcontrol, paper, spots
-from .claw.tools import VERBATIM, ToolError
+from .claw.tools import PICTURE, VERBATIM, ToolError
 
 addonHandler.initTranslation()
 
@@ -93,6 +93,13 @@ def register(add, plugin, text, onMain, confirm, mustAgree, screen):
 				return paper.noBlank(wished)
 			point, how, area, ticked = spots.middleOf(square["box"]), spots.NEXT, square["box"], square["ticked"]
 			rule = None
+		elif wished["kind"] == paper.RADIO:
+			# A printed radio button: the ring on the label's own line; the round letters of the words read are none.
+			ring = spots.circleFor(label, spots.circles(image, scale, lines))
+			if ring is None:
+				return paper.noBlank(wished)
+			point, how, area, ticked = spots.middleOf(ring["box"]), spots.NEXT, ring["box"], ring["chosen"]
+			rule = None
 		else:
 			found = spots.blankFor(label, spots.rules(image, scale), wished["side"])
 			if found is None:
@@ -138,4 +145,4 @@ def register(add, plugin, text, onMain, confirm, mustAgree, screen):
 		"on a form that is only a picture, such as a scanned or flattened PDF: click the printed line or check box "
 		"that belongs to a label, and type the user's text on it",
 		fillBlank, {"asked": text("what the user asked for, in their own words", maxLength=300, auto=True)},
-		changes=True, title="Finding the place on the form", tell=VERBATIM)
+		changes=True, title="Finding the place on the form", tell=VERBATIM, readback=PICTURE)

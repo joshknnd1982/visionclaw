@@ -261,6 +261,60 @@ assert told.startswith("Error in NVDA's log: Error in script_sayTime\nPython's e
 assert "globalPlugins/clock/__init__.py line 60 in speakTime" in told
 assert nvdalog.EXPLAIN_TASK.startswith("You are VisionClaw") and "for example" not in nvdalog.EXPLAIN_TASK.lower()
 
+# --- An error of NVDA's own code whose message names an add-on: that add-on is said ---
+# Found inside NVDA on 2026-11-24: asked "which add-on caused that error?", VisionClaw answered that none did, "they happened in
+# NVDA's own code", and "1 errors". The entry, as NVDA 2026.3.1 wrote it (addonStore/models/scanResults.py, fromDict), names the
+# add-on in its message. The owner's log had this entry, shortened here to the part that matters.
+STORE = """INFO - core.main (14:55:30.000) - MainThread (1000):
+NVDA initialized
+ERROR - addonStore.models.scanResults.VirusTotalScanResults.fromDict (14:56:00.123) - _checkForUpdatableAddons (14172):
+Malformed add-on scan results.: {'addonId': 'Access8Math', 'displayName': 'Access8Math', 'description': 'Allows access math content written by MathML ; Allows write math content by LaTeX', 'publisher': 'Woody Tseng', 'addonVersionName': '5.0', 'channel': 'stable', 'reviewURL': None, 'legacy': False, 'scanResults': None}
+Traceback (most recent call last):
+  File "addonStore\\models\\scanResults.pyc", line 31, in fromDict
+TypeError: 'NoneType' object is not subscriptable
+"""
+STORE_NAMES = dict(NAMES, Access8Math="Access8Math", reloqC="Eloquence C: fifteen language variants", math="Math Tools")
+STORE_MODULES = dict(MODULES, **{"globalPlugins.Access8Math": "Access8Math", "synthDrivers.reloqC": "reloqC"})
+storeProblems = nvdalog.errors(nvdalog.parse(STORE), STORE_MODULES, STORE_NAMES)
+assert len(storeProblems) == 1 and storeProblems[0].addon == "" and storeProblems[0].about == "Access8Math", storeProblems
+said = nvdalog.addonsText(storeProblems, [], STORE_NAMES, about="which add-on caused that error")
+assert "Access8Math" in said and "the add-on store's data about Access8Math" in said, said
+assert "1 errors" not in said and "none of them comes from an add-on" not in said.lower(), said
+said = nvdalog.errorsText(storeProblems, STORE_NAMES)
+assert "In the add-on store's data about Access8Math." in said and "None of them comes from an add-on" not in said, said
+assert "the add-on store's data about Access8Math" in nvdalog.problemText(storeProblems[0], STORE_NAMES, detail=True)
+assert "the add-on store's data about Access8Math" in nvdalog.troubleText(nvdalog.parse(STORE), STORE_MODULES, STORE_NAMES)
+# An add-on asked about by its name gets the errors that are about it, said to be about it, not to come from it.
+said = nvdalog.addonsText(storeProblems, [], STORE_NAMES, about="Access8Math")
+assert "has no errors from" not in said and "the add-on store's data about Access8Math" in said and not said.startswith("From the add-on"), said
+# The facts a skill or the watch is given say it too.
+storeFacts = nvdalog.factsFor(nvdalog.parse(STORE), "errors", STORE_MODULES, STORE_NAMES)
+assert len(storeFacts) == 1 and storeFacts[0]["about"] == "Access8Math" and storeFacts[0]["addon"] == "", storeFacts
+# Kept narrow: a name is the add-on's only as a whole name, quoted, after the word add-on, or written as an id is (a capital
+# inside it or a digit) or with two words or more; never an everyday word that is also an add-on's name, nor inside a word.
+IDS = ("Access8Math", "clock", "reloqC", "math", "weather")
+for message, expected in (
+		("Malformed add-on scan results.: {'addonId': 'Access8Math', 'displayName': 'Access8Math'}", "Access8Math"),
+		("Could not read the manifest of add-on clock", "clock"),
+		("Error in 'clock' while it read the time", "clock"),
+		("The voice of reloqC could not be loaded", "reloqC"),
+		("Error while Clock and Calendar read the time", "clock"),
+		("The clock of the system went back an hour", ""),
+		("Error reading math content", ""),
+		("Error in the weather forecast", ""),
+		("Error in Access8Mathematics", ""),
+		("Error in speech", ""),
+		("", "")):
+	assert nvdalog.addonInMessage(message, IDS, STORE_NAMES) == expected, (message, nvdalog.addonInMessage(message, IDS, STORE_NAMES))
+# Counts of errors are said as a person says them: "1 error", never "1 errors".
+one = nvdalog.errors(nvdalog.parse("ERROR - speech.speech.speak (09:04:00.000) - MainThread (1000):\nError in speech\n"), MODULES)
+for text in (nvdalog.addonsText(one, [], NAMES), nvdalog.errorsText(one, NAMES), nvdalog.addonsSummary(one, NAMES),
+		nvdalog.troubleText(nvdalog.parse("ERROR - speech.speech.speak (09:04:00.000) - MainThread (1000):\nError in speech\n"))):
+	assert "1 errors" not in text and "Of the 1 " not in text, text
+fromClock = nvdalog.errors(nvdalog.parse(
+	"ERROR - external:globalPlugins.clock.GlobalPlugin.x (09:04:00.000) - MainThread (1000):\nThe clock broke\n"), MODULES)
+assert "Of the 1 errors" not in nvdalog.addonsSummary(fromClock, NAMES) and "Clock and Calendar" in nvdalog.addonsSummary(fromClock, NAMES)
+
 # --- Freezes ---
 
 found = nvdalog.freezes(entries, MODULES)
@@ -325,7 +379,8 @@ assert end["said"] == ("NVDA crashed, at 23:59:59. When it crashed, NVDA's main 
 	"Calendar (clock). It then restarted itself."), end
 said = nvdalog.lastRunText(old, NAMES, MODULES)
 assert said.startswith("The run before this one was NVDA 2026.3.1, started at 22:00:00.\nNVDA crashed, at 23:59:59."), said
-assert ("It had 1 error. Of the 1 errors, 1 from Clock and Calendar (clock).\nThe last error, at 23:59:59: Error in "
+# One error is said as one (found inside NVDA on 2026-11-24: "1 errors"; this line said "Of the 1 errors" until then).
+assert ("It had 1 error. It comes from the add-on Clock and Calendar (clock).\nThe last error, at 23:59:59: Error in "
 	"event_gainFocus. From the add-on Clock and Calendar (clock), in its function event_gainFocus") in said, said
 assert "Its last entries, the last one last: " in said and "At 00:00:00: NVDA restarted itself after the crash." in said
 assert said.endswith("1 entry of the levels that hold what you type, what NVDA says and NVDA's debug notes was only counted; "
@@ -382,7 +437,7 @@ assert "At 09:06:30: NVDA recovered after being frozen for about 40 seconds." in
 assert nvdalog.recentText([], "just now") == "NVDA wrote nothing to its log just now."
 facts = nvdalog.facts(entries, MODULES)
 assert facts[0] == {"clock": "09:00:00", "when": entries[0].when, "level": "INFO", "kind": "started", "group": nvdalog.START,
-	"said": "NVDA 2026.3.1 started.", "addon": ""}
+	"said": "NVDA 2026.3.1 started.", "addon": "", "about": ""}
 assert all(fact["level"] in nvdalog.READ for fact in facts)
 assert [fact["kind"] for fact in facts if fact["group"] == nvdalog.SPEECH] == ["synthLoaded", "synthFailed", "synthBack", "synthLoaded"]
 assert nvdalog.isOwn(next(fact for fact in facts if fact["said"] == "VisionClaw: a request began"))

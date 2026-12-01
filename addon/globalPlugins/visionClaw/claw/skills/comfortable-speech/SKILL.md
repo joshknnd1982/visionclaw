@@ -5,6 +5,7 @@ when: too fast, too slow, hard to understand, comfortable, tiring, too much talk
 uses: change_setting, nvda_info, undo_change
 log: errors, speech, audio
 lands: moved
+type: change
 ---
 
 Change one setting at a time, by a small amount, and say its new value. When NVDA says too much, look for the setting that names what the user says it says too much of. Say that the change can be undone by asking VisionClaw to undo it.

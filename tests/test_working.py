@@ -69,6 +69,16 @@ assert working.byFacts({"role": "SECTION", "web": {"tag": "div", "xml-roles": "s
 assert working.byFacts({"role": "PANE", "patterns": ["a value as text"], "states": ["FOCUSABLE"]}) == working.TYPE
 assert working.byFacts({"role": "PANE", "patterns": ["a value as text"], "states": ["READONLY"]}) is None
 assert working.byFacts({"role": "PANE", "name": "Ready"}) is None
+# What NVDA itself says a control is beats its picture: a slider NVDA knows, with a value, is a slider whatever the picture
+# looks like, and is worked with the arrow keys where it takes the focus. From the walk-through inside NVDA on 2026-11-24,
+# where two controls in Notepad were judged dragged from their picture alone.
+slider = {"role": "SLIDER", "value": "50", "states": ["FOCUSABLE"], "focusable": True, "box": (0, 0, 200, 20)}
+assert working.byFacts(slider) == working.SIDEWAYS and working.byFacts(dict(slider, box=(0, 0, 20, 200))) == working.UPDOWN
+assert working.remedy(working.byFacts(slider), slider["focusable"]) == working.NOTHING
+assert working.byFacts({"role": "SLIDER", "value": "3"}) == working.SIDEWAYS
+# What Windows itself finds at the middle of a bare control says the same.
+assert working.byFacts({"role": "PANE", "under": ("SLIDER", ""), "box": (0, 0, 20, 200)}) == working.UPDOWN
+assert working.byFacts({"role": "PANE", "under": ("PANE", ""), "box": (0, 0, 20, 200)}) is None
 # A bare window gives the coder model nothing to reason from, so it is not asked.
 assert not working.telling({"role": "PANE", "name": "", "states": [], "windowClass": "UnityWndClass"})
 assert working.telling({"role": "PANE", "name": "Ready"}) and working.telling({"role": "PANE", "states": ["READONLY"]})

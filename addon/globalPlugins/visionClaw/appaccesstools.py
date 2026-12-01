@@ -32,9 +32,9 @@ import config
 import wx
 
 from . import accesstools, fixruntime, scratchtools
-from .claw import accessnotes, appaccess, audit, debuglog, fixes, microaddons, scratchpad, skilllog
+from .claw import accessnotes, appaccess, audit, debuglog, fixes, microaddons, scratchpad, skilllog, verify
 from .claw.fixmatch import hostOf
-from .claw.tools import VERBATIM, ToolError
+from .claw.tools import FILE, VERBATIM, ToolError
 from .nvdatools import UserSaidNo, _safe, onMain
 
 addonHandler.initTranslation()
@@ -124,6 +124,11 @@ def _setting():
 def _names(window):
 	"""What the program is called: its file's name and the name its maker gave it. Main thread."""
 	module = _safe(lambda: window.appModule)
+	# A store app is named after itself, not after Windows' frame around it (claw/verify.programOf, 2026-11-25).
+	if (_safe(lambda: module.appName, "") or "").lower() in verify.FRAME_HOSTS:
+		inner = _safe(lambda: api.getFocusObject().appModule)
+		if inner is not None and (_safe(lambda: inner.appName, "") or "").lower() not in verify.FRAME_HOSTS:
+			module = inner
 	return [name for name in (_safe(lambda: module.appName, ""), _safe(lambda: module.productName, "")) if name]
 
 
@@ -171,18 +176,25 @@ def memoriesAbout(plugin, scope, names=()):
 	return lines
 
 
-def logLines(plugin):
+# How many lines of NVDA's log are looked at before those about the program being learned are kept.
+LOG_LOOKED_AT = 40
+
+
+def logLines(plugin, programs=()):
 	"""What NVDA logged in the last minutes that may tell more about this window: errors, freezes, and the developer info
-	of an object the user checked with NVDA+F1 (claw/skilllog.py). [] where the log is not read. Never a fault."""
+	of an object the user checked with NVDA+F1 (claw/skilllog.py), and of those only the lines that name the program
+	being learned (appaccess.programLines). programs: what the program is called. [] where the log is not read. Never a
+	fault."""
 	feed = getattr(plugin, "nvdaLogFeed", None)
-	if feed is None:
+	if feed is None or not programs:
 		return []
 	try:
 		entries = feed.recent()
 		if not entries:
 			return []
 		modules, names = feed.addons()
-		return skilllog.lines(entries, LOG_KINDS, time.time(), modules, names)
+		found = skilllog.lines(entries, LOG_KINDS, time.time(), modules, names, limit=LOG_LOOKED_AT)
+		return appaccess.programLines(found, programs, limit=skilllog.MAX_LINES)
 	except Exception as e:
 		debuglog.error("appaccess", "NVDA's log could not be read for a window that was learned", e)
 		return []
@@ -304,6 +316,12 @@ def remember(plugin, task, found, how=appaccess.ASKED, deep=True):
 		plan, moved = appaccess.favoured(plan, memoriesAbout(plugin, scope, names))
 		saveMap(plugin, scope, places, plan)
 	_scratch(plugin, scope, places, plan)
+	if how == appaccess.ASKED:
+		# How the window is laid out, as far as the inspection read it, is kept too, as the lesser record of its layout
+		# (windowlearntools.byProduct, claw/windowlearn.py): only for a window the user asked about, never for one
+		# VisionClaw learned by itself when the user moved there (the owner, 2026-11-23).
+		from . import windowlearntools
+		windowlearntools.byProduct(plugin, task, found, ident, name, kind)
 	mine = [step for step in plan if where in step.windows]
 	debuglog.log("appaccess", f"Learned {kind} {name!r} of {appaccess.where(scope)} ({how}): {len(found.report.findings)} "
 		f"problems, {len(mine)} steps, {len(places)} places known.")
@@ -386,7 +404,8 @@ def register(plugin, add, text, onMainFn=None, confirm=None, mustAgree=None):
 		_setFollowing(plugin, scope.get("app") or scope.get("site"), True)
 		place, places, plan, mine, moved = remember(plugin, task, found)
 		setting = _setting() if not scope.get("site") else appaccess.FOLLOW_OFF
-		said = logLines(plugin)
+		# Only what NVDA's log says about the program whose window or page this is.
+		said = logLines(plugin, [scope.get("app", "")] + list(onMain(lambda: _names(found.where))))
 		if do in appaccess.MAKES:
 			# The fixes are made in the next step, which says what is left; here the window and the plan in numbers.
 			return appaccess.learnedText(place, scope, found.report.findings, mine, plan, places, said, moved, setting,
@@ -464,7 +483,7 @@ def register(plugin, add, text, onMainFn=None, confirm=None, mustAgree=None):
 		"make every fix the plan holds for the whole program or website, from all the windows learned, in its one fixes "
 		"add-on after one question, and say what is left",
 		fixProgram, {"asked": text("what the user asked for, in their own words", maxLength=600, auto=True)},
-		changes=True, before="learn_program", title="Making the planned accessibility fixes", tell=VERBATIM)
+		changes=True, before="learn_program", title="Making the planned accessibility fixes", tell=VERBATIM, readback=FILE)
 
 
 # --- Following the user from window to window ---
@@ -477,6 +496,9 @@ class Follower:
 	"""Learns a window of a program the user asked VisionClaw to make accessible, when the user moves there and stays a
 	moment. The quick inspection only: NVDA's facts, no picture, no model. say(text): VisionClaw's own speech."""
 
+	# How many of the sentences the Follower said by itself are kept in memory while NVDA runs (toldText).
+	TOLD_KEPT = 5
+
 	def __init__(self, plugin, say, stopped):
 		self.plugin = plugin
 		self._say = say
@@ -485,6 +507,27 @@ class Follower:
 		self._cancel = threading.Event()
 		self._timer = None
 		self._learning = False
+		# What it said by itself: (time, sentence), the newest last, at most TOLD_KEPT.
+		self._kept = []
+
+	def tell(self, sentence):
+		"""Say one sentence of the Follower by itself: written to VisionClaw's own log, kept in memory (toldText), and
+		spoken. Found inside NVDA on 2026-11-25: the sentence was said, nothing wrote it down, and the owner could not find
+		out what he had heard. Never raises."""
+		self._kept.append((time.time(), sentence))
+		del self._kept[:-self.TOLD_KEPT]
+		debuglog.log("appaccess", f"Said by itself after learning a window the user moved to: {sentence}")
+		try:
+			self._say(sentence)
+		except Exception as e:
+			debuglog.error("appaccess", "The sentence about a window learned by itself could not be said", e)
+
+	def toldText(self, since=None):
+		"""What the Follower said by itself, the newest last, each with its time, to be heard again; "" where it said
+		nothing (since: only from then on, seconds since the epoch). Whole: nothing of a sentence is cut."""
+		return "\n".join(
+			f"At {time.strftime('%H:%M:%S', time.localtime(when))}, VisionClaw said: {sentence}"
+			for when, sentence in self._kept if since is None or when >= since)
 
 	def foreground(self, obj):
 		"""NVDA's foreground event, on its main thread. Never raises."""
@@ -552,7 +595,7 @@ class Follower:
 			# the microphone is open, which would record it.
 			listening = _safe(lambda: plugin.voice.listening(), False) is True
 			if _setting() == appaccess.FOLLOW_TELL and generation == self._generation and not self._busy() and not listening:
-				self._say(appaccess.followedText(place, scope, report.findings, mine, appaccess.counts(plan)[0]))
+				self.tell(appaccess.followedText(place, scope, report.findings, mine, appaccess.counts(plan)[0]))
 		except _Stopped:
 			return
 		except Exception as e:

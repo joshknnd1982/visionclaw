@@ -1,0 +1,928 @@
+{
+ "label": "p5-before-requests-ps4",
+ "models": {
+  "backend": "auto",
+  "visionModel": "qwen3.5-9b",
+  "coderModel": "qwen3.5-9b-coder"
+ },
+ "stepwise": "always",
+ "rows": [
+  {
+   "request": "what tools did you download",
+   "expect": [
+    [
+     "tools_info"
+    ]
+   ],
+   "got": [
+    "nvda_question"
+   ],
+   "verdict": "wrong",
+   "asked": [],
+   "seconds": 7.0,
+   "state": "done"
+  },
+  {
+   "request": "which tools have you installed on my computer so far",
+   "expect": [
+    [
+     "tools_info"
+    ]
+   ],
+   "got": [
+    "nvda_question"
+   ],
+   "verdict": "wrong",
+   "asked": [],
+   "seconds": 0.8,
+   "state": "done"
+  },
+  {
+   "request": "how much room do the tools you downloaded take up",
+   "expect": [
+    [
+     "tools_info"
+    ]
+   ],
+   "got": [
+    "nvda_question"
+   ],
+   "verdict": "wrong",
+   "asked": [],
+   "seconds": 1.0,
+   "state": "done"
+  },
+  {
+   "request": "list the tools visionclaw downloaded",
+   "expect": [
+    [
+     "tools_info"
+    ]
+   ],
+   "got": [
+    "downloads_info"
+   ],
+   "verdict": "wrong",
+   "asked": [],
+   "seconds": 0.8,
+   "state": "done"
+  },
+  {
+   "request": "did you download any tools",
+   "expect": [
+    [
+     "tools_info"
+    ]
+   ],
+   "got": [
+    "downloads_info"
+   ],
+   "verdict": "wrong",
+   "asked": [],
+   "seconds": 0.8,
+   "state": "done"
+  },
+  {
+   "request": "show me the command line tools you got for me",
+   "expect": [
+    [
+     "tools_info"
+    ]
+   ],
+   "got": [
+    "explain_keys"
+   ],
+   "verdict": "wrong",
+   "asked": [],
+   "seconds": 0.8,
+   "state": "done"
+  },
+  {
+   "request": "which tools can you download",
+   "expect": [
+    [
+     "tools_info"
+    ]
+   ],
+   "got": [
+    "downloads_info"
+   ],
+   "verdict": "wrong",
+   "asked": [],
+   "seconds": 0.8,
+   "state": "done"
+  },
+  {
+   "request": "do you have any downloaded tools i'm not using",
+   "expect": [
+    [
+     "tools_info"
+    ]
+   ],
+   "got": [
+    "downloads_info"
+   ],
+   "verdict": "wrong",
+   "asked": [],
+   "seconds": 0.8,
+   "state": "done"
+  },
+  {
+   "request": "is coreutils installed",
+   "expect": [
+    [
+     "tools_info",
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "nvda_question"
+   ],
+   "verdict": "wrong",
+   "asked": [],
+   "seconds": 0.7,
+   "state": "done"
+  },
+  {
+   "request": "tell me about the tools you have fetched and when each was last used",
+   "expect": [
+    [
+     "tools_info"
+    ]
+   ],
+   "got": [
+    "nvda_question",
+    "nvda_question"
+   ],
+   "verdict": "wrong",
+   "asked": [],
+   "seconds": 2.5,
+   "state": "done"
+  },
+  {
+   "request": "download grep",
+   "expect": [
+    [
+     "get_tool"
+    ]
+   ],
+   "got": [
+    "open_website"
+   ],
+   "verdict": "wrong",
+   "asked": [],
+   "seconds": 0.8,
+   "state": "done"
+  },
+  {
+   "request": "can you get grep for me",
+   "expect": [
+    [
+     "get_tool"
+    ]
+   ],
+   "got": [
+    "do_command"
+   ],
+   "verdict": "wrong",
+   "asked": [],
+   "seconds": 0.7,
+   "state": "done"
+  },
+  {
+   "request": "install microsoft coreutils",
+   "expect": [
+    [
+     "get_tool"
+    ]
+   ],
+   "got": [
+    "open_thing"
+   ],
+   "verdict": "wrong",
+   "asked": [],
+   "seconds": 10.6,
+   "state": "done"
+  },
+  {
+   "request": "please download the coreutils tools",
+   "expect": [
+    [
+     "get_tool"
+    ]
+   ],
+   "got": [
+    "open_thing"
+   ],
+   "verdict": "wrong",
+   "asked": [],
+   "seconds": 1.6,
+   "state": "done"
+  },
+  {
+   "request": "i want grep on this computer, download it",
+   "expect": [
+    [
+     "get_tool"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "wrong",
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done"
+  },
+  {
+   "request": "go ahead and install coreutils",
+   "expect": [
+    [
+     "get_tool"
+    ]
+   ],
+   "got": [
+    "do_command",
+    "open_thing"
+   ],
+   "verdict": "wrong",
+   "asked": [],
+   "seconds": 2.6,
+   "state": "done"
+  },
+  {
+   "request": "download the tool called tac",
+   "expect": [
+    [
+     "get_tool"
+    ]
+   ],
+   "got": [
+    "open_thing"
+   ],
+   "verdict": "wrong",
+   "asked": [],
+   "seconds": 1.5,
+   "state": "done"
+  },
+  {
+   "request": "can visionclaw download sha256sum",
+   "expect": [
+    [
+     "get_tool"
+    ]
+   ],
+   "got": [
+    "downloads_info"
+   ],
+   "verdict": "wrong",
+   "asked": [],
+   "seconds": 0.7,
+   "state": "done"
+  },
+  {
+   "request": "fetch the unix command line tools from microsoft",
+   "expect": [
+    [
+     "get_tool"
+    ]
+   ],
+   "got": [
+    "open_website"
+   ],
+   "verdict": "wrong",
+   "asked": [],
+   "seconds": 0.8,
+   "state": "done"
+  },
+  {
+   "request": "remove grep",
+   "expect": [
+    [
+     "remove_tool"
+    ]
+   ],
+   "got": [
+    "press_keys"
+   ],
+   "verdict": "wrong",
+   "asked": [],
+   "seconds": 0.6,
+   "state": "done"
+  },
+  {
+   "request": "uninstall coreutils",
+   "expect": [
+    [
+     "remove_tool"
+    ]
+   ],
+   "got": [
+    "open_thing"
+   ],
+   "verdict": "wrong",
+   "asked": [],
+   "seconds": 1.1,
+   "state": "done"
+  },
+  {
+   "request": "remove the tools you downloaded",
+   "expect": [
+    [
+     "remove_tool"
+    ]
+   ],
+   "got": [
+    "remove_guides"
+   ],
+   "verdict": "wrong",
+   "asked": [],
+   "seconds": 1.0,
+   "state": "done"
+  },
+  {
+   "request": "get rid of the coreutils again",
+   "expect": [
+    [
+     "remove_tool"
+    ]
+   ],
+   "got": [
+    "other",
+    "other"
+   ],
+   "verdict": "wrong",
+   "asked": [],
+   "seconds": 17.8,
+   "state": "done"
+  },
+  {
+   "request": "delete the tools visionclaw installed",
+   "expect": [
+    [
+     "remove_tool"
+    ]
+   ],
+   "got": [
+    "remove_made"
+   ],
+   "verdict": "wrong",
+   "asked": [],
+   "seconds": 1.1,
+   "state": "done"
+  },
+  {
+   "request": "take grep off my computer",
+   "expect": [
+    [
+     "remove_tool"
+    ]
+   ],
+   "got": [
+    "open_thing"
+   ],
+   "verdict": "wrong",
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done"
+  },
+  {
+   "request": "i don't need the downloaded tools any more, remove them",
+   "expect": [
+    [
+     "remove_tool"
+    ]
+   ],
+   "got": [
+    "remove_guides"
+   ],
+   "verdict": "wrong",
+   "asked": [],
+   "seconds": 2.0,
+   "state": "done"
+  },
+  {
+   "request": "uninstall the command line tools you installed",
+   "expect": [
+    [
+     "remove_tool"
+    ]
+   ],
+   "got": [
+    "other",
+    "do_command"
+   ],
+   "verdict": "asked",
+   "asked": [
+    "The model is not sure how to do this: \"uninstall the command line tools you installed\". Its concern: The plan incorrectly assumes there are exactly six tools to uninstall and hardcodes steps for removing them one by one, which fails if the number of installed tools is different. Which plan should be used?"
+   ],
+   "seconds": 27.6,
+   "state": "done"
+  },
+  {
+   "request": "is grep on this computer",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done"
+  },
+  {
+   "request": "is jq installed on this pc",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done"
+  },
+  {
+   "request": "what can i use instead of grep",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "nvda_question"
+   ],
+   "verdict": "wrong",
+   "asked": [],
+   "seconds": 0.6,
+   "state": "done"
+  },
+  {
+   "request": "what's the closest thing to sed on this computer",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done"
+  },
+  {
+   "request": "is there anything like awk here",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "nvda_question"
+   ],
+   "verdict": "wrong",
+   "asked": [],
+   "seconds": 0.5,
+   "state": "done"
+  },
+  {
+   "request": "what's the alternative to curl on this pc",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done"
+  },
+  {
+   "request": "which tool that i already have is most similar to wget",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "nvda_question"
+   ],
+   "verdict": "wrong",
+   "asked": [],
+   "seconds": 0.5,
+   "state": "done"
+  },
+  {
+   "request": "what does the tac tool do",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "nvda_question"
+   ],
+   "verdict": "wrong",
+   "asked": [],
+   "seconds": 0.6,
+   "state": "done"
+  },
+  {
+   "request": "what is the nl command for",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "nvda_question"
+   ],
+   "verdict": "wrong",
+   "asked": [],
+   "seconds": 0.6,
+   "state": "done"
+  },
+  {
+   "request": "use grep to find the lines that mention budget in my work folder",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done"
+  },
+  {
+   "request": "grep for dentist in my documents folder",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.0,
+   "state": "done"
+  },
+  {
+   "request": "with sha256sum, what's the checksum of firmware.bin",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done"
+  },
+  {
+   "request": "run wc on report.txt",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "open_thing"
+   ],
+   "verdict": "asked",
+   "asked": [
+    "VisionClaw is not sure what you mean by \"run wc on report.txt\". What should it do?"
+   ],
+   "seconds": 1.4,
+   "state": "done"
+  },
+  {
+   "request": "show me minutes.txt with the tac tool",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "open_thing"
+   ],
+   "verdict": "wrong",
+   "asked": [],
+   "seconds": 0.6,
+   "state": "done"
+  },
+  {
+   "request": "number the lines of draft.txt with nl",
+   "expect": [
+    [
+     "ps_look"
+    ]
+   ],
+   "got": [
+    "ps_look"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done"
+  },
+  {
+   "request": "download the speech model",
+   "expect": [
+    [
+     "get_voice"
+    ]
+   ],
+   "got": [
+    "get_voice"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 1.0,
+   "state": "done"
+  },
+  {
+   "request": "what can you download for me",
+   "expect": [
+    [
+     "downloads_info"
+    ]
+   ],
+   "got": [
+    "downloads_info"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 1.0,
+   "state": "done"
+  },
+  {
+   "request": "get the latest nvda developer guides",
+   "expect": [
+    [
+     "update_guides"
+    ]
+   ],
+   "got": [
+    "update_guides"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 1.1,
+   "state": "done"
+  },
+  {
+   "request": "remove the training material",
+   "expect": [
+    [
+     "remove_training"
+    ]
+   ],
+   "got": [
+    "remove_training"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 1.0,
+   "state": "done"
+  },
+  {
+   "request": "remove the developer guides",
+   "expect": [
+    [
+     "remove_guides"
+    ]
+   ],
+   "got": [
+    "remove_guides"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 1.0,
+   "state": "done"
+  },
+  {
+   "request": "delete the speech model",
+   "expect": [
+    [
+     "remove_voice"
+    ]
+   ],
+   "got": [
+    "remove_voice"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.8,
+   "state": "done"
+  },
+  {
+   "request": "check for updates",
+   "expect": [
+    [
+     "update_visionclaw"
+    ]
+   ],
+   "got": [
+    "update_visionclaw"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done"
+  },
+  {
+   "request": "find my file called budget",
+   "expect": [
+    [
+     "files"
+    ]
+   ],
+   "got": [
+    "files"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.7,
+   "state": "done"
+  },
+  {
+   "request": "delete report.txt",
+   "expect": [
+    [
+     "file_task"
+    ]
+   ],
+   "got": [
+    "file_task"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done"
+  },
+  {
+   "request": "open the downloads folder",
+   "expect": [
+    [
+     "open_thing"
+    ]
+   ],
+   "got": [
+    "open_thing"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done"
+  },
+  {
+   "request": "how do i install grep on windows",
+   "expect": [
+    [
+     "explain_keys",
+     "nvda_question"
+    ]
+   ],
+   "got": [
+    "explain_keys"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.8,
+   "state": "done"
+  },
+  {
+   "request": "what tools does nvda have for reading tables",
+   "expect": [
+    [
+     "nvda_question",
+     "explain_keys"
+    ]
+   ],
+   "got": [
+    "nvda_question"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.8,
+   "state": "done"
+  },
+  {
+   "request": "walk me through this installer",
+   "expect": [
+    [
+     "step_through"
+    ]
+   ],
+   "got": [
+    "step_through"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done"
+  },
+  {
+   "request": "which add-ons do i have installed",
+   "expect": [
+    [
+     "nvda_info"
+    ]
+   ],
+   "got": [
+    "nvda_info"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.8,
+   "state": "done"
+  },
+  {
+   "request": "remove the notes on this program",
+   "expect": [
+    [
+     "forget_notes"
+    ]
+   ],
+   "got": [
+    "forget_notes"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done"
+  },
+  {
+   "request": "empty the recycle bin",
+   "expect": [
+    [
+     "empty_bin"
+    ]
+   ],
+   "got": [
+    "empty_bin"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 0.1,
+   "state": "done"
+  },
+  {
+   "request": "sort this column by date",
+   "expect": [
+    [
+     "click",
+     "press_keys",
+     "do_command",
+     "nvda_question",
+     "explain_keys",
+     "work_through"
+    ]
+   ],
+   "got": [
+    "other",
+    "press_keys"
+   ],
+   "verdict": "wrong",
+   "asked": [],
+   "seconds": 26.7,
+   "state": "done"
+  },
+  {
+   "request": "find the download button",
+   "expect": [
+    [
+     "click"
+    ]
+   ],
+   "got": [
+    "click"
+   ],
+   "verdict": "right",
+   "asked": [],
+   "seconds": 1.6,
+   "state": "done"
+  }
+ ]
+}

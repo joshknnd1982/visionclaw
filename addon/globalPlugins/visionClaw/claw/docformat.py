@@ -161,6 +161,8 @@ HANGING_USUAL = 0.5
 # Said about a change that did not work, after its name.
 NO_SUCH_FONT = "Word on this computer has no font of that name"
 REFUSED = "Word refused it"
+# Why a change is not done where Word took it without an error and did not have it when it was read again.
+NOT_KEPT = "when Word was asked again afterwards, it did not have it"
 NOTHING_FOLLOWS = "nothing follows that heading"
 TOO_LONG_WHY = "the document has more paragraphs than VisionClaw goes through one by one"
 
@@ -478,6 +480,14 @@ def resultText(result):
 	if not result.get("ok"):
 		why = result.get("why") or "Word refused it"
 		return f"Not done, {change['text']}: {why}."
+	if result.get("unread"):
+		return f"{_doneText(result)} (not confirmed: Word did not say what it has when it was asked again)"
+	return _doneText(result)
+
+
+def _doneText(result):
+	change = result["change"]
+	what = change["what"]
 	if what == FIRST_LINE:
 		said = f"{change['text']}: {many(result.get('count', 0), 'paragraph')}"
 		if result.get("skipped"):

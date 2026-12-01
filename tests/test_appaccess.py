@@ -207,7 +207,29 @@ places = [place, A.placeFrom(font, A.windowId("#32770", "Font", NOTEPAD), "Font"
 text = A.planText(ordered, scope, places, moved)
 assert text.startswith("The plan for the program notepad, from the 2 windows VisionClaw has learned, has 5 steps: 3 to make, "
 	"1 made and 1 that no add-on can fix."), text
-assert "2 steps that what you asked VisionClaw to remember is about come first." in text
+# A plain sentence. Heard inside NVDA on 2026-11-24: "Steps that what you asked VisionClaw to remember is about come first."
+assert "2 steps are about what you asked VisionClaw to remember, so they come first." in text, text
+assert "1 step is about what you asked VisionClaw to remember, so it comes first." in A.planText(ordered, scope, places, 1)
+moving = A.learnedText(place, scope, options.findings, [], ordered, places, memoryMoved=2)
+assert "Steps about what you asked VisionClaw to remember come first." in moving, moving
+for said in (text, moving):
+	assert "that what" not in said and "remember is about" not in said, said
+# Only what NVDA's log says about the program being learned is said after its window. Found inside NVDA on 2026-11-24: a
+# line about a password field in Chrome was said after a window of Notepad was learned. The lines are NVDA's log as
+# skilllog.lines says them, which name a program as claw/nvdalog.py does.
+logged = [
+	"From NVDA's log, 8 minutes ago: The edit field \"Password\" in the program chrome: window class "
+	"Chrome_RenderWidgetHostHWND, shown through IAccessible2.",
+	"From NVDA's log, just now: NVDA's support for the program notepad had an error.",
+	"From NVDA's log, 2 minutes ago: The button \"Close Tab\" in the program notepad: shown through UI Automation.",
+	"From NVDA's log, 1 minute ago: NVDA was frozen for 3 seconds.",
+	"From NVDA's log, 1 minute ago: The edit field \"Notepad\" in the program chrome: window class Chrome_WidgetWin_1.",
+	"From NVDA's log, 1 minute ago: NVDA's support for the program notepad++ had an error.",
+]
+kept = A.programLines(logged, ["notepad", "Microsoft Notepad"])
+assert kept == logged[1:3], kept
+assert A.programLines(logged, []) == [] and A.programLines([], NOTEPAD) == []
+assert A.programLines(logged, ["Chrome"], limit=1) == [logged[0]]
 assert "1. To make: Buttons without a name are called Bold. In the window Font." in text, text
 assert "Made: NVDA+alt+1 presses Bold, wherever you are. In the window Font." in text, text
 assert "No add-on can fix this: 3 controls have a name that says nothing, such as \"details\". Read the text before one to learn " \
@@ -313,5 +335,60 @@ assert "programHelp" in prompts.aboutFound(found) and prompts.PROGRAM_HELP in pr
 assert "programHelp" not in prompts.aboutFound("From the program notepad: Control+S saves.")
 assert "programHelp" in prompts.PARTS and prompts.DEFAULTS["programHelp"] == prompts.PROGRAM_HELP
 assert fixes.MAX_FIXES >= 80
+
+# --- What the Follower says by itself is written to VisionClaw's log and kept, to be heard again ---
+# Found inside NVDA on 2026-11-25: the Follower said a sentence about a window it learned by itself, nothing wrote it down,
+# and the owner could not find out what he had heard. Its tools need NVDA (tests/test_nvda_stub.py runs them); here only
+# what it says, with stand-ins for what appaccesstools imports and for the inspection.
+import builtins  # noqa: E402
+import sys  # noqa: E402
+import threading  # noqa: E402
+import time  # noqa: E402
+import types  # noqa: E402
+
+
+def _safe(fn, default=None):
+	try:
+		return fn()
+	except Exception:
+		return default
+
+
+builtins._ = getattr(builtins, "_", None) or (lambda text: text)
+for name, attributes in (
+		("addonHandler", {"initTranslation": lambda: None}), ("api", {}), ("config", {"conf": {}}),
+		("wx", {"CallLater": lambda ms, fn, *args: types.SimpleNamespace(Stop=lambda: None)}),
+		("visionClaw.accesstools", {"MAX_NAMES_BY_LOOKING": 3, "_windowNodes": lambda waiting, window: [],
+			"Inspection": lambda *args: types.SimpleNamespace(), "_situation": lambda: (None, None, None, "", "")}),
+		("visionClaw.fixruntime", {}), ("visionClaw.scratchtools", {}),
+		("visionClaw.nvdatools", {"UserSaidNo": type("UserSaidNo", (Exception,), {}), "_safe": _safe,
+			"onMain": lambda fn, *args, **kwargs: fn(*args, **kwargs)})):
+	module = types.ModuleType(name)
+	module.__dict__.update(attributes)
+	sys.modules.setdefault(name, module)
+from visionClaw import appaccesstools  # noqa: E402
+
+said = "VisionClaw learned this dialog of mixer: 1 problem, 1 step for it in the plan."
+heard, logged = [], []
+realLog, realFollowed = appaccesstools.debuglog.log, appaccess.followedText
+appaccesstools.debuglog.log = lambda area, text: logged.append((area, text))
+appaccesstools.isFollowed = lambda plugin, scope: True
+appaccesstools.mapOf = lambda plugin, scope: ([types.SimpleNamespace(key=lambda: "a window learned before")], [])
+appaccesstools._setting = lambda: appaccess.FOLLOW_TELL
+appaccesstools.remember = lambda plugin, waiting, found, how=None, deep=True: ("Routing", [], [], 0, False)
+appaccess.followedText = lambda *args: said
+try:
+	follower = appaccesstools.Follower(types.SimpleNamespace(), heard.append, threading.Event())
+	follower._learn(follower._generation, ({"app": "mixer"}, appaccess.windowId("JUCE_1a", "Routing", ["mixer"]), "Routing",
+		"dialog", None), threading.Event())
+finally:
+	appaccesstools.debuglog.log, appaccess.followedText = realLog, realFollowed
+assert heard == [said], heard
+assert any(area == "appaccess" and said in text for area, text in logged), f"the sentence said by itself is in VisionClaw's log: {logged}"
+assert said in follower.toldText() and follower.toldText(since=time.time() + 60) == "", follower.toldText()
+# A sentence that could not be said is still written down, and nothing reaches NVDA.
+broken = appaccesstools.Follower(types.SimpleNamespace(), lambda text: 1 / 0, threading.Event())
+broken.tell(said)
+assert said in broken.toldText()
 
 print("test_appaccess: OK")

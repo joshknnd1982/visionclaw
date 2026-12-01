@@ -15,7 +15,14 @@ from . import computer, controls, dates, debuglog, direct, gamepad, guide, memor
 from . import docformat, focus, humancheck, images, paper, seats, shopping, versions, wizard
 from . import diagnose, nvdalog, scratchpad
 from . import appaccess
+from . import infront
+from . import windowlearn
 from . import placing
+from . import psabilities
+from . import skillchain
+from . import learnrules
+from . import lastresort
+from . import engines
 from .llm import LLMError, clip, uncut
 from .task import Step
 from .tools import ANSWER
@@ -218,6 +225,15 @@ RECIPES = {
 		"plan the fixes for every accessibility problem of the whole program; or say which of its windows are known or what "
 		"the plan is, keep or stop learning its windows as the user moves to them, or forget them",
 		("learn_program",)),
+	# How the window, dialog or page in front is laid out, learned quickly from its picture or deeply from NVDA's
+	# objects, and told for someone who works with the keyboard (claw/windowlearn.py): plain code reads it from the words.
+	"learn_layout": (
+		"learn and say how this window is laid out",
+		"say how the window, dialog or web page in front is laid out for someone who uses the keyboard: its parts, what is "
+		"in each, its keyboard shortcuts, where a named thing is and what is next to it; learned quickly from its picture "
+		"or deeply by asking the screen reader about every control; also a tour of it part by part, what changed in it, "
+		"or forgetting what was learned of it",
+		("learn_layout",)),
 	"fix_program": (
 		"make the planned fixes for every window of this program",
 		"make a whole program or website accessible: learn the window the user is in, then make every fix planned for all "
@@ -247,6 +263,31 @@ RECIPES = {
 		"look for a newer version of VisionClaw",
 		"look for a newer version of VisionClaw itself, the add-on, and get it; check whether VisionClaw is up to date",
 		("check_update",)),
+	# The engine the models run in, llama.cpp, and FFmpeg for its video (claw/engines.py, engineupdate.py). Read from
+	# the user's own words by plain code (engines.wish), offered only where the words ask for them, and then taken
+	# without a model. Whatever goes online or is downloaded is asked about first.
+	"engine_info": (
+		"say which engine runs the models",
+		"say which engine runs VisionClaw's models: llama.cpp's server, its build and version, where it came from and "
+		"where it is, FFmpeg for video, and the other engines on this computer",
+		("engine_info",)),
+	"update_engine": (
+		"look for a newer engine, and get it",
+		"look for a newer build of llama.cpp, the engine that runs VisionClaw's models, with every DLL that comes with "
+		"it, and get it after a question; tested with the user's models before it is used",
+		("check_engine",)),
+	"engine_back": (
+		"go back to the engine before",
+		"go back to the engine VisionClaw used before the one in use, after a question",
+		("engine_back",)),
+	"get_ffmpeg": (
+		"download FFmpeg for video, after asking",
+		"download FFmpeg, which the engine uses for video, from FFmpeg-Builds on GitHub, after a question",
+		("get_ffmpeg",)),
+	"remove_engine": (
+		"remove old engines or FFmpeg",
+		"remove engines VisionClaw downloaded and no longer uses, or the FFmpeg it downloaded, after a question",
+		("remove_engine",)),
 	"update_guides": (
 		"download the latest NVDA developer guides",
 		"download the latest NVDA developer guide and add-on development guide from the internet, for the models "
@@ -620,6 +661,133 @@ RECIPES = {
 		"on a shop's page, choose a size, colour, storage or style option by its name or by its measured colour, or "
 		"say which option is chosen now",
 		("pick_option",)),
+	# PowerShell with the user's final say (docs/skillschain.md, Parts 02 and 03). Each of these is read from the
+	# user's own words by plain code (claw/psabilities.py, wish), is offered only where the words ask for it, and
+	# is then taken without a model. No model writes PowerShell: an ability's fixed text is filled in by plain code,
+	# and every script is checked, said in plain words and asked about before it runs (claw/psflow.py).
+	"ps_look": (
+		"find something out with a command",
+		"find something out on this computer through a command that only looks: lines that hold a word in the files of "
+		"a folder, how many lines a file has, its first or last lines, how two files differ, a checksum, how much room "
+		"a folder takes and its largest files, which services run, what starts with Windows, which updates are installed",
+		("ps_look",)),
+	"run_powershell": (
+		"do something with a command, after asking",
+		"do something on this computer through a command that changes something, said in plain words and asked about "
+		"first: pack a folder into a zip file, save or copy what was found into a file or to the clipboard, or, where "
+		"the user asks for PowerShell, make a folder or a text file or add a line to one",
+		("ps_do",)),
+	"ps_script": (
+		"run a PowerShell script you wrote out",
+		"run a PowerShell script the user wrote out themselves after the words run this PowerShell, once plain code "
+		"has said what it does and the user has said yes",
+		("ps_run",)),
+	"ps_write": (
+		"have a short PowerShell script written for something",
+		"have a short PowerShell script written and run for something that none of VisionClaw's abilities does, where "
+		"the user asks for a PowerShell script or command to be written or names PowerShell as the means; it is "
+		"written one small piece at a time, checked, said in plain words and asked about before it runs, and tried "
+		"again another way where it does not work",
+		("ps_write",)),
+	"ps_history": (
+		"say which PowerShell scripts were run",
+		"say which PowerShell scripts VisionClaw ran, what each did and how it ended, or read out the script itself",
+		("ps_history",)),
+	"ps_forget": (
+		"delete the history of PowerShell runs",
+		"delete the history of the last PowerShell run, or of all of them",
+		("ps_forget",)),
+	"ps_keep": (
+		"keep the last PowerShell script under a name",
+		"keep the script of the last PowerShell run under a name the user gives",
+		("ps_keep",)),
+	"ability_info": (
+		"say what VisionClaw can do with commands",
+		"say what VisionClaw can do through PowerShell and its own small tools on this computer",
+		("ps_abilities",)),
+	# Tools that can be downloaded (docs/skillschain.md, Part 04). Read from the user's own words by plain code
+	# (claw/toolpacks.py, wish), offered only where the words ask for them, and then taken without a model.
+	"tools_info": (
+		"say which tools VisionClaw downloaded",
+		"say which command-line tools VisionClaw downloaded or installed, how much room they take, when each was last "
+		"used, and which it can download",
+		("tools_info",)),
+	"get_tool": (
+		"download a command-line tool, after asking",
+		"download and install a command-line tool the user names, such as grep, from VisionClaw's own catalog, after a "
+		"question that says what it is, where it comes from, what it changes on the computer and how to remove it",
+		("get_tool",)),
+	"remove_tool": (
+		"remove a tool VisionClaw downloaded",
+		"remove a command-line tool or tool pack that VisionClaw downloaded or installed, after a question",
+		("remove_tool",)),
+	# Native deep-query helpers, VisionClaw's last resort (claw/lastresort.py, claw/native.py; docs/skillschain.md,
+	# Part 10). Read from the user's own words by plain code (lastresort.wish), offered only where the words name a
+	# native helper, and then taken without a model. Whatever is run or built is asked about every time.
+	"native_look": (
+		"look deeper with a native helper, as a last resort",
+		"run one of VisionClaw's small native helper programs on the window in front, after a question: it looks deeper "
+		"through UI Automation, MSAA and the window's own controls, and changes nothing",
+		("native_look",)),
+	"native_info": (
+		"say which native helpers VisionClaw has",
+		"say which native helper programs VisionClaw has, what each looks at, when it was last used and how to remove it",
+		("native_info",)),
+	"native_remove": (
+		"remove a native helper",
+		"remove one of VisionClaw's native helper programs, or all of them, after a question; or turn one back on",
+		("native_remove",)),
+	"native_build": (
+		"write a new native helper, as a last resort",
+		"have the model for hard cases write a new native helper program and build it on this computer, after three "
+		"questions",
+		("native_build",)),
+	# Chains of skills (claw/skillchain.py; docs/skillschain.md, Part 06). Read from the user's own words by plain code
+	# (skillchain.wish), offered only where the words ask about VisionClaw's chains, and then taken without a model.
+	# Running a chain is no job of its own: the orchestrator does it, where the words start or name one.
+	"chain_info": (
+		"say which chains VisionClaw has, or what one does",
+		"say which chains of steps VisionClaw has, or what one of them does, step by step",
+		("chain_info",)),
+	"add_chain": (
+		"make a new chain of steps",
+		"make a new chain: the steps the user says, one after the other, kept under a name and run when the user asks "
+		"for the chain; nothing is run now",
+		("save_chain",)),
+	"manage_chain": (
+		"delete, turn off or turn on a chain",
+		"delete one of the user's chains, or turn a chain off or on",
+		("manage_chain",)),
+	# What VisionClaw learned by itself (claw/curator.py, claw/learnrules.py; docs/skillschain.md, Part 11). Read from
+	# the user's own words by plain code (learnrules.wish), offered only where the words ask about it, and then taken
+	# without a model.
+	"learned_info": (
+		"say what VisionClaw learned by itself",
+		"say what VisionClaw learned by itself: what it noticed about the user, instructions for its answers, skills and "
+		"chains it kept, lines it wrote down",
+		("learned_info",)),
+	"undo_learning": (
+		"forget something VisionClaw learned by itself",
+		"forget something VisionClaw learned by itself, or all of it, or what it just said it noticed because that is "
+		"wrong; or tidy what it learned",
+		("undo_learning",)),
+	"learn_level": (
+		"say or change how much VisionClaw learns by itself",
+		"say or change how much VisionClaw learns by itself: off, ask first, automatic and tell me, or quiet",
+		("learn_level",)),
+	"never_learn": (
+		"forbid or allow learning in a program or about a subject",
+		"forbid VisionClaw to learn by itself in a program or website or about a subject, allow it again, or say what "
+		"is forbidden",
+		("never_learn",)),
+	"learned_skills": (
+		"say, keep or delete the skills and chains VisionClaw learned",
+		"say which skills or chains VisionClaw learned by itself, make one the user's own, turn one off or on, or delete one",
+		("learned_skills",)),
+	"recall_explain": (
+		"say what VisionClaw used for its last answer",
+		"say what VisionClaw used for its last answer of what it remembers, wrote down or learned",
+		("recall_explain",)),
 	"pick_seat": (
 		"find and choose a seat on a seat map",
 		"on a seat map, find the free seats that fit what the user wants (window, aisle, front, a row), say the best "
@@ -690,6 +858,12 @@ _HINTS = (
 	# A whole program made accessible window after window (claw/appaccess.py), only where its words say the whole program,
 	# every window, this window too, the plan, or learning the windows. Before the inspection of one window and the notes
 	# from the internet, which "fix", "accessible" and "learn" would otherwise set off.
+	# How what is in front is laid out, learned quick or deep (claw/windowlearn.py): only where the words name a mode
+	# with the learning, the layout, a tour, the keys or the relations of what is in front, where a named thing is or
+	# what is next to it. Before the whole-program job, which "learn this window" alone stays with: "deep learn this
+	# window" names a mode. Before everything a word like "where", "slider" or "button" sets off below: "where is the
+	# volume slider" pointed at dragging it, and "where is the save button in this window" at clicking it.
+	("learn_layout", windowlearn.asks),
 	("fix_program", appaccess.makes),
 	("program_access", lambda part: appaccess.wish(part) is not None),
 	# The jobs of docs/PLAN-ten-scenarios.md. Each has a function that reads what is asked from the user's own
@@ -1058,6 +1232,35 @@ _HINTS = (
 # The patterns that only say that the words ask something or name something shown. Pointing elsewhere than a
 # model's choice, they are too weak to question it (`challenger`).
 _WEAK = frozenset((_DESCRIBE_ANY, _QUESTION_ANY, _QUESTION_START))
+# PowerShell jobs (claw/psabilities.py): first of all, each only where plain code reads it from the user's own
+# words. A script handed over ("run this PowerShell: ..."), the history of runs, what VisionClaw can do with
+# commands, and an ability: where the words name PowerShell as the means, or have an ability's own starting words
+# together with what it must be told (a file's name, a folder, a service). Kept narrow, because these stand before
+# every older job: tests/test_psabilities.py fails when a known or evaluation request of the older sets is taken.
+# Someone who is stuck and asks to be led through a program is led (work_through), whatever its words name.
+# A how-question or a why-question is answered, and nothing is run: it is no PowerShell job (asksHowOrWhy, below).
+_HINTS = tuple(
+	(job, (lambda part, job=job: psabilities.jobOf(part) == job and not guide.asks(part) and not asksHowOrWhy(part)))
+	for job in psabilities.JOBS) + _HINTS
+# A request about VisionClaw's native helpers (claw/lastresort.py): one used on the window in front, which there are,
+# one removed, a new one written. Only where the user's own words name a native helper: a helper is the last resort,
+# and no model is ever offered one for anything else. Before the PowerShell jobs: "remove the uia tree helper" names
+# no tool that was downloaded.
+_HINTS = tuple((job, (lambda part, job=job: lastresort.jobOf(part) == job)) for job in lastresort.JOBS) + _HINTS
+# A request about the engine that runs the models, or FFmpeg for it (claw/engines.py): which it is, a newer build, going
+# back, FFmpeg, removing old ones. Before VisionClaw's own update, which "update visionclaw's engine" would otherwise set
+# off, and before the tools that can be downloaded, which "download ffmpeg" names. Kept narrow: tests/test_engines.py
+# fails when a known or evaluation request is taken.
+_HINTS = tuple((job, (lambda part, job=job: engines.jobOf(part) == job)) for job in engines.JOBS) + _HINTS
+# A request about VisionClaw's own chains (claw/skillchain.py): which there are, what one does, a new one made in
+# words, one turned off or deleted. Before everything else: "make a chain that checks the recycle bin, then reads the
+# system tray" names other jobs in every clause, and must be kept, never run.
+_HINTS = tuple((job, (lambda part, job=job: skillchain.jobOf(part) == job)) for job in skillchain.JOBS.values()) + _HINTS
+# A request about what VisionClaw learned by itself (claw/learnrules.py): what it learned, forgetting it, how much it
+# learns, where it never does, its learned skills, what it used for an answer. Before everything else: "forget what
+# you learned about the tray" names other jobs' words, and "that is wrong" right after VisionClaw said what it noticed
+# is about that.
+_HINTS = tuple((job, (lambda part, job=job: learnrules.jobOf(part) == job)) for job in learnrules.JOBS.values()) + _HINTS
 # An NVDA setting changed for one program only stays with change_setting: "turn off the typing echo only in this
 # program" is no control inside the program.
 _FOR_ONE_PROGRAM = (OTHER, "change_setting", "nvda_question", "explain_keys", "work_control", "drag", "scroll")
@@ -1147,7 +1350,13 @@ _ANSWERS = (
 	# "Why did my last request fail", "what did you write on the scratchpad about the mixer": answered by these jobs.
 	"own_errors", "ask_scratchpad", "scratchpad", "own_fixes",
 	# "Why did NVDA crash", "how do I turn on NVDA's log": answered from NVDA's log and where its level is set.
-	"nvda_log")
+	"nvda_log",
+	# "What are the keys of this window", "how are the controls in this window related": answered from the window's layout.
+	"learn_layout",
+	# "How does the chain find and read work": answered from the chain's own file.
+	"chain_info",
+	# "What did you learn", "how much do you learn by yourself", "what did you use for that": answered by these jobs.
+	"learned_info", "learn_level", "recall_explain", "learned_skills", "never_learn", "undo_learning")
 
 
 _TURNED_THING = re.compile(r"\b(knobs?|dials?|faders?|sliders?|rotary)\b", re.IGNORECASE)
@@ -1207,10 +1416,20 @@ def hint(part, before=None):
 	# A named control of the program in front: where the words say "in this program", or right after a click or
 	# another control there. What can hardly mean anything else, as the computer's own volume, stays what it is.
 	if (found in (OTHER, "change_setting", "click", "drag", "work_control", "nvda_question", "scroll")
-			and (controls.inApp(part) or before in _INSIDE) and controls.wish(part) is not None
+			and (controls.inApp(part) or before in _INSIDE) and controlWish(part, before) is not None
 			and not profiles.everywhere(part)):
 		return "set_control"
 	return found
+
+
+def controlWish(part, before=None):
+	"""controls.wish, where a choice in a combo box by an option's name counts only where the words say the program in
+	front is meant, or right after a click there and the words name nothing of NVDA's own: "switch my speech synthesizer
+	to espeak" and "change the keyboard layout to laptop" alone are NVDA's settings, not a combo box of the program."""
+	wished = controls.wish(part)
+	if wished is None or wished["what"] != controls.CHOOSE or controls.inApp(part):
+		return wished
+	return wished if before in _INSIDE and not _NVDAS_OWN.search(part) else None
 
 
 def strongly(part, before=None):
@@ -1310,7 +1529,8 @@ _QUESTION = re.compile(r"^\s*(what|which|who|where|when|how|is|are|do|does|can|c
 _REPORTS = re.compile(r"^\s*(?:please\s+)?(tell|say|read|describe|report|list|summari[sz]e|count)\b", re.IGNORECASE)
 # What only looks: a report joined to it by "and" is about what was looked at, and stays with it.
 _LOOKS = ("read_place", "describe", "read_text", "where_am_i", "about_focus", "check_access", "page_outline", "explore_page", "form_trouble", "web_page", "nvda_question", "explain_keys",
-	"look_picture", "check_layout")
+	"look_picture", "check_layout", "ps_look", "ps_history", "ability_info", "tools_info", "native_look", "native_info",
+	"learn_layout")
 # Recipes whose words are the user's own text, which may hold commas and "and" of its own.
 _WHOLE = ("learn_app", "write_addon", "add_skill", "add_fix", "work_through", "teach_words", "step_through", "format_document", "pick_seat",
 	"human_check", "look_picture",
@@ -1321,15 +1541,37 @@ _WHOLE = ("learn_app", "write_addon", "add_skill", "add_fix", "work_through", "t
 	"nvda_log",
 	# "Learn all about this window, make a plan to fix its issues, then fix them" is one job for the whole program.
 	"program_access", "fix_program",
+	# "Just look at this window and tell me how it's laid out" and "query every object in this window, and tell me how
+	# they relate" are each one thing about one window, said in two clauses.
+	"learn_layout",
 	# One question about the control the user is on, in several clauses: "what's the focused control and what does it
 	# do" was split by the model and "what does it do" looked up alone (tests/eval/requests5.json, 2026-11-19).
 	# claw/focus.py takes no request that also asks for something to be done.
 	"about_focus",
 	# "Open the Advanced dialog, go to page two and put me in the Proxy field" is one place, said in three clauses.
-	"go_to_control")
+	"go_to_control",
+	# A script the user wrote out is their own text, with semicolons, pipes and "and" of its own. What a script that
+	# is to be written must do is said in clauses too, and is read into its pieces by claw/pswriter.py.
+	"ps_script", "ps_keep", "ps_write",
+	# "I want grep on this computer, download it" and "I don't need the downloaded tools any more, remove them" are
+	# each one thing, said in two clauses.
+	"tools_info", "get_tool", "remove_tool",
+	# "Nothing else worked, so use the native helper on this window, and tell me which layer knows what" is one look;
+	# what a new helper must report is said in clauses.
+	"native_look", "native_info", "native_remove", "native_build",
+	# "Make a chain that checks the recycle bin, then reads the system tray, then tells me the time" is one chain to be
+	# kept, said in three clauses.
+	"chain_info", "add_chain", "manage_chain",
+	# "Forget what you learned about notepad, and about the tray" is one thing to forget, said in two clauses.
+	"learned_info", "undo_learning", "learn_level", "never_learn", "learned_skills", "recall_explain",
+	# "Update the engine and all the DLLs that go with it, including what decodes video" is one thing.
+	) + engines.JOBS
 # Recipes that are kept whole where plain rules find nothing to split: their tools read the whole of what was said.
 # Where plain rules do split ("click the Medium size swatch, select the dark blue colour option"), each part stands.
-_WHOLE_UNSPLIT = ("fill_blank", "pick_option", "check_layout", "form_trouble")
+_WHOLE_UNSPLIT = ("fill_blank", "pick_option", "check_layout", "form_trouble",
+	# An ability reads the whole of what was said: "are old.txt and new.txt the same or what's different between them"
+	# is one comparison. Split by the model, its second half went to a description (Qwen3.5 9B, requests-ps.json, 2026-11-20).
+	"ps_look", "run_powershell")
 # What is wrong, then one short wish about it that says "it" or "that": "..., make it stop", "..., fix that".
 _COMPLAINT = re.compile(
 	r"^(?!\s*(?:please\s+)?(?:can you\s+)?(?:open|close|click|press|type|turn|set|go|switch|start|find|read|tell|show)\b)"
@@ -1513,6 +1755,10 @@ def split(llm, role, request, note=""):
 	# split at "and take" each half went to learning (measured on the held-out set on 2026-11-18).
 	if whole in _WHOLE:
 		return [request]
+	# What an ability finds, sent on with "and": "list the biggest files in Downloads and save the list as a file" is
+	# one job of several links (claw/psabilities.py), not a search and a file made apart from it.
+	if whole in (psabilities.LOOK, psabilities.DO) and psabilities.pipelined(request):
+		return [request]
 	# "NVDA keeps saying every word I type, make it stop": what is wrong, then what to do about it. One request;
 	# split, each half changed the setting (measured on the second held-out set on 2026-11-18).
 	if _COMPLAINT.match(request):
@@ -1587,6 +1833,12 @@ def hinted(part, before=None):
 def decided(part, registry, before=None, facts=None):
 	"""The recipe for a part whose words can hardly mean anything else, or None: then no model is asked. facts: where
 	the user is, for the router; unknown decides nothing."""
+	# A request plain code read against the window in front (claw/infront.py, the owner on 2026-11-25): it names one
+	# thing of that window, so its job is known, whatever other job a word of the thing's name points to ("Logging
+	# level" is no request for NVDA's log, "Keyboard/Multitouch" no touch).
+	held = (facts or {}).get(infront.FACT)
+	if held and " ".join(str(part).split()).lower() == " ".join(str(held[0]).split()).lower() and held[1] in available(registry):
+		return held[1]
 	guess = hint(part, before)
 	if guess in available(registry) and (guess in _SURE or (guess == "open_thing" and computer.opensPlace(part))):
 		return guess
@@ -1630,7 +1882,16 @@ def offered(part, registry, facts=None, before=None, also=()):
 	said (claw/router.py). also: recipes that are offered whatever the router says: the jobs of the skills that
 	fit, and what worked before for a request like it (claw/planning.py)."""
 	recipes = available(registry)
-	return router.route(part, list(recipes), facts, before, hinted(part, before) | set(also), needsFor(part, before))
+	names = router.route(part, list(recipes), facts, before, hinted(part, before) | set(also), needsFor(part, before))
+	# A skill that fits may name a PowerShell job among its jobs (the owner, 2026-11-20: "all skills and skill combos
+	# can take advantage and use powershell if and when needed"); then it is offered, also where the request's own
+	# words name no ability. Only to the model that chooses: a plan a model writes itself does not get its tools.
+	names += [name for name in also if name in _SKILLS_MAY and name in recipes and name not in names]
+	return names
+
+
+# The PowerShell jobs a skill may lead to through its `uses`.
+_SKILLS_MAY = (psabilities.LOOK, psabilities.DO)
 
 
 def needsFor(part, before=None):
@@ -1638,7 +1899,7 @@ def needsFor(part, before=None):
 	of the program in front is offered where the words say so, or right after a click there: "turn off the
 	typing echo" alone is NVDA's own setting, and is not offered as a control of the program."""
 	inside = controls.inApp(part) or before in _INSIDE
-	return dict(_NEEDS, set_control=lambda part: controls.wish(part) if inside else None)
+	return dict(_NEEDS, set_control=lambda part: controlWish(part, before) if inside else None)
 
 
 def _choose(llm, role, part, context, recipes, names, guess, note, brief=""):
@@ -1686,7 +1947,7 @@ def classify(llm, role, part, context, registry, note="", before=None, facts=Non
 		if choice == OTHER and len(names) < len(recipes):
 			debuglog.log("router", f"Nothing among {len(names)} offered kinds fit {part!r}; all {len(recipes)} are offered once.")
 			choice = _choose(llm, role, part, context, recipes, list(recipes), guess, note, brief)
-		return fitted(choice, part, guess)
+		return fitted(choice, part, guess, also)
 	except (LLMError, KeyError):
 		return guess
 
@@ -1698,7 +1959,7 @@ _NEEDS = {
 	"turn_view": direct.turnOf, "power": computer.powerOf, "system_volume": computer.volumeOf,
 	"windows_part": lambda part: computer.windowsPart(part, loose=True),
 	"read_place": places.wish,
-	"set_control": controls.wish,
+	"set_control": controlWish,
 	"file_task": computer.fileTask,
 	"empty_bin": lambda part: computer.emptiesBin(part) or None,
 	"remove_program_settings": lambda part: profiles.removes(part) or None,
@@ -1729,15 +1990,33 @@ _NEEDS = {
 	# A whole program made accessible: only where plain code finds it in the words (claw/appaccess.py).
 	"program_access": appaccess.wish,
 	"fix_program": lambda part: True if appaccess.makes(part) else None,
+	# How what is in front is laid out: only where plain code finds it in the words (claw/windowlearn.py).
+	"learn_layout": windowlearn.wish,
 	# Being put somewhere, only where plain code finds a place in the words (claw/placing.py).
 	"go_to_control": placing.wish}
+# PowerShell jobs, only where plain code finds them in the words (claw/psabilities.py): so no model is offered them
+# for anything else, and a plan a model writes itself gets their tools only for a request that asks for them.
+# A how-question or a why-question is answered and nothing is run (_HOW, _WHY), so none of these is offered for one.
+_NEEDS.update({
+	job: (lambda part, job=job: True if psabilities.jobOf(part) == job and not guide.asks(part) and not asksHowOrWhy(part) else None)
+	for job in psabilities.JOBS})
+# Native helpers, the last resort: only where the user's own words name one (claw/lastresort.py). So no model is
+# ever offered a helper, and a plan a model writes itself never gets one.
+_NEEDS.update({job: (lambda part, job=job: True if lastresort.jobOf(part) == job else None) for job in lastresort.JOBS})
+# The engine and FFmpeg, likewise only where plain code finds them in the words (claw/engines.py).
+_NEEDS.update({job: (lambda part, job=job: True if engines.jobOf(part) == job else None) for job in engines.JOBS})
+# VisionClaw's own chains, likewise only where plain code finds them in the words (claw/skillchain.py).
+_NEEDS.update({job: (lambda part, job=job: True if skillchain.jobOf(part) == job else None) for job in skillchain.JOBS.values()})
+# What VisionClaw learned by itself, likewise only where plain code finds it in the words (claw/learnrules.py).
+_NEEDS.update({job: (lambda part, job=job: True if learnrules.jobOf(part) == job else None) for job in learnrules.JOBS.values()})
 # Recipes the words point to that can hardly mean anything else: locking and shutting down, the Recycle Bin, the
 # computer's own volume. Where the words point to one of them, it is taken, whatever a model chose. Each of
 # their tools asks the user before it changes anything.
 _SURE = ("power", "windows_part", "read_place", "empty_bin", "recycle_bin", "system_volume", "file_task", "pick_date", "work_through",
 	"teach_words", "step_through", "fill_blank", "format_document", "check_layout", "human_check", "pick_seat", "pick_option",
 	"look_picture", "about_focus", "version_info", "scratchpad", "ask_scratchpad", "own_errors", "fix_self", "own_fixes",
-	"nvda_log", "program_access", "fix_program", "go_to_control")
+	"nvda_log", "program_access", "fix_program", "go_to_control", "learn_layout") + psabilities.JOBS + tuple(skillchain.JOBS.values()) + tuple(
+	learnrules.JOBS.values()) + lastresort.JOBS + engines.JOBS
 
 
 # Words that only ask something, at the start: a question, or "tell me". Asked of nothing on the screen and fitting no
@@ -1748,12 +2027,12 @@ _ASKED = re.compile(
 	re.IGNORECASE)
 
 
-def fitted(choice, part, guess):
+def fitted(choice, part, guess, also=()):
 	"""A model's choice of recipe, corrected where plain code can tell that it cannot be meant: then what the
 	words point to is taken. Measured with Qwen3.5 9B and Qwen2.5 Coder 1.5B on 2026-11-18: "press and hold the
 	New Game button for 2 seconds" was sent to the click at the right moment by both, twice."""
 	needs = _NEEDS.get(choice)
-	if needs is not None and needs(part) is None and guess != choice:
+	if needs is not None and needs(part) is None and guess != choice and not (choice in _SKILLS_MAY and choice in also):
 		return guess
 	# A question the model finds no job for is looked up, not planned freely: a small model plans a question badly, and
 	# a free plan for "what's 15 times 12" clicked a search result and ended in a question to the user (Qwen3.5 4B,
@@ -1791,7 +2070,7 @@ def quickTriage(request):
 		"kind": recipes[0],
 		"complexity": complexity(recipes),
 		"needs_vision": any(r in ("describe", "click", "make_hotkey", "read_text", "fix_access", "check_access", "touch", "pressure",
-			"look_picture", "human_check", "program_access", "fix_program") for r in recipes),
+			"look_picture", "human_check", "program_access", "fix_program", "learn_layout") for r in recipes),
 		"needs_code": "write_addon" in recipes,
 	}
 

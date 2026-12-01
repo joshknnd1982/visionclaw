@@ -27,6 +27,7 @@ from .guides import toMarkdown
 from .knowledge import sections
 from .llm import LLMError, clip
 from .memory import words
+from . import safewrite
 
 # Wikipedia says what a program is, and Wikidata gives the address of its own website and of its manual.
 # These two are asked through the doors they keep open for programs, and nothing else is.
@@ -573,10 +574,7 @@ class Notes:
 
 	def save(self, ident, text):
 		os.makedirs(self.folder, exist_ok=True)
-		tmp = self.path(ident) + ".tmp"
-		with open(tmp, "w", encoding="utf-8") as f:
-			f.write(text)
-		os.replace(tmp, self.path(ident))
+		safewrite.writeText(self.path(ident), text, encoding="utf-8")
 		return self.path(ident)
 
 	def read(self, ident):
@@ -585,6 +583,10 @@ class Notes:
 				return f.read()
 		except OSError:
 			return ""
+
+	def holds(self, ident, text):
+		"""Looked at again after save(): whether the file on the disk holds exactly this text."""
+		return bool(text) and self.read(ident).replace("\r\n", "\n") == str(text).replace("\r\n", "\n")
 
 	def listed(self):
 		"""The notes there are: (file name without its ending, the program's name, the day, how many notes)."""

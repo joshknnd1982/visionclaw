@@ -19,6 +19,8 @@ import re
 from . import spots
 
 LINE, BOX = "line", "box"
+# A printed radio button: a circle or a bubble to fill in, on a paper form (2026-11-24, spots.circles).
+RADIO = "radio"
 FIRST, LAST = "first", "last"
 # What of the user's own can be typed, and how memories word it (claw/memories.py turns "my" into "your").
 NAME, EMAIL, PHONE, ADDRESS, DATE, INITIALS = "name", "email address", "phone number", "address", "date", "initials"
@@ -36,6 +38,7 @@ _READS = re.compile(
 	r"\b(read (?:me|this|that|the|out|it)|reading|current line|next line|previous line|first line|last line|line by line|"
 	r"line numbers?|line \d+|commands?|hot ?keys?|shortcuts?|a key|key that|coach|command line)\b", re.IGNORECASE)
 _BOX_WORDS = re.compile(r"\b(check ?box|tick ?box|box|square)\b", re.IGNORECASE)
+_RADIO_WORDS = re.compile(r"\b(radio ?buttons?|option buttons?|circles?|bubbles?)\b", re.IGNORECASE)
 _NOT_BOX = re.compile(r"\b(text|edit|search|combo|list|dialog|message|in) ?box\b", re.IGNORECASE)
 # A printed check box is only meant where the words say that this is a paper form or a picture of one; a check
 # box of a program or a web page is worked by its own name (claw/controls.py).
@@ -114,15 +117,16 @@ def wish(part):
 	if re.search(r"\bhow (do|can|would|should|could) (i|we|you|one)\b|\bhow to\b", low):
 		return None
 	line = bool(_LINE_WORDS.search(text)) or bool(_NAMED_KIND.search(text) and _WRITES_ON.search(text) and re.search(r"\bline\b", low))
-	box = bool(_BOX_WORDS.search(text)) and not _NOT_BOX.search(text) and not line
-	if box and not _PAPER.search(text):
+	radio = bool(_RADIO_WORDS.search(text)) and not line
+	box = bool(_BOX_WORDS.search(text)) and not _NOT_BOX.search(text) and not line and not radio
+	if (box or radio) and not _PAPER.search(text):
 		return None
-	if not box and (not line or _READS.search(text)):
+	if not box and not radio and (not line or _READS.search(text)):
 		return None
 	# What is to be typed is taken out first, so that it is never taken for the label.
 	typed, own, rest = None, None, text
 	types = _TYPES.search(text)
-	if types and not box:
+	if types and not box and not radio:
 		after = text[types.end():]
 		quoted = _QUOTED.match(after)
 		if quoted:
@@ -159,7 +163,7 @@ def wish(part):
 	side = next((value for value, pattern in _SIDES if re.search(pattern, rest, re.IGNORECASE)), spots.ANY)
 	which = LAST if _LAST.search(rest) else FIRST if _FIRST.search(rest) else None
 	signs = bool(re.search(r"\b(sign|signature|initial)\w*\b", low))
-	return {"label": label, "kind": BOX if box else LINE, "side": side, "which": which, "typed": typed, "own": own,
+	return {"label": label, "kind": BOX if box else RADIO if radio else LINE, "side": side, "which": which, "typed": typed, "own": own,
 		"signs": signs and typed is None and own is None}
 
 
@@ -213,6 +217,8 @@ def thing(wished, how, dotted=False):
 	"""The blank in words: "the dotted line above Authorized Signature"."""
 	if wished["kind"] == BOX:
 		return f"the check box at \"{wished['label']}\""
+	if wished["kind"] == RADIO:
+		return f"the round option at \"{wished['label']}\""
 	line = "dotted line" if dotted else "line"
 	return f"the {line} {spots.HOW.get(how, 'at')} \"{wished['label']}\""
 
@@ -222,6 +228,9 @@ def question(wished, how, typed, dotted=False, written=False, ticked=None):
 	what = thing(wished, how, dotted)
 	if wished["kind"] == BOX:
 		state = " It looks ticked already." if ticked else " It looks empty." if ticked is not None else ""
+		return f"Click {what} with the mouse?{state}"
+	if wished["kind"] == RADIO:
+		state = " It looks chosen already." if ticked else " It looks not chosen." if ticked is not None else ""
 		return f"Click {what} with the mouse?{state}"
 	already = " Something seems to be written on that line already." if written else ""
 	if typed:
@@ -242,7 +251,7 @@ def notFound(wished, seen):
 
 
 def noBlank(wished):
-	what = "check box" if wished["kind"] == BOX else "line to write on"
+	what = "check box" if wished["kind"] == BOX else "round option" if wished["kind"] == RADIO else "line to write on"
 	return (
 		f"Nothing was clicked: \"{wished['label']}\" was found, but no {what} next to it, under it or above it. "
 		"The form may use a box or a shaded area there: pointer mode, NVDA+Alt+K, lets you put the mouse pointer "
@@ -253,6 +262,13 @@ def done(wished, how, typed, dotted=False, shows=None, changed=None):
 	"""What was done, and what was seen afterwards. shows: whether the typed text was read back at the place
 	(None when it could not be checked). changed: whether the picture changed at the place after a click alone."""
 	what = thing(wished, how, dotted)
+	if wished["kind"] == RADIO:
+		said = f"Clicked {what}."
+		if changed is True:
+			return said + " The picture of it changed, so the click was taken."
+		if changed is False:
+			return said + " Nothing VisionClaw can see changed there, so it may not have taken the click."
+		return said
 	if wished["kind"] == BOX:
 		said = f"Clicked {what}."
 		if changed is True:

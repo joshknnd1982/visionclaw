@@ -130,7 +130,40 @@ def _onRecipe(llm, task, part, context, registry, askUser, lead, other, single=F
 	theirs = planner.classify(llm, other, part, context, registry, before=before, facts=facts, brief=brief, also=also)
 	if mine == theirs:
 		task.emit(taskModule.TALK, f"\"{part}\": both models chose to {planner.label(mine)}.")
-		return mine, AGREED
+		# Two models that agree are checked against the user's own words too, as one model's choice is (2026-11-24): two
+		# small models can share one mistake. Only where the words point clearly elsewhere (planner.challenger) are both
+		# told and asked again; both taking what the words point to settles it, both keeping their choice keeps it, and
+		# where they split the user decides, as above. Not measured with real models.
+		guess = planner.challenger(part, mine, before)
+		if guess is None or guess not in planner.available(registry):
+			return mine, AGREED
+		task.check()
+		task.emit(taskModule.TALK, f"Your words point to: {planner.label(guess)}. Both models look again.")
+		note = (
+			f"The user's words point to: {guess} ({planner.label(guess)}). You chose {mine}. Read the request again, "
+			"word by word, and choose the one that fits what the user asked.")
+		mineAgain = planner.classify(llm, lead, part, context, registry, note, before=before, facts=facts, brief=brief, also=also)
+		theirsAgain = planner.classify(llm, other, part, context, registry, note, before=before, facts=facts, brief=brief, also=also)
+		task.check()
+		if mineAgain == theirsAgain:
+			if mineAgain == mine:
+				task.emit(taskModule.TALK, f"Both models looked again and kept their choice: {planner.label(mine)}.")
+				return mine, AGREED
+			task.emit(taskModule.TALK, f"After checking against your words, both models chose to {planner.label(mineAgain)}.")
+			return mineAgain, REVISED
+		looked = _bothLook(task, part, registry, mine, guess)
+		if looked is not None:
+			return looked, REVISED
+		ways = [guess, mine]
+		choices = [_sentence(planner.label(way)) for way in ways] + ["Cancel. I will ask in a different way."]
+		question = f"VisionClaw is not sure what you mean by \"{uncut(part)}\". What should it do?"
+		task.setState(taskModule.WAITING, "Not sure what you mean. Waiting for your choice.")
+		picked = askUser(question, choices)
+		task.check()
+		if picked not in (0, 1):
+			raise Declined()
+		task.emit(taskModule.TALK, f"You chose: {choices[picked]}")
+		return ways[picked], USER_CHOSE
 	task.emit(taskModule.TALK, (
 		f"\"{part}\": the {leadName} chose to {planner.label(mine)}; the {otherName} chose to {planner.label(theirs)}. "
 		"They look again."

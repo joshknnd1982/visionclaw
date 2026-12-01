@@ -25,8 +25,8 @@ import wx
 from .vclog import log
 
 from . import ocr
-from .claw import direct, dragcontrol, pointer, scrolling
-from .claw.tools import VERBATIM, ToolError
+from .claw import direct, dragcontrol, pointer, readback, scrolling
+from .claw.tools import FILE, PICTURE, VERBATIM, ToolError
 from .engine import EngineError, prepareImage
 
 addonHandler.initTranslation()
@@ -967,6 +967,15 @@ def _windowBox(result):
 	return (info.screenLeft, info.screenTop, info.screenLeft + info.screenWidth, info.screenTop + info.screenHeight)
 
 
+def _pictureOf(plugin, box):
+	"""The picture of a place on the screen, to look again after something was done there; None where it cannot be
+	taken (claw/readback.py then says that nothing was confirmed)."""
+	try:
+		return plugin._grab(box)
+	except Exception:
+		return None
+
+
 def register(add, plugin, text, confirm, screen, pickItem, mentioned):
 	"""Add the mouse tools to the tools the models can use. Called from nvdatools.build."""
 
@@ -1005,12 +1014,14 @@ def register(add, plugin, text, confirm, screen, pickItem, mentioned):
 			where = "onto " + result.items[target]["text"]
 		# Translators: Asked before VisionClaw drags something with the mouse. {item} is what, {where} where to.
 		confirm(_("Drag {item} {where}?").format(item=source["text"], where=where))
+		before = _pictureOf(plugin, box)
 		old = position()
 		drag(start, end)
 		time.sleep(0.3)
 		moveTo(*old)
 		task.items = None  # the window has probably changed
-		return f"Dragged {source['text']} {where}."
+		# Looked at again: the window's picture before and after (claw/readback.py).
+		return f"Dragged {source['text']} {where}. {readback.pictureText(before, _pictureOf(plugin, box))}"
 
 	add("drag_item",
 		"drag one item from list_items with the mouse: onto another item, or in a direction, as for a slider",
@@ -1019,7 +1030,7 @@ def register(add, plugin, text, confirm, screen, pickItem, mentioned):
 			"to": text("the item to drag it onto, or a direction and distance in the user's words, such as: right a little",
 				maxLength=80),
 			"asked": text("what the user asked for, in their own words", maxLength=300, auto=True),
-		}, changes=True, before="list_items", title="Dragging the item")
+		}, changes=True, before="list_items", title="Dragging the item", readback=PICTURE)
 
 	def scrollTool(task, direction, asked):
 		words = asked or task.request
@@ -1102,7 +1113,7 @@ def register(add, plugin, text, confirm, screen, pickItem, mentioned):
 		scrollTool, {
 			"direction": text("which way to scroll", enum=scrolling.DIRECTIONS, auto=scrolling.directionOf),
 			"asked": text("what the user asked for, in their own words, with how far to scroll", maxLength=300, auto=True),
-		}, changes=True, title="Scrolling")
+		}, changes=True, title="Scrolling", readback=PICTURE)
 
 	def placeFor(task, words):
 		"""Where a gesture or a timed click is meant, as (point on the screen, what to call it, the window's box):
@@ -1157,6 +1168,15 @@ def register(add, plugin, text, confirm, screen, pickItem, mentioned):
 			log.debugWarning("VisionClaw: the window could not be looked at", exc_info=True)
 			return None
 
+	def clickedText(before, after, clicks="the click"):
+		"""Looked at again after a timed click: what the window shows, compared with just before; that nothing is
+		confirmed where the window could not be looked at."""
+		if before is None or after is None:
+			return f" VisionClaw could not look at the window after {clicks}, so what {clicks} did is not confirmed."
+		if pointer.appeared(before, after) is not None:
+			return f" What the window shows changed after {clicks}."
+		return f" Nothing VisionClaw can see changed in the window after {clicks}, so it may have done nothing."
+
 	def gestureTool(task, asked):
 		words = asked or task.request
 		gesture = pointer.gestureOf(words)
@@ -1189,7 +1209,7 @@ def register(add, plugin, text, confirm, screen, pickItem, mentioned):
 		"anything changed",
 		gestureTool, {
 			"asked": text("what the user asked for, in their own words, with the direction or the shape", maxLength=300, auto=True),
-		}, changes=True, title="Drawing the gesture")
+		}, changes=True, title="Drawing the gesture", readback=PICTURE)
 
 	def timedTool(task, asked):
 		words = asked or task.request
@@ -1212,7 +1232,8 @@ def register(add, plugin, text, confirm, screen, pickItem, mentioned):
 			task.check()
 			time.sleep(_SCROLL_SETTLE)
 			task.items = None
-			return f"Clicked {name} {done} times, one every {every}.{changedText(before, look(box) if before is not None else None)}"
+			return (f"Clicked {name} {done} times, one every {every}."
+				f"{clickedText(before, look(box) if before is not None else None, 'the clicks')}")
 		wait = pointer.secondsText(timing["wait"])
 		# Translators: Asked before VisionClaw watches something and clicks it when it changes. {wait} is a time.
 		confirm(_("Click {name} as soon as it changes? VisionClaw watches it for up to {wait}.").format(name=name, wait=wait))
@@ -1222,10 +1243,16 @@ def register(add, plugin, text, confirm, screen, pickItem, mentioned):
 			moveTo(*point)
 			time.sleep(_SCROLL_SETTLE)  # anything that lights up under the pointer has done so before the first look
 			took, why = watch(plugin._grab, spot, timing["wait"], task.cancel)
+			shown = later = None
 			if took is not None:
+				# The window as the change left it, looked at just before the click, and again once the window has
+				# settled after it (claw/readback.py). Taking that picture holds the click up by about as long as one
+				# look of the watch takes; not measured in NVDA.
+				shown = look(box)
 				press()
 				release()
 				time.sleep(_SETTLE)
+				later = look(box) if shown is not None else None
 		finally:
 			moveTo(*old)
 		task.check()
@@ -1233,7 +1260,8 @@ def register(add, plugin, text, confirm, screen, pickItem, mentioned):
 			task.items = None
 			return (
 				f"{name[:1].upper() + name[1:]} changed after {pointer.secondsText(round(took, 1) or 0.1)} and was clicked "
-				"at once. VisionClaw looks about 25 times a second, so the click came a moment after the change.")
+				"at once. VisionClaw looks about 25 times a second, so the click came a moment after the change."
+				f"{clickedText(shown, later)}")
 		if why == MOVING:
 			raise ToolError(
 				f"{name[:1].upper() + name[1:]} moves or changes all the time, so VisionClaw cannot tell one moment from "
@@ -1245,7 +1273,7 @@ def register(add, plugin, text, confirm, screen, pickItem, mentioned):
 		"for games and controls that react to timing",
 		timedTool, {
 			"asked": text("what the user asked for, in their own words, with when or how often to click", maxLength=300, auto=True),
-		}, changes=True, title="Clicking at the right moment")
+		}, changes=True, title="Clicking at the right moment", readback=PICTURE)
 
 	def turnView(task, asked):
 		words = asked or task.request
@@ -1287,12 +1315,20 @@ def register(add, plugin, text, confirm, screen, pickItem, mentioned):
 		"up or down, a little, a lot or around; says whether the view changed",
 		turnView, {
 			"asked": text("what the user asked for, in their own words, with the direction", maxLength=300, auto=True),
-		}, changes=True, title="Moving the mouse itself")
+		}, changes=True, title="Moving the mouse itself", readback=PICTURE)
 
 	def mouseWay(task, asked):
 		words = asked or task.request
 		app, box = _onMain(lambda: (appNow(), plugin.pointerMode._box()))
 		ways = plugin.appWays
+
+		def keep(key, value):
+			"""Kept for the program and looked at again in its file: "" where the file holds it, else a sentence."""
+			ways.set(app, key, value)
+			if ways.kept(app, key, value):
+				return ""
+			return (" But when the file of what VisionClaw keeps about programs was read again it did not hold this, so it "
+				"is used now and forgotten when NVDA restarts.")
 		state = pointerState(box)
 		wanted = direct.wayOf(words)
 		if not app:
@@ -1318,10 +1354,10 @@ def register(add, plugin, text, confirm, screen, pickItem, mentioned):
 			confirm(_("Make direct mouse movement in {app} {how}, and keep that for this program?").format(
 				# Translators: How direct mouse movement is changed for a program: slower, or faster.
 				app=app, how=_("slower") if value < 1 else _("faster")))
-			ways.set(app, "speed", round(speed, 3))
+			note = keep("speed", round(speed, 3))
 			return (
 				f"Direct mouse movement in {app} is now {'slower' if value < 1 else 'faster'}: one step counts as "
-				f"{speed:g}. This is kept for the program.")
+				f"{speed:g}. This is kept for the program.{note}")
 		if kind == "measure":
 			if ways.mouse(app) != direct.POINTER:
 				raise ToolError(
@@ -1336,16 +1372,16 @@ def register(add, plugin, text, confirm, screen, pickItem, mentioned):
 					f"The pointer of {app} could not be measured: its picture did not show one small thing moving. "
 					f"One step of the mouse still counts as {ways.speed(app):g} there. If clicks land beside what you "
 					"name, say that it is too fast or too slow.")
-			ways.set(app, "speed", round(tracker.speed, 3))
-			return f"Measured: {app} moves its pointer {tracker.speed:.2f} pixels for one step of the mouse. Kept for the program."
+			note = keep("speed", round(tracker.speed, 3))
+			return f"Measured: {app} moves its pointer {tracker.speed:.2f} pixels for one step of the mouse. Kept for the program.{note}"
 		if value == ways.mouse(app):
 			return f"That is how it is already kept: in {app}, {direct.wayText(value)}."
 		# Translators: Asked before VisionClaw keeps how the mouse is moved in one program. {way} says how.
 		confirm(_("Keep this for {app}: {way}?").format(app=app, way=direct.wayText(value)))
-		ways.set(app, "mouse", None if value == direct.PLAIN else value)
+		note = keep("mouse", None if value == direct.PLAIN else value)
 		if value == direct.PLAIN:
-			ways.set(app, "speed", None)
-			return f"In {app}, {direct.wayText(value)} again. What was kept about its mouse is forgotten."
+			note = note or keep("speed", None)
+			return f"In {app}, {direct.wayText(value)} again. What was kept about its mouse is forgotten.{note}"
 		more = (
 			" Clicking, holding, dragging and gestures on things you name now move the program's own pointer. Its "
 			"speed is measured the first time; if clicks land beside what you name, say that it is too fast or too slow."
@@ -1354,7 +1390,7 @@ def register(add, plugin, text, confirm, screen, pickItem, mentioned):
 			"move the mouse itself.")
 		hidden = "" if not state["showing"] else (
 			" Windows' own pointer shows here just now; this way is used whenever the program hides it.")
-		return f"Kept for {app}: {direct.wayText(value)}.{more}{hidden}"
+		return f"Kept for {app}: {direct.wayText(value)}.{more}{hidden}{note}"
 
 	add("mouse_way",
 		"say or keep how the mouse is moved in the program in front: Windows' own pointer, a pointer the game draws "
@@ -1362,7 +1398,7 @@ def register(add, plugin, text, confirm, screen, pickItem, mentioned):
 		"the game's own pointer",
 		mouseWay, {
 			"asked": text("what the user said about how this program uses the mouse, in their own words", maxLength=300, auto=True),
-		}, changes=True, title="How the mouse is moved here")
+		}, changes=True, title="How the mouse is moved here", readback=FILE)
 
 	def pointerMode(task):
 		done = threading.Event()

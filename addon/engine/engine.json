@@ -1,0 +1,131 @@
+{
+ "engine": "llama.cpp server",
+ "build": 11435,
+ "version": "0.6.0-dev",
+ "commit": "43fe9c642",
+ "compiler": "Clang 20.1.8 for Windows x86_64",
+ "kind": "vulkan",
+ "arch": "x64",
+ "tag": "",
+ "source": "the engine folder of VisionMate 5.0.1 (BUILD.md)",
+ "zip": "",
+ "sha256": "",
+ "size": 0,
+ "published": "",
+ "day": "2026-11-23",
+ "files": {
+  "ggml-base.dll": {
+   "size": 803328,
+   "sha256": "f6e4c214ae04353e3e4cd60d8f238abed2124cc55233a1a6baa5a5d7167eb02c"
+  },
+  "ggml-cpu-alderlake.dll": {
+   "size": 1434624,
+   "sha256": "f338a67ea4fcdb6f6aee23f9b831fc2d3c7919401b170ca5e6408a6802d7b55b"
+  },
+  "ggml-cpu-cannonlake.dll": {
+   "size": 1614336,
+   "sha256": "e222c503cf52dda35cee47a327f710845f8ed7c2939909b0ea94c36abec48248"
+  },
+  "ggml-cpu-cascadelake.dll": {
+   "size": 1598976,
+   "sha256": "22c448fbd9c82448be7c6c5ac1c24cbf4857767e49778b12a9dcc5c1ba456222"
+  },
+  "ggml-cpu-cooperlake.dll": {
+   "size": 1608704,
+   "sha256": "f83f224bbe03f1857f93204c0d13c539667db37ca751376298bd3671ecbbd406"
+  },
+  "ggml-cpu-haswell.dll": {
+   "size": 1439232,
+   "sha256": "ac1bfe8e30ec5b7b2eec998f9b54f7d140a463ead1a0ce8600fd7a0b832da959"
+  },
+  "ggml-cpu-icelake.dll": {
+   "size": 1606144,
+   "sha256": "14294dd29a1d81b2955e921b7442ffefdbb06dd182c2db32627226b3e4c79136"
+  },
+  "ggml-cpu-ivybridge.dll": {
+   "size": 1314816,
+   "sha256": "142a0bc08d97fbd00a632c3adebdaf2bdc216e40f505776cbe524c9734fa77fd"
+  },
+  "ggml-cpu-piledriver.dll": {
+   "size": 1307648,
+   "sha256": "bf7718ffeec652edc56854161f3076048da5e279eb0843061f3d5089c1832b8b"
+  },
+  "ggml-cpu-sandybridge.dll": {
+   "size": 1289728,
+   "sha256": "cf656fedb278fa93f1df99a9220648752848e41ec8f668e9b9bc36aa29b094cd"
+  },
+  "ggml-cpu-sapphirerapids.dll": {
+   "size": 1885696,
+   "sha256": "3d9558c6de213fbc502e25c93c395233baa22205b0eddf73f2f777c5798d1e0d"
+  },
+  "ggml-cpu-skylakex.dll": {
+   "size": 1608192,
+   "sha256": "821fcadc83e35d140fa3cfd3a056723492abdf9bc4a0df2d28e7c24f50d033ae"
+  },
+  "ggml-cpu-sse42.dll": {
+   "size": 915456,
+   "sha256": "e0ca5ab5feb653c637690de5b3d987ca9f7c98242b7fd4654e2b054ddc323e8b"
+  },
+  "ggml-cpu-x64.dll": {
+   "size": 908288,
+   "sha256": "8c62cd91fdf93fc9c6fa290463ce436e63a9d8f8f6045093704e1c414a54963d"
+  },
+  "ggml-cpu-zen4.dll": {
+   "size": 1615360,
+   "sha256": "09d51fe9100218e4b39c170b98d742e68979f10e0d0c8665130e7cf8e78fd3c3"
+  },
+  "ggml-rpc.dll": {
+   "size": 168960,
+   "sha256": "db88febd235a368b8ec2244f06c09939d88a1d88f44ba768a8ae837dfcdaed96"
+  },
+  "ggml-vulkan.dll": {
+   "size": 45305344,
+   "sha256": "0436e2e4a3218e1d39f0c7d0fedc0ee7f00820cebaf7a5a8c6f129a77ec26992"
+  },
+  "ggml.dll": {
+   "size": 79872,
+   "sha256": "8bc5c42d4ec55e6fd8989f362123ee6ef5b332fd8f518323a57cb3e9bdc3ea88"
+  },
+  "libomp.dll": {
+   "size": 768000,
+   "sha256": "a12116ba72d1d6820407cf30be23da04ce79d6bb8a71a5ee71759c5a1faa6f1c"
+  },
+  "llama-common.dll": {
+   "size": 7924224,
+   "sha256": "5ef18101d117f5534b4c128372ba95f8bfb26aadea49daa622487c10bf38285b"
+  },
+  "llama-server-impl.dll": {
+   "size": 9170944,
+   "sha256": "99b87160fdbf12b1ebd8a3aca5c2a7aae98603f3d2eb3bfdb5dfb4fa28435031"
+  },
+  "llama.dll": {
+   "size": 3311104,
+   "sha256": "e76d5d02d69b3a16f7f47ca46081cbd9871da6968d135383933e2a352056b088"
+  },
+  "mtmd.dll": {
+   "size": 1795072,
+   "sha256": "d5820c2abea4f1ba4706848aa5c265f5b742e988f8f11cec468dec9d9f1c87cf"
+  },
+  "vcengine.exe": {
+   "size": 9216,
+   "sha256": "969101c6b9c16653e8f8a82a13ab3f4d30698e3177602e77c568304c01a89530"
+  }
+ },
+ "flags": [
+  "--device",
+  "--fit",
+  "--host",
+  "--list-devices",
+  "--mmproj",
+  "--no-mmproj-offload",
+  "--no-webui",
+  "--port",
+  "--version",
+  "--video-ffmpeg-dir",
+  "-c",
+  "-m",
+  "-ngl",
+  "-np"
+ ],
+ "tested": "Checked by tools/update_engine.py: it said its version and options."
+}
