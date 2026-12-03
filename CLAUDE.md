@@ -3795,8 +3795,10 @@ nvda-source/                 NVDA's own source at the tag of the owner's NVDA, f
 ## Phases and sessions
 
 A session is one sitting with Claude. Do the sessions in order. At the start of a session read this file and
-`docs/STATUS.md`; at the end update the checkboxes here and write what was tested in `docs/STATUS.md`.
-A session is done only when its "Done when" line is true.
+`docs/WHERE-WE-ARE.md` (which phase and session we are in, what is open, what to do first, the prompt to paste; written
+so that a session with no memory of the old ones can pick up), then `docs/STATUS.md`; at the end update the checkboxes
+here, write what was tested in `docs/STATUS.md`, and bring `docs/WHERE-WE-ARE.md` up to date. A session is done only
+when its "Done when" line is true.
 
 **Every phase and every session ends by telling the owner what to do next.** He said on 2026-11-20: "tell me
 what to do next. you must always tell me what to do next after you complete a phase and a session", and: "also
