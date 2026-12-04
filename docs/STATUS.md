@@ -7007,8 +7007,11 @@ leaves `symtable` out of its library.zip; plain Python has it, so all tests pass
   code job done by one model for both jobs), and the engine would refuse it.
 - **On the owner's computer** (`python tests/live_reading.py MODELS`, reading only; RTX 5060 Laptop GPU 7810 MB, 19.4 GB
   free): Qwen3.5 2B 12,288 bytes a token of context (one attention layer in four, 2 key and value heads of 256), Qwen3.5
-  9B 32,768, Qwen3.5 4B 32,768, Qwen2.5 Coder 1.5B 28,672. Each gets its catalog's largest context here. Not done: the
-  count was not compared with the engine's own (that needs the engine started alone, and a measurement was running).
+  9B 32,768, Qwen3.5 4B 32,768, Qwen2.5 Coder 1.5B 28,672. Each gets its catalog's largest context here. **The count
+  is the engine's own**: the bundled engine, started on the processor alone (`--device none -ngl 0 -c 4096 -lv 4`) by a
+  script that stopped only the process it started, said 48 MiB for the 2B, 128 MiB for the 4B and the 9B and 112 MiB
+  for the Coder 1.5B, the same bytes a token to the byte. The 2B's other layers also keep a fixed state of 19.27 MiB
+  ("llama_memory_recurrent"), which does not grow with the context and fits in what is kept aside (`COMPUTE_GB`).
 - **S3, the audit**: every tool that changes something declares its look (`tests/test_readback.py`), the web's tools
   among them; switching browse and focus mode is read back (what NVDA said, or `passThrough`); the fixes add-ons are
   checked to run and to hold their fixes, with the old one put back. Three gaps, each with a case in
@@ -7041,3 +7044,31 @@ leaves `symtable` out of its library.zip; plain Python has it, so all tests pass
   inspections checked again after a fix, Gemma, and correcting its own code without being asked are not begun (the last
   two need the owner's yes).
 - No model is asked anything new by either point, so neither changes what was measured. Not run inside NVDA.
+
+## Measured with the real models: S2 and S3 before and after (2026-12-04; docs/PLAN-small-steps.md, S4)
+
+- **How**: two frozen copies in the scratchpad, `9d3132d` (S1 in, S2 not) and `97ba508` (S2 and S3), each run with
+  `python -u tests/eval_all.py TAG MODELS VISION CODER`, one model at a time on the graphics card, every routing set and
+  every answer set (1,461 requests), and compared request by request with `--compare`. The smallest pair on the owner's
+  disk, Qwen3.5 2B with Qwen2.5 Coder 1.5B, and the largest model, Qwen3.5 9B for both jobs (its default coder entry). The
+  owner said yes to it in the prompt of that day.
+- **Qwen3.5 9B**: 1,361 of 1,461 before and after; 0 requests better, 0 worse, 25 answers in other words. The 9B is not
+  small and has 16,384 tokens here, so it is the model that is given twice as much of a result, of what a step found and
+  of what was found so far (`reading.MORE`): no set got worse, so `MORE` is kept.
+- **Qwen3.5 2B with Qwen2.5 Coder 1.5B**: 1,331 before, 1,332 after; every routing set the same, request for request. On
+  Automatic reasoning two answer sets one better each (answers-held 28 to 29, answers-held2 26 to 27) and one one worse
+  (answers-held3 8 to 7: "how does buying and selling work in space trader", read as "spelling" both times, answered with
+  a made-up key the second). Both are small models, which keep exactly the amounts they were measured with: every length
+  the commit replaced equals the amount it now asks for (read in the diff), and the ceiling does not bind on this
+  computer. The set that moved down was run twice more on the new code: 8 of 14 both times, as before. So nothing the
+  smallest pair reads changed, and the moves are the run-to-run variation of answers on Automatic.
+- **Not measured**: Qwen3.5 0.8B (not on the disk), the model for hard cases (not on the disk), a computer whose memory
+  makes the ceiling bind (none here: each model gets its catalog's largest context on the owner's computer), and
+  anything inside NVDA. S3 asks no model anything.
+- **S1 (other ways before asking), the answer sets only**: a third frozen copy, `3621e8e` (before S1), run on the five
+  answer sets in both modes with the same two models and held against `9d3132d`. Qwen3.5 9B: 0 better, 0 worse. The 2B
+  pair: the same three answers on Automatic that moved between S2's runs moved again, the other way (before S1 and after
+  S2 they agree, the run between was the odd one), so they are chance. **This does not measure S1**: in none of the
+  answers of any of these runs did another way come into play ("tries another way" is in none of them), because the
+  stand-in tools do not fail with everything left as it was. Measuring S1 needs a set of its own, written first, whose
+  stand-ins fail that way. Routing does not carry steps out, so it cannot show S1 either.

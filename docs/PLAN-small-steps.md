@@ -101,8 +101,17 @@ What is missing:
   on the list of what was learned regardless (now only where it was kept). **Not audited**: what a model's answer about
   a web page says against the page (the answer checks of `orchestrator._answer` apply to it as to every answer); games
   and Electron programs beyond the read-back their tools declare.
-- [ ] **S4. Measured** with the smallest and the largest model on the owner's disk (`tests/eval_all.py` before and after,
+- [x] **S4. Measured** with the smallest and the largest model on the owner's disk (`tests/eval_all.py` before and after,
   frozen copy), and the live scripts that S1 to S3 touch. Kept only where no set gets worse; what was not measured is said.
+  **Done 2026-12-04** (the numbers are in `docs/STATUS.md`, "Measured with the real models: S2 and S3 before and after"):
+  every routing and answer set, 1,461 requests, with Qwen3.5 9B (1,361 before and after, no request better or worse) and
+  with Qwen3.5 2B and Qwen2.5 Coder 1.5B (1,331 and 1,332; every routing set the same; three answers on Automatic that
+  flip between runs of the same code, run again to tell). So `reading.MORE` is kept. The engine's own count of context
+  memory was read and equals `reading.kvBytes` for all four models (`tests/live_reading.py` and a run on the processor
+  alone). **Not measured**: S1's other ways, which came into play in none of these requests (a set of its own is needed,
+  written first, whose stand-ins fail with everything left as it was); Qwen3.5 0.8B and the model for hard cases (not on
+  the disk); a computer where the ceiling binds; `tests/live_orchestrator.py` (not run this time; it has requests of its own, with
+  the stand-in tools the answer sets use); anything inside NVDA.
 - [ ] **S5. VisionClaw corrects its own mistakes in more places** (asked 2026-12-04, during S2). The owner said: "in
   addition to what is currently being done to make visionclaw even smarter, find other ways to make visionclaw to
   autocorrect its own errors during various tasks, from memory, focus and browse mode, websites, webUI, chrome and
