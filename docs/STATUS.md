@@ -6988,3 +6988,37 @@ leaves `symtable` out of its library.zip; plain Python has it, so all tests pass
   them; something busy tried once more; busy without evidence). The first whole request failed on the code before (the
   user was asked at once). **Not measured with a real model, not run inside NVDA.** S2 (what a model reads, fit to the
   model and its context window), S3 (the audit) and S4 (measuring) are not done.
+
+## What a model reads, fit to the model; what VisionClaw writes by itself, read back (2026-12-04; docs/PLAN-small-steps.md, S2 and S3)
+
+- **S2, built**: `claw/reading.py` holds the eleven amounts VisionClaw was measured with (`MEASURED`: a tool's result
+  1500 characters, what a step found 500, what was found so far 1200, the passages for an answer 1150, the skills'
+  sentences 520, a whole add-on 5000, one method 2500, one piece 1500, scratchpad lines 3, 2 and 2). The old constants
+  read from it, and the literal lengths of the prompts that plan again, choose the line that answers, check a request,
+  judge a chain's link and show code back now ask `reading.amount(kind)`. Every model keeps those amounts; a model that is
+  not small (everyday, the model for hard cases, a mixture of experts), with at least 8192 tokens of context here, is
+  given twice as much of a result, of what a step found and of what was found so far. Lines, passages and code stay as
+  measured for every model. The amounts follow the request's two readers, set by `Orchestrator.run`.
+- **The ceiling**: `runtime.contextCeiling` works out how much context a question to a model may need here, from the
+  model's own file (`claw/gguf.py` reads the head of the GGUF file; the layout as ggml's `docs/gguf.md` gives it, read
+  that day), the memory where it runs and the catalog's `maxContext` of the model that does the job, never below what the
+  engine starts with. `LLM._fitted` keeps every question under it: the answer gets less room, down to half, else nothing
+  is asked and a sentence says why. Before, a call could ask for 32768 tokens of a model whose catalog allows 16384 (the
+  code job done by one model for both jobs), and the engine would refuse it.
+- **On the owner's computer** (`python tests/live_reading.py MODELS`, reading only; RTX 5060 Laptop GPU 7810 MB, 19.4 GB
+  free): Qwen3.5 2B 12,288 bytes a token of context (one attention layer in four, 2 key and value heads of 256), Qwen3.5
+  9B 32,768, Qwen3.5 4B 32,768, Qwen2.5 Coder 1.5B 28,672. Each gets its catalog's largest context here. Not done: the
+  count was not compared with the engine's own (that needs the engine started alone, and a measurement was running).
+- **S3, the audit**: every tool that changes something declares its look (`tests/test_readback.py`), the web's tools
+  among them; switching browse and focus mode is read back (what NVDA said, or `passThrough`); the fixes add-ons are
+  checked to run and to hold their fixes, with the old one put back. Three gaps, each with a case in
+  `tests/test_written.py` that failed on the old code: a memory VisionClaw noticed by itself was told as "written down"
+  without being read back (on the old code it said so with nothing on the disk); a window's layout was written with a
+  plain write and never read back (now `safewrite`, read anew, put back as it was where the window is not there); a line
+  on a program's learning scratchpad was given back as kept where its file was not written, and put on the list of what
+  was learned regardless.
+- **S5, planned**: the owner's request of the same day (VisionClaw correcting its own mistakes in more places, deep
+  learning, deep inspections and the fixes made from them, Qwen and Gemma models, the newest llama.cpp, the user's model
+  choice first) is in `docs/PLAN-small-steps.md` with the ways found. Gemma and VisionClaw correcting its own code
+  without being asked need his yes.
+- Not run inside NVDA.

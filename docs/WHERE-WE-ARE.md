@@ -1,6 +1,6 @@
 # Where we are (pick-up file for a new Claude session)
 
-Written 2026-12-03 by the session that made it; brought up to date on 2026-12-04, about 10:30. **Read this after `CLAUDE.md`, before anything else.** It exists so
+Written 2026-12-03 by the session that made it; brought up to date on 2026-12-04, in the afternoon (S2 to S4). **Read this after `CLAUDE.md`, before anything else.** It exists so
 that a new session, with no memory of the old ones, knows which phase and session we are in and what to do first.
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
@@ -67,9 +67,15 @@ The owner asked the same day, during the walk-through, that every small step be 
 else be tried several times, each checked, before he is asked, and that the context window be taken into account, for
 everything VisionClaw does, without touching NVDA's own code. The plan, with his three choices, is
 `docs/PLAN-small-steps.md`: **S1 is built** (other ways before asking; `claw/tries.py`, `orchestrator._tryOther`; tested
-with stand-ins, not with a real model, not in NVDA); **S2** (what a model reads, fit to the model and its context window),
-**S3** (the audit across web, browse and focus mode, the fixes, window learning, memories and scratchpads) and **S4**
-(measured with the smallest and the largest model on his disk; he said yes to running it once the code is done) are next.
+with stand-ins, not with a real model, not in NVDA). **S2 and S3 were built the same day** (what a model reads, fit to
+the model and the context this computer holds for it: `claw/reading.py`, `claw/gguf.py`, `runtime.contextCeiling`,
+`LLM._fitted`; and the audit, which found three things VisionClaw wrote by itself without reading them back, now read
+back: `tests/test_reading.py`, `tests/test_written.py`; not run in NVDA). **S4** (measured with the smallest and the
+largest model on his disk, Qwen3.5 2B with Qwen2.5 Coder 1.5B, and Qwen3.5 9B; he said yes to it) is the last part: its
+state is in the plan's S4 line and the last section of `docs/STATUS.md`. **S5** (VisionClaw correcting its own mistakes in
+more places, which he asked for during S2) is planned in the same file; three of its points wait for his yes (Gemma
+models in the catalog; VisionClaw offering to correct its own code after the same error of its own; typing in browse
+mode putting the field into focus mode by itself).
 
 ## The open items of the Phase 10 walk-through (each is a line `- [ ]` in `docs/TESTPLAN.md`)
 

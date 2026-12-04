@@ -22,6 +22,7 @@ from . import learned as learnedModule
 from . import learnrules
 from . import windowlearn
 from . import defender
+from . import reading as readingModule
 from . import recall as recallModule
 from . import scope as scopeModule
 from . import memories as memoriesModule
@@ -291,6 +292,27 @@ class Orchestrator:
 		except Exception:
 			return False
 
+	def _readers(self):
+		"""Who reads what this request gives the models (claw/reading.py): the model that fills in the forms, chooses and
+		answers, and the model that writes code, each with the most context it may have here. A fault leaves a reader
+		that knows nothing, which is given what VisionClaw was measured with."""
+		def one(role):
+			try:
+				entry = self.runtime.entry(role)
+			except Exception:
+				entry = None
+			find = getattr(self.runtime, "contextCeiling", None)
+			try:
+				ceiling = find(role) if find is not None else None
+			except Exception as e:
+				debuglog.error("reading", "How much context the model may have here could not be worked out", e)
+				ceiling = None
+			return readingModule.Reader(entry, ceiling)
+
+		lead, code = one(self.lead), one(CODER)
+		debuglog.log("reading", f"What the models are given to read follows {lead} and, for code, {code}.")
+		return lead, code
+
 	def run(self, task):
 		"""Carry out a task. Never raises: the outcome is in task.state and task.answer."""
 		debuglog.log("task", f"New request: {task.request!r}. Reasoning setting: {task.reasoning}.")
@@ -313,6 +335,7 @@ class Orchestrator:
 			task.sheet.lasting = lambda query: self.pads.notesFor(query, task.where)
 		if self._mayRecall():
 			task.sheet.layout = lambda query: self.layoutLines(query)
+		readersBefore = readingModule.use(*self._readers())
 		try:
 			self._run(task)
 		except taskModule.Cancelled:
@@ -343,6 +366,7 @@ class Orchestrator:
 			task.setState(taskModule.FAILED, "The task failed.")
 			raise
 		finally:
+			readingModule.done(readersBefore)
 			self._endChainJob(task)
 			# The work sheet is deleted when the request ends, whatever way it ended.
 			try:
@@ -2162,7 +2186,7 @@ class Orchestrator:
 		try:
 			tool = self.registry.get(step.tool)
 			if (not self._mayWrite() or not tool.looks or params.oneByOne
-					or len(str(step.result or "")) <= worksheet.RESULT_CHARS):
+					or len(str(step.result or "")) <= readingModule.amount(readingModule.STEP)):
 				return
 			later = next((j for j in range(index + 1, len(steps))
 				if steps[j].tool != ANSWER and index in worksheet.relevant(steps, j)), None)
@@ -2230,8 +2254,9 @@ class Orchestrator:
 			# fine, content is not (learnrules.contentPlace).
 			content = self.curator is not None and learnrules.contentPlace(self.curator.now)
 			for note in ([] if content else getattr(task, "written", [])):
-				self.pads.learn(where, note.text, scratchpad.BY_MODEL, f"\"{uncut(said)}\"")
-				self._notedDown(learnedModule.PAD, note.text, where, said)
+				# Put on the list of what was written by itself only where the scratchpad's file holds it (Pads.learn).
+				if self.pads.learn(where, note.text, scratchpad.BY_MODEL, f"\"{uncut(said)}\"") is not None:
+					self._notedDown(learnedModule.PAD, note.text, where, said)
 			tried = getattr(task, "tried", [])
 			# What did not work is written down too, as cloud models keep their failed attempts in view: a way of looking
 			# that found nothing here, where no next way answered, so that the model that chooses is told it next time.
@@ -2241,17 +2266,14 @@ class Orchestrator:
 							and not getattr(step, "replaced", False) and self.registry.get(step.tool).looks
 							and not str(step.recipe).startswith(skillchain.TOOL)
 							and planning.unanswered(step.result)):
-						self.pads.learn(where, f"For \"{uncut(step.part or said)}\", {planner.label(step.recipe)} found nothing here.",
-							scratchpad.BY_VISIONCLAW, f"\"{uncut(said)}\"")
-						self._notedDown(learnedModule.PAD,
-							f"For \"{uncut(step.part or said)}\", {planner.label(step.recipe)} found nothing here.", where, said)
+						line = f"For \"{uncut(step.part or said)}\", {planner.label(step.recipe)} found nothing here."
+						if self.pads.learn(where, line, scratchpad.BY_VISIONCLAW, f"\"{uncut(said)}\"") is not None:
+							self._notedDown(learnedModule.PAD, line, where, said)
 			for part, first, way in tried:
 				if first and way and task.state == taskModule.DONE:
-					self.pads.learn(where, (
-						f"For \"{uncut(part)}\", {planner.label(first)} found nothing here, and {planner.label(way)} answered it."),
-						scratchpad.BY_VISIONCLAW, f"\"{uncut(said)}\"")
-					self._notedDown(learnedModule.PAD,
-						f"For \"{uncut(part)}\", {planner.label(first)} found nothing here, and {planner.label(way)} answered it.", where, said)
+					line = f"For \"{uncut(part)}\", {planner.label(first)} found nothing here, and {planner.label(way)} answered it."
+					if self.pads.learn(where, line, scratchpad.BY_VISIONCLAW, f"\"{uncut(said)}\"") is not None:
+						self._notedDown(learnedModule.PAD, line, where, said)
 		except Exception as e:
 			debuglog.error("scratchpad", "What was done could not be written on the scratchpads", e)
 
@@ -2615,7 +2637,7 @@ class Orchestrator:
 			pieces += [self._quoted(llm, part, result, tool) for (part, result), tool in zip(info, task.infoTools)]
 		elif info:
 			user = "\n\n".join(
-				f"The user asked: \"{uncut(part)}\"\nInformation found:\n{clip(lookup.numbered(result), 1200)}"
+				f"The user asked: \"{uncut(part)}\"\nInformation found:\n{clip(lookup.numbered(result), readingModule.amount(readingModule.FOUND))}"
 				for part, result in info) + (
 					"\n\nAnswer each of these questions, in order." if len(info) > 1 else "\n\nAnswer the user.")
 			# A chain's own sentences on how its answer should sound go with the skills', in the same small share.
@@ -2751,7 +2773,7 @@ class Orchestrator:
 		question. If a part is missing, a few more steps are planned and run, once."""
 		task.setState(taskModule.CHECKING, "Checking the result.")
 		results = agent.resultsText(task.steps, len(task.steps))
-		user = f"Request: \"{uncut(request)}\"\nResults:\n{clip(results, 1500)}\nWas the request carried out?"
+		user = f"Request: \"{uncut(request)}\"\nResults:\n{clip(results, readingModule.amount(readingModule.RESULT))}\nWas the request carried out?"
 		try:
 			found = llm.json(self.other, _VERIFY_SYSTEM, user, _VERIFY_SCHEMA, maxTokens=100, reasoning=params.reasoning)
 		except LLMError:

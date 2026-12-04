@@ -56,7 +56,7 @@ import re
 import shutil
 import threading
 
-from . import debuglog, scope as scopeModule
+from . import debuglog, reading, scope as scopeModule
 from .llm import CUT, clip
 from .memory import wordList
 
@@ -117,7 +117,7 @@ STEP_WORDS_CHARS = 200
 INSTRUCTION_CHARS = 1500
 MAX_SKILLS = 300
 # How much of a skill's sentences a model is given with a step, and with the answer.
-GUIDE_CHARS = 520
+GUIDE_CHARS = reading.MEASURED[reading.GUIDE]
 # How many skills are used with one request, at most.
 MAX_CHOSEN = 2
 

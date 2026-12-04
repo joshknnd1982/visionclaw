@@ -768,6 +768,13 @@ class Curator:
 			debuglog.log("learning", f"Not written: a memory in the user's own words is about the same thing as {sentence!r}")
 			self.seen.mark(key)
 			return []
+		holds = getattr(self.memories, "holds", None)
+		if holds is not None and not holds(entry):
+			# Looked at again before anything is said (docs/PLAN-small-steps.md, S3): a memory whose file does not hold
+			# it was not kept, and is neither recorded as learned nor told. It is noticed again the next time.
+			debuglog.error("learning", f"The memory {entry.name} was not on the disk afterwards; nothing is said about it",
+				OSError("not written"))
+			return []
 		self.seen.mark(key)
 		item = self._record(learned.OBSERVED, sentence, "memories", entry.name, key,
 			learned.evidenceText(seen["count"], len(seen["days"])), list(seen["requests"]), request=evidence.said)

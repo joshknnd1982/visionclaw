@@ -11,7 +11,7 @@
 
 import json
 
-from . import debuglog, errors, policy, prompts, shapes
+from . import debuglog, errors, policy, prompts, reading, shapes
 from . import task as taskModule
 from . import tools as toolsModule
 from .llm import LLMError, clip, uncut
@@ -38,7 +38,9 @@ _HINT_SYSTEM = (
 	"Read what it tried and the error it got. Give one short, concrete hint on how to fill in the tool form "
 	"so the step works. Use only names and ids that appear in the results."
 )
-RESULT_CHARS = 500
+# What a step is given of what one step before it found, as measured (claw/reading.py: more for a model that is not
+# small, with room for it here).
+RESULT_CHARS = reading.MEASURED[reading.STEP]
 
 
 class _Filled(Exception):
@@ -50,7 +52,7 @@ def resultsText(steps, upTo):
 	lines = []
 	for i, step in enumerate(steps[:upTo], 1):
 		if step.status == taskModule.STEP_DONE:
-			lines.append(f"{i}. {step.title}: {clip(step.result, RESULT_CHARS)}")
+			lines.append(f"{i}. {step.title}: {clip(step.result, reading.amount(reading.STEP))}")
 		elif step.status in (taskModule.STEP_FAILED, taskModule.SKIPPED):
 			lines.append(f"{i}. {step.title}: was not done.")
 	return "\n".join(lines) or "Nothing yet."

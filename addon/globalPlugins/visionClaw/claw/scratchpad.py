@@ -31,7 +31,7 @@ import re
 import threading
 import time
 
-from . import concepts, debuglog, mmr, scrub
+from . import concepts, debuglog, mmr, reading, scrub
 from .learn import _keysIn
 from .llm import clip, uncut
 from .memory import words
@@ -61,8 +61,8 @@ NOTE_CHARS = 240
 # How long a passage of a result is, when a long result is split to find the parts a step needs.
 PASSAGE_CHARS = 320
 # How many lines of the scratchpads go to one step, to the model that chooses, and to an answer.
-FED_NOTES = 3
-CONTEXT_NOTES = 2
+FED_NOTES = reading.MEASURED[reading.NOTES]
+CONTEXT_NOTES = reading.MEASURED[reading.CONTEXT_NOTES]
 # Two lines this alike (planning.alike) are about the same thing: the newer one takes the place of the older.
 SAME = 0.75
 # A line that shares no topic with the question must cover this much of its telling words.
@@ -83,7 +83,7 @@ MIN_BAD = 2
 DOUBTFUL = 0.34
 # The lines of a program's learning scratchpad given to the model that writes an add-on for it: few, and only those
 # that share enough of the telling words of what the add-on is for (forCoder). It copies what it is given.
-CODER_NOTES = 2
+CODER_NOTES = reading.MEASURED[reading.CODER_NOTES]
 CODER_COVER = 0.5
 
 # The topics a line is about, read by plain code from its words, and from the program it was written in. The owner's
@@ -1036,8 +1036,24 @@ class Pads:
 		with self._lock:
 			note = Note(text, by, program, source)
 			pad.add(note)
-			self._write(pad)
+			# Looked at again before it is given back as kept (docs/PLAN-small-steps.md, S3): the file was written, and,
+			# read anew, says what was meant to be written. Where not, None, so that nobody says it was kept.
+			if not self._write(pad) or not self._holds(pad):
+				debuglog.log("scratchpad", f"The line was not kept on the scratchpad of {program}: its file does not hold it.")
+				self._cache.pop(pad.path, None)
+				return None
 			return note
+
+	def _holds(self, pad):
+		"""Whether a pad's file, read anew, is what the pad says: the line just written is in it."""
+		if not pad.path:
+			return True
+		try:
+			with open(pad.path, encoding="utf-8") as f:
+				written = f.read()
+		except (OSError, UnicodeDecodeError):
+			return False
+		return written.replace("\r\n", "\n") == fileText(pad)[0].replace("\r\n", "\n")
 
 	# Descriptions.
 

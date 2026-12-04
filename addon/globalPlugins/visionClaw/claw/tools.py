@@ -7,12 +7,13 @@
 
 import time
 
-from . import debuglog
+from . import debuglog, reading
 from .llm import uncut
 
 # How much of a tool's result a model is shown at most, where a model is shown it whole. The result itself is kept
-# whole, and what the user is told of it is never cut: a model's own prompt is trimmed where it is made.
-RESULT_CHARS = 1500
+# whole, and what the user is told of it is never cut: a model's own prompt is trimmed where it is made. As measured;
+# claw/reading.py gives a model that is not small more of it where it has room.
+RESULT_CHARS = reading.MEASURED[reading.RESULT]
 # The tool every plan ends with. The orchestrator runs it itself.
 ANSWER = "answer"
 # How a tool's result reaches the user at the end of a task.

@@ -13,6 +13,7 @@ import json
 import re
 
 from . import debuglog
+from . import reading
 from . import runtime as runtimeModule
 from . import task as taskModule
 from ..engine import EngineError
@@ -335,6 +336,38 @@ class LLM:
 		need = tokens(system) + tokens(user) + maxTokens + (_IMAGE_TOKENS if image is not None else 0) + 128
 		return runtimeModule.contextFor(need)
 
+	def ceiling(self, role):
+		"""The most context a question to the model of a role may need on this computer (runtime.contextCeiling), or
+		None where the runtime cannot say. Never raises."""
+		find = getattr(self.runtime, "contextCeiling", None)
+		if find is None:
+			return None
+		try:
+			found = find(role)
+		except Exception as e:
+			debuglog.error("model", "How much context the model may have here could not be worked out", e)
+			return None
+		return found if isinstance(found, int) and found > 0 else None
+
+	def _fitted(self, role, system, user, image, maxTokens):
+		"""(the room for the answer, the context) of a question, under the most context the model may have here
+		(claw/reading.py): where the question needs more, its answer gets less room, down to half; where it still does
+		not fit, nothing is asked and LLMError says why. The user's words are never cut for it."""
+		need = tokens(system) + tokens(user) + maxTokens + (_IMAGE_TOKENS if image is not None else 0) + 128
+		ceiling = self.ceiling(role)
+		answer = reading.fit(need, maxTokens, ceiling)
+		if answer is None:
+			debuglog.log("model", (
+				f"A question to the {role} model needs about {need} tokens of context, and this computer holds {ceiling} "
+				"for it here; it was not asked."))
+			raise LLMError(reading.TOO_LONG.format(need=need, ceiling=ceiling))
+		if answer != maxTokens:
+			debuglog.log("model", (
+				f"A question to the {role} model needs about {need} tokens of context, and this computer holds {ceiling} "
+				f"for it here; its answer may have {answer} tokens instead of {maxTokens}."))
+		context = runtimeModule.contextFor(need - (maxTokens - answer))
+		return answer, (min(context, ceiling) if ceiling is not None else context)
+
 	def _loaded(self, role):
 		"""Whether the model for a role is in memory and answers without being started first. A runtime that cannot
 		say counts as loaded."""
@@ -445,8 +478,9 @@ class LLM:
 			if seed is not None:
 				options["seed"] = seed
 			messages = self._messages(system, user + "\nAnswer with the JSON form only.", image)
+			room, context = self._fitted(role, system, user, image, maxTokens)
 			answer, info = self._ask(
-				role, messages, maxTokens, options, self._context(system, user, image, maxTokens),
+				role, messages, room, options, context,
 				thinking=reasoning if reasoning in _THOUGHT_CHARS else OFF)
 			try:
 				found = json.loads(answer)
@@ -483,8 +517,9 @@ class LLM:
 			options["chat_template_kwargs"] = {"enable_thinking": True}
 			limit += _THINK_TOKENS[reasoning]
 		messages = self._messages(system, user, image)
+		room, context = self._fitted(role, system, user, image, limit)
 		answer, info = self._ask(
-			role, messages, limit, options, self._context(system, user, image, limit), onText,
+			role, messages, room, options, context, onText,
 			raw="code" if code else False, thinking=reasoning if thinks else OFF)
 		if thinks and not (answer or "").strip():
 			# A model with its own thinking mode can think until no tokens are left, and then the answer is empty:
@@ -493,7 +528,8 @@ class LLM:
 				f"The {role} model thought until it had no tokens left (it stopped because: {info.get('finish')}) "
 				"and gave no answer; asking again without thinking."))
 			options = dict({"temperature": temperature}, **(EXACT if exact else {}))
+			room, context = self._fitted(role, system, user, image, maxTokens)
 			answer, _info = self._ask(
-				role, messages, maxTokens, options, self._context(system, user, image, maxTokens), onText,
+				role, messages, room, options, context, onText,
 				raw="code" if code else False)
 		return answer

@@ -42,7 +42,7 @@ import re
 import threading
 import time
 
-from . import appaccess, focus, placing, scrub
+from . import appaccess, focus, placing, safewrite, scrub
 from .computer import _POLITE
 from .fixmatch import plainText
 
@@ -2944,13 +2944,49 @@ class Layouts:
 				lines += body
 				if body and body[-1].strip():
 					lines.append("")
+			previous = self._text(path)
 			try:
 				os.makedirs(self.folder, exist_ok=True)
-				with open(path, "w", encoding="utf-8", newline="\n") as f:
-					f.write("\n".join(lines))
+				safewrite.writeText(path, "\n".join(lines), encoding="utf-8", newline="\n")
 			except OSError as e:
 				return False, f"The layout could not be written to its file ({e})."
+			# Looked at again before it is said to be kept (docs/PLAN-small-steps.md, S3): the file, read anew, must hold
+			# this window with this look. Where it does not, the file is put back as it was.
+			if not self._holds(found):
+				self._putBack(path, previous)
+				return False, ("The layout was written, but could not be read back from its file as this window, so it was "
+					"not kept, and the file is as it was.")
 			return True, note.strip()
+
+	@staticmethod
+	def _text(path):
+		"""A file's text exactly as it is, or None where there is no file."""
+		try:
+			with open(path, encoding="utf-8", newline="") as f:
+				return f.read()
+		except (OSError, ValueError):
+			return None
+
+	def _holds(self, found):
+		"""Whether the file, read as it now is, has this window's part with this look."""
+		wanted = identKey(found.ident)
+		for _title, lines in self._sections(found.program, found.site):
+			facts = self._facts(lines)
+			if facts is not None and identKey(self._ident(facts[2])) == wanted:
+				return facts[1] == found.look()
+		return False
+
+	@staticmethod
+	def _putBack(path, previous):
+		"""The file as it was before a write that could not be read back: its old text, or no file."""
+		try:
+			if previous is None:
+				os.remove(path)
+			else:
+				safewrite.writeText(path, previous, encoding="utf-8", newline="")
+		except OSError as e:
+			from . import debuglog
+			debuglog.error("layout", f"The file of layouts could not be put back as it was: {path}", e)
 
 	def forget(self, ident=None, program="", site=""):
 		"""Take one window out of the file, or the whole file where ident is None. Returns how many windows went."""
@@ -2980,8 +3016,9 @@ class Layouts:
 			try:
 				with open(path, encoding="utf-8") as f:
 					head = f.read().split("\n## ", 1)[0].rstrip("\n").split("\n")
-				with open(path, "w", encoding="utf-8", newline="\n") as f:
-					f.write("\n".join(head + [""] + [line for _title, body in kept for line in body + ([""] if body[-1].strip() else [])]))
+				safewrite.writeText(path, "\n".join(
+					head + [""] + [line for _title, body in kept for line in body + ([""] if body[-1].strip() else [])]),
+					encoding="utf-8", newline="\n")
 			except OSError:
 				return 0
 			return gone

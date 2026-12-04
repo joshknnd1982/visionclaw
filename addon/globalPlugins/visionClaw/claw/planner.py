@@ -15,6 +15,7 @@ from . import computer, controls, dates, debuglog, direct, gamepad, guide, memor
 from . import docformat, focus, humancheck, images, paper, seats, shopping, versions, wizard
 from . import diagnose, nvdalog, scratchpad
 from . import appaccess
+from . import reading
 from . import infront
 from . import windowlearn
 from . import placing
@@ -2200,14 +2201,14 @@ def rethink(llm, role, request, results, remaining, registry, params):
 		"the wrong thing. If they still fit, say change=false."
 	)
 	user = (
-		f"Request: \"{uncut(request)}\"\nFound so far:\n{clip(results, 1200)}\n"
+		f"Request: \"{uncut(request)}\"\nFound so far:\n{clip(results, reading.amount(reading.FOUND))}\n"
 		f"Remaining steps:\n{detailText(remaining)}"
 	)
 	found = llm.json(role, system, user, _RETHINK_SCHEMA, maxTokens=80)
 	if not found.get("change"):
 		return None
 	note = (
-		f"Already done and found:\n{clip(results, 1200)}\nThe old remaining steps no longer fit because: "
+		f"Already done and found:\n{clip(results, reading.amount(reading.FOUND))}\nThe old remaining steps no longer fit because: "
 		f"{found.get('why', '')}\nWrite only the steps that are still needed."
 	)
 	return freeSteps(llm, role, request, "", registry, params, note) + [answerStep()]

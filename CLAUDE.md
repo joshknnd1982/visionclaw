@@ -370,6 +370,20 @@ keyboard and speech alone.
     why the one before did not work, and where none worked the question names the ways tried. The PowerShell jobs keep
     their own loop and are never another way's (`tries.OWN_TRIES`). Tested with stand-ins and a scripted model
     (`tests/test_tries.py`); not measured with a real model yet, and not run inside NVDA.
+  - **What a model reads fits the model and the context this computer holds for it** (`claw/reading.py`, `claw/gguf.py`;
+    `docs/PLAN-small-steps.md`, S2, 2026-12-04). Every amount a model is given (a result, what a step found, what was
+    found so far, the passages for an answer, the skills' sentences, scratchpad lines, code shown back) is a kind in
+    `reading.MEASURED`, which holds what VisionClaw was measured with; a module's own constant reads from it, and a new
+    prompt that cuts something a model reads takes its length from `reading.amount(kind)`, never a number of its own.
+    Every model keeps what was measured; a model that is not small, with room here (`reading.ROOMY`), is given more only
+    of the kinds in `reading.MORE`, and that is kept only where the measurement of S4 shows no set worse. Lines are never
+    given more without measuring. No question needs more context than `runtime.contextCeiling` (the model's own file, the
+    memory where it runs, the catalog's `maxContext`, never below what the engine starts with): `LLM._fitted` gives the
+    answer less room, down to half, else asks nothing and says why. The user's words are never cut for it.
+  - **What VisionClaw writes by itself is read back before it is said to be kept** (`docs/PLAN-small-steps.md`, S3): a
+    memory it noticed (`memories.holds`), a window's layout (`Layouts.keep`, through `safewrite`, put back as it was where
+    the window is not there afterwards), a scratchpad line (`Pads.learn` gives None where the file does not hold it).
+    A new store VisionClaw writes by itself reads back the same way, with a case in `tests/test_written.py`.
   - **Code is written one small snippet at a time.** One piece (a key command, an event, one method, one function,
     one block of a frame plain code wrote) is written, then checked (it parses, passes the safety check, the program's
     own check, runs against the stand-ins), then the next is written; the whole is checked again at the end. A piece
@@ -3549,6 +3563,11 @@ addon/
       advisor.py             a second opinion for the loop, as one small form; hints with code or with a command that
                              is not here are dropped; only advice
       stall.py               the stall watchdog: one question to a model that sends nothing is ended, the request goes on
+      reading.py             how much a model is given to read, kind by kind: what was measured, more of what was found
+                             for a model that is not small and has room, the readers of a request; the most context a
+                             question may need here, from what a token costs and the memory where the model runs
+      gguf.py                a model file's own facts read from the head of its GGUF file (layers, attention heads); the
+                             model itself is never read
       pace.py                how long each model takes on this computer, kept in memory while NVDA runs; the waits of the
                              watchdog, the PowerShell loop and a chain grow from it for a slow model, never shrink
       psalike.py             the closest similar tool or command when one is missing: families of tools with what
@@ -4271,6 +4290,11 @@ python -u tests/live_powershell.py MODELS loop     a real model writes scripts f
                                          proven to only look runs for real in a temporary folder, anything else never;
                                          VC_TASKS=2 the twelve tasks of 2026-11-23, VC_FORCE_WRITE=1 asks a model that
                                          may not write, VC_HARD=ID the model for hard cases
+python tests/test_reading.py             what a model reads by kind and model, the readers of a request, a model file's facts,
+                                         the most context a question may need here, a question that does not fit
+python tests/test_written.py             a noticed memory, a layout and a scratchpad line read back before they are said kept
+python tests/live_reading.py MODELS      each model on this computer: its file's facts, what a token costs, the most context
+                                         here, and its amounts; reading only, no engine started
 python tests/test_pace.py                waits that follow the computer: what is kept, the watchdog's limit, the loop's and a
                                          chain's time, with a stand-in engine that answers slowly
 python -u tests/live_stall.py MODELS cpu [visionId] [coderId] [LABEL]   the stall watchdog with a real model on the

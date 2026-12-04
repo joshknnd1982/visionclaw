@@ -35,7 +35,7 @@ import re
 import shutil
 import threading
 
-from . import debuglog, policy, scope as scopeModule, scrub
+from . import debuglog, policy, reading, scope as scopeModule, scrub
 from . import skills as skillsModule
 from . import task as taskModule
 from .llm import uncut
@@ -774,7 +774,7 @@ def slotQuestion(name, kind, link, result):
 	"""The question to a model for a slot's value, for whoever runs the chain."""
 	from .llm import clip
 	about = name.replace("_", " ")
-	return (f"The step was: {link.title or link.part}\nThe result:\n{clip(str(result), 1500)}\n"
+	return (f"The step was: {link.title or link.part}\nThe result:\n{clip(str(result), reading.amount(reading.RESULT))}\n"
 		f"Write {about}: {_SLOT_SAID.get(kind, 'the value')}.")
 
 

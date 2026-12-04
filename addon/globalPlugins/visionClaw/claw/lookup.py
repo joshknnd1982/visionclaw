@@ -12,7 +12,7 @@
 import html
 import re
 
-from . import commands, match, mmr, ranking
+from . import commands, match, mmr, ranking, reading
 from .llm import clip, uncut
 from .memory import _COMMON, _WORD, stem
 
@@ -263,7 +263,7 @@ MAX_FOUND = 3
 # How many are looked at before the few that are given are chosen.
 WIDE = 40
 # All that is given back fits in what the model that answers is shown.
-BUDGET = 1150
+BUDGET = reading.MEASURED[reading.LOOKUP]
 # What is kept must cover at least this share of what the question names, by the weight of its words, and
 # score at least this share of the best.
 COVER = 0.45

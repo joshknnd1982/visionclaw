@@ -25,7 +25,7 @@ import os
 import re
 import time
 
-from . import debuglog, scratchpad, scrub
+from . import debuglog, reading, scratchpad, scrub
 from . import task as taskModule
 from .llm import clip, uncut
 from . import safewrite
@@ -33,7 +33,7 @@ from . import safewrite
 FOLDER = "work"
 PREFIX = "request-"
 # How much of a step's result is given to the step after it, as before (agent.RESULT_CHARS).
-RESULT_CHARS = 500
+RESULT_CHARS = reading.MEASURED[reading.STEP]
 # The lines of the learned layout of the window in front (claw/windowlearn.stepLines) about the thing a step names, given
 # after the scratchpads' lines where there is room (2026-11-24). Off until it is measured with the real model: a step
 # is given exactly what it was given before. layout(query) is set by whoever runs the request.
@@ -115,7 +115,7 @@ def feed(steps, index, notes=(), slots=None):
 	for i in relevant(steps, index):
 		step = steps[i]
 		if step.status == taskModule.STEP_DONE:
-			lines.append(f"{i + 1}. {step.title}: {scratchpad.relevantText(step.result, query, RESULT_CHARS)}")
+			lines.append(f"{i + 1}. {step.title}: {scratchpad.relevantText(step.result, query, reading.amount(reading.STEP))}")
 		elif step.status in (taskModule.STEP_FAILED, taskModule.SKIPPED):
 			lines.append(f"{i + 1}. {step.title}: was not done.")
 	given = "\n".join(lines) or "Nothing yet."
@@ -245,7 +245,7 @@ class Sheet:
 					if given is not None:
 						lines.append(f"Step {number} was given: " + (
 							", ".join(f"step {i + 1}" for i in given) if given else "nothing found before it") + ".")
-					lines.append(f"Step {number} found: {clip(step.result, RESULT_CHARS)}")
+					lines.append(f"Step {number} found: {clip(step.result, reading.amount(reading.STEP))}")
 					# What its tool gave beside the sentence (tools.Result): nothing for nearly every tool.
 					facts = factsText(getattr(step, "data", None))
 					if facts:

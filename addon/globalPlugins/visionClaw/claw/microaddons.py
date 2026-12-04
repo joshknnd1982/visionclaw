@@ -14,7 +14,7 @@ import re
 import time
 import zipfile
 
-from . import guides, prompts
+from . import guides, prompts, reading
 from .llm import LLMError, clip, uncut
 from .tools import ToolError
 
@@ -787,7 +787,7 @@ def _settle(llm, task, purpose, source, params, coder, reviewer, notes="", facts
 			reviews -= 1
 			try:
 				verdict = llm.json(
-					reviewer, prompts.coding(_REVIEW_SYSTEM, purpose), f"Asked for: {uncut(purpose)}\nCode:\n{clip(source, 5000)}",
+					reviewer, prompts.coding(_REVIEW_SYSTEM, purpose), f"Asked for: {uncut(purpose)}\nCode:\n{clip(source, reading.amount(reading.CODE))}",
 					_REVIEW_SCHEMA, maxTokens=120, reasoning=params.reasoning,
 				)
 			except LLMError:
@@ -826,7 +826,7 @@ def _settle(llm, task, purpose, source, params, coder, reviewer, notes="", facts
 def repair(llm, role, purpose, source, problems, params, notes=""):
 	"""Have the coder model fix its add-on. problems are sentences, or an error message from NVDA."""
 	user = (
-		f"This NVDA add-on should do this: {uncut(purpose)}\n```python\n{clip(source, 5000)}\n```\n"
+		f"This NVDA add-on should do this: {uncut(purpose)}\n```python\n{clip(source, reading.amount(reading.CODE))}\n```\n"
 		"It has these problems:\n" + "\n".join(f"- {clip(p, 600)}" for p in problems[:6])
 	)
 	if notes:

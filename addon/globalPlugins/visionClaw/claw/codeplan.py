@@ -44,6 +44,7 @@ import re
 import textwrap
 
 from . import debuglog, fixes, microaddons, prompts, understand
+from . import reading as readingModule
 from .llm import LLMError, clip, uncut
 from .tools import ToolError
 
@@ -2019,7 +2020,7 @@ def writePiece(llm, task, piece, number, params, coder, reviewer, notesFor=None,
 			piece.body, piece.imports, piece.doubt = body, _withImports(body, imports), doubt
 			return
 		task.emit("detail", f"Piece {number}: " + " ".join(found[:3]))
-		user = (f"{asked}\nYou wrote:\n```python\n{clip(body, 1500)}\n```\nIt has these problems:\n"
+		user = (f"{asked}\nYou wrote:\n```python\n{clip(body, readingModule.amount(readingModule.PIECE))}\n```\nIt has these problems:\n"
 			+ "\n".join(f"- {clip(p, 300)}" for p in found[:4]) + "\nWrite the corrected lines, and only them.")
 	# The checks decide: lines that pass every check are kept even when the review still doubts them.
 	if body and not problems(piece, body):
@@ -2331,7 +2332,7 @@ def _fixOne(llm, task, purpose, source, key, problems_, notes, params, coder, sh
 	except (SyntaxError, StopIteration):
 		kept = []
 	task.emit("detail", f"The {_writer(params)} is correcting only the method where it failed: " + uncut(problems_[0]))
-	user = (f"The add-on as a whole is for: {uncut(purpose)}\nThis method of it fails:\n```python\n{clip(method, 2500)}\n```\n"
+	user = (f"The add-on as a whole is for: {uncut(purpose)}\nThis method of it fails:\n```python\n{clip(method, readingModule.amount(readingModule.METHOD))}\n```\n"
 		"Problems:\n" + "\n".join(f"- {clip(p, 500)}" for p in problems_[:5]))
 	if notes:
 		user += f"\nNotes about NVDA that may help:\n{clip(notes, 900)}"

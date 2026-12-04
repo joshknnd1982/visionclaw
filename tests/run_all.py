@@ -49,6 +49,12 @@ TESTS = ("test_speaker.py", "test_busy.py", "test_core.py", "test_one_model.py",
 	# docs/skillschain.md): made-up times, no engine and no model.
 	"test_pace.py",
 	"test_tries.py",
+	# What a model is given to read, fit to the model and to the context this computer holds for it (claw/reading.py,
+	# claw/gguf.py; docs/PLAN-small-steps.md, part S2): made-up model files, a stand-in runtime and a scripted model.
+	"test_reading.py",
+	# What VisionClaw writes by itself is read back before it is said to be kept (docs/PLAN-small-steps.md, part S3): a
+	# memory it noticed, a window's layout, a scratchpad line. Folders of the test's own.
+	"test_written.py",
 	# The engine the models run in, llama.cpp, kept up to date, and FFmpeg for it: plain code, then NVDA's side against
 	# stand-ins for GitHub, the engine's programs and the models. Nothing goes online and nothing is run.
 	"test_engines.py", "test_engine_update.py",

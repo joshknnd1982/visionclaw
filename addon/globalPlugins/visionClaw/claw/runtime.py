@@ -12,7 +12,7 @@ import os
 import threading
 import time
 
-from . import backend, pace
+from . import backend, gguf, pace, reading
 from .catalog import CODER, VISION, displayName
 from . import debuglog
 from ..engine import Engine, EngineError, imageMessages
@@ -34,6 +34,9 @@ CONTEXT_SIZES = (4096, 8192, 16384, 32768)
 SPARE_GB = 1.0
 # Graphics memory kept free on a chip when deciding whether another model fits on it.
 GPU_SPARE_GB = 0.3
+# Memory kept aside, besides the model and its context, for what the engine works out while it answers: a rough figure,
+# not measured, used only for how much context fits (contextCeiling).
+COMPUTE_GB = 0.5
 
 
 class ModelMissing(EngineError):
@@ -68,6 +71,8 @@ class ModelRuntime:
 		self._lastUse = {VISION: time.monotonic(), CODER: time.monotonic()}
 		self._failed = set()
 		self._devices = None
+		# The most context each model may have here, as last worked out, so that a change is written to the log once.
+		self._ceilings = {}
 		# The model a hard case uses for this thread's request alone (hardCase), or None.
 		self._local = threading.local()
 		# The backend each engine is running on, and whether its model is split between a chip and the processor.
@@ -290,6 +295,90 @@ class ModelRuntime:
 			self.split[slot] = backend.splits(entry["memoryGb"], choice)
 			return True
 		return False
+
+	def _fileFacts(self, path):
+		"""The facts at the head of a model's file (claw/gguf.py)."""
+		return gguf.facts(path)
+
+	def _fileBytes(self, path):
+		"""How large a file is, or None where it cannot be told."""
+		try:
+			return os.path.getsize(path)
+		except (OSError, TypeError, ValueError):
+			return None
+
+	def _usual(self, role, slot):
+		"""The context the engine of a role starts with: what ensure gives it when nothing asks for more."""
+		usual = DEFAULT_CONTEXT[role]
+		if slot == VISION and self.oneModel():
+			usual = max(DEFAULT_CONTEXT.values())
+		return usual
+
+	def _roomBytes(self, slot, entry, choice, split, model, mmproj, kv, running):
+		"""How many bytes are left for the context of a model where it runs or would run, or None where that cannot be
+		told: on a graphics chip that holds it whole, the chip's memory less the model's files, what another model
+		holds on the same chip and what is kept free; shared with the processor or on the processor alone, the memory
+		Windows has free now, with what the model already holds of it counted back in."""
+		if choice is None:
+			return None
+		sizes = [self._fileBytes(p) for p in (model, mmproj) if p]
+		if any(size is None for size in sizes):
+			return None
+		weights = sum(sizes)
+		if choice.device is not None and not split:
+			other = CODER if slot == VISION else VISION
+			beside = 0.0
+			where = self.backends.get(other)
+			if self.engines[other].running and where is not None and backend.key(where) == backend.key(choice):
+				beside = float((self.entry(other) or {}).get("memoryGb") or 0) * 2 ** 30
+			return choice.device.totalMb * 2 ** 20 - weights - beside - (GPU_SPARE_GB + COMPUTE_GB) * 2 ** 30
+		free = self._freeMemoryGb()
+		if free is None:
+			return None
+		held = (weights + kv * int(self.engines[slot].context or 0)) if running else 0
+		return free * 2 ** 30 + held - weights - (SPARE_GB + COMPUTE_GB) * 2 ** 30
+
+	def contextCeiling(self, role):
+		"""The most context a question to the model of a role may need on this computer (claw/reading.py): the largest
+		context the catalog gives the model that does the job (with one model for both jobs, that model's), no more
+		than fits beside it where it runs, worked out from its own file's facts, and never less than what its engine
+		starts with. None where no model is chosen. Never raises: where it cannot be worked out, the catalog's."""
+		try:
+			entry = self.entry(role)
+			if entry is None:
+				return None
+			slot = self._slot(role)
+			if slot != role:
+				entry = self.entry(VISION)
+			top = entry.get("maxContext")
+			usual = self._usual(role, slot)
+			model, mmproj = self.catalog.paths(entry)
+			engine = self.engines[slot]
+			running = bool(engine.running and engine.modelPath == model)
+			choice = self.backends.get(slot) if running else None
+			if choice is None:
+				chain = self.chain()
+				choice = chain[0] if chain else None
+			split = bool(self.split.get(slot)) if running else bool(
+				choice is not None and backend.splits(entry.get("memoryGb"), choice))
+			kv = reading.kvBytes(self._fileFacts(model))
+			room = self._roomBytes(slot, entry, choice, split, model, mmproj, kv, running)
+			found = reading.ceilingTokens(top, kv, room, CONTEXT_SIZES, usual)
+		except Exception as e:
+			debuglog.error("runtime", "How much context the model may have here could not be worked out", e)
+			try:
+				return self.entry(role).get("maxContext")
+			except Exception:
+				return None
+		said = (entry.get("id"), role, found)
+		if self._ceilings.get((entry.get("id"), role)) != said:
+			self._ceilings[(entry.get("id"), role)] = said
+			debuglog.log("runtime", (
+				f"The {role} model ({entry.get('id')}) may have {found} tokens of context here: "
+				+ (f"{kv} bytes a token, about {int(room // 2 ** 20)} MB free for it where it "
+				+ ("runs" if running else "would run") + f", at most {top} by the catalog, at least {usual}."
+				if kv and room is not None else f"its file or where it runs does not say more; {top} by the catalog.")))
+		return found
 
 	def whereText(self):
 		"""Where each loaded model is running, in a sentence, or ""."""

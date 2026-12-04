@@ -62,15 +62,88 @@ What is missing:
   code's first. At most `tries.ways(...)` ways for a part, the first included. The user is told each way and why the one
   before did not work; where none worked, the question names the ways tried. Tests with a scripted model and stand-in
   tools, each written to fail first.
-- [ ] **S2. What a model reads, fit to the model** (`claw/reading.py`). One place that says how much of each kind a call
+- [x] **S2. What a model reads, fit to the model** (`claw/reading.py`, `claw/gguf.py`; built 2026-12-04, tested with
+  made-up model files, a stand-in runtime and a scripted model in `tests/test_reading.py`, each part seen to fail on the
+  old code; not run inside NVDA). One place that says how much of each kind a call
   is given, from the model's facts (catalog: size, small, mixture of experts, whether suggested), its quant and the
   context the engine has for it here, and a ceiling so that a question never needs more context than this computer can
   hold for that model. The smallest models keep what they were measured with; the limits above read from it.
-- [ ] **S3. The audit**: the check after every small step, read in the code for web analysis, browse and focus mode, the
+  As built: `reading.MEASURED` holds the eleven amounts VisionClaw was measured with (the old constants, which now read
+  from it, and the literal lengths of the prompts that plan again, choose the line that answers, check a request, judge a
+  chain's link, and show code back). Every model keeps them, except that a model that is not small (`reading.tierOf`:
+  everyday, or the model for hard cases and mixtures of experts), where this computer holds at least 8192 tokens of
+  context for it, is given twice as much of what a tool or a step found (`MORE`). Lines (skills, scratchpads, recall),
+  the passages for an answer and code stay as measured for every model. The amounts follow the request's two readers
+  (`reading.use`, set by `Orchestrator.run`): the model that fills in forms, chooses and answers, and the model that
+  writes code. The ceiling: `runtime.contextCeiling` from the model file's own facts (layers, attention layers, key and
+  value heads, read from its GGUF head by `claw/gguf.py`, layout from ggml's `docs/gguf.md`), the memory where it runs
+  (the card less the model's files, what another model holds there and what is kept free; or the memory Windows has free),
+  at most the catalog's `maxContext` of the model that does the job (with one model for both jobs, that model's), never
+  less than what the engine starts it with. `LLM._fitted` keeps every question under it: less room for the answer, down
+  to half, else nothing is asked and the sentence says why. On the owner's computer (`python tests/live_reading.py
+  MODELS`, reading only): Qwen3.5 2B 12,288 bytes a token, 9B 32,768, Qwen2.5 Coder 1.5B 28,672; every model gets the
+  catalog's largest context, so nothing changes there but the 9B's and 4B's larger share of what was found. **Not
+  done**: the count of bytes a token was not compared with the engine's own count (that needs the engine started alone);
+  the quant changes only the room (the file's size), not the amounts; the thinking effort only the answer's room.
+- [x] **S3. The audit** (2026-12-04; `tests/test_written.py`, each case seen to fail on the old code): the check after every small step, read in the code for web analysis, browse and focus mode, the
   fixes add-ons, learning a window, a memory and a scratchpad line; each gap fixed by plain code with a test that fails
   first, or written down with why not. NVDA's own code is never touched; every change lives inside the add-on.
+  Found already checked: every tool that changes something declares its look and `Registry.call` runs it
+  (`tests/test_readback.py`), the web's tools among them; switching browse and focus mode (`run_command` reports what
+  NVDA said, else the place read again; a field put in focus mode is checked by its `passThrough`, `gototools`); the
+  fixes add-ons (running in NVDA, the file read again, the old one put back where it failed, `accesstools.install`); a
+  memory the user asks for (`memories.holds`). **Gaps fixed**: (1) a memory VisionClaw noticed by itself was told as
+  "written down" without being read back (`curator._observed` now asks `memories.holds`); (2) a window's layout was
+  written with a plain write, which a failure part way could cut, and never read back (`Layouts.keep` now writes through
+  `safewrite`, reads the file anew for this window and look, and puts the file back as it was where it is not there;
+  `forget` writes through `safewrite` too); (3) a line on a program's learning scratchpad was given back as kept where
+  its file was not written (`Pads.learn` returns None unless the file, read anew, holds it), and the orchestrator put it
+  on the list of what was learned regardless (now only where it was kept). **Not audited**: what a model's answer about
+  a web page says against the page (the answer checks of `orchestrator._answer` apply to it as to every answer); games
+  and Electron programs beyond the read-back their tools declare.
 - [ ] **S4. Measured** with the smallest and the largest model on the owner's disk (`tests/eval_all.py` before and after,
   frozen copy), and the live scripts that S1 to S3 touch. Kept only where no set gets worse; what was not measured is said.
+- [ ] **S5. VisionClaw corrects its own mistakes in more places** (asked 2026-12-04, during S2). The owner said: "in
+  addition to what is currently being done to make visionclaw even smarter, find other ways to make visionclaw to
+  autocorrect its own errors during various tasks, from memory, focus and browse mode, websites, webUI, chrome and
+  firefox-based browsers, electron apps, games, scratchpad, skills, skill chains, writing code, addons, agentic tasks,
+  learning tasks, and so on. Visionclaw should be able to iterate and improve upon itself by using the latest llamacpp
+  and local offline qwen and gemma AI models, always deferring to the user's model choice and the user updating to the
+  latest llamacpp." What is there already: S1 (other ways before asking), the read-back of every tool, add-ons and
+  PowerShell corrected piece by piece, a chain's links judged by plain code, lines that mislead set aside by their trust.
+  Ways found while S2 and S3 were done, each to be built with a test that fails first and measured where a model is in it:
+  - **Browse mode before typing**: typing into a page's field in browse mode is refused today (`verify.typing`). Where the
+    words ask to type into a field that is there, put that field in focus mode the way NVDA's Enter does
+    (`gototools`, checked by `passThrough`), then type and read back, and say so; nothing else changes.
+  - **A click on a web page that did nothing**: where the picture and the page did not change, activate the same element
+    the way NVDA does (its own action) once, read back again, and say which worked; kept per site as data (as
+    `direct.AppWays` keeps it per program), so that the working way comes first next time. Chromium, Firefox and
+    Electron programs alike, since all three give NVDA a virtual buffer.
+  - **Deep learning, deep inspections and the fixes made from them** (the owner, the same day: "this includes deep
+    leanring, deep web inspections and making various accessibility fixes in various ways according to deep learning and
+    deep inspection results of websites, apps, windows, controls, various webUI interfaces, games and more"). Today a
+    fixes add-on is checked to run and to hold its fixes, not to have fixed anything. After a fix is made: inspect the
+    same page or window again, quick, and check by plain code that each finding it was made for is gone (the control
+    now has its name, the jump lands on its element, the state is said); where one is not, try the next kind of fix
+    for it (`fixes.py`'s kinds, the least risky first: a name from what labels it, then from its picture), each checked,
+    and say which worked and which did not. What a deep learn of a window found (its parts, unnamed controls, drawn
+    controls) feeds the plan of fixes for its program (`appaccess`) as data, and a part a later learn finds changed
+    marks the fixes made for it to be checked again. A game's or a canvas's fix (read from the picture) is checked by
+    reading the picture again.
+  - **A chain's link that failed**: give it S1's other ways, as a step of a recipe has them (today only a looking link
+    is tried once more).
+  - **A learned skill, chain or instruction that keeps failing**: set aside earlier, and say so once, where the same
+  category of error comes back with it (trust exists; the category is not used yet).
+  - **The engine**: where a model of the user's choice fails to start or answers wrongly after a newer llama.cpp, say
+    which engine was in use and offer "switch back to the older engine" (exists) in the sentence; never change the
+    user's model or engine by itself.
+  - **Gemma models**: the catalog is all Qwen by the owner's decision of 2026-11-17, and Gemma 4 (E2B, E4B, 12B, a 26B
+    mixture of experts with about 4B at work, 31B; its cards on Hugging Face say Apache 2.0, read 2026-12-04, Q4_K_M and
+    Q6_K at Unsloth) would need his yes for the family, the sizes and the publisher, the licence read on the day, and the
+    engine's `llama.dll` checked for its architecture (`gemma4`).
+  - **VisionClaw correcting its own code without being asked**: today it does so only when the user asks
+    (`claw/diagnose.py`, the rule in `CLAUDE.md`); offering it after the same error of its own comes back is a change to
+    that rule and needs the owner's yes.
 
 Each part ends with `python tests/run_all.py`, a commit, a push and, where the owner gets a build, a test build as a
 pre-release (`CLAUDE.md`, "Releasing", point 6).
