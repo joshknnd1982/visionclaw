@@ -5413,11 +5413,14 @@ deep.turn = fakeTurn
 instance.clawScreen.items = lambda: types.SimpleNamespace(items=[], web=False)
 conf["visionClaw"]["confirmChanges"] = True
 del questions[:]
+realFocusObject, apiStub.getFocusObject = apiStub.getFocusObject, lambda: focusNow[0]
 # The control is on another page of the dialog: the pages are gone through, and the user is told which page.
 worked, result = registry.call(taskModule.Task("x"), "set_control", {
 	"asked": "In this multipage dialog, turn on my nvidia gpu for this program"})
 assert worked and result == "Use NVIDIA GPU (high performance), on the page Graphics, was off and is now on.", result
 assert questions == ["Turn Use NVIDIA GPU (high performance) on?"] and dialog.shown == "Graphics", (questions, dialog.shown)
+# A control found on another page takes the focus (2026-12-03): the focus is not left on a control of a page no longer shown.
+assert focusNow[0] is not None and focusNow[0].name == "Use NVIDIA GPU (high performance)", focusNow[0]
 worked, result = registry.call(taskModule.Task("x"), "set_control", {"asked": "Turn off the media keys on my keyboard"})
 assert worked and result == "Enable media keys, on the page Keyboard, was on and is now off.", result
 # What is as it should be already is left alone, and nothing is asked.
@@ -5434,7 +5437,7 @@ assert worked and result == "Volume did not change. It shows 0. It may be at its
 # A wish that does not fit the kind of control, and a kind plain code does not set: said, with a keyboard way.
 worked, result = registry.call(taskModule.Task("x"), "set_control", {"asked": "turn the volume off in this program"})
 assert not worked and "turned up or down, not one that is on or off" in result, result
-realFocusObject, apiStub.getFocusObject = apiStub.getFocusObject, lambda: focusNow[0]
+del focused[:]
 worked, result = registry.call(taskModule.Task("x"), "set_control", {"asked": "turn the output device up in this program"})
 assert worked and result.startswith("Output device is not a control that is simply on or off or turned up or down; it shows Speakers.") and (
 	focused == ["Output device"]), result
@@ -5719,6 +5722,170 @@ assert lazySettings.selected[:2] == ["Privacy and Security", "Document Formattin
 lazySettings = LazySettings()
 worked, result = registry.call(taskModule.Task("x"), "set_control", {"asked": "turn the equalizer down in this program"})
 assert not worked and "not on its 2 other pages" in result and lazySettings.selected[-1] == "General", (result, lazySettings.selected)
+
+
+# NVDA's own settings read from the window itself (2026-12-03). Found inside NVDA on 2026-12-03 (1.23.2): NVDA's objects
+# gave the list of categories without General and without those after Document Navigation, and the page Document Formatting
+# without any of its controls, so "turn on font name in this program" found "Font name" on none of 14 pages, General was not
+# shown again, and the focus stayed on General's hidden NVDA Language box. Here NVDA's objects give the same: General and
+# Advanced off-screen, and no control of any page; the window itself (wx) has them all.
+class WxWin:
+	"""A window of wx: its handle, whether it is shown, its children."""
+
+	def __init__(self, handle, children=(), shown=lambda: True):
+		self.handle, self.children, self.shown = handle, list(children), shown
+
+	def GetHandle(self):
+		return self.handle
+
+	def IsShown(self):
+		return self.shown()
+
+	def GetChildren(self):
+		return self.children
+
+	def SetFocus(self):
+		"""A page of NVDA's settings takes the focus on its first control (currentCategory.SetFocus)."""
+		if self.children:
+			Ctl.setFocus(selfRead.objects[self.children[0].handle])
+
+
+class SelfList(WxList):
+	"""NVDA's catListCtrl: the page changes at once when an item is focused; the item shown is the one selected."""
+
+	def GetFirstSelected(self):
+		return [item.name for item in self.settings.items].index(self.settings.shown)
+
+	def Focus(self, index):
+		self.settings.shown = self.settings.items[index].name
+
+
+def ReloqText(name):
+	text = Ctl(name, "STATICTEXT")
+	text.takesFocus = False
+	return text
+
+
+def ReloqButton(name, role):
+	button = Ctl(name, role)
+	button.takesFocus = False
+	return button
+
+
+class SelfReadSettings(Ctl):
+	"""NVDA's own settings as NVDA's objects gave them inside NVDA on 2026-12-03, and as the window itself has them."""
+	windowHandle = 777
+
+	def __init__(self):
+		Ctl.__init__(self, "NVDA Settings", "DIALOG")
+		names = ("General", "Privacy and Security", "Document Formatting", "ReLoq C", "Advanced")
+		self.items = [LazyCategory(name, "LISTITEM", ("OFFSCREEN",) if name in ("General", "Advanced") else ()) for name in names]
+		self.list = Ctl("Categories:", "LIST")
+		self.list.children = self.items
+		self.shown, self.selected = "General", []
+		self.fontName, self.ok = Ctl("Font name", "CHECKBOX"), Ctl("OK", "BUTTON")
+		self.controls = {"General": [Ctl("NVDA Language (requires restart):", "COMBOBOX", value="User default")],
+			"Privacy and Security": [Ctl("Logging level", "COMBOBOX", value="Info")], "Document Formatting": [self.fontName],
+			"Advanced": [Ctl("Enable loading custom code from Developer Scratchpad directory", "CHECKBOX")],
+			# A synthesizer's page, as ReLoq C's makeSettings builds it (read on 2026-12-04 in the add-on on the owner's
+			# computer): a line of text "Equalizer" above the check box "Enable equalizer", the combo box "Equalizer preset"
+			# with its label, a button, and two check boxes that begin with "Split". A line of text takes no focus.
+			"ReLoq C": [ReloqText("Equalizer"), Ctl("Enable equalizer", "CHECKBOX"), ReloqText("Equalizer preset:"),
+				Ctl("Equalizer preset:", "COMBOBOX", value="Balanced"), ReloqButton("Advanced filters\u2026", "BUTTON"),
+				Ctl("Split unfamiliar English words", "CHECKBOX"), Ctl("Split camel-case words (all languages)", "CHECKBOX")]}
+		self.objects = {900: self.ok}
+		panels = []
+		for number, name in enumerate(names):
+			kids = []
+			for index, ctl in enumerate(self.controls[name]):
+				self.objects[1000 + 10 * number + index] = ctl
+				kids.append(WxWin(1000 + 10 * number + index))
+			panels.append(WxWin(0, kids, shown=lambda name=name: self.shown == name))
+		self.panels = dict(zip(names, panels))
+		self.wx = SelfReadWx(self, WxWin(0, panels))
+
+	@property
+	def name(self):
+		return f"NVDA Settings: {self.shown} (normal configuration)"
+
+	@name.setter
+	def name(self, value):
+		pass
+
+	@property
+	def children(self):
+		return [self.list, self.ok]
+
+	@children.setter
+	def children(self, value):
+		pass
+
+
+class SelfReadWx:
+	"""The settings window as wx gives it: its list of categories, the container of its pages, the page shown now
+	(currentCategory), its OK button, and its handle, which is the handle of NVDA's object for it."""
+
+	def __init__(self, settings, container):
+		self.settings, self.container, self.catListCtrl = settings, container, SelfList(settings)
+
+	@property
+	def currentCategory(self):
+		return self.settings.panels[self.settings.shown]
+
+	def GetHandle(self):
+		return self.settings.windowHandle
+
+	def GetChildren(self):
+		return [self.container, WxWin(900)]
+
+
+selfRead = SelfReadSettings()
+realNvdaSettings, realObjectOf = controltools._nvdaSettings, getattr(controltools, "_objectOf", None)
+controltools._nvdaSettings = lambda: [selfRead.wx] if apiStub.getForegroundObject() is selfRead else []
+controltools._objectOf = lambda handle: selfRead.objects.get(handle)
+apiStub.getForegroundObject = lambda: selfRead
+focusNow[0] = selfRead.controls["General"][0]
+del questions[:]
+worked, result = registry.call(taskModule.Task("x"), "set_control", {"asked": "turn on font name in this program"})
+assert worked and result == "Font name, on the page Document Formatting, was off and is now on." and selfRead.shown == "Document Formatting", (
+	result, selfRead.shown)
+# The control found on another page takes the focus: the focus is not left on a control of a page no longer shown.
+assert selfRead.fontName.has("CHECKED") and focusNow[0] is selfRead.fontName, focusNow[0].name
+# Where the control is on no page, every page is looked at, General and Advanced too, and General is shown again.
+selfRead.shown, focusNow[0] = "General", selfRead.controls["General"][0]
+worked, result = registry.call(taskModule.Task("x"), "set_control", {"asked": "turn the subwoofer down in this program"})
+assert not worked and "not on its 4 other pages" in result and selfRead.shown == "General", (result, selfRead.shown)
+assert focusNow[0] is selfRead.controls["General"][0], focusNow[0].name
+# ReLoq C's page (found inside NVDA on 2026-12-03, where VisionClaw asked which of "Equalizer" and "Enable equalizer" and
+# left the focus on General's hidden NVDA Language box, and on 2026-12-04, where it took the line of text "Equalizer", could
+# not put the focus on it, said so twice and gave no value): a line of text is no control to set, so turned down, the check
+# box is found, takes the focus, and the user is told it is turned on or off; turned on, the check box is taken.
+enableEqualizer = selfRead.controls["ReLoq C"][1]
+selfRead.shown, focusNow[0] = "General", selfRead.controls["General"][0]
+worked, result = registry.call(taskModule.Task("x"), "set_control", {"asked": "turn the equalizer down in this program"})
+assert not worked and result.startswith("Enable equalizer is a control that is on or off, not one that is turned up or down.") \
+	and focusNow[0] is enableEqualizer and selfRead.shown == "ReLoq C", (result, focusNow[0].name, selfRead.shown)
+selfRead.shown, focusNow[0] = "General", selfRead.controls["General"][0]
+worked, result = registry.call(taskModule.Task("x"), "set_control", {"asked": "turn on the equalizer in this program"})
+assert worked and result == "Enable equalizer, on the page ReLoq C, was off and is now on." and focusNow[0] is enableEqualizer, result
+# Two that fit equally on another page: the user is asked which one, on that page, with the focus on the first of them, not
+# on a control of a page no longer shown.
+selfRead.shown, focusNow[0] = "General", selfRead.controls["General"][0]
+worked, result = registry.call(taskModule.Task("x"), "set_control", {"asked": "turn on split words in this program"})
+assert not worked and "Several controls fit that name on the page ReLoq C: Split unfamiliar English words; Split camel-case " \
+	"words (all languages). Say which one. The page ReLoq C is shown, and the focus is on Split unfamiliar English words." in result \
+	and focusNow[0].name == "Split unfamiliar English words", (result, focusNow[0].name)
+# A control on another page that will not take the focus: where it is is said once.
+selfRead.shown, focusNow[0] = "General", selfRead.controls["General"][0]
+worked, result = registry.call(taskModule.Task("x"), "set_control", {"asked": "turn on the advanced filters in this program"})
+assert worked and result.count("could not put the focus on it") == 1 and "The focus could not be put on it" not in result, result
+# A page out of the list's view is gone to like any other; the page takes the focus, as with NVDA's own Control+Tab, and the
+# user is told how to move through it, not "Tab moves into the page" (found inside NVDA on 2026-12-03 with Privacy and
+# Security: the focus was already on its first check box).
+worked, result = registry.call(taskModule.Task("x"), "go_to_control", {"asked": "go to the Advanced page"})
+assert worked and selfRead.shown == "Advanced" and result.startswith("The page Advanced is shown. You are on the Enable loading"), result
+assert result.endswith("Tab and Shift+Tab move through its controls."), result
+controltools._nvdaSettings, controltools._objectOf = realNvdaSettings, realObjectOf
 apiStub.getFocusObject, controltools.pressKey = realFocusObject, realPressKey
 apiStub.getForegroundObject, deep.rangeOf, deep.turn = realForeground, realRange, realTurn
 conf["visionClaw"]["confirmChanges"] = False
@@ -5874,6 +6041,45 @@ focusNow[0] = net.pages["General"][0]
 facts = gototools.spot(True)
 assert facts["title"] == "Network settings" and facts["focusRole"] == "EDITABLETEXT" and facts["focusName"] == "Name", facts
 assert facts["windowRole"] == "DIALOG" and facts["named"] >= 3 and facts["defaultButton"] == "OK" and facts["browse"] is None, facts
+# Finding 58 (inside NVDA, 2026-12-03, Notepad's Save as): the focus on an item of a combo box's own drop-down list, a
+# window of the class ComboLBox whose parents never reach the box, is said as the box in its window, with the item as what
+# it shows; also where NVDA's object in the foreground is the box itself. On the code before it the place was 'the list
+# item "UTF-8" in the window "Save as"', and then 'in the window "Encoding:"'.
+from visionClaw.claw import landing as cbLanding  # noqa: E402
+cbSaveAs = Ctl("Save as", "DIALOG")
+cbSaveAs.windowHandle, cbSaveAs.windowClassName = 2295174, "#32770"
+cbBox = Ctl("Encoding:", "COMBOBOX", ("FOCUSED",), value="UTF-16 LE")
+cbBox.role = types.SimpleNamespace(name="COMBOBOX", displayString="combo box")
+cbBox.windowHandle, cbBox.windowClassName = 984992, "ComboBox"
+cbSaveAs.children = [Ctl("File name:", "EDITABLETEXT", value="notes.txt"), cbBox, Ctl("Save", "BUTTON", ("DEFAULT",))]
+cbItem = Ctl("UTF-8", "LISTITEM", ("SELECTED", "FOCUSED"))
+cbItem.role = types.SimpleNamespace(name="LISTITEM", displayString="list item")
+cbItem.windowHandle, cbItem.windowClassName = 5150, "ComboLBox"
+cbOther = Ctl("Western European", "LISTITEM", ("FOCUSED",))
+cbOther.role = types.SimpleNamespace(name="LISTITEM", displayString="list item")
+cbOther.windowHandle, cbOther.windowClassName = 7777, "ComboLBox"
+cbReal = (gototools._comboListOf, gototools._rootOf, controltools._objectOf)
+gototools._comboListOf = lambda handle: {984992: 5150}.get(handle, 0)
+gototools._rootOf = lambda handle: {984992: 2295174, 2295174: 2295174}.get(handle, 0)
+controltools._objectOf = lambda handle: cbSaveAs if handle == 2295174 else None
+cbSaid = 'You are on the combo box "Encoding:" in the window "Save as"; it shows UTF-8.'
+for cbFront in (cbSaveAs, cbBox):
+	front[0], focusNow[0] = cbFront, cbItem
+	facts = gototools.spot(True)
+	assert facts["title"] == "Save as" and facts["window"] == 2295174 and facts["windowRole"] == "DIALOG", facts
+	assert facts["focusRole"] == "COMBOBOX" and facts["focusName"] == "Encoding:" and facts["focusValue"] == "UTF-8", facts
+	assert facts["focusClass"] == "ComboBox" and facts["defaultButton"] == "Save", facts
+	assert cbLanding.placeText(facts) == cbSaid, cbLanding.placeText(facts)
+# The box itself in the foreground and with the focus: the window it is in, and the box.
+front[0], focusNow[0] = cbBox, cbBox
+facts = gototools.spot(False)
+assert facts["title"] == "Save as" and facts["focusName"] == "Encoding:" and facts["focusValue"] == "UTF-16 LE", facts
+# An item of a list that is no list of a box in this window stays what NVDA says it is.
+front[0], focusNow[0] = cbSaveAs, cbOther
+facts = gototools.spot(False)
+assert facts["focusRole"] == "LISTITEM" and facts["focusName"] == "Western European" and facts["title"] == "Save as", facts
+gototools._comboListOf, gototools._rootOf, controltools._objectOf = cbReal
+front[0], focusNow[0] = net, net.pages["General"][0]
 
 # Help offered where a place tells NVDA little, taken with NVDA+Alt+Y, refused by doing nothing or by pressing it twice.
 offers = instance.helpOffers

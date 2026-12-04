@@ -141,6 +141,26 @@ said = landing.sentence(here, game)
 assert "This window tells NVDA almost nothing. Press NVDA+Alt+O" in said and 'Alt+Tab goes back to "notes.txt - Notepad".' in said, said
 # Lost is said even where a step said where the user is: the user is never left without the way on.
 assert "almost nothing" in landing.sentence(here, game, toldAlready=True)
+# A window whose focus is the window itself is named once: found inside NVDA on 2026-12-01 in Pinball Star, 'You are on the
+# window "Pinball Star" in the window "Pinball Star" of pinball.'
+pinball = {"app": "pinball", "title": "Pinball Star", "focusRole": "WINDOW", "focusRoleText": "window", "focusName": "Pinball Star",
+	"named": 11}
+said = landing.sentence(pinball, pinball, landing.STAY)
+assert said.startswith('You are in the window "Pinball Star" of pinball. The focus is on nothing NVDA can name.'), said
+assert said.count("Pinball Star") == 1, said
+assert landing.placeText(dict(pinball, focusName="Board")) == 'You are on the window "Board" in the window "Pinball Star" of pinball.'
+# The same window, by its handle, with another page shown is no dialog that came up: found inside NVDA on 2026-12-03, after the
+# pages of NVDA's settings were gone through, 'A dialog came up. It says: Categories:.' of the same window.
+general = {"app": "nvda", "title": "NVDA Settings: General (normal configuration)", "window": 1508846, "windowRole": "DIALOG",
+	"focusRole": "COMBOBOX", "focusRoleText": "combo box", "focusName": "NVDA Language (requires restart):", "named": 40,
+	"message": "Categories:"}
+navigation = dict(general, title="NVDA Settings: Document Navigation (normal configuration)")
+said = landing.sentence(general, navigation)
+assert said.startswith('You are on the combo box "NVDA Language (requires restart):" in the window "NVDA Settings: Document '
+	'Navigation') and "dialog came up" not in said and not landing.otherWindow(general, navigation), said
+# Another window by its handle, a dialog with a message, is said to have come up; without handles the title still tells.
+assert "A dialog came up. It says: Categories:." in landing.sentence(general, dict(navigation, window=99))
+assert landing.otherWindow(dict(general, window=0), navigation)
 page = dict(here, app="firefox", title="Shop - Firefox", focusRole="DOCUMENT", focusRoleText="document", focusName="Shop", browse=True)
 assert landing.sentence(here, page).endswith('of firefox, in browse mode.')
 assert landing.sentence(page, dict(page, browse=False, focusRole="EDITABLETEXT", focusName="Search")).endswith("in focus mode.")

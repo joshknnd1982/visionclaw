@@ -2429,9 +2429,18 @@ def askRegions(found, ask, say=None):
 		if parts:
 			found.parts[region.key] = parts
 			if say is not None:
-				say(f"looked at the part {where or 'of the window'} and names: "
-					+ "; ".join(f"{part.kind} {part.name}".strip() + (" (a guess)" if part.guess else "") for part in parts) + ".")
+				say(f"looked at the part {where or 'of the window'} and names: " + "; ".join(partSaid(part) for part in parts) + ".")
 	return asked
+
+
+def partSaid(part):
+	"""One part the model named, for the ear: its kind and name, with "(a guess)" where the name was not read in the
+	picture. A part kept without a name is said as one whose name could not be read, never as its kind with nothing after
+	it: found inside NVDA on 2026-12-01 in Pinball Star, "...; button Badges (a guess); button." for a button whose long
+	name was read nowhere."""
+	if not part.name:
+		return f"{_a(part.kind)} whose name could not be read"
+	return f"{part.kind} {part.name}" + (" (a guess)" if part.guess else "")
 
 
 # Question 2 is about a mark of a picture whose kind plain code could not tell: the overlay called it an icon or a

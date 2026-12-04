@@ -53,6 +53,14 @@ CHECKED_STATES = ("CHECKED", "PRESSED", "ON")
 CHECKABLE = ("CHECKBOX", "TOGGLEBUTTON", "SWITCH", "RADIOBUTTON", "CHECKMENUITEM", "RADIOMENUITEM")
 TURNED = ("SLIDER", "SPINBUTTON", "SCROLLBAR", "DIAL")
 PAGES = ("TAB",)
+# What only shows text or holds other controls is no control to set: a line of text above a group, a heading, a group, a
+# pane or the window itself. Found inside NVDA on 2026-12-04 on ReLoq C's settings page: "turn the equalizer down" took the
+# line of text "Equalizer" above the check box "Enable equalizer" and the combo box "Equalizer preset", which could take
+# neither the focus nor a value. The names are NVDA 2026.3.1's (tests/nvda_objects.json).
+NOT_SET = ("STATICTEXT", "LABEL", "HEADING", "HEADING1", "HEADING2", "HEADING3", "HEADING4", "HEADING5", "HEADING6",
+	"GROUPING", "PARAGRAPH", "SECTION", "TEXTFRAME", "SEPARATOR", "TITLEBAR", "STATUSBAR", "WINDOW", "DIALOG", "FRAME",
+	"INTERNALFRAME", "PANE", "PANEL", "LAYEREDPANE", "ROOTPANE", "SCROLLPANE", "SPLITPANE", "GLASSPANE", "OPTIONPANE",
+	"DESKTOPPANE", "DIRECTORYPANE")
 MAX_PAGES = 12
 # A dialog whose pages are the items of a list or a tree of categories at its side, as NVDA's own settings have, may
 # have more pages than one with tabs; every one is looked at, up to this many.
@@ -231,7 +239,10 @@ def pick(name, labels, prefer=()):
 	"""Which of a window's controls a name means: the indexes of the best, several when they fit equally.
 	labels: each control's own name. prefer: indexes of the kinds the wish is for (a check box for on and off, a
 	slider for up and down); among equals they win. A control fits when the user's words are its name, when
-	every word the user said is in its name, or when most of what its name tells is in the user's words."""
+	every word the user said is in its name, or when most of what its name tells is in the user's words. Among equals of
+	the same kind, a name that is the user's words exactly wins over one that has a plain word besides: found inside NVDA
+	on 2026-12-03, "turn the equalizer down" found "Equalizer" and "Enable equalizer" on a synthesizer's page and asked
+	which one; "turn on the equalizer" still takes the check box "Enable equalizer", whose kind the wish is for."""
 	wanted = _words(name)
 	if not wanted:
 		return []
@@ -253,12 +264,12 @@ def pick(name, labels, prefer=()):
 			score = 2
 		else:
 			continue
-		scored.append((-score, 0 if index in prefer else 1, len(words), index))
+		scored.append((-score, 0 if index in prefer else 1, 0 if words == wanted else 1, len(words), index))
 	if not scored:
 		return []
 	scored.sort()
-	best = scored[0][:2]
-	return [index for score, preferred, _length, index in scored if (score, preferred) == best]
+	best = scored[0][:3]
+	return [index for score, preferred, exact, _length, index in scored if (score, preferred, exact) == best]
 
 
 def checked(states):

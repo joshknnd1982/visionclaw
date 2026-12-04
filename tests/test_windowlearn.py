@@ -650,6 +650,14 @@ for answer in ({"kind": "picture", "name": ""}, {"kind": "spaceship", "name": "x
 	assert W.askKinds(again, lambda *args, answer=answer: answer) == 1
 	assert [(thing.role, thing.name) for thing in W.unsorted(again)] == [("GRAPHIC", "")], answer
 assert W.sheetText(seen) == "- at the top: menu bar Game Trade Help"
+# A part whose long name was read nowhere in the picture is kept without its name, and said as one whose name could not
+# be read, never as its kind with nothing after it: found inside NVDA on 2026-12-01 in Pinball Star, "...; button Badges
+# (a guess); button."
+heard = []
+W.askRegions(L.spaceTrader(W.QUICK), lambda system, question, form, maxTokens, box=None: {"parts": [
+	{"kind": "button", "name": "Play"}, {"kind": "button", "name": "Custom game themes and card backs"}]}
+	if "at the top" in question else {"parts": []}, heard.append)
+assert heard == ["looked at the part at the top and names: button Play (a guess); a button whose name could not be read."], heard
 # One of the very smallest models is not asked to name what a picture shows: only the choices are put to it.
 del asked[:]
 small = L.spaceTrader(W.QUICK)

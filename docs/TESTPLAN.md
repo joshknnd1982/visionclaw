@@ -1405,7 +1405,7 @@ that was not run is listed as not run, with why. Models: Qwen3.5 9B for both job
       10, kept after OK and reopening, and set back; the button opened its window and Escape closed it.)
 
 ## Built from the audit of promised features (2026-11-24; not released)
-- [ ] In a dialog with a combo box (a program's Output device, a language list): "set the output device to Headphones
+- [x] In a dialog with a combo box (a program's Output device, a language list): "set the output device to Headphones
       in this program". Asked first; the focus goes to the combo box; it is moved with the arrow keys and read after
       every press; the answer says what it was and what it shows now. A choice it does not have: its choices are said
       and nothing changes. Where it tells NVDA none of its choices and the choice never comes up, it is put back.
@@ -1436,10 +1436,25 @@ that was not run is listed as not run, with why. Models: Qwen3.5 9B for both job
       code), and its name was cut in the middle, "Learned: Request: set the encoding to klingon in this progra"; the curator
       now holds the understood words against plain code too, and a learned name is never cut (curator.learnedName). The
       second run followed that learned skill, with the same right result.)
+      (Rerun 2026-12-03 on the test build of that day, reasoning High, twice in one Save as: "set the encoding to klingon
+      in this program": decided by plain code, asked, all 5 choices gone through, "No choice called "klingon" came up in
+      Encoding: after going through its 5 choices. It was put back to UTF-8, so nothing was changed.", and nothing learned
+      (no line of the curator in the log; the skill learned on 2026-12-01 with its cut name, whose words begin with the
+      pasted "Request:", was not used). Passed; every part of this item is now passed by a real run. Finding 58, the words
+      at the end: NVDA's focus was on the item of the box's own drop-down list (class ComboLBox), so the landing said
+      'You are on the list item "UTF-8" in the window "Save as"', and the second time, NVDA's foreground being the combo
+      box itself, '... in the window "Encoding:"'; it should name the combo box and the dialog. The next line.)
+- [x] After a choice in a combo box whose own drop-down list has NVDA's focus (Notepad's Save as, Encoding): the words at
+      the end name the combo box, what it shows and the dialog, not "the list item" or the box as the window: 'You are on
+      the combo box "Encoding:" in the window "Save as" ...; it shows ...'. (Finding 58, 2026-12-03; fixed the same
+      day in gototools.spot, which finds the box with Windows' own GetComboBoxInfo and the dialog with GetAncestor, with a
+      test that fails on the old code. Run on 2026-12-04 on the test build of that day, "set the encoding to klingon in this
+      program" in Notepad's Save as: all 5 choices, UTF-8 put back, and at the end 'You are on the combo box "Encoding:" in
+      the window "Save as" of notepad; it shows UTF-8.' Passed.)
 - [ ] On a shopping page with a size combo box: "choose the Large size" says the words "set the Size to Large in this
       page"; say them: does it choose there in browse mode? (Not run yet: choosing in a combo box failed in a dialog,
       the item above, for a cause that would apply here too; to be run on the build with the fixes.)
-- [ ] In a dialog whose pages are a list or tree of categories (NVDA's own settings, or a program's Options): "turn off
+- [x] In a dialog whose pages are a list or tree of categories (NVDA's own settings, or a program's Options): "turn off
       ... in this program" for an option on another page: the categories are gone through and the page is said; the
       page you were on is shown again where nothing fits. "go to the Privacy page" in such a dialog.
       (Run 2026-11-25 inside NVDA in NVDA's own settings: FAILED. "go to the Privacy and Security page" showed it (the
@@ -1461,7 +1476,44 @@ that was not run is listed as not run, with why. Models: Qwen3.5 9B for both job
       code: those three requests were each kept as gone well; a page that is not shown now counts as not gone well. A
       category of another program's dialog is still given the focus, as before, not tried in a real program. To be run
       again on the next build.)
-- [ ] In Notepad: "what's in the File menu", "read me the Edit menu": the items with their shortcuts, then "Escape
+      (Rerun 2026-12-03 on 1.23.2 as installed, reasoning High, Qwen3.5 9B, from the General page: "go to the Privacy and
+      Security page", twice in two newly opened settings windows: decided by plain code, the page chosen as NVDA's own
+      Control+Tab does, the title named Privacy and Security, the focus on its first check box, in 1 to 2 seconds. Passed,
+      with one finding of the words: it ended "Tab moves into the page, through its controls" though the focus was already
+      in the page (now "Tab and Shift+Tab move through its controls" where the focus is on a control of the page shown,
+      gototools). "turn on font name in this program": FAILED. Every page was now shown and its title said so, but the
+      walk saw only 14 of the categories, without General and those after Document Navigation, found no control on
+      Document Formatting, did not show General again, and left the focus on General's hidden NVDA Language box; the answer
+      added "A dialog came up. It says: Categories:." of the same window. Finding 55, fixed the same day with a test that
+      fails on the old code: in NVDA's own window of categories the pages are read from its own list (every one) and the
+      controls from the page shown itself, each as NVDA knows it (controltools._nvdaPages, _nvdaPageNodes); a control
+      found on another page takes the focus. Why NVDA's objects left them out is not known (perhaps reported as off-screen).
+      Finding 56, fixed the same day with a test that fails on the old code: the same window by its handle with another
+      page shown is no dialog that came up (landing.otherWindow). To be run again on the next build.)
+      (Rerun 2026-12-03 on a test build of the working folder with findings 55 and 56 fixed, version still 1.23.2: "turn
+      on font name in this program" from General: all 29 categories read, add-ons' pages included, "Font name, on the page
+      Document Formatting, was off and is now on.", the focus on the check box. Passed. "go to the Privacy and Security
+      page": "... Tab and Shift+Tab move through its controls." Passed. "turn the equalizer down in this program", meant as
+      a control on no page, found "Equalizer" and "Enable equalizer" on ReLoq C's page, asked which one, and left the focus
+      on General's hidden NVDA Language box with ReLoq C shown. Finding 57, fixed the same day with tests that fail on the
+      old code: among equals of the same kind the name that is the words exactly wins (controls.pick), so "Equalizer" is
+      taken, and where several still fit on another page the first takes the focus and the page is named. Then, on the same
+      test build, "turn the subwoofer down in this program" from General: "No control called "subwoofer" was found ... not
+      on its 28 other pages", the usual question after a step that failed, and the answer said the focus was on the NVDA
+      Language box of the page General, shown again. Passed. Every part of this item is now passed by a real run; finding
+      57's fix is the next line.)
+- [ ] On NVDA's settings with ReLoq C's page, from the page General: "turn the equalizer down in this program" shows the page
+      ReLoq C, puts the focus on the check box "Enable equalizer" and says it is turned on or off, not up or down; "turn on
+      the equalizer in this program" asks, then turns on "Enable equalizer", with the focus on it. (Finding 57, fixed on
+      2026-12-03. Run on 2026-12-04 on the test build of that day: "turn the equalizer down" took "Equalizer", which on that
+      page is a line of text above the equalizer's controls, not a control (read in ReLoq C's own code on the owner's
+      computer: a check box "Enable equalizer", a combo box "Equalizer preset", three number boxes and a button): "is not a
+      control that is simply on or off ...", no value, the focus not put on it and that said twice, the focus left on
+      General's hidden NVDA Language box. Failed. Finding 59, fixed the same day with tests that fail on the old code: a line
+      of text, a heading, a group or a pane is no control to set (controls.NOT_SET); a control found on another page takes
+      the focus before anything is asked or pressed; where the focus could not be put is said once. The test's page now
+      copies ReLoq C's real one; finding 57's test had made "Equalizer" a combo box. Not run on a build yet.)
+- [x] In Notepad: "what's in the File menu", "read me the Edit menu": the items with their shortcuts, then "Escape
       closed it", and the focus is back in the document. "what's in the Ship menu": the menus there are named. "open
       the File menu" still opens it as a click. (Run 2026-11-25 inside NVDA. File, 13 items, and Edit, 16, read with
       their keys and "Escape closed it": passed, though "New tab, Alt, N Ctrl+N" is hard to follow. Ship: the right
@@ -1474,7 +1526,11 @@ that was not run is listed as not run, with why. Models: Qwen3.5 9B for both job
       menu?": an answer now, no question: "This window's menu bar has no menu called sub. Its menus are File, Edit and
       View." Passed, but the typo corrector read the real word "ship" as "sub" ("Understood as"): handed to the typo
       session. Rerun 2026-12-01 on build 18 with the typo session's fix: "What's in the ship menu?" kept "ship", decided by
-      plain code, no question: "This window's menu bar has no menu called ship. Its menus are File, Edit and View." Passed.)
+      plain code, no question: "This window's menu bar has no menu called ship. Its menus are File, Edit and View." Passed.
+      Rerun 2026-12-03 on the test build of that day, reasoning High: "What's in the file menu?" and "read me the edit
+      menu." each read every item with its keys in the new order ("New tab, Ctrl+N, access key N"), 13 and 16 items, then
+      "It was opened only to be read, and Escape closed it."; the log showed the focus back on Notepad's document both
+      times, 1 to 2 seconds each. Passed. Every part of this item is now passed by a real run.)
 - [x] A quick look of a game or a drawn window with an icon without words: the log shows the model asked what kind of
       thing it is, and a name it gave that was not read in the picture is said as a guess. (Run 2026-11-25 inside NVDA
       on the store game Pinball Star's main menu. "take a quick look at this window" names no word of learn_layout and
@@ -1482,7 +1538,15 @@ that was not run is listed as not run, with why. Models: Qwen3.5 9B for both job
       the model gave said as a guess ("probably PLAY"); four marks plain code could not sort were put to the model,
       which called them edit fields, two of them "a button called edit field". Passed as built, with findings: a name
       that is only a kind's word is kept; the program is called "applicationframehost", Windows' frame for store apps,
-      in the answer, the landing and the file of layouts, while the skills saw "pinball".)
+      in the answer, the landing and the file of layouts, while the skills saw "pinball". Rerun 2026-12-01 on build 18,
+      reasoning High, the same main menu: "quick learn this window." said "the window Pinball Star of the program
+      pinball", in the answer, the file of layouts and the landing; no mark was called an edit field; 8 buttons in the
+      centre, each name a guess. Passed, with two findings of the words said, fixed in the working folder and not in build
+      18: the eighth button, whose long name "Custom game themes and card backs" was read nowhere in the picture, was said
+      as "button." with nothing after it (now "a button whose name could not be read", windowlearn.partSaid); and the
+      landing said 'You are on the window "Pinball Star" in the window "Pinball Star"' (now 'You are in the window
+      "Pinball Star" of pinball.', landing.placeText). Not fixed: the question to the model still gives the overlay's
+      "edit field" marks as "Words read in it by plain code", which changes what a model reads and needs measuring.)
 - [x] Settings, Tools VisionClaw downloaded: the text, then the list Tools VisionClaw installed and the button Remove
       the chosen tool. Only with a tool installed and your yes at that moment: Remove asks, winget removes it, what was
       read back is said, and the list is read again. Escape closes the window; closing while it removes is refused.

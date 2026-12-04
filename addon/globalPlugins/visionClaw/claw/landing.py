@@ -51,7 +51,15 @@ def moved(before, after):
 
 
 def otherWindow(before, after):
-	return bool(before and after and _place(before) != _place(after))
+	"""Whether the user is in another window at the end: another program, or another window by its handle where both are
+	known. A title alone tells nothing where the handle is the same: it changes with a dialog's page or a document's name.
+	Found inside NVDA on 2026-12-03: after the pages of NVDA's settings were gone through, the answer said "A dialog came
+	up. It says: Categories:." of the same window."""
+	if not (before and after):
+		return False
+	if before.get("window") and after.get("window"):
+		return before["window"] != after["window"] or (before.get("app") or "") != (after.get("app") or "")
+	return _place(before) != _place(after)
 
 
 def nowhere(facts):
@@ -78,14 +86,19 @@ def placeText(facts):
 	"""Where the user is, in one sentence: the control, the window and the program, and the mode of a web page."""
 	role = facts.get("focusRoleText") or ""
 	name = facts.get("focusName") or ""
-	what = f"the {role} \"{name}\"" if role and name else f"\"{name}\"" if name else f"a {role} with no name" if role else (
-		"no control NVDA can name")
-	where = []
-	if facts.get("title"):
-		where.append(f"in the window \"{facts['title']}\"")
-	if facts.get("app"):
-		where.append(f"of {facts['app']}")
-	text = f"You are on {what}" + (" " + " ".join(where) if where else "")
+	title = facts.get("title") or ""
+	app = f" of {facts['app']}" if facts.get("app") else ""
+	if name and name == title and (facts.get("focusRole") or "") in _NOWHERE:
+		# The window itself has the focus, its one object named after it, as in a game: found inside NVDA on 2026-12-01,
+		# 'You are on the window "Pinball Star" in the window "Pinball Star" of pinball.' said its name twice.
+		text = f"You are in the window \"{title}\"{app}"
+	else:
+		what = f"the {role} \"{name}\"" if role and name else f"\"{name}\"" if name else f"a {role} with no name" if role else (
+			"no control NVDA can name")
+		where = [f"in the window \"{title}\""] if title else []
+		if app:
+			where.append(app.strip())
+		text = f"You are on {what}" + (" " + " ".join(where) if where else "")
 	if facts.get("browse") is True:
 		text += ", in browse mode"
 	elif facts.get("browse") is False:

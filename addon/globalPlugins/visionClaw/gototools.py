@@ -96,6 +96,14 @@ def pagesHere():
 	return controltools.pageList()
 
 
+def _pageChooser(item):
+	"""Whether a control is what chooses the pages, not a control of a page: a tab, or a list or tree of categories."""
+	role = item.get("role") or ""
+	if role in ("TAB", "TABCONTROL", "PAGETABLIST"):
+		return True
+	return role in ("LIST", "TREEVIEW") and any(word in (item.get("label") or "").lower() for word in controltools._CATEGORY_WORDS)
+
+
 def showPage(obj, kind, focusPage=False):
 	"""Show a page: a tab is pressed with its own action, a category is chosen in its list (controltools.showPage).
 	focusPage: the page shown takes the focus where its list did not have it, as NVDA's own Control+Tab does. Main thread."""
@@ -118,6 +126,9 @@ def spot(count=True):
 	try:
 		fg = api.getForegroundObject()
 		focus = api.getFocusObject()
+		# A combo box whose own drop-down list has the focus is said as the box, in its window (finding 58, below).
+		fg, box = _comboPlace(fg, focus)
+		shown = box if box is not None else focus
 		facts.update({
 			# A store app is named after itself, not after Windows' frame around it (claw/verify.programOf).
 			"app": verify.programOf(_safe(lambda: fg.appModule.appName, ""), _safe(lambda: focus.appModule.appName, "")),
@@ -127,15 +138,19 @@ def spot(count=True):
 			# another of the same name, for the check before acting (claw/verify.py).
 			"window": _number(_safe(lambda: fg.windowHandle, 0)),
 			"windowClass": _word(_safe(lambda: fg.windowClassName, "")),
-			"focusClass": _word(_safe(lambda: focus.windowClassName, "")),
-			"focusUIAClass": _word(_safe(lambda: focus.UIAElement.cachedClassName, "")),
-			"focusRole": _safe(lambda: focus.role.name, "") or "",
-			"focusRoleText": _safe(lambda: focus.role.displayString, "") or "",
-			"focusName": " ".join(str(_safe(lambda: focus.name, "") or "").split()),
-			"focusStates": [getattr(state, "name", str(state)) for state in (_safe(lambda: focus.states, ()) or ())],
-			"focusValue": " ".join(str(_safe(lambda: focus.value, "") or "").split())[:80],
-			"focusDescription": " ".join(str(_safe(lambda: focus.description, "") or "").split())[:150],
+			"focusClass": _word(_safe(lambda: shown.windowClassName, "")),
+			"focusUIAClass": _word(_safe(lambda: shown.UIAElement.cachedClassName, "")),
+			"focusRole": _safe(lambda: shown.role.name, "") or "",
+			"focusRoleText": _safe(lambda: shown.role.displayString, "") or "",
+			"focusName": " ".join(str(_safe(lambda: shown.name, "") or "").split()),
+			"focusStates": [getattr(state, "name", str(state)) for state in (_safe(lambda: shown.states, ()) or ())],
+			"focusValue": " ".join(str(_safe(lambda: shown.value, "") or "").split())[:80],
+			"focusDescription": " ".join(str(_safe(lambda: shown.description, "") or "").split())[:150],
 		})
+		if box is not None:
+			# What the box shows is the item of its list that has the focus: the box's own value may follow late
+			# (controltools.shownNow, read inside NVDA on 2026-12-01).
+			facts["focusValue"] = controltools._listItemName(focus)[:80] or facts["focusValue"]
 		document = webtools.page()
 		facts["browse"] = None if document is None else not bool(getattr(document, "passThrough", False))
 		if document is not None:
@@ -162,6 +177,84 @@ def spot(count=True):
 	except Exception as e:
 		debuglog.error("place", "Where the user is could not be read", e)
 	return facts
+
+
+# A combo box whose own drop-down list has NVDA's focus (finding 58, read inside NVDA on 2026-12-03 in Notepad's Save as):
+# after "set the encoding to ... in this program", NVDA's focus was the item "UTF-8" of the box's drop-down list, a window
+# of the class ComboLBox whose parents never reach the box (controltools.onCombo), and once NVDA's object in the
+# foreground was the box itself ("Encoding:", class ComboBox). So the place was said as 'the list item "UTF-8" in the window
+# "Encoding:"'. The box is found with Windows' own GetComboBoxInfo, whose hwndList is the window of the box's drop-down
+# list, and the window the box is in with GetAncestor and GA_ROOT (read on Microsoft Learn on 2026-12-03: "GetComboBoxInfo
+# function (winuser.h)", "COMBOBOXINFO structure (winuser.h)"; NVDA 2026.3.1 binds the two in winBindings/user32.py, and
+# NVDAObjects/UIA/__init__.py, ListItem, compares hwndList with a ComboLBox item's window). The structure is written here
+# as Microsoft gives it, because NVDA 2024.1 has no winBindings.
+_comboInfo = None
+
+
+def _comboListOf(handle):
+	"""The window of a combo box's own drop-down list, from Windows' GetComboBoxInfo, or 0. Main thread."""
+	global _comboInfo
+	if not handle:
+		return 0
+	try:
+		import ctypes
+		from ctypes import wintypes
+		if _comboInfo is None:
+			class COMBOBOXINFO(ctypes.Structure):
+				_fields_ = (("cbSize", wintypes.DWORD), ("rcItem", wintypes.RECT), ("rcButton", wintypes.RECT),
+					("stateButton", wintypes.DWORD), ("hwndCombo", wintypes.HWND), ("hwndItem", wintypes.HWND),
+					("hwndList", wintypes.HWND))
+			# A prototype of its own, so that nothing set here changes ctypes.windll.user32 for NVDA or another add-on.
+			function = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, ctypes.POINTER(COMBOBOXINFO))(
+				("GetComboBoxInfo", ctypes.windll.user32))
+			_comboInfo = (COMBOBOXINFO, function)
+		structure, function = _comboInfo
+		info = structure()
+		info.cbSize = ctypes.sizeof(info)
+		if not function(handle, ctypes.byref(info)):
+			return 0
+		return int(info.hwndList or 0)
+	except Exception:
+		return 0
+
+
+def _rootOf(handle):
+	"""The top-level window a window is in (GetAncestor with GA_ROOT), or 0. Main thread."""
+	if not handle:
+		return 0
+	try:
+		import winUser
+		return int(winUser.getAncestor(handle, winUser.GA_ROOT) or 0)
+	except Exception:
+		return 0
+
+
+def _comboPlace(fg, focus):
+	"""The window in front, and the combo box whose own drop-down list has NVDA's focus or None. Where NVDA's object in
+	the foreground is a combo box, the window in front is the window the box is in, and the box is the one meant. Never a
+	fault. Main thread."""
+	box = None
+	try:
+		if (_safe(lambda: fg.role.name, "") or "") == "COMBOBOX":
+			handle = _number(_safe(lambda: fg.windowHandle, 0))
+			root = _rootOf(handle)
+			top = controltools._objectOf(root) if root and root != handle else None
+			if top is not None:
+				box, fg = fg, top
+		if not controltools._listItemName(focus):
+			return fg, None
+		listWindow = _number(_safe(lambda: focus.windowHandle, 0))
+		if not listWindow:
+			return fg, None
+		boxes = [box] if box is not None else []
+		boxes += [node["obj"] for node in fixruntime.windowNodes(fg, limit=150, seconds=0.3)
+			if node.get("role") == "COMBOBOX" and node.get("obj") is not None and node["obj"] is not box]
+		for one in boxes:
+			if _comboListOf(_number(_safe(lambda: one.windowHandle, 0))) == listWindow:
+				return fg, one
+	except Exception as e:
+		debuglog.error("place", "The combo box of a drop-down list could not be found", e)
+	return fg, None
 
 
 def placeContext():
@@ -547,8 +640,13 @@ def register(add, plugin, text, onMain, confirm, screen):
 				return " ".join(said + [f"Nothing else was done; you are on {whereNow()}."])
 		wantsControl = found.get("kind") or found.get("label") or found.get("nth") is not None or found.get("best")
 		if not wantsControl:
-			# A page or a window alone: the user is told where the focus is, and how to get into the page.
-			return " ".join(said + [f"You are on {whereNow()}. Tab moves into the page, through its controls."])
+			# A page or a window alone: the user is told where the focus is, and how to get into the page; where the page took
+			# the focus, as NVDA's own settings do, how to move through it (found inside NVDA on 2026-12-03: "Tab moves into the
+			# page" was said with the focus already on the first check box of Privacy and Security).
+			inside = onMain(lambda: any(focustools.isFocus(item["obj"], api.getFocusObject()) for item in controlsHere()
+				if not _pageChooser(item)))
+			way = "Tab and Shift+Tab move through its controls." if inside else "Tab moves into the page, through its controls."
+			return " ".join(said + [f"You are on {whereNow()}. {way}"])
 		task.check()
 		items = onMain(controlsHere)
 		reason = ""

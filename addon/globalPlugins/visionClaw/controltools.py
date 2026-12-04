@@ -51,7 +51,13 @@ def _safe(fn, default=None):
 
 
 def _nodes():
-	"""The controls of the window in front as NVDA knows them, without those that are not shown. Main thread."""
+	"""The controls of the window in front as NVDA knows them, without those that are not shown. Main thread. In NVDA's
+	own window of categories (its settings), the controls of the page shown, read from the page itself (_nvdaPageNodes)."""
+	window = _frontNvdaSettings()
+	if window is not None:
+		nodes = _nvdaPageNodes(window)
+		if nodes:
+			return nodes
 	found = []
 	for node in fixruntime.windowNodes(api.getForegroundObject()):
 		if node.get("obj") is None or set(node.get("states") or ()) & {"INVISIBLE", "OFFSCREEN"}:
@@ -77,11 +83,15 @@ def _within(node, roles):
 def findKnown(wish):
 	"""The controls NVDA knows in the window in front that the wish names. Main thread."""
 	nodes = [node for node in _nodes() if _label(node) and node.get("role") not in controls.PAGES
-		and not _within(node, controls.CHOSEN)]
+		and node.get("role") not in controls.NOT_SET and not _within(node, controls.CHOSEN)]
 	kinds = (controls.CHECKABLE if wish["what"] in (controls.ON, controls.OFF) else controls.CHOSEN
 		if wish["what"] == controls.CHOOSE else controls.TURNED)
 	prefer = [index for index, node in enumerate(nodes) if node.get("role") in kinds]
 	return [nodes[index] for index in controls.pick(wish["name"], [_label(node) for node in nodes], prefer)]
+
+
+# What setKnown says when it had to put the focus on the control itself, so that setOne does not say it again.
+_FOCUS_TOLD = ("The focus is on it now", "could not put the focus on it", "did not take the focus")
 
 
 def pagesOf():
@@ -93,6 +103,11 @@ def pagesOf():
 def pageList():
 	"""The pages of the dialog in front: its tabs, or the items of a list or a tree of categories at its side, as NVDA's
 	own settings have. ([(name, object, whether it is the page shown)], "tab", "category" or ""). Main thread."""
+	window = _frontNvdaSettings()
+	if window is not None:
+		pages = _nvdaPages(window)
+		if pages:
+			return pages, "category"
 	tabs = pagesOf()
 	if tabs:
 		return tabs, "tab"
@@ -178,6 +193,107 @@ def _nvdaCategory(obj, focusPage=False):
 			f"Control+Tab does{'; the page took the focus' if focusPage and not hadFocus else ''}.")
 		return True
 	return False
+
+
+# NVDA's own window of categories, read from the window itself. Found inside NVDA on 2026-12-03 (VisionClaw 1.23.2, NVDA
+# 2026.3.1): read through NVDA's objects from the window in front, its list gave 14 of its categories, without General and
+# without those after Document Navigation, so the page that had been shown was not shown again; and the page Document
+# Formatting, whose title was shown, gave none of its controls, so "turn on font name in this program" found "Font name" on
+# none of the pages. Why NVDA's objects left them out is not known (a category or a control out of view is reported as
+# off-screen, and those are left out; not seen from inside NVDA). NVDA's own app module tells its settings window by the
+# window's handle (appModules/nvda.py, isNvdaSettingsDialog: obj.windowHandle == the dialog's GetHandle()), and lists its
+# categories in the order of categoryClasses (gui/settingsDialogs.py, MultiCategorySettingsDialog): both read from NVDA
+# 2026.3.1's source.
+
+
+def _frontNvdaSettings():
+	"""NVDA's own window of categories that is in front (its settings, or a window built the same way), or None. Main
+	thread."""
+	handle = _safe(lambda: api.getForegroundObject().windowHandle, 0)
+	if not handle:
+		return None
+	for window in _nvdaSettings():
+		if getattr(window, "catListCtrl", None) is not None and _safe(lambda: window.GetHandle(), None) == handle:
+			return window
+	return None
+
+
+class _NvdaCategory:
+	"""A category of NVDA's own window, as the page walk and showPage take it: the window of its list and its name, by which
+	_nvdaCategory chooses it. Nothing else is done with it."""
+
+	def __init__(self, handle, name):
+		self.windowHandle, self.name = handle, name
+
+	def setFocus(self):
+		"""Reached only where _nvdaCategory could not choose it; then nothing is done, and the page is seen not to change."""
+
+
+def _shownIndex(window):
+	"""The index of the category shown in NVDA's own window: the class of its page among categoryClasses, in whose order
+	its list is filled; else the item its list has selected; else -1."""
+	page, classes = getattr(window, "currentCategory", None), getattr(window, "categoryClasses", None)
+	if page is not None and classes:
+		index = _safe(lambda: list(classes).index(type(page)), -1)
+		if index >= 0:
+			return index
+	return _safe(lambda: window.catListCtrl.GetFirstSelected(), -1)
+
+
+def _nvdaPages(window):
+	"""Every category of NVDA's own window as [(name, object, whether it is the page shown)], read from its own list: a
+	category out of the list's view is a page too. Main thread."""
+	listCtrl = window.catListCtrl
+	handle = _safe(lambda: listCtrl.GetHandle(), 0)
+	shown = _shownIndex(window)
+	pages = []
+	for index in range(_safe(lambda: listCtrl.GetItemCount(), 0) or 0):
+		name = " ".join(str(_safe(lambda index=index: listCtrl.GetItemText(index), "") or "").replace("&", "").split())
+		if name:
+			pages.append((name, _NvdaCategory(handle, name), index == shown))
+	return pages[:controls.MAX_CATEGORIES]
+
+
+def _objectOf(handle):
+	"""NVDA's object for a window, as NVDA makes it for an event of that window (NVDAObjects/IAccessible/__init__.py of NVDA
+	2026.3.1, getNVDAObjectFromEvent with the window's client), or None. Main thread."""
+	if not handle:
+		return None
+	try:
+		import winUser
+		from NVDAObjects.IAccessible import getNVDAObjectFromEvent
+		return getNVDAObjectFromEvent(handle, winUser.OBJID_CLIENT, 0)
+	except Exception:
+		return None
+
+
+def _nvdaPageNodes(window):
+	"""The controls of NVDA's own window as NVDA knows each of them, read from the window itself: its own controls in their
+	order, and in place of the container of its pages the controls of the page shown, a control scrolled out of view
+	included; what is hidden is left out. [] where nothing could be read. Main thread."""
+	page, container = getattr(window, "currentCategory", None), getattr(window, "container", None)
+	nodes = []
+
+	def walk(parent, up, depth):
+		for child in _safe(lambda: list(parent.GetChildren()), []) or []:
+			if not _safe(lambda: child.IsShown(), False):
+				continue
+			if container is not None and child is container:
+				if page is not None:
+					walk(page, up, depth + 1)
+				continue
+			obj = _objectOf(_safe(lambda: child.GetHandle(), 0))
+			node = up
+			if obj is not None:
+				node = fixruntime.nodeFromObject(obj, up)
+				nodes.append(node)
+			if depth < 8:
+				walk(child, node, depth + 1)
+
+	walk(window, None, 0)
+	debuglog.log("control", f"NVDA's own window read from itself: {len(nodes)} controls of the page "
+		f"{_safe(lambda: page.title, '') or '?'!r} and its window.")
+	return nodes
 
 
 def optionsOf(obj):
@@ -601,17 +717,39 @@ def register(add, plugin, text, onMain, confirm, screen):
 
 	def setOne(task, wish):
 		found = onMain(findKnown, wish)
-		where, looked = "", 0
+		where, looked, page = "", 0, ""
 		if not found:
 			found, page, looked = onPages(task, wish)
 			if found:
 				where = f", on the page {page},"
 		task.check()
 		if len(found) > 1:
-			raise ToolError("Several controls fit that name: " + "; ".join(_label(node) for node in found[:5]) + ". Say which one.")
+			names = "; ".join(_label(node) for node in found[:5])
+			if not where:
+				raise ToolError("Several controls fit that name: " + names + ". Say which one.")
+			# The page walk left this page shown with the focus on a control of the page shown before, which is hidden now: the
+			# first that fits takes the focus, so that the user is on the page where they are (found inside NVDA on 2026-12-03:
+			# "turn the equalizer down" left the focus on General's hidden NVDA Language box with ReLoq C shown).
+			landed = focustools.focusOn(found[0]["obj"], onMain, getattr(task, "cancel", None))
+			raise ToolError(f"Several controls fit that name on the page {page}: {names}. Say which one."
+				+ (f" The page {page} is shown, and the focus is on {_label(found[0])}." if landed else ""))
 		if found:
+			landed = True
+			if where:
+				# The page walk moved no focus, so the focus is still on a control of the page that was shown before, which is
+				# hidden now; letters pressed there would change it. The control takes the focus first, before anything is asked
+				# or pressed, so that it is where the user is also when it cannot be set as asked, as a page shown with NVDA's own
+				# Control+Tab does (found inside NVDA on 2026-12-03 in NVDA's settings: the focus stayed on General's hidden NVDA
+				# Language box while Document Navigation was shown).
+				landed = focustools.focusOn(found[0]["obj"], onMain, getattr(task, "cancel", None))
 			said = setKnown(task, wish, found[0], where)
 			task.items = None
+			if not landed and not any(told in said for told in _FOCUS_TOLD):
+				# Said once: where setKnown had to put the focus there itself, its sentence says already where the focus is
+				# (found inside NVDA on 2026-12-04: "could not put the focus on it" was followed by "The focus could not be put
+				# on it").
+				now = focustools.focusName(onMain)
+				said += " The focus could not be put on it" + (f"; it is on {now}." if now else ".")
 			return said
 		said = setSeen(task, wish)
 		if said is not None:

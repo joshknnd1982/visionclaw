@@ -6853,3 +6853,93 @@ leaves `symtable` out of its library.zip; plain Python has it, so all tests pass
 - **Not run inside NVDA**: the add-on was not installed into the owner's running NVDA by this session. That VisionClaw now
   loads, and that nothing after `codeplan` fails at start-up, is to be seen in NVDA's log after installing 1.23.2 and
   restarting NVDA.
+
+## Inside NVDA, 2026-12-03: 1.23.2 loads; NVDA's settings pages (findings 55 and 56; not committed, not released)
+
+- **1.23.2 loads in NVDA.** The owner's NVDA 2026.3.1 has VisionClaw 1.23.2 installed (its manifest, read on 2026-12-03).
+  NVDA's log of that day's start (`%TEMP%\nvda.log`, 07:22) has no "Error importing global plugin visionClaw"; its one
+  traceback is NVDA's own Add-on Store (a scan result of Access8Math). VisionClaw's own log says it started, chose llama.cpp
+  build 12686 and picked Qwen3.5 9B. This closes the "Not run inside NVDA" of the section above as far as loading goes.
+- **Phase 10, the dialog whose pages are a list of categories, rerun on 1.23.2 as installed** (reasoning High, Qwen3.5 9B):
+  - "go to the Privacy and Security page", twice in two newly opened settings windows: passed (decided by plain code, the
+    page chosen as NVDA's own Control+Tab does, the title named it, the focus on its first check box, 1 to 2 seconds). The
+    answer ended "Tab moves into the page, through its controls" with the focus already in the page: now, where the focus
+    is on a control of the page shown, "Tab and Shift+Tab move through its controls" (`gototools`, `_pageChooser`).
+  - "turn on font name in this program": FAILED. Every page was shown and its title said so (finding 53's fix works), but
+    the walk saw 14 categories, without General and those after Document Navigation; it found no control on Document
+    Formatting; it did not show General again; it left the focus on General's hidden NVDA Language box; and the answer said
+    "A dialog came up. It says: Categories:." of the same window.
+  - **Finding 55**, fixed the same day: in NVDA's own window of categories (told by its handle, as NVDA's app module tells
+    its settings window), the pages are read from its own list, every one, and the controls from the page shown itself
+    (its wx windows, each as NVDA knows it through `getNVDAObjectFromEvent`; `controltools._frontNvdaSettings`, `_nvdaPages`,
+    `_nvdaPageNodes`, `_objectOf`); a control that set_control found on another page then takes the focus. Why NVDA's
+    objects left the categories and the controls out is not known: perhaps they are reported as off-screen, which
+    `_nodes` leaves out; it could not be seen from outside NVDA (a look-alike wx window read through MSAA from plain
+    Python reported none of its categories as off-screen). Another program's dialog is read as before.
+  - **Finding 56**, fixed the same day: the same window by its handle, with another page shown, is no dialog that came up
+    (`landing.otherWindow`); without handles the title still tells, as before.
+  - Tests: `tests/test_nvda_stub.py` stands in for NVDA's settings as found that day (General and Advanced off-screen in
+    NVDA's objects, no control of any page) and as the window itself has them; on the old code it fails with "No control
+    called "font name" was found ... not on its 2 other pages", the sentence of the run inside NVDA, and on the focus left
+    behind in a tab dialog. `tests/test_placing.py` fails on the old code with "A dialog came up. It says: Categories:.".
+    The matcher was checked against the 44 labels of NVDA 2026.3.1's Document Formatting page: "font name" picks
+    "Font name" alone, so the fault was in reading the page, not in matching.
+  - The fixes of findings 55 and 56 and the new sentence were run inside NVDA on a test build later the same day (below).
+    The wording fixes of the Pinball Star rerun (`landing.placeText`, `windowlearn.partSaid`) were in that build, and
+    were not tried in Pinball Star again.
+- **The test build of findings 55 and 56** (the working folder built in a scratch copy, version still 1.23.2, saved as
+  `dist/VisionClaw-1.23.2-test-2026-12-03.nvda-addon`, installed by the owner): "turn on font name in this program" read
+  all 29 categories, add-ons' pages included, and said "Font name, on the page Document Formatting, was off and is now
+  on." with the focus on it; "go to the Privacy and Security page" ended "Tab and Shift+Tab move through its controls.";
+  "turn the subwoofer down in this program" looked at the 28 other pages in about 17 seconds and showed General again.
+  The item of `docs/TESTPLAN.md` is ticked. Another program's dialog with a list of categories was not tried.
+- **Finding 57**, from the same build: "turn the equalizer down in this program" found "Equalizer" and "Enable equalizer"
+  on ReLoq C's page, asked which one, and left the focus on General's hidden NVDA Language box. Fixed the same day:
+  `controls.pick` takes, among equals of the same kind, the name that is the words exactly (the kind the wish is for still
+  comes first, so "turn on the equalizer" takes the check box); where several still fit on another page, the first takes
+  the focus and the page is named (`controltools`, `setOne`). Cases in `tests/test_computer.py` (the old ranking gave both)
+  and `tests/test_nvda_stub.py`. Not run on a build yet.
+- **Notepad's menus and the combo box, on the same build**: "what's in the File menu" and "read me the Edit menu" said the
+  items with their shortcuts and "Escape closed it"; "set the encoding to klingon in this program", twice in one Save as,
+  went through all 5 choices, put UTF-8 back, said so, and learned nothing (finding 52's fix: the skill of 2026-12-01 with
+  its cut name was not used). Both items of `docs/TESTPLAN.md` are ticked.
+- **Finding 58**, from the combo box run: the words at the end said 'You are on the list item "UTF-8" in the window "Save
+  as"', and the second time 'in the window "Encoding:"': NVDA's focus was the item of the box's own drop-down list (class
+  ComboLBox), and the second time NVDA's object in the foreground was the box itself. Fixed the same day in
+  `gototools.spot` (`_comboPlace`, `_comboListOf`, `_rootOf`): the box whose drop-down list has the focus is found with
+  Windows' own GetComboBoxInfo (its hwndList; Microsoft Learn read the same day, as NVDA 2026.3.1 compares it in
+  `NVDAObjects/UIA/__init__.py`), a box in the foreground is replaced by the window it is in (GetAncestor, GA_ROOT), and
+  the place is said as the combo box with the item as what it shows. The structure is written in the add-on because NVDA
+  2024.1 has no `winBindings`. A case in `tests/test_nvda_stub.py` fails on the old code with the list item. Not run on a
+  build yet.
+
+## Inside NVDA, 2026-12-04: the test build of findings 57 and 58; finding 59 (not committed, not released)
+
+- **The test build of 2026-12-04**: the working folder built in a scratch copy, version still 1.23.2, saved as
+  `dist/VisionClaw-1.23.2-test-2026-12-04.nvda-addon` and checked to hold findings 55 to 58; installed by the owner.
+- **Finding 58 passed**: "set the encoding to klingon in this program" in Notepad's Save as went through all 5 choices, put
+  UTF-8 back, and ended 'You are on the combo box "Encoding:" in the window "Save as" of notepad; it shows UTF-8.' The item
+  of `docs/TESTPLAN.md` is ticked.
+- **Finding 57 failed, and finding 59 is why**: from the page General, "turn the equalizer down in this program" looked at the
+  pages in about 15 seconds and on ReLoq C's took "Equalizer", said it "is not a control that is simply on or off or turned
+  up or down" with no value, could not put the focus on it, said that twice, and left the focus on General's hidden NVDA
+  Language box. ReLoq C's own code on the owner's computer (`reloqC/globalPlugins/reloqCDictionaries/__init__.py`,
+  `makeSettings`, read only) shows that "Equalizer" is a line of text (`wx.StaticText`) above the check box "Enable
+  equalizer", the combo box "Equalizer preset" with its label, three number boxes (Bass, Midrange, Treble) and the button
+  "Advanced filters". Finding 57's test had made "Equalizer" a combo box, so its fix made the line of text win. Fixed the same
+  day:
+  - `controls.NOT_SET`: a line of text, a label, a heading, a group, a paragraph, a section, a separator, a title bar, a
+    status bar, a pane or a window is no control to set (`controltools.findKnown`). Every name is one of NVDA 2026.3.1's
+    roles (`tests/nvda_objects.json`).
+  - A control found on another page takes the focus before anything is asked or pressed (`controltools`, `setOne`), so that
+    the user is on it also when it cannot be set as asked; where setKnown had to put the focus there itself and could not,
+    that is said once (`_FOCUS_TOLD`).
+  - Tests: the page ReLoq C of `tests/test_nvda_stub.py` now copies the real one (lines of text that take no focus, a button
+    that takes no focus). "turn the equalizer down" now says "Enable equalizer is a control that is on or off, not one that
+    is turned up or down." with the focus on it and ReLoq C shown; on the code without `NOT_SET` it fails with the sentence
+    heard inside NVDA. "turn on the advanced filters" says once that the focus could not be put on it; on the code before,
+    twice. "turn on split words" asks which of the two "Split" check boxes, with the focus on the first.
+  - Built at 09:18 the same day in a scratch copy, version still 1.23.2, as
+    `dist/VisionClaw-1.23.2-test-2026-12-04b.nvda-addon`, checked to hold findings 57, 58 and 59; not run inside NVDA yet.
+    The pick rule of finding 57 (the name that is the words exactly wins among equals of one kind) is kept; it no longer
+    decides this case.

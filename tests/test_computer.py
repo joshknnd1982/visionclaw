@@ -383,6 +383,13 @@ for name, indexes in (
 	assert controls.pick(name, LABELS) == indexes, (name, controls.pick(name, LABELS))
 # Among controls that fit equally, the kind the wish is for wins: a slider for up and down.
 assert controls.pick("gain", ["Gain", "Gain"], prefer=[1]) == [1] and controls.pick("gain", ["Gain", "Gain"]) == [0, 1]
+# Among equals of the same kind, the name that is the user's words exactly wins over one with a plain word besides (found
+# inside NVDA on 2026-12-03 on a synthesizer's page: "turn the equalizer down" asked which of the two; the "Equalizer" there
+# was a line of text, which set_control no longer takes, controls.NOT_SET); the kind the wish is for still comes first, so
+# "turn on the equalizer" takes the check box.
+assert controls.pick("equalizer", ["Enable equalizer", "Equalizer"]) == [1]
+assert controls.pick("the equalizer", ["Enable equalizer", "Equalizer"], prefer=[0]) == [0]
+assert controls.pick("echo", ["Enable echo", "Use echo"]) == [0, 1]
 assert controls.checked(["FOCUSABLE", "CHECKED"]) is True and controls.checked(["FOCUSABLE"]) is False
 assert controls.checked(["HALFCHECKED"]) is None and controls.stepsText(controls.TO_END) == "all the way"
 
