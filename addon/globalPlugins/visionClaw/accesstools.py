@@ -52,6 +52,11 @@ SLICE_SECONDS = 0.12
 # How long to wait before the second look that shows what changes by itself.
 CHANGE_WAIT_SECONDS = 2.5
 MAX_NAMES_BY_LOOKING = 8
+# After fixes are made, the same page or window is read again (afterFix): once at once, and once more after this many
+# seconds where a name did not show yet; then at most MAX_OTHER_RULES other facts of the code are tried for names that
+# did not take, each asked about and read again. First numbers, not measured inside NVDA.
+RECHECK_SECONDS = 1.0
+MAX_OTHER_RULES = 3
 # How long a number the user heard in a report still means that report's problem.
 HEARD_SECONDS = 1800
 _KIND_OF = {"press": fixes.PRESS, "read": fixes.READ, "move": fixes.JUMP, "name": fixes.NAME, "announce": fixes.WATCH}
@@ -816,9 +821,11 @@ def nameByLooking(plugin, task, inspection, group):
 	return names[0]
 
 
-def install(plugin, task, inspection, new, notes=()):
+def install(plugin, task, inspection, new, notes=(), drop=()):
 	"""Add fixes to the add-on of a website or program, after the user has agreed, and turn it on.
-	Returns the sentence that says what was made."""
+	Returns the sentence that says what was made; what was made is kept as inspection.made, for the second look
+	(afterFix). drop: fixes already in the add-on that the new ones take the place of (a name that did not take with
+	one fact of the code, given with another)."""
 	scope = inspection.scope
 	if not (scope.get("site") or scope.get("app")):
 		raise ToolError("Fixes belong to one website or one program, and this place is neither.")
@@ -836,6 +843,7 @@ def install(plugin, task, inspection, new, notes=()):
 		raise ToolError(
 			f"There is already an add-on called {ident} that was not put together from fixes. Remove it first.")
 	old = parsed[1] if parsed else []
+	old = [fix for fix in old if not any(fixes.same(fix, gone) for gone in drop)]
 	notes = list(notes)
 	without = fixes.giveKeys(new, onMain(usedKeys, plugin))
 	if without:
@@ -897,6 +905,7 @@ def install(plugin, task, inspection, new, notes=()):
 			raise ToolError(
 				f"The fixes were not made: {lostText} when the add-on {ident} was read again, so the writing did not take.")
 		notes.append(f"When the add-on {ident} was read again, {lostText}, so only these were made.")
+	inspection.made = kept
 	made = " ".join(fixes.describeFix(fix) for fix in kept[:6])
 	more = f" And {len(kept) - 6} more." if len(kept) > 6 else ""
 	return (
@@ -904,6 +913,73 @@ def install(plugin, task, inspection, new, notes=()):
 		+ (" ".join(notes) + " " if notes else "")
 		+ f"They are in the add-on {ident} and stay until you ask VisionClaw to remove that add-on."
 	)
+
+
+def _readAgain(task, inspection):
+	"""The controls of the page or window an inspection was made of, read again now: quick, only what NVDA knows, no
+	picture and no watching."""
+	if inspection.kind == "page":
+		return _pageNodes(task, inspection.where)
+	return _windowNodes(task, inspection.where)
+
+
+def afterFix(plugin, task, inspection):
+	"""The second look after fixes were made (docs/PLAN-small-steps.md, S5): the same page or window is read again, and
+	plain code says for each fix whether it shows (audit.fixHolds). A name that did not show is looked at once more after
+	a moment, because the add-on may give it at its next look; where it still does not, another fact of the code that
+	finds exactly the same controls is tried (audit.otherRules), each asked about as every fix is, and read again. Returns
+	the sentences, or "". A fault here is no fault of the fixes that were made: it is said and written to the log."""
+	made = list(getattr(inspection, "made", None) or ())
+	if not made or getattr(inspection, "where", None) is None:
+		return ""
+	try:
+		if not onMain(_samePlace, inspection):
+			return ("Whether the fixes show could not be looked at again: you are no longer in the same "
+				f"{inspection.kind}.")
+		nodes = _readAgain(task, inspection)
+		results = [(fix,) + audit.fixHolds(fix, nodes) for fix in made]
+		if any(verdict == audit.STILL for _fix, verdict, _found, _unnamed in results):
+			_wait(task, RECHECK_SECONDS)
+			nodes = _readAgain(task, inspection)
+			results = [(fix,) + audit.fixHolds(fix, nodes) for fix in made]
+		tried = []
+		for fix, verdict, _found, _unnamed in results:
+			if verdict != audit.STILL or len(tried) >= MAX_OTHER_RULES:
+				continue
+			# The controls it is for, as the new reading has them: another rule must find exactly these.
+			members = [node for node in nodes if matches(fix["rule"], node)]
+			before = fix  # each try takes the place of the one before it, so that the add-on keeps one rule for the name
+			for rule in audit.otherRules(members, fix["rule"], nodes):
+				if len(tried) >= MAX_OTHER_RULES:
+					break
+				task.emit("talk", (
+					f"The name {fix['label']} did not show when VisionClaw read the {inspection.kind} again. It tries it with "
+					f"another fact of the {inspection.kind}'s code that tells the same controls apart."))
+				other = dict(fix, rule=rule)
+				try:
+					install(plugin, task, inspection, [other], drop=[before])
+				except UserSaidNo:
+					tried.append((fix, rule, None))
+					break
+				except ToolError as e:
+					log.debugWarning(f"VisionClaw: another fact of the code could not be tried: {e}")
+					tried.append((fix, rule, None))
+					break
+				nodes = _readAgain(task, inspection)
+				now = audit.fixHolds(other, nodes)[0]
+				tried.append((fix, rule, now))
+				if now == audit.HOLDS:
+					break
+				before = other
+		inspection.made = made
+		return audit.checkedText(inspection.kind, results, tried)
+	except UserSaidNo:
+		raise
+	except Exception as e:
+		if type(e).__name__ == "Cancelled":
+			raise
+		log.error("VisionClaw: the fixes could not be looked at again", exc_info=True)
+		return "Whether the fixes show could not be looked at again; that is written to VisionClaw's log."
 
 
 class _NotRunning(Exception):
@@ -1214,6 +1290,7 @@ def register(plugin, add, text, registry=None):
 				"Nothing could be fixed for this: " + (" ".join(notes) or "no fix is known for it.")
 				+ " Move to a control and say what it should be called, or ask for a key for something by its name.")
 		said = install(plugin, task, found, new, notes)
+		said = " ".join(part for part in (said, afterFix(plugin, task, found)) if part)
 		if controls:
 			try:
 				said += " " + keepControls(plugin, task, controls)
@@ -1241,7 +1318,8 @@ def register(plugin, add, text, registry=None):
 				rule, label = audit.groupRule(item, found.report, nodes)
 			except ValueError as e:
 				raise ToolError(str(e))
-			return install(plugin, task, found, [{"kind": fixes.JUMP, "rule": rule, "label": label, "keys": []}], notes)
+			said = install(plugin, task, found, [{"kind": fixes.JUMP, "rule": rule, "label": label, "keys": []}], notes)
+			return " ".join(part for part in (said, afterFix(plugin, task, found)) if part)
 		# The user's own words decide whether the focused control is meant, whatever a model wrote as the item.
 		node = None
 		if _FOCUSED.search(asked or "") or _THIS.search(item):
@@ -1282,7 +1360,8 @@ def register(plugin, add, text, registry=None):
 				notes.append(f"{wanted} already does something else in NVDA here, so another key was chosen.")
 			else:
 				keys = [wanted]
-		return install(plugin, task, found, [{"kind": _KIND_OF[kind], "rule": rule, "label": uncut(label), "keys": keys}], notes)
+		said = install(plugin, task, found, [{"kind": _KIND_OF[kind], "rule": rule, "label": uncut(label), "keys": keys}], notes)
+		return " ".join(part for part in (said, afterFix(plugin, task, found)) if part)
 
 	add("add_fix",
 		"make one lasting fix for this website or program: a key that presses a control, a key that reads one, "

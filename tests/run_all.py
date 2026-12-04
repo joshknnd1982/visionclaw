@@ -86,6 +86,9 @@ TESTS = ("test_speaker.py", "test_busy.py", "test_core.py", "test_one_model.py",
 	# Where VisionClaw acts is read from NVDA and checked right before it acts: the window, the control, its kind,
 	# class and states, browse or focus mode (claw/verify.py; the owner, 2026-11-24).
 	"test_verify.py",
+	# A deep inspection is checked again after a fix: a finding that is still there is said, and the next kind of fix
+	# is tried for it (claw/audit.py, accesstools.afterFix; docs/PLAN-small-steps.md, S5). Stand-in pages and windows.
+	"test_refix.py",
 	# Every module of Python's own the add-on imports is one NVDA's Python ships (tests/nvda_stdlib.json). VisionClaw
 	# 1.23.0 and 1.23.1 imported symtable, which NVDA leaves out, and NVDA loaded none of VisionClaw.
 	"test_nvda_stdlib.py")

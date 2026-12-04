@@ -834,3 +834,130 @@ def unreached(nodes, keys, limit):
 		fixes=[{"kind": fixes.PRESS, "rule": pressRule(node), "label": str(labelOf(node) or "").strip(), "keys": []} for node in offered],
 		advice="VisionClaw can make a key that presses each.")
 	return finding, said
+
+
+# --- A fix that was made, checked against a second look (docs/PLAN-small-steps.md, S5) --------------------------------
+# The owner asked on 2026-12-04 that the fixes made from a deep inspection be checked, not only that their add-on runs:
+# after a fix is made, the same page or window is read again, and plain code says for each fix whether what it was made
+# for is gone; where it is not, the next way is tried, each checked, and the user is told which worked.
+
+HOLDS, STILL, GONE = "holds", "still", "gone"
+
+
+def fixHolds(fix, nodes):
+	"""How a fix that was made shows in a new reading of its page or window: HOLDS (a name fix: every control its rule
+	finds has a name now; any other fix: its rule finds its control, so its key or its watch has something to work on),
+	STILL (a name fix whose rule finds a control that still has no name: it did not take there), or GONE (its rule finds
+	nothing here now, so it cannot be told). Returns (verdict, how many controls the rule finds, how many of them still
+	have no name)."""
+	found = [node for node in nodes or () if matches(fix["rule"], node)]
+	if not found:
+		return GONE, 0, 0
+	if fix["kind"] == fixes.NAME:
+		unnamed = sum(isUnnamed(node) for node in found)
+		return (STILL if unnamed else HOLDS), len(found), unnamed
+	return HOLDS, len(found), 0
+
+
+def otherRules(members, used, nodes):
+	"""Other rules for the controls a fix was made for (members, as the inspection read them), each from another fact
+	fixed in their code, in the order signature() prefers them: an id, an automation id, a control number, a picture's
+	file, class names, the page's own kind of element. Only a rule that finds exactly these controls in this reading
+	(nodes), so that it names nothing else; never the rule used already. Each is cleaned as the add-on will hold it."""
+	if not members:
+		return []
+	first = members[0]
+	role = first.get("role") or ""
+	candidates = []
+	if stableId(first.get("ident")):
+		candidates.append({"role": role, "ident": first["ident"]})
+	if stableId(first.get("autoId")):
+		candidates.append({"role": role, "autoId": first["autoId"]})
+	if first.get("controlId"):
+		rule = {"role": role, "controlId": first["controlId"]}
+		if first.get("windowClass"):
+			rule["windowClass"] = first["windowClass"]
+		candidates.append(rule)
+	if first.get("src"):
+		candidates.append({"role": role, "src": first["src"]})
+	tokens = [token for token in first.get("cls") or () if telling(token)][:3]
+	if tokens:
+		rule = {"role": role, "cls": tokens}
+		if first.get("tag"):
+			rule["tag"] = first["tag"]
+		candidates.append(rule)
+	if "-" in (first.get("tag") or ""):
+		candidates.append({"role": role, "tag": first["tag"]})
+	try:
+		usedClean = fixes.cleanRule(used)
+	except ValueError:
+		usedClean = used
+	wanted = {id(node) for node in members}
+	found = []
+	for rule in candidates:
+		try:
+			clean = fixes.cleanRule(rule)
+		except ValueError:
+			continue
+		if clean == usedClean or clean in found:
+			continue
+		if {id(node) for node in nodes or () if matches(clean, node)} == wanted:
+			found.append(clean)
+	return found
+
+
+def _fixName(fix):
+	"""A fix as the user hears of it, in a few words: a name by its name, a key by its key and what it is for."""
+	kind, label, keys = fix["kind"], fix["label"], fix.get("keys") or ()
+	if kind == fixes.PRESS and keys:
+		return f"the key {keys[0]}, which presses {label},"
+	if kind == fixes.READ and keys:
+		return f"the key {keys[0]}, which reads {label},"
+	if kind == fixes.JUMP and len(keys) == 2:
+		return f"the keys {keys[0]} and {keys[1]} for {label}"
+	if kind == fixes.WATCH:
+		return f"being told when {label} changes"
+	return f"the name {label}"
+
+
+def _first(text):
+	"""A sentence's first letter made a capital, the rest left as it is."""
+	return text[:1].upper() + text[1:]
+
+
+def checkedText(kind, results, tried=()):
+	"""What a second look at the page or window found about the fixes just made, in plain sentences. kind: "page" or
+	"window"; results: [(fix, verdict, found, unnamed)] from fixHolds; tried: [(fix, rule, verdict)] for the other facts
+	of the code tried where a name did not take, in order."""
+	place = "the page" if kind == "page" else "the window"
+	if not results:
+		return ""
+	held = [fix for fix, verdict, _found, _unnamed in results if verdict == HOLDS]
+	lines = []
+	if len(held) == len(results):
+		names = sum(fix["kind"] == fixes.NAME for fix in held)
+		if names == len(held):
+			lines.append(f"VisionClaw read {place} again: every name shows.")
+		elif names:
+			lines.append(f"VisionClaw read {place} again: every name shows, and every key finds its control.")
+		else:
+			lines.append(f"VisionClaw read {place} again: every key finds its control.")
+		return " ".join(lines)
+	lines.append(f"VisionClaw read {place} again: {len(held)} of the {len(results)} fixes show.")
+	for fix, verdict, found, unnamed in results:
+		if verdict == STILL:
+			lines.append(f"{_first(_fixName(fix))} did not show on {_plural(unnamed, 'control')} it is for.")
+		elif verdict == GONE:
+			lines.append(f"{_first(_fixName(fix))} could not be checked: nothing it is for is in {place} now.")
+	for fix, rule, verdict in tried:
+		said = f"Tried {_fixName(fix)} with another fact of the {kind}'s code"
+		if verdict == HOLDS:
+			lines.append(said + ", and now it shows.")
+		elif verdict is None:
+			lines.append(said + ", but it was not made.")
+		else:
+			lines.append(said + ", and it still did not show.")
+	later = {id(fix) for fix, _rule, verdict in tried if verdict == HOLDS}
+	if any(verdict == STILL and id(fix) not in later for fix, verdict, _found, _unnamed in results):
+		lines.append("To name such a control where you are, move to it and press NVDA+Shift+Alt+B.")
+	return " ".join(lines)

@@ -228,6 +228,13 @@ class FixRuntime:
 		self._heard = {}
 		self._sought = {}
 		self._timer = wx.CallLater(WATCH_MS, self._tick) if self._watches else None
+		# The page the user is on gets its names now, not only when the focus next moves: right after VisionClaw made
+		# the fixes, it reads the page again before the user has moved, to see whether they show (afterFix).
+		if self._names and SCOPE.get("site"):
+			try:
+				self._prepare(getattr(api.getFocusObject(), "treeInterceptor", None))
+			except Exception:
+				self._hadTrouble()
 
 	def terminate(self):
 		self._alive = False
