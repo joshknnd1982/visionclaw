@@ -238,6 +238,8 @@ Downloaded engines are in the folder engine of VisionClaw's data folder, and the
 
 With the old engines gone, there is none to go back to. If the engine stops working, say "update the engine", or install VisionClaw again. VisionClaw says this when it cannot start a model. A VisionClaw update brings the engine that came with it again. Then "switch back to the older engine" or "undo that" goes back to it, and "update the engine" goes forward again.
 
+When a model starts on none of the graphics choices, the message names the engine in use. Where an older engine is still on this computer, it also says the words that go back to it, in case the model started with that one before. VisionClaw changes neither the engine nor your model by itself.
+
 To delete every engine that is not in use, say "remove the old engines". VisionClaw asks first, and the question says when no older engine would be left.
 
 #### FFmpeg for video
@@ -2947,7 +2949,7 @@ You can also read what was learned in the skills window (NVDA+Alt+I), in the vie
 
 VisionClaw asks before it forgets what is about a word, and always asks before it forgets everything. What you asked it to remember, and your own skills, chains and scratchpad lines, stay.
 
-A learned thing whose requests went badly at least twice is set aside, not deleted. An instruction moves under Set aside in `prompts.md`, a skill or chain is turned off, and a noticed memory moves to the folder `aside`. Where more than 12 instructions, 40 skills or 40 chains are kept, tidying also takes away the least trusted ones, and says so.
+A learned thing whose requests went badly at least twice is set aside, not deleted. An instruction moves under Set aside in `prompts.md`, a skill or chain is turned off, and a noticed memory moves to the folder `aside`. A learned skill or chain is also set aside where the same thing went wrong twice in a row with it. VisionClaw tells you once, with a later answer, what it set aside and why. Where more than 12 instructions, 40 skills or 40 chains are kept, tidying also takes away the least trusted ones, and says so.
 
 ### Forbidding learning
 

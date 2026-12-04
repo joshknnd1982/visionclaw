@@ -260,7 +260,10 @@ keyboard and speech alone.
     only where one is here (after a VisionClaw update brought the one that came with it again, that one is offered
     where the engine before was deleted); else they say so and change nothing. Where no engine is left at all, a model
     is not started: the runtime says so in words with the words that get one (`runtime.ENGINE_MISSING`,
-    `Engine.present`), and no graphics chip is tried or marked as broken. "Remove the old engines" offers every engine
+    `Engine.present`), and no graphics chip is tried or marked as broken. A model that starts on no choice of graphics
+    is said with the engine in use and, where an older engine is here, the words that go back to it, never as the
+    engine's fault and never switched by itself (`runtime.startFailed`, `engineupdate.Keeper.olderName`; S5 of
+    `docs/PLAN-small-steps.md`, 2026-12-04). "Remove the old engines" offers every engine
     not in use, the one that came with VisionClaw included, after a question that says when none would be left
     (`engines.spare`, `removeQuestion`). Nothing is removed but folders inside `data/engine` and the add-on's own folder
     `engine`, and that one only where `vcengine.exe` is in it (`Keeper.removeChecked`). A VisionClaw update brings the
@@ -2994,7 +2997,11 @@ keyboard and speech alone.
   - **Trust, not hope.** Every learned thing that was given with a request is counted by how the request went;
     after `learnrules.MIN_BAD` bad requests with too few good ones it is set aside, never deleted: an instruction
     moves under "Set aside" in its file, a skill or chain is turned off, a noticed memory moves to the folder
-    `aside`. Tidying takes the least trusted first where more is kept than the caps allow, and says so.
+    `aside`. Tidying takes the least trusted first where more is kept than the caps allow, and says so. A learned skill
+    or chain with which the same thing went wrong twice in a row (`errors.sort`'s first category of the request, never
+    "unknown") is set aside at once, whatever its trust (`learned.SAME_WRONG`; the owner's request of 2026-12-04 that
+    VisionClaw correct its own mistakes in more places, `docs/PLAN-small-steps.md`, S5). What was set aside is said
+    once, with the next answer that tells nothing else learned (`curator.asideText`), never at the level Quiet.
   - **Recall has one facade** (`claw/recall.py`): budgets by consumer, never more than two lines for the very
     smallest models, nothing in a private place, and what was given kept for "what did you use for that". The
     links of a chain ask it; the model that chooses, a step and an answer still ask their stores and tell the

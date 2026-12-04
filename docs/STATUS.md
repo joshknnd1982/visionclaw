@@ -7022,3 +7022,22 @@ leaves `symtable` out of its library.zip; plain Python has it, so all tests pass
   choice first) is in `docs/PLAN-small-steps.md` with the ways found. Gemma and VisionClaw correcting its own code
   without being asked need his yes.
 - Not run inside NVDA.
+
+## VisionClaw corrects its own mistakes in more places: the first two points (2026-12-04; docs/PLAN-small-steps.md, S5)
+
+- **A model that starts on no choice of graphics**: after what the engine said, the engine in use by its name and, where
+  an older engine is on this computer, the words that go back to it ("switch back to the older engine"), without saying
+  that the engine is at fault, and nothing switched by itself (`engines.startFailed`, `runtime.startFailed`,
+  `engineupdate.Keeper.olderName`). Cases in `tests/test_runtime.py` and `tests/test_engine_update.py`, each failed on the
+  old code.
+- **A learned skill or chain with which the same thing went wrong twice in a row** (plain code's category of what went
+  wrong, never "unknown"; a request that went well between them starts over) is set aside at once, whatever its trust;
+  what was set aside, for this or for its trust, is said once with the next answer that tells nothing else learned. A
+  case in `tests/test_learning.py` failed on the old code (one good request, then "Access is denied." twice: it stayed
+  on); both replayed learning sets still behave as written (15 of 15, 11 of 11).
+- **Not built, and why** (written into the plan): a click on a web page that changed nothing already used NVDA's own
+  activation, so the other way is the real mouse, which could do an action twice: it needs a question at that moment.
+  A chain's link hands its value to the next link through slots, and another way's steps carry no link yet. Deep
+  inspections checked again after a fix, Gemma, and correcting its own code without being asked are not begun (the last
+  two need the owner's yes).
+- No model is asked anything new by either point, so neither changes what was measured. Not run inside NVDA.

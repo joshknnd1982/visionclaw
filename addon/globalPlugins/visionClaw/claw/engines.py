@@ -548,6 +548,21 @@ def called(engine):
 	return named(engine)
 
 
+def startFailed(using, older):
+	"""Said after what the engine said, where a model started on no choice of graphics (docs/PLAN-small-steps.md, S5):
+	the engine in use by its name and, where an older engine is on this computer, the words that go back to it. It does
+	not say that the engine is at fault: a model may also not start for want of memory. Nothing is changed by itself.
+	using, older: the engines in words, or ""."""
+	if not using:
+		return ""
+	text = f"The models run with {using}, the engine in use."
+	if older:
+		text += (
+			" If this model started before with an older engine, say \"switch back to the older engine\" to go back to "
+			f"{older}, which is still on this computer.")
+	return text
+
+
 def noFallback(start, which):
 	"""Said where no older engine is left: that, and what to do if the one left ever stops working."""
 	return (f"{start} no older engine to go back to: if {which} ever stops working, say \"update the engine\" to get "

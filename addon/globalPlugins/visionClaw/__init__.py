@@ -650,6 +650,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		# The runtime is given the user's choices as a plain dictionary, so it needs nothing of NVDA's settings object.
 		self.runtime = ModelRuntime(engineDir, self.models, _runtimeSettings, hardware.freeMemoryGb, logs)
 		self.runtime.useEngine(engineDir, engineExtra, engineName)
+		# Where a model starts on no choice, the engine in use is named, and an older one here is offered (S5).
+		self.runtime.olderEngine = self.engines.olderName
 		self._engine = _VisionEngine(self.runtime)
 		# What VisionClaw is busy with for the user, and a status update when it has been quiet too long: a large
 		# model, or one that thinks a lot first, can take minutes (claw/busy.py). NVDA+Alt+P asks it at any time.

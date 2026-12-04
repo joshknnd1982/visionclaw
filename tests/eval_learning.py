@@ -44,7 +44,7 @@ DOWNLOAD_CHOICES = ["Yes, download and install it", "Yes, and also put its comma
 	"No, use the closest that is already here", "No, do nothing"]
 # The sentences that tell the user what was learned begin so.
 _TOLD = re.compile(r"^(VisionClaw noticed|VisionClaw wrote a skill|VisionClaw kept this request|VisionClaw will remember this|"
-	r"VisionClaw also wrote)", re.IGNORECASE)
+	r"VisionClaw also wrote|VisionClaw stopped using)", re.IGNORECASE)
 # What a look says when it found nothing that answers: plain code takes it for no answer (planning.unanswered).
 NOTHING = "I cannot find that in this picture."
 
@@ -181,6 +181,9 @@ class World:
 					return NOTHING
 				if how == "error":
 					raise tools.ToolError("That did not work: the setting could not be changed.")
+				if how and how.startswith("says:"):
+					# A failure in the words a tool or Windows would use, so that plain code sorts it (claw/errors.py).
+					raise tools.ToolError(how.split(":", 1)[1])
 				if how and how.startswith("missing:"):
 					command = how.split(":", 1)[1]
 					raise tools.ToolError(

@@ -243,4 +243,47 @@ except EngineError as e:
 	assert str(e) == runtime.ENGINE_MISSING and "update the engine" in str(e), e
 assert world.runtime.engines[VISION].starts == [] and [backend.key(b) for b in world.runtime.chain()] == [
 	"dedicated:Vulkan0", "vulkan:Vulkan1", "cpu"], world.runtime.chain()
+
+# 14. A model that starts on no choice at all (docs/PLAN-small-steps.md, S5): what the engine said, then the engine in use
+#     by its name and, where an older engine is on this computer, the words that go back to it. Nothing is changed.
+world = World([DEDICATED, BUILT_IN], SMALL_VISION, SMALL_CODER, broken=("Vulkan0", "Vulkan1", "none"))
+world.runtime.engineName = "llama.cpp build 12651"
+world.runtime.olderEngine = lambda: "llama.cpp build 11435 that came with VisionClaw"
+try:
+	world.runtime.ensure(VISION)
+	raise AssertionError("a model started on broken chips")
+except EngineError as e:
+	said = str(e)
+assert said == (
+	"could not start on none. The models run with llama.cpp build 12651, the engine in use. If this model started before "
+	"with an older engine, say \"switch back to the older engine\" to go back to llama.cpp build 11435 that came with "
+	"VisionClaw, which is still on this computer."), said
+# No older engine here: the engine in use is named, and nothing is offered.
+world = World([DEDICATED, BUILT_IN], SMALL_VISION, SMALL_CODER, broken=("Vulkan0", "Vulkan1", "none"))
+world.runtime.engineName = "llama.cpp build 12651"
+world.runtime.olderEngine = lambda: ""
+try:
+	world.runtime.ensure(VISION)
+	raise AssertionError("a model started on broken chips")
+except EngineError as e:
+	said = str(e)
+assert said == "could not start on none. The models run with llama.cpp build 12651, the engine in use.", said
+# Not known which engine runs, or the question about an older one fails: what the engine said, as before.
+world = World([DEDICATED, BUILT_IN], SMALL_VISION, SMALL_CODER, broken=("Vulkan0", "Vulkan1", "none"))
+
+
+def broken():
+	raise OSError("engines.json could not be read")
+
+
+world.runtime.olderEngine = broken
+try:
+	world.runtime.ensure(VISION)
+	raise AssertionError("a model started on broken chips")
+except EngineError as e:
+	said = str(e)
+assert said == "could not start on none", said
+# The engine and the model the user chose are left as they are: nothing was switched.
+assert world.runtime.engineName == "" and world.runtime.engines[VISION].starts == ["Vulkan0", "Vulkan0", "Vulkan1", "Vulkan1", "none"], (
+	world.runtime.engines[VISION].starts)
 print("OK")

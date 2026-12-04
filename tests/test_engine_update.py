@@ -310,10 +310,14 @@ plugin.answers = [0]
 check("newest build" in tools["check_engine"][0](task, asked="is the engine up to date"), "the newest")
 # Nothing is left to go back to: said so, and nothing is changed.
 check("no other engine" in tools["engine_back"][0](task, asked="switch back to the older engine"), "nothing to go back to")
+# Said where a model starts on no choice (runtime.startFailed, S5): no older engine here, so none is named.
+check(keeper.olderName() == "", keeper.olderName())
 back = engineupdate.undoEngine(plugin, dict(change, time=1.0), lambda q: plugin.questions.append(q))
 check("not on this computer any more" in back and "Nothing was changed" in back and keeper.using()["build"] == 12651, back)
 # A VisionClaw update brings the engine that came with it again; "undo that" goes back to it.
 ship()
+# With the engine that came with VisionClaw back, it is the older engine named after a model that did not start.
+check(keeper.olderName() == "llama.cpp build 11435 that came with VisionClaw", keeper.olderName())
 
 # Read back: where the record of engines does not choose the engine gone back to, "undo that" says so and the change stays.
 realUndoSave = keeper._saveState

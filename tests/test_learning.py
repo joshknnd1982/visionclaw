@@ -210,6 +210,33 @@ world.say(dict(step, day=2, fails={"look_up": "nothing"}))
 check(not world.skills.getLearned(slug).on and world.skills.learnedFor(step["say"], {"app": "notepad"}) is None
 	and os.path.isfile(world.skills.getLearned(slug).path), "after two requests that went badly it is turned off, and its file stays")
 check(world.skills.setLearnedOn(slug, True) is True, "read back: the file says the learned skill is on")
+# The same thing going wrong twice with it (docs/PLAN-small-steps.md, S5): set aside at once, though it went well before
+# and its trust alone would keep it, and said once, with the next answer that tells nothing else.
+world = eval_learning.World()
+world.say(dict(step, day=1))
+world.say(dict(step, day=1))
+slug = world.skills.learned()[0].slug
+world.say(dict(step, day=2))
+denied = {"look_up": "says:Access is denied."}
+world.say(dict(step, day=2, fails=denied))
+check(world.skills.getLearned(slug).on, "one request that went wrong sets nothing aside")
+world.say(dict(step, day=2, fails=denied))
+check(not world.skills.getLearned(slug).on and os.path.isfile(world.skills.getLearned(slug).path),
+	"the same thing went wrong twice: turned off, and its file stays")
+world.say({"say": "what time is it", "day": 2})
+stopped = [line for line in world.told() if line.startswith("VisionClaw stopped using")]
+check(len(stopped) == 1 and "the same thing went wrong twice" in stopped[0] and "what did you learn" in stopped[0], world.told())
+world.say({"say": "what time is it", "day": 2})
+check(not any(line.startswith("VisionClaw stopped using") for line in world.told()), "said once")
+# Two different things going wrong is no reason by itself: it stays until its trust says otherwise.
+world = eval_learning.World()
+world.say(dict(step, day=1))
+world.say(dict(step, day=1))
+slug = world.skills.learned()[0].slug
+world.say(dict(step, day=2))
+world.say(dict(step, day=2, fails=denied))
+world.say(dict(step, day=2, fails={"look_up": "says:The operation timed out."}))
+check(world.skills.getLearned(slug).on, "two different failures with a request that went well between: it stays")
 # Read back: a learned skill whose folder stays on the disk is not said to be deleted.
 import shutil as shutilForLearned  # noqa: E402
 realRmtree = shutilForLearned.rmtree

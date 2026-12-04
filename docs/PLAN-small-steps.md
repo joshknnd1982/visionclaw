@@ -118,7 +118,12 @@ What is missing:
   - **A click on a web page that did nothing**: where the picture and the page did not change, activate the same element
     the way NVDA does (its own action) once, read back again, and say which worked; kept per site as data (as
     `direct.AppWays` keeps it per program), so that the working way comes first next time. Chromium, Firefox and
-    Electron programs alike, since all three give NVDA a virtual buffer.
+    Electron programs alike, since all three give NVDA a virtual buffer. **Read in the code on 2026-12-04**: on a web
+    page `click_item` already uses NVDA's own activation (`webtools.activate`, as Enter in browse mode), so the other way
+    is the real mouse in the element's middle (`Screen.pointOf` brings it into view). A picture that did not change is
+    no proof that nothing happened (a button that adds to a cart and shows it elsewhere), and a second click could do
+    the action twice: so the other way is offered in a question at that moment, never tried by itself, and kept per site
+    only after it changed something. Not built yet.
   - **Deep learning, deep inspections and the fixes made from them** (the owner, the same day: "this includes deep
     leanring, deep web inspections and making various accessibility fixes in various ways according to deep learning and
     deep inspection results of websites, apps, windows, controls, various webUI interfaces, games and more"). Today a
@@ -131,10 +136,24 @@ What is missing:
     marks the fixes made for it to be checked again. A game's or a canvas's fix (read from the picture) is checked by
     reading the picture again.
   - **A chain's link that failed**: give it S1's other ways, as a step of a recipe has them (today only a looking link
-    is tried once more).
+    is tried once more). **Read in the code on 2026-12-04**: `orchestrator` leaves links out of `_tryOther` (`link is
+    None`), and rightly for now: a link hands what it found to the next link through slots (`skillchain.slotValue`,
+    `_afterStep`), and the steps of another way (`planner.recipeSteps`) carry no link, so the next link would find
+    nothing. To build: the other way's steps carry the failed link, so that its check and its slot apply to them; with a
+    case in `tests/test_chain_run.py` where the next link uses the value the other way found. Not built yet.
   - **A learned skill, chain or instruction that keeps failing**: set aside earlier, and say so once, where the same
-  category of error comes back with it (trust exists; the category is not used yet).
-  - **The engine**: where a model of the user's choice fails to start or answers wrongly after a newer llama.cpp, say
+  category of error comes back with it (trust exists; the category is not used yet). **Built 2026-12-04**: a learned skill
+  or chain with which the same thing went wrong twice in a row (`errors.sort`'s first category of the request; not
+  "unknown"; a request that went well between them starts over) is set aside at once, whatever its trust
+  (`learned.SAME_WRONG`, `Journal.judge(category=)`, `curator.judge(categories=)`). Instructions for answers and memories
+  plan no step, so only their trust sets them aside, as before. What was set aside, for either reason, is said once, with
+  the next answer that tells nothing else learned (`curator.asideText`, `asideToTell`), and not at the level Quiet.
+  `tests/test_learning.py` (the case failed on the old code); both replayed learning sets still behave as written.
+  - **The engine** (**built 2026-12-04** for a model that starts on no choice of graphics: after what the engine said, the
+    engine in use by its name and, where an older engine is here, the words that go back to it, without saying that the
+    engine is at fault; `engines.startFailed`, `runtime.startFailed`, `engineupdate.Keeper.olderName`;
+    `tests/test_runtime.py` and `tests/test_engine_update.py`, each case failed on the old code. Not built: answering
+    wrongly, which plain code cannot tell): where a model of the user's choice fails to start or answers wrongly after a newer llama.cpp, say
     which engine was in use and offer "switch back to the older engine" (exists) in the sentence; never change the
     user's model or engine by itself.
   - **Gemma models**: the catalog is all Qwen by the owner's decision of 2026-11-17, and Gemma 4 (E2B, E4B, 12B, a 26B

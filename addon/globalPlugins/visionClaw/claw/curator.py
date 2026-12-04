@@ -430,6 +430,28 @@ KEEP, NOT_THIS, NEVER_THIS = "Keep", "Not this", "Never this"
 ASK_CHOICES = (KEEP, NOT_THIS, NEVER_THIS)
 # After VisionClaw said what it learned, "that is wrong" is about that for this long.
 TOLD_SECONDS = 600
+# Learned things set aside that are kept to be said: the newest of them; the rest stand in the inbox.
+MAX_ASIDE_TOLD = 5
+# The kinds as named in the sentence that says one was set aside.
+_ASIDE_NAMES = {
+	learned.SKILL: "the skill", learned.CHAIN: "the chain of steps", learned.PROMPT: "the instruction for its answers",
+	learned.OBSERVED: "the memory", learned.MEMORY: "the memory", learned.SPELLING: "the spelling"}
+
+
+def asideText(items):
+	"""What is said once about learned things set aside because the requests they were given to went badly: the first,
+	why, and that it is not deleted; how many more; the words that list what was learned."""
+	first = items[0]
+	text = " ".join(str(first.get("text") or "").split())
+	why = ("the same thing went wrong twice in a row with it" if first.get("asideWhy") == learned.SAME_WHY
+		else "the requests it was used for went wrong more often than not")
+	sentence = (
+		f"VisionClaw stopped using {_ASIDE_NAMES.get(first.get('kind'), 'something')} it learned by itself"
+		+ (f", \"{text}\"" if text else "") + f": {why}. It is set aside, not deleted.")
+	more = len(items) - 1
+	if more:
+		sentence += f" It also set aside {more} more thing{'' if more == 1 else 's'}."
+	return sentence + " To hear what VisionClaw learned, say: what did you learn."
 # How old the last look at where the user is may be when a learned instruction is given (Curator.promptLines).
 PLACE_SECONDS = 3
 # Requests that count as the same words for a learned skill or chain are the same letters and digits (skills.sameWords).
@@ -490,6 +512,9 @@ class Curator:
 		self.lastTold, self.toldAt = [], 0.0
 		# The learned things given with the request that is running: (kind, what it is known by), for trust.
 		self._given = []
+		# What was set aside because the requests it was given to went badly, still to be said once: with the next
+		# answer that tells nothing else learned (docs/PLAN-small-steps.md, S5).
+		self.asideToTell = []
 		# For measuring what learned things do (tests/live_learning.py): what was learned is given as always, and
 		# nothing new is written or counted.
 		self.frozen = False
@@ -654,7 +679,8 @@ class Curator:
 		self._wroteSilently = False
 		shown = [(item, sentence) for item, sentence in told if not item.get("silent")]
 		if not shown:
-			return ""
+			# Nothing new to tell: what was set aside since is said instead, once.
+			return self._asideSaid()
 		self.lastTold, self.toldAt = [item["id"] for item, _sentence in shown], self.clock()
 		sentence = shown[0][1]
 		if len(shown) > 1:
@@ -663,6 +689,15 @@ class Curator:
 		return sentence
 
 	_wroteSilently = False
+
+	def _asideSaid(self):
+		"""The sentence about the first learned thing set aside that was not said yet, or "". Said once; the rest are
+		named by how many, with the words that list them."""
+		with self._lock:
+			items, self.asideToTell = list(self.asideToTell), []
+		if not items or self.levelNow() == learnrules.QUIET:
+			return ""
+		return asideText(items)
 
 	# The detectors. Each returns [(the item written, the sentence that tells the user)].
 
@@ -1048,16 +1083,19 @@ class Curator:
 		with self._lock:
 			return list(self._given)
 
-	def judge(self, went):
+	def judge(self, went, categories=()):
 		"""The request ended: count how it went on every learned thing it was given. One that became doubtful is set
 		aside, never deleted: an instruction moves under "Set aside" in its file, a learned skill or chain is turned
-		off, a memory from what the user did is moved to the folder aside. went: True, False, or None, which counts
-		nothing. Returns what was set aside, as items. Never a fault."""
+		off, a memory from what the user did is moved to the folder aside. A learned skill or chain with which the same
+		thing went wrong twice in a row is set aside too (learned.SAME_WRONG). went: True, False, or None, which counts
+		nothing. categories: what went wrong in the request, errors.sort's categories in order. Returns what was set
+		aside, as items; each is said once, with a later answer (asideText). Never a fault."""
 		try:
 			with self._lock:
 				given, self._given = list(self._given), []
 			if went is None or not given or self.frozen:
 				return []
+			category = next((str(c) for c in categories or () if c), "")
 			aside = []
 			texts = [ident for kind, ident in given if kind == learned.PROMPT]
 			for line in self.lines.judge(texts, went):
@@ -1072,13 +1110,16 @@ class Curator:
 				item = self.journal.find(kind=kind, ident=ident)
 				if item is not None:
 					idents.append(item["id"])
-			for item in self.journal.judge(idents, went):
+			for item in self.journal.judge(idents, went, category):
 				self._setAside(item)
 				aside.append(item)
 			if aside:
 				debuglog.log("learning", "Set aside, because the requests they were given to went badly: "
 					+ "; ".join(str(item.get("text")) for item in aside))
 				self.writeInbox()
+				if self.levelNow() != learnrules.QUIET:
+					with self._lock:
+						self.asideToTell = (self.asideToTell + [item for item in aside if item.get("kind") in learned.TOLD])[-MAX_ASIDE_TOLD:]
 			return aside
 		except Exception as e:
 			debuglog.error("learning", "How the request went could not be counted on what was learned", e)

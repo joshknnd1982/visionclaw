@@ -480,7 +480,11 @@ class Orchestrator:
 				for kind, ident in prompts.takeGiven():
 					self.curator.given(kind, ident)
 				plain = getattr(task, "keepLast", False) or all(step.tool == ANSWER for step in task.steps)
-				self.curator.judge(planning.outcome(task) if finished and not plain else None)
+				# What went wrong in the request, sorted by plain code, so that the same thing going wrong twice with a
+				# learned skill or chain sets it aside (learned.SAME_WRONG).
+				categories = [errors.sort(step.result).category for step in task.steps
+					if step.status in curator._FAILED and step.result]
+				self.curator.judge(planning.outcome(task) if finished and not plain else None, categories)
 			if self.recall is not None:
 				asksWhat = any(step.tool == "recall_explain" for step in task.steps)
 				if asksWhat:

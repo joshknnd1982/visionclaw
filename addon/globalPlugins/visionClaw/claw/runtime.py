@@ -12,7 +12,7 @@ import os
 import threading
 import time
 
-from . import backend, gguf, pace, reading
+from . import backend, engines as enginesModule, gguf, pace, reading
 from .catalog import CODER, VISION, displayName
 from . import debuglog
 from ..engine import Engine, EngineError, imageMessages
@@ -83,6 +83,9 @@ class ModelRuntime:
 		# The engine the models run in, in words ("llama.cpp build 12651"), as the add-on read it (engineupdate.py), for
 		# aboutText; "" where nobody said.
 		self.engineName = ""
+		# The engine to go back to from the one in use, in words, or "": a function NVDA's side gives
+		# (engineupdate.Keeper.olderName), asked only where a model started on no choice (startFailed).
+		self.olderEngine = None
 
 	# --- What is available ---
 
@@ -258,7 +261,23 @@ class ModelRuntime:
 				# A model too large for the chip says nothing about the chip: the everyday models still use it.
 				if choice.kind != backend.CPU and not split:
 					self._failed.add(backend.key(choice))
-			raise last or EngineError("The engine could not be started.")
+			failed = last or EngineError("The engine could not be started.")
+			said = self.startFailed()
+			if not said:
+				raise failed
+			text = str(failed).rstrip()
+			raise EngineError(text + ("" if text.endswith((".", "!", "?")) else ".") + " " + said) from failed
+
+	def startFailed(self):
+		"""What is said after the engine's own words where a model started on no choice: the engine in use and the
+		words that go back to an older one (claw/engines.py, startFailed); "" where the engine in use is not known."""
+		older = ""
+		try:
+			older = self.olderEngine() if self.olderEngine is not None else ""
+		except Exception as e:
+			debuglog.error("runtime", "Which older engine is here could not be read", e)
+			return ""
+		return enginesModule.startFailed(self.engineName, older or "")
 
 	def _hasRoom(self, choice, entry, devices):
 		"""Whether a model fits on a backend right now, next to whatever is already loaded there. A model split

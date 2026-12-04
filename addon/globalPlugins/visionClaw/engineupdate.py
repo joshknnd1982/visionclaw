@@ -247,6 +247,17 @@ class Keeper:
 			return False
 		return engines.knows(self._dll[2], architecture)
 
+	def olderName(self):
+		"""The engine to go back to from the one in use, in words, or "": said where a model started on no choice of
+		graphics (runtime.startFailed), with the words that go back to it. Only read; nothing is changed."""
+		try:
+			using = self.using()
+			older = engines.before(self.all(), using) if using else None
+		except Exception as e:
+			debuglog.error("engine", "Which older engine is here could not be read", e)
+			return ""
+		return engines.called(older) if older else ""
+
 	def apply(self, using):
 		"""Run the models, and asking by voice, with this engine from now on."""
 		self.plugin.useEngine(using["dir"], self.args(using), engines.named(using))

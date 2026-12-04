@@ -48,6 +48,13 @@ KIND_SAID = {
 	LESSON: "a lesson about a form", SPELLING: "a word you type or say your own way"}
 # The scratchpad that holds facts about this computer.
 COMPUTER_PAD = "this computer"
+# A learned skill or chain plans the steps of a request, so a step that goes wrong the same way twice in a row with it
+# (errors.sort's category, the first of the request) sets it aside at once, whatever its trust (docs/PLAN-small-steps.md,
+# S5). Not an instruction for answers or a memory, which plan no step; not where plain code could not tell what went wrong.
+SAME_WRONG = (SKILL, CHAIN)
+NOT_TELLING = ("unknown", "")
+# Why an item was set aside, as kept on it ("asideWhy").
+DOUBTFUL_WHY, SAME_WHY = "doubtful", "same"
 MAX_ITEMS = 400
 MAX_REQUESTS = 6
 
@@ -545,8 +552,10 @@ class Journal:
 					return dict(item)
 		return None
 
-	def judge(self, idents, good):
-		"""Count how a request went on the items it was given, each once. Returns those that became doubtful now."""
+	def judge(self, idents, good, category=""):
+		"""Count how a request went on the items it was given, each once. Returns those that were set aside now: doubtful
+		by their trust, or a skill or chain with which the same thing went wrong twice in a row (category: what went
+		wrong in the request, errors.sort's category, or "")."""
 		wanted, doubtful = set(idents or ()), []
 		if not wanted:
 			return doubtful
@@ -558,10 +567,19 @@ class Journal:
 				changed = True
 				if good:
 					item["good"] = int(item.get("good", 0)) + 1
+					# A request that went well between two failures: they are no longer the same thing again.
+					item.pop("wrong", None)
 				else:
 					item["bad"] = int(item.get("bad", 0)) + 1
-					if learnrules.doubtful(item["good"], item["bad"]):
+					telling = category not in NOT_TELLING
+					same = telling and item["kind"] in SAME_WRONG and item.get("wrong") == category
+					if telling:
+						item["wrong"] = category
+					else:
+						item.pop("wrong", None)
+					if learnrules.doubtful(item["good"], item["bad"]) or same:
 						item["aside"] = True
+						item["asideWhy"] = DOUBTFUL_WHY if learnrules.doubtful(item["good"], item["bad"]) else SAME_WHY
 						doubtful.append(dict(item))
 			if changed:
 				self._save()
