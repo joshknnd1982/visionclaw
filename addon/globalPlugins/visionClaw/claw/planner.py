@@ -1468,7 +1468,7 @@ def onlyLooks(recipe, registry):
 		tools = [registry.get(name) for name in RECIPES[recipe][2]]
 	except KeyError:
 		return False
-	return bool(tools) and all(tool.looks and not tool.changes for tool in tools)
+	return bool(tools) and all(tool is not None and tool.looks and not tool.changes for tool in tools)
 
 
 # Ways that answer from a picture, which a model reads; every other way that looks answers from what NVDA, the program

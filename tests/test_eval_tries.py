@@ -2,12 +2,12 @@
 # This file is licensed under the GNU General Public License, version 2 or later.
 # See LICENSE for the full terms.
 
-"""The sets that measure S1, other ways before the user is asked (docs/PLAN-small-steps.md; tests/eval/answers-tries.json
-and answers-tries-held.json), and the switch of tests/eval_answers.py that makes their stand-in tools fail.
+"""The sets that measure S1, other ways before the user is asked (docs/PLAN-small-steps.md; tests/eval/answers-tries.json,
+answers-tries-held.json and answers-tries3.json), and the switch of tests/eval_answers.py that makes their stand-in tools fail.
 
 The owner asked on 2026-12-04 for a set of S1's own, "whose stand-in tools fail with everything left as it was": none of
 the older answer sets has a stand-in that fails, so S1 came into play in none of their 1,461 requests. Here: the form of
-both sets; every failing tool is one the stand-ins have; every sentence is one after which S1 may try another way (no
+the sets; every failing tool is one the stand-ins have; every sentence is one after which S1 may try another way (no
 stop, no question), and a tool that changes something says that nothing was changed; and one whole request, with a
 scripted model, where the failing tool fails, another way is tried and found, and nobody is asked. Plain Python; no
 model, nothing on the computer touched."""
@@ -24,10 +24,11 @@ import test_tries
 HERE = os.path.dirname(os.path.abspath(__file__))
 registry = live.makeRegistry(None, {})
 
-for name in ("answers-tries", "answers-tries-held"):
+SETS = ("answers-tries", "answers-tries-held", "answers-tries3")
+for name in SETS:
 	with open(os.path.join(HERE, "eval", name + ".json"), encoding="utf-8") as f:
 		data = json.load(f)
-	assert "before anything was run" in data["about"], name
+	assert "before anything" in data["about"], name
 	requests = [item["request"] for item in data["requests"]]
 	assert len(requests) == len(set(requests)) >= 12, name
 	for item in data["requests"]:
@@ -45,11 +46,13 @@ for name in ("answers-tries", "answers-tries-held"):
 			for sentence in item["fail"].values())
 		assert not inSentence or item.get("never"), item
 
-# The two sets share no request.
-with open(os.path.join(HERE, "eval", "answers-tries.json"), encoding="utf-8") as f:
-	first = {item["request"] for item in json.load(f)["requests"]}
-with open(os.path.join(HERE, "eval", "answers-tries-held.json"), encoding="utf-8") as f:
-	assert not first & {item["request"] for item in json.load(f)["requests"]}
+# No two sets share a request.
+seen = set()
+for name in SETS:
+	with open(os.path.join(HERE, "eval", name + ".json"), encoding="utf-8") as f:
+		these = {item["request"] for item in json.load(f)["requests"]}
+	assert not seen & these, (name, seen & these)
+	seen |= these
 
 # The switch: a named stand-in fails on every call with its sentence, and each call is written down.
 state = {}

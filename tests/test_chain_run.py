@@ -203,6 +203,34 @@ check(("find_files", "done") in run.statuses() and task.slots.get("file") == "pl
 check("No line in those files has it" not in task.answer and "2 files have it in their name" in task.answer,
 	"what the first way found is not said once the other way answered")
 
+# 5b. A link without an other way of its own that failed with everything as it was gets S1's other ways
+#     (docs/PLAN-small-steps.md, S5; claw/tries.py): the other way takes the link's place with its slots and its check, so
+#     the next link reads what it found; the user is not asked. Before S5 the user was asked and the next link was left out.
+NO_FALLBACK = """---
+name: Find and show
+when: find it and show me the start
+links:
+- search: recipe ps_look; words find the files in my documents that mention dentist; title search your files for it; writes file:path; verify found
+- read: recipe ps_look; words show the first lines of {file}; title read the beginning of the file that has it; reads file
+---
+"""
+folder = cs.folder({"find-and-show": NO_FALLBACK})
+run = cs.Run("find it and show me the start", chainsFolder=folder, **{"ps fails": "mention dentist",
+	"ps error": "No file with that word was found."})
+task = run.task
+check(chainOf(run) is not None and chainOf(run).slug == "find-and-show", "the chain file started")
+check(run.questions == [], "the user was not asked")
+check(run.said("VisionClaw tries another way: look through your folders and files."), "another way is said before it is tried")
+check(("find_files", "done") in run.statuses() and task.slots.get("file") == "plan.txt",
+	"the other way took the link's place and handed on what it found")
+check(run.state["ps"][-1] == "show the first lines of plan.txt" and "The first 3 lines of plan.txt" in task.answer,
+	"the next link read the file the other way found")
+check(task.ways.get("find the files in my documents that mention dentist") == ["ps_look", "files"], task.ways)
+# A failure that does not say what was left: no other way; the user is asked, as before.
+run = cs.Run("find it and show me the start", chainsFolder=folder, **{"ps fails": "mention dentist",
+	"ps error": "Access is denied."})
+check(len(run.questions) == 1 and ("find_files", "done") not in run.statuses(), "access denied is never tried another way")
+
 # --- 6. A link repeated for a list, bounded ---
 
 FAN = """---

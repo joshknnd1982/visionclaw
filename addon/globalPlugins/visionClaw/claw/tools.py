@@ -303,8 +303,14 @@ class Registry:
 				debuglog.log("tool", f"{name} ended after {time.monotonic() - started:.2f} s with {type(e).__name__}: {e}")
 				raise
 			# A fault inside a tool is VisionClaw's own mistake. It ends this step, not the whole request: the
-			# other parts of the request can still be done. Where it happened is written to the log.
+			# other parts of the request can still be done. Where it happened is written to the log, and the fault is
+			# kept on the task, so that the same fault coming back can be offered for correction (claw/diagnose.py,
+			# Faults; never read or corrected by itself).
 			debuglog.error("tool", f"{name} failed after {time.monotonic() - started:.2f} s. Form: {form}", e)
+			try:
+				task.faultErrors = list(getattr(task, "faultErrors", None) or ()) + [e]
+			except Exception:
+				pass  # a stand-in for a task that takes no attributes
 			return False, (
 				f"This did not work because of a fault inside VisionClaw ({type(e).__name__}: {uncut(str(e))}). "
 				"Where it happened is written in VisionClaw's log.")

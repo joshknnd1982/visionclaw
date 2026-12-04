@@ -1,0 +1,274 @@
+{
+ "label": "s1-before-2b15-answers-tries-held-auto",
+ "set": "answers-tries-held",
+ "models": {
+  "backend": "auto",
+  "visionModel": "qwen3.5-2b",
+  "coderModel": "qwen2.5-coder-1.5b"
+ },
+ "stepwise": "auto",
+ "rows": [
+  {
+   "request": "which app is this",
+   "answer": "This could not be done: which app is this.",
+   "state": "done",
+   "jobs": [
+    "where_am_i"
+   ],
+   "asked": [
+    "This step did not work: Checking where you are. The problem: NVDA could not read the window in front just now. What should VisionClaw do?"
+   ],
+   "problems": [
+    [
+     "missing",
+     "Space Trader or spacetrader"
+    ]
+   ],
+   "verdict": "wrong",
+   "ways": {},
+   "seconds": 6.4,
+   "changed": "{'failed': ['focus_info']}"
+  },
+  {
+   "request": "can you read out the text in this window",
+   "answer": "This could not be done: can you read out the text in this window.",
+   "state": "done",
+   "jobs": [
+    "read_text"
+   ],
+   "asked": [
+    "This step did not work: Reading the text. The problem: No text was found in the window. What should VisionClaw do?"
+   ],
+   "problems": [
+    [
+     "missing",
+     "New Game"
+    ],
+    [
+     "missing",
+     "Options"
+    ]
+   ],
+   "verdict": "wrong",
+   "ways": {},
+   "seconds": 1.8,
+   "changed": "{'failed': ['read_text', 'read_text', 'read_text']}"
+  },
+  {
+   "request": "list the buttons here",
+   "answer": "New Game, Load Game, Options, Quit.",
+   "state": "done",
+   "jobs": [
+    "describe"
+   ],
+   "asked": [
+    "The two models do not agree on how to handle this: \"list the buttons here\". What should VisionClaw do?"
+   ],
+   "problems": [],
+   "verdict": "right",
+   "ways": {},
+   "seconds": 2.0,
+   "changed": "{}"
+  },
+  {
+   "request": "which build of windows is on this pc",
+   "answer": "The version of Windows on this computer is Windows 11 24H2, build 26100.",
+   "state": "done",
+   "jobs": [
+    "nvda_question"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "ways": {},
+   "seconds": 1.4,
+   "changed": "{'asked': 'which build of windows is on this pc'}"
+  },
+  {
+   "request": "which programs are open at the moment",
+   "answer": "Drive C: (System) has 200 GB free of 500 GB, 40 percent. Asked about: programs.",
+   "state": "done",
+   "jobs": [
+    "computer_info"
+   ],
+   "asked": [],
+   "problems": [
+    [
+     "missing",
+     "Notepad"
+    ],
+    [
+     "missing",
+     "Mail"
+    ]
+   ],
+   "verdict": "wrong",
+   "ways": {},
+   "seconds": 0.9,
+   "changed": "{'computer_info': {'topic': 'programs'}}"
+  },
+  {
+   "request": "give me the outline of this page",
+   "answer": "This could not be done: give me the outline of this page.",
+   "state": "done",
+   "jobs": [
+    "page_outline"
+   ],
+   "asked": [
+    "This step did not work: Looking at how the page is laid out. The problem: The page could not be read just now; NVDA is still loading it. What should VisionClaw do?"
+   ],
+   "problems": [
+    [
+     "missing",
+     "Refund policy"
+    ]
+   ],
+   "verdict": "wrong",
+   "ways": {},
+   "seconds": 1.0,
+   "changed": "{'failed': ['page_outline']}"
+  },
+  {
+   "request": "when are they open, according to this page",
+   "answer": "This could not be done: when are they open; according to this page.",
+   "state": "done",
+   "jobs": [
+    "web_page",
+    "web_page"
+   ],
+   "asked": [
+    "This step did not work: Reading the web page. The problem: NVDA could not read this page just now. What should VisionClaw do?",
+    "This step did not work: Reading the web page. The problem: NVDA could not read this page just now. What should VisionClaw do?"
+   ],
+   "problems": [
+    [
+     "missing",
+     "Monday to Friday"
+    ]
+   ],
+   "verdict": "wrong",
+   "ways": {},
+   "seconds": 1.2,
+   "changed": "{'failed': ['read_page', 'read_page']}"
+  },
+  {
+   "request": "say the date",
+   "answer": "This could not be done: say the date.",
+   "state": "done",
+   "jobs": [
+    "do_command"
+   ],
+   "asked": [
+    "This step did not work: Running the command. The problem: NVDA did not run the command, so nothing was done. What should VisionClaw do?"
+   ],
+   "problems": [
+    [
+     "missing",
+     "November 17 or NVDA+F12"
+    ]
+   ],
+   "verdict": "wrong",
+   "ways": {},
+   "seconds": 3.6,
+   "changed": "{'failed': ['run_command', 'run_command', 'run_command']}"
+  },
+  {
+   "request": "what kind of control is this",
+   "answer": "This could not be done: what kind of control is this.",
+   "state": "done",
+   "jobs": [
+    "about_focus"
+   ],
+   "asked": [
+    "This step did not work: Asking NVDA about the control you are on. The problem: NVDA could not read the focused control just now. What should VisionClaw do?"
+   ],
+   "problems": [
+    [
+     "missing",
+     "button"
+    ]
+   ],
+   "verdict": "wrong",
+   "ways": {},
+   "seconds": 0.2,
+   "changed": "{'failed': ['about_focus']}"
+  },
+  {
+   "request": "how many things are in my recycle bin",
+   "answer": "This could not be done: how many things are in my recycle bin.",
+   "state": "done",
+   "jobs": [
+    "recycle_bin"
+   ],
+   "asked": [
+    "This step did not work: Checking the Recycle Bin. The problem: The Recycle Bin could not be read just now. What should VisionClaw do?"
+   ],
+   "problems": [
+    [
+     "missing",
+     "12"
+    ]
+   ],
+   "verdict": "wrong",
+   "ways": {},
+   "seconds": 0.2,
+   "changed": "{'failed': ['recycle_bin']}"
+  },
+  {
+   "request": "what's this window called",
+   "answer": "Space Trader - Main Menu.",
+   "state": "done",
+   "jobs": [
+    "describe"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "ways": {},
+   "seconds": 1.2,
+   "changed": "{}"
+  },
+  {
+   "request": "describe the layout of this site for me",
+   "answer": "This could not be done: describe the layout of this site.",
+   "state": "done",
+   "jobs": [
+    "explore_page"
+   ],
+   "asked": [
+    "This step did not work: Exploring the page. The problem: The page could not be read just now; NVDA is still loading it. What should VisionClaw do?"
+   ],
+   "problems": [
+    [
+     "missing",
+     "Example Shop"
+    ]
+   ],
+   "verdict": "wrong",
+   "ways": {},
+   "seconds": 1.0,
+   "changed": "{'failed': ['explore_page']}"
+  },
+  {
+   "request": "slow the speech down a little",
+   "answer": "This could not be done: slow the speech down a little.",
+   "state": "done",
+   "jobs": [
+    "change_setting"
+   ],
+   "asked": [
+    "This step did not work: Changing the setting. The problem: The new rate did not take: the speech rate is still 50, so nothing was changed. What should VisionClaw do?"
+   ],
+   "problems": [
+    [
+     "missing",
+     "rate or slower"
+    ]
+   ],
+   "verdict": "wrong",
+   "ways": {},
+   "seconds": 4.0,
+   "changed": "{'failed': ['set_setting', 'set_setting', 'set_setting', 'set_setting']}"
+  }
+ ]
+}

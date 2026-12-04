@@ -2149,7 +2149,16 @@ def build(plugin):
 			if opened is not None:
 				task.items = None
 				return opened
-		if onMain(Screen.click, result, found, action, spot, keys) is False:
+		# A plain click on an item of a web page: the way that worked on this site before comes first (claw/readback.py,
+		# webWays); where the page's picture then did not change, the other way is offered (clickOtherWay).
+		webClick = found.get("web") is not None and action == pointer.CLICK and not keys and spot is None
+		site = webSiteNow() if webClick else ""
+		first = readback.webWays(_safe(lambda: plugin.appWays.get(site, readback.WEB_CLICK)) if site else None)[0] if (
+			webClick) else None
+		mouseFirst = first == readback.WEB_MOUSE and onMain(Screen.click, result, found, action, readback.MIDDLE, ()) is not False
+		if first == readback.WEB_MOUSE and not mouseFirst:
+			first = readback.WEB_NVDA
+		if not mouseFirst and onMain(Screen.click, result, found, action, spot, keys) is False:
 			raise ToolError(
 				f"Where {found['text']} is on the screen is not known, so the mouse could not be used on it. Pointer "
 				"mode lets the user put the mouse pointer on it.")
@@ -2158,7 +2167,60 @@ def build(plugin):
 		done = {
 			pointer.CLICK: "Clicked", pointer.DOUBLE: "Double-clicked", pointer.RIGHT: "Right-clicked",
 			pointer.MIDDLE: "Clicked with the middle mouse button:", pointer.TRIPLE: "Triple-clicked"}[action]
-		return f"{done} {what}.{clickLook(task, box, before)}"
+		look = clickLook(task, box, before)
+		said = (f"{done} {what} with the mouse, the way that worked on {site} before.{look}" if mouseFirst
+			else f"{done} {what}.{look}")
+		if webClick and readback.NO_CHANGE_IN_PICTURE in look:
+			seen, other = clickOtherWay(task, result, found, first, box, site)
+			return f"{readback.firstClickText(what, first)} {other}" if seen else f"{said} {other}"
+		return said
+
+	def webSiteNow():
+		"""The web site the user is on, as its scratchpad is named (its address without www); "" where it cannot be read."""
+		from . import scratchtools
+		return _safe(lambda: onMain(scratchtools.subjectNow), "") or ""
+
+	def clickOtherWay(task, result, found, first, box, site):
+		"""An item of a web page was clicked one way (first) and the page's picture did not change: the other way is
+		offered in a question at that moment, never tried by itself, since a picture that did not change is no proof
+		that nothing happened and a second click could do the action twice (docs/PLAN-small-steps.md, S5). After a yes it
+		is clicked that way and looked at again; the way that changed the page is kept for the site and read back, never
+		in a private place. Returns (seen, sentence): seen True where the page changed, False where it did not, None
+		where it was not clicked again or could not be compared."""
+		way = readback.webWays(first)[1]
+		item = found["text"]
+		if way == readback.WEB_MOUSE:
+			# Translators: Asked when clicking an item of a web page the way NVDA does changed nothing VisionClaw can see. {item} is the item.
+			question = _("Clicking {item} the way NVDA does changed nothing VisionClaw can see on the page. That is no proof "
+				"that nothing happened, and a second click could do it twice. Click it with the mouse, in its middle, instead?")
+		else:
+			# Translators: Asked when clicking an item of a web page with the mouse changed nothing VisionClaw can see. {item} is the item.
+			question = _("Clicking {item} with the mouse changed nothing VisionClaw can see on the page. That is no proof "
+				"that nothing happened, and a second click could do it twice. Click it the way NVDA does, as Enter does in "
+				"browse mode, instead?")
+		# Translators: The answers to the question whether to click an item of a web page the other way.
+		if plugin.clawAsk(question.format(item=item), [_("Yes, click it that way"), _("No, leave it")]) != 0:
+			return None, readback.NOT_AGAIN
+		task.check()
+		before = mousetools._pictureOf(plugin, box)
+		if onMain(Screen.click, result, found, pointer.CLICK, readback.MIDDLE if way == readback.WEB_MOUSE else None,
+				()) is False:
+			return None, readback.NO_PLACE.format(item=item)
+		time.sleep(CLICK_SETTLE_SECONDS)
+		task.check()
+		look = clickLook(task, box, before)
+		seen = True if not look else False if readback.NO_CHANGE_IN_PICTURE in look else None
+		kept = ""
+		if seen and site:
+			from . import windowlearntools
+			if windowlearntools.privateReason(plugin, task):
+				kept = "private"
+			else:
+				value = readback.WEB_MOUSE if way == readback.WEB_MOUSE else None
+				_safe(lambda: plugin.appWays.set(site, readback.WEB_CLICK, value))
+				kept = "kept" if _safe(lambda: plugin.appWays.kept(site, readback.WEB_CLICK, value), False) else "not kept"
+		debuglog.log("click", f"{item} on {site or 'a web page'}: {first} changed nothing; {way} after a yes: seen {seen}, {kept}.")
+		return seen, readback.otherClickText(item, way, seen, site, kept)
 
 	add("click_item",
 		"click, double-click, triple-click, right-click, click with the middle button, hover over, or press and hold "
@@ -2230,25 +2292,42 @@ def build(plugin):
 		{"keys": text("the keys, separated by commas, like alt+f, enter", maxLength=120)}, changes=True,
 		title="Pressing keys", readback=STATE)
 
-	def typeText(task, textToType):
+	def typeText(task, textToType, asked=""):
 		# Checked before acting (claw/verify.py): the program, the window with its class, the control that has the focus
 		# with its kind, class, name and states, and browse mode or focus mode, read from NVDA now. Where they do not
 		# take typed text, nothing is asked and nothing is typed.
 		before = placeNow()
-		refusal = verify.typing(before)
+		# On a web page in browse mode, a field of the page the user's words name is put into focus mode first, the way
+		# NVDA's Enter does, and that is said (docs/PLAN-small-steps.md, S5; the owner, 2026-12-04: "Yes, and say so").
+		field = webField(asked or getattr(task, "request", ""), textToType) if before.get("browse") is True else None
+		refusal = "" if field is not None else verify.typing(before)
 		if refusal:
 			debuglog.log("verify", verify.checked(before))
 			raise ToolError(refusal)
 		# Where Windows sends keys before the question, read from Windows itself.
 		keysBefore = keyboardFacts()
-		# Translators: Asked before VisionClaw types text for the user. {text} is the text.
-		confirm(_("Type \"{text}\" into the program?").format(text=uncut(textToType)))
+		if field is not None:
+			# Translators: Asked before VisionClaw puts a field of a web page into focus mode and types into it. {field} is the field, {text} the text.
+			confirm(_("Put the {field} into focus mode and type \"{text}\" into it?").format(field=field["text"],
+				text=uncut(textToType)))
+		else:
+			# Translators: Asked before VisionClaw types text for the user. {text} is the text.
+			confirm(_("Type \"{text}\" into the program?").format(text=uncut(textToType)))
 		# Read again right before typing: the window and the control must be the ones asked about, and still take text.
 		now = settled(before, verify.moved, verify.focusMoved)
 		debuglog.log("verify", verify.checked(now))
-		refusal = verify.moved(before, now) or verify.focusMoved(before, now) or verify.typing(now)
+		refusal = verify.moved(before, now) or verify.focusMoved(before, now) or (
+			"" if field is not None else verify.typing(now))
 		if refusal:
 			raise ToolError(refusal)
+		inFocus = ""
+		if field is not None:
+			now = intoFocusMode(task, field)
+			debuglog.log("verify", verify.checked(now))
+			refusal = verify.typing(now)
+			if refusal:
+				raise ToolError(refusal)
+			inFocus = " " + verify.FOCUS_MODE_TEXT.format(field=field["text"])
 		# Windows sends typed keys to the window that has its keyboard focus: VisionClaw waits until the user's keys are up
 		# and that window is the one there was before the question, and writes where it is to its log.
 		ready = readyToType(keysBefore, getattr(task, "cancel", None))
@@ -2268,7 +2347,42 @@ def build(plugin):
 			else:
 				again = " The keyboard layout has no plain key for every character, so the keys were not pressed one by one."
 		debuglog.log("verify", f"After typing, Windows sends keys to: {keysWhere(keyboardFacts())}.")
-		return f"Typed: {uncut(textToType)}.{again} {readback.typedText(textToType, before, after)}"
+		return f"Typed: {uncut(textToType)}.{again} {readback.typedText(textToType, before, after)}{inFocus}"
+
+	def webField(words, typed):
+		"""The field of the web page in front that the user's words ask to type into (verify.fieldWords), or None: the
+		field whose name they give, or the page's one field where they call it a field ("the search box"). A field the
+		page does not have is never guessed."""
+		name, callsField = verify.fieldWords(words, typed)
+		if not name:
+			return None
+		found = _safe(lambda: onMain(webtools.pageItems))
+		fields = [item for item in (getattr(found, "items", None) or []) if item.get("kind") in webtools.FIELD_KINDS]
+		plain = [item.get("plain") or item["text"] for item in fields]
+		index = match.best(name, plain) if plain else None
+		if index is not None and match.fits(name, plain[index]):
+			return fields[index]
+		fitting = [i for i, label in enumerate(plain) if match.fits(name, label)]
+		if len(fitting) == 1:
+			return fields[fitting[0]]
+		if callsField and len(fields) == 1:
+			return fields[0]
+		return None
+
+	def intoFocusMode(task, field):
+		"""A field of the web page put into focus mode the way NVDA's Enter does (webtools.activate), checked: the place
+		is read until NVDA says the page is in focus mode (gototools.spot, the page's passThrough), at most
+		verify.FOCUS_MODE_SECONDS. Where it is not, nothing is typed and that is said."""
+		onMain(webtools.activate, field)
+		end = time.monotonic() + verify.FOCUS_MODE_SECONDS
+		now = placeNow()
+		while now.get("browse") is not False and time.monotonic() < end:
+			task.check()
+			time.sleep(verify.LOOK_SECONDS)
+			now = placeNow()
+		if now.get("browse") is not False:
+			raise ToolError(verify.NOT_FOCUS_MODE.format(field=field["text"]))
+		return now
 
 	def lookTyped(task, textToType):
 		"""The control in focus read after typing, again for up to TYPED_SECONDS until it holds the text."""
@@ -2281,8 +2395,11 @@ def build(plugin):
 			after = _safe(lambda: onMain(_typedFacts), None)
 		return after
 
-	registry.add(Tool("type_text", "type text into the program in front", guarded(notOwn(lambda task, text: typeText(task, text))),
-		{"text": text("the text to type", maxLength=400)}, changes=True, title="Typing", readback=STATE))
+	registry.add(Tool("type_text", "type text into the program in front", guarded(notOwn(
+		lambda task, text, asked="": typeText(task, text, asked))), {
+			"text": text("the text to type", maxLength=400),
+			"asked": text("what the user asked for, in their own words", maxLength=300, auto=True),
+		}, changes=True, title="Typing", readback=STATE))
 
 	def nameControl(task, name):
 		def work():

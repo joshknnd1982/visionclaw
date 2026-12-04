@@ -212,6 +212,18 @@ def testClicksAndOpening():
 	check("nothing in it had changed" in said and "may have done nothing" in said, f"an unchanged picture is said: {said}")
 	said = readback.clickText(None, dark)
 	check("could not compare" in said and "not confirmed" in said, f"a click that could not be looked at says so: {said}")
+	# A web page's item clicked one way, then the other after a yes (S5): the kept way first; what came of it.
+	check(readback.webWays(None) == (readback.WEB_NVDA, readback.WEB_MOUSE) and readback.webWays(readback.WEB_MOUSE) == (
+		readback.WEB_MOUSE, readback.WEB_NVDA), "the way kept for a site comes first")
+	said = readback.otherClickText("Load more button", readback.WEB_MOUSE, True, "example.com", "kept")
+	check(said.endswith("On example.com, VisionClaw clicks with the mouse first from now on.") and not readback.notSeen(said), said)
+	said = readback.otherClickText("Load more button", readback.WEB_NVDA, True, "example.com", "kept")
+	check(said.endswith("clicks the way NVDA does first again."), said)
+	said = readback.otherClickText("Load more button", readback.WEB_MOUSE, False, "example.com")
+	check("neither way may have done anything" in said and readback.notSeen(said), said)
+	said = readback.otherClickText("Load more button", readback.WEB_MOUSE, None)
+	check("not confirmed" in said and not readback.notSeen(said), said)
+	check(not readback.notSeen(readback.firstClickText("Load more button", readback.WEB_NVDA)), "the first click, said after a second that worked")
 	# Something opened: the window in front before and after, as (its handle, its name).
 	changed, said = readback.openedText((5, "Desktop"), (9, "Recycle Bin"))
 	check(changed is True and said == "The window in front is now: Recycle Bin.", f"a new window in front is said: {said}")

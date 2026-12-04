@@ -21,6 +21,8 @@
 # switches between the two, was read in the user guide of the NVDA installed on the owner's computer (2026.3.1,
 # "Browse Mode") and in its commands (toggleVirtualBufferPassThrough, kb:NVDA+space).
 
+import re
+
 # How long NVDA's own facts may lag behind Windows after a question was answered, and how often they are read again.
 SETTLE_SECONDS = 1.0
 LOOK_SECONDS = 0.1
@@ -153,7 +155,7 @@ def typing(facts):
 	if facts.get("browse") is True:
 		return ("Nothing was typed: VisionClaw does not type on a web page in browse mode, where letters move NVDA's "
 			"reading position instead of typing. Go to the field where the text goes, press Enter on it or NVDA+Space to "
-			"turn on focus mode, then ask again.")
+			"turn on focus mode, then ask again, or say which field of the page the text goes into.")
 	if "EDITABLE" in states:
 		return ""
 	what = thing(facts)
@@ -169,6 +171,41 @@ def typing(facts):
 		return (f"Nothing was typed: VisionClaw does not type into NVDA itself, which is in front with the focus on {what}, "
 			f"not on a field. Go to the program where the text goes, then ask again.")
 	return ""
+
+
+# --- Typing into a field of a web page from browse mode (docs/PLAN-small-steps.md, S5) ---
+# The owner chose on 2026-12-04 ("Yes, and say so"): where the words ask to type into a field that is on the page, that
+# field is put into focus mode the way NVDA's Enter does, then the text is typed and read back, and the answer says that
+# the field is now in focus mode and how to get back (Escape or NVDA+Space). Without a field named in the words, typing
+# in browse mode is refused as before (typing).
+_INTO = re.compile(r"\b(?:into|inside|in)\s+(?:the\s+|this\s+|that\s+|my\s+)?(?P<name>[^.,;:!?\"]{1,60}?)\s*[.!?]*\s*$", re.I)
+# Words that call a thing a field, so that the page's one field may be meant by them alone ("the search box").
+_FIELD_WORDS = re.compile(r"\b(?:field|box|bar|textbox|input|edit|text\s+area)\b", re.I)
+# How long NVDA may take to switch to focus mode after a field was activated, and how often it is looked at.
+FOCUS_MODE_SECONDS = 1.5
+
+
+def fieldWords(words, typed=""):
+	"""What the user's words call the field the text is to go into, and whether they call it a field: ("search box",
+	True) for "type hello into the search box", ("Search the shop", False) for "type hello in Search the shop", ("", False)
+	where they name none. The text to be typed is taken out first, so that words inside it are never taken for the field;
+	only "in" or "into" before the end of the words names one."""
+	text = " ".join(str(words or "").split())
+	if typed:
+		text = text.replace(" ".join(str(typed).split()), " ")
+	text = re.sub(r"[\"“”]", " ", text)
+	found = _INTO.search(" ".join(text.split()))
+	if not found:
+		return "", False
+	name = found.group("name").strip(" '")
+	return (name, bool(_FIELD_WORDS.search(name))) if name else ("", False)
+
+
+# Said after the text was typed into a field that was put into focus mode for it, and where it could not be.
+FOCUS_MODE_TEXT = ("The {field} is now in focus mode, so what is typed goes into it. To get back to browse mode, press "
+	"Escape or NVDA+Space.")
+NOT_FOCUS_MODE = ("Nothing was typed: the {field} could not be put into focus mode, and VisionClaw does not type in browse "
+	"mode, where letters would move NVDA's reading position. Press Enter on the field or NVDA+Space, then ask again.")
 
 
 def checked(facts):

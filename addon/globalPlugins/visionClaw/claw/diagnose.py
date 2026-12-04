@@ -1772,3 +1772,122 @@ def complaintReport(complaint, done, offered, why, version="", tools=()):
 			lines += [f"### {entry['qualname']} in {entry['file']}", "", "```python",
 				textwrap.dedent(entry["place"]["text"]).rstrip(), "```", ""]
 	return "\n".join(lines)
+
+
+# --- The same fault of VisionClaw's own again: offered once (docs/PLAN-small-steps.md, S5) ---
+# The owner chose on 2026-12-04, asked whether VisionClaw may offer to correct its own code after the same error of its
+# own: "Offer it, once per error". So where a fault inside VisionClaw's own code (tools.Registry.call's fault of a tool)
+# happens again at the same place, of the same kind, one sentence after the answer says so and which words ask for a
+# correction; said once for that fault, and at most once a day. Nothing is read, changed or corrected by itself: the log
+# is read only when the user asks (wish), and a correction is always asked about (mustAgree in diagnosetools). What is
+# kept, in the folder of the corrections, is only the kind, the file and the function with a count and days: never the
+# message, the form or the request.
+FAULTS_FILE = "faults.json"
+# How often the same fault must have happened before it is offered.
+AGAIN = 2
+# The faults kept at most; the oldest offered ones go first.
+MAX_FAULTS = 200
+# The words the sentence gives, which wish reads as a request to correct VisionClaw's own code.
+ASK_FIX = "fix your own bug"
+
+
+def faultPlace(error, root=None):
+	"""Where in VisionClaw's own code an exception happened, as (kind, file, function): the last frame of its traceback
+	that is VisionClaw's (own); None where none is, or where it is no exception."""
+	trace = getattr(error, "__traceback__", None)
+	if trace is None:
+		return None
+	try:
+		import traceback
+		frames = traceback.extract_tb(trace)
+	except Exception:
+		return None
+	for frame in reversed(frames):
+		place = own(frame.filename, root)
+		if place and place.endswith(".py"):
+			return type(error).__name__, place, frame.name
+	return None
+
+
+def faultKey(place):
+	kind, file, function = place
+	return f"{kind} in {file}, {function}"
+
+
+def faultText(place):
+	"""The one sentence after the answer, from the place alone: no message, no code."""
+	kind, file, function = place
+	return (f"This is said once: the same fault inside VisionClaw happened again, a {kind} in {fileWords(file)}. To have "
+		f"VisionClaw look at it and offer a correction of its own code, say: {ASK_FIX}. Nothing is read or changed until "
+		"you ask, and a correction is always asked about first.")
+
+
+class Faults:
+	"""How often each fault of VisionClaw's own happened, by its place (faultPlace), and which were offered, kept in
+	FAULTS_FILE in the folder of the corrections. note() counts one; offer() gives the sentence for the first place that
+	happened at least AGAIN times and was never offered, where nothing was offered today. Never raises: this only
+	helps."""
+
+	def __init__(self, folder, root=None):
+		self._path = os.path.join(folder, FAULTS_FILE) if folder else None
+		self.root = root
+		self._lock = threading.Lock()
+
+	def _read(self):
+		try:
+			with open(self._path, encoding="utf-8") as f:
+				data = json.load(f)
+		except (OSError, ValueError, TypeError):
+			data = {}
+		if not isinstance(data, dict):
+			data = {}
+		faults = data.get("faults") if isinstance(data.get("faults"), dict) else {}
+		return {"faults": faults, "offeredOn": str(data.get("offeredOn") or "")}
+
+	def _write(self, data):
+		if len(data["faults"]) > MAX_FAULTS:
+			order = sorted(data["faults"], key=lambda key: (not data["faults"][key].get("offered"),
+				str(data["faults"][key].get("last") or "")))
+			for key in order[:len(data["faults"]) - MAX_FAULTS]:
+				del data["faults"][key]
+		os.makedirs(os.path.dirname(self._path), exist_ok=True)
+		with safewrite.atomic(self._path, encoding="utf-8") as f:
+			json.dump(data, f, indent=1)
+
+	def note(self, place, today=None):
+		"""Count one fault at place; returns how often it happened, or 0 where it could not be kept."""
+		if not place or not self._path:
+			return 0
+		today = today or time.strftime("%Y-%m-%d")
+		try:
+			with self._lock:
+				data = self._read()
+				entry = data["faults"].setdefault(faultKey(place), {"count": 0, "first": today})
+				entry["count"] = int(entry.get("count") or 0) + 1
+				entry["last"] = today
+				self._write(data)
+				return entry["count"]
+		except Exception as e:
+			debuglog.error("diagnose", "A fault could not be counted", e)
+			return 0
+
+	def offer(self, places, today=None):
+		"""The sentence for the first of places that came back, or "": said once for that fault, at most once a day."""
+		if not places or not self._path:
+			return ""
+		today = today or time.strftime("%Y-%m-%d")
+		try:
+			with self._lock:
+				data = self._read()
+				if data["offeredOn"] == today:
+					return ""
+				for place in places:
+					entry = data["faults"].get(faultKey(place)) or {}
+					if int(entry.get("count") or 0) >= AGAIN and not entry.get("offered"):
+						entry["offered"] = today
+						data["offeredOn"] = today
+						self._write(data)
+						return faultText(place)
+		except Exception as e:
+			debuglog.error("diagnose", "A fault could not be offered", e)
+		return ""

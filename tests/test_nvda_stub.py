@@ -1468,6 +1468,88 @@ worked, result = registry.call(task, "click_item", {"item": "?", "action": "clic
 assert worked and result == "Clicked Volume slider, 25 percent across." and moves[0] == (250, 600), (result, moves)
 del window.items[2]["box"]
 
+# A click on a web page after which nothing VisionClaw can see changed (docs/PLAN-small-steps.md, S5; the owner's plan of
+# 2026-12-04): clicked the way NVDA does first; the real mouse in the item's middle is offered in a question at that
+# moment, never tried by itself; the way that changed the page is kept for the site, read back, and comes first there the
+# next time. On the code before it, nothing was offered: "Clicked Load more button. ... so it may have done nothing."
+from visionClaw import scratchtools as webClickScratch, windowlearntools as webClickLearn  # noqa: E402
+from visionClaw.claw import readback as webClickReadback  # noqa: E402
+
+
+class LoadMoreObj:
+	location = types.SimpleNamespace(left=300, top=200, width=100, height=40)
+
+	def scrollIntoView(self):
+		pass
+
+
+loadMore = {"text": "Load more button", "plain": "Load more", "kind": "button", "web": types.SimpleNamespace(obj=LoadMoreObj())}
+webResult = types.SimpleNamespace(web=True, title="Example Shop", items=[loadMore])
+activatedWeb = []
+realActivate, realWebMove, realSubject, realPrivate = webtools.activate, webtools.moveTo, webClickScratch.subjectNow, webClickLearn.privateReason
+webtools.activate = lambda item: activatedWeb.append(item["text"])
+webtools.moveTo = lambda item: None
+webClickScratch.subjectNow = lambda: "example.com"
+webClickLearn.privateReason = lambda plugin, task: ""
+realAskWeb = instance.clawAsk
+webAnswers = {}
+instance.clawAsk = lambda question, choices: questions.append(question) or webAnswers.get(question.split(" ")[0], 0)
+try:
+	instance.appWays.set("example.com", webClickReadback.WEB_CLICK, None)
+	# NVDA's way changes nothing (the picture is the same, looked at twice); the user says yes to the mouse, and the page
+	# changes: the mouse is kept for example.com.
+	shots = [plainShot, plainShot.copy(), plainShot.copy(), plainShot.copy(), tipShot]
+	del moves[:], buttons[:], activatedWeb[:]
+	task.items = webResult
+	worked, result = registry.call(task, "click_item", {"item": "Load more", "action": "click", "asked": "click load more"})
+	assert worked and activatedWeb == ["Load more button"] and buttons == [LEFT_DOWN, LEFT_UP], (result, activatedWeb, buttons)
+	assert moves[0] == (350, 220), moves
+	assert questions[-1].startswith("Clicking Load more button the way NVDA does changed nothing VisionClaw can see"), questions[-1]
+	assert result == ("Clicked Load more button the way NVDA does, as Enter does in browse mode, and at first nothing "
+		"VisionClaw can see changed on the page. Then Load more button was clicked with the mouse, in its middle, and the "
+		"page's picture changed. On example.com, VisionClaw clicks with the mouse first from now on."), result
+	assert instance.appWays.get("example.com", webClickReadback.WEB_CLICK) == webClickReadback.WEB_MOUSE
+	assert not webClickReadback.notSeen(result), result
+	# The next time on example.com the mouse comes first, and nothing is asked where the page changed.
+	shots = [plainShot, tipShot]
+	del moves[:], buttons[:], activatedWeb[:]
+	asked = len(questions)
+	task.items = webResult
+	worked, result = registry.call(task, "click_item", {"item": "Load more", "action": "click", "asked": "click load more"})
+	assert worked and activatedWeb == [] and buttons == [LEFT_DOWN, LEFT_UP], (result, activatedWeb, buttons)
+	assert result == "Clicked Load more button with the mouse, the way that worked on example.com before.", result
+	assert len(questions) == asked + 1 and questions[-1] == "Click Load more button?", questions[asked:]
+	# No to the other way: nothing more is clicked, nothing is kept, and that it may have done nothing is still said.
+	instance.appWays.set("example.com", webClickReadback.WEB_CLICK, None)
+	shots = [plainShot, plainShot.copy(), plainShot.copy()]
+	del moves[:], buttons[:], activatedWeb[:]
+	webAnswers["Clicking"] = 1
+	task.items = webResult
+	worked, result = registry.call(task, "click_item", {"item": "Load more", "action": "click", "asked": "click load more"})
+	assert worked and activatedWeb == ["Load more button"] and buttons == [], (result, buttons)
+	assert result.endswith("so it may have done nothing. It was not clicked again.") and webClickReadback.notSeen(result), result
+	assert instance.appWays.get("example.com", webClickReadback.WEB_CLICK) is None
+	# Both ways change nothing: said, nothing kept.
+	webAnswers.clear()
+	shots = [plainShot, plainShot.copy(), plainShot.copy(), plainShot.copy(), plainShot.copy(), plainShot.copy()]
+	del moves[:], buttons[:], activatedWeb[:]
+	task.items = webResult
+	worked, result = registry.call(task, "click_item", {"item": "Load more", "action": "click", "asked": "click load more"})
+	assert worked and "neither way may have done anything" in result and webClickReadback.notSeen(result), result
+	assert instance.appWays.get("example.com", webClickReadback.WEB_CLICK) is None
+	# In a private place the way is not kept, and that is said.
+	webClickLearn.privateReason = lambda plugin, task: "a banking place"
+	shots = [plainShot, plainShot.copy(), plainShot.copy(), plainShot.copy(), tipShot]
+	task.items = webResult
+	worked, result = registry.call(task, "click_item", {"item": "Load more", "action": "click", "asked": "click load more"})
+	assert worked and result.endswith("Nothing about it is kept, since this is a private place."), result
+	assert instance.appWays.get("example.com", webClickReadback.WEB_CLICK) is None
+finally:
+	webtools.activate, webtools.moveTo, webClickScratch.subjectNow, webClickLearn.privateReason = (
+		realActivate, realWebMove, realSubject, realPrivate)
+	instance.clawAsk = realAskWeb
+	instance.appWays.set("example.com", webClickReadback.WEB_CLICK, None)
+
 # A gesture: a swipe from the item the words name, a share of the window long, with the button down all the
 # way; the user is asked, the pointer is put back, and whether the window changed is said.
 shots = [plainShot, tipShot]
@@ -1855,7 +1937,10 @@ instance.clawAsk = lambda question, choices: 0
 instance.helpers.add("firefox", "NVDA+alt+1", "kb:nvda+alt+1", "click", "Reload")
 worked, result = registry.call(task, "fix_access", {"which": "fix all of it"})
 assert worked and result.startswith("Made 8 fixes for the website example-feed.com."), result
-assert result.endswith("They are in the add-on fixes_example_feed_com and stay until you ask VisionClaw to remove that add-on.")
+assert "They are in the add-on fixes_example_feed_com and stay until you ask VisionClaw to remove that add-on." in result
+# The second look (accesstools.afterFix; docs/PLAN-small-steps.md, S5): the page is read again, and the names show at
+# once, because the add-on names the page the user is on when it starts, not only when the focus next moves.
+assert result.endswith("VisionClaw read the page again: every name shows, and every key finds its control."), result
 stored = instance.helpers.store.source("fixes_example_feed_com")
 scope, made = fixes.parse(stored)
 assert scope == {"site": "example-feed.com"} and len(made) == 8 and fixes.isFixes(stored)
@@ -1921,6 +2006,62 @@ assert {"kind": "name", "rule": {"role": "BUTTON", "cls": ["btn-close"], "tag": 
 sys.modules["api"].getFocusObject = lambda: focus
 worked, result = registry.call(taskModule.Task("test"), "fix_access", {"which": "all"})
 assert not worked and result == "Use check_access first.", result
+# The second look, where a name does not take: looked at again after a moment, then another fact of the page's code
+# that finds exactly the same controls is tried, asked about as every fix is, and read again.
+def unnamed(ident, cls, name=""):
+	return {"role": "BUTTON", "name": name, "ident": ident, "cls": cls, "tag": "button"}
+
+
+idRule = fixes.cleanRule({"role": "BUTTON", "ident": "shareBtn"})
+clsRule = fixes.cleanRule({"role": "BUTTON", "cls": ["btn-share"], "tag": "button"})
+nameFix = {"kind": fixes.NAME, "rule": idRule, "label": "Share", "keys": []}
+before = [unnamed("shareBtn", ["btn", "btn-share"]), unnamed("menuBtn", ["btn", "btn-menu"], "Menu")]
+place = accesstools.Inspection("page", fixes.scopeOf(site="example-feed.com"), before, "the page", None, "My feed", None)
+realRead, realSame, realInstall, realWait = (accesstools._readAgain, accesstools._samePlace, accesstools.install,
+	accesstools.RECHECK_SECONDS)
+accesstools.RECHECK_SECONDS = 0
+
+
+def tryAfter(readings, answers):
+	place.made = [nameFix]
+	installed = []
+
+	def install(plugin, task, inspection, new, notes=(), drop=()):
+		installed.append((new, list(drop)))
+		answer = answers.pop(0)
+		if answer == "no":
+			raise nvdatools.UserSaidNo()
+		inspection.made = new
+		return "Made 1 fix."
+
+	accesstools._readAgain = lambda task, inspection: readings.pop(0)
+	accesstools._samePlace = lambda inspection: True
+	accesstools.install = install
+	try:
+		return accesstools.afterFix(instance, taskModule.Task("test"), place), installed
+	finally:
+		accesstools._readAgain, accesstools._samePlace, accesstools.install = realRead, realSame, realInstall
+
+
+still = [unnamed("shareBtn", ["btn", "btn-share"]), unnamed("menuBtn", ["btn", "btn-menu"], "Menu")]
+shown = [unnamed("shareBtn", ["btn", "btn-share"], "Share"), unnamed("menuBtn", ["btn", "btn-menu"], "Menu")]
+said, installed = tryAfter([still, still, shown], ["yes"])
+assert installed == [([dict(nameFix, rule=clsRule)], [nameFix])], (said, installed)
+assert said.startswith("VisionClaw read the page again: 0 of the 1 fixes show. The name Share did not show on 1 control"), said
+assert "Tried the name Share with another fact of the page's code, and now it shows." in said and "NVDA+Shift+Alt+B" not in said
+# Shown at the second reading: nothing else is tried.
+said, installed = tryAfter([still, shown], [])
+assert said == "VisionClaw read the page again: every name shows." and installed == [], (said, installed)
+# The user says no to the other fact: nothing more is tried, and the way to name it where the user is is said.
+said, installed = tryAfter([still, still], ["no"])
+assert "but it was not made." in said and said.endswith("move to it and press NVDA+Shift+Alt+B."), said
+# The user has moved elsewhere: nothing is read, and that is said.
+accesstools._samePlace = lambda inspection: False
+place.made = [nameFix]
+said = accesstools.afterFix(instance, taskModule.Task("test"), place)
+accesstools._samePlace = realSame
+assert said == "Whether the fixes show could not be looked at again: you are no longer in the same page.", said
+accesstools.RECHECK_SECONDS = realWait
 assert accesstools.kindOf("tell me when the inbox count changes") == "announce" and accesstools.kindOf("call this button Share") == "name"
 assert accesstools.kindOf("give this site keys to move between posts") == "move" and accesstools.kindOf("make a key that reads the time") == "read"
 assert accesstools.kindOf("make NVDA+alt+P press the Play button") == "press"
@@ -6878,7 +7019,7 @@ assert worked and result == guide.NO_GOAL
 # VisionClaw's own windows are off limits: nothing that works the window in front is used on them.
 front["program"], front["title"] = "nvda", "Ask VisionClaw"
 for name, form in (
-		("work_through", {"asked": "I'm stuck, I want to print this letter"}), ("type_text", {"text": "hello"}),
+		("work_through", {"asked": "I'm stuck, I want to print this letter"}), ("type_text", {"text": "hello", "asked": ""}),
 		("press_keys", {"keys": "enter"}), ("click_item", {"item": "Send", "action": "click", "asked": ""}),
 		("pick_date", {"asked": "pick 14 March 2027 in this calendar"})):
 	worked, result = registry.call(task, name, form)
@@ -8587,13 +8728,13 @@ rbField = types.SimpleNamespace(role=rbRole("EDITABLETEXT", "edit"), name="Searc
 	treeInterceptor=None, isProtected=False)
 rbPlace["focus"] = rbField
 nvdatools.typeUnicode = lambda text: setattr(rbField, "value", rbField.value + text)
-worked, result = registry.call(taskModule.Task("type garden gloves"), "type_text", {"text": "garden gloves"})
+worked, result = registry.call(taskModule.Task("type garden gloves"), "type_text", {"text": "garden gloves", "asked": ""})
 assert worked and result.startswith("Typed: garden gloves") and "now holds the typed text" in result, result
 nvdatools.typeUnicode = lambda text: None
-worked, result = registry.call(taskModule.Task("type more"), "type_text", {"text": "more"})
+worked, result = registry.call(taskModule.Task("type more"), "type_text", {"text": "more", "asked": ""})
 assert worked and "no change" in result and "somewhere else" in result, result
 rbField.isProtected, rbField.value = True, "****"
-worked, result = registry.call(taskModule.Task("type it"), "type_text", {"text": "hunter2"})
+worked, result = registry.call(taskModule.Task("type it"), "type_text", {"text": "hunter2", "asked": ""})
 assert worked and "password field" in result and result.count("hunter2") == 1, result
 # Checked before acting (claw/verify.py). The owner said on 2026-11-24, after "type hello there" went nowhere inside
 # NVDA: "visionclaw must always verify the current app, object, control, window, state, role, and whether browse mode
@@ -8615,23 +8756,67 @@ def vfObject(role, shown, name, states=(), page=None, cls="Edit"):
 vfEditor = vfObject("DOCUMENT", "document", "Text editor", cls="RichEditD2DPT")
 # A button has the focus: a space would press it. Nothing is typed, and the step is not tried again.
 rbPlace["focus"] = vfObject("BUTTON", "button", "Save", cls="Button")
-worked, result = registry.call(taskModule.Task("type hello there"), "type_text", {"text": "hello there"})
+worked, result = registry.call(taskModule.Task("type hello there"), "type_text", {"text": "hello there", "asked": ""})
 assert not worked and result.startswith("Nothing was typed") and "the button \"Save\"" in result and vfTyped == [], result
 from visionClaw.claw import errors as vfErrors  # noqa: E402
 assert vfErrors.sort(result).category == "refused", result
 # A read-only field.
 rbPlace["focus"] = vfObject("EDITABLETEXT", "edit", "Licence", states=("READONLY",))
-worked, result = registry.call(taskModule.Task("type hello there"), "type_text", {"text": "hello there"})
+worked, result = registry.call(taskModule.Task("type hello there"), "type_text", {"text": "hello there", "asked": ""})
 assert not worked and "read-only" in result and vfTyped == [], result
 # A web page in browse mode, where letters move NVDA's reading position; the same field in focus mode takes the text.
 vfPage = Page()
 vfPage.passThrough = False
 rbPlace["focus"] = vfObject("EDITABLETEXT", "edit", "Search the shop", page=vfPage, cls="Chrome_RenderWidgetHostHWND")
-worked, result = registry.call(taskModule.Task("type hello there"), "type_text", {"text": "hello there"})
+worked, result = registry.call(taskModule.Task("type hello there"), "type_text", {"text": "hello there", "asked": ""})
 assert not worked and "browse mode" in result and "NVDA+Space" in result and vfTyped == [], result
 vfPage.passThrough = True
-worked, result = registry.call(taskModule.Task("type hello there"), "type_text", {"text": "hello there"})
+worked, result = registry.call(taskModule.Task("type hello there"), "type_text", {"text": "hello there", "asked": ""})
 assert worked and vfTyped == ["hello there"], result
+# Typing into a field of the page the words name, from browse mode (docs/PLAN-small-steps.md, S5; the owner, 2026-12-04,
+# "Yes, and say so"): the field is put into focus mode the way NVDA's Enter does, the text is typed and read back, and the
+# answer says that the field is now in focus mode and how to get back. On the code before it nothing was typed.
+from visionClaw.claw import verify as vfVerify  # noqa: E402
+
+
+class VfNode:
+	def __init__(self, switches=True):
+		self.activated, self.switches = 0, switches
+
+	def activate(self):
+		self.activated += 1
+		if self.switches:
+			vfPage.passThrough = True
+
+
+vfNode = VfNode()
+realVfItems, realFocusModeSeconds = webtools.pageItems, vfVerify.FOCUS_MODE_SECONDS
+vfVerify.FOCUS_MODE_SECONDS = 0.3
+webtools.pageItems = lambda: webtools.WebItems([
+	{"text": "Search the shop edit field", "plain": "Search the shop", "kind": "edit field", "web": vfNode},
+	{"text": "Go button", "plain": "Go", "kind": "button", "web": VfNode()}], "Example Shop")
+try:
+	vfPage.passThrough = False
+	del vfTyped[:]
+	worked, result = registry.call(taskModule.Task("type hello there into the search field"), "type_text", {"text": "hello there", "asked": ""})
+	assert worked and vfNode.activated == 1 and vfTyped == ["hello there"], (result, vfNode.activated, vfTyped)
+	assert result.endswith("The Search the shop edit field is now in focus mode, so what is typed goes into it. To get back "
+		"to browse mode, press Escape or NVDA+Space."), result
+	# Words that name no field of the page: refused as before, nothing activated.
+	vfPage.passThrough, vfNode.activated = False, 0
+	del vfTyped[:]
+	worked, result = registry.call(taskModule.Task("type hello there in uppercase"), "type_text", {"text": "hello there", "asked": ""})
+	assert not worked and "browse mode" in result and vfNode.activated == 0 and vfTyped == [], result
+	# The field does not switch to focus mode: nothing is typed, and that is said.
+	vfNode.switches = False
+	worked, result = registry.call(taskModule.Task("type hello there into the search field"), "type_text", {"text": "hello there", "asked": ""})
+	assert not worked and result.startswith("Nothing was typed: the Search the shop edit field could not be put into focus "
+		"mode") and vfTyped == [], result
+	assert vfErrors.sort(result).category == "refused", result
+finally:
+	webtools.pageItems, vfVerify.FOCUS_MODE_SECONDS = realVfItems, realFocusModeSeconds
+	vfPage.passThrough = True
+	vfTyped[:] = ["hello there"]  # as the cases before these left it, for the cases after them
 # The window in front changed while the user was asked, and did not come back: nothing is typed, and the sentence names
 # both windows. The same for keys: press_keys presses nothing in another window than the one it asked about.
 vfExplorer = types.SimpleNamespace(name="Downloads", role=rbRole("FRAME", "frame"), appModule=types.SimpleNamespace(appName="explorer"),
@@ -8647,7 +8832,7 @@ def vfAskAway(question, choices):
 
 
 instance.clawAsk = vfAskAway
-worked, result = registry.call(taskModule.Task("type hello"), "type_text", {"text": "hello"})
+worked, result = registry.call(taskModule.Task("type hello"), "type_text", {"text": "hello", "asked": ""})
 assert not worked and "\"Untitled - Notepad\" of notepad" in result and "\"Downloads\" of explorer" in result, result
 assert vfTyped == ["hello there"], vfTyped
 vfFront["fg"] = rbNotepad
@@ -8664,12 +8849,12 @@ def vfAskMenu(question, choices):
 
 
 instance.clawAsk = vfAskMenu
-worked, result = registry.call(taskModule.Task("type hello"), "type_text", {"text": "hello"})
+worked, result = registry.call(taskModule.Task("type hello"), "type_text", {"text": "hello", "asked": ""})
 assert not worked and "Text editor" in result and "New" in result and vfTyped == ["hello there"], result
 # The same window and control after the question: typed, and the keys pressed.
 instance.clawAsk = lambda question, choices: 0
 rbPlace["focus"] = vfEditor
-worked, result = registry.call(taskModule.Task("type hello"), "type_text", {"text": "hello"})
+worked, result = registry.call(taskModule.Task("type hello"), "type_text", {"text": "hello", "asked": ""})
 assert worked and vfTyped == ["hello there", "hello"], result
 worked, result = registry.call(taskModule.Task("press enter"), "press_keys", {"keys": "enter"})
 assert worked and vfSent == ["enter"], result
@@ -8709,24 +8894,24 @@ nvdatools.typeUnicode = lambda text: None
 nvdatools.typeKeys = lambda text, layout=0: vfKeys.append(text) or setattr(vfDoc, "value", vfDoc.value + text) or True
 vfTypedWait = nvdatools.TYPED_SECONDS
 nvdatools.TYPED_SECONDS = 0
-worked, result = registry.call(taskModule.Task("type hello there"), "type_text", {"text": "hello there"})
+worked, result = registry.call(taskModule.Task("type hello there"), "type_text", {"text": "hello there", "asked": ""})
 assert worked and vfKeys == ["hello there"] and "pressed the keys one by one" in result, result
 assert "now holds the typed text" in result, result
 # Where the characters arrive, no key is pressed.
 vfDoc.value = ""
 nvdatools.typeUnicode = lambda text: setattr(vfDoc, "value", vfDoc.value + text)
-worked, result = registry.call(taskModule.Task("type hello there"), "type_text", {"text": "hello there"})
+worked, result = registry.call(taskModule.Task("type hello there"), "type_text", {"text": "hello there", "asked": ""})
 assert worked and vfKeys == ["hello there"] and "one by one" not in result, result
 # Where NVDA cannot read what the control holds, nothing is typed a second time: the text may have arrived unseen.
 nvdatools.typeUnicode = lambda text: None
 rbPlace["focus"] = vfObject("EDITABLETEXT", "edit", "Search")
-worked, result = registry.call(taskModule.Task("type hi"), "type_text", {"text": "hi"})
+worked, result = registry.call(taskModule.Task("type hi"), "type_text", {"text": "hi", "asked": ""})
 assert worked and vfKeys == ["hello there"] and "somewhere else or nowhere" in result, result
 # Both ways reaching nothing: said, and not claimed.
 vfDoc.value = ""
 rbPlace["focus"] = vfDoc
 nvdatools.typeKeys = lambda text, layout=0: vfKeys.append(text) or True
-worked, result = registry.call(taskModule.Task("type hi"), "type_text", {"text": "hi"})
+worked, result = registry.call(taskModule.Task("type hi"), "type_text", {"text": "hi", "asked": ""})
 assert worked and vfKeys == ["hello there", "hi"] and "Pressing the keys one by one reached nothing too" in result, result
 assert "now holds" not in result, result
 nvdatools.TYPED_SECONDS = vfTypedWait

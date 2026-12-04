@@ -120,6 +120,62 @@ def typedText(typed, before, after):
 		"nowhere.")
 
 
+# --- A click on a web page that changed nothing VisionClaw can see (docs/PLAN-small-steps.md, S5) ---
+# The owner's plan of 2026-12-04: an item of a web page is clicked the way NVDA does it (webtools.activate, as Enter in
+# browse mode). Where the page's picture did not change, the other way, the real mouse in the item's middle, is offered
+# in a question at that moment, never tried by itself: a picture that did not change is no proof that nothing happened,
+# and a second click could do the action twice. The way that changed something is kept for the site as data
+# (direct.AppWays, under the site's name), read back, and comes first there next time.
+WEB_NVDA, WEB_MOUSE = "nvda", "mouse"
+WEB_CLICK = "web click"
+# The middle of an item, as a place on it (pointer.spotOf's shares).
+MIDDLE = (0.5, 0.5)
+
+
+def webWays(kept):
+	"""The two ways an item of a web page is clicked, the one kept for the site first: (first, other)."""
+	return (WEB_MOUSE, WEB_NVDA) if kept == WEB_MOUSE else (WEB_NVDA, WEB_MOUSE)
+
+
+def webWayText(way):
+	return "with the mouse, in its middle" if way == WEB_MOUSE else "the way NVDA does, as Enter does in browse mode"
+
+
+def otherClickText(item, way, seen, site="", kept=""):
+	"""What came of clicking a web page's item the other way, after the user said yes. seen: True where the page's
+	picture changed, False where it did not, None where it could not be compared. kept: "kept" where the way was kept
+	for the site and read back, "not kept" where the file does not hold it, "private" where nothing is kept here."""
+	how = webWayText(way)
+	if seen is None:
+		return (f"Then {item} was clicked {how}; VisionClaw could not compare the page's picture afterwards, so what it did "
+			"is not confirmed.")
+	if not seen:
+		return (f"Then {item} was clicked {how} too, and nothing VisionClaw can see changed either, so neither way may have "
+			"done anything.")
+	said = f"Then {item} was clicked {how}, and the page's picture changed."
+	if not site:
+		return said
+	if kept == "kept":
+		return said + (f" On {site}, VisionClaw clicks with the mouse first from now on." if way == WEB_MOUSE
+			else f" On {site}, VisionClaw clicks the way NVDA does first again.")
+	if kept == "private":
+		return said + " Nothing about it is kept, since this is a private place."
+	if kept == "not kept":
+		return said + " VisionClaw could not keep that for this site."
+	return said
+
+
+def firstClickText(item, way):
+	"""The first click, where the other way then changed the page: said without the words that it may have done nothing,
+	so that a request whose second way worked is not counted as gone badly (notSeen)."""
+	return f"Clicked {item} {webWayText(way)}, and at first nothing VisionClaw can see changed on the page."
+
+
+# Said where the user did not want the other way, and where the mouse could not be put on the item.
+NOT_AGAIN = "It was not clicked again."
+NO_PLACE = "Where {item} is on the screen is not known, so it could not be clicked with the mouse."
+
+
 # The words of the sentences above that say a change was not seen (notSeen): typing, keys, a window that did not open,
 # a picture that did not change, and typed text that is not in the control.
 _NOT_SEEN = (
@@ -128,6 +184,8 @@ _NOT_SEEN = (
 	"so it may still be starting, or it did not open",
 	"nothing in it had changed, so it may have done nothing",
 	"but the typed text is not in what NVDA reads of it",
+	# A web page's item clicked both ways, and the page's picture changed after neither (otherClickText).
+	"so neither way may have done anything",
 	# gototools: a page was pressed and the window still shows another. Found inside NVDA on 2026-12-01: counted as gone
 	# well three times.
 	"but the window does not show it as chosen",

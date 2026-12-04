@@ -183,6 +183,9 @@ class Orchestrator:
 		self.memories = None
 		# offer(request, recipes) gives a sentence about what can be downloaded, or ""; set by the add-on.
 		self.offer = None
+		# The faults of VisionClaw's own, counted by their place, and the one sentence when one came back
+		# (claw/diagnose.py, Faults). None: nothing is counted or offered, as in the tests and evaluation scripts.
+		self.faults = None
 		# ended(task): called when a request has ended and something may be written about it here (not in a private
 		# place, not while learning is off); set by the add-on, for what was tried in a program (claw/lastresort.py).
 		self.ended = None
@@ -735,6 +738,11 @@ class Orchestrator:
 		offered = self._offered(task, request, recipes)
 		if offered:
 			answer = f"{answer.rstrip()}\n{offered}" if answer else offered
+		# The same fault of VisionClaw's own came back: one sentence on how to have it looked at, once for that fault.
+		fault = self._ownFault(task, recipes)
+		if fault:
+			offered = f"{offered}\n{fault}" if offered else fault
+			answer = f"{answer.rstrip()}\n{fault}" if answer else fault
 		# Where the user is now, checked by plain code against where they were: never left somewhere without being told.
 		landed = self._landed(task)
 		if landed:
@@ -1588,6 +1596,11 @@ class Orchestrator:
 			if link.fallback and not link.fromFallback and link.fallback in planner.available(self.registry) and last:
 				self._otherWay(task, link, step, index)
 				return _NEXT
+			# No other way of its own (left): S1's other ways, as a step of a recipe has them, each in the link's place.
+			way = self._linkOtherWay(llm, task, link, step)
+			if way:
+				self._otherWay(task, link, step, index, way)
+				return _NEXT
 			return False
 		if not last:
 			return True
@@ -1667,12 +1680,16 @@ class Orchestrator:
 				return None
 		return ask
 
-	def _otherWay(self, task, link, step, index):
-		"""A link that failed or found nothing is followed by its other way, as a link of its own in its place."""
+	def _otherWay(self, task, link, step, index, recipe=None):
+		"""A link that failed or found nothing is followed by its other way (recipe; its own fallback where None), as a
+		link of its own in its place: with the link's slots, what it reads and writes, and a check that it found
+		something, so that the links after it read what the other way found. The steps of the link that were not run
+		are left out."""
 		chain = task.chain
+		recipe = recipe or link.fallback
 		other = link.copy()
-		other.id, other.recipe, other.fallback, other.fromFallback = link.id + "-other", link.fallback, "", True
-		other.title, other.number, other.role, other.ability = planner.label(link.fallback), link.number, "", ""
+		other.id, other.recipe, other.fallback, other.fromFallback = link.id + "-other", recipe, "", True
+		other.title, other.number, other.role, other.ability = planner.label(recipe), link.number, "", ""
 		other.verify = link.verify if link.verify and link.verify[0] == "found" else None
 		other.rules, other.narrow, other.quiet = getattr(link, "rules", ()), getattr(link, "narrow", False), getattr(link, "quiet", False)
 		skillchain.classify(other, self.registry)
@@ -1680,11 +1697,66 @@ class Orchestrator:
 		chain.links.insert(chain.links.index(link) + 1, other)
 		for old in link.steps:
 			old.replaced = True
+			if old is not step and old.status == taskModule.PENDING:
+				old.status, old.result, old.settled = taskModule.SKIPPED, "Another way is tried for it.", True
 		link.ended = "replaced"
+		ways = getattr(task, "ways", None)
+		if ways is None:
+			ways = task.ways = {}
+		tried = ways.setdefault(link.part, [link.recipe])
+		if recipe not in tried:
+			tried.append(recipe)
 		task.steps[index + 1:index + 1] = other.steps
 		task.emit(taskModule.TALK, (
 			f"That did not answer it, so VisionClaw tries another way: {other.title}. What the first way said: {uncut(step.result)}"))
 		debuglog.log("chain", f"Step {link.number} ({link.job()}) is followed by its other way: {other.job()}")
+
+	def _linkOtherWay(self, llm, task, link, step):
+		"""S1's other ways for a chain's link that failed (docs/PLAN-small-steps.md, S5; the owner, 2026-12-04): where the
+		link is a recipe, is not repeated for a list, and plain code knows that everything was left as it was
+		(tries.after, tries.asItWas), another job its words point to and not tried for it, up to tries.ways: chosen as
+		for a step of a recipe (_otherChoice). A link that only looks is given only a way that only looks: the steps
+		said before the chain began named nothing that changes. Returns the job, or None; then the user is asked, as
+		before, with the ways tried named. A fault here is no fault of the request."""
+		if not link.recipe or link.toolName() or link.each or getattr(step, "refused", False):
+			return None
+		try:
+			tool = self.registry.get(step.tool)
+			nextOne = tries.after(step.result)
+			if tool is None or nextOne is None or (nextOne == tries.AGAIN and not getattr(step, "retried", False)):
+				return None
+			if not tries.asItWas(step.result, getattr(step, "data", None), tool.looks and not tool.changes,
+					getattr(step, "changesBefore", None), self._changesMade()):
+				return None
+			ways = getattr(task, "ways", None)
+			if ways is None:
+				ways = task.ways = {}
+			tried = ways.setdefault(link.part, [link.recipe])
+			if link.recipe not in tried:
+				tried.append(link.recipe)
+			chosen = None
+			if len(tried) < tries.ways(self._usual()):
+				options = [name for name in tries.candidates(planner.hint(link.part), tried, planner.hinted(link.part),
+					list(planner.available(self.registry))) if name not in skillchain._OWN_BUGS]
+				if link.looks:
+					options = [name for name in options if planner.onlyLooks(name, self.registry)]
+				chosen = self._otherChoice(llm, task, step, options, tried) if options else None
+		except (taskModule.Cancelled, ModelMissing, EngineError):
+			raise
+		except LLMError as e:
+			debuglog.log("chain", f"Step {link.number}: another way could not be chosen: {e}")
+			return None
+		except Exception as e:
+			if type(e).__name__ in ("Cancelled", "Declined"):
+				raise
+			debuglog.error("chain", "Another way for a link could not be chosen", e)
+			return None
+		if chosen is None:
+			if len(tried) > 1:
+				step.waysTried = [planner.label(name) for name in tried]
+			return None
+		debuglog.log("chain", f"Step {link.number} ({link.job()}) did not work ({step.result!r}); next: {chosen}.")
+		return chosen
 
 	def _linkFailed(self, task, link, step):
 		"""A link that did not work and was passed over: the rest of it, and every link that needs what it finds, is
@@ -2449,10 +2521,17 @@ class Orchestrator:
 
 	def _otherChoice(self, llm, task, step, options, tried):
 		"""Which other way to try for a part, among the jobs its words point to and that were not tried: one of the very
-		smallest models is not asked, and plain code takes the first; any other model chooses in one small form, where it
-		may say that none fits. No example, and what did not work is said in general words."""
+		smallest models is not asked, and plain code takes the first; where the way that failed only looks, plain code
+		takes the first of them that only looks too, for every model (measured on 2026-12-04 on tests/eval/answers-tries
+		and answers-tries-held: asked, the model said that none fits where that way had the answer); any other model
+		chooses in one small form, where it may say that none fits. No example, and what did not work is said in general
+		words."""
 		if self._smallLead():
 			return options[0]
+		if planner.onlyLooks(step.recipe, self.registry):
+			looking = [name for name in options if planner.onlyLooks(name, self.registry)]
+			if looking:
+				return looking[0]
 		note = "These ways were tried for it and did not work: " + "; ".join(planner.label(name) for name in tried) + "."
 		chosen = planner._choose(llm, self.lead, step.part, "", planner.available(self.registry), options,
 			planner.OTHER, note)
@@ -2806,6 +2885,31 @@ class Orchestrator:
 		task.setState(taskModule.WORKING, f"Doing the missing part: {len(extra) - 1} more steps.")
 		self._runSteps(llm, task, request, params, start=len(done))
 		return self._answer(llm, task, request, params)
+
+	def _ownFault(self, task, recipes):
+		"""Where a tool failed by a fault inside VisionClaw's own code (tools.Registry.call): each fault is counted by its
+		place, and where the same one came back, one sentence says how to have VisionClaw look at it, once for that
+		fault and at most once a day (claw/diagnose.py, Faults; the owner, 2026-12-04: "Offer it, once per error").
+		Nothing is read or corrected by itself, and nothing is offered after a request about VisionClaw's own errors.
+		"" where there is nothing to say; never a fault."""
+		errors_ = getattr(task, "faultErrors", None)
+		if self.faults is None or not errors_:
+			return ""
+		try:
+			# Each place once for a request: a step tried again within it is no fault that came back.
+			places = list(dict.fromkeys(place for place in (diagnose.faultPlace(error, self.faults.root) for error in errors_)
+				if place))
+			for place in places:
+				self.faults.note(place)
+			if set(recipes or ()) & {"own_errors", "fix_self", "own_fixes"}:
+				return ""
+			said = self.faults.offer(places)
+		except Exception as e:
+			debuglog.error("diagnose", "A fault of VisionClaw's own could not be counted or offered", e)
+			return ""
+		if said:
+			debuglog.log("diagnose", f"Said once after a fault came back: {said!r}")
+		return said
 
 	def _offered(self, task, request, recipes):
 		"""What the user is told once about what can be downloaded, after a request that it fits and that was

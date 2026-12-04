@@ -586,4 +586,83 @@ try:
 finally:
 	shutil.rmtree(folder, ignore_errors=True)
 
+# --- The same fault of VisionClaw's own again: offered once (docs/PLAN-small-steps.md, S5; the owner, 2026-12-04: "Offer
+# it, once per error"). Only the kind, the file and the function are kept; said once for a fault, at most once a day;
+# nothing is read or corrected by itself. On the code before it nothing was counted and nothing was said.
+from visionClaw.claw import orchestrator as faultOrchestrator, tools as faultTools  # noqa: E402
+from visionClaw.claw import task as faultTask  # noqa: E402
+
+try:
+	diagnose.faultKey(None)
+	raise AssertionError("faultKey(None) did not fail")
+except TypeError as e:
+	assert diagnose.faultPlace(e) == ("TypeError", "claw/diagnose.py", "faultKey"), diagnose.faultPlace(e)
+assert diagnose.faultPlace(ValueError("never raised")) is None
+faultFolder = tempfile.mkdtemp(prefix="vc-faults-")
+try:
+	faults = diagnose.Faults(faultFolder)
+	place, other = ("TypeError", "claw/llm.py", "clip"), ("KeyError", "nvdatools.py", "clickItem")
+	assert faults.note(place, "2026-12-04") == 1 and faults.offer([place], "2026-12-04") == ""
+	assert faults.note(place, "2026-12-04") == 2
+	said = faults.offer([place], "2026-12-04")
+	assert said.startswith("This is said once: the same fault inside VisionClaw happened again, a TypeError in the file "
+		"claw/llm.py.") and "say: fix your own bug." in said and "always asked about first" in said, said
+	assert "clip" not in said.split("claw/llm.py")[0], said
+	assert diagnose.wish(diagnose.ASK_FIX)["do"] == "fix", "the words it gives ask for a correction"
+	assert faults.offer([place], "2026-12-05") == "", "said once for that fault"
+	faults.note(other, "2026-12-04")
+	faults.note(other, "2026-12-04")
+	faults.note(place, "2026-12-06")
+	assert faults.offer([other], "2026-12-04") == "" and faults.offer([other], "2026-12-05").startswith("This is said once"), (
+		"at most once a day")
+	kept = json.load(open(os.path.join(faultFolder, diagnose.FAULTS_FILE), encoding="utf-8"))
+	assert set(kept) == {"faults", "offeredOn"} and kept["faults"]["TypeError in claw/llm.py, clip"]["count"] == 3, kept
+	assert not [name for name in os.listdir(faultFolder) if name != diagnose.FAULTS_FILE], os.listdir(faultFolder)
+
+	# Whole requests: a tool fails by a fault inside VisionClaw's own code; the second time, the answer ends with the
+	# sentence; the third time nothing more is said. One of the very smallest models, so that no model chooses.
+	class FaultModel:
+		def hasModel(self, role):
+			return True
+
+		def entry(self, role):
+			return {"thinking": False, "suggest": False}
+
+		def chat(self, role, messages, maxTokens, onText=None, cancel=None, options=None, raw=False, info=None, context=None):
+			schema = (((options or {}).get("response_format") or {}).get("json_schema") or {}).get("schema", {}).get("properties")
+			if not schema:
+				return "Done."
+			return json.dumps({name: (spec.get("enum") or ["x"])[0] for name, spec in schema.items()})
+
+	faultRegistry = faultTools.Registry()
+	faultRegistry.add(faultTools.Tool("read_text", "read the text shown", lambda task, target: diagnose.faultKey(None),
+		{"target": {"type": "string", "description": "where", "enum": ["window"], "auto": lambda part: "window"}},
+		looks=True, title="Reading the text"))
+	faultRegistry.add(faultTools.Tool(faultTools.ANSWER, "tell the user the result", lambda task: ""))
+	REQUEST = "read out the text shown in this window"
+	realDecided = planner.decided
+	planner.decided = lambda part, registry, before=None, facts=None: "read_text" if part == REQUEST else realDecided(
+		part, registry, before, facts)
+	try:
+		answers = []
+		seen = diagnose.Faults(os.path.join(faultFolder, "run"))
+		for _ in range(3):
+			orch = faultOrchestrator.Orchestrator(FaultModel(), faultRegistry, lambda question, choices: 0,
+				lambda: "Program: notepad. Window title: Notes.", None)
+			orch.faults = seen
+			task = orch.run(faultTask.Task(REQUEST))
+			assert len(task.faultErrors) >= 1 and isinstance(task.faultErrors[0], TypeError), getattr(task, "faultErrors", None)
+			answers.append(task.answer)
+		assert "fix your own bug" not in answers[0], answers[0]
+		assert answers[1].rstrip().endswith("a correction is always asked about first."), answers[1]
+		assert "fix your own bug" not in answers[2], answers[2]
+		# Without a counter (as in the tests and evaluation scripts) nothing is counted or said.
+		orch = faultOrchestrator.Orchestrator(FaultModel(), faultRegistry, lambda question, choices: 0,
+			lambda: "Program: notepad. Window title: Notes.", None)
+		assert orch.faults is None and "fix your own bug" not in orch.run(faultTask.Task(REQUEST)).answer
+	finally:
+		planner.decided = realDecided
+finally:
+	shutil.rmtree(faultFolder, ignore_errors=True)
+
 print("test_diagnose: OK")

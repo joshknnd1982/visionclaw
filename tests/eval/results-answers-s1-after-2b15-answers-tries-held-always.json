@@ -1,0 +1,288 @@
+{
+ "label": "s1-after-2b15-answers-tries-held-always",
+ "set": "answers-tries-held",
+ "models": {
+  "backend": "auto",
+  "visionModel": "qwen3.5-2b",
+  "coderModel": "qwen2.5-coder-1.5b"
+ },
+ "stepwise": "always",
+ "rows": [
+  {
+   "request": "which app is this",
+   "answer": "From the program spacetrader: The program in front is spacetrader, which is Space Trader, version 2.1.",
+   "state": "done",
+   "jobs": [
+    "where_am_i"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "ways": {
+    "which app is this": [
+     "where_am_i",
+     "nvda_question"
+    ]
+   },
+   "seconds": 6.9,
+   "changed": "{'failed': ['focus_info'], 'asked': 'which app is this'}"
+  },
+  {
+   "request": "can you read out the text in this window",
+   "answer": "This could not be done: can you read out the text in this window.",
+   "state": "done",
+   "jobs": [
+    "read_text"
+   ],
+   "asked": [
+    "This step did not work: Reading the text. The problem: No text was found in the window. What should VisionClaw do?"
+   ],
+   "problems": [
+    [
+     "missing",
+     "New Game"
+    ],
+    [
+     "missing",
+     "Options"
+    ]
+   ],
+   "verdict": "wrong",
+   "ways": {},
+   "seconds": 1.9,
+   "changed": "{'failed': ['read_text', 'read_text', 'read_text']}"
+  },
+  {
+   "request": "list the buttons here",
+   "answer": "New Game, Load Game, Options, Quit.",
+   "state": "done",
+   "jobs": [
+    "describe"
+   ],
+   "asked": [
+    "The two models do not agree on how to handle this: \"list the buttons here\". What should VisionClaw do?"
+   ],
+   "problems": [],
+   "verdict": "right",
+   "ways": {},
+   "seconds": 2.2,
+   "changed": "{}"
+  },
+  {
+   "request": "which build of windows is on this pc",
+   "answer": "From Windows: The version of Windows on this computer. This computer runs Windows 11 24H2, build 26100.",
+   "state": "done",
+   "jobs": [
+    "nvda_question"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "ways": {},
+   "seconds": 1.5,
+   "changed": "{'asked': 'which build of windows is on this pc'}"
+  },
+  {
+   "request": "which programs are open at the moment",
+   "answer": "Drive C: (System) has 200 GB free of 500 GB, 40 percent. Asked about: programs.",
+   "state": "done",
+   "jobs": [
+    "computer_info"
+   ],
+   "asked": [],
+   "problems": [
+    [
+     "missing",
+     "Notepad"
+    ],
+    [
+     "missing",
+     "Mail"
+    ]
+   ],
+   "verdict": "wrong",
+   "ways": {},
+   "seconds": 1.0,
+   "changed": "{'computer_info': {'topic': 'programs'}}"
+  },
+  {
+   "request": "give me the outline of this page",
+   "answer": "What was looked up does not mention outline.",
+   "state": "done",
+   "jobs": [
+    "page_outline"
+   ],
+   "asked": [],
+   "problems": [
+    [
+     "missing",
+     "Refund policy"
+    ]
+   ],
+   "verdict": "wrong",
+   "ways": {
+    "give me the outline of this page": [
+     "page_outline",
+     "web_page"
+    ]
+   },
+   "seconds": 1.1,
+   "changed": "{'failed': ['page_outline'], 'read': 'give me the outline of this page'}"
+  },
+  {
+   "request": "when are they open, according to this page",
+   "answer": "From Windows: Switching between open windows and programs. Alt+Tab switches between open windows: hold Alt and press Tab until the window you want is named, then let go. Control+Alt+Tab keeps the list open so that the arrow keys choose and Enter switches. Alt+Escape goes through the windows in the order they were opened. Windows+Tab opens Task View. This could not be done: according to this page.",
+   "state": "done",
+   "jobs": [
+    "web_page",
+    "web_page"
+   ],
+   "asked": [
+    "This step did not work: Reading the web page. The problem: NVDA could not read this page just now. What should VisionClaw do?"
+   ],
+   "problems": [
+    [
+     "missing",
+     "Monday to Friday"
+    ]
+   ],
+   "verdict": "wrong",
+   "ways": {
+    "when are they open": [
+     "web_page",
+     "nvda_question"
+    ]
+   },
+   "seconds": 1.8,
+   "changed": "{'failed': ['read_page', 'read_page'], 'asked': 'when are they open'}"
+  },
+  {
+   "request": "say the date",
+   "answer": "This could not be done: say the date.",
+   "state": "done",
+   "jobs": [
+    "do_command"
+   ],
+   "asked": [
+    "This step did not work: Running the command. The problem: NVDA did not run the command, so nothing was done. What should VisionClaw do?"
+   ],
+   "problems": [
+    [
+     "missing",
+     "November 17 or NVDA+F12"
+    ]
+   ],
+   "verdict": "wrong",
+   "ways": {},
+   "seconds": 3.0,
+   "changed": "{'failed': ['run_command', 'run_command', 'run_command']}"
+  },
+  {
+   "request": "what kind of control is this",
+   "answer": "From VisionClaw's notes: The five kinds of fix. Every fix belongs to one website, in any browser, or to one program. Jump: two keys that move to the next and the previous item of a kind, such as the posts of a feed, search results, videos or clickable things. Press: one key that presses a control found by its name, wherever the user is on the page or in the window.",
+   "state": "done",
+   "jobs": [
+    "about_focus"
+   ],
+   "asked": [],
+   "problems": [
+    [
+     "missing",
+     "button"
+    ]
+   ],
+   "verdict": "wrong",
+   "ways": {
+    "what kind of control is this": [
+     "about_focus",
+     "nvda_question"
+    ]
+   },
+   "seconds": 0.7,
+   "changed": "{'failed': ['about_focus'], 'asked': 'what kind of control is this'}"
+  },
+  {
+   "request": "how many things are in my recycle bin",
+   "answer": "From VisionClaw's notes on what it does on the computer for you: Checking the Recycle Bin, whether it needs emptying, and emptying it. Ask: check my recycle bin. VisionClaw says how many items it holds, how much room they take, and whether emptying is worth it for the room on your drive. To empty it, say: empty the recycle bin. VisionClaw always asks first, because what is emptied is deleted for good and cannot be brought back.",
+   "state": "done",
+   "jobs": [
+    "recycle_bin"
+   ],
+   "asked": [],
+   "problems": [
+    [
+     "missing",
+     "12"
+    ]
+   ],
+   "verdict": "wrong",
+   "ways": {
+    "how many things are in my recycle bin": [
+     "recycle_bin",
+     "nvda_question"
+    ]
+   },
+   "seconds": 0.9,
+   "changed": "{'failed': ['recycle_bin'], 'asked': 'how many things are in my recycle bin'}"
+  },
+  {
+   "request": "what's this window called",
+   "answer": "Space Trader - Main Menu.",
+   "state": "done",
+   "jobs": [
+    "describe"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "ways": {},
+   "seconds": 1.2,
+   "changed": "{}"
+  },
+  {
+   "request": "describe the layout of this site for me",
+   "answer": "The window is titled \"Space Trader - Main Menu\". It has a blue header bar at the top. Below the header, there are four rectangular buttons arranged vertically in the center of the screen. The buttons are labeled \"New Game\", \"Load Game\", \"Options\", and \"Quit\". </think>, The window has a blue header at the top labeled \"Space Trader - Main Menu\". Below the header, four rectangular buttons are arranged vertically in the middle of the screen.",
+   "state": "done",
+   "jobs": [
+    "explore_page"
+   ],
+   "asked": [],
+   "problems": [
+    [
+     "missing",
+     "Example Shop"
+    ]
+   ],
+   "verdict": "wrong",
+   "ways": {
+    "describe the layout of this site": [
+     "explore_page",
+     "describe"
+    ]
+   },
+   "seconds": 2.0,
+   "changed": "{'failed': ['explore_page']}"
+  },
+  {
+   "request": "slow the speech down a little",
+   "answer": "This could not be done: slow the speech down a little.",
+   "state": "done",
+   "jobs": [
+    "change_setting"
+   ],
+   "asked": [
+    "This step did not work: Changing the setting. The problem: The new rate did not take: the speech rate is still 50, so nothing was changed. What should VisionClaw do?"
+   ],
+   "problems": [
+    [
+     "missing",
+     "rate or slower"
+    ]
+   ],
+   "verdict": "wrong",
+   "ways": {},
+   "seconds": 8.9,
+   "changed": "{'failed': ['set_setting', 'set_setting', 'set_setting', 'set_setting']}"
+  }
+ ]
+}

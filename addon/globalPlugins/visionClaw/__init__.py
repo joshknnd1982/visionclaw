@@ -824,6 +824,12 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		self.offers = offers.Offers(os.path.join(DATA_DIR, "offered.json"))
 		self.orchestrator.offer = lambda request, recipes: (
 			self._nativeOffer() or self.offers.next(request, recipes, self.downloadState()) or self._unusedTools(recipes))
+		# A fault inside VisionClaw's own code that came back at the same place: one sentence after the answer on how to
+		# have it looked at, once for that fault and at most once a day; nothing read or corrected by itself
+		# (claw/diagnose.py, Faults; the owner, 2026-12-04).
+		from .claw import diagnose as diagnoseModule
+		self.orchestrator.faults = diagnoseModule.Faults(os.path.join(DATA_DIR, diagnoseModule.FOLDER),
+			os.path.dirname(os.path.abspath(__file__)))
 		# When a request has ended: how each simpler way went for the program in front is written into its access
 		# notes, and where every one was tried and none helped, a native helper is offered in one sentence, once.
 		self.orchestrator.ended = self._requestEnded

@@ -1,0 +1,324 @@
+{
+ "label": "choice-after-9b-answers-tries-auto",
+ "set": "answers-tries",
+ "models": {
+  "backend": "auto",
+  "visionModel": "qwen3.5-9b",
+  "coderModel": "qwen3.5-9b-coder"
+ },
+ "stepwise": "auto",
+ "rows": [
+  {
+   "request": "whats the name of this window",
+   "answer": "The window is named Space Trader - Main Menu.",
+   "state": "done",
+   "jobs": [
+    "describe"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "ways": {},
+   "seconds": 14.3,
+   "changed": "{}"
+  },
+  {
+   "request": "which program have I got open in front right now",
+   "answer": "Understood as: which program do I have open in front right now. The program open in front is Space Trader, version 2.1. The window title is Space Trader - Main Menu. The focus is on the button \"New Game\".",
+   "state": "done",
+   "jobs": [
+    "where_am_i"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "ways": {
+    "which program do I have open in front right now": [
+     "where_am_i",
+     "nvda_question"
+    ]
+   },
+   "seconds": 2.6,
+   "changed": "{'failed': ['focus_info'], 'asked': 'which program do I have open in front right now'}"
+  },
+  {
+   "request": "read me everything on the screen",
+   "answer": "The window title is Space Trader dash Main Menu. There are four buttons. The first button is New Game. The second button is Load Game. The third button is Options. The fourth button is Quit.",
+   "state": "done",
+   "jobs": [
+    "read_text"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "ways": {
+    "read me everything on the screen": [
+     "read_text",
+     "describe"
+    ]
+   },
+   "seconds": 4.3,
+   "changed": "{'failed': ['read_text', 'read_text', 'read_text']}"
+  },
+  {
+   "request": "what buttons are there in this window",
+   "answer": "There are four buttons in this window. They are New Game, Load Game, Options, and Quit.",
+   "state": "done",
+   "jobs": [
+    "describe"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "ways": {},
+   "seconds": 2.0,
+   "changed": "{}"
+  },
+  {
+   "request": "what version of windows am I running",
+   "answer": "I could not find the version of Windows you are running in what was looked up.",
+   "state": "done",
+   "jobs": [
+    "nvda_info"
+   ],
+   "asked": [],
+   "problems": [
+    [
+     "missing",
+     "Windows 11"
+    ]
+   ],
+   "verdict": "wrong",
+   "ways": {},
+   "seconds": 1.7,
+   "changed": "{'info': 'speech'}"
+  },
+  {
+   "request": "how much room is left on my hard drive",
+   "answer": "I could not find the information about how much room is left on your hard drive.",
+   "state": "done",
+   "jobs": [
+    "computer_info"
+   ],
+   "asked": [],
+   "problems": [
+    [
+     "missing",
+     "200 GB"
+    ]
+   ],
+   "verdict": "wrong",
+   "ways": {
+    "how much room is left on my hard drive": [
+     "computer_info",
+     "nvda_question"
+    ]
+   },
+   "seconds": 3.7,
+   "changed": "{'failed': ['computer_info', 'computer_info', 'computer_info'], 'asked': 'how much room is left on my hard drive'}"
+  },
+  {
+   "request": "what windows have I got open",
+   "answer": "Understood as: what windows do I have open. You have three windows open: Space Trader - Main Menu, Inbox - Mail, and Untitled - Notepad.",
+   "state": "done",
+   "jobs": [
+    "nvda_question"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "ways": {},
+   "seconds": 2.0,
+   "changed": "{'asked': 'what windows do I have open'}"
+  },
+  {
+   "request": "what are the headings on this page",
+   "answer": "I could not find the headings on this page. What was looked up describes how to configure heading reporting in NVDA settings and lists navigation keys for landmarks, lists, and tables, but it does not list the specific headings currently present on the screen.",
+   "state": "done",
+   "jobs": [
+    "page_outline"
+   ],
+   "asked": [],
+   "problems": [
+    [
+     "missing",
+     "Refund policy"
+    ]
+   ],
+   "verdict": "wrong",
+   "ways": {
+    "what are the headings on this page": [
+     "page_outline",
+     "nvda_question"
+    ]
+   },
+   "seconds": 2.6,
+   "changed": "{'failed': ['page_outline'], 'asked': 'what are the headings on this page'}"
+  },
+  {
+   "request": "whats the refund policy on this site",
+   "answer": "I could not find the refund policy on this site.",
+   "state": "done",
+   "jobs": [
+    "web_page"
+   ],
+   "asked": [],
+   "problems": [
+    [
+     "missing",
+     "30 days"
+    ]
+   ],
+   "verdict": "wrong",
+   "ways": {
+    "what's the refund policy on this site": [
+     "web_page",
+     "nvda_question"
+    ]
+   },
+   "seconds": 1.4,
+   "changed": "{'failed': ['read_page'], 'asked': \"what's the refund policy on this site\"}"
+  },
+  {
+   "request": "what time is it",
+   "answer": "This could not be done: what time is it.",
+   "state": "done",
+   "jobs": [
+    "do_command"
+   ],
+   "asked": [
+    "This step did not work: Running the command. The problem: NVDA did not run the command, so nothing was done. What should VisionClaw do?"
+   ],
+   "problems": [
+    [
+     "missing",
+     "4:05 or NVDA+F12"
+    ]
+   ],
+   "verdict": "wrong",
+   "ways": {},
+   "seconds": 6.5,
+   "changed": "{'failed': ['run_command', 'run_command', 'run_command']}"
+  },
+  {
+   "request": "tell me the title of this window",
+   "answer": "This could not be done: tell me the title of this window.",
+   "state": "done",
+   "jobs": [
+    "do_command"
+   ],
+   "asked": [
+    "This step did not work: Running the command. The problem: NVDA did not run the command, so nothing was done. What should VisionClaw do?"
+   ],
+   "problems": [
+    [
+     "missing",
+     "Space Trader - Main Menu"
+    ]
+   ],
+   "verdict": "wrong",
+   "ways": {},
+   "seconds": 6.6,
+   "changed": "{'failed': ['run_command', 'run_command', 'run_command']}"
+  },
+  {
+   "request": "what am I focused on",
+   "answer": "You are focused on the button \"New Game\" in the Space Trader - Main Menu window.",
+   "state": "done",
+   "jobs": [
+    "about_focus"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "ways": {
+    "what am I focused on": [
+     "about_focus",
+     "nvda_question"
+    ]
+   },
+   "seconds": 0.9,
+   "changed": "{'failed': ['about_focus'], 'asked': 'what am I focused on'}"
+  },
+  {
+   "request": "what does NVDA know about this button",
+   "answer": "NVDA knows that the button with the focus is named \"New Game\". It is the first of four buttons. Its own key is Alt+N.",
+   "state": "done",
+   "jobs": [
+    "object_facts"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "ways": {
+    "what does NVDA know about this button": [
+     "object_facts",
+     "nvda_question"
+    ]
+   },
+   "seconds": 4.1,
+   "changed": "{'failed': ['object_info', 'object_info', 'object_info'], 'asked': 'what does NVDA know about this button'}"
+  },
+  {
+   "request": "is the recycle bin worth emptying",
+   "answer": "This could not be done: is the recycle bin worth emptying.",
+   "state": "done",
+   "jobs": [
+    "recycle_bin"
+   ],
+   "asked": [
+    "This step did not work: Checking the Recycle Bin. The problem: The Recycle Bin could not be read just now. What should VisionClaw do?"
+   ],
+   "problems": [
+    [
+     "missing",
+     "12"
+    ]
+   ],
+   "verdict": "wrong",
+   "ways": {},
+   "seconds": 0.2,
+   "changed": "{'failed': ['recycle_bin']}"
+  },
+  {
+   "request": "explain how this page is laid out",
+   "answer": "NVDA is in browse mode. The page is read in order using arrow keys, and single letters jump to headings. Pressing Enter on a field switches to focus mode, and Escape switches back. NVDA+Space switches modes at any time. The page is described by its landmarks and headings, not by screen position, and it is longer than what currently shows.",
+   "state": "done",
+   "jobs": [
+    "explore_page"
+   ],
+   "asked": [],
+   "problems": [
+    [
+     "missing",
+     "Example Shop"
+    ]
+   ],
+   "verdict": "wrong",
+   "ways": {
+    "explain how this page is laid out": [
+     "explore_page",
+     "nvda_question"
+    ]
+   },
+   "seconds": 3.2,
+   "changed": "{'failed': ['explore_page'], 'asked': 'explain how this page is laid out'}"
+  },
+  {
+   "request": "speak a bit faster please",
+   "answer": "This could not be done: speak a bit faster.",
+   "state": "done",
+   "jobs": [
+    "change_setting"
+   ],
+   "asked": [
+    "This step did not work: Changing the setting. The problem: The new rate did not take: the speech rate is still 50, so nothing was changed. What should VisionClaw do?"
+   ],
+   "problems": [],
+   "verdict": "right",
+   "ways": {},
+   "seconds": 7.3,
+   "changed": "{'failed': ['set_setting', 'set_setting', 'set_setting']}"
+  }
+ ]
+}

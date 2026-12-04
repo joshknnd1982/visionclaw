@@ -129,4 +129,16 @@ assert verify.programOf("notepad", "pinball") == "notepad" and verify.programOf(
 assert verify.sameFocus(NOTEPAD, NOTEPAD) and verify.sameFocus({}, NOTEPAD)
 assert not verify.sameFocus(NOTEPAD, dict(NOTEPAD, focusName="File", focusRole="MENUITEM"))
 
+# Which field of a web page the words ask to type into (docs/PLAN-small-steps.md, S5): only "in" or "into" before the end
+# names one; the text to be typed is taken out first, so that words inside it are never taken for the field.
+assert verify.fieldWords("type hello into the search box", "hello") == ("search box", True)
+assert verify.fieldWords("enter my email address in the email field.", "my email address") == ("email field", True)
+assert verify.fieldWords('type "meet me in the hall" into the message field', "meet me in the hall") == ("message field", True)
+assert verify.fieldWords("type hello in Search the shop", "hello") == ("Search the shop", False)
+assert verify.fieldWords("type hello world in uppercase", "hello world") == ("uppercase", False)
+assert verify.fieldWords("type hello there", "hello there") == ("", False)
+assert verify.fieldWords("type in hello", "hello") == ("", False)
+assert verify.fieldWords("", "") == ("", False)
+assert "{field}" in verify.FOCUS_MODE_TEXT and "Escape or NVDA+Space" in verify.FOCUS_MODE_TEXT
+
 print("OK")

@@ -1,0 +1,297 @@
+{
+ "label": "choice-before-2b15-answers-tries3-auto",
+ "set": "answers-tries3",
+ "models": {
+  "backend": "auto",
+  "visionModel": "qwen3.5-2b",
+  "coderModel": "qwen2.5-coder-1.5b"
+ },
+ "stepwise": "auto",
+ "rows": [
+  {
+   "request": "what program has the focus",
+   "answer": "The program that has the focus is the one where you can press the spacebar to toggle between browse mode and focus mode.",
+   "state": "done",
+   "jobs": [
+    "nvda_question"
+   ],
+   "asked": [],
+   "problems": [
+    [
+     "missing",
+     "Space Trader or spacetrader"
+    ]
+   ],
+   "verdict": "wrong",
+   "ways": {},
+   "seconds": 7.4,
+   "changed": "{'asked': 'what program has the focus'}"
+  },
+  {
+   "request": "tell me what's written in this window",
+   "answer": "Space Trader - Main Menu.",
+   "state": "done",
+   "jobs": [
+    "describe"
+   ],
+   "asked": [],
+   "problems": [
+    [
+     "missing",
+     "New Game"
+    ],
+    [
+     "missing",
+     "Load Game"
+    ]
+   ],
+   "verdict": "wrong",
+   "ways": {},
+   "seconds": 1.5,
+   "changed": "{}"
+  },
+  {
+   "request": "is there a quit button here",
+   "answer": "Yes, there is a quit button. It is the last button in the list, and it says Quit.",
+   "state": "done",
+   "jobs": [
+    "describe"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "ways": {},
+   "seconds": 2.4,
+   "changed": "{}"
+  },
+  {
+   "request": "what windows version do I have",
+   "answer": "Synthesizers installed (3): eSpeak NG, Windows OneCore voices, Microsoft Speech API version 5.",
+   "state": "done",
+   "jobs": [
+    "nvda_info"
+   ],
+   "asked": [],
+   "problems": [
+    [
+     "missing",
+     "Windows 11"
+    ]
+   ],
+   "verdict": "wrong",
+   "ways": {},
+   "seconds": 1.2,
+   "changed": "{'info': 'speech'}"
+  },
+  {
+   "request": "how much disk space have I got",
+   "answer": "Understood as: how much disk space do I have. This could not be done: how much disk space do I have.",
+   "state": "done",
+   "jobs": [
+    "computer_info"
+   ],
+   "asked": [
+    "This step did not work: Asking the computer. The problem: Windows did not answer just now. What should VisionClaw do?"
+   ],
+   "problems": [
+    [
+     "missing",
+     "200 GB"
+    ]
+   ],
+   "verdict": "wrong",
+   "ways": {},
+   "seconds": 2.5,
+   "changed": "{'failed': ['computer_info', 'computer_info', 'computer_info']}"
+  },
+  {
+   "request": "which windows are open right now",
+   "answer": "Three windows are open now. Space Trader - Main Menu Inbox - Mail Untitled - Notepad.",
+   "state": "done",
+   "jobs": [
+    "nvda_question"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "ways": {},
+   "seconds": 1.5,
+   "changed": "{'asked': 'which windows are open right now'}"
+  },
+  {
+   "request": "list the headings on this site",
+   "answer": "The headings on the site are: - Example Shop - Refund policy - Opening hours.",
+   "state": "done",
+   "jobs": [
+    "page_outline"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "ways": {
+    "list the headings on this site": [
+     "page_outline",
+     "web_page"
+    ]
+   },
+   "seconds": 1.8,
+   "changed": "{'failed': ['page_outline'], 'read': 'list the headings on this site'}"
+  },
+  {
+   "request": "how long do I have to return something here",
+   "answer": "This could not be done: how long do I have to return something here.",
+   "state": "done",
+   "jobs": [
+    "web_page"
+   ],
+   "asked": [
+    "This step did not work: Reading the web page. The problem: NVDA could not read this page just now. What should VisionClaw do?"
+   ],
+   "problems": [
+    [
+     "missing",
+     "30 days"
+    ]
+   ],
+   "verdict": "wrong",
+   "ways": {},
+   "seconds": 0.6,
+   "changed": "{'failed': ['read_page']}"
+  },
+  {
+   "request": "what's the time",
+   "answer": "This could not be done: what's the time.",
+   "state": "done",
+   "jobs": [
+    "do_command"
+   ],
+   "asked": [
+    "This step did not work: Running the command. The problem: NVDA did not run the command, so nothing was done. What should VisionClaw do?"
+   ],
+   "problems": [
+    [
+     "missing",
+     "4:05 or NVDA+F12"
+    ]
+   ],
+   "verdict": "wrong",
+   "ways": {},
+   "seconds": 5.6,
+   "changed": "{'failed': ['run_command', 'run_command', 'run_command']}"
+  },
+  {
+   "request": "what's the button I'm on",
+   "answer": "This could not be done: what's the button I'm on.",
+   "state": "done",
+   "jobs": [
+    "about_focus"
+   ],
+   "asked": [
+    "This step did not work: Asking NVDA about the control you are on. The problem: NVDA could not read the focused control just now. What should VisionClaw do?"
+   ],
+   "problems": [
+    [
+     "missing",
+     "New Game"
+    ]
+   ],
+   "verdict": "wrong",
+   "ways": {},
+   "seconds": 0.6,
+   "changed": "{'failed': ['about_focus']}"
+  },
+  {
+   "request": "give me all the details NVDA has on this control",
+   "answer": "This could not be done: give me all the details NVDA has on this control.",
+   "state": "done",
+   "jobs": [
+    "object_facts"
+   ],
+   "asked": [
+    "This step did not work: Asking NVDA about the object. The problem: NVDA could not read the object just now. What should VisionClaw do?"
+   ],
+   "problems": [
+    [
+     "missing",
+     "New Game"
+    ]
+   ],
+   "verdict": "wrong",
+   "ways": {},
+   "seconds": 2.1,
+   "changed": "{'failed': ['object_info', 'object_info', 'object_info']}"
+  },
+  {
+   "request": "anything in the recycle bin",
+   "answer": "This could not be done: anything in the recycle bin.",
+   "state": "done",
+   "jobs": [
+    "recycle_bin"
+   ],
+   "asked": [
+    "This step did not work: Checking the Recycle Bin. The problem: The Recycle Bin could not be read just now. What should VisionClaw do?"
+   ],
+   "problems": [
+    [
+     "missing",
+     "12"
+    ]
+   ],
+   "verdict": "wrong",
+   "ways": {},
+   "seconds": 0.2,
+   "changed": "{'failed': ['recycle_bin']}"
+  },
+  {
+   "request": "how is this website organised",
+   "answer": "The website is called Example Shop. It sells garden tools. It is open Monday to Friday from nine to five.",
+   "state": "done",
+   "jobs": [
+    "web_page"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "ways": {},
+   "seconds": 1.4,
+   "changed": "{'read': 'how is this website organised'}"
+  },
+  {
+   "request": "where am I right now",
+   "answer": "This could not be done: where am I right now.",
+   "state": "done",
+   "jobs": [
+    "where_am_i"
+   ],
+   "asked": [
+    "This step did not work: Checking where you are. The problem: NVDA could not read the window in front just now. What should VisionClaw do?"
+   ],
+   "problems": [
+    [
+     "missing",
+     "Space Trader"
+    ]
+   ],
+   "verdict": "wrong",
+   "ways": {},
+   "seconds": 1.5,
+   "changed": "{'failed': ['focus_info']}"
+  },
+  {
+   "request": "make the voice faster",
+   "answer": "This could not be done: make the voice faster.",
+   "state": "done",
+   "jobs": [
+    "change_setting"
+   ],
+   "asked": [
+    "This step did not work: Changing the setting. The problem: The new rate did not take: the speech rate is still 50, so nothing was changed. What should VisionClaw do?"
+   ],
+   "problems": [],
+   "verdict": "right",
+   "ways": {},
+   "seconds": 4.3,
+   "changed": "{'failed': ['set_setting', 'set_setting', 'set_setting', 'set_setting']}"
+  }
+ ]
+}

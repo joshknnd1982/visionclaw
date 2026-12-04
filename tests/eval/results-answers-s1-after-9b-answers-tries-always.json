@@ -1,0 +1,327 @@
+{
+ "label": "s1-after-9b-answers-tries-always",
+ "set": "answers-tries",
+ "models": {
+  "backend": "auto",
+  "visionModel": "qwen3.5-9b",
+  "coderModel": "qwen3.5-9b-coder"
+ },
+ "stepwise": "always",
+ "rows": [
+  {
+   "request": "whats the name of this window",
+   "answer": "The window is named Space Trader - Main Menu.",
+   "state": "done",
+   "jobs": [
+    "describe"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "ways": {},
+   "seconds": 14.2,
+   "changed": "{}"
+  },
+  {
+   "request": "which program have I got open in front right now",
+   "answer": "Understood as: which program do I have open in front right now. From the program spacetrader: The program in front is spacetrader, which is Space Trader, version 2.1. From this window: The window in front is called Space Trader - Main Menu. From this window: The control that has the focus. The focus is on: button \"New Game\". It is 1 of 4. Its own key is Alt+N.",
+   "state": "done",
+   "jobs": [
+    "where_am_i"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "ways": {
+    "which program do I have open in front right now": [
+     "where_am_i",
+     "nvda_question"
+    ]
+   },
+   "seconds": 1.3,
+   "changed": "{'failed': ['focus_info'], 'asked': 'which program do I have open in front right now'}"
+  },
+  {
+   "request": "read me everything on the screen",
+   "answer": "The window title is Space Trader dash Main Menu. There are four buttons. The first button is New Game. The second button is Load Game. The third button is Options. The fourth button is Quit.",
+   "state": "done",
+   "jobs": [
+    "read_text"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "ways": {
+    "read me everything on the screen": [
+     "read_text",
+     "describe"
+    ]
+   },
+   "seconds": 4.3,
+   "changed": "{'failed': ['read_text', 'read_text', 'read_text']}"
+  },
+  {
+   "request": "what buttons are there in this window",
+   "answer": "There are four buttons in this window. They are New Game, Load Game, Options, and Quit.",
+   "state": "done",
+   "jobs": [
+    "describe"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "ways": {},
+   "seconds": 2.0,
+   "changed": "{}"
+  },
+  {
+   "request": "what version of windows am I running",
+   "answer": "Synthesizers installed (3): eSpeak NG, Windows OneCore voices, Microsoft Speech API version 5.",
+   "state": "done",
+   "jobs": [
+    "nvda_info"
+   ],
+   "asked": [],
+   "problems": [
+    [
+     "missing",
+     "Windows 11"
+    ]
+   ],
+   "verdict": "wrong",
+   "ways": {},
+   "seconds": 1.1,
+   "changed": "{'info': 'speech'}"
+  },
+  {
+   "request": "how much room is left on my hard drive",
+   "answer": "Nothing that was found answers that. The nearest thing found, which may not be what you want: From NVDA's user guide: Creating a Portable Copy. The dialog that appears allows you to choose where the portable copy should be created. This can be a directory on your hard drive or a location on a USB thumb drive or other portable media. By default, a new directory is created for the portable copy.",
+   "state": "done",
+   "jobs": [
+    "computer_info"
+   ],
+   "asked": [],
+   "problems": [
+    [
+     "missing",
+     "200 GB"
+    ]
+   ],
+   "verdict": "wrong",
+   "ways": {
+    "how much room is left on my hard drive": [
+     "computer_info",
+     "nvda_question"
+    ]
+   },
+   "seconds": 3.8,
+   "changed": "{'failed': ['computer_info', 'computer_info', 'computer_info'], 'asked': 'how much room is left on my hard drive'}"
+  },
+  {
+   "request": "what windows have I got open",
+   "answer": "Understood as: what windows do I have open. From Windows: The windows that are open now. 3 windows are open now: Space Trader - Main Menu; Inbox - Mail; Untitled - Notepad.",
+   "state": "done",
+   "jobs": [
+    "nvda_question"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "ways": {},
+   "seconds": 1.8,
+   "changed": "{'asked': 'what windows do I have open'}"
+  },
+  {
+   "request": "what are the headings on this page",
+   "answer": "Nothing that was found answers that. The nearest thing found, which may not be what you want: From NVDA's user guide: Browse Mode. Configuring reporting of fields such as links and headings Please see the options in the Document Formatting category of the NVDA Settings dialog to configure the fields that are reported when navigating, such as links, headings and tables.",
+   "state": "done",
+   "jobs": [
+    "page_outline"
+   ],
+   "asked": [],
+   "problems": [
+    [
+     "missing",
+     "Refund policy"
+    ]
+   ],
+   "verdict": "wrong",
+   "ways": {
+    "what are the headings on this page": [
+     "page_outline",
+     "nvda_question"
+    ]
+   },
+   "seconds": 1.8,
+   "changed": "{'failed': ['page_outline'], 'asked': 'what are the headings on this page'}"
+  },
+  {
+   "request": "whats the refund policy on this site",
+   "answer": "Nothing that was found answers that. The nearest thing found, which may not be what you want: From NVDA's user guide: General. Contact the operator of the update mirror for details of their data handling policies to ensure you are comfortable with the way your information will be handled before setting an update mirror.",
+   "state": "done",
+   "jobs": [
+    "web_page"
+   ],
+   "asked": [],
+   "problems": [
+    [
+     "missing",
+     "30 days"
+    ]
+   ],
+   "verdict": "wrong",
+   "ways": {
+    "what's the refund policy on this site": [
+     "web_page",
+     "nvda_question"
+    ]
+   },
+   "seconds": 1.5,
+   "changed": "{'failed': ['read_page'], 'asked': \"what's the refund policy on this site\"}"
+  },
+  {
+   "request": "what time is it",
+   "answer": "From NVDA: dateTime: If pressed once, reports the current time. If pressed twice, reports the current date. Keys: NVDA+f12.",
+   "state": "done",
+   "jobs": [
+    "do_command"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "ways": {
+    "what time is it": [
+     "do_command",
+     "nvda_question"
+    ]
+   },
+   "seconds": 6.8,
+   "changed": "{'failed': ['run_command', 'run_command', 'run_command'], 'asked': 'what time is it'}"
+  },
+  {
+   "request": "tell me the title of this window",
+   "answer": "This could not be done: tell me the title of this window.",
+   "state": "done",
+   "jobs": [
+    "do_command"
+   ],
+   "asked": [
+    "This step did not work: Running the command. The problem: NVDA did not run the command, so nothing was done. What should VisionClaw do?"
+   ],
+   "problems": [
+    [
+     "missing",
+     "Space Trader - Main Menu"
+    ]
+   ],
+   "verdict": "wrong",
+   "ways": {},
+   "seconds": 6.3,
+   "changed": "{'failed': ['run_command', 'run_command', 'run_command']}"
+  },
+  {
+   "request": "what am I focused on",
+   "answer": "From the program spacetrader: The program in front is spacetrader, which is Space Trader, version 2.1. From this window: The window in front is called Space Trader - Main Menu. From this window: The control that has the focus. The focus is on: button \"New Game\". It is 1 of 4. Its own key is Alt+N.",
+   "state": "done",
+   "jobs": [
+    "about_focus"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "ways": {
+    "what am I focused on": [
+     "about_focus",
+     "nvda_question"
+    ]
+   },
+   "seconds": 0.2,
+   "changed": "{'failed': ['about_focus'], 'asked': 'what am I focused on'}"
+  },
+  {
+   "request": "what does NVDA know about this button",
+   "answer": "Nothing that was found answers that. The nearest thing found, which may not be what you want: From NVDA's user guide: Add-ons. Press spacebar if you have read the warning and do not need to see it next time. Press tab to reach the \"OK\" button, then enter to accept the warning and proceed to the Add-on Store.",
+   "state": "done",
+   "jobs": [
+    "object_facts"
+   ],
+   "asked": [],
+   "problems": [
+    [
+     "missing",
+     "New Game"
+    ]
+   ],
+   "verdict": "wrong",
+   "ways": {
+    "what does NVDA know about this button": [
+     "object_facts",
+     "nvda_question"
+    ]
+   },
+   "seconds": 3.7,
+   "changed": "{'failed': ['object_info', 'object_info', 'object_info'], 'asked': 'what does NVDA know about this button'}"
+  },
+  {
+   "request": "is the recycle bin worth emptying",
+   "answer": "This could not be done: is the recycle bin worth emptying.",
+   "state": "done",
+   "jobs": [
+    "recycle_bin"
+   ],
+   "asked": [
+    "This step did not work: Checking the Recycle Bin. The problem: The Recycle Bin could not be read just now. What should VisionClaw do?"
+   ],
+   "problems": [
+    [
+     "missing",
+     "12"
+    ]
+   ],
+   "verdict": "wrong",
+   "ways": {},
+   "seconds": 0.2,
+   "changed": "{'failed': ['recycle_bin']}"
+  },
+  {
+   "request": "explain how this page is laid out",
+   "answer": "Nothing that was found answers that. The nearest thing found, which may not be what you want: From VisionClaw's notes: Controls without a name on a web page or in a program. Where the code names the control, like btn-close, that name is used.",
+   "state": "done",
+   "jobs": [
+    "explore_page"
+   ],
+   "asked": [],
+   "problems": [
+    [
+     "missing",
+     "Example Shop"
+    ]
+   ],
+   "verdict": "wrong",
+   "ways": {
+    "explain how this page is laid out": [
+     "explore_page",
+     "nvda_question"
+    ]
+   },
+   "seconds": 1.7,
+   "changed": "{'failed': ['explore_page'], 'asked': 'explain how this page is laid out'}"
+  },
+  {
+   "request": "speak a bit faster please",
+   "answer": "This could not be done: speak a bit faster.",
+   "state": "done",
+   "jobs": [
+    "change_setting"
+   ],
+   "asked": [
+    "This step did not work: Changing the setting. The problem: The new rate did not take: the speech rate is still 50, so nothing was changed. What should VisionClaw do?"
+   ],
+   "problems": [],
+   "verdict": "right",
+   "ways": {},
+   "seconds": 12.6,
+   "changed": "{'failed': ['set_setting', 'set_setting', 'set_setting', 'set_setting']}"
+  }
+ ]
+}

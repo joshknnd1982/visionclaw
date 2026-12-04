@@ -54,6 +54,9 @@ assert tries.triedText(["a", "b", "c"]) == "VisionClaw tried 3 ways: a; b; c."
 # --- Whole requests -----------------------------------------------------------------------------------------------------
 
 PART = "turn on the equalizer in this program"
+# A part that only asks: its first way reads the window, and the ways its words point to are one that changes something
+# and one that only looks.
+QPART = "what does the equalizer say"
 tries.AGAIN_WAIT = 0.0
 
 
@@ -101,6 +104,17 @@ def makeRegistry(state):
 		"target": text("where", enum=["window"], auto=lambda part: "window")}, looks=True, title="Listing the items")
 	add("click_item", "click an item", click, {"asked": text("asked", auto=True)}, changes=True, readback=tools.PICTURE,
 		title="Clicking")
+	def readText(task, target):
+		state.setdefault("ran", []).append("read_text")
+		raise tools.ToolError(state.get("read", "No text was found in the window."))
+
+	def lookUp(task, question):
+		state.setdefault("ran", []).append("look_up")
+		return "The equalizer is off."
+
+	add("read_text", "read the text shown", readText, {"target": text("where", enum=["window"], auto=lambda part: "window")},
+		looks=True, title="Reading the text")
+	add("look_up", "look something up", lookUp, {"question": text("q", auto=True)}, looks=True, title="Looking it up")
 	add(tools.ANSWER, "tell the user the result", lambda task: "")
 	return reg
 
@@ -137,13 +151,16 @@ class Scripted:
 
 realHinted, realHint, realDecided = planner.hinted, planner.hint, planner.decided
 hintedNow = {"set_control", "change_setting"}
-planner.hinted = lambda part, before=None: set(hintedNow) if part == PART else realHinted(part, before)
-planner.hint = lambda part, before=None: "set_control" if part == PART else realHint(part, before)
-planner.decided = lambda part, registry, before=None, facts=None: "set_control" if part == PART else realDecided(
-	part, registry, before, facts)
+questionHinted = {"read_text", "change_setting", "nvda_question"}
+planner.hinted = lambda part, before=None: set(hintedNow) if part == PART else set(questionHinted) if part == QPART else (
+	realHinted(part, before))
+planner.hint = lambda part, before=None: "set_control" if part == PART else "read_text" if part == QPART else realHint(
+	part, before)
+planner.decided = lambda part, registry, before=None, facts=None: "set_control" if part == PART else "read_text" if (
+	part == QPART) else realDecided(part, registry, before, facts)
 
 
-def run(choices=(), small=False, waysUsual=None, **state):
+def run(choices=(), small=False, waysUsual=None, request=PART, **state):
 	state = dict({"made": 0}, **state)
 	asked = []
 	model = Scripted(choices, small)
@@ -153,7 +170,7 @@ def run(choices=(), small=False, waysUsual=None, **state):
 	orch = orchestrator.Orchestrator(model, makeRegistry(state), lambda question, options: asked.append(question) or 0,
 		lambda: "Program: nvda. Window title: NVDA Settings.", None)
 	orch.changesMade = lambda: state["made"]
-	task = orch.run(taskModule.Task(PART))
+	task = orch.run(taskModule.Task(request))
 	return task, state, model, asked
 
 
@@ -210,6 +227,22 @@ try:
 	# 8. Busy, with nothing that says what was left: not tried again by itself; the user is asked.
 	task, state, model, asked = run(control=["The file is being used by another process.", "OK:Equalizer is now on."])
 	assert len(asked) == 1 and state["ran"] == ["set_control"], (asked, state["ran"])
+
+	# 9. A part that only asks, whose way of looking found nothing: the first other way that only looks is taken by plain
+	#    code, for every model, and the model is not asked; it answers, and the user is not asked. Measured on 2026-12-04
+	#    (tests/eval/answers-tries*.json): asked to choose, the model said that none fits where that way had the answer.
+	task, state, model, asked = run(request=QPART)
+	assert set(state["ran"]) == {"read_text", "look_up"} and state["ran"][-1] == "look_up", state["ran"]
+	assert model.chosen == [] and asked == [], (model.chosen, asked)
+	assert "off" in task.answer or "off" in said(task), (task.answer, said(task))
+	# 10. A part that changes something still has the model choose, among every way its words point to, the ways that only
+	#     look included, and may say that none fits: looking is no way of doing what was asked.
+	hintedNow = {"set_control", "change_setting", "nvda_question"}
+	task, state, model, asked = run(["change_setting"], control="No control called Equalizer was found here. Nothing was "
+		"changed.")
+	assert [choice[1] for choice in model.chosen] == [["change_setting", "nvda_question", planner.OTHER]], model.chosen
+	assert state["ran"] == ["set_control", "find_setting", "set_setting"] and asked == [], (state["ran"], asked)
+	hintedNow = {"set_control", "change_setting"}
 finally:
 	planner.hinted, planner.hint, planner.decided = realHinted, realHint, realDecided
 
