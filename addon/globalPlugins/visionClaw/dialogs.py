@@ -133,6 +133,9 @@ def modelLabel(models, entry, suggestedId):
 	if catalog.isFound(entry):
 		# Translators: Added to a model that "Look for newer models" found on Hugging Face's own lists.
 		label += _(", found on Hugging Face, not tried by VisionClaw's makers")
+	if catalog.isOtherFamily(entry):
+		# Translators: Added to a model of another family than Qwen, such as Gemma by Google, in the list of models.
+		label += _(", by Google, not yet measured with VisionClaw, not suggested")
 	return label
 
 

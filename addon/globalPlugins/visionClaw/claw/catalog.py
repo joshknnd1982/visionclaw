@@ -124,6 +124,50 @@ _ADDED = {
 		None),
 }
 
+# Gemma 4 by Google, added on 2026-12-04. Asked whether Gemma models may be in the catalog, the owner chose "Small ones and
+# the MoE": Gemma 4 E2B, E4B and the 26B mixture of experts, in both quants, from Unsloth, never suggested until measured;
+# the 12B and 31B dense models left out. Read that day from Hugging Face's API (/api/models/<repo>?blobs=true): every
+# revision, size and SHA-256; the licence Apache 2.0 on Google's own pages (google/gemma-4-E2B-it) and on every repository
+# here, and in each file's own head (general.license), which also names the architecture gemma4; both the engine that
+# comes with VisionClaw (build 11435) and the one downloaded on the owner's computer (b12686) name gemma4 in their
+# llama.dll. Its chat template switches thinking with enable_thinking, off unless asked, as Qwen's does. E2B and E4B are
+# 4.6 and 7.5 billion parameters in all, of which about 2 and 4 billion work for each word (Google's "effective"
+# parameters); the 26B A4B is a mixture of experts, 128 experts of which 8 work at a time. Unsloth publishes the 26B A4B
+# only in its dynamic quants, UD-Q4_K_M and UD-Q6_K: Q4_K_M and Q6_K with some layers kept larger. Every projector here
+# also has a part for sound, which VisionClaw does not use. The abliterated twins are huihui-ai's, converted by
+# mradermacher (for E2B its second version, v2), Apache 2.0 like the rest, as the catalog's rule on twins asks.
+_ADDED.update({
+	"gemma-4-e2b": (("unsloth/gemma-4-E2B-it-GGUF", "0314792d7f1f7e229411f620751375812bb9faf2"),  # gemma4, 4.6B parameters
+		("gemma-4-E2B-it-Q4_K_M.gguf", 3106738272, "740185b21d22ceb83a11c3aa62ad5842ef32c70f6096d756bbee85a1e4ec34b8"),
+		("gemma-4-E2B-it-Q6_K.gguf", 4501721184, "f7b8980ecc1c115898fd8d9a3d421d90becbac984194a44b478669c26815843d"),
+		("mmproj-F16.gguf", 985654080, "140be8d7849741f88c50757d529b84373ee8e27052cc2236855b537f4a8215fa")),
+	"gemma-4-e4b": (("unsloth/gemma-4-E4B-it-GGUF", "bfc15c382204943c3a8fff0c750b94ae2364d7a3"),  # gemma4, 7.5B parameters
+		("gemma-4-E4B-it-Q4_K_M.gguf", 4977171584, "85a896a047553e842f25297ee5b031d64ff30147d9c4af17b1e4b394cd1fab87"),
+		("gemma-4-E4B-it-Q6_K.gguf", 7074929792, "fd83f3ef44d22e00ff0f638753dde9a66a83e8ccf79c11024f47d383c489531b"),
+		("mmproj-F16.gguf", 990372672, "ddf46c21d7078e95338cfc22306b19b276a29a5ad089023449dd54d4b6170a51")),
+	"gemma-4-26b-a4b": (("unsloth/gemma-4-26B-A4B-it-GGUF", "c099eb48e663fd284577b04978a94ffccb261841"),  # gemma4, 26B-A4B
+		("gemma-4-26B-A4B-it-UD-Q4_K_M.gguf", 16947541728, "f2c28b3dc4776931ac6f879e11f203dec637ea0f14267a86ec8f6165f63f293f"),
+		("gemma-4-26B-A4B-it-UD-Q6_K.gguf", 23172478688, "76bf3eee49cca5b076b34a4b575ecd505dabc470512b46f1207b4f9da08385f0"),
+		("mmproj-F16.gguf", 1193058784, "418a6d8723067cd712235facbbc5cba6c8fbbd413fc1292d2aace5a027d5a42f")),
+	"gemma-4-e2b-abliterated": (("mradermacher/Huihui-gemma-4-E2B-it-abliterated-v2-GGUF", "7ca5971a886557c8393d77a649403c5ece3c2b10"),
+		("Huihui-gemma-4-E2B-it-abliterated-v2.Q4_K_M.gguf", 3427874400, "558d20ce7b8bff777c28bb0b15a547d19d1917378de127fdd853e461c5502c74"),
+		("Huihui-gemma-4-E2B-it-abliterated-v2.Q6_K.gguf", 3845340768, "d58c9604501caf56d272f5abc848b18d05970b3ccad3b019eb32df072f1871c0"),
+		("Huihui-gemma-4-E2B-it-abliterated-v2.mmproj-f16.gguf", 985654176, "d392de84bc5502f3d1dfd8b4a611cd12750b200ec06868d7e82c37b81d2078c5")),
+	"gemma-4-e4b-abliterated": (("mradermacher/Huihui-gemma-4-E4B-it-abliterated-GGUF", "580a4a13e9633a0f123befcfab222cfcd9a36b77"),
+		("Huihui-gemma-4-E4B-it-abliterated.Q4_K_M.gguf", 5335286272, "d793116ec11cacac0228e7c907a40e9765969d76dd45708f0f638df008718f87"),
+		("Huihui-gemma-4-E4B-it-abliterated.Q6_K.gguf", 6217257472, "12705d3bdb5130df172b1e47c327fcefba32f9e4314efd48084ae5ce5b9244a1"),
+		("Huihui-gemma-4-E4B-it-abliterated.mmproj-f16.gguf", 990372672, "4bb860a6935408ae23494e2dd39cf43e3169b795af2e33988b6177957c36c7ee")),
+	"gemma-4-26b-a4b-abliterated": (("mradermacher/Huihui-gemma-4-26B-A4B-it-abliterated-GGUF", "ae1e276a2bb2c319c50eecd1efd03dc42315f6e1"),
+		("Huihui-gemma-4-26B-A4B-it-abliterated.Q4_K_M.gguf", 16796011680, "eb75eb4b4bdf22168eb7b05fda8be80071e0bcc9f0e7f9e25768857442a9053f"),
+		("Huihui-gemma-4-26B-A4B-it-abliterated.Q6_K.gguf", 22638395040, "c685e591246810010ccf44c0bb4c68a7f586252490c35a58ac2440a01d617f61"),
+		("Huihui-gemma-4-26B-A4B-it-abliterated.mmproj-f16.gguf", 1193058848, "8ef0d43ca26d7a553b579e28c827e6c86bde96cf0b7b95bc0441c1edde95057f")),
+})
+# The families of models besides Qwen, each with the owner's yes: an entry of one says so (its family), is never suggested
+# or picked by VisionClaw until it is measured and said yes to (suggestable, modelpick), is not in the published list (an
+# older VisionClaw takes only Qwen models), and a fetched list can never add one (checkEntry).
+GEMMA = "gemma"
+OTHER_FAMILIES = (GEMMA,)
+
 
 def _moeFile(key, at, kind="model"):
 	"""One file of an added model: at 1 for its Q4_K_M file, 2 for its Q6_K file, 3 for its vision projector."""
@@ -167,8 +211,11 @@ _Q6_FILES = {
 	"qwen3-14b": _file(*_Q3_14B, "Qwen3-14B-Q6_K.gguf", 12121937248,
 		"ec1f1d1421d7636a23e17645cac6fda39ee4b5f1f11e42eb09238089705ef699"),
 }
-for _key in ("qwen3.5-35b-a3b", "qwen3.6-35b-a3b", "qwen3-vl-30b-a3b", "qwen3-coder-30b-a3b"):
+for _key in ("qwen3.5-35b-a3b", "qwen3.6-35b-a3b", "qwen3-vl-30b-a3b", "qwen3-coder-30b-a3b", "gemma-4-e2b", "gemma-4-e4b",
+		"gemma-4-26b-a4b"):
 	_Q6_FILES[_key] = _file(*_ADDED[_key][0], *_ADDED[_key][2])
+for _key in ("gemma-4-e2b", "gemma-4-e4b", "gemma-4-26b-a4b"):
+	_Q6_FILES[_key + "-coder"] = _Q6_FILES[_key]
 _Q6_FILES["qwen3.5-35b-a3b-coder"] = _Q6_FILES["qwen3.5-35b-a3b"]
 _Q6_FILES["qwen3.6-35b-a3b-coder"] = _Q6_FILES["qwen3.6-35b-a3b"]
 _Q6_FILES["qwen3.5-4b-coder"] = _Q6_FILES["qwen3.5-4b"]
@@ -193,7 +240,8 @@ _Q6_FILES["qwen3.5-9b-coder"] = _Q6_FILES["qwen3.5-9b"]
 # found: the day a model was found on Hugging Face's own lists by the button "Look for newer models" (findMoe), for a
 #   model VisionClaw's makers have not tried. Built-in models have no found.
 # Mixture-of-experts, abliterated and found models are offered, never suggested or picked by VisionClaw (suggestable).
-# The models of one role are listed from the smallest to the largest.
+# family: GEMMA for Gemma 4 by Google (OTHER_FAMILIES); no family for a Qwen model.
+# The models of one role are listed from the smallest to the largest, the Qwen models first and then the Gemma models.
 _Q4_ENTRIES = [
 	{
 		"id": "qwen3.5-0.8b", "quant": Q4, "dir": "qwen3.5-0.8b", "role": VISION, "name": "Qwen3.5 0.8B", "small": True,
@@ -252,6 +300,24 @@ _Q4_ENTRIES = [
 		"small": False, "moe": True, "activeB": 3.0, "totalB": 35.0, "thinking": True, "memoryGb": 22.5,
 		"maxContext": 16384, "licence": "Apache 2.0", "source": _ADDED["qwen3.6-35b-a3b"][0][0],
 		"files": [_moeFile("qwen3.6-35b-a3b", 1), _moeFile("qwen3.6-35b-a3b", 3, "mmproj")],
+	},
+	# Gemma 4 that sees pictures. memoryGb: the files and about 1 GB more for the context and the engine's working memory;
+	# a rough figure, not measured.
+	{
+		"id": "gemma-4-e2b", "quant": Q4, "dir": "gemma-4-e2b", "role": VISION, "name": "Gemma 4 E2B", "small": True,
+		"thinking": True, "memoryGb": 4.8, "maxContext": 16384, "licence": "Apache 2.0", "family": GEMMA,
+		"source": _ADDED["gemma-4-e2b"][0][0], "files": [_moeFile("gemma-4-e2b", 1), _moeFile("gemma-4-e2b", 3, "mmproj")],
+	},
+	{
+		"id": "gemma-4-e4b", "quant": Q4, "dir": "gemma-4-e4b", "role": VISION, "name": "Gemma 4 E4B", "small": False,
+		"thinking": True, "memoryGb": 6.6, "maxContext": 16384, "licence": "Apache 2.0", "family": GEMMA,
+		"source": _ADDED["gemma-4-e4b"][0][0], "files": [_moeFile("gemma-4-e4b", 1), _moeFile("gemma-4-e4b", 3, "mmproj")],
+	},
+	{
+		"id": "gemma-4-26b-a4b", "quant": Q4, "dir": "gemma-4-26b-a4b", "role": VISION, "name": "Gemma 4 26B A4B",
+		"small": False, "moe": True, "activeB": 4.0, "totalB": 26.0, "thinking": True, "memoryGb": 17.9,
+		"maxContext": 16384, "licence": "Apache 2.0", "family": GEMMA, "source": _ADDED["gemma-4-26b-a4b"][0][0],
+		"files": [_moeFile("gemma-4-26b-a4b", 1), _moeFile("gemma-4-26b-a4b", 3, "mmproj")],
 	},
 	{
 		"id": "qwen2.5-coder-0.5b", "quant": Q4, "dir": "qwen2.5-coder-0.5b", "role": CODER, "name": "Qwen2.5 Coder 0.5B",
@@ -320,6 +386,24 @@ _Q4_ENTRIES = [
 		"name": "Qwen3.6 35B A3B, used for coding", "small": False, "moe": True, "activeB": 3.0, "totalB": 35.0,
 		"thinking": True, "memoryGb": 21.6, "maxContext": 32768, "licence": "Apache 2.0",
 		"source": _ADDED["qwen3.6-35b-a3b"][0][0], "files": [_moeFile("qwen3.6-35b-a3b", 1)],
+	},
+	# Gemma 4 used for coding: the same files as the entries that see pictures, without the projector. memoryGb: the file and
+	# about 1 GB (1.5 GB for the mixture of experts) for the context and the engine's working memory; not measured.
+	{
+		"id": "gemma-4-e2b-coder", "quant": Q4, "dir": "gemma-4-e2b", "role": CODER, "name": "Gemma 4 E2B, used for coding",
+		"small": True, "thinking": True, "memoryGb": 3.9, "maxContext": 32768, "licence": "Apache 2.0", "family": GEMMA,
+		"source": _ADDED["gemma-4-e2b"][0][0], "files": [_moeFile("gemma-4-e2b", 1)],
+	},
+	{
+		"id": "gemma-4-e4b-coder", "quant": Q4, "dir": "gemma-4-e4b", "role": CODER, "name": "Gemma 4 E4B, used for coding",
+		"small": False, "thinking": True, "memoryGb": 5.6, "maxContext": 32768, "licence": "Apache 2.0", "family": GEMMA,
+		"source": _ADDED["gemma-4-e4b"][0][0], "files": [_moeFile("gemma-4-e4b", 1)],
+	},
+	{
+		"id": "gemma-4-26b-a4b-coder", "quant": Q4, "dir": "gemma-4-26b-a4b", "role": CODER,
+		"name": "Gemma 4 26B A4B, used for coding", "small": False, "moe": True, "activeB": 4.0, "totalB": 26.0,
+		"thinking": True, "memoryGb": 17.3, "maxContext": 32768, "licence": "Apache 2.0", "family": GEMMA,
+		"source": _ADDED["gemma-4-26b-a4b"][0][0], "files": [_moeFile("gemma-4-26b-a4b", 1)],
 	},
 ]
 
@@ -459,10 +543,17 @@ def _modelOf(entry):
 	return ident
 
 
+def isOtherFamily(entry):
+	"""Whether a model is of another family than Qwen (OTHER_FAMILIES): never suggested or picked by VisionClaw until it
+	is measured and said yes to."""
+	return bool(entry) and entry.get("family") in OTHER_FAMILIES
+
+
 def suggestable(entry):
-	"""Whether VisionClaw may suggest a model by itself: not for hard cases, nothing abliterated and nothing found, and of
-	the mixtures of experts only those measured and said yes to (SUGGESTED_MOE). The user can always choose any of them."""
-	if not entry or isEdge(entry) or isAbliterated(entry) or isFound(entry):
+	"""Whether VisionClaw may suggest a model by itself: not for hard cases, nothing abliterated, nothing found and nothing
+	of another family, and of the mixtures of experts only those measured and said yes to (SUGGESTED_MOE). The user can
+	always choose any of them."""
+	if not entry or isEdge(entry) or isAbliterated(entry) or isFound(entry) or isOtherFamily(entry):
 		return False
 	return not isMoe(entry) or _modelOf(entry) in SUGGESTED_MOE
 
@@ -560,11 +651,17 @@ def checkEntry(raw):
 	publisher, pinned to one revision, with its size and SHA-256."""
 	_need(isinstance(raw, dict), "not an entry")
 	ident, folder = raw.get("id"), raw.get("dir")
-	_need(isinstance(ident, str) and _ID.match(ident), "the id is not a Qwen model's")
-	_need(isinstance(folder, str) and _ID.match(folder), "the folder name is not allowed")
+	# A model of another family (Gemma) only as it is built in: a fetched list can never add one.
+	family = raw.get("family")
+	_need(family is None or (family in OTHER_FAMILIES and any(
+		e["id"] == ident and e.get("family") == family for e in CATALOG)), "a model of another family is only offered built in")
+	pattern = _ID if family is None else re.compile(rf"^{re.escape(family)}[a-z0-9.-]{{1,44}}$")
+	_need(isinstance(ident, str) and pattern.match(ident), "the id is not a Qwen model's")
+	_need(isinstance(folder, str) and pattern.match(folder), "the folder name is not allowed")
 	_need(raw.get("role") in (VISION, CODER), "the role is unknown")
 	name = raw.get("name")
-	_need(isinstance(name, str) and 3 <= len(name) <= 60 and name.isprintable() and "qwen" in name.lower(), "the name is not allowed")
+	_need(isinstance(name, str) and 3 <= len(name) <= 60 and name.isprintable() and (family or "qwen") in name.lower(),
+		"the name is not allowed")
 	_need(raw.get("licence") == LICENCE, "the licence is not Apache 2.0")
 	source = raw.get("source")
 	abliterated = raw.get("abliterated") is True
@@ -613,6 +710,8 @@ def checkEntry(raw):
 	}
 	if raw.get("suggest") is False:
 		entry["suggest"] = False
+	if family is not None:
+		entry["family"] = family
 	if raw.get("edge") is True:
 		entry["edge"] = True
 	if moe:
@@ -898,7 +997,8 @@ def publishedList():
 	and an abliterated model need MOE_VERSION: an older VisionClaw says that it needs a newer one, instead of offering a
 	model it knows nothing about (an older one refuses mradermacher anyway)."""
 	return {"format": LIST_FORMAT, "updated": LIST_UPDATED, "models": [
-		dict(entry, minVersion=MOE_VERSION) if isMoe(entry) or isAbliterated(entry) else dict(entry) for entry in CATALOG]}
+		dict(entry, minVersion=MOE_VERSION) if isMoe(entry) or isAbliterated(entry) else dict(entry) for entry in CATALOG
+		if not isOtherFamily(entry)]}
 
 
 class Catalog:

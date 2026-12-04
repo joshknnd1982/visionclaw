@@ -59,7 +59,8 @@ for at, entry in enumerate(catalog.CATALOG):
 	assert twin.get("suggest", True) == entry.get("suggest", True) and twin.get("edge") == entry.get("edge")
 	assert all("abliterated" in f["name"].lower() for f in twin["files"]), twin["id"]
 	assert abs(twin["memoryGb"] - entry["memoryGb"]) < 1.0, twin["id"]
-assert len(abliterated) == 32 and len(moe) == 24
+# 32 abliterated and 24 mixture-of-experts entries of Qwen models; Gemma 4 (2026-12-04) adds 12 and 8.
+assert len(abliterated) == 44 and len(moe) == 32
 names = [catalog.modelName(e) for e in catalog.models(catalog.CATALOG)]
 assert names.index("Qwen3.5 9B abliterated") == names.index("Qwen3.5 9B") + 1
 # Qwen3.6 35B A3B is in Unsloth's dynamic quants only, which are still its Q4_K_M and Q6_K.
@@ -348,4 +349,35 @@ for ident, rows in measuredOnOwner.items():
 		low, high = fitcheck.wordsRange(byId[ident], where)
 		fitcheck.MEASURED[ident] = saved
 		assert low <= words <= high, (ident, low, words, high)
+# --- Gemma 4 by Google (the owner, 2026-12-04: "Small ones and the MoE") ---
+# E2B, E4B and the 26B A4B mixture of experts, each in both quants, for both jobs, with its abliterated twin; from Unsloth,
+# the twins from mradermacher; never suggested or picked; not in the published list; a fetched list adds none.
+gemma = [e for e in catalog.CATALOG if catalog.isOtherFamily(e)]
+assert len(gemma) == 24 and all(e["family"] == catalog.GEMMA and e["licence"] == "Apache 2.0" for e in gemma)
+for ident in ("gemma-4-e2b", "gemma-4-e4b", "gemma-4-26b-a4b"):
+	for suffix in ("", "-q6k", "-abliterated", "-abliterated-q6k", "-coder", "-coder-q6k", "-abliterated-coder",
+			"-abliterated-coder-q6k"):
+		entry = byId[ident + suffix]
+		assert catalog.quantOf(entry) == ("Q6_K" if suffix.endswith("q6k") else "Q4_K_M"), entry["id"]
+		assert entry["source"].split("/")[0] == ("mradermacher" if "abliterated" in suffix else "unsloth"), entry["id"]
+		assert not catalog.suggestable(entry) and entry["thinking"], entry["id"]
+	assert byId[ident]["role"] == VISION and byId[ident + "-coder"]["role"] == CODER
+	assert byId[ident]["dir"] == byId[ident + "-coder"]["dir"]
+assert byId["gemma-4-26b-a4b"]["moe"] and byId["gemma-4-26b-a4b"]["activeB"] == 4.0 and byId["gemma-4-26b-a4b"]["totalB"] == 26.0
+assert not catalog.isMoe(byId["gemma-4-e2b"]) and byId["gemma-4-e2b"]["small"] and not byId["gemma-4-e4b"]["small"]
+# Listed after the Qwen models of each role, from the smallest to the largest, each twin right after its model.
+visionNames = [catalog.modelName(e) for e in catalog.models(catalog.CATALOG) if e["role"] == VISION]
+assert visionNames[-6:] == ["Gemma 4 E2B", "Gemma 4 E2B abliterated", "Gemma 4 E4B", "Gemma 4 E4B abliterated",
+	"Gemma 4 26B A4B", "Gemma 4 26B A4B abliterated"], visionNames
+# Never suggested, never picked, never in the published list (an older VisionClaw takes only Qwen models).
+for role, memory, card in ((VISION, 64, 24000), (CODER, 64, 24000), (VISION, 8, 0)):
+	assert not catalog.recommend(role, memory, card).startswith("gemma")
+assert not any(m["id"].startswith("gemma") for m in catalog.publishedList()["models"])
+# A fetched list adds no Gemma model that is not built in, and no family that is not known.
+fetched = copy.deepcopy(byId["gemma-4-e4b"])
+fetched.update(id="gemma-4-12b", dir="gemma-4-12b", name="Gemma 4 12B")
+refused(fetched, "a model of another family is only offered built in")
+refused(dict(copy.deepcopy(byId["qwen3.5-9b"]), family="llama"), "a model of another family is only offered built in")
+refused(dict(copy.deepcopy(byId["gemma-4-e4b"]), family=None), "the id is not a Qwen model's")
+
 print("OK")

@@ -32,7 +32,7 @@
 
 import re
 
-from .catalog import CODER, DEFAULT_QUANT, VISION, isAbliterated, isFound, quantOf
+from .catalog import CODER, DEFAULT_QUANT, VISION, isAbliterated, isFound, isOtherFamily, quantOf
 
 MINE, AUTO = "mine", "auto"
 CHOICES = (MINE, AUTO)
@@ -131,7 +131,7 @@ def _usable(entries, installed, role):
 	model and one found on Hugging Face are never picked by VisionClaw: the user chooses those."""
 	return [entry for entry in entries
 		if entry.get("role") == role and entry.get("id") in installed and not entry.get("edge")
-		and not isAbliterated(entry) and not isFound(entry) and "memoryGb" in entry]
+		and not isAbliterated(entry) and not isFound(entry) and not isOtherFamily(entry) and "memoryGb" in entry]
 
 
 def _oneQuant(models, chosen, loaded):
