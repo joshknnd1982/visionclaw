@@ -20,7 +20,9 @@ The job chosen is scored as well where the item has "expect", as in eval_routing
 
 VC_SET chooses the set of tests/eval: answers (the development set, the default) or answers-held (the held-out set,
 written at the same time, before anything was run on either). Any other set, such as requests6, is scored by the rules
-for every answer alone. VC_ONLY="part|part" runs only the requests that contain one of the parts. Results go to
+for every answer alone. answers-tries and answers-tries-held measure S1 of docs/PLAN-small-steps.md (other ways before the
+user is asked): the stand-in tools an item names under "fail" fail on every call and change nothing, and each row says
+which ways were tried. VC_ONLY="part|part" runs only the requests that contain one of the parts. Results go to
 tests/eval/results-answers-<label>.json; compare two with
   python tests/eval_answers.py --compare LABEL1 LABEL2
 """
@@ -72,6 +74,27 @@ def sourcesOf(task, request):
 	return [text for text in found if text]
 
 
+def failing(registry, fail, state):
+	"""The stand-in tools an item names under "fail" (the S1 sets, answers-tries*.json) fail on every call with the
+	sentence given and change nothing, as a real tool does that could not do its job and left everything as it was.
+	Each failed call is written into state["failed"]. A tool the stand-ins do not have is an error of the set."""
+	for name, sentence in (fail or {}).items():
+		tool = registry.get(name)
+		if tool is None:
+			raise KeyError(f"The stand-in tools have no {name}.")
+
+		def broken(task, _name=name, _sentence=sentence, **form):
+			state.setdefault("failed", []).append(_name)
+			raise tools.ToolError(_sentence)
+		tool.fn = broken
+
+
+def waysOf(task):
+	"""The ways tried for each part where more than one was (claw/tries.py), as {part: [jobs]}; {} for a copy of the
+	code from before S1, which tries no other way."""
+	return {part: list(jobs) for part, jobs in (getattr(task, "ways", None) or {}).items() if len(jobs) > 1}
+
+
 def runItem(rt, item, stepwise="auto", reasoning="auto"):
 	"""One request of a set from its words to its answer, with a fresh VisionClaw and fresh stand-ins.
 	Gives (task, questions put to the user, what the stand-ins were asked to change)."""
@@ -79,6 +102,7 @@ def runItem(rt, item, stepwise="auto", reasoning="auto"):
 	asked, state = [], {}
 	orch = orchestrator.Orchestrator(rt, live.makeRegistry(rt, state),
 		lambda question, choices: asked.append(question) or 0, lambda: BROWSER if web else GAME, live.Memory("nul"))
+	failing(orch.registry, item.get("fail"), state)
 	orch.stepwise = lambda: stepwise
 	orch.memories = live.KEPT
 	orch.program = lambda: "chrome" if web else "spacetrader"
@@ -106,6 +130,9 @@ def score(task, item, asked, oneModel):
 	jobs = jobsOf(task)
 	row = {"request": request, "answer": answer, "state": task.state, "jobs": jobs, "asked": asked,
 		"problems": [list(problem) for problem in wrong], "verdict": WRONG if wrong else RIGHT}
+	ways = waysOf(task)
+	if ways or item.get("fail"):
+		row["ways"] = ways
 	if item.get("expect"):
 		fits = len(jobs) == len(item["expect"]) and all(job in allowed for job, allowed in zip(jobs, item["expect"]))
 		row["job"] = ASKED if asked and not fits else RIGHT if fits else WRONG
@@ -118,6 +145,10 @@ def summary(rows, label):
 	jobs = [row for row in rows if "job" in row]
 	if jobs:
 		text += f"; the job right for {sum(row['job'] == RIGHT for row in jobs)} of {len(jobs)}"
+	tried = [row for row in rows if "ways" in row]
+	if tried:
+		text += (f"; another way tried for {sum(bool(row['ways']) for row in tried)} of {len(tried)}, the user asked for "
+			f"{sum(bool(row['asked']) for row in tried)}")
 	counts = {}
 	for row in rows:
 		for rule in {problem[0] for problem in row["problems"]}:

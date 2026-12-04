@@ -49,6 +49,9 @@ TESTS = ("test_speaker.py", "test_busy.py", "test_core.py", "test_one_model.py",
 	# docs/skillschain.md): made-up times, no engine and no model.
 	"test_pace.py",
 	"test_tries.py",
+	# The sets that measure those other ways (tests/eval/answers-tries*.json) and the switch that makes their stand-in
+	# tools fail with everything left as it was; one whole request with a scripted model.
+	"test_eval_tries.py",
 	# What a model is given to read, fit to the model and to the context this computer holds for it (claw/reading.py,
 	# claw/gguf.py; docs/PLAN-small-steps.md, part S2): made-up model files, a stand-in runtime and a scripted model.
 	"test_reading.py",
