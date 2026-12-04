@@ -141,14 +141,21 @@ Read each item's own text in `docs/TESTPLAN.md` for what to say or press; do not
 
 ## The prompt to paste into a new session
 
-Choose the model **Claude Fable 5.2** with thinking effort **high** (Claude Opus 5.5 at high if Fable is not to be had).
-Never max effort. Open the session in the folder `C:\Users\joshk\VisionMate`, not a worktree.
+Recommended: Claude Opus 5.5, thinking effort high (never max).
 
-> Read C:\Users\joshk\VisionMate\CLAUDE.md in full, then C:\Users\joshk\VisionMate\docs\WHERE-WE-ARE.md, then do what
-> "What the next session does" in that file says. Check the state with git before you trust the file. Ask me before you
-> build or install anything in my NVDA, before every item you have me try, and before any commit, push or release. At the
-> end tell me what you found, update docs\WHERE-WE-ARE.md, and print the next prompt whole in the chat, with a
-> recommended Claude model and thinking effort, never max.
+```
+Read CLAUDE.md in full, then docs/WHERE-WE-ARE.md, then docs/PLAN-small-steps.md and the last two sections of
+docs/STATUS.md. Two lines of work are open: the Phase 10 walk-through inside NVDA (its open items are in
+WHERE-WE-ARE), and my plan "one small step, checked, then the next" (docs/PLAN-small-steps.md), where S1 is built and
+S2, S3 and S4 are next. Do S2 first: what a model is given to read must fit the model and its context window
+(claw/reading.py as the plan says), keeping what the smallest models were measured with; every change with a test that
+fails on the old code first. Then S3, the audit. Then S4: I already said yes to measuring with the smallest and the
+largest model on my disk once the code is done (tests/eval_all.py, a frozen copy, before and after). After every change:
+python tests/run_all.py, commit only your own files, push, and when you give me a test build, publish it as a
+pre-release (CLAUDE.md, Releasing, point 6). Ask me before you install anything in my NVDA. When I paste what
+VisionClaw said inside NVDA, tick or fix the item in docs/TESTPLAN.md. At the end, tell me what to do next and give me
+the next prompt in the chat.
+```
 
 ## Keeping this file true
 
