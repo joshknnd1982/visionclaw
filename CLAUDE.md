@@ -223,7 +223,8 @@ keyboard and speech alone.
   `catalog.LIST_UPDATED`, run `python tools/write_models_list.py`, and push `models.json`: every installed copy
   then gets the new models from the button, without a new release. Only Qwen models under Apache 2.0 from the
   publishers in `catalog.PUBLISHERS`, and abliterated ones only from `catalog.ABLITERATED_PUBLISHERS`; anything else
-  needs the owner's yes. Every model added comes with its abliterated twin where one exists in both quants. A model of a new family may need a
+  needs the owner's yes. The one other family is Gemma 4, by his yes of 2026-12-04 (the rule "Gemma 4 by Google is
+  offered too" below). Every model added comes with its abliterated twin where one exists in both quants. A model of a new family may need a
   newer engine: give it `minVersion` in the list, and say so. A fetched list can never widen what may be
   downloaded (`catalog.checkEntry`); keep it that way.
 - **The engine is llama.cpp's server, kept up to date only when the user asks, tested before it is used, and in sync
@@ -371,8 +372,16 @@ keyboard and speech alone.
     computer"): `tries.ways` from how long one question takes here (`pace.Pace.typical`), at least 3, up to 5, fewer where
     each try is slow; the first way counts. Every way runs and is read back as every step is; the user hears each way and
     why the one before did not work, and where none worked the question names the ways tried. The PowerShell jobs keep
-    their own loop and are never another way's (`tries.OWN_TRIES`). Tested with stand-ins and a scripted model
-    (`tests/test_tries.py`); not measured with a real model yet, and not run inside NVDA.
+    their own loop and are never another way's (`tests/test_tries.py`, `tries.OWN_TRIES`). **Where the step that failed
+    only looks, plain code takes the first way that only looks** and no model is asked (`orchestrator._otherChoice`):
+    measured on 2026-12-04 with Qwen3.5 2B and 9B on sets of S1's own, written first (`tests/eval/answers-tries*.json`,
+    whose stand-in tools fail with everything left as it was): more answers right and the user asked less in every run,
+    and on a third set written before this choice was made the same answers right with the user asked about half as
+    often on Automatic. A part that changes something is still chosen by the model. All three sets are spent (the numbers,
+    and the one request it lost on a spent set, are in `docs/STATUS.md`). **A chain's link gets the same other ways**
+    (`orchestrator._linkOtherWay`): a link of a recipe only, where everything is known to be as it was; the other way's
+    steps carry the failed link, so that its check and its slot apply to them and the next link reads what it found. Not
+    run inside NVDA.
   - **What a model reads fits the model and the context this computer holds for it** (`claw/reading.py`, `claw/gguf.py`;
     `docs/PLAN-small-steps.md`, S2, 2026-12-04). Every amount a model is given (a result, what a step found, what was
     found so far, the passages for an answer, the skills' sentences, scratchpad lines, code shown back) is a kind in
@@ -679,7 +688,11 @@ keyboard and speech alone.
   in the page's code: class names made by a tool are shared by unrelated controls (`audit.telling`). A new kind
   of fix goes into `fixruntime.py` and `fixes.py` together, with a case in `tests/test_access.py` that runs the
   generated add-on against the stand-in page. Whatever `fixruntime.py` uses must pass `microaddons.check`
-  (no ctypes, setattr or files) and must never let an error reach NVDA.
+  (no ctypes, setattr or files) and must never let an error reach NVDA. **After its fixes are made, the page or window
+  is read again** (`accesstools.afterFix`, `audit.fixHolds`, `checkedText`; 2026-12-04): each fix is said to hold, not to
+  take, or not to be told, and a name that did not take is tried once more with a rule from another fact fixed in the
+  control's code (`audit.otherRules`: only a rule that finds exactly those controls), checked the same way. Never say a fix
+  worked that this second reading did not show.
 - **No fixed pixel sizes.** Screens differ in size and scaling, and NVDA works in real pixels on each
   monitor. A size that should look the same to the eye is written for a plain screen at 100 percent and
   turned into pixels with `scrolling.pixels(size, scale)`, where the scale comes from `mousetools.scaleAt`;
@@ -1174,6 +1187,12 @@ keyboard and speech alone.
   question, what the user named is looked for elsewhere: a part of Windows, then a program, folder or place of
   Windows by its name (`computer.find`), offered after a question. Nothing found ends the step with "Nothing was
   clicked", never a retry with another item. Words that pick by place ("the second button", "it") are not checked.
+  **A click on a web page that changed nothing is offered the other way, never tried by itself** (2026-12-04;
+  `nvdatools.clickOtherWay`, `readback.otherClickText`): where the page's picture did not change after NVDA's own way (as
+  Enter in browse mode), the user is asked whether to click it with the mouse in its middle, and told that an unchanged
+  picture is no proof that nothing happened, since a second click could do the action twice; with a yes it is clicked and
+  looked at again, and where the mouse changed the picture it comes first on that site from then on (`direct.AppWays`,
+  read back), never in a private place (`windowlearntools.privateReason`).
 - **Smarter planning: what helps the model that chooses is found by plain code and given as a brief**
   (`claw/planning.py`). The owner asked on 2026-11-18 to "combine smart planning python module or modules, plus
   skills, rag, system prompts, memory to greatly enhance the planning", and to use "extra python modules, math
@@ -1462,6 +1481,24 @@ keyboard and speech alone.
     ("Thinking") is left out, because VisionClaw asks most small questions with thinking off; both quants or none; Apache 2.0 only; an architecture the bundled engine does not know (`catalog.ENGINE_ARCHITECTURES`) is
     counted as needing a newer VisionClaw and not offered. When a newer engine is bundled, read its `llama.dll` again
     and bring that list up to date; never from memory. Add found models that were tried to `CATALOG` the usual way.
+- **Gemma 4 by Google is offered too, the small ones and the mixture of experts, never suggested until measured.** The
+  owner said on 2026-12-04, of VisionClaw improving itself, "using the latest llamacpp and local offline qwen and gemma AI
+  models, always deferring to the user's model choice", and, asked which Gemma models, chose "Small ones and the MoE".
+  What follows from it (`claw/catalog.py`):
+  - **Which.** Gemma 4 E2B, E4B and 26B A4B (26B in all, 4B at a time), each in Q4_K_M and Q6_K, for both jobs from one
+    file, from Unsloth (the 26B in its dynamic UD-Q4_K_M and UD-Q6_K), each with its abliterated twin from mradermacher,
+    by the rule that every model comes with its twin. The 12B and 31B dense models are left out: above the 9B cap for
+    everyday dense models. Revisions, sizes and SHA-256 were read from Hugging Face's API on 2026-12-04; the licence,
+    Apache 2.0, on Google's own page, on both publishers' pages and in each file's head; the architecture, `gemma4`, in the
+    `llama.dll` of the engine that comes with VisionClaw (build 11435) and of the owner's (b12686). Read them again before
+    adding another Gemma model, and never from memory.
+  - **A family of its own** (`catalog.GEMMA`, `OTHER_FAMILIES`, `isOtherFamily`): never suggested, recommended or picked
+    (`suggestable`, `modelpick`), labelled "by Google, not yet measured with VisionClaw, not suggested"
+    (`dialogs.modelLabel`), and not in `models.json` (`publishedList`): an older VisionClaw reads only Qwen models. A
+    fetched list can add no Gemma model that is not built in, and no other family (`checkEntry`). Suggest one only after it
+    was measured on the sets like any model and the owner said yes, as for the mixture-of-experts models.
+  - **Not measured**: none was downloaded or run on 2026-12-04. Measure with `tests/eval_all.py` before anything says a
+    Gemma model does well, and on the smallest and the largest, as the rule on adapting to each computer says.
 - **Before a model too heavy for this computer is downloaded or used, the user is told what to expect and asked**
   (`claw/fitcheck.py`, `hardware.diskFacts`, `dialogs.ModelsDialog._heavyOk`). The owner said on 2026-11-21: "if
   visionclaw determines hardware is too minimal, ask user: are you really sure you want to try to use this model? You
@@ -2327,7 +2364,12 @@ keyboard and speech alone.
   - **Nothing is done where it does not fit, and the sentence says what was found** (`verify.typing`, `moved`,
     `focusMoved`), sorted as a refusal (`errors` "refused"), so that the step is not tried again in another form
     (`agent._refused`) and the user is not asked to try it again (`orchestrator._onFailure`). Typing: not on a web page in
-    browse mode (letters move NVDA's reading position; the sentence says Enter on the field or NVDA+Space), not on a
+    browse mode (letters move NVDA's reading position; the sentence says Enter on the field or NVDA+Space, or to name the
+    field), **except where the words name a field of the page** (the owner, 2026-12-04: "Yes, and say so";
+    `verify.fieldWords`, `nvdatools.webField`, `intoFocusMode`): after a question, that field is activated as NVDA's Enter
+    does, NVDA's mode is read again until it is focus mode (else nothing is typed, as a refusal, `verify.NOT_FOCUS_MODE`),
+    the text is typed and read back, and the answer says the field is now in focus mode and that Escape or NVDA+Space
+    goes back (`verify.FOCUS_MODE_TEXT`). Never switch the mode for words that name no field. Not on a
     kind of control where letters press, toggle or choose (`verify.TAKES_NO_TEXT`, unless it says it is editable), not
     on what is read-only or unavailable (a terminal excepted), not into NVDA itself unless a field of it has the focus.
     A list and a tree take letters as a jump to an item, which is a keyboard way of its own, and are not refused.
@@ -2506,8 +2548,15 @@ keyboard and speech alone.
   and fix its own bugs upon user request." What follows from it:
   - **Nothing by itself.** The jobs `own_errors`, `fix_self` and `own_fixes` are chosen only where `diagnose.wish` finds
     them in the user's own words (`planner._NEEDS`, `_SURE`), and every tool refuses without them. Never offer a
-    correction after an error, never read the log at start-up, never let a free plan or `planning.NEXT_WAYS` reach them.
-    The one thing done at start-up is to put in place again a correction the user said yes to.
+    correction after an error by itself, never read the log at start-up, never let a free plan or `planning.NEXT_WAYS`
+    reach them. The one thing done at start-up is to put in place again a correction the user said yes to.
+  - **The same fault of its own, offered once** (the owner, 2026-12-04: "Offer it, once per error"; `diagnose.faultPlace`,
+    `Faults`, `faults.json` in `ownfixes`; `tools.Registry.call` keeps the fault on the task; `orchestrator._ownFault`): a
+    fault inside a tool is counted by its place only (its kind, file and function, never a value or the user's words).
+    Where the same one comes back on a later request, one sentence after the answer says so and gives the words "fix your
+    own bug" (`diagnose.ASK_FIX`): once for that fault, at most once a day, never after a request about VisionClaw's own
+    errors. Nothing is read, explained or corrected until the user asks, and a correction is still asked about
+    (`mustAgree`). Never widen this to an offer after the first fault, or to doing anything by itself.
   - **Plain code reads the log** (`errors`, `lastRequest`, `errorText`); the model that writes code says what went wrong
     (`DIAGNOSE_TASK`, with `prompts.speaking`), said to be the model's and possibly wrong.
   - **A correction is one function**, written by the model that writes code (`FIX_TASK`, with `prompts.coding`), made

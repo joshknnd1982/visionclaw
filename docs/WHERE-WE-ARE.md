@@ -1,6 +1,6 @@
 # Where we are (pick-up file for a new Claude session)
 
-Written 2026-12-03 by the session that made it; brought up to date on 2026-12-04, in the afternoon (S2 to S4). **Read this after `CLAUDE.md`, before anything else.** It exists so
+Written 2026-12-03 by the session that made it; brought up to date on 2026-12-04, in the evening (S1 measured, S5 done). **Read this after `CLAUDE.md`, before anything else.** It exists so
 that a new session, with no memory of the old ones, knows which phase and session we are in and what to do first.
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
@@ -42,6 +42,10 @@ Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticke
     on GitHub as a pre-release; given to the owner to install.
   - `test-2026-12-04e` (S2, S3 and the first two points of S5, built from `3a7cf12`): on GitHub as a pre-release; not yet
     installed.
+  - `test-2026-12-04f` (S1 measured and its first looking way taken by plain code; the rest of S5: deep inspections checked
+    again after a fix, a chain's link given other ways, a web click that changed nothing offered with the mouse, typing
+    into a page's field from browse mode, the same fault of VisionClaw's own offered once, Gemma 4 in the models window):
+    on GitHub as a pre-release; not yet installed.
   - Files in `dist` were found deleted twice on 2026-12-04 (the released file and the test builds; not in the Recycle
     Bin; no other Claude session was running; nothing in VisionClaw or its tests deletes there). Cause not known: ask the
     owner. Upload from the scratch copy, not from `dist`.
@@ -52,8 +56,7 @@ Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticke
   focus is put on the control first (59, passed inside NVDA but for one sentence); the focus said to be elsewhere when it
   was on the control (60: NVDA's `==` wants the very same class, or the focus came late; `focustools.sameControl` and a
   second look).
-  `python tests/run_all.py` passed on 2026-12-04 with all of it, S1 to S3 and the first S5 points included (112 test
-  files).
+  `python tests/run_all.py` passed on 2026-12-04 in the evening with all of it, S1 to S5 included (114 test files).
 - Not fixed on purpose, written in `docs/TESTPLAN.md`: the question to the model still gives the overlay's "edit field"
   marks as "Words read in it by plain code"; changing it changes what a model reads and needs measuring first.
 - `docs/STATUS.md` is long (about 6,900 lines) and its **head is stale** ("Updated 2026-11-23, version 1.22.0"). Its
@@ -69,22 +72,28 @@ Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticke
 The owner asked the same day, during the walk-through, that every small step be checked before the next, that something
 else be tried several times, each checked, before he is asked, and that the context window be taken into account, for
 everything VisionClaw does, without touching NVDA's own code. The plan, with his three choices, is
-`docs/PLAN-small-steps.md`: **S1 is built** (other ways before asking; `claw/tries.py`, `orchestrator._tryOther`; tested
-with stand-ins, not with a real model, not in NVDA). **S2 and S3 were built the same day** (what a model reads, fit to
+`docs/PLAN-small-steps.md`: **S1 is built and measured** (other ways before asking; `claw/tries.py`,
+`orchestrator._tryOther`; measured with Qwen3.5 2B and 9B on three sets of its own, all now spent: more answers right and
+the user asked less; where the step that failed only looks, plain code now takes the first looking way; not in NVDA). **S2 and S3 were built the same day** (what a model reads, fit to
 the model and the context this computer holds for it: `claw/reading.py`, `claw/gguf.py`, `runtime.contextCeiling`,
 `LLM._fitted`; and the audit, which found three things VisionClaw wrote by itself without reading them back, now read
 back: `tests/test_reading.py`, `tests/test_written.py`; not run in NVDA). **S4 is done**: every routing and answer set
 (1,461 requests) before and after, with Qwen3.5 9B (1,361 both times, nothing better or worse) and with Qwen3.5 2B and
 Qwen2.5 Coder 1.5B (1,331 and 1,332, every routing set the same); S1's other ways came into play in none of those requests,
 so S1 still needs a set of its own (`docs/STATUS.md`, the last two sections). **S5** (VisionClaw correcting its own
-mistakes in more places, which he asked for during S2) is planned in the same file, with what was read in the code for
-each point: two points are built (the engine named after a model that starts nowhere; a learned skill or chain set aside
-when the same thing goes wrong twice); the web click (a second click could do an action twice: needs a question), chain
-links (slots), and deep inspections checked again after a fix are not built yet; three points wait for his yes (Gemma
-models in the catalog; VisionClaw offering to correct its own code after the same error of its own; typing in browse
-mode putting the field into focus mode by itself).
+mistakes in more places, which he asked for during S2) is **done**: every point is built with a test that failed on the
+old code (the list, and the parts not built, are in the last section of `docs/STATUS.md`). His three answers of
+2026-12-04: Gemma "Small ones and the MoE" (E2B, E4B, 26B A4B, both quants, with abliterated twins, never suggested,
+**not downloaded or measured**), "Offer it, once per error", and typing in browse mode "Yes, and say so". The weak point
+left: on a spent S1 set the 9B lost "what are the headings on this page"; write a fourth S1 set before changing the order
+of looking ways.
 
 ## The open items of the Phase 10 walk-through (each is a line `- [ ]` in `docs/TESTPLAN.md`)
+
+New on `test-2026-12-04f`, **to be run inside NVDA for the first time** (not yet lines of `docs/TESTPLAN.md`; add them
+when they are run): on a web page in browse mode, "type hello into the search box" (asked first, the field put into focus
+mode, the answer says how to get back); a click on a web page that changes nothing (asked whether to use the mouse); the
+models window lists the Gemma 4 models with "by Google, not yet measured with VisionClaw, not suggested".
 
 Fixed in the code since they were run, **to be run again on a new build** (the owner's yes first):
 
@@ -157,20 +166,19 @@ Read each item's own text in `docs/TESTPLAN.md` for what to say or press; do not
 Recommended: Claude Opus 5.5, thinking effort high (never max).
 
 ```
-Read CLAUDE.md in full, then docs/WHERE-WE-ARE.md, then docs/PLAN-small-steps.md (S1 to S5) and the last four
-sections of docs/STATUS.md. S1 to S4 of my plan "one small step, checked, then the next" are done, and S5 (VisionClaw
-correcting its own mistakes in more places) has two points built. Do next, one at a time, each with a test that fails
-on the old code first: (1) a set of its own for S1, written before anything is run on it, whose stand-in tools fail
-with everything left as it was, then measure S1 with the smallest and the largest model on my disk (I said yes);
-(2) the S5 points that are not built yet: deep inspections checked again after a fix, with the next kind of fix tried
-where a finding is still there; a chain's link given other ways, with its slots; and a web click that changed nothing,
-offered with the mouse after a question. Ask me first about the three S5 points that need my yes (Gemma models in the
-catalog; offering to correct VisionClaw's own code after the same error of its own; typing in browse mode putting the
-field into focus mode by itself), unless I answer them below. The Phase 10 walk-through inside NVDA stays open: when I
-paste what VisionClaw said inside NVDA, tick or fix the item in docs/TESTPLAN.md. After every change: python
-tests/run_all.py, commit only your own files, push, and when you give me a test build, publish it as a pre-release
-(CLAUDE.md, Releasing, point 6). Ask me before you install anything in my NVDA. At the end, tell me what to do next and
-give me the next prompt in the chat.
+Read CLAUDE.md in full, then docs/WHERE-WE-ARE.md, then docs/PLAN-small-steps.md and the last two sections of
+docs/STATUS.md. My plan "one small step, checked, then the next" is done (S1 to S5), apart from what STATUS lists as
+not built. Do next, one at a time: (1) the Phase 10 walk-through inside NVDA on the test build test-2026-12-04f: ask me
+before anything is installed, then walk me through what is new on it first (typing into a page's field in browse mode,
+a web click that changed nothing, the Gemma models in the models window), then the open items of docs/TESTPLAN.md, one
+at a time; when I paste what VisionClaw said, tick the item or fix it with a test that fails on the old code first;
+(2) when I say yes to the downloads, get Gemma 4 E2B and Gemma 4 26B A4B in Q4_K_M and measure them on every routing and
+answer set against Qwen3.5 2B and 9B (tests/eval_all.py, from a frozen copy), then tell me whether any of them should be
+suggested, and change nothing about suggestions without my yes; (3) write a fourth set for S1 before anything is run on
+it, and see whether "what are the headings on this page" needs another order of looking ways. After every change:
+python tests/run_all.py, commit only your own files, push, and when you give me a test build, publish it as a
+pre-release (CLAUDE.md, Releasing, point 6). Ask me before you install anything in my NVDA. At the end, tell me what to
+do next and give me the next prompt in the chat.
 ```
 
 ## Keeping this file true

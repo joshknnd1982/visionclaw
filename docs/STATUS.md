@@ -7072,3 +7072,81 @@ leaves `symtable` out of its library.zip; plain Python has it, so all tests pass
   answers of any of these runs did another way come into play ("tries another way" is in none of them), because the
   stand-in tools do not fail with everything left as it was. Measuring S1 needs a set of its own, written first, whose
   stand-ins fail that way. Routing does not carry steps out, so it cannot show S1 either.
+
+## S1 measured on sets of its own, and the rest of S5 (2026-12-04; docs/PLAN-small-steps.md, S1 and S5)
+
+- **S1's own sets**: `tests/eval/answers-tries.json` (16 requests, to write from) and `answers-tries-held.json` (13, held
+  out), written and committed (`1879e70`) before anything was run on them. Each request names stand-in tools that fail on
+  every call and change nothing (`eval_answers.py`, "fail"), so that another way can come into play. Run with
+  `tests/eval_answers.py` from frozen copies in the scratchpad, `3621e8e` (before S1) and `1879e70` (S1), with the smallest
+  pair on the owner's disk (Qwen3.5 2B with Qwen2.5 Coder 1.5B) and the largest model (Qwen3.5 9B for both jobs), each with
+  one field at a time and on Automatic. The owner said yes to it in the prompt of that day.
+- **Before and after S1** (right answers of 16 and of 13; how often the user was asked):
+  - Qwen3.5 9B, Automatic: 4 to 9 and 2 to 4; asked 12 to 7 and 10 to 7.
+  - Qwen3.5 9B, one field at a time: 4 to 8 and 2 to 4; asked 12 to 3 and 10 to 4.
+  - The 2B pair, Automatic: 4 to 6 and 3 to 3; asked 12 to 9 and 10 to 9.
+  - The 2B pair, one field at a time: 4 to 8 and 3 to 4; asked 12 to 3 and 10 to 5.
+  No set got worse. Before S1 no other way was ever tried; after it, another way was tried for 1 to 9 requests of a set.
+- **The one change made from what the misses showed**: on Automatic, where a model chooses the next way, the user was asked
+  about twice as often as with one field at a time, where plain code takes its first way (the 9B: 7 times against 3 and
+  4). So where the step that failed only looks, plain code takes the first way that only looks and no model is asked
+  (`orchestrator._otherChoice`; `planner.onlyLooks` now counts a tool that is not there as not looking); a part that
+  changes something is still chosen by the model, as before. Cases 9 and 10 in `tests/test_tries.py` (9 failed on the old
+  code).
+- **Measured on a third set, written before that change and held out** (`answers-tries3.json`, 15 requests;
+  `tests/test_eval_tries.py` checks that no request is in two sets), frozen copies `1879e70` and the change: right answers
+  the same in every run (the 9B 8 of 15 on Automatic and 5 with one field at a time, the 2B pair 5 and 3); on Automatic the
+  user was asked about half as often (the 9B 7 to 4, the 2B pair 8 to 4); with one field at a time nothing changed, since
+  plain code already chose there. `answers-tries3.json` is spent for this change.
+- **On the two spent sets, for information only**: the 9B on Automatic 9 to 8 of 16 and 4 to 5 of 13, asked 7 to 4 in
+  both; the 2B pair 6 to 8 and 3 to 5, asked 9 to 4 and 9 to 5. **The weak point**: the 9B lost "what are the headings on
+  this page", where its own choice (reading the page) had been better than plain code's first looking way (looking it up).
+  A rule made from that miss would come from a spent set: write a fourth set before changing the order of looking ways.
+- **A deep inspection is checked again after its fixes** (`claw/audit.py`: `fixHolds`, `otherRules`, `checkedText`;
+  `accesstools.afterFix`, `_readAgain`; `fixruntime.py` gives a page its names as soon as it is loaded): after a fixes
+  add-on is made, the same page or window is read again and plain code says of each fix whether it holds, did not take
+  (a control its rule finds still has no name), or cannot be told (its rule finds nothing there now). Where a name did not
+  take, a rule from another fact fixed in the control's code is tried (an id, an automation id, a control number, a
+  picture's file, class names, the page's own kind of element; only a rule that finds exactly those controls), checked the
+  same way, and the answer says which worked. `tests/test_refix.py` with stand-in pages and windows, failed on the old code.
+- **A chain's link that failed gets S1's other ways** (`orchestrator._linkOtherWay`, `_otherWay(recipe=)`): only a link of a
+  recipe (not one tool alone, not one repeated for a list, not one a rule refused), only where everything is known to be as
+  it was, at most `tries.ways(...)`; the other way's steps carry the failed link, so its check and its slot apply to them,
+  and the next link reads what it found. Section 5b of `tests/test_chain_run.py`, failed on the old code: a PowerShell
+  search that failed, then the search for files found plan.txt and the next link read it, with no question to the user;
+  "Access is denied." gets no other way, and the user is asked.
+- **A click on a web page that changed nothing** (`nvdatools.clickItem`, `clickOtherWay`, `webSiteNow`; `readback.webWays`,
+  `otherClickText`, `firstClickText`): NVDA's own way first, as before. Where the page's picture did not change, the user is
+  asked whether to click it with the mouse instead (the question says that an unchanged picture is no proof that nothing
+  happened); with a yes it is clicked in its middle and looked at again, and where that changed the picture, the mouse
+  comes first on that site from then on (`direct.AppWays`, read back), except in a private place. Never tried without the
+  question. Cases in `tests/test_nvda_stub.py` and `tests/test_readback.py`, failed on the old code.
+- **Typing into a page's field in browse mode** (the owner: "Yes, and say so"; `nvdatools.typeText(asked=)`, `webField`,
+  `intoFocusMode`; `verify.fieldWords`, `FOCUS_MODE_TEXT`, `NOT_FOCUS_MODE`): only where the words name a field of the page
+  ("type hello into the search box"). The user is asked; the field is activated the way NVDA's Enter does; NVDA's mode is
+  read again until it is focus mode; the text is typed and read back; and the answer says the field is now in focus mode
+  and that Escape or NVDA+Space goes back. Where it does not switch, nothing is typed and that is said, as a refusal.
+  Without a named field, browse mode is refused as before, and the sentence now says to name the field. Cases in
+  `tests/test_nvda_stub.py` and `tests/test_verify.py`; the stand-in test failed with the old `typeText` put back for one run.
+- **The same fault of VisionClaw's own, offered once** (the owner: "Offer it, once per error"; `diagnose.faultPlace`,
+  `Faults`, `faults.json` in the folder `ownfixes`; `tools.Registry.call` keeps the fault on the task;
+  `orchestrator._ownFault`): a fault inside a tool is counted by its place (its kind, file and function, never a value).
+  Where the same one comes back on a later request, one sentence after the answer says so and gives the words "fix your own
+  bug": once for that fault, at most once a day, never after a request about VisionClaw's own errors. Nothing is read or
+  corrected until the user asks. `tests/test_diagnose.py` (the sentence comes on the second request only), failed on the
+  old code.
+- **Gemma 4 by Google in the catalog** (the owner: "Small ones and the MoE"; `claw/catalog.py`): E2B, E4B and the 26B A4B
+  mixture of experts (26B in all, 4B at a time), each in Q4_K_M and Q6_K, for both jobs from one file, from Unsloth (the
+  26B in its dynamic UD-Q4_K_M and UD-Q6_K, as for Qwen3.6 35B A3B), each with its abliterated twin from mradermacher
+  (huihui-ai's abliterations), by the standing rule that every model comes with its twin where one exists in both quants:
+  24 entries. Read on the day from Hugging Face's API: revisions, sizes, SHA-256. The licence, Apache 2.0, was read on
+  Google's own page, on both publishers' pages and in each file's head; the architecture, `gemma4`, is named in the
+  `llama.dll` of the engine that comes with VisionClaw (build 11435) and of the owner's (b12686). A family of its own
+  (`catalog.GEMMA`, `OTHER_FAMILIES`, `isOtherFamily`): never suggested or picked, labelled "by Google, not yet measured
+  with VisionClaw, not suggested", not in `models.json` (an older VisionClaw reads only Qwen models), and a fetched list can
+  add no Gemma model that is not built in. `tests/test_moremodels.py` and `tests/test_parts.py`. **Not measured**: none of
+  the 24 was downloaded or run.
+- **Not built**: a learned instruction or memory set aside by the category of what went wrong (they plan no step); the
+  engine answering wrongly after a newer llama.cpp (plain code cannot tell); a part a later learn of a window finds changed
+  marking its fixes to be checked again; a game's or a canvas's fix checked by its picture. None of this has run inside
+  NVDA.

@@ -1100,6 +1100,8 @@ A mixture of experts has many billions of parameters in all, of which only a few
 - Qwen3-VL 30B A3B Instruct, in the vision list.
 - Qwen3-Coder 30B A3B Instruct, in the coder list.
 
+Gemma 4 26B A4B by Google is a mixture of experts too. It has its own section, Gemma models.
+
 Each is about 17 to 22 GB to download in Q4_K_M and 23 to 28 GB in Q6_K, and uses about 19 to 23 GB of memory in Q4_K_M. On a graphics card smaller than that, the engine keeps the experts in your computer's memory and the rest on the card, by itself. A model shared with the processor reads a long request slowly, so an answer can begin many seconds late. Choose a mixture of experts for both jobs, so that it stays loaded. Two large models take turns, and loading one takes a while.
 
 Qwen3.5 35B A3B is suggested where your computer can hold it: a dedicated graphics card, and about 26 GB or more of memory in the computer and on the card together. It is then suggested for both jobs, first in the models window and when you ask which model to use for planning. Asked only about pictures, add-ons or speed, VisionClaw suggests other models. The other mixture-of-experts models are never suggested.
@@ -1109,6 +1111,18 @@ Qwen3.5 35B A3B is suggested where your computer can hold it: a dedicated graphi
 An abliterated model is a model whose habit of refusing requests was removed by its publisher, huihui-ai. The files are converted by mradermacher. Every model in the lists also comes abliterated, in Q4_K_M and Q6_K, including one for hard cases. Each is listed right after the model it comes from, and says "abliterated: refusals taken out, not suggested".
 
 VisionClaw never suggests or picks an abliterated model by itself. You choose it. VisionClaw's own care does not come from the model. Every question before a change, every check of code and every refusal to cut off speech stays, whichever model you choose. Taking out refusals can make a model a little less exact.
+
+### Gemma models
+
+Gemma 4 by Google is offered beside the Qwen models, each in Q4_K_M and Q6_K, in the vision list and, from the same file, in the coder list as "used for coding":
+
+| Model | Q4_K_M download | Q6_K download | Memory, Q4_K_M | Notes |
+|---|---|---|---|---|
+| Gemma 4 E2B | 3.8 | 5.1 | 4.8 | small |
+| Gemma 4 E4B | 5.6 | 7.5 | 6.6 | |
+| Gemma 4 26B A4B | 16.9 | 22.7 | 17.9 | mixture of experts: 26B in all, 4B at a time |
+
+Each also comes abliterated, listed right after it. The licence is Apache 2.0. Each says "by Google, not yet measured with VisionClaw, not suggested". VisionClaw never suggests or picks a Gemma model by itself, and does not say how well one works until it has been measured. You can choose one like any other model. Look for newer models does not add Gemma models.
 
 ### Newer models
 
@@ -1357,6 +1371,8 @@ On a web page, a question about the shop, the company or "here" is read from the
 
 - Follow a link or press a button by name. Following a link needs no question. Pressing a button asks first, because a button can send or buy something.
 - Type into a field. VisionClaw presses Enter if you asked to search or send.
+- Type into a field while you are in browse mode. Name the field, for example "type hello into the search box". VisionClaw asks first, puts that field into focus mode the way Enter does, types, and reads the field again. The answer says that the field is now in focus mode, and that Escape or NVDA+Space takes you back to browse mode. If the field does not go into focus mode, nothing is typed and you are told. If you do not name a field, nothing is typed in browse mode, because letters would move NVDA's reading position.
+- Click something that seems to do nothing. VisionClaw first clicks a link or button the way NVDA does, as Enter does in browse mode. If nothing VisionClaw can see on the page changed, it asks whether to click it with the mouse instead. Say no if the click may have worked somewhere you cannot see, such as a cart, because a second click could do it twice. If the mouse worked, VisionClaw uses the mouse first on that website next time, and says so. It does not remember this on a private page, such as a bank's or a sign-in page.
 
 VisionClaw never types a card number, a security code, an expiry date, a password, a PIN or a social security or bank account number. Put the focus in the field and type it yourself.
 
@@ -3064,6 +3080,10 @@ VisionClaw saves names for each program and each website in the file `labels.jso
 ## Problems and VisionClaw's own log
 
 VisionClaw keeps a log of its own, so that you can find out why something went wrong. NVDA's own log is often switched off; this one does not depend on it. VisionClaw reads this log and corrects its own code only when you ask. It never does either by itself: not after an error, not when it starts, and never as a step a model planned.
+
+### When the same error comes back
+
+When something inside VisionClaw goes wrong in the same place a second time, one sentence after the answer says so, and gives the words to say if you want it looked at: "fix your own bug". You hear this once for each error, and at most once a day. VisionClaw does not read its log or change anything until you ask, and it asks you before any correction is used. It keeps only where the error happened, never what you asked or typed.
 
 ### Asking about errors
 

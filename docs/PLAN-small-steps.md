@@ -52,7 +52,7 @@ What is missing:
 
 ## Parts, one at a time, each with its tests before the next
 
-- [x] **S1. Other ways before asking** (built 2026-12-04; tested with stand-ins and a scripted model in `tests/test_tries.py`, eight cases each seen to fail on the old code where it is new behaviour; not measured with a real model, not run inside NVDA) (`claw/tries.py`, `orchestrator`). After a step failed and its own tries are spent:
+- [x] **S1. Other ways before asking** (built 2026-12-04; tested with stand-ins and a scripted model in `tests/test_tries.py`, each case seen to fail on the old code where it is new behaviour; measured the same day with Qwen3.5 2B and 9B on sets of its own, written first, `tests/eval/answers-tries*.json`: right answers up and the user asked less in every run, the numbers in `docs/STATUS.md`; where the step that failed only looks, plain code takes the first looking way since then; not run inside NVDA) (`claw/tries.py`, `orchestrator`). After a step failed and its own tries are spent:
   plain code sorts the failure (`errors.sort`). `STOP` (a stop, a no, a fault, a refusal, access denied) and `ASK` are as
   before. Otherwise, where nothing changed (the tool only looks, or its read-back found its change not there and
   `step.changed` is empty), another way is tried, checked like every step: `RETRY` the same again after a short wait,
@@ -110,9 +110,11 @@ What is missing:
   memory was read and equals `reading.kvBytes` for all four models (`tests/live_reading.py` and a run on the processor
   alone). **Not measured**: S1's other ways, which came into play in none of these requests (a set of its own is needed,
   written first, whose stand-ins fail with everything left as it was); Qwen3.5 0.8B and the model for hard cases (not on
-  the disk); a computer where the ceiling binds; `tests/live_orchestrator.py` (not run this time; it has requests of its own, with
+  the disk); a computer where the ceiling binds (S1 was measured afterwards on sets of its own; see S1 above); `tests/live_orchestrator.py` (not run this time; it has requests of its own, with
   the stand-in tools the answer sets use); anything inside NVDA.
-- [ ] **S5. VisionClaw corrects its own mistakes in more places** (asked 2026-12-04, during S2). The owner said: "in
+- [x] **S5. VisionClaw corrects its own mistakes in more places** (asked 2026-12-04, during S2; every point below built
+  the same day with a test that failed on the old code, except where it says not built; the details are in
+  `docs/STATUS.md`; none of it run inside NVDA). The owner said: "in
   addition to what is currently being done to make visionclaw even smarter, find other ways to make visionclaw to
   autocorrect its own errors during various tasks, from memory, focus and browse mode, websites, webUI, chrome and
   firefox-based browsers, electron apps, games, scratchpad, skills, skill chains, writing code, addons, agentic tasks,
@@ -124,6 +126,9 @@ What is missing:
   - **Browse mode before typing**: typing into a page's field in browse mode is refused today (`verify.typing`). Where the
     words ask to type into a field that is there, put that field in focus mode the way NVDA's Enter does
     (`gototools`, checked by `passThrough`), then type and read back, and say so; nothing else changes.
+    **Asked on 2026-12-04, the owner chose "Yes, and say so"**: only where the words ask to type into a field that is
+    on the page; the answer says that the field is now in focus mode and how to get back (Escape or NVDA+Space).
+    **Built 2026-12-04** (`nvdatools.typeText(asked=)`, `webField`, `intoFocusMode`; `verify.fieldWords`).
   - **A click on a web page that did nothing**: where the picture and the page did not change, activate the same element
     the way NVDA does (its own action) once, read back again, and say which worked; kept per site as data (as
     `direct.AppWays` keeps it per program), so that the working way comes first next time. Chromium, Firefox and
@@ -132,7 +137,9 @@ What is missing:
     is the real mouse in the element's middle (`Screen.pointOf` brings it into view). A picture that did not change is
     no proof that nothing happened (a button that adds to a cart and shows it elsewhere), and a second click could do
     the action twice: so the other way is offered in a question at that moment, never tried by itself, and kept per site
-    only after it changed something. Not built yet.
+    only after it changed something. **Built 2026-12-04** (`nvdatools.clickOtherWay`, `readback.otherClickText`): asked
+    at that moment, never tried by itself, kept per site only where the mouse changed the picture, never in a private
+    place.
   - **Deep learning, deep inspections and the fixes made from them** (the owner, the same day: "this includes deep
     leanring, deep web inspections and making various accessibility fixes in various ways according to deep learning and
     deep inspection results of websites, apps, windows, controls, various webUI interfaces, games and more"). Today a
@@ -143,13 +150,17 @@ What is missing:
     and say which worked and which did not. What a deep learn of a window found (its parts, unnamed controls, drawn
     controls) feeds the plan of fixes for its program (`appaccess`) as data, and a part a later learn finds changed
     marks the fixes made for it to be checked again. A game's or a canvas's fix (read from the picture) is checked by
-    reading the picture again.
+    reading the picture again. **Built 2026-12-04, in part** (`audit.fixHolds`, `otherRules`, `checkedText`;
+    `accesstools.afterFix`): the page or window read again after its fixes, each fix said to hold, not to take, or not to
+    be told, and a name that did not take tried again by a rule from another fact of the control's code. Not built: a part
+    a later learn finds changed marking its fixes, and a game's or a canvas's fix checked by its picture.
   - **A chain's link that failed**: give it S1's other ways, as a step of a recipe has them (today only a looking link
     is tried once more). **Read in the code on 2026-12-04**: `orchestrator` leaves links out of `_tryOther` (`link is
     None`), and rightly for now: a link hands what it found to the next link through slots (`skillchain.slotValue`,
     `_afterStep`), and the steps of another way (`planner.recipeSteps`) carry no link, so the next link would find
     nothing. To build: the other way's steps carry the failed link, so that its check and its slot apply to them; with a
-    case in `tests/test_chain_run.py` where the next link uses the value the other way found. Not built yet.
+    case in `tests/test_chain_run.py` where the next link uses the value the other way found. **Built 2026-12-04**
+    (`orchestrator._linkOtherWay`, `_otherWay(recipe=)`; section 5b of `tests/test_chain_run.py`).
   - **A learned skill, chain or instruction that keeps failing**: set aside earlier, and say so once, where the same
   category of error comes back with it (trust exists; the category is not used yet). **Built 2026-12-04**: a learned skill
   or chain with which the same thing went wrong twice in a row (`errors.sort`'s first category of the request; not
@@ -168,10 +179,19 @@ What is missing:
   - **Gemma models**: the catalog is all Qwen by the owner's decision of 2026-11-17, and Gemma 4 (E2B, E4B, 12B, a 26B
     mixture of experts with about 4B at work, 31B; its cards on Hugging Face say Apache 2.0, read 2026-12-04, Q4_K_M and
     Q6_K at Unsloth) would need his yes for the family, the sizes and the publisher, the licence read on the day, and the
-    engine's `llama.dll` checked for its architecture (`gemma4`).
+    engine's `llama.dll` checked for its architecture (`gemma4`). **Built 2026-12-04**: 24 entries (each with its
+    abliterated twin from mradermacher, by the standing rule), a family of its own (`catalog.isOtherFamily`), never
+    suggested, not in `models.json`; not downloaded or run.
+    **Asked on 2026-12-04, the owner chose "Small ones and the MoE"**: E2B, E4B and the 26B mixture of experts, both
+    quants, from Unsloth, never suggested until measured; the 12B and the 31B dense models are left out (above the 9B cap
+    for everyday dense models). The licence and the engine's support are read again on the day they are added.
   - **VisionClaw correcting its own code without being asked**: today it does so only when the user asks
     (`claw/diagnose.py`, the rule in `CLAUDE.md`); offering it after the same error of its own comes back is a change to
     that rule and needs the owner's yes.
+    **Asked on 2026-12-04, the owner chose "Offer it, once per error"**: when the same error of VisionClaw's own comes
+    back (the same place in its code, twice), one sentence after the answer offers it, said once for that error and at
+    most once a day; nothing is read or corrected until the user asks in words, and a correction is still asked about.
+    **Built 2026-12-04** (`diagnose.faultPlace`, `Faults`; `orchestrator._ownFault`).
 
 Each part ends with `python tests/run_all.py`, a commit, a push and, where the owner gets a build, a test build as a
 pre-release (`CLAUDE.md`, "Releasing", point 6).
