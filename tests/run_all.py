@@ -48,6 +48,7 @@ TESTS = ("test_speaker.py", "test_busy.py", "test_core.py", "test_one_model.py",
 	# How fast each model really answers on this computer, and the waiting limits plain code makes of it (Phase 9 of
 	# docs/skillschain.md): made-up times, no engine and no model.
 	"test_pace.py",
+	"test_tries.py",
 	# The engine the models run in, llama.cpp, kept up to date, and FFmpeg for it: plain code, then NVDA's side against
 	# stand-ins for GitHub, the engine's programs and the models. Nothing goes online and nothing is run.
 	"test_engines.py", "test_engine_update.py",

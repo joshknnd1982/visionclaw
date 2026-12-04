@@ -37,7 +37,9 @@ Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticke
   (`%APPDATA%\nvda\addons\visionClaw\data\logs\visionclaw.log`) said it started.
 - **Test builds** (version still 1.23.2, each built in a scratch copy):
   - `test-2026-12-04b` (findings 55 to 59): on GitHub as a pre-release; the owner installed it and ran two items on it.
-  - `test-2026-12-04c` (findings 55 to 60): on GitHub as a pre-release; given to the owner to install.
+  - `test-2026-12-04c` (findings 55 to 60): on GitHub as a pre-release.
+  - `test-2026-12-04d` (also part S1 of `docs/PLAN-small-steps.md`: other ways, each checked, before the user is asked):
+    on GitHub as a pre-release; given to the owner to install.
   - Files in `dist` were found deleted twice on 2026-12-04 (the released file and the test builds; not in the Recycle
     Bin; no other Claude session was running; nothing in VisionClaw or its tests deletes there). Cause not known: ask the
     owner. Upload from the scratch copy, not from `dist`.
@@ -48,7 +50,7 @@ Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticke
   focus is put on the control first (59, passed inside NVDA but for one sentence); the focus said to be elsewhere when it
   was on the control (60: NVDA's `==` wants the very same class, or the focus came late; `focustools.sameControl` and a
   second look).
-  `python tests/run_all.py` passed on 2026-12-04 with all of it (109 test files).
+  `python tests/run_all.py` passed on 2026-12-04 with all of it, S1 included (110 test files).
 - Not fixed on purpose, written in `docs/TESTPLAN.md`: the question to the model still gives the overlay's "edit field"
   marks as "Words read in it by plain code"; changing it changes what a model reads and needs measuring first.
 - `docs/STATUS.md` is long (about 6,900 lines) and its **head is stale** ("Updated 2026-11-23, version 1.22.0"). Its
@@ -58,6 +60,16 @@ Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticke
   10 open (a count of `- [x]` and `- [ ]` lines on 2026-12-04, after finding 58's line was ticked and the equalizer line
   rewritten for finding 59). The sections before it, for the older features (about 520 items by the same count), have mostly not been
   walked item by item: that is item 3.5.
+
+## A second line of work, started 2026-12-04: one small step, checked, then the next
+
+The owner asked the same day, during the walk-through, that every small step be checked before the next, that something
+else be tried several times, each checked, before he is asked, and that the context window be taken into account, for
+everything VisionClaw does, without touching NVDA's own code. The plan, with his three choices, is
+`docs/PLAN-small-steps.md`: **S1 is built** (other ways before asking; `claw/tries.py`, `orchestrator._tryOther`; tested
+with stand-ins, not with a real model, not in NVDA); **S2** (what a model reads, fit to the model and its context window),
+**S3** (the audit across web, browse and focus mode, the fixes, window learning, memories and scratchpads) and **S4**
+(measured with the smallest and the largest model on his disk; he said yes to running it once the code is done) are next.
 
 ## The open items of the Phase 10 walk-through (each is a line `- [ ]` in `docs/TESTPLAN.md`)
 

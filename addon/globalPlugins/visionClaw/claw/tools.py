@@ -312,7 +312,9 @@ class Registry:
 		said = result.text if isinstance(result, Result) else ("" if result is None else str(result))
 		agrees, found = self._lookAgain(task, tool, {f: form[f] for f in tool.fields}, said)
 		if not agrees:
-			self._keep(task, Result(found, dict(result.data) if isinstance(result, Result) else None))
+			# The read-back found the change not there: everything is as it was, and another way may be tried by itself
+			# (claw/tries.py, AS_IT_WAS).
+			self._keep(task, Result(found, dict(result.data if isinstance(result, Result) else {}, asItWas=True)))
 			return False, found
 		if found:
 			said = f"{said} {found}".strip()

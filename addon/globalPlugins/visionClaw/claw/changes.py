@@ -35,6 +35,9 @@ class ChangeLog:
 		self._path = path
 		self._lock = threading.Lock()
 		self._changes = None
+		# How many changes were put on the list while NVDA runs: the list keeps only the last MAX_CHANGES, so its length
+		# does not say whether a step put one there (claw/tries.py).
+		self.made = 0
 
 	def _load(self):
 		if self._changes is None:
@@ -70,6 +73,7 @@ class ChangeLog:
 			for name, value in (more or {}).items():
 				entry.setdefault(name, value)
 			changes.append(entry)
+			self.made += 1
 			del changes[:-MAX_CHANGES]
 			self._save()
 			return dict(entry)

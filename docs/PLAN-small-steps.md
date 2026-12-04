@@ -52,7 +52,7 @@ What is missing:
 
 ## Parts, one at a time, each with its tests before the next
 
-- [ ] **S1. Other ways before asking** (`claw/tries.py`, `orchestrator`). After a step failed and its own tries are spent:
+- [x] **S1. Other ways before asking** (built 2026-12-04; tested with stand-ins and a scripted model in `tests/test_tries.py`, eight cases each seen to fail on the old code where it is new behaviour; not measured with a real model, not run inside NVDA) (`claw/tries.py`, `orchestrator`). After a step failed and its own tries are spent:
   plain code sorts the failure (`errors.sort`). `STOP` (a stop, a no, a fault, a refusal, access denied) and `ASK` are as
   before. Otherwise, where nothing changed (the tool only looks, or its read-back found its change not there and
   `step.changed` is empty), another way is tried, checked like every step: `RETRY` the same again after a short wait,

@@ -6966,3 +6966,25 @@ leaves `symtable` out of its library.zip; plain Python has it, so all tests pass
 - Files in `dist` were found deleted twice that morning (the released 1.23.2 file and the test builds), not in the
   Recycle Bin, with no other Claude session running and nothing in VisionClaw or its tests that deletes there. Cause not
   known.
+
+## Other ways, each checked, before the user is asked (2026-12-04; docs/PLAN-small-steps.md, S1)
+
+- **What the owner asked**, the same day, during the walk-through: a small step, then a check that it really worked, then the
+  next; where it did not work, something else several times, each checked, before the user is asked; the context window
+  taken into account; for everything VisionClaw does, without touching NVDA's own code. His three choices: another way by
+  itself only where everything is known to be as it was; how many ways by the model and the computer (3 to 5); the real
+  models measured when the code is done. The plan, with what was there already and what was missing, is
+  `docs/PLAN-small-steps.md`.
+- **Built (S1)**: `claw/tries.py` (how many ways, what comes after a failure from `errors.sort`, whether everything was
+  left as it was, which jobs may be another way, the words for the question) and `orchestrator._tryOther`, called before
+  the user is asked about a failed step of a recipe. Another way is a job the part's own words point to
+  (`planner.hinted`) and not tried for it; a model chooses in one small form with "none", the very smallest get plain
+  code's first. A read-back that found its change not there is marked (`tools.Registry.call`, `asItWas`); the list of
+  changes counts what it was given (`ChangeLog.made`), handed to the orchestrator by the add-on (`changesMade`). A step of
+  another way that ran is never run again, and the question to the user names the ways tried.
+- **Tested**: `tests/test_tries.py` (in `run_all.py`): the plain code, and eight whole requests with stand-in tools and a
+  scripted model (another way that works without a question; "none"; no evidence that nothing changed; a change put on
+  the list; the very smallest model; every way failing within 3 ways where each question is slow, the question naming
+  them; something busy tried once more; busy without evidence). The first whole request failed on the code before (the
+  user was asked at once). **Not measured with a real model, not run inside NVDA.** S2 (what a model reads, fit to the
+  model and its context window), S3 (the audit) and S4 (measuring) are not done.

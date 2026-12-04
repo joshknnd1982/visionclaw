@@ -802,6 +802,9 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		# How requests went with each model on this computer: the user's own review of a model (claw/advice.py).
 		self.orchestrator.outcomes = planning.Outcomes(os.path.join(DATA_DIR, "models-went.json"))
 		self.orchestrator.facts = self._clawFacts
+		# How many changes were put on the list of changes: another way is tried by itself only where a failed step put
+		# nothing there (claw/tries.py).
+		self.orchestrator.changesMade = lambda: self.changes.made
 		self.orchestrator.understanding = self.understanding
 		# The names of where the user is, whose words count as known when a request typed in a hurry is read.
 		self.orchestrator.wordsHere = lambda: spellingtools.wordsHere(self)

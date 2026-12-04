@@ -15,6 +15,7 @@ import time
 from . import agent, consensus, debuglog, followups, lookup, pageview, planner, planning, policy, prompts, shapes
 from . import corrections, curator, diagnose, nvdalog, scratchpad, sentences, skilllog, understand, worksheet
 from . import busy, errors, landing, pace, skillchain
+from . import tries
 from . import spelling
 from . import infront
 from . import learned as learnedModule
@@ -190,6 +191,10 @@ class Orchestrator:
 		self.skills = None
 		# facts() gives where the user is as plain facts for the router (router.WEB and so on); set by the add-on.
 		self.facts = lambda: {}
+		# changesMade() gives how many changes have been put on the list of changes (claw/changes.py, ChangeLog.made), or
+		# None where it cannot be told; set by the add-on. Another way is tried by itself only where a failed step put
+		# nothing there (claw/tries.py).
+		self.changesMade = lambda: None
 		# here(facts) gives where the user is for the scope of skills (claw/scope.py): the program and its kind, the
 		# window, the control. Set by the add-on; without it only what the router's facts say is known.
 		self.here = None
@@ -2038,6 +2043,10 @@ class Orchestrator:
 			step = steps[index]
 			if step.tool == ANSWER:
 				break  # always last; written by _answer
+			# A step of another way that was run already (_tryOther) is not run again, whatever came of it.
+			if getattr(step, "tryingStep", False) and step.status != taskModule.PENDING:
+				index += 1
+				continue
 			# A step of a chain's link (claw/skillchain.py) whose link was settled without it: left out by a guard, a
 			# no, a condition, or because what it depends on was not done.
 			link = getattr(step, "link", None)
@@ -2083,6 +2092,7 @@ class Orchestrator:
 			else:
 				self._linkEvent(task, link, step)
 			logged = self._logMark()
+			step.changesBefore = self._changesMade()
 			worked = agent.runStep(llm, task, self.registry, request, steps, index, params, self.lead, self.other)
 			self._logged(task, step, worked, logged)
 			if link is not None and stop is None:
@@ -2102,6 +2112,21 @@ class Orchestrator:
 				task.emit(taskModule.DETAIL, f"That way did not work: {uncut(step.result)}")
 				index += 1
 				continue
+			if not worked and getattr(task, "tryingOther", False):
+				# A step of another way (_tryOther) that did not work: the way that tries other ways decides what comes
+				# next, and the user is asked, if at all, only once, there.
+				index += 1
+				continue
+			if not worked and link is None:
+				# Before the user is asked: the same again after a short wait, or another way, each checked as every step
+				# is, where plain code knows that everything was left as it was (claw/tries.py; the owner, 2026-12-04).
+				way = self._tryOther(llm, task, request, params, index)
+				if way == tries.AGAIN:
+					step.status = taskModule.PENDING
+					continue
+				if way:
+					index = way
+					continue
 			if not worked:
 				choice = self._onFailure(task, step)
 				if choice == RETRY:
@@ -2296,6 +2321,117 @@ class Orchestrator:
 					old.replaced = False
 			index += 1
 
+	def _changesMade(self):
+		try:
+			return self.changesMade()
+		except Exception:
+			return None
+
+	def _usual(self):
+		"""How long one question to the model that chooses takes here, in seconds (claw/pace.py), or None."""
+		try:
+			return self.runtime.pace.typical(self.runtime.paceKey(self.lead))
+		except Exception:
+			return None
+
+	def _tryOther(self, llm, task, request, params, index):
+		"""After a step of a recipe failed and its own tries are spent: the same again after a short wait (tries.AGAIN),
+		or other ways for its part, one after another, each run and read back as every step is, until one works or
+		tries.ways allows no more. Only where plain code knows that everything was left as it was (tries.asItWas), and
+		never after a stop, a no, a fault or a refusal (tries.after). Returns tries.AGAIN, the index after the way that
+		worked, or None: then the user is asked, as before, and told which ways were tried. A fault here is no fault of
+		the request: the user is asked."""
+		step = task.steps[index]
+		if not step.recipe or getattr(step, "refused", False):
+			return None
+		ways = getattr(task, "ways", None)
+		if ways is None:
+			ways = task.ways = {}
+		tried = ways.setdefault(step.part, [step.recipe])
+		allowed = tries.ways(self._usual())
+		failed = step
+		while True:
+			task.check()
+			try:
+				tool = self.registry.get(failed.tool)
+				nextOne = tries.after(failed.result)
+				leftAsItWas = tries.asItWas(failed.result, getattr(failed, "data", None), tool.looks and not tool.changes,
+					getattr(failed, "changesBefore", None), self._changesMade())
+				if nextOne is None or not leftAsItWas or len(tried) >= allowed:
+					debuglog.log("tries", (
+						f"{step.part!r}: {failed.tool} did not work ({failed.result!r}); no other way: next "
+						f"{nextOne}, left as it was {leftAsItWas}, ways {tried} of {allowed}."))
+					break
+				if nextOne == tries.AGAIN and failed is step and not getattr(step, "again", False):
+					step.again = True
+					tried.append(step.recipe)
+					task.emit(taskModule.TALK, (
+						f"That did not work: {uncut(step.result)} It may pass by itself, so VisionClaw waits a moment and "
+						"tries the same again."))
+					if not errors.pause(task.cancel, tries.AGAIN_WAIT):
+						task.check()
+					return tries.AGAIN
+				options = tries.candidates(planner.hint(step.part), tried, planner.hinted(step.part), list(
+					planner.available(self.registry)))
+				chosen = self._otherChoice(llm, task, step, options, tried) if options else None
+			except (taskModule.Cancelled, ModelMissing, EngineError):
+				raise
+			except LLMError as e:
+				debuglog.log("tries", f"{step.part!r}: the other way could not be chosen: {e}")
+				break
+			except Exception as e:
+				if type(e).__name__ in ("Cancelled", "Declined"):
+					raise
+				debuglog.error("tries", "Another way could not be chosen", e)
+				break
+			if chosen is None:
+				break
+			tried.append(chosen)
+			task.emit(taskModule.TALK, (
+				f"That way did not work: {uncut(failed.result)} VisionClaw tries another way: {planner.label(chosen)}."))
+			debuglog.log("tries", f"{step.part!r}: {failed.tool} did not work ({failed.result!r}); next: {chosen}.")
+			new = planner.recipeSteps(chosen, step.part, self.registry)
+			# Right after the step, and after the other ways already tried for it.
+			at = index + 1
+			while at < len(task.steps) and getattr(task.steps[at], "tryingStep", False):
+				at += 1
+			for one in new:
+				one.tryingStep = True
+			task.steps[at:at] = new
+			task.tryingOther = True
+			try:
+				self._runSteps(llm, task, request, params, start=at, stop=at + len(new))
+			finally:
+				task.tryingOther = False
+			if all(one.status == taskModule.STEP_DONE for one in new):
+				step.replaced = True
+				# The steps of the way that did not work, after the one that failed, are not run.
+				for one in task.steps[at + len(new):]:
+					if one.part == step.part and one.recipe == step.recipe and one.tool != ANSWER:
+						one.status, one.result, one.replaced = taskModule.SKIPPED, "Another way did it.", True
+				task.tried = getattr(task, "tried", [])
+				task.tried.append((step.part, tried[0], chosen))
+				task.emit(taskModule.DETAIL, "That way worked.")
+				return at + len(new)
+			for one in new:
+				one.replaced = True
+			failed = next((one for one in new if one.status == taskModule.STEP_FAILED), new[-1])
+			if failed.status != taskModule.STEP_FAILED:
+				break
+		step.waysTried = [planner.label(name) for name in tried]
+		return None
+
+	def _otherChoice(self, llm, task, step, options, tried):
+		"""Which other way to try for a part, among the jobs its words point to and that were not tried: one of the very
+		smallest models is not asked, and plain code takes the first; any other model chooses in one small form, where it
+		may say that none fits. No example, and what did not work is said in general words."""
+		if self._smallLead():
+			return options[0]
+		note = "These ways were tried for it and did not work: " + "; ".join(planner.label(name) for name in tried) + "."
+		chosen = planner._choose(llm, self.lead, step.part, "", planner.available(self.registry), options,
+			planner.OTHER, note)
+		return chosen if chosen in options else None
+
 	def _hasOtherWay(self, task, step):
 		"""Whether another way that only looks is kept for a step's part, and the step itself only looks."""
 		way = getattr(step, "otherWay", None)
@@ -2317,8 +2453,10 @@ class Orchestrator:
 			task.emit(taskModule.DETAIL, "That is refused by one of VisionClaw's own rules, so it is not tried again.")
 			return SKIP
 		task.setState(taskModule.WAITING, f"A step did not work: {step.title}. Waiting for your choice.")
+		ways = tries.triedText(getattr(step, "waysTried", ()))
 		question = (
-			f"This step did not work: {step.title}. The problem: {uncut(step.result)} What should VisionClaw do?"
+			f"This step did not work: {step.title}. The problem: {uncut(step.result)} "
+			+ (f"{ways} " if ways else "") + "What should VisionClaw do?"
 		)
 		choice = self._asking(task)(question, ["Skip this step and go on", "Try this step again", "Stop the task"])
 		task.check()

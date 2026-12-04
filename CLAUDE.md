@@ -353,6 +353,23 @@ keyboard and speech alone.
     "No stray files, and which tools have no read-back" ("Read-back made part of the code"). A new tool that changes
     something declares its look from the start, with a case in its test that fails without it; never put a tool on
     `PENDING` again, and never declare a kind for a tool that does not look in every branch.
+  - **Other ways, each checked, before the user is asked** (`claw/tries.py`, `orchestrator._tryOther`; the plan is
+    `docs/PLAN-small-steps.md`). The owner said on 2026-12-04: "visionclaw must verify that each little step that the
+    model did actually works and does what it must do before it moves onto the next step, if not, the model must try
+    something else several times before asking the user what to do, and each time, test, verify". After a step of a
+    recipe failed and its own tries are spent, what went wrong is sorted by plain code (`errors.sort`): a stop, a no, a
+    fault, a refusal, access denied and a time-out are never tried again by themselves; something busy is tried once more
+    after a short wait (`tries.AGAIN`); anything else gets another way, a job the part's own words point to
+    (`planner.hinted`) and not tried for it, chosen by a model in one small form with "none", or by plain code for the
+    very smallest models. **Only where everything is known to be as it was** (his choice, "Yes, if nothing changed"):
+    the tool only looks, or nothing was put on the list of changes while it ran (`ChangeLog.made`) and its read-back found
+    its change not there (`tools.Registry.call` marks `asItWas`) or its own sentence says nothing was changed
+    (`tries._AS_IT_WAS`, kept narrow). **How many ways** follows the model and the computer (his choice, "By model and
+    computer"): `tries.ways` from how long one question takes here (`pace.Pace.typical`), at least 3, up to 5, fewer where
+    each try is slow; the first way counts. Every way runs and is read back as every step is; the user hears each way and
+    why the one before did not work, and where none worked the question names the ways tried. The PowerShell jobs keep
+    their own loop and are never another way's (`tries.OWN_TRIES`). Tested with stand-ins and a scripted model
+    (`tests/test_tries.py`); not measured with a real model yet, and not run inside NVDA.
   - **Code is written one small snippet at a time.** One piece (a key command, an event, one method, one function,
     one block of a frame plain code wrote) is written, then checked (it parses, passes the safety check, the program's
     own check, runs against the stand-ins), then the next is written; the whole is checked again at the end. A piece
