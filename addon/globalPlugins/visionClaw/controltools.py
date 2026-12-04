@@ -744,6 +744,9 @@ def register(add, plugin, text, onMain, confirm, screen):
 				landed = focustools.focusOn(found[0]["obj"], onMain, getattr(task, "cancel", None))
 			said = setKnown(task, wish, found[0], where)
 			task.items = None
+			# The focus may have come after focusOn stopped waiting (finding 60): looked at again before it is said.
+			if not landed:
+				landed = focustools.isFocusNow(found[0]["obj"], onMain)
 			if not landed and not any(told in said for told in _FOCUS_TOLD):
 				# Said once: where setKnown had to put the focus there itself, its sentence says already where the focus is
 				# (found inside NVDA on 2026-12-04: "could not put the focus on it" was followed by "The focus could not be put

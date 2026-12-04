@@ -129,17 +129,39 @@ def openSettingsAt(dialogClass, panelClass, find, cancel=None):
 	return result["ok"]
 
 
+def sameControl(obj, other):
+	"""Whether two objects are one control: the same window, kind, name and place. NVDA's own == also wants the very same
+	class (NVDA 2026.3.1, NVDAObjects/__init__.py, NVDAObject.__eq__), which the object VisionClaw made from a control's window
+	and the object of NVDA's focus event for it need not have: found inside NVDA on 2026-12-04 (finding 60), when the focus
+	was on the check box "Enable equalizer" and VisionClaw said it could not be put there. Plain logic; never a fault."""
+	try:
+		handle = getattr(obj, "windowHandle", None)
+		return bool(handle) and bool(obj.name) and handle == getattr(other, "windowHandle", None) \
+			and obj.role == other.role and obj.name == other.name and obj.location == other.location
+	except Exception:
+		return False
+
+
 def isFocus(obj, focus):
 	"""Whether NVDA's focus is the object, or inside it (a combo box's own edit field, a list's item). Plain logic."""
 	try:
 		current, depth = focus, 0
 		while current is not None and depth < 4:
-			if current == obj:
+			if current == obj or sameControl(obj, current):
 				return True
 			current, depth = current.parent, depth + 1
 	except Exception:
 		return False
 	return False
+
+
+def isFocusNow(obj, onMain):
+	"""Whether NVDA's focus is on the object now, without moving it. False where it cannot be told. Worker thread."""
+	import api
+	try:
+		return bool(onMain(lambda: isFocus(obj, api.getFocusObject())))
+	except Exception:
+		return False
 
 
 def focusOn(obj, onMain, cancel=None, seconds=FOCUS_SECONDS):

@@ -6943,3 +6943,26 @@ leaves `symtable` out of its library.zip; plain Python has it, so all tests pass
     `dist/VisionClaw-1.23.2-test-2026-12-04b.nvda-addon`, checked to hold findings 57, 58 and 59; not run inside NVDA yet.
     The pick rule of finding 57 (the name that is the words exactly wins among equals of one kind) is kept; it no longer
     decides this case.
+
+## Inside NVDA, 2026-12-04, later: the test build 04b; finding 60; test builds on GitHub
+
+- **The owner's rule**: "from now on: when you make new changes and give me test versions, push all that to my github
+  too." Written into `CLAUDE.md` ("Releasing", point 6). The walk-through's fixes of findings 55 to 59 were committed as
+  `e76a8b1` and pushed, and the test build 04b published as the pre-release `test-2026-12-04b`. A tag `test-...` never
+  matches `updates._TAG`, checked with `updates.newest` on a made-up list: no update is offered; 1.23.2 stays Latest.
+- **On the test build 04b**, run by the owner: "set the encoding to klingon in this program" in Notepad's Save as passed
+  again (finding 58). "turn on the equalizer in this program", from the page General: "Enable equalizer, on the page ReLoq
+  C, was off and is now on. The focus could not be put on it; it is on Enable equalizer check box." and the user was on
+  that check box. The control was right (finding 59); the sentence was wrong.
+- **Finding 60**: `focustools.focusOn` found no focus on the check box though the focus was there a moment later. NVDA's
+  `NVDAObject.__eq__` (NVDA 2026.3.1, `NVDAObjects/__init__.py`) is False for objects of different classes, and the object
+  VisionClaw made from the check box's window (`controltools._objectOf`) need not have the class of the object of NVDA's
+  focus event; or the focus came after the 0.8 seconds of waiting. Which one it was is not known. Both are covered:
+  `focustools.sameControl` takes two objects as one control where the window handle, kind, name and place are the same
+  (a control with a name only), `isFocus` uses it, and `controltools` looks again (`focustools.isFocusNow`) before it
+  says where the focus is. A case in `tests/test_nvda_stub.py` for each (a twin object as the focus; the focus arriving
+  after the wait) fails on the old code with the sentence heard. `python tests/run_all.py` passes (109 files). Built as the
+  test build 04c and published as the pre-release `test-2026-12-04c`; not run inside NVDA yet.
+- Files in `dist` were found deleted twice that morning (the released 1.23.2 file and the test builds), not in the
+  Recycle Bin, with no other Claude session running and nothing in VisionClaw or its tests that deletes there. Cause not
+  known.

@@ -4480,6 +4480,15 @@ Run `python tests/run_all.py` before every commit. Compile every add-on file wit
 5. Installed copies find a release through `claw/updates.py`. For that the tag must be `v` and the version in
    numbers, the release must not be a draft, and it must carry `VisionClaw-<version>.nvda-addon`. Put what is
    new under a heading that begins "New in": that part is read out to users who are offered the version.
+6. **Every change and every test build goes to GitHub.** The owner said on 2026-12-04: "from now on: when you make new
+   changes and give me test versions, push all that to my github too." So when a session gives him a test build: run
+   `python tests/run_all.py`, commit only that session's own files, push to `origin main`, and publish the build as a
+   **pre-release** (`gh release create test-<date><letter> --repo joshknnd1982/visionclaw --prerelease --latest=false
+   --target <full commit SHA>`), its file named `VisionClaw-<version>-test-<date><letter>.nvda-addon`, its notes saying in
+   plain words that it is no release, what is in it and what ran inside NVDA. A test build keeps the version it was built
+   at, in a scratch copy. Its tag never begins with `v`, so `updates.newest` never offers it to anyone
+   (`updates._TAG`); never mark one Latest. Upload from the scratch copy: on 2026-12-04 files in `dist` were twice found
+   deleted, cause not known.
 
 ## Credits that must stay
 

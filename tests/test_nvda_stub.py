@@ -5868,6 +5868,27 @@ assert not worked and result.startswith("Enable equalizer is a control that is o
 selfRead.shown, focusNow[0] = "General", selfRead.controls["General"][0]
 worked, result = registry.call(taskModule.Task("x"), "set_control", {"asked": "turn on the equalizer in this program"})
 assert worked and result == "Enable equalizer, on the page ReLoq C, was off and is now on." and focusNow[0] is enableEqualizer, result
+# Finding 60 (inside NVDA on 2026-12-04, the test build 04b): "turn on the equalizer in this program" turned it on and the
+# user was on it, yet VisionClaw said "The focus could not be put on it; it is on Enable equalizer check box." NVDA's focus
+# was an object of its own for the same check box (NVDA's == also wants the very same class), or it came after the wait.
+# Neither is said to be the focus elsewhere.
+twin = Ctl("Enable equalizer", "CHECKBOX")
+enableEqualizer.windowHandle = twin.windowHandle = 5501
+enableEqualizer.setFocus = lambda: (focused.append("Enable equalizer"), focusNow.__setitem__(0, twin))
+for late in (False, True):
+	if late:
+		realAction = enableEqualizer.doAction
+		enableEqualizer.setFocus = lambda: focused.append("Enable equalizer")
+
+		def lateAction():
+			realAction()
+			focusNow[0] = enableEqualizer
+		enableEqualizer.doAction = lateAction
+	enableEqualizer.states = []
+	selfRead.shown, focusNow[0] = "General", selfRead.controls["General"][0]
+	worked, result = registry.call(taskModule.Task("x"), "set_control", {"asked": "turn on the equalizer in this program"})
+	assert worked and result == "Enable equalizer, on the page ReLoq C, was off and is now on.", (late, result)
+del enableEqualizer.setFocus, enableEqualizer.doAction, enableEqualizer.windowHandle
 # Two that fit equally on another page: the user is asked which one, on that page, with the focus on the first of them, not
 # on a control of a page no longer shown.
 selfRead.shown, focusNow[0] = "General", selfRead.controls["General"][0]

@@ -1512,7 +1512,13 @@ that was not run is listed as not run, with why. Models: Qwen3.5 9B for both job
       General's hidden NVDA Language box. Failed. Finding 59, fixed the same day with tests that fail on the old code: a line
       of text, a heading, a group or a pane is no control to set (controls.NOT_SET); a control found on another page takes
       the focus before anything is asked or pressed; where the focus could not be put is said once. The test's page now
-      copies ReLoq C's real one; finding 57's test had made "Equalizer" a combo box. Not run on a build yet.)
+      copies ReLoq C's real one; finding 57's test had made "Equalizer" a combo box. Run on 2026-12-04 on the test build
+      04b: "turn on the equalizer in this program" turned on "Enable equalizer" and left the focus on it, but said "The
+      focus could not be put on it; it is on Enable equalizer check box." Finding 60, fixed the same day: the object
+      VisionClaw made from the control's window and NVDA's focus object for it are now one control where their window,
+      kind, name and place are the same (NVDA's == also wants the very same class), and the focus is looked at again
+      before anything is said about it; a test that fails on the old code with that sentence. "turn the equalizer down"
+      was not reported. Not run on the test build 04c yet.)
 - [x] In Notepad: "what's in the File menu", "read me the Edit menu": the items with their shortcuts, then "Escape
       closed it", and the focus is back in the document. "what's in the Ship menu": the menus there are named. "open
       the File menu" still opens it as a click. (Run 2026-11-25 inside NVDA. File, 13 items, and Edit, 16, read with

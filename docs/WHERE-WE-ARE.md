@@ -1,6 +1,6 @@
 # Where we are (pick-up file for a new Claude session)
 
-Written 2026-12-03 by the session that made it; brought up to date on 2026-12-04. **Read this after `CLAUDE.md`, before anything else.** It exists so
+Written 2026-12-03 by the session that made it; brought up to date on 2026-12-04, about 10:30. **Read this after `CLAUDE.md`, before anything else.** It exists so
 that a new session, with no memory of the old ones, knows which phase and session we are in and what to do first.
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
@@ -26,41 +26,29 @@ Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticke
 
 ## What is true now (checked 2026-12-04, morning)
 
-- Git: branch `main`, equal to `origin/main` at `d8c93c3` ("Add docs/WHERE-WE-ARE.md"), one commit after the release
-  commit `6b4b1f7` ("VisionClaw 1.23.2: loads in NVDA again (no symtable)"). Tags `v1.23.0`, `v1.23.1`, `v1.23.2` are
-  pushed; releases exist for all three. `addon/manifest.ini` says 1.23.2.
+- Git: branch `main`, equal to `origin/main`. The walk-through's fixes are **committed and pushed**: `e76a8b1`
+  ("Walk-through inside NVDA: findings 55 to 59, and the Pinball Star wording") and, after it, finding 60 (see
+  `git log`). Tags `v1.23.0`, `v1.23.1`, `v1.23.2` are pushed, with their releases; 1.23.2 is GitHub's "Latest".
+  `addon/manifest.ini` still says 1.23.2.
+- **The owner's rule since 2026-12-04** (`CLAUDE.md`, "Releasing", point 6): every change and every test build goes to
+  GitHub. Commit your own files, push, and publish the test build as a **pre-release** tagged `test-<date><letter>`
+  (never `v...`, never Latest, `--target` the full commit SHA), so that VisionClaw's update check never offers it.
 - **1.23.2 loads in NVDA**: NVDA's log of 2026-12-03 had no import error for VisionClaw, and VisionClaw's own log
   (`%APPDATA%\nvda\addons\visionClaw\data\logs\visionclaw.log`) said it started.
-- **The owner's NVDA runs a test build**, not the release: the working folder of about 07:30 on 2026-12-04, built in a
-  scratch copy with the version still 1.23.2 (`dist/VisionClaw-1.23.2-test-2026-12-04.nvda-addon`). It has findings 55 to
-  58 and the Pinball Star wording fixes, not finding 59's fix.
-- **A second test build of 2026-12-04, with finding 59**: the working folder of 09:18, built the same way and kept as
-  `dist/VisionClaw-1.23.2-test-2026-12-04b.nvda-addon` (checked to hold findings 57, 58 and 59). Given to the owner to
-  install; once he has, it is the one his NVDA runs. When it was made, `dist` was empty: the released
-  `VisionClaw-1.23.2.nvda-addon` and the two earlier test builds were no longer there (git ignores `dist`; the release is on
-  GitHub). Who removed them is not known.
-- **Uncommitted work in the working folder** (not in any release):
-  - From the Pinball Star rerun of 2026-12-01: `claw/landing.py` (`placeText`: a window that has the focus itself is
-    named once) and `claw/windowlearn.py` (`partSaid`: "a button whose name could not be read"), each with a case in
-    `tests/test_placing.py` and `tests/test_windowlearn.py`. In the test build; not tried in Pinball Star again.
-  - Findings 55 and 56 of 2026-12-03 (see `docs/TESTPLAN.md` and the last section of `docs/STATUS.md`): `controltools.py`
-    reads NVDA's own settings window from itself (every page, the controls of the page shown) and gives the focus to a
-    control found on another page; `claw/landing.py` (`otherWindow` by the window's handle); `gototools.py` (the sentence
-    after a page is shown); cases in `tests/test_nvda_stub.py` and `tests/test_placing.py`, each seen to fail on the old
-    code. In the test build, and passed inside NVDA.
-  - Finding 57 of 2026-12-03: `claw/controls.py` (`pick`: the name that is the words exactly wins among equals of the same
-    kind) and `controltools.py` (several that fit on another page: the first takes the focus, the page is named); cases in
-    `tests/test_computer.py` and `tests/test_nvda_stub.py`. In the test build of 2026-12-04, where its item failed: the
-    "Equalizer" on ReLoq C's page is a line of text, not a control (finding 59).
-  - Finding 58 of 2026-12-03: `gototools.py` (`spot`, `_comboPlace`: the focus on an item of a combo box's own drop-down
-    list is said as the combo box in its dialog, found with Windows' GetComboBoxInfo and GetAncestor); a case in
-    `tests/test_nvda_stub.py`, seen to fail on the old code. In the test build of 2026-12-04, and passed inside NVDA.
-  - Finding 59 of 2026-12-04: `claw/controls.py` (`NOT_SET`: a line of text, a heading, a group or a pane is no control to
-    set) and `controltools.py` (a control found on another page takes the focus before anything is asked or pressed; where
-    the focus could not be put is said once); ReLoq C's page in `tests/test_nvda_stub.py` now copies the real one. Each new
-    case was seen to fail on the old code. In the test build `-04b` of 09:18 on 2026-12-04; not run inside NVDA yet.
-  - `docs/TESTPLAN.md`, `docs/STATUS.md` and this file.
-  `python tests/run_all.py` passed on 2026-12-04 with all of it, finding 59 included (109 test files).
+- **Test builds** (version still 1.23.2, each built in a scratch copy):
+  - `test-2026-12-04b` (findings 55 to 59): on GitHub as a pre-release; the owner installed it and ran two items on it.
+  - `test-2026-12-04c` (findings 55 to 60): on GitHub as a pre-release; given to the owner to install.
+  - Files in `dist` were found deleted twice on 2026-12-04 (the released file and the test builds; not in the Recycle
+    Bin; no other Claude session was running; nothing in VisionClaw or its tests deletes there). Cause not known: ask the
+    owner. Upload from the scratch copy, not from `dist`.
+- Findings 55 to 60, in short (each has a case in the tests that failed on the old code; details in `docs/TESTPLAN.md`
+  and the last sections of `docs/STATUS.md`): NVDA's own settings read from the window itself and a control on another
+  page given the focus (55, 56); the exact name wins among equals (57); a combo box's drop-down list said as the combo
+  box in its dialog (58, passed inside NVDA); a line of text, a heading, a group or a pane is no control to set, and the
+  focus is put on the control first (59, passed inside NVDA but for one sentence); the focus said to be elsewhere when it
+  was on the control (60: NVDA's `==` wants the very same class, or the focus came late; `focustools.sameControl` and a
+  second look).
+  `python tests/run_all.py` passed on 2026-12-04 with all of it (109 test files).
 - Not fixed on purpose, written in `docs/TESTPLAN.md`: the question to the model still gives the overlay's "edit field"
   marks as "Words read in it by plain code"; changing it changes what a model reads and needs measuring first.
 - `docs/STATUS.md` is long (about 6,900 lines) and its **head is stale** ("Updated 2026-11-23, version 1.22.0"). Its
@@ -75,10 +63,11 @@ Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticke
 
 Fixed in the code since they were run, **to be run again on a new build** (the owner's yes first):
 
-1. Findings 57 and 59: on NVDA's settings, from the page General, "turn the equalizer down in this program" shows ReLoq C's
-   page, puts the focus on "Enable equalizer" and says it is turned on or off, not up or down; "turn on the equalizer in
-   this program" asks, then turns on "Enable equalizer". (Failed on the test build of 2026-12-04: it took the line of text
-   "Equalizer". Fixed the same day as finding 59, in the test build `-04b`.)
+1. Findings 57, 59 and 60: on NVDA's settings, from the page General, "turn the equalizer down in this program" shows
+   ReLoq C's page, puts the focus on "Enable equalizer" and says it is turned on or off, not up or down; "turn on the
+   equalizer in this program" turns on "Enable equalizer" with the focus on it, and says nothing about the focus. (On the
+   test build `-04b`: "turn on" did it but said "The focus could not be put on it; it is on Enable equalizer check box",
+   finding 60, fixed in `-04c`; "turn the equalizer down" was not reported.)
 
 Not run yet:
 
@@ -111,7 +100,8 @@ Read each item's own text in `docs/TESTPLAN.md` for what to say or press; do not
 5. Fix what breaks, each fix with a test that fails on the old code; rebuild only with his yes. Never install, enable,
    disable or reload an add-on, and never restart NVDA, without asking him first.
 6. Then the other open items, as far as he wants (item 3 only on his yes at that moment).
-7. **Release only when he asks.** Follow `CLAUDE.md` "Releasing" (bump the version and the changelog, each point saying the
+7. **Every change and test build goes to GitHub as it is made** (point 6 of "Releasing" in `CLAUDE.md`). **A real
+   release (a new version) only when he asks.** Follow `CLAUDE.md` "Releasing" (bump the version and the changelog, each point saying the
    words to say or the keys to press; `python tools/write_help.py`; `python tools/write_help_html.py`;
    `python tools/update_shipped_guides.py`; `python tools/update_engine.py --fetch`; `python tests/run_all.py`;
    `python build.py`; show him the file list; commit, tag, push, release). Use `gh ... --repo joshknnd1982/visionclaw`
