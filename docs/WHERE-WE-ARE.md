@@ -1,6 +1,6 @@
 # Where we are (pick-up file for a new Claude session)
 
-Written 2026-12-03 by the session that made it; brought up to date on 2026-12-05 at night (`press_keys` and `set_setting` declare their check before the step; `test-2026-12-05e` is on GitHub, not installed; `test-2026-12-05d` is installed, and the owner has not reported on it yet). **Read this after `CLAUDE.md`, before anything else.** It exists so
+Written 2026-12-03 by the session that made it; brought up to date on 2026-12-05 at night (`press_keys` and `set_setting` declare their check before the step; `test-2026-12-05e` is installed in the owner's NVDA, nothing run on it yet). **Read this after `CLAUDE.md`, before anything else.** It exists so
 that a new session, with no memory of the old ones, knows which phase and session we are in and what to do first.
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
@@ -84,11 +84,13 @@ Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticke
     the model chose asked about every time, a key with the NVDA key never pressed into a program, Enter or Space on a
     button that buys asked about, the same control after the question) and of `set_setting` (a model's own `asked` never
     taken for the user's words, on or off as the words say it, a value the words do not say asked about every time). On
-    GitHub as a pre-release. **Not installed**: ask the owner first. Installing it in place of `-05d` loses nothing, so
-    the items below can be run on either. The file is in that session's scratch folder only until it is cleared;
+    GitHub as a pre-release. **Installed in the owner's NVDA on 2026-12-05 at 15:37, after his yes, and it is the build
+    installed now** (through `nvda_slave.exe addons_installAddonPackage`); read afterwards: the installed files are the
+    build's, the 8 models are there, VisionClaw's log shows it started with llama.cpp build 12686, and NVDA's log has no
+    import error. **No request has been run on it yet.** The file is in that session's scratch folder only until it is cleared;
     download it from the pre-release, or build it again from `1308810` in a scratch copy (`git archive HEAD`, copy
     `addon/engine` and `addon/native` in, `python build.py`).
-  - **Asked on the night of 2026-12-05, no answer yet**: on `-05d`, on wikipedia.org, "type today's date into the search
+  - **Asked on the night of 2026-12-05, no answer yet**: on `-05e`, on wikipedia.org, "type today's date into the search
     box" (the question must begin "Today's date is taken from this computer's clock, not from the model").
   - **Waiting on the owner** (asked on 2026-12-05, on `test-2026-12-05b`, no answer yet): the item "a click on a web
     page that changed nothing". He opens `C:\Users\joshk\VisionMate\tests\pages\click-test.html` in his browser (Windows+R,
@@ -247,9 +249,8 @@ Recommended: Claude Fable 5.2 (the owner's choice for the coming sessions), thin
 
 ```
 Read CLAUDE.md in full, then docs/WHERE-WE-ARE.md, then the last three sections of docs/STATUS.md. We are in the Phase 10
-walk-through inside NVDA. Do next, one at a time: (1) the test build test-2026-12-05d is installed in my NVDA, and
-test-2026-12-05e is on GitHub, not installed; ask me what I ran and what it did, and ask before you install anything in
-my NVDA; then walk me through it, one item at a time, and when I paste what VisionClaw said, tick the item in
+walk-through inside NVDA. Do next, one at a time: (1) the test build test-2026-12-05e is installed in my NVDA; ask me what I ran and what it did, and ask before you
+install anything else in my NVDA; then walk me through it, one item at a time, and when I paste what VisionClaw said, tick the item in
 docs/TESTPLAN.md or fix it with a test that fails on the old code first: on wikipedia.org "type today's date into the
 search box" (the question must say the date is taken from this computer's clock), the click-test page
 tests/pages/click-test.html ("click the quiet button", "click the mouse only button"), the Gemma models in the models
