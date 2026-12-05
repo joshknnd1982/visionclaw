@@ -194,11 +194,69 @@ def fieldWords(words, typed=""):
 	if typed:
 		text = text.replace(" ".join(str(typed).split()), " ")
 	text = re.sub(r"[\"“”]", " ", text)
+	# What is to be done after the typing is no part of the field's name: "into the search box and search".
+	text = _AFTER_TYPING.sub("", " ".join(text.split()))
 	found = _INTO.search(" ".join(text.split()))
 	if not found:
 		return "", False
 	name = found.group("name").strip(" '")
 	return (name, bool(_FIELD_WORDS.search(name))) if name else ("", False)
+
+
+def callsField(text):
+	"""Whether a name calls a thing a field: "the search box", "the email field"."""
+	return bool(_FIELD_WORDS.search(str(text or "")))
+
+
+# What the words ask to be done once the text is in the field, at their end: "and search", ", then press Enter".
+_AFTER_TYPING = re.compile(r"\s*(?:,|\band\b|\bthen\b)(?:\s*(?:and|then)\b)*\s*(?:search|submit|send|go|press|hit|click|tap|"
+	r"log\s*in|sign\s*in)\b.*$", re.I)
+# Words that ask for Enter after the typing: to search, send, submit, sign in, or Enter itself.
+_SUBMITS = re.compile(r"\b(?:search(?:es|ed)?|submit|send|go|log ?in|sign ?in|(?:press|hit|and|then) enter)\b", re.I)
+# Such a word as part of a thing's name says nothing of Enter: "the search box", "the sign in form", "the send button".
+_NAMED_SO = re.compile(r"\b(?:search|sign ?in|log ?in|send|submit)\s+(?:box|field|bar|input|area|engine|form|page|button|"
+	r"results?|query|text|tab)\b", re.I)
+# The text to be typed, where it is not known apart from the words: between the word that types and the field.
+_TYPED_PART = re.compile(r"\b(?:type|write|put|enter|fill\s+in)\s+(.+?)\s+(?:into|inside|in|on)\b", re.I)
+
+
+def pressesEnter(words, typed=""):
+	"""Whether the user's words ask for Enter after the text is typed: to search, send, submit or sign in, or Enter itself.
+	The text to be typed and a thing's name are taken out first, so that "type hello into the search box" and "type go home
+	into the search bar" press nothing. Found inside NVDA on 2026-12-05: the word search in "the search box" pressed Enter."""
+	text = " ".join(str(words or "").split())
+	if typed:
+		text = text.replace(" ".join(str(typed).split()), " ")
+	else:
+		text = _TYPED_PART.sub(" into ", text, count=1)
+	text = re.sub(r"[\"“”][^\"“”]*[\"“”]", " ", text)
+	return bool(_SUBMITS.search(_NAMED_SO.sub(" ", text)))
+
+
+def takesText(item):
+	"""Whether a field of a web page (webtools.pageItems) takes typed text: an edit field that is not read-only, or a combo
+	box that says it can be edited. A list to choose from, a check box and a button do not."""
+	kind = (item or {}).get("kind")
+	if kind == "edit field":
+		return item.get("editable", True) is not False
+	return kind == "combo box" and item.get("editable") is True
+
+
+# Kinds of control that take typed text where their states say nothing of it.
+_TEXT_KINDS = ("EDITABLETEXT", "PASSWORDEDIT")
+
+
+def inField(facts, field):
+	"""Checked after a field of a web page was put into focus mode and before anything is typed: a sentence where the focus
+	is on something that takes no typed text (the page itself, a list to choose from, a read-only field), and nothing may
+	be typed; "" where it takes text, or where nothing could be read. field: the field as it was named to the user."""
+	if not _known(facts) and not facts.get("focusRole"):
+		return ""
+	role, states = facts.get("focusRole") or "", _states(facts)
+	if "READONLY" not in states and "UNAVAILABLE" not in states and ("EDITABLE" in states or role in _TEXT_KINDS):
+		return ""
+	return (f"Nothing was typed: the {field} was opened the way Enter does, but the focus is on {thing(facts)}, which takes "
+		f"no typed text, and VisionClaw does not type there. Move to the field where the text goes, then ask again.")
 
 
 # Said after the text was typed into a field that was put into focus mode for it, and where it could not be.

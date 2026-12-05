@@ -170,6 +170,19 @@ Before you start: disable VisionMate in the Add-on Store, install the VisionClaw
 - [ ] On an article: "What does this page say about ...?" answers from the page.
 - [ ] "Click the ... link" follows it without a question; "Press the ... button" asks first.
 - [ ] "Type ... into the search box and search": the text goes into the field and Enter is pressed.
+      (Run 2026-12-05 on wikipedia.org with test-2026-12-04f, Qwen3.5 9B, "type hello into the search box.": **failed**.
+      list_items listed no search field, only "Search button" and "English combo box" among 45 items; the model chose
+      "Search button"; plain code fell back to the page's one field and typed hello into the language list; the read-back
+      said the text was not in it, and Enter was pressed anyway, because "search" in "the search box" counted as a wish to
+      search. Fixed the same day, each with a case that failed on the old code (test_nvda_stub, test_verify, test_shapes):
+      NVDA labels an edit field, a combo box and a check box of a page by their text, which is nothing for an empty field,
+      so their names are now read from their objects (webtools.pageItems; NVDA 2026.3.1's browseMode.py); a list to choose
+      from is never typed into; the field is the one the user's words name, and a model's choice of a button or a link is
+      refused (nvdatools.pageField); the field is put into focus mode and the focus checked to take text before typing
+      (verify.inField), and that is said; Enter only where the words ask to search, send or press it
+      (verify.pressesEnter), and only after the text was read back in the field (readback.NO_ENTER); a model is offered
+      only the page's fields (shapes.fieldNamesIn). To run again with the next test build: "type hello into the search
+      box." on wikipedia.org, then "type cats into the search box and search".)
 - [x] "What are the headings on this page?" lists them with their levels. (Owner, 0.4.0, 2026-11-17.)
 - [ ] "Take me to the heading ...": NVDA says the heading, and say all reads on from there.
 - [ ] "Go back" and "reload this page".

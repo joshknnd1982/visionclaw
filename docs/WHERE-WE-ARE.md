@@ -24,7 +24,7 @@ must never be called complete while they are open.
 Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticked), 4.2, 5.2, 5.3, 6.1 (CUDA),
 6.3 (SmallClaw bridge), 6.4 (translations, store submission).
 
-## What is true now (checked 2026-12-04, about 12:30)
+## What is true now (checked 2026-12-05)
 
 - Git: branch `main`, equal to `origin/main`. The walk-through's fixes are **committed and pushed**: `e76a8b1`
   ("Walk-through inside NVDA: findings 55 to 59, and the Pinball Star wording") and, after it, finding 60 (see
@@ -45,7 +45,14 @@ Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticke
   - `test-2026-12-04f` (S1 measured and its first looking way taken by plain code; the rest of S5: deep inspections checked
     again after a fix, a chain's link given other ways, a web click that changed nothing offered with the mouse, typing
     into a page's field from browse mode, the same fault of VisionClaw's own offered once, Gemma 4 in the models window):
-    on GitHub as a pre-release; not yet installed.
+    on GitHub as a pre-release. The owner installed it on 2026-12-05 (NVDA 2026.3.2 loads it) and ran "type hello into
+    the search box." on wikipedia.org: it failed (the text went into the language list, and Enter was pressed). See the
+    last section of `docs/STATUS.md` and the web item of `docs/TESTPLAN.md`.
+  - `test-2026-12-05a` (that failure fixed, checked before and after the step: the page's fields named from their
+    objects, the field the user's words name, never a list or a button, the focus checked to be in the field, Enter only
+    when asked and read back): on GitHub as a pre-release; not yet installed.
+  - The owner's NVDA is now **2026.3.2**; `nvda-source/` is still the tag `release-2026.3.1`, and `tests/nvda_stdlib.json`
+    was written from 2026.3.1. Clone the newer tag and write the list again when there is time (CLAUDE.md says how).
   - Files in `dist` were found deleted twice on 2026-12-04 (the released file and the test builds; not in the Recycle
     Bin; no other Claude session was running; nothing in VisionClaw or its tests deletes there). Cause not known: ask the
     owner. Upload from the scratch copy, not from `dist`.
@@ -168,10 +175,13 @@ Recommended: Claude Opus 5.5, thinking effort high (never max).
 ```
 Read CLAUDE.md in full, then docs/WHERE-WE-ARE.md, then docs/PLAN-small-steps.md and the last two sections of
 docs/STATUS.md. My plan "one small step, checked, then the next" is done (S1 to S5), apart from what STATUS lists as
-not built. Do next, one at a time: (1) the Phase 10 walk-through inside NVDA on the test build test-2026-12-04f: ask me
-before anything is installed, then walk me through what is new on it first (typing into a page's field in browse mode,
-a web click that changed nothing, the Gemma models in the models window), then the open items of docs/TESTPLAN.md, one
-at a time; when I paste what VisionClaw said, tick the item or fix it with a test that fails on the old code first;
+not built. Do next, one at a time: (1) the Phase 10 walk-through inside NVDA on the test build test-2026-12-05a: ask me
+before anything is installed, then walk me through what is new on it first (typing into the search box on wikipedia.org,
+which failed on 04f and was fixed, then a web click that changed nothing, the Gemma models in the models window), then
+the open items of docs/TESTPLAN.md, one at a time; when I paste what VisionClaw said, tick the item or fix it with a test
+that fails on the old code first; (1b) my rule of 2026-12-05, every step checked before and after it is done: give every
+tool that acts on something a model chose a declared check before the step, as readback= is declared for after it, one
+tool at a time, each with a case that fails on the old code;
 (2) when I say yes to the downloads, get Gemma 4 E2B and Gemma 4 26B A4B in Q4_K_M and measure them on every routing and
 answer set against Qwen3.5 2B and 9B (tests/eval_all.py, from a frozen copy), then tell me whether any of them should be
 suggested, and change nothing about suggestions without my yes; (3) write a fourth set for S1 before anything is run on

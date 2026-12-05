@@ -70,7 +70,6 @@ def directionOf(part):
 	return "forward" if re.search(r"forward|next page", text) else "back"
 
 
-_SUBMITS = re.compile(r"\b(search|submit|send|go|log ?in|sign ?in|press enter|and enter)\b", re.IGNORECASE)
 # Settings that are not for changing by a model: they can lock the user out, need a restart, or hold secrets.
 _SKIP_SECTIONS = frozenset((
 	"update", "addonStore", "development", "upgrade", "debugLog", "visionClaw", "remote", "automatedImageDescriptions",
@@ -2332,32 +2331,32 @@ def build(plugin):
 		# and that window is the one there was before the question, and writes where it is to its log.
 		ready = readyToType(keysBefore, getattr(task, "cancel", None))
 		debuglog.log("verify", f"Before typing, Windows sends keys to: {keysWhere(ready)}.")
+		before, after, again = typeAndLook(task, textToType, (ready or {}).get("layout") or 0)
+		debuglog.log("verify", f"After typing, Windows sends keys to: {keysWhere(keyboardFacts())}.")
+		return f"Typed: {uncut(textToType)}.{again} {readback.typedText(textToType, before, after)}{inFocus}"
+
+	def typeAndLook(task, textToType, layout):
+		"""The text typed into the control in focus, then looked at again (lookTyped); where the characters certainly
+		reached nothing, the same text pressed as keys one by one, the way a keyboard types it. Gives (what the control held
+		before, what it holds after, a sentence about the keys pressed one by one or "")."""
 		before = _safe(lambda: onMain(_typedFacts), None)
 		onMain(typeUnicode, textToType)
 		# Looked at again: whether the typed text is in the control in focus; a password field is never read.
 		after = lookTyped(task, textToType)
 		again = ""
 		if not readback.holdsTyped(textToType, after) and readback.nothingArrived(before, after):
-			# The characters certainly reached nothing: the same text pressed as keys, the way a keyboard types it.
 			debuglog.log("verify", f"The typed characters reached nothing; Windows sends keys to: {keysWhere(keyboardFacts())}.")
-			if onMain(typeKeys, textToType, (ready or {}).get("layout") or 0):
+			if onMain(typeKeys, textToType, layout):
 				after = lookTyped(task, textToType)
 				again = (" The characters did not reach the program, so VisionClaw pressed the keys one by one instead."
 					if readback.holdsTyped(textToType, after) else " Pressing the keys one by one reached nothing too.")
 			else:
 				again = " The keyboard layout has no plain key for every character, so the keys were not pressed one by one."
-		debuglog.log("verify", f"After typing, Windows sends keys to: {keysWhere(keyboardFacts())}.")
-		return f"Typed: {uncut(textToType)}.{again} {readback.typedText(textToType, before, after)}{inFocus}"
+		return before, after, again
 
-	def webField(words, typed):
-		"""The field of the web page in front that the user's words ask to type into (verify.fieldWords), or None: the
-		field whose name they give, or the page's one field where they call it a field ("the search box"). A field the
-		page does not have is never guessed."""
-		name, callsField = verify.fieldWords(words, typed)
-		if not name:
-			return None
-		found = _safe(lambda: onMain(webtools.pageItems))
-		fields = [item for item in (getattr(found, "items", None) or []) if item.get("kind") in webtools.FIELD_KINDS]
+	def fieldNamed(name, callsField, fields):
+		"""Of the fields that take typed text, the one a name from the user's words fits, or the one field there is where
+		the words only call it a field ("the search box"); None where none, or more than one, fits."""
 		plain = [item.get("plain") or item["text"] for item in fields]
 		index = match.best(name, plain) if plain else None
 		if index is not None and match.fits(name, plain[index]):
@@ -2369,19 +2368,62 @@ def build(plugin):
 			return fields[0]
 		return None
 
+	def webField(words, typed):
+		"""The field of the web page in front that the user's words ask to type into (verify.fieldWords), or None: the
+		field whose name they give, or the page's one field that takes typed text where they call it a field ("the search
+		box"). A field the page does not have is never guessed, and a list to choose from is no field to type into."""
+		name, callsField = verify.fieldWords(words, typed)
+		if not name:
+			return None
+		found = _safe(lambda: onMain(webtools.pageItems))
+		return fieldNamed(name, callsField, [item for item in (getattr(found, "items", None) or []) if verify.takesText(item)])
+
+	def pageField(items, words, typed, reference):
+		"""Checked before anything is done: the field of the page to type into. The one the user's own words name, among
+		the fields that take typed text; where the words name none, the one a model named, by its number or name. A list to
+		choose from, a button or a link is never typed into, and a field the words name that is not there is never guessed:
+		each ends the step with a sentence that names the fields there are. Found inside NVDA on 2026-12-05: a model named
+		"Search button", and the text went into wikipedia.org's language list."""
+		typable = [item for item in items if verify.takesText(item)]
+		others = "The fields to type into here are: " + ", ".join(item["text"] for item in typable) + "." if typable else (
+			"VisionClaw found no field to type into on this page.")
+		name, callsField = verify.fieldWords(words, typed) if words else ("", False)
+		if name:
+			found = fieldNamed(name, callsField, typable)
+			if found is not None:
+				return found
+			lists = [item for item in items if item.get("kind") in webtools.FIELD_KINDS and not verify.takesText(item)]
+			listed = fieldNamed(name, False, lists)
+			if listed is not None:
+				raise ToolError(f"Nothing was typed: the {listed['text']} is a list to choose from, and VisionClaw does not "
+					f"type into it. {others}")
+			raise ToolError(f"Nothing was typed: VisionClaw does not guess a field, and none on this page to type into is "
+				f"called \"{name}\". {others}")
+		index = match.itemIndex(reference, [item.get("plain") or item["text"] for item in items])
+		if index is not None and verify.takesText(items[index]):
+			return items[index]
+		if index is None and verify.callsField(reference) and len(typable) == 1:
+			return typable[0]
+		what = f"the {items[index]['text']}" if index is not None else f"\"{reference}\""
+		raise ToolError(f"Nothing was typed: {what} is no field to type into, and VisionClaw does not type there. {others}")
+
 	def intoFocusMode(task, field):
 		"""A field of the web page put into focus mode the way NVDA's Enter does (webtools.activate), checked: the place
-		is read until NVDA says the page is in focus mode (gototools.spot, the page's passThrough), at most
-		verify.FOCUS_MODE_SECONDS. Where it is not, nothing is typed and that is said."""
+		is read until NVDA says the page is in focus mode (gototools.spot, the page's passThrough) and the focus is on
+		something that takes typed text (verify.inField), at most verify.FOCUS_MODE_SECONDS. Where it is not, nothing is
+		typed and that is said."""
 		onMain(webtools.activate, field)
 		end = time.monotonic() + verify.FOCUS_MODE_SECONDS
 		now = placeNow()
-		while now.get("browse") is not False and time.monotonic() < end:
+		while (now.get("browse") is not False or verify.inField(now, field["text"])) and time.monotonic() < end:
 			task.check()
 			time.sleep(verify.LOOK_SECONDS)
 			now = placeNow()
 		if now.get("browse") is not False:
 			raise ToolError(verify.NOT_FOCUS_MODE.format(field=field["text"]))
+		refusal = verify.inField(now, field["text"])
+		if refusal:
+			raise ToolError(refusal)
 		return now
 
 	def lookTyped(task, textToType):
@@ -3511,35 +3553,57 @@ def build(plugin):
 		title="Moving between pages", tell=VERBATIM)
 
 	def fillField(task, field, typed, enter, asked):
+		"""Text typed into one field, checked before and after (the owner, 2026-12-05: "tests and verifies each step before
+		and after the step is executed"). Before: on a web page the field is the one the user's words name and takes typed
+		text (pageField); it is put into focus mode the way Enter does, and the focus must be in it (intoFocusMode). After:
+		the field is read again, and Enter is pressed only where the words ask for it and the text was found there."""
 		from keyboardHandler import KeyboardInputGesture
 		result = getattr(task, "items", None) or screen.items()
-		if getattr(result, "web", False):
-			fields = [item for item in result.items if item.get("kind") in webtools.FIELD_KINDS]
-			index = webtools.fieldIndex(meant(asked, fields, field), result.items)
+		words = asked or getattr(task, "request", "") or ""
+		onPage = getattr(result, "web", False)
+		if onPage:
+			found = pageField(result.items, words, typed, field)
 		else:
 			index = match.itemIndex(meant(asked, result.items, field), Screen.names(result))
-		if index is None:
-			raise ToolError(f"There is no field called \"{field}\". Use a number or a name from list_items.")
-		found = result.items[index]
+			if index is None:
+				raise ToolError(f"There is no field called \"{field}\". Use a number or a name from list_items.")
+			found = result.items[index]
 		# A card number, a security code, a password: never typed by VisionClaw. What is asked is written to its
 		# log and spoken as it is typed, and a wrong field would show it to everyone.
 		if shopping.isSecret(found.get("plain") or found["text"]):
 			return shopping.SECRET_REFUSAL
-		# Translators: Asked before VisionClaw types into a field. {text} is the text, {field} the field.
-		confirm(_("Type \"{text}\" into {field}?").format(text=uncut(typed), field=found["text"]))
-		onMain(Screen.click, result, found)  # in a web page this goes into the field, as Enter does
-		time.sleep(0.5)
-		before = _safe(lambda: onMain(_typedFacts), None)
-		onMain(typeUnicode, typed)
-		# Looked at again before Enter: whether the typed text is in the field in focus; a password field is never read.
-		time.sleep(KEYS_SETTLE_SECONDS)
-		back = readback.typedText(typed, before, _safe(lambda: onMain(_typedFacts), None))
-		if enter == "yes":
+		# Enter only where the user's own words ask for it; a model's yes counts only where there are no words to read.
+		pressEnter = verify.pressesEnter(words, typed) if words else enter == "yes"
+		browse = onPage and placeNow().get("browse") is True
+		keysBefore = keyboardFacts()
+		if browse:
+			# Translators: Asked before VisionClaw puts a field of a web page into focus mode and types into it. {field} is the field, {text} the text.
+			confirm(_("Put the {field} into focus mode and type \"{text}\" into it?").format(field=found["text"],
+				text=uncut(typed)))
+		else:
+			# Translators: Asked before VisionClaw types into a field. {text} is the text, {field} the field.
+			confirm(_("Type \"{text}\" into {field}?").format(text=uncut(typed), field=found["text"]))
+		if onPage:
+			# Into the field the way Enter does, and checked: focus mode, and the focus on something that takes text.
+			now = intoFocusMode(task, found)
+			debuglog.log("verify", verify.checked(now))
+		else:
+			onMain(Screen.click, result, found)
+			time.sleep(0.5)
+		ready = readyToType(keysBefore, getattr(task, "cancel", None))
+		before, after, again = typeAndLook(task, typed, (ready or {}).get("layout") or 0)
+		said = f"Typed \"{uncut(typed)}\" into {found['text']}.{again} {readback.typedText(typed, before, after)}"
+		if pressEnter and readback.holdsTyped(typed, after):
 			time.sleep(0.2)
 			onMain(KeyboardInputGesture.fromName("enter").send)
 			time.sleep(CLICK_SETTLE_SECONDS)
+			said += " Then pressed Enter."
+		elif pressEnter:
+			said += " " + readback.NO_ENTER
+		if browse:
+			said += " " + verify.FOCUS_MODE_TEXT.format(field=found["text"])
 		task.items = None
-		return f"Typed \"{uncut(typed)}\" into {found['text']}. {back}" + (" Then pressed Enter." if enter == "yes" else "")
+		return said
 
 	registry.add(Tool(
 		"fill_field", "type text into one field from list_items, such as a search box or a field of a form",
@@ -3547,7 +3611,7 @@ def build(plugin):
 			"field": text("the number or the name of the field, from list_items", maxLength=80),
 			"text": text("the text to type into it", maxLength=400),
 			"enter": text("yes to press Enter afterwards, to search or send", enum=["yes", "no"],
-				auto=lambda part: "yes" if _SUBMITS.search(part) else "no"),
+				auto=lambda part: "yes" if verify.pressesEnter(part) else "no"),
 			"asked": text("what the user asked for, in their own words", maxLength=300, auto=True),
 		}, changes=True, before="list_items", title="Typing into the field", readback=STATE))
 

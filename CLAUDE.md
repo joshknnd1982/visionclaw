@@ -357,6 +357,19 @@ keyboard and speech alone.
     "No stray files, and which tools have no read-back" ("Read-back made part of the code"). A new tool that changes
     something declares its look from the start, with a case in its test that fails without it; never put a tool on
     `PENDING` again, and never declare a kind for a tool that does not look in every branch.
+  - **Checked before the step, too, not only after it.** The owner said on 2026-12-05, after "type hello into the search
+    box." on wikipedia.org typed into the language list and pressed Enter: "make visionclaw use its various small to large
+    AI models in a much smarter way which tests and verifies each step before and after the step is executed." So before a
+    step acts, plain code checks what a model chose against the user's own words and the facts read now: the thing is the
+    one the words name, it is of a kind the step can act on (a field that takes typed text, never a list to choose from, a
+    button or a link), and the place is ready (focus mode, the focus in the field, `verify.inField`). Where it does not
+    hold, nothing is done, and the sentence names what is there. After the step, the read-back decides what may follow: a
+    step that depends on the one before (Enter after typing) runs only where the read-back found the change
+    (`readback.NO_ENTER`). Built for `fill_field` and typing on a page on 2026-12-05 (`nvdatools.pageField`,
+    `verify.pressesEnter`, `takesText`, `inField`; `webtools.pageItems` reads a field's name from its object, because NVDA
+    labels an empty field by its text, which is nothing). **Not built yet, and said so**: a declared check before the step
+    for every tool that acts on something a model chose, as `readback=` is declared for after it; until then the rule
+    "Where VisionClaw acts is read from the running NVDA and checked right before it acts" says which tools check first.
   - **Other ways, each checked, before the user is asked** (`claw/tries.py`, `orchestrator._tryOther`; the plan is
     `docs/PLAN-small-steps.md`). The owner said on 2026-12-04: "visionclaw must verify that each little step that the
     model did actually works and does what it must do before it moves onto the next step, if not, the model must try
@@ -2395,8 +2408,9 @@ keyboard and speech alone.
     emulates keys with keybd_event. Why the characters reached nothing is not known yet: the log lines are there to
     find out.
   - **Not built yet, and said so**: the check of the control's kind and states before a key is pressed or a click is
-    made (keys in browse mode are often meant: H for the next heading), and for the tools that type by themselves
-    (`fill_field`, `fill_blank`, which put the field in focus first). A new tool that acts on the window in front reads
+    made (keys in browse mode are often meant: H for the next heading), and for `fill_blank`, which types by itself.
+    `fill_field` on a web page checks since 2026-12-05 (the rule "Checked before the step, too"); in a window's picture it
+    still clicks the field and types without reading the place first. A new tool that acts on the window in front reads
     the place with `placeNow` before it acts and gives `verify` a check for what it does, with a case in
     `tests/test_verify.py` and `tests/test_nvda_stub.py` that fails without it.
   - Tested with plain Python (`tests/test_verify.py`) and stand-ins for NVDA (`tests/test_nvda_stub.py`): a button, a

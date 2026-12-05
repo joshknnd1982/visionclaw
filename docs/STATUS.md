@@ -7150,3 +7150,35 @@ leaves `symtable` out of its library.zip; plain Python has it, so all tests pass
   engine answering wrongly after a newer llama.cpp (plain code cannot tell); a part a later learn of a window finds changed
   marking its fixes to be checked again; a game's or a canvas's fix checked by its picture. None of this has run inside
   NVDA.
+
+## Typing into a page's field, checked before and after (2026-12-05; finding on wikipedia.org)
+
+- **Found inside NVDA** with test-2026-12-04f, Qwen3.5 9B, on wikipedia.org: "type hello into the search box." listed 45
+  items without the search field, the model chose "Search button", plain code fell back to the page's one field (the
+  language list, "English combo box") and typed hello into it, the read-back said the text was not there, and Enter was
+  pressed anyway, because "search" in "the search box" counted as a wish to search. The owner: "make visionclaw use its
+  various small to large AI models in a much smarter way which tests and verifies each step before and after the step is
+  executed."
+- **Why the field was missing**: NVDA labels an edit field, a combo box, a check box and a radio button of a page by their
+  text (`browseMode.TextInfoQuickNavItem._getLabelForProperties`, NVDA 2026.3.1: only form fields as a whole, links, buttons
+  and landmarks are labelled by their name). That is nothing for an empty field, and the option shown for a list to choose
+  from. `webtools.pageItems` now reads their names from their objects (`node.obj.name`), says a list with the option it
+  shows ("Search language combo box, English"), lists an edit field that is also a combo box once, keeps whether a field
+  takes typed text (`editable`), and never lists what is typed into a field.
+- **Before the step** (`nvdatools.pageField`, `verify.takesText`, `verify.inField`): the field is the one the user's own
+  words name among the fields that take typed text; where they name none, a model's choice by number or name, and a
+  button, a link or a list to choose from is refused with the fields there are; a field the words name that is not there
+  is never guessed. The field is put into focus mode the way Enter does, and the focus must be on something that takes
+  typed text before anything is typed (also for `type_text` from browse mode); that is said. A model is offered only the
+  page's fields (`shapes.fieldNamesIn`), also on a page with more items than it is offered at once.
+- **After the step**: Enter is pressed only where the words ask to search, send, submit or press Enter
+  (`verify.pressesEnter`: the text to be typed and a thing's name, as "the search box", are taken out first), and only
+  where the read-back found the text in the field; else `readback.NO_ENTER` is said. The typing and the second way with
+  keys one by one are one helper for `type_text` and `fill_field` (`nvdatools.typeAndLook`).
+- **Tests**, each failing on the old code: `tests/test_nvda_stub.py` (a page like wikipedia.org: the field listed, the
+  text in the search field with the model's "Search button", Enter only when asked and read back, nothing typed on a page
+  whose only field is a list, nothing typed where the focus stayed on the page), `tests/test_verify.py`,
+  `tests/test_shapes.py`. The older shop-page case now has the focus in its field and words that ask to search.
+- **Not run inside NVDA yet.** Not built: the same check before the step for every tool that acts on something a model
+  chose (CLAUDE.md, "Checked before the step, too"); `fill_field` in a window's picture still clicks and types without
+  reading the place first.

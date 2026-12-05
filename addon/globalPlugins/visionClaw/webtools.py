@@ -100,17 +100,65 @@ def moveTo(item):
 		pass  # the position has moved; only the announcement is missing
 
 
+# Kinds whose label in NVDA is their text and not their name: browseMode.TextInfoQuickNavItem._getLabelForProperties
+# (release-2026.3.1) labels only "formField", "link", "button" and "landmark" items by their name, so an edit field, a
+# combo box, a check box and a radio button are labelled by what they show. That is nothing for an empty field, and the
+# option shown for a list to choose from. Found inside NVDA on 2026-12-05: wikipedia.org's empty search field was not
+# listed at all, and its language list was "English combo box". Their names are read from their objects (the item's obj,
+# browseMode.py, the same release).
+NAMED_KINDS = ("edit field", "combo box", "checkbox", "radio button")
+
+
+def _safe(fn, default=None):
+	try:
+		return fn()
+	except Exception:
+		return default
+
+
+def _field(node, kind, shown, seen):
+	"""One field of the page as an item: named by its object's name, else by what it shows; whether it takes typed text
+	(editable: an edit field that is not read-only, a combo box that says it can be edited). None for one already listed:
+	a combo box that can be edited is found as an edit field too."""
+	obj = _safe(lambda: node.obj)
+	if obj is not None:
+		if any(_safe(lambda: other == obj, False) for other in seen):
+			return None
+		seen.append(obj)
+	name = " ".join(str(_safe(lambda: obj.name, "") or "").split())[:LABEL_CHARS] if obj is not None else ""
+	plain = name or shown
+	if not plain:
+		if kind != "edit field":
+			return None
+		# An edit field with no name and nothing in it is still a place to type.
+		return {"text": "edit field with no name", "plain": "edit field", "kind": kind, "web": node, "editable": True}
+	item = {"text": f"{plain} {kind}", "plain": plain, "kind": kind, "web": node}
+	states = {getattr(state, "name", str(state)) for state in (_safe(lambda: obj.states, ()) or ())} if obj is not None else set()
+	if kind == "edit field":
+		item["editable"] = not ({"READONLY", "UNAVAILABLE"} & states)
+	elif kind == "combo box":
+		item["editable"] = "EDITABLE" in states
+		# A list to choose from is said with the option it shows; what is typed into a field is never listed.
+		if not item["editable"] and name and shown and shown != name:
+			item["text"] = f"{plain} {kind}, {shown}"
+	return item
+
+
 def pageItems():
 	"""The links, buttons and form fields of the page the user is in, in page order, or None if not in a page."""
 	document = page()
 	if document is None:
 		return None
-	items = []
+	items, seen = [], []
 	for nodeType, kind in KINDS:
 		try:
 			for node in document._iterNodesByType(nodeType):
 				label = " ".join(str(node.label or "").split())[:LABEL_CHARS]
-				if label:
+				if kind in NAMED_KINDS:
+					item = _field(node, kind, label, seen)
+					if item is not None:
+						items.append(item)
+				elif label:
 					items.append({"text": f"{label} {kind}", "plain": label, "kind": kind, "web": node})
 				if len(items) >= MAX_ITEMS:
 					break

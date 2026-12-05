@@ -120,6 +120,13 @@ def typedText(typed, before, after):
 		"nowhere.")
 
 
+# Said where the words asked for Enter after the typing and the read-back did not find the text in the field: Enter is
+# pressed only after the text was found there (found inside NVDA on 2026-12-05: Enter was pressed after the text went into
+# a list to choose from).
+NO_ENTER = ("Enter was not pressed, because VisionClaw could not find the typed text in the field. Check the field, then "
+	"press Enter yourself if it is right.")
+
+
 # --- A click on a web page that changed nothing VisionClaw can see (docs/PLAN-small-steps.md, S5) ---
 # The owner's plan of 2026-12-04: an item of a web page is clicked the way NVDA does it (webtools.activate, as Enter in
 # browse mode). Where the page's picture did not change, the other way, the real mouse in the item's middle, is offered

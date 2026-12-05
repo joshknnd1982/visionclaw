@@ -1190,11 +1190,19 @@ assert questions[-1] == "Right-click Home link?"
 del moved[:]
 # Typing into a field: "the search box" finds the page's one field; Enter is pressed when asked.
 registry.call(task, "list_items", {"about": "search box"})
-# Read back: the field in focus is read again after the typing, before Enter is pressed.
-focus.value, focus.isProtected = "", False
-nvdatools.typeUnicode = lambda text: typed.append(text) or setattr(focus, "value", focus.value + text)
-worked, result = registry.call(task, "fill_field", {"field": "the search box", "text": "cats", "enter": "yes", "asked": ""})
+# Read back: the field in focus is read again after the typing, before Enter is pressed. The page is in focus mode here,
+# with the focus in its search field: the field is checked to take typed text before anything is typed, and Enter is
+# pressed because the words ask to search and the text was read back in the field.
+shopField = types.SimpleNamespace(role=types.SimpleNamespace(name="EDITABLETEXT", displayString="edit"), name="Search the shop",
+	states=(), value="", description="", treeInterceptor=document, isProtected=False, windowClassName="Chrome_RenderWidgetHostHWND")
+document.passThrough = True
+sys.modules["api"].getFocusObject = lambda: shopField
+nvdatools.typeUnicode = lambda text: typed.append(text) or setattr(shopField, "value", shopField.value + text)
+worked, result = registry.call(taskModule.Task("type cats into the search box and search"), "fill_field",
+	{"field": "the search box", "text": "cats", "enter": "yes", "asked": ""})
 nvdatools.typeUnicode = typed.append
+sys.modules["api"].getFocusObject = lambda: focus
+del document.passThrough
 assert worked and activated[-1] == "Search the shop" and typed == ["cats"], result
 assert result == ("Typed \"cats\" into Search the shop edit field. Read back: the control in focus now holds the typed "
 	"text. Then pressed Enter."), result
@@ -8817,6 +8825,125 @@ finally:
 	webtools.pageItems, vfVerify.FOCUS_MODE_SECONDS = realVfItems, realFocusModeSeconds
 	vfPage.passThrough = True
 	vfTyped[:] = ["hello there"]  # as the cases before these left it, for the cases after them
+# fill_field on a page like wikipedia.org, checked before and after the typing. Found inside NVDA on 2026-12-05: "type hello
+# into the search box." listed no search field, the model chose "Search button", the text went into the language list,
+# and Enter was pressed after a read-back that did not find it. NVDA labels an edit field, a combo box and a check box of a
+# page by their text (browseMode.TextInfoQuickNavItem._getLabelForProperties, release-2026.3.1), which is nothing for an
+# empty field and the option shown for a list to choose from; their names come from the objects. The owner: "tests and
+# verifies each step before and after the step is executed."
+ffPage = Page()
+ffPage.passThrough = False
+
+
+def ffObject(role, shown, name, states=()):
+	return vfObject(role, shown, name, states=states, page=ffPage, cls="Chrome_RenderWidgetHostHWND")
+
+
+class FfNode:
+	def __init__(self, label, obj=None, focuses=True):
+		self.label, self.obj, self.focuses, self.activated = label, obj, focuses, 0
+
+	def activate(self):
+		self.activated += 1
+		ffPage.passThrough = True
+		if self.obj is not None and self.focuses:
+			rbPlace["focus"] = self.obj
+
+
+ffDoc = ffObject("DOCUMENT", "document", "Wikipedia", ("FOCUSABLE",))
+ffSearch = ffObject("EDITABLETEXT", "edit", "Search Wikipedia", ("FOCUSABLE", "EDITABLE"))
+ffLanguage = ffObject("COMBOBOX", "combo box", "Search language", ("FOCUSABLE", "COLLAPSED"))
+ffSearchNode, ffLanguageNode = FfNode("", ffSearch), FfNode("English", ffLanguage)
+ffPage.nodes = {
+	"button": [FfNode("Search")], "link": [FfNode("English"), FfNode("Deutsch")], "edit": [ffSearchNode],
+	"comboBox": [ffLanguageNode], "checkBox": [FfNode("", ffObject("CHECKBOX", "check box", "Remember me"))]}
+ffQuestions, ffEnter = [], []
+ffRealType, ffTypedWait, ffRealItems = nvdatools.typeUnicode, nvdatools.TYPED_SECONDS, instance.clawScreen.items
+nvdatools.TYPED_SECONDS = 0.05
+instance.clawScreen.items = lambda: webtools.pageItems()  # the cases before stood in a window for it
+instance.clawAsk = lambda question, choices: ffQuestions.append(question) or 0
+RbGesture.effects["enter"] = lambda: ffEnter.append(1)
+
+
+def ffTypes(text):
+	vfTyped.append(text)
+	rbPlace["focus"].value = rbPlace["focus"].value + text
+
+
+def ffFresh(request):
+	"""The page as it was before the request: browse mode, NVDA on the page itself, nothing typed or pressed."""
+	ffPage.passThrough, rbPlace["focus"] = False, ffDoc
+	ffSearch.value = ffLanguage.value = ""
+	ffSearchNode.activated = ffLanguageNode.activated = 0
+	del vfTyped[:], ffQuestions[:], ffEnter[:]
+	task = taskModule.Task(request)
+	registry.call(task, "list_items", {"about": "search box"})
+	return task
+
+
+try:
+	nvdatools.typeUnicode = ffTypes
+	rbPlace["focus"] = ffDoc
+	# The empty search field is listed by its name, the list to choose from by its name and the option it shows, the check
+	# box by its name; which of them take typed text is known.
+	ffItems = webtools.pageItems().items
+	ffTexts = [item["text"] for item in ffItems]
+	assert "Search Wikipedia edit field" in ffTexts and "Search language combo box, English" in ffTexts, ffTexts
+	assert "Remember me checkbox" in ffTexts and "English combo box" not in ffTexts, ffTexts
+	assert [vfVerify.takesText(item) for item in ffItems if item["kind"] in webtools.FIELD_KINDS] == [True, False], ffItems
+	# An edit field that is also a combo box (en.wikipedia.org's search) is listed once.
+	ffPage.nodes["comboBox"].append(FfNode("", ffSearch))
+	assert [item["text"] for item in webtools.pageItems().items].count("Search Wikipedia edit field") == 1
+	ffPage.nodes["comboBox"].pop()
+	# The model chose the Search button: the user's words name the search box, and the search field is the one field here
+	# that takes typed text, so the text goes there. It is put into focus mode first, and that is said; nothing is pressed
+	# after it, because the words ask for no search.
+	ffTask = ffFresh("type hello into the search box.")
+	assert registry.get("fill_field").autoForm("type hello into the search box.")["enter"] == "no"
+	worked, result = registry.call(ffTask, "fill_field", {"field": "Search button", "text": "hello", "enter": "yes",
+		"asked": "type hello into the search box."})
+	assert worked and ffSearchNode.activated == 1 and ffLanguageNode.activated == 0 and vfTyped == ["hello"], (result, vfTyped)
+	assert result.startswith("Typed \"hello\" into Search Wikipedia edit field. Read back: the control in focus now holds the "
+		"typed text.") and not ffEnter and "Enter" not in result.split(" focus mode")[0], result
+	assert result.endswith(vfVerify.FOCUS_MODE_TEXT.format(field="Search Wikipedia edit field")), result
+	assert ffQuestions == ["Put the Search Wikipedia edit field into focus mode and type \"hello\" into it?"], ffQuestions
+	# Asked to search, Enter is pressed once the text was read back in the field.
+	ffTask = ffFresh("type hello into the search box and search")
+	assert registry.get("fill_field").autoForm("type hello into the search box and search")["enter"] == "yes"
+	worked, result = registry.call(ffTask, "fill_field", {"field": "Search Wikipedia", "text": "hello", "enter": "yes",
+		"asked": "type hello into the search box and search"})
+	assert worked and ffEnter == [1] and "Then pressed Enter." in result, result
+	# The text is not read back in the field: Enter is not pressed, and that is said.
+	ffTask = ffFresh("type hello into the search box and search")
+	nvdatools.typeUnicode = vfTyped.append
+	worked, result = registry.call(ffTask, "fill_field", {"field": "Search Wikipedia", "text": "hello", "enter": "yes",
+		"asked": "type hello into the search box and search"})
+	assert worked and vfTyped == ["hello"] and not ffEnter and "Enter was not pressed" in result, result
+	nvdatools.typeUnicode = ffTypes
+	# A page whose only field is a list to choose from: nothing is opened, typed or pressed, and the step is not tried
+	# again. The same where a model names the list.
+	ffPage.nodes["edit"] = []
+	for asked, field in (("type hello into the search box.", "Search button"), ("type hello into the language list", "English combo box"),
+			("", "Search language combo box, English")):
+		ffTask = ffFresh(asked or "type hello")
+		worked, result = registry.call(ffTask, "fill_field", {"field": field, "text": "hello", "enter": "no", "asked": asked})
+		assert not worked and ffLanguageNode.activated == 0 and vfTyped == [] and not ffQuestions, (asked, result)
+		assert vfErrors.sort(result).category == "refused", result
+	ffPage.nodes["edit"] = [ffSearchNode]
+	# The field was opened, but the focus stayed on the page: nothing is typed.
+	ffSearchNode.focuses = False
+	ffTask = ffFresh("type hello into the search box.")
+	worked, result = registry.call(ffTask, "fill_field", {"field": "Search Wikipedia", "text": "hello", "enter": "no",
+		"asked": "type hello into the search box."})
+	assert not worked and vfTyped == [] and "the document \"Wikipedia\"" in result, result
+	assert vfErrors.sort(result).category == "refused", result
+	ffSearchNode.focuses = True
+finally:
+	nvdatools.typeUnicode, nvdatools.TYPED_SECONDS, instance.clawScreen.items = ffRealType, ffTypedWait, ffRealItems
+	RbGesture.effects.pop("enter", None)
+	instance.clawAsk = lambda question, choices: 0
+	vfPage.passThrough, rbPlace["focus"] = True, vfEditor
+	vfTyped[:] = ["hello there"]
 # The window in front changed while the user was asked, and did not come back: nothing is typed, and the sentence names
 # both windows. The same for keys: press_keys presses nothing in another window than the one it asked about.
 vfExplorer = types.SimpleNamespace(name="Downloads", role=rbRole("FRAME", "frame"), appModule=types.SimpleNamespace(appName="explorer"),

@@ -50,6 +50,16 @@ assert shapes.shapes("set_setting", ["setting", "value"], one, 1) == {
 	"setting": {"enum": ["speech.rate"]}, "value": {"pattern": shapes.NUMBER_PATTERN}}
 assert shapes.shapes("click_item", ["item", "action"], [step("list_items", LISTED), step("click_item")], 1) == {
 	"item": {"enum": ["New Game button", "Load Game button", "Options button"]}}
+# fill_field is offered only the fields of a page, also where the page has more items than a model is offered at once
+# (found inside NVDA on 2026-12-05: on wikipedia.org's 45 items nothing was narrowed, and "Search button" was chosen to type
+# into). A window's list, which names no field, is offered whole as before.
+WIKI = "45 items on the web page Wikipedia:\n1. Search button\n2. Search Wikipedia edit field\n3. Search language combo box, " \
+	"English\n" + "\n".join(f"{n}. Language {n} link" for n in range(4, 46)) + "\n46. edit field with no name"
+assert shapes.namesIn(WIKI) == [], "too many to offer"
+assert shapes.shapes("fill_field", ["field"], [step("list_items", WIKI), step("fill_field")], 1) == {
+	"field": {"enum": ["Search Wikipedia edit field", "Search language combo box, English", "edit field with no name"]}}
+assert shapes.shapes("fill_field", ["field"], [step("list_items", LISTED), step("fill_field")], 1) == {
+	"field": {"enum": ["New Game button", "Load Game button", "Options button"]}}
 # A step that failed, or a tool without a source, narrows nothing.
 assert shapes.shapes("set_setting", ["setting"], [step("find_setting", FOUND, taskModule.STEP_FAILED), steps[1]], 1) == {}
 assert shapes.shapes("type_text", ["textToType"], steps, 1) == {}

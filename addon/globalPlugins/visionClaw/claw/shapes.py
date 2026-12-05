@@ -15,7 +15,7 @@ import re
 from . import task as taskModule
 from .memory import _COMMON, _WORD, stem, words
 
-IDS, NAMES, VALUE = "ids", "names", "value"
+IDS, NAMES, VALUE, FIELDS = "ids", "names", "value", "fields"
 # (tool, field): (the tool whose result holds the allowed answers, what to take from it, and for a value the
 # field that says which line is meant).
 SOURCES = {
@@ -26,7 +26,7 @@ SOURCES = {
 	("click_item", "item"): ("list_items", NAMES),
 	("drag_item", "item"): ("list_items", NAMES),
 	("go_to_item", "item"): ("list_items", NAMES),
-	("fill_field", "field"): ("list_items", NAMES),
+	("fill_field", "field"): ("list_items", FIELDS),
 	("show_skill", "skill"): ("list_skills", NAMES),
 	("manage_skill", "skill"): ("list_skills", NAMES),
 	("open_thing", "thing"): ("find_thing", IDS),
@@ -83,6 +83,22 @@ def namesIn(result):
 	return found if len(found) <= MAX_CHOICES else []
 
 
+# A field as list_items names it on a web page (webtools.pageItems): an edit field, or a combo box with the option it shows.
+_FIELD_LINE = re.compile(r"(?:^| )(?:edit field|combo box)(?:, .*| with no name)?$")
+
+
+def fieldNamesIn(result):
+	"""The fields a result lists in numbered lines, for a tool that types into one: only the edit fields and combo boxes,
+	so that a model cannot answer with a button or a link (found inside NVDA on 2026-12-05: "Search button" was chosen to
+	type into). Where none is a field, as in a window's picture, every name, as namesIn gives them."""
+	found = []
+	for line in _lines(result):
+		hit = _NUMBERED.match(line)
+		if hit and _FIELD_LINE.search(hit.group(1).strip()) and hit.group(1).strip() not in found:
+			found.append(hit.group(1).strip())
+	return found[:MAX_CHOICES] if found else namesIn(result)
+
+
 def lineOf(result, ident):
 	return next((line for line in _lines(result) if line.startswith(f"{ident}: ")), None)
 
@@ -123,8 +139,8 @@ def shapes(toolName, fields, steps, index, form=None):
 			choices = idsIn(result)
 			if choices:
 				found[name] = {"enum": choices}
-		elif source[1] == NAMES:
-			choices = namesIn(result)
+		elif source[1] in (NAMES, FIELDS):
+			choices = namesIn(result) if source[1] == NAMES else fieldNamesIn(result)
 			if choices:
 				found[name] = {"enum": choices}
 		else:
@@ -269,7 +285,7 @@ def said(toolName, name, part, steps, index, form=None):
 		return onOffSaid(part)
 	if source[1] == VALUE:
 		return optionSaid(part, choices)
-	if source[1] == NAMES:
+	if source[1] in (NAMES, FIELDS):
 		names = namesSaid(part, choices)
 		wanted = 2 if (toolName, "to") in _SECOND else 1
 		return names[0] if len(names) == wanted else None

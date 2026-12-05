@@ -141,4 +141,45 @@ assert verify.fieldWords("type in hello", "hello") == ("", False)
 assert verify.fieldWords("", "") == ("", False)
 assert "{field}" in verify.FOCUS_MODE_TEXT and "Escape or NVDA+Space" in verify.FOCUS_MODE_TEXT
 
+# Found inside NVDA on 2026-12-05 on wikipedia.org: "type hello into the search box." typed into the page's language box
+# and pressed Enter. "search" in "the search box" had been taken for a wish to search, nothing checked before the typing
+# that the focus took typed text, and Enter was pressed after a read-back that did not find the text. The owner: "use its
+# various small to large AI models in a much smarter way which tests and verifies each step before and after the step is
+# executed."
+# The field's name ends before what is to be done after the typing.
+assert verify.fieldWords("type hello into the search box and search", "hello") == ("search box", True)
+assert verify.fieldWords("type hello into the search field, then press enter", "hello") == ("search field", True)
+assert verify.fieldWords("type cats in the search bar and then search", "cats") == ("search bar", True)
+assert verify.fieldWords("type hello into Search the shop", "hello") == ("Search the shop", False), "a field's own name stays whole"
+# Enter is pressed only where the words ask to search, send or press it, never because a field is called a search box.
+for words, typed in (("type hello into the search box.", "hello"), ("put my name in the sign in form", "my name"),
+		("type go home into the search bar", "go home"), ('type "send it" into the message field', "send it"),
+		("type hello into the search field", "hello"), ("enter cats in the search engine box", "cats")):
+	assert not verify.pressesEnter(words, typed), words
+for words, typed in (("type cats into the search box and search", "cats"), ("type hello into the search field and press enter", "hello"),
+		("search for cats in the search box", "cats"), ("type hello in the message field and send it", "hello"),
+		("type hello into the box and hit enter", "hello"), ("type my code and submit", "my code")):
+	assert verify.pressesEnter(words, typed), words
+# After a field of a page was put into focus mode, the focus must be on something that takes typed text: an edit field, or
+# a control that says it can be edited. A list to choose from (a select) and the page itself do not; nothing is typed there.
+fieldPlace = at(**dict(web, focusStates=["FOCUSED"]))
+assert verify.inField(fieldPlace, "Search Wikipedia edit field") == ""
+assert verify.inField(at(**dict(web, focusRole="COMBOBOX", focusRoleText="combo box", focusStates=["FOCUSED", "EDITABLE"])), "x") == ""
+said = verify.inField(at(**dict(web, focusRole="COMBOBOX", focusRoleText="combo box", focusName="Search language",
+	focusStates=["FOCUSED"])), "Search Wikipedia edit field")
+assert refused(said) and said.startswith("Nothing was typed") and "the combo box \"Search language\"" in said and \
+	"Search Wikipedia edit field" in said, said
+said = verify.inField(at(**dict(web, focusRole="DOCUMENT", focusRoleText="document", focusName="Wikipedia", focusStates=["FOCUSED"])),
+	"Search Wikipedia edit field")
+assert refused(said) and "the document \"Wikipedia\"" in said, said
+assert refused(verify.inField(at(**dict(web, focusStates=["FOCUSED", "READONLY"])), "x")), "a read-only field takes no text"
+assert verify.inField({}, "x") == "", "what could not be read is held against nothing"
+# A field of a page takes typed text where it is an edit field, or a combo box that says it can be edited; a list to choose
+# from, a check box and a button do not.
+assert verify.takesText({"kind": "edit field"}) and verify.takesText({"kind": "edit field", "editable": True})
+assert verify.takesText({"kind": "combo box", "editable": True})
+assert not verify.takesText({"kind": "combo box"}) and not verify.takesText({"kind": "combo box", "editable": False})
+assert not verify.takesText({"kind": "edit field", "editable": False}) and not verify.takesText({"kind": "button"})
+assert not verify.takesText({"kind": "checkbox"}) and not verify.takesText({})
+
 print("OK")
