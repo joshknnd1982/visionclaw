@@ -1,6 +1,6 @@
 # Where we are (pick-up file for a new Claude session)
 
-Written 2026-12-03 by the session that made it; brought up to date on 2026-12-05 (S5 done; typing into a page's field fixed in part, see below). **Read this after `CLAUDE.md`, before anything else.** It exists so
+Written 2026-12-03 by the session that made it; brought up to date on 2026-12-05 in the evening (typing into a field that holds text passed inside NVDA; the check before a step is declared, typing first; `test-2026-12-05c` waits for the owner's yes to be installed). **Read this after `CLAUDE.md`, before anything else.** It exists so
 that a new session, with no memory of the old ones, knows which phase and session we are in and what to do first.
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
@@ -58,8 +58,20 @@ Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticke
     choice that day, "Ask every time": Replace it, Add to it, Stop; only his own words, as "replacing what is there",
     choose without the question), replacing is Control+A and checked, and a field's read-back is exact, so that Enter is
     pressed only where the field holds what it must; `fill_field` is kept out of VisionClaw's own windows. On GitHub as a
-    pre-release. **Not run inside NVDA yet**: the two wikipedia.org requests are the first thing to run on it (the last
-    section of `docs/STATUS.md` and the web item of `docs/TESTPLAN.md`).
+    pre-release, **installed in the owner's NVDA on 2026-12-05, and it is the build installed now**. Both wikipedia.org
+    requests **passed** on it (the web item of `docs/TESTPLAN.md` is ticked). Two flaws showed: two questions instead of
+    one where the field holds text, and nothing said of the page after Enter; both fixed in `fa38453`.
+  - `test-2026-12-05c` (built from `442e2fa`): those two flaws fixed, and the first declared checks before a step (text a
+    model wrote that is not in the user's own words is asked about every time; a field found in a window's picture is
+    checked before and after the click). On GitHub as a pre-release. **Not installed, and nothing new in it has run
+    inside NVDA**: ask the owner before installing it. The file is in this session's scratch folder only until that is
+    cleared; download it from the pre-release, or build it again from `442e2fa` in a scratch copy.
+  - **Waiting on the owner** (asked on 2026-12-05, on `test-2026-12-05b`, no answer yet): the item "a click on a web
+    page that changed nothing". He opens `C:\Users\joshk\VisionMate\tests\pages\click-test.html` in his browser (Windows+R,
+    paste the path, Enter), then in the Ask VisionClaw window (NVDA+Alt+C) says "click the quiet button" (expected: asked
+    whether to click it, then asked whether to click it with the mouse, then told that neither way may have done
+    anything) and "click the mouse only button" (expected: after the mouse click the picture changed, and the mouse comes
+    first on that site from then on). The item is not a line of `docs/TESTPLAN.md` yet: add it when he reports.
   - **On the owner's computer**: wikipedia.org's language list is set to Hausa (the run of 04f typed hello into it), so a
     search there goes to the Hausa Wikipedia. He was told how to set it back to English; check with him before the rerun.
   - The owner said on 2026-12-05 that he will use **Claude Fable 5.2** for the next sessions for a while.
@@ -77,7 +89,14 @@ Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticke
   focus is put on the control first (59, passed inside NVDA but for one sentence); the focus said to be elsewhere when it
   was on the control (60: NVDA's `==` wants the very same class, or the focus came late; `focustools.sameControl` and a
   second look).
-  `python tests/run_all.py` passed on 2026-12-04 in the evening with all of it, S1 to S5 included (114 test files).
+  `python tests/run_all.py` passed on 2026-12-05 in the evening at `442e2fa`: 115 test files (the 114, and
+  `tests/test_precheck.py`).
+- **The check before a step is declared** (the owner's rule of 2026-12-05; `CLAUDE.md`, "Checked before the step, too";
+  the last section of `docs/STATUS.md`): `precheck=` in `claw/tools.py`, as `readback=` is for after the step. Of the 19
+  tools that change something and have a field a model fills in, `type_text` and `fill_field` declare it. **The other 17
+  are on `tests/test_precheck.py`'s list `NOT_YET`**, each with what its check must hold; one comes off at a time, each
+  with a case that fails on the old code. `click_item` is the next: it holds its item against the step's `asked`, which a
+  model writes in a plan of its own, so it must hold it against the user's own request (`nvdatools.ownWords`) first.
 - Not fixed on purpose, written in `docs/TESTPLAN.md`: the question to the model still gives the overlay's "edit field"
   marks as "Words read in it by plain code"; changing it changes what a model reads and needs measuring first.
 - `docs/STATUS.md` is long (about 6,900 lines) and its **head is stale** ("Updated 2026-11-23, version 1.22.0"). Its
@@ -141,9 +160,13 @@ Read each item's own text in `docs/TESTPLAN.md` for what to say or press; do not
 
 ## What the next session does, in this order
 
-**First, before the steps below**: the fix in the last section of `docs/STATUS.md`, "Next for typing into a field"
-(it begins with a question to the owner), then a test build, his yes to install it, and the two wikipedia.org requests
-again. Then the steps below.
+**First, before the steps below**: ask the owner whether to install `test-2026-12-05c` (see above). On it: the two
+wikipedia.org requests again (one question for the second, and the page named after Enter), "type today's date into the
+search box" (the question must begin "The text to type is not in your own words"), then the click-test page, then the
+Gemma models in the models window (NVDA+Alt+M), then the open items below. Between his reports, take the next tool off
+`NOT_YET` (`click_item` first). The Gemma measurement (E2B and 26B A4B in Q4_K_M against Qwen3.5 2B and 9B, every set,
+`tests/eval_all.py` from a frozen copy) only after his yes to the downloads; nothing about suggestions changes without
+his yes. Then the steps below.
 
 1. Read `CLAUDE.md` in full, this file, the section "Next session" and the last section of `docs/STATUS.md`, then
    `docs/skillschain.md` section 9 and `docs/skillschain/09-phases-tests-release.md` (Phase 10).
@@ -192,22 +215,20 @@ Recommended: Claude Fable 5.2 (the owner's choice for the coming sessions), thin
 
 ```
 Read CLAUDE.md in full, then docs/WHERE-WE-ARE.md, then the last three sections of docs/STATUS.md. We are in the Phase 10
-walk-through inside NVDA. Do next, one at a time: (1) fix typing into a field that already holds text, as the section
-"Next for typing into a field" at the end of docs/STATUS.md says: first ask me which way a field that holds text is
-treated (ask every time, or replace it in a search box and ask for other fields), write my answer into CLAUDE.md, then
-each fix with a test that fails on the old code first: the question or the replacing before the typing, and a read-back
-that is exact for a field so that Enter is pressed only where the field holds what it must; run all tests, commit only
-your own files, push, build a test build and publish it as a pre-release (CLAUDE.md, Releasing, point 6), then ask me
-before you install it, and walk me through "type hello into the search box." and "type cats into the search box and
-search" on wikipedia.org again (the Ask VisionClaw window is NVDA+Alt+C); (2) the rest of the Phase 10 walk-through on
-that build, one item of docs/TESTPLAN.md at a time: a web click that changed nothing, the Gemma models in the models
-window, then the open items; when I paste what VisionClaw said, tick the item or fix it with a test that fails on the
-old code first; (3) my rule of 2026-12-05, every step checked before and after it is done: give every tool that acts on
-something a model chose a declared check before the step, as readback= is declared for after it, one tool at a time,
-each with a case that fails on the old code; (4) when I say yes to the downloads, measure Gemma 4 E2B and 26B A4B in
-Q4_K_M against Qwen3.5 2B and 9B on every routing and answer set (tests/eval_all.py, from a frozen copy), and change
-nothing about suggestions without my yes. Ask me before you install anything in my NVDA. At the end, record where we
-are in docs/WHERE-WE-ARE.md, tell me what to do next and give me the next prompt in the chat.
+walk-through inside NVDA. Do next, one at a time: (1) ask me whether to install the test build test-2026-12-05c (a
+pre-release on my GitHub; ask before you install anything in my NVDA), then walk me through it, one item at a time, and
+when I paste what VisionClaw said, tick the item in docs/TESTPLAN.md or fix it with a test that fails on the old code
+first: on wikipedia.org "type hello into the search box." and "type cats into the search box and search" (one question
+for the second, and the page named after Enter), "type today's date into the search box" (the question must say the
+model wrote the text), the click-test page tests/pages/click-test.html ("click the quiet button", "click the mouse only
+button"), the Gemma models in the models window, then the open items in docs/WHERE-WE-ARE.md (the Ask VisionClaw window
+is NVDA+Alt+C); (2) my rule of 2026-12-05, every step checked before and after it is done: take the next tool off the
+list NOT_YET in tests/test_precheck.py, one tool at a time, click_item first, each with a declared check before the step
+(precheck=) and a case that fails on the old code; (3) when I say yes to the downloads, measure Gemma 4 E2B and 26B A4B
+in Q4_K_M against Qwen3.5 2B and 9B on every routing and answer set (tests/eval_all.py, from a frozen copy), and change
+nothing about suggestions without my yes. Run all tests before each commit, commit only your own files, push, and
+publish each test build as a pre-release (CLAUDE.md, Releasing, point 6). At the end, record where we are in
+docs/WHERE-WE-ARE.md, tell me what to do next and give me the next prompt in the chat.
 ```
 
 ## Keeping this file true
