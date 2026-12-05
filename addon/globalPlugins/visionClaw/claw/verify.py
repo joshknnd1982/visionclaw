@@ -21,6 +21,7 @@
 # switches between the two, was read in the user guide of the NVDA installed on the owner's computer (2026.3.1,
 # "Browse Mode") and in its commands (toggleVirtualBufferPassThrough, kb:NVDA+space).
 
+import itertools
 import re
 
 from . import match
@@ -295,6 +296,171 @@ def fieldFits(words, typed, label):
 	nothing to hold the choice against."""
 	name = fieldWords(words, typed)[0] if words else ""
 	return not name or match.fits(name, label)
+
+
+# --- Keys pressed for the user: the check before the step (press_keys) ---
+# The owner's rule of 2026-12-05: every step is checked before it is done. The keys are a field a model fills in, so they
+# are held against the user's own words. A key the words name, however they say it ("control s", "ctrl+s", "the escape
+# key"), is the user's. A key the words do not name is the model's choice: it is pressed only after a question that says
+# so, asked whatever the settings say (the add-on, nvdatools.keysNote); never refused, because "copy this" is rightly
+# done with a key. The one leniency: where the notes on Windows' own keys (claw/knowledge/windows-keyboard.md, written
+# from Microsoft's page) say of that very key that it does what the words ask ("Control+C copies"), plain code has
+# checked the model's choice against a source, and the usual question stands. Only the key's own verb is compared, so
+# the notes cannot tell a tab from a window; it leaves the older behaviour and never presses more than before.
+_KEY_WORDS = {"ctrl": "control", "esc": "escape", "return": "enter", "win": "windows", "del": "delete", "ins": "insert"}
+# How people say a key that NVDA writes as one word.
+_SPOKEN = {
+	"control": ("control", "ctrl"), "windows": ("windows", "win"), "escape": ("escape", "esc"), "enter": ("enter", "return"),
+	"delete": ("delete", "del"), "space": ("space", "spacebar", "space bar"), "backspace": ("backspace", "back space"),
+	"uparrow": ("up arrow", "arrow up", "uparrow", "up"), "downarrow": ("down arrow", "arrow down", "downarrow", "down"),
+	"leftarrow": ("left arrow", "arrow left", "leftarrow", "left"),
+	"rightarrow": ("right arrow", "arrow right", "rightarrow", "right"),
+	"pageup": ("page up", "pageup"), "pagedown": ("page down", "pagedown"), "capslock": ("caps lock", "capslock"),
+	"applications": ("applications", "application", "context menu"), "printscreen": ("print screen", "printscreen"),
+}
+# Between keys held together, as people write and say them: a plus, a hyphen, "plus", "and", or only a space. Never
+# nothing: "controls" is no Control+S.
+_HELD_WITH = r"(?:\s*[+-]\s*|\s+(?:plus\s+|and\s+)?)"
+_PRESSING = r"(?:press(?:es|ed|ing)?|hit(?:s|ting)?|push(?:es|ed|ing)?|tap(?:s|ped|ping)?|strike|send|punch\s+in|use)"
+_KEY_LIST = re.compile(r"\s*,\s*|\s+(?:and\s+then|then|and|followed\s+by|or)\s+")
+_KEY_TAIL = re.compile(r"\s+(?:to|in|on|for|so|when|while|until|here|there|now|please|once|twice|again)\b.*$")
+
+
+def keyParts(name):
+	"""One key, or keys held together, as a model wrote it, in parts as NVDA names them: "Ctrl+Shift+S" gives
+	["control", "shift", "s"]."""
+	parts = [part for part in str(name or "").lower().replace(" ", "").split("+") if part]
+	return [_KEY_WORDS.get(part, part) for part in parts]
+
+
+def _spokenKey(part):
+	return "(?:" + "|".join(r"\s+".join(re.escape(word) for word in form.split()) for form in _SPOKEN.get(part, (part,))) + ")"
+
+
+def keySaid(words, name):
+	"""Whether the user's own words name this key. Keys held together are found anywhere in the words, the held keys in
+	any order ("shift control s"). A key alone is a word people also use for other things (end, tab, enter, a), so it
+	counts only where the words say it is a key: after a word for pressing, in the list of keys that follows it, or
+	next to the word key."""
+	text = " ".join(str(words or "").lower().split())
+	parts = keyParts(name)
+	if not text or not parts:
+		return False
+	held, last = parts[:-1], parts[-1]
+	if held:
+		for order in itertools.permutations(held):
+			pattern = _HELD_WITH.join(_spokenKey(part) for part in order + (last,))
+			if re.search(rf"(?<![a-z0-9]){pattern}(?![a-z0-9+])", text):
+				return True
+		return False
+	spoken = _spokenKey(last)
+	# One letter or digit: "a key" and "any key" name none, "the a key" and "the letter a" do.
+	single = len(last) == 1
+	lead = r"(?:the\s+(?:letter\s+|number\s+)?|letter\s+|number\s+)"
+	if re.search(rf"(?<![a-z0-9]){lead if single else ''}{spoken}\s+keys?\b", text):
+		return True
+	for found in re.finditer(rf"\b{_PRESSING}\s+(?P<rest>[^.;!?]*)", text):
+		for piece in _KEY_LIST.split(found.group("rest")):
+			piece = _KEY_TAIL.sub("", re.sub(r"^(?:and\s+)?(?:then\s+)?", "", piece.strip()))
+			piece = re.sub(rf"^{lead}", "", piece)
+			if not single:
+				piece = re.sub(r"\s+keys?$", "", re.sub(r"^the\s+", "", piece))
+			if re.fullmatch(spoken, piece):
+				return True
+	return False
+
+
+# Words of a request that never say what is to be done.
+_NOT_A_DEED = frozenset((
+	"the", "a", "an", "this", "that", "these", "those", "it", "its", "my", "me", "i", "you", "your", "please", "to", "of",
+	"in", "on", "for", "and", "then", "now", "all", "is", "are", "was", "do", "does", "did", "can", "could", "would",
+	"will", "want", "need", "like", "with", "from", "what", "which", "one", "here", "there", "again", "has", "have",
+	# Verbs that say too little to tie a key to a request: "Control+B makes the text bold" is no key for "make a folder".
+	"make", "makes", "move", "moves", "go", "goes", "show", "shows", "get", "gets", "put", "puts", "let", "lets", "turn",
+	"turns", "take", "takes", "keep", "keeps", "start", "starts", "use", "uses", "work", "works",
+	# Words for pressing say how, not what: "Enter presses the button" ties Enter to no request to press another key.
+	"press", "presses", "pressed", "pressing", "hit", "hits", "push", "pushes", "tap", "taps", "key", "keys"))
+_NOTE_VERB = re.compile(r"\s+([a-z]{3,}s)\b")
+
+
+def _deed(word):
+	"""A verb as the notes write it ("copies", "undoes", "closes") in its plain form."""
+	if len(word) > 4 and word.endswith("ies"):
+		return word[:-3] + "y"
+	if len(word) > 4 and word.endswith(("oes", "shes", "ches", "sses", "xes")):
+		return word[:-2]
+	if len(word) > 3 and word.endswith("s") and not word.endswith("ss"):
+		return word[:-1]
+	return word
+
+
+def _asksFor(word, deed):
+	"""Whether a word of the request is the deed in one of its forms: copy, copies, copied, copying for "copy"."""
+	plain = _deed(word)
+	if plain == deed or word == deed:
+		return True
+	for ending in ("ing", "ed", "d"):
+		if plain.endswith(ending) and len(plain) > len(ending) + 1:
+			base = plain[:-len(ending)]
+			if base == deed or base + "e" == deed or (len(base) > 2 and base[-1] == base[-2] and base[:-1] == deed) or (
+					ending == "ed" and base.endswith("i") and base[:-1] + "y" == deed):
+				return True
+	return False
+
+
+def keyInNotes(words, name, notes):
+	"""Whether the notes on Windows' own keys say of this very key that it does what the user's words ask: right after
+	the key stands a verb ("Control+C copies"), and that verb is a word of the request. notes: the text of
+	claw/knowledge/windows-keyboard.md; without it nothing is tied."""
+	parts = keyParts(name)
+	asked = [word for word in re.findall(r"[a-z]+", str(words or "").lower()) if word not in _NOT_A_DEED and len(word) > 2]
+	if not parts or not asked or not notes:
+		return False
+	written = r"\+".join(re.escape(part) for part in parts)
+	for found in re.finditer(rf"(?<![\w+]){written}(?![\w+])", notes, re.IGNORECASE):
+		verb = _NOTE_VERB.match(notes, found.end())
+		if verb and verb.group(1) not in _NOT_A_DEED and any(_asksFor(word, _deed(verb.group(1))) for word in asked):
+			return True
+	return False
+
+
+def unsaidKeys(words, names, notes=""):
+	"""The keys a model wrote that the user's own words do not name and the notes on Windows' keys do not tie to what the
+	words ask, as they were written. [] where every key is the user's or was checked against the notes."""
+	return [name for name in names if not keySaid(words, name) and not keyInNotes(words, name, notes)]
+
+
+# A key with the NVDA key is a command of NVDA itself. NVDA's own send (keyboardHandler.py, KeyboardInputGesture.send,
+# release-2026.3.1) injects the keys while it ignores what it injects itself, so NVDA+T pressed by a program never
+# reaches NVDA: the program in front gets the Insert key and a letter. The command is run by its name instead
+# (run_command), which a request for what the command does leads to.
+NVDA_KEY = ("Nothing was pressed: VisionClaw does not press {key} into a program. A key with the NVDA key is a command "
+	"of NVDA itself, and pressed by a program it never reaches NVDA; the program in front would get other keys. Ask for "
+	"what the NVDA command does, and VisionClaw runs the command itself.")
+
+
+def nvdaKey(names):
+	"""The first of the keys that holds the NVDA key, as it was written; "" where none does."""
+	for name in names or ():
+		if "nvda" in keyParts(name):
+			return name
+	return ""
+
+
+# Kinds of control that Enter or Space presses.
+PRESSED_BY_KEYS = frozenset((
+	"BUTTON", "LINK", "SPLITBUTTON", "MENUBUTTON", "TOGGLEBUTTON", "DROPDOWNBUTTON", "MENUITEM"))
+
+
+def pressedByKeys(facts, names):
+	"""The name of the control that has the focus, where the first of the keys is Enter or Space alone and the control is
+	one they press; "" otherwise, also where the place could not be read. Only the first key: after another key the
+	focus may be elsewhere, which is not known before the keys are pressed."""
+	if not names or keyParts(names[0]) not in (["enter"], ["space"], ["numpadenter"]):
+		return ""
+	if (facts or {}).get("focusRole") not in PRESSED_BY_KEYS:
+		return ""
+	return _text(facts, "focusName")
 
 
 # --- A field that already holds text ---

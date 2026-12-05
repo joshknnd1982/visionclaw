@@ -378,8 +378,8 @@ keyboard and speech alone.
     (`Registry.unchecked`) fail for a tool that declares nothing and is not on that test's list `NOT_YET`, each with what
     its check must hold, and for one on the list that declares something: the list only shrinks, one tool at a time, each
     with a case that fails on the old code. **Never add a tool to `NOT_YET`**: a new tool declares its check from the
-    start; and never declare a kind for a tool that does not check in every branch. Declared so far: `type_text` and
-    `fill_field` (`PLACE`) and `click_item` (`WORDS`); 16 are on `NOT_YET`. What their checks hold:
+    start; and never declare a kind for a tool that does not check in every branch. Declared so far: `type_text`,
+    `fill_field` and `press_keys` (`PLACE`) and `click_item` (`WORDS`); 15 are on `NOT_YET`. What their checks hold:
     - **The user's own words are the user's request, never what a model wrote** (`nvdatools.ownWords`, `modelWrote`): in a
       plan a model wrote itself the model fills in `asked` too. The agent says which fields code filled in from the user's
       own words (`task.codeFilled`, set in `agent.runStep` before every tool); where `asked` is not among them, the request
@@ -405,6 +405,23 @@ keyboard and speech alone.
       what the user's words call the field, the text to be typed taken out first (`verify.fieldFits`), and typed into only
       after a question that says so where it has none of those words, as a click is; after the click the focus is read from
       NVDA, and nothing is typed where letters would press, toggle or choose (`verify.typing`).
+    - **Keys a model chose are asked about every time; keys the user named are the user's** (`press_keys`, 2026-12-05;
+      `nvdatools.keysNote`, `verify.keySaid`, `keyInNotes`, `unsaidKeys`). Where code read the keys from the step's own
+      words in a recipe (`shapes.keysSaid`; the agent names such a field in `task.codeFilled` too), or the request names
+      every key however it says it ("control s", "the escape key"; a key alone only where the words say it is a key),
+      the usual question stands. A key the request does not name is asked about whatever the settings say, in a question
+      that begins "Your request does not name ...; the model chose it."; never refused, because "copy this" is rightly
+      done with a key. The one leniency: where the notes on Windows' own keys (`claw/knowledge/windows-keyboard.md`) say
+      of that very key that it does what the request asks ("Control+C copies"; only the key's own verb is compared, and
+      weak verbs and words for pressing tie nothing), the model's choice was checked against a source and the usual
+      question stands. **A key with the NVDA key is never pressed into a program** (`verify.nvdaKey`, `NVDA_KEY`):
+      NVDA's own `send` injects the keys while NVDA ignores what it injects (keyboardHandler.py, release-2026.3.1), so
+      the program would get Insert and a letter; the command is run by `run_command`. **Enter or Space as the first key
+      on a button, link or menu item that buys** (`verify.pressedByKeys`, `shopping.isPurchase`) goes through
+      `shoptools.guardPurchase`, as a click does; only the control that has the focus is looked at, not the reading
+      position in browse mode, a dialog's default button, or where the focus is after an earlier key. The place is read
+      once the focus is steady, and after the question the window and the control must be the same (`verify.focusMoved`),
+      as for typing. Still not checked: the control's kind and states for each key (keys in browse mode are often meant).
     Until a tool comes off `NOT_YET`, the rule "Where VisionClaw acts is read from the running NVDA and checked right
     before it acts" says which tools check first. Tested with plain Python and stand-ins; not run inside NVDA.
   - **A field that already holds text is asked about every time, and the read-back of a field is exact**
@@ -2464,6 +2481,8 @@ keyboard and speech alone.
     find out.
   - **Not built yet, and said so**: the check of the control's kind and states before a key is pressed or a click is
     made (keys in browse mode are often meant: H for the next heading), and for `fill_blank`, which types by itself.
+    `press_keys` checks since 2026-12-05 that the focus is on the same control after its question, that the keys are the
+    user's or asked about, and a button that buys (the rule "Checked before the step, too").
     `fill_field` on a web page checks since 2026-12-05 (the rule "Checked before the step, too"); in a window's picture it
     holds the thing chosen against the user's words before the click and reads the focus before it types (the same day,
     later), but the click itself is still made without reading the control's kind first. A new tool that acts on the window in front reads

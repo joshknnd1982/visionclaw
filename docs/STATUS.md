@@ -7393,3 +7393,56 @@ measured: the model is asked what it was asked before; what plain code does with
 
 `python tests/run_all.py` passed with all of it: 115 test files. The new cases of `tests/test_nvdalog.py`, `tests/test_verify.py`
 and `tests/test_nvda_stub.py` were each run against the code before the fix first, and failed there.
+
+## press_keys declares its check before the step (2026-12-05, night)
+
+The second line of work of the day's sessions: one tool at a time off `tests/test_precheck.py`'s list `NOT_YET`, each with
+a declared check before the step and a case that fails on the old code. `press_keys` now declares `PLACE`; 15 are left.
+Nothing of it has run inside NVDA, and it is in no build the owner has installed.
+
+**What it checks before a key is pressed, each new** (`nvdatools.pressKeys`, `keysNote`, `claw/verify.py`):
+
+1. *Whose keys they are.* The keys are a field a model fills in. Where code read them from the step's own words in a
+   recipe (`shapes.keysSaid`: "press alt+e, then p"; a skill's own step "press control+p"), the agent now says so: such a
+   field is in `task.codeFilled` beside the fields that hold the user's words whole (`claw/agent.py`; never in a plan a
+   model wrote itself, where the step's words are the model's). Else the keys are held against the request: a key the
+   words name, however they say it, is the user's (`verify.keySaid`: keys held together anywhere, in any order, with a
+   plus, a hyphen, "plus" or a space; a key alone only after a word for pressing, in the list after it, or beside the word
+   key, since end, tab, enter and a are everyday words). A key the request does not name is asked about whatever the
+   settings say: "Your request does not name alt+f4; the model chose it. Press alt+f4 in the program?" Never refused.
+2. *The one leniency.* Where the notes on Windows' own keys (`claw/knowledge/windows-keyboard.md`, written from
+   Microsoft's page) say of that very key that it does what the request asks, the usual question stands
+   (`verify.keyInNotes`): right after the key in the notes stands a verb ("Control+C copies"), and a word of the request
+   is that verb in one of its forms. Only the verb is compared, so the notes cannot tell a tab from a window ("close this
+   tab" with Alt+F4 counts as checked); verbs that say too little (make, move, go, show, open is kept) and words for
+   pressing tie nothing. It can only leave the older behaviour; it never presses more than the code before did.
+3. *A key with the NVDA key is not pressed into a program* (`verify.nvdaKey`, `NVDA_KEY`, a refusal). Read in NVDA's
+   source (`source/keyboardHandler.py`, `KeyboardInputGesture.send` and `fromName`, release-2026.3.1): `send` injects the
+   keys inside `ignoreInjection()`, so NVDA's own keyboard hook lets them pass, and the NVDA key is sent as the first of
+   NVDA's modifier keys. So NVDA+T pressed this way reached the program as Insert and T, and no NVDA command ran. The
+   command is run by `run_command`. On the old code such a key was pressed.
+4. *Enter or Space on a button that buys* (`verify.pressedByKeys`, `shopping.isPurchase`, `shoptools.guardPurchase`): where
+   the first key is Enter or Space alone and the focus is on a button, a link or a menu item whose name buys, books or
+   pays, the purchase question is asked whatever the settings say, as for a click, and the usual question is not asked
+   as well. On the old code Enter was pressed after at most the usual question.
+5. *The same control after the question.* The place is read once the focus has stayed on one control
+   (`steady(placeNow())`), and after the question the window and the control must be the same (`verify.focusMoved`), as
+   for typing. On the old code only the window was held against the one asked about.
+
+**Not covered, and said so**: the item at NVDA's reading position in browse mode (Enter there activates it, and the focus
+may be elsewhere), a dialog's default button, where the focus is after an earlier key of the same step ("tab, enter"),
+and the control's kind and states for each key.
+
+**Tested, and how.** `tests/test_verify.py`: 20 wordings that name a key and 16 that do not, the notes check on the real
+notes file (9 tied, 12 not), the NVDA key, the button that Enter presses. `tests/test_foundation.py`: the agent names a
+field code read from the step's words in a recipe, also one field at a time, not where a model filled it in, and not in a
+plan a model wrote itself; it failed on the old agent. `tests/test_nvda_stub.py`: 13 cases through the real tool with
+stand-ins for NVDA, run together so that each is judged on its own; against the old `nvdatools.py` 8 failed (the NVDA
+key, the model's key asked about with confirmations off and after a yes, without the agent's word, only the unnamed key
+said, the button that buys with a no and with a yes, the focus on another control) and 5 held, which are the cases that
+must stay as they were (the user's own key with confirmations off and on, keys from the step's words, Control+C for "copy
+this", Enter on a button that buys nothing). `tests/test_precheck.py`: `press_keys` is off the list and declares.
+`python tests/run_all.py` passed with all of it: 115 test files.
+
+**Not measured with a real model**: no question to a model changed; what plain code does with the keys it wrote did.
+The help says it (README.md, "Pressing, pointing and games"; the help page written from it).

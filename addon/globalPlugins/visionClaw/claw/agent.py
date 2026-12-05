@@ -95,9 +95,10 @@ def _fieldPrompt(request, steps, index, tool, name, shape, form, tries, hint, gi
 	return "\n".join(parts)
 
 
-def fillOneByOne(llm, task, lead, request, steps, index, tool, skip, form, tries, hint, params, given=None):
+def fillOneByOne(llm, task, lead, request, steps, index, tool, skip, form, tries, hint, params, given=None, said=None):
 	"""Fill in a form one field at a time: one small question, one value, and what the value may be is
-	narrowed by the fields already filled in. For models too small to fill in a whole form at once."""
+	narrowed by the fields already filled in. For models too small to fill in a whole form at once. said: a list that
+	is given the names of the fields code read from the step's own words, which no model was asked for."""
 	if given is None:
 		given = found(task, steps, index)
 	for name, spec in tool.fields.items():
@@ -109,6 +110,8 @@ def fillOneByOne(llm, task, lead, request, steps, index, tool, skip, form, tries
 			known = shapes.said(tool.name, name, _asked(request, steps[index]), steps, index, form)
 			if known is not None:
 				form[name] = known
+				if said is not None:
+					said.append(name)
 				continue
 		shape = shapes.shapes(tool.name, [name], steps, index, form).get(name, {})
 		schema = tool.schema([other for other in tool.fields if other != name], {name: shape})
@@ -203,10 +206,12 @@ def runStep(llm, task, registry, request, steps, index, params, lead=policy.LEAD
 			# A very small model never rewrites the user's own words; it corrects the other fields.
 			skip = tuple(name for name in auto if name == "asked" or name in passedOn or name in own)
 		form = {name: auto[name] for name in skip}
+		# The fields code reads from the step's own words in this try (shapes.said), which no model is asked for.
+		said = []
 		if any(name not in skip for name in tool.fields):
 			try:
 				if params.oneByOne:
-					fillOneByOne(llm, task, lead, request, steps, index, tool, skip, form, tries, hint, params, given)
+					fillOneByOne(llm, task, lead, request, steps, index, tool, skip, form, tries, hint, params, given, said)
 				else:
 					if not tries:
 						# What the user's own words already say is not asked of a model.
@@ -215,6 +220,7 @@ def runStep(llm, task, registry, request, steps, index, params, lead=policy.LEAD
 							if known is not None:
 								form[name] = known
 								skip += (name,)
+								said.append(name)
 					if all(name in skip for name in tool.fields):
 						raise _Filled()
 					# What the results so far allow for a field is all the model can write there.
@@ -231,9 +237,11 @@ def runStep(llm, task, registry, request, steps, index, params, lead=policy.LEAD
 		task.emit(taskModule.DETAIL, f"{tool.name} {json.dumps(form)}" if form else tool.name)
 		task.check()
 		# Which fields code filled in from the user's own words, for the tool's check before the step (tools.py, precheck):
-		# in a plan a model wrote itself there are none, and what a model wrote for "asked" is not the user's words.
+		# the fields that hold the user's words whole, and those code read from the step's own words in this try (the
+		# keys after "press"). In a plan a model wrote itself there are none: the step's words are then the model's, and
+		# what a model wrote for "asked" is not the user's words.
 		try:
-			task.codeFilled = own
+			task.codeFilled = own + (tuple(name for name in said if name not in own) if step.recipe else ())
 		except Exception:
 			pass  # a stand-in for a task that takes no attributes
 		worked, result = registry.call(task, tool.name, form)

@@ -13,6 +13,8 @@ tests/test_nvda_stub.py.
 
   python tests/test_verify.py
 """
+import os
+
 import harness  # noqa: F401
 from visionClaw.claw import errors, readback, verify
 
@@ -250,5 +252,58 @@ assert not verify.fieldFits("type hello into the search box", "hello", "Hello wo
 assert not verify.fieldFits("type send into the message field", "send", "Send")
 assert verify.fieldFits("type hello", "hello", "Search"), "words that name no field are held against nothing"
 assert verify.fieldFits("type hello into it", "hello", "Search") and verify.fieldFits("", "hello", "Search")
+
+# --- Keys pressed for the user: the check before the step (press_keys; the owner's rule of 2026-12-05) ---
+# The keys are a field a model fills in. They are held against the user's own words: a key the words name, however
+# they say it, is pressed after the usual question; a key the words do not name is the model's choice and is asked
+# about every time (the add-on, nvdatools.keysNote). On the code before it there was no such check.
+for words, key in (("press control+s", "control+s"), ("press ctrl s", "control+s"), ("punch in control c", "control+c"),
+		("send control s to this program", "ctrl+s"), ("press Alt plus F4", "alt+f4"), ("do alt-f4", "alt+f4"),
+		("press shift control s", "control+shift+s"), ("hit escape", "escape"), ("hit esc", "escape"),
+		("press the page down key", "pageDown"), ("press alt+e, then p", "p"), ("press alt+e, then p", "alt+e"),
+		("press tab and enter", "enter"), ("press tab and enter", "tab"), ("please press f5 to reload", "f5"),
+		("use the escape key here", "escape"), ("press return", "enter"), ("press the down arrow twice", "downArrow"),
+		("open notepad, then press control n", "control+n"), ("press windows d", "windows+d")):
+	assert verify.keySaid(words, key), (words, key)
+for words, key in (("copy this", "control+c"), ("close this window", "alt+f4"), ("list the controls", "control+s"),
+		("go to the end of the document", "end"), ("go to the end of the document", "control+end"),
+		("switch to the next tab", "control+tab"), ("switch to the next tab", "tab"), ("press control s", "control+shift+s"),
+		("scroll down a page", "pageDown"), ("enter my name", "enter"), ("press a key", "a"), ("press alt+e, then p", "v"),
+		("press any key to go on", "a"), ("I pressed a key", "a"),
+		("", "enter"), ("press enter", "")):
+	assert not verify.keySaid(words, key), (words, key)
+# A key the words do not name, but of which the notes on Windows' own keys (written from Microsoft's page) say that it
+# does what the words ask: the key's own verb there is a word of the request. Only the verb is compared: it is a leniency
+# that leaves the older behaviour, never a reason to press more.
+with open(os.path.join(harness.PLUGIN_DIR, "claw", "knowledge", "windows-keyboard.md"), encoding="utf-8") as notesFile:
+	keyNotes = notesFile.read()
+for words, key in (("copy this", "control+c"), ("copy the selected text", "ctrl+c"), ("paste it", "control+v"),
+		("cut that", "control+x"), ("save this file", "control+s"), ("I am saving this", "control+s"),
+		("close this window", "alt+f4"), ("select everything", "control+a"), ("I copied nothing, copy it again", "control+c")):
+	assert verify.keyInNotes(words, key, keyNotes), (words, key)
+for words, key in (("copy this", "control+v"), ("paste it", "control+c"), ("save this file", "alt+f4"),
+		("go to the next heading", "h"), ("copy this", "enter"), ("copy this", "control+shift+c"), ("", "control+c"),
+		("make it bold", "control+b"), ("make a new folder", "control+b"), ("move this file", "windows+t"),
+		("press control s", "enter"), ("press the button", "enter")):
+	assert not verify.keyInNotes(words, key, keyNotes), (words, key)
+assert not verify.keyInNotes("copy this", "control+c", ""), "without the notes nothing is tied"
+assert verify.unsaidKeys("copy this", ["control+c"], keyNotes) == []
+assert verify.unsaidKeys("copy this", ["control+c"], "") == ["control+c"]
+assert verify.unsaidKeys("paste it", ["alt+e", "p"], keyNotes) == ["alt+e", "p"]
+assert verify.unsaidKeys("press alt+e, then p", ["alt+e", "p"], "") == []
+assert verify.unsaidKeys("close this", ["alt+f4", "enter"], keyNotes) == ["enter"]
+# A key with the NVDA key is a command of NVDA itself: sent by a program it does not reach NVDA (keyboardHandler.py,
+# release-2026.3.1: send injects the keys and NVDA ignores what it injects itself), so it is never pressed this way.
+assert verify.nvdaKey(["control+s", "NVDA+f12"]) == "NVDA+f12" and verify.nvdaKey(["nvda+t"]) == "nvda+t"
+assert verify.nvdaKey(["control+s", "insert", "enter"]) == "" and verify.nvdaKey([]) == ""
+assert refused(verify.NVDA_KEY.format(key="NVDA+t")), verify.NVDA_KEY
+# Enter or Space as the first key presses what has the focus where that is a button, a link or a menu item: its name is
+# given, so that a button that buys is asked about (shopping.isPurchase), as a click on it is.
+BUY = at(focusRole="BUTTON", focusRoleText="button", focusName="Place your order", focusStates=["FOCUSED"])
+assert verify.pressedByKeys(BUY, ["enter"]) == "Place your order" and verify.pressedByKeys(BUY, ["space", "tab"]) == "Place your order"
+assert verify.pressedByKeys(BUY, ["tab", "enter"]) == "", "after another key the focus may be elsewhere: not known"
+assert verify.pressedByKeys(BUY, ["control+enter"]) == "" and verify.pressedByKeys(BUY, ["escape"]) == ""
+assert verify.pressedByKeys(NOTEPAD, ["enter"]) == "", "Enter in a document presses nothing"
+assert verify.pressedByKeys({}, ["enter"]) == "" and verify.pressedByKeys(BUY, []) == ""
 
 print("OK")

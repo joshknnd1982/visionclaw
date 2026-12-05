@@ -52,7 +52,6 @@ NOT_YET = {
 	"manage_skill": "the skill a model chose, against the user's words and the skills there are",
 	"name_control": "the name a model wrote for the control, against the user's words",
 	"open_thing": "the thing a model chose among what find_thing found, against the user's words",
-	"press_keys": "the keys a model wrote, against the keys the user's words name and the place read now",
 	"ps_keep": "the name a model wrote for the kept script, against the user's words",
 	"remove_helper": "the helper or add-on a model chose, against the user's words and what there is",
 	"run_command": "the command a model chose among what find_command found, against the user's words",
@@ -206,8 +205,8 @@ def testEveryTool():
 	check(not gone, f"these are on NOT_YET but are no tool that changes something: {gone}")
 	for name, reason in NOT_YET.items():
 		check(len(reason.split()) >= 6, f"{name} needs to say on NOT_YET what its check must hold")
-	# The first tools that declare: typing, where the rule began, then a click.
-	for name in ("type_text", "fill_field", "click_item"):
+	# The first tools that declare: typing, where the rule began, then a click, then keys.
+	for name in ("type_text", "fill_field", "click_item", "press_keys"):
 		check(found.get(name) is True, f"{name} declares its check before the step")
 
 

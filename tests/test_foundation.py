@@ -256,6 +256,33 @@ freeTask = taskModule.Task("undo that")
 agent.runStep(LLM(FakeRuntime(lambda *a: {"what": "the last change", "hint": "", "reasoning": ""}), freeTask), freeTask,
 	stepRegistry, "undo that", [freeStep], 0, params)
 assert freeTask.codeFilled == () and undoTries[-1] == "the last change", (freeTask.codeFilled, undoTries)
+# The same for a field that code reads from the step's own words (shapes.said): in a recipe the keys after "press" are
+# the user's, and the agent says so, so that press_keys knows no model chose them; in a plan a model wrote itself the
+# step's words are the model's, and the agent names none. On the code before it, such a field was never named.
+keysPressed = []
+stepRegistry.add(tools.Tool("press_keys", "press keys", lambda task, keys: keysPressed.append(keys) or f"Pressed {keys}.",
+	{"keys": text("the keys")}))
+keysStep = taskModule.Step("Pressing keys", "press_keys", part="press control+s", recipe="press_keys")
+keysTask = taskModule.Task("press control+s")
+assert agent.runStep(LLM(FakeRuntime(lambda *a: {"keys": "alt+f4", "hint": "", "reasoning": ""}), keysTask), keysTask,
+	stepRegistry, "press control+s", [keysStep], 0, params)
+assert keysPressed == ["control+s"] and keysTask.codeFilled == ("keys",), (keysPressed, keysTask.codeFilled)
+# One field at a time, for the very smallest models: the same.
+keysTask = taskModule.Task("press control+s")
+assert agent.runStep(LLM(FakeRuntime(lambda *a: {"keys": "alt+f4", "hint": "", "reasoning": ""}), keysTask), keysTask,
+	stepRegistry, "press control+s", [taskModule.Step("Pressing keys", "press_keys", part="press control+s", recipe="press_keys")],
+	0, params._replace(oneByOne=True))
+assert keysPressed[-1] == "control+s" and keysTask.codeFilled == ("keys",), (keysPressed, keysTask.codeFilled)
+# Words that name no keys: a model fills the field in, and the agent names nothing.
+keysTask = taskModule.Task("save this")
+assert agent.runStep(LLM(FakeRuntime(lambda *a: {"keys": "control+s", "hint": "", "reasoning": ""}), keysTask), keysTask,
+	stepRegistry, "save this", [taskModule.Step("Pressing keys", "press_keys", part="save this", recipe="press_keys")], 0, params)
+assert keysPressed[-1] == "control+s" and keysTask.codeFilled == (), keysTask.codeFilled
+# A plan a model wrote itself: the step's words are the model's, so what code read from them is not named.
+keysTask = taskModule.Task("tidy up")
+assert agent.runStep(LLM(FakeRuntime(lambda *a: {"keys": "alt+f4", "hint": "", "reasoning": ""}), keysTask), keysTask,
+	stepRegistry, "tidy up", [taskModule.Step("Pressing keys", "press_keys", part="press alt+f4")], 0, params)
+assert keysPressed[-1] == "alt+f4" and keysTask.codeFilled == (), keysTask.codeFilled
 
 # What a step found is said where the user said no to every step after it in its part: found inside NVDA on 2026-11-25,
 # "Do not make them" to a whole program's fixes, and the answer was only "You said no", without what VisionClaw had

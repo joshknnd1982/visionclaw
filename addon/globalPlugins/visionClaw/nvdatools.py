@@ -1644,6 +1644,23 @@ def _members(obj):
 	return uncut(", ".join(names))
 
 
+_keyNotes = []
+
+
+def windowsKeyNotes():
+	"""The notes on Windows' own keys (claw/knowledge/windows-keyboard.md, written from Microsoft's page), as text, read
+	once; "" where they cannot be read. For the check of a key a model chose (verify.keyInNotes)."""
+	if not _keyNotes:
+		try:
+			folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), "claw", "knowledge")
+			with open(os.path.join(folder, "windows-keyboard.md"), encoding="utf-8") as notes:
+				_keyNotes.append(notes.read())
+		except Exception as e:
+			debuglog.error("verify", "The notes on Windows' keys could not be read", e)
+			_keyNotes.append("")
+	return _keyNotes[0]
+
+
 # --- Building the tools ---
 
 def build(plugin):
@@ -2293,6 +2310,14 @@ def build(plugin):
 				raise ToolError(
 					f"\"{name}\" is not a key. Give keys named as NVDA names them: a plus between keys held together, a comma "
 					"between keys pressed one after the other. Words of the request are no keys.")
+		# Checked before the step (claw/verify.py; the owner's rule of 2026-12-05). Where the keys go is read from the
+		# running NVDA once the focus has stayed on one control: the program, the window, the control and its kind.
+		place = steady(placeNow())
+		debuglog.log("verify", verify.checked(place))
+		# A key with the NVDA key is NVDA's own command: pressed by a program it never reaches NVDA.
+		nvdaOwn = verify.nvdaKey(names)
+		if nvdaOwn:
+			raise ToolError(verify.NVDA_KEY.format(key=nvdaOwn))
 		# Copying or cutting where nothing is selected copies nothing: said, and nothing is pressed (found inside NVDA on
 		# 2026-11-24: "copy this" pressed Control+C in Notepad with nothing selected, and the paste after it pasted nothing).
 		if [name.lower().replace("ctrl", "control") for name in names] in (["control+c"], ["control+x"]):
@@ -2302,8 +2327,29 @@ def build(plugin):
 					f"Nothing was copied: nothing is selected in the {'document' if selected[0] == 'DOCUMENT' else 'field'} "
 					f"that has the focus, so VisionClaw does not press {names[0]}, which would copy nothing. Select the text "
 					"first: Shift with the arrow keys selects it, and Control+A selects all of it.")
-		# Translators: Asked before VisionClaw presses keys for the user. {keys} are the keys.
-		confirm(_("Press {keys} in the program?").format(keys=", ".join(names)))
+		# The keys are held against the user's own words: a key they do not name is the model's choice (keysNote).
+		note = keysNote(task, names)
+		# Enter or Space on a button that buys, books or pays is asked about with what the page says is to be paid, whatever
+		# the settings say, as a click on it is (shoptools.guardPurchase). The usual question is then not asked as well.
+		pressed = verify.pressedByKeys(place, names)
+		if pressed and shopping.isPurchase(pressed):
+			from . import shoptools
+			if not shoptools.guardPurchase(plugin, onMain, pressed):
+				return "Nothing was pressed: " + shopping.notPressed(pressed)
+		else:
+			# Translators: Asked before VisionClaw presses keys for the user. {keys} are the keys.
+			question = _("Press {keys} in the program?").format(keys=", ".join(names))
+			if note:
+				# A key the model chose is asked about whatever the settings say, and the question says so.
+				mustAgree(f"{note} {question}")
+			else:
+				confirm(question)
+		# Read again right before the keys: the window and the control must be the ones the keys were meant for.
+		now = settled(place, verify.moved, verify.focusMoved)
+		refusal = verify.moved(place, now) or verify.focusMoved(place, now)
+		if refusal:
+			debuglog.log("verify", refusal)
+			raise ToolError(refusal)
 		from . import gototools, windowlearntools
 		before = _safe(lambda: onMain(gototools.spot, False), {}) or {}
 		inMenu = lambda default: _safe(lambda: onMain(windowlearntools.inMenu), default)
@@ -2335,9 +2381,30 @@ def build(plugin):
 		after = _safe(lambda: onMain(gototools.spot, False), {}) or {}
 		return f"Pressed {', '.join(names)}. {readback.keysText(before, after)}{closed}"
 
+	def keysNote(task, names):
+		"""Checked before the step: the keys are a field a model fills in, so they are held against the user's own words.
+		"" where code read them from the step's own words (the agent says so, task.codeFilled), where the request names
+		every one of them, or where the notes on Windows' own keys say of the key that it does what the request asks
+		(verify.unsaidKeys). Else the sentence that says the model chose them, for a question that is asked whatever the
+		settings say. Never refused: "copy this" is rightly done with a key."""
+		filled = getattr(task, "codeFilled", None)
+		if filled is not None and "keys" in filled:
+			return ""
+		unsaid = verify.unsaidKeys(saidBy(task), names, windowsKeyNotes())
+		if not unsaid:
+			return ""
+		debuglog.log("verify", f"The user's own words do not name {', '.join(unsaid)}: asked about, whatever the settings say.")
+		if len(unsaid) == 1:
+			# Translators: Said at the start of the question before a key is pressed that the user's request does not name. {keys} is the key.
+			return _("Your request does not name {keys}; the model chose it.").format(keys=unsaid[0])
+		# Translators: Said at the start of the question before keys are pressed that the user's request does not name. {keys} are the keys.
+		return _("Your request does not name {keys}; the model chose them.").format(keys=", ".join(unsaid))
+
 	add("press_keys", "press keys in the program in front, as if the user typed them", pressKeys,
 		{"keys": text("the keys, separated by commas, like alt+f, enter", maxLength=120)}, changes=True,
-		title="Pressing keys", readback=STATE)
+		# Before the step: the keys held against the user's own words (keysNote), a key with the NVDA key never pressed,
+		# a button that buys asked about, and the window and the control read from NVDA before the question and after it.
+		title="Pressing keys", readback=STATE, precheck=PLACE)
 
 	def typeText(task, textToType, asked=""):
 		# Checked before acting (claw/verify.py): the program, the window with its class, the control that has the focus

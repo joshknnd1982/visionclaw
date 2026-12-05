@@ -9362,6 +9362,101 @@ nvdatools.verify.SETTLE_SECONDS, nvdatools.verify.STEADY_SECONDS = vfSettleNow, 
 RbGesture.effects["enter"] = lambda: vfSent.append("enter")
 instance.clawAsk = lambda question, choices: 0
 rbPlace["focus"] = vfEditor
+# press_keys declares its check before the step (the owner's rule of 2026-12-05; tools.py, precheck=PLACE). The keys are a
+# field a model fills in: they are held against the user's own words, and a key the words do not name is asked about
+# whatever the settings say, in a question that says the model chose it. A key with the NVDA key is never pressed into a
+# program. Enter or Space on a button that buys is asked about as a click on it is. The control that has the focus must
+# be the same after the question. Every case is run and those that do not hold are named together, so that each can be
+# shown to fail on the code before it.
+pkQuestions, pkSent, pkFailed, pkAnswer = [], [], [], [0]
+pkEffects, pkConfirm, pkSteady = dict(RbGesture.effects), conf["visionClaw"]["confirmChanges"], nvdatools.verify.STEADY_SECONDS
+nvdatools.verify.STEADY_SECONDS = 0.05
+for pkKey in ("control+c", "control+s", "control+p", "alt+f4", "enter", "nvda+f12"):
+	RbGesture.effects[pkKey] = (lambda key: lambda: pkSent.append(key))(pkKey)
+
+
+def pkAsk(question, choices):
+	pkQuestions.append(question)
+	return pkAnswer[0]
+
+
+def pkRun(request, keys, filled=None, focus=None, confirmOn=False, answer=0, ask=None):
+	del pkQuestions[:], pkSent[:]
+	pkAnswer[0] = answer
+	conf["visionClaw"]["confirmChanges"] = confirmOn
+	rbPlace["focus"] = focus or vfEditor
+	instance.clawAsk = ask or pkAsk
+	pkTask = taskModule.Task(request)
+	if filled is not None:
+		pkTask.codeFilled = filled
+	return registry.call(pkTask, "press_keys", {"keys": keys})
+
+
+def pkCase(holds, what, *seen):
+	if not holds:
+		pkFailed.append(f"{what}: {seen}")
+
+
+try:
+	# A key with the NVDA key: never pressed into a program, a refusal, no question.
+	worked, result = pkRun("say the time", "NVDA+f12", filled=())
+	pkCase(not worked and result.startswith("Nothing was pressed: VisionClaw does not press NVDA+f12") and not pkSent
+		and not pkQuestions and vfErrors.sort(result).category == "refused", "a key with the NVDA key is not pressed", result, pkSent)
+	# A key the model chose, confirmations off: asked anyway, and the question says so. A no presses nothing.
+	worked, result = pkRun("tidy up", "alt+f4", filled=(), answer=1)
+	pkCase(worked and result == "You said no, so nothing was changed." and not pkSent and len(pkQuestions) == 1
+		and pkQuestions[0] == "Your request does not name alt+f4; the model chose it. Press alt+f4 in the program?",
+		"a key the request does not name is asked about with confirmations off", result, pkQuestions, pkSent)
+	worked, result = pkRun("tidy up", "alt+f4", filled=())
+	pkCase(worked and pkSent == ["alt+f4"] and len(pkQuestions) == 1, "after a yes the model's key is pressed", result, pkSent)
+	# The same where the tool is called without the agent: the keys are held against the request.
+	worked, result = pkRun("save this", "alt+f4", answer=1)
+	pkCase(not pkSent and len(pkQuestions) == 1 and "the model chose it" in pkQuestions[0],
+		"without the agent's word the keys are held against the request", result, pkQuestions)
+	# Two keys of which the request names one: the question names the other.
+	worked, result = pkRun("press control s", "control+s, enter", filled=())
+	pkCase(worked and pkSent == ["control+s", "enter"] and len(pkQuestions) == 1 and pkQuestions[0].startswith(
+		"Your request does not name enter; the model chose it."), "only the key that is not named is said", pkQuestions)
+	# The user's own key, confirmations off: pressed without a question. With confirmations on: the usual question alone.
+	worked, result = pkRun("press control s", "control+s", filled=())
+	pkCase(worked and pkSent == ["control+s"] and not pkQuestions, "the user's own key is not asked about", result, pkQuestions)
+	worked, result = pkRun("press control s", "control+s", filled=(), confirmOn=True)
+	pkCase(worked and pkSent == ["control+s"] and pkQuestions == ["Press control+s in the program?"],
+		"the user's own key gets the usual question alone", pkQuestions)
+	# Code read the keys from the step's own words (a recipe, a skill's own step): the agent says so, and nothing is asked.
+	worked, result = pkRun("print this", "control+p", filled=("keys",))
+	pkCase(worked and pkSent == ["control+p"] and not pkQuestions, "keys code read from the step's words are not asked about", pkQuestions)
+	# The notes on Windows' own keys say that Control+C copies, and the request says copy: checked against a source.
+	worked, result = pkRun("copy this", "control+c", filled=())
+	pkCase(worked and pkSent == ["control+c"] and not pkQuestions, "a key the notes tie to the request is not asked about", pkQuestions)
+	# Enter on a button that buys: asked about with what is to be paid, whatever the settings say; a no presses nothing.
+	pkBuy = vfObject("BUTTON", "button", "Place your order", cls="Button")
+	worked, result = pkRun("press enter", "enter", filled=("keys",), focus=pkBuy, answer=1)
+	pkCase(worked and not pkSent and len(pkQuestions) == 1 and pkQuestions[0].startswith("\"Place your order\" buys, books or pays.")
+		and result.startswith("Nothing was pressed: \"Place your order\" was not pressed"),
+		"Enter on a button that buys is asked about with confirmations off", result, pkQuestions, pkSent)
+	worked, result = pkRun("press enter", "enter", filled=("keys",), focus=pkBuy, confirmOn=True)
+	pkCase(worked and pkSent == ["enter"] and len(pkQuestions) == 1 and "buys, books or pays" in pkQuestions[0],
+		"after a yes it is pressed, and the usual question is not asked as well", result, pkQuestions, pkSent)
+	# Enter on a button that buys nothing: the usual way.
+	worked, result = pkRun("press enter", "enter", filled=("keys",), focus=vfObject("BUTTON", "button", "Save", cls="Button"))
+	pkCase(worked and pkSent == ["enter"] and not pkQuestions, "Enter on another button is pressed as before", result, pkQuestions)
+
+	# The focus went to another control while the user was asked, and stayed there: nothing is pressed.
+	def pkAskMenu(question, choices):
+		rbPlace["focus"] = rbMenu
+		return 0
+
+	worked, result = pkRun("press enter", "enter", filled=("keys",), confirmOn=True, ask=pkAskMenu)
+	pkCase(not worked and not pkSent and "Text editor" in result and "New" in result and vfErrors.sort(result).category == "refused",
+		"keys are not pressed on another control than the one asked about", result, pkSent)
+finally:
+	RbGesture.effects.clear()
+	RbGesture.effects.update(pkEffects)
+	conf["visionClaw"]["confirmChanges"], nvdatools.verify.STEADY_SECONDS = pkConfirm, pkSteady
+	instance.clawAsk = lambda question, choices: 0
+	rbPlace["focus"] = vfEditor
+assert not pkFailed, "\n".join(pkFailed)
 # Typed characters that reach nothing (found inside NVDA on 2026-11-24, in Windows 11's Notepad): where NVDA read the
 # line at the caret before and after and nothing changed, the same text is pressed as keys one by one, the way a
 # keyboard types it, and the answer says so. On the code before it, the answer said only that nothing changed.
