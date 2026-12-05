@@ -202,6 +202,15 @@ def unicodeInputs(text):
 	return events
 
 
+def todayText():
+	"""Today's date from this computer's clock, written out so that it cannot be read as another day (paper.today, as it
+	is written on a form that is only a picture): December 5, 2026. Tests put their own day in its place."""
+	import datetime
+	from .claw import paper
+	now = datetime.date.today()
+	return paper.today(now.year, now.month, now.day)
+
+
 def typeUnicode(text):
 	"""Type a text into the program in front, through Windows itself. This does not rely on any part of NVDA,
 	which has moved its own typing function between versions."""
@@ -2338,6 +2347,8 @@ def build(plugin):
 		# On a web page in browse mode, a field of the page the user's words name is put into focus mode first, the way
 		# NVDA's Enter does, and that is said (docs/PLAN-small-steps.md, S5; the owner, 2026-12-04: "Yes, and say so").
 		words = ownWords(task, asked)
+		# Today's date, where the words ask for it, is the clock's and never the model's (rightNow).
+		textToType, fromClock = rightNow(task, textToType, words)
 		field = webField(words, textToType) if before.get("browse") is True else None
 		refusal = "" if field is not None else verify.typing(before)
 		if refusal:
@@ -2348,15 +2359,16 @@ def build(plugin):
 		way = verify.EMPTY
 		# Before the step: the text a model wrote is held against the user's own words (typedNote); where it is not in
 		# them, the question is asked whatever the settings say, and says so.
-		note = typedNote(task, textToType, words)
+		note = "" if fromClock else typedNote(task, textToType, words)
 		if field is not None:
 			# Before the step: where the field already holds text, the user is asked what becomes of it (fieldBefore).
-			way, wasAsked = fieldBefore(field, textToType, words, True, note)
+			way, wasAsked = fieldBefore(field, textToType, words, True, note or fromClock)
 			if not wasAsked:
-				typeAsk(typeQuestion(field["text"], textToType, way, True), note)
+				typeAsk(typeQuestion(field["text"], textToType, way, True), note, fromClock)
 		else:
 			# Translators: Asked before VisionClaw types text for the user. {text} is the text.
-			typeAsk(_("Type \"{text}\" into the program?").format(text=uncut(textToType)), note)
+			typeAsk(_("Type \"{text}\" into the program?").format(text=uncut(textToType)), note, fromClock)
+		fromClock = f" {fromClock}" if fromClock else ""
 		# Read again right before typing: the window and the control must be the ones asked about, and still take text.
 		now = settled(before, verify.moved, verify.focusMoved)
 		debuglog.log("verify", verify.checked(now))
@@ -2383,14 +2395,15 @@ def build(plugin):
 				lambda found: readback.fieldHolds(textToType, held, found, way), True)
 			how = {verify.REPLACE: f", in place of the text the {field['text']} held",
 				verify.ADD: f", after the text the {field['text']} held"}.get(way, "")
-			return f"Typed: {uncut(textToType)}{how}.{again} {readback.filledText(textToType, held, after, way)}{inFocus}"
+			return (f"Typed: {uncut(textToType)}{how}.{fromClock}{again} "
+				f"{readback.filledText(textToType, held, after, way)}{inFocus}")
 		# Windows sends typed keys to the window that has its keyboard focus: VisionClaw waits until the user's keys are up
 		# and that window is the one there was before the question, and writes where it is to its log.
 		ready = readyToType(keysBefore, getattr(task, "cancel", None))
 		debuglog.log("verify", f"Before typing, Windows sends keys to: {keysWhere(ready)}.")
 		before, after, again = typeAndLook(task, textToType, (ready or {}).get("layout") or 0)
 		debuglog.log("verify", f"After typing, Windows sends keys to: {keysWhere(keyboardFacts())}.")
-		return f"Typed: {uncut(textToType)}.{again} {readback.typedText(textToType, before, after)}{inFocus}"
+		return f"Typed: {uncut(textToType)}.{fromClock}{again} {readback.typedText(textToType, before, after)}{inFocus}"
 
 	def typeAndLook(task, textToType, layout, holds=None, whole=False):
 		"""The text typed into the control in focus, then looked at again (lookTyped); where the characters certainly
@@ -2474,13 +2487,26 @@ def build(plugin):
 		# Translators: Said at the start of the question before typing, where the text is not in the user's own request.
 		return _("The text to type is not in your own words; the model wrote it.")
 
-	def typeAsk(question, note=""):
+	def rightNow(task, typed, words):
+		"""Checked before the step: what plain code knows is never left to a model. Where the user's own words ask to have
+		today's date typed (verify.nowAsked), the date is read from this computer's clock (todayText) and takes the place
+		of whatever the model wrote. Gives (the text to type, the sentence that says where it is from, or "")."""
+		if verify.nowAsked(saidBy(task) or words or "") != verify.DATE:
+			return typed, ""
+		known = _safe(lambda: todayText(), "")
+		if not known:
+			return typed, ""
+		debuglog.log("verify", f"The user's words ask for today's date: {known}, from the clock; the model's text is not used.")
+		# Translators: Said at the start of the question before typing and in the answer, where the user asked to have today's date typed.
+		return known, _("Today's date is taken from this computer's clock, not from the model.")
+
+	def typeAsk(question, note="", lead=""):
 		"""The question before typing: the usual one, which the user can turn off; with a note (typedNote) it is asked
-		whatever the settings say, and begins with the note."""
+		whatever the settings say, and begins with the note. lead: a sentence the usual question begins with (rightNow)."""
 		if note:
 			mustAgree(f"{note} {question}")
 		else:
-			confirm(question)
+			confirm(f"{lead} {question}".strip())
 
 	def heldChoice(fieldName, typed, held, browse, note=""):
 		"""Asked every time a field already holds text and the user's own words do not say what becomes of it (the owner,
@@ -3776,6 +3802,8 @@ def build(plugin):
 		from keyboardHandler import KeyboardInputGesture
 		result = getattr(task, "items", None) or screen.items()
 		words = ownWords(task, asked)
+		# Today's date, where the words ask for it, is the clock's and never the model's (rightNow).
+		typed, fromClock = rightNow(task, typed, words)
 		onPage = getattr(result, "web", False)
 		if onPage:
 			found = pageField(result.items, words, typed, field)
@@ -3806,10 +3834,10 @@ def build(plugin):
 		# 2026-12-05), unless their own words say it; then the usual question says which.
 		# The text a model wrote is held against the user's own words (typedNote): where it is not in them, the question is
 		# asked whatever the settings say, and says so.
-		note = typedNote(task, typed, words)
-		way, wasAsked = fieldBefore(found, typed, words, browse, note) if onPage else (verify.EMPTY, False)
+		note = "" if fromClock else typedNote(task, typed, words)
+		way, wasAsked = fieldBefore(found, typed, words, browse, note or fromClock) if onPage else (verify.EMPTY, False)
 		if not wasAsked:
-			typeAsk(typeQuestion(found["text"], typed, way, browse), note)
+			typeAsk(typeQuestion(found["text"], typed, way, browse), note, fromClock)
 		if onPage:
 			# Into the field the way Enter does, and checked: focus mode, and the focus on something that takes text.
 			now = intoFocusMode(task, found)
@@ -3837,7 +3865,8 @@ def build(plugin):
 		holds = lambda facts: readback.fieldHolds(typed, held, facts, way)  # noqa: E731
 		before, after, again = typeAndLook(task, typed, (ready or {}).get("layout") or 0, holds, True)
 		how = {verify.REPLACE: ", in place of the text it held", verify.ADD: ", after the text it held"}.get(way, "")
-		said = f"Typed \"{uncut(typed)}\" into {found['text']}{how}.{again} {readback.filledText(typed, held, after, way)}"
+		said = (f"Typed \"{uncut(typed)}\" into {found['text']}{how}.{' ' + fromClock if fromClock else ''}{again} "
+			f"{readback.filledText(typed, held, after, way)}")
 		if pressEnter and holds(after):
 			time.sleep(0.2)
 			pageBefore = _safe(lambda: onMain(pageNow)) if onPage else None

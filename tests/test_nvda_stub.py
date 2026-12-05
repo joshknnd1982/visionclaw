@@ -9138,18 +9138,41 @@ try:
 	# the user's own words is asked about whatever the settings say, and the question says that the model wrote it. Each
 	# case below failed on the code before it: with confirmations off, that code typed what the model wrote without a word.
 	ffConfirmed, conf["visionClaw"]["confirmChanges"] = conf["visionClaw"]["confirmChanges"], False
-	ffDateForm = {"field": "Search Wikipedia", "text": "5 December 2026", "enter": "no", "asked": "type today's date into the search box"}
-	ffTask = ffFresh("type today's date into the search box")
-	worked, result = registry.call(ffTask, "fill_field", dict(ffDateForm))
-	assert ffQuestions == [vfVerify.NOT_SAID + " Put the Search Wikipedia edit field into focus mode and type \"5 December 2026\" "
+	ffMailForm = {"field": "Search Wikipedia", "text": "sam@example.com", "enter": "no", "asked": "type my email address into the search box"}
+	ffTask = ffFresh("type my email address into the search box")
+	worked, result = registry.call(ffTask, "fill_field", dict(ffMailForm))
+	assert ffQuestions == [vfVerify.NOT_SAID + " Put the Search Wikipedia edit field into focus mode and type \"sam@example.com\" "
 		"into it?"], ffQuestions
-	assert worked and vfTyped == ["5 December 2026"] and result.startswith("Typed \"5 December 2026\" into Search Wikipedia"), result
-	ffTask = ffFresh("type today's date into the search box")
+	assert worked and vfTyped == ["sam@example.com"] and result.startswith("Typed \"sam@example.com\" into Search Wikipedia"), result
+	ffTask = ffFresh("type my email address into the search box")
 	instance.clawAsk = lambda question, choices: ffQuestions.append(question) or 1
-	worked, result = registry.call(ffTask, "fill_field", dict(ffDateForm))
+	worked, result = registry.call(ffTask, "fill_field", dict(ffMailForm))
 	assert worked and result == "You said no, so nothing was changed." and not vfTyped and ffSearchNode.activated == 0, result
 	assert len(ffQuestions) == 1 and ffQuestions[0].startswith(vfVerify.NOT_SAID), ffQuestions
 	instance.clawAsk = lambda question, choices: ffQuestions.append(question) or 0
+	# What plain code knows is never left to a model. Found inside NVDA on 2026-12-05 (test-2026-12-05c): asked to type
+	# today's date on the 5th of December, Qwen3.5 9B wrote "2026-01-01", and after the question that says the model wrote
+	# the text, that was typed. Today's date is taken from the computer's clock (verify.nowAsked, nvdatools.todayText): the
+	# model's text is not used, and the question and the answer say where the date is from. It is the user's own request,
+	# so the usual question is asked, which the user can turn off. On the code before it, the model's date was typed.
+	ffRealToday, nvdatools.todayText = getattr(nvdatools, "todayText", None), lambda: "December 5, 2026"
+	ffDateForm = {"field": "Search Wikipedia", "text": "2026-01-01", "enter": "no", "asked": "type today's date into the search box"}
+	ffTask = ffFresh("type today's date into the search box")
+	worked, result = registry.call(ffTask, "fill_field", dict(ffDateForm))
+	assert worked and vfTyped == ["December 5, 2026"] and not ffQuestions, (result, vfTyped, ffQuestions)
+	assert result.startswith("Typed \"December 5, 2026\" into Search Wikipedia") and vfVerify.FROM_CLOCK in result, result
+	conf["visionClaw"]["confirmChanges"] = True
+	ffTask = ffFresh("type today's date into the search box")
+	worked, result = registry.call(ffTask, "fill_field", dict(ffDateForm))
+	assert ffQuestions == [vfVerify.FROM_CLOCK + " Put the Search Wikipedia edit field into focus mode and type \"December 5, 2026\" "
+		"into it?"], ffQuestions
+	assert worked and vfTyped == ["December 5, 2026"], (result, vfTyped)
+	conf["visionClaw"]["confirmChanges"] = False
+	# The same through type_text, where the words name a field of the page.
+	ffTask = ffFresh("type today's date into the search box")
+	worked, result = registry.call(ffTask, "type_text", {"text": "2026-01-01", "asked": "type today's date into the search box"})
+	assert worked and vfTyped == ["December 5, 2026"] and not ffQuestions and vfVerify.FROM_CLOCK in result, (result, vfTyped, ffQuestions)
+	nvdatools.todayText = ffRealToday
 	# The user's own text, with confirmations off: typed without a question, as before.
 	ffTask = ffFresh("type hello into the search box.")
 	worked, result = registry.call(ffTask, "fill_field", {"field": "Search Wikipedia", "text": "hello", "enter": "no",
@@ -9191,9 +9214,17 @@ pcConfirmed, conf["visionClaw"]["confirmChanges"] = conf["visionClaw"]["confirmC
 instance.clawAsk = lambda question, choices: pcQuestions.append(question) or 0
 rbPlace["focus"] = vfEditor
 del vfTyped[:]
-worked, result = registry.call(taskModule.Task("type today's date"), "type_text", {"text": "5 December 2026", "asked": ""})
-assert worked and vfTyped == ["5 December 2026"], result
-assert pcQuestions == [vfVerify.NOT_SAID + " Type \"5 December 2026\" into the program?"], pcQuestions
+worked, result = registry.call(taskModule.Task("type my email address"), "type_text", {"text": "sam@example.com", "asked": ""})
+assert worked and vfTyped == ["sam@example.com"], result
+assert pcQuestions == [vfVerify.NOT_SAID + " Type \"sam@example.com\" into the program?"], pcQuestions
+del pcQuestions[:], vfTyped[:]
+# Today's date in a program's text: taken from the computer's clock, not from the model, and typed after the usual
+# question, which is off here; the answer says where the date is from.
+pcRealToday, nvdatools.todayText = getattr(nvdatools, "todayText", None), lambda: "December 5, 2026"
+worked, result = registry.call(taskModule.Task("type today's date"), "type_text", {"text": "2026-01-01", "asked": ""})
+assert worked and vfTyped == ["December 5, 2026"] and not pcQuestions, (result, vfTyped, pcQuestions)
+assert result.startswith("Typed: December 5, 2026.") and vfVerify.FROM_CLOCK in result, result
+nvdatools.todayText = pcRealToday
 del pcQuestions[:], vfTyped[:]
 worked, result = registry.call(taskModule.Task("type hello there"), "type_text", {"text": "Hello there", "asked": ""})
 assert worked and vfTyped == ["Hello there"] and not pcQuestions, (result, pcQuestions)

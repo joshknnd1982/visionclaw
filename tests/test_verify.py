@@ -230,6 +230,18 @@ for words, typed in (("type my email address into the email field", "sam@example
 		("type hello", ""), ("", "hello"), ("type it", "hunter2")):
 	assert not verify.typedSaid(words, typed), (words, typed)
 assert "not in your own words" in verify.NOT_SAID and "model" in verify.NOT_SAID
+# What plain code knows is never left to a model: where the user's own words ask to have today's date typed, the date is
+# taken from the computer's clock. Found inside NVDA on 2026-12-05: asked for today's date, Qwen3.5 9B wrote 2026-01-01.
+# Kept narrow: only a thing to do that begins with a word for typing, followed at once by the date of today.
+for words in ("type today's date into the search box.", "type todays date", "please enter the current date into the date field",
+		"write the date today in the box", "Type today’s date and search", "put today's date into the message",
+		"open notepad and type today's date"):
+	assert verify.nowAsked(words) == verify.DATE, words
+for words in ("type hello into the search box", 'type "today\'s date" into the search box', "what is today's date",
+		"type the date 5 March 2027 into the date field", "type hello into the date field", "set the date picker to today",
+		"type the current date field's label", "find today's date on the page", "type my name", "type the date", ""):
+	assert verify.nowAsked(words) is None, words
+assert "clock" in verify.FROM_CLOCK and "model" in verify.FROM_CLOCK
 # A field found in a window's picture: the item a model chose is held against what the words call the field, with the
 # text to be typed taken out first, so that a word of the text never names an item.
 assert verify.fieldFits("type hello into the search box", "hello", "Search")

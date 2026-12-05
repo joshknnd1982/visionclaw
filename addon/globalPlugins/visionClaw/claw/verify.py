@@ -267,6 +267,27 @@ def typedSaid(words, typed):
 	return bool(wanted) and wanted in _plainWords(words)
 
 
+# --- What plain code knows is never left to a model: today's date ---
+# Found inside NVDA on 2026-12-05: asked to type today's date on the 5th of December, Qwen3.5 9B wrote 2026-01-01 (its own
+# thinking said it had no access to the date), and after the question that says the model wrote the text, that was typed.
+# The date is a fact of this computer, read from its clock. Kept narrow: a word for typing, followed at once by the date
+# of today; never in quotes (then the words themselves are the text), never a bare "the date" (a date may follow it),
+# never where it names a field ("the current date field").
+DATE = "date"
+_NOW = re.compile(
+	r"\b(?:type|types|typing|enter|write|put|insert|add|fill in)\s+(?:in\s+)?"
+	r"(?:today['’]?s date|the current date|the date today|the date of today)\b"
+	r"(?!\s+(?:field|box|picker|column|cell|control|format)\b)", re.IGNORECASE)
+# Said at the start of the question before typing and in the answer, where the date came from the clock.
+FROM_CLOCK = "Today's date is taken from this computer's clock, not from the model."
+
+
+def nowAsked(words):
+	"""Which fact of this moment the user's own words ask to have typed: DATE, or None. Plain code then reads the fact
+	itself, and what a model wrote for it is not used."""
+	return DATE if _NOW.search(str(words or "")) else None
+
+
 def fieldFits(words, typed, label):
 	"""Whether a thing a model chose to type into fits what the user's words call the field: at least one telling word of
 	what they call it is in the thing's name, or nearly (match.fits). The text to be typed is taken out first, so that a

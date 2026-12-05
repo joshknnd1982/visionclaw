@@ -7342,3 +7342,54 @@ failed on the old code, the stand-in cases were not run against the old code. No
 
 **Not done.** The 16 tools on the list. No measurement with a real model: the questions a model is asked did not change,
 but what happens after its answer did, for typing only. Nothing inside NVDA.
+
+## Inside NVDA, 2026-12-05: test-2026-12-05c; three requests passed; an error wrongly blamed, and a made-up date
+
+**Installed** in the owner's NVDA at 13:26 after his yes (the first try, `Start-Process` on the file, brought up nothing;
+`nvda_slave.exe addons_installAddonPackage` with the file did). Read afterwards: the installed files are the build's, the
+data folder with its 8 models is there, VisionClaw's log shows it started.
+
+**Run by the owner** on wikipedia.org in Chrome, Qwen3.5 9B for both jobs, reasoning High, asked with NVDA+Alt+C; what
+was asked and chosen was read in VisionClaw's log.
+
+- "type hello into the search box.": passed. One question, hello typed and read back.
+- "type cats into the search box and search": passed, and both flaws of `test-2026-12-05b` are gone. One question (the
+  field holds 5 characters: Replace it, Add to it, Stop), Replace it, the exact read-back, Enter, and the answer ended
+  "The page is now: Cat - Wikipedia."
+- "type today's date into the search box.": passed as built. The question was "The text to type is not in your own
+  words; the model wrote it. Put the Search Wikipedia edit field into focus mode and type "2026-01-01" into it?"; with
+  his yes it was typed and read back.
+
+**Two findings, both fixed the same day, each with a case that failed on the old code.**
+
+1. *An error of NVDA's own was said to come from VisionClaw.* After the first and the third request the answer said
+   "NVDA wrote an error: error executing event: gainFocus on <NVDAObjects.Dynamic_... object at 0x...> with extra args of
+   {}, from the add-on VisionClaw itself." NVDA's log shows where it was raised: in NVDA's own code
+   (`NVDAObjects\IAccessible\ia2TextMozilla`, `_findContentDescendant`, a COMError while NVDA reported the focus; the
+   first time after a LookupError in browse mode's own `event_gainFocus`, the object being no longer in the page's
+   buffer). VisionClaw's frame in it is `event_gainFocus` calling `nextHandler()`. So: where NVDA's own call of the next
+   handler (`_EventExecuter.next`, eventHandler.py, release-2026.3.1) comes after an add-on's last frame, the add-on
+   had handed the event on and is not where the error comes from (`nvdalog.addonOf`, `_handsOn`); an add-on whose own
+   handler fails, and the add-on that fails after another passed the event on, are still named. The error is said by
+   the event's name and what that event is, without the object as Python shows it (`nvdalog.plainMessage`): "the event
+   gainFocus, the focus arriving on a control, could not be handled to its end". Cases in `tests/test_nvdalog.py`,
+   made from the frames NVDA wrote that day. Not found out: whether NVDA writes the same error when the owner presses
+   Enter on that field himself; Wikipedia replaces its search field when the focus first arrives in it, which is the
+   likely cause.
+2. *The model made the date up.* Its thinking said "Since I don't have access to the current date", and it wrote
+   2026-01-01 on the 5th of December. The check before the step did what it was built for (the question said the model
+   wrote the text), but today's date is something plain code knows. Where the user's own words ask to have today's date
+   typed (`verify.nowAsked`: a word for typing followed at once by "today's date", "the current date", "the date today"
+   or "the date of today"; not in quotes, not a bare "the date", not where it names a field), `type_text` and
+   `fill_field` take the date from the computer's clock (`nvdatools.rightNow`, `todayText`), written out as on a form
+   that is only a picture (`paper.today`: December 5, 2026), whatever the model wrote. The usual question, which the
+   user can turn off, begins "Today's date is taken from this computer's clock, not from the model."; the answer says it
+   too. Text a model wrote for anything else is asked about as before. Cases in `tests/test_verify.py` and
+   `tests/test_nvda_stub.py` (the web page's field through both tools, a program's text; with confirmations on and
+   off). The time of day is not built. The format is a first choice of this session, not the owner's: he was told.
+
+**Not in a build yet**: these two fixes and the `click_item` check. **Not run inside NVDA**: the same. No real model was
+measured: the model is asked what it was asked before; what plain code does with its text changed.
+
+`python tests/run_all.py` passed with all of it: 115 test files. The new cases of `tests/test_nvdalog.py`, `tests/test_verify.py`
+and `tests/test_nvda_stub.py` were each run against the code before the fix first, and failed there.

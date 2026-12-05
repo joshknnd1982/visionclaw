@@ -392,6 +392,15 @@ keyboard and speech alone.
       `NOT_SAID`, `nvdatools.typedNote`, `typeAsk`), whatever the settings say, in a question that begins with the
       sentence that says so; never refused, because the user may have asked for text to be written. Text that is in the
       request, case, quotes and spacing aside, is typed after the usual question.
+    - **Today's date is the computer's clock's, never a model's** (`verify.nowAsked`, `FROM_CLOCK`, `nvdatools.rightNow`,
+      `todayText`; the rule "What VisionClaw knows, plain code says"). Found inside NVDA on 2026-12-05: asked to type
+      today's date on the 5th of December, Qwen3.5 9B wrote 2026-01-01, and after the question that says the model wrote
+      it, that was typed. Where the user's own words ask to have today's date typed (a word for typing followed at once by
+      "today's date", "the current date" or "the date today"; in quotes it is text; a bare "the date" is not taken),
+      `type_text` and `fill_field` take the date from the clock, written out as `paper.today` writes it on a form
+      (December 5, 2026), whatever the model wrote; the usual question, which the user can turn off, begins with the
+      sentence that says where the date is from, and the answer says it too. The time of day is not built. A new fact of
+      this kind that plain code can read gets its row there, never a model's guess.
     - **A field found in a window's picture** (`fill_field` outside a web page): the thing a model chose is held against
       what the user's words call the field, the text to be typed taken out first (`verify.fieldFits`), and typed into only
       after a question that says so where it has none of those words, as a click is; after the click the focus is read from
@@ -2602,6 +2611,13 @@ keyboard and speech alone.
     NVDA+F1 comes with it (`skilllog.objectLines`, `nvdatools.logLines`, under `prompts.LOG_HEAD`), only where what the
     add-on is for points at one control. Neither was measured with a real model.
   - **A model only explains one error, when asked**, said to be the model's and possibly wrong. Plain code says the rest.
+  - **An error comes from the add-on whose code was running when it failed, never from one that only passed an event on**
+    (`nvdalog.addonOf`, `_handsOn`). Found inside NVDA on 2026-12-05: a COMError in NVDA's own reporting of the focus
+    (`ia2TextMozilla`) was said to come "from the add-on VisionClaw itself", because the event had passed through
+    VisionClaw's `event_gainFocus`, which only calls `nextHandler()`. Where NVDA's own call of the next handler
+    (`_EventExecuter.next`, eventHandler.py, release-2026.3.1) comes after an add-on's last frame, the error is NVDA's.
+    An event that could not be handled is said by its name and what the event is, never with the object as Python
+    shows it, with its place in memory (`nvdalog.plainMessage`).
   - Tests never read the real log; `tests/test_nvda_stub.py` stands in for it.
 - **VisionClaw reads its own logs and corrects its own code only when the user asks** (`claw/diagnose.py`,
   `diagnosetools.py`). The owner said on 2026-11-19: "give visionclaw access to its own logs, so through the coding and

@@ -215,6 +215,32 @@ Before you start: disable VisionMate in the Add-on Store, install the VisionClaw
       (`nvdatools.fieldBefore`). And "Then pressed Enter." was all that was said of the search: the page is looked at
       again after Enter and named (`readback.enterText`). To run on the next build: the same two requests; one
       question for the second, and the answer names the page that came up.)
+      (Run 2026-12-05 on test-2026-12-05c, built from `442e2fa`, Qwen3.5 9B, reasoning High, asked with NVDA+Alt+C, on
+      wikipedia.org in Chrome. **Both passed again, and both flaws are gone.** "type hello into the search box.": one
+      question, hello typed and read back. "type cats into the search box and search": VisionClaw's log shows one
+      question, the one with Replace it, Add to it and Stop; the owner's Replace it; the exact read-back; Enter; and the
+      answer ended "The page is now: Cat - Wikipedia." One finding: after the first request the answer said that NVDA
+      wrote an error, "error executing event: gainFocus on <... object at 0x...>", "from the add-on VisionClaw itself".
+      NVDA's log shows the error raised in NVDA's own code (`ia2TextMozilla`, a COMError while it reported the focus on
+      a search field the page had just replaced); VisionClaw's `event_gainFocus` had only passed the event on. Fixed
+      the same day with cases that failed on the old code (`tests/test_nvdalog.py`): an add-on that only passed an
+      event on is not said to be where the error comes from (`nvdalog.addonOf`), and the error is said by the event's
+      name in plain words, without the object's place in memory (`nvdalog.plainMessage`). Whether NVDA writes the same
+      error when the owner presses Enter on that field himself was not tried.)
+- [x] "Type today's date into the search box": text the model wrote that is not in the request is asked about every time,
+      in a question that begins "The text to type is not in your own words; the model wrote it".
+      (Run 2026-12-05 on test-2026-12-05c, Qwen3.5 9B, on the page Cat - Wikipedia. **Passed as built**: the question
+      was "The text to type is not in your own words; the model wrote it. Put the Search Wikipedia edit field into
+      focus mode and type "2026-01-01" into it?", the owner said yes, and it was typed and read back. **But the date
+      was made up**: 2026-01-01 on the 5th of December; the model's own thinking said it had no access to the date.
+      Fixed the same day, each with a case that failed on the old code (`tests/test_verify.py`,
+      `tests/test_nvda_stub.py`): where the request asks to have today's date typed (`verify.nowAsked`, kept narrow),
+      the date is taken from the computer's clock and written out (`nvdatools.todayText`, as on a form that is only a
+      picture: December 5, 2026), the model's text is not used, and the question and the answer say so. The question
+      about text the model wrote stays for everything else. See the next item.)
+- [ ] "Type today's date into the search box" on the next test build: the question begins "Today's date is taken from
+      this computer's clock, not from the model." and names today's date written out; with a yes that date is typed
+      and read back. With confirmations off there is no question, and the answer says where the date is from.
 - [x] "What are the headings on this page?" lists them with their levels. (Owner, 0.4.0, 2026-11-17.)
 - [ ] "Take me to the heading ...": NVDA says the heading, and say all reads on from there.
 - [ ] "Go back" and "reload this page".

@@ -760,4 +760,60 @@ for said, job in (("turn on input help", "do_command"), ("change my voice to dav
 for slug in OURS:
 	assert lib.get(slug).log, slug  # what each wants from NVDA's log (skills.LOG_KINDS)
 
+# An event that an add-on's handler only passed on (nextHandler()) and that failed afterwards, in NVDA's own code, is not
+# that add-on's error. Found inside NVDA on 2026-12-05 (test-2026-12-05c, wikipedia.org): the page replaced its search
+# field as the focus arrived, NVDA's own reporting of the focus failed with a COMError, and because the event had passed
+# through VisionClaw's event_gainFocus, the answer said the error came "from the add-on VisionClaw itself", with the
+# object's memory address in it. The frames are the ones NVDA 2026.3.1 wrote that day; the folder's user name is made up.
+PASSED_ON = r'''ERROR - eventHandler.executeEvent (13:29:34.352) - MainThread (436):
+error executing event: gainFocus on <NVDAObjects.Dynamic_EditorEditableTextWithAutoSelectDetectionEditorIa2WebIAccessible object at 0x00000222FACB9C50> with extra args of {}
+Traceback (most recent call last):
+  File "eventHandler.pyc", line 357, in executeEvent
+  File "eventHandler.pyc", line 119, in __init__
+  File "eventHandler.pyc", line 128, in next
+  File "C:\Users\sam\AppData\Roaming\nvda\addons\visionClaw\globalPlugins\visionClaw\__init__.py", line 2569, in event_gainFocus
+    nextHandler()
+    ~~~~~~~~~~~^^
+  File "eventHandler.pyc", line 128, in next
+  File "browseMode.pyc", line 2311, in event_gainFocus
+  File "eventHandler.pyc", line 128, in next
+  File "NVDAObjects\behaviors.pyc", line 339, in event_gainFocus
+  File "NVDAObjects\__init__.pyc", line 1206, in reportFocus
+  File "NVDAObjects\IAccessible\ia2TextMozilla.pyc", line 267, in _findContentDescendant
+_ctypes.COMError: (-2147467259, 'Unspecified error', (None, None, None, 0, None))
+'''
+passedOn = nvdalog.parse(PASSED_ON)
+assert len(passedOn) == 1 and nvdalog.addonOf(passedOn[0], MODULES) == "", nvdalog.addonOf(passedOn[0], MODULES)
+assert not nvdalog.isOwn(passedOn[0], MODULES)
+passedProblem = nvdalog.errors(passedOn, MODULES)[0]
+assert passedProblem.addon == "" and passedProblem.exception.startswith("_ctypes.COMError"), passedProblem
+# Said in plain words, without the object's memory address: which event, and what that event is.
+passedSaid = nvdalog.troubleText(passedOn, MODULES)
+assert "VisionClaw" not in passedSaid and "0x" not in passedSaid and "object at" not in passedSaid, passedSaid
+assert "gainFocus" in passedSaid and "the focus arriving on a control" in passedSaid, passedSaid
+assert passedSaid.startswith("NVDA wrote an error: "), passedSaid
+# The same event twice, on two objects, is one kind of error.
+twice = nvdalog.errors(nvdalog.parse(PASSED_ON + PASSED_ON.replace("0x00000222FACB9C50", "0x00000222FABD8C90").replace(
+	"13:29:34.352", "13:31:53.298")), MODULES)
+assert len(twice) == 1 and twice[0].count == 2, twice
+# An add-on whose own handler fails is still the one it comes from: its code was running when it failed.
+OWN_FAILS = r'''ERROR - eventHandler.executeEvent (13:40:00.000) - MainThread (436):
+error executing event: gainFocus on <NVDAObjects.IAccessible.IAccessible object at 0x00000222FACB9C50> with extra args of {}
+Traceback (most recent call last):
+  File "eventHandler.pyc", line 357, in executeEvent
+  File "eventHandler.pyc", line 119, in __init__
+  File "eventHandler.pyc", line 128, in next
+  File "C:\Users\sam\AppData\Roaming\nvda\addons\clock\globalPlugins\clock\__init__.py", line 40, in event_gainFocus
+    self.missing()
+AttributeError: 'GlobalPlugin' object has no attribute 'missing'
+'''
+assert nvdalog.addonOf(nvdalog.parse(OWN_FAILS)[0], MODULES) == "clock"
+assert "from the add-on clock" in nvdalog.troubleText(nvdalog.parse(OWN_FAILS), MODULES)
+# One add-on passes the event on and the next add-on's handler fails: it comes from the one that failed.
+NEXT_FAILS = OWN_FAILS.replace('''  File "C:\\Users\\sam\\AppData\\Roaming\\nvda\\addons\\clock''', '''  File "C:\\Users\\sam\\AppData\\Roaming\\nvda\\addons\\weather\\globalPlugins\\weather\\__init__.py", line 12, in event_gainFocus
+    nextHandler()
+  File "eventHandler.pyc", line 128, in next
+  File "C:\\Users\\sam\\AppData\\Roaming\\nvda\\addons\\clock''')
+assert NEXT_FAILS != OWN_FAILS and nvdalog.addonOf(nvdalog.parse(NEXT_FAILS)[0], MODULES) == "clock"
+
 print("OK")

@@ -531,13 +531,25 @@ def addonOfCodepath(codepath, modules=None):
 	return ""
 
 
+def _handsOn(frame):
+	"""Whether a frame is NVDA's own call of the next event handler: _EventExecuter.next in eventHandler.py, which calls
+	the next function of the chain of handlers of an event (read in NVDA 2026.3.1's source, release-2026.3.1)."""
+	path, _line, function = frame
+	return function == "next" and os.path.basename(str(path).replace("\\", "/")).lower() in ("eventhandler.py", "eventhandler.pyc")
+
+
 def addonOf(entry, modules=None, frames=None):
 	"""The add-on an entry comes from: the last add-on of its traceback (the one whose code was running when it failed),
-	else its codepath, else ""."""
+	else its codepath, else "". An add-on whose event handler only passed the event on is not the one: where NVDA's own
+	call of the next handler comes after the add-on's last frame, the add-on's code had handed the event on, and what
+	failed was code of no add-on. Found inside NVDA on 2026-12-05: a COMError in NVDA's own reporting of the focus was
+	said to come from VisionClaw, whose event_gainFocus had only called nextHandler()."""
 	frames = trace(entry) if frames is None else frames
-	for path, _line, _function in reversed(frames):
-		found = addonOfPath(path)
+	for at in range(len(frames) - 1, -1, -1):
+		found = addonOfPath(frames[at][0])
 		if found:
+			if any(_handsOn(frame) for frame in frames[at + 1:]):
+				break
 			return found
 	return addonOfCodepath(entry.codepath, modules)
 
@@ -832,7 +844,7 @@ def _factOf(entry, message, frames, addon):
 			return {"clock": entry.clock[:8], "when": entry.when, "level": entry.level, "kind": kind, "group": group,
 				"said": said, "addon": addon}
 	if entry.level in ("ERROR", "CRITICAL"):
-		what = message or exception(entry) or entry.codepath
+		what = plainMessage(message) or exception(entry) or entry.codepath
 		return {"clock": entry.clock[:8], "when": entry.when, "level": entry.level, "kind": "error", "group": OTHER,
 			"said": f"An error: {what.rstrip('.:')}.", "addon": addon}
 	if entry.level == "WARNING":
@@ -860,6 +872,29 @@ def isOwn(fact_or_entry, modules=None):
 
 _VARYING = re.compile(r"0x[0-9a-f]+|\d+(?:\.\d+)?", re.IGNORECASE)
 _NOT_ERRORS_HERE = ("frozen", "crashed", "coreFailure", "crashLoop")
+# An event NVDA could not handle to its end, as eventHandler.executeEvent writes it (release-2026.3.1):
+# "error executing event: {eventName} on {obj} with extra args of {kwargs}". The object is written as Python shows it,
+# with its place in memory, which tells a person nothing; the event's name does. The events named here are methods of
+# NVDAObject (NVDAObjects/__init__.py, event_...), each with what it is in plain words.
+_EVENT_ERROR = re.compile(r"^error executing event: (?P<event>\w+) on .* with extra args of ", re.DOTALL)
+_EVENT_WORDS = {
+	"gainFocus": "the focus arriving on a control", "loseFocus": "the focus leaving a control",
+	"focusEntered": "the focus entering a group or a window", "foreground": "a window coming to the front",
+	"nameChange": "a control's name changing", "valueChange": "a control's value changing",
+	"stateChange": "a control's state changing", "descriptionChange": "a control's description changing",
+	"caret": "the text cursor moving", "typedCharacter": "a typed character",
+	"becomeNavigatorObject": "the navigator object moving"}
+
+
+def plainMessage(message):
+	"""An error's message as a person can follow it: an event that could not be handled is said by its name and what that
+	event is, without the object's place in memory. Any other message is given back as it is."""
+	found = _EVENT_ERROR.match(str(message or ""))
+	if not found:
+		return message
+	event = found.group("event")
+	words = _EVENT_WORDS.get(event)
+	return f"the event {event}" + (f", {words}," if words else "") + " could not be handled to its end"
 
 
 class Problem:
@@ -867,7 +902,7 @@ class Problem:
 
 	def __init__(self, entry, frames, exceptionLine, addon):
 		self.level = entry.level
-		self.message = entry.message or exceptionLine or (
+		self.message = plainMessage(entry.message) or exceptionLine or (
 			"Python could not finish cleaning up something" if entry.codepath.startswith("Exception ignored in")
 			else entry.codepath)
 		self.codepath = entry.codepath
