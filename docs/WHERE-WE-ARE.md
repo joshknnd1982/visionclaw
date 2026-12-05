@@ -1,6 +1,6 @@
 # Where we are (pick-up file for a new Claude session)
 
-Written 2026-12-03 by the session that made it; brought up to date on 2026-12-05 in the evening (typing into a field that holds text passed inside NVDA; the check before a step is declared, typing first; `test-2026-12-05c` waits for the owner's yes to be installed). **Read this after `CLAUDE.md`, before anything else.** It exists so
+Written 2026-12-03 by the session that made it; brought up to date on 2026-12-05 in the evening (typing into a field that holds text passed inside NVDA; the check before a step is declared, typing first; `test-2026-12-05c` is installed, nothing run on it yet). **Read this after `CLAUDE.md`, before anything else.** It exists so
 that a new session, with no memory of the old ones, knows which phase and session we are in and what to do first.
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
@@ -63,9 +63,12 @@ Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticke
     one where the field holds text, and nothing said of the page after Enter; both fixed in `fa38453`.
   - `test-2026-12-05c` (built from `442e2fa`): those two flaws fixed, and the first declared checks before a step (text a
     model wrote that is not in the user's own words is asked about every time; a field found in a window's picture is
-    checked before and after the click). On GitHub as a pre-release. The owner said yes on 2026-12-05 in the evening and
-    NVDA's installer was opened for it; **whether he installed it, and what it did, he has not reported yet**: ask him
-    first. Nothing new in it is known to have run inside NVDA. It does not hold the `click_item` check, which came later.
+    checked before and after the click). On GitHub as a pre-release. **Installed in the owner's NVDA on 2026-12-05 at
+    13:26, after his yes, and it is the build installed now** (the first try to open NVDA's installer, with
+    `Start-Process` on the file, brought up nothing; `nvda_slave.exe addons_installAddonPackage` with the file did). Read
+    afterwards: the installed files are the build's, the data folder with its 8 models is there, VisionClaw's own log
+    shows it started. **No request has been run on it yet**: nothing new in it is known to work inside NVDA. It does not
+    hold the `click_item` check, which came later.
   - **Waiting on the owner** (asked on 2026-12-05, on `test-2026-12-05b`, no answer yet): the item "a click on a web
     page that changed nothing". He opens `C:\Users\joshk\VisionMate\tests\pages\click-test.html` in his browser (Windows+R,
     paste the path, Enter), then in the Ask VisionClaw window (NVDA+Alt+C) says "click the quiet button" (expected: asked
@@ -161,7 +164,7 @@ Read each item's own text in `docs/TESTPLAN.md` for what to say or press; do not
 
 ## What the next session does, in this order
 
-**First, before the steps below**: ask the owner whether to install `test-2026-12-05c` (see above). On it: the two
+**First, before the steps below**: ask the owner what `test-2026-12-05c` did (it is installed, see above). On it: the two
 wikipedia.org requests again (one question for the second, and the page named after Enter), "type today's date into the
 search box" (the question must begin "The text to type is not in your own words"), then the click-test page, then the
 Gemma models in the models window (NVDA+Alt+M), then the open items below. Between his reports, take the next tool off
@@ -216,8 +219,8 @@ Recommended: Claude Fable 5.2 (the owner's choice for the coming sessions), thin
 
 ```
 Read CLAUDE.md in full, then docs/WHERE-WE-ARE.md, then the last three sections of docs/STATUS.md. We are in the Phase 10
-walk-through inside NVDA. Do next, one at a time: (1) ask me whether I installed the test build test-2026-12-05c and what
-it did (ask before you install anything in my NVDA), then walk me through it, one item at a time, and
+walk-through inside NVDA. Do next, one at a time: (1) the test build test-2026-12-05c is installed in my NVDA; ask me what
+it did (ask before you install anything else in my NVDA), then walk me through it, one item at a time, and
 when I paste what VisionClaw said, tick the item in docs/TESTPLAN.md or fix it with a test that fails on the old code
 first: on wikipedia.org "type hello into the search box." and "type cats into the search box and search" (one question
 for the second, and the page named after Enter), "type today's date into the search box" (the question must say the
