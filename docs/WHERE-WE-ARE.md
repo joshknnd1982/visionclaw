@@ -1,6 +1,6 @@
 # Where we are (pick-up file for a new Claude session)
 
-Written 2026-12-03 by the session that made it; brought up to date on 2026-12-04, in the evening (S1 measured, S5 done). **Read this after `CLAUDE.md`, before anything else.** It exists so
+Written 2026-12-03 by the session that made it; brought up to date on 2026-12-05 (S5 done; typing into a page's field fixed in part, see below). **Read this after `CLAUDE.md`, before anything else.** It exists so
 that a new session, with no memory of the old ones, knows which phase and session we are in and what to do first.
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
@@ -50,7 +50,16 @@ Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticke
     last section of `docs/STATUS.md` and the web item of `docs/TESTPLAN.md`.
   - `test-2026-12-05a` (that failure fixed, checked before and after the step: the page's fields named from their
     objects, the field the user's words name, never a list or a button, the focus checked to be in the field, Enter only
-    when asked and read back): on GitHub as a pre-release; not yet installed.
+    when asked and read back; built from `5d7afc5`): on GitHub as a pre-release, **installed in the owner's NVDA on
+    2026-12-05**. "type hello into the search box." passed. "type cats into the search box and search" right after it
+    **failed**: hello was still in the field, cats was typed after it, the read-back counted "cats" inside "hellocats" as
+    found, Enter was pressed, and Wikipedia searched for hellocats. **This is the first thing to fix**: the plan is in the
+    last section of `docs/STATUS.md`, "Next for typing into a field", and it starts with a question to the owner.
+  - **On the owner's computer**: wikipedia.org's language list is set to Hausa (the run of 04f typed hello into it), so a
+    search there goes to the Hausa Wikipedia. He was told how to set it back to English; check with him before the rerun.
+  - The owner said on 2026-12-05 that he will use **Claude Fable 5.2** for the next sessions for a while.
+  - **The key that opens the Ask VisionClaw window is NVDA+Alt+C** (NVDA+Alt+F describes the whole screen). Say the right
+    one when telling the owner what to press.
   - The owner's NVDA is now **2026.3.2**; `nvda-source/` is still the tag `release-2026.3.1`, and `tests/nvda_stdlib.json`
     was written from 2026.3.1. Clone the newer tag and write the list again when there is time (CLAUDE.md says how).
   - Files in `dist` were found deleted twice on 2026-12-04 (the released file and the test builds; not in the Recycle
@@ -127,6 +136,10 @@ Read each item's own text in `docs/TESTPLAN.md` for what to say or press; do not
 
 ## What the next session does, in this order
 
+**First, before the steps below**: the fix in the last section of `docs/STATUS.md`, "Next for typing into a field"
+(it begins with a question to the owner), then a test build, his yes to install it, and the two wikipedia.org requests
+again. Then the steps below.
+
 1. Read `CLAUDE.md` in full, this file, the section "Next session" and the last section of `docs/STATUS.md`, then
    `docs/skillschain.md` section 9 and `docs/skillschain/09-phases-tests-release.md` (Phase 10).
 2. Run `git status` and `git log --oneline -5`. List the other sessions (`ListAgents`) and ask the owner which are still
@@ -170,25 +183,26 @@ Read each item's own text in `docs/TESTPLAN.md` for what to say or press; do not
 
 ## The prompt to paste into a new session
 
-Recommended: Claude Opus 5.5, thinking effort high (never max).
+Recommended: Claude Fable 5.2 (the owner's choice for the coming sessions), thinking effort high (never max).
 
 ```
-Read CLAUDE.md in full, then docs/WHERE-WE-ARE.md, then docs/PLAN-small-steps.md and the last two sections of
-docs/STATUS.md. My plan "one small step, checked, then the next" is done (S1 to S5), apart from what STATUS lists as
-not built. Do next, one at a time: (1) the Phase 10 walk-through inside NVDA on the test build test-2026-12-05a: ask me
-before anything is installed, then walk me through what is new on it first (typing into the search box on wikipedia.org,
-which failed on 04f and was fixed, then a web click that changed nothing, the Gemma models in the models window), then
-the open items of docs/TESTPLAN.md, one at a time; when I paste what VisionClaw said, tick the item or fix it with a test
-that fails on the old code first; (1b) my rule of 2026-12-05, every step checked before and after it is done: give every
-tool that acts on something a model chose a declared check before the step, as readback= is declared for after it, one
-tool at a time, each with a case that fails on the old code;
-(2) when I say yes to the downloads, get Gemma 4 E2B and Gemma 4 26B A4B in Q4_K_M and measure them on every routing and
-answer set against Qwen3.5 2B and 9B (tests/eval_all.py, from a frozen copy), then tell me whether any of them should be
-suggested, and change nothing about suggestions without my yes; (3) write a fourth set for S1 before anything is run on
-it, and see whether "what are the headings on this page" needs another order of looking ways. After every change:
-python tests/run_all.py, commit only your own files, push, and when you give me a test build, publish it as a
-pre-release (CLAUDE.md, Releasing, point 6). Ask me before you install anything in my NVDA. At the end, tell me what to
-do next and give me the next prompt in the chat.
+Read CLAUDE.md in full, then docs/WHERE-WE-ARE.md, then the last three sections of docs/STATUS.md. We are in the Phase 10
+walk-through inside NVDA. Do next, one at a time: (1) fix typing into a field that already holds text, as the section
+"Next for typing into a field" at the end of docs/STATUS.md says: first ask me which way a field that holds text is
+treated (ask every time, or replace it in a search box and ask for other fields), write my answer into CLAUDE.md, then
+each fix with a test that fails on the old code first: the question or the replacing before the typing, and a read-back
+that is exact for a field so that Enter is pressed only where the field holds what it must; run all tests, commit only
+your own files, push, build a test build and publish it as a pre-release (CLAUDE.md, Releasing, point 6), then ask me
+before you install it, and walk me through "type hello into the search box." and "type cats into the search box and
+search" on wikipedia.org again (the Ask VisionClaw window is NVDA+Alt+C); (2) the rest of the Phase 10 walk-through on
+that build, one item of docs/TESTPLAN.md at a time: a web click that changed nothing, the Gemma models in the models
+window, then the open items; when I paste what VisionClaw said, tick the item or fix it with a test that fails on the
+old code first; (3) my rule of 2026-12-05, every step checked before and after it is done: give every tool that acts on
+something a model chose a declared check before the step, as readback= is declared for after it, one tool at a time,
+each with a case that fails on the old code; (4) when I say yes to the downloads, measure Gemma 4 E2B and 26B A4B in
+Q4_K_M against Qwen3.5 2B and 9B on every routing and answer set (tests/eval_all.py, from a frozen copy), and change
+nothing about suggestions without my yes. Ask me before you install anything in my NVDA. At the end, record where we
+are in docs/WHERE-WE-ARE.md, tell me what to do next and give me the next prompt in the chat.
 ```
 
 ## Keeping this file true

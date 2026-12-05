@@ -7182,3 +7182,38 @@ leaves `symtable` out of its library.zip; plain Python has it, so all tests pass
 - **Not run inside NVDA yet.** Not built: the same check before the step for every tool that acts on something a model
   chose (CLAUDE.md, "Checked before the step, too"); `fill_field` in a window's picture still clicks and types without
   reading the place first.
+
+## Inside NVDA, 2026-12-05: test-2026-12-05a; typing into a field that already holds text
+
+- **Installed** with the owner's yes through NVDA's own installer; NVDA 2026.3.2 loads it. Asked with NVDA+Alt+C (the Ask
+  VisionClaw window; NVDA+Alt+F describes the whole screen), Qwen3.5 9B for both jobs, reasoning High, one question at a
+  time.
+- **Passed**: "type hello into the search box." on wikipedia.org. The empty search field was listed as "Search Wikipedia
+  edit field"; the model chose it; the question asked to put it into focus mode; hello was typed, read back, and Enter
+  was not pressed; the answer said the field is in focus mode and how to get back.
+- **Failed**: "type cats into the search box and search", right after it (the owner pressed NVDA+Space between them, so
+  hello was still in the field). cats was typed after hello; the read-back said the field holds the typed text, because
+  `readback.holdsTyped` looks for the typed text anywhere inside the field's value ("cats" is inside "hellocats"); Enter
+  was pressed, and Wikipedia searched for "hellocats". It searched the Hausa Wikipedia, because the run of 04f had
+  typed hello into the language list, which chose Hausa, and the page kept it ("HA combo box, Hausa" in list_items).
+
+### Next for typing into a field (not built; for the next session, each with a case that fails on the old code first)
+
+1. **Before the step: a field that already holds text.** In `nvdatools.fillField`, once the field is in focus mode and
+   the focus is in it (`intoFocusMode`), read its value (`_typedFacts`; never a password field's). Where it is not empty,
+   do not simply type after it. Ask the owner which he wants, and write his answer into CLAUDE.md: (a) ask every time,
+   "The Search Wikipedia field already holds text. Replace it with "cats", add to it, or stop?", or (b) replace it in a
+   search box and ask for any other field (a message field may hold a draft the user wants to keep). Replacing is
+   Control+A in the field, then the typing; whatever is chosen is said in the answer, and "undo that" cannot put a web
+   page's field back, so the question must say so.
+2. **After the step: the read-back must be exact for a field.** Add a check beside `readback.holdsTyped` for
+   `fill_field`: where the field was replaced, its value must be the typed text (spaces and case as `_words` makes them);
+   where it was added to, it must be what it held before followed by the typed text. Enter only where that check holds
+   (`readback.NO_ENTER` otherwise), and the answer says the field holds more than the typed text where it does, without
+   saying what else (the docstring of `typedText`: never what else the control holds). `type_text` keeps `holdsTyped`,
+   since typing into a document adds to what is there.
+3. **The stand-in**: in `tests/test_nvda_stub.py`, the section that begins "fill_field on a page like wikipedia.org": a
+   case where the search field holds hello before "type cats into the search box and search"; on the old code it types
+   after hello, says the text is there and presses Enter.
+4. **Then** build a test build, ask the owner before installing it, and run both requests again on wikipedia.org, with
+   the language list set back to English first.

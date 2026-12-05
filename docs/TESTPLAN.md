@@ -183,6 +183,17 @@ Before you start: disable VisionMate in the Add-on Store, install the VisionClaw
       (verify.pressesEnter), and only after the text was read back in the field (readback.NO_ENTER); a model is offered
       only the page's fields (shapes.fieldNamesIn). To run again with the next test build: "type hello into the search
       box." on wikipedia.org, then "type cats into the search box and search".)
+      (Rerun 2026-12-05 on test-2026-12-05a, built from `5d7afc5`, Qwen3.5 9B, reasoning High, one question at a time,
+      asked with NVDA+Alt+C. **"type hello into the search box." passed**: list_items listed "Search Wikipedia edit field"
+      second; the model chose it; the question asked to put it into focus mode; hello went into it and was read back;
+      Enter was not pressed; the answer said the field is in focus mode and how to get back; the landing sentence said
+      the focus is on the edit "Search Wikipedia", in focus mode, showing hello. **"type cats into the search box and
+      search" failed**: the owner pressed NVDA+Space between the two, so hello was still in the field; fill_field typed
+      cats after it, the read-back said the field holds the typed text (`readback.holdsTyped` only looks for the text
+      inside the field's value, and "cats" is inside "hellocats"), Enter was pressed, and Wikipedia searched for
+      "hellocats" in Hausa ("Sakamakon bincike na hellocats"). The language list showed "HA combo box, Hausa": the run of
+      04f had typed hello into it, which chose Hausa, and it stayed. Not fixed yet; what is to be done is in the last
+      section of `docs/STATUS.md`, "Next for typing into a field".)
 - [x] "What are the headings on this page?" lists them with their levels. (Owner, 0.4.0, 2026-11-17.)
 - [ ] "Take me to the heading ...": NVDA says the heading, and say all reads on from there.
 - [ ] "Go back" and "reload this page".
