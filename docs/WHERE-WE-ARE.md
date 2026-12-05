@@ -53,8 +53,13 @@ Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticke
     when asked and read back; built from `5d7afc5`): on GitHub as a pre-release, **installed in the owner's NVDA on
     2026-12-05**. "type hello into the search box." passed. "type cats into the search box and search" right after it
     **failed**: hello was still in the field, cats was typed after it, the read-back counted "cats" inside "hellocats" as
-    found, Enter was pressed, and Wikipedia searched for hellocats. **This is the first thing to fix**: the plan is in the
-    last section of `docs/STATUS.md`, "Next for typing into a field", and it starts with a question to the owner.
+    found, Enter was pressed, and Wikipedia searched for hellocats. Fixed in the next build.
+  - `test-2026-12-05b` (built from `6625958`): a field that already holds text is asked about every time (the owner's
+    choice that day, "Ask every time": Replace it, Add to it, Stop; only his own words, as "replacing what is there",
+    choose without the question), replacing is Control+A and checked, and a field's read-back is exact, so that Enter is
+    pressed only where the field holds what it must; `fill_field` is kept out of VisionClaw's own windows. On GitHub as a
+    pre-release. **Not run inside NVDA yet**: the two wikipedia.org requests are the first thing to run on it (the last
+    section of `docs/STATUS.md` and the web item of `docs/TESTPLAN.md`).
   - **On the owner's computer**: wikipedia.org's language list is set to Hausa (the run of 04f typed hello into it), so a
     search there goes to the Hausa Wikipedia. He was told how to set it back to English; check with him before the rerun.
   - The owner said on 2026-12-05 that he will use **Claude Fable 5.2** for the next sessions for a while.
