@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<!--
+Copyright (C) 2026 Josh Kennedy
+This file is licensed under the GNU General Public License, version 2 or later. See LICENSE for the full terms.
+
+VisionClaw: a page for the walk-through inside NVDA (docs/TESTPLAN.md), for a click on a web page that changes
+nothing. It has three buttons. Nothing on it goes online, and it keeps nothing.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>VisionClaw click test</title>
+<style>
+body { font-family: sans-serif; font-size: 1.2em; margin: 2em; }
+button, [role=button] { display: inline-block; font-size: 1em; padding: 0.6em 1em; margin: 0.4em; border: 2px solid #333; background: #eee; }
+#status { margin-top: 1em; height: 16em; padding: 1em; font-size: 2em; background: #ffffff; color: #000000; border: 2px solid #333; }
+#status.pressed { background: #102a66; color: #ffffff; }
+</style>
+</head>
+<body>
+<h1>VisionClaw click test</h1>
+<p>This page has three buttons, for trying a click that changes nothing. Below them, a status line says what was pressed last.</p>
+<p>
+<button type="button" id="plain">Plain button</button>
+<button type="button" id="quiet">Quiet button</button>
+<span role="button" tabindex="0" id="mouse">Mouse only button</span>
+</p>
+<p id="status" role="status">Nothing was pressed yet.</p>
+<p>The Plain button answers to every kind of click. The Quiet button does nothing at all. The Mouse only button answers only when a mouse button goes down on it, as some custom controls do.</p>
+<script>
+(function () {
+	var status = document.getElementById("status");
+	var count = 0;
+	function say(text) {
+		count += 1;
+		status.textContent = text + " Press number " + count + ".";
+		status.className = count % 2 ? "pressed" : "";
+	}
+	document.getElementById("plain").addEventListener("click", function () { say("The Plain button was pressed."); });
+	document.getElementById("mouse").addEventListener("mousedown", function () { say("The Mouse only button was pressed with the mouse."); });
+})();
+</script>
+</body>
+</html>

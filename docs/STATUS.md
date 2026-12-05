@@ -7257,3 +7257,31 @@ leaves `symtable` out of its library.zip; plain Python has it, so all tests pass
   owner's browser as the source says, and whether Control+A selects in every field (a page may take the key for itself;
   then nothing is typed, or the read-back says the field does not hold what it should). Not built: the same for
   `fill_blank`, and for a field found in a window's picture, which is read only once the click put the focus in it.
+
+## Inside NVDA, 2026-12-05, later: test-2026-12-05b; both typing requests passed; two flaws fixed
+
+- **Installed** with the owner's yes through NVDA's own installer. Qwen3.5 9B for both jobs, reasoning High, one question
+  at a time, asked with NVDA+Alt+C, on www.wikipedia.org in Chrome.
+- **Passed**: "type hello into the search box." (one question about focus mode; hello typed and read back; Enter not
+  pressed; the log: "the field in focus holds 0 characters of text (its own text was read)"). **Passed**: "type cats into
+  the search box and search." with hello still in the field: the log shows 5 characters read from the field's own text,
+  the question "The Search Wikipedia edit field already holds text, 5 characters. Replace that with "cats", add "cats"
+  after it, or stop?", the owner's "Replace it", the answer "in place of the text it held. Read back: the field now holds
+  the typed text and nothing else. Then pressed Enter." So NVDA reads a Chrome field's own text and its selection as the
+  source says, and Control+A selected it. Which page came up was not reported, and the language list still said Hausa.
+- **Flaw 1, fixed**: two questions instead of one. Before the field was opened, its object was read from the request's
+  own thread (`found["web"].obj`), where NVDA's objects cannot be reached; the read failed, the field counted as empty,
+  the usual question came, and only the read after the focus was in the field found the text. It is read on NVDA's main
+  thread now (`nvdatools.fieldBefore`, `onMain`), and what that read found is written to the log, without the text. The
+  case in `tests/test_nvda_stub.py` gives the field an object that can be reached only inside `onMain`; it failed with
+  the read put back on the request's thread.
+- **Flaw 2, fixed**: after Enter the answer said nothing of the page. The page's address and title are read before
+  Enter and again after it, for up to `nvdatools.ENTER_WAIT_SECONDS` (6 seconds, a first number, not measured on a slow
+  connection): "The page is now: ..." where another page came up, and the sentence about focus mode, which was about the
+  page before, is left out; "Afterwards the page is still ...: it may still be loading, or Enter changed something on
+  the same page." where it did not, which is not counted as a failure (`readback.enterText`, `pageChanged`). Cases in
+  `tests/test_readback.py` and `tests/test_nvda_stub.py`, failing on the old code.
+- **A page for the walk-through**: `tests/pages/click-test.html`, three buttons (one answers to every click, one to
+  nothing, one only to a real mouse button going down) and a large status box, for the item "a click on a web page
+  that changed nothing". It is a file for a person to open in a browser; no test reads it.
+- **Not run inside NVDA yet**: the two fixes above.

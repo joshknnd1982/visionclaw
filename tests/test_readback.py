@@ -235,6 +235,20 @@ def testKeysAndTyping():
 	check("not in what NVDA reads" in said, f"a field that changed without the text says so: {said}")
 	check("password" in readback.filledText("x", field(), field("x", protected=True), readback.EMPTY)
 		and "could not read" in readback.filledText("x", field(), None, readback.EMPTY), "a password field and no reading, as before")
+	# After Enter in a field of a web page, the page is looked at again: (address, title) before and after. Found inside
+	# NVDA on 2026-12-05: "Then pressed Enter." was all the answer said, and the user had to find out which page came up.
+	home, results = ("https://www.wikipedia.org/", "Wikipedia"), ("https://en.wikipedia.org/wiki/Cat", "Cat - Wikipedia")
+	check(readback.enterText(home, results) == "The page is now: Cat - Wikipedia." and readback.pageChanged(home, results),
+		"a page that changed after Enter is named")
+	said = readback.enterText(home, home)
+	check(said.startswith("Afterwards the page is still Wikipedia") and "still be loading" in said
+		and not readback.pageChanged(home, home) and not readback.notSeen(said), f"a page that did not change says so: {said}")
+	check(readback.pageChanged(home, (home[0], "cats - Search")) and readback.pageChanged(None, results),
+		"a new title alone is a change; where nothing was read before, what is there now is said")
+	said = readback.enterText(home, None)
+	check("could not read" in said and "not confirmed" in said and not readback.pageChanged(home, None),
+		f"a page that cannot be read afterwards says so: {said}")
+	check(readback.enterText(home, ("https://x.example/", "")) == "The page changed.", "a page without a title is said to have changed")
 	check("could not find the typed text" in readback.NO_ENTER and "does not hold exactly" in readback.NO_ENTER_MORE
 		and "Enter was not pressed" in readback.NO_ENTER_MORE, "why Enter was not pressed is said for each case")
 

@@ -1136,6 +1136,7 @@ focus = Anything()
 focus.treeInterceptor = document
 sys.modules["api"].getFocusObject = lambda: focus
 nvdatools.CLICK_SETTLE_SECONDS = nvdatools.WEB_SETTLE_SECONDS = 0
+nvdatools.ENTER_WAIT_SECONDS = 0.1  # after Enter in a field of a page, another page is waited for this long
 nvdatools.WEB_WAIT_SECONDS = 2
 # The stand-ins' focus does not move after a question, so the wait for a steady focus is kept short here; the case that
 # measures it sets its own (claw/verify.py STEADY_SECONDS).
@@ -1205,7 +1206,8 @@ sys.modules["api"].getFocusObject = lambda: focus
 del document.passThrough
 assert worked and activated[-1] == "Search the shop" and typed == ["cats"], result
 assert result == ("Typed \"cats\" into Search the shop edit field. Read back: the control in focus now holds the typed "
-	"text. Then pressed Enter."), result
+	"text. Then pressed Enter. Afterwards the page is still Example Shop: it may still be loading, or Enter changed something "
+	"on the same page."), result
 assert questions[-1] == "Type \"cats\" into Search the shop edit field?"
 conf["visionClaw"]["confirmChanges"] = False
 # How the page is laid out: its headings with their levels, in page order.
@@ -8835,6 +8837,7 @@ finally:
 # verifies each step before and after the step is executed."
 ffPage = Page()
 ffPage.passThrough = False
+ffPage.documentConstantIdentifier, ffPage.rootNVDAObject.name = "https://www.wikipedia.org/", "Wikipedia"
 
 
 def ffObject(role, shown, name, states=()):
@@ -8984,8 +8987,61 @@ try:
 	assert ffQuestions == [ffHeldQuestion] and ffChoices == [["Replace it", "Add to it", "Stop"]], (ffQuestions, ffChoices)
 	assert worked and ffKeys == ["control+a"] and vfTyped == ["cats"] and ffSearch.value == "cats" and ffEnter == [1], (result, ffKeys, ffSearch.value)
 	assert result == ("Typed \"cats\" into Search Wikipedia edit field, in place of the text it held. Read back: the field now "
-		"holds the typed text and nothing else. Then pressed Enter. "
+		"holds the typed text and nothing else. Then pressed Enter. Afterwards the page is still Wikipedia: it may still be "
+		"loading, or Enter changed something on the same page. "
 		+ vfVerify.FOCUS_MODE_TEXT.format(field="Search Wikipedia edit field")), result
+	# Run inside NVDA on test-2026-12-05b: it worked, with two flaws. First, the user was asked twice ("Type cats into ...?",
+	# then about the text it holds): the field's object was read from the request's own thread, where NVDA's objects cannot
+	# be reached, so the field counted as empty until the focus was in it. It is read on NVDA's main thread now. Here the
+	# field's object can be reached only inside onMain, as in NVDA: one question.
+	ffInMain, ffRealOnMain = [0], nvdatools.onMain
+
+	def ffOnMain(fn, *args, **more):
+		ffInMain[0] += 1
+		try:
+			return ffRealOnMain(fn, *args, **more)
+		finally:
+			ffInMain[0] -= 1
+
+	class FfMainOnly:
+		def __init__(self, node):
+			self._node = node
+
+		@property
+		def obj(self):
+			if not ffInMain[0]:
+				raise RuntimeError("NVDA's objects are reached on its main thread only")
+			return self._node.obj
+
+		def __getattr__(self, name):
+			return getattr(self._node, name)
+
+	ffTask = ffHolding("type cats into the search box and search")
+	for ffItem in ffTask.items.items:
+		if ffItem["web"] is ffSearchNode:
+			ffItem["web"] = FfMainOnly(ffSearchNode)
+	nvdatools.onMain = ffOnMain
+	try:
+		worked, result = registry.call(ffTask, "fill_field", dict(ffSearchForm))
+	finally:
+		nvdatools.onMain = ffRealOnMain
+	assert worked and ffQuestions == [ffHeldQuestion] and ffSearch.value == "cats", (result, ffQuestions)
+	# Second, "Then pressed Enter." was all it said of the search. The page is looked at again after Enter: where another
+	# page came up it is named, and the sentence about focus mode, which was about the page before, is left out.
+	ffRealEnter = RbGesture.effects["enter"]
+
+	def ffSearches():
+		ffEnter.append(1)
+		ffPage.documentConstantIdentifier, ffPage.rootNVDAObject.name = "https://en.wikipedia.org/wiki/Cat", "Cat - Wikipedia"
+		ffPage.passThrough = False
+
+	RbGesture.effects["enter"] = ffSearches
+	ffTask = ffHolding("type cats into the search box and search")
+	worked, result = registry.call(ffTask, "fill_field", dict(ffSearchForm))
+	RbGesture.effects["enter"] = ffRealEnter
+	ffPage.documentConstantIdentifier, ffPage.rootNVDAObject.name = "https://www.wikipedia.org/", "Wikipedia"
+	assert worked and ffEnter == [1] and result.endswith("Then pressed Enter. The page is now: Cat - Wikipedia."), result
+	assert "focus mode" not in result, result
 	assert "hello" not in result, "what the field held is never said"
 	# Add to it: the caret is put at the end, the field holds what it held followed by the typed text, and Enter is pressed.
 	ffTask = ffHolding("type cats into the search box and search", answer=1)

@@ -200,6 +200,28 @@ NO_ENTER_MORE = ("Enter was not pressed, because the field does not hold exactly
 	"press Enter yourself if it is right.")
 
 
+# --- After Enter in a field of a web page: which page is there now ---
+# Found inside NVDA on 2026-12-05: "Then pressed Enter." was all the answer said of a search, and the user had to find out
+# which page came up. The page is looked at again: (its address, its title) before Enter and after it.
+
+def pageChanged(before, after):
+	"""Whether another page, or the same page under another title, is there after Enter. False where the page could not
+	be read afterwards: then nothing is known."""
+	return bool(after) and (not before or tuple(before) != tuple(after))
+
+
+def enterText(before, after):
+	"""What Enter did to the page, in words: the page that is there now, or that it is still the same one, which may
+	still be loading or may have changed in place; that is not known, and is not said to have failed."""
+	if not after:
+		return NOT_READ.format(what="the page", done="what Enter did")
+	title = " ".join(str(after[1] or "").split())
+	if not pageChanged(before, after):
+		return (f"Afterwards the page is still {title or 'the same'}: it may still be loading, or Enter changed something on "
+			"the same page.")
+	return f"The page is now: {title}." if title else "The page changed."
+
+
 # --- A click on a web page that changed nothing VisionClaw can see (docs/PLAN-small-steps.md, S5) ---
 # The owner's plan of 2026-12-04: an item of a web page is clicked the way NVDA does it (webtools.activate, as Enter in
 # browse mode). Where the page's picture did not change, the other way, the real mouse in the item's middle, is offered

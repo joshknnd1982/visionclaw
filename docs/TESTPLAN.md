@@ -169,7 +169,7 @@ Before you start: disable VisionMate in the Add-on Store, install the VisionClaw
 - [ ] "Search the web for NVDA user guide": a results page opens and the answer says something about the results.
 - [ ] On an article: "What does this page say about ...?" answers from the page.
 - [ ] "Click the ... link" follows it without a question; "Press the ... button" asks first.
-- [ ] "Type ... into the search box and search": the text goes into the field and Enter is pressed.
+- [x] "Type ... into the search box and search": the text goes into the field and Enter is pressed. (Owner, test-2026-12-05b, 2026-12-05, on wikipedia.org; see the last note below.)
       (Run 2026-12-05 on wikipedia.org with test-2026-12-04f, Qwen3.5 9B, "type hello into the search box.": **failed**.
       list_items listed no search field, only "Search button" and "English combo box" among 45 items; the model chose
       "Search button"; plain code fell back to the page's one field and typed hello into the language list; the read-back
@@ -204,6 +204,17 @@ Before you start: disable VisionMate in the Add-on Store, install the VisionClaw
       language list set back to English: "type hello into the search box.", then "type cats into the search box and
       search" with hello still in the field: one question with Replace it, Add to it and Stop; with Replace it the field
       holds cats, Enter is pressed and Wikipedia searches for cats.)
+      (Run 2026-12-05 on test-2026-12-05b, built from `6625958`, Qwen3.5 9B, reasoning High, asked with NVDA+Alt+C.
+      **Both passed.** "type hello into the search box.": one question about focus mode, hello typed and read back,
+      Enter not pressed. "type cats into the search box and search": VisionClaw's log shows the field read as
+      holding 5 characters (its own text was read), the question with Replace it, Add to it and Stop, the owner's
+      Replace it, "in place of the text it held", the exact read-back, and Enter pressed. Which page came up was not
+      reported. Two flaws, fixed the same day with cases that failed on the old code: the owner was asked twice
+      (first "Type cats into ...?", then about the text it holds), because the field's object was read from the
+      request's thread, where NVDA's objects cannot be reached; it is read on NVDA's main thread now
+      (`nvdatools.fieldBefore`). And "Then pressed Enter." was all that was said of the search: the page is looked at
+      again after Enter and named (`readback.enterText`). To run on the next build: the same two requests; one
+      question for the second, and the answer names the page that came up.)
 - [x] "What are the headings on this page?" lists them with their levels. (Owner, 0.4.0, 2026-11-17.)
 - [ ] "Take me to the heading ...": NVDA says the heading, and say all reads on from there.
 - [ ] "Go back" and "reload this page".

@@ -54,6 +54,9 @@ COMMAND_SETTLE_SECONDS = 0.6
 # After an address is given to the browser: the shortest and longest wait for the page to be there.
 WEB_SETTLE_SECONDS = 1.5
 WEB_WAIT_SECONDS = 25
+# After Enter was pressed in a field of a web page: how long another page is waited for before the answer says that the
+# same page is still there. A first number, not measured on a slow connection.
+ENTER_WAIT_SECONDS = 6
 # An add-on about something on screen is written with the vision model's view of the window.
 _ABOUT_SCREEN = re.compile(
 	r"\b(this|these|that|current|focused|unlabell?ed|no name|button|window|program|app|game|screen|control)\b", re.IGNORECASE)
@@ -2446,8 +2449,16 @@ def build(plugin):
 		user's own words say (verify.fillWay), else the user is asked (heldChoice). Gives (the way: verify.EMPTY, REPLACE or
 		ADD; whether the user was asked here, so that the usual question is not put as well). A field that cannot be read
 		yet counts as empty, and is read again once the focus is in it (fieldReady)."""
-		obj = _safe(lambda: found["web"].obj)
-		held = _safe(lambda: onMain(_typedFacts, obj, True), None) if obj is not None else None
+		def read():
+			# On NVDA's main thread: its objects cannot be reached from the request's own thread. Found inside NVDA on
+			# 2026-12-05: read from that thread, the field counted as empty, and the user was asked twice.
+			obj = found["web"].obj
+			return _typedFacts(obj, True) if obj is not None else None
+
+		held = _safe(lambda: onMain(read), None)
+		debuglog.log("verify", "Before the question, the field " + (
+			"could not be read." if held is None else "is a password field, which is never read." if held.get("protected")
+			else f"holds {heldCount(held)} of text ({'its own text' if 'text' in held else 'its value'} was read)."))
 		if not readback.fieldText(held):
 			return verify.EMPTY, False
 		way = verify.fillWay(words, typed)
@@ -3748,9 +3759,22 @@ def build(plugin):
 		said = f"Typed \"{uncut(typed)}\" into {found['text']}{how}.{again} {readback.filledText(typed, held, after, way)}"
 		if pressEnter and holds(after):
 			time.sleep(0.2)
+			pageBefore = _safe(lambda: onMain(pageNow)) if onPage else None
 			onMain(KeyboardInputGesture.fromName("enter").send)
 			time.sleep(CLICK_SETTLE_SECONDS)
 			said += " Then pressed Enter."
+			if pageBefore:
+				# Looked at again after Enter: which page is there now, waited for up to ENTER_WAIT_SECONDS.
+				pageAfter = _safe(lambda: onMain(pageNow))
+				end = time.monotonic() + ENTER_WAIT_SECONDS
+				while not readback.pageChanged(pageBefore, pageAfter) and time.monotonic() < end:
+					task.check()
+					time.sleep(0.25)
+					pageAfter = _safe(lambda: onMain(pageNow))
+				said += " " + readback.enterText(pageBefore, pageAfter)
+				if readback.pageChanged(pageBefore, pageAfter):
+					# The sentence about focus mode was about the page before: another page is in front now.
+					inFocus = ""
 		elif pressEnter:
 			said += " " + (readback.NO_ENTER_MORE if readback.holdsTyped(typed, after) else readback.NO_ENTER)
 		task.items = None
