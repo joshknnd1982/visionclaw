@@ -23,6 +23,8 @@
 
 import re
 
+from . import match
+
 # How long NVDA's own facts may lag behind Windows after a question was answered, and how often they are read again.
 SETTLE_SECONDS = 1.0
 LOOK_SECONDS = 0.1
@@ -243,6 +245,35 @@ def takesText(item):
 	if kind == "edit field":
 		return item.get("editable", True) is not False
 	return kind == "combo box" and item.get("editable") is True
+
+
+# --- What a model chose for typing, held against the user's own words ---
+# Checked before the step (the owner, 2026-12-05: "tests and verifies each step before and after the step is executed").
+# The text to be typed and the field it goes into are fields a model fills in. The text is typed after the usual question
+# only where it is in the user's own words; text a model wrote itself (a date, an address it does not know, a note it
+# made up) is asked about every time, whatever the settings say, with a sentence that says so. Never refused: the user
+# may have asked for text to be written for them.
+NOT_SAID = "The text to type is not in your own words; the model wrote it."
+_QUOTE_MARKS = re.compile(r"[\"'‘’“”`]")
+
+
+def _plainWords(text):
+	return " ".join(_QUOTE_MARKS.sub("", str(text or "").lower()).split())
+
+
+def typedSaid(words, typed):
+	"""Whether the text to be typed is in the user's own words, compared without regard to case, quotes and spacing."""
+	wanted = _plainWords(typed)
+	return bool(wanted) and wanted in _plainWords(words)
+
+
+def fieldFits(words, typed, label):
+	"""Whether a thing a model chose to type into fits what the user's words call the field: at least one telling word of
+	what they call it is in the thing's name, or nearly (match.fits). The text to be typed is taken out first, so that a
+	word of it never names a thing. True where the words name no field, or name it only by its place: then there is
+	nothing to hold the choice against."""
+	name = fieldWords(words, typed)[0] if words else ""
+	return not name or match.fits(name, label)
 
 
 # --- A field that already holds text ---

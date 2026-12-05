@@ -138,6 +138,63 @@ def readbackOf(tool):
 	return ("check", readback)
 
 
+# How a tool that acts on something a model chose checks it before it acts. The owner said on 2026-12-05, after text for
+# "the search box" went into a list a model had chosen: "make visionclaw use its various small to large AI models in a
+# much smarter way which tests and verifies each step before and after the step is executed." readback= above is the
+# check after the step; this is the check before it. A tool that changes something and has a field a model fills in
+# (Tool.chosen) declares one of these as precheck=:
+#   WORDS: before anything is asked or done, its own code holds what the model chose against the user's own words or
+#     against what an earlier step found, and acts only on what they name or allow;
+#   PLACE: its own code does that and also reads where it is about to act from the running NVDA at that moment (the
+#     program, the window, the control with its kind and states, browse mode or focus mode) and acts only where it fits;
+#   a function check(task, form): Registry.call runs it right before the tool, so that the tool does not start until
+#     something checked. It returns None where what was chosen may be acted on, or raises ToolError with the whole
+#     sentence why nothing is done; then the tool does not run, and everything is as it was;
+#   notChosen(reason): what a model fills in decides nothing about what is acted on, for the reason given.
+# A question to the user is no check: the user cannot tell what a model chose wrongly unless something says it.
+WORDS, PLACE = "held against the user's words", "held against the user's words and the place read now"
+PRECHECK_KINDS = (WORDS, PLACE)
+
+
+class NotChosen:
+	"""A check before the step that is not needed, with the reason in plain words."""
+
+	__slots__ = ("reason",)
+
+	def __init__(self, reason):
+		reason = " ".join(str(reason or "").split())
+		if not reason:
+			raise ValueError("a check before the step that is not needed needs its reason")
+		self.reason = reason
+
+	def __repr__(self):
+		return f"notChosen({self.reason!r})"
+
+
+def notChosen(reason):
+	"""For precheck=: what a model fills in decides nothing about what this tool acts on, because of reason."""
+	return NotChosen(reason)
+
+
+def _checkedPrecheck(precheck):
+	if precheck is None or precheck in PRECHECK_KINDS or isinstance(precheck, NotChosen) or (
+			callable(precheck) and not isinstance(precheck, (str, int))):
+		return precheck
+	raise ValueError(f"{precheck!r} is no check before the step: use WORDS, PLACE, a function or notChosen(reason)")
+
+
+def precheckOf(tool):
+	"""How a tool checks before it acts: ("own", kind), ("check", function), ("not chosen", reason), or None."""
+	precheck = getattr(tool, "precheck", None)
+	if precheck is None:
+		return None
+	if isinstance(precheck, NotChosen):
+		return ("not chosen", precheck.reason)
+	if isinstance(precheck, str):
+		return ("own", precheck)
+	return ("check", precheck)
+
+
 class Tool:
 	"""fields: {name: JSON schema of the field, with a "description"}. All fields are required.
 	  A field with "auto" is filled in by code, not by a model, when the step comes from a recipe:
@@ -150,10 +207,12 @@ class Tool:
 	title: what the tool is doing, for telling the user the progress.
 	tell: VERBATIM if the result is a sentence for the user as it is; SUMMARIZE if a model must put it in words.
 	readback: how the tool looks again after it changed something: STATE, PICTURE or FILE where its own code does,
-	  a function Registry.call runs right after it, or notPossible(reason) (see STATE above)."""
+	  a function Registry.call runs right after it, or notPossible(reason) (see STATE above).
+	precheck: how the tool checks what a model chose before it acts: WORDS or PLACE where its own code does, a
+	  function Registry.call runs right before it, or notChosen(reason) (see WORDS above)."""
 
 	def __init__(self, name, description, fn, fields=None, looks=False, changes=False, before=None, title=None,
-			tell=None, readback=None):
+			tell=None, readback=None, precheck=None):
 		self.name = name
 		self.description = description
 		self.fn = fn
@@ -164,6 +223,11 @@ class Tool:
 		self.title = title or description[:1].upper() + description[1:60]
 		self.tell = tell or (VERBATIM if changes else SUMMARIZE)
 		self.readback = _checkedReadback(readback)
+		self.precheck = _checkedPrecheck(precheck)
+
+	def chosen(self):
+		"""The fields a model fills in: those that code does not fill in from the user's words or from a slot."""
+		return [name for name, spec in self.fields.items() if not spec.get("auto")]
 
 	def autoForm(self, part, slots=None):
 		"""The fields code can fill in: from a part of the request, and from the slots of the request (task.Slots)
@@ -243,6 +307,40 @@ class Registry:
 		"""The tools that change something and do not say how they look again afterwards (readback)."""
 		return [t.name for t in self._tools.values() if t.changes and t.readback is None]
 
+	def unchecked(self):
+		"""The tools that change something, have a field a model fills in, and do not say how what the model chose is
+		checked before they act (precheck)."""
+		return [t.name for t in self._tools.values() if t.changes and t.chosen() and t.precheck is None]
+
+	@staticmethod
+	def _checkFirst(task, tool, form):
+		"""Run a tool's check before the step, where it declares a function. Returns None where the tool may run, or the
+		sentence why nothing is done. A check that cannot check is a fault, and the tool does not run: nothing is done
+		to something that was not checked."""
+		if not callable(tool.precheck) or isinstance(tool.precheck, (str, NotChosen)):
+			if tool.precheck is not None:
+				debuglog.detail("tool", f"{tool.name} checks before it acts itself: {precheckOf(tool)[1]}")
+			return None
+		started = time.monotonic()
+		try:
+			tool.precheck(task, form)
+		except ToolError as e:
+			debuglog.log("tool", f"{tool.name}: checked before acting, and nothing is done: {e}")
+			return uncut(str(e))
+		except Exception as e:
+			if type(e).__name__ in PASSED_ON or isinstance(e, PASSED_ON_KINDS):
+				raise
+			debuglog.error("tool", f"{tool.name}: the check before acting failed after {time.monotonic() - started:.2f} s", e)
+			try:
+				task.faultErrors = list(getattr(task, "faultErrors", None) or ()) + [e]
+			except Exception:
+				pass  # a stand-in for a task that takes no attributes
+			return (
+				"Nothing was done: the check before this step did not work because of a fault inside VisionClaw "
+				f"({type(e).__name__}: {uncut(str(e))}). Where it happened is written in VisionClaw's log.")
+		debuglog.log("tool", f"{tool.name} was checked before acting after {time.monotonic() - started:.2f} s: it may go on.")
+		return None
+
 	@staticmethod
 	def _lookAgain(task, tool, form, text):
 		"""Run a tool's read-back function after it worked. Returns (worked, what it found to add, or a sentence
@@ -288,6 +386,12 @@ class Registry:
 			debuglog.log("tool", f"{name}: the form is missing {missing}. Form: {form}")
 			return False, f"The form is missing: {', '.join(missing)}."
 		debuglog.log("tool", f"{name} starts. Form: {form}")
+		# Checked before the step: where the tool declares a function for it, the tool does not start until it passed.
+		refused = self._checkFirst(task, tool, {f: form[f] for f in tool.fields})
+		if refused:
+			# Nothing was done, so everything is as it was (claw/tries.py, AS_IT_WAS).
+			self._keep(task, Result(refused, {"asItWas": True}))
+			return False, refused
 		started = time.monotonic()
 		try:
 			result = tool.fn(task, **{f: form[f] for f in tool.fields})

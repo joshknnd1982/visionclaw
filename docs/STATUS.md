@@ -7285,3 +7285,52 @@ leaves `symtable` out of its library.zip; plain Python has it, so all tests pass
   nothing, one only to a real mouse button going down) and a large status box, for the item "a click on a web page
   that changed nothing". It is a file for a person to open in a browser; no test reads it.
 - **Not run inside NVDA yet**: the two fixes above.
+
+## The check before a step is declared; typing is the first to declare it (2026-12-05, evening)
+
+The owner's rule of 2026-12-05, every step checked before and after it is done, asked for a declared check before the
+step for every tool that acts on something a model chose, as `readback=` is declared for after it, one tool at a time,
+each with a case that fails on the old code. This is the declaration and the first two tools. Nothing of it has run
+inside NVDA, and it is in no build the owner has installed.
+
+**The declaration** (`claw/tools.py`). A tool registered with `changes=True` that has a field a model fills in
+(`Tool.chosen`) declares `precheck=`: `WORDS` (its own code holds what the model chose against the user's own words or
+what an earlier step found), `PLACE` (that, and where it acts read from the running NVDA at that moment), a function
+`check(task, form)` that `Registry.call` runs right before the tool, or `notChosen(reason)`. A function that raises
+`ToolError` ends the step with its sentence; the tool does not run and everything is as it was. A check that cannot check
+(a fault) runs nothing either, and the fault is kept as a tool's own fault is. `Registry.unchecked()` names the tools
+that declare nothing.
+
+**Which tools.** The real registry was asked (the source cannot tell which fields code fills in): of 154 tools, 19 change
+something and have a field a model fills in. Two declare now, `type_text` and `fill_field` (`PLACE`). The other 17 are on
+`tests/test_precheck.py`'s list `NOT_YET`, each with what its check must hold: add_fix, add_skill, click_item,
+create_addon, create_helper, drag_item, manage_skill, name_control, open_thing, press_keys, ps_keep, remove_helper,
+run_command, set_setting, switch_driver, window_action, work_control. `click_item` already holds its item against words,
+but against the step's `asked`, which a model writes in a plan of its own; that is why it is not declared yet.
+
+**What the two tools check now, each new**:
+
+1. The user's own words are the request, never what a model wrote (`nvdatools.ownWords`, `saidBy`). In a plan a model
+   wrote itself the model fills in `asked` too. Before, that text was taken for the user's words: a model that wrote
+   "type hello into the language list" there had the field looked for under that name.
+2. Text a model wrote that is not in the user's own words is asked about every time, whatever the settings say, and the
+   question begins "The text to type is not in your own words; the model wrote it." (`verify.typedSaid`, `NOT_SAID`,
+   `nvdatools.typedNote`, `typeAsk`). Before, with confirmations off, "type today's date" typed whatever the model made
+   up without a word. It is asked, never refused: the user may have asked for text to be written.
+3. `fill_field` in a window read from its picture: the thing a model chose is held against what the words call the field
+   (`verify.fieldFits`); with none of those words it is typed into only after a question that says so. After the click the
+   focus is read from NVDA, and nothing is typed where letters would press, toggle or choose (`verify.typing`).
+
+**Tested, and how.** `tests/test_precheck.py` (new, 45 checks, in `run_all.py`): the kinds, a function run before the
+tool, a refusal, a fault, a stop, the order before, tool, after, and the list. `tests/test_verify.py`: the text and the
+field held against words. `tests/test_nvda_stub.py`: the real registry against the list; on the stand-in wikipedia page
+the text not in the words asked about with confirmations off (yes and no), the user's own text typed without a question,
+`type_text` the same, the one question where the field also holds text, and a model's own `asked` not taken for the
+user's words; in a stand-in window read from a picture, the question, the thing the words name, and a click that put the
+focus on a button. On the old code: `tests/test_precheck.py` and `tests/test_verify.py` failed (no such names), and the
+stand-in test, run once against the old `nvdatools.py`, failed at the first new case (the model's date was typed with no
+question). That run stops at its first failure, so the later new cases were not each shown to fail there; read against
+the old code, each would have. `python tests/run_all.py` passed with all of it: 115 test files (the 114, and `test_precheck.py`).
+
+**Not done.** The 17 tools on the list. No measurement with a real model: the questions a model is asked did not change,
+but what happens after its answer did, for typing only. Nothing inside NVDA.

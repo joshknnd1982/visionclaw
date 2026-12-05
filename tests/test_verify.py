@@ -218,4 +218,25 @@ assert refused(verify.allSelected({"text": "hello there", "selection": "there"},
 assert verify.allSelected({"value": "hello"}, "x") == "" and verify.allSelected(None, "x") == ""
 assert verify.allSelected({"text": "hello", "selection": "", "protected": True}, "x") == ""
 
+# Checked before the step (the owner, 2026-12-05): the text to be typed is a model's field, so it is held against the
+# user's own words. In them, case, quotes and spacing aside: typed after the usual question. Not in them: a model wrote
+# it, and the user is asked every time, with a sentence that says so (verify.NOT_SAID).
+for words, typed in (("type hello into the search box.", "hello"), ("type Hello There into the search field", "hello  there"),
+		('type "garden gloves" and search', "garden gloves"), ("please type it's fine", "its fine"),
+		("type hello", "Hello"), ("write dear sam, thank you. into the message field", "Dear Sam, thank you.")):
+	assert verify.typedSaid(words, typed), (words, typed)
+for words, typed in (("type my email address into the email field", "sam@example.com"), ("type today's date", "5 December 2026"),
+		("type a thank you note", "Thank you very much for your help."), ("type hello", "hello world"),
+		("type hello", ""), ("", "hello"), ("type it", "hunter2")):
+	assert not verify.typedSaid(words, typed), (words, typed)
+assert "not in your own words" in verify.NOT_SAID and "model" in verify.NOT_SAID
+# A field found in a window's picture: the item a model chose is held against what the words call the field, with the
+# text to be typed taken out first, so that a word of the text never names an item.
+assert verify.fieldFits("type hello into the search box", "hello", "Search")
+assert verify.fieldFits("type hello into the message field", "hello", "Message:")
+assert not verify.fieldFits("type hello into the search box", "hello", "Hello world")
+assert not verify.fieldFits("type send into the message field", "send", "Send")
+assert verify.fieldFits("type hello", "hello", "Search"), "words that name no field are held against nothing"
+assert verify.fieldFits("type hello into it", "hello", "Search") and verify.fieldFits("", "hello", "Search")
+
 print("OK")

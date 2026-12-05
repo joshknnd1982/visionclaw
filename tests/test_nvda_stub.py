@@ -517,6 +517,14 @@ assert len(registry.names()) == 154, registry.names()
 # reading of the source in that test could not see: the registry itself is asked.
 import test_readback
 assert not set(registry.undeclared()) - set(test_readback.PENDING), set(registry.undeclared()) - set(test_readback.PENDING)
+# Every tool that changes something and has a field a model fills in says how what the model chose is checked before it
+# acts (tests/test_precheck.py), or is on that test's list of those that do not yet, which only shrinks: the registry
+# itself is asked, because only it knows which fields code fills in.
+import test_precheck
+assert set(registry.unchecked()) == set(test_precheck.NOT_YET), (
+	sorted(set(registry.unchecked()) - set(test_precheck.NOT_YET)), sorted(set(test_precheck.NOT_YET) - set(registry.unchecked())))
+assert test_precheck.tools.precheckOf(registry.get("type_text")) == ("own", test_precheck.tools.PLACE) == (
+	test_precheck.tools.precheckOf(registry.get("fill_field")))
 # Lessons from searches that happened to find something misled; they are dropped when VisionClaw starts.
 assert instance.memory.all() == ["Tool set_setting: this form failed: {} (x). This form worked: {}."], instance.memory.all()
 assert set(planner.available(registry)) == set(planner.RECIPES), set(planner.RECIPES) - set(planner.available(registry))
@@ -9126,6 +9134,46 @@ try:
 	worked, result = registry.call(ffTask, "type_text", {"text": "cats", "asked": "type cats into the search box"})
 	assert not any("already holds" in question for question in ffQuestions), ffQuestions
 	ffSearch.isProtected = False
+	# Checked before the step (the owner, 2026-12-05): the text to be typed is a field a model fills in. Text that is not in
+	# the user's own words is asked about whatever the settings say, and the question says that the model wrote it. Each
+	# case below failed on the code before it: with confirmations off, that code typed what the model wrote without a word.
+	ffConfirmed, conf["visionClaw"]["confirmChanges"] = conf["visionClaw"]["confirmChanges"], False
+	ffDateForm = {"field": "Search Wikipedia", "text": "5 December 2026", "enter": "no", "asked": "type today's date into the search box"}
+	ffTask = ffFresh("type today's date into the search box")
+	worked, result = registry.call(ffTask, "fill_field", dict(ffDateForm))
+	assert ffQuestions == [vfVerify.NOT_SAID + " Put the Search Wikipedia edit field into focus mode and type \"5 December 2026\" "
+		"into it?"], ffQuestions
+	assert worked and vfTyped == ["5 December 2026"] and result.startswith("Typed \"5 December 2026\" into Search Wikipedia"), result
+	ffTask = ffFresh("type today's date into the search box")
+	instance.clawAsk = lambda question, choices: ffQuestions.append(question) or 1
+	worked, result = registry.call(ffTask, "fill_field", dict(ffDateForm))
+	assert worked and result == "You said no, so nothing was changed." and not vfTyped and ffSearchNode.activated == 0, result
+	assert len(ffQuestions) == 1 and ffQuestions[0].startswith(vfVerify.NOT_SAID), ffQuestions
+	instance.clawAsk = lambda question, choices: ffQuestions.append(question) or 0
+	# The user's own text, with confirmations off: typed without a question, as before.
+	ffTask = ffFresh("type hello into the search box.")
+	worked, result = registry.call(ffTask, "fill_field", {"field": "Search Wikipedia", "text": "hello", "enter": "no",
+		"asked": "type hello into the search box."})
+	assert worked and vfTyped == ["hello"] and not ffQuestions, (result, ffQuestions)
+	# The same for type_text where the words name a field of the page, and where the field already holds text: the one
+	# question about that text begins with the sentence too.
+	ffTask = ffFresh("type my name into the search box")
+	worked, result = registry.call(ffTask, "type_text", {"text": "Sam Example", "asked": "type my name into the search box"})
+	assert worked and vfTyped == ["Sam Example"] and ffQuestions == [vfVerify.NOT_SAID + " Put the Search Wikipedia edit field "
+		"into focus mode and type \"Sam Example\" into it?"], (result, ffQuestions)
+	ffTask = ffHolding("type my name into the search box")
+	worked, result = registry.call(ffTask, "type_text", {"text": "Sam Example", "asked": "type my name into the search box"})
+	assert len(ffQuestions) == 1 and ffQuestions[0].startswith(vfVerify.NOT_SAID + " The Search Wikipedia edit field already "
+		"holds text, 5 characters.") and worked and ffSearch.value == "Sam Example", (result, ffQuestions)
+	conf["visionClaw"]["confirmChanges"] = ffConfirmed
+	# In a plan a model wrote itself, the model fills in "asked" too. What a model wrote is never what its choice is held
+	# against: the user's own request names the search box, so the text goes there. The code before it took the model's
+	# "asked" for the user's words, found the language list named in it, and refused.
+	ffTask = ffFresh("type hello into the search box.")
+	worked, result = registry.call(ffTask, "fill_field", {"field": "Search language combo box, English", "text": "hello",
+		"enter": "no", "asked": "type hello into the language list"})
+	assert worked and ffSearchNode.activated == 1 and ffLanguageNode.activated == 0 and vfTyped == ["hello"], (result, vfTyped)
+	assert result.startswith("Typed \"hello\" into Search Wikipedia edit field."), result
 	ffSearchNode.label = ""
 	RbGesture.effects.pop("control+a", None)
 	RbGesture.effects.pop("control+end", None)
@@ -9134,6 +9182,63 @@ finally:
 	RbGesture.effects.pop("enter", None)
 	instance.clawAsk = lambda question, choices: 0
 	vfPage.passThrough, rbPlace["focus"] = True, vfEditor
+	vfTyped[:] = ["hello there"]
+# Checked before the step, outside a web page. Text a model wrote that is not in the user's own words is asked about with
+# confirmations off too; the user's own text is typed without a question, as before.
+pcQuestions, pcClicks = [], []
+pcConfirmed, conf["visionClaw"]["confirmChanges"] = conf["visionClaw"]["confirmChanges"], False
+instance.clawAsk = lambda question, choices: pcQuestions.append(question) or 0
+rbPlace["focus"] = vfEditor
+del vfTyped[:]
+worked, result = registry.call(taskModule.Task("type today's date"), "type_text", {"text": "5 December 2026", "asked": ""})
+assert worked and vfTyped == ["5 December 2026"], result
+assert pcQuestions == [vfVerify.NOT_SAID + " Type \"5 December 2026\" into the program?"], pcQuestions
+del pcQuestions[:], vfTyped[:]
+worked, result = registry.call(taskModule.Task("type hello there"), "type_text", {"text": "Hello there", "asked": ""})
+assert worked and vfTyped == ["Hello there"] and not pcQuestions, (result, pcQuestions)
+# A field found in a window's picture (fill_field outside a web page). The thing a model chose is held against what the
+# user's own words call the field, as a click is: a thing with none of those words is typed into only after a question
+# that says so. And once it was clicked, the focus is read from NVDA before anything is typed: on a button, nothing is
+# typed. The code before it clicked whatever the model chose and typed, with confirmations off without a word.
+pcRealClick, nvdatools.Screen.click = nvdatools.Screen.click, staticmethod(lambda result, item, *more: pcClicks.append(item["text"]) or True)
+pcButton = types.SimpleNamespace(role=rbRole("BUTTON", "button"), name="Send", states=set(), value="", description="",
+	treeInterceptor=None, isProtected=False)
+
+
+def pcTask(request, names=("Send", "Message")):
+	task = taskModule.Task(request)
+	task.items = types.SimpleNamespace(web=False, title="Chat", items=[{"text": name, "plain": name} for name in names],
+		box=(0, 0, 400, 300), place=None)
+	del pcQuestions[:], pcClicks[:], vfTyped[:]
+	return task
+
+
+try:
+	# Nothing listed is called a message field, and the model chose Send: asked, and with a no nothing is clicked or
+	# typed. (Where the words name a listed thing, that thing is used whatever the model wrote, as before.)
+	instance.clawAsk = lambda question, choices: pcQuestions.append(question) or 1
+	worked, result = registry.call(pcTask("type hello into the message field", ("Send", "Attach")), "fill_field",
+		{"field": "Send", "text": "hello", "enter": "no", "asked": "type hello into the message field"})
+	assert pcQuestions == ["Nothing in this window is called message field. The closest found is Send. Type into it anyway?"], pcQuestions
+	assert worked and not pcClicks and not vfTyped and result == ("Nothing was typed: nothing in the window in front is called "
+		"message field, and you did not want Send."), result
+	# The thing the words name: clicked and typed into without that question.
+	instance.clawAsk = lambda question, choices: pcQuestions.append(question) or 0
+	rbPlace["focus"] = vfEditor
+	worked, result = registry.call(pcTask("type hello into the message field"), "fill_field",
+		{"field": "Message", "text": "hello", "enter": "no", "asked": "type hello into the message field"})
+	assert worked and pcClicks == ["Message"] and vfTyped == ["hello"] and not pcQuestions, (result, pcQuestions)
+	# The click put the focus on a button: nothing is typed, as a refusal that is not tried again.
+	rbPlace["focus"] = pcButton
+	worked, result = registry.call(pcTask("type hello into the message field"), "fill_field",
+		{"field": "Message", "text": "hello", "enter": "no", "asked": "type hello into the message field"})
+	assert not worked and pcClicks == ["Message"] and not vfTyped and result.startswith("Nothing was typed"), result
+	assert rbErrors.sort(result).category == "refused", result
+finally:
+	nvdatools.Screen.click = pcRealClick
+	conf["visionClaw"]["confirmChanges"] = pcConfirmed
+	instance.clawAsk = lambda question, choices: 0
+	rbPlace["focus"] = vfEditor
 	vfTyped[:] = ["hello there"]
 # The window in front changed while the user was asked, and did not come back: nothing is typed, and the sentence names
 # both windows. The same for keys: press_keys presses nothing in another window than the one it asked about.

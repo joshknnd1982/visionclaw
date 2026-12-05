@@ -33,7 +33,7 @@ from .claw.catalog import CODER, VISION
 from .claw.llm import LLM, clip, uncut
 from .claw.memory import score, wordList, words as wordsOf
 from .claw.knowledge import Knowledge
-from .claw.tools import ANSWER, FILE, PICTURE, STATE, VERBATIM, Registry, Tool, ToolError, notPossible
+from .claw.tools import ANSWER, FILE, PICTURE, PLACE, STATE, VERBATIM, WORDS, Registry, Tool, ToolError, notPossible
 from .claw import shopping
 from .claw.skills import addonGuide, stepGuide
 from .engine import EngineError, prepareImage
@@ -2322,7 +2322,7 @@ def build(plugin):
 		before = placeNow()
 		# On a web page in browse mode, a field of the page the user's words name is put into focus mode first, the way
 		# NVDA's Enter does, and that is said (docs/PLAN-small-steps.md, S5; the owner, 2026-12-04: "Yes, and say so").
-		words = asked or getattr(task, "request", "") or ""
+		words = ownWords(task, asked)
 		field = webField(words, textToType) if before.get("browse") is True else None
 		refusal = "" if field is not None else verify.typing(before)
 		if refusal:
@@ -2331,14 +2331,17 @@ def build(plugin):
 		# Where Windows sends keys before the question, read from Windows itself.
 		keysBefore = keyboardFacts()
 		way = verify.EMPTY
+		# Before the step: the text a model wrote is held against the user's own words (typedNote); where it is not in
+		# them, the question is asked whatever the settings say, and says so.
+		note = typedNote(task, textToType, words)
 		if field is not None:
 			# Before the step: where the field already holds text, the user is asked what becomes of it (fieldBefore).
-			way, wasAsked = fieldBefore(field, textToType, words, True)
+			way, wasAsked = fieldBefore(field, textToType, words, True, note)
 			if not wasAsked:
-				confirm(typeQuestion(field["text"], textToType, way, True))
+				typeAsk(typeQuestion(field["text"], textToType, way, True), note)
 		else:
 			# Translators: Asked before VisionClaw types text for the user. {text} is the text.
-			confirm(_("Type \"{text}\" into the program?").format(text=uncut(textToType)))
+			typeAsk(_("Type \"{text}\" into the program?").format(text=uncut(textToType)), note)
 		# Read again right before typing: the window and the control must be the ones asked about, and still take text.
 		now = settled(before, verify.moved, verify.focusMoved)
 		debuglog.log("verify", verify.checked(now))
@@ -2426,7 +2429,39 @@ def build(plugin):
 		# Translators: Asked before VisionClaw types into a field. {text} is the text, {field} the field.
 		return _("Type \"{text}\" into {field}?").format(**form)
 
-	def heldChoice(fieldName, typed, held, browse):
+	def saidBy(task):
+		"""The user's own request: as it was understood, as it was said, and as it was before a follow-up was written out."""
+		return " ".join(str(getattr(task, name, "") or "") for name in ("request", "said", "original")).strip()
+
+	def ownWords(task, asked):
+		"""The user's own words for a step: the part of the request the step is for, where it is in the user's request;
+		else the request itself. In a plan a model wrote itself the model fills in "asked" too, and what a model wrote is
+		never what its choice is held against."""
+		said = saidBy(task)
+		if asked and (not said or verify.typedSaid(said, asked)):
+			return asked
+		return getattr(task, "request", "") or ""
+
+	def typedNote(task, typed, words):
+		"""Checked before the step: the text to be typed is a field a model fills in, so it is held against the user's own
+		words: the request as it was understood, as it was said, and the part this step is for where the task has none. In
+		them: "". Not in them: a model wrote it, and the sentence that says so, for a question that is asked whatever the
+		settings say (typeAsk). Never refused: the user may have asked for text to be written."""
+		if verify.typedSaid(saidBy(task) or words or "", typed):
+			return ""
+		debuglog.log("verify", "The text to type is not in the user's own words: it is asked about, whatever the settings say.")
+		# Translators: Said at the start of the question before typing, where the text is not in the user's own request.
+		return _("The text to type is not in your own words; the model wrote it.")
+
+	def typeAsk(question, note=""):
+		"""The question before typing: the usual one, which the user can turn off; with a note (typedNote) it is asked
+		whatever the settings say, and begins with the note."""
+		if note:
+			mustAgree(f"{note} {question}")
+		else:
+			confirm(question)
+
+	def heldChoice(fieldName, typed, held, browse, note=""):
 		"""Asked every time a field already holds text and the user's own words do not say what becomes of it (the owner,
 		2026-12-05: "Ask every time"), whatever the settings say: replace it, add to it, or stop. Gives verify.REPLACE or
 		verify.ADD; stopping, or closing the question, ends the step with nothing done (UserSaidNo)."""
@@ -2439,11 +2474,13 @@ def build(plugin):
 			# Translators: Asked where a field already holds text. {field} is the field, {count} how much text it holds, {text} the text to type.
 			question = _("The {field} already holds text, {count}. Replace that with \"{text}\", add \"{text}\" after it, or "
 				"stop? \"Undo that\" cannot put back what the field held.").format(**form)
+		if note:
+			question = f"{note} {question}"
 		# Translators: The three choices where a field already holds text.
 		choice = asked(question, [_("Replace it"), _("Add to it"), _("Stop")], stop=(2,))
 		return (verify.REPLACE, verify.ADD)[choice]
 
-	def fieldBefore(found, typed, words, browse):
+	def fieldBefore(found, typed, words, browse, note=""):
 		"""Checked before the step, before the field is opened or anything is asked about the typing: what a field of a web
 		page holds now, read from its object (never a password field's). Where it holds text, what becomes of it: what the
 		user's own words say (verify.fillWay), else the user is asked (heldChoice). Gives (the way: verify.EMPTY, REPLACE or
@@ -2464,7 +2501,7 @@ def build(plugin):
 		way = verify.fillWay(words, typed)
 		if way:
 			return way, False
-		return heldChoice(found["text"], typed, held, browse), True
+		return heldChoice(found["text"], typed, held, browse, note), True
 
 	def fieldReady(task, found, typed, words, way, onPage, keysBefore):
 		"""Checked once the focus is in the field and before anything is typed: the field is read again (never a password
@@ -2597,7 +2634,9 @@ def build(plugin):
 		lambda task, text, asked="": typeText(task, text, asked))), {
 			"text": text("the text to type", maxLength=400),
 			"asked": text("what the user asked for, in their own words", maxLength=300, auto=True),
-		}, changes=True, title="Typing", readback=STATE))
+		# Before the step: the place read now must take typed text (verify.typing), a field the words name is found and
+		# opened, checked; the text held against the user's own words (typedNote).
+		}, changes=True, title="Typing", readback=STATE, precheck=PLACE))
 
 	def nameControl(task, name):
 		def work():
@@ -3715,7 +3754,7 @@ def build(plugin):
 		the field is read again, and Enter is pressed only where the words ask for it and the text was found there."""
 		from keyboardHandler import KeyboardInputGesture
 		result = getattr(task, "items", None) or screen.items()
-		words = asked or getattr(task, "request", "") or ""
+		words = ownWords(task, asked)
 		onPage = getattr(result, "web", False)
 		if onPage:
 			found = pageField(result.items, words, typed, field)
@@ -3724,6 +3763,16 @@ def build(plugin):
 			if index is None:
 				raise ToolError(f"There is no field called \"{field}\". Use a number or a name from list_items.")
 			found = result.items[index]
+			# Checked before the step: a thing found in the window's picture that a model chose is held against what the
+			# user's own words call the field (verify.fieldFits), as a click is. A thing with none of those words is typed
+			# into only after a question that says so, asked whatever the settings say.
+			if not verify.fieldFits(words, typed, found.get("plain") or found["text"]):
+				named = verify.fieldWords(words, typed)[0]
+				debuglog.log("verify", f"The thing chosen to type into, {found['text']}, has none of the words \"{named}\".")
+				# Translators: Asked when the thing a model chose to type into does not have the name the user said. {named} is what the user said, {item} the thing that was chosen.
+				if plugin.clawAsk(_("Nothing in this window is called {named}. The closest found is {item}. Type into it anyway?").format(
+						named=named, item=found["text"]), [_("Yes, do it"), _("No, leave it")]) != 0:
+					return f"Nothing was typed: nothing in the window in front is called {named}, and you did not want {found['text']}."
 		# A card number, a security code, a password: never typed by VisionClaw. What is asked is written to its
 		# log and spoken as it is typed, and a wrong field would show it to everyone.
 		if shopping.isSecret(found.get("plain") or found["text"]):
@@ -3734,9 +3783,12 @@ def build(plugin):
 		keysBefore = keyboardFacts()
 		# Before the step: where the field already holds text, the user is asked what becomes of it, every time (the owner,
 		# 2026-12-05), unless their own words say it; then the usual question says which.
-		way, wasAsked = fieldBefore(found, typed, words, browse) if onPage else (verify.EMPTY, False)
+		# The text a model wrote is held against the user's own words (typedNote): where it is not in them, the question is
+		# asked whatever the settings say, and says so.
+		note = typedNote(task, typed, words)
+		way, wasAsked = fieldBefore(found, typed, words, browse, note) if onPage else (verify.EMPTY, False)
 		if not wasAsked:
-			confirm(typeQuestion(found["text"], typed, way, browse))
+			typeAsk(typeQuestion(found["text"], typed, way, browse), note)
 		if onPage:
 			# Into the field the way Enter does, and checked: focus mode, and the focus on something that takes text.
 			now = intoFocusMode(task, found)
@@ -3744,6 +3796,14 @@ def build(plugin):
 		else:
 			onMain(Screen.click, result, found)
 			time.sleep(0.5)
+			# Checked before anything is typed: where the click put the focus, read from NVDA now. Where letters would press,
+			# toggle or choose, or move NVDA's reading position, nothing is typed (verify.typing).
+			now = placeNow()
+			debuglog.log("verify", verify.checked(now))
+			refusal = verify.typing(now)
+			if refusal:
+				task.items = None
+				raise ToolError(refusal)
 		inFocus = " " + verify.FOCUS_MODE_TEXT.format(field=found["text"]) if browse else ""
 		# Once the focus is in the field: read again, and what it holds selected or the caret put after it (fieldReady).
 		way, held = fieldReady(task, found, typed, words, way, onPage, keysBefore)
@@ -3790,7 +3850,9 @@ def build(plugin):
 			"enter": text("yes to press Enter afterwards, to search or send", enum=["yes", "no"],
 				auto=lambda part: "yes" if verify.pressesEnter(part) else "no"),
 			"asked": text("what the user asked for, in their own words", maxLength=300, auto=True),
-		}, changes=True, before="list_items", title="Typing into the field", readback=STATE))
+		# Before the step: the field held against the user's own words and its kind (pageField; in a window's picture
+		# verify.fieldFits, and the focus read after the click), the text against the user's own words (typedNote).
+		}, changes=True, before="list_items", title="Typing into the field", readback=STATE, precheck=PLACE))
 
 	# The mouse from the keyboard: dragging, and pointer mode.
 	shared = mousetools.register(add, plugin, text, confirm, screen, pickItem, mentioned)

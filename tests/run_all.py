@@ -77,6 +77,10 @@ TESTS = ("test_speaker.py", "test_busy.py", "test_core.py", "test_one_model.py",
 	# Every tool that changes something says how it looks again afterwards, and Registry.call runs that look before the
 	# step is done (claw/tools.py, readback=); the few that do not yet are named with their reason.
 	"test_readback.py",
+	# Every tool that acts on something a model chose says how that is checked before it acts, and Registry.call runs a
+	# declared check before the tool starts (claw/tools.py, precheck=; the owner, 2026-12-05); those that do not yet are
+	# named with what their check must hold, on a list that only shrinks.
+	"test_precheck.py",
 	# What Windows security did to a file VisionClaw's work opened, read from its own log and said with the answer
 	# (claw/defender.py; found inside NVDA on 2026-11-24). Made-up events; the real log is never read here.
 	"test_defender.py",

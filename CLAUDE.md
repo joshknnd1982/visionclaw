@@ -367,9 +367,33 @@ keyboard and speech alone.
     step that depends on the one before (Enter after typing) runs only where the read-back found the change
     (`readback.NO_ENTER`). Built for `fill_field` and typing on a page on 2026-12-05 (`nvdatools.pageField`,
     `verify.pressesEnter`, `takesText`, `inField`; `webtools.pageItems` reads a field's name from its object, because NVDA
-    labels an empty field by its text, which is nothing). **Not built yet, and said so**: a declared check before the step
-    for every tool that acts on something a model chose, as `readback=` is declared for after it; until then the rule
-    "Where VisionClaw acts is read from the running NVDA and checked right before it acts" says which tools check first.
+    labels an empty field by its text, which is nothing). **The check before the step is declared, as the look after it
+    is** (2026-12-05, later; `claw/tools.py`): every tool registered with `changes=True` that has a field a model fills in
+    (`Tool.chosen`: every field code does not fill in from the user's words or a slot) declares `precheck=`: `WORDS` where
+    its own code holds what the model chose against the user's own words or what an earlier step found, `PLACE` where it
+    also reads where it acts from the running NVDA at that moment, a function `check(task, form)` that `Registry.call`
+    runs right before the tool (it raises `ToolError` with the whole sentence; then the tool does not run, everything is as
+    it was, and a check that cannot check runs nothing either), or `notChosen(reason)`. A question to the user is no
+    check. `tests/test_precheck.py` (in `run_all.py`) and the real registry in `tests/test_nvda_stub.py`
+    (`Registry.unchecked`) fail for a tool that declares nothing and is not on that test's list `NOT_YET`, each with what
+    its check must hold, and for one on the list that declares something: the list only shrinks, one tool at a time, each
+    with a case that fails on the old code. **Never add a tool to `NOT_YET`**: a new tool declares its check from the
+    start; and never declare a kind for a tool that does not check in every branch. Declared so far: `type_text` and
+    `fill_field` (`PLACE`); 17 are on `NOT_YET`, `click_item` among them. What their checks hold:
+    - **The user's own words are the user's request, never what a model wrote** (`nvdatools.ownWords`, `saidBy`): in a plan
+      a model wrote itself the model fills in `asked` too, so a step's `asked` counts only where it is in the request
+      (as understood, as said, or before a follow-up was written out); else the request itself is what the choice is held
+      against.
+    - **Text a model wrote that is not in the user's own words is asked about every time** (`verify.typedSaid`,
+      `NOT_SAID`, `nvdatools.typedNote`, `typeAsk`), whatever the settings say, in a question that begins with the
+      sentence that says so; never refused, because the user may have asked for text to be written. Text that is in the
+      request, case, quotes and spacing aside, is typed after the usual question.
+    - **A field found in a window's picture** (`fill_field` outside a web page): the thing a model chose is held against
+      what the user's words call the field, the text to be typed taken out first (`verify.fieldFits`), and typed into only
+      after a question that says so where it has none of those words, as a click is; after the click the focus is read from
+      NVDA, and nothing is typed where letters would press, toggle or choose (`verify.typing`).
+    Until a tool comes off `NOT_YET`, the rule "Where VisionClaw acts is read from the running NVDA and checked right
+    before it acts" says which tools check first. Tested with plain Python and stand-ins; not run inside NVDA.
   - **A field that already holds text is asked about every time, and the read-back of a field is exact**
     (`nvdatools.fieldBefore`, `fieldReady`, `verify.fillWay`, `allSelected`, `readback.fieldHolds`, `filledText`). The owner
     chose on 2026-12-05, asked which way a field that holds text is treated: "Ask every time". Found inside NVDA that day:
@@ -2428,7 +2452,8 @@ keyboard and speech alone.
   - **Not built yet, and said so**: the check of the control's kind and states before a key is pressed or a click is
     made (keys in browse mode are often meant: H for the next heading), and for `fill_blank`, which types by itself.
     `fill_field` on a web page checks since 2026-12-05 (the rule "Checked before the step, too"); in a window's picture it
-    still clicks the field and types without reading the place first. A new tool that acts on the window in front reads
+    holds the thing chosen against the user's words before the click and reads the focus before it types (the same day,
+    later), but the click itself is still made without reading the control's kind first. A new tool that acts on the window in front reads
     the place with `placeNow` before it acts and gives `verify` a check for what it does, with a case in
     `tests/test_verify.py` and `tests/test_nvda_stub.py` that fails without it.
   - Tested with plain Python (`tests/test_verify.py`) and stand-ins for NVDA (`tests/test_nvda_stub.py`): a button, a
@@ -4343,6 +4368,8 @@ python tests/test_stream_answers.py      a request's answer said a sentence at a
                                          nothing lost; where it is said whole instead
 python -u tests/live_stream.py MODELS VISIONID CODERID   the real model's answers said in pieces: when the first piece
                                          comes against the whole answer, and that the pieces are the answer; VC_ASK
+python tests/test_precheck.py            the check before a step as a tool declares it (precheck=): kinds, a function run
+                                         before the tool, a refusal that runs nothing; the list of tools not declared yet
 python tests/test_focustools.py          a settings page opened at its control, also when the window shows another page;
                                          a program's focus checked before it is said or a key is pressed
 python tests/test_placing.py             being put somewhere: the words, pages, controls, the most useful item, the way learned;
