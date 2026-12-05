@@ -192,6 +192,52 @@ def testKeysAndTyping():
 	said = readback.typedText("x", empty, None)
 	check("could not read" in said and "not confirmed" in said, f"a control that cannot be read says so: {said}")
 
+	# A field's read-back is exact. Found inside NVDA on 2026-12-05: hello was still in wikipedia.org's search box, cats was
+	# typed after it, "cats" inside "hellocats" counted as found, Enter was pressed and Wikipedia searched for hellocats.
+	def field(value="", **more):
+		return dict({"value": value, "line": "", "protected": False}, **more)
+
+	check(readback.fieldText(field("hello")) == "hello" and readback.fieldText(field()) == "", "a field's value is what it holds")
+	check(readback.fieldText(field("x", text="hello there\n")) == "hello there",
+		"the field's own text, where NVDA read it, comes before its value, without the line end NVDA adds")
+	check(readback.fieldText(field("hello", line="Search Wikipedia hello")) == "hello",
+		"the line NVDA's stand-in text gives, the name and the value, is never what the field holds")
+	check(readback.fieldText(None) is None and readback.fieldText(field("x", protected=True)) is None,
+		"a password field, and a field that was not read, hold nothing that is known")
+	check(not readback.fieldHolds("cats", field("hello"), field("hellocats"), readback.EMPTY)
+		and not readback.fieldHolds("cats", field("hello"), field("hellocats"), readback.REPLACE),
+		"cats typed after hello: the field does not hold the typed text and nothing else")
+	check(readback.fieldHolds("cats", field("hello"), field("cats"), readback.REPLACE)
+		and readback.fieldHolds("Cats ", field(), field("x", text="cats\n"), readback.EMPTY),
+		"replaced, or empty before: it holds the typed text and nothing else, spaces and case aside")
+	check(readback.fieldHolds("cats", field("hello"), field("hellocats"), readback.ADD)
+		and readback.fieldHolds("cats", field("hello ", text="hello \n"), field("x", text="hello cats"), readback.ADD)
+		and not readback.fieldHolds("cats", field("hello"), field("catshello"), readback.ADD)
+		and not readback.fieldHolds("cats", field("hello"), field("cats"), readback.ADD),
+		"added to: what it held before, followed by the typed text")
+	check(not readback.fieldHolds("cats", field(), None, readback.EMPTY)
+		and not readback.fieldHolds("cats", field(), field("cats", protected=True), readback.EMPTY)
+		and not readback.fieldHolds("", field(), field(), readback.EMPTY), "what was not read holds nothing for certain")
+	said = readback.filledText("cats", field(), field("cats"), readback.EMPTY)
+	check(said == "Read back: the control in focus now holds the typed text.", f"an empty field that took the text: {said}")
+	said = readback.filledText("cats", field("hello"), field("cats"), readback.REPLACE)
+	check("holds the typed text and nothing else" in said, f"a replaced field says so: {said}")
+	said = readback.filledText("cats", field("hello"), field("hellocats"), readback.ADD)
+	check("what it held before, followed by the typed text" in said, f"a field added to says so: {said}")
+	for way in (readback.EMPTY, readback.REPLACE):
+		said = readback.filledText("cats", field("hello"), field("hellocats"), way)
+		check("does not hold exactly what it should" in said and "hello" not in said,
+			f"the typed text among more is said, never what else the field holds: {said}")
+		check(readback.notSeen(said), "a field that holds more than was typed did not go well, so nothing is learned from it")
+	said = readback.filledText("cats", field("hello"), field("hello"), readback.REPLACE)
+	check("no change" in said and readback.notSeen(said), f"a field that did not change says so: {said}")
+	said = readback.filledText("cats", field(), field("dogs"), readback.EMPTY)
+	check("not in what NVDA reads" in said, f"a field that changed without the text says so: {said}")
+	check("password" in readback.filledText("x", field(), field("x", protected=True), readback.EMPTY)
+		and "could not read" in readback.filledText("x", field(), None, readback.EMPTY), "a password field and no reading, as before")
+	check("could not find the typed text" in readback.NO_ENTER and "does not hold exactly" in readback.NO_ENTER_MORE
+		and "Enter was not pressed" in readback.NO_ENTER_MORE, "why Enter was not pressed is said for each case")
+
 	from PIL import Image
 	light, dark = Image.new("RGB", (60, 40), "white"), Image.new("RGB", (60, 40), "black")
 	check(readback.pictureText(light, dark) == "The window's picture changed afterwards.", "a changed picture is said")

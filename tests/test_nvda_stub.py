@@ -7029,6 +7029,8 @@ front["program"], front["title"] = "nvda", "Ask VisionClaw"
 for name, form in (
 		("work_through", {"asked": "I'm stuck, I want to print this letter"}), ("type_text", {"text": "hello", "asked": ""}),
 		("press_keys", {"keys": "enter"}), ("click_item", {"item": "Send", "action": "click", "asked": ""}),
+		# fill_field was registered without this check until 2026-12-05, though it is on the list of tools it is for.
+		("fill_field", {"field": "Message", "text": "hello", "enter": "no", "asked": ""}),
 		("pick_date", {"asked": "pick 14 March 2027 in this calendar"})):
 	worked, result = registry.call(task, name, form)
 	assert worked and result == guide.NOT_OWN, (name, result)
@@ -8938,6 +8940,139 @@ try:
 	assert not worked and vfTyped == [] and "the document \"Wikipedia\"" in result, result
 	assert vfErrors.sort(result).category == "refused", result
 	ffSearchNode.focuses = True
+	# A field that already holds text. Found inside NVDA on 2026-12-05 with test-2026-12-05a: hello was still in
+	# wikipedia.org's search box, "type cats into the search box and search" typed cats after it, the read-back found "cats"
+	# inside "hellocats", Enter was pressed, and Wikipedia searched for hellocats. The owner chose "Ask every time": the
+	# user is asked whether to replace it, add to it or stop, whatever the settings say; replacing is Control+A, then the
+	# typing; and Enter is pressed only where the field holds exactly what it must. Every case below failed on the code
+	# before it: that code asked only about focus mode, typed after hello, said the text was there and pressed Enter.
+	from visionClaw.claw import readback as vfReadback  # noqa: E402
+	ffChoices, ffAnswer, ffSelected, ffKeys = [], {"held": 0}, [False], []
+	ffHeldQuestion = ("The Search Wikipedia edit field already holds text, 5 characters. Replace that with \"cats\", add "
+		"\"cats\" after it, or stop? It is put into focus mode for the typing. \"Undo that\" cannot put back what the field held.")
+
+	def ffAsk(question, choices):
+		ffQuestions.append(question)
+		ffChoices.append(list(choices))
+		return ffAnswer["held"] if "already holds text" in question else 0
+
+	def ffTypesOver(text):
+		vfTyped.append(text)
+		here = rbPlace["focus"]
+		here.value = text if ffSelected[0] else here.value + text
+		ffSelected[0] = False
+
+	def ffSelectAll():
+		ffKeys.append("control+a")
+		ffSelected[0] = True
+
+	def ffHolding(request, held="hello", answer=0):
+		"""The page before the request, with text still in its search field, as after "type hello into the search box."."""
+		task = ffFresh(request)
+		ffSearch.value, ffSearchNode.label, ffAnswer["held"], ffSelected[0] = held, held, answer, False
+		del ffChoices[:], ffKeys[:]
+		return task
+
+	instance.clawAsk, nvdatools.typeUnicode = ffAsk, ffTypesOver
+	RbGesture.effects["control+a"] = ffSelectAll
+	RbGesture.effects["control+end"] = lambda: ffKeys.append("control+end")
+	ffSearchForm = {"field": "Search Wikipedia", "text": "cats", "enter": "yes", "asked": "type cats into the search box and search"}
+	# Replace it: one question, before anything is opened or typed; Control+A, then the typing; the field holds cats and
+	# nothing else, so Enter is pressed.
+	ffTask = ffHolding("type cats into the search box and search")
+	worked, result = registry.call(ffTask, "fill_field", dict(ffSearchForm))
+	assert ffQuestions == [ffHeldQuestion] and ffChoices == [["Replace it", "Add to it", "Stop"]], (ffQuestions, ffChoices)
+	assert worked and ffKeys == ["control+a"] and vfTyped == ["cats"] and ffSearch.value == "cats" and ffEnter == [1], (result, ffKeys, ffSearch.value)
+	assert result == ("Typed \"cats\" into Search Wikipedia edit field, in place of the text it held. Read back: the field now "
+		"holds the typed text and nothing else. Then pressed Enter. "
+		+ vfVerify.FOCUS_MODE_TEXT.format(field="Search Wikipedia edit field")), result
+	assert "hello" not in result, "what the field held is never said"
+	# Add to it: the caret is put at the end, the field holds what it held followed by the typed text, and Enter is pressed.
+	ffTask = ffHolding("type cats into the search box and search", answer=1)
+	worked, result = registry.call(ffTask, "fill_field", dict(ffSearchForm))
+	assert worked and ffKeys == ["control+end"] and ffSearch.value == "hellocats" and ffEnter == [1], (result, ffKeys, ffSearch.value)
+	assert result.startswith("Typed \"cats\" into Search Wikipedia edit field, after the text it held. Read back: the field now "
+		"holds what it held before, followed by the typed text. Then pressed Enter."), result
+	# Stop, or the question closed with Escape: nothing is opened, selected, typed or pressed.
+	for ffNo in (2, None):
+		ffTask = ffHolding("type cats into the search box and search", answer=ffNo)
+		worked, result = registry.call(ffTask, "fill_field", dict(ffSearchForm))
+		assert worked and result == "You said no, so nothing was changed.", result
+		assert ffSearchNode.activated == 0 and not ffKeys and not vfTyped and not ffEnter and ffSearch.value == "hello", (ffKeys, vfTyped)
+	# Asked whatever the settings say: with confirmations turned off, the question about the text it holds still comes.
+	conf["visionClaw"]["confirmChanges"] = False
+	ffTask = ffHolding("type cats into the search box and search")
+	worked, result = registry.call(ffTask, "fill_field", dict(ffSearchForm))
+	assert worked and ffQuestions == [ffHeldQuestion] and ffSearch.value == "cats", (result, ffQuestions)
+	# An empty field is not asked about with confirmations off, as before.
+	ffTask = ffHolding("type cats into the search box and search", held="")
+	worked, result = registry.call(ffTask, "fill_field", dict(ffSearchForm))
+	assert worked and not ffQuestions and not ffKeys and ffSearch.value == "cats" and ffEnter == [1], (result, ffQuestions)
+	conf["visionClaw"]["confirmChanges"] = True
+	# The user's own words say which: the usual question says so, and the three choices are not put.
+	ffWords = "type cats into the search box, replacing what is there"
+	ffTask = ffHolding(ffWords, answer=2)
+	worked, result = registry.call(ffTask, "fill_field", {"field": "Search Wikipedia", "text": "cats", "enter": "no", "asked": ffWords})
+	assert ffQuestions == ["Put the Search Wikipedia edit field into focus mode and type \"cats\" into it, in place of the text "
+		"it holds?"], ffQuestions
+	assert worked and ffKeys == ["control+a"] and ffSearch.value == "cats" and not ffEnter and "in place of the text it held" in result, result
+	ffWords = "type cats into the search box and keep what is there"
+	ffTask = ffHolding(ffWords, answer=2)
+	worked, result = registry.call(ffTask, "fill_field", {"field": "Search Wikipedia", "text": "cats", "enter": "no", "asked": ffWords})
+	assert ffQuestions == ["Put the Search Wikipedia edit field into focus mode and type \"cats\" into it, after the text it "
+		"holds?"], ffQuestions
+	assert worked and ffKeys == ["control+end"] and ffSearch.value == "hellocats" and "after the text it held" in result, result
+	# Control+A selected nothing, and NVDA cannot read the selection here: the typing lands after hello, the read-back is
+	# exact, so the field is said not to hold exactly what it should, and Enter is not pressed.
+	RbGesture.effects["control+a"] = lambda: ffKeys.append("control+a")
+	ffTask = ffHolding("type cats into the search box and search")
+	worked, result = registry.call(ffTask, "fill_field", dict(ffSearchForm))
+	assert worked and ffSearch.value == "hellocats" and not ffEnter, (result, ffEnter)
+	assert "does not hold exactly what it should" in result and vfReadback.NO_ENTER_MORE in result and "hellocats" not in result, result
+	# Where NVDA reads the field's text and its selection, Control+A is checked before the typing: not all of it selected,
+	# nothing is typed, and the step is not tried again.
+	sys.modules["textInfos"].POSITION_ALL, sys.modules["textInfos"].POSITION_SELECTION = "all", "selection"
+	ffSearch.makeTextInfo = lambda position: types.SimpleNamespace(
+		text=ffSearch.value if position != "selection" or ffSelected[0] else "", expand=lambda unit: None)
+	ffTask = ffHolding("type cats into the search box and search")
+	worked, result = registry.call(ffTask, "fill_field", dict(ffSearchForm))
+	assert not worked and not vfTyped and not ffEnter and ffSearch.value == "hello", (result, vfTyped)
+	assert result.startswith("Nothing was typed") and "Control+A" in result and vfErrors.sort(result).category == "refused", result
+	RbGesture.effects["control+a"] = ffSelectAll
+	ffTask = ffHolding("type cats into the search box and search")
+	worked, result = registry.call(ffTask, "fill_field", dict(ffSearchForm))
+	assert worked and ffSearch.value == "cats" and ffEnter == [1], (result, ffSearch.value)
+	del ffSearch.makeTextInfo
+	# The field was empty when it was listed and the page put text into it as it was opened: asked then, about the text it
+	# holds; with Stop nothing is typed, and the answer says that the field is in focus mode now.
+	ffTask = ffHolding("type cats into the search box and search", held="", answer=2)
+	ffRealActivate = ffSearchNode.activate
+	ffSearchNode.activate = lambda: ffRealActivate() or setattr(ffSearch, "value", "draft")
+	worked, result = registry.call(ffTask, "fill_field", dict(ffSearchForm))
+	del ffSearchNode.activate
+	assert len(ffQuestions) == 2 and ffQuestions[0].startswith("Put the Search Wikipedia edit field into focus mode") and (
+		ffQuestions[1].startswith("The Search Wikipedia edit field already holds text, 5 characters.")
+		and "focus mode" not in ffQuestions[1]), ffQuestions
+	assert worked and not vfTyped and not ffEnter and ffSearch.value == "draft", (result, vfTyped)
+	assert result == "Nothing was typed, as you chose. " + vfVerify.FOCUS_MODE_TEXT.format(field="Search Wikipedia edit field"), result
+	# type_text, where the words name a field of the page: the same question, the same replacing, the same exact read-back.
+	ffTask = ffHolding("type cats into the search box")
+	worked, result = registry.call(ffTask, "type_text", {"text": "cats", "asked": "type cats into the search box"})
+	assert ffQuestions == [ffHeldQuestion] and worked and ffKeys == ["control+a"] and ffSearch.value == "cats", (result, ffQuestions)
+	assert result.startswith("Typed: cats, in place of the text the Search Wikipedia edit field held. Read back: the field now "
+		"holds the typed text and nothing else."), result
+	ffTask = ffHolding("type cats into the search box", answer=2)
+	worked, result = registry.call(ffTask, "type_text", {"text": "cats", "asked": "type cats into the search box"})
+	assert worked and result == "You said no, so nothing was changed." and not vfTyped and ffSearchNode.activated == 0, result
+	# A password field is never read, so it is never asked about.
+	ffSearch.isProtected = True
+	ffTask = ffHolding("type cats into the search box")
+	worked, result = registry.call(ffTask, "type_text", {"text": "cats", "asked": "type cats into the search box"})
+	assert not any("already holds" in question for question in ffQuestions), ffQuestions
+	ffSearch.isProtected = False
+	ffSearchNode.label = ""
+	RbGesture.effects.pop("control+a", None)
+	RbGesture.effects.pop("control+end", None)
 finally:
 	nvdatools.typeUnicode, nvdatools.TYPED_SECONDS, instance.clawScreen.items = ffRealType, ffTypedWait, ffRealItems
 	RbGesture.effects.pop("enter", None)

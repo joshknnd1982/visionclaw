@@ -194,12 +194,15 @@ def fieldWords(words, typed=""):
 	if typed:
 		text = text.replace(" ".join(str(typed).split()), " ")
 	text = re.sub(r"[\"“”]", " ", text)
-	# What is to be done after the typing is no part of the field's name: "into the search box and search".
+	# What is to be done after the typing is no part of the field's name: "into the search box and search". Nor are the
+	# words that say what becomes of the text the field holds: ", replacing what is there".
 	text = _AFTER_TYPING.sub("", " ".join(text.split()))
+	text = _WAY_TAIL.sub("", text)
 	found = _INTO.search(" ".join(text.split()))
 	if not found:
 		return "", False
-	name = found.group("name").strip(" '")
+	# "replace the text in the search box with cats": once the text is taken out, "with" is left behind the name.
+	name = re.sub(r"\s+with$", "", found.group("name").strip(" '"), flags=re.I)
 	return (name, bool(_FIELD_WORDS.search(name))) if name else ("", False)
 
 
@@ -240,6 +243,56 @@ def takesText(item):
 	if kind == "edit field":
 		return item.get("editable", True) is not False
 	return kind == "combo box" and item.get("editable") is True
+
+
+# --- A field that already holds text ---
+# Found inside NVDA on 2026-12-05 on wikipedia.org: hello was still in the search box, "type cats into the search box and
+# search" typed cats after it, and Wikipedia searched for hellocats. Asked which way a field that holds text is treated,
+# the owner chose "Ask every time": before text is typed into a field that holds text, the user is asked whether to
+# replace it, add to it or stop, whatever the settings say and also in a search box. Only where the user's own words say
+# which is that done without the question. What a field holds is read by the add-on (nvdatools._typedFacts); what the
+# words say, and whether Control+A selected all of it, is decided here; the read-back after it is claw/readback.py's.
+EMPTY, REPLACE, ADD = "empty", "replace", "add"
+# Words that say the text a field holds is to go, and words that say it is to stay with the new text after it.
+_REPLACES = re.compile(r"\b(?:replac(?:e|es|ing)|overwrit(?:e|es|ing)|instead\s+of|in\s+place\s+of|"
+	r"(?:clear|eras|delet|remov)(?:e|es|ing)?\s+(?:it|that|the|what|out)\b)", re.I)
+_ADDS = re.compile(r"\b(?:append(?:s|ing)?|add(?:s|ing)?(?:\s+it)?\s+to|after\s+(?:what|the\s+text)|"
+	r"keep(?:s|ing)?\s+(?:what|the\s+text)|at\s+the\s+end\s+of\s+(?:what|the\s+text)|"
+	r"without\s+(?:deleting|clearing|removing|replacing|erasing|overwriting))\b", re.I)
+# Such words after the field's name, which are no part of the name: ", replacing what is there", "and keep what is there".
+_WAY_TAIL = re.compile(r"\s*(?:,\s*|\b(?:and|but)\s+)?(?:(?:by\s+)?replacing|overwriting|keeping|keep|instead\s+of|"
+	r"in\s+place\s+of|without\s+(?:deleting|clearing|removing|replacing|erasing|overwriting))\b.*$", re.I)
+
+
+def fillWay(words, typed=""):
+	"""What the user's own words say is done with the text a field already holds: REPLACE, ADD, or None where they say
+	neither, and the user is asked. The text to be typed, and anything in quotes, is taken out first, so that "type keep
+	calm into the box" says nothing."""
+	text = " ".join(str(words or "").split())
+	if typed:
+		text = text.replace(" ".join(str(typed).split()), " ")
+	text = " ".join(re.sub(r"[\"“”][^\"“”]*[\"“”]", " ", text).split())
+	if _ADDS.search(text):
+		return ADD
+	return REPLACE if _REPLACES.search(text) else None
+
+
+def allSelected(facts, field):
+	"""Checked after Control+A in a field whose text is to be replaced, before anything is typed: a sentence where NVDA
+	reads the field's own text and its selection and not all of the text is selected, so that typing would add to it; ""
+	where all of it is selected, or where either could not be read (then the read-back after the typing decides). What
+	the field holds is never said. facts: {"text", "selection"} as nvdatools._typedFacts reads them."""
+	if not facts or facts.get("protected"):
+		return ""
+	text, selection = facts.get("text"), facts.get("selection")
+	if not isinstance(text, str) or not isinstance(selection, str):
+		return ""
+	whole = " ".join(text.split())
+	if not whole or " ".join(selection.split()) == whole:
+		return ""
+	return (f"Nothing was typed: VisionClaw pressed Control+A in the {field} to select what it holds, but NVDA reads that not "
+		f"all of it is selected, and VisionClaw does not type where that would add to the text instead of replacing it. "
+		f"Select the text in the field yourself with Control+A, then ask again.")
 
 
 # Kinds of control that take typed text where their states say nothing of it.

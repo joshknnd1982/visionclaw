@@ -9,6 +9,7 @@
 # is, never better than it is: "not confirmed" where nothing could be read. No NVDA dependencies.
 
 from . import landing, scrolling
+from .verify import ADD, EMPTY, REPLACE  # noqa: F401  (the ways a field's text is treated, named here for its read-back)
 
 # Said where the place or the control could not be read afterwards.
 NOT_READ = "VisionClaw could not read {what} afterwards, so {done} is not confirmed."
@@ -108,22 +109,94 @@ def typedText(typed, before, after):
 	if after is None:
 		return NOT_READ.format(what="the control in focus", done="the typing")
 	if after.get("protected") or (before or {}).get("protected"):
-		return "This is a password field, so VisionClaw does not read back what was typed."
+		return _PASSWORD
 	wanted = _words(typed)
 	value, line = _words(after.get("value")), _words(after.get("line"))
 	if wanted and (wanted in value or wanted in line):
-		return "Read back: the control in focus now holds the typed text."
+		return _HOLDS
 	if (value, line) != (_words((before or {}).get("value")), _words((before or {}).get("line"))):
-		return ("Read back: the control in focus changed, but the typed text is not in what NVDA reads of it, so check "
-			"it before going on.")
-	return ("Read back: NVDA reads no change in the control in focus, so the text may have gone somewhere else or "
-		"nowhere.")
+		return _CHANGED_WITHOUT
+	return _NO_CHANGE
+
+
+_PASSWORD = "This is a password field, so VisionClaw does not read back what was typed."
+_HOLDS = "Read back: the control in focus now holds the typed text."
+_CHANGED_WITHOUT = ("Read back: the control in focus changed, but the typed text is not in what NVDA reads of it, so check "
+	"it before going on.")
+_NO_CHANGE = ("Read back: NVDA reads no change in the control in focus, so the text may have gone somewhere else or "
+	"nowhere.")
 
 
 # Said where the words asked for Enter after the typing and the read-back did not find the text in the field: Enter is
 # pressed only after the text was found there (found inside NVDA on 2026-12-05: Enter was pressed after the text went into
 # a list to choose from).
 NO_ENTER = ("Enter was not pressed, because VisionClaw could not find the typed text in the field. Check the field, then "
+	"press Enter yourself if it is right.")
+
+
+# --- A field's read-back is exact ---
+# Found inside NVDA on 2026-12-05: hello was still in wikipedia.org's search box, cats was typed after it, holdsTyped
+# found "cats" inside "hellocats", Enter was pressed, and Wikipedia searched for hellocats. For a field (fill_field, and
+# type_text where the words name a field of a page) the read-back is exact: replaced, or empty before, the field must
+# hold the typed text and nothing else; added to, what it held before followed by the typed text. Typing into a document
+# keeps holdsTyped, since typing there adds to what is there. The ways are verify's EMPTY, REPLACE and ADD.
+
+def _held(facts):
+	"""What a field holds, as NVDA read it (nvdatools._typedFacts with the whole field): its own text where NVDA read
+	that, without the line end NVDA may add; else its value. Never the line at the caret: for a control without text of
+	its own, NVDA's stand-in text is its name, value and description (NVDAObjects.NVDAObjectTextInfo and basicText,
+	release-2026.3.1). None where nothing was read, or it is a password field, whose text is never read."""
+	if not facts or facts.get("protected"):
+		return None
+	text = facts.get("text")
+	if isinstance(text, str):
+		return text.rstrip("\r\n")
+	return str(facts.get("value") or "")
+
+
+def fieldText(facts):
+	"""What a field holds, spaces and case aside; "" for an empty one; None where that is not known."""
+	held = _held(facts)
+	return None if held is None else _words(held)
+
+
+def fieldHolds(typed, before, after, way):
+	"""Whether a field holds exactly what it must after typing, spaces and case aside. way ADD: what it held before,
+	followed by the typed text. Otherwise (REPLACE, or EMPTY before): the typed text and nothing else. False where the
+	field could not be read, so that nothing is built on it."""
+	now, wanted = _held(after), _words(typed)
+	if now is None or not wanted:
+		return False
+	if way == ADD:
+		held = _held(before)
+		return held is not None and _words(now) == _words(held + str(typed))
+	return _words(now) == wanted
+
+
+def filledText(typed, before, after, way):
+	"""What the read-back of a field found, in words (fieldHolds). Only whether the field holds what it must is said,
+	never what else it holds."""
+	if after is None:
+		return NOT_READ.format(what="the control in focus", done="the typing")
+	if after.get("protected") or (before or {}).get("protected"):
+		return _PASSWORD
+	if fieldHolds(typed, before, after, way):
+		if way == REPLACE:
+			return "Read back: the field now holds the typed text and nothing else."
+		if way == ADD:
+			return "Read back: the field now holds what it held before, followed by the typed text."
+		return _HOLDS
+	now, wanted = fieldText(after), _words(typed)
+	if wanted and wanted in (now or ""):
+		return _NOT_EXACT
+	return _CHANGED_WITHOUT if now != fieldText(before) else _NO_CHANGE
+
+
+_NOT_EXACT = ("Read back: the typed text is in the field, but the field does not hold exactly what it should, so check it "
+	"before going on.")
+# Said where the words asked for Enter and the typed text is in the field among more: Enter is pressed only where the
+# field holds exactly what it must.
+NO_ENTER_MORE = ("Enter was not pressed, because the field does not hold exactly what it should. Check the field, then "
 	"press Enter yourself if it is right.")
 
 
@@ -191,6 +264,8 @@ _NOT_SEEN = (
 	"so it may still be starting, or it did not open",
 	"nothing in it had changed, so it may have done nothing",
 	"but the typed text is not in what NVDA reads of it",
+	# A field that holds more than what was to be typed into it (filledText).
+	"but the field does not hold exactly what it should",
 	# A web page's item clicked both ways, and the page's picture changed after neither (otherClickText).
 	"so neither way may have done anything",
 	# gototools: a page was pressed and the window still shows another. Found inside NVDA on 2026-12-01: counted as gone

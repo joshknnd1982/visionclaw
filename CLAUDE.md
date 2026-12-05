@@ -370,6 +370,24 @@ keyboard and speech alone.
     labels an empty field by its text, which is nothing). **Not built yet, and said so**: a declared check before the step
     for every tool that acts on something a model chose, as `readback=` is declared for after it; until then the rule
     "Where VisionClaw acts is read from the running NVDA and checked right before it acts" says which tools check first.
+  - **A field that already holds text is asked about every time, and the read-back of a field is exact**
+    (`nvdatools.fieldBefore`, `fieldReady`, `verify.fillWay`, `allSelected`, `readback.fieldHolds`, `filledText`). The owner
+    chose on 2026-12-05, asked which way a field that holds text is treated: "Ask every time". Found inside NVDA that day:
+    "type cats into the search box and search" typed cats after the hello still in wikipedia.org's search box, the
+    read-back found "cats" inside "hellocats", Enter was pressed, and Wikipedia searched for hellocats. So before text is
+    typed into a field (`fill_field`, and `type_text` where the words name a field of a page), what the field holds is read
+    (never a password field's); where it holds text, the user is asked, whatever the settings say and also in a search
+    box, whether to replace it, add to it or stop, and the question says that "undo that" cannot put back what the field
+    held. Only where the user's own words say to replace or to add (`verify.fillWay`, the text to be typed taken out
+    first) is that done without this question, and the usual question says which. Replacing is Control+A in the field,
+    checked (where NVDA can read the selection it must be all the field holds, else nothing is typed), then the typing.
+    After the step the read-back is exact for a field: replaced, or empty before, it must hold the typed text and nothing
+    else; added to, what it held followed by the typed text. Enter is pressed only where that holds
+    (`readback.NO_ENTER_MORE` otherwise), and the answer says that the field does not hold exactly what it should, never
+    what else it holds. What a field holds is its own text where NVDA reads it, else its value; never the line NVDA's
+    stand-in text gives a control without text of its own, which is its name and value (`NVDAObjects.NVDAObjectTextInfo`,
+    `basicText`, release-2026.3.1). `type_text` into a document keeps the looser check, since typing there adds to what is
+    there. Never replace what a field holds without the question or the user's own words.
   - **Other ways, each checked, before the user is asked** (`claw/tries.py`, `orchestrator._tryOther`; the plan is
     `docs/PLAN-small-steps.md`). The owner said on 2026-12-04: "visionclaw must verify that each little step that the
     model did actually works and does what it must do before it moves onto the next step, if not, the model must try

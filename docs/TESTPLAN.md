@@ -194,6 +194,16 @@ Before you start: disable VisionMate in the Add-on Store, install the VisionClaw
       "hellocats" in Hausa ("Sakamakon bincike na hellocats"). The language list showed "HA combo box, Hausa": the run of
       04f had typed hello into it, which chose Hausa, and it stayed. Not fixed yet; what is to be done is in the last
       section of `docs/STATUS.md`, "Next for typing into a field".)
+      (Fixed 2026-12-05, later, each with a case that failed on the old code (test_nvda_stub, test_verify, test_readback).
+      The owner chose "Ask every time": a field that already holds text is asked about before anything is opened or typed,
+      whatever the settings say: replace it, add to it, or stop (`nvdatools.fieldBefore`, `fieldReady`); only the user's own
+      words, as "replacing what is there", choose without it (`verify.fillWay`). Replacing is Control+A, checked where
+      NVDA reads the selection (`verify.allSelected`), then the typing. The read-back of a field is exact
+      (`readback.fieldHolds`): Enter only where the field holds the typed text and nothing else, or, added to, what it
+      held followed by the typed text. Not run inside NVDA yet. To run on the next test build, on wikipedia.org with the
+      language list set back to English: "type hello into the search box.", then "type cats into the search box and
+      search" with hello still in the field: one question with Replace it, Add to it and Stop; with Replace it the field
+      holds cats, Enter is pressed and Wikipedia searches for cats.)
 - [x] "What are the headings on this page?" lists them with their levels. (Owner, 0.4.0, 2026-11-17.)
 - [ ] "Take me to the heading ...": NVDA says the heading, and say all reads on from there.
 - [ ] "Go back" and "reload this page".

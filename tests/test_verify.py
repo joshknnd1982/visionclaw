@@ -182,4 +182,40 @@ assert not verify.takesText({"kind": "combo box"}) and not verify.takesText({"ki
 assert not verify.takesText({"kind": "edit field", "editable": False}) and not verify.takesText({"kind": "button"})
 assert not verify.takesText({"kind": "checkbox"}) and not verify.takesText({})
 
+# A field that already holds text. Found inside NVDA on 2026-12-05 on wikipedia.org: "type cats into the search box and
+# search" typed cats after the hello that was still there, and Wikipedia searched for hellocats. The owner chose "Ask every
+# time": the user is asked whether to replace it, add to it or stop, unless their own words say which. The text to be
+# typed is taken out before the words are read, so that a word inside it says nothing.
+for words, typed in (("type cats into the search box, replacing what is there", "cats"),
+		("replace the text in the search box with cats", "cats"), ("clear the search box and type cats", "cats"),
+		("type cats into the search box instead of what is there", "cats"), ("overwrite the search box with cats", "cats"),
+		("type cats into the search box in place of what it holds", "cats")):
+	assert verify.fillWay(words, typed) == verify.REPLACE, words
+for words, typed in (("add cats to what is in the search box", "cats"), ("append cats to the search box", "cats"),
+		("type cats after what is in the search box", "cats"), ("add cats to the search box", "cats"),
+		("type cats into the search box and keep what is there", "cats")):
+	assert verify.fillWay(words, typed) == verify.ADD, words
+for words, typed in (("type cats into the search box and search", "cats"), ("type hello into the search box.", "hello"),
+		('type "replace this" into the message field', "replace this"), ("type add milk to the list into the notes field", "add milk to the list"),
+		("type clear skies into the search box", "clear skies"), ("type keep calm into the box", "keep calm"), ("", "")):
+	assert verify.fillWay(words, typed) is None, words
+# The words that say which way are no part of the field's name.
+assert verify.fieldWords("type cats into the search box, replacing what is there", "cats") == ("search box", True)
+assert verify.fieldWords("type cats into the search box and keep what is there", "cats") == ("search box", True)
+assert verify.fieldWords("type cats into the search box instead of what is there", "cats") == ("search box", True)
+assert verify.fieldWords("type cats into the search box, replacing what is there, and search", "cats") == ("search box", True)
+assert verify.fieldWords("replace the text in the search box with cats", "cats") == ("search box", True)
+assert verify.pressesEnter("type cats into the search box, replacing what is there, and search", "cats")
+assert not verify.pressesEnter("type cats into the search box, replacing what is there", "cats")
+# After Control+A, checked before anything is typed: where NVDA reads the field's text and its selection, all of it must be
+# selected; else typing would add to what is there, and nothing is typed. What cannot be read is held against nothing.
+assert verify.allSelected({"text": "hello", "selection": "hello"}, "Search Wikipedia edit field") == ""
+assert verify.allSelected({"text": "hello\n", "selection": "hello"}, "x") == "", "a line end NVDA adds is no text"
+said = verify.allSelected({"text": "hello there", "selection": ""}, "Search Wikipedia edit field")
+assert refused(said) and said.startswith("Nothing was typed") and "Control+A" in said and "Search Wikipedia edit field" in said, said
+assert "hello" not in said, "what a field holds is never said"
+assert refused(verify.allSelected({"text": "hello there", "selection": "there"}, "x"))
+assert verify.allSelected({"value": "hello"}, "x") == "" and verify.allSelected(None, "x") == ""
+assert verify.allSelected({"text": "hello", "selection": "", "protected": True}, "x") == ""
+
 print("OK")

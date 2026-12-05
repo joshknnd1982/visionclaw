@@ -425,13 +425,29 @@ def selectionFacts():
 		return None
 
 
-def _typedFacts():
+def _typedFacts(obj=None, whole=False):
 	"""The control in focus, for looking again after typing (claw/readback.py): its value, the line at the caret, and
 	whether it is a password field. A password field's text is never read (NVDA's NVDAObject.isProtected: the protected
-	state or the role of a password edit, NVDAObjects/__init__.py of release-2026.3.1). Main thread."""
-	focus = api.getFocusObject()
+	state or the role of a password edit, NVDAObjects/__init__.py of release-2026.3.1). Main thread.
+	obj: another control than the one in focus, as a field of a web page before it is opened. whole: for a field, also
+	"text", all the text of its own, and "selection", what is selected in it, where NVDA reads them (readback.fieldText,
+	verify.allSelected). For a control without text of its own NVDA gives a stand-in text, its name, value and description
+	(NVDAObjects.NVDAObjectTextInfo, whose text is the object's basicText; the same file and release): that is not what a
+	field holds, and is left out."""
+	focus = obj if obj is not None else api.getFocusObject()
 	if _safe(lambda: focus.isProtected, False) is True:
 		return {"value": "", "line": "", "protected": True}
+	if whole:
+		facts = _typedFacts(focus)
+		try:
+			import textInfos
+			info = focus.makeTextInfo(textInfos.POSITION_ALL)
+			if type(info).__name__ != "NVDAObjectTextInfo":
+				facts["text"] = str(info.text or "")
+				facts["selection"] = str(focus.makeTextInfo(textInfos.POSITION_SELECTION).text or "")
+		except Exception:
+			pass
+		return facts
 	line, readable = "", False
 	try:
 		import textInfos
@@ -1663,13 +1679,17 @@ def build(plugin):
 				break
 		return now
 
-	def asked(question, choices):
+	def asked(question, choices, stop=None):
 		"""The question, and for a tool that works the window in front the check after it: the window in front must be
 		the one that was there when the question was asked (claw/verify.py; the owner, 2026-11-24). Otherwise nothing
 		is done, and the sentence names both windows. Then the focus is waited for: Windows gives it back to the control
-		that had it before the question a moment after the window, and nothing is done while it is still moving."""
+		that had it before the question a moment after the window, and nothing is done while it is still moving.
+		Any choice but the first is a no; with stop, the choices in it are, and so is a question closed without a choice.
+		Gives the choice."""
 		before = placeNow() if getattr(acting, "on", False) else None
-		if plugin.clawAsk(question, choices) != 0:
+		choice = plugin.clawAsk(question, choices)
+		if (choice != 0) if stop is None else (
+				not isinstance(choice, int) or isinstance(choice, bool) or choice in stop or not 0 <= choice < len(choices)):
 			raise UserSaidNo()
 		if before:
 			now = settled(before, verify.moved, verify.focusMoved)
@@ -1678,6 +1698,7 @@ def build(plugin):
 				debuglog.log("verify", refusal)
 				raise ToolError(refusal)
 			steady(now)
+		return choice
 
 	def confirm(question):
 		"""Ask the user before changing something, unless they turned that off. A skill that is used with the
@@ -2298,17 +2319,20 @@ def build(plugin):
 		before = placeNow()
 		# On a web page in browse mode, a field of the page the user's words name is put into focus mode first, the way
 		# NVDA's Enter does, and that is said (docs/PLAN-small-steps.md, S5; the owner, 2026-12-04: "Yes, and say so").
-		field = webField(asked or getattr(task, "request", ""), textToType) if before.get("browse") is True else None
+		words = asked or getattr(task, "request", "") or ""
+		field = webField(words, textToType) if before.get("browse") is True else None
 		refusal = "" if field is not None else verify.typing(before)
 		if refusal:
 			debuglog.log("verify", verify.checked(before))
 			raise ToolError(refusal)
 		# Where Windows sends keys before the question, read from Windows itself.
 		keysBefore = keyboardFacts()
+		way = verify.EMPTY
 		if field is not None:
-			# Translators: Asked before VisionClaw puts a field of a web page into focus mode and types into it. {field} is the field, {text} the text.
-			confirm(_("Put the {field} into focus mode and type \"{text}\" into it?").format(field=field["text"],
-				text=uncut(textToType)))
+			# Before the step: where the field already holds text, the user is asked what becomes of it (fieldBefore).
+			way, wasAsked = fieldBefore(field, textToType, words, True)
+			if not wasAsked:
+				confirm(typeQuestion(field["text"], textToType, way, True))
 		else:
 			# Translators: Asked before VisionClaw types text for the user. {text} is the text.
 			confirm(_("Type \"{text}\" into the program?").format(text=uncut(textToType)))
@@ -2327,6 +2351,18 @@ def build(plugin):
 			if refusal:
 				raise ToolError(refusal)
 			inFocus = " " + verify.FOCUS_MODE_TEXT.format(field=field["text"])
+			# Once the focus is in the field: read again, and what it holds selected or the caret put after it.
+			way, held = fieldReady(task, field, textToType, words, way, True, keysBefore)
+			if way is None:
+				return "Nothing was typed, as you chose." + inFocus
+			ready = readyToType(keysBefore, getattr(task, "cancel", None))
+			debuglog.log("verify", f"Before typing, Windows sends keys to: {keysWhere(ready)}.")
+			# After the step: the read-back is exact for a field (readback.fieldHolds).
+			before, after, again = typeAndLook(task, textToType, (ready or {}).get("layout") or 0,
+				lambda found: readback.fieldHolds(textToType, held, found, way), True)
+			how = {verify.REPLACE: f", in place of the text the {field['text']} held",
+				verify.ADD: f", after the text the {field['text']} held"}.get(way, "")
+			return f"Typed: {uncut(textToType)}{how}.{again} {readback.filledText(textToType, held, after, way)}{inFocus}"
 		# Windows sends typed keys to the window that has its keyboard focus: VisionClaw waits until the user's keys are up
 		# and that window is the one there was before the question, and writes where it is to its log.
 		ready = readyToType(keysBefore, getattr(task, "cancel", None))
@@ -2335,24 +2371,133 @@ def build(plugin):
 		debuglog.log("verify", f"After typing, Windows sends keys to: {keysWhere(keyboardFacts())}.")
 		return f"Typed: {uncut(textToType)}.{again} {readback.typedText(textToType, before, after)}{inFocus}"
 
-	def typeAndLook(task, textToType, layout):
+	def typeAndLook(task, textToType, layout, holds=None, whole=False):
 		"""The text typed into the control in focus, then looked at again (lookTyped); where the characters certainly
 		reached nothing, the same text pressed as keys one by one, the way a keyboard types it. Gives (what the control held
-		before, what it holds after, a sentence about the keys pressed one by one or "")."""
-		before = _safe(lambda: onMain(_typedFacts), None)
+		before, what it holds after, a sentence about the keys pressed one by one or ""). holds: what must be true of the
+		control afterwards; the typed text somewhere in it unless given (for a field, exactly what it must hold). whole: the
+		control is read as a field, with all its own text (_typedFacts)."""
+		holds = holds or (lambda found: readback.holdsTyped(textToType, found))
+		before = _safe(lambda: onMain(_typedFacts, None, whole), None)
 		onMain(typeUnicode, textToType)
 		# Looked at again: whether the typed text is in the control in focus; a password field is never read.
-		after = lookTyped(task, textToType)
+		after = lookTyped(task, holds, whole)
 		again = ""
-		if not readback.holdsTyped(textToType, after) and readback.nothingArrived(before, after):
+		if not holds(after) and readback.nothingArrived(before, after):
 			debuglog.log("verify", f"The typed characters reached nothing; Windows sends keys to: {keysWhere(keyboardFacts())}.")
 			if onMain(typeKeys, textToType, layout):
-				after = lookTyped(task, textToType)
+				after = lookTyped(task, holds, whole)
 				again = (" The characters did not reach the program, so VisionClaw pressed the keys one by one instead."
-					if readback.holdsTyped(textToType, after) else " Pressing the keys one by one reached nothing too.")
+					if holds(after) else " Pressing the keys one by one reached nothing too.")
 			else:
 				again = " The keyboard layout has no plain key for every character, so the keys were not pressed one by one."
 		return before, after, again
+
+	# The three choices where a field already holds text, and how long Control+A may take to select it.
+	SELECT_SECONDS = 0.6
+
+	def heldCount(held):
+		"""How much text a field holds, in words: only how much, never what."""
+		count = len(readback.fieldText(held) or "")
+		return "1 character" if count == 1 else f"{count} characters"
+
+	def typeQuestion(fieldName, typed, way, browse):
+		"""The usual question before text is typed into a field, which says what becomes of the text the field holds where
+		the user's own words said it."""
+		form = {"field": fieldName, "text": uncut(typed)}
+		if browse:
+			if way == verify.REPLACE:
+				# Translators: Asked before VisionClaw puts a field of a web page into focus mode and replaces its text. {field} is the field, {text} the text.
+				return _("Put the {field} into focus mode and type \"{text}\" into it, in place of the text it holds?").format(**form)
+			if way == verify.ADD:
+				# Translators: Asked before VisionClaw puts a field of a web page into focus mode and types after its text. {field} is the field, {text} the text.
+				return _("Put the {field} into focus mode and type \"{text}\" into it, after the text it holds?").format(**form)
+			# Translators: Asked before VisionClaw puts a field of a web page into focus mode and types into it. {field} is the field, {text} the text.
+			return _("Put the {field} into focus mode and type \"{text}\" into it?").format(**form)
+		if way == verify.REPLACE:
+			# Translators: Asked before VisionClaw replaces the text of a field. {text} is the text, {field} the field.
+			return _("Type \"{text}\" into {field}, in place of the text it holds?").format(**form)
+		if way == verify.ADD:
+			# Translators: Asked before VisionClaw types after the text of a field. {text} is the text, {field} the field.
+			return _("Type \"{text}\" into {field}, after the text it holds?").format(**form)
+		# Translators: Asked before VisionClaw types into a field. {text} is the text, {field} the field.
+		return _("Type \"{text}\" into {field}?").format(**form)
+
+	def heldChoice(fieldName, typed, held, browse):
+		"""Asked every time a field already holds text and the user's own words do not say what becomes of it (the owner,
+		2026-12-05: "Ask every time"), whatever the settings say: replace it, add to it, or stop. Gives verify.REPLACE or
+		verify.ADD; stopping, or closing the question, ends the step with nothing done (UserSaidNo)."""
+		form = {"field": fieldName, "text": uncut(typed), "count": heldCount(held)}
+		if browse:
+			# Translators: Asked where a field of a web page already holds text. {field} is the field, {count} how much text it holds, {text} the text to type.
+			question = _("The {field} already holds text, {count}. Replace that with \"{text}\", add \"{text}\" after it, or "
+				"stop? It is put into focus mode for the typing. \"Undo that\" cannot put back what the field held.").format(**form)
+		else:
+			# Translators: Asked where a field already holds text. {field} is the field, {count} how much text it holds, {text} the text to type.
+			question = _("The {field} already holds text, {count}. Replace that with \"{text}\", add \"{text}\" after it, or "
+				"stop? \"Undo that\" cannot put back what the field held.").format(**form)
+		# Translators: The three choices where a field already holds text.
+		choice = asked(question, [_("Replace it"), _("Add to it"), _("Stop")], stop=(2,))
+		return (verify.REPLACE, verify.ADD)[choice]
+
+	def fieldBefore(found, typed, words, browse):
+		"""Checked before the step, before the field is opened or anything is asked about the typing: what a field of a web
+		page holds now, read from its object (never a password field's). Where it holds text, what becomes of it: what the
+		user's own words say (verify.fillWay), else the user is asked (heldChoice). Gives (the way: verify.EMPTY, REPLACE or
+		ADD; whether the user was asked here, so that the usual question is not put as well). A field that cannot be read
+		yet counts as empty, and is read again once the focus is in it (fieldReady)."""
+		obj = _safe(lambda: found["web"].obj)
+		held = _safe(lambda: onMain(_typedFacts, obj, True), None) if obj is not None else None
+		if not readback.fieldText(held):
+			return verify.EMPTY, False
+		way = verify.fillWay(words, typed)
+		if way:
+			return way, False
+		return heldChoice(found["text"], typed, held, browse), True
+
+	def fieldReady(task, found, typed, words, way, onPage, keysBefore):
+		"""Checked once the focus is in the field and before anything is typed: the field is read again (never a password
+		field's). Empty: nothing more. Holding text that was not there, or could not be read, when the way was chosen: what
+		the user's own words say, else the user is asked now. Then, to replace, Control+A in the field, checked: where NVDA
+		reads the selection, all of the text must be selected (verify.allSelected), else nothing is typed; to add, the caret
+		is put after the text with Control+End. Gives (the way, what the field held); the way is None where the user chose
+		to stop here."""
+		from keyboardHandler import KeyboardInputGesture
+		held = _safe(lambda: onMain(_typedFacts, None, True), None)
+		debuglog.log("verify", "Before typing, the field in focus " + (
+			"could not be read." if held is None else "is a password field, which is never read." if held.get("protected")
+			else f"holds {heldCount(held)} of text ({'its own text' if 'text' in held else 'its value'} was read)."))
+		if not readback.fieldText(held):
+			return verify.EMPTY, held
+		if way == verify.EMPTY:
+			way = verify.fillWay(words, typed)
+			if not way:
+				try:
+					way = heldChoice(found["text"], typed, held, False)
+				except UserSaidNo:
+					return None, held
+				# After the question the focus must be in the field again, in focus mode, before anything is pressed.
+				now = placeNow()
+				if onPage and (now.get("browse") is not False or verify.inField(now, found["text"])):
+					intoFocusMode(task, found)
+		readyToType(keysBefore, getattr(task, "cancel", None))
+		if way == verify.REPLACE:
+			onMain(KeyboardInputGesture.fromName("control+a").send)
+			end = time.monotonic() + SELECT_SECONDS
+			time.sleep(0.05)
+			selected = _safe(lambda: onMain(_typedFacts, None, True), None)
+			while verify.allSelected(selected, found["text"]) and time.monotonic() < end:
+				task.check()
+				time.sleep(0.1)
+				selected = _safe(lambda: onMain(_typedFacts, None, True), None)
+			refusal = verify.allSelected(selected, found["text"])
+			if refusal:
+				debuglog.log("verify", "After Control+A, not all of the field's text is selected: nothing is typed.")
+				raise ToolError(refusal)
+		else:
+			onMain(KeyboardInputGesture.fromName("control+end").send)
+			time.sleep(0.1)
+		return way, held
 
 	def fieldNamed(name, callsField, fields):
 		"""Of the fields that take typed text, the one a name from the user's words fits, or the one field there is where
@@ -2426,15 +2571,15 @@ def build(plugin):
 			raise ToolError(refusal)
 		return now
 
-	def lookTyped(task, textToType):
-		"""The control in focus read after typing, again for up to TYPED_SECONDS until it holds the text."""
+	def lookTyped(task, holds, whole=False):
+		"""The control in focus read after typing, again for up to TYPED_SECONDS until it holds what it must (holds)."""
 		time.sleep(KEYS_SETTLE_SECONDS)
-		after = _safe(lambda: onMain(_typedFacts), None)
+		after = _safe(lambda: onMain(_typedFacts, None, whole), None)
 		end = time.monotonic() + max(0.0, TYPED_SECONDS - KEYS_SETTLE_SECONDS)
-		while after and not readback.holdsTyped(textToType, after) and time.monotonic() < end:
+		while after and not holds(after) and time.monotonic() < end:
 			task.check()
 			time.sleep(0.1)
-			after = _safe(lambda: onMain(_typedFacts), None)
+			after = _safe(lambda: onMain(_typedFacts, None, whole), None)
 		return after
 
 	registry.add(Tool("type_text", "type text into the program in front", guarded(notOwn(
@@ -3576,13 +3721,11 @@ def build(plugin):
 		pressEnter = verify.pressesEnter(words, typed) if words else enter == "yes"
 		browse = onPage and placeNow().get("browse") is True
 		keysBefore = keyboardFacts()
-		if browse:
-			# Translators: Asked before VisionClaw puts a field of a web page into focus mode and types into it. {field} is the field, {text} the text.
-			confirm(_("Put the {field} into focus mode and type \"{text}\" into it?").format(field=found["text"],
-				text=uncut(typed)))
-		else:
-			# Translators: Asked before VisionClaw types into a field. {text} is the text, {field} the field.
-			confirm(_("Type \"{text}\" into {field}?").format(text=uncut(typed), field=found["text"]))
+		# Before the step: where the field already holds text, the user is asked what becomes of it, every time (the owner,
+		# 2026-12-05), unless their own words say it; then the usual question says which.
+		way, wasAsked = fieldBefore(found, typed, words, browse) if onPage else (verify.EMPTY, False)
+		if not wasAsked:
+			confirm(typeQuestion(found["text"], typed, way, browse))
 		if onPage:
 			# Into the field the way Enter does, and checked: focus mode, and the focus on something that takes text.
 			now = intoFocusMode(task, found)
@@ -3590,24 +3733,34 @@ def build(plugin):
 		else:
 			onMain(Screen.click, result, found)
 			time.sleep(0.5)
+		inFocus = " " + verify.FOCUS_MODE_TEXT.format(field=found["text"]) if browse else ""
+		# Once the focus is in the field: read again, and what it holds selected or the caret put after it (fieldReady).
+		way, held = fieldReady(task, found, typed, words, way, onPage, keysBefore)
+		if way is None:
+			task.items = None
+			return "Nothing was typed, as you chose." + inFocus
 		ready = readyToType(keysBefore, getattr(task, "cancel", None))
-		before, after, again = typeAndLook(task, typed, (ready or {}).get("layout") or 0)
-		said = f"Typed \"{uncut(typed)}\" into {found['text']}.{again} {readback.typedText(typed, before, after)}"
-		if pressEnter and readback.holdsTyped(typed, after):
+		# After the step: the read-back is exact for a field. Found inside NVDA on 2026-12-05: "cats" inside "hellocats"
+		# counted as found, and Enter was pressed.
+		holds = lambda facts: readback.fieldHolds(typed, held, facts, way)  # noqa: E731
+		before, after, again = typeAndLook(task, typed, (ready or {}).get("layout") or 0, holds, True)
+		how = {verify.REPLACE: ", in place of the text it held", verify.ADD: ", after the text it held"}.get(way, "")
+		said = f"Typed \"{uncut(typed)}\" into {found['text']}{how}.{again} {readback.filledText(typed, held, after, way)}"
+		if pressEnter and holds(after):
 			time.sleep(0.2)
 			onMain(KeyboardInputGesture.fromName("enter").send)
 			time.sleep(CLICK_SETTLE_SECONDS)
 			said += " Then pressed Enter."
 		elif pressEnter:
-			said += " " + readback.NO_ENTER
-		if browse:
-			said += " " + verify.FOCUS_MODE_TEXT.format(field=found["text"])
+			said += " " + (readback.NO_ENTER_MORE if readback.holdsTyped(typed, after) else readback.NO_ENTER)
 		task.items = None
-		return said
+		return said + inFocus
 
 	registry.add(Tool(
 		"fill_field", "type text into one field from list_items, such as a search box or a field of a form",
-		guarded(lambda task, field, text, enter, asked: fillField(task, field, text, enter, asked), True), {
+		# Kept away from VisionClaw's own windows like every tool that works the window in front (guide.OFF_LIMITS), and its
+		# questions are followed by the check that the window in front is still the one asked about.
+		guarded(notOwn(lambda task, field, text, enter, asked: fillField(task, field, text, enter, asked)), True), {
 			"field": text("the number or the name of the field, from list_items", maxLength=80),
 			"text": text("the text to type into it", maxLength=400),
 			"enter": text("yes to press Enter afterwards, to search or send", enum=["yes", "no"],

@@ -7217,3 +7217,43 @@ leaves `symtable` out of its library.zip; plain Python has it, so all tests pass
    after hello, says the text is there and presses Enter.
 4. **Then** build a test build, ask the owner before installing it, and run both requests again on wikipedia.org, with
    the language list set back to English first.
+
+## A field that already holds text: asked every time, and an exact read-back (2026-12-05, later)
+
+- **The owner's choice**, asked which way a field that holds text is treated (ask every time, or replace it in a search
+  box and ask for other fields): "Ask every time". Written into `CLAUDE.md` ("A field that already holds text is asked
+  about every time, and the read-back of a field is exact").
+- **Before the step** (`nvdatools.fieldBefore`, `fieldReady`, `heldChoice`, `typeQuestion`; `verify.fillWay`,
+  `allSelected`): for `fill_field`, and for `type_text` where the words name a field of a page, what the field holds is
+  read from its object before it is opened (`_typedFacts(obj, whole=True)`; never a password field's). Where it holds
+  text, one question, whatever the settings say: "The Search Wikipedia edit field already holds text, 5 characters.
+  Replace that with "cats", add "cats" after it, or stop?", with that it is put into focus mode and that "undo that"
+  cannot put back what the field held; the choices are Replace it, Add to it and Stop. How much text is said, never what.
+  Only the user's own words choose without it ("replacing what is there", "and keep what is there"; the text to be
+  typed is taken out before they are read), and then the usual question says which. Once the focus is in the field it is
+  read again: a field that was empty or unreadable before and holds text now is asked about then. To replace, Control+A
+  is pressed in the field and, where NVDA reads the field's own text and its selection, all of it must be selected, else
+  nothing is typed (a refusal); to add, Control+End puts the caret after the text.
+- **After the step** (`readback.fieldText`, `fieldHolds`, `filledText`, `NO_ENTER_MORE`): the read-back is exact for a
+  field. Replaced, or empty before: the typed text and nothing else. Added to: what it held before, followed by the typed
+  text. Spaces and case aside. Enter is pressed only where that holds; where the typed text is in the field among more,
+  the answer says that the field does not hold exactly what it should (never what else it holds), Enter is not pressed,
+  and the step counts as not gone well (`readback.notSeen`). `type_text` into a document keeps `holdsTyped`.
+- **What a field holds** is its own text where NVDA reads it (`makeTextInfo(POSITION_ALL)`), else its value. Read in
+  `nvda-source/` (release-2026.3.1): a control without text of its own gets `NVDAObjects.NVDAObjectTextInfo`, whose text
+  is `basicText`, the name, value and description joined, so the line at the caret is never taken for what a field
+  holds; Chromium's edit fields are `NVDAObjects.IAccessible.chromium.Editor` with a text of their own
+  (`EditorTextInfo`). Which of the two was read, and how many characters, is written to VisionClaw's log, never the text.
+- **Found on the way**: `fill_field` is on the list of tools kept away from VisionClaw's own windows
+  (`guide.OFF_LIMITS`) but was registered without that check (`notOwn`), so its questions were not followed by the check
+  that the window in front is still the one asked about. It has both now; the case is in the own-windows loop of
+  `tests/test_nvda_stub.py`.
+- **Tests, each failing on the old code**: `tests/test_nvda_stub.py` (the page like wikipedia.org with hello still in its
+  search field: replace, add, stop and Escape, confirmations off, the words saying which, Control+A that selects nothing
+  with and without a readable selection, a field the page filled as it was opened, `type_text` with a named field, a
+  password field never asked about); `tests/test_verify.py` (the words, the field's name without them, the selection
+  check); `tests/test_readback.py` (what a field holds, exactly or not, every sentence).
+- **Not run inside NVDA yet.** Not known until it is: whether NVDA reads the field's own text and selection in the
+  owner's browser as the source says, and whether Control+A selects in every field (a page may take the key for itself;
+  then nothing is typed, or the read-back says the field does not hold what it should). Not built: the same for
+  `fill_blank`, and for a field found in a window's picture, which is read only once the click put the focus in it.
