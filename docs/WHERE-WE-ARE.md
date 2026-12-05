@@ -1,6 +1,6 @@
 # Where we are (pick-up file for a new Claude session)
 
-Written 2026-12-03 by the session that made it; brought up to date on 2026-12-05 in the evening (typing into a field that holds text passed inside NVDA; the check before a step is declared, typing first; three requests passed on `test-2026-12-05c`; `test-2026-12-05d` is on GitHub, not installed). **Read this after `CLAUDE.md`, before anything else.** It exists so
+Written 2026-12-03 by the session that made it; brought up to date on 2026-12-05 in the evening (typing into a field that holds text passed inside NVDA; the check before a step is declared, typing first; three requests passed on `test-2026-12-05c`; `test-2026-12-05d` is installed, nothing run on it yet). **Read this after `CLAUDE.md`, before anything else.** It exists so
 that a new session, with no memory of the old ones, knows which phase and session we are in and what to do first.
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
@@ -74,8 +74,9 @@ Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticke
     passed the event on; and the date the model made up (2026-01-01). It does not hold the `click_item` check.
   - `test-2026-12-05d` (built from `5595485`): today's date from the computer's clock, the NVDA error no longer blamed on
     an add-on that passed the event on and said in plain words, and the `click_item` check. On GitHub as a pre-release.
-    **Not installed**: the owner was asked whether to open NVDA's installer for it and had not answered when this was
-    written. Nothing new in it has run inside NVDA. The file is in this session's scratch folder only until that is
+    **Installed in the owner's NVDA on 2026-12-05 at 13:55, after his yes, and it is the build installed now**; read
+    afterwards: the installed files are the build's, the 8 models are there, VisionClaw's log shows it started. **No
+    request has been run on it yet**: nothing new in it is known to work inside NVDA. The file is in this session's scratch folder only until that is
     cleared; download it from the pre-release, or build it again from `5595485` in a scratch copy. To open NVDA's
     installer for a file, start `C:\Program Files\NVDA\nvda_slave.exe addons_installAddonPackage "<file>"`; opening the
     file with `Start-Process` brought up nothing on 2026-12-05.
@@ -174,10 +175,9 @@ Read each item's own text in `docs/TESTPLAN.md` for what to say or press; do not
 
 ## What the next session does, in this order
 
-**First, before the steps below**: ask the owner whether to install `test-2026-12-05d` (see above; `test-2026-12-05c`
-is the build installed). On it: "type today's date into the search box" on wikipedia.org (the question must begin
+**First, before the steps below**: ask the owner what `test-2026-12-05d` did (it is installed, see above). On it: "type today's date into the search box" on wikipedia.org (the question must begin
 "Today's date is taken from this computer's clock, not from the model", and the date typed is today's, written out);
-then, on either build, the click-test page, then the Gemma models in the models window (NVDA+Alt+M; he was asked for
+then the click-test page, then the Gemma models in the models window (NVDA+Alt+M; he was asked for
 both on 2026-12-05 and had not reported), then the open items below. Between his reports, take the next tool off
 `NOT_YET` (16 left). The Gemma measurement (E2B and 26B A4B in Q4_K_M against Qwen3.5 2B and 9B, every set,
 `tests/eval_all.py` from a frozen copy) only after his yes to the downloads; nothing about suggestions changes without
@@ -230,8 +230,8 @@ Recommended: Claude Fable 5.2 (the owner's choice for the coming sessions), thin
 
 ```
 Read CLAUDE.md in full, then docs/WHERE-WE-ARE.md, then the last three sections of docs/STATUS.md. We are in the Phase 10
-walk-through inside NVDA. Do next, one at a time: (1) the test build test-2026-12-05d is a pre-release on my GitHub;
-ask me whether I installed it, and ask before you install anything in my NVDA; then walk me through it, one item at a
+walk-through inside NVDA. Do next, one at a time: (1) the test build test-2026-12-05d is installed in my NVDA; ask
+me what it did, and ask before you install anything else in my NVDA; then walk me through it, one item at a
 time, and when I paste what VisionClaw said, tick the item in docs/TESTPLAN.md or fix it with a test that fails on the
 old code first: on wikipedia.org "type today's date into the search box" (the question must say the date is taken from
 this computer's clock), the click-test page tests/pages/click-test.html ("click the quiet button", "click the mouse only
