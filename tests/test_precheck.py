@@ -55,7 +55,6 @@ NOT_YET = {
 	"ps_keep": "the name a model wrote for the kept script, against the user's words",
 	"remove_helper": "the helper or add-on a model chose, against the user's words and what there is",
 	"run_command": "the command a model chose among what find_command found, against the user's words",
-	"set_setting": "the setting and the value a model chose, against the user's words and what find_setting found",
 	"switch_driver": "the driver a model chose, against the user's words and the drivers there are",
 	"window_action": "the window a model chose among what list_windows found, against the user's words",
 	"work_control": "the item a model chose, against the user's words and the listed items",
@@ -206,7 +205,7 @@ def testEveryTool():
 	for name, reason in NOT_YET.items():
 		check(len(reason.split()) >= 6, f"{name} needs to say on NOT_YET what its check must hold")
 	# The first tools that declare: typing, where the rule began, then a click, then keys.
-	for name in ("type_text", "fill_field", "click_item", "press_keys"):
+	for name in ("type_text", "fill_field", "click_item", "press_keys", "set_setting"):
 		check(found.get(name) is True, f"{name} declares its check before the step")
 
 

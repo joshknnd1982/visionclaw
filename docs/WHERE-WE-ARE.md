@@ -107,14 +107,15 @@ Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticke
   `tests/test_precheck.py`).
 - **The check before a step is declared** (the owner's rule of 2026-12-05; `CLAUDE.md`, "Checked before the step, too";
   the last section of `docs/STATUS.md`): `precheck=` in `claw/tools.py`, as `readback=` is for after the step. Of the 19
-  tools that change something and have a field a model fills in, `type_text`, `fill_field`, `click_item` and `press_keys`
-  declare it (`press_keys` since the night of 2026-12-05: keys the model chose are asked about every time, a key with the
-  NVDA key is not pressed into a program, Enter on a button that buys is asked about, the same control after the
-  question; the last section of `docs/STATUS.md`).
-  **The other 15 are on `tests/test_precheck.py`'s list `NOT_YET`**, each with what its check must hold; one comes off at
+  tools that change something and have a field a model fills in, `type_text`, `fill_field`, `click_item`, `press_keys`
+  and `set_setting` declare it (the last two since the night of 2026-12-05. `press_keys`: keys the model chose are asked
+  about every time, a key with the NVDA key is not pressed into a program, Enter on a button that buys is asked about,
+  the same control after the question. `set_setting`: a model's own `asked` is never the user's words, on or off as the
+  words say it wins, a value the words do not say is asked about every time. The last two sections of `docs/STATUS.md`).
+  **The other 14 are on `tests/test_precheck.py`'s list `NOT_YET`**, each with what its check must hold; one comes off at
   a time, each with a case that fails on the old code. The agent says which fields code filled in from the user's own
   words (`task.codeFilled`); a tool's check uses `nvdatools.modelWrote` and `ownWords` to know whether `asked` is the
-  user's or a model's. `set_setting` is a good next one. The `press_keys` check is in no build yet.
+  user's or a model's. `run_command` and `open_thing` are good next ones.
 - Not fixed on purpose, written in `docs/TESTPLAN.md`: the question to the model still gives the overlay's "edit field"
   marks as "Words read in it by plain code"; changing it changes what a model reads and needs measuring first.
 - `docs/STATUS.md` is long (about 6,900 lines) and its **head is stale** ("Updated 2026-11-23, version 1.22.0"). Its

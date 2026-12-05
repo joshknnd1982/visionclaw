@@ -640,6 +640,90 @@ assert not worked and result.startswith('Nothing was changed: none of the NVDA s
 from visionClaw.claw import errors as darkErrors  # noqa: E402
 assert darkErrors.sort(result).category == "refused" and synth.rate == rateBefore, result
 assert "like speech rate" not in registry.call(task, "find_setting", {"words": "zebra unicorn"})[1]  # no examples to copy
+# set_setting declares its check before the step (the owner's rule of 2026-12-05; tools.py, precheck=WORDS). The setting
+# and the value are fields a model fills in. In a plan a model wrote itself the model fills in "asked" too, and what a
+# model wrote there is never what its choice is held against: the setting is held against the request, and so is "only
+# in this program". The value is held against the user's own words: on or off as the words say it wins over what the
+# model wrote; a number or a choice the words do not say is asked about whatever the settings say, in a question that
+# says the model chose it. Every case is run and those that do not hold are named together.
+ssQuestions, ssFailed, ssAnswer = [], [], [0]
+ssRate, ssEcho, ssLevel = (nvdatools._resolveSetting(ssId) for ssId in (
+	"speech.rate", "keyboard.speakTypedCharacters", "speech.symbolLevel"))
+ssWas = (ssRate.read(), ssEcho.read(), ssLevel.read(), conf["visionClaw"]["confirmChanges"], instance.clawAsk)
+
+
+def ssAsk(question, choices):
+	ssQuestions.append(question)
+	return ssAnswer[0]
+
+
+def ssRun(request, setting, value, asked, filled, answer=0, confirmOn=False):
+	del ssQuestions[:]
+	ssAnswer[0] = answer
+	conf["visionClaw"]["confirmChanges"] = confirmOn
+	instance.clawAsk = ssAsk
+	ssTask = taskModule.Task(request)
+	if filled is not None:
+		ssTask.codeFilled = filled
+	return registry.call(ssTask, "set_setting", {"setting": setting, "value": value, "asked": asked})
+
+
+def ssCase(holds, what, *seen):
+	if not holds:
+		ssFailed.append(f"{what}: {seen}")
+
+
+try:
+	ssRate.write(50), ssEcho.write(True), ssLevel.write(ssLevel.parse("some"))
+	# A plan a model wrote itself: what the model wrote for "asked" is not the user's request. The request says nothing
+	# about the speech rate, so it is not changed. On the code before it, the model's own words let it through.
+	worked, result = ssRun("restore the voice pitch to what it was", "speech.rate", "45", "set the speech rate to 45", ())
+	ssCase(not worked and "says nothing about speech rate" in result and ssRate.read() == 50,
+		"a model's own asked is not the user's request", result, ssRate.read())
+	# "Only in this program" is the user's to say, never a model's: written by a model, it makes no profile.
+	worked, result = ssRun("set the speech rate to 60", "speech.rate", "60", "set the speech rate to 60 only in this program", ())
+	ssCase(worked and result.startswith("Speech rate was 50 and is now 60.") and not ssQuestions,
+		"a model's own asked does not say for which program", result, ssQuestions)
+	ssRate.write(50)
+	# The words say off and the model wrote on: the words win, and nothing more is asked.
+	worked, result = ssRun("turn off the typing echo", "keyboard.speakTypedCharacters", "on", "turn off the typing echo", ("asked",))
+	ssCase(worked and ssEcho.read() is False and not ssQuestions and "is now off" in result,
+		"on or off as the words say it wins over the model's value", result, ssEcho.read(), ssQuestions)
+	# "Toggle" is the other of what it is now, whatever the model wrote.
+	worked, result = ssRun("toggle the typing echo", "keyboard.speakTypedCharacters", "off", "toggle the typing echo", ("asked",))
+	ssCase(worked and ssEcho.read() is True and not ssQuestions, "toggle is the other of what it is", result, ssEcho.read())
+	# A choice the words do not say: the model's, asked about with confirmations off. A no changes nothing.
+	worked, result = ssRun("change the punctuation level", "speech.symbolLevel", "all", "change the punctuation level", ("asked",), answer=1)
+	ssCase(worked and result == "You said no, so nothing was changed." and ssLevel.shown() == "some" and len(ssQuestions) == 1
+		and "Your request does not say all; the model chose it." in ssQuestions[0],
+		"a value the words do not say is asked about with confirmations off", result, ssQuestions, ssLevel.shown())
+	worked, result = ssRun("change the punctuation level", "speech.symbolLevel", "all", "change the punctuation level", ("asked",))
+	ssCase(worked and ssLevel.shown() == "all" and len(ssQuestions) == 1, "after a yes the model's value is written", result, ssQuestions)
+	# A choice the words name, a value code read from the words, the very number, and a direction: nothing more is asked.
+	worked, result = ssRun("set punctuation to most", "speech.symbolLevel", "most", "set punctuation to most", ("asked",))
+	ssCase(worked and ssLevel.shown() == "most" and not ssQuestions, "a choice the words name is not asked about", result, ssQuestions)
+	worked, result = ssRun("change the punctuation level", "speech.symbolLevel", "none", "change the punctuation level", ("asked", "value"))
+	ssCase(worked and ssLevel.shown() == "none" and not ssQuestions, "a value code read from the words is not asked about", result, ssQuestions)
+	worked, result = ssRun("set the speech rate to 70", "speech.rate", "70", "set the speech rate to 70", ("asked",))
+	ssCase(worked and ssRate.read() == 70 and not ssQuestions, "the very number in the words is not asked about", result, ssQuestions)
+	worked, result = ssRun("speak a bit faster", "speech.rate", "+10", "speak a bit faster", ("asked",))
+	ssCase(worked and ssRate.read() == 80 and not ssQuestions, "a number that goes the way the words say is not asked about", result, ssQuestions)
+	# The words say faster and the model wrote a lower number: asked about, and the question says the model chose it.
+	worked, result = ssRun("speak a bit faster", "speech.rate", "40", "speak a bit faster", ("asked",), answer=1)
+	ssCase(worked and ssRate.read() == 80 and len(ssQuestions) == 1 and "Your request does not say 40; the model chose it." in ssQuestions[0],
+		"a number that goes the other way is asked about", result, ssQuestions, ssRate.read())
+	# With confirmations on, one question, which begins as before and holds the sentence.
+	worked, result = ssRun("change the speech rate", "speech.rate", "30", "change the speech rate", ("asked",), confirmOn=True)
+	ssCase(worked and ssRate.read() == 30 and ssQuestions == [
+		"You asked: change the speech rate. Your request does not say 30; the model chose it. Change speech rate from 80 to 30?"],
+		"one question with confirmations on", ssQuestions)
+	# Called without the agent, the words given are the caller's, as before: nothing more is asked.
+	worked, result = ssRun("anything", "speech.rate", "55", "", None)
+	ssCase(worked and ssRate.read() == 55 and not ssQuestions, "without the agent it is as it was", result, ssQuestions)
+finally:
+	ssRate.write(ssWas[0]), ssEcho.write(ssWas[1]), ssLevel.write(ssWas[2])
+	conf["visionClaw"]["confirmChanges"], instance.clawAsk = ssWas[3], ssWas[4]
+assert not ssFailed, "\n".join(ssFailed)
 # A change that was asked for is written down with what it was before.
 instance.changes.pending()
 instance.changes._changes = []  # the tests above changed settings too; start this part with an empty record

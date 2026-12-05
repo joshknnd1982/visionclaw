@@ -379,7 +379,8 @@ keyboard and speech alone.
     its check must hold, and for one on the list that declares something: the list only shrinks, one tool at a time, each
     with a case that fails on the old code. **Never add a tool to `NOT_YET`**: a new tool declares its check from the
     start; and never declare a kind for a tool that does not check in every branch. Declared so far: `type_text`,
-    `fill_field` and `press_keys` (`PLACE`) and `click_item` (`WORDS`); 15 are on `NOT_YET`. What their checks hold:
+    `fill_field` and `press_keys` (`PLACE`), `click_item` and `set_setting` (`WORDS`); 14 are on `NOT_YET`. What their
+    checks hold:
     - **The user's own words are the user's request, never what a model wrote** (`nvdatools.ownWords`, `modelWrote`): in a
       plan a model wrote itself the model fills in `asked` too. The agent says which fields code filled in from the user's
       own words (`task.codeFilled`, set in `agent.runStep` before every tool); where `asked` is not among them, the request
@@ -422,6 +423,15 @@ keyboard and speech alone.
       position in browse mode, a dialog's default button, or where the focus is after an earlier key. The place is read
       once the focus is steady, and after the question the window and the control must be the same (`verify.focusMoved`),
       as for typing. Still not checked: the control's kind and states for each key (keys in browse mode are often meant).
+    - **A setting and its value are held against the user's own words, never a model's** (`set_setting`, 2026-12-05;
+      `nvdatools.valueChecked`, `verify.boolSaid`, `numberSaid`, `optionSaid`). In a plan a model wrote itself, what the
+      model wrote for `asked` is put aside and the request is what the setting is held against (`related`), and what
+      "only in this program" and "everywhere" are read from: a model never says for which program. The value, where code
+      did not read it from the step's own words (`"value"` in `task.codeFilled`): on or off as the words say it
+      (`shapes.onOffSaid`) is written whatever the model wrote, and "toggle" is the other of what it is now; a number is
+      the user's where the words hold that very number or the direction it goes in from what it is now; a choice where
+      the words hold its name. Any other value is the model's: the question begins "Your request does not say ...; the
+      model chose it." and is asked whatever the settings say; never refused. Called without the agent, it is as it was.
     Until a tool comes off `NOT_YET`, the rule "Where VisionClaw acts is read from the running NVDA and checked right
     before it acts" says which tools check first. Tested with plain Python and stand-ins; not run inside NVDA.
   - **A field that already holds text is asked about every time, and the read-back of a field is exact**

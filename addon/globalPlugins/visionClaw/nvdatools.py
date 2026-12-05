@@ -2783,6 +2783,10 @@ def build(plugin):
 		looks=True, title="Finding the setting")
 
 	def setSetting(task, setting, value, asked):
+		# Checked before the step (the owner's rule of 2026-12-05): in a plan a model wrote itself the model fills in
+		# "asked" too, and what a model wrote is never what its choice is held against. The request itself then is.
+		if modelWrote(task):
+			asked = getattr(task, "request", "") or ""
 		# "Only in this program": read from the user's own words by plain code (claw/profiles.py). The words
 		# that say so name no setting, and are left out when the setting is compared with the request.
 		words = computer.own(asked or task.request)
@@ -2817,17 +2821,20 @@ def build(plugin):
 					"Choose the setting from find_setting that the request is about. If none is, this cannot be done.")
 			new = found.parse(value)
 			old = found.shown()
+			# The value a model wrote is held against the user's own words (valueChecked): what the words say wins, and a
+			# value they do not say is asked about whatever the settings say, in a question that says so.
+			new, note = valueChecked(task, found, new, words)
 			if found.id == "speech.volume":
 				verdict, why = drivers.judgeVolume(new, _driverState()[drivers.DISPLAY][0])
 				if verdict == drivers.REFUSE:
 					raise Refused(why)
 				if verdict == drivers.WARN:
-					return found, new, old, found.read(), f"{why} " + _("Change {setting} from {old} to {new}?").format(
-						setting=found.label, old=old, new=found.shown(new)), True
+					return found, new, old, found.read(), f"{note} {why} ".lstrip() + _("Change {setting} from {old} to {new}?").format(
+						setting=found.label, old=old, new=found.shown(new)), True, note
 			# Translators: Asked before VisionClaw changes an NVDA setting.
-			return found, new, old, found.read(), _("Change {setting} from {old} to {new}?").format(
-				setting=found.label, old=old, new=found.shown(new)), False
-		found, new, old, before, question, risky = onMain(work)
+			return found, new, old, found.read(), f"{note} ".lstrip() + _("Change {setting} from {old} to {new}?").format(
+				setting=found.label, old=old, new=found.shown(new)), bool(note), note
+		found, new, old, before, question, risky, note = onMain(work)
 		# A setting that already has the value asked for is not changed and not written down: said as it is (found inside
 		# NVDA on 2026-12-01: "was on and is now on", and "undo that" then had nothing to put back).
 		if scope is None and not everywhere and _safe(lambda: onMain(found.shown, new)) == old:
@@ -2845,6 +2852,7 @@ def build(plugin):
 			if not everywhere:
 				# Translators: Put before the question about a change, so the user can tell if it is what they asked for.
 				said = (_("You asked: {request}").format(request=uncut(asked)).rstrip(".") + ". ") if asked else ""
+				said += f"{note} " if note else ""
 				chosen = plugin.clawAsk(
 					said + profiles.whichQuestion(found.label, old, found.shown(new), program), profiles.whichChoices(program))
 				if chosen == 0:
@@ -2932,12 +2940,41 @@ def build(plugin):
 		plugin.changes.add(found.id, found.label, before, new, old, now, words, profile=name, program=program)
 		return profiles.done(found.label.capitalize(), old, now, program, name, created)
 
+	def valueChecked(task, found, new, words):
+		"""Checked before the step: the value of a setting is a field a model fills in where code could not read it from
+		the step's own words (the agent says which fields code filled in, task.codeFilled). It is held against the user's
+		own words (claw/verify.py): on or off as the words say it, and "toggle" as the other of what it is now, win over
+		what the model wrote; a number counts as said where the words hold it or the direction it goes in; a choice where
+		the words hold its name. Gives (the value to write, the sentence that says the model chose it, or ""). With the
+		sentence the question is asked whatever the settings say. Called without the agent, the value is the caller's, as
+		before. Main thread."""
+		filled = getattr(task, "codeFilled", None)
+		if filled is None or "value" in filled:
+			return new, ""
+		shown = found.shown(new)
+		if found.kind == "bool":
+			said = verify.boolSaid(words, found.read(), shapes.onOffSaid(words))
+			if said is not None:
+				if said != new:
+					debuglog.log("verify", f"The user's own words say {found.shown(said)} for {found.label}; the model wrote {shown}. The words win.")
+				return said, ""
+		elif found.kind == "number":
+			if verify.numberSaid(words, new, found.read()):
+				return new, ""
+		elif verify.optionSaid(words, shown):
+			return new, ""
+		debuglog.log("verify", f"The user's own words do not say {shown} for {found.label}: asked about, whatever the settings say.")
+		# Translators: Said at the start of the question before a setting is changed to a value that is not in the user's request. {value} is the value.
+		return new, _("Your request does not say {value}; the model chose it.").format(value=shown)
+
 	add("set_setting", "change one NVDA setting", setSetting, {
 		"setting": text("the id of the setting, copied from find_setting", maxLength=80),
 		"value": text("the new value: on, off, a number, +10 or -10 to change a number, or one of the allowed values",
 			maxLength=60),
 		"asked": text("what the user asked for, in their own words", maxLength=300, auto=True),
-	}, changes=True, before="find_setting", title="Changing the setting", readback=STATE)
+	# Before the step: the setting held against the user's own words (related; in a plan a model wrote itself, against
+	# the request), and the value held against them too (valueChecked).
+	}, changes=True, before="find_setting", title="Changing the setting", readback=STATE, precheck=WORDS)
 
 	def undoChange(task, what, only=None):
 		def known(change):

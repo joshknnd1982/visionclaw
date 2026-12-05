@@ -7446,3 +7446,41 @@ this", Enter on a button that buys nothing). `tests/test_precheck.py`: `press_ke
 
 **Not measured with a real model**: no question to a model changed; what plain code does with the keys it wrote did.
 The help says it (README.md, "Pressing, pointing and games"; the help page written from it).
+
+## set_setting declares its check before the step (2026-12-05, night)
+
+The next tool off `tests/test_precheck.py`'s list `NOT_YET`; `set_setting` declares `WORDS`, and 14 are left. Nothing of
+it has run inside NVDA.
+
+**What it checks before a setting is changed, each new** (`nvdatools.setSetting`, `valueChecked`, `claw/verify.py`):
+
+1. *Whose words the setting is held against.* The tool already refused a setting the user's words say nothing about
+   (`related`), but against the step's `asked`, which in a plan a model wrote itself the model fills in; an empty one
+   switched the check off. Now, where the agent says that code did not fill in `asked` (`modelWrote`), the model's text
+   is put aside and the request is used: for the setting, and for "only in this program" and "everywhere", which a
+   model must never decide. On the old code a model's own "set the speech rate to 45" changed the rate for a request
+   about the pitch, and a model's own "only in this program" went on to make a profile.
+2. *The value.* Where code read the value from the step's own words, the agent says so (`"value"` in
+   `task.codeFilled`) and nothing more is checked. Else: on or off as the words say it (`shapes.onOffSaid`) is written
+   whatever the model wrote, and "toggle", "flip" or "invert" is the other of what it is now (`verify.boolSaid`); a
+   number is the user's where the words hold that very number, or say a direction and the number goes that way from
+   what it is now (`verify.numberSaid`); a choice where the words hold its name as whole words (`verify.optionSaid`).
+   Any other value is the model's choice and is asked about whatever the settings say: "Your request does not say all;
+   the model chose it. Change speech symbol level from some to all?" Never refused. On the old code such a value was
+   written without a word where confirmations are off.
+3. *Called without the agent* (nothing says which fields code filled in), everything is as it was.
+
+**A weak point, said**: on or off is read from the words by the same plain rule that fills the value in at the first
+try (`shapes.onOffSaid`), so a request that says "don't" and means on ("don't be so quiet about capitals") is read as
+off there and here alike; the usual question shows the change where confirmations are on.
+
+**Tested, and how.** `tests/test_verify.py`: on, off and toggle; 6 numbers that are said and 9 that are not; choices.
+`tests/test_nvda_stub.py`: 13 cases through the real tool with stand-ins for NVDA's settings, run together; against the
+old `nvdatools.py` 8 failed (a model's own asked for the setting and for the program, off winning over on, toggle, the
+unsaid choice with a no and with a yes, the number that goes the other way, the one question with confirmations on) and
+5 held, which must stay as they were (a choice the words name, a value code read, the very number, the direction,
+without the agent). `tests/test_precheck.py`: off the list, declared. `python tests/run_all.py` passed with all of it:
+115 test files.
+
+**Not measured with a real model**: no question to a model changed. The help says it (README.md, "Changes to your
+settings").

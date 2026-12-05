@@ -306,4 +306,23 @@ assert verify.pressedByKeys(BUY, ["control+enter"]) == "" and verify.pressedByKe
 assert verify.pressedByKeys(NOTEPAD, ["enter"]) == "", "Enter in a document presses nothing"
 assert verify.pressedByKeys({}, ["enter"]) == "" and verify.pressedByKeys(BUY, []) == ""
 
+# --- The value of a setting: the check before the step (set_setting; the owner's rule of 2026-12-05) ---
+# On or off as the words say it; "toggle" is the other of what it is now; else nothing is said.
+assert verify.boolSaid("turn off the typing echo", True, "off") is False and verify.boolSaid("enable it", False, "on") is True
+assert verify.boolSaid("toggle the typing echo", True, None) is False and verify.boolSaid("flip speak typed words", False, None) is True
+assert verify.boolSaid("change the typing echo", True, None) is None and verify.boolSaid("toggle it", None, None) is None
+# A number: the very number in the words, or the direction the words say, from what it is now.
+for words, new, current in (("set the speech rate to 70", 70, 50), ("rate 70 please", 70, 50), ("speak a bit faster", 60, 50),
+		("make the voice lower", 30, 40), ("turn the volume up", 100, 90), ("set it to 5", 5, 50)):
+	assert verify.numberSaid(words, new, current), (words, new, current)
+for words, new, current in (("set the speech rate to 70", 7, 50), ("set the speech rate to 70", 700, 50),
+		("set the rate to 7.5", 5, 50), ("speak a bit faster", 40, 50), ("speak a bit faster", 50, 50),
+		("change the speech rate", 30, 50), ("faster, no, slower", 60, 50), ("speak faster", 60, None), ("", 60, 50)):
+	assert not verify.numberSaid(words, new, current), (words, new, current)
+# A choice: its name in the words, as whole words.
+assert verify.optionSaid("set punctuation to most", "most") and verify.optionSaid("Use the voice Ben", "ben")
+assert verify.optionSaid("set the pause mode to after one sentence", "After One Sentence")
+assert not verify.optionSaid("change the punctuation level", "all") and not verify.optionSaid("almost done", "most")
+assert not verify.optionSaid("set punctuation to most", "") and not verify.optionSaid("", "most")
+
 print("OK")

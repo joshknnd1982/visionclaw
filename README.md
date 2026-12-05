@@ -672,6 +672,7 @@ VisionClaw checks three kinds of condition: whether something is on the screen, 
 VisionClaw changes an NVDA setting only when you ask, and only the setting you asked about. Installing or updating VisionClaw changes no NVDA setting.
 
 - If your request says nothing about a setting, VisionClaw refuses to change it.
+- The new value is checked against your words too. If you say on or off, that is what is set, whatever the model wrote, and "toggle" sets the other of what it is now. A number counts as yours when it is in your request or goes the way you said, such as faster or lower. A choice counts as yours when your request holds its name. Any other value is the model's choice, for example after "change the punctuation level": VisionClaw then asks before it changes the setting, every time and also when you turned confirmations off, and the question says "Your request does not say all; the model chose it."
 - The question shows what you asked next to what will change. For example: "You asked: speak a bit faster. Change speech rate from 50 to 60?" The choices are "Yes, do it" and "No, leave it".
 - Every change is written down: what it was, what it became, when, and which request asked for it.
 

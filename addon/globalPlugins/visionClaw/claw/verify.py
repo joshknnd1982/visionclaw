@@ -463,6 +463,49 @@ def pressedByKeys(facts, names):
 	return _text(facts, "focusName")
 
 
+# --- The value of a setting (set_setting): the check before the step ---
+# The value is a field a model fills in where code could not read it from the step's own words. It is held against the
+# user's own words: on or off as the words say it wins over what the model wrote, and "toggle" is the other of what it
+# is now; a number counts as said where the words hold that very number or the direction it goes in (faster, lower); a
+# choice where the words hold its name. A value the words do not say is the model's choice: it is written only after a
+# question that says so, asked whatever the settings say (the add-on, nvdatools.valueChecked). Never refused: "make NVDA
+# easier to understand" leaves the value to the model on purpose.
+_TOGGLES = re.compile(r"\b(?:toggle[sd]?|flip|invert|the other way)\b", re.I)
+_GOES_UP = re.compile(r"\b(?:faster|quicker|louder|higher|more|up|increase|raise|bigger)\b", re.I)
+_GOES_DOWN = re.compile(r"\b(?:slower|quieter|softer|lower|less|down|decrease|reduce|smaller)\b", re.I)
+
+
+def boolSaid(words, current, onOff):
+	"""On (True) or off (False) as the user's own words say it, or None where they say neither. onOff: "on", "off" or
+	None, what plain code read from the words (shapes.onOffSaid); a word for toggling means the other of what it is."""
+	if onOff in ("on", "off"):
+		return onOff == "on"
+	if _TOGGLES.search(str(words or "")) and isinstance(current, bool):
+		return not current
+	return None
+
+
+def numberSaid(words, new, current):
+	"""Whether the user's own words say this number: the very number is in them, or they say a direction and the number
+	goes that way from what it is now. Words that say both directions, or none, say nothing."""
+	text = str(words or "")
+	if re.search(rf"(?<![\d.,]){re.escape(str(new))}(?![\d]|[.,]\d)", text):
+		return True
+	up, down = bool(_GOES_UP.search(text)), bool(_GOES_DOWN.search(text))
+	if up == down or not isinstance(current, (int, float)) or isinstance(current, bool):
+		return False
+	try:
+		return float(new) > current if up else float(new) < current
+	except (TypeError, ValueError):
+		return False
+
+
+def optionSaid(words, shown):
+	"""Whether the user's own words hold the name of the choice, as whole words, whatever the case."""
+	name = " ".join(str(shown or "").lower().split())
+	return bool(name) and bool(re.search(rf"(?<![a-z0-9]){re.escape(name)}(?![a-z0-9])", " ".join(str(words or "").lower().split())))
+
+
 # --- A field that already holds text ---
 # Found inside NVDA on 2026-12-05 on wikipedia.org: hello was still in the search box, "type cats into the search box and
 # search" typed cats after it, and Wikipedia searched for hellocats. Asked which way a field that holds text is treated,
