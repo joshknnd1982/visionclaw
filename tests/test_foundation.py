@@ -247,6 +247,15 @@ undoTask = taskModule.Task("undo that")
 assert not agent.runStep(LLM(FakeRuntime(lambda *a: {"what": "null", "hint": "", "reasoning": ""}), undoTask), undoTask,
 	stepRegistry, "undo that", [undoStep], 0, params)
 assert undoTries == ["undo that"], undoTries
+# The agent says which fields code filled in from the user's own words, for a tool's check before the step: in a recipe
+# the field with the user's words; in a plan a model wrote itself, none, so that what a model wrote there is never taken
+# for the user's words (the owner, 2026-12-05). On the code before it, the task said nothing.
+assert undoTask.codeFilled == ("what",), getattr(undoTask, "codeFilled", None)
+freeStep = taskModule.Step("Putting it back", "undo_it")
+freeTask = taskModule.Task("undo that")
+agent.runStep(LLM(FakeRuntime(lambda *a: {"what": "the last change", "hint": "", "reasoning": ""}), freeTask), freeTask,
+	stepRegistry, "undo that", [freeStep], 0, params)
+assert freeTask.codeFilled == () and undoTries[-1] == "the last change", (freeTask.codeFilled, undoTries)
 
 # What a step found is said where the user said no to every step after it in its part: found inside NVDA on 2026-11-25,
 # "Do not make them" to a whole program's fixes, and the answer was only "You said no", without what VisionClaw had

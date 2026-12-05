@@ -46,7 +46,6 @@ def check(holds, what):
 NOT_YET = {
 	"add_fix": "the item and the name a model wrote, against the user's words and the inspection's findings",
 	"add_skill": "the name and the starting words a model wrote, against the user's own words",
-	"click_item": "the item a model chose, against the user's own words: today against the step's asked, which a model writes in a plan of its own",
 	"create_addon": "the name a model wrote for the add-on, against the user's words",
 	"create_helper": "the key and the item a model chose, against the user's words and the listed items",
 	"drag_item": "the item and where it is dragged to, against the user's words and the listed items",
@@ -207,8 +206,8 @@ def testEveryTool():
 	check(not gone, f"these are on NOT_YET but are no tool that changes something: {gone}")
 	for name, reason in NOT_YET.items():
 		check(len(reason.split()) >= 6, f"{name} needs to say on NOT_YET what its check must hold")
-	# The first tools that declare: typing, where the rule began.
-	for name in ("type_text", "fill_field"):
+	# The first tools that declare: typing, where the rule began, then a click.
+	for name in ("type_text", "fill_field", "click_item"):
 		check(found.get(name) is True, f"{name} declares its check before the step")
 
 

@@ -230,6 +230,12 @@ def runStep(llm, task, registry, request, steps, index, params, lead=policy.LEAD
 				continue
 		task.emit(taskModule.DETAIL, f"{tool.name} {json.dumps(form)}" if form else tool.name)
 		task.check()
+		# Which fields code filled in from the user's own words, for the tool's check before the step (tools.py, precheck):
+		# in a plan a model wrote itself there are none, and what a model wrote for "asked" is not the user's words.
+		try:
+			task.codeFilled = own
+		except Exception:
+			pass  # a stand-in for a task that takes no attributes
 		worked, result = registry.call(task, tool.name, form)
 		task.emit(taskModule.DETAIL, ("Result: " if worked else "Problem: ") + uncut(result))
 		# What the tool gave back beside its sentence (tools.Result), kept with the step for plain code: of the last

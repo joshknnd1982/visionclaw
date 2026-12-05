@@ -379,11 +379,15 @@ keyboard and speech alone.
     its check must hold, and for one on the list that declares something: the list only shrinks, one tool at a time, each
     with a case that fails on the old code. **Never add a tool to `NOT_YET`**: a new tool declares its check from the
     start; and never declare a kind for a tool that does not check in every branch. Declared so far: `type_text` and
-    `fill_field` (`PLACE`); 17 are on `NOT_YET`, `click_item` among them. What their checks hold:
-    - **The user's own words are the user's request, never what a model wrote** (`nvdatools.ownWords`, `saidBy`): in a plan
-      a model wrote itself the model fills in `asked` too, so a step's `asked` counts only where it is in the request
-      (as understood, as said, or before a follow-up was written out); else the request itself is what the choice is held
-      against.
+    `fill_field` (`PLACE`) and `click_item` (`WORDS`); 16 are on `NOT_YET`. What their checks hold:
+    - **The user's own words are the user's request, never what a model wrote** (`nvdatools.ownWords`, `modelWrote`): in a
+      plan a model wrote itself the model fills in `asked` too. The agent says which fields code filled in from the user's
+      own words (`task.codeFilled`, set in `agent.runStep` before every tool); where `asked` is not among them, the request
+      itself is what the choice is held against. A tool called without the agent takes the words it is given, as before.
+    - **A click in a plan a model wrote itself** (`click_item`): the one item the request names is used whatever the model
+      wrote; an item the request does not name is clicked only after a question that says the model chose it, asked
+      whatever the settings say; nothing is looked for elsewhere in Windows from a model's words. In a recipe the click is
+      held against the step's own words, as it was.
     - **Text a model wrote that is not in the user's own words is asked about every time** (`verify.typedSaid`,
       `NOT_SAID`, `nvdatools.typedNote`, `typeAsk`), whatever the settings say, in a question that begins with the
       sentence that says so; never refused, because the user may have asked for text to be written. Text that is in the

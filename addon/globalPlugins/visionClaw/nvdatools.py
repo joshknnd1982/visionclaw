@@ -2066,8 +2066,15 @@ def build(plugin):
 			raise ToolError("Use list_items first.")
 		# The part of the request this step is for, in the user's own words; a model that left it empty is not
 		# checked against the whole request, which may be about other things too.
+		# Checked before the step (the owner, 2026-12-05): in a plan a model wrote itself, "asked" is the model's too
+		# (modelWrote). Then the user's request is what names the item: the one item it names is used, and an item it does
+		# not name is clicked only after a question that says the model chose it, asked whatever the settings say.
+		plan = modelWrote(task)
+		request = getattr(task, "request", "") or ""
+		if plan:
+			asked = ""
 		words = asked or ""
-		reference = meant(asked, result.items, item)
+		reference = meant(request if plan else asked, result.items, item)
 		# A model that writes that the item is not there names no item, whatever its sentence shares with one.
 		none = match.saysNone(reference)
 		index = None if none else pickItem(reference, result.items, ("link", "button"))
@@ -2090,6 +2097,12 @@ def build(plugin):
 					named=named, item=result.items[index]["text"]), [_("Yes, do it"), _("No, leave it")]) != 0:
 				return f"Nothing was clicked: nothing {where} is called {named}, and you did not want {result.items[index]['text']}."
 		found = result.items[index]
+		if plan and not match.fits(request, found.get("plain") or found["text"]):
+			debuglog.log("verify", f"The item a model chose, {found['text']}, has none of the words of the user's request.")
+			# Translators: Asked when a model chose an item that the user's request does not name. {item} is the item.
+			if plugin.clawAsk(_("Your request does not name {item}; the model chose it. Use it anyway?").format(
+					item=found["text"]), [_("Yes, do it"), _("No, leave it")]) != 0:
+				return f"Nothing was clicked: your request does not name {found['text']}, and you did not want it."
 		if action not in pointer.ACTIONS:
 			action = pointer.CLICK
 		if action in (pointer.HOVER, pointer.HOLD):
@@ -2253,7 +2266,9 @@ def build(plugin):
 			"item": text("the number or the name of the item, from list_items", maxLength=80),
 			"action": text("what to do with the mouse", enum=pointer.ACTIONS, auto=pointer.actionOf),
 			"asked": text("what the user asked for, in their own words", maxLength=300, auto=True),
-		}, changes=True, before="list_items", title="Clicking the item", readback=PICTURE)
+		# Before the step: the item held against the user's own words (match.fits; in a plan a model wrote itself,
+		# against the request), else looked for elsewhere or asked about; a button that buys always asked about.
+		}, changes=True, before="list_items", title="Clicking the item", readback=PICTURE, precheck=WORDS)
 
 	def pressKeys(task, keys):
 		from keyboardHandler import KeyboardInputGesture
@@ -2433,12 +2448,18 @@ def build(plugin):
 		"""The user's own request: as it was understood, as it was said, and as it was before a follow-up was written out."""
 		return " ".join(str(getattr(task, name, "") or "") for name in ("request", "said", "original")).strip()
 
+	def modelWrote(task):
+		"""Whether the step's "asked" was written by a model: the agent says which fields code filled in from the user's
+		own words (task.codeFilled, claw/agent.py), and in a plan a model wrote itself "asked" is not among them. Where
+		nothing says (a tool called without the agent), the words given are the caller's, as before."""
+		filled = getattr(task, "codeFilled", None)
+		return filled is not None and "asked" not in filled
+
 	def ownWords(task, asked):
-		"""The user's own words for a step: the part of the request the step is for, where it is in the user's request;
-		else the request itself. In a plan a model wrote itself the model fills in "asked" too, and what a model wrote is
-		never what its choice is held against."""
-		said = saidBy(task)
-		if asked and (not said or verify.typedSaid(said, asked)):
+		"""The user's own words for a step: the part of the request the step is for, where code filled it in; else the
+		request itself. In a plan a model wrote itself the model fills in "asked" too, and what a model wrote is never
+		what its choice is held against."""
+		if asked and not modelWrote(task):
 			return asked
 		return getattr(task, "request", "") or ""
 

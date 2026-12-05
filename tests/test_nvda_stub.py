@@ -9170,6 +9170,7 @@ try:
 	# against: the user's own request names the search box, so the text goes there. The code before it took the model's
 	# "asked" for the user's words, found the language list named in it, and refused.
 	ffTask = ffFresh("type hello into the search box.")
+	ffTask.codeFilled = ()  # the agent says so: code filled in none of the fields from the user's words
 	worked, result = registry.call(ffTask, "fill_field", {"field": "Search language combo box, English", "text": "hello",
 		"enter": "no", "asked": "type hello into the language list"})
 	assert worked and ffSearchNode.activated == 1 and ffLanguageNode.activated == 0 and vfTyped == ["hello"], (result, vfTyped)
@@ -9234,6 +9235,30 @@ try:
 		{"field": "Message", "text": "hello", "enter": "no", "asked": "type hello into the message field"})
 	assert not worked and pcClicks == ["Message"] and not vfTyped and result.startswith("Nothing was typed"), result
 	assert rbErrors.sort(result).category == "refused", result
+	# click_item in a plan a model wrote itself: the model fills in "asked" too, and the agent says that code filled in
+	# nothing (task.codeFilled). What the model wrote there is not the user's words: an item the user's request does not
+	# name is clicked only after a question that says the model chose it; with a no, nothing is clicked. The code before
+	# it held the item against the model's own "asked", found it named there, and clicked it without a word.
+	pcPlan = pcTask("open the chat and say hello to Sam", ("Send", "Delete conversation"))
+	pcPlan.codeFilled = ()
+	instance.clawAsk = lambda question, choices: pcQuestions.append(question) or 1
+	worked, result = registry.call(pcPlan, "click_item", {"item": "Delete conversation", "action": "click",
+		"asked": "click Delete conversation"})
+	assert pcQuestions == ["Your request does not name Delete conversation; the model chose it. Use it anyway?"], pcQuestions
+	assert worked and not pcClicks and result == ("Nothing was clicked: your request does not name Delete conversation, and "
+		"you did not want it."), result
+	# The item the user's request names is used, whatever the model wrote, without that question.
+	pcPlan = pcTask("open the chat and press send", ("Send", "Delete conversation"))
+	pcPlan.codeFilled = ()
+	instance.clawAsk = lambda question, choices: pcQuestions.append(question) or 0
+	worked, result = registry.call(pcPlan, "click_item", {"item": "Delete conversation", "action": "click",
+		"asked": "click Delete conversation"})
+	assert worked and pcClicks == ["Send"] and not any("does not name" in q for q in pcQuestions), (result, pcClicks, pcQuestions)
+	# In a recipe, code filled in "asked" from the user's own words: held against those, as before.
+	pcRecipe = pcTask("test", ("Send", "Delete conversation"))
+	pcRecipe.codeFilled = ("asked",)
+	worked, result = registry.call(pcRecipe, "click_item", {"item": "Send", "action": "click", "asked": "click send"})
+	assert worked and pcClicks == ["Send"] and not any("does not name" in q for q in pcQuestions), (result, pcQuestions)
 finally:
 	nvdatools.Screen.click = pcRealClick
 	conf["visionClaw"]["confirmChanges"] = pcConfirmed

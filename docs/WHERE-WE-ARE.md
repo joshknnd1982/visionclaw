@@ -63,9 +63,9 @@ Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticke
     one where the field holds text, and nothing said of the page after Enter; both fixed in `fa38453`.
   - `test-2026-12-05c` (built from `442e2fa`): those two flaws fixed, and the first declared checks before a step (text a
     model wrote that is not in the user's own words is asked about every time; a field found in a window's picture is
-    checked before and after the click). On GitHub as a pre-release. **Not installed, and nothing new in it has run
-    inside NVDA**: ask the owner before installing it. The file is in this session's scratch folder only until that is
-    cleared; download it from the pre-release, or build it again from `442e2fa` in a scratch copy.
+    checked before and after the click). On GitHub as a pre-release. The owner said yes on 2026-12-05 in the evening and
+    NVDA's installer was opened for it; **whether he installed it, and what it did, he has not reported yet**: ask him
+    first. Nothing new in it is known to have run inside NVDA. It does not hold the `click_item` check, which came later.
   - **Waiting on the owner** (asked on 2026-12-05, on `test-2026-12-05b`, no answer yet): the item "a click on a web
     page that changed nothing". He opens `C:\Users\joshk\VisionMate\tests\pages\click-test.html` in his browser (Windows+R,
     paste the path, Enter), then in the Ask VisionClaw window (NVDA+Alt+C) says "click the quiet button" (expected: asked
@@ -93,10 +93,11 @@ Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticke
   `tests/test_precheck.py`).
 - **The check before a step is declared** (the owner's rule of 2026-12-05; `CLAUDE.md`, "Checked before the step, too";
   the last section of `docs/STATUS.md`): `precheck=` in `claw/tools.py`, as `readback=` is for after the step. Of the 19
-  tools that change something and have a field a model fills in, `type_text` and `fill_field` declare it. **The other 17
-  are on `tests/test_precheck.py`'s list `NOT_YET`**, each with what its check must hold; one comes off at a time, each
-  with a case that fails on the old code. `click_item` is the next: it holds its item against the step's `asked`, which a
-  model writes in a plan of its own, so it must hold it against the user's own request (`nvdatools.ownWords`) first.
+  tools that change something and have a field a model fills in, `type_text`, `fill_field` and `click_item` declare it.
+  **The other 16 are on `tests/test_precheck.py`'s list `NOT_YET`**, each with what its check must hold; one comes off at
+  a time, each with a case that fails on the old code. The agent says which fields code filled in from the user's own
+  words (`task.codeFilled`); a tool's check uses `nvdatools.modelWrote` and `ownWords` to know whether `asked` is the
+  user's or a model's. `press_keys` and `set_setting` are good next ones. The `click_item` check is in no build yet.
 - Not fixed on purpose, written in `docs/TESTPLAN.md`: the question to the model still gives the overlay's "edit field"
   marks as "Words read in it by plain code"; changing it changes what a model reads and needs measuring first.
 - `docs/STATUS.md` is long (about 6,900 lines) and its **head is stale** ("Updated 2026-11-23, version 1.22.0"). Its
@@ -164,7 +165,7 @@ Read each item's own text in `docs/TESTPLAN.md` for what to say or press; do not
 wikipedia.org requests again (one question for the second, and the page named after Enter), "type today's date into the
 search box" (the question must begin "The text to type is not in your own words"), then the click-test page, then the
 Gemma models in the models window (NVDA+Alt+M), then the open items below. Between his reports, take the next tool off
-`NOT_YET` (`click_item` first). The Gemma measurement (E2B and 26B A4B in Q4_K_M against Qwen3.5 2B and 9B, every set,
+`NOT_YET` (16 left). The Gemma measurement (E2B and 26B A4B in Q4_K_M against Qwen3.5 2B and 9B, every set,
 `tests/eval_all.py` from a frozen copy) only after his yes to the downloads; nothing about suggestions changes without
 his yes. Then the steps below.
 
@@ -215,16 +216,16 @@ Recommended: Claude Fable 5.2 (the owner's choice for the coming sessions), thin
 
 ```
 Read CLAUDE.md in full, then docs/WHERE-WE-ARE.md, then the last three sections of docs/STATUS.md. We are in the Phase 10
-walk-through inside NVDA. Do next, one at a time: (1) ask me whether to install the test build test-2026-12-05c (a
-pre-release on my GitHub; ask before you install anything in my NVDA), then walk me through it, one item at a time, and
+walk-through inside NVDA. Do next, one at a time: (1) ask me whether I installed the test build test-2026-12-05c and what
+it did (ask before you install anything in my NVDA), then walk me through it, one item at a time, and
 when I paste what VisionClaw said, tick the item in docs/TESTPLAN.md or fix it with a test that fails on the old code
 first: on wikipedia.org "type hello into the search box." and "type cats into the search box and search" (one question
 for the second, and the page named after Enter), "type today's date into the search box" (the question must say the
 model wrote the text), the click-test page tests/pages/click-test.html ("click the quiet button", "click the mouse only
 button"), the Gemma models in the models window, then the open items in docs/WHERE-WE-ARE.md (the Ask VisionClaw window
 is NVDA+Alt+C); (2) my rule of 2026-12-05, every step checked before and after it is done: take the next tool off the
-list NOT_YET in tests/test_precheck.py, one tool at a time, click_item first, each with a declared check before the step
-(precheck=) and a case that fails on the old code; (3) when I say yes to the downloads, measure Gemma 4 E2B and 26B A4B
+list NOT_YET in tests/test_precheck.py, one tool at a time (16 are left; press_keys and set_setting next), each with a
+declared check before the step (precheck=) and a case that fails on the old code; (3) when I say yes to the downloads, measure Gemma 4 E2B and 26B A4B
 in Q4_K_M against Qwen3.5 2B and 9B on every routing and answer set (tests/eval_all.py, from a frozen copy), and change
 nothing about suggestions without my yes. Run all tests before each commit, commit only your own files, push, and
 publish each test build as a pre-release (CLAUDE.md, Releasing, point 6). At the end, record where we are in

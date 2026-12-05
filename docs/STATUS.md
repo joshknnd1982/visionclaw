@@ -7332,5 +7332,13 @@ stand-in test, run once against the old `nvdatools.py`, failed at the first new 
 question). That run stops at its first failure, so the later new cases were not each shown to fail there; read against
 the old code, each would have. `python tests/run_all.py` passed with all of it: 115 test files (the 114, and `test_precheck.py`).
 
-**Not done.** The 17 tools on the list. No measurement with a real model: the questions a model is asked did not change,
+**Later the same evening: `click_item` declares `WORDS`** (16 left on the list). The agent now says which fields code
+filled in from the user's own words (`task.codeFilled`, `claw/agent.py`), which replaces the comparison of `asked` with
+the request's text. In a plan a model wrote itself, `click_item` uses the one item the request names whatever the model
+wrote, and asks before it clicks an item the request does not name ("Your request does not name ...; the model chose
+it. Use it anyway?"), whatever the settings say; in a recipe it is as it was. Cases in `tests/test_foundation.py` (the
+agent's signal) and `tests/test_nvda_stub.py` (asked and refused, the named item used, a recipe unchanged); the first
+failed on the old code, the stand-in cases were not run against the old code. Not in `test-2026-12-05c`.
+
+**Not done.** The 16 tools on the list. No measurement with a real model: the questions a model is asked did not change,
 but what happens after its answer did, for typing only. Nothing inside NVDA.
