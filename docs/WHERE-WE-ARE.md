@@ -7,17 +7,22 @@ over four connections at once, the update check logged; finding 62), and at 10:3
 `press_keys` and `set_setting` checks ended; the owner's model download was found finished and whole; see "Checked on
 2026-12-06 at 10:30" below), and at 11:15 (Qwen4 35B A3B built in and in `models.json`; `run_command` and `open_thing`
 declare their check before the step; `test-2026-12-06c` published and **not installed**; the owner reported nothing; see
-"Checked on 2026-12-06 at 11:15" below). **Read this after `CLAUDE.md`, before anything else.** It exists so
+"Checked on 2026-12-06 at 11:15" below), and at 12:35 (**1.23.5 released and installed** by the session "Llama.cpp
+command-line optimization": the engine's options measured and chosen by the computer; see "Checked on 2026-12-06 at
+12:35" below). **Read this after `CLAUDE.md`, before anything else.** It exists so
 that a new session, with no memory of the old ones, knows which phase and session we are in and what to do first.
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
 ## In one paragraph
 
-VisionClaw (NVDA add-on, owner Josh Kennedy, GitHub `joshknnd1982/visionclaw`) is at **version 1.23.4** (released 2026-12-06 at the owner's
-word, tag `v1.23.4`, commit `6a1c9fa`, GitHub "Latest", **installed in the owner's NVDA**: VisionClaw's log says "VisionClaw
-1.23.4 started" at 10:22:21 with the engine that came with it, llama.cpp b13030, and NVDA's log has no error of
-VisionClaw's). 1.23.4 adds downloads over four connections at once and a logged update check (`docs/STATUS.md`, last
+VisionClaw (NVDA add-on, owner Josh Kennedy, GitHub `joshknnd1982/visionclaw`) is at **version 1.23.5** (released 2026-12-06
+at about 12:30 at the owner's word, tag `v1.23.5`, commit `cb5579a`, GitHub "Latest", **installed in the owner's NVDA**:
+VisionClaw's log says "VisionClaw 1.23.5 started" at 12:29:07 in NVDA 2026.3.2, and NVDA's log has no error of
+VisionClaw's). 1.23.5 holds everything of 1.23.4, the checks before the step of `run_command` and `open_thing`, Qwen4 35B
+A3B built in, and the engine's start options measured and chosen by the computer (`docs/STATUS.md`, last section; the rule
+in `CLAUDE.md` under the engine rule, "How the engine is started is plain code's"). 1.23.4 (tag `v1.23.4`, commit
+`6a1c9fa`) adds downloads over four connections at once and a logged update check (`docs/STATUS.md`, last
 section). Before it, 1.23.3 was released the same day (tag `v1.23.3`, commit `1567119`, GitHub "Latest"): everything since 1.23.2 (the test builds
 of 2026-12-04 to 2026-12-06) and the engine llama.cpp b13030 (it carried 11435). VisionClaw's own update check, run on
 GitHub's real list, offers it to a user of 1.23.2 with its "What is new". `docs/STATUS.md`, section "Release 1.23.3", says
@@ -37,7 +42,27 @@ must never be called complete while they are open.
 Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticked), 4.2, 5.2, 5.3, 6.1 (CUDA),
 6.3 (SmallClaw bridge), 6.4 (translations, store submission).
 
-## Checked on 2026-12-06 at 11:15 (the newest facts; where a line further down disagrees, this section wins)
+## Checked on 2026-12-06 at 12:35 (the newest facts; where a line further down disagrees, this section wins)
+
+- **1.23.5 is released and installed.** Tag `v1.23.5` on commit `cb5579a` (`main` equal to `origin/main`), GitHub release
+  "VisionClaw 1.23.5", Latest, with `VisionClaw-1.23.5.nvda-addon` and `VisionClaw.nvda-addon` (SHA-256
+  6301808c3db1e2f90572cee824f8d0c4b7e57299494ce10794b11768a44e69ca). Built from `ad7dc58` plus the engine session's files
+  only; `python tests/run_all.py`: 117 test files pass. The owner installed it through NVDA's own question; VisionClaw
+  1.23.5 started at 12:29:07. No request has been run on it yet.
+- **What is new in it** (the engine session; `docs/STATUS.md`, last section): the engine always runs below normal priority;
+  no warm-up of its own (`--no-warmup`, where the engine's record names it); where the processor computes, threads from
+  Windows' facts about the processor (`claw/processor.py`): reading with every logical processor but two, writing with the
+  performance cores of a hybrid processor; the models window says the wait before the first word of a long request, and a
+  model that would wait over a minute is asked about. Gemini's other options were measured and left out. Measured on the
+  owner's computer with Qwen3.5 9B abliterated and Qwen4 35B A3B (16.1 words a second, about 11 s before the first word of
+  a long request); not measured: a hybrid processor, a built-in graphics chip, the smallest models, Qwen4's answers.
+- **Qwen4 35B A3B Q4_K_M is on the owner's disk** (`data\models\qwen4-35b-a3b`, 34.6 GB, checked), downloaded at his word;
+  the models window should list it as on this computer. The chosen model is still Qwen3.5 9B abliterated.
+- **The split of files with the engine session has ended**: its release is out. The walk-through session goes on with the
+  owner on 1.23.5 (the model answering, Look for newer models, then `run_command` and `open_thing`), and may edit any
+  file again; tell the other session first if it is still working.
+
+## Checked on 2026-12-06 at 11:15 (older than the section above; where they disagree, the section above wins)
 
 - Git: `main` equal to `origin/main` after this session's commits (`43c9209`, and the one after it that holds this file).
   `python tests/run_all.py` passed with everything in: 116 test files.
