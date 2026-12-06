@@ -1408,7 +1408,9 @@ that was not run is listed as not run, with why. Models: Qwen3.5 9B for both job
       stopped is not known. Each step is now written to VisionClaw's log (1.23.4); run again.)
 - [ ] A model downloads over four connections at once (1.23.4), goes on after a stop and is checked. (Not run inside
       NVDA; tested against a local server, tests/test_download.py. The owner found a model download very slow on
-      2026-12-06.)
+      2026-12-06. Read from the disk that day at 10:30, on 1.23.4: the stopped download of Qwen3.5 9B abliterated
+      Q4_K_M and its projector had gone on and finished by 10:24:33, both files with the catalog's size and SHA-256.
+      Not ticked: it was not timed, and the owner has not said what the models window told him.)
 - [ ] Every generation of Gemma: "Look for newer models" says in its question that it looks for Qwen and Gemma models
       in five lists; today it adds no Gemma model (none newer than the built-in Gemma 4 exists) and names Gemma 4 12B and
       31B, and their abliterated twins, among the larger models. (Not run inside NVDA; built 2026-12-06, tested with a

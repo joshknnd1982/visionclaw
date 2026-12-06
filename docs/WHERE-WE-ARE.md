@@ -3,7 +3,9 @@
 Written 2026-12-03 by the session that made it; brought up to date on 2026-12-05 at night (`press_keys` and `set_setting` declare their check before the step; `test-2026-12-05e` is installed in the owner's NVDA, nothing run on it yet) and on 2026-12-06 at about 09:30 (every generation of Qwen looked for; `test-2026-12-06a` is **installed** in the owner's NVDA and started; the owner removed his downloaded Qwen models on purpose; see "Qwen 4 and later" below), and on 2026-12-06 at about
 10:00 (Qwen4 35B A3B found inside NVDA; every generation of Gemma looked for; finding 61; `test-2026-12-06b` installed;
 the owner asked for a real release), and at about 10:00 the same day (**1.23.3 released**), and at 10:25 (**1.23.4 released** and installed: downloads
-over four connections at once, the update check logged; finding 62). **Read this after `CLAUDE.md`, before anything else.** It exists so
+over four connections at once, the update check logged; finding 62), and at 10:30 (the session that made the
+`press_keys` and `set_setting` checks ended; the owner's model download was found finished and whole; see "Checked on
+2026-12-06 at 10:30" below). **Read this after `CLAUDE.md`, before anything else.** It exists so
 that a new session, with no memory of the old ones, knows which phase and session we are in and what to do first.
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
@@ -17,8 +19,7 @@ VisionClaw's). 1.23.4 adds downloads over four connections at once and a logged 
 section). Before it, 1.23.3 was released the same day (tag `v1.23.3`, commit `1567119`, GitHub "Latest"): everything since 1.23.2 (the test builds
 of 2026-12-04 to 2026-12-06) and the engine llama.cpp b13030 (it carried 11435). VisionClaw's own update check, run on
 GitHub's real list, offers it to a user of 1.23.2 with its "What is new". `docs/STATUS.md`, section "Release 1.23.3", says
-how it was made and tested. **1.23.3 is not installed in the owner's NVDA**: `test-2026-12-06b` is (version 1.23.2), until
-he installs 1.23.3 (NVDA+Alt+U, or with the file, after his yes). The big plan in `docs/skillschain.md` has Phases 0 to 9 done and built; the
+how it was made and tested. 1.23.4 took its place the same day and is the build installed. The big plan in `docs/skillschain.md` has Phases 0 to 9 done and built; the
 last one, **Phase 10 ("inside NVDA with the owner, then the release"), is half done**: the release part was made early,
 at the owner's word, as 1.23.0 to 1.23.2, while the walk-through inside NVDA is still going and has open and failed
 items. **We are in the Phase 10 walk-through session, continuing.** Phase 10 is called 7.10 in `CLAUDE.md`, and the
@@ -34,7 +35,31 @@ must never be called complete while they are open.
 Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticked), 4.2, 5.2, 5.3, 6.1 (CUDA),
 6.3 (SmallClaw bridge), 6.4 (translations, store submission).
 
-## What is true now (checked 2026-12-05)
+## Checked on 2026-12-06 at 10:30 (the newest facts; where a line further down disagrees, this section wins)
+
+- Git: `main` equal to `origin/main`, nothing uncommitted, no other Claude session running on this computer.
+- **1.23.4 is the build installed** (its manifest says so). Every test build named below (`-04b` to `-06b`) was replaced
+  by it, and everything they held is in it: the installed `nvdatools.py` has `keysNote` and `valueChecked`, the checks
+  before the step of `press_keys` and `set_setting`. **No test build needs to be installed for the open items.**
+- **A model is on the disk again**: Qwen3.5 9B abliterated Q4_K_M (5,627,045,248 bytes, finished at 10:24:19) and its
+  projector (918,166,016 bytes, 10:24:33), in `data\models\qwen3.5-9b-abliterated` of the installed add-on. Both have the
+  catalog's size and SHA-256 (computed here with sha256sum). So the download that the install of 1.23.4 stopped went on
+  and ended within about two minutes of NVDA's start at 10:22:21; that is far faster than the 1.7 MB a second before,
+  but **it was not timed, VisionClaw's log has no line about it, and the owner has not said what he heard**. The
+  download item of `docs/TESTPLAN.md` is therefore not ticked: ask him what the models window said.
+- `nvda.ini` as last saved still names no vision and no coder model (`visionModel = ""`, `coderModel = ""`), with
+  `modelPick = auto` ("VisionClaw picks") and `hardModel = none`. NVDA may not have saved since; ask him whether the
+  models window shows the model as chosen, and whether a request gets an answer, before anything else is run.
+- **What the session that ended at 10:30 did** (it began on 2026-12-05): `press_keys` (`PLACE`) and `set_setting`
+  (`WORDS`) declare their check before the step (commits `916a251`, `1308810`; the two sections of `docs/STATUS.md`
+  headed "... declares its check before the step (2026-12-05, night)"); 14 tools are left on `NOT_YET`, `run_command`
+  and `open_thing` next; `test-2026-12-05e` built, published and installed. **Nothing of those two checks has run
+  inside NVDA or with a real model.** The owner did not report on any item in that session: not "type today's date into
+  the search box", not the click-test page, not the Gemma models in the models window, not "copy this" and "close
+  this". No line of `docs/TESTPLAN.md` was ticked. The Gemma measurement was not started: he has not said yes to the
+  downloads.
+
+## What was true on 2026-12-05 (older; test builds and findings)
 
 - Git: branch `main`, equal to `origin/main`. The walk-through's fixes are **committed and pushed**: `e76a8b1`
   ("Walk-through inside NVDA: findings 55 to 59, and the Pinball Star wording") and, after it, finding 60 (see
@@ -239,23 +264,21 @@ no model on the disk: it only reads the lists.
 ## What the next session does, in this order
 
 **First, before everything below**: 1.23.4 is installed. (a) The owner's download of Qwen3.5 9B abliterated Q4_K_M was
-stopped by the install with 1.43 GB of it kept (about 1.7 MB a second over one connection, 09:46 to 10:00): ask him to
-press Download in the models window again; it goes on from there over four connections. Ask how fast it is now, and read
-the file's growth from here to measure it; record it in `docs/STATUS.md` and tick the download item of `docs/TESTPLAN.md`.
+stopped by the install with 1.43 GB of it kept (about 1.7 MB a second over one connection, 09:46 to 10:00). **Found
+finished and whole at 10:30** (see "Checked on 2026-12-06 at 10:30"): ask him what the models window said while it
+downloaded and whether the model is now chosen there; record it in `docs/STATUS.md` and tick the download item of
+`docs/TESTPLAN.md` only on what he reports. Then one plain request ("what time is it") to see that the model answers.
 (b) Finding 62 (the update offered by NVDA+Alt+U brought up no install question) cannot be run again until a version
 newer than 1.23.4 is released; then VisionClaw's log says where it stops. Then, on the build installed (see "Qwen 4 and later"): ask the owner to open the models window (NVDA+Alt+M), press Look for
 newer models (Alt+N) and tell you what the question and the window say. Expected: the question names "new Qwen and Gemma
 models of every generation" and 5 lists; no new Qwen or Gemma model; Gemma 4 12B and 31B and their abliterated twins among
-the larger models named. Record it in `docs/STATUS.md` and tick the Gemma item of `docs/TESTPLAN.md`. Then ask which model
-and quant he wants downloaded (he removed his on purpose; offered on 2026-12-06: Qwen3.5 9B Q4_K_M, about 6 GB, the most
-measured; Qwen3.5 35B A3B, about 22 GB, suggested on his computer; Qwen4 35B A3B, about 35 GB, more than his memory and
-card together, never tried); a download only on his yes. Then the older items below.
+the larger models named. Record it in `docs/STATUS.md` and tick the Gemma item of `docs/TESTPLAN.md`. He has since downloaded Qwen3.5 9B abliterated Q4_K_M himself; another model only if he asks for one, and a download
+only on his yes. Then the older items below.
 
-**Then**: ask the owner what `test-2026-12-05d` did (it was installed before `-06a`, see above). On it: "type today's date into the search box" on wikipedia.org (the question must begin
+**Then**, all on 1.23.4, which holds everything the test builds held (no install needed): "type today's date into the search box" on wikipedia.org (the question must begin
 "Today's date is taken from this computer's clock, not from the model", and the date typed is today's, written out);
 then the click-test page, then the Gemma models in the models window (NVDA+Alt+M; he was asked for
-both on 2026-12-05 and had not reported), then the open items below. `test-2026-12-05e` is ready to install after his
-yes; on it also: in Notepad with text selected, "copy this" (the usual question, then Control+C) and "close this" (a
+both on 2026-12-05 and had not reported), then the open items below. Also, in Notepad with text selected, "copy this" (the usual question, then Control+C) and "close this" (a
 question that begins "Your request does not name" and names the key the model chose; answer no). Between his reports,
 take the next tool off `NOT_YET` (14 left; `run_command` and `open_thing` next). The Gemma measurement (E2B and 26B A4B in Q4_K_M against Qwen3.5 2B and 9B, every set,
 `tests/eval_all.py` from a frozen copy) only after his yes to the downloads; nothing about suggestions changes without
@@ -310,12 +333,13 @@ Recommended: Claude Fable 5.2 (the owner's choice for the coming sessions), thin
 
 ```
 Read CLAUDE.md in full, then docs/WHERE-WE-ARE.md, then the last three sections of docs/STATUS.md. We are in the Phase 10
-walk-through inside NVDA. VisionClaw 1.23.4 is released and installed in my NVDA; I removed my downloaded
-models on purpose, so do not look for them. Do next, one at a time: (1) walk me through resuming my model download and
-measure how fast it is now; (2) walk me through "Look for newer models" (NVDA+Alt+M, Alt+N): the question must name Qwen and
-Gemma and 5 lists, and Gemma 4 12B and 31B are named as larger; record it in docs/STATUS.md and docs/TESTPLAN.md, or fix it
-with a test that fails on the old code first; then ask me which model and quant to download, and download nothing without
-my yes; (3) ask before you install anything else in my NVDA, then walk me through the older open items one at a time: on
+walk-through inside NVDA. VisionClaw 1.23.4 is released and installed in my NVDA, and Qwen3.5 9B abliterated Q4_K_M
+is downloaded again. Do next, one at a time: (1) ask me what the models window said while that model downloaded and
+whether it is chosen now, then have me ask VisionClaw one plain question to see that the model answers; (2) walk me
+through "Look for newer models" (NVDA+Alt+M, Alt+N): the question must name Qwen and Gemma and 5 lists, and Gemma 4 12B
+and 31B are named as larger; record it in docs/STATUS.md and docs/TESTPLAN.md, or fix it with a test that fails on the old
+code first; download nothing without my yes; (3) ask before you install anything in my NVDA (nothing needs installing:
+1.23.4 holds every test build's changes), then walk me through the older open items one at a time: on
 wikipedia.org "type today's date into the search box" (the question must say the date is taken from this computer's
 clock), the click-test page tests/pages/click-test.html ("click the quiet button", "click the mouse only button"), the
 Gemma models in the models window, in Notepad "copy this" and "close this" (keys the model chose must be asked about), then
