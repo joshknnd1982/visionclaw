@@ -3110,17 +3110,22 @@ def build(plugin):
 		changes=True, title="Removing the program's own settings", readback=STATE)
 
 	# Commands.
-	def findCommand(task, words):
-		known = onMain(_commands)
-		task.commands = known
-		# The commands NVDA lists come first; those without a description are looked at only when none of
-		# the listed ones fits, so that an unnamed script never pushes a described command aside.
+	def commandsFor(known, words):
+		"""The commands plain code finds for these words, best first. The commands NVDA lists come first; those without
+		a description are looked at only when none of the listed ones fits, so that an unnamed script never pushes a
+		described command aside."""
 		found = []
 		for documented in (True, False):
 			pool = [c for c in known if c.documented == documented]
 			found = [pool[i] for i in commands.find(words, [(c.scriptName, c.description, c.category) for c in pool], MAX_FOUND)]
 			if found:
 				break
+		return found
+
+	def findCommand(task, words):
+		known = onMain(_commands)
+		task.commands = known
+		found = commandsFor(known, words)
 		debuglog.log("command", f"Looked among {len(known)} commands for \"{words}\": found {[c.id for c in found]}")
 		if not found:
 			raise ToolError("No NVDA command matches those words. Use the words of the request that say what the command does.")
@@ -3136,13 +3141,23 @@ def build(plugin):
 		if index is None:
 			raise ToolError(f"There is no command with the id {command}. Copy an id exactly from find_command.")
 		chosen = known[index]
+		# Checked before the step (the owner's rule of 2026-12-05): the command is a field a model fills in, so it is held
+		# against the user's own words (commandNote). In a plan a model wrote itself, what the model wrote for "asked" is
+		# put aside and the request is what counts, also for how often the key is pressed.
+		words = ownWords(task, asked)
+		note = commandNote(task, chosen, known, words)
 		risk = _RISKY_COMMANDS.get(chosen.scriptName)
 		if risk:
 			# Translators: Asked before an NVDA command that can silence or close NVDA. {command} is the command.
-			mustAgree(f"{risk} " + _("Run the command: {command}?").format(command=chosen.description or chosen.id))
+			question = f"{risk} " + _("Run the command: {command}?").format(command=chosen.description or chosen.id)
+			mustAgree(f"{note} {question}" if note else question)
+		elif note:
+			# A command the model chose is asked about whatever the settings say, and the question says so.
+			# Translators: The end of the question before an NVDA command is run that the user's request does not name.
+			mustAgree(f"{note} " + _("Run it?"))
 		# Many commands do something else on a second or third press: the time once, the date twice. What the
 		# user asked for decides how often, read from the command's own description by plain code.
-		wanted = commands.presses(asked or task.request, chosen.scriptName, chosen.description)
+		wanted = commands.presses(words, chosen.scriptName, chosen.description)
 		# Where the user is before the command, to look again where NVDA says nothing (claw/readback.py).
 		from . import gototools
 		before = _safe(lambda: onMain(gototools.spot, False), {}) or {}
@@ -3163,10 +3178,30 @@ def build(plugin):
 		joined = f"{ran}, and a" + looked[1:] if looked.startswith("Afterwards NVDA reports the same") else f"{ran}. {looked}"
 		return f"{joined}{keys}"
 
+	def commandNote(task, chosen, known, words):
+		"""Checked before the step: the command is a field a model fills in, so it is held against the user's own words.
+		"" where nothing says which fields code filled in (a tool called without the agent: as before), where code filled
+		the command in, or where the plain code that finds commands for find_command finds this one for the user's own
+		words: the step's own part of the request, or the request as it was understood, as it was said, or as it was
+		before a follow-up was written out. Else the sentence that says the model chose it, for a question that is asked
+		whatever the settings say. Never refused: a command is asked for in many wordings."""
+		filled = getattr(task, "codeFilled", None)
+		if filled is None or "command" in filled:
+			return ""
+		said = [words] + ([str(getattr(task, name, "") or "") for name in ("request", "said", "original")] if modelWrote(task) else [])
+		for own in dict.fromkeys(one for one in said if one.strip()):
+			if any(c.id == chosen.id for c in commandsFor(known, own)):
+				return ""
+		debuglog.log("verify", f"The user's own words do not name the command {chosen.id}: asked about, whatever the settings say.")
+		# Translators: Said at the start of the question before an NVDA command is run that the user's request does not name. {command} is what the command does.
+		return _("Your request does not name the NVDA command \"{command}\"; the model chose it.").format(
+			command=(chosen.description or chosen.id).rstrip("."))
+
 	add("run_command", "run one NVDA command for the user", runCommand, {
 		"command": text("the id of the command, copied from find_command", maxLength=60),
 		"asked": text("what the user asked for, in their own words", maxLength=300, auto=True),
-	}, changes=True, before="find_command", title="Running the command", readback=STATE)
+		# Before the step: the command held against the user's own words (commandNote); one they do not name is asked about.
+	}, changes=True, before="find_command", title="Running the command", readback=STATE, precheck=WORDS)
 
 	# Learning about NVDA.
 	def searchHelp(task, words):

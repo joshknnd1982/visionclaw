@@ -282,9 +282,18 @@ keyboard and speech alone.
     (`tests/test_moremodels.py`: Qwen 4's split quants in folders, a dense Qwen 5 with its projector, a quant with a part
     missing, a dense model too large); nothing went online in the tests, nothing was downloaded, and none of it has run
     inside NVDA. The owner's engine b13019 knows `qwen4exp` (read in its llama.dll); the one that comes with VisionClaw
-    (build 11435) does not, so on a computer without a newer engine Qwen4 35B A3B is said to need one. Not built: a
-    built-in catalog entry for Qwen4 35B A3B (a session that brings `CATALOG` up to date adds it, with its abliterated
-    twin where one exists in both quants, and `models.json`).
+    (build 11435) does not, so on a computer without a newer engine Qwen4 35B A3B is said to need one.
+  - **Qwen4 35B A3B is built in since 2026-12-06** (`catalog._QWEN4_35B`; in `models.json` with `PARTS_VERSION`, 1.23.3,
+    as the version it needs: an older VisionClaw cannot read a model in parts and leaves it out). Read on Hugging Face's
+    API that day: it is the only Qwen 4 model, no small dense one exists, and huihui-ai has published no abliteration
+    of it, so it has no twin (`tests/test_moremodels.py`, `NO_TWIN`; add the twin when one exists in both quants). Its file
+    holds 56,376,690,560 parameters in all, more than the 35B of its name: `totalB` is what the file holds, and the
+    window says "56.4B in all, 3B at a time" (3B is its makers' word). Never suggested: not measured. `qwen4exp` is in
+    `ENGINE_ARCHITECTURES` since that day, read in the llama.dll of b13030, the engine that comes with VisionClaw since
+    1.23.3; the test holds the list against the llama.dll in `addon/engine` where one is there. Also found that day and
+    left out: Qwen3.8 27B (dense, above 9B), Qwen3.8 Flash Next (177 billion parameters, not under Apache 2.0),
+    Qwen3.8 2.4T A95B, Qwen AgentWorld 35B A3B (no Qwen<number> name; the owner decides), and Unsloth's MTP variants.
+    Nothing of it was downloaded or run.
 - **The engine is llama.cpp's server, kept up to date only when the user asks, tested before it is used, and in sync
   with everything that reads it** (`claw/engines.py`, `claw/ffmpeg.py`, `engineupdate.py`; the ninth and tenth
   exceptions under "Local only"). What follows from the owner's words of 2026-11-23:
@@ -437,7 +446,9 @@ keyboard and speech alone.
     its check must hold, and for one on the list that declares something: the list only shrinks, one tool at a time, each
     with a case that fails on the old code. **Never add a tool to `NOT_YET`**: a new tool declares its check from the
     start; and never declare a kind for a tool that does not check in every branch. Declared so far: `type_text`,
-    `fill_field` and `press_keys` (`PLACE`), `click_item` and `set_setting` (`WORDS`); 14 are on `NOT_YET`. What their
+    `fill_field` and `press_keys` (`PLACE`), `click_item`, `set_setting`, `run_command` and `open_thing` (`WORDS`); 12 are
+    on `NOT_YET`.
+    What their
     checks hold:
     - **The user's own words are the user's request, never what a model wrote** (`nvdatools.ownWords`, `modelWrote`): in a
       plan a model wrote itself the model fills in `asked` too. The agent says which fields code filled in from the user's
@@ -490,6 +501,23 @@ keyboard and speech alone.
       the user's where the words hold that very number or the direction it goes in from what it is now; a choice where
       the words hold its name. Any other value is the model's: the question begins "Your request does not say ...; the
       model chose it." and is asked whatever the settings say; never refused. Called without the agent, it is as it was.
+    - **An NVDA command a model chose is held against the user's own words, by the plain code that finds commands**
+      (`run_command`, 2026-12-06; `nvdatools.commandNote`, `commandsFor`). In a plan a model wrote itself, what the model
+      wrote for `asked` is put aside: the request (as understood, as said, as it was before a follow-up) is what the
+      command is held against and what says how often its key is pressed (`commands.presses`). The command is the user's
+      where `commands.find` finds it for those words, as `find_command` does. Any other command is the model's choice: the
+      question begins "Your request does not name the NVDA command ...; the model chose it." and is asked whatever the
+      settings say, in one question with the warning of a command that can silence or close NVDA; never refused. A command
+      the words name runs without a question, as before, and called without the agent it is as it was. Not checked:
+      where the command acts (the focus, the navigator object, browse mode).
+    - **A thing to open that a model chose is held against the user's own words** (`open_thing`, 2026-12-06;
+      `computertools.thingChecked`). In a recipe, code finds the things from the step's own words and fills in `asked`:
+      the model chooses among what those words found, as before. In a plan a model wrote itself, the model writes the
+      words things are found by and `asked` too, so the request is what counts: the one found thing it names word for
+      word (`computer.find`, sure) is opened whatever the model chose; a thing its words find is the user's; any other is
+      the model's choice, asked about whatever the settings say in a question that begins "Your request does not name
+      ...; the model chose it."; never refused. Called without the agent, it is as it was. What may be opened is still
+      only what `find_thing` found on this computer.
     Until a tool comes off `NOT_YET`, the rule "Where VisionClaw acts is read from the running NVDA and checked right
     before it acts" says which tools check first. Tested with plain Python and stand-ins; not run inside NVDA.
   - **A field that already holds text is asked about every time, and the read-back of a field is exact**

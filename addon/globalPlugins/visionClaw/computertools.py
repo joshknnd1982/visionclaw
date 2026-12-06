@@ -37,7 +37,7 @@ from . import ocr
 from .claw import computer, debuglog, policy, prompts, readback, scrolling
 from .claw.catalog import VISION
 from .claw.llm import uncut
-from .claw.tools import FILE, STATE, VERBATIM, ToolError, notPossible
+from .claw.tools import FILE, STATE, VERBATIM, WORDS, ToolError, notPossible
 from .engine import prepareImage
 
 addonHandler.initTranslation()
@@ -816,6 +816,35 @@ def register(add, plugin, text, onMain, confirm, mustAgree, Refused, screen):
 		findThing, {"words": text("the name of what is to be opened, as the user said it", maxLength=120, auto=computer.wanted)},
 		looks=True, title="Finding what to open")
 
+	def thingChecked(task, item, found, asked):
+		"""Checked before the step (the owner's rule of 2026-12-05): the thing to open is a field a model fills in, so it
+		is held against the user's own words. Gives (the thing to open, a sentence for the question or "").
+		Nothing says which fields code filled in (a tool called without the agent), or code filled the thing in: as before.
+		In a recipe, code found the things from the step's own words and filled in "asked": the model chose among what
+		those words found, as before. In a plan a model wrote itself the model writes the words things are found by, and
+		"asked" too, so the request is what counts, as it was understood, as it was said, and as it was before a follow-up
+		was written out: the one found thing it names word for word (computer.find, sure) is opened whatever the model
+		chose; a thing its words find is the user's; any other is the model's choice, and the sentence says so, for a
+		question that is asked whatever the settings say. Never refused: the user may have meant it."""
+		filled = getattr(task, "codeFilled", None)
+		if filled is None or "thing" in filled or "asked" in filled:
+			return item, ""
+		named = False
+		said = [str(getattr(task, name, "") or "") for name in ("request", "said", "original")]
+		for own in dict.fromkeys(one for one in said if one.strip()):
+			kept, sure = computer.find(computer.wanted(own), found)
+			if sure:
+				if kept[0] is not item:
+					debuglog.log("verify", f"The request names {kept[0]['name']} word for word: it is opened, not {item['name']}, "
+						"which the model chose.")
+				return kept[0], ""
+			named = named or any(one is item for one in kept)
+		if named:
+			return item, ""
+		debuglog.log("verify", f"The user's own words do not name {item['name']}: asked about, whatever the settings say.")
+		# Translators: Said at the start of the question before something is opened that the user's request does not name. {name} is its name.
+		return item, _("Your request does not name {name}; the model chose it.").format(name=item["name"])
+
 	def openThing(task, thing, asked):
 		found = getattr(task, "things", None)
 		if not found:
@@ -825,8 +854,15 @@ def register(add, plugin, text, onMain, confirm, mustAgree, Refused, screen):
 			item = found[0]
 		if item is None:
 			raise ToolError(f"There is no thing with the id {thing}. Copy an id exactly from find_thing.")
+		# Before the step: the thing a model chose is held against the user's own words (thingChecked).
+		item, note = thingChecked(task, item, found, asked)
 		# Translators: Asked before VisionClaw opens a program, folder or file. {name} is its name, {kind} what it is.
-		confirm(_("Open {name}, {kind}?").format(name=item["name"], kind=item["kind"]))
+		question = _("Open {name}, {kind}?").format(name=item["name"], kind=item["kind"])
+		if note:
+			# A thing the model chose is asked about whatever the settings say, and the question says so.
+			mustAgree(f"{note} {question}")
+		else:
+			confirm(question)
 		before = _safe(lambda: onMain(frontNow))
 		try:
 			shellOpen(item["target"])
@@ -845,7 +881,8 @@ def register(add, plugin, text, onMain, confirm, mustAgree, Refused, screen):
 		openThing, {
 			"thing": text("the id of the thing to open, from find_thing", maxLength=120),
 			"asked": text("what the user asked for, in their own words", maxLength=300, auto=True),
-		}, changes=True, before="find_thing", title="Opening it", tell=VERBATIM, readback=STATE)
+			# Before the step: the thing held against the user's own words (thingChecked); one they do not name is asked about.
+		}, changes=True, before="find_thing", title="Opening it", tell=VERBATIM, readback=STATE, precheck=WORDS)
 
 	# A part of Windows itself: the Start menu, search, the taskbar, the notification area and the rest. Opening
 	# one changes nothing and is closed with Escape, so nothing is asked.

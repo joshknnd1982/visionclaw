@@ -31,7 +31,9 @@ assert len(ids) == len(set(ids))
 for entry in catalog.CATALOG:
 	assert entry["role"] in (VISION, CODER) and entry["files"]
 	kinds = [f["kind"] for f in entry["files"]]
-	assert kinds.count("model") == 1 and (entry["role"] == CODER or kinds.count("mmproj") == 1), entry["id"]
+	# One model file, or every part of one model in order (Qwen4 35B A3B, 2026-12-06), and a vision model's one projector.
+	assert catalog._wholeModel([f["name"] for f in entry["files"] if f["kind"] == "model"]), entry["id"]
+	assert kinds.count("mmproj") == (1 if entry["role"] == VISION else 0), entry["id"]
 	for f in entry["files"]:
 		assert f["url"].startswith("https://huggingface.co/") and "/resolve/" in f["url"] and "/main/" not in f["url"]
 		assert len(f["sha256"]) == 64 and f["size"] > 100 * 2 ** 20
@@ -53,6 +55,8 @@ assert [e["id"] for e in catalog.models(catalog.CATALOG) if e["role"] == VISION]
 	"qwen3.5-0.8b", "qwen3.5-0.8b-abliterated", "qwen3.5-2b", "qwen3.5-2b-abliterated", "qwen3.5-4b",
 	"qwen3.5-4b-abliterated", "qwen3.5-9b", "qwen3.5-9b-abliterated", "qwen3-vl-30b-a3b", "qwen3-vl-30b-a3b-abliterated",
 	"qwen3.5-35b-a3b", "qwen3.5-35b-a3b-abliterated", "qwen3.6-35b-a3b", "qwen3.6-35b-a3b-abliterated",
+	# Qwen4 35B A3B (2026-12-06), which has no abliterated twin yet.
+	"qwen4-35b-a3b",
 	# Gemma 4 by Google (the owner, 2026-12-04), after the Qwen models; tests/test_moremodels.py checks them in full.
 	"gemma-4-e2b", "gemma-4-e2b-abliterated", "gemma-4-e4b", "gemma-4-e4b-abliterated", "gemma-4-26b-a4b",
 	"gemma-4-26b-a4b-abliterated"]
@@ -176,8 +180,9 @@ finally:
 
 assert catalog.QUANTS == ("Q4_K_M", "Q6_K") and catalog.DEFAULT_QUANT == "Q4_K_M"
 fours = [e for e in catalog.CATALOG if catalog.quantOf(e) == catalog.Q4]
-# 32 Q4_K_M entries of Qwen models and 12 of Gemma 4 (the owner, 2026-12-04), each with its Q6_K.
-assert len(fours) == 44 and len(catalog.CATALOG) == 88
+# 34 Q4_K_M entries of Qwen models (two of Qwen4 35B A3B since 2026-12-06) and 12 of Gemma 4 (the owner, 2026-12-04),
+# each with its Q6_K.
+assert len(fours) == 46 and len(catalog.CATALOG) == 92
 assert len([e for e in fours if standard(e)]) == 10
 for four in fours:
 	six = catalog.variant(catalog.CATALOG, four, catalog.Q6)
@@ -187,7 +192,9 @@ for four in fours:
 	assert (six["role"], six["dir"], six["source"], six["thinking"], six["maxContext"], six.get("suggest", True)) == (
 		four["role"], four["dir"], four["source"], four["thinking"], four["maxContext"], four.get("suggest", True))
 	fourModel, sixModel = (next(f for f in e["files"] if f["kind"] == "model") for e in (four, six))
-	assert sixModel["url"].rsplit("/", 1)[0] == fourModel["url"].rsplit("/", 1)[0], four["id"]
+	# The same repository at the same revision; a quant may be kept in a folder of its own there (Qwen4 35B A3B).
+	pinnedAt = lambda f: f["url"].split("/resolve/")[0] + "@" + f["url"].split("/resolve/")[1].split("/")[0]  # noqa: E731
+	assert pinnedAt(sixModel) == pinnedAt(fourModel) and len(pinnedAt(fourModel).split("@")[1]) == 40, four["id"]
 	assert catalog._namesQuant(sixModel["name"], "Q6_K") and sixModel["size"] > fourModel["size"]
 	assert [f for f in six["files"] if f["kind"] == "mmproj"] == [f for f in four["files"] if f["kind"] == "mmproj"]
 	assert six["memoryGb"] > four["memoryGb"]
@@ -310,8 +317,13 @@ assert published["updated"] == catalog.LIST_UPDATED and catalog.LIST_URL.startsw
 	"https://raw.githubusercontent.com/joshknnd1982/visionclaw/main/")
 # A VisionClaw that has every model of the list built in is offered nothing new by it.
 assert catalog.readList(published, "0.4.0") == ([], 0, 0, catalog.LIST_UPDATED)
-# An older VisionClaw is told that the mixture-of-experts and abliterated models need a newer one.
-assert all(m.get("minVersion") == catalog.MOE_VERSION for m in published["models"] if m.get("moe") or m.get("abliterated"))
+# An older VisionClaw is told that the mixture-of-experts and abliterated models need a newer one; a model in parts
+# (Qwen4 35B A3B, 2026-12-06) needs the VisionClaw that reads parts.
+inParts = lambda m: len([f for f in m["files"] if f["kind"] == "model"]) > 1  # noqa: E731
+assert all(m.get("minVersion") == (catalog.PARTS_VERSION if inParts(m) else catalog.MOE_VERSION)
+	for m in published["models"] if m.get("moe") or m.get("abliterated"))
+assert [m["id"] for m in published["models"] if inParts(m)] == [
+	"qwen4-35b-a3b", "qwen4-35b-a3b-q6k", "qwen4-35b-a3b-coder", "qwen4-35b-a3b-coder-q6k"]
 assert all("minVersion" not in m for m in published["models"] if not (m.get("moe") or m.get("abliterated")))
 
 
@@ -387,7 +399,7 @@ for wrong in ({"format": 2, "models": []}, {"format": 1}, [], "list", {"format":
 folder = tempfile.mkdtemp()
 asked = []
 shelf = catalog.Catalog(folder)
-assert shelf.offered() == [] and len(shelf.entries(VISION)) == len([e for e in catalog.CATALOG if e["role"] == VISION]) == 40  # 28 of Qwen models, 12 of Gemma 4
+assert shelf.offered() == [] and len(shelf.entries(VISION)) == len([e for e in catalog.CATALOG if e["role"] == VISION]) == 42  # 30 of Qwen models, 12 of Gemma 4
 found = shelf.look("0.4.0", lambda url: asked.append(url) or copy.deepcopy(later))
 assert asked == [catalog.LIST_URL]
 assert found == {"new": ["Qwen9 1B"], "tooNew": 1, "refused": 0, "updated": "2027-03-01"}, found

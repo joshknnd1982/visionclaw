@@ -7598,3 +7598,77 @@ measured on the real internet: the owner's own model download was running, and a
 | `tests/test_parts.py`, `test_engine_update.py`, `test_updates.py`, `test_cleanup.py` | The older download cases and the stand-in server, which now honours a piece's end | pass |
 
 Not run inside NVDA, and not measured against Hugging Face or GitHub.
+
+## Qwen4 35B A3B built in; run_command and open_thing declare their checks before the step (2026-12-06, late morning)
+
+Not a release: the version is still 1.23.4. `models.json` on GitHub carries the new model to every installed VisionClaw
+1.23.3 or later through the button "Look for newer models"; the two checks reach users with the next version or test build.
+Nothing of this section has run inside NVDA or with a real model.
+
+**Qwen4 35B A3B in the built-in catalog** (`claw/catalog.py`, `models.json`). Read on Hugging Face's API on 2026-12-06,
+reading only: the Qwen team's and Unsloth's lists, newest first with search=Qwen, and the facts of
+`unsloth/Qwen4-35B-A3B-GGUF` (`?blobs=true`).
+
+- *Generations and sizes found.* Qwen 4: Qwen4 35B A3B only (Qwen team, 2026-12-03, Apache 2.0, sees pictures; no GGUF
+  of the Qwen team's own; Unsloth's GGUF at revision 85a51187d937d87d799be9a10fa30732ee31432c, architecture `qwen4exp`).
+  No small dense Qwen 4 model exists. Qwen 3.8: 27B, Flash Next and 2.4T A95B. Qwen 3.6: 27B and 35B A3B. Qwen 3.5:
+  0.8B, 2B, 4B, 9B, 27B, 35B A3B, 122B A10B and 397B A17B. Besides: Qwen AgentWorld 35B A3B, Qwen3 Coder Next, and
+  Unsloth's "MTP" variants of Qwen 3.5 and 3.6.
+- *Added.* Qwen4 35B A3B for both jobs from the same files, in Unsloth's UD-Q4_K_M (two parts, 35.2 GB) and UD-Q6_K (two
+  parts, 50.9 GB), with its projector (mmproj-F16), every part pinned with its size and SHA-256. Four entries; the
+  catalog now has 92.
+- *Left out, and why.* Qwen3.8 27B: dense and above the 9B cap. Qwen3.8 Flash Next: its file holds 177 billion
+  parameters and its licence is "other", not Apache 2.0. Qwen3.8 2.4T A95B: far too large. Qwen AgentWorld 35B A3B
+  (Apache 2.0, `qwen35moe`, text only): no Qwen<number> name and a model for another purpose; the owner decides. The MTP
+  variants: another kind of file of models that are built in already. No abliterated twin of Qwen4 35B A3B: huihui-ai had
+  published none and mradermacher no conversion of one; mradermacher's other uncensored Qwen 4 versions are not
+  huihui-ai's, and another source needs the owner's yes.
+- *A fact worth knowing.* Its file holds 56,376,690,560 parameters in all, more than the 35B of its name (its Q4_K_M is
+  35.2 GB where Qwen3.6 35B A3B's is 22.1 GB). `totalB` is what the file holds, so the models window says "mixture of
+  experts: 56.4B in all, 3B at a time", and the speed guess counts 3 of 56.4 billion. That 3 billion work at a time is
+  its makers' word (A3B), not read from the file.
+- *The engine.* `qwen4exp` is in `ENGINE_ARCHITECTURES`, read in the llama.dll of llama.cpp b13030 in `addon/engine`, the
+  engine that comes with VisionClaw since 1.23.3; the test holds every listed architecture against that file where it is
+  in the folder. In `models.json` the four entries need VisionClaw 1.23.3 (`PARTS_VERSION`); an older VisionClaw cannot
+  read a model in parts and leaves it out. Not built: a sentence in the models window for a built-in model whose
+  architecture the engine in use does not know (a user who went back to an older engine); then the model does not
+  start, and the runtime's own sentence names the engine.
+- Never suggested: not measured (`SUGGESTED_MOE` is unchanged). Nothing was downloaded.
+
+**run_command declares its check before the step** (`nvdatools.runCommand`, `commandNote`, `commandsFor`; `WORDS`). The
+command is a field a model fills in. In a plan a model wrote itself, what the model wrote for `asked` is put aside: the
+request (as understood, as said, as it was before a follow-up) is what the command is held against and what says how
+often its key is pressed. The command is the user's where the plain code that finds commands for `find_command` finds it
+for those words. Any other command is the model's choice: one question, asked whatever the settings say, "Your request
+does not name the NVDA command "..."; the model chose it. Run it?", together with the warning of a command that can
+silence or close NVDA. Never refused. A command the words name runs without a question, as before; called without the
+agent it is as it was. Not checked: where the command acts (the focus, the navigator object, browse mode).
+
+**open_thing declares its check before the step** (`computertools.openThing`, `thingChecked`; `WORDS`). The thing to
+open is a field a model fills in. In a recipe, code finds the things from the step's own words, so the model chooses
+among what those words found, as before. In a plan a model wrote itself, the model writes the words things are found
+by: the one found thing the request names word for word is opened whatever the model chose; a thing the request's
+words find is the user's; any other is asked about whatever the settings say, "Your request does not name ...; the
+model chose it. Open ...?". Never refused. What is opened is still only what `find_thing` found on this computer.
+
+| Test | What it shows | Result |
+|---|---|---|
+| `tests/test_moremodels.py` | Qwen4 35B A3B's four entries: both parts of each quant in order, their folders, revision, sizes (35,184,587,040 and 50,947,469,600 bytes of weights), `checkEntry` passes each, never suggested, 56.4B in all, started with its first part, 1.23.3 as the version it needs in the list, no twin; the listed architectures held against the llama.dll in `addon/engine`; the stand-in search now finds a model published the same way under a later generation's name, and never reads the built-in Qwen 4 | passes |
+| `tests/test_parts.py`, `tests/test_models_window.py` | `models.json` is the catalog; 92 entries; the window's line "Qwen4 35B A3B, Q4_K_M 34412 MB to download, Q6_K 49445 MB to download, mixture of experts: 56.4B in all, 3B at a time" | pass |
+| `tests/test_nvda_stub.py`, run_command | 11 cases through the real tool with stand-ins for NVDA's commands, run together. Against the old `nvdatools.py` 5 failed (the model's command run without a word, and pressed as the model's own words said; the request's own count of presses; one question for a risky command; in a recipe a command the words do not name) and 6 held, which must stay as they were | passes |
+| `tests/test_nvda_stub.py`, open_thing | 10 cases through the real tool with stand-ins for Windows, run together. Against the old `computertools.py` (given only the declaration) 5 failed (the editor opened where the request names Space Trader word for word; the model's thing opened without a word, with a no and with a yes; no sentence in the question with confirmations on; the other thing opened) and 5 held, which must stay as they were (a thing named among other words, the request as it was said, a recipe with confirmations off and on, without the agent) | passes |
+| `tests/test_precheck.py` | Both tools are off `NOT_YET` and declare; 12 are left | passes |
+| The new `models.json` read by the catalog code of older releases, unpacked from git into a scratch folder | 1.23.3 and 1.23.4 offer the four Qwen4 entries. 1.23.2 leaves them out and its window says "4 entries of the list were left out, because they did not pass VisionClaw's checks.": it cannot read a file kept in a folder. Nothing else of the list changed for it | as written |
+| The new catalog on a copy of the owner's own `offered.json` (the models "Look for newer models" found for him on 2026-12-06, Qwen4 35B A3B among them), in a folder of the script's own, reading only | Qwen4 35B A3B is listed once, as built in and no longer as found; the other found models stay found; no id twice among 112 entries. A copy he had downloaded as a found model would be the same folder and the same files | as written |
+| `python tests/run_all.py` with everything above in place | 116 test files | passes |
+
+Seen and not looked into: while `tests/test_nvda_stub.py` runs, a background thread prints "AttributeError: 'Looker' object
+has no attribute 'unloadIdle'" in some runs: the plugin's idle thread wakes while an older part of the test (its stand-in
+`Looker` for the inspection's pictures) stands in for the runtime. A matter of timing, in a part this session did not
+touch; the test ends OK.
+
+**What the owner should know.** (1) The window will say "56.4B in all, 3B at a time" for a model named 35B: that is what
+its file holds. (2) It has no abliterated twin yet: add one when huihui-ai publishes it and mradermacher converts it in
+both quants. (3) Qwen AgentWorld 35B A3B (Apache 2.0, text only) was found and left out: his to decide. (4) He was asked
+in the chat what the models window said while Qwen3.5 9B abliterated downloaded; no answer had come when this was
+written, so nothing of the walk-through was run and no line of `docs/TESTPLAN.md` was ticked.

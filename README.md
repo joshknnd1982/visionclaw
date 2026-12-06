@@ -734,6 +734,8 @@ Say "Open Notepad.", "Open my Downloads folder.", "Open the Recycle Bin.", "Go i
 
 VisionClaw looks for the name among the programs of the Start menu, what is on your desktop, the folders, tools and settings pages of Windows, and your own files. It opens the thing as a double click would. If you say "Click the recycle bin" while another program is in front and nothing in the window has that name, VisionClaw offers to open it by its name instead. When the item VisionClaw would click has none of your words in its name, VisionClaw asks before it clicks.
 
+Before something is opened, VisionClaw checks what the model chose against your own words. Where your words name one of the found things word for word, that one is opened. Where the model chose something your request does not name, VisionClaw asks first, whatever your settings say. The question begins "Your request does not name", gives the name, and says that the model chose it. Answer No, leave it, and nothing is opened.
+
 ### Parts of Windows itself
 
 The Start menu, the taskbar and other parts of Windows are in no program's window. Say "Open the Start menu.", "Click the Start button.", "Go to the system tray.", "Open quick settings.", "Go to the taskbar.", "Open the notification center.", "Open Task View.", "Open the Run dialog.", "Open clipboard history." or "Open the emoji panel."
@@ -1110,21 +1112,24 @@ In NVDA's settings, the list Ask the models one small question at a time has the
 
 ### Mixture-of-experts models
 
-A mixture of experts has many billions of parameters in all, of which only a few work for each word. It writes about as fast as a small model and needs the memory of a large one. Four come with VisionClaw, each in Q4_K_M and Q6_K:
+A mixture of experts has many billions of parameters in all, of which only a few work for each word. It writes about as fast as a small model and needs the memory of a large one. Five come with VisionClaw, each in Q4_K_M and Q6_K:
 
 - Qwen3.6 35B A3B and Qwen3.5 35B A3B, in the vision list, and in the coder list as "used for coding", from the same file. Qwen3.6 is offered in Unsloth's own versions of Q4_K_M and Q6_K, which keep some parts larger.
 - Qwen3-VL 30B A3B Instruct, in the vision list.
 - Qwen3-Coder 30B A3B Instruct, in the coder list.
+- Qwen4 35B A3B, the first model of Qwen 4, in the vision list, and in the coder list as "used for coding", from the same files. It is described below.
 
 Gemma 4 26B A4B by Google is a mixture of experts too. It has its own section, Gemma models.
 
-Each is about 17 to 22 GB to download in Q4_K_M and 23 to 28 GB in Q6_K, and uses about 19 to 23 GB of memory in Q4_K_M. On a graphics card smaller than that, the engine keeps the experts in your computer's memory and the rest on the card, by itself. A model shared with the processor reads a long request slowly, so an answer can begin many seconds late. Choose a mixture of experts for both jobs, so that it stays loaded. Two large models take turns, and loading one takes a while.
+Qwen4 35B A3B is much larger than the others. Its files hold about 56 billion parameters in all, which is more than its name says, and its line in the list says so: "mixture of experts: 56.4B in all, 3B at a time". It is about 34 GB to download in Q4_K_M and 49 GB in Q6_K, and uses about 35 GB of memory in Q4_K_M. Each quant comes as two files, which are downloaded together and count as one model. It is offered in Unsloth's own versions of Q4_K_M and Q6_K. It needs the engine that comes with VisionClaw 1.23.3 or later; with an older engine, say "update the engine" first. It has not been measured with VisionClaw, so it is never suggested, and there is no abliterated version of it yet. On most computers VisionClaw will tell you what to expect and ask whether to try it anyway.
+
+Each of the other four is about 17 to 22 GB to download in Q4_K_M and 23 to 28 GB in Q6_K, and uses about 19 to 23 GB of memory in Q4_K_M. On a graphics card smaller than that, the engine keeps the experts in your computer's memory and the rest on the card, by itself. A model shared with the processor reads a long request slowly, so an answer can begin many seconds late. Choose a mixture of experts for both jobs, so that it stays loaded. Two large models take turns, and loading one takes a while.
 
 Qwen3.5 35B A3B is suggested where your computer can hold it: a dedicated graphics card, and about 26 GB or more of memory in the computer and on the card together. It is then suggested for both jobs, first in the models window and when you ask which model to use for planning. Asked only about pictures, add-ons or speed, VisionClaw suggests other models. The other mixture-of-experts models are never suggested.
 
 ### Abliterated models
 
-An abliterated model is a model whose habit of refusing requests was removed by its publisher, huihui-ai. The files are converted by mradermacher. Every model in the lists also comes abliterated, in Q4_K_M and Q6_K, including one for hard cases. Each is listed right after the model it comes from, and says "abliterated: refusals taken out, not suggested".
+An abliterated model is a model whose habit of refusing requests was removed by its publisher, huihui-ai. The files are converted by mradermacher. Every model in the lists also comes abliterated, in Q4_K_M and Q6_K, including one for hard cases. The one exception is Qwen4 35B A3B, of which huihui-ai has published no abliterated version yet. Each is listed right after the model it comes from, and says "abliterated: refusals taken out, not suggested".
 
 VisionClaw never suggests or picks an abliterated model by itself. You choose it. VisionClaw's own care does not come from the model. Every question before a change, every check of code and every refusal to cut off speech stays, whichever model you choose. Taking out refusals can make a model a little less exact.
 
@@ -1988,6 +1993,8 @@ NVDA commands that can silence or close NVDA are also always asked about first, 
 VisionClaw finds an NVDA command from your description among all the commands that can be used where you are: NVDA's own, those of your add-ons, those of the program in front and those of the web page. Some commands have no description and appear in no list. VisionClaw finds those too, by their names.
 
 A command is found by the word that tells it apart. Several commands may share the word "current", for example, but only one is about the time. When no command fits, VisionClaw says so. It does not run the nearest command.
+
+Before a command is run, VisionClaw checks the command the model chose against your own words. If your words name it, it is run. If they do not, VisionClaw asks first, whatever your settings say. The question begins "Your request does not name the NVDA command", says what the command does and that the model chose it, and ends "Run it?". Answer No, leave it, and nothing is run.
 
 Some commands do something else on a second or third press. NVDA+F12 says the time once and the date twice. One press of the command that reads the window title reads it, and three presses copy it. NVDA says this in each command's own description. VisionClaw reads the description and presses as often as your words ask for. Afterwards it tells you the keys and how often to press them.
 

@@ -4483,6 +4483,91 @@ assert worked and result.startswith("reportCurrentFocus: ") and "hidden" not in 
 # What has no command says so, instead of offering whatever shares a word.
 worked, result = registry.call(taskModule.Task("t"), "find_command", {"words": "say the version of the zebra"})
 assert not worked and result.startswith("No NVDA command matches those words."), result
+# run_command declares its check before the step (the owner's rule of 2026-12-05; tools.py, precheck=WORDS). The command
+# is a field a model fills in. In a plan a model wrote itself the model fills in "asked" too, and what a model wrote
+# there is never what its choice is held against: the command is held against the request, by the same plain code that
+# finds commands for find_command, and how often its key is pressed is read from the request. A command the request
+# does not name is the model's choice: it is run only after a question that says so, asked whatever the settings say.
+# Every case is run and those that do not hold are named together.
+rcQuestions, rcFailed, rcAnswer = [], [], [0]
+rcWas = (conf["visionClaw"]["confirmChanges"], instance.clawAsk)
+
+
+def rcAsk(question, choices):
+	rcQuestions.append(question)
+	return rcAnswer[0]
+
+
+def rcRun(request, command, asked, filled, answer=0, confirmOn=False):
+	del rcQuestions[:], ran[:], spoken[:]
+	clearLastScript()
+	rcAnswer[0] = answer
+	conf["visionClaw"]["confirmChanges"] = confirmOn
+	instance.clawAsk = rcAsk
+	rcTask = taskModule.Task(request)
+	if filled is not None:
+		rcTask.codeFilled = filled
+	return registry.call(rcTask, "run_command", {"command": command, "asked": asked})
+
+
+def rcCase(holds, what, *seen):
+	if not holds:
+		rcFailed.append(f"{what}: {seen}")
+
+
+rcClock, rcDate = [("script_dateTime", "KeyPress")], [("script_dateTime", "KeyPress")] * 2
+try:
+	# A plan a model wrote itself: the request is about the status bar, and the model chose the clock and wrote its own
+	# "asked" for it. Asked about with confirmations off; with a no, nothing is run. On the code before it, the model's
+	# own words let the command run without a word, and decided how often its key was pressed.
+	worked, result = rcRun("read the status bar", "dateTime", "say the date", (), answer=1)
+	rcCase(worked and result == "You said no, so nothing was changed." and not ran and len(rcQuestions) == 1
+		and rcQuestions[0].startswith("Your request does not name the NVDA command \"If pressed once, reports the current time")
+		and "the model chose it. Run it?" in rcQuestions[0],
+		"a command the request does not name is asked about with confirmations off", result, rcQuestions, ran)
+	# After a yes it is run, as often as the request's words ask (once), not as often as the model's own words asked.
+	worked, result = rcRun("read the status bar", "dateTime", "say the date", ())
+	rcCase(worked and ran == rcClock and len(rcQuestions) == 1 and result.startswith("NVDA said: 10:42."),
+		"after a yes the model's command is run, pressed as the request asks", result, rcQuestions, ran)
+	# The command the request names is run without a question, and the request says how often: the date is two presses,
+	# whatever the model wrote for "asked".
+	worked, result = rcRun("what is the date", "dateTime", "tell the time", ())
+	rcCase(worked and ran == rcDate and not rcQuestions and "Tuesday, November 17, 2026" in result and "twice" in result,
+		"the request, not a model's asked, says how often the key is pressed", result, rcQuestions, ran)
+	# The request as the user said it counts too, where it was understood in other words.
+	rcSaid = taskModule.Task("do the thing")
+	rcSaid.codeFilled, rcSaid.said = (), "read the status bar"
+	del rcQuestions[:], ran[:]
+	instance.clawAsk = rcAsk
+	worked, result = registry.call(rcSaid, "run_command", {"command": "reportStatusLine", "asked": "read it"})
+	rcCase(worked and not rcQuestions and ran == [("script_reportStatusLine", "KeyPress")],
+		"the request as it was said names the command", result, rcQuestions, ran)
+	# A command that can silence NVDA and that the request does not name: one question, with both sentences.
+	nvdatools._RISKY_COMMANDS["hidden"] = "This can turn NVDA's speech off."
+	worked, result = rcRun("read the status bar", "hidden", "run the hidden command", (), answer=1)
+	rcCase(worked and not ran and len(rcQuestions) == 1 and rcQuestions[0].startswith("Your request does not name the NVDA command")
+		and "This can turn NVDA's speech off." in rcQuestions[0], "one question for a risky command the request does not name",
+		result, rcQuestions, ran)
+	del nvdatools._RISKY_COMMANDS["hidden"]
+	# In a recipe, code filled in "asked" from the user's own words and the command is one find_command found for them:
+	# nothing is asked, with confirmations on or off, as before.
+	for rcConfirm in (False, True):
+		worked, result = rcRun("test", "reportStatusLine", "read the status bar", ("asked",), confirmOn=rcConfirm)
+		rcCase(worked and not rcQuestions and ran == [("script_reportStatusLine", "KeyPress")],
+			"a command the step's own words name is not asked about", result, rcQuestions, ran)
+	worked, result = rcRun("test", "dateTime", "the time and the date", ("asked",))
+	rcCase(worked and not rcQuestions and "10:42 Tuesday, November 17, 2026" in result, "the step's own words say how often", result)
+	# In a recipe too, a command the step's own words do not name is the model's choice.
+	worked, result = rcRun("test", "dateTime", "read the status bar", ("asked",), answer=1)
+	rcCase(worked and not ran and len(rcQuestions) == 1 and "the model chose it" in rcQuestions[0],
+		"in a recipe a command the words do not name is asked about", result, rcQuestions, ran)
+	# Called without the agent, the words given are the caller's, as before: nothing is asked.
+	worked, result = rcRun("anything", "dateTime", "", None)
+	rcCase(worked and ran == rcClock and not rcQuestions, "without the agent it is as it was", result, rcQuestions, ran)
+finally:
+	nvdatools._RISKY_COMMANDS.pop("hidden", None)
+	conf["visionClaw"]["confirmChanges"], instance.clawAsk = rcWas
+assert not rcFailed, "\n".join(rcFailed)
 # A fault inside a tool ends the step with a sentence, and the whole of it is in VisionClaw's log.
 sys.modules["scriptHandler"].executeScript = lambda script, gesture: None.wasInSayAll
 task = taskModule.Task("the time")
@@ -5426,6 +5511,84 @@ pc["refuse"] = True
 worked, result = registry.call(task, "open_thing", {"thing": "notepad", "asked": task.request})
 assert not worked and result.startswith("Notepad could not be opened."), result
 pc["refuse"] = False
+# open_thing declares its check before the step (the owner's rule of 2026-12-05; tools.py, precheck=WORDS). The thing is
+# a field a model fills in. In a plan a model wrote itself the model writes the words things are found by and "asked"
+# too, and neither is the user's request: the one found thing the request names word for word is opened whatever the
+# model chose; a thing the request does not name is opened only after a question that says the model chose it, asked
+# whatever the settings say. Every case is run and those that do not hold are named together.
+otQuestions, otFailed, otAnswer = [], [], [0]
+otWas = (conf["visionClaw"]["confirmChanges"], instance.clawAsk)
+otDid = list(did)
+otTrader, otEditor = ("open", r"C:\Start\Space Trader.lnk", None), ("open", r"C:\Start\Space Trader Editor.lnk", None)
+
+
+def otAsk(question, choices):
+	otQuestions.append(question)
+	return otAnswer[0]
+
+
+def otRun(request, thing, asked, filled, answer=0, confirmOn=False, said=None):
+	del otQuestions[:], did[:]
+	otAnswer[0] = answer
+	conf["visionClaw"]["confirmChanges"] = confirmOn
+	instance.clawAsk = otAsk
+	otTask = taskModule.Task(request)
+	registry.call(otTask, "find_thing", {"words": "trader"})  # both programs with trader in their names are found
+	if filled is not None:
+		otTask.codeFilled = filled
+	if said is not None:
+		otTask.said = said
+	return registry.call(otTask, "open_thing", {"thing": thing, "asked": asked})
+
+
+def otCase(holds, what, *seen):
+	if not holds:
+		otFailed.append(f"{what}: {seen}")
+
+
+try:
+	# A plan a model wrote itself: the request names Space Trader word for word, and the model chose the editor and wrote
+	# its own "asked" for it. The one thing the request names is opened, without a further question. On the code before
+	# it, the editor was opened.
+	worked, result = otRun("open space trader", "program-space-trader-editor", "open the editor", ())
+	otCase(worked and did == [otTrader] and not otQuestions and result.startswith("Opened Space Trader."),
+		"the one thing the request names is opened, whatever the model chose", result, did, otQuestions)
+	# The request names neither thing: the model's choice is asked about with confirmations off; a no opens nothing.
+	worked, result = otRun("see what is new today", "program-space-trader", "open space trader", (), answer=1)
+	otCase(worked and not did and result == "You said no, so nothing was changed." and otQuestions == [
+		"Your request does not name Space Trader; the model chose it. Open Space Trader, a program?"],
+		"a thing the request does not name is asked about with confirmations off", result, did, otQuestions)
+	worked, result = otRun("see what is new today", "program-space-trader", "open space trader", ())
+	otCase(worked and did == [otTrader] and len(otQuestions) == 1, "after a yes the model's thing is opened", result, did, otQuestions)
+	# With confirmations on: one question, which holds the sentence.
+	worked, result = otRun("see what is new today", "program-space-trader-editor", "open the editor", (), confirmOn=True)
+	otCase(worked and did == [otEditor] and otQuestions == [
+		"Your request does not name Space Trader Editor; the model chose it. Open Space Trader Editor, a program?"],
+		"one question with confirmations on", otQuestions, did)
+	# The request names the thing among other words, or did before it was understood in other words: no further question.
+	worked, result = otRun("open space trader editor and then read its title", "program-space-trader-editor", "x", ())
+	otCase(worked and did == [otEditor] and not otQuestions, "a thing the request names among other words", result, did, otQuestions)
+	worked, result = otRun("do the usual", "program-space-trader-editor", "x", (), said="open the trader editor")
+	otCase(worked and did == [otEditor] and not otQuestions, "the request as it was said names the thing", result, did, otQuestions)
+	# Of two things the request's words fit, the model's choice of the other one the words do not fit is asked about.
+	worked, result = otRun("open the trader editor", "program-space-trader", "open space trader", (), answer=1)
+	otCase(worked and not did and len(otQuestions) == 1 and "does not name Space Trader;" in otQuestions[0],
+		"the other thing, which the request does not name, is asked about", result, did, otQuestions)
+	# In a recipe, code found the things from the user's own words and filled in "asked": as before, with the usual
+	# question only where confirmations are on.
+	worked, result = otRun("open trader", "program-space-trader-editor", "open trader", ("asked",))
+	otCase(worked and did == [otEditor] and not otQuestions, "in a recipe the model's choice among what the words found stands",
+		result, did, otQuestions)
+	worked, result = otRun("open trader", "program-space-trader-editor", "open trader", ("asked",), confirmOn=True)
+	otCase(worked and did == [otEditor] and otQuestions == ["Open Space Trader Editor, a program?"],
+		"in a recipe the usual question is as it was", otQuestions, did)
+	# Called without the agent, it is as it was.
+	worked, result = otRun("anything", "program-space-trader-editor", "", None)
+	otCase(worked and did == [otEditor] and not otQuestions, "without the agent it is as it was", result, did, otQuestions)
+finally:
+	conf["visionClaw"]["confirmChanges"], instance.clawAsk = otWas
+	did[:] = otDid
+assert not otFailed, "\n".join(otFailed)
 
 # The Recycle Bin: what it holds, in Windows' own numbers; and emptying it, which is always asked about.
 worked, result = registry.call(taskModule.Task("check my recycle bin"), "recycle_bin", {})

@@ -164,6 +164,34 @@ _ADDED.update({
 		("Huihui-gemma-4-26B-A4B-it-abliterated.Q6_K.gguf", 22638395040, "c685e591246810010ccf44c0bb4c68a7f586252490c35a58ac2440a01d617f61"),
 		("Huihui-gemma-4-26B-A4B-it-abliterated.mmproj-f16.gguf", 1193058848, "8ef0d43ca26d7a553b579e28c827e6c86bde96cf0b7b95bc0441c1edde95057f")),
 })
+# Qwen4 35B A3B, the first model of Qwen 4, added on 2026-12-06 (the owner: "I want visionclaw to offer qwen 3 models, qwen
+# 4 models, future qwen 5, 6, 7, 8, 9, 10, etcetera models and so on."). Read that day from Hugging Face's API: the lists
+# of the Qwen team and of Unsloth, newest first (search=Qwen), and /api/models/unsloth/Qwen4-35B-A3B-GGUF?blobs=true.
+# The Qwen team published Qwen/Qwen4-35B-A3B on 2026-12-03 under Apache 2.0 (it sees pictures) and no GGUF of it;
+# Unsloth's conversion names Qwen/Qwen4-35B-A3B as its base model, is under Apache 2.0, of the architecture qwen4exp,
+# and keeps each quant in a folder of its own, split into two parts, in its dynamic quants only (UD-Q4_K_M, UD-Q6_K:
+# Q4_K_M and Q6_K with some layers kept larger). Its file holds 56,376,690,560 parameters in all, more than its name
+# says, as a Gemma E-model's does; that it works with about 3 billion at a time is its makers' word (A3B). It is the only
+# Qwen 4 model: there is no small dense one yet. No abliterated twin: huihui-ai had published no abliteration of it and
+# mradermacher no conversion of one that day (mradermacher's other uncensored versions are not huihui-ai's; another source
+# needs the owner's yes). Not measured with VisionClaw, so never suggested (SUGGESTED_MOE). The engine that comes with
+# VisionClaw since 1.23.3, llama.cpp b13030, names qwen4exp in its llama.dll (read the same day).
+_QWEN4_35B = ("unsloth/Qwen4-35B-A3B-GGUF", "85a51187d937d87d799be9a10fa30732ee31432c")  # qwen4exp, 56376690560 parameters
+_QWEN4_35B_Q4 = [
+	_file(*_QWEN4_35B, "Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf", 23664328800,
+		"e726deb276e49404c7f4c9f9b095755f658504fc7a2debd81c23f50be45f7d76", folder="UD-Q4_K_M"),
+	_file(*_QWEN4_35B, "Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf", 11520258240,
+		"419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4", folder="UD-Q4_K_M"),
+]
+_QWEN4_35B_Q6 = [
+	_file(*_QWEN4_35B, "Qwen4-35B-A3B-UD-Q6_K-00001-of-00002.gguf", 29186981984,
+		"51a62faf719e54096d462a20aa7cb8061213bc5a875c6ba59697461ad3cf52f4", folder="UD-Q6_K"),
+	_file(*_QWEN4_35B, "Qwen4-35B-A3B-UD-Q6_K-00002-of-00002.gguf", 21760487616,
+		"537fac733dd303202d4d13e517fd27eb0726b4e6452a45ae6540fa5db067ba0e", folder="UD-Q6_K"),
+]
+_QWEN4_35B_PROJECTOR = _file(*_QWEN4_35B, "mmproj-F16.gguf", 899283200,
+	"3805de49141d2695d7d399ec67766b9f9d9b5f7b00050c1f3e78b3793be77ac6", "mmproj")
+
 # The families of models besides Qwen, each with the owner's yes: an entry of one says so (its family), is never suggested
 # or picked by VisionClaw until it is measured and said yes to (suggestable, modelpick), is not in the published list (an
 # older VisionClaw takes only Qwen models), and a fetched list can never add one (checkEntry).
@@ -218,6 +246,8 @@ for _key in ("qwen3.5-35b-a3b", "qwen3.6-35b-a3b", "qwen3-vl-30b-a3b", "qwen3-co
 	_Q6_FILES[_key] = _file(*_ADDED[_key][0], *_ADDED[_key][2])
 for _key in ("gemma-4-e2b", "gemma-4-e4b", "gemma-4-26b-a4b"):
 	_Q6_FILES[_key + "-coder"] = _Q6_FILES[_key]
+# A quant in parts: every part, in order (_inQuant takes a list).
+_Q6_FILES["qwen4-35b-a3b"] = _Q6_FILES["qwen4-35b-a3b-coder"] = _QWEN4_35B_Q6
 _Q6_FILES["qwen3.5-35b-a3b-coder"] = _Q6_FILES["qwen3.5-35b-a3b"]
 _Q6_FILES["qwen3.6-35b-a3b-coder"] = _Q6_FILES["qwen3.6-35b-a3b"]
 _Q6_FILES["qwen3.5-4b-coder"] = _Q6_FILES["qwen3.5-4b"]
@@ -302,6 +332,14 @@ _Q4_ENTRIES = [
 		"small": False, "moe": True, "activeB": 3.0, "totalB": 35.0, "thinking": True, "memoryGb": 22.5,
 		"maxContext": 16384, "licence": "Apache 2.0", "source": _ADDED["qwen3.6-35b-a3b"][0][0],
 		"files": [_moeFile("qwen3.6-35b-a3b", 1), _moeFile("qwen3.6-35b-a3b", 3, "mmproj")],
+	},
+	# Qwen4 35B A3B: two parts for each quant. totalB is what its file holds in all (56.4 billion), not the 35 of its name;
+	# memoryGb as for the others: the files and about 1 GB more, a rough figure, not measured.
+	{
+		"id": "qwen4-35b-a3b", "quant": Q4, "dir": "qwen4-35b-a3b", "role": VISION, "name": "Qwen4 35B A3B",
+		"small": False, "moe": True, "activeB": 3.0, "totalB": 56.4, "thinking": True, "memoryGb": 34.6,
+		"maxContext": 16384, "licence": "Apache 2.0", "source": _QWEN4_35B[0],
+		"files": _QWEN4_35B_Q4 + [_QWEN4_35B_PROJECTOR],
 	},
 	# Gemma 4 that sees pictures. memoryGb: the files and about 1 GB more for the context and the engine's working memory;
 	# a rough figure, not measured.
@@ -389,6 +427,12 @@ _Q4_ENTRIES = [
 		"thinking": True, "memoryGb": 21.6, "maxContext": 32768, "licence": "Apache 2.0",
 		"source": _ADDED["qwen3.6-35b-a3b"][0][0], "files": [_moeFile("qwen3.6-35b-a3b", 1)],
 	},
+	{
+		"id": "qwen4-35b-a3b-coder", "quant": Q4, "dir": "qwen4-35b-a3b", "role": CODER,
+		"name": "Qwen4 35B A3B, used for coding", "small": False, "moe": True, "activeB": 3.0, "totalB": 56.4,
+		"thinking": True, "memoryGb": 33.8, "maxContext": 32768, "licence": "Apache 2.0",
+		"source": _QWEN4_35B[0], "files": list(_QWEN4_35B_Q4),
+	},
 	# Gemma 4 used for coding: the same files as the entries that see pictures, without the projector. memoryGb: the file and
 	# about 1 GB (1.5 GB for the mixture of experts) for the context and the engine's working memory; not measured.
 	{
@@ -464,7 +508,7 @@ _VISIONMATE = {
 LIST_URL = "https://raw.githubusercontent.com/joshknnd1982/visionclaw/main/models.json"
 LIST_FORMAT = 1
 # When the list in this version was last brought up to date with what the Qwen team has published.
-LIST_UPDATED = "2026-11-21"
+LIST_UPDATED = "2026-12-06"
 LIST_BYTES = 400000
 MAX_OFFERED = 40
 # The most found entries kept (findMoe): eight models, each in four entries at most, and a few more.
@@ -477,7 +521,10 @@ ABLITERATED_PUBLISHERS = ("mradermacher",)
 # The version of VisionClaw that knows mixture-of-experts and abliterated entries; an older one is told it needs a newer
 # VisionClaw (minVersion in the published list).
 MOE_VERSION = "1.23.0"
-_DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+# The version of VisionClaw that reads a model kept in a folder of its repository or split into parts, and whose engine
+# knows qwen4exp (llama.cpp b13030 came with it); an older one cannot read such an entry and leaves it out.
+PARTS_VERSION = "1.23.3"
+_DAY =re.compile(r"^\d{4}-\d{2}-\d{2}$")
 LICENCE = "Apache 2.0"
 _ID = re.compile(r"^qwen[a-z0-9.-]{1,60}$")
 _FILE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{1,100}\.gguf$")
@@ -834,8 +881,9 @@ HF_REPO_BYTES = 2000000
 MOE_MAX_TOTAL_B = 48
 # The mixture-of-experts architectures the bundled engine knows, read from its llama.dll (build 11435) on 2026-11-21.
 # A found model of another architecture needs a newer engine, and so a newer VisionClaw. Bring this up to date when a
-# newer engine is bundled, from its llama.dll, never from memory.
-ENGINE_ARCHITECTURES = ("qwen2moe", "qwen3moe", "qwen3next", "qwen35moe", "qwen3vlmoe")
+# newer engine is bundled, from its llama.dll, never from memory. qwen4exp: read in the llama.dll of llama.cpp b13030,
+# the engine that comes with VisionClaw since 1.23.3, on 2026-12-06 (tests/test_moremodels.py holds the list against that file).
+ENGINE_ARCHITECTURES = ("qwen2moe", "qwen3moe", "qwen3next", "qwen35moe", "qwen3vlmoe", "qwen4exp")
 # Whether the engine in use knows an architecture that is not in the list above: set by the add-on to a function that
 # reads the llama.dll of the engine in use in the same way (claw/engines.knows, engineupdate.py), so that a newer build
 # of llama.cpp downloaded here lets a newer kind of model be offered without a newer VisionClaw. None: the list counts.
@@ -1185,10 +1233,13 @@ def publishedList():
 	"""The list as it is published on VisionClaw's page: every built-in model, so that an older VisionClaw is
 	offered the models a newer one has built in. models.json in the repository must be exactly this. A mixture of experts
 	and an abliterated model need MOE_VERSION: an older VisionClaw says that it needs a newer one, instead of offering a
-	model it knows nothing about (an older one refuses mradermacher anyway)."""
+	model it knows nothing about (an older one refuses mradermacher anyway). A model in parts needs PARTS_VERSION."""
+	def needs(entry):
+		if len([f for f in entry["files"] if f["kind"] == "model"]) > 1:
+			return {"minVersion": PARTS_VERSION}
+		return {"minVersion": MOE_VERSION} if isMoe(entry) or isAbliterated(entry) else {}
 	return {"format": LIST_FORMAT, "updated": LIST_UPDATED, "models": [
-		dict(entry, minVersion=MOE_VERSION) if isMoe(entry) or isAbliterated(entry) else dict(entry) for entry in CATALOG
-		if not isOtherFamily(entry)]}
+		dict(entry, **needs(entry)) for entry in CATALOG if not isOtherFamily(entry)]}
 
 
 class Catalog:

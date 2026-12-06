@@ -82,14 +82,20 @@ assert [items(models[VISION])[where(VISION, ident)] for ident in ("qwen3.5-0.8b"
 ], items(models[VISION])
 # Mixture-of-experts and abliterated models are offered too (the owner, 2026-11-21), each saying what it is, never
 # suggested; an abliterated one right after the model it comes from.
-# 14 Qwen models in the vision list and 6 of Gemma 4 (the owner, 2026-12-04).
-assert len(items(models[VISION])) == 20 and where(VISION, "qwen3.5-9b-abliterated") == where(VISION, "qwen3.5-9b") + 1
+# 15 Qwen models in the vision list (Qwen4 35B A3B since 2026-12-06) and 6 of Gemma 4 (the owner, 2026-12-04).
+assert len(items(models[VISION])) == 21 and where(VISION, "qwen3.5-9b-abliterated") == where(VISION, "qwen3.5-9b") + 1
 assert items(models[VISION])[where(VISION, "qwen3.5-9b-abliterated")] == (
 	"Qwen3.5 9B abliterated, Q4_K_M 6242 MB to download, Q6_K 7894 MB to download, abliterated: refusals taken out, "
 	"not suggested"), items(models[VISION])
 assert items(models[VISION])[where(VISION, "qwen3.6-35b-a3b")] == (
 	"Qwen3.6 35B A3B, Q4_K_M 21967 MB to download, Q6_K 28808 MB to download, mixture of experts: 35B in all, 3B at a time")
 assert items(models[VISION])[where(VISION, "qwen3-vl-30b-a3b")].startswith("Qwen3-VL 30B A3B Instruct, Q4_K_M ")
+# Qwen4 35B A3B: both parts of each quant and the projector are counted as one download; the label says what its file
+# holds in all, which is more than its name says; never suggested.
+assert items(models[VISION])[where(VISION, "qwen4-35b-a3b")] == (
+	"Qwen4 35B A3B, Q4_K_M 34412 MB to download, Q6_K 49445 MB to download, mixture of experts: 56.4B in all, 3B at a time"), (
+	items(models[VISION])[where(VISION, "qwen4-35b-a3b")])
+assert where(VISION, "qwen4-35b-a3b") == where(VISION, "qwen3.6-35b-a3b-abliterated") + 1
 assert not any("suggested" in label and "not suggested" not in label for label in items(models[VISION])
 	if "mixture" in label or "abliterated" in label)
 # Gemma 4 by Google says what it is and is never suggested (the owner, 2026-12-04: "Small ones and the MoE").
@@ -97,7 +103,7 @@ assert items(models[VISION])[where(VISION, "gemma-4-e4b")].endswith(
 	", by Google, not yet measured with VisionClaw, not suggested"), items(models[VISION])
 assert "mixture of experts: 26B in all, 4B at a time" in items(models[VISION])[where(VISION, "gemma-4-26b-a4b")]
 assert where(VISION, "gemma-4-e2b-abliterated") == where(VISION, "gemma-4-e2b") + 1
-assert len(items(models[CODER])) == 25 and items(models[CODER])[-1].startswith("No coder model now")
+assert len(items(models[CODER])) == 26 and items(models[CODER])[-1].startswith("No coder model now")
 assert items(models[CODER])[where(CODER, "qwen2.5-coder-7b")] == "Qwen2.5 Coder 7B, Q4_K_M 4466 MB to download, Q6_K 5964 MB to download"
 assert items(models[CODER])[where(CODER, "qwen3-coder-30b-a3b")].endswith("mixture of experts: 30B in all, 3B at a time")
 # The model for hard cases is offered in the coder list too, the user's choice, and says what it is.
