@@ -1,6 +1,6 @@
 # Where we are (pick-up file for a new Claude session)
 
-Written 2026-12-03 by the session that made it; brought up to date on 2026-12-05 at night (`press_keys` and `set_setting` declare their check before the step; `test-2026-12-05e` is installed in the owner's NVDA, nothing run on it yet). **Read this after `CLAUDE.md`, before anything else.** It exists so
+Written 2026-12-03 by the session that made it; brought up to date on 2026-12-05 at night (`press_keys` and `set_setting` declare their check before the step; `test-2026-12-05e` is installed in the owner's NVDA, nothing run on it yet) and on 2026-12-06 (every generation of Qwen looked for; see "Qwen 4 and later" below). **Read this after `CLAUDE.md`, before anything else.** It exists so
 that a new session, with no memory of the old ones, knows which phase and session we are in and what to do first.
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
@@ -187,6 +187,15 @@ Not run yet:
     NVDA has VisionClaw pick one model for both jobs).
 
 Read each item's own text in `docs/TESTPLAN.md` for what to say or press; do not work from this list alone.
+
+## Qwen 4 and later, 2026-12-06
+
+The owner asked that VisionClaw offer Qwen 3, Qwen 4 and every later generation (`CLAUDE.md`, "Every generation of Qwen is
+looked for"). Built and pushed the same day: "Look for newer models" now reads any generation, small dense models up to
+9B, and quants kept in a folder or split into parts, so that Qwen4 35B A3B is found (`docs/STATUS.md`, last section).
+Tested with plain Python only. **To try with the owner**: in the models window (NVDA+Alt+M), Look for newer models; Qwen4
+35B A3B should be added, since his engine b13019 knows `qwen4exp`. It is 35 GB in Q4_K_M: download it only on his yes.
+**Not done**: a built-in catalog entry and `models.json` for it.
 
 ## What the next session does, in this order
 

@@ -174,8 +174,8 @@ keyboard and speech alone.
   so when a new one comes out, user can easily download it right from visionclaw"): the same button, "Look for
   newer models", after the same question, also reads Hugging Face's own lists of models (`catalog.HF_LISTINGS`:
   three fixed addresses at `huggingface.co/api/models`, one each for the Qwen team, Unsloth and mradermacher) and
-  then the facts of at most `catalog.HF_MAX_REPOS` repositories (`?blobs=true`), to find Qwen mixture-of-experts
-  models that are not offered yet (`catalog.findMoe`). Only when the user presses the button, never by itself, on a
+  then the facts of at most `catalog.HF_MAX_REPOS` repositories (`?blobs=true`), to find Qwen models of any
+  generation, mixtures of experts and small dense ones, that are not offered yet (`catalog.findMoe`). Only when the user presses the button, never by itself, on a
   timer or at start-up; the question names Hugging Face and how many pages are read; nothing is sent but the
   requests, which call themselves "VisionClaw" (`net.USER_AGENT`) and carry nothing about the user. What comes back
   is data: plain code makes an entry of it only where `catalog.checkEntry` passes it like any other, and the entry is
@@ -240,7 +240,7 @@ keyboard and speech alone.
   - **An older generation stays offered when a newer one comes out**: Qwen 3 is not taken away because Qwen 4 exists.
     The user chooses (rule 5 above); what is suggested follows what was measured, as before.
   - **"Look for newer models" finds every kind of a new generation**: the mixture-of-experts models, and the small dense
-    ones too (as of 2026-12-06 `catalog.findMoe` finds only mixture-of-experts models). It uses the same question, the
+    ones too (`catalog.findMoe`, `foundName`, `denseName`). It uses the same question, the
     same fixed lists (`catalog.HF_LISTINGS`), the same publishers and the same checks, marks each model `found`, and
     never suggests it until it was measured and the owner said yes. The caps of the rules below stay (everyday dense
     models 9B or smaller, one model for hard cases, `MOE_MAX_TOTAL_B`); a model of a new generation above a cap is named
@@ -264,8 +264,26 @@ keyboard and speech alone.
     newest first with `search=Qwen`, never only one version's name. It adds the newest generation's models the rules
     allow, both quants and the abliterated twins where they exist, and tells the owner which generations and sizes it
     found, which it added and which it left out and why.
-  - **Written as a rule on 2026-12-06, not built yet**: the code still finds only mixture-of-experts models with one file
-    for each quant at the top of the repository, so Qwen4 35B A3B is still not offered.
+  - **Built on 2026-12-06** (`claw/catalog.py`): the search reads a dense Qwen model of any generation by its name
+    (`denseName`: Qwen<number>, VL or Coder, its size, Instruct with or without a date; never Base, Thinking, Embedding,
+    a mixture of experts or another publisher's), offers it up to `DENSE_MAX_B` (9) billion parameters and names a
+    larger one to the user without reading it (`tooLarge`, said in the models window); reads files one folder deep
+    (`_ggufFiles`, `_FOLDER`; the file's address keeps its folder, `_file(folder=)`); takes a quant split into parts only
+    where every part of one model is there, in order (`_PART`, `_wholeModel`, at most `MAX_PARTS`), and a file in one
+    piece first; `checkEntry` takes a model of up to `MAX_PARTS` parts, each still at most 40 GiB and each with its own
+    size and SHA-256, and refuses a part missing, a part named twice, a deeper folder and a vision model without its one
+    projector; the engine is started with the first part (`Catalog.paths`), which reads the others from the same folder
+    as llama.cpp's gguf-split does, and every part is downloaded and counted (`allPaths`, `fileSize`); the quant list
+    gives the size of all parts together (`dialogs.quantLabel`). Thinking is read from the architecture's own list or,
+    where it is not there, from the name (an Instruct or Coder model does not think), so that `qwen4exp` thinks. A model
+    whose architecture the engine in use does not know is counted, and the window says to say "update the engine" and
+    look again. Tested with plain Python and a stand-in for Hugging Face built from the facts read that day
+    (`tests/test_moremodels.py`: Qwen 4's split quants in folders, a dense Qwen 5 with its projector, a quant with a part
+    missing, a dense model too large); nothing went online in the tests, nothing was downloaded, and none of it has run
+    inside NVDA. The owner's engine b13019 knows `qwen4exp` (read in its llama.dll); the one that comes with VisionClaw
+    (build 11435) does not, so on a computer without a newer engine Qwen4 35B A3B is said to need one. Not built: a
+    built-in catalog entry for Qwen4 35B A3B (a session that brings `CATALOG` up to date adds it, with its abliterated
+    twin where one exists in both quants, and `models.json`).
 - **The engine is llama.cpp's server, kept up to date only when the user asks, tested before it is used, and in sync
   with everything that reads it** (`claw/engines.py`, `claw/ffmpeg.py`, `engineupdate.py`; the ninth and tenth
   exceptions under "Local only"). What follows from the owner's words of 2026-11-23:
@@ -1584,9 +1602,9 @@ keyboard and speech alone.
     where that had 957, answers 188 where it had 186; 7 better and 7 worse request by request), asked the user 6 times,
     80 minutes. In `advice.MEASURED` and `fitcheck.MEASURED`, and not suggested: he said yes to the Qwen3.5 one only.
     The other MoE models and the abliterated ones are not measured.
-  - **The 9B cap is for dense models.** A mixture-of-experts model is offered whatever its size in all, where both its
-    quants are one file of at most 40 GiB each (`checkEntry`); found ones only up to `catalog.MOE_MAX_TOTAL_B`
-    billion in all, read from the name, so that its Q6_K stays one such file.
+  - **The 9B cap is for dense models.** A mixture-of-experts model is offered whatever its size in all, where each file of
+    both its quants is at most 40 GiB (`checkEntry`; a quant may be split into up to `catalog.MAX_PARTS` parts since
+    2026-12-06); found ones only up to `catalog.MOE_MAX_TOTAL_B` billion in all, read from the name.
   - **Abliterated** (`"abliterated": True`): a model whose habit of refusing was taken out by huihui-ai, converted to
     GGUF by mradermacher (`catalog.ABLITERATED_PUBLISHERS`), for every built-in model where such a conversion exists in
     both quants, read on 2026-11-21: Qwen3.5 0.8B, 2B, 4B and 9B, Qwen2.5 Coder 0.5B, 1.5B and 7B, Qwen3 14B (v2, for

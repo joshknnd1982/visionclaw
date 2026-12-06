@@ -7484,3 +7484,30 @@ without the agent). `tests/test_precheck.py`: off the list, declared. `python te
 
 **Not measured with a real model**: no question to a model changed. The help says it (README.md, "Changes to your
 settings").
+
+## Every generation of Qwen looked for; Qwen 4 found (2026-12-06)
+
+The owner said on 2026-12-06 that none of the newest Qwen 4 models showed up to download, and that VisionClaw must offer
+Qwen 3, Qwen 4 and every later generation. The rule is in `CLAUDE.md` ("Every generation of Qwen is looked for").
+
+Read on Hugging Face's API that day: the first Qwen 4 model is Qwen4 35B A3B (`Qwen/Qwen4-35B-A3B`, 2026-12-03, Apache
+2.0, sees pictures); Unsloth publishes its GGUF (`unsloth/Qwen4-35B-A3B-GGUF`, revision
+85a51187d937d87d799be9a10fa30732ee31432c), architecture `qwen4exp`, each quant in a folder of its own and split into two
+parts (UD-Q4_K_M 35.2 GB in all, UD-Q6_K 50.9 GB); there is no small dense Qwen 4 yet. Why 1.23 did not offer it: files
+in a folder and files in parts were skipped, `checkEntry` took one model file only, and only mixture-of-experts names were
+read. The owner's engine b13019 knows `qwen4exp` (read in its llama.dll); the bundled build 11435 does not.
+
+What was built (`claw/catalog.py`, `dialogs.py`): the search reads any generation's number, dense models up to 9B by
+their names (larger ones are named in the window, not offered), files one folder deep, quants split into up to eight
+parts when every part is there in order; every part is pinned with its size and SHA-256, at most 40 GiB each; the engine
+is started with the first part; the quant list gives the size of all parts; the window says to update the engine where
+a found model needs a newer one. No check of the publisher, licence, revision, size or SHA-256 was loosened.
+
+| Test | What it shows | Result |
+|---|---|---|
+| `tests/test_moremodels.py` | Names of Qwen 4, 5, 10 and 12.5 read as mixture-of-experts and dense; a stand-in for Hugging Face built from the facts read that day: Qwen 4's split quants in folders found, a dense Qwen 5 with its projector found, a quant with a part missing refused, a dense 27B named as too large; `checkEntry` refuses a missing part, a part named twice, a deeper folder, an address of another repository and a part over 40 GiB | passes |
+| `tests/run_all.py` | Everything else | 115 of 115 test files pass |
+
+Not done: nothing went online in a test and nothing was downloaded; the real button was not pressed; none of it has run
+inside NVDA. Qwen4 35B A3B is not in the built-in catalog or `models.json` yet (a session that brings `CATALOG` up to date
+adds it). Not measured with any model.

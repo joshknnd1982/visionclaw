@@ -28,8 +28,10 @@ VISION, CODER = "vision", "coder"
 _HF = "https://huggingface.co/{repo}/resolve/{rev}/{name}"
 
 
-def _file(repo, rev, name, size, sha256, kind="model"):
-	return {"kind": kind, "name": name, "size": size, "sha256": sha256, "url": _HF.format(repo=repo, rev=rev, name=name)}
+def _file(repo, rev, name, size, sha256, kind="model", folder=""):
+	"""A file of a model: stored on the disk under its own name, read from its folder of the repository, if it has one."""
+	path = f"{folder}/{name}" if folder else name
+	return {"kind": kind, "name": name, "size": size, "sha256": sha256, "url": _HF.format(repo=repo, rev=rev, name=path)}
 
 
 _Q35_08B = ("unsloth/Qwen3.5-0.8B-GGUF", "6ab461498e2023f6e3c1baea90a8f0fe38ab64d0")
@@ -409,13 +411,15 @@ _Q4_ENTRIES = [
 
 
 def _inQuant(entry, quant, modelFile):
-	"""The entry of a model in another quant: the same folder and projector, another weights file, more memory."""
-	old = next(f for f in entry["files"] if f["kind"] == "model")
+	"""The entry of a model in another quant: the same folder and projector, another weights file (or every part of one,
+	as a list), more memory."""
+	new = list(modelFile) if isinstance(modelFile, (list, tuple)) else [modelFile]
+	old = sum(f["size"] for f in entry["files"] if f["kind"] == "model")
 	head, sep, tail = entry["name"].partition(", ")
 	return dict(
 		entry, id=f"{entry['id']}-{quant.replace('_', '').lower()[:3]}", quant=quant, name=f"{head} {quant}{sep}{tail}",
-		memoryGb=round(entry["memoryGb"] + (modelFile["size"] - old["size"]) / 2 ** 30 + 0.05, 1),
-		files=[modelFile] + [f for f in entry["files"] if f["kind"] != "model"])
+		memoryGb=round(entry["memoryGb"] + (sum(f["size"] for f in new) - old) / 2 ** 30 + 0.05, 1),
+		files=new + [f for f in entry["files"] if f["kind"] != "model"])
 
 
 def _abliterated(entry):
@@ -477,8 +481,15 @@ _DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 LICENCE = "Apache 2.0"
 _ID = re.compile(r"^qwen[a-z0-9.-]{1,44}$")
 _FILE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{1,100}\.gguf$")
+# A file's address: at most one folder of the repository before its name, a folder without dots (Unsloth keeps each quant
+# of a large model in a folder of its own: UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf, read 2026-12-06).
 _FILE_URL = re.compile(
-	r"^https://huggingface\.co/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/resolve/([0-9a-f]{40})/([A-Za-z0-9._-]+)$")
+	r"^https://huggingface\.co/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/resolve/([0-9a-f]{40})/"
+	r"(?:[A-Za-z0-9][A-Za-z0-9_-]{0,40}/)?([A-Za-z0-9._-]+)$")
+# A model split into parts, as llama.cpp's own gguf-split names them: given the first part, the engine reads the others
+# from the same folder. A quant in parts is offered only with every part, in order, each with its size and SHA-256.
+_PART = re.compile(r"^(?P<head>.+)-(?P<at>\d{5})-of-(?P<of>\d{5})\.gguf$")
+MAX_PARTS = 8
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 _VERSION = re.compile(r"^\d+(\.\d+){0,3}$")
 _QUANT = re.compile(r"^[A-Z][A-Z0-9_]{1,11}$")
@@ -644,6 +655,20 @@ def _need(ok, why):
 		raise ValueError(why)
 
 
+def _wholeModel(names):
+	"""Whether these are the files of one model: one file, or every part of one split model, from the first, in order."""
+	if len(names) == 1:
+		# One file, unless its name says it is one part of several.
+		part = _PART.match(names[0])
+		return part is None or int(part.group("of")) == 1
+	if not 2 <= len(names) <= MAX_PARTS:
+		return False
+	parts = [_PART.match(n) for n in names]
+	if not all(parts) or len({(p.group("head"), p.group("of")) for p in parts}) != 1:
+		return False
+	return int(parts[0].group("of")) == len(names) and [int(p.group("at")) for p in parts] == list(range(1, len(names) + 1))
+
+
 def checkEntry(raw):
 	"""A model from a fetched list, as an entry like the built-in ones, with only what an entry may hold.
 	Raises ValueError if anything about it is not as it must be. The rules are those the built-in entries
@@ -684,7 +709,7 @@ def checkEntry(raw):
 	quant = raw.get("quant", "")
 	_need(quant == "" or (isinstance(quant, str) and _QUANT.match(quant)), "the quant is not a quant's name")
 	files = raw.get("files")
-	_need(isinstance(files, list) and 1 <= len(files) <= 2, "the files are missing")
+	_need(isinstance(files, list) and 1 <= len(files) <= MAX_PARTS + 1, "the files are missing")
 	clean = []
 	for f in files:
 		_need(isinstance(f, dict) and f.get("kind") in ("model", "mmproj"), "a file's kind is unknown")
@@ -698,9 +723,11 @@ def checkEntry(raw):
 		_need(f"{found.group(1)}/{found.group(2)}" == source and found.group(4) == fileName, "a file's address does not fit the entry")
 		clean.append({"kind": f["kind"], "name": fileName, "size": size, "sha256": sha, "url": url})
 	kinds = [f["kind"] for f in clean]
-	_need(kinds.count("model") == 1, "there must be exactly one model file")
-	_need(kinds.count("mmproj") == (1 if raw["role"] == VISION and len(clean) == 2 else 0), "the projector file does not fit the role")
-	_need(raw["role"] == CODER or len(clean) == 2, "a vision model needs its projector file")
+	_need(_wholeModel([f["name"] for f in clean if f["kind"] == "model"]),
+		"the model must be one file, or all the parts of one model, in order")
+	_need(len({f["name"] for f in clean}) == len(clean), "a file is named twice")
+	_need(raw["role"] == CODER or kinds.count("mmproj") == 1, "a vision model needs its projector file")
+	_need(kinds.count("mmproj") == (1 if raw["role"] == VISION else 0), "the projector file does not fit the role")
 	_need(not quant or any(_namesQuant(f["name"], quant) for f in clean if f["kind"] == "model"),
 		"the quant is not the model file's")
 	entry = {
@@ -817,7 +844,19 @@ _THINKING_ARCHITECTURES = ("qwen35moe",)
 _MOE_NAME = re.compile(
 	r"^(?P<huihui>Huihui-)?(?P<base>Qwen\d+(?:\.\d+)?(?:-[A-Za-z]+)*-(?P<total>\d+(?:\.\d+)?)B-A(?P<active>\d+(?:\.\d+)?)B"
 	r"(?:-Instruct(?:-\d{4})?)?)(?P<abl>-abliterated(?:-v\d+)?)?-GGUF$")
+# A dense Qwen model of any generation (the owner, 2026-12-06: "qwen 3 models, qwen 4 models, future qwen 5, 6, 7, 8, 9, 10,
+# etcetera"): Qwen<version>[-VL|-Coder]-<size>B[-Instruct[-<date>]], the same for huihui-ai's abliteration. Only those
+# kinds: an embedding model, a reranker, a base model or one that always thinks is no model to work the computer with.
+_DENSE_NAME = re.compile(
+	r"^(?P<huihui>Huihui-)?(?P<base>Qwen\d+(?:\.\d+)?(?:-(?:VL|Coder))?-(?P<total>\d+(?:\.\d+)?)B"
+	r"(?:-Instruct(?:-\d{4})?)?)(?P<abl>-abliterated(?:-v\d+)?)?-GGUF$")
+# The largest dense model the search offers: the everyday models are 9B or smaller (CLAUDE.md); a larger one found is
+# named to the user (tooLarge) and not offered, and the owner decides about it.
+DENSE_MAX_B = 9
+# A dense model this small or smaller is small (like Qwen3.5 0.8B and 2B).
+SMALL_MAX_B = 2
 _F16 = re.compile(r"(^|[-_.])f16([-.]|$)")
+_FOLDER = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,40}$")
 _REVISION = re.compile(r"^[0-9a-f]{40}$")
 
 
@@ -847,27 +886,78 @@ def moeName(repo):
 	return base.lower() + ("-abliterated" if abliterated else ""), words, total, active, abliterated
 
 
+def denseName(repo):
+	"""(the key a found model is known by, its name in words, billions of parameters, abliterated) of a repository that
+	holds a dense Qwen model of any generation as GGUF files, or None. The same publishers as moeName."""
+	owner, _sep, name = str(repo or "").partition("/")
+	found = _DENSE_NAME.match(name)
+	if not found:
+		return None
+	abliterated = bool(found.group("abl"))
+	if owner in PUBLISHERS:
+		if abliterated or found.group("huihui"):
+			return None
+	elif owner not in ABLITERATED_PUBLISHERS or not (abliterated and found.group("huihui")):
+		return None
+	total, base = float(found.group("total")), found.group("base")
+	if total <= 0:
+		return None
+	head, _sep, rest = base.partition(f"-{found.group('total')}B")
+	words = " ".join(part for part in (head, f"{found.group('total')}B", rest.strip("-").replace("-", " ")) if part)
+	return base.lower() + ("-abliterated" if abliterated else ""), words + (" abliterated" if abliterated else ""), total, abliterated
+
+
+def foundName(repo):
+	"""(key, name in words, billions in all, billions at a time or None, abliterated, mixture of experts) of a repository
+	that holds a Qwen model of any generation, a mixture of experts or a dense one, or None."""
+	named = moeName(repo)
+	if named is not None:
+		return named + (True,)
+	named = denseName(repo)
+	if named is not None:
+		key, words, total, abliterated = named
+		return key, words, total, None, abliterated, False
+	return None
+
+
 def _ggufFiles(info, repo, rev):
-	"""The GGUF files at the top of a repository, as {name: file entry}, only those with a size and a SHA-256."""
+	"""The GGUF files of a repository, at its top or in one folder of it, as {path in the repository: file entry}, only
+	those with a size and a SHA-256. A file is stored under its own name, whatever folder it was read from."""
 	found = {}
 	for s in info.get("siblings") or ():
-		name = s.get("rfilename") if isinstance(s, dict) else None
+		path = s.get("rfilename") if isinstance(s, dict) else None
 		lfs = s.get("lfs") if isinstance(s, dict) else None
-		if not isinstance(name, str) or "/" in name or not _FILE_NAME.match(name) or not isinstance(lfs, dict):
+		if not isinstance(path, str) or not isinstance(lfs, dict) or path.count("/") > 1:
+			continue
+		folder, _sep, name = path.rpartition("/")
+		if not _FILE_NAME.match(name) or (folder and not _FOLDER.match(folder)):
 			continue
 		size, sha = lfs.get("size", s.get("size")), lfs.get("sha256")
 		if isinstance(size, int) and not isinstance(size, bool) and isinstance(sha, str) and _SHA256.match(sha):
-			found[name] = _file(repo, rev, name, size, sha)
+			found[path] = _file(repo, rev, name, size, sha, folder=folder)
 	return found
 
 
 def _quantFile(files, quant):
-	"""The one file of a quant: its plain file before Unsloth's dynamic one, never a file split into parts."""
-	named = sorted((n for n in files if _namesQuant(n, quant) and "mmproj" not in n.lower() and "-of-" not in n.lower()),
-		key=lambda n: ("UD-" in n.upper(), len(n), n))
-	if not named:
-		raise ValueError(f"it has no {quant} file")
-	return files[named[0]]
+	"""The files of a quant, as a list: its plain file before Unsloth's dynamic one, and one file before a model split
+	into parts, which is taken only with every part of it, in order (_wholeModel)."""
+	single, split = [], {}
+	for path, f in files.items():
+		if not _namesQuant(f["name"], quant) or "mmproj" in f["name"].lower():
+			continue
+		part = _PART.match(f["name"])
+		if part is None:
+			single.append(path)
+		else:
+			split.setdefault((path.rpartition("/")[0], part.group("head"), part.group("of")), []).append(path)
+	choices = [(False, "UD-" in p.upper(), len(p), p, [files[p]]) for p in single]
+	for (_folder, head, _of), paths in split.items():
+		parts = [files[p] for p in sorted(paths, key=lambda p: files[p]["name"])]
+		if _wholeModel([f["name"] for f in parts]):
+			choices.append((True, "UD-" in head.upper(), len(head), head, parts))
+	if not choices:
+		raise ValueError(f"it has no {quant} file, or not every part of one")
+	return min(choices, key=lambda c: c[:4])[4]
 
 
 def foundEntries(info, today):
@@ -876,9 +966,10 @@ def foundEntries(info, today):
 	Q4_K_M and Q6_K. Raises ValueError where it may not be offered, NeedsNewer where the engine does not know it."""
 	_need(isinstance(info, dict), "the facts are not a repository's")
 	repo, rev = info.get("id"), info.get("sha")
-	named = moeName(repo)
-	_need(named is not None, "it is no Qwen mixture of experts of a known publisher")
-	key, words, total, active, abliterated = named
+	named = foundName(repo)
+	_need(named is not None, "it is no Qwen model of a known publisher")
+	key, words, total, active, abliterated, moe = named
+	_need(moe or total <= DENSE_MAX_B, f"it is larger than {DENSE_MAX_B}B")
 	_need(isinstance(rev, str) and _REVISION.match(rev) is not None, "it has no revision")
 	card = info.get("cardData") if isinstance(info.get("cardData"), dict) else {}
 	licence = card.get("license")
@@ -895,48 +986,63 @@ def foundEntries(info, today):
 		raise NeedsNewer(str(gguf.get("architecture")))
 	files = _ggufFiles(info, repo, rev)
 	four, six = _quantFile(files, Q4), _quantFile(files, Q6)
-	projectors = sorted(n for n in files if "mmproj" in n.lower() and _F16.search(n.lower()))
-	thinking = gguf["architecture"] in _THINKING_ARCHITECTURES or (
-		gguf["architecture"] == "qwen3moe" and "instruct" not in key and "coder" not in key)
-	common = {"quant": Q4, "dir": key, "small": False, "moe": True, "activeB": active, "totalB": total,
-		"thinking": thinking, "licence": LICENCE, "source": repo, "found": today}
+	# The projector at the top of the repository before one in a folder.
+	projectors = sorted((n for n in files if "mmproj" in n.lower() and _F16.search(files[n]["name"].lower())),
+		key=lambda n: ("/" in n, n))
+	# A Qwen model thinks unless it is an Instruct or a Coder model: Qwen3, Qwen3.5 and Qwen4 switch their thinking on and
+	# off (an architecture of a newer generation is taken to do the same; VisionClaw then switches it off for its small
+	# questions), and Qwen3's Instruct models never think.
+	thinking = gguf["architecture"] in _THINKING_ARCHITECTURES or ("instruct" not in key and "coder" not in key)
+	if moe:
+		common = {"quant": Q4, "dir": key, "small": False, "moe": True, "activeB": active, "totalB": total,
+			"thinking": thinking, "licence": LICENCE, "source": repo, "found": today}
+		spare = 1.5
+	else:
+		common = {"quant": Q4, "dir": key, "small": total <= SMALL_MAX_B, "thinking": thinking, "licence": LICENCE,
+			"source": repo, "found": today}
+		spare = 1.0
 	if abliterated:
 		common["abliterated"] = True
-	gb = four["size"] / 2 ** 30
+	gb = sum(f["size"] for f in four) / 2 ** 30
 	made = []
 	if projectors:
 		projector = dict(files[projectors[0]], kind="mmproj")
-		vision = dict(common, id=key, role=VISION, name=words, maxContext=16384, files=[four, projector],
-			memoryGb=round(gb + projector["size"] / 2 ** 30 + 1.5, 1))
+		vision = dict(common, id=key, role=VISION, name=words, maxContext=16384, files=four + [projector],
+			memoryGb=round(gb + projector["size"] / 2 ** 30 + spare, 1))
 		coder = dict(common, id=f"{key}-coder", role=CODER, name=f"{words}, used for coding", maxContext=32768,
-			files=[four], memoryGb=round(gb + 1.5, 1))
+			files=list(four), memoryGb=round(gb + spare, 1))
 		made += [vision, _inQuant(vision, Q6, six), coder, _inQuant(coder, Q6, six)]
 	else:
-		coder = dict(common, id=key, role=CODER, name=words, maxContext=32768, files=[four], memoryGb=round(gb + 1.5, 1))
+		coder = dict(common, id=key, role=CODER, name=words, maxContext=32768, files=list(four), memoryGb=round(gb + spare, 1))
 		made += [coder, _inQuant(coder, Q6, six)]
 	return [checkEntry(entry) for entry in made]
 
 
 def findMoe(fetch, known, today=None):
-	"""Look on Hugging Face's own lists (HF_LISTINGS) for Qwen mixture-of-experts models not offered yet, newest first,
-	the Qwen team's own conversion before Unsloth's, and read at most HF_MAX_REPOS of them. Only ever called when the user
-	asked and said yes. fetch(url) returns Python data. known: the entries offered now. Returns a dictionary: entries (the
-	new entries), names (their models, once each), tooNew (how many need a newer VisionClaw), refused (how many could not
-	be offered, with why in reasons), more (whether there were more than could be read this time), read (the addresses).
-	Raises OSError if Hugging Face cannot be reached, ValueError if a list cannot be read."""
+	"""Look on Hugging Face's own lists (HF_LISTINGS) for Qwen models of any generation not offered yet, mixtures of experts
+	and dense ones, newest first, the Qwen team's own conversion before Unsloth's, and read at most HF_MAX_REPOS of them.
+	Only ever called when the user asked and said yes. fetch(url) returns Python data. known: the entries offered now.
+	Returns a dictionary: entries (the new entries), names (their models, once each), tooNew (how many need a newer
+	engine), tooLarge (the names of dense models larger than DENSE_MAX_B, which are not read and not offered), refused (how
+	many could not be offered, with why in reasons), more (whether there were more than could be read this time), read
+	(the addresses). Raises OSError if Hugging Face cannot be reached, ValueError if a list cannot be read."""
 	today = today or time.strftime("%Y-%m-%d")
 	known = list(known)
-	knownKeys = {named[0] for named in (moeName(e.get("source")) for e in known) if named}
+	knownKeys = {named[0] for named in (foundName(e.get("source")) for e in known) if named}
 	knownIds = {e.get("id") for e in known}
-	candidates, read = {}, []
+	candidates, read, tooLarge = {}, [], []
 	for order, (_publisher, url) in enumerate(HF_LISTINGS):
 		read.append(url)
 		listing = fetch(url)
 		_need(isinstance(listing, list), "Hugging Face's list is not in a form VisionClaw can read.")
 		for item in listing[:200]:
 			repo = item.get("id") if isinstance(item, dict) else None
-			named = moeName(repo)
+			named = foundName(repo)
 			if named is None or named[0] in knownKeys or named[0] in knownIds:
+				continue
+			if not named[5] and named[2] > DENSE_MAX_B:
+				if named[1] not in tooLarge:
+					tooLarge.append(named[1])
 				continue
 			when = item.get("createdAt") if isinstance(item.get("createdAt"), str) else ""
 			candidates.setdefault(named[0], []).append((order, when, repo))
@@ -972,8 +1078,8 @@ def findMoe(fetch, known, today=None):
 			break
 		if not done and not more:
 			refused += 1
-	return {"entries": entries, "names": names, "tooNew": tooNew, "refused": refused, "reasons": reasons,
-		"more": more, "read": read}
+	return {"entries": entries, "names": names, "tooNew": tooNew, "tooLarge": tooLarge, "refused": refused,
+		"reasons": reasons, "more": more, "read": read}
 
 
 def readFound(raw, known):
@@ -1064,7 +1170,7 @@ class Catalog:
 		}
 
 	def lookMoe(self, fetch=None, today=None):
-		"""Look on Hugging Face's own lists for Qwen mixture-of-experts models not offered yet (findMoe), and keep what
+		"""Look on Hugging Face's own lists for Qwen models of any generation not offered yet (findMoe), and keep what
 		was found beside the fetched list. Only ever called when the user asked for it and said yes. Returns what
 		findMoe returns. Raises OSError if Hugging Face cannot be reached, ValueError if a list cannot be read; then
 		nothing is changed."""
@@ -1132,13 +1238,20 @@ class Catalog:
 		for f in entry["files"]:
 			if f["kind"] == "mmproj":
 				mmproj = self._path(entry, f)
-			else:
+			elif model is None:
+				# A model in parts is started from its first part; the engine reads the others from the same folder.
 				model = self._path(entry, f)
 		return model, mmproj
 
+	def allPaths(self, entry):
+		"""Every file of an installed model on the disk: every part of its weights, and its projector."""
+		if entry["id"] == VISIONMATE_ID:
+			return [p for p in (self._visionMatePaths() or ()) if p]
+		return [self._path(entry, f) for f in entry["files"]]
+
 	def fileSize(self, entry):
 		"""Bytes on disk of an installed model."""
-		return sum(os.path.getsize(p) for p in self.paths(entry) if p)
+		return sum(os.path.getsize(p) for p in self.allPaths(entry))
 
 	def missingBytes(self, entry):
 		"""How much is left to download, counting what an interrupted download already got."""

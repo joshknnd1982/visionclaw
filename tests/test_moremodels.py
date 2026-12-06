@@ -256,6 +256,117 @@ again = catalog.Catalog(folder)
 assert again.get(saved["found"][0]["id"]) is None and again.get(saved["found"][1]["id"]) is None
 assert again.get("qwen3.7-35b-a3b-coder") is not None
 
+# --- Every generation of Qwen, and quants in folders and parts (the owner, 2026-12-06) ---
+# "I want visionclaw to offer qwen 3 models, qwen 4 models, future qwen 5, 6, 7, 8, 9, 10, etcetera models and so on."
+# Read on Hugging Face's API on 2026-12-06: Unsloth's Qwen4 35B A3B keeps each quant in a folder of its own, split into
+# two parts (UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf), of the architecture qwen4exp.
+
+# Any generation's number is read, for a mixture of experts and for a dense model.
+for repo, key in (("unsloth/Qwen4-35B-A3B-GGUF", "qwen4-35b-a3b"), ("Qwen/Qwen5-30B-A3B-GGUF", "qwen5-30b-a3b"),
+		("unsloth/Qwen10-35B-A3B-Instruct-GGUF", "qwen10-35b-a3b-instruct"), ("unsloth/Qwen12.5-30B-A3B-GGUF", "qwen12.5-30b-a3b")):
+	assert catalog.moeName(repo)[0] == key, repo
+for repo, key, words, size in (
+		("unsloth/Qwen4-4B-GGUF", "qwen4-4b", "Qwen4 4B", 4.0),
+		("unsloth/Qwen3-8B-GGUF", "qwen3-8b", "Qwen3 8B", 8.0),
+		("Qwen/Qwen5-VL-2B-Instruct-GGUF", "qwen5-vl-2b-instruct", "Qwen5-VL 2B Instruct", 2.0),
+		("unsloth/Qwen10-Coder-7B-Instruct-GGUF", "qwen10-coder-7b-instruct", "Qwen10-Coder 7B Instruct", 7.0),
+		("unsloth/Qwen12.5-0.8B-GGUF", "qwen12.5-0.8b", "Qwen12.5 0.8B", 0.8),
+		("unsloth/Qwen3-4B-Instruct-2507-GGUF", "qwen3-4b-instruct-2507", "Qwen3 4B Instruct 2507", 4.0),
+		("mradermacher/Huihui-Qwen4-4B-abliterated-GGUF", "qwen4-4b-abliterated", "Qwen4 4B abliterated", 4.0)):
+	named = catalog.denseName(repo)
+	assert named is not None and named[:3] == (key, words, size), (repo, named)
+# What is no model to chat with, a base model, one that always thinks, a mixture of experts, or a publisher it is not.
+for repo in ("unsloth/Qwen3-Embedding-0.6B-GGUF", "Qwen/Qwen4-4B-Base-GGUF", "unsloth/Qwen4-4B-Thinking-GGUF",
+		"unsloth/Qwen4-35B-A3B-GGUF", "someone/Qwen4-4B-GGUF", "unsloth/Huihui-Qwen4-4B-abliterated-GGUF",
+		"mradermacher/Qwen4-4B-GGUF", "unsloth/Qwen-Image-2.1-GGUF", None, ""):
+	assert catalog.denseName(repo) is None, repo
+
+GB = 2 ** 30
+SPLIT = [
+	("UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf", 22 * GB, "1"),
+	("UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf", 11 * GB, "2"),
+	("UD-Q6_K/Qwen4-35B-A3B-UD-Q6_K-00001-of-00002.gguf", 27 * GB, "3"),
+	("UD-Q6_K/Qwen4-35B-A3B-UD-Q6_K-00002-of-00002.gguf", 20 * GB, "4"),
+	("UD-Q6_K_XL/Qwen4-35B-A3B-UD-Q6_K_XL-00001-of-00002.gguf", 28 * GB, "5"),
+	("mmproj-F16.gguf", GB, "6"), ("mmproj-BF16.gguf", GB, "7")]
+LISTS4 = {url: [] for _publisher, url in catalog.HF_LISTINGS}
+LISTS4[UNSLOTH] = [
+	{"id": "unsloth/Qwen4-35B-A3B-GGUF", "createdAt": "2026-12-03T00:00:00.000Z"},
+	{"id": "unsloth/Qwen5-4B-GGUF", "createdAt": "2027-06-01T00:00:00.000Z"},
+	{"id": "unsloth/Qwen5-2B-GGUF", "createdAt": "2027-06-01T00:00:00.000Z"},  # a part of its Q6_K is missing
+	{"id": "unsloth/Qwen5-27B-GGUF", "createdAt": "2027-06-02T00:00:00.000Z"},  # above the 9B of everyday models
+	{"id": "unsloth/Qwen3.5-9B-GGUF", "createdAt": "2026-02-27T00:00:00.000Z"},  # built in: never read
+	{"id": "unsloth/Qwen3-Embedding-0.6B-GGUF", "createdAt": "2027-06-03T00:00:00.000Z"},  # no model to chat with
+]
+REPOS4 = {
+	"unsloth/Qwen4-35B-A3B-GGUF": repoFacts("unsloth/Qwen4-35B-A3B-GGUF", SPLIT, arch="qwen4exp", base=["Qwen/Qwen4-35B-A3B"]),
+	"unsloth/Qwen5-4B-GGUF": repoFacts("unsloth/Qwen5-4B-GGUF", [("Qwen5-4B-Q4_K_M.gguf", 3 * GB, "8"),
+		("Qwen5-4B-Q6_K.gguf", 4 * GB, "9"), ("mmproj-F16.gguf", GB // 2, "a")], arch="qwen5", base=["Qwen/Qwen5-4B"]),
+	"unsloth/Qwen5-2B-GGUF": repoFacts("unsloth/Qwen5-2B-GGUF", [("Qwen5-2B-Q4_K_M.gguf", GB, "b"),
+		("Q6_K/Qwen5-2B-Q6_K-00001-of-00002.gguf", GB, "c")], arch="qwen5", base=["Qwen/Qwen5-2B"]),
+}
+asked4 = []
+
+
+def fetch4(url):
+	asked4.append(url)
+	if url in LISTS4:
+		return copy.deepcopy(LISTS4[url])
+	for repo, facts in REPOS4.items():
+		if url == catalog.HF_REPO.format(repo=repo):
+			return copy.deepcopy(facts)
+	raise OSError(f"not found: {url}")
+
+
+# The engine in use knows the new architectures (the owner's engine, b13019, knows qwen4exp: read from its llama.dll).
+catalog.engineKnows = lambda name: name in ("qwen4exp", "qwen5")
+found4 = catalog.findMoe(fetch4, catalog.CATALOG, "2026-12-06")
+catalog.engineKnows = None
+assert not any("Qwen3.5-9B" in url or "Embedding" in url or "27B" in url for url in asked4), asked4
+assert found4["names"] == ["Qwen5 4B", "Qwen4 35B A3B"], found4
+assert found4["tooLarge"] == ["Qwen5 27B"] and found4["refused"] == 1, found4
+assert any("Q6_K" in why and "Qwen5-2B" in why for why in found4["reasons"]), found4["reasons"]
+made4 = {e["id"]: e for e in found4["entries"]}
+assert sorted(made4) == sorted(["qwen4-35b-a3b", "qwen4-35b-a3b-q6k", "qwen4-35b-a3b-coder", "qwen4-35b-a3b-coder-q6k",
+	"qwen5-4b", "qwen5-4b-q6k", "qwen5-4b-coder", "qwen5-4b-coder-q6k"]), sorted(made4)
+four = made4["qwen4-35b-a3b"]
+# Every part of the quant, in order, then the projector; stored under its own name, read from its folder.
+assert [f["name"] for f in four["files"]] == ["Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf",
+	"Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf", "mmproj-F16.gguf"], four["files"]
+assert four["files"][0]["url"] == ("https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/" + REV
+	+ "/UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf")
+assert four["files"][2]["url"].endswith(f"/resolve/{REV}/mmproj-F16.gguf")
+assert [f["name"] for f in made4["qwen4-35b-a3b-q6k"]["files"]][:2] == ["Qwen4-35B-A3B-UD-Q6_K-00001-of-00002.gguf",
+	"Qwen4-35B-A3B-UD-Q6_K-00002-of-00002.gguf"]
+assert catalog.isMoe(four) and four["totalB"] == 35.0 and catalog.entrySize(four) == 34 * GB
+assert made4["qwen4-35b-a3b-q6k"]["memoryGb"] > four["memoryGb"] > 34
+five = made4["qwen5-4b"]
+assert not catalog.isMoe(five) and five["role"] == VISION and not five["small"] and five["thinking"]
+assert made4["qwen5-4b-coder"]["role"] == CODER and made4["qwen5-4b-coder"]["files"] == five["files"][:1]
+for entry in found4["entries"]:
+	assert catalog.checkEntry(copy.deepcopy(entry)) == entry and not catalog.suggestable(entry), entry["id"]
+# A model in parts is used from its first part, which brings the others (llama.cpp's own split files); its size on the
+# disk is every part.
+shelf4 = catalog.Catalog(tempfile.mkdtemp())
+model, projector = shelf4.paths(four)
+assert model.endswith("Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf") and projector.endswith("mmproj-F16.gguf")
+# Parts that are not every part of one model, in order, are refused; a folder may hold no dots.
+whole = copy.deepcopy(four)
+whole["files"] = whole["files"][1:]
+refused(whole, "parts")
+twice = copy.deepcopy(four)
+twice["files"] = [twice["files"][1], twice["files"][0], twice["files"][2]]
+refused(twice, "parts")
+sneaky = copy.deepcopy(four)
+sneaky["files"][0]["url"] = sneaky["files"][0]["url"].replace("/UD-Q4_K_M/", "/../")
+refused(sneaky, "address")
+deep = copy.deepcopy(four)
+deep["files"][0]["url"] = deep["files"][0]["url"].replace("/UD-Q4_K_M/", "/a/b/")
+refused(deep, "address")
+big = copy.deepcopy(four)
+big["files"][0]["size"] = 41 * GB
+refused(big, "size")
+
 # --- What a model is like on this computer ---
 
 # What was measured on the owner's computer is kept, for the same file in both jobs; the guesses below are tested

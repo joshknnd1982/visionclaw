@@ -177,7 +177,8 @@ def quantLabel(models, entry, suggestedQuant, fit=None):
 	if not quant:
 		# Translators: The only item of the quant list for a model that is offered in one file only.
 		return _("This model is offered in one file only")
-	size = _mb(next((f["size"] for f in entry["files"] if f["kind"] == "model"), 0))
+	# A model split into parts is the size of all its parts together.
+	size = _mb(sum(f["size"] for f in entry["files"] if f["kind"] == "model"))
 	words = quantWords(quant)
 	named = f"{quant}, {words}" if words else quant
 	if models.isInstalled(entry):
@@ -233,17 +234,25 @@ def moeResult(found, error=""):
 	if found["names"]:
 		# Translators: Shown after looking on Hugging Face. {count} is how many models, {names} their names.
 		lines.append(_(
-			"On Hugging Face, {count} new Qwen mixture-of-experts models were found and added to the lists: {names}. "
+			"On Hugging Face, {count} new Qwen models were found and added to the lists: {names}. "
 			"VisionClaw's makers have not tried them; each says so in the list."
 		).format(count=len(found["names"]), names=", ".join(found["names"])))
 	else:
 		# Translators: Shown after looking on Hugging Face when nothing new was found.
-		lines.append(_("On Hugging Face, no new Qwen mixture-of-experts models were found."))
+		lines.append(_("On Hugging Face, no new Qwen models were found."))
 	if found.get("tooNew"):
 		# Translators: Shown when found models need a newer engine. {count} is how many.
 		lines.append(_(
-			"{count} more need a newer version of VisionClaw, whose engine knows them, and are not offered here."
+			"{count} more need a newer engine, which knows them, and are not offered yet. Say \"update the engine\" to "
+			"VisionClaw; once a newer engine is here, press Look for newer models again."
 		).format(count=found["tooNew"]))
+	if found.get("tooLarge"):
+		# Translators: Shown when found models are larger than the everyday models VisionClaw offers. {names} are
+		# their names.
+		lines.append(_(
+			"These are larger than the everyday models VisionClaw offers, 9 billion parameters or fewer, and are not "
+			"offered: {names}. VisionClaw's makers decide about them."
+		).format(names=", ".join(found["tooLarge"])))
 	if found.get("refused"):
 		# Translators: Shown when found models could not be offered. {count} is how many.
 		lines.append(_(
@@ -615,7 +624,7 @@ class ModelsDialog(wx.Dialog):
 		question = _(
 			"VisionClaw will go online once, to its own page on GitHub, and read the list of Qwen models it can "
 			"offer. Then it reads Hugging Face's own lists of models, where the Qwen team, Unsloth and mradermacher "
-			"publish them, to find new Qwen mixture-of-experts models: three lists and the facts of at most {count} "
+			"publish them, to find new Qwen models of every generation: three lists and the facts of at most {count} "
 			"models. Nothing about you, your computer or what you do is sent; GitHub and Hugging Face see your internet "
 			"address, as any website does. Nothing is downloaded or changed except the lists in this window.\n\nLook now?"
 		).format(count=catalog.HF_MAX_REPOS)

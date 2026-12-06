@@ -1139,7 +1139,9 @@ To get newer Qwen models without waiting for a new version of the add-on, press 
 
 The question says that VisionClaw goes online once, to read a list on its own page on GitHub, and then reads Hugging Face's own lists of models: three lists, from the Qwen team, Unsloth and mradermacher, with the facts of at most eight models each time. Nothing about you or your computer is sent. GitHub and Hugging Face see your internet address, as any website does.
 
-Only Qwen models from Hugging Face are offered, each pinned to one version with its size and SHA-256. A model that needs a newer VisionClaw is not offered, and you are told. The Hugging Face lists are read to find new Qwen mixture-of-experts models under Apache 2.0 in both quants, and huihui-ai's abliterated ones from mradermacher. A model that always thinks is left out. Where there are more to read, press the button again. Each model found this way says "found on Hugging Face, not tried by VisionClaw's makers". Nothing is downloaded until you choose it and press Download.
+Only Qwen models from Hugging Face are offered, each pinned to one version with its size and SHA-256. A model on VisionClaw's own list that needs a newer VisionClaw is not offered, and you are told. The Hugging Face lists are read to find new Qwen models of every generation, Qwen 3, Qwen 4 and every later one: mixture-of-experts models, and small models of 9 billion parameters or fewer, under Apache 2.0 in both quants, and huihui-ai's abliterated ones from mradermacher. A model whose files are kept in a folder, or split into several parts, is found too; the parts are downloaded together and count as one model. A model that always thinks is left out. A larger model that is not a mixture of experts is named and not offered.
+
+A model of a new kind may need a newer engine than the one you have. It is then not offered, and you are told how many there are. Say "update the engine" to VisionClaw, and once the newer engine works, press Look for newer models again. Where there are more to read, press the button again. Each model found this way says "found on Hugging Face, not tried by VisionClaw's makers". Nothing is downloaded until you choose it and press Download.
 
 ### What a model will be like on your computer
 
@@ -3175,7 +3177,7 @@ VisionClaw does not collect any information.
 VisionClaw's own code connects to the internet only for the things in this list. None of them happens by itself, except the two looks that you can turn on in the settings. Nothing is sent but the request.
 
 - Models: VisionClaw downloads the models you choose from Hugging Face, and the speech model after a question.
-- Newer models: when you press "Look for newer models" and say yes, VisionClaw reads the list of models from its own page on GitHub, and Hugging Face's own lists of models to find new Qwen mixture-of-experts models.
+- Newer models: when you press "Look for newer models" and say yes, VisionClaw reads the list of models from its own page on GitHub, and Hugging Face's own lists of models to find new Qwen models.
 - Developer guides: when you ask for the latest developer guides and say yes, VisionClaw downloads the two guides from NV Access and GitHub.
 - Learning about a program: when you ask VisionClaw to learn about a program and say yes, it reads about that program on Wikipedia, Wikidata and the program's own website. It sends the program's name and nothing about you.
 - Training material: VisionClaw names the sites and the number of requests, asks, and then downloads pages from the NVDA wiki, the American Foundation for the Blind and Hadley.
