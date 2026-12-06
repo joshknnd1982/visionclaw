@@ -32,6 +32,12 @@ except ImportError:
 	log.debugWarning = log.warning
 
 CREATE_NO_WINDOW = 0x08000000
+# The engine runs below NVDA and the user's programs: Windows gives their threads the processor first, and the engine
+# takes what they leave. Without it, the engine's threads reading a long request on the processor competed with NVDA's
+# speech at the same priority. BELOW_NORMAL_PRIORITY_CLASS, 0x00004000, "priority above IDLE_PRIORITY_CLASS but below
+# NORMAL_PRIORITY_CLASS" (Microsoft Learn, "GetPriorityClass function" and "Scheduling Priorities", read on 2026-12-06).
+# Measured the same day with a stand-in for NVDA beside the engine, see docs/STATUS.md.
+BELOW_NORMAL_PRIORITY_CLASS = 0x00004000
 
 
 def _shown(messages):
@@ -353,7 +359,7 @@ class Engine:
 		try:
 			self._proc = subprocess.Popen(
 				args, cwd=os.path.dirname(self._exe), stdin=subprocess.DEVNULL,
-				stdout=subprocess.DEVNULL, stderr=logFile, creationflags=CREATE_NO_WINDOW,
+				stdout=subprocess.DEVNULL, stderr=logFile, creationflags=CREATE_NO_WINDOW | BELOW_NORMAL_PRIORITY_CLASS,
 			)
 		finally:
 			if logFile is not subprocess.DEVNULL:

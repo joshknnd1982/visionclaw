@@ -435,7 +435,7 @@ class Keeper:
 		missing = engines.missingFlags(helpText)
 		if missing:
 			raise TestFailed(f"its help does not name {engines._joined(missing)}, which VisionClaw starts it with")
-		flags = engines.flagsIn(helpText) & set(engines.FLAGS + (engines.VIDEO_FLAG,))
+		flags = engines.flagsIn(helpText) & set(engines.RECORDED)
 		if job is not None:
 			# Translators: What VisionClaw is doing while it checks a newer engine.
 			job.setActivity(_("Asking the new engine which graphics chips it sees"))

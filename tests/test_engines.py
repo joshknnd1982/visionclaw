@@ -41,6 +41,8 @@ HELP = """----- common params -----
 -h,    --help, --usage                  print usage and exit
 --version                               show version and build info
 -c,    --ctx-size N                     size of the prompt context (default: 4096, 0 = loaded from model)
+-t,    --threads N                      number of CPU threads to use during generation (default: -1)
+-tb,   --threads-batch N                number of threads to use during batch and prompt processing (default:
 -np,   --parallel N                     number of server slots (default: -1, -1 = auto)
 -fit,  --fit [on|off]                   whether to adjust unset arguments to fit in device memory ('on' or
 -ngl,  --gpu-layers, --n-gpu-layers N   max. number of layers to store in VRAM, either an exact number,

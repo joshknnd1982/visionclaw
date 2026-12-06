@@ -77,9 +77,19 @@ NEEDED = (SERVER, "llama.dll", "ggml.dll", "ggml-base.dll", "mtmd.dll", "ggml-vu
 # about. A build whose help does not name one of them is not used: it would not start. tests/test_engines.py fails when
 # one of those files uses an option that is not here.
 FLAGS = ("-m", "--host", "--port", "-c", "-np", "--no-webui", "--mmproj", "-ngl", "--device", "--no-mmproj-offload",
-	"--fit", "--list-devices", "--version")
+	"--fit", "--list-devices", "--version", "-t", "-tb")
 # Where the engine finds FFmpeg for video; given only to an engine whose help names it.
 VIDEO_FLAG = "--video-ffmpeg-dir"
+# The engine's own warm-up, an empty run before it says it is ready. VisionClaw warms the model up itself right after
+# (engine.py, _warmUp: one real question, a picture for a model that sees), which compiles the graphics chip's shaders
+# too, so the engine's own run is a second one that only adds to the wait. Given only to an engine whose help names it.
+# Measured on 2026-12-06 with Qwen3.5 9B on the owner's RTX 5060 (8 GB): ready 0.1 to 0.5 s sooner, the first question
+# as fast; on the processor alone and for the mixture-of-experts model, see docs/STATUS.md.
+NO_WARMUP = "--no-warmup"
+# Every option an engine's record keeps (engine.json, "flags"): those VisionClaw needs, and those it gives only to an
+# engine whose help names them.
+OPTIONAL = (VIDEO_FLAG, NO_WARMUP)
+RECORDED = FLAGS + OPTIONAL
 
 _TAG = re.compile(r"^b(\d{1,7})$")
 _DIGEST = re.compile(r"^sha256:([0-9a-f]{64})$")
@@ -297,11 +307,13 @@ def shipped(engines):
 
 
 def extraArgs(using, ffmpegDir):
-	"""What VisionClaw adds when it starts this engine: where FFmpeg is, for video, where it is here and the engine's
-	help names the option. Nothing else."""
-	if ffmpegDir and VIDEO_FLAG in (using or {}).get("flags", ()):
-		return [VIDEO_FLAG, ffmpegDir]
-	return []
+	"""What VisionClaw adds to every start of this engine, each only where the engine's help names the option: no warm-up
+	of its own (NO_WARMUP), and where FFmpeg is, for video, where it is here. Nothing else."""
+	flags = (using or {}).get("flags", ())
+	extra = [NO_WARMUP] if NO_WARMUP in flags else []
+	if ffmpegDir and VIDEO_FLAG in flags:
+		extra += [VIDEO_FLAG, ffmpegDir]
+	return extra
 
 
 # --- What the engine knows ---

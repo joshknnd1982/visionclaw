@@ -42,6 +42,21 @@ MEMORY_SPARE_GB = 3.0
 DISK_SPARE_GB = 2.0
 # Loading for longer than this, each time a model is loaded, is worth a question.
 LOAD_SLOW_SECONDS = 120
+# Before its first word a model reads the whole request. A long request, as VisionClaw's longer questions to a model are
+# (the instructions, what was found, the user's words), is about this many pieces.
+LONG_REQUEST = 2000
+# How fast each kind of chip reads a request, as (slow, fast) pieces a second for a model of one billion parameters that
+# work at a time; a model of 9 billion reads nine times slower. Reading is counting, not memory, so it goes by the
+# parameters that work, and a mixture of experts on the processor reads at about half of that (MOE_READ_SHARE): each
+# expert sees only some of the pieces. Rough figures set from what was measured on 2026-12-06 on the owner's computer
+# (llama.cpp b13030; NVIDIA GeForce RTX 5060 Laptop GPU of 8 GB, AMD Ryzen 7 260, 31 GB; a request of 2,114 pieces): Qwen3.5
+# 9B whole on the card read 1,430 to 1,440 pieces a second (12,900 for one billion); on the processor alone 87 and 88
+# with the engine's own threads, 99 and 108 with every logical processor reading (about 900); Qwen4 35B A3B shared
+# between the card and the processor 172 to 191. Each is inside the range below. Not measured: a built-in graphics chip.
+READ_PIECES_B = {"card": (4000.0, 40000.0), "chip": (300.0, 3000.0), "processor": (300.0, 2000.0)}
+MOE_READ_SHARE = 0.5
+# Reading a long request for longer than this before the first word, each time, is worth a question.
+READ_SLOW_SECONDS = 60
 # Words a second measured for a model with tests/live_speed.py, as {model id: [(words a second, the graphics chip that
 # was first in line, memory in GB, the graphics setting, the day)]}. A figure goes here only from a run that was timed,
 # never from a guess, and it is used only on a computer like that one (measuredHere); anywhere else the guess stands.
@@ -53,7 +68,23 @@ LOAD_SLOW_SECONDS = 120
 # so those figures were left as they are. The "used for coding" entry of each is the same file, and so the same speed.
 # Qwen3.6 35B A3B UD-Q4_K_M, the same way the same afternoon, alone on the card: loaded in 17 s, wrote 19.4 words a second
 # (23.8 pieces, as the Qwen3.5 one) and read the request at 35 to 80 pieces a second; the guess was 11 to 28.
+# Measured on 2026-12-06 the same way, with llama.cpp b13030 and the engine options of 1.23.5 (claw/backend.py): Qwen4 35B
+# A3B UD-Q4_K_M, shared between the card and the processor, loaded in 25 s and wrote 16.1 words a second (20.0 pieces);
+# the guess was 10 to 26. It read the short requests of the script at 44 to 88 pieces a second, a long one of 2,114 pieces
+# at 172 to 197 (READ_MEASURED). Qwen3.5 9B abliterated Q4_K_M, whole on the card, 41.6 words a second, as the 9B.
 _OWNER_CARD = "NVIDIA GeForce RTX 5060 Laptop GPU"
+# Pieces of a request read a second, measured the same way as MEASURED and used the same way (readHere): {model id:
+# [(pieces a second, chip, memory in GB, graphics setting, day)]}. Measured on 2026-12-06 on the owner's computer, llama.cpp
+# b13030, a request of 2,114 pieces with thinking off, nothing else running: Qwen3.5 9B whole on the card 1,430 to 1,440
+# (the abliterated twin, the same size); Qwen4 35B A3B UD-Q4_K_M shared between the card and the processor 172 to 191.
+READ_MEASURED = {
+	"qwen3.5-9b": [(1430.0, _OWNER_CARD, 31.3, "auto", "2026-12-06")],
+	"qwen3.5-9b-coder": [(1430.0, _OWNER_CARD, 31.3, "auto", "2026-12-06")],
+	"qwen3.5-9b-abliterated": [(1430.0, _OWNER_CARD, 31.3, "auto", "2026-12-06")],
+	"qwen3.5-9b-abliterated-coder": [(1430.0, _OWNER_CARD, 31.3, "auto", "2026-12-06")],
+	"qwen4-35b-a3b": [(180.0, _OWNER_CARD, 31.3, "auto", "2026-12-06")],
+	"qwen4-35b-a3b-coder": [(180.0, _OWNER_CARD, 31.3, "auto", "2026-12-06")],
+}
 MEASURED = {
 	"qwen3.5-35b-a3b": [(21.0, _OWNER_CARD, 31.3, "auto", "2026-11-21")],
 	"qwen3.5-35b-a3b-coder": [(21.0, _OWNER_CARD, 31.3, "auto", "2026-11-21")],
@@ -61,24 +92,31 @@ MEASURED = {
 	"qwen3.6-35b-a3b-coder": [(19.4, _OWNER_CARD, 31.3, "auto", "2026-11-21")],
 	"qwen3.5-9b": [(41.5, _OWNER_CARD, 31.3, "auto", "2026-11-21")],
 	"qwen3.5-9b-coder": [(41.5, _OWNER_CARD, 31.3, "auto", "2026-11-21")],
+	"qwen3.5-9b-abliterated": [(41.6, _OWNER_CARD, 31.3, "auto", "2026-12-06")],
+	"qwen3.5-9b-abliterated-coder": [(41.6, _OWNER_CARD, 31.3, "auto", "2026-12-06")],
+	"qwen4-35b-a3b": [(16.1, _OWNER_CARD, 31.3, "auto", "2026-12-06")],
+	"qwen4-35b-a3b-coder": [(16.1, _OWNER_CARD, 31.3, "auto", "2026-12-06")],
 }
 # How near the memory must be for a computer to count as like the one a model was measured on, in GB.
 MEASURED_RAM_GB = 4.0
 
 
-def measuredHere(entry, here):
-	"""(words a second, the day) measured for a model on a computer like this one, or None."""
+def measuredHere(entry, here, table=None):
+	"""(words a second, the day) measured for a model on a computer like this one, or None. table: READ_MEASURED for
+	the pieces of a request read a second."""
 	if not entry:
 		return None
 	first = backend.plan(here.choice, here.devices)[0]
 	chip = first.device.name if first.device is not None else ""
-	for words, measuredChip, ramGb, choice, day in MEASURED.get(entry.get("id"), ()):
+	for words, measuredChip, ramGb, choice, day in (MEASURED if table is None else table).get(entry.get("id"), ()):
 		if measuredChip == chip and choice == here.choice and here.ramGb and abs(here.ramGb - ramGb) <= MEASURED_RAM_GB:
 			return words, day
 	return None
 
 Machine = collections.namedtuple("Machine", "ramGb devices choice diskFree diskKind drive")
-Fit = collections.namedtuple("Fit", "kind device share words load memoryOk diskOk heavy needGb")
+# reads: pieces of a request read a second, as (slow, fast). wait: seconds before the first word of an answer to a long
+# request, as (fast, slow).
+Fit = collections.namedtuple("Fit", "kind device share words load memoryOk diskOk heavy needGb reads wait")
 
 
 def machine(ramGb=None, devices=(), choice=backend.AUTO, diskFree=None, diskKind=None, drive=""):
@@ -130,6 +168,38 @@ def wordsRange(entry, here):
 	return found[0], found[1]
 
 
+def _activeB(entry):
+	"""The billions of parameters that work for each piece: the active ones of a mixture of experts, else the whole
+	model, read from the catalog or, where it gives none, from the file's size (about 0.6 GB for a billion at Q4_K_M)."""
+	if isMoe(entry) and entry.get("activeB"):
+		return float(entry["activeB"])
+	if entry.get("totalB"):
+		return float(entry["totalB"])
+	return max(0.1, _modelGb(entry) / 0.6)
+
+
+def readsRange(entry, here):
+	"""About how many pieces of a request a model reads a second here, as (slow, fast): measured on a computer like
+	this one where it was (READ_MEASURED), else a rough guess from where it runs and the parameters that work."""
+	measured = measuredHere(entry, here, READ_MEASURED)
+	if measured is not None:
+		return measured[0], measured[0]
+	kind, _device, share = place(entry, here)
+	active = _activeB(entry)
+	cpuShare = MOE_READ_SHARE if isMoe(entry) else 1.0
+	found = []
+	for at in (0, 1):
+		seconds = active * share / READ_PIECES_B[kind][at] + active * (1 - share) / (READ_PIECES_B["processor"][at] * cpuShare)
+		found.append(1 / seconds if seconds > 0 else 0.0)
+	return found[0], found[1]
+
+
+def waitRange(reads):
+	"""Seconds before the first word of an answer to a long request, as (fast, slow)."""
+	slow, fast = reads
+	return (LONG_REQUEST / fast if fast > 0 else float("inf"), LONG_REQUEST / slow if slow > 0 else float("inf"))
+
+
 def middle(words):
 	"""The middle of a range of words a second (the geometric mean), which decides whether a model is slower than speech."""
 	slow, fast = words
@@ -167,9 +237,13 @@ def check(entry, here, missingBytes=0):
 	load."""
 	kind, device, share = place(entry, here)
 	words, load = wordsRange(entry, here), loadRange(entry, here)
+	reads = readsRange(entry, here)
+	wait = waitRange(reads)
 	fits = memoryOk(entry, here)
-	heavy = middle(words) < SPEECH_WORDS or fits is False or load[0] > LOAD_SLOW_SECONDS
-	return Fit(kind, device, share, words, load, fits, diskOk(missingBytes, here), heavy, float(entry.get("memoryGb") or 0))
+	heavy = (middle(words) < SPEECH_WORDS or fits is False or load[0] > LOAD_SLOW_SECONDS
+		or LONG_REQUEST / max(middle(reads), 1e-9) > READ_SLOW_SECONDS)
+	return Fit(kind, device, share, words, load, fits, diskOk(missingBytes, here), heavy, float(entry.get("memoryGb") or 0),
+		reads, wait)
 
 
 # --- In words ---
@@ -206,14 +280,30 @@ def loadText(load):
 	return f"{_duration(fast)} to {_duration(slow)}"
 
 
+def waitText(wait):
+	"""Seconds before the first word in words: "about 5 to 12 seconds"."""
+	fast, slow = wait
+	if _duration(fast) == _duration(slow):
+		return "about " + _duration(fast)
+	return "about " + loadText(wait)
+
+
+def waitMiddle(fit):
+	"""The middle of the wait before the first word of a long request, in seconds."""
+	return LONG_REQUEST / max(middle(fit.reads), 1e-9)
+
+
 def label(fit, measured=False):
 	"""What a quant of a model is like here, short enough for the list of quants. measured: the speed was measured on a
-	computer like this one (measuredHere), not guessed."""
+	computer like this one (measuredHere), not guessed. A wait of 10 seconds or more before the first word of a long
+	request is said too, so that it is heard before the model is chosen."""
 	if fit.memoryOk is False:
 		return "may not fit this computer's memory: if it starts, far slower than speech"
 	text = f"here {speedText(fit.words)}, " + ("measured" if measured else "a guess")
 	if middle(fit.words) < SPEECH_WORDS:
 		text += ", slower than speech"
+	if waitMiddle(fit) >= 10:
+		text += f", {waitText(fit.wait)} before the first word of a long request"
 	return text
 
 
@@ -244,10 +334,15 @@ def explain(entry, fit, here):
 			if measured else ": a rough guess from its size and this computer, not measured."))
 		if middle(fit.words) < SPEECH_WORDS:
 			lines.append("That is slower than speech, which is about 3 words a second, so answers keep you waiting.")
-	if fit.kind == "processor" or fit.share < 1:
-		lines.append("Before its first word it also reads the whole request, and with part of it on the processor that "
-			"is slow: measured on one computer, about ten times slower than a model whole on the card, so a long request "
-			"can take many seconds before the answer begins.")
+	if fit.memoryOk is not False and (fit.kind == "processor" or fit.share < 1 or waitMiddle(fit) >= 10):
+		read = measuredHere(entry, here, READ_MEASURED)
+		lines.append("Before its first word it also reads the whole request" + (
+			", and with part of it on the processor that is slow" if fit.kind == "processor" or fit.share < 1 else "")
+			+ f": for a long request, as VisionClaw's longer questions are, {waitText(fit.wait)} before the answer begins"
+			+ (f", as measured on {read[1]} on a computer with the same graphics chip and about as much memory."
+				if read else ", a rough guess, not measured."))
+		if waitMiddle(fit) > READ_SLOW_SECONDS:
+			lines.append("That wait comes with every question VisionClaw puts to it, and a request often has several.")
 	if isMoe(entry):
 		lines.append(f"It is a mixture of experts: about {_number(entry.get('activeB') or 0)} billion of its "
 			f"{_number(entry.get('totalB') or 0)} billion parameters work for each word, which is why it is faster than "

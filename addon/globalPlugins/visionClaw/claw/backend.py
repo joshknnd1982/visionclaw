@@ -10,6 +10,8 @@ import collections
 import re
 import subprocess
 
+from . import processor
+
 AUTO, DEDICATED, VULKAN, CPU = "auto", "dedicated", "vulkan", "cpu"
 CHOICES = (AUTO, DEDICATED, VULKAN, CPU)
 CREATE_NO_WINDOW = 0x08000000
@@ -101,13 +103,48 @@ def splits(memoryGb, backend):
 	return (memoryGb or 0) > backend.device.totalMb / 1024
 
 
-def engineArgs(backend, hasProjector, split=False):
+# Where a model's work is done: whole on a graphics chip, shared between a chip and the processor, or on the processor.
+WHOLE, SPLIT, PROCESSOR = "whole", "split", "processor"
+# The logical processors that reading a request leaves to NVDA and the user's programs: one core with its two threads.
+LEFT_FREE = 2
+_UNREAD = object()
+
+
+def threadArgs(cpu, where):
+	"""How many of the processor's threads the engine uses, from the processor's own facts (claw/processor.py) and where
+	the model's work is done; [] where the engine's own choice stands. A model whole on a graphics chip leaves the
+	processor almost nothing to do. Where the processor computes:
+	- Writing ("-t"): llama.cpp counts every core on Windows, efficiency cores too; on Linux it leaves them out, because
+	  they hold back the cores that wait for them, and it never takes the second thread of a core (read in its
+	  common.cpp on 2026-12-06). So on a processor with two kinds of core, the engine writes with its performance cores,
+	  as llama.cpp does on Linux; on a processor of one kind, its own count, the cores, stands.
+	- Reading the request ("-tb"): the logical processors of those cores, the second thread of each counted, except
+	  LEFT_FREE of them, which are left to NVDA and the user's programs (the owner, 2026-12-06: "using all processors may
+	  slow down nvda and other tasks the user may want to do"); and the engine runs below normal priority (engine.py).
+	  Measured on 2026-12-06 with Qwen3.5 9B on the processor alone, on the owner's AMD Ryzen 7 260 (8 cores, 16 logical
+	  processors), a request of 2,114 pieces: the engine's own 8 threads read 87 to 93 pieces a second, 16 read 99 to 108,
+	  14 below normal priority 100; writing was 10 a second each time; writing with 16 threads was slower, and reading with
+	  6. Shared with the card (Qwen4 35B A3B) it made no difference. Not measured on a processor with efficiency cores."""
+	if where == WHOLE or not cpu or cpu.cores < 1:
+		return []
+	args = ["-t", str(cpu.fast)] if processor.hybrid(cpu) else []
+	reading = cpu.fastLogical - LEFT_FREE
+	if reading > cpu.fast:
+		args += ["-tb", str(reading)]
+	return args
+
+
+def engineArgs(backend, hasProjector, split=False, cpu=_UNREAD):
 	"""Engine arguments that put the model on this backend. split: the model is larger than the chip; then the
 	engine itself puts as many of its layers on the chip as fit and the rest on the processor ("-ngl auto", with
 	its "--fit" on, read from the bundled engine's own help on 2026-11-19). A model that fits is put on the chip
-	whole, as before."""
+	whole, as before. Where the processor computes, its cores are told too (threadArgs). cpu: the processor's facts,
+	read from this computer where none are given."""
+	if cpu is _UNREAD:
+		cpu = processor.facts()
 	if backend.kind == CPU:
-		return ["-ngl", "0", "--device", "none"] + (["--no-mmproj-offload"] if hasProjector else [])
+		return (["-ngl", "0", "--device", "none"] + (["--no-mmproj-offload"] if hasProjector else [])
+			+ threadArgs(cpu, PROCESSOR))
 	if split:
-		return ["-ngl", "auto", "--fit", "on", "--device", backend.device.id]
+		return ["-ngl", "auto", "--fit", "on", "--device", backend.device.id] + threadArgs(cpu, SPLIT)
 	return ["-ngl", "99", "--device", backend.device.id]

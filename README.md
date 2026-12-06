@@ -6,8 +6,8 @@ VisionClaw is an add-on for the NVDA screen reader. You type or say a request in
 
 <!-- contents: written by tools/write_help_html.py from the headings of this file; do not change it by hand -->
 - [Introduction](#introduction)
-- [What is new in 1.23.4](#what-is-new-in-1234)
-- [What was new in 1.23.3](#what-was-new-in-1233)
+- [What is new in 1.23.5](#what-is-new-in-1235)
+- [What was new in 1.23.4](#what-was-new-in-1234)
 - [System requirements](#system-requirements)
 - [Installing and starting VisionClaw](#installing-and-starting-visionclaw)
 - [The keys of VisionClaw](#the-keys-of-visionclaw)
@@ -113,23 +113,22 @@ VisionClaw is a fork of [VisionMate](https://github.com/athee06/VisionMate) by A
 [SmallClaw](https://github.com/XposeMarket/SmallClaw) by XposeMarket is a Node.js program for the Ollama model server. An NVDA add-on runs inside NVDA's own Python, so SmallClaw cannot be put inside one. VisionClaw has a Python agent core that follows SmallClaw's design: small steps, a second model that advises and checks, handling of loops and failures, knowledge chosen by keywords, and lessons kept between sessions. No SmallClaw code is included. The credits are in the last chapter.
 
 <!-- news: written by tools/write_help.py from manifest.ini; do not change it by hand -->
-This README is for VisionClaw 1.23.4.
+This README is for VisionClaw 1.23.5.
 
-## What is new in 1.23.4
+## What is new in 1.23.5
+
+- Models start and answer sooner, on every computer, with nothing to set. The engine no longer runs its own warm-up, because VisionClaw already warms the model up: a model is ready a few seconds sooner (about 3 seconds for Qwen4 35B A3B shared between an 8 GB graphics card and the processor).
+- Where part of a model runs on the processor, your request is read faster: about 13 percent faster with Qwen3.5 9B on the processor of an 8-core laptop. On a processor with performance and efficiency cores, answers are written with the performance cores only. The engine now always runs below normal priority and leaves one core free, so that NVDA's speech and your other programs come first.
+- In the models window (NVDA+Alt+M), the quant list now says how long a model waits before its first word when that is 10 seconds or more for a long request, for example "about 11 seconds before the first word of a long request". A model that would wait more than a minute is asked about before Download or Use these models, as a model slower than speech already was.
+- Qwen4 35B A3B is in the models window (NVDA+Alt+M), for both jobs: Q4_K_M about 34 GB and Q6_K about 49 GB to download, each in two files, 56 billion parameters in all, 3 billion at a time. It is never suggested, and no abliterated version exists yet. Timed on a laptop with an 8 GB graphics card and 31 GB of memory, it writes about 21 pieces a second and waits about 11 seconds before the first word of a long request; its answers are not measured yet.
+- Before an NVDA command that the model chose and your request does not name is run, VisionClaw asks, whatever your settings say; the question begins "Your request does not name the NVDA command".
+- Before a program, folder or settings page that the model chose and your request does not name is opened, VisionClaw asks. Where your words name one found thing word for word, that one is opened.
+- None of what is new in 1.23.5 has been run inside NVDA yet.
+
+## What was new in 1.23.4
 
 - Models and the engine download faster: a large file now comes over four connections at once, a piece at a time, instead of one. Press Download in the models window (NVDA+Alt+M) as before, or say "update the engine". A download you stopped still goes on from where it stopped, every file is still checked against its SHA-256, and a server that does not give pieces is downloaded over one connection as before.
 - Looking for a newer version of VisionClaw (NVDA+Alt+U) now writes each step to VisionClaw's log: what was found, what you chose in the window, and when the downloaded file was handed to NVDA. Say "open your log" to read it.
-
-## What was new in 1.23.3
-
-- Typing into a field of a web page. On a page in browse mode, press NVDA+Alt+C and say "type hello into the search box": VisionClaw asks, puts that field into focus mode, types, and reads the field back; press Escape or NVDA+Space to go back to browse mode. Say "type cats into the search box and search" to have Enter pressed too: it is pressed only when the field holds exactly what was typed, and the answer names the page that opens. Where the field already holds text you are asked whether to replace it, add to it or stop, unless your words say so ("replacing what is there").
-- "type today's date into the search box" types today's date from this computer's clock, never a date a model made up, and the question says so.
-- Every step is checked before it is done, not only after. Keys, text, a click or a setting value that a model chose and your request does not name are asked about every time, in a question that begins "Your request does not name" or "Your request does not say". A key with the NVDA key is never pressed into a program, and Enter on a button that buys is asked about first.
-- When a step fails and nothing was changed, VisionClaw tries up to five other ways that only look, each checked, and tells you each one before you are asked what to do. A click on a web page that changed nothing is offered again with the mouse, after a question.
-- After "fix this window" or "fix this page", the window or page is read again and each fix is said to hold or not.
-- When the same fault of VisionClaw's own comes back, one sentence says so once; say "fix your own bug" to have it looked at, which still asks before anything is changed. An error in NVDA's log is no longer blamed on VisionClaw when it only passed an event on.
-- NVDA's own settings: "turn on the equalizer in this program" and similar requests now read NVDA's settings window itself, show the right page and put the focus on the control. What a model is given to read now fits that model and the memory this computer has for it.
-- In the models window (NVDA+Alt+M): Gemma 4 by Google (E2B, E4B and 26B A4B, each as Q4_K_M and Q6_K, with abliterated twins), offered and never suggested. Press Look for newer models (Alt+N) to find Qwen and Gemma models of every generation, such as Qwen4 35B A3B, also those split into several files; larger models are named, and why a model was left out is written to VisionClaw's log.
 
 How to use each of these is explained in its own part of this README, further down.
 <!-- /news -->
@@ -1047,6 +1046,8 @@ In NVDA's settings, the list Run the models on (graphics) has four choices.
 
 If the chosen place fails to start, VisionClaw moves down the list by itself. A model larger than the graphics card is shared between the card and the processor: as much of it as fits goes on the card. "What model is installed" says when this happens.
 
+The engine always runs below normal priority, so that NVDA, your speech and your other programs get the processor first. Where part of a model runs on the processor, VisionClaw tells the engine how many threads to use, from what Windows says about your processor. It reads a request with every logical processor except two, which are left free for NVDA and your programs. On a processor with performance cores and efficiency cores, it writes answers with the performance cores only. A model that runs whole on a graphics card leaves this to the engine. You do not need to set anything.
+
 When both models do not fit on one graphics chip, VisionClaw puts the second one on another chip or on the processor, so both stay loaded. Only when there is no room anywhere do they take turns. To turn this off, clear the check box When both models do not fit on one graphics chip, run the second one on another chip or the processor, instead of the two taking turns. The Last task box in the Ask window says where each model ran.
 
 ### Reasoning level
@@ -1163,7 +1164,9 @@ The box at the top of the models window says what VisionClaw found about your co
 
 The quant list under each model says about how fast that quant would write here, for example "here about 20 to 50 words a second, a guess". Speech is about 3 words a second, so a slower model keeps you waiting. Every speed is a rough guess from the model's size and your computer. Where a model was timed on a computer with the same graphics chip and about as much memory as yours, the list says "measured" instead.
 
-When you press Download or Use these models with a model that is too heavy for your computer, VisionClaw asks first: "Are you really sure you want to try" the model. A model is too heavy if it would write slower than speech, may not fit the memory, or takes minutes to load from a hard disk. The question says what to expect, and that you can remove the model again with See, remove or swap models. No is the default. A model you use already is not asked about again. When the drive has no room for the download, nothing is downloaded, and you are told how much room is needed.
+Before its first word, a model reads your whole request. Where that takes 10 seconds or more for a long request, the quant list says so too, for example "about 11 seconds before the first word of a long request". This wait is longest for a model that runs partly or wholly on the processor.
+
+When you press Download or Use these models with a model that is too heavy for your computer, VisionClaw asks first: "Are you really sure you want to try" the model. A model is too heavy if it would write slower than speech, would wait more than a minute before the first word of a long request, may not fit the memory, or takes minutes to load from a hard disk. The question says what to expect, and that you can remove the model again with See, remove or swap models. No is the default. A model you use already is not asked about again. When the drive has no room for the download, nothing is downloaded, and you are told how much room is needed.
 
 ## How VisionClaw words its answers
 

@@ -146,6 +146,7 @@
   "--list-devices",
   "--mmproj",
   "--no-mmproj-offload",
+  "--no-warmup",
   "--no-webui",
   "--port",
   "--version",
@@ -153,7 +154,9 @@
   "-c",
   "-m",
   "-ngl",
-  "-np"
+  "-np",
+  "-t",
+  "-tb"
  ],
  "tested": "Checked by tools/update_engine.py: it said its version and options."
 }

@@ -7672,3 +7672,89 @@ its file holds. (2) It has no abliterated twin yet: add one when huihui-ai publi
 both quants. (3) Qwen AgentWorld 35B A3B (Apache 2.0, text only) was found and left out: his to decide. (4) He was asked
 in the chat what the models window said while Qwen3.5 9B abliterated downloaded; no answer had come when this was
 written, so nothing of the walk-through was run and no line of `docs/TESTPLAN.md` was ticked.
+
+## Engine options, measured; the processor left to NVDA first; the wait before the first word said (1.23.5, 2026-12-06)
+
+The owner asked to tune llama.cpp's options "so the models will run the best on all possible architectures and pc and
+system setups", pasting a list of options another AI (Gemini) had suggested; then to download and measure Qwen4 35B A3B
+too; that a slow Qwen4 must be said before the user chooses it, on every computer; and: "using all processors may slow
+down nvda and other tasks the user may want to do. this may not always be best for the user."
+
+**Read first.** Every option of the list is in the help of the bundled engine, llama.cpp b13030 (`vcengine.exe --help`), and
+in Josh's downloaded b13019: `-t`, `-tb`, `-fa`, `-ctk`, `-ctv`, `-ot`, `-cmoe`, `--n-cpu-moe`, `--moe-cache-mib`,
+`--moe-cache-cpu-share`, `-lm`, `-lzm`, `--fit`, `-fitt`, `--no-warmup`, `-np`, `-b`, `-ub`. The defaults there: `-ngl auto`,
+`--fit on`, `-fa auto`, the KV cache f16, `-b 2048`, `-ub 512`, `--lazy-mode auto` ("on, but only for tensors larger than 4
+GiB", the per-layer embeddings), `-t -1`. What `-t -1` means was read in llama.cpp's `common/common.cpp` on GitHub (master)
+the same day: `common_cpu_get_num_math()`, which on Windows counts every core, efficiency cores too, and on x86-64 Linux
+leaves out efficiency cores and the second thread of a core. `PROCESSOR_RELATIONSHIP` and the priority classes were read on
+Microsoft Learn.
+
+**How it was measured.** The owner's computer: NVIDIA GeForce RTX 5060 Laptop GPU (8 GB), AMD Radeon 780M, AMD Ryzen 7 260
+(8 cores, 16 logical processors, one kind of core), 31 GB, an SSD; nothing else ran on the card (the Phase 10 session paused
+for it). A script of this session's own (in its scratchpad, not kept) started the bundled engine as `engine.py` does, with
+and without each option, and asked a request of 2,114 pieces three times with thinking off, reading the engine's own
+timings; a stand-in for NVDA (a normal-priority process doing short bursts of work, each timed) ran beside the later runs.
+Qwen4 35B A3B UD-Q4_K_M (both parts and the projector, 34.6 GB) was downloaded that day through `Catalog.download`, every file
+checked against its size and SHA-256, at the owner's word in the chat. Only Qwen3.5 9B abliterated and Qwen4 35B A3B are on
+the disk, so the smallest models were not measured.
+
+| Model, where | Options | Ready | Request read (pieces a second) | Written (pieces a second) |
+|---|---|---|---|---|
+| 9B, whole on the card | as 1.23.4 | 5.8 to 6.2 s | 1,439 to 1,440 | 48.1 to 48.3 |
+| | `--no-warmup` | 5.7 to 5.8 s | 1,430 to 1,433 | 48.0 to 48.3 |
+| | KV cache q8_0 | 6.9 s | 1,436 | 48.2 |
+| | `-fa off` | 6.6 s | 1,428 | 48.1 |
+| | below normal priority | 5.7 s | 1,439 | 48.3 |
+| 9B, processor alone | as 1.23.4 (8 threads) | 5.1 to 8.1 s | 84 to 89 | 9.5 to 10.1 |
+| | `-tb 16` | 4.2 to 5.3 s | 99 to 108 | 9.4 to 10.1 |
+| | `-t 16` | 4.4 s | 100 | 8.9 |
+| | `-t 6` | 4.4 s | 72 | 9.4 |
+| | `-tb 16`, below normal | 4.2 s | 101 | 10.1 |
+| | `-tb 14`, below normal (1.23.5) | 4.2 s | 100 | 10.1 |
+| | as 1.23.4, below normal | 4.2 s | 93 | 10.1 |
+| Qwen4 35B A3B, shared | as 1.23.4 | 13.8 to 22.5 s | 182 to 186 | 20.9 to 21.0 |
+| | `--no-warmup` | 10.0 to 16.5 s | 172 to 197 | 21.0 to 21.3 |
+| | KV cache q8_0 | 11.4 s | 182 | 20.1 |
+| | `--moe-cache-mib 1024` | 12.8 s | 178 | **9.8** |
+| | `-fitt 512` | 10.8 s | 191 | 21.3 |
+| | `-ot per_layer_token_embd=CPU` | **did not start**: "ErrorOutOfDeviceMemory" | | |
+| | `--lazy-mode off` | 20.6 s, first answer 53.9 s | 190 | 21.1 |
+| | `-tb 16` | 10.0 s | 197 | 21.3 |
+| | `-tb 14`, below normal (1.23.5) | 10.2 s | 189 | 21.1 |
+
+The stand-in for NVDA: its bursts took 0.6 to 1.3 ms with nothing else running and at most 2.8 ms beside any engine; the
+worst was beside 16 threads at normal priority (2.8 ms), against 2.1 ms beside 14 threads below normal. Small either way on
+a processor of 16 logical processors; a smaller processor was not measured.
+
+**What 1.23.5 gives** (`claw/backend.py` `threadArgs`, `claw/processor.py`, `engines.extraArgs`, `engine.py`): the engine
+always below normal priority; `--no-warmup` where the engine's record names it; where the processor computes, `-tb` the
+logical processors of the fastest cores but two (14 here), and on a processor with efficiency cores `-t` its performance
+cores. Nothing else of the list: the KV cache in q8_0 gained nothing, the expert cache and `-ot` were harmful, a smaller fit
+margin gained too little to risk a start that fails while the desktop uses the card, and `-ngl`, `-fa`, `-np`, `-b`, `-ub`
+and `-lm` are already what the list asked for. `addon/engine/engine.json` lists the new options (its source, file list and
+hashes unchanged); an engine downloaded before 1.23.5 has a record without `--no-warmup` and starts with its warm-up as before.
+
+**Through VisionClaw's own runtime** (`python -u tests/live_speed.py MODELS qwen4-35b-a3b qwen3.5-9b-abliterated`, results in
+`tests/eval/results-speed-20261206-1206.json`, clean): Qwen4 35B A3B loaded in 25 s and wrote 16.1 words a second (20.0
+pieces; the guess was 10 to 26); its short requests were read at 44 to 88 pieces a second. Qwen3.5 9B abliterated 41.6 words a
+second, as the 9B on 2026-11-21. Both are in `fitcheck.MEASURED`.
+
+**What the user hears before choosing** (`claw/fitcheck.py`): the wait before the first word of a long request (2,000
+pieces), from `READ_MEASURED` on a computer like the one measured, else a rough guess from where the model runs and the
+parameters that work (`READ_PIECES_B`, `MOE_READ_SHARE`); said in the quant list where it is 10 seconds or more ("about 11
+seconds before the first word of a long request" for Qwen4 here) and in the question before a heavy model; over a minute
+(`READ_SLOW_SECONDS`), the model is asked about like one slower than speech. Examples by plain code: a computer of 32 GB
+without a graphics chip, Qwen3.5 9B: "about 3 to 7 words a second, a guess, about 9 to 59 seconds before the first word of
+a long request"; Qwen3 14B there: heavy. Qwen4 35B A3B on a computer that cannot hold it is asked about as before.
+
+| What | How | Result |
+|---|---|---|
+| `tests/test_processor.py` (new, in `run_all.py` by its name) | made-up processors laid out as Microsoft Learn says: a hybrid of 6 performance and 8 efficiency cores, the owner's, single-thread cores; the options for each place; the record's options; the priority in `engine.py` | passes |
+| `tests/test_engines.py`, `tests/test_engine_update.py`, `tests/test_moremodels.py` | `-t` and `-tb` in the stand-in help; the old checks | pass |
+| `python tests/run_all.py` | 117 test files; two older ones (`test_core.py`, `test_runtime.py`) now give `engineArgs` `cpu=None`, so that the arguments they pin hold on every computer | all pass |
+
+**Not measured**: a processor with efficiency cores (the `-t` rule follows llama.cpp's own on Linux), a built-in graphics chip,
+the smallest models, Q6_K, the coder's work and answers with Qwen4 (only speed), and anything inside NVDA.
+
+The bundled engine was not fetched again for this release (`tools/update_engine.py --fetch`): build 13030 was fetched
+the same morning, and every measurement above was made with it.

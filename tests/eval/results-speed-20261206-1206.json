@@ -1,0 +1,111 @@
+{
+ "machine": "What VisionClaw found about this computer: 31 GB of memory; NVIDIA GeForce RTX 5060 Laptop GPU, a dedicated graphics card, with 8 GB; AMD Radeon 780M Graphics, a graphics chip built into the processor, used through Vulkan, with 16 GB. With the graphics setting now chosen, models run first on NVIDIA GeForce RTX 5060 Laptop GPU (dedicated graphics card). The quant lists say about how fast each model would write here: a rough guess, not measured. Speech is about 3 words a second.",
+ "results": [
+  {
+   "id": "qwen4-35b-a3b",
+   "clean": true,
+   "wordsPerSecond": 16.06078117013132,
+   "piecesPerSecond": 19.964801088539627,
+   "loadSeconds": 24.71899999999914,
+   "guess": [
+    10.318744237260312,
+    25.74056208911048
+   ],
+   "rows": [
+    {
+     "seconds": 15.17200000000048,
+     "words": 166,
+     "readN": 241,
+     "readPerSecond": 44.39442140805841,
+     "wroteN": 196,
+     "wrotePerSecond": 20.120354803368418,
+     "wordsPerSecond": 17.12809690953414,
+     "what": "answer"
+    },
+    {
+     "seconds": 1.5470000000004802,
+     "words": 4,
+     "readN": 50,
+     "readPerSecond": 88.46363436918352,
+     "wroteN": 14,
+     "wrotePerSecond": 14.409573277113829,
+     "wordsPerSecond": 4.4337148544965626,
+     "what": "form"
+    },
+    {
+     "seconds": 10.421999999998661,
+     "words": 39,
+     "readN": 451,
+     "readPerSecond": 61.355827749295464,
+     "wroteN": 56,
+     "wrotePerSecond": 18.189268265580516,
+     "wordsPerSecond": 12.89784477013891,
+     "what": "picture"
+    },
+    {
+     "seconds": 23.96899999999914,
+     "words": 302,
+     "readN": 256,
+     "readPerSecond": 68.65818308991862,
+     "wroteN": 400,
+     "wrotePerSecond": 19.809247373710836,
+     "wordsPerSecond": 14.993465430728502,
+     "what": "long answer"
+    }
+   ]
+  },
+  {
+   "id": "qwen3.5-9b-abliterated",
+   "clean": true,
+   "wordsPerSecond": 41.550501228464405,
+   "piecesPerSecond": 48.872925625283955,
+   "loadSeconds": 10.54700000000048,
+   "guess": [
+    21.467031075133804,
+    50.089739175312204
+   ],
+   "rows": [
+    {
+     "seconds": 1.2810000000008586,
+     "words": 40,
+     "readN": 230,
+     "readPerSecond": 731.005768589,
+     "wroteN": 45,
+     "wrotePerSecond": 48.54561743405519,
+     "wordsPerSecond": 44.132379485504714,
+     "what": "answer"
+    },
+    {
+     "seconds": 0.6100000000005821,
+     "words": 4,
+     "readN": 39,
+     "readPerSecond": 186.39507152313448,
+     "wroteN": 11,
+     "wrotePerSecond": 27.59389512664218,
+     "wordsPerSecond": 11.037558050656871,
+     "what": "form"
+    },
+    {
+     "seconds": 1.2970000000004802,
+     "words": 33,
+     "readN": 440,
+     "readPerSecond": 865.8093841930755,
+     "wroteN": 38,
+     "wrotePerSecond": 48.93636156829135,
+     "wordsPerSecond": 43.64594410144905,
+     "what": "picture"
+    },
+    {
+     "seconds": 6.218999999999141,
+     "words": 244,
+     "readN": 245,
+     "readPerSecond": 837.8016085790885,
+     "wroteN": 288,
+     "wrotePerSecond": 48.872925625283955,
+     "wordsPerSecond": 41.550501228464405,
+     "what": "long answer"
+    }
+   ]
+  }
+ ]
+}

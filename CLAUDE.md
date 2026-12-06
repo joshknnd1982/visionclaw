@@ -342,6 +342,40 @@ keyboard and speech alone.
     (`engines.extraArgs`); model_info names the engine (`runtime.engineName`); every build carries a current engine
     when `python tools/update_engine.py --fetch` is run before it, and `build.py` refuses an engine.json that does not
     fit `addon/engine`.
+  - **How the engine is started is plain code's, from this computer, where the model runs and what was measured; never a
+    number for one computer** (`claw/backend.py` `engineArgs`, `threadArgs`; `claw/processor.py`; `engines.extraArgs`,
+    `NO_WARMUP`, `OPTIONAL`, `RECORDED`; `engine.py` `BELOW_NORMAL_PRIORITY_CLASS`). The owner asked on 2026-12-06 to tune
+    llama.cpp's options "so the models will run the best on all possible architectures and pc and system setups", from a
+    list another AI had suggested, and then: "using all processors may slow down nvda and other tasks the user may want to
+    do." What follows from it:
+    - **Every option is read in the engine's own help first and measured before it is used**; what another AI or a web page
+      says is a claim to test. Measured that day on the owner's computer (RTX 5060 Laptop of 8 GB, AMD Ryzen 7 260 with 8
+      cores and 16 logical processors, 31 GB, llama.cpp b13030), with Qwen3.5 9B (whole on the card, and on the processor
+      alone) and Qwen4 35B A3B (shared): llama.cpp's own choices (`-fa auto`, `--fit`, `-ngl auto`, `-b`, `-ub`, the KV cache
+      in f16, `--lazy-mode auto`) were best or as good. A KV cache in q8_0 gained nothing; `--moe-cache-mib 1024` halved the
+      writing speed of the mixture of experts; `-ot per_layer_token_embd=CPU` made it run out of graphics memory and not
+      start (the option turns off what `--fit` places); `--lazy-mode off` doubled the wait for its first word. None of these
+      is given. The numbers are in `docs/STATUS.md` ("Engine options").
+    - **Given**: no warm-up of the engine's own, only to an engine whose help names it (`--no-warmup`; VisionClaw warms the
+      model up itself: ready up to 3 seconds sooner). Where the processor computes (the processor alone, or shared with a
+      chip), the threads from what Windows says of the processor (`GetLogicalProcessorInformationEx`, `EfficiencyClass`, read
+      on Microsoft Learn): on a processor with efficiency cores, writing with the performance cores only (`-t`), as llama.cpp
+      itself does on Linux and not on Windows (its `common.cpp`, read that day); reading the request with the logical
+      processors of those cores but `backend.LEFT_FREE` (`-tb`; 13 percent faster than the engine's own count on the owner's
+      processor). A model whole on a chip gets no thread options. **The engine always runs below normal priority**, so that
+      NVDA's speech and the user's programs get the processor first; measured with a stand-in for NVDA beside it, it cost no
+      speed. Never take every logical processor, and never start the engine above normal priority.
+    - **A new option** goes into `engines.FLAGS` only where every engine VisionClaw may run has it (`-t`, `-tb`); else into
+      `engines.OPTIONAL`, given only where the engine's record names it (`engine.json`, `"flags"`, written from its help
+      with `RECORDED`). Measure it on the smallest and the largest model on the disk, on the card, shared and on the
+      processor where it can matter, and say what was not measured: a processor with efficiency cores, a built-in graphics
+      chip, an NVIDIA card through CUDA, another computer.
+    - **What the user hears before choosing a model says what it is like here** (the owner, the same day: "if the tests show
+      that qwen4 is running slowly on this machine, be sure that visionclaw tells the user before the user chooses it. this
+      goes for all users"): besides the words a second, the wait before the first word of a long request
+      (`fitcheck.readsRange`, `waitRange`, `READ_PIECES_B`, `READ_MEASURED`, `LONG_REQUEST`), in the quant list where it is
+      10 seconds or more, and a wait over `READ_SLOW_SECONDS` is asked about like a model slower than speech. Measured
+      figures replace the guess only on a computer like the one measured, as `MEASURED` does.
   - **What the words ask is plain code's** (`engines.wish`, five jobs: `engine_info`, `update_engine`, `engine_back`,
     `get_ffmpeg`, `remove_engine`), kept narrow: a search engine, a game's or a voice's engine, FFmpeg used on a file,
     a car, and a how-question or a why-question are no job here; `tests/test_engines.py` fails when a known or

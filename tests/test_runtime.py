@@ -184,7 +184,8 @@ assert world.where() == {VISION: "none", CODER: "none"}
 assert backend.splits(10.4, backend.Backend(backend.DEDICATED, DEDICATED))
 assert not backend.splits(7.0, backend.Backend(backend.DEDICATED, DEDICATED))
 assert not backend.splits(99, backend.Backend(backend.CPU, None))
-assert backend.engineArgs(backend.Backend(backend.DEDICATED, DEDICATED), False, True) == [
+# cpu=None: the processor's facts not read, so that this holds on every computer; the threads are tests/test_processor.py's.
+assert backend.engineArgs(backend.Backend(backend.DEDICATED, DEDICATED), False, True, cpu=None) == [
 	"-ngl", "auto", "--fit", "on", "--device", "Vulkan0"]
 assert backend.engineArgs(backend.Backend(backend.DEDICATED, DEDICATED), True) == ["-ngl", "99", "--device", "Vulkan0"]
 HARD = {"id": "h", "name": "Hard 14B", "memoryGb": 10.4, "maxContext": 32768, "edge": True}

@@ -69,7 +69,7 @@ def describe(folder, found=None):
 	missing = engines.missingFlags(helpText)
 	if missing:
 		sys.exit(f"The engine's help does not name {', '.join(missing)}, which VisionClaw starts it with.")
-	flags = engines.flagsIn(helpText) & set(engines.FLAGS + (engines.VIDEO_FLAG,))
+	flags = engines.flagsIn(helpText) & set(engines.RECORDED)
 	found = dict(found or {}, build=facts["build"])
 	found.setdefault("arch", "x64")
 	info = engines.record(found, facts, hashed(folder), flags, "Checked by tools/update_engine.py: it said its version and options.",

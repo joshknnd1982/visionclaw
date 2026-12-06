@@ -486,7 +486,8 @@ for name, expected in (
 	("Intel(R) Iris(R) Xe Graphics", False), ("AMD Radeon(TM) 890M Graphics", False),
 ):
 	assert backend.isDedicated(name) == expected, name
-assert backend.engineArgs(backend.plan("cpu", [])[0], True) == ["-ngl", "0", "--device", "none", "--no-mmproj-offload"]
+# cpu=None: the processor's facts not read, so that this holds on every computer; the threads are tests/test_processor.py's.
+assert backend.engineArgs(backend.plan("cpu", [])[0], True, cpu=None) == ["-ngl", "0", "--device", "none", "--no-mmproj-offload"]
 # A thinking model that thinks until no tokens are left gives an empty answer; it is asked again without thinking.
 class ThinkingRuntime(FakeRuntime):
 	def entry(self, role):
