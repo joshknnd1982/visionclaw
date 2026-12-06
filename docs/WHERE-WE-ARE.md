@@ -1,14 +1,18 @@
 # Where we are (pick-up file for a new Claude session)
 
-Written 2026-12-03 by the session that made it; brought up to date on 2026-12-05 at night (`press_keys` and `set_setting` declare their check before the step; `test-2026-12-05e` is installed in the owner's NVDA, nothing run on it yet) and on 2026-12-06 at about 09:30 (every generation of Qwen looked for; `test-2026-12-06a` is **installed** in the owner's NVDA and started; the owner removed his downloaded Qwen models on purpose; see "Qwen 4 and later" below). **Read this after `CLAUDE.md`, before anything else.** It exists so
+Written 2026-12-03 by the session that made it; brought up to date on 2026-12-05 at night (`press_keys` and `set_setting` declare their check before the step; `test-2026-12-05e` is installed in the owner's NVDA, nothing run on it yet) and on 2026-12-06 at about 09:30 (every generation of Qwen looked for; `test-2026-12-06a` is **installed** in the owner's NVDA and started; the owner removed his downloaded Qwen models on purpose; see "Qwen 4 and later" below), and on 2026-12-06 at about
+10:00 (Qwen4 35B A3B found inside NVDA; every generation of Gemma looked for; finding 61; `test-2026-12-06b` installed;
+the owner asked for a real release, 1.23.3, so that every user gets the update). **Read this after `CLAUDE.md`, before anything else.** It exists so
 that a new session, with no memory of the old ones, knows which phase and session we are in and what to do first.
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
 ## In one paragraph
 
-VisionClaw (NVDA add-on, owner Josh Kennedy, GitHub `joshknnd1982/visionclaw`) is at **version 1.23.2**, pushed and
-released (GitHub "Latest", 2026-12-01). The big plan in `docs/skillschain.md` has Phases 0 to 9 done and built; the
+VisionClaw (NVDA add-on, owner Josh Kennedy, GitHub `joshknnd1982/visionclaw`) was at **version 1.23.2** (released
+2026-12-01); on 2026-12-06 the owner asked for **1.23.3**, a real release with everything since (the test builds of
+2026-12-04 to 2026-12-06), so that every user is offered it. Check `addon/manifest.ini`, `git tag` and GitHub's "Latest"
+to see whether it was made. The big plan in `docs/skillschain.md` has Phases 0 to 9 done and built; the
 last one, **Phase 10 ("inside NVDA with the owner, then the release"), is half done**: the release part was made early,
 at the owner's word, as 1.23.0 to 1.23.2, while the walk-through inside NVDA is still going and has open and failed
 items. **We are in the Phase 10 walk-through session, continuing.** Phase 10 is called 7.10 in `CLAUDE.md`, and the
@@ -193,9 +197,22 @@ Read each item's own text in `docs/TESTPLAN.md` for what to say or press; do not
 The owner asked that VisionClaw offer Qwen 3, Qwen 4 and every later generation (`CLAUDE.md`, "Every generation of Qwen is
 looked for"). Built and pushed the same day: "Look for newer models" now reads any generation, small dense models up to
 9B, and quants kept in a folder or split into parts, so that Qwen4 35B A3B is found (`docs/STATUS.md`, last section).
-Tested with plain Python only. **To try with the owner**: in the models window (NVDA+Alt+M), Look for newer models; Qwen4
-35B A3B should be added, since his engine b13019 knows `qwen4exp`. It is 35 GB in Q4_K_M: download it only on his yes.
-**Not done**: a built-in catalog entry and `models.json` for it.
+**Run inside NVDA on `test-2026-12-06a` on 2026-12-06: passed** (the test plan's item is ticked; `docs/STATUS.md`, section
+"Inside NVDA, 2026-12-06: Qwen 4 found"): Look for newer models added Qwen4 35B A3B (UD-Q4_K_M 35.2 GB, UD-Q6_K 50.9 GB,
+two parts each, with its projector, for both jobs), Qwen3-VL 8B Instruct and three abliterated Qwen3-VL models, and named
+16 larger models. The one "left out" was finding 61 (an id longer than 44 letters), fixed in `67c8bc4`. Nothing was
+downloaded. **Not done**: a built-in catalog entry and `models.json` for Qwen4 35B A3B.
+
+**Every generation of Gemma, 2026-12-06** (the owner: "same goes for future gemma models"; `CLAUDE.md`, the Gemma rule):
+Look for newer models also reads Unsloth's and mradermacher's lists of Gemma models under Apache 2.0, any generation, both
+quants, never suggested. Built in `67c8bc4`, tested with plain Python and run once from a terminal against the real lists
+(no Gemma newer than the built-in Gemma 4 exists; Gemma 4 12B and 31B named as too large). **Not run inside NVDA yet.**
+
+The test build `test-2026-12-06b` (commit `67c8bc4`, version still 1.23.2) is on GitHub as a pre-release and **is the
+build installed now**: installed on 2026-12-06 at 09:40 after the owner's yes, through `nvda_slave.exe
+addons_installAddonPackage`; read afterwards: the installed `claw/catalog.py` has `gemmaName`, VisionClaw's log says it
+started at 09:40:53, and NVDA's log has no error of VisionClaw's. No request has been run on it yet. Where 1.23.3 was
+released and installed since, that build replaces it.
 
 The test build `test-2026-12-06a` (commit `cb5f382`, version still 1.23.2, built in a scratch copy) is on GitHub as a
 pre-release, and **it is the build installed now**: installed in the owner's NVDA on 2026-12-06 at about 09:12, after his
@@ -215,13 +232,14 @@ no model on the disk: it only reads the lists.
 
 ## What the next session does, in this order
 
-**First, before everything below**: `test-2026-12-06a` is installed (see "Qwen 4 and later"). Ask the owner to open the
-models window (NVDA+Alt+M), press Look for newer models, answer Yes to the question, and tell you what the window then
-says. Expected: Qwen4 35B A3B is added to the lists (his engine b13019 knows `qwen4exp`), marked as found on Hugging Face
-and not tried by VisionClaw's makers, with its quants about 35 GB (UD-Q4_K_M) and 51 GB (UD-Q6_K); possibly a sentence
-that names larger dense models not offered. Nothing is downloaded without his yes. Record what he reports in
-`docs/STATUS.md` (last section) and add the item to `docs/TESTPLAN.md`. Then ask which model he wants, since he removed
-them; then the older items below.
+**First, before everything below**: if 1.23.3 is not released yet, finish the release (`CLAUDE.md`, "Releasing").
+Then, on the build installed (see "Qwen 4 and later"): ask the owner to open the models window (NVDA+Alt+M), press Look for
+newer models (Alt+N) and tell you what the question and the window say. Expected: the question names "new Qwen and Gemma
+models of every generation" and 5 lists; no new Qwen or Gemma model; Gemma 4 12B and 31B and their abliterated twins among
+the larger models named. Record it in `docs/STATUS.md` and tick the Gemma item of `docs/TESTPLAN.md`. Then ask which model
+and quant he wants downloaded (he removed his on purpose; offered on 2026-12-06: Qwen3.5 9B Q4_K_M, about 6 GB, the most
+measured; Qwen3.5 35B A3B, about 22 GB, suggested on his computer; Qwen4 35B A3B, about 35 GB, more than his memory and
+card together, never tried); a download only on his yes. Then the older items below.
 
 **Then**: ask the owner what `test-2026-12-05d` did (it was installed before `-06a`, see above). On it: "type today's date into the search box" on wikipedia.org (the question must begin
 "Today's date is taken from this computer's clock, not from the model", and the date typed is today's, written out);
