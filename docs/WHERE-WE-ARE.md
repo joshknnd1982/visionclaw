@@ -56,12 +56,21 @@ Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticke
 - **The owner's one report so far** (2026-12-06, about 11:40): Qwen3.5 9B abliterated is shown as chosen in the models
   window. He has not said what the window said while it downloaded, and no request has been asked of the model yet. No
   line of `docs/TESTPLAN.md` is ticked for it, and every other walk-through item below is as it was at 10:30.
-- **He said at the same time: coordinate with the other Claude sessions before continuing.** Proposed to the session
-  "Llama.cpp command-line optimization" (see the next point) at 11:40, its answer not yet in when this was written: until its release is out, this
+- **He said at the same time: coordinate with the other Claude sessions before continuing.** **Agreed with the session
+  "Llama.cpp command-line optimization"** (see the next point; proposed at 11:40, its yes came at about 11:49): until its release is out, this
   walk-through session edits only `docs/TESTPLAN.md` and `docs/WHERE-WE-ARE.md`; every code and test file, the manifest,
   the README and help page, `CLAUDE.md` and `docs/STATUS.md` are the other session's; no further tool comes off `NOT_YET`
   until then; the two sessions tell each other before a speed run on the graphics card and before an install in the
-  owner's NVDA. Where its answer changed any of this, the lines after this point say so.
+  owner's NVDA. Pushing the two documents is fine, committed by path. At its release it brings this file's "In one
+  paragraph" and newest "Checked on" section up to date, and says so first.
+- **What the other session said at about 11:49** (its own words, not checked here): the graphics card is busy. The owner
+  asked it to download and measure Qwen4 35B A3B; the Q4_K_M is downloaded and checked in the installed add-on's
+  `data\models\qwen4-35b-a3b` (the owner's yes in its chat), and it is being measured, shared between the card and the
+  processor, followed by two short runs of the 9B. **Until it writes "card free", the owner is asked for nothing that
+  loads a model**; items that only use the models window may go on. It writes before it asks the owner to install
+  1.23.5, about an hour or more after 11:49. The walk-through of `run_command` and `open_thing` is done on 1.23.5, not on
+  `test-2026-12-06c`. The owner also asked it, for that release: where Qwen4 is slow here, VisionClaw says so before a
+  user chooses it, and the engine does not take every processor from NVDA.
 - **Qwen4 35B A3B is built in and in `models.json`** (`docs/STATUS.md`, last section; `CLAUDE.md`, the Qwen rule's last
   bullet). Four entries (both jobs, UD-Q4_K_M 35.2 GB and UD-Q6_K 50.9 GB, two parts each, with its projector), never
   suggested, nothing downloaded. `models.json` is pushed: an installed 1.23.3 or 1.23.4 gets the model from the button
