@@ -71,6 +71,12 @@ Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticke
   1.23.5, about an hour or more after 11:49. The walk-through of `run_command` and `open_thing` is done on 1.23.5, not on
   `test-2026-12-06c`. The owner also asked it, for that release: where Qwen4 is slow here, VisionClaw says so before a
   user chooses it, and the engine does not take every processor from NVDA.
+- **"Card free" came at about 12:08**: the other session's measuring is done, and the walk-through may ask the owner for
+  requests that load a model again. By its message (not checked here): `addon/manifest.ini` in the working folder now
+  says **1.23.5**, not yet released or installed; its changelog carries this session's three points; Qwen4 35B A3B
+  Q4_K_M is on the owner's disk and was measured on his computer (16.1 words a second, about 11 seconds before the first
+  word of a long request); its section is the last one of `docs/STATUS.md`. It runs every test and builds next, and
+  writes before it asks the owner to install 1.23.5. The split of files stands until it says the release is out.
 - **Qwen4 35B A3B is built in and in `models.json`** (`docs/STATUS.md`, last section; `CLAUDE.md`, the Qwen rule's last
   bullet). Four entries (both jobs, UD-Q4_K_M 35.2 GB and UD-Q6_K 50.9 GB, two parts each, with its projector), never
   suggested, nothing downloaded. `models.json` is pushed: an installed 1.23.3 or 1.23.4 gets the model from the button
