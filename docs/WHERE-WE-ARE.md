@@ -53,9 +53,15 @@ Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticke
   not installed**. It holds what 1.23.4 does not: the checks before the step of `run_command` and `open_thing`, and Qwen4
   35B A3B built in. Ask before installing it (`C:\Program Files\NVDA\nvda_slave.exe addons_installAddonPackage "<file>"`;
   download the file from the pre-release, or build it again from `43c9209`).
-- **The owner reported nothing in this session.** He was asked in the chat what the models window said while Qwen3.5 9B
-  abliterated downloaded and whether it is chosen now; no answer came before the session ended. So nothing ran inside
-  NVDA, no line of `docs/TESTPLAN.md` was ticked, and every walk-through item below is as it was at 10:30.
+- **The owner's one report so far** (2026-12-06, about 11:40): Qwen3.5 9B abliterated is shown as chosen in the models
+  window. He has not said what the window said while it downloaded, and no request has been asked of the model yet. No
+  line of `docs/TESTPLAN.md` is ticked for it, and every other walk-through item below is as it was at 10:30.
+- **He said at the same time: coordinate with the other Claude sessions before continuing.** Proposed to the session
+  "Llama.cpp command-line optimization" (see the next point) at 11:40, its answer not yet in when this was written: until its release is out, this
+  walk-through session edits only `docs/TESTPLAN.md` and `docs/WHERE-WE-ARE.md`; every code and test file, the manifest,
+  the README and help page, `CLAUDE.md` and `docs/STATUS.md` are the other session's; no further tool comes off `NOT_YET`
+  until then; the two sessions tell each other before a speed run on the graphics card and before an install in the
+  owner's NVDA. Where its answer changed any of this, the lines after this point say so.
 - **Qwen4 35B A3B is built in and in `models.json`** (`docs/STATUS.md`, last section; `CLAUDE.md`, the Qwen rule's last
   bullet). Four entries (both jobs, UD-Q4_K_M 35.2 GB and UD-Q6_K 50.9 GB, two parts each, with its projector), never
   suggested, nothing downloaded. `models.json` is pushed: an installed 1.23.3 or 1.23.4 gets the model from the button
