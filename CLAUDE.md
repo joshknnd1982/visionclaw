@@ -173,8 +173,9 @@ keyboard and speech alone.
   An eighth exception, which the owner asked for on 2026-11-21 ("have visionclaw look for new qwen mmoe models too
   so when a new one comes out, user can easily download it right from visionclaw"): the same button, "Look for
   newer models", after the same question, also reads Hugging Face's own lists of models (`catalog.HF_LISTINGS`:
-  three fixed addresses at `huggingface.co/api/models`, one each for the Qwen team, Unsloth and mradermacher) and
-  then the facts of at most `catalog.HF_MAX_REPOS` repositories (`?blobs=true`), to find Qwen models of any
+  fixed addresses at `huggingface.co/api/models`: three of Qwen models, one each for the Qwen team, Unsloth and
+  mradermacher, and since 2026-12-06 two of Gemma models under Apache 2.0, Unsloth's and mradermacher's) and
+  then the facts of at most `catalog.HF_MAX_REPOS` repositories (`?blobs=true`), to find Qwen and Gemma models of any
   generation, mixtures of experts and small dense ones, that are not offered yet (`catalog.findMoe`). Only when the user presses the button, never by itself, on a
   timer or at start-up; the question names Hugging Face and how many pages are read; nothing is sent but the
   requests, which call themselves "VisionClaw" (`net.USER_AGENT`) and carry nothing about the user. What comes back
@@ -1647,8 +1648,25 @@ keyboard and speech alone.
   - **A family of its own** (`catalog.GEMMA`, `OTHER_FAMILIES`, `isOtherFamily`): never suggested, recommended or picked
     (`suggestable`, `modelpick`), labelled "by Google, not yet measured with VisionClaw, not suggested"
     (`dialogs.modelLabel`), and not in `models.json` (`publishedList`): an older VisionClaw reads only Qwen models. A
-    fetched list can add no Gemma model that is not built in, and no other family (`checkEntry`). Suggest one only after it
-    was measured on the sets like any model and the owner said yes, as for the mixture-of-experts models.
+    fetched list can add no Gemma model that is not built in, and no other family (`checkEntry`, `readList`). Suggest one
+    only after it was measured on the sets like any model and the owner said yes, as for the mixture-of-experts models.
+  - **Every generation of Gemma is looked for, as of Qwen.** The owner said on 2026-12-06, of Qwen 5 to 10 and later: "you
+    must ensure that when qwen-5 6, 7, 8, 9, 10, etcetera comes out, visionclaw will find them, same goes for future
+    gemma models." So "Look for newer models" also reads Unsloth's and mradermacher's lists of Gemma models
+    (`catalog.HF_LISTINGS`, filtered to Apache 2.0 by Hugging Face: read that day, Gemma 1 to 3 and 3n are under Google's
+    own Gemma terms, which VisionClaw does not offer, and would be read and refused at every look). Plain code reads a
+    Gemma model of any generation from its name (`catalog.gemmaName`, `_GEMMA_NAME`: gemma-<number>-<size>-it, the size
+    E<n>B, <n>B, <n>M or <total>B-A<active>B; never a QAT conversion, a base model, a model others fine-tuned or an i1
+    file; never a list of generations or a number as the last one). The publishers are Unsloth for Google's own models
+    (`FAMILY_PUBLISHERS`, conversions of `google/` only, `FAMILY_MAKERS`) and mradermacher for huihui-ai's abliterations.
+    A model named E<n>B holds more than n billion parameters (Gemma 4 E4B: 7.5 billion, read in its GGUF): the total its
+    file gives (`gguf.total`) is held against the 9B cap, and a larger one is named (`catalog.TooLarge`), as a dense Gemma
+    larger by its name is. A found Gemma model is an entry of its family and marked `found`: `checkEntry` takes it only so,
+    from those publishers, and never from VisionClaw's own fetched list. It is never suggested, and the window says both
+    labels. Tested with plain Python and a stand-in for Hugging Face built from what the lists held on 2026-12-06 (Gemma 5,
+    6, 7, 10 and 12.5 names, an E-model too large by its file, a model under another licence, a QAT conversion), and the
+    search run once from a terminal against Hugging Face's real lists that day: no Gemma newer than the built-in ones
+    exists; Gemma 4 12B and 31B and their abliterated twins are named as larger than 9B. Not run inside NVDA.
   - **Not measured**: none was downloaded or run on 2026-12-04. Measure with `tests/eval_all.py` before anything says a
     Gemma model does well, and on the smallest and the largest, as the rule on adapting to each computer says.
 - **Before a model too heavy for this computer is downloaded or used, the user is told what to expect and asked**

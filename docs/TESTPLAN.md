@@ -1393,6 +1393,19 @@ that was not run is listed as not run, with why. Models: Qwen3.5 9B for both job
 - [x] "Look for newer models": asked first, names Hugging Face and how many pages are read; a found model is said to
       be not tried by VisionClaw's makers, and nothing is downloaded until you press Download. (Run 2026-11-24 inside
       NVDA: as written, the owner said; nothing was downloaded.)
+- [x] Every generation of Qwen: "Look for newer models" finds Qwen4 35B A3B, its quants in folders and split into two
+      parts, and names the dense models above 9B. (Run 2026-12-06 inside NVDA on test-2026-12-06a, the owner's models
+      removed on purpose: "5 new Qwen models were found and added to the lists: Qwen4 35B A3B, Qwen3-VL 8B Instruct
+      abliterated, Qwen3-VL 4B Instruct abliterated, Qwen3-VL 2B Instruct abliterated, Qwen3-VL 8B Instruct", 16 larger
+      models named, "1 more were left out", "There are more to look at". Read afterwards in the add-on's
+      data/models/offered.json: Qwen4 35B A3B in UD-Q4_K_M 35.2 GB and UD-Q6_K 50.9 GB, two parts each, with its
+      projector, for both jobs, found 2026-12-06. Finding 61: the one left out was
+      Huihui-Qwen3-Omni-30B-A3B-Instruct-abliterated, whose ids were longer than the 44 letters allowed; the limit is now
+      60, and why a model is left out is written to VisionClaw's log. Nothing was downloaded.)
+- [ ] Every generation of Gemma: "Look for newer models" says in its question that it looks for Qwen and Gemma models
+      in five lists; today it adds no Gemma model (none newer than the built-in Gemma 4 exists) and names Gemma 4 12B and
+      31B, and their abliterated twins, among the larger models. (Not run inside NVDA; built 2026-12-06, tested with a
+      stand-in for Hugging Face and run once from a terminal against the real lists.)
 
 ## Everyday skills (4.3; added to the plan 2026-11-24)
 - [x] "how do I read this book", "I can't hear anything", "help me print this", "copy this and paste it in notepad":

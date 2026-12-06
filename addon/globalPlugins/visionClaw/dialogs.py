@@ -234,12 +234,12 @@ def moeResult(found, error=""):
 	if found["names"]:
 		# Translators: Shown after looking on Hugging Face. {count} is how many models, {names} their names.
 		lines.append(_(
-			"On Hugging Face, {count} new Qwen models were found and added to the lists: {names}. "
+			"On Hugging Face, {count} new models were found and added to the lists: {names}. "
 			"VisionClaw's makers have not tried them; each says so in the list."
 		).format(count=len(found["names"]), names=", ".join(found["names"])))
 	else:
 		# Translators: Shown after looking on Hugging Face when nothing new was found.
-		lines.append(_("On Hugging Face, no new Qwen models were found."))
+		lines.append(_("On Hugging Face, no new Qwen or Gemma models were found."))
 	if found.get("tooNew"):
 		# Translators: Shown when found models need a newer engine. {count} is how many.
 		lines.append(_(
@@ -624,10 +624,11 @@ class ModelsDialog(wx.Dialog):
 		question = _(
 			"VisionClaw will go online once, to its own page on GitHub, and read the list of Qwen models it can "
 			"offer. Then it reads Hugging Face's own lists of models, where the Qwen team, Unsloth and mradermacher "
-			"publish them, to find new Qwen models of every generation: three lists and the facts of at most {count} "
-			"models. Nothing about you, your computer or what you do is sent; GitHub and Hugging Face see your internet "
-			"address, as any website does. Nothing is downloaded or changed except the lists in this window.\n\nLook now?"
-		).format(count=catalog.HF_MAX_REPOS)
+			"publish them, to find new Qwen and Gemma models of every generation: {lists} lists and the facts of at most "
+			"{count} models. Nothing about you, your computer or what you do is sent; GitHub and Hugging Face see your "
+			"internet address, as any website does. Nothing is downloaded or changed except the lists in this window."
+			"\n\nLook now?"
+		).format(lists=len(catalog.HF_LISTINGS), count=catalog.HF_MAX_REPOS)
 		# Translators: Title of the question asked before VisionClaw goes online to read the list of models.
 		if gui.messageBox(question, _("Look for newer models"), wx.YES_NO | wx.NO_DEFAULT | wx.ICON_QUESTION, self) != wx.YES:
 			return
@@ -657,6 +658,9 @@ class ModelsDialog(wx.Dialog):
 		self._after(self._looked, found, error or "", moe, moeError or "")
 
 	def _looked(self, found, error, moe=None, moeError=""):
+		# Why each model of Hugging Face's lists was left out goes to VisionClaw's log, so that "were left out" can be told.
+		for why in (moe or {}).get("reasons") or ():
+			log.info(f"VisionClaw: a model found on Hugging Face was left out: {why}")
 		self._looking = False
 		self.lookBtn.Enable()
 		if found is None and moe is None:

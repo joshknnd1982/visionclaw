@@ -135,7 +135,7 @@ def repoFacts(repo, files, arch="qwen35moe", licence="apache-2.0", base=None, re
 
 
 LISTS = {url: [] for _publisher, url in catalog.HF_LISTINGS}
-QWEN, UNSLOTH, MRADERMACHER = (url for _publisher, url in catalog.HF_LISTINGS)
+QWEN, UNSLOTH, MRADERMACHER = (url for _publisher, url in catalog.HF_LISTINGS[:3])
 LISTS[QWEN] = [
 	{"id": "Qwen/Qwen3.7-35B-A3B-GGUF", "createdAt": "2027-02-01T00:00:00.000Z"},
 	{"id": "Qwen/Qwen3.7-35B-A3B-Base-GGUF", "createdAt": "2027-02-01T00:00:00.000Z"},  # no Base model is offered
@@ -202,7 +202,7 @@ for repo in ("Qwen/Qwen3.7-35B-A3B-Base-GGUF", "Qwen/Qwen3.7-12B-GGUF", "Qwen/Qw
 	assert catalog.moeName(repo) is None, repo
 found = catalog.findMoe(fetch, catalog.CATALOG, "2027-03-02")
 # Only the fixed lists and the repositories of candidates are read; nothing built in, and nothing that is no candidate.
-assert asked[:3] == [url for _publisher, url in catalog.HF_LISTINGS]
+assert asked[:len(catalog.HF_LISTINGS)] == [url for _publisher, url in catalog.HF_LISTINGS]
 assert all(url.startswith("https://huggingface.co/api/models") for url in asked)
 assert not any("Qwen3.5-35B" in url or "Qwen3.6-35B" in url or "Thinking" in url or "397B" in url for url in asked), asked
 assert found["names"] == ["Qwen3.7 35B A3B abliterated", "Qwen3.7 35B A3B"], found
@@ -226,7 +226,7 @@ before = catalog.HF_MAX_REPOS
 catalog.HF_MAX_REPOS = 1
 asked.clear()
 few = catalog.findMoe(fetch, catalog.CATALOG, "2027-03-02")
-assert few["more"] and len(asked) == 4 and few["refused"] == 0, (few, asked)
+assert few["more"] and len(asked) == len(catalog.HF_LISTINGS) + 1 and few["refused"] == 0, (few, asked)
 catalog.HF_MAX_REPOS = before
 # A list that is not a list is refused; Hugging Face out of reach is said by the error.
 for broken in ({"error": "x"}, "text"):
@@ -490,5 +490,122 @@ fetched.update(id="gemma-4-12b", dir="gemma-4-12b", name="Gemma 4 12B")
 refused(fetched, "a model of another family is only offered built in")
 refused(dict(copy.deepcopy(byId["qwen3.5-9b"]), family="llama"), "a model of another family is only offered built in")
 refused(dict(copy.deepcopy(byId["gemma-4-e4b"]), family=None), "the id is not a Qwen model's")
+
+# A long name is no reason to leave a model out. Found on 2026-12-06, the owner's first look inside NVDA: "1 more were left
+# out" was mradermacher's Huihui-Qwen3-Omni-30B-A3B-Instruct-abliterated-GGUF, whose ids ("...-abliterated-coder-q6k") were
+# longer than the 44 letters an id could have.
+LONG = "mradermacher/Huihui-Qwen3-Omni-30B-A3B-Instruct-abliterated-GGUF"
+longFacts = repoFacts(LONG, [("Huihui-Qwen3-Omni-30B-A3B-Instruct-abliterated.Q4_K_M.gguf", 18 * GB, "1"),
+	("Huihui-Qwen3-Omni-30B-A3B-Instruct-abliterated.Q6_K.gguf", 24 * GB, "2"),
+	("Huihui-Qwen3-Omni-30B-A3B-Instruct-abliterated.mmproj-f16.gguf", GB, "3")], arch="qwen3vlmoe",
+	base=["huihui-ai/Huihui-Qwen3-Omni-30B-A3B-Instruct-abliterated"])
+longMade = catalog.foundEntries(longFacts, "2026-12-06")
+assert [e["id"] for e in longMade] == ["qwen3-omni-30b-a3b-instruct-abliterated", "qwen3-omni-30b-a3b-instruct-abliterated-q6k",
+	"qwen3-omni-30b-a3b-instruct-abliterated-coder", "qwen3-omni-30b-a3b-instruct-abliterated-coder-q6k"], longMade
+assert longMade[-1]["name"] == "Qwen3-Omni 30B A3B Instruct abliterated Q6_K, used for coding"
+
+# --- Every generation of Gemma is looked for (the owner, 2026-12-06: "same goes for future gemma models") ---
+# Unsloth's and mradermacher's lists of Gemma models under Apache 2.0 are read beside the Qwen ones; a Gemma model of any
+# generation is read by its name, found in both quants, marked as found and of its family, and never suggested.
+GEMMA_LISTS = [url for publisher, url in catalog.HF_LISTINGS if "gemma" in url]
+assert len(GEMMA_LISTS) == 2 and all("license:apache-2.0" in url and url.startswith("https://huggingface.co/api/models?")
+	for url in GEMMA_LISTS), GEMMA_LISTS
+assert catalog.gemmaName("unsloth/gemma-4-E2B-it-GGUF") == ("gemma-4-e2b-it", "Gemma 4 E2B", 2.0, None, False, False)
+assert catalog.gemmaName("unsloth/gemma-4-26B-A4B-it-GGUF") == ("gemma-4-26b-a4b-it", "Gemma 4 26B A4B", 26.0, 4.0, False, True)
+assert catalog.gemmaName("unsloth/gemma-4-12b-it-GGUF")[1:3] == ("Gemma 4 12B", 12.0)
+assert catalog.gemmaName("unsloth/gemma-3-270m-it-GGUF")[1:3] == ("Gemma 3 270M", 0.27)
+assert catalog.gemmaName("mradermacher/Huihui-gemma-4-E2B-it-abliterated-v2-GGUF")[:2] == (
+	"gemma-4-e2b-it-abliterated", "Gemma 4 E2B abliterated")
+for gen in ("5", "6", "7", "10", "12.5"):
+	assert catalog.gemmaName(f"unsloth/gemma-{gen}-E4B-it-GGUF")[1] == f"Gemma {gen} E4B", gen
+	assert catalog.foundName(f"unsloth/gemma-{gen}-40B-A5B-it-GGUF")[5:] == (True, catalog.GEMMA), gen
+for repo in ("unsloth/gemma-4-E2B-it-qat-GGUF", "unsloth/gemma-4-E2B-GGUF", "google/gemma-4-E2B-it-qat-q4_0-gguf",
+		"unsloth/Huihui-gemma-4-E2B-it-abliterated-GGUF", "mradermacher/gemma-4-E2B-it-GGUF",
+		"mradermacher/Huihui-gemma-4-E2B-it-abliterated-i1-GGUF", "mradermacher/Huihui-gemma-4-12B-agentic-fable5-abliterated-GGUF",
+		"someone/gemma-5-E4B-it-GGUF", "unsloth/gemma-5-400B-A20B-it-GGUF", None, ""):
+	assert catalog.gemmaName(repo) is None, repo
+# The built-in Gemma 4 models are known by the same name, so they are never read again.
+assert catalog.foundName(byId["gemma-4-e2b"]["source"])[0] == "gemma-4-e2b-it"
+UNSLOTH_GEMMA, MRADERMACHER_GEMMA = GEMMA_LISTS
+LISTS5 = {url: [] for _publisher, url in catalog.HF_LISTINGS}
+LISTS5[UNSLOTH_GEMMA] = [
+	{"id": "unsloth/gemma-5-E4B-it-GGUF", "createdAt": "2027-04-02T00:00:00.000Z"},
+	{"id": "unsloth/gemma-5-E8B-it-GGUF", "createdAt": "2027-04-02T00:00:00.000Z"},  # its file says 15B in all
+	{"id": "unsloth/gemma-5-12b-it-GGUF", "createdAt": "2027-04-03T00:00:00.000Z"},  # above 9B by its name: never read
+	{"id": "unsloth/gemma-5-40B-A5B-it-GGUF", "createdAt": "2027-04-01T00:00:00.000Z"},
+	{"id": "unsloth/gemma-5-E2B-it-qat-GGUF", "createdAt": "2027-04-04T00:00:00.000Z"},  # a QAT conversion: never read
+	{"id": "unsloth/gemma-4-E2B-it-GGUF", "createdAt": "2026-04-01T00:00:00.000Z"},  # built in: never read
+	{"id": "unsloth/gemma-5-E2B-it-GGUF", "createdAt": "2027-03-01T00:00:00.000Z"},  # under another licence
+]
+LISTS5[MRADERMACHER_GEMMA] = [{"id": "mradermacher/Huihui-gemma-5-E4B-it-abliterated-GGUF", "createdAt": "2027-04-05T00:00:00.000Z"}]
+
+
+def gemmaFacts(repo, stem, inAll, base, licence="apache-2.0", moe=False):
+	facts = repoFacts(repo, [(f"{stem}{dot}Q4_K_M.gguf", 3 * GB, "d"), (f"{stem}{dot}Q6_K.gguf", 4 * GB, "e"),
+		(projector, GB // 2, "f")], arch="gemma5", licence=licence, base=base)
+	facts["gguf"]["total"] = inAll
+	return facts
+
+
+dot, projector = "-", "mmproj-F16.gguf"
+REPOS5 = {
+	"unsloth/gemma-5-E4B-it-GGUF": gemmaFacts("unsloth/gemma-5-E4B-it-GGUF", "gemma-5-E4B-it", 7900000000,
+		["google/gemma-5-E4B-it"]),
+	"unsloth/gemma-5-E8B-it-GGUF": gemmaFacts("unsloth/gemma-5-E8B-it-GGUF", "gemma-5-E8B-it", 15000000000,
+		["google/gemma-5-E8B-it"]),
+	"unsloth/gemma-5-40B-A5B-it-GGUF": gemmaFacts("unsloth/gemma-5-40B-A5B-it-GGUF", "gemma-5-40B-A5B-it", 40000000000,
+		["google/gemma-5-40B-A5B-it"]),
+	"unsloth/gemma-5-E2B-it-GGUF": gemmaFacts("unsloth/gemma-5-E2B-it-GGUF", "gemma-5-E2B-it", 4600000000,
+		["google/gemma-5-E2B-it"], licence="gemma"),
+}
+dot, projector = ".", "Huihui-gemma-5-E4B-it-abliterated.mmproj-f16.gguf"
+REPOS5["mradermacher/Huihui-gemma-5-E4B-it-abliterated-GGUF"] = gemmaFacts(
+	"mradermacher/Huihui-gemma-5-E4B-it-abliterated-GGUF", "Huihui-gemma-5-E4B-it-abliterated", 7900000000,
+	["huihui-ai/Huihui-gemma-5-E4B-it-abliterated"])
+asked5 = []
+
+
+def fetch5(url):
+	asked5.append(url)
+	if url in LISTS5:
+		return copy.deepcopy(LISTS5[url])
+	for repo, facts in REPOS5.items():
+		if url == catalog.HF_REPO.format(repo=repo):
+			return copy.deepcopy(facts)
+	raise OSError(f"not found: {url}")
+
+
+catalog.engineKnows = lambda name: name == "gemma5"
+found5 = catalog.findMoe(fetch5, catalog.CATALOG, "2027-04-10")
+catalog.engineKnows = None
+assert not any("12b" in url or "qat" in url or "gemma-4" in url for url in asked5), asked5
+assert found5["names"] == ["Gemma 5 E4B abliterated", "Gemma 5 E4B", "Gemma 5 40B A5B"], found5
+assert found5["tooLarge"] == ["Gemma 5 12B", "Gemma 5 E8B"], found5
+assert found5["refused"] == 1 and any("Apache" in why and "gemma-5-E2B" in why for why in found5["reasons"]), found5
+made5 = {e["id"]: e for e in found5["entries"]}
+assert sorted(made5) == sorted(f"{key}{suffix}" for key in ("gemma-5-e4b-it", "gemma-5-e4b-it-abliterated",
+	"gemma-5-40b-a5b-it") for suffix in ("", "-q6k", "-coder", "-coder-q6k")), sorted(made5)
+for entry in found5["entries"]:
+	assert entry["family"] == catalog.GEMMA and entry["found"] == "2027-04-10" and entry["thinking"], entry["id"]
+	assert catalog.isOtherFamily(entry) and catalog.isFound(entry) and not catalog.suggestable(entry), entry["id"]
+	assert catalog.checkEntry(copy.deepcopy(entry)) == entry, entry["id"]
+assert made5["gemma-5-e4b-it"]["role"] == VISION and made5["gemma-5-e4b-it-coder"]["role"] == CODER
+assert catalog.quantOf(made5["gemma-5-e4b-it-q6k"]) == "Q6_K" and not made5["gemma-5-e4b-it"]["small"]
+assert made5["gemma-5-40b-a5b-it"]["moe"] and made5["gemma-5-40b-a5b-it"]["totalB"] == 40.0
+assert made5["gemma-5-e4b-it-abliterated"]["source"].startswith("mradermacher/")
+# Kept beside the fetched list and read again from the disk; a fetched list still adds no Gemma model that is not built
+# in; a found Gemma from another publisher is refused.
+folder5 = tempfile.mkdtemp()
+shelf5 = catalog.Catalog(folder5)
+catalog.engineKnows = lambda name: name == "gemma5"
+assert shelf5.lookMoe(fetch5, "2027-04-10")["names"] == found5["names"]
+catalog.engineKnows = None
+assert catalog.Catalog(folder5).get("gemma-5-e4b-it")["family"] == catalog.GEMMA
+listed5 = {"format": catalog.LIST_FORMAT, "updated": "2027-04-01", "models": [copy.deepcopy(made5["gemma-5-e4b-it"])]}
+assert catalog.readList(listed5)[:3] == ([], 0, 1)
+refused(dict(copy.deepcopy(made5["gemma-5-e4b-it"]), found=""), "a model of another family is only offered built in")
+foreign = copy.deepcopy(made5["gemma-5-e4b-it"])
+foreign["source"] = "Qwen/gemma-5-E4B-it-GGUF"
+refused(foreign, "a model of another family is only offered built in")
 
 print("OK")

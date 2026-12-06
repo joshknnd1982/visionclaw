@@ -1131,15 +1131,17 @@ Gemma 4 by Google is offered beside the Qwen models, each in Q4_K_M and Q6_K, in
 | Gemma 4 E4B | 5.6 | 7.5 | 6.6 | |
 | Gemma 4 26B A4B | 16.9 | 22.7 | 17.9 | mixture of experts: 26B in all, 4B at a time |
 
-Each also comes abliterated, listed right after it. The licence is Apache 2.0. Each says "by Google, not yet measured with VisionClaw, not suggested". VisionClaw never suggests or picks a Gemma model by itself, and does not say how well one works until it has been measured. You can choose one like any other model. Look for newer models does not add Gemma models.
+Each also comes abliterated, listed right after it. The licence is Apache 2.0. Each says "by Google, not yet measured with VisionClaw, not suggested". VisionClaw never suggests or picks a Gemma model by itself, and does not say how well one works until it has been measured. You can choose one like any other model. Look for newer models looks for newer Gemma models too (see Newer models).
 
 ### Newer models
 
-To get newer Qwen models without waiting for a new version of the add-on, press Look for newer models in the models window. VisionClaw always asks first, and never does this by itself.
+To get newer Qwen and Gemma models without waiting for a new version of the add-on, press Look for newer models in the models window. VisionClaw always asks first, and never does this by itself.
 
-The question says that VisionClaw goes online once, to read a list on its own page on GitHub, and then reads Hugging Face's own lists of models: three lists, from the Qwen team, Unsloth and mradermacher, with the facts of at most eight models each time. Nothing about you or your computer is sent. GitHub and Hugging Face see your internet address, as any website does.
+The question says that VisionClaw goes online once, to read a list on its own page on GitHub, and then reads Hugging Face's own lists of models: five lists, three of Qwen models from the Qwen team, Unsloth and mradermacher, and two of Gemma models under Apache 2.0 from Unsloth and mradermacher, with the facts of at most eight models each time. Nothing about you or your computer is sent. GitHub and Hugging Face see your internet address, as any website does.
 
 Only Qwen models from Hugging Face are offered, each pinned to one version with its size and SHA-256. A model on VisionClaw's own list that needs a newer VisionClaw is not offered, and you are told. The Hugging Face lists are read to find new Qwen models of every generation, Qwen 3, Qwen 4 and every later one: mixture-of-experts models, and small models of 9 billion parameters or fewer, under Apache 2.0 in both quants, and huihui-ai's abliterated ones from mradermacher. A model whose files are kept in a folder, or split into several parts, is found too; the parts are downloaded together and count as one model. A model that always thinks is left out. A larger model that is not a mixture of experts is named and not offered.
+
+Gemma models by Google of every generation, Gemma 4 and every later one, are looked for the same way: Unsloth's own conversions of Google's instruction-tuned models, and huihui-ai's abliterated ones from mradermacher, under Apache 2.0 in both quants, mixture-of-experts models and models of 9 billion parameters or fewer. A Gemma model named with an E, such as E4B, holds more parameters than its name says; the size its file gives is what counts. A Gemma model found this way says both "found on Hugging Face, not tried by VisionClaw's makers" and "by Google, not yet measured with VisionClaw, not suggested". Only the button adds a Gemma model: VisionClaw's own list on GitHub never does.
 
 A model of a new kind may need a newer engine than the one you have. It is then not offered, and you are told how many there are. Say "update the engine" to VisionClaw, and once the newer engine works, press Look for newer models again. Where there are more to read, press the button again. Each model found this way says "found on Hugging Face, not tried by VisionClaw's makers". Nothing is downloaded until you choose it and press Download.
 

@@ -479,7 +479,7 @@ ABLITERATED_PUBLISHERS = ("mradermacher",)
 MOE_VERSION = "1.23.0"
 _DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 LICENCE = "Apache 2.0"
-_ID = re.compile(r"^qwen[a-z0-9.-]{1,44}$")
+_ID = re.compile(r"^qwen[a-z0-9.-]{1,60}$")
 _FILE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{1,100}\.gguf$")
 # A file's address: at most one folder of the repository before its name, a folder without dots (Unsloth keeps each quant
 # of a large model in a folder of its own: UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf, read 2026-12-06).
@@ -676,16 +676,20 @@ def checkEntry(raw):
 	publisher, pinned to one revision, with its size and SHA-256."""
 	_need(isinstance(raw, dict), "not an entry")
 	ident, folder = raw.get("id"), raw.get("dir")
-	# A model of another family (Gemma) only as it is built in: a fetched list can never add one.
+	# A model of another family (Gemma) as it is built in, or as "Look for newer models" found it on Hugging Face's own
+	# lists (found, from that family's own publishers); a fetched list can never add one (readList).
 	family = raw.get("family")
-	_need(family is None or (family in OTHER_FAMILIES and any(
-		e["id"] == ident and e.get("family") == family for e in CATALOG)), "a model of another family is only offered built in")
-	pattern = _ID if family is None else re.compile(rf"^{re.escape(family)}[a-z0-9.-]{{1,44}}$")
+	builtIn = family in OTHER_FAMILIES and any(e["id"] == ident and e.get("family") == family for e in CATALOG)
+	foundHere = (family in OTHER_FAMILIES and isinstance(raw.get("found"), str) and _DAY.match(raw["found"]) is not None
+		and isinstance(raw.get("source"), str) and raw["source"].split("/")[0] in (FAMILY_PUBLISHERS[family]
+		+ (ABLITERATED_PUBLISHERS if raw.get("abliterated") is True else ())))
+	_need(family is None or builtIn or foundHere, "a model of another family is only offered built in or found")
+	pattern = _ID if family is None else re.compile(rf"^{re.escape(family)}[a-z0-9.-]{{1,60}}$")
 	_need(isinstance(ident, str) and pattern.match(ident), "the id is not a Qwen model's")
 	_need(isinstance(folder, str) and pattern.match(folder), "the folder name is not allowed")
 	_need(raw.get("role") in (VISION, CODER), "the role is unknown")
 	name = raw.get("name")
-	_need(isinstance(name, str) and 3 <= len(name) <= 60 and name.isprintable() and (family or "qwen") in name.lower(),
+	_need(isinstance(name, str) and 3 <= len(name) <= 80 and name.isprintable() and (family or "qwen") in name.lower(),
 		"the name is not allowed")
 	_need(raw.get("licence") == LICENCE, "the licence is not Apache 2.0")
 	source = raw.get("source")
@@ -784,6 +788,10 @@ def readList(data, version=""):
 			continue
 		if entry["id"] in builtIn or any(entry["id"] == e["id"] for e in entries):
 			continue
+		if entry.get("family") is not None:
+			# A model of another family only as it is built in or as the user's own look found it: never from the list.
+			refused += 1
+			continue
 		if not _fits(entry, CATALOG + entries) or len(entries) >= MAX_OFFERED:
 			refused += 1
 		elif versionTuple(entry.get("minVersion")) > versionTuple(version):
@@ -807,6 +815,13 @@ HF_LISTINGS = (
 	("Qwen", _HF_API + "?author=Qwen&filter=gguf&sort=createdAt&direction=-1&limit=100"),
 	("unsloth", _HF_API + "?author=unsloth&search=Qwen&filter=gguf&sort=createdAt&direction=-1&limit=100"),
 	("mradermacher", _HF_API + "?author=mradermacher&search=Huihui-Qwen&filter=gguf&sort=createdAt&direction=-1&limit=100"),
+	# Gemma by Google, every generation (the owner, 2026-12-06: "same goes for future gemma models"): Unsloth's GGUF files
+	# and mradermacher's of huihui-ai's abliterations, only those Hugging Face lists under Apache 2.0. Read that day: Gemma 4
+	# is under Apache 2.0, Gemma 1 to 3 and 3n under Google's own Gemma terms, which VisionClaw does not offer; without
+	# this filter the older generations would be read and refused at every look, before a new one.
+	("unsloth", _HF_API + "?author=unsloth&search=gemma&filter=gguf&filter=license:apache-2.0&sort=createdAt&direction=-1&limit=100"),
+	("mradermacher", _HF_API + "?author=mradermacher&search=Huihui-gemma&filter=gguf&filter=license:apache-2.0&sort=createdAt"
+		"&direction=-1&limit=100"),
 )
 # The facts of one repository: its revision, licence, architecture and every file with its size and SHA-256.
 HF_REPO = _HF_API + "/{repo}?blobs=true"
@@ -855,6 +870,20 @@ _DENSE_NAME = re.compile(
 DENSE_MAX_B = 9
 # A dense model this small or smaller is small (like Qwen3.5 0.8B and 2B).
 SMALL_MAX_B = 2
+# A Gemma model of any generation, instruction-tuned (-it): gemma-<generation>-<size>-it, where the size is E<n>B (a model
+# that works like an n-billion one and holds more, Gemma 4 E4B: 7.5 billion in all, read from its GGUF), <n>B or <n>M,
+# or <total>B-A<active>B for a mixture of experts; for huihui-ai's abliteration Huihui- before it and -abliterated after
+# it. A base model (no -it), a QAT conversion, a model others fine-tuned and mradermacher's i1 files are left out. Read
+# from Hugging Face's lists on 2026-12-06 ("unsloth/gemma-4-E2B-it-GGUF", "unsloth/gemma-4-12b-it-GGUF",
+# "mradermacher/Huihui-gemma-4-E2B-it-abliterated-v2-GGUF"); no generation number is the last one.
+_GEMMA_NAME = re.compile(
+	r"^(?P<huihui>Huihui-)?(?P<base>gemma-(?P<gen>\d+(?:\.\d+)?[a-z]?)-(?:E(?P<eff>\d+(?:\.\d+)?)B|(?P<total>\d+(?:\.\d+)?)"
+	r"(?P<unit>[BbMm])(?:-A(?P<active>\d+(?:\.\d+)?)B)?)-it)(?P<abl>-abliterated(?:-v\d+)?)?-GGUF$")
+# The publishers of each other family's models (OTHER_FAMILIES): only Unsloth publishes Gemma's own models here, and only
+# mradermacher their abliterations (ABLITERATED_PUBLISHERS).
+FAMILY_PUBLISHERS = {GEMMA: ("unsloth",)}
+# Whose models an other family's are, for the conversion check (a model's base_model).
+FAMILY_MAKERS = {GEMMA: "google"}
 _F16 = re.compile(r"(^|[-_.])f16([-.]|$)")
 _FOLDER = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,40}$")
 _REVISION = re.compile(r"^[0-9a-f]{40}$")
@@ -862,6 +891,10 @@ _REVISION = re.compile(r"^[0-9a-f]{40}$")
 
 class NeedsNewer(Exception):
 	"""A found model of an architecture the bundled engine does not know."""
+
+
+class TooLarge(Exception):
+	"""A found dense model whose own file says it is larger than DENSE_MAX_B, though its name did not: its name in words."""
 
 
 def moeName(repo):
@@ -907,16 +940,50 @@ def denseName(repo):
 	return base.lower() + ("-abliterated" if abliterated else ""), words + (" abliterated" if abliterated else ""), total, abliterated
 
 
+def gemmaName(repo):
+	"""(key, name in words, billions, billions at a time or None, abliterated, mixture of experts) of a repository that
+	holds a Gemma model of any generation as GGUF files, or None. For a model named E<n>B the billions are the n of its
+	name; its file says how many it holds in all (foundEntries). Unsloth publishes the standard models, mradermacher
+	huihui-ai's abliterated ones."""
+	owner, _sep, name = str(repo or "").partition("/")
+	found = _GEMMA_NAME.match(name)
+	if not found:
+		return None
+	abliterated = bool(found.group("abl"))
+	if owner in FAMILY_PUBLISHERS[GEMMA]:
+		if abliterated or found.group("huihui"):
+			return None
+	elif owner not in ABLITERATED_PUBLISHERS or not (abliterated and found.group("huihui")):
+		return None
+	gen = found.group("gen")
+	if found.group("eff"):
+		total, active, size = float(found.group("eff")), None, f"E{found.group('eff')}B"
+	else:
+		total = float(found.group("total")) / (1000 if found.group("unit") in "Mm" else 1)
+		active = float(found.group("active")) if found.group("active") else None
+		size = f"{found.group('total')}{found.group('unit').upper()}" + (f" A{found.group('active')}B" if active else "")
+		if active is not None and (total > MOE_MAX_TOTAL_B or active >= total):
+			return None
+	if total <= 0:
+		return None
+	words = f"Gemma {gen} {size}" + (" abliterated" if abliterated else "")
+	return found.group("base").lower() + ("-abliterated" if abliterated else ""), words, total, active, abliterated, active is not None
+
+
 def foundName(repo):
-	"""(key, name in words, billions in all, billions at a time or None, abliterated, mixture of experts) of a repository
-	that holds a Qwen model of any generation, a mixture of experts or a dense one, or None."""
+	"""(key, name in words, billions in all, billions at a time or None, abliterated, mixture of experts, family) of a
+	repository that holds a Qwen model of any generation, a mixture of experts or a dense one, or a Gemma model of any
+	generation, or None. family is None for Qwen, GEMMA for Gemma."""
 	named = moeName(repo)
 	if named is not None:
-		return named + (True,)
+		return named + (True, None)
 	named = denseName(repo)
 	if named is not None:
 		key, words, total, abliterated = named
-		return key, words, total, None, abliterated, False
+		return key, words, total, None, abliterated, False, None
+	named = gemmaName(repo)
+	if named is not None:
+		return named + (GEMMA,)
 	return None
 
 
@@ -967,8 +1034,8 @@ def foundEntries(info, today):
 	_need(isinstance(info, dict), "the facts are not a repository's")
 	repo, rev = info.get("id"), info.get("sha")
 	named = foundName(repo)
-	_need(named is not None, "it is no Qwen model of a known publisher")
-	key, words, total, active, abliterated, moe = named
+	_need(named is not None, "it is no Qwen or Gemma model of a known publisher")
+	key, words, total, active, abliterated, moe, family = named
 	_need(moe or total <= DENSE_MAX_B, f"it is larger than {DENSE_MAX_B}B")
 	_need(isinstance(rev, str) and _REVISION.match(rev) is not None, "it has no revision")
 	card = info.get("cardData") if isinstance(info.get("cardData"), dict) else {}
@@ -978,10 +1045,18 @@ def foundEntries(info, today):
 	bases = [b.lower() for b in ([bases] if isinstance(bases, str) else bases if isinstance(bases, list) else []) if isinstance(b, str)]
 	if abliterated:
 		_need(any(b.startswith("huihui-ai/") for b in bases), "it is not huihui-ai's abliteration")
+	elif family is not None:
+		# Unsloth's conversion of the maker's own model (Google's, for Gemma), never of a model others made from one.
+		_need(f"{FAMILY_MAKERS[family]}/{key}" in bases, "it is not a conversion of its maker's own model")
 	elif not repo.startswith("Qwen/"):
 		# Unsloth's conversion of the Qwen team's own model, never of a model others made from one (a pruned one, say).
 		_need(f"qwen/{key}" in bases, "it is not a conversion of the Qwen team's own model")
 	gguf = info.get("gguf") if isinstance(info.get("gguf"), dict) else {}
+	# A Gemma model named E<n>B holds more than n billion parameters: its own file says how many (gguf "total", read on
+	# Hugging Face's API on 2026-12-06: Gemma 4 E4B 7,518,069,290). Above the everyday models' 9B it is named, not offered.
+	inAll = gguf.get("total")
+	if not moe and isinstance(inAll, int) and not isinstance(inAll, bool) and inAll > DENSE_MAX_B * 10 ** 9:
+		raise TooLarge(words)
 	if not knownArchitecture(gguf.get("architecture")):
 		raise NeedsNewer(str(gguf.get("architecture")))
 	files = _ggufFiles(info, repo, rev)
@@ -993,6 +1068,8 @@ def foundEntries(info, today):
 	# off (an architecture of a newer generation is taken to do the same; VisionClaw then switches it off for its small
 	# questions), and Qwen3's Instruct models never think.
 	thinking = gguf["architecture"] in _THINKING_ARCHITECTURES or ("instruct" not in key and "coder" not in key)
+	# Gemma 4 switches its thinking on and off (the built-in entries); a newer generation is taken to do the same.
+	thinking = thinking or family == GEMMA
 	if moe:
 		common = {"quant": Q4, "dir": key, "small": False, "moe": True, "activeB": active, "totalB": total,
 			"thinking": thinking, "licence": LICENCE, "source": repo, "found": today}
@@ -1003,6 +1080,8 @@ def foundEntries(info, today):
 		spare = 1.0
 	if abliterated:
 		common["abliterated"] = True
+	if family is not None:
+		common["family"] = family
 	gb = sum(f["size"] for f in four) / 2 ** 30
 	made = []
 	if projectors:
@@ -1064,6 +1143,11 @@ def findMoe(fetch, known, today=None):
 				made = foundEntries(fetch(url), today)
 			except NeedsNewer:
 				tooNew += 1
+				done = True
+				break
+			except TooLarge as e:
+				if str(e) not in tooLarge:
+					tooLarge.append(str(e))
 				done = True
 				break
 			except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:

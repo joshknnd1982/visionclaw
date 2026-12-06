@@ -7511,3 +7511,41 @@ a found model needs a newer one. No check of the publisher, licence, revision, s
 Not done: nothing went online in a test and nothing was downloaded; the real button was not pressed; none of it has run
 inside NVDA. Qwen4 35B A3B is not in the built-in catalog or `models.json` yet (a session that brings `CATALOG` up to date
 adds it). Not measured with any model.
+
+## Inside NVDA, 2026-12-06: Qwen 4 found; every generation of Gemma looked for too (finding 61)
+
+**Run inside NVDA on `test-2026-12-06a`** (the owner's downloaded models removed on purpose): the models window,
+Look for newer models, Yes. The window said that VisionClaw's own list had nothing new (dated 2026-11-21), and: "On
+Hugging Face, 5 new Qwen models were found and added to the lists: Qwen4 35B A3B, Qwen3-VL 8B Instruct abliterated,
+Qwen3-VL 4B Instruct abliterated, Qwen3-VL 2B Instruct abliterated, Qwen3-VL 8B Instruct", then 16 larger models named
+as not offered (Qwen3-VL 32B Instruct, Qwen3 32B, Qwen2.5-Coder 14B and 32B Instruct, Qwen2.5 72B, 32B and 14B Instruct,
+Qwen2 72B Instruct, Qwen3.8, 3.6 and 3.5 27B and their abliterated twins, Qwen2.5-VL 72B and 32B Instruct), "1 more were
+left out" and "There are more to look at". Read afterwards in the add-on's `data/models/offered.json`: Qwen4 35B A3B for
+both jobs in UD-Q4_K_M (35.2 GB) and UD-Q6_K (50.9 GB), two parts each, with its projector, found 2026-12-06. Nothing was
+downloaded. The test plan's item is ticked.
+
+**Finding 61, fixed**: the one left out was `mradermacher/Huihui-Qwen3-Omni-30B-A3B-Instruct-abliterated-GGUF`, refused
+because its ids ("...-abliterated-coder-q6k") were longer than the 44 letters `checkEntry` allowed, and its name with
+", used for coding" longer than 60. Found by running the same search from a terminal against the real lists, since the
+reason was written nowhere. The limits are now 60 and 80 (no check of publisher, licence, revision, size or SHA-256 was
+changed), and why each model is left out is written to VisionClaw's log (`dialogs._looked`). A case in
+`tests/test_moremodels.py` builds the entries of that repository and failed on the old code.
+
+**Every generation of Gemma looked for** (the owner, the same day: "you must ensure that when qwen-5 6, 7, 8, 9, 10,
+etcetera comes out, visionclaw will find them, same goes for future gemma models"; `CLAUDE.md`, the Gemma rule). Qwen of
+any generation was already read by its number (2026-12-06, the section before). For Gemma, read on Hugging Face's API that
+day: Unsloth publishes Google's models as `gemma-<generation>-<size>-it-GGUF` (E2B, E4B, 12b, 26B-A4B, 31B, and QAT
+conversions), mradermacher huihui-ai's abliterations as `Huihui-gemma-...-it-abliterated[-v2]-GGUF`; Gemma 4 is under
+Apache 2.0, Gemma 1 to 3 and 3n under Google's own Gemma terms; a Gemma 4 GGUF says its parameters in all (`gguf.total`,
+E4B 7,518,069,290). What was built (`claw/catalog.py`): two more lists in `HF_LISTINGS` (Unsloth's and mradermacher's Gemma
+GGUF, filtered to Apache 2.0 by Hugging Face), `gemmaName` for any generation, `foundName` with the family, the
+conversion check against `google/`, an E-model held against 9B by its file (`TooLarge`, named like a dense model too large
+by its name), thinking as the built-in Gemma 4, `checkEntry` taking a found Gemma from its own publishers only, and
+`readList` refusing any Gemma from VisionClaw's fetched list. The window's question and its sentences say Qwen and Gemma.
+
+| Test | What it shows | Result |
+|---|---|---|
+| `tests/test_moremodels.py` | Gemma names of generations 3 to 12.5 read; a QAT conversion, a base model, a fine-tune, an i1 file and the wrong publishers not; a stand-in for Hugging Face: Gemma 5 E4B, its abliterated twin and a 40B A5B found in both quants, marked found and of their family, never suggested; an E8B too large by its file and a 12b too large by its name named; one under another licence refused; the built-in Gemma 4 never read; kept on the disk and read again; refused from the fetched list and from another publisher. The Omni model of finding 61. Both failed on the old code | passes |
+| The search from a terminal against Hugging Face's real lists, 2026-12-06 (reading only, nothing kept) | The same five Qwen models as inside NVDA; no Gemma newer than the built-in ones; Gemma 4 12B and 31B and their abliterated twins named as larger than 9B; the Omni model the one left out | as said |
+
+Not run inside NVDA: the new question and the Gemma lists. Not measured with any model.
