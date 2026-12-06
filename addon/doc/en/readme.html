@@ -8,8 +8,8 @@
 <!-- contents: written by tools/write_help_html.py from the headings of this file; do not change it by hand -->
 <ul>
 <li><a href="#introduction">Introduction</a></li>
-<li><a href="#what-is-new-in-1232">What is new in 1.23.2</a></li>
-<li><a href="#what-was-new-in-1231">What was new in 1.23.1</a></li>
+<li><a href="#what-is-new-in-1233">What is new in 1.23.3</a></li>
+<li><a href="#what-was-new-in-1232">What was new in 1.23.2</a></li>
 <li><a href="#system-requirements">System requirements</a></li>
 <li><a href="#installing-and-starting-visionclaw">Installing and starting VisionClaw</a></li>
 <li><a href="#the-keys-of-visionclaw">The keys of VisionClaw</a></li>
@@ -100,15 +100,22 @@
 <p>VisionClaw is a fork of <a href="https://github.com/athee06/VisionMate">VisionMate</a> by Athiban Vijay. It keeps what VisionMate does: image descriptions, the overlay for windows NVDA cannot read, photo descriptions in chat apps, and names for unlabelled buttons. To run both add-ons at once, see Using VisionClaw together with VisionMate.</p>
 <p><a href="https://github.com/XposeMarket/SmallClaw">SmallClaw</a> by XposeMarket is a Node.js program for the Ollama model server. An NVDA add-on runs inside NVDA's own Python, so SmallClaw cannot be put inside one. VisionClaw has a Python agent core that follows SmallClaw's design: small steps, a second model that advises and checks, handling of loops and failures, knowledge chosen by keywords, and lessons kept between sessions. No SmallClaw code is included. The credits are in the last chapter.</p>
 <!-- news: written by tools/write_help.py from manifest.ini; do not change it by hand -->
-<p>This help is for VisionClaw 1.23.2.</p>
-<h2 id="what-is-new-in-1232">What is new in 1.23.2</h2>
+<p>This help is for VisionClaw 1.23.3.</p>
+<h2 id="what-is-new-in-1233">What is new in 1.23.3</h2>
+<ul>
+<li>Typing into a field of a web page. On a page in browse mode, press NVDA+Alt+C and say "type hello into the search box": VisionClaw asks, puts that field into focus mode, types, and reads the field back; press Escape or NVDA+Space to go back to browse mode. Say "type cats into the search box and search" to have Enter pressed too: it is pressed only when the field holds exactly what was typed, and the answer names the page that opens. Where the field already holds text you are asked whether to replace it, add to it or stop, unless your words say so ("replacing what is there").</li>
+<li>"type today's date into the search box" types today's date from this computer's clock, never a date a model made up, and the question says so.</li>
+<li>Every step is checked before it is done, not only after. Keys, text, a click or a setting value that a model chose and your request does not name are asked about every time, in a question that begins "Your request does not name" or "Your request does not say". A key with the NVDA key is never pressed into a program, and Enter on a button that buys is asked about first.</li>
+<li>When a step fails and nothing was changed, VisionClaw tries up to five other ways that only look, each checked, and tells you each one before you are asked what to do. A click on a web page that changed nothing is offered again with the mouse, after a question.</li>
+<li>After "fix this window" or "fix this page", the window or page is read again and each fix is said to hold or not.</li>
+<li>When the same fault of VisionClaw's own comes back, one sentence says so once; say "fix your own bug" to have it looked at, which still asks before anything is changed. An error in NVDA's log is no longer blamed on VisionClaw when it only passed an event on.</li>
+<li>NVDA's own settings: "turn on the equalizer in this program" and similar requests now read NVDA's settings window itself, show the right page and put the focus on the control. What a model is given to read now fits that model and the memory this computer has for it.</li>
+<li>In the models window (NVDA+Alt+M): Gemma 4 by Google (E2B, E4B and 26B A4B, each as Q4_K_M and Q6_K, with abliterated twins), offered and never suggested. Press Look for newer models (Alt+N) to find Qwen and Gemma models of every generation, such as Qwen4 35B A3B, also those split into several files; larger models are named, and why a model was left out is written to VisionClaw's log.</li>
+</ul>
+<h2 id="what-was-new-in-1232">What was new in 1.23.2</h2>
 <ul>
 <li>VisionClaw loads in NVDA again. In 1.23.0 and 1.23.1 it did not start at all, so none of its commands worked and none was listed under Input gestures. Install this version, restart NVDA, and press NVDA+Alt+C to ask VisionClaw; its commands are listed again under VisionClaw in NVDA's Input gestures (NVDA menu, Preferences, Input gestures).</li>
 <li>When VisionClaw writes an add-on for you (say "write an add-on that says the time when I press NVDA+Shift+T"), names NVDA does not have, such as a made-up kind of control or state, are written the way NVDA has them before you are asked to turn the add-on on, and a name that nothing defines is sent back to the model to be corrected.</li>
-</ul>
-<h2 id="what-was-new-in-1231">What was new in 1.23.1</h2>
-<ul>
-<li>Updating VisionClaw no longer shows a second What's new window with an OK button after NVDA has installed the new version. What is new is read once, in the window that offers the download (press NVDA+Alt+U to look for a newer version); afterwards it is in VisionClaw's help page, which you open with the Help action of VisionClaw's entry in NVDA's add-on store.</li>
 </ul>
 <p>How to use each of these is explained in its own part of this page, further down.</p>
 <!-- /news -->

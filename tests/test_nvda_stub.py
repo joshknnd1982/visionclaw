@@ -538,11 +538,14 @@ assert not instance.runtime.hasModel(VISION) and not instance.runtime.hasModel(C
 # Which models VisionClaw has and uses is answered by plain code, in its own words, and no model is asked. Here
 # none is stored yet.
 worked, result = registry.call(taskModule.Task("what model is installed"), "model_info", {})
-# The engine the models run in is said too, read from addon/engine/engine.json (engineupdate.py, claw/engines.py).
+# The engine the models run in is said too, read from addon/engine/engine.json (engineupdate.py, claw/engines.py); its
+# build is read from that file here too, since a release brings a newer one (tools/update_engine.py --fetch).
+with open(os.path.join(ROOT, "addon", "engine", "engine.json"), encoding="utf-8") as engineFile:
+	bundledBuild = json.load(engineFile)["build"]
 assert worked and result == (
 	"No model is chosen yet for looking at the screen and planning. No model is chosen yet for checking and "
 	"writing code. No model is stored on this computer yet. The models run in VisionClaw's engine, llama.cpp build "
-	"11435. To see, remove or choose other models, press NVDA+Alt+M."), result
+	f"{bundledBuild}. To see, remove or choose other models, press NVDA+Alt+M."), result
 assert registry.get("model_info").tell == "verbatim" and not registry.get("model_info").fields
 assert planner.RECIPES["visionclaw_models"][2] == ("model_info",)
 assert "the processor" in instance.devicesText() or "(" in instance.devicesText()

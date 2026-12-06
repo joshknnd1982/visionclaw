@@ -7549,3 +7549,24 @@ by its name), thinking as the built-in Gemma 4, `checkEntry` taking a found Gemm
 | The search from a terminal against Hugging Face's real lists, 2026-12-06 (reading only, nothing kept) | The same five Qwen models as inside NVDA; no Gemma newer than the built-in ones; Gemma 4 12B and 31B and their abliterated twins named as larger than 9B; the Omni model the one left out | as said |
 
 Not run inside NVDA: the new question and the Gemma lists. Not measured with any model.
+
+## Release 1.23.3 (2026-12-06)
+
+At the owner's word ("commit, push and release to my github. so all users get a new update."), everything since 1.23.2
+was released as 1.23.3: the test builds of 2026-12-04 to 2026-12-06 (findings 55 to 61, parts S1 to S5 of
+`docs/PLAN-small-steps.md`, the checks before a step of `type_text`, `fill_field`, `click_item`, `press_keys` and
+`set_setting`, typing into a page's field, today's date from the clock, Gemma 4, every generation of Qwen and Gemma looked
+for). The changelog's points say the words to say or the keys to press; `tools/write_help.py` put them into both help files.
+
+Made as `CLAUDE.md`, "Releasing", says: `tools/update_shipped_guides.py` (the NVDA Developer Guide fetched again, 96
+sections); `tools/update_engine.py --fetch`, which brought the engine that comes with VisionClaw from build 11435 to
+llama.cpp b13030 (published 2026-12-06), checked against GitHub's size and SHA-256 and asked its version and options;
+`tests/run_all.py`; `build.py` from a clean copy. The new engine was run with a real model once: the speech model Qwen3-ASR
+0.6B (`tests/live_voice.py`, the only model on the owner's computer that day) heard two requests spoken by Windows' own
+voice, "Turn on the equalizer in this program." and "Open the model's window." (the second a slip of the speech model).
+No text or picture model was run in b13030: the owner had removed his models. On a computer whose downloaded engine is
+older than b13030, VisionClaw now uses the one that came with it (`plugin.useEngine` takes the newest whole one).
+`catalog.ENGINE_ARCHITECTURES` was not brought up to date from b13030's llama.dll: a found model's architecture is read from
+the llama.dll of the engine in use anyway (`engines.knows`).
+
+Not run inside NVDA as 1.23.3; its parts are as each section above says. Items 3.5 and 7.10 stay open.
