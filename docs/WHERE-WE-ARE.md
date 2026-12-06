@@ -1,6 +1,6 @@
 # Where we are (pick-up file for a new Claude session)
 
-Written 2026-12-03 by the session that made it; brought up to date on 2026-12-05 at night (`press_keys` and `set_setting` declare their check before the step; `test-2026-12-05e` is installed in the owner's NVDA, nothing run on it yet) and on 2026-12-06 (every generation of Qwen looked for; see "Qwen 4 and later" below). **Read this after `CLAUDE.md`, before anything else.** It exists so
+Written 2026-12-03 by the session that made it; brought up to date on 2026-12-05 at night (`press_keys` and `set_setting` declare their check before the step; `test-2026-12-05e` is installed in the owner's NVDA, nothing run on it yet) and on 2026-12-06 at about 09:30 (every generation of Qwen looked for; `test-2026-12-06a` is **installed** in the owner's NVDA and started; the owner removed his downloaded Qwen models on purpose; see "Qwen 4 and later" below). **Read this after `CLAUDE.md`, before anything else.** It exists so
 that a new session, with no memory of the old ones, knows which phase and session we are in and what to do first.
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
@@ -58,13 +58,13 @@ Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticke
     choice that day, "Ask every time": Replace it, Add to it, Stop; only his own words, as "replacing what is there",
     choose without the question), replacing is Control+A and checked, and a field's read-back is exact, so that Enter is
     pressed only where the field holds what it must; `fill_field` is kept out of VisionClaw's own windows. On GitHub as a
-    pre-release, **installed in the owner's NVDA on 2026-12-05, and it is the build installed now**. Both wikipedia.org
+    pre-release, **installed in the owner's NVDA on 2026-12-05, since replaced by `test-2026-12-06a`**. Both wikipedia.org
     requests **passed** on it (the web item of `docs/TESTPLAN.md` is ticked). Two flaws showed: two questions instead of
     one where the field holds text, and nothing said of the page after Enter; both fixed in `fa38453`.
   - `test-2026-12-05c` (built from `442e2fa`): those two flaws fixed, and the first declared checks before a step (text a
     model wrote that is not in the user's own words is asked about every time; a field found in a window's picture is
     checked before and after the click). On GitHub as a pre-release. **Installed in the owner's NVDA on 2026-12-05 at
-    13:26, after his yes, and it is the build installed now** (the first try to open NVDA's installer, with
+    13:26, after his yes, since replaced by `test-2026-12-06a`** (the first try to open NVDA's installer, with
     `Start-Process` on the file, brought up nothing; `nvda_slave.exe addons_installAddonPackage` with the file did). Read
     afterwards: the installed files are the build's, the data folder with its 8 models is there, VisionClaw's own log
     shows it started. **Three requests passed on it** (the owner, 2026-12-05, wikipedia.org in Chrome; the last section
@@ -74,7 +74,7 @@ Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticke
     passed the event on; and the date the model made up (2026-01-01). It does not hold the `click_item` check.
   - `test-2026-12-05d` (built from `5595485`): today's date from the computer's clock, the NVDA error no longer blamed on
     an add-on that passed the event on and said in plain words, and the `click_item` check. On GitHub as a pre-release.
-    **Installed in the owner's NVDA on 2026-12-05 at 13:55, after his yes, and it is the build installed now**; read
+    **Installed in the owner's NVDA on 2026-12-05 at 13:55, after his yes, since replaced by `test-2026-12-06a`**; read
     afterwards: the installed files are the build's, the 8 models are there, VisionClaw's log shows it started. **No
     request has been run on it yet**: nothing new in it is known to work inside NVDA. The file is in this session's scratch folder only until that is
     cleared; download it from the pre-release, or build it again from `5595485` in a scratch copy. To open NVDA's
@@ -84,8 +84,8 @@ Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticke
     the model chose asked about every time, a key with the NVDA key never pressed into a program, Enter or Space on a
     button that buys asked about, the same control after the question) and of `set_setting` (a model's own `asked` never
     taken for the user's words, on or off as the words say it, a value the words do not say asked about every time). On
-    GitHub as a pre-release. **Installed in the owner's NVDA on 2026-12-05 at 15:37, after his yes, and it is the build
-    installed now** (through `nvda_slave.exe addons_installAddonPackage`); read afterwards: the installed files are the
+    GitHub as a pre-release. **Installed in the owner's NVDA on 2026-12-05 at 15:37, after his yes; since replaced by
+    `test-2026-12-06a`** (through `nvda_slave.exe addons_installAddonPackage`); read afterwards: the installed files are the
     build's, the 8 models are there, VisionClaw's log shows it started with llama.cpp build 12686, and NVDA's log has no
     import error. **No request has been run on it yet.** The file is in that session's scratch folder only until it is cleared;
     download it from the pre-release, or build it again from `1308810` in a scratch copy (`git archive HEAD`, copy
@@ -198,11 +198,32 @@ Tested with plain Python only. **To try with the owner**: in the models window (
 **Not done**: a built-in catalog entry and `models.json` for it.
 
 The test build `test-2026-12-06a` (commit `cb5f382`, version still 1.23.2, built in a scratch copy) is on GitHub as a
-pre-release. Not installed in the owner's NVDA yet: install only after his yes.
+pre-release, and **it is the build installed now**: installed in the owner's NVDA on 2026-12-06 at about 09:12, after his
+yes, through `C:\Program Files\NVDA\nvda_slave.exe addons_installAddonPackage "<file>"`. Read afterwards: the installed
+`claw/catalog.py` is the build's (it has `_wholeModel`), VisionClaw's log says "VisionClaw 1.23.2 started in NVDA
+2026.3.2" at 09:12:23 with llama.cpp build 13019, and NVDA's log has no error of VisionClaw's (its one error is NVDA's own
+add-on store, `VirusTotalScanResults.fromDict`). **No request has been run on it yet.** The file is in that session's
+scratch folder only until it is cleared; download it from the pre-release, or build it again from `cb5f382` in a scratch
+copy (`git archive HEAD`, copy `addon/engine` and `addon/native` in, `python build.py`).
+
+**The owner removed his downloaded models on purpose** (he said so on 2026-12-06, "I removed the models on purpose").
+Since 09:12 on 2026-12-06 `data\models` in the installed add-on holds no model, the settings say no vision and no coder
+model (`visionModel` and `coderModel` are empty), and only the speech model Qwen3-ASR 0.6B is left in `data\speech`. Do
+not treat it as a fault and do not look for the models. Any request that needs a model will say there is none until he
+chooses and downloads one in the models window (NVDA+Alt+M); a download is his to choose. "Look for newer models" needs
+no model on the disk: it only reads the lists.
 
 ## What the next session does, in this order
 
-**First, before the steps below**: ask the owner what `test-2026-12-05d` did (it is installed, see above). On it: "type today's date into the search box" on wikipedia.org (the question must begin
+**First, before everything below**: `test-2026-12-06a` is installed (see "Qwen 4 and later"). Ask the owner to open the
+models window (NVDA+Alt+M), press Look for newer models, answer Yes to the question, and tell you what the window then
+says. Expected: Qwen4 35B A3B is added to the lists (his engine b13019 knows `qwen4exp`), marked as found on Hugging Face
+and not tried by VisionClaw's makers, with its quants about 35 GB (UD-Q4_K_M) and 51 GB (UD-Q6_K); possibly a sentence
+that names larger dense models not offered. Nothing is downloaded without his yes. Record what he reports in
+`docs/STATUS.md` (last section) and add the item to `docs/TESTPLAN.md`. Then ask which model he wants, since he removed
+them; then the older items below.
+
+**Then**: ask the owner what `test-2026-12-05d` did (it was installed before `-06a`, see above). On it: "type today's date into the search box" on wikipedia.org (the question must begin
 "Today's date is taken from this computer's clock, not from the model", and the date typed is today's, written out);
 then the click-test page, then the Gemma models in the models window (NVDA+Alt+M; he was asked for
 both on 2026-12-05 and had not reported), then the open items below. `test-2026-12-05e` is ready to install after his
@@ -261,20 +282,22 @@ Recommended: Claude Fable 5.2 (the owner's choice for the coming sessions), thin
 
 ```
 Read CLAUDE.md in full, then docs/WHERE-WE-ARE.md, then the last three sections of docs/STATUS.md. We are in the Phase 10
-walk-through inside NVDA. Do next, one at a time: (1) the test build test-2026-12-05e is installed in my NVDA; ask me what I ran and what it did, and ask before you
-install anything else in my NVDA; then walk me through it, one item at a time, and when I paste what VisionClaw said, tick the item in
-docs/TESTPLAN.md or fix it with a test that fails on the old code first: on wikipedia.org "type today's date into the
-search box" (the question must say the date is taken from this computer's clock), the click-test page
-tests/pages/click-test.html ("click the quiet button", "click the mouse only button"), the Gemma models in the models
-window, on test-2026-12-05e in Notepad "copy this" and "close this" (keys the model chose must be asked about), then the
-open items in docs/WHERE-WE-ARE.md (the Ask VisionClaw window is NVDA+Alt+C); (2) my rule of 2026-12-05, every step
-checked before and after it is done: take the next tool off the list NOT_YET in tests/test_precheck.py, one tool at a
-time (14 are left; run_command and open_thing next), each with a declared check before the step (precheck=) and a case
-that fails on the old code; (3) when I say yes to the downloads, measure Gemma 4 E2B and 26B A4B
-in Q4_K_M against Qwen3.5 2B and 9B on every routing and answer set (tests/eval_all.py, from a frozen copy), and change
-nothing about suggestions without my yes. Run all tests before each commit, commit only your own files, push, and
-publish each test build as a pre-release (CLAUDE.md, Releasing, point 6). At the end, record where we are in
-docs/WHERE-WE-ARE.md, tell me what to do next and give me the next prompt in the chat.
+walk-through inside NVDA. The test build test-2026-12-06a is installed in my NVDA; I removed my downloaded models on
+purpose, so do not look for them. Do next, one at a time: (1) walk me through "Look for newer models" in the models window
+(NVDA+Alt+M): when I paste what the window says, record it in docs/STATUS.md and docs/TESTPLAN.md, or fix it with a test
+that fails on the old code first; Qwen4 35B A3B should be found; download nothing without my yes, and ask me which models
+I want next; (2) ask before you install anything else in my NVDA; then walk me through the older open items one at a time:
+on wikipedia.org "type today's date into the search box" (the question must say the date is taken from this computer's
+clock), the click-test page tests/pages/click-test.html ("click the quiet button", "click the mouse only button"), the
+Gemma models in the models window, in Notepad "copy this" and "close this" (keys the model chose must be asked about),
+then the open items in docs/WHERE-WE-ARE.md (the Ask VisionClaw window is NVDA+Alt+C); (3) add Qwen4 35B A3B to the
+built-in catalog and models.json the way CLAUDE.md says, with its abliterated twin where one exists in both quants, and
+tell me which generations and sizes you found; (4) my rule of 2026-12-05, every step checked before and after it is done:
+take the next tool off the list NOT_YET in tests/test_precheck.py, one tool at a time (14 are left; run_command and
+open_thing next), each with a declared check before the step (precheck=) and a case that fails on the old code. Run all
+tests before each commit, commit only your own files, push, and publish each test build as a pre-release (CLAUDE.md,
+Releasing, point 6). At the end, record where we are in docs/WHERE-WE-ARE.md, tell me what to do next and give me the
+next prompt in the chat.
 ```
 
 ## Keeping this file true
