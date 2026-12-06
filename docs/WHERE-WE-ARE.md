@@ -5,7 +5,9 @@ Written 2026-12-03 by the session that made it; brought up to date on 2026-12-05
 the owner asked for a real release), and at about 10:00 the same day (**1.23.3 released**), and at 10:25 (**1.23.4 released** and installed: downloads
 over four connections at once, the update check logged; finding 62), and at 10:30 (the session that made the
 `press_keys` and `set_setting` checks ended; the owner's model download was found finished and whole; see "Checked on
-2026-12-06 at 10:30" below). **Read this after `CLAUDE.md`, before anything else.** It exists so
+2026-12-06 at 10:30" below), and at 11:15 (Qwen4 35B A3B built in and in `models.json`; `run_command` and `open_thing`
+declare their check before the step; `test-2026-12-06c` published and **not installed**; the owner reported nothing; see
+"Checked on 2026-12-06 at 11:15" below). **Read this after `CLAUDE.md`, before anything else.** It exists so
 that a new session, with no memory of the old ones, knows which phase and session we are in and what to do first.
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
@@ -35,7 +37,42 @@ must never be called complete while they are open.
 Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticked), 4.2, 5.2, 5.3, 6.1 (CUDA),
 6.3 (SmallClaw bridge), 6.4 (translations, store submission).
 
-## Checked on 2026-12-06 at 10:30 (the newest facts; where a line further down disagrees, this section wins)
+## Checked on 2026-12-06 at 11:15 (the newest facts; where a line further down disagrees, this section wins)
+
+- Git: `main` equal to `origin/main` after this session's commits (`43c9209`, and the one after it that holds this file).
+  `python tests/run_all.py` passed with everything in: 116 test files.
+- **Another Claude session is working in this folder** since about 11:10: "Llama.cpp command-line optimization". By its
+  own message (not checked with the owner here), the owner asked it to tune llama.cpp's start options for every
+  hardware, then install, commit, push and **release**; it will change `engine.py`, `claw/backend.py`, `claw/engines.py`,
+  maybe `claw/runtime.py` and `hardware.py`, `tests/test_engines.py`, `CLAUDE.md`, `docs/STATUS.md` and the manifest. It
+  was told that the next version, 1.23.5, is its to make, and which changelog points this session's work needs. So
+  **check `git log`, the manifest's version and what is installed before trusting the lines below**, and stage only
+  your own files.
+- **Installed in the owner's NVDA: still 1.23.4.** Nothing was installed in this session. The test build
+  `test-2026-12-06c` (version still 1.23.4, built from `43c9209` in a scratch copy) is on GitHub as a pre-release and **is
+  not installed**. It holds what 1.23.4 does not: the checks before the step of `run_command` and `open_thing`, and Qwen4
+  35B A3B built in. Ask before installing it (`C:\Program Files\NVDA\nvda_slave.exe addons_installAddonPackage "<file>"`;
+  download the file from the pre-release, or build it again from `43c9209`).
+- **The owner reported nothing in this session.** He was asked in the chat what the models window said while Qwen3.5 9B
+  abliterated downloaded and whether it is chosen now; no answer came before the session ended. So nothing ran inside
+  NVDA, no line of `docs/TESTPLAN.md` was ticked, and every walk-through item below is as it was at 10:30.
+- **Qwen4 35B A3B is built in and in `models.json`** (`docs/STATUS.md`, last section; `CLAUDE.md`, the Qwen rule's last
+  bullet). Four entries (both jobs, UD-Q4_K_M 35.2 GB and UD-Q6_K 50.9 GB, two parts each, with its projector), never
+  suggested, nothing downloaded. `models.json` is pushed: an installed 1.23.3 or 1.23.4 gets the model from the button
+  "Look for newer models"; 1.23.2 and older leave the four entries out and say so. In the owner's NVDA the model was
+  already there as a found one; with the new list it is listed once, no longer as found (checked on a copy of his
+  `offered.json`, reading only; not seen in his NVDA). Its file holds 56.4 billion parameters, more than its name says,
+  and the window says so. **No abliterated twin exists** (huihui-ai has published none): add it when one exists in both
+  quants. Found and left for the owner to decide: Qwen AgentWorld 35B A3B (Apache 2.0, text only, no Qwen<number> name).
+- **`run_command` and `open_thing` declare their check before the step** (`WORDS`): a command or a thing to open that the
+  model chose and the request does not name is asked about whatever the settings say, in a question that begins "Your
+  request does not name"; where the request names one found thing word for word, that one is opened. Each with cases
+  that failed on the old code. **12 tools are left on `NOT_YET`**: `add_fix`, `add_skill`, `create_addon`,
+  `create_helper`, `drag_item`, `manage_skill`, `name_control`, `ps_keep`, `remove_helper`, `switch_driver`,
+  `window_action`, `work_control`. `window_action` and `drag_item` are good next ones (each acts on something a model
+  chose among what was found). Nothing of the two new checks has run inside NVDA or with a real model.
+
+## Checked on 2026-12-06 at 10:30 (older than the section above; where they disagree, the section above wins)
 
 - Git: `main` equal to `origin/main`, nothing uncommitted, no other Claude session running on this computer.
 - **1.23.4 is the build installed** (its manifest says so). Every test build named below (`-04b` to `-06b`) was replaced
@@ -232,7 +269,8 @@ looked for"). Built and pushed the same day: "Look for newer models" now reads a
 "Inside NVDA, 2026-12-06: Qwen 4 found"): Look for newer models added Qwen4 35B A3B (UD-Q4_K_M 35.2 GB, UD-Q6_K 50.9 GB,
 two parts each, with its projector, for both jobs), Qwen3-VL 8B Instruct and three abliterated Qwen3-VL models, and named
 16 larger models. The one "left out" was finding 61 (an id longer than 44 letters), fixed in `67c8bc4`. Nothing was
-downloaded. **Not done**: a built-in catalog entry and `models.json` for Qwen4 35B A3B.
+downloaded. **Done since** (2026-12-06, late morning): Qwen4 35B A3B is built in and in `models.json`; see the newest
+section above.
 
 **Every generation of Gemma, 2026-12-06** (the owner: "same goes for future gemma models"; `CLAUDE.md`, the Gemma rule):
 Look for newer models also reads Unsloth's and mradermacher's lists of Gemma models under Apache 2.0, any generation, both
@@ -263,6 +301,11 @@ no model on the disk: it only reads the lists.
 
 ## What the next session does, in this order
 
+**Nothing below was run in the session that ended on 2026-12-06 at 11:15: the owner had not reported. It all still
+stands, with two changes: 12 tools are left on `NOT_YET` (`window_action` and `drag_item` next), and the checks of
+`run_command` and `open_thing` are only in `test-2026-12-06c`, which is installed only after his yes. When he runs
+"Look for newer models", Qwen4 35B A3B should now be listed once and not as found on Hugging Face.**
+
 **First, before everything below**: 1.23.4 is installed. (a) The owner's download of Qwen3.5 9B abliterated Q4_K_M was
 stopped by the install with 1.43 GB of it kept (about 1.7 MB a second over one connection, 09:46 to 10:00). **Found
 finished and whole at 10:30** (see "Checked on 2026-12-06 at 10:30"): ask him what the models window said while it
@@ -280,7 +323,7 @@ only on his yes. Then the older items below.
 then the click-test page, then the Gemma models in the models window (NVDA+Alt+M; he was asked for
 both on 2026-12-05 and had not reported), then the open items below. Also, in Notepad with text selected, "copy this" (the usual question, then Control+C) and "close this" (a
 question that begins "Your request does not name" and names the key the model chose; answer no). Between his reports,
-take the next tool off `NOT_YET` (14 left; `run_command` and `open_thing` next). The Gemma measurement (E2B and 26B A4B in Q4_K_M against Qwen3.5 2B and 9B, every set,
+take the next tool off `NOT_YET` (12 left; `window_action` and `drag_item` next). The Gemma measurement (E2B and 26B A4B in Q4_K_M against Qwen3.5 2B and 9B, every set,
 `tests/eval_all.py` from a frozen copy) only after his yes to the downloads; nothing about suggestions changes without
 his yes. Then the steps below.
 
@@ -334,22 +377,22 @@ Recommended: Claude Fable 5.2 (the owner's choice for the coming sessions), thin
 ```
 Read CLAUDE.md in full, then docs/WHERE-WE-ARE.md, then the last three sections of docs/STATUS.md. We are in the Phase 10
 walk-through inside NVDA. VisionClaw 1.23.4 is released and installed in my NVDA, and Qwen3.5 9B abliterated Q4_K_M
-is downloaded again. Do next, one at a time: (1) ask me what the models window said while that model downloaded and
-whether it is chosen now, then have me ask VisionClaw one plain question to see that the model answers; (2) walk me
-through "Look for newer models" (NVDA+Alt+M, Alt+N): the question must name Qwen and Gemma and 5 lists, and Gemma 4 12B
-and 31B are named as larger; record it in docs/STATUS.md and docs/TESTPLAN.md, or fix it with a test that fails on the old
-code first; download nothing without my yes; (3) ask before you install anything in my NVDA (nothing needs installing:
-1.23.4 holds every test build's changes), then walk me through the older open items one at a time: on
+is downloaded again. The test build test-2026-12-06c (the checks before run_command and open_thing, Qwen4 35B A3B built
+in) is on GitHub and not installed. Do next, one at a time: (1) ask me what the models window said while that model
+downloaded and whether it is chosen now, then have me ask VisionClaw one plain question to see that the model answers;
+(2) walk me through "Look for newer models" (NVDA+Alt+M, Alt+N): the question must name Qwen and Gemma and 5 lists, Gemma
+4 12B and 31B are named as larger, and Qwen4 35B A3B is listed once and no longer as found on Hugging Face; record it in
+docs/STATUS.md and docs/TESTPLAN.md, or fix it with a test that fails on the old code first; download nothing without my
+yes; (3) ask before you install test-2026-12-06c in my NVDA, then walk me through the older open items one at a time: on
 wikipedia.org "type today's date into the search box" (the question must say the date is taken from this computer's
 clock), the click-test page tests/pages/click-test.html ("click the quiet button", "click the mouse only button"), the
 Gemma models in the models window, in Notepad "copy this" and "close this" (keys the model chose must be asked about), then
-the open items in docs/WHERE-WE-ARE.md (the Ask VisionClaw window is NVDA+Alt+C); (4) add Qwen4 35B A3B to the built-in
-catalog and models.json the way CLAUDE.md says, with its abliterated twin where one exists in both quants, and tell me which
-generations and sizes you found; (5) my rule of 2026-12-05, every step checked before and after it is done: take the next
-tool off the list NOT_YET in tests/test_precheck.py, one tool at a time (14 are left; run_command and open_thing next), each
-with a declared check before the step (precheck=) and a case that fails on the old code. Run all tests before each commit,
-commit only your own files, push, and publish each test build as a pre-release (CLAUDE.md, Releasing, point 6). At the end,
-record where we are in docs/WHERE-WE-ARE.md, tell me what to do next and give me the next prompt in the chat.
+the open items in docs/WHERE-WE-ARE.md (the Ask VisionClaw window is NVDA+Alt+C); (4) my rule of 2026-12-05, every step
+checked before and after it is done: take the next tool off the list NOT_YET in tests/test_precheck.py, one tool at a time
+(12 are left; window_action and drag_item next), each with a declared check before the step (precheck=) and a case that
+fails on the old code. Run all tests before each commit, commit only your own files, push, and publish each test build as
+a pre-release (CLAUDE.md, Releasing, point 6). At the end, record where we are in docs/WHERE-WE-ARE.md, tell me what to do
+next and give me the next prompt in the chat.
 ```
 
 ## Keeping this file true
