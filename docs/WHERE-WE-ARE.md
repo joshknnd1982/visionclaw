@@ -197,6 +197,9 @@ Tested with plain Python only. **To try with the owner**: in the models window (
 35B A3B should be added, since his engine b13019 knows `qwen4exp`. It is 35 GB in Q4_K_M: download it only on his yes.
 **Not done**: a built-in catalog entry and `models.json` for it.
 
+The test build `test-2026-12-06a` (commit `cb5f382`, version still 1.23.2, built in a scratch copy) is on GitHub as a
+pre-release. Not installed in the owner's NVDA yet: install only after his yes.
+
 ## What the next session does, in this order
 
 **First, before the steps below**: ask the owner what `test-2026-12-05d` did (it is installed, see above). On it: "type today's date into the search box" on wikipedia.org (the question must begin
