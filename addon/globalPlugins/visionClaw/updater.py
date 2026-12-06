@@ -77,7 +77,10 @@ def askDownload(found, current):
 	dialog = UpdateDialog(gui.mainFrame, updates.offerText(found, current))
 	gui.mainFrame.prePopup()
 	try:
-		return dialog.ShowModal() == wx.ID_YES
+		log.info(f"VisionClaw: offered version {found['version']} in the update window")
+		yes = dialog.ShowModal() == wx.ID_YES
+		log.info(f"VisionClaw: the user chose {'Download and install' if yes else 'Not now'} in the update window")
+		return yes
 	finally:
 		gui.mainFrame.postPopup()
 		dialog.Destroy()
@@ -157,8 +160,10 @@ class Updater:
 		wx.CallAfter(self._looked, found, error, asked)
 
 	def _looked(self, found, error, asked):
-		self._busy = False
 		current = currentVersion()
+		log.info(f"VisionClaw: looked for a newer version than {current}: "
+			+ (f"found {found['version']}" if found else (f"could not look: {error}" if error else "none")))
+		self._busy = False
 		if found is None:
 			if not asked:
 				return
@@ -206,12 +211,14 @@ class Updater:
 					"The new version could not be downloaded: {error}\n\nNothing was changed. You can try again later."
 				).format(error=error), _("VisionClaw update"), wx.OK | wx.ICON_WARNING)
 			return
+		log.info(f"VisionClaw: version {found['version']} was downloaded and checked: {path}")
 		ui.message(self.install(path, found))
 
 	def install(self, path, found):
 		"""Give the checked file to NVDA to install. Returns the sentence that says what happens next."""
 		try:
 			_openInstaller(path)
+			log.info(f"VisionClaw: the downloaded version was handed to Windows to open: {path}")
 		except OSError:
 			log.warning("VisionClaw: the downloaded add-on file could not be opened", exc_info=True)
 			# Translators: Said when the downloaded new version could not be handed to NVDA. {path} is the file.

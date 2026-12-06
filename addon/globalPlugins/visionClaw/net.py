@@ -12,12 +12,25 @@ import os
 import socket
 import ssl
 import sys
+import threading
 import urllib.error
 import urllib.parse
 import urllib.request
 
 USER_AGENT = "VisionClaw"
 _BLOCK = 1 << 20
+# A large file is downloaded over several connections at once, each fetching one piece of it with a Range request: the
+# servers of Hugging Face and GitHub often hold each connection to a speed of its own. The owner said on 2026-12-06,
+# when a model came down slowly: "modify the model and engine download code so it goes as fast as possible". The pieces
+# are written to the .part file in their order, so that the file on the disk is always a whole beginning of the download:
+# stopped, it goes on from there as before, and the SHA-256 is counted in order as before. At most PIECES_AHEAD pieces are
+# held in memory (96 MB). A server that does not give a piece downloads over one connection, as before.
+CONNECTIONS = 4
+PIECE = 16 << 20
+PIECES_AHEAD = CONNECTIONS + 2
+PARALLEL_FROM = 2 * PIECE
+# How often one piece is tried again after a connection broke, before the download stops (what arrived is kept).
+PIECE_TRIES = 3
 
 
 class Cancelled(Exception):
@@ -154,6 +167,135 @@ def fetchText(url, timeout=30, limit=None, hosts=None, agent=None, textOnly=Fals
 	return body.decode("utf-8", "replace")
 
 
+class _NoPieces(Exception):
+	"""The server did not give the first piece as a piece: the download goes over one connection."""
+
+
+def _hostOf(url):
+	return urllib.parse.urlsplit(url).hostname or ""
+
+
+def _piece(url, start, end, cancel, hosts):
+	"""Bytes start to end (both counted) of url, as one Range request, and the address they came from after redirects.
+	Raises _NoPieces where the server sends something else than that piece, ValueError where it comes from a server it
+	may not come from, Cancelled, OSError."""
+	req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Range": f"bytes={start}-{end}"})
+	with _open(req, 60) as r:
+		came = r.geturl()
+		if hosts is not None and _hostOf(came) not in hosts:
+			raise ValueError("The file came from a place it may not come from, so nothing was kept.")
+		told = (r.headers.get("Content-Range") or "").replace("bytes ", "").split("/")[0]
+		if r.status != 206 or told.split("-")[0].strip() != str(start):
+			raise _NoPieces()
+		chunks, want = [], end - start + 1
+		while want > 0:
+			if cancel is not None and cancel.is_set():
+				raise Cancelled()
+			block = r.read(min(_BLOCK, want))
+			if not block:
+				break
+			chunks.append(block)
+			want -= len(block)
+	if want:
+		raise OSError(f"A piece of the download came incomplete: {want} bytes missing.")
+	return b"".join(chunks), came
+
+
+def _inPieces(url, part, done, size, digest, onProgress, cancel, hosts):
+	"""Download bytes done to size of url over CONNECTIONS connections, PIECE bytes at a time, writing each piece to the
+	file part in its order and counting it into digest. Returns how many bytes the file then holds. The file is opened only
+	once the first piece came from a server it may come from. Raises _NoPieces before anything was written where the
+	server gives no pieces; Cancelled, OSError or ValueError otherwise, with what was written kept."""
+	stop = threading.Event()
+	starts = list(range(done, size, PIECE))
+	first, place = _piece(url, starts[0], min(starts[0] + PIECE, size) - 1, cancel, hosts)
+	got = {0: first}
+	state = {"next": 1, "place": place, "error": None}
+	lock = threading.Condition()
+	room = threading.Semaphore(PIECES_AHEAD - 1)
+
+	def stopping():
+		return stop.is_set() or (cancel is not None and cancel.is_set())
+
+	def work():
+		while True:
+			while not room.acquire(timeout=0.25):
+				if stopping():
+					return
+			with lock:
+				index = state["next"]
+				if index >= len(starts) or state["error"] is not None:
+					room.release()
+					return
+				state["next"] += 1
+				at = state["place"]
+			start = starts[index]
+			end = min(start + PIECE, size) - 1
+			for attempt in range(PIECE_TRIES + 1):
+				if stopping():
+					return
+				try:
+					data, _came = _piece(at, start, end, cancel, hosts)
+					break
+				except Cancelled:
+					return
+				except ValueError as e:
+					with lock:
+						state["error"] = e
+						lock.notify_all()
+					return
+				except Exception as e:  # a broken connection, a piece cut short (http.client's own errors too)
+					# A signed address of a content server may have run out: ask the first address again.
+					if attempt == PIECE_TRIES:
+						with lock:
+							state["error"] = e if isinstance(e, OSError) else OSError(
+								f"The server stopped giving pieces of the file: {e or type(e).__name__}")
+							lock.notify_all()
+						return
+					try:
+						_unused, at = _piece(url, start, start, cancel, hosts)
+						with lock:
+							state["place"] = at
+					except (ValueError, Cancelled):
+						return
+					except Exception:
+						pass
+					if cancel is not None:
+						cancel.wait(1)
+			with lock:
+				got[index] = data
+				lock.notify_all()
+
+	workers = [threading.Thread(target=work, name="visionClaw-download", daemon=True) for _ in range(CONNECTIONS)]
+	for worker in workers:
+		worker.start()
+	total = size
+	f = None
+	try:
+		f = open(part, "ab" if done else "wb")
+		for index in range(len(starts)):
+			with lock:
+				while index not in got:
+					if state["error"] is not None:
+						raise state["error"]
+					if cancel is not None and cancel.is_set():
+						raise Cancelled()
+					lock.wait(0.25)
+				data = got.pop(index)
+			f.write(data)
+			digest.update(data)
+			done += len(data)
+			if index:
+				room.release()
+			if onProgress is not None:
+				onProgress(done, total)
+	finally:
+		stop.set()
+		if f is not None:
+			f.close()
+	return done
+
+
 def download(url, dest, size=None, sha256=None, onProgress=None, cancel=None, hosts=None):
 	"""Download url to dest, resuming from dest + '.part' if a previous attempt was interrupted.
 	Calls onProgress(doneBytes, totalBytes). hosts: the only servers the file may come from, also after a redirect;
@@ -171,6 +313,11 @@ def download(url, dest, size=None, sha256=None, onProgress=None, cancel=None, ho
 		if size and done > size:
 			os.remove(part)
 			digest, done = hashlib.sha256(), 0
+	if size and size - done >= PARALLEL_FROM:
+		try:
+			done = _inPieces(url, part, done, size, digest, onProgress, cancel, hosts)
+		except _NoPieces:
+			pass
 	headers = {"User-Agent": USER_AGENT}
 	if done:
 		headers["Range"] = f"bytes={done}-"

@@ -7570,3 +7570,31 @@ older than b13030, VisionClaw now uses the one that came with it (`plugin.useEng
 the llama.dll of the engine in use anyway (`engines.knows`).
 
 Not run inside NVDA as 1.23.3; its parts are as each section above says. Items 3.5 and 7.10 stay open.
+
+## Downloads over several connections; the update check logged (1.23.4, 2026-12-06)
+
+**Finding 62, inside NVDA on `test-2026-12-06b`**: the owner pressed NVDA+Alt+U to be offered 1.23.3, and no install
+question of NVDA's came up. Nothing had been downloaded into `data/updates`, and neither VisionClaw's log nor NVDA's held a
+line about the update, so whether the window came up, what was chosen, or where it stopped is not known. **Not fixed**:
+each step of an update is now written to VisionClaw's log (`updater.askDownload`, `_looked`, `_downloaded`, `install`:
+what was found, Download and install or Not now, the file downloaded and checked, the file handed to Windows), so that the
+next run shows it. Run it again.
+
+**Faster downloads** (the owner, the same day, of a model that came down very slowly: "can you modify the model and engine
+download code so it goes as fast as possible?"). `net.download` took every file over one connection, 1 MB at a time. Now a
+file of at least `net.PARALLEL_FROM` (32 MB) comes over `net.CONNECTIONS` (4) connections at once, `net.PIECE` (16 MB) at
+a time, each a Range request to the address a redirect gave (Hugging Face's signed address of its content server; asked
+again where it runs out). The pieces are written to the `.part` file in their order, so that it is always a whole
+beginning of the file: a stop and a later start go on from there as before, and the SHA-256 is counted in order as
+before. At most `PIECES_AHEAD` (6) pieces, 96 MB, are held in memory. A connection that breaks is tried again
+`PIECE_TRIES` times; a server that gives no pieces downloads over one connection as before; a file is written only once
+its first piece came from a server it may come from (the engine's `hosts`), as before. Models, the speech model, the
+engine and VisionClaw's own update all go through it. The numbers are fixed, not chosen by the computer, and were not
+measured on the real internet: the owner's own model download was running, and a measurement would have competed with it.
+
+| Test | What it shows | Result |
+|---|---|---|
+| `tests/test_download.py` (new, in `run_all.py`) | Against a local server: a 3 MB file in 25 pieces over several connections at once through a redirect, every piece asked once, progress in order; a small file over one connection; going on from a kept beginning without asking it again; a stop leaves a whole beginning and the download then finishes; a damaged file refused and not kept; a server without pieces; a signed address that runs out; a redirect to a server it may not come from refused with nothing written; a broken connection tried again; a server that is gone stops with what arrived kept. The first case failed on the old code (one connection) | passes |
+| `tests/test_parts.py`, `test_engine_update.py`, `test_updates.py`, `test_cleanup.py` | The older download cases and the stand-in server, which now honours a piece's end | pass |
+
+Not run inside NVDA, and not measured against Hugging Face or GitHub.

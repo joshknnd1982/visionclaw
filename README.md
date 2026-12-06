@@ -6,8 +6,8 @@ VisionClaw is an add-on for the NVDA screen reader. You type or say a request in
 
 <!-- contents: written by tools/write_help_html.py from the headings of this file; do not change it by hand -->
 - [Introduction](#introduction)
-- [What is new in 1.23.3](#what-is-new-in-1233)
-- [What was new in 1.23.2](#what-was-new-in-1232)
+- [What is new in 1.23.4](#what-is-new-in-1234)
+- [What was new in 1.23.3](#what-was-new-in-1233)
 - [System requirements](#system-requirements)
 - [Installing and starting VisionClaw](#installing-and-starting-visionclaw)
 - [The keys of VisionClaw](#the-keys-of-visionclaw)
@@ -113,9 +113,14 @@ VisionClaw is a fork of [VisionMate](https://github.com/athee06/VisionMate) by A
 [SmallClaw](https://github.com/XposeMarket/SmallClaw) by XposeMarket is a Node.js program for the Ollama model server. An NVDA add-on runs inside NVDA's own Python, so SmallClaw cannot be put inside one. VisionClaw has a Python agent core that follows SmallClaw's design: small steps, a second model that advises and checks, handling of loops and failures, knowledge chosen by keywords, and lessons kept between sessions. No SmallClaw code is included. The credits are in the last chapter.
 
 <!-- news: written by tools/write_help.py from manifest.ini; do not change it by hand -->
-This README is for VisionClaw 1.23.3.
+This README is for VisionClaw 1.23.4.
 
-## What is new in 1.23.3
+## What is new in 1.23.4
+
+- Models and the engine download faster: a large file now comes over four connections at once, a piece at a time, instead of one. Press Download in the models window (NVDA+Alt+M) as before, or say "update the engine". A download you stopped still goes on from where it stopped, every file is still checked against its SHA-256, and a server that does not give pieces is downloaded over one connection as before.
+- Looking for a newer version of VisionClaw (NVDA+Alt+U) now writes each step to VisionClaw's log: what was found, what you chose in the window, and when the downloaded file was handed to NVDA. Say "open your log" to read it.
+
+## What was new in 1.23.3
 
 - Typing into a field of a web page. On a page in browse mode, press NVDA+Alt+C and say "type hello into the search box": VisionClaw asks, puts that field into focus mode, types, and reads the field back; press Escape or NVDA+Space to go back to browse mode. Say "type cats into the search box and search" to have Enter pressed too: it is pressed only when the field holds exactly what was typed, and the answer names the page that opens. Where the field already holds text you are asked whether to replace it, add to it or stop, unless your words say so ("replacing what is there").
 - "type today's date into the search box" types today's date from this computer's clock, never a date a model made up, and the question says so.
@@ -125,11 +130,6 @@ This README is for VisionClaw 1.23.3.
 - When the same fault of VisionClaw's own comes back, one sentence says so once; say "fix your own bug" to have it looked at, which still asks before anything is changed. An error in NVDA's log is no longer blamed on VisionClaw when it only passed an event on.
 - NVDA's own settings: "turn on the equalizer in this program" and similar requests now read NVDA's settings window itself, show the right page and put the focus on the control. What a model is given to read now fits that model and the memory this computer has for it.
 - In the models window (NVDA+Alt+M): Gemma 4 by Google (E2B, E4B and 26B A4B, each as Q4_K_M and Q6_K, with abliterated twins), offered and never suggested. Press Look for newer models (Alt+N) to find Qwen and Gemma models of every generation, such as Qwen4 35B A3B, also those split into several files; larger models are named, and why a model was left out is written to VisionClaw's log.
-
-## What was new in 1.23.2
-
-- VisionClaw loads in NVDA again. In 1.23.0 and 1.23.1 it did not start at all, so none of its commands worked and none was listed under Input gestures. Install this version, restart NVDA, and press NVDA+Alt+C to ask VisionClaw; its commands are listed again under VisionClaw in NVDA's Input gestures (NVDA menu, Preferences, Input gestures).
-- When VisionClaw writes an add-on for you (say "write an add-on that says the time when I press NVDA+Shift+T"), names NVDA does not have, such as a made-up kind of control or state, are written the way NVDA has them before you are asked to turn the add-on on, and a name that nothing defines is sent back to the model to be corrected.
 
 How to use each of these is explained in its own part of this README, further down.
 <!-- /news -->
@@ -163,7 +163,7 @@ When no vision model is on the computer yet, the models window opens a few secon
 1. Choose a vision model and a coder model. The suggested ones are marked. Every model is offered, whatever your computer is.
 2. Press Enter to download them. While they download, press Space to hear the progress.
 
-An interrupted download continues from where it stopped. The models come from Hugging Face. Each file is checked against its SHA-256 after the download.
+A large file is downloaded over four connections at once, a piece at a time, which is usually much faster than one; a server that does not give pieces is downloaded over one connection. An interrupted download continues from where it stopped. The models come from Hugging Face. Each file is checked against its SHA-256 after the download.
 
 You can open the models window again and change your choice at any time. Press NVDA+Alt+M, or use the settings buttons "See, remove or swap models" and "Choose or download models". See the Models chapter for the models themselves.
 

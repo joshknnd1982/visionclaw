@@ -1402,6 +1402,13 @@ that was not run is listed as not run, with why. Models: Qwen3.5 9B for both job
       projector, for both jobs, found 2026-12-06. Finding 61: the one left out was
       Huihui-Qwen3-Omni-30B-A3B-Instruct-abliterated, whose ids were longer than the 44 letters allowed; the limit is now
       60, and why a model is left out is written to VisionClaw's log. Nothing was downloaded.)
+- [ ] NVDA+Alt+U offers a newer version, downloads it after Download and install, and NVDA's own install question
+      comes up. (Run 2026-12-06 inside NVDA on test-2026-12-06b, offering 1.23.3: finding 62, no install question came
+      up, and nothing had been downloaded into data/updates; VisionClaw's log held no trace of the update, so where it
+      stopped is not known. Each step is now written to VisionClaw's log (1.23.4); run again.)
+- [ ] A model downloads over four connections at once (1.23.4), goes on after a stop and is checked. (Not run inside
+      NVDA; tested against a local server, tests/test_download.py. The owner found a model download very slow on
+      2026-12-06.)
 - [ ] Every generation of Gemma: "Look for newer models" says in its question that it looks for Qwen and Gemma models
       in five lists; today it adds no Gemma model (none newer than the built-in Gemma 4 exists) and names Gemma 4 12B and
       31B, and their abliterated twins, among the larger models. (Not run inside NVDA; built 2026-12-06, tested with a
