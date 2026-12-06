@@ -227,6 +227,45 @@ keyboard and speech alone.
   offered too" below). Every model added comes with its abliterated twin where one exists in both quants. A model of a new family may need a
   newer engine: give it `minVersion` in the list, and say so. A fetched list can never widen what may be
   downloaded (`catalog.checkEntry`); keep it that way.
+- **Every generation of Qwen is looked for: Qwen 3 and Qwen 4 today, and Qwen 5, 6, 7, 8, 9, 10 and every later one
+  when it comes out. No Qwen version number is ever written into VisionClaw as the last one.** The owner said on
+  2026-12-06: "visionclaw always looks for the latest qwen models. Currently, none of the newest qwen 4 models are
+  showing up for a user to download. I want visionclaw to offer qwen 3 models, qwen 4 models, future qwen 5, 6, 7, 8, 9,
+  10, etcetera models and so on." What follows from it:
+  - **Plain code reads the generation from the name, whatever its number** (`Qwen<number>` or `Qwen<number>.<number>`):
+    never a list of the generations known today, never a pattern that stops at one digit, never a test of "3" or
+    "3.5". This holds for the search (`catalog.moeName`, `_MOE_NAME`, and whatever finds dense models), `checkEntry`,
+    the labels and the words that ask for a model. `tests/test_moremodels.py` gives names of Qwen 3, 4, 5, 10 and 12.5
+    and fails where one is not read.
+  - **An older generation stays offered when a newer one comes out**: Qwen 3 is not taken away because Qwen 4 exists.
+    The user chooses (rule 5 above); what is suggested follows what was measured, as before.
+  - **"Look for newer models" finds every kind of a new generation**: the mixture-of-experts models, and the small dense
+    ones too (as of 2026-12-06 `catalog.findMoe` finds only mixture-of-experts models). It uses the same question, the
+    same fixed lists (`catalog.HF_LISTINGS`), the same publishers and the same checks, marks each model `found`, and
+    never suggests it until it was measured and the owner said yes. The caps of the rules below stay (everyday dense
+    models 9B or smaller, one model for hard cases, `MOE_MAX_TOTAL_B`); a model of a new generation above a cap is named
+    to the owner, who decides. It is never left out without a word.
+  - **How a new generation is published is read, never assumed.** Read on Hugging Face's API on 2026-12-06: the first
+    Qwen 4 model is Qwen4 35B A3B (`Qwen/Qwen4-35B-A3B`, published 2026-12-03, Apache 2.0, sees pictures); the Qwen
+    team publishes no GGUF of it and Unsloth does (`unsloth/Qwen4-35B-A3B-GGUF`); its architecture is `qwen4exp`; each
+    quant is in a folder of its own and split into two files (`UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf`,
+    35.2 GB in all; UD-Q6_K 50.9 GB in all); there is no small dense Qwen 4 model yet. VisionClaw 1.23 cannot offer it,
+    for four reasons: the search skips files in a folder (`_ggufFiles`) and files split into parts (`_quantFile`),
+    `checkEntry` refuses a file over 40 GiB, and the engine that comes with VisionClaw (build 11435) does not know
+    `qwen4exp`. So when a generation is not found, read its repositories' facts (`?blobs=true`) first and find which of
+    these holds. Where the way the files are published is new (folders, parts, a new size), make the code read it, with
+    a case in the tests that fails on the old code. Never loosen the checks of the publisher, the licence, the revision,
+    the size and the SHA-256 of every file to make a model fit.
+  - **A new architecture needs an engine that knows it.** It is checked against the llama.dll of the engine in use
+    (`catalog.knownArchitecture`, `engines.knows`), so a model that needs a newer engine is offered as soon as "update
+    the engine" brought one that knows it, without a newer VisionClaw; until then the user is told in words that it needs
+    a newer engine and which words get one. Never add an architecture to `ENGINE_ARCHITECTURES` from memory.
+  - **A session that brings the built-in catalog up to date reads every generation** (the rule above): the lists sorted
+    newest first with `search=Qwen`, never only one version's name. It adds the newest generation's models the rules
+    allow, both quants and the abliterated twins where they exist, and tells the owner which generations and sizes it
+    found, which it added and which it left out and why.
+  - **Written as a rule on 2026-12-06, not built yet**: the code still finds only mixture-of-experts models with one file
+    for each quant at the top of the repository, so Qwen4 35B A3B is still not offered.
 - **The engine is llama.cpp's server, kept up to date only when the user asks, tested before it is used, and in sync
   with everything that reads it** (`claw/engines.py`, `claw/ffmpeg.py`, `engineupdate.py`; the ninth and tenth
   exceptions under "Local only"). What follows from the owner's words of 2026-11-23:
