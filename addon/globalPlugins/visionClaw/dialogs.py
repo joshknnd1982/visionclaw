@@ -203,7 +203,9 @@ def lookResult(found):
 	lines = []
 	if found["new"]:
 		# Translators: Shown after looking for newer models. {count} is how many, {names} their names.
-		lines.append(_("{count} models were added to the lists: {names}.").format(
+		lines.append((_("{count} model was added to the lists: {names}.") if len(found["new"]) == 1
+			# Translators: Shown after looking for newer models. {count} is how many, {names} their names.
+			else _("{count} models were added to the lists: {names}.")).format(
 			count=len(found["new"]), names=", ".join(found["new"])))
 	else:
 		# Translators: Shown after looking for newer models when there are none.
@@ -213,13 +215,17 @@ def lookResult(found):
 		lines.append(_("The list was last brought up to date on {date}.").format(date=found["updated"]))
 	if found.get("tooNew"):
 		# Translators: Shown when some newer models cannot be used by this version of the add-on.
-		lines.append(_(
-			"{count} newer models need a newer version of VisionClaw and are not offered here."
+		lines.append((_("{count} newer model needs a newer version of VisionClaw and is not offered here.")
+			if found["tooNew"] == 1
+			# Translators: Shown when some newer models cannot be used by this version of the add-on.
+			else _("{count} newer models need a newer version of VisionClaw and are not offered here.")
 		).format(count=found["tooNew"]))
 	if found.get("refused"):
 		# Translators: Shown when entries of the list were not accepted.
-		lines.append(_(
-			"{count} entries of the list were left out, because they did not pass VisionClaw's checks."
+		lines.append((_("{count} entry of the list was left out, because it did not pass VisionClaw's checks.")
+			if found["refused"] == 1
+			# Translators: Shown when entries of the list were not accepted.
+			else _("{count} entries of the list were left out, because they did not pass VisionClaw's checks.")
 		).format(count=found["refused"]))
 	return " ".join(lines)
 
@@ -233,19 +239,27 @@ def moeResult(found, error=""):
 	lines = []
 	if found["names"]:
 		# Translators: Shown after looking on Hugging Face. {count} is how many models, {names} their names.
-		lines.append(_(
+		lines.append((_(
+			"On Hugging Face, {count} new model was found and added to the lists: {names}. "
+			"VisionClaw's makers have not tried it; it says so in the list."
+		) if len(found["names"]) == 1 else _(
+			# Translators: Shown after looking on Hugging Face. {count} is how many models, {names} their names.
 			"On Hugging Face, {count} new models were found and added to the lists: {names}. "
 			"VisionClaw's makers have not tried them; each says so in the list."
-		).format(count=len(found["names"]), names=", ".join(found["names"])))
+		)).format(count=len(found["names"]), names=", ".join(found["names"])))
 	else:
 		# Translators: Shown after looking on Hugging Face when nothing new was found.
 		lines.append(_("On Hugging Face, no new Qwen or Gemma models were found."))
 	if found.get("tooNew"):
 		# Translators: Shown when found models need a newer engine. {count} is how many.
-		lines.append(_(
+		lines.append((_(
+			"{count} more needs a newer engine, which knows it, and is not offered yet. Say \"update the engine\" to "
+			"VisionClaw; once a newer engine is here, press Look for newer models again."
+		) if found["tooNew"] == 1 else _(
+			# Translators: Shown when found models need a newer engine. {count} is how many.
 			"{count} more need a newer engine, which knows them, and are not offered yet. Say \"update the engine\" to "
 			"VisionClaw; once a newer engine is here, press Look for newer models again."
-		).format(count=found["tooNew"]))
+		)).format(count=found["tooNew"]))
 	if found.get("tooLarge"):
 		# Translators: Shown when found models are larger than the everyday models VisionClaw offers. {names} are
 		# their names.
@@ -255,9 +269,12 @@ def moeResult(found, error=""):
 		).format(names=", ".join(found["tooLarge"])))
 	if found.get("refused"):
 		# Translators: Shown when found models could not be offered. {count} is how many.
-		lines.append(_(
+		lines.append((_(
+			"{count} more was left out, because it did not pass VisionClaw's checks, such as having both quants."
+		) if found["refused"] == 1 else _(
+			# Translators: Shown when found models could not be offered. {count} is how many.
 			"{count} more were left out, because they did not pass VisionClaw's checks, such as having both quants."
-		).format(count=found["refused"]))
+		)).format(count=found["refused"]))
 	if found.get("more"):
 		# Translators: Shown when there were more models than VisionClaw reads at once.
 		lines.append(_("There are more to look at: press Look for newer models again to read the next ones."))

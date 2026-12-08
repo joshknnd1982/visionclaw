@@ -3394,10 +3394,22 @@ from visionClaw import dialogs  # noqa: E402
 
 assert dialogs.lookResult({"new": ["Qwen9 1B", "Qwen9 Coder 1B"], "tooNew": 1, "refused": 2, "updated": "2027-03-01"}) == (
 	"2 models were added to the lists: Qwen9 1B, Qwen9 Coder 1B. The list was last brought up to date on 2027-03-01. "
-	"1 newer models need a newer version of VisionClaw and are not offered here. "
+	"1 newer model needs a newer version of VisionClaw and is not offered here. "
 	"2 entries of the list were left out, because they did not pass VisionClaw's checks.")
 assert dialogs.lookResult({"new": [], "tooNew": 0, "refused": 0, "updated": ""}) == (
 	"There are no newer models. The lists here already offer every model on VisionClaw's list.")
+# One is one, not "1 models" (found inside NVDA on 2026-12-08: "1 more were left out").
+assert dialogs.lookResult({"new": ["Qwen9 1B"], "tooNew": 2, "refused": 1, "updated": ""}) == (
+	"1 model was added to the lists: Qwen9 1B. 2 newer models need a newer version of VisionClaw and are not offered here. "
+	"1 entry of the list was left out, because it did not pass VisionClaw's checks.")
+assert dialogs.moeResult({"names": ["Qwen9 1B"], "tooNew": 1, "tooLarge": [], "refused": 1, "more": False}) == (
+	"On Hugging Face, 1 new model was found and added to the lists: Qwen9 1B. VisionClaw's makers have not tried it; it "
+	"says so in the list. 1 more needs a newer engine, which knows it, and is not offered yet. Say \"update the engine\" to "
+	"VisionClaw; once a newer engine is here, press Look for newer models again. 1 more was left out, because it did not "
+	"pass VisionClaw's checks, such as having both quants."), dialogs.moeResult({"names": ["Qwen9 1B"], "tooNew": 1, "refused": 1})
+assert dialogs.moeResult({"names": ["A", "B"], "tooNew": 0, "tooLarge": [], "refused": 2, "more": False}) == (
+	"On Hugging Face, 2 new models were found and added to the lists: A, B. VisionClaw's makers have not tried them; each "
+	"says so in the list. 2 more were left out, because they did not pass VisionClaw's checks, such as having both quants.")
 # In the lists of the models window, the very smallest models say what they are, so that it is heard while
 # moving through the list; the others, and the suggested one, are worded as before.
 # Each model is said with what each of its quants would download.

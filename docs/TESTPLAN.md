@@ -1418,10 +1418,18 @@ that was not run is listed as not run, with why. Models: Qwen3.5 9B for both job
       said while it downloaded is still not reported, and no request has been asked of the model yet. On
       2026-12-08, on 1.23.5, the downloaded model loaded in 4.7 seconds and answered a request, so its file is whole
       and usable. Still not ticked: the download was not timed, and what the window said during it was not reported.)
-- [ ] Every generation of Gemma: "Look for newer models" says in its question that it looks for Qwen and Gemma models
+- [x] Every generation of Gemma: "Look for newer models" says in its question that it looks for Qwen and Gemma models
       in five lists; today it adds no Gemma model (none newer than the built-in Gemma 4 exists) and names Gemma 4 12B and
-      31B, and their abliterated twins, among the larger models. (Not run inside NVDA; built 2026-12-06, tested with a
-      stand-in for Hugging Face and run once from a terminal against the real lists.)
+      31B, and their abliterated twins, among the larger models. (Run 2026-12-08 inside NVDA on 1.23.5, NVDA+Alt+M then
+      Alt+N. The owner said the window asked before it went online and he said yes; he did not read the question back,
+      and the installed dialogs.py has the wording "new Qwen and Gemma models of every generation: {lists} lists".
+      The result, pasted by him: no newer models on VisionClaw's list (dated 2026-12-06); on Hugging Face 5 found models
+      added (Qwen3-Omni 30B A3B Instruct abliterated, Qwen3-VL 4B and 2B Instruct, Qwen3 4B Instruct 2507, Qwen2.5-VL 7B
+      Instruct); 20 named as larger, among them Gemma 4 12B and 31B and both their abliterated twins; Qwen4 35B A3B not
+      named as new; 1 left out (Qwen2.5-VL 3B of Unsloth, licence not Apache 2.0, by VisionClaw's log; Qwen's own
+      Qwen3-VL 4B and 2B have no Q6_K, so Unsloth's were taken); nothing downloaded. Found: "1 more were left out", one
+      written as many; corrected the same day with a test that failed first, in no build yet. Not reported: whether the
+      list shows Qwen4 35B A3B once and not as found.)
 
 ## A typed slip, a command the words name, one model in the summary (1.23.5 and after; added 2026-12-08)
 - [x] A word typed wrongly is read as the word meant, and that is said: "What tiime is it?" is answered as "What time

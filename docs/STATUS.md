@@ -7872,3 +7872,20 @@ are as they were. The help (README.md, the add-on's help page) says what is aske
 the test stops at its first failure, so the three others that differ were judged by reading) and three for `work_control` (two of them fail on the old code by reading: the old code held the control
 against the model's `asked` and asked no question with confirmations off; not run on the old code). `python
 tests/run_all.py`: 117 test files pass. **Not run inside NVDA, and with no real model**; in no build yet.
+
+## Inside NVDA, 2026-12-08: Look for newer models on 1.23.5; one written as many
+
+**Run by the owner** (NVDA+Alt+M, Alt+N, yes to the question; the result pasted from the window): VisionClaw's own list has
+no newer model (dated 2026-12-06); Hugging Face's five lists gave 5 found models added to the lists (Qwen3-Omni 30B A3B
+Instruct abliterated, Qwen3-VL 4B Instruct, Qwen3-VL 2B Instruct, Qwen3 4B Instruct 2507, Qwen2.5-VL 7B Instruct), 20 named
+as larger than 9B (Gemma 4 12B and 31B and their abliterated twins among them), 1 left out, more to read. Qwen4 35B A3B
+was not named as new. Nothing was downloaded. VisionClaw's log names three reasons: Qwen's own Qwen3-VL 4B and 2B have no
+Q6_K file (Unsloth's copies were taken, so they are not counted as left out), and Unsloth's Qwen2.5-VL 3B is not under
+Apache 2.0. He did not read the question back; the installed `dialogs.py` asks for "new Qwen and Gemma models of every
+generation: 5 lists". Not reported: how the list of models says Qwen4 35B A3B.
+
+**Found and corrected: "1 more were left out"** (`dialogs.lookResult`, `moeResult`). A count of one now reads as one in
+every sentence of the result ("1 model was added", "1 newer model needs", "1 entry of the list was left out", "1 new model
+was found ... it says so in the list", "1 more needs a newer engine", "1 more was left out"). The test in
+`tests/test_nvda_stub.py` had pinned "1 newer models need"; it now asks for one and for several, and failed on the old
+code first. In no build yet; not run inside NVDA.
