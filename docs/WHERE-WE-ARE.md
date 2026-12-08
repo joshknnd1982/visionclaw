@@ -10,7 +10,10 @@ declare their check before the step; `test-2026-12-06c` published and **not inst
 "Checked on 2026-12-06 at 11:15" below), and at 12:35 (**1.23.5 released and installed** by the session "Llama.cpp
 command-line optimization": the engine's options measured and chosen by the computer; see "Checked on 2026-12-06 at
 12:35" below), and on 2026-12-08 at 09:50 (the first request on 1.23.5 inside NVDA went as built; "1 model" and the
-log line for removed models corrected, in no build yet; see "Checked on 2026-12-08 at 09:50" below). **Read this after
+log line for removed models corrected, in no build yet; see "Checked on 2026-12-08 at 09:50" below), and at about
+14:10 (Look for newer models passed inside NVDA; `open_thing` failed inside NVDA and was fixed; today's date passed;
+`drag_item` and `work_control` off `NOT_YET`; all committed and in no build yet; see "Checked on 2026-12-08 at about
+14:10" below). **Read this after
 `CLAUDE.md`, before anything else.** It exists so
 that a new session, with no memory of the old ones, knows which phase and session we are in and what to do first.
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
@@ -44,7 +47,45 @@ must never be called complete while they are open.
 Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticked), 4.2, 5.2, 5.3, 6.1 (CUDA),
 6.3 (SmallClaw bridge), 6.4 (translations, store submission).
 
-## Checked on 2026-12-08 at 09:50 (the newest facts; where a line further down disagrees, this section wins)
+## Checked on 2026-12-08 at about 14:10 (the newest facts; where a line further down disagrees, this section wins)
+
+- Git: `main` equal to `origin/main` after this session's commit that holds this file. Commits of this session, all
+  pushed: `5c4682b` (`drag_item` and `work_control` declare their check before the step), `b23d1aa` (STATUS: which
+  drag case ran on the old code), `eb46c74` (Look for newer models passed; a count of one reads as one), `b93bf18`
+  (`open_thing` fix; today's date passed). `python tests/run_all.py`: 117 test files pass.
+- **Installed in the owner's NVDA: still 1.23.5.** No test build was made or installed in this session. **Committed and
+  in no build yet** (the next test build holds them; ask the owner before building and before installing): "1 model",
+  removing models logged, the checks before the step of `window_action`, `drag_item` and `work_control`, the singular
+  sentences of Look for newer models, and the `open_thing` fix below.
+- **Look for newer models passed inside NVDA on 1.23.5** (the owner's paste; he said yes to going online): the question
+  named Qwen and Gemma and 5 lists; no new model; Gemma 4 12B and 31B and their abliterated twins named as larger;
+  Qwen4 35B A3B no longer listed as found on Hugging Face. Found and fixed: "1 more were left out" (and the other counts
+  of one) now read as one (`dialogs.lookResult`, `moeResult`, with a test). Recorded in `docs/STATUS.md` and ticked in
+  `docs/TESTPLAN.md` (the Gemma item).
+- **`open_thing` failed inside NVDA and was fixed.** "open something I can write a letter in": `find_thing` found
+  nothing with the user's words, the model searched again for Notepad, and Notepad was offered with only the usual
+  question, because a re-search the model wrote counted as the user's words. Now `find_thing` keeps the words it searched
+  with (`task.thingsBy`), and a thing found by words that are not the step's own is asked about ("Your request does not
+  name ...; the model chose it."). A case in `tests/test_nvda_stub.py` failed on the old code (run, not only read).
+  **Not run inside NVDA again**: do it on the next test build.
+- **`run_command`'s question "Your request does not name the NVDA command ..." was not seen inside NVDA.** "How much
+  power do I have left?" found the battery command from the words themselves (no question, as built); "run the command
+  that says which program I'm in" went to `focus_info`. In a recipe `find_command` searches with the user's words, so
+  the question is hard to bring up there; it is left open in `docs/TESTPLAN.md` with why.
+- **Today's date passed inside NVDA**: on wikipedia.org "type today's date into the search box" asked with the sentence
+  that the date is from this computer's clock and typed "December 8, 2026". Ticked in `docs/TESTPLAN.md`. Wikipedia's
+  language box now says HY (Armenian), left so by an earlier run; it was Hausa before. Harmless, but say so if he asks.
+- **`NOT_YET` has 9 tools left**: `add_fix`, `add_skill`, `create_addon`, `create_helper`, `manage_skill`,
+  `name_control`, `ps_keep`, `remove_helper`, `switch_driver`. `drag_item` (both items, or an item and a direction the
+  words name, are used whatever the model wrote; an unnamed item or direction asked about) and `work_control` (a
+  control found by a name the words do not name asked about) were taken off with cases in `tests/test_nvda_stub.py`;
+  the drag case was run on the old code and failed, the work_control cases were judged to fail by reading only. Neither
+  was run inside NVDA.
+- **Not run in this session**: the click-test page (the owner said he was ready, then asked to stop here), the Gemma
+  models' labels in the models window, the Qwen4 35B A3B line in the list of models, Notepad "copy this" and "close
+  this", and the older open items further down.
+
+## Checked on 2026-12-08 at 09:50 (older than the section above; where they disagree, the section above wins)
 
 - Git: `main` equal to `origin/main` after this session's commit that holds this file. `python tests/run_all.py`: 117
   test files pass. No other Claude session is running (`ListAgents`, 09:30); every file is this session's to edit again.
@@ -380,6 +421,14 @@ no model on the disk: it only reads the lists.
 
 ## What the next session does, in this order
 
+**As of 2026-12-08 at about 14:10: first ask the owner's yes to build and publish the test build `test-2026-12-08a`
+(pre-release, from a scratch copy, point 6 of "Releasing") and, with a second yes, to install it. Then, on it, one at a
+time: (1) "open something I can write a letter in" again (now a question that begins "Your request does not name
+Notepad"; answer no); (2) the click-test page `tests/pages/click-test.html` ("click the quiet button", "click the mouse
+only button"); (3) the models window (NVDA+Alt+M): the Gemma models' labels and the Qwen4 35B A3B line; (4) Notepad with
+text selected, "copy this" and "close this"; (5) a `run_command` request the words do not name, if one can be found;
+(6) the older items below. Between his reports, take the next tool off `NOT_YET` (9 left).**
+
 **As of 2026-12-08 at 09:50: 1.23.5 is installed, which holds the checks of `run_command` and `open_thing` (no test
 build is needed for them). Step (a) below is done as far as it can be: the model is chosen and answered "what time is
 it"; only what the window said during the download is not reported. Start with "Look for newer models", then the two
@@ -460,23 +509,20 @@ Recommended: Claude Fable 5.2 (the owner's choice for the coming sessions), thin
 
 ```
 Read CLAUDE.md in full, then docs/WHERE-WE-ARE.md, then the last three sections of docs/STATUS.md. We are in the Phase 10
-walk-through inside NVDA. VisionClaw 1.23.5 is released and installed in my NVDA; Qwen3.5 9B abliterated Q4_K_M is the
-one model on my disk and answers. Three changes of 2026-12-08 ("1 model", removing models logged, the check before
-window_action) are committed and in no build yet. Do next, one at a time: (1) walk me through "Look for newer models" (NVDA+Alt+M, Alt+N): the
-question must name Qwen and Gemma and 5 lists, Gemma 4 12B and 31B are named as larger, and Qwen4 35B A3B is listed once
-and no longer as found on Hugging Face; record it in docs/STATUS.md and docs/TESTPLAN.md, or fix it with a test that
-fails on the old code first; download nothing without my yes; (2) the two new questions: a request whose words name no
-NVDA command where the model picks one, and a thing to open that my words do not name (each question must begin "Your
-request does not name"); (3) the older open items one at a time: on wikipedia.org "type today's date into the search box"
-(the question must say the date is taken from this computer's clock), the click-test page tests/pages/click-test.html
-("click the quiet button", "click the mouse only button"), the Gemma models in the models window, in Notepad "copy this"
-and "close this" (keys the model chose must be asked about), then the open items in docs/WHERE-WE-ARE.md (the Ask
-VisionClaw window is NVDA+Alt+C); ask before you build or install anything in my NVDA; (4) my rule of 2026-12-05, every
-step checked before and after it is done: take the next tool off the list NOT_YET in tests/test_precheck.py, one tool at
-a time (11 are left; drag_item and work_control next), each with a declared check before the step (precheck=) and a
-case that fails on the old code. Run all tests before each commit, commit only your own files, push, and publish each
-test build as a pre-release (CLAUDE.md, Releasing, point 6). At the end, record where we are in docs/WHERE-WE-ARE.md,
-tell me what to do next and give me the next prompt in the chat.
+walk-through inside NVDA. VisionClaw 1.23.5 is installed in my NVDA; Qwen3.5 9B abliterated Q4_K_M is the one model on my
+disk. Committed and in no build yet: "1 model", removing models logged, the checks before the step of window_action,
+drag_item and work_control, the singular sentences of Look for newer models, and the open_thing fix (a thing found by
+words the model wrote is asked about). Do next, one at a time: (1) ask my yes, then build and publish test build
+test-2026-12-08a as a pre-release (CLAUDE.md, Releasing, point 6), and install it only after a second yes; (2) on it,
+"open something I can write a letter in" again (the question must begin "Your request does not name"); (3) the
+click-test page tests/pages/click-test.html ("click the quiet button", "click the mouse only button"); (4) the models
+window (NVDA+Alt+M): the Gemma models' labels and the Qwen4 35B A3B line; (5) in Notepad with text selected, "copy this"
+and "close this" (keys the model chose must be asked about); (6) the other open items in docs/WHERE-WE-ARE.md (the Ask
+VisionClaw window is NVDA+Alt+C); download nothing and install nothing in my NVDA without my yes; (7) my rule of
+2026-12-05, every step checked before and after it is done: take the next tool off NOT_YET in tests/test_precheck.py,
+one tool at a time (9 are left), each with a declared check before the step (precheck=) and a case that fails on the
+old code. Run all tests before each commit, commit only your own files, push. At the end, record where we are in
+docs/WHERE-WE-ARE.md, tell me what to do next and give me the next prompt in the chat.
 ```
 
 ## Keeping this file true
