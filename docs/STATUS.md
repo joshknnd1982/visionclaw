@@ -7868,7 +7868,7 @@ it.", "... as the place to drag onto.", "Your request does not say which way to 
 user's pointer in pointer mode, or the focused one where the words say so, is the user's. Called without the agent, both
 are as they were. The help (README.md, the add-on's help page) says what is asked.
 
-**Tested**: in `tests/test_nvda_stub.py`, seven cases for `drag_item` (four of them were run on the old code first and
-failed there) and three for `work_control` (two of them fail on the old code by reading: the old code held the control
+**Tested**: in `tests/test_nvda_stub.py`, seven cases for `drag_item` (the first was run on the old code and failed there;
+the test stops at its first failure, so the three others that differ were judged by reading) and three for `work_control` (two of them fail on the old code by reading: the old code held the control
 against the model's `asked` and asked no question with confirmations off; not run on the old code). `python
 tests/run_all.py`: 117 test files pass. **Not run inside NVDA, and with no real model**; in no build yet.
