@@ -1026,13 +1026,48 @@ def register(add, plugin, text, onMain, confirm, mustAgree, Refused, screen):
 		{"about": text("what the user asked for, in their own words", maxLength=200, auto=True)},
 		looks=True, title="Listing the open windows")
 
+	def windowAsk(notes, question, always=False):
+		"""The question before a window is worked. Where the window or what is done with it is a model's choice (notes),
+		the question begins with the sentences that say so and is asked whatever the settings say; else the usual
+		question, where this kind of change is asked about at all (always)."""
+		if notes:
+			mustAgree(" ".join(list(notes) + [question]))
+		elif always:
+			confirm(question)
+
 	def windowAction(task, window, action, asked):
-		words = asked or task.request
+		# Checked before the step (the owner's rule of 2026-12-05): the window and what is done with it are fields a model
+		# fills in, so both are held against the user's own words. Nothing says which fields code filled in (a tool called
+		# without the agent): as before. In a recipe, code filled in "asked" with the step's own words: they are the
+		# user's. In a plan a model wrote itself the model writes "asked" too, so the request is what counts, as it was
+		# understood, as it was said and as it was before a follow-up was written out.
+		filled = getattr(task, "codeFilled", None)
+		modelAsked = filled is not None and "asked" not in filled
+		if modelAsked:
+			said = [str(getattr(task, name, "") or "") for name in ("request", "said", "original")]
+			owns = list(dict.fromkeys(one for one in said if one.strip())) or [""]
+		else:
+			owns = [asked or task.request]
+		words = owns[0]
+		notes = []
 		if action not in computer.WINDOW_ACTIONS:
 			action = computer.windowActionOf(words)
-		if action == computer.MINIMIZE and computer.allWindows(words):
+		elif filled is not None and "action" not in filled and not any(computer.windowActionSaid(one, action) for one in owns):
+			if modelAsked:
+				# What is done is the model's choice: asked about, whatever the settings say. Never refused.
+				debuglog.log("verify", f"The user's own words do not say to {action} a window: asked about, whatever the settings say.")
+				# Translators: Said at the start of the question before a window is worked, where the user's request does not
+				# say what the model chose to do with it. {action} is: switch to, close, minimize, maximize or restore.
+				notes.append(_("Your request does not say to {action} a window; the model chose that.").format(action=action))
+			else:
+				# In a recipe the action is code's reading of the step's own words, as in the first try, also where a
+				# model wrote another one after a failure.
+				read = computer.windowActionOf(words)
+				debuglog.log("verify", f"The step's own words say to {read} a window: that is done, not {action}, which the model wrote.")
+				action = read
+		if action == computer.MINIMIZE and any(computer.allWindows(one) for one in owns):
 			# Translators: Asked before VisionClaw minimizes every window.
-			confirm(_("Minimize every window and show the desktop?"))
+			windowAsk(notes, _("Minimize every window and show the desktop?"), always=True)
 			onMain(minimizeAll)
 			# Looked at again: which window is in front, read from NVDA (the desktop's classes, placetools.py).
 			time.sleep(WINDOW_SETTLE_SECONDS)
@@ -1044,7 +1079,21 @@ def register(add, plugin, text, onMain, confirm, mustAgree, Refused, screen):
 		windows = getattr(task, "windows", None)
 		if windows is None:
 			raise ToolError("Use list_windows first.")
-		meant = computer.windowsMeant(words, windows)
+		# Every open window the user's own words name. In a recipe the window that fits the step's words best is used,
+		# as before. In a plan a model wrote itself the request may be of several things and name several windows: the
+		# one window it names is used whatever the model chose, and of several the model's choice is asked about.
+		named = []
+		for one in owns:
+			named = computer.windowsNamed(one, windows)
+			if named:
+				break
+		if modelAsked:
+			meant = named if len(named) == 1 else []
+		else:
+			meant = computer.windowsMeant(words, windows)
+		if len(meant) == 1 and filled is not None:
+			debuglog.log("verify", f"The user's own words name the window {computer.windowLine(meant[0])}: it is used, "
+				f"whatever the model wrote ({window!r}).")
 		if len(meant) != 1:
 			# The user's words name none, or several: then what the model chose from the list.
 			lines = [computer.windowLine(one) for one in windows]
@@ -1055,14 +1104,14 @@ def register(add, plugin, text, onMain, confirm, mustAgree, Refused, screen):
 				index = int(number) - 1 if number.isdigit() and 0 < int(number) <= len(windows) else None
 			if index is None:
 				picked = computer.windowsMeant(reference, windows)
-				if len(picked) != 1 and action == computer.CLOSE and not meant:
+				if len(picked) != 1 and action == computer.CLOSE and not named:
 					# What the user wants closed is no window of its own: a panel or a page inside the window in
 					# front, as the settings of a program often are. Escape closes most of them. The window is
 					# looked at before and after, so that the user is told whether anything closed.
 					# Translators: Asked before VisionClaw presses Escape to close a panel inside a window.
-					confirm(_(
+					windowAsk(notes, _(
 						"No window of that name is open. It may be a panel inside the window in front. Press Escape "
-						"there, which closes most panels and dialogs?"))
+						"there, which closes most panels and dialogs?"), always=True)
 					box = _safe(lambda: onMain(screen.box, "window"))
 					before = _safe(lambda: plugin._grab(box)) if box else None
 					onMain(pressEscape)
@@ -1081,15 +1130,42 @@ def register(add, plugin, text, onMain, confirm, mustAgree, Refused, screen):
 				meant = picked
 			else:
 				meant = [windows[index]]
+			# The window is the model's choice from the list. Where the user's own words do not name it, or name
+			# several in a request of several things, the question says so and is asked whatever the settings say.
+			# "This window" in the words is the window in front. Never refused: the user may have meant it.
+			if filled is not None and "window" not in filled:
+				chosen = computer.windowLine(meant[0])
+				if any(one is meant[0] for one in named):
+					if modelAsked and len(named) > 1:
+						debuglog.log("verify", f"The request names {len(named)} open windows; the model chose {chosen}: asked about.")
+						# Translators: Said at the start of the question before a window is worked, where the user's request
+						# names several open windows and a model chose one of them. {name} is its title.
+						notes.append(_("Your request names more than one open window; the model chose {name}.").format(name=chosen))
+				elif not (meant[0].get("front") and any(computer.frontSaid(one) for one in owns)):
+					debuglog.log("verify", f"The user's own words do not name the window {chosen}: asked about, whatever the settings say.")
+					# Translators: Said at the start of the question before a window is worked that the user's request does
+					# not name. {name} is its title.
+					notes.append(_("Your request does not name the window {name}; the model chose it.").format(name=chosen))
 		target = meant[0]
 		name = computer.windowLine(target)
 		if action == computer.CLOSE:
 			# Translators: Asked before VisionClaw closes a window. {name} is its title.
-			confirm(_("Close the window {name}?").format(name=name))
+			windowAsk(notes, _("Close the window {name}?").format(name=name), always=True)
 			gone = closeWindow(target["hwnd"])
 			task.windows = None
 			return f"Closed the window {name}." if gone else (
 				f"The window {name} was asked to close and is still open. It may be asking whether to save something.")
+		# Switching to a window and showing it another way are asked about only where a model chose (notes).
+		windowAsk(notes, {
+			# Translators: Asked before VisionClaw switches to a window a model chose. {name} is its title.
+			computer.SWITCH: _("Switch to the window {name}?"),
+			# Translators: Asked before VisionClaw minimizes a window a model chose. {name} is its title.
+			computer.MINIMIZE: _("Minimize the window {name}?"),
+			# Translators: Asked before VisionClaw maximizes a window a model chose. {name} is its title.
+			computer.MAXIMIZE: _("Maximize the window {name}?"),
+			# Translators: Asked before VisionClaw restores a window a model chose. {name} is its title.
+			computer.RESTORE: _("Restore the window {name}?"),
+		}[action].format(name=name))
 		if action == computer.SWITCH:
 			if focusWindow(target["hwnd"]):
 				return f"Switched to the window {name}."
@@ -1111,7 +1187,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree, Refused, screen):
 			"window": text("the number or the name of the window, from list_windows", maxLength=120),
 			"action": text("what to do with the window", enum=computer.WINDOW_ACTIONS, auto=computer.windowActionOf),
 			"asked": text("what the user asked for, in their own words", maxLength=300, auto=True),
-		}, changes=True, before="list_windows", title="Working the window", tell=VERBATIM, readback=STATE)
+		}, changes=True, before="list_windows", title="Working the window", tell=VERBATIM, readback=STATE, precheck=WORDS)
 
 	# Files in the user's own folders.
 	def findFiles(task, asked):

@@ -916,4 +916,20 @@ for question in ("Can you empty my recycle bin?", "How do I check the recycle bi
 for question in ("How do I read the title of this window?", "What is browse mode?", "How do I copy text?"):
 	assert not gate.search(question), question
 
+# What the user's own words say of a window, for window_action's check before the step (2026-12-08): whether they say an
+# action, every open window they name (not only the one they fit best), and whether they point at the window in front.
+_OPEN = [{"title": "Inbox - Gmail - Google Chrome", "app": "chrome", "front": True}, {"title": "Settings", "app": "systemsettings"},
+	{"title": "notes.txt - Notepad", "app": "notepad"}]
+assert computer.windowActionSaid("close settings", computer.CLOSE) and not computer.windowActionSaid("read the news", computer.CLOSE)
+assert computer.windowActionSaid("make the window bigger", computer.MAXIMIZE) and not computer.windowActionSaid("close it", computer.MAXIMIZE)
+assert computer.windowActionSaid("show the desktop", computer.MINIMIZE) and not computer.windowActionSaid("close all windows", computer.MINIMIZE)
+assert computer.windowActionSaid("switch to notepad", computer.SWITCH) and computer.windowActionSaid("notepad", computer.SWITCH)
+assert not computer.windowActionSaid("close notepad", computer.SWITCH) and not computer.windowActionSaid("", computer.CLOSE)
+assert computer.windowActionSaid("go back to chrome and close settings", computer.SWITCH)
+assert [w["title"] for w in computer.windowsNamed("switch to notepad and close settings", _OPEN)] == ["Settings", "notes.txt - Notepad"]
+assert [w["title"] for w in computer.windowsNamed("close settings", _OPEN)] == ["Settings"]
+assert computer.windowsNamed("read the news", _OPEN) == [] and computer.windowsNamed("close this window", _OPEN) == _OPEN[:1]
+assert computer.windowsMeant("switch to notepad and close settings", _OPEN) == [_OPEN[1]]  # as it was: the best fit only
+assert computer.frontSaid("tell me the time and maximize this window") and computer.frontSaid("close the current program")
+assert not computer.frontSaid("close the settings window") and not computer.frontSaid("what is this")
 print("OK")

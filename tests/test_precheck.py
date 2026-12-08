@@ -54,7 +54,6 @@ NOT_YET = {
 	"ps_keep": "the name a model wrote for the kept script, against the user's words",
 	"remove_helper": "the helper or add-on a model chose, against the user's words and what there is",
 	"switch_driver": "the driver a model chose, against the user's words and the drivers there are",
-	"window_action": "the window a model chose among what list_windows found, against the user's words",
 	"work_control": "the item a model chose, against the user's words and the listed items",
 }
 

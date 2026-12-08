@@ -7809,3 +7809,40 @@ session's check of 2026-12-06).
 
 **Tested**: `python tests/run_all.py`, 117 test files pass. **Not run inside NVDA**: the two corrections; they are in
 no build yet. Nothing was installed, downloaded or changed on the owner's computer; his log and folders were only read.
+
+## window_action declares its check before the step (2026-12-08)
+
+The owner's rule of 2026-12-05 (every step checked before and after it is done): the next tool off the list `NOT_YET` of
+`tests/test_precheck.py`. `window_action` (switch to, close, minimize, maximize or restore an open window) now declares
+`precheck=WORDS`; **11 tools are left** on the list.
+
+**What was wrong before.** The window and what is done with it are fields a model fills in. In a plan a model wrote
+itself the model also writes `asked`, and the tool held the window against that: for the request "close settings" with
+a model that wrote "close notepad", Notepad was asked to close. For "read the news", a model that chose to close
+Settings closed it with no question where confirmations were off. In a recipe, after a failed try the model fills in
+the action itself, and "switch to settings" could become a close. A window the words do not name ("maximize the
+spreadsheet", the model chose Settings) was maximized without a question.
+
+**What is checked now** (`computertools.windowAction`, `windowAsk`; `claw/computer.py`: `windowsNamed`,
+`windowActionSaid`, `frontSaid`, and `windowActionOf` reading the same words from one table):
+
+| Where | The window | What is done |
+| --- | --- | --- |
+| A recipe (the step's words are the user's) | the one that fits the words best, whatever the model wrote, as before; a window the words do not name is asked about | code's reading of the step's words, also after a failure |
+| A plan a model wrote itself (the request counts) | the one open window the request names, whatever the model chose; one of several it names, or one it does not name, is asked about | the model's action where the request says it; else asked about |
+| Called without the agent | as before | as before |
+
+The questions begin "Your request does not name the window ...; the model chose it.", "Your request names more than one
+open window; the model chose ..." or "Your request does not say to close a window; the model chose that.", and are asked
+whatever the settings say; nothing is refused. "This window" in a request of several things is the window in front.
+**A design point found while writing it**: the window a whole request fits best must not be forced onto every step of
+a plan a model wrote; "switch to Notepad and close Settings" names two windows, and the best fit alone would have sent
+both steps to Settings. So every window the request names is read (`windowsNamed`), and only where it is exactly one
+is it forced.
+
+**Tested**: fourteen cases in `tests/test_nvda_stub.py`, of which seven failed on the old code first (the others pin
+what must stay as it was); the plain functions in `tests/test_computer.py`; `tests/test_precheck.py` with the list one
+shorter. `python tests/run_all.py`: 117 test files pass. The help (README.md, the add-on's help page) says what is
+asked. **Not run inside NVDA, and with no real model**; it is in no build yet. **Not checked by it**: whether the window
+is still open and the same when it is worked (its handle from the list is used), and the swap of two windows in a
+recipe of one step, which the step's own words rule out.

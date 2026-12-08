@@ -1443,6 +1443,11 @@ that was not run is listed as not run, with why. Models: Qwen3.5 9B for both job
       wxPython.)
 - [ ] After models are removed in the window of the models on this computer, VisionClaw's log says which, how much
       room came free and which models are chosen now. (Added 2026-12-08; not in a build yet, not run inside NVDA.)
+- [ ] A window the model chose and the request does not name, one of several open windows the request names, and
+      something to do with a window that the request does not say (closing, most of all) are asked about, whatever the
+      settings say; the question begins "Your request does not name the window", "Your request names more than one
+      open window" or "Your request does not say to". "Close Notepad" and "switch to Firefox" work as before, with no
+      new question. (Added 2026-12-08; not in a build yet, not run inside NVDA; tested with stand-ins.)
 
 ## Everyday skills (4.3; added to the plan 2026-11-24)
 - [x] "how do I read this book", "I can't hear anything", "help me print this", "copy this and paste it in notepad":

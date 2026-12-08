@@ -600,18 +600,44 @@ APP_NAMES = {
 	"thunderbird": "mozilla thunderbird", "code": "visual studio code", "notepad": "notepad"}
 
 
+# The words that say each thing to do with a window, in the order they are looked for; words that say none of them
+# mean a switch.
+_WINDOW_VERBS = (
+	(CLOSE, re.compile(r"\b(close|quit|exit|shut)\b")),
+	(MINIMIZE, re.compile(r"\b(minimi[sz]e|hide)\b")),
+	(MAXIMIZE, re.compile(r"\b(maximi[sz]e|full ?screen|as big as|make\b.*\bbigger)\b")),
+	(RESTORE, re.compile(r"\b(restore|un-?minimi[sz]e|un-?maximi[sz]e|normal size)\b")),
+)
+_SWITCH_SAID = re.compile(r"\b(switch|alt[- ]tab|go (back |over )?to|bring|focus on|activate)\b")
+_DESKTOP_SAID = re.compile(r"\bshow (me )?(the |my )?desktop\b")
+_FRONT_SAID = re.compile(r"\b(this|the current|current) (window|program|app|application)\b")
+
+
 def windowActionOf(part):
 	"""What to do with a window, from the user's own words."""
 	text = own(part).lower()
-	if re.search(r"\b(close|quit|exit|shut)\b", text):
-		return CLOSE
-	if re.search(r"\b(minimi[sz]e|hide)\b", text):
-		return MINIMIZE
-	if re.search(r"\b(maximi[sz]e|full ?screen|as big as|make\b.*\bbigger)\b", text):
-		return MAXIMIZE
-	if re.search(r"\b(restore|un-?minimi[sz]e|un-?maximi[sz]e|normal size)\b", text):
-		return RESTORE
+	for action, said in _WINDOW_VERBS:
+		if said.search(text):
+			return action
 	return SWITCH
+
+
+def windowActionSaid(part, action):
+	"""Whether the user's own words say this thing to do with a window, for the check before the step (window_action):
+	the words of that action anywhere in them, also among other things asked for. A switch is said by its own words,
+	and by words that say nothing else to do with a window. Empty words say nothing."""
+	text = own(part).lower()
+	if not text:
+		return False
+	for one, said in _WINDOW_VERBS:
+		if one == action:
+			return bool(said.search(text)) or (action == MINIMIZE and bool(_DESKTOP_SAID.search(text)))
+	return action == SWITCH and (bool(_SWITCH_SAID.search(text)) or windowActionOf(text) == SWITCH)
+
+
+def frontSaid(part):
+	"""Whether the user's own words point at the window in front: "this window", "the current program"."""
+	return bool(_FRONT_SAID.search(own(part).lower()))
 
 
 _ABOUT_WINDOW = re.compile(
@@ -658,14 +684,15 @@ def windowsText(windows):
 	return f"{many(len(windows), 'window')} open:\n" + "\n".join(lines)
 
 
-def windowsMeant(part, windows):
-	"""The windows the user's own words name, best first. "This window" and a request that names none mean
-	the window in front. A window is named by its whole title, by its program ("close Chrome"), or by words
-	that are all in its title or its program's names."""
+def _scoredWindows(part, windows):
+	"""How well each open window fits the user's own words: (minus the score, in front or not, its place in the list)
+	for every window that fits at all, the best first. None where the words name no window of their own ("this
+	window"). A window is named by its whole title, by its program ("close Chrome"), or by words that are all, or
+	mostly, in its title or its program's names."""
 	text = _plain(own(part))
 	asked = [word for word in text.split() if word not in _WINDOW_WORDS]
 	if not asked:
-		return [window for window in windows if window.get("front")][:1]
+		return None
 	scored = []
 	for index, window in enumerate(windows):
 		title = _plain(window.get("title"))
@@ -684,10 +711,29 @@ def windowsMeant(part, windows):
 			continue
 		scored.append((-score, 0 if window.get("front") else 1, index))
 	scored.sort()
+	return scored
+
+
+def windowsMeant(part, windows):
+	"""The windows the user's own words name, best first: those that fit the words best. "This window" and a request
+	that names none mean the window in front."""
+	scored = _scoredWindows(part, windows)
+	if scored is None:
+		return [window for window in windows if window.get("front")][:1]
 	if not scored:
 		return []
 	best = scored[0][0]
 	return [windows[index] for score, _front, index in scored if score == best]
+
+
+def windowsNamed(part, windows):
+	"""Every open window the user's own words name, the best fit first, not only the ones that fit best: a request of
+	several things may name two windows ("switch to Notepad and close Settings"). For the check before the step
+	(window_action). "This window" and words that name no window of their own mean the window in front."""
+	scored = _scoredWindows(part, windows)
+	if scored is None:
+		return [window for window in windows if window.get("front")][:1]
+	return [windows[index] for _score, _front, index in scored]
 
 
 def allWindows(part):

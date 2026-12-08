@@ -68,8 +68,12 @@ Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticke
 - **Still not reported**: what the models window said while Qwen3.5 9B abliterated downloaded on 2026-12-06 (the download
   item of `docs/TESTPLAN.md` stays unticked for that alone).
 - **Next with the owner, one at a time**: "Look for newer models" (NVDA+Alt+M, then Alt+N; expected below), then the two
-  questions of `run_command` and `open_thing`, then the older items. **12 tools are left on `NOT_YET`**
-  (`window_action` and `drag_item` next).
+  questions of `run_command` and `open_thing`, then the older items.
+- **`window_action` declares its check before the step since 10:11** (`docs/STATUS.md`, last section; `CLAUDE.md`, the
+  bullet "A window, and what is done with it, are held against the user's own words"). **11 tools are left on
+  `NOT_YET`**: `add_fix`, `add_skill`, `create_addon`, `create_helper`, `drag_item`, `manage_skill`, `name_control`,
+  `ps_keep`, `remove_helper`, `switch_driver`, `work_control`; `drag_item` and `work_control` are good next ones. Like
+  the two corrections above, it is committed and in no build yet, and not run inside NVDA.
 
 ## Checked on 2026-12-06 at 12:35 (older than the section above; where they disagree, the section above wins)
 
@@ -457,8 +461,8 @@ Recommended: Claude Fable 5.2 (the owner's choice for the coming sessions), thin
 ```
 Read CLAUDE.md in full, then docs/WHERE-WE-ARE.md, then the last three sections of docs/STATUS.md. We are in the Phase 10
 walk-through inside NVDA. VisionClaw 1.23.5 is released and installed in my NVDA; Qwen3.5 9B abliterated Q4_K_M is the
-one model on my disk and answers. Two small corrections of 2026-12-08 ("1 model", removing models logged) are committed
-and in no build yet. Do next, one at a time: (1) walk me through "Look for newer models" (NVDA+Alt+M, Alt+N): the
+one model on my disk and answers. Three changes of 2026-12-08 ("1 model", removing models logged, the check before
+window_action) are committed and in no build yet. Do next, one at a time: (1) walk me through "Look for newer models" (NVDA+Alt+M, Alt+N): the
 question must name Qwen and Gemma and 5 lists, Gemma 4 12B and 31B are named as larger, and Qwen4 35B A3B is listed once
 and no longer as found on Hugging Face; record it in docs/STATUS.md and docs/TESTPLAN.md, or fix it with a test that
 fails on the old code first; download nothing without my yes; (2) the two new questions: a request whose words name no
@@ -469,7 +473,7 @@ request does not name"); (3) the older open items one at a time: on wikipedia.or
 and "close this" (keys the model chose must be asked about), then the open items in docs/WHERE-WE-ARE.md (the Ask
 VisionClaw window is NVDA+Alt+C); ask before you build or install anything in my NVDA; (4) my rule of 2026-12-05, every
 step checked before and after it is done: take the next tool off the list NOT_YET in tests/test_precheck.py, one tool at
-a time (12 are left; window_action and drag_item next), each with a declared check before the step (precheck=) and a
+a time (11 are left; drag_item and work_control next), each with a declared check before the step (precheck=) and a
 case that fails on the old code. Run all tests before each commit, commit only your own files, push, and publish each
 test build as a pre-release (CLAUDE.md, Releasing, point 6). At the end, record where we are in docs/WHERE-WE-ARE.md,
 tell me what to do next and give me the next prompt in the chat.

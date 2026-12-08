@@ -5712,6 +5712,104 @@ assert not worked and "not the desktop" in result and "Every window was minimize
 computertools.showWindow, computertools.minimizeAll = realShowWindow, realMinimizeAll
 front["class"] = "Progman"
 
+# window_action declares its check before the step (the owner's rule of 2026-12-05; tools.py, precheck=WORDS). The window
+# and what is done with it are fields a model fills in. In a plan a model wrote itself the model writes "asked" too, so
+# the request is what both are held against: the one open window the request names is used whatever the model chose; a
+# window the request does not name, one of several it names, and an action it does not say are the model's choice,
+# asked about whatever the settings say. In a recipe the action is code's reading of the step's own words, also after a
+# failure, and a window those words do not name is asked about. Every case is run; those that do not hold are named.
+waQuestions, waFailed, waAnswer = [], [], [0]
+waWas = (conf["visionClaw"]["confirmChanges"], instance.clawAsk)
+waDid = list(did)
+shownWindows.clear()
+
+
+def waAsk(question, choices):
+	waQuestions.append(question)
+	return waAnswer[0]
+
+
+def waRun(request, window, action, asked, filled, answer=0, confirmOn=False, said=None):
+	del waQuestions[:], did[:]
+	waAnswer[0] = answer
+	conf["visionClaw"]["confirmChanges"] = confirmOn
+	instance.clawAsk = waAsk
+	waTask = taskModule.Task(request)
+	registry.call(waTask, "list_windows", {"about": request})  # Chrome in front, Settings, Notepad minimized
+	if filled is not None:
+		waTask.codeFilled = filled
+	if said is not None:
+		waTask.said = said
+	return registry.call(waTask, "window_action", {"window": window, "action": action, "asked": asked})
+
+
+def waCase(holds, what, *seen):
+	if not holds:
+		waFailed.append(f"{what}: {seen}")
+
+
+try:
+	# A plan a model wrote itself: the request names Settings, and the model chose Notepad and wrote its own "asked" for
+	# it. The one open window the request names is used, without a further question. On the code before it, Notepad
+	# was asked to close.
+	worked, result = waRun("close settings", "3", "close", "close notepad", ())
+	waCase(worked and did == [("close", 12)] and not waQuestions and result == "Closed the window Settings.",
+		"the one window the request names is used, whatever the model chose", result, did, waQuestions)
+	# The request names no window and says nothing of closing: both are the model's choice, asked about with
+	# confirmations off; a no does nothing. On the code before it, Settings was closed without a question.
+	worked, result = waRun("read the news", "2", "close", "close settings", (), answer=1)
+	waCase(worked and not did and result == "You said no, so nothing was changed." and waQuestions == [
+		"Your request does not say to close a window; the model chose that. Your request does not name the window Settings; "
+		"the model chose it. Close the window Settings?"],
+		"an action and a window the request does not name are asked about", result, did, waQuestions)
+	worked, result = waRun("read the news", "2", "close", "close settings", ())
+	waCase(worked and did == [("close", 12)] and len(waQuestions) == 1, "after a yes it is done", result, did, waQuestions)
+	# The request names the window and the action among other words, or did as it was said: no further question.
+	worked, result = waRun("maximize settings and then tell me the time", "2. Settings", "maximize", "x", ())
+	waCase(worked and did == [("maximize", 12)] and not waQuestions and result == "Maximized the window Settings.",
+		"a window and an action the request names among other words", result, did, waQuestions)
+	worked, result = waRun("do the usual", "2", "maximize", "x", (), said="maximize settings")
+	waCase(worked and did == [("maximize", 12)] and not waQuestions, "the request as it was said names both", result, did, waQuestions)
+	# The request names the window and not the action: only the action is asked about.
+	worked, result = waRun("what is in the settings window", "2", "close", "close settings", (), answer=1)
+	waCase(worked and not did and waQuestions == [
+		"Your request does not say to close a window; the model chose that. Close the window Settings?"],
+		"an action the request does not say is asked about", result, did, waQuestions)
+	# The request names two open windows: which of them gets which action is the model's pairing, and is asked about.
+	worked, result = waRun("switch to notepad and close settings", "3", "close", "close notepad", (), answer=1)
+	waCase(worked and not did and waQuestions == [
+		"Your request names more than one open window; the model chose notes.txt - Notepad. Close the window notes.txt - "
+		"Notepad?"], "one of several windows the request names is asked about", result, did, waQuestions)
+	# "This window" in a request of several things is the window in front, where the model chose that one.
+	worked, result = waRun("tell me the time and maximize this window", "1", "maximize", "x", ())
+	waCase(worked and did == [("maximize", 11)] and not waQuestions, "this window is the one in front", result, did, waQuestions)
+	# In a recipe the step's words are the user's. A window they do not name is the model's choice, and asked about; on
+	# the code before it, Settings was maximized without a question.
+	worked, result = waRun("maximize the spreadsheet", "2. Settings", "maximize", "maximize the spreadsheet", ("asked",), answer=1)
+	waCase(worked and not did and waQuestions == [
+		"Your request does not name the window Settings; the model chose it. Maximize the window Settings?"],
+		"in a recipe a window the words do not name is asked about", result, did, waQuestions)
+	# In a recipe the action is code's reading of the step's own words, also where a model wrote another after a failure.
+	# On the code before it, Settings was closed.
+	worked, result = waRun("switch to settings", "2", "close", "switch to settings", ("asked",))
+	waCase(worked and did == [("focus", 12)] and not waQuestions and result == "Switched to the window Settings.",
+		"in a recipe the action is read from the step's words", result, did, waQuestions)
+	# In a recipe with the window and the action in the words: the usual question only, where confirmations are on.
+	worked, result = waRun("close settings", "1", "close", "close settings", ("asked",), confirmOn=True)
+	waCase(worked and did == [("close", 12)] and waQuestions == ["Close the window Settings?"],
+		"in a recipe the usual question is as it was", result, did, waQuestions)
+	worked, result = waRun("switch to notepad", "Settings", "switch to", "switch to notepad", ("asked",))
+	waCase(worked and did == [("focus", 13)] and not waQuestions, "in a recipe the named window, no question", result, did, waQuestions)
+	# Called without the agent, it is as it was.
+	worked, result = waRun("maximize the spreadsheet", "2. Settings", "maximize", "maximize the spreadsheet", None)
+	waCase(worked and did == [("maximize", 12)] and not waQuestions, "without the agent it is as it was", result, did, waQuestions)
+finally:
+	conf["visionClaw"]["confirmChanges"], instance.clawAsk = waWas
+	shownWindows.clear()
+	did[:] = waDid
+assert not waFailed, chr(10).join(waFailed)
+assert test_precheck.tools.precheckOf(registry.get("window_action")) == ("own", test_precheck.tools.WORDS)
+
 # Files, facts and power.
 worked, result = registry.call(taskModule.Task("x"), "find_files", {"asked": "what is in my downloads folder"})
 assert worked and result == (

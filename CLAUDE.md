@@ -480,8 +480,8 @@ keyboard and speech alone.
     its check must hold, and for one on the list that declares something: the list only shrinks, one tool at a time, each
     with a case that fails on the old code. **Never add a tool to `NOT_YET`**: a new tool declares its check from the
     start; and never declare a kind for a tool that does not check in every branch. Declared so far: `type_text`,
-    `fill_field` and `press_keys` (`PLACE`), `click_item`, `set_setting`, `run_command` and `open_thing` (`WORDS`); 12 are
-    on `NOT_YET`.
+    `fill_field` and `press_keys` (`PLACE`), `click_item`, `set_setting`, `run_command`, `open_thing` and `window_action`
+    (`WORDS`); 11 are on `NOT_YET`.
     What their
     checks hold:
     - **The user's own words are the user's request, never what a model wrote** (`nvdatools.ownWords`, `modelWrote`): in a
@@ -552,6 +552,19 @@ keyboard and speech alone.
       the model's choice, asked about whatever the settings say in a question that begins "Your request does not name
       ...; the model chose it."; never refused. Called without the agent, it is as it was. What may be opened is still
       only what `find_thing` found on this computer.
+    - **A window, and what is done with it, are held against the user's own words** (`window_action`, 2026-12-08;
+      `computertools.windowAction`, `windowAsk`, `computer.windowsNamed`, `windowActionSaid`, `frontSaid`). In a recipe
+      the step's words are the user's: the window that fits them best is used whatever the model wrote, as before; what
+      is done is code's reading of those words (`windowActionOf`), also where a model wrote another action after a
+      failure; a window the model chose that those words do not name is asked about. In a plan a model wrote itself the
+      request is what counts, and it may be of several things: the one open window it names is used whatever the model
+      chose; where it names several, the pairing of window and action is the model's, and its choice is asked about
+      ("Your request names more than one open window; the model chose ..."); a window it does not name ("Your request
+      does not name the window ...; the model chose it.") and an action it does not say ("Your request does not say to
+      close a window; the model chose that.") are asked about whatever the settings say; never refused. "This window" in
+      the words is the window in front. Switching, minimizing, maximizing and restoring are asked about only where a
+      model chose; closing keeps its usual question. Called without the agent, it is as it was. Never force the window
+      a whole request fits best onto every step: "switch to Notepad and close Settings" names two.
     Until a tool comes off `NOT_YET`, the rule "Where VisionClaw acts is read from the running NVDA and checked right
     before it acts" says which tools check first. Tested with plain Python and stand-ins; not run inside NVDA.
   - **A field that already holds text is asked about every time, and the read-back of a field is exact**

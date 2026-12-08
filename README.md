@@ -753,6 +753,8 @@ To use something there, say "Right-click the volume icon in the system tray.", "
 
 Say "Switch to Firefox.", "Close Notepad.", "Minimize all windows." or "Maximize this window." VisionClaw names the window it worked. A window that stays open after it was asked to close is said to be still open. Where no window has that name, as for a settings panel inside a program, VisionClaw offers to press Escape.
 
+Before a window is worked, VisionClaw checks the window and what is done with it against your own words. Where your words name one open window, that one is used, whatever the model chose. VisionClaw asks first, whatever your settings say, in three cases: the model chose a window your request does not name, your request names several open windows, or the model chose to do something your request does not say, such as closing. The question begins "Your request does not name the window", "Your request names more than one open window" or "Your request does not say to", and says what the model chose. Answer No, leave it, and nothing is done.
+
 ### The Recycle Bin
 
 Say "Check and see if my recycle bin needs to be emptied.", "Check my recycle bin." or "Is my recycle bin full?" VisionClaw says how many items it holds, how much room they take and whether emptying is worth it for the room left on your drive.
