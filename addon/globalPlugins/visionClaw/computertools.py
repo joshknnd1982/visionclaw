@@ -822,7 +822,8 @@ def register(add, plugin, text, onMain, confirm, mustAgree, Refused, screen):
 	def thingChecked(task, item, found, asked):
 		"""Checked before the step (the owner's rule of 2026-12-05): the thing to open is a field a model fills in, so it
 		is held against the user's own words. Gives (the thing to open, a sentence for the question or "").
-		Nothing says which fields code filled in (a tool called without the agent), or code filled the thing in: as before.
+		Nothing says which fields code filled in (a tool called without the agent): as before. Code filling in the thing
+		itself (the one thing found) is no sign that the user's words found it, so it is checked like a model's choice.
 		In a recipe, code found the things from the step's own words and filled in "asked": the model chose among what
 		those words found, as before. In a plan a model wrote itself the model writes the words things are found by, and
 		"asked" too, so the request is what counts, as it was understood, as it was said, and as it was before a follow-up
@@ -830,8 +831,12 @@ def register(add, plugin, text, onMain, confirm, mustAgree, Refused, screen):
 		chose; a thing its words find is the user's; any other is the model's choice, and the sentence says so, for a
 		question that is asked whatever the settings say. Never refused: the user may have meant it."""
 		filled = getattr(task, "codeFilled", None)
-		if filled is None or "thing" in filled:
+		if filled is None:
 			return item, ""
+		# Where code filled in the thing itself, it was the one thing found (shapes.ONLY_ONE): that is the user's only where
+		# it was found by the user's own words, so it is held against them like a model's choice. Found inside NVDA on
+		# 2026-12-08 with "One small question at a time": the model searched again for Notepad, the one thing found was
+		# filled in by code, and the check took it for the user's.
 		if "asked" in filled:
 			# A recipe: "asked" is the step's own words. Where find_thing searched with those words, the model chose among
 			# what they found, as before. Where it searched with other words (a model wrote them after a search that found

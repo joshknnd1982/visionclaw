@@ -1990,7 +1990,7 @@ A wrong switch could leave you without speech, so VisionClaw switches with care.
 
 1. VisionClaw asks NVDA what is installed and what is in use.
 2. VisionClaw refuses a switch that would leave you with neither speech nor braille, such as "No speech" with no braille display connected, and says why. It also refuses a speech volume that is too quiet to hear when there is no braille.
-3. VisionClaw always asks before it switches, whatever your settings say.
+3. VisionClaw always asks before it switches, whatever your settings say. Where your request names a synthesizer or display that is installed, for example "switch to eSpeak", that one is used. Where it names none, for example "use a different synthesizer", the model chooses, and the question begins "Your request does not name the synthesizer", gives its name and says that the model chose it.
 4. After the switch, you confirm that the new synthesizer or display works. If you do not answer within 20 seconds, for example because nothing can be heard, VisionClaw switches back by itself.
 
 VisionClaw remembers which drivers could not be started, or had to be switched back, on this computer. It warns you before it tries one of them again.

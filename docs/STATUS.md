@@ -7922,3 +7922,57 @@ date: December 8, 2026, from the clock; the model's text is not used."); the que
 computer's clock, not from the model." and named December 8, 2026; after yes the field was put into focus mode, the date was
 typed, the read-back found exactly that, and the owner heard it in the field. Seen on the page: Wikipedia's language box now
 says HY (Armenian), where on 2026-12-05 it said Hausa; no request of this day chose anything in it (VisionClaw's log).
+
+## switch_driver declares its check before the step (2026-12-08)
+
+The owner's rule of 2026-12-05 (every step checked before and after it is done): the next tool off `NOT_YET` in
+`tests/test_precheck.py`. `switch_driver` now declares `precheck=WORDS`; **8 tools are left** on the list (`add_fix`,
+`add_skill`, `create_addon`, `create_helper`, `manage_skill`, `name_control`, `ps_keep`, `remove_helper`).
+
+**What was wrong before.** The name of the synthesizer or braille display is a field a model fills in, and it was matched
+against the installed drivers as the model wrote it. For "switch my synthesizer to espeak", a model that wrote "Broken
+voice" had that one tried. A driver the request does not name was switched to after the question that is always asked,
+which did not say that the model had chosen it.
+
+**What is checked now** (`nvdatools.driverChosen`, `driversNamed`). Where the agent ran (`task.codeFilled`), the request
+(as understood, as said, and as it was before a follow-up) is read for installed drivers by the name NVDA shows and by the
+driver's own name, each as whole words ("espeak" names eSpeak NG). The one it names is used whatever the model wrote, and
+the log says so; words that name two ("from eSpeak to OneCore") mean the one not in use. A driver the request does not name
+is said to be the model's at the start of the question ("Your request does not name the synthesizer eSpeak NG; the model
+chose it."), which is asked whatever the settings say, as before. Never refused: "use a different synthesizer" leaves the
+choice to the model. The refusal of a switch that would leave neither speech nor braille still comes first, and the check
+after the switch (the user confirms it works, else it switches back) is unchanged. Called without the agent, it is as it
+was. The help (README.md, the add-on's help page) says it under "Switching the speech synthesizer or braille display".
+
+**Tested**: three cases in `tests/test_nvda_stub.py` (the words name eSpeak and the model wrote Broken voice; "a different
+synthesizer"; "from fake to espeak"). The file with the new cases was run on the old `nvdatools.py` in a scratch copy and
+failed at the first one ("Broken voice could not be started"). `python tests/run_all.py`: see the commit. **Not run inside
+NVDA, and with no real model**; in no build yet (the test build `test-2026-12-08a` was made before it).
+
+## Inside NVDA, 2026-12-08: test-2026-12-08a installed; open_thing failed again, fixed again
+
+**The test build `test-2026-12-08a`** (version still 1.23.5, built from `daf27be` in a scratch copy, SHA-256
+8c7098d40e436e1a3d5333c9627826086ed17fc372064a8c6dec9eea0b014aac) is on GitHub as a pre-release (GitHub's Latest is still
+v1.23.5). `python tests/run_all.py` passed on that commit: 117 test files. Installed in the owner's NVDA at his yes through
+`nvda_slave.exe addons_installAddonPackage`; read afterwards: the installed `computertools.py` has `thingsBy`, VisionClaw
+started at 17:45:26 in NVDA 2026.3.2, and NVDA's log has no error of VisionClaw's (its one error is NVDA's add-on store,
+`VirusTotalScanResults.fromDict`).
+
+**"open something I can write a letter in" failed on it** (the owner's paste and VisionClaw's log, 17:49): `find_thing` with
+the request's words found nothing; the model wrote "Notepad" for the next search (its reasoning named the scratchpad's
+line about Notepad's layout); Notepad was found; the question was only the usual "Open Notepad, a tool of Windows?"; he
+said yes and Notepad opened. **Why the fix of the morning missed it**: the owner has "One small question at a time" on
+Always, and where the search finds exactly one thing, plain code fills in `thing` itself (`shapes.ONLY_ONE`) and the agent
+names it among the fields code filled in (`task.codeFilled`). `thingChecked` returned at once for a `thing` code filled in,
+before it looked at the words the search used. The test of the morning had named only `asked` among them, so it did not
+show it. **Corrected**: a `thing` code filled in is no sign that the user's words found it; it is held against the step's
+words like a model's choice, and one they do not find is asked about whatever the settings say. Two cases in
+`tests/test_nvda_stub.py`: one thing found by the model's words and filled in by code is asked about (run on the old
+`computertools.py` in a scratch copy: Space Trader Editor was opened with no question), and one thing found by the user's
+own words stays theirs. The other checks that trust a field code filled in were read: `keys`, `value`, `command` and `window`
+are filled in by code only from the user's own words (`shapes.said`), and `switch_driver`'s `name` never, so only
+`open_thing` had the gap. Not run
+inside NVDA again; in no build yet.
+
+Also seen: VisionClaw kept the plan ("Kept: 'open something I can write a letter in.' as open_thing went well"), since the
+request went as the user said yes to. Nothing to correct there.

@@ -481,7 +481,7 @@ keyboard and speech alone.
     with a case that fails on the old code. **Never add a tool to `NOT_YET`**: a new tool declares its check from the
     start; and never declare a kind for a tool that does not check in every branch. Declared so far: `type_text`,
     `fill_field` and `press_keys` (`PLACE`), `click_item`, `set_setting`, `run_command`, `open_thing`, `window_action`,
-    `drag_item` and `work_control` (`WORDS`); 9 are on `NOT_YET`.
+    `drag_item`, `work_control` and `switch_driver` (`WORDS`); 8 are on `NOT_YET`.
     What their
     checks hold:
     - **The user's own words are the user's request, never what a model wrote** (`nvdatools.ownWords`, `modelWrote`): in a
@@ -554,7 +554,11 @@ keyboard and speech alone.
       only what `find_thing` found on this computer. **In a recipe, what was found by words a model wrote is the model's**
       (2026-12-08, found inside NVDA: "open something I can write a letter in" found nothing, the model searched for
       Notepad, and only the usual question came): `find_thing` keeps the words it searched with (`task.thingsBy`), and
-      where they are not the step's own words the thing is held against those words and asked about as above.
+      where they are not the step's own words the thing is held against those words and asked about as above. **That
+      holds also where code filled in the thing itself** because the search found one (`shapes.ONLY_ONE`; found inside
+      NVDA the same day on `test-2026-12-08a`, with "One small question at a time" on: the agent named "thing" among the
+      fields code filled in, and the check took it for the user's). A field code fills in from what a search found is the
+      user's only where the search used the user's own words.
     - **A window, and what is done with it, are held against the user's own words** (`window_action`, 2026-12-08;
       `computertools.windowAction`, `windowAsk`, `computer.windowsNamed`, `windowActionSaid`, `frontSaid`). In a recipe
       the step's words are the user's: the window that fits them best is used whatever the model wrote, as before; what
@@ -580,6 +584,13 @@ keyboard and speech alone.
       asked about, whatever the settings say ("Your request does not name ...; the model chose it."); the control at the
       user's pointer in pointer mode, or the focused one where the words say so, is the user's. Called without the agent,
       it is as it was.
+    - **The synthesizer or braille display switched to is held against the user's own words** (`switch_driver`, 2026-12-08;
+      `nvdatools.driverChosen`, `driversNamed`). Where the agent ran, the one installed driver the request names (by the
+      name NVDA shows or the driver's own name, as whole words: "espeak" names eSpeak NG) is used whatever the model
+      wrote; words that name two ("from eSpeak to OneCore") mean the one not in use. A driver the request does not name is
+      said to be the model's in the question, which was always asked ("Your request does not name the synthesizer ...;
+      the model chose it."); never refused, because "a different synthesizer" leaves the choice to the model. The refusal
+      of a switch that would leave neither speech nor braille still comes first. Called without the agent, it is as it was.
     Until a tool comes off `NOT_YET`, the rule "Where VisionClaw acts is read from the running NVDA and checked right
     before it acts" says which tools check first. Tested with plain Python and stand-ins; not run inside NVDA.
   - **A field that already holds text is asked about every time, and the read-back of a field is exact**

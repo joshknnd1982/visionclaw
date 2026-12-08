@@ -1460,18 +1460,27 @@ that was not run is listed as not run, with why. Models: Qwen3.5 9B for both job
       only the usual "Open Notepad, a tool of Windows?" (VisionClaw's log). In a recipe the check took what find_thing
       found as found by the user's words. Corrected the same day: find_thing keeps the words it searched with, and a
       thing found by other words is held against the step's own words (computertools.thingChecked); a case failed on
-      the old code first. In no build yet; to be run again on the next build. He answered no; nothing was opened.)
+      the old code first. In no build yet; to be run again on the next build. He answered no; nothing was opened.
+      Run again 2026-12-08 at 17:49 on test-2026-12-08a: **failed again**, the usual question only, and he said yes, so
+      Notepad opened. With "One small question at a time" on, code filled in the one thing found (shapes.ONLY_ONE),
+      and the check took a thing code filled in for the user's before it looked at the search's words. Corrected the
+      same evening (a thing code filled in is checked like the model's choice); a case failed on the old code first.
+      To be run again on the next build.)
 - [ ] With one model on the computer, the settings and the window of the models on this computer say "1 model", not
       "1 models". (Found 2026-12-08 inside NVDA on 1.23.5: "1 models, 6.1 GB on disk in all." Corrected the same day;
-      the correction is not in a build yet and was not run inside NVDA; tests/test_models_window.py with the real
+      the correction is in test-2026-12-08a and was not run inside NVDA yet; tests/test_models_window.py with the real
       wxPython.)
 - [ ] After models are removed in the window of the models on this computer, VisionClaw's log says which, how much
-      room came free and which models are chosen now. (Added 2026-12-08; not in a build yet, not run inside NVDA.)
+      room came free and which models are chosen now. (Added 2026-12-08; in test-2026-12-08a, not run inside NVDA yet.)
 - [ ] A window the model chose and the request does not name, one of several open windows the request names, and
       something to do with a window that the request does not say (closing, most of all) are asked about, whatever the
       settings say; the question begins "Your request does not name the window", "Your request names more than one
       open window" or "Your request does not say to". "Close Notepad" and "switch to Firefox" work as before, with no
-      new question. (Added 2026-12-08; not in a build yet, not run inside NVDA; tested with stand-ins.)
+      new question. (Added 2026-12-08; in test-2026-12-08a, not run inside NVDA yet; tested with stand-ins.)
+- [ ] A synthesizer or braille display the request names is the one switched to, whatever the model wrote; one the
+      request does not name ("use a different synthesizer") is switched to only after the question, which then begins
+      "Your request does not name the synthesizer". (Added 2026-12-08; not in a build yet, not run inside NVDA; tested
+      with stand-ins.)
 
 ## Everyday skills (4.3; added to the plan 2026-11-24)
 - [x] "how do I read this book", "I can't hear anything", "help me print this", "copy this and paste it in notepad":

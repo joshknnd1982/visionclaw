@@ -3751,14 +3751,27 @@ def build(plugin):
 		installed = state["installed"][kind]
 		if not installed:
 			raise ToolError(f"NVDA did not say which {kind} drivers are installed.")
-		index = match.best(name, [shown for _name, shown in installed])
+		current, currentShown = state[kind]
+		# Checked before the step (the owner's rule of 2026-12-05): the driver is a field a model fills in, so it is held
+		# against the user's own words (driverChosen). The one driver they name is used whatever the model wrote; one they
+		# do not name is said to be the model's choice in the question, which is asked whatever the settings say.
+		checked, named = driverChosen(task, installed, current)
+		index = named[0] if len(named) == 1 else None
+		if index is None:
+			index = match.best(name, [shown for _name, shown in installed])
 		if index is None:
 			index = match.best(name, [driver for driver, _shown in installed], least=0.8)
 		if index is None:
 			raise ToolError(
 				f"There is no {kind} called \"{name}\". Installed: {', '.join(shown for _n, shown in installed[:20])}.")
 		target, targetShown = installed[index]
-		current, currentShown = state[kind]
+		if len(named) == 1 and match.plain(name) not in (match.plain(targetShown), match.plain(target)):
+			debuglog.log("verify", f"The user's words name the {kind} {targetShown}; the model wrote {name!r}. The one the words name is used.")
+		note = ""
+		if checked and index not in named:
+			debuglog.log("verify", f"The user's own words do not name the {kind} {targetShown}: the question says the model chose it.")
+			# Translators: Said at the start of the question before NVDA's speech synthesizer or braille display is switched to one the user's request does not name. {kind} is "synthesizer" or "braille display", {name} its name.
+			note = _("Your request does not name the {kind} {name}; the model chose it.").format(kind=kind, name=targetShown)
 		if target == current:
 			return f"{targetShown} is already the {kind} in use."
 		verdict, why = drivers.judge(
@@ -3766,10 +3779,11 @@ def build(plugin):
 		if verdict == drivers.REFUSE:
 			raise Refused(why)
 		# Translators: Asked before the speech synthesizer or braille display is switched.
-		mustAgree((f"{why} " if why else "") + _(
+		question = _(
 			"Switch the {kind} from {old} to {new}? If {new} does not work, do nothing: "
 			"VisionClaw switches back to {old} after {seconds} seconds."
-		).format(kind=kind, old=currentShown, new=targetShown, seconds=KEEP_SECONDS))
+		).format(kind=kind, old=currentShown, new=targetShown, seconds=KEEP_SECONDS)
+		mustAgree(" ".join(part for part in (note, why, question) if part))
 		if not onMain(_setDriver, kind, target, timeout=60):
 			onMain(_setDriver, kind, current, timeout=60)
 			plugin.driverNotes.record(kind, target, drivers.FAILED)
@@ -3789,13 +3803,47 @@ def build(plugin):
 		plugin.driverNotes.record(kind, target, drivers.WORKED)
 		return f"The {kind} is now {targetShown}. Before, it was {currentShown}."
 
+	def driversNamed(words, installed):
+		"""The installed drivers the user's words name, in the order they are said, by the name NVDA shows or by the
+		driver's own name, each as whole words ("espeak" names eSpeak NG); a name of one letter names nothing. Where two
+		names overlap, the longer is meant."""
+		said = f" {match.plain(words)} "
+		found = []
+		for index, (driver, shown) in enumerate(installed):
+			for name in dict.fromkeys(match.plain(one) for one in (shown, driver)):
+				at = said.find(f" {name} ") if len(name) >= 2 else -1
+				if at >= 0:
+					found.append((at, at + len(name), index))
+		found.sort(key=lambda span: (span[0], -(span[1] - span[0])))
+		named, end = [], -1
+		for start, stop, index in found:
+			if start >= end and index not in named:
+				named.append(index)
+				end = stop
+		return named
+
+	def driverChosen(task, installed, current):
+		"""Checked before the step, which driver: (whether it is checked, the installed drivers the user's own words name).
+		Not checked where nothing says which fields code filled in (a tool called without the agent: as before) or where code
+		filled the name in. The words are the request as it was understood, as it was said and as it was before a follow-up
+		was written out, never what a model wrote. Words that name two, as "from eSpeak to OneCore", mean the one not in
+		use."""
+		filled = getattr(task, "codeFilled", None)
+		if filled is None or "name" in filled:
+			return False, []
+		named = driversNamed(saidBy(task), installed)
+		if len(named) > 1:
+			named = [index for index in named if installed[index][0] != current] or named
+		return True, named
+
 	add("switch_driver",
 		"switch NVDA to another speech synthesizer or braille display; refuses a switch that would leave the user "
 		"with neither speech nor braille, and switches back if the new one is not confirmed to work",
 		switchDriver, {
 			"kind": text("which kind of driver", enum=drivers.KINDS, auto=drivers.kindOf),
 			"name": text("the name of the synthesizer or braille display to switch to, from nvda_info", maxLength=80),
-		}, changes=True, before="nvda_info", title="Switching the driver", readback=STATE)
+			# Before the step: the driver held against the user's own words (driverChosen); one they do not name is asked about.
+		}, changes=True, before="nvda_info", title="Switching the driver", readback=STATE, precheck=WORDS)
 
 	# The web, through the user's own browser and NVDA's browse mode.
 	def pageNow():

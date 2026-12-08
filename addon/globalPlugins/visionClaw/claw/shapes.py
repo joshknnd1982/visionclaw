@@ -32,7 +32,9 @@ SOURCES = {
 	("open_thing", "thing"): ("find_thing", IDS),
 	("window_action", "window"): ("list_windows", NAMES),
 }
-# Fields for which one found thing is taken without asking a model: what was found is what the user named.
+# Fields for which one found thing is taken without asking a model. It is what the user named only where it was found by
+# the user's own words: open_thing's check before the step holds it against them otherwise (computertools.thingChecked),
+# since after a search that found nothing a model writes the words of the next search.
 ONLY_ONE = frozenset((("open_thing", "thing"),))
 MAX_CHOICES = 30
 NUMBER_PATTERN = "^[+-]?[0-9]{1,4}$"

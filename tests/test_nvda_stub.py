@@ -879,6 +879,33 @@ worked, result = registry.call(task, "switch_driver", {"kind": SYNTH, "name": "e
 assert worked and result == "You said no, so nothing was changed." and synth.name == "fake"
 worked, result = registry.call(task, "switch_driver", {"kind": SYNTH, "name": "Zebra Talk"})
 assert not worked and "Installed: Fake synthesizer, eSpeak NG" in result
+# Checked before the step (the owner's rule of 2026-12-05): where the agent ran (task.codeFilled says which fields code
+# filled in), the driver is held against the user's own words. The one installed driver they name is used whatever the
+# model wrote; one they do not name is said in the question to be the model's choice, asked whatever the settings say.
+# On the code before it, the model's "Broken voice" was tried for "switch my synthesizer to espeak", and "a different
+# synthesizer" was asked about with no word that the model had chosen it.
+instance.clawAsk = lambda question, choices: questions.append(question) or 0
+sdTask = taskModule.Task("switch my synthesizer to espeak")
+sdTask.codeFilled = ("kind",)
+worked, result = registry.call(sdTask, "switch_driver", {"kind": SYNTH, "name": "Broken voice"})
+assert worked and synth.name == "espeak" and result == "The synthesizer is now eSpeak NG. Before, it was Fake synthesizer.", result
+assert questions[-1].startswith("Switch the synthesizer from Fake synthesizer to eSpeak NG?"), questions[-1]
+setSynth("fake")
+instance.clawAsk = lambda question, choices: questions.append(question) or 1
+sdTask = taskModule.Task("use a different synthesizer")
+sdTask.codeFilled = ("kind",)
+worked, result = registry.call(sdTask, "switch_driver", {"kind": SYNTH, "name": "eSpeak NG"})
+assert worked and result == "You said no, so nothing was changed." and synth.name == "fake", result
+assert questions[-1].startswith("Your request does not name the synthesizer eSpeak NG; the model chose it. "
+	"Switch the synthesizer from Fake synthesizer to eSpeak NG?"), questions[-1]
+# Words that name two mean the one not in use, whatever the model wrote.
+instance.clawAsk = lambda question, choices: questions.append(question) or 0
+sdTask = taskModule.Task("switch from fake to espeak")
+sdTask.codeFilled = ("kind",)
+worked, result = registry.call(sdTask, "switch_driver", {"kind": SYNTH, "name": "Fake synthesizer"})
+assert worked and synth.name == "espeak" and not questions[-1].startswith("Your request"), (result, questions[-1])
+setSynth("fake")
+instance.clawAsk = lambda question, choices: 1
 # A volume too quiet to hear, without braille, is refused as well.
 worked, result = registry.call(task, "set_setting", {"setting": "speech.volume", "value": "0", "asked": ""})
 assert worked and synth.volume == 100 and "too quiet to hear, and there is no braille display" in result, result
@@ -5719,6 +5746,19 @@ try:
 	otCase(worked and not did and otQuestions == [
 		"Your request does not name Space Trader; the model chose it. Open Space Trader, a program?"],
 		"a thing found by words the model wrote after a failed search is asked about", result, did, otQuestions)
+	# The same where that search found one thing, so that code filled in the thing itself (shapes.ONLY_ONE) and the agent
+	# names it among the fields code filled in. Found inside NVDA on 2026-12-08 on test-2026-12-08a, with "One small
+	# question at a time" on: the model searched for Notepad, code filled Notepad in, and the check took it for the user's,
+	# so only the usual question came. Where the user's own words found the one thing, it stays theirs.
+	worked, result = otRun("open something I can write in", "program-space-trader-editor", "open something I can write in",
+		("asked", "thing"), answer=1, words="space trader editor")
+	otCase(worked and not did and otQuestions == [
+		"Your request does not name Space Trader Editor; the model chose it. Open Space Trader Editor, a program?"],
+		"one thing found by the model's words and filled in by code is asked about", result, did, otQuestions)
+	worked, result = otRun("open space trader editor", "program-space-trader-editor", "open space trader editor",
+		("asked", "thing"), words="space trader editor")
+	otCase(worked and did == [otEditor] and not otQuestions, "one thing found by the user's own words stays theirs",
+		result, did, otQuestions)
 	# Called without the agent, it is as it was.
 	worked, result = otRun("anything", "program-space-trader-editor", "", None)
 	otCase(worked and did == [otEditor] and not otQuestions, "without the agent it is as it was", result, did, otQuestions)
