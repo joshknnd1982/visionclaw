@@ -4044,7 +4044,7 @@ def build(plugin):
 		}, changes=True, before="list_items", title="Typing into the field", readback=STATE, precheck=PLACE))
 
 	# The mouse from the keyboard: dragging, and pointer mode.
-	shared = mousetools.register(add, plugin, text, confirm, screen, pickItem, mentioned)
+	shared = mousetools.register(add, plugin, text, confirm, screen, pickItem, mentioned, ownWords, modelWrote)
 	# Fingers and pressure: touching the screen as a hand would, and pressing as a pen would.
 	from . import touchtools
 	touchtools.register(add, plugin, text, confirm, mustAgree, shared)
@@ -4052,7 +4052,7 @@ def build(plugin):
 	from . import padtools
 	padtools.register(add, plugin, text)
 	from . import controlkeys
-	controlkeys.register(add, plugin, text, confirm, screen, pickItem, mentioned)
+	controlkeys.register(add, plugin, text, confirm, screen, pickItem, mentioned, ownWords, modelWrote)
 	# Deep inspection, lasting fixes for a website or program, and questions about installed add-ons.
 	from . import accesstools
 	accesstools.register(plugin, add, text, registry)

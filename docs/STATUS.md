@@ -7846,3 +7846,29 @@ shorter. `python tests/run_all.py`: 117 test files pass. The help (README.md, th
 asked. **Not run inside NVDA, and with no real model**; it is in no build yet. **Not checked by it**: whether the window
 is still open and the same when it is worked (its handle from the list is used), and the swap of two windows in a
 recipe of one step, which the step's own words rule out.
+
+## drag_item and work_control declare their check before the step (2026-12-08)
+
+The owner's rule of 2026-12-05 (every step checked before and after it is done): the next two tools off `NOT_YET` in
+`tests/test_precheck.py`. Both now declare `precheck=WORDS`; **9 tools are left** on the list.
+
+**What was wrong before.** `drag_item` held what to drag and where against `asked`, and in a plan a model wrote itself
+the model writes `asked` too: for the request "drag the file onto the trash", a model that wrote "drag volume right 100
+pixels" had the volume slider dragged. A thing the request does not name, or a direction it does not say, was dragged
+after the usual question only, and with confirmations off, with none. `work_control` likewise took hold of the control
+the model named in its own `asked`.
+
+**What is checked now** (`mousetools.register` and `controlkeys.register` are given `nvdatools.ownWords` and
+`modelWrote`). Where the agent ran (`task.codeFilled`), the words are the step's own where code filled in `asked`, else the
+request. `drag_item`: both items the words name, or an item and a direction, are used whatever the model wrote, and a
+direction the words say wins over the model's; an item they do not name (also the one dragged onto) and a direction they
+do not say are asked about in one question, whatever the settings say ("Your request does not name ...; the model chose
+it.", "... as the place to drag onto.", "Your request does not say which way to drag ..."); a no drags nothing.
+`work_control`: a control found by its name that the words do not name is asked about the same way; the control at the
+user's pointer in pointer mode, or the focused one where the words say so, is the user's. Called without the agent, both
+are as they were. The help (README.md, the add-on's help page) says what is asked.
+
+**Tested**: in `tests/test_nvda_stub.py`, seven cases for `drag_item` (four of them were run on the old code first and
+failed there) and three for `work_control` (two of them fail on the old code by reading: the old code held the control
+against the model's `asked` and asked no question with confirmations off; not run on the old code). `python
+tests/run_all.py`: 117 test files pass. **Not run inside NVDA, and with no real model**; in no build yet.

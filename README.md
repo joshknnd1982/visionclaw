@@ -1689,6 +1689,8 @@ VisionClaw finds the item in the window's picture and does it.
 
 VisionClaw asks first, except for pointing, which changes nothing. When you name the items yourself, as in "drag the New Game button onto the Quit button", your own words decide which items are meant.
 
+Before a drag, VisionClaw checks what to drag and where against your own words. Where your words name both items, or an item and a direction, those are used, whatever the model chose. VisionClaw asks first, whatever your settings say, where the model chose an item your request does not name, or a direction your request does not say. The question begins "Your request does not name" or "Your request does not say which way to drag", and says what the model chose. Answer No, leave it, and nothing is dragged.
+
 Scrolling turns the mouse wheel in the middle of the window, or over the control you are on. VisionClaw compares the window's picture before and after, so it can tell you whether anything moved: at the end of a list it says that nothing moved. Where the window shows a scrollbar, you also hear in percent how far along the view stands. The wheel is never turned over a slider, a combo box or a similar control, where it would change a value.
 
 Dragging works on windows that VisionClaw reads from their picture, not on the parts of a web page that NVDA already reads. Use pointer mode there.
@@ -1935,6 +1937,8 @@ Some programs, music tools and games have a dial, a knob or a slider that a sigh
 Say what you want: "let the arrow keys work the volume dial", "make the gain knob work with the keyboard" or "give me a hotkey for the pan slider".
 
 VisionClaw asks first. Then it finds out how the control is worked: through Windows itself where the program offers its value, else with the mouse wheel, else by dragging it up and down, sideways, or around in a circle. It tries each way one step, puts it back, and compares the control's picture before and after to see what worked.
+
+Where the model chose a control your request does not name, VisionClaw asks first, whatever your settings say. The question begins "Your request does not name" and gives the control. Answer No, leave it, and the arrow keys stay yours. A control you put the mouse pointer on with pointer mode, or the one that has the focus, counts as the one you named.
 
 Where nothing can be named, as in many games, press NVDA+Alt+K for pointer mode. Move the pointer onto the control with the arrow keys (W says what is under it), and press D.
 

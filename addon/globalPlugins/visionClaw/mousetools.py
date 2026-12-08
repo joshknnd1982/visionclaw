@@ -25,8 +25,8 @@ import wx
 from .vclog import log
 
 from . import ocr
-from .claw import direct, dragcontrol, pointer, readback, scrolling
-from .claw.tools import FILE, PICTURE, VERBATIM, ToolError
+from .claw import debuglog, direct, dragcontrol, match, pointer, readback, scrolling
+from .claw.tools import FILE, PICTURE, VERBATIM, WORDS, ToolError
 from .engine import EngineError, prepareImage
 
 addonHandler.initTranslation()
@@ -976,8 +976,9 @@ def _pictureOf(plugin, box):
 		return None
 
 
-def register(add, plugin, text, confirm, screen, pickItem, mentioned):
-	"""Add the mouse tools to the tools the models can use. Called from nvdatools.build."""
+def register(add, plugin, text, confirm, screen, pickItem, mentioned, ownWords=None, modelWrote=None):
+	"""Add the mouse tools to the tools the models can use. Called from nvdatools.build, which also gives the two
+	functions that say whose words a step's "asked" is (nvdatools.ownWords, modelWrote)."""
 
 	def dragItem(task, item, to, asked):
 		result = getattr(task, "items", None) or screen.items()
@@ -986,17 +987,33 @@ def register(add, plugin, text, confirm, screen, pickItem, mentioned):
 				"Dragging works on windows read from their picture, not on the parts of a web page that NVDA already "
 				"reads. For a web page, use pointer mode.")
 		box = _windowBox(result)
+		# Checked before the step (the owner, 2026-12-05): what to drag and where to are fields a model fills in. Where the
+		# agent ran (task.codeFilled), they are held against the user's own words: the step's words where code filled in
+		# "asked", else the request itself, because in a plan a model wrote itself "asked" is the model's too. Called
+		# without the agent, the words given are the caller's, as before.
+		checked = getattr(task, "codeFilled", None) is not None and ownWords is not None
+		if checked:
+			asked = ownWords(task, asked)
 		# The user's own words decide where they can: "drag A onto B" names both ends, in that order, and
 		# "drag the slider right a little" names the thing and the direction.
 		names = mentioned(asked, result.items) if asked else []
+		ownWay = pointer.dragOffset(asked, box) if asked else None
 		if len(names) == 2:
 			item, to = names
-		elif len(names) == 1 and pointer.dragOffset(asked, box) is not None:
+		elif len(names) == 1 and ownWay is not None:
 			item, to = names[0], asked
+		elif checked and ownWay is not None and pointer.dragOffset(to, box) is not None:
+			to = asked  # a way the words say wins over the model's
 		index = pickItem(item, result.items)
 		if index is None:
 			raise ToolError(f"There is no item called \"{item}\". Use a number or a name from list_items.")
 		source = result.items[index]
+		notes, unnamed = [], []
+		if checked and asked and not match.fits(asked, source.get("plain") or source["text"]):
+			unnamed.append(source["text"])
+			# Translators: Said at the start of the question before a drag, where the user's request does not name the thing
+			# a model chose to drag. {item} is the thing.
+			notes.append(_("Your request does not name {item}; the model chose it.").format(item=source["text"]))
 		start = result.screenPoint(source)
 		offset = pointer.dragOffset(to, box)
 		if offset is not None:
@@ -1004,16 +1021,38 @@ def register(add, plugin, text, confirm, screen, pickItem, mentioned):
 			across, down = end[0] - start[0], end[1] - start[1]
 			where = (f"{abs(across)} pixels to the {'right' if across > 0 else 'left'}" if across
 				else f"{abs(down)} pixels {'down' if down > 0 else 'up'}")
+			if checked and asked and ownWay is None:
+				# Translators: Said at the start of the question before a drag, where the user's request says no direction
+				# and the model chose one. {item} is the thing, {where} the way and distance the model chose.
+				notes.append(_("Your request does not say which way to drag {item}; the model chose {where}.").format(
+					item=source["text"], where=where))
 		else:
 			target = pickItem(to, result.items)
 			if target is None or target == index:
 				raise ToolError(
 					f"\"{to}\" is neither another item from list_items nor a direction. Give an item to drag onto, "
 					"or a direction with a distance.")
-			end = result.screenPoint(result.items[target])
-			where = "onto " + result.items[target]["text"]
-		# Translators: Asked before VisionClaw drags something with the mouse. {item} is what, {where} where to.
-		confirm(_("Drag {item} {where}?").format(item=source["text"], where=where))
+			onto = result.items[target]
+			end = result.screenPoint(onto)
+			where = "onto " + onto["text"]
+			if checked and asked and not match.fits(asked, onto.get("plain") or onto["text"]):
+				unnamed.append(onto["text"])
+				# Translators: Said at the start of the question before a drag, where the user's request does not name the
+				# thing a model chose to drag onto. {item} is that thing.
+				notes.append(_("Your request does not name {item}; the model chose it as the place to drag onto.").format(
+					item=onto["text"]))
+		if notes:
+			# Asked whatever the settings say: what the model chose and the user's words do not say. Never refused.
+			debuglog.log("verify", f"drag_item: what a model chose is not in the user's own words: {' '.join(notes)}")
+			# Translators: Asked before VisionClaw drags something with the mouse. {item} is what, {where} where to.
+			question = " ".join(notes) + " " + _("Drag {item} {where}?").format(item=source["text"], where=where)
+			if plugin.clawAsk(question, [_("Yes, do it"), _("No, leave it")]) != 0:
+				said = (f"your request does not name {' or '.join(unnamed)}" if unnamed
+					else f"your request does not say which way to drag {source['text']}")
+				return f"Nothing was dragged: {said}, and you did not want it."
+		else:
+			# Translators: Asked before VisionClaw drags something with the mouse. {item} is what, {where} where to.
+			confirm(_("Drag {item} {where}?").format(item=source["text"], where=where))
 		before = _pictureOf(plugin, box)
 		old = position()
 		drag(start, end)
@@ -1030,7 +1069,7 @@ def register(add, plugin, text, confirm, screen, pickItem, mentioned):
 			"to": text("the item to drag it onto, or a direction and distance in the user's words, such as: right a little",
 				maxLength=80),
 			"asked": text("what the user asked for, in their own words", maxLength=300, auto=True),
-		}, changes=True, before="list_items", title="Dragging the item", readback=PICTURE)
+		}, changes=True, before="list_items", title="Dragging the item", readback=PICTURE, precheck=WORDS)
 
 	def scrollTool(task, direction, asked):
 		words = asked or task.request

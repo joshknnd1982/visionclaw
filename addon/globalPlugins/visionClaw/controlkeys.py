@@ -24,9 +24,9 @@ import wx
 from .vclog import log
 
 from . import deepquery, fixruntime, mousetools, ocr
-from .claw import audit, dragcontrol, fixes, match, pointer, scrolling, working
+from .claw import audit, debuglog, dragcontrol, fixes, match, pointer, scrolling, working
 from .claw.fixmatch import hostOf, matches
-from .claw.tools import STATE, VERBATIM, ToolError
+from .claw.tools import STATE, VERBATIM, WORDS, ToolError
 from .engine import prepareImage
 
 addonHandler.initTranslation()
@@ -517,8 +517,9 @@ def resolve(plugin, app, keyId, binding):
 	return control
 
 
-def register(add, plugin, text, confirm, screen, pickItem, mentioned):
-	"""Add the tool that takes hold of a control. Called from nvdatools.build."""
+def register(add, plugin, text, confirm, screen, pickItem, mentioned, ownWords=None, modelWrote=None):
+	"""Add the tool that takes hold of a control. Called from nvdatools.build, which also gives the two functions that
+	say whose words a step's "asked" is (nvdatools.ownWords, modelWrote)."""
 	keys = plugin.controlKeys
 
 	def known(item, words):
@@ -539,7 +540,13 @@ def register(add, plugin, text, confirm, screen, pickItem, mentioned):
 		return None
 
 	def workControl(task, item, asked):
-		words = asked or task.request
+		# Checked before the step (the owner, 2026-12-05): the control is a field a model fills in. Where the agent ran
+		# (task.codeFilled), it is held against the user's own words: the step's words where code filled in "asked", else
+		# the request itself, because in a plan a model wrote itself "asked" is the model's too. Called without the agent,
+		# the words given are the caller's, as before.
+		checked = getattr(task, "codeFilled", None) is not None and ownWords is not None
+		words = (ownWords(task, asked) if checked else asked) or task.request
+		ownPlace = False  # the user's pointer or focus says which control, whatever its name
 		kind, method = dragcontrol.kindWord(words), dragcontrol.methodOf(words)
 		box = mousetools._onMain(keys._box)
 		site = mousetools._onMain(siteNow)
@@ -551,10 +558,12 @@ def register(add, plugin, text, confirm, screen, pickItem, mentioned):
 				raise ToolError("The mouse pointer is not inside the window in front. Put it on the control with pointer mode first.")
 			control = newControl(item if item and not dragcontrol.atPointer(item) else "", kind, point, box)
 			mousetools._onMain(lambda: mode.stop(say=False))
+			ownPlace = True
 		if control is None:
 			found = mousetools._onMain(lambda: known(item, words))
 			if found is not None:
 				obj, node = found
+				ownPlace = node is None  # the focused control, which the words mean
 				place = mousetools._onMain(lambda: deepquery.boxOf(obj))
 				rule = audit.signature(node) if node is not None else None
 				name = (node or {}).get("name") or mousetools._onMain(lambda: deepquery._safe(lambda: obj.name, "")) or item
@@ -583,10 +592,20 @@ def register(add, plugin, text, confirm, screen, pickItem, mentioned):
 		control["method"] = method
 		what = control["name"] or "what is at the mouse pointer"
 		# Translators: Asked before VisionClaw works a dial or slider with the mouse. {name} is the control.
-		confirm(_(
+		question = _(
 			"Let the arrow keys work {name}? To find out how it is worked, VisionClaw turns the mouse wheel on it and "
 			"drags it a little, then puts it back as well as it can."
-		).format(name=what) if method is None else _("Let the arrow keys work {name}?").format(name=what))
+		).format(name=what) if method is None else _("Let the arrow keys work {name}?").format(name=what)
+		if checked and not ownPlace and control["name"] and not match.fits(words, control["name"]):
+			# A control the user's own words do not name: asked about whatever the settings say. Never refused.
+			debuglog.log("verify", f"work_control: the control a model chose, {control['name']}, is not in the user's words.")
+			# Translators: Said at the start of the question before the arrow keys take hold of a control the user's
+			# request does not name. {name} is the control a model chose.
+			note = _("Your request does not name {name}; the model chose it.").format(name=control["name"])
+			if plugin.clawAsk(note + " " + question, [_("Yes, do it"), _("No, leave it")]) != 0:
+				return f"Nothing was taken hold of: your request does not name {control['name']}, and you did not want it."
+		else:
+			confirm(question)
 		taken, said = keys.start(control)
 		task.items = None
 		if not taken:
@@ -610,4 +629,4 @@ def register(add, plugin, text, confirm, screen, pickItem, mentioned):
 		workControl, {
 			"item": text("the name of the dial, slider or control, as the user said it", maxLength=80),
 			"asked": text("what the user asked for, in their own words", maxLength=300, auto=True),
-		}, changes=True, title="Taking hold of the control", tell=VERBATIM, readback=STATE)
+		}, changes=True, title="Taking hold of the control", tell=VERBATIM, readback=STATE, precheck=WORDS)

@@ -1886,6 +1886,73 @@ instance.clawAsk = lambda question, choices: 1
 worked, result = registry.call(task, "drag_item", {"item": "File", "to": "Trash", "asked": ""})
 assert worked and result == "You said no, so nothing was changed." and buttons == [] and moves == []
 instance.clawAsk = lambda question, choices: 0
+# Checked before the step (the owner, 2026-12-05): the thing to drag and where it goes are fields a model fills in. In a
+# plan a model wrote itself the model also writes "asked" (task.codeFilled has no "asked"), so the user's request is what
+# they are held against. The code before held them against the model's own "asked" and dragged what the model chose.
+instance._grab = lambda box: dragShots.__setitem__(0, dragShots[0] + 1) or (light if dragShots[0] % 2 else dark)
+
+
+def dgPlan(request, filled=()):
+	dgTask = taskModule.Task(request)
+	dgTask.items, dgTask.codeFilled = window, filled
+	return dgTask
+
+
+# The request names both ends: they are used, whatever the model wrote, without a question that says the model chose.
+instance.clawAsk = lambda question, choices: questions.append(question) or 0
+fresh()
+del questions[:]
+worked, result = registry.call(dgPlan("drag the file onto the trash"), "drag_item",
+	{"item": "Volume", "to": "right 100 pixels", "asked": "drag volume right 100 pixels"})
+assert worked and result == "Dragged File icon onto Trash icon. The window's picture changed afterwards.", result
+assert questions == ["Drag File icon onto Trash icon?"], questions
+# The request names the thing and a direction: the user's direction wins over the model's.
+fresh()
+del questions[:]
+worked, result = registry.call(dgPlan("drag the volume slider down a little"), "drag_item",
+	{"item": "Volume", "to": "right 100 pixels", "asked": "drag volume right 100 pixels"})
+assert worked and result == "Dragged Volume slider 48 pixels down. The window's picture changed afterwards.", result
+# The request names neither the thing nor where it goes: asked about, whatever the settings say; with a no, nothing moves.
+fresh()
+del questions[:]
+conf["visionClaw"]["confirmChanges"] = False
+instance.clawAsk = lambda question, choices: questions.append(question) or 1
+worked, result = registry.call(dgPlan("tidy up my desktop"), "drag_item",
+	{"item": "File", "to": "Trash", "asked": "drag File onto Trash"})
+assert questions == ["Your request does not name File icon; the model chose it. Your request does not name Trash icon; the "
+	"model chose it as the place to drag onto. Drag File icon onto Trash icon?"], questions
+assert worked and result == ("Nothing was dragged: your request does not name File icon or Trash icon, and you did not "
+	"want it.") and buttons == [] and moves == [], result
+# The request names the thing and no way: the direction the model chose is asked about.
+fresh()
+del questions[:]
+worked, result = registry.call(dgPlan("move the volume slider"), "drag_item",
+	{"item": "Volume", "to": "right 100 pixels", "asked": "drag volume right 100 pixels"})
+assert questions == ["Your request does not say which way to drag Volume slider; the model chose 100 pixels to the right. "
+	"Drag Volume slider 100 pixels to the right?"], questions
+assert worked and result.startswith("Nothing was dragged: your request does not say which way") and buttons == [], result
+# With a yes it is dragged, and only the one question is asked.
+fresh()
+del questions[:]
+instance.clawAsk = lambda question, choices: questions.append(question) or 0
+worked, result = registry.call(dgPlan("move the volume slider"), "drag_item",
+	{"item": "Volume", "to": "right 100 pixels", "asked": "drag volume right 100 pixels"})
+assert worked and result.startswith("Dragged Volume slider 100 pixels to the right.") and len(questions) == 1, (result, questions)
+# In a recipe code filled in "asked" from the user's own words: held against those; a thing they do not name is asked
+# about too. Where they name both, the usual question stands.
+conf["visionClaw"]["confirmChanges"] = True
+fresh()
+del questions[:]
+worked, result = registry.call(dgPlan("test", ("asked",)), "drag_item",
+	{"item": "File", "to": "Trash", "asked": "drag the file onto the trash"})
+assert worked and questions == ["Drag File icon onto Trash icon?"], (result, questions)
+fresh()
+del questions[:]
+worked, result = registry.call(dgPlan("test", ("asked",)), "drag_item",
+	{"item": "Volume", "to": "Trash", "asked": "drag the file onto the trash"})
+assert worked and result.startswith("Dragged File icon onto Trash icon.") and questions == ["Drag File icon onto Trash icon?"], (result, questions)
+instance._grab = realGrab
+fresh()
 
 # Pointer mode: the arrow keys move the pointer inside the window, and keys click, hold and let go.
 sys.modules["api"].getForegroundObject = lambda: types.SimpleNamespace(
@@ -3502,6 +3569,40 @@ sys.modules["api"].getForegroundObject = lambda: types.SimpleNamespace(
 	name="Mixer", appModule=types.SimpleNamespace(appName="mixer"),
 	location=types.SimpleNamespace(left=0, top=0, width=800, height=600), windowHandle=0)
 assert instance.helpers.remove(kept["key"])
+# Checked before the step (the owner, 2026-12-05): the control is a field a model fills in. In a plan a model wrote itself
+# the model writes "asked" too (task.codeFilled has no "asked"), so the user's request is what names the control: the one
+# it names is used, whatever the model wrote, and one it does not name is asked about whatever the settings say. The code
+# before held the control against the model's own "asked" and took hold of the one the model chose.
+wcWindow = types.SimpleNamespace(web=False, items=[
+	{"text": "Gain dial", "plain": "Gain", "box": (380, 280, 420, 320), "kind": "icon"},
+	{"text": "Pan dial", "plain": "Pan", "box": (580, 280, 620, 320), "kind": "icon"}],
+	imageInfo=types.SimpleNamespace(convertXToScreen=lambda x: x, convertYToScreen=lambda y: y))
+
+
+def wcTask(request, filled=()):
+	wcPlan = taskModule.Task(request)
+	wcPlan.items, wcPlan.codeFilled = wcWindow, filled
+	return wcPlan
+
+
+del questions[:]
+instance.clawAsk = lambda question, choices: questions.append(question) or 1
+worked, result = registry.call(wcTask("let the arrow keys work the gain dial"), "work_control",
+	{"item": "Pan", "asked": "work the pan dial"})
+assert questions and questions[0].startswith("Let the arrow keys work Gain?") and not keys.active, (result, questions)
+del questions[:]
+conf["visionClaw"]["confirmChanges"] = False
+worked, result = registry.call(wcTask("let the arrow keys work the slider"), "work_control",
+	{"item": "Pan", "asked": "work the pan dial"})
+assert questions == ["Your request does not name Pan; the model chose it. Let the arrow keys work Pan? To find out how it "
+	"is worked, VisionClaw turns the mouse wheel on it and drags it a little, then puts it back as well as it can."], questions
+assert worked and result == "Nothing was taken hold of: your request does not name Pan, and you did not want it." and not keys.active, result
+# In a recipe code filled in "asked" from the user's own words: the control those words name, with the usual question.
+del questions[:]
+conf["visionClaw"]["confirmChanges"] = True
+worked, result = registry.call(wcTask("test", ("asked",)), "work_control", {"item": "Pan", "asked": "work the gain dial"})
+assert questions and questions[0].startswith("Let the arrow keys work Gain?"), (result, questions)
+instance.clawAsk = lambda question, choices: questions.append(question) or 0
 
 # A slider whose thumb goes along with the mouse: dragging sideways is found, and the place that is held
 # moves with the thumb, so the next press takes hold of it where it now is.

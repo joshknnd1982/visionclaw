@@ -480,8 +480,8 @@ keyboard and speech alone.
     its check must hold, and for one on the list that declares something: the list only shrinks, one tool at a time, each
     with a case that fails on the old code. **Never add a tool to `NOT_YET`**: a new tool declares its check from the
     start; and never declare a kind for a tool that does not check in every branch. Declared so far: `type_text`,
-    `fill_field` and `press_keys` (`PLACE`), `click_item`, `set_setting`, `run_command`, `open_thing` and `window_action`
-    (`WORDS`); 11 are on `NOT_YET`.
+    `fill_field` and `press_keys` (`PLACE`), `click_item`, `set_setting`, `run_command`, `open_thing`, `window_action`,
+    `drag_item` and `work_control` (`WORDS`); 9 are on `NOT_YET`.
     What their
     checks hold:
     - **The user's own words are the user's request, never what a model wrote** (`nvdatools.ownWords`, `modelWrote`): in a
@@ -565,6 +565,18 @@ keyboard and speech alone.
       the words is the window in front. Switching, minimizing, maximizing and restoring are asked about only where a
       model chose; closing keeps its usual question. Called without the agent, it is as it was. Never force the window
       a whole request fits best onto every step: "switch to Notepad and close Settings" names two.
+    - **What is dragged, and where, are held against the user's own words** (`drag_item`, 2026-12-08;
+      `mousetools.register` is given `nvdatools.ownWords` and `modelWrote`). Where the agent ran, the words are the step's
+      where code filled in `asked`, else the request: both items they name, or an item and a direction, are used whatever
+      the model wrote, and a direction they say wins over the model's. An item they do not name ("Your request does not
+      name ...; the model chose it.", also for the item dragged onto) and a direction they do not say ("Your request does
+      not say which way to drag ...") are asked about in one question, whatever the settings say; never refused. Called
+      without the agent, it is as it was.
+    - **A control the arrow keys take hold of is held against the user's own words** (`work_control`, 2026-12-08;
+      `controlkeys.register` is given the same two functions). A control found by its name that the words do not name is
+      asked about, whatever the settings say ("Your request does not name ...; the model chose it."); the control at the
+      user's pointer in pointer mode, or the focused one where the words say so, is the user's. Called without the agent,
+      it is as it was.
     Until a tool comes off `NOT_YET`, the rule "Where VisionClaw acts is read from the running NVDA and checked right
     before it acts" says which tools check first. Tested with plain Python and stand-ins; not run inside NVDA.
   - **A field that already holds text is asked about every time, and the read-back of a field is exact**
