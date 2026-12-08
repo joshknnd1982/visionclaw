@@ -13,7 +13,9 @@ command-line optimization": the engine's options measured and chosen by the comp
 log line for removed models corrected, in no build yet; see "Checked on 2026-12-08 at 09:50" below), and at about
 14:10 (Look for newer models passed inside NVDA; `open_thing` failed inside NVDA and was fixed; today's date passed;
 `drag_item` and `work_control` off `NOT_YET`; all committed and in no build yet; see "Checked on 2026-12-08 at about
-14:10" below). **Read this after
+14:10" below), and at about 18:40 (test builds `test-2026-12-08a` and `-08b` published; **`-08b` is installed**;
+`open_thing` failed again on `-08a` and was fixed in `-08b`; `switch_driver` off `NOT_YET`; see "Checked on 2026-12-08
+at about 18:40" below). **Read this after
 `CLAUDE.md`, before anything else.** It exists so
 that a new session, with no memory of the old ones, knows which phase and session we are in and what to do first.
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
@@ -22,9 +24,9 @@ corrects this file (see "Keeping this file true" at the end).
 ## In one paragraph
 
 VisionClaw (NVDA add-on, owner Josh Kennedy, GitHub `joshknnd1982/visionclaw`) is at **version 1.23.5** (released 2026-12-06
-at about 12:30 at the owner's word, tag `v1.23.5`, commit `cb5579a`, GitHub "Latest", **installed in the owner's NVDA**:
-VisionClaw's log says "VisionClaw 1.23.5 started" at 12:29:07 in NVDA 2026.3.2, and NVDA's log has no error of
-VisionClaw's). 1.23.5 holds everything of 1.23.4, the checks before the step of `run_command` and `open_thing`, Qwen4 35B
+at about 12:30 at the owner's word, tag `v1.23.5`, commit `cb5579a`, GitHub "Latest"). **Installed in the owner's NVDA since
+2026-12-08 at 18:38 is the test build `test-2026-12-08b`** (version still 1.23.5, built from `b494f2e`; see the newest
+"Checked on" section), which holds everything of 1.23.5 and the fixes made since. 1.23.5 holds everything of 1.23.4, the checks before the step of `run_command` and `open_thing`, Qwen4 35B
 A3B built in, and the engine's start options measured and chosen by the computer (`docs/STATUS.md`, last section; the rule
 in `CLAUDE.md` under the engine rule, "How the engine is started is plain code's"). 1.23.4 (tag `v1.23.4`, commit
 `6a1c9fa`) adds downloads over four connections at once and a logged update check (`docs/STATUS.md`, last
@@ -47,7 +49,49 @@ must never be called complete while they are open.
 Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticked), 4.2, 5.2, 5.3, 6.1 (CUDA),
 6.3 (SmallClaw bridge), 6.4 (translations, store submission).
 
-## Checked on 2026-12-08 at about 14:10 (the newest facts; where a line further down disagrees, this section wins)
+## Checked on 2026-12-08 at about 18:40 (the newest facts; where a line further down disagrees, this section wins)
+
+- Git: `main` equal to `origin/main` after this session's last commit, which holds this file. Commits of this session,
+  all pushed: `b494f2e` (`switch_driver` declares its check before the step; `open_thing` checks a thing code filled in)
+  and the one after it (the test plan's Notepad results and this file). `python tests/run_all.py` at `b494f2e`: **117 test
+  files pass**. No other Claude session was running (`ListAgents`, 17:31).
+- **Test builds, both on GitHub as pre-releases** (GitHub's Latest is still `v1.23.5`, so the update check offers neither):
+  - `test-2026-12-08a`, built from `daf27be` (SHA-256 8c7098d4...0b014aac): installed at 17:45 at the owner's yes; since
+    replaced.
+  - `test-2026-12-08b`, built from `b494f2e` (SHA-256 d48d30dd...4069fe5f): **installed in the owner's NVDA at 18:38**, at his
+    yes, through `C:\Program Files\NVDA\nvda_slave.exe addons_installAddonPackage "<file>"`. Read afterwards: the
+    installed `computertools.py` and `nvdatools.py` hold both fixes below, VisionClaw started at 18:38:14 in NVDA 2026.3.2,
+    NVDA's log has no error. **No request has been run on it yet.** The file was built in this session's scratch folder;
+    download it from the pre-release, or build it again from `b494f2e` (`git archive`, copy `addon/engine` and
+    `addon/native` in, `python build.py`, rename to `VisionClaw-1.23.5-test-2026-12-08b.nvda-addon`).
+- **`open_thing` failed again on `-08a`** ("open something I can write a letter in", 17:49): the model searched again with
+  "Notepad", and only the usual question came; the owner said yes and Notepad opened. Cause: his "One small question at a
+  time" is Always, so where a search finds exactly one thing, code fills in `thing` itself (`shapes.ONLY_ONE`), the agent
+  lists it in `task.codeFilled`, and `thingChecked` took a thing code filled in for the user's before it looked at the
+  search's words. **Fixed in `b494f2e`** (a case failed on the old code first; `docs/STATUS.md`, section "Inside NVDA,
+  2026-12-08: test-2026-12-08a installed; open_thing failed again, fixed again"). **Not run on `-08b` yet: it is the first
+  thing to run.** The other checks that trust a field code filled in (`keys`, `value`, `command`, `window`) were read:
+  code fills them only from the user's own words, so only `open_thing` had the gap.
+- **`switch_driver` declares its check before the step** (`b494f2e`; `docs/STATUS.md`, section "switch_driver declares its
+  check before the step"): the one installed synthesizer or braille display the request names is used whatever the model
+  wrote; one it does not name is said in the question to be the model's choice. **8 tools are left on `NOT_YET`**:
+  `add_fix`, `add_skill`, `create_addon`, `create_helper`, `manage_skill`, `name_control`, `ps_keep`, `remove_helper`. In
+  `-08b`; not run inside NVDA (a test of it would switch the owner's synthesizer: ask first, and only with a second
+  synthesizer installed).
+- **Notepad, on `-08a`, 18:36** (recorded in `docs/TESTPLAN.md`): "copy this" with a line selected: the model chose
+  alt+shift+a (it claimed that is NVDA's key for selecting the screen), and the question was "Your request does not name
+  alt+shift+a; the model chose it. Press alt+shift+a in the program?": **the check passed**. The owner said yes, because the
+  session had told him to expect Control+C and to say yes; nothing changed. **Open**: "copy this" should press Control+C.
+  The notes on Windows' keys say so; whether plain code should give the key from the notes for an everyday edit word
+  (copy, paste, cut, undo, select all, save) instead of the model is **the owner's to decide**, and it changes how a form
+  is filled, so it needs measuring with the real model. "close this": `window_action`, "this" names the window in front,
+  the usual question "Close the window *aja - Notepad?"; he said yes and Notepad closed: **passed**, ticked.
+- **Lesson for the next session**: never tell the owner in advance to answer Yes to a question you expect; tell him what
+  the question should be and to answer No where the expected words do not come, then decide from what he heard.
+- Still not run: the click-test page, the models window (the Gemma models' labels, the Qwen4 35B A3B line, "1 model"),
+  a `run_command` request whose words do not name the command, and the older items further down.
+
+## Checked on 2026-12-08 at about 14:10 (older than the section above; where they disagree, the section above wins)
 
 - Git: `main` equal to `origin/main` after this session's commit that holds this file. Commits of this session, all
   pushed: `5c4682b` (`drag_item` and `work_control` declare their check before the step), `b23d1aa` (STATUS: which
@@ -421,6 +465,16 @@ no model on the disk: it only reads the lists.
 
 ## What the next session does, in this order
 
+**As of 2026-12-08 at about 18:40: `test-2026-12-08b` is installed; no build or install is needed to begin. On it, one at
+a time, never telling the owner in advance to answer Yes: (1) "open something I can write a letter in" (NVDA+Alt+C): the
+question must begin "Your request does not name" and name the program the model chose; he answers No and nothing opens;
+tick the item in `docs/TESTPLAN.md` only on that; (2) ask the owner whether plain code should give the key from the notes
+on Windows' keys for "copy this" and the other everyday edit words (see the newest section); build it only on his yes,
+with a measurement; (3) the click-test page `tests/pages/click-test.html` ("click the quiet button", "click the mouse only
+button"); (4) the models window (NVDA+Alt+M): "1 model" in the window of the models on this computer, the Gemma models'
+labels, the Qwen4 35B A3B line; (5) the older items below. Between his reports, take the next tool off `NOT_YET` (8 left).
+The section "As of 14:10" just below is done but for (3), (4) and (5).**
+
 **As of 2026-12-08 at about 14:10: first ask the owner's yes to build and publish the test build `test-2026-12-08a`
 (pre-release, from a scratch copy, point 6 of "Releasing") and, with a second yes, to install it. Then, on it, one at a
 time: (1) "open something I can write a letter in" again (now a question that begins "Your request does not name
@@ -508,21 +562,21 @@ his yes. Then the steps below.
 Recommended: Claude Fable 5.2 (the owner's choice for the coming sessions), thinking effort high (never max).
 
 ```
-Read CLAUDE.md in full, then docs/WHERE-WE-ARE.md, then the last three sections of docs/STATUS.md. We are in the Phase 10
-walk-through inside NVDA. VisionClaw 1.23.5 is installed in my NVDA; Qwen3.5 9B abliterated Q4_K_M is the one model on my
-disk. Committed and in no build yet: "1 model", removing models logged, the checks before the step of window_action,
-drag_item and work_control, the singular sentences of Look for newer models, and the open_thing fix (a thing found by
-words the model wrote is asked about). Do next, one at a time: (1) ask my yes, then build and publish test build
-test-2026-12-08a as a pre-release (CLAUDE.md, Releasing, point 6), and install it only after a second yes; (2) on it,
-"open something I can write a letter in" again (the question must begin "Your request does not name"); (3) the
+Read CLAUDE.md in full, then docs/WHERE-WE-ARE.md, then the last four sections of docs/STATUS.md. We are in the Phase 10
+walk-through inside NVDA. The test build test-2026-12-08b (version 1.23.5, from commit b494f2e) is installed in my NVDA;
+Qwen3.5 9B abliterated Q4_K_M is the one model on my disk. Nothing has been run on 08b yet. Do next, one at a time, and
+tell me what the question should say but never tell me in advance to answer yes: (1) I run "open something I can write
+a letter in" (NVDA+Alt+C opens the Ask window); the question must begin "Your request does not name"; I answer no;
+(2) ask me whether plain code should give the key from the notes on Windows' keys for "copy this" and other everyday edit
+words, since the model chose alt+shift+a for "copy this"; build it only on my yes, with a measurement; (3) the
 click-test page tests/pages/click-test.html ("click the quiet button", "click the mouse only button"); (4) the models
-window (NVDA+Alt+M): the Gemma models' labels and the Qwen4 35B A3B line; (5) in Notepad with text selected, "copy this"
-and "close this" (keys the model chose must be asked about); (6) the other open items in docs/WHERE-WE-ARE.md (the Ask
-VisionClaw window is NVDA+Alt+C); download nothing and install nothing in my NVDA without my yes; (7) my rule of
+window (NVDA+Alt+M): "1 model", the Gemma models' labels and the Qwen4 35B A3B line; (5) the other open items in
+docs/WHERE-WE-ARE.md; download nothing, build nothing and install nothing in my NVDA without my yes; (6) my rule of
 2026-12-05, every step checked before and after it is done: take the next tool off NOT_YET in tests/test_precheck.py,
-one tool at a time (9 are left), each with a declared check before the step (precheck=) and a case that fails on the
-old code. Run all tests before each commit, commit only your own files, push. At the end, record where we are in
-docs/WHERE-WE-ARE.md, tell me what to do next and give me the next prompt in the chat.
+one tool at a time (8 are left), each with a declared check before the step (precheck=) and a case that fails on the
+old code. Run all tests before each commit, commit only your own files, push; a test build goes to GitHub as a
+pre-release (CLAUDE.md, Releasing, point 6). At the end, record where we are in docs/WHERE-WE-ARE.md, tell me what to do
+next and give me the next prompt in the chat.
 ```
 
 ## Keeping this file true

@@ -1477,6 +1477,20 @@ that was not run is listed as not run, with why. Models: Qwen3.5 9B for both job
       settings say; the question begins "Your request does not name the window", "Your request names more than one
       open window" or "Your request does not say to". "Close Notepad" and "switch to Firefox" work as before, with no
       new question. (Added 2026-12-08; in test-2026-12-08a, not run inside NVDA yet; tested with stand-ins.)
+- [x] Keys the model chose and the request does not name are asked about, whatever the settings say, in a question
+      that begins "Your request does not name". (Run 2026-12-08 at 18:36 inside NVDA on test-2026-12-08a, in Notepad
+      with a line selected: "copy this"; the model chose alt+shift+a, claiming it is NVDA's key for selecting the
+      screen; the question was "Your request does not name alt+shift+a; the model chose it. Press alt+shift+a in the
+      program?". The owner said yes, because he had been told to expect Control+C and to say yes; NVDA reported
+      nothing changed. The check passed; the model's choice did not, see the next item.)
+- [ ] "copy this" presses Control+C. (Found 2026-12-08 at 18:36 on test-2026-12-08a: the model chose alt+shift+a,
+      although the notes on Windows' keys say Control+C copies and a lesson in its own prompt said control+c had
+      worked. Not corrected yet: whether plain code should give the key from the notes for an everyday edit word is
+      the owner's to decide.)
+- [x] "close this" closes the window in front after the usual question, with no question about the model's choice:
+      "this" names the window in front and "close" the action. (Run 2026-12-08 at 18:36 inside NVDA on
+      test-2026-12-08a: the job window_action, VisionClaw's log "The user's own words name the window *aja - Notepad",
+      the question "Close the window *aja - Notepad?"; the owner said yes and Notepad closed.)
 - [ ] A synthesizer or braille display the request names is the one switched to, whatever the model wrote; one the
       request does not name ("use a different synthesizer") is switched to only after the question, which then begins
       "Your request does not name the synthesizer". (Added 2026-12-08; not in a build yet, not run inside NVDA; tested
