@@ -844,10 +844,19 @@ def modelsSummary(models, inUse):
 		# Translators: Shown when no model is on the computer.
 		return _("No models are on this computer yet.")
 	lines = [modelLine(m, inUse) for m in models]
-	# Translators: The total of the models on this computer. {count} models, {size} gigabytes.
-	lines.append(_("{count} models, {size} GB on disk in all.").format(
-		count=len(models), size=_gb(sum(m["bytes"] for m in models))))
+	lines.append(modelsTotal(models))
 	return "\n".join(lines)
+
+
+def modelsTotal(models):
+	"""How many models are on this computer and what they take together, in one sentence. One model is "1 model": the
+	owner read "1 models, 6.1 GB on disk in all." inside NVDA on 2026-12-08."""
+	size = _gb(sum(m["bytes"] for m in models))
+	if len(models) == 1:
+		# Translators: The total of the models on this computer when there is exactly one. {size} is gigabytes.
+		return _("1 model, {size} GB on disk in all.").format(size=size)
+	# Translators: The total of the models on this computer. {count} models, {size} gigabytes.
+	return _("{count} models, {size} GB on disk in all.").format(count=len(models), size=size)
 
 
 class ManageModelsDialog(wx.Dialog):
@@ -896,9 +905,7 @@ class ManageModelsDialog(wx.Dialog):
 		self.list.Set([modelLine(m, inUse) for m in self._models])
 		if self._models:
 			self.list.SetSelection(0)
-			# Translators: The total of the models on this computer. {count} models, {size} gigabytes.
-			self.total.SetLabel(_("{count} models, {size} GB on disk in all.").format(
-				count=len(self._models), size=_gb(sum(m["bytes"] for m in self._models))))
+			self.total.SetLabel(modelsTotal(self._models))
 		else:
 			# Translators: Shown when no model is on the computer.
 			self.total.SetLabel(_("No models are on this computer yet."))

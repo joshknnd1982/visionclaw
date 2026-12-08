@@ -1264,6 +1264,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 					c[name] = ""  # the chosen model is gone; another stored one is used, if there is one
 			self._hasData = self.runtime.hasModel(VISION)
 			self._autoCache.clear()
+			debuglog.log("models", f"Stored models removed from the disk at the user's word: {list(keys)}, "
+				f"{freed} bytes freed. Chosen now: {c['visionModel'] or 'none'} and {c['coderModel'] or 'none'}.")
 			if self._dataReady() and conf()["preload"]:
 				self._startEngineInBackground()
 		return freed

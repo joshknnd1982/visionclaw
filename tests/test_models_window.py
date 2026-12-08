@@ -322,4 +322,21 @@ assert dialogs.quantWords("Q8_0") == "" and dialogs.quantLabel(shelf, {
 	"id": "qwen9", "dir": "qwen9", "role": VISION, "name": "Qwen9", "files": [
 		{"kind": "model", "name": "Qwen9-IQ2.gguf", "size": 2 ** 30, "sha256": "", "url": ""}]}, "Q4_K_M") == (
 	"This model is offered in one file only")
+
+# The window of the models on this computer says "1 model" for one and "2 models" for two, never "1 models": the owner
+# read "1 models, 6.1 GB on disk in all." inside NVDA on 2026-12-08, with one model on the disk.
+onDisk = [
+	{"key": "nine", "name": "Qwen9", "bytes": 6 * 2 ** 30 + 2 ** 27, "partial": False, "roles": [VISION, CODER]},
+	{"key": "small", "name": "Qwen1", "bytes": 2 ** 30, "partial": False, "roles": [CODER]}]
+keeper = types.SimpleNamespace(modelsOnDisk=lambda: (onDisk[:1], {VISION: "nine", CODER: "nine"}))
+manage = dialogs.ManageModelsDialog(None, keeper)
+assert manage.total.GetLabel() == "1 model, 6.1 GB on disk in all.", manage.total.GetLabel()
+assert manage.list.GetString(0) == "Qwen9, 6.1 GB, in use for vision and in use for coding", manage.list.GetString(0)
+keeper.modelsOnDisk = lambda: (onDisk, {VISION: "nine", CODER: "nine"})
+manage.refresh()
+assert manage.total.GetLabel() == "2 models, 7.1 GB on disk in all.", manage.total.GetLabel()
+keeper.modelsOnDisk = lambda: ([], {})
+manage.refresh()
+assert manage.total.GetLabel() == "No models are on this computer yet."
+manage.Destroy()
 print("OK")

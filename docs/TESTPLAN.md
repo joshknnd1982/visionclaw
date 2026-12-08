@@ -25,6 +25,9 @@ Before you start: disable VisionMate in the Add-on Store, install the VisionClaw
 - [ ] "Ask NVDA to give me the current time and then the date": the time is spoken, then the date, and the
       answer says to press NVDA+F12 once for the time and twice for the date. No error.
 - [ ] "What time is it?" says the time only. "What is the date today?" says the date only.
+      (Run 2026-12-08 inside NVDA on 1.23.5, Qwen3.5 9B abliterated Q4_K_M for both jobs, typed as "What tiime is it?":
+      the time only, "NVDA said: 9:30 AM. Next time you can press NVDA+f12 for this.", right by the log's clock. Not
+      ticked: the date half was not run.)
 - [ ] "Read the status bar" in a program that has one: it is read, with no error. (This is the command whose
       key could not be made before.)
 - [ ] "Copy the window title to the clipboard", then paste somewhere: the title is there.
@@ -1412,11 +1415,34 @@ that was not run is listed as not run, with why. Models: Qwen3.5 9B for both job
       Q4_K_M and its projector had gone on and finished by 10:24:33, both files with the catalog's size and SHA-256.
       Not ticked: it was not timed, and the owner has not said what the models window told him. The owner said on
       2026-12-06 at about 11:40 that Qwen3.5 9B abliterated is shown as chosen in the models window; what the window
-      said while it downloaded is still not reported, and no request has been asked of the model yet.)
+      said while it downloaded is still not reported, and no request has been asked of the model yet. On
+      2026-12-08, on 1.23.5, the downloaded model loaded in 4.7 seconds and answered a request, so its file is whole
+      and usable. Still not ticked: the download was not timed, and what the window said during it was not reported.)
 - [ ] Every generation of Gemma: "Look for newer models" says in its question that it looks for Qwen and Gemma models
       in five lists; today it adds no Gemma model (none newer than the built-in Gemma 4 exists) and names Gemma 4 12B and
       31B, and their abliterated twins, among the larger models. (Not run inside NVDA; built 2026-12-06, tested with a
       stand-in for Hugging Face and run once from a terminal against the real lists.)
+
+## A typed slip, a command the words name, one model in the summary (1.23.5 and after; added 2026-12-08)
+- [x] A word typed wrongly is read as the word meant, and that is said: "What tiime is it?" is answered as "What time
+      is it?", and the answer begins "Understood as: What time is it?". (Run 2026-12-08 inside NVDA on 1.23.5. The
+      progress said: You said: "What tiime is it?". Understood as: What time is it? VisionClaw's log: 'tiime' as 'time'.)
+- [x] An NVDA command the request's own words name runs without a question about the model's choice. (Run 2026-12-08
+      inside NVDA on 1.23.5: "What time is it?", the model chose the command dateTime among four found; VisionClaw's
+      log says "run_command checks before it acts itself: held against the user's words"; no question came up; NVDA
+      said the time.)
+- [ ] An NVDA command the model chose and the request does not name is asked about, whatever the settings say, in a
+      question that begins "Your request does not name the NVDA command" and ends "Run it?". (Not run inside NVDA;
+      tested with stand-ins, tests/test_nvda_stub.py.)
+- [ ] A program, folder or settings page the model chose and the request does not name is asked about in a question
+      that begins "Your request does not name"; a found thing the request names word for word is opened. (Not run
+      inside NVDA; tested with stand-ins.)
+- [ ] With one model on the computer, the settings and the window of the models on this computer say "1 model", not
+      "1 models". (Found 2026-12-08 inside NVDA on 1.23.5: "1 models, 6.1 GB on disk in all." Corrected the same day;
+      the correction is not in a build yet and was not run inside NVDA; tests/test_models_window.py with the real
+      wxPython.)
+- [ ] After models are removed in the window of the models on this computer, VisionClaw's log says which, how much
+      room came free and which models are chosen now. (Added 2026-12-08; not in a build yet, not run inside NVDA.)
 
 ## Everyday skills (4.3; added to the plan 2026-11-24)
 - [x] "how do I read this book", "I can't hear anything", "help me print this", "copy this and paste it in notepad":

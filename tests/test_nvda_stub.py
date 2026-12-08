@@ -1419,12 +1419,27 @@ try:
 	plugin._PICKED.clear()
 	instance.runtime.devices = realPickDevices
 	assert dialogs.modelsSummary([], {}) == "No models are on this computer yet."
+	# One model is "1 model", never "1 models": the owner read "1 models, 6.1 GB on disk in all." inside NVDA on
+	# 2026-12-08, with one model on the disk. Several keep the count.
+	alone = dialogs.modelsSummary(stored[:1], inUse)
+	assert alone.endswith(chr(10) + "1 model, 0.0 GB on disk in all.") and "1 models" not in alone, alone
+	assert dialogs.modelsSummary(stored, inUse).endswith(chr(10) + "3 models, 0.0 GB on disk in all.")
 	# The window for managing models can be built and filled.
 	manage = dialogs.ManageModelsDialog(None, instance)
 	manage.refresh()
 	assert [m["key"] for m in manage._models] == ["four", "coder", "nine"]
-	# Removing the coder in use: its file is gone, the choice falls back to the coder that is left.
-	assert instance.removeModels(["nine"]) == 5 * 2 ** 20
+	# Removing the coder in use: its file is gone, the choice falls back to the coder that is left. That models were
+	# removed, which and how much room came free is written to VisionClaw's log: on 2026-12-08 a model's folder was gone
+	# from the owner's disk and the log did not say when or how.
+	wroteToLog = []
+	realLogLine = plugin.debuglog.log
+	plugin.debuglog.log = lambda area, text: wroteToLog.append((area, text))
+	try:
+		assert instance.removeModels(["nine"]) == 5 * 2 ** 20
+	finally:
+		plugin.debuglog.log = realLogLine
+	assert any(area == "models" and "nine" in text and "removed" in text and str(5 * 2 ** 20) in text
+		for area, text in wroteToLog), wroteToLog
 	assert not os.path.exists(os.path.join(modelsDir, "nine")) and conf["visionClaw"]["coderModel"] == ""
 	assert instance.modelsOnDisk()[1] == {VISION: "four", CODER: "coder"}
 	# After other models were chosen, the user is offered to remove the ones no longer used, and decides.

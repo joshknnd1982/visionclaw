@@ -7758,3 +7758,54 @@ the smallest models, Q6_K, the coder's work and answers with Qwen4 (only speed),
 
 The bundled engine was not fetched again for this release (`tools/update_engine.py --fetch`): build 13030 was fetched
 the same morning, and every measurement above was made with it.
+
+## The first request on 1.23.5 inside NVDA; "1 model"; removing models is logged (2026-12-08)
+
+**What the owner reported** (his paste from the Ask window, 2026-12-08 at about 09:30, VisionClaw 1.23.5 in NVDA 2026.3.2):
+the models line "Qwen3.5 9B abliterated Q4_K_M, 6.1 GB, in use for vision and in use for coding", then "1 models, 6.1 GB on
+disk in all.", reasoning high; the request typed as "What tiime is it?"; the progress "You said: "What tiime is it?".
+Understood as: What time is it?"; 20 of 145 kinds of request offered; the model chose to run an NVDA command; three steps
+(find_command, run_command, answer); the answer "Understood as: What time is it? NVDA said: 9:30 AM. Next time you can
+press NVDA+f12 for this."
+
+**What VisionClaw's log shows for that request** (read on his disk the same morning, reading only):
+
+| What | From the log |
+| --- | --- |
+| The slip | 'tiime' as 'time', by the pair of words; said with "Understood as" |
+| The engine | stopped after 10 idle minutes at 08:33; started for this request, ready after 4.7 s, warmed up after 4.9 s |
+| Choosing the job | one question, answered in 0.94 s: do_command, which the words point to as well |
+| The form of run_command | one field, answered in 1.30 s: dateTime, among the four commands find_command found |
+| The check before the step | "run_command checks before it acts itself: held against the user's words"; no question |
+| The command | dateTime run with the key press NVDA+f12, once; NVDA said "9:30 AM" at 09:30:15 by the log's clock |
+| The look after it | "run_command looks again itself: state re-read" |
+| The whole request | "ended as done after 12 seconds", of which about 5 were the model loading |
+| Learning | "Nothing is learned or recalled for this request: the screen curtain is on", as the rule on private places says |
+
+So three things ran inside NVDA for the first time and went as built: a typed slip read as the word meant and said
+(3.76), the declared check of `run_command` letting a command through that the request's own words name (the rule
+"Checked before the step, too"), and the downloaded Qwen3.5 9B abliterated loading and answering. **Not shown by this
+run**: the question for a command the model chose and the request does not name, anything of `open_thing`, an answer
+a model words (his setting "One small question at a time" is on Always, so answers quote what was found; reasoning is
+on High; "Which model does each job" is on VisionClaw picks), and how long a first word takes after a long request.
+
+**Found and corrected: "1 models"** (`dialogs.modelsTotal`). With one model on the disk, the settings' models box and the
+window of the models on this computer said "1 models, 6.1 GB on disk in all." One model is now "1 model"; both places
+make the sentence with the same function. `tests/test_nvda_stub.py` (the summary) and `tests/test_models_window.py`
+(the window's own line, with the real wxPython: one model, two, none) failed on the old code first.
+
+**Found and corrected: removing models was not written to VisionClaw's log.** Qwen4 35B A3B Q4_K_M, which the engine
+session downloaded with the owner's yes on 2026-12-06, is no longer in his models folder. His log shows it in use for
+naming objects until 07:13:55 on 2026-12-08, the engine stopped at 07:17:54, and the settings saved at 07:19:23 with
+Qwen3.5 9B abliterated chosen for both jobs; the models folder was last changed at 07:18. Nothing in the log says that a
+model was removed, because `removeModels` wrote nothing. So it was most likely removed in the window of the models on
+this computer, by the owner; he has not said so, and nothing else on the disk shows who did. From now on the log says
+which stored models were removed, how many bytes came free and which models are chosen afterwards
+(`plugin.removeModels`); a case in `tests/test_nvda_stub.py` failed on the old code first.
+
+**Noticed, not changed**: his NVDA is 2026.3.2. `nvda-source/` and `tests/nvda_stdlib.json` are of 2026.3.1; nothing
+was read again for 2026.3.2, and VisionClaw 1.23.5 starts in it with no error of its own in NVDA's log (the engine
+session's check of 2026-12-06).
+
+**Tested**: `python tests/run_all.py`, 117 test files pass. **Not run inside NVDA**: the two corrections; they are in
+no build yet. Nothing was installed, downloaded or changed on the owner's computer; his log and folders were only read.
