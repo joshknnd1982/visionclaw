@@ -5655,13 +5655,13 @@ def otAsk(question, choices):
 	return otAnswer[0]
 
 
-def otRun(request, thing, asked, filled, answer=0, confirmOn=False, said=None):
+def otRun(request, thing, asked, filled, answer=0, confirmOn=False, said=None, words="trader"):
 	del otQuestions[:], did[:]
 	otAnswer[0] = answer
 	conf["visionClaw"]["confirmChanges"] = confirmOn
 	instance.clawAsk = otAsk
 	otTask = taskModule.Task(request)
-	registry.call(otTask, "find_thing", {"words": "trader"})  # both programs with trader in their names are found
+	registry.call(otTask, "find_thing", {"words": words})  # both programs with trader in their names are found
 	if filled is not None:
 		otTask.codeFilled = filled
 	if said is not None:
@@ -5710,6 +5710,15 @@ try:
 	worked, result = otRun("open trader", "program-space-trader-editor", "open trader", ("asked",), confirmOn=True)
 	otCase(worked and did == [otEditor] and otQuestions == ["Open Space Trader Editor, a program?"],
 		"in a recipe the usual question is as it was", otQuestions, did)
+	# In a recipe whose search found nothing with the user's own words, the model searches again with words it wrote
+	# itself: what that search found is the model's, not the user's. Found inside NVDA on 2026-12-08: "open something I
+	# can write a letter in" found nothing, the model searched for Notepad, and Notepad was opened after the usual
+	# question only, as though the request had named it.
+	worked, result = otRun("open something I can write in", "program-space-trader", "open something I can write in",
+		("asked",), answer=1)
+	otCase(worked and not did and otQuestions == [
+		"Your request does not name Space Trader; the model chose it. Open Space Trader, a program?"],
+		"a thing found by words the model wrote after a failed search is asked about", result, did, otQuestions)
 	# Called without the agent, it is as it was.
 	worked, result = otRun("anything", "program-space-trader-editor", "", None)
 	otCase(worked and did == [otEditor] and not otQuestions, "without the agent it is as it was", result, did, otQuestions)

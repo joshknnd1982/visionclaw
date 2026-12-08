@@ -241,9 +241,14 @@ Before you start: disable VisionMate in the Add-on Store, install the VisionClaw
       the date is taken from the computer's clock and written out (`nvdatools.todayText`, as on a form that is only a
       picture: December 5, 2026), the model's text is not used, and the question and the answer say so. The question
       about text the model wrote stays for everything else. See the next item.)
-- [ ] "Type today's date into the search box" on the next test build: the question begins "Today's date is taken from
+- [x] "Type today's date into the search box" on the next test build: the question begins "Today's date is taken from
       this computer's clock, not from the model." and names today's date written out; with a yes that date is typed
-      and read back. With confirmations off there is no question, and the answer says where the date is from.
+      and read back. With confirmations off there is no question, and the answer says where the date is from. (Run
+      2026-12-08 inside NVDA on 1.23.5, wikipedia.org in Chrome, confirmations on. The model wrote "October 24, 2023";
+      VisionClaw's log: "The user's words ask for today's date: December 8, 2026, from the clock; the model's text is
+      not used." The question: "Today's date is taken from this computer's clock, not from the model. Put the Search
+      Wikipedia edit field into focus mode and type "December 8, 2026" into it?" After yes the field held "December 8,
+      2026" and nothing else, as the owner heard and the read-back said. Not run: with confirmations off.)
 - [x] "What are the headings on this page?" lists them with their levels. (Owner, 0.4.0, 2026-11-17.)
 - [ ] "Take me to the heading ...": NVDA says the heading, and say all reads on from there.
 - [ ] "Go back" and "reload this page".
@@ -1440,11 +1445,22 @@ that was not run is listed as not run, with why. Models: Qwen3.5 9B for both job
       log says "run_command checks before it acts itself: held against the user's words"; no question came up; NVDA
       said the time.)
 - [ ] An NVDA command the model chose and the request does not name is asked about, whatever the settings say, in a
-      question that begins "Your request does not name the NVDA command" and ends "Run it?". (Not run inside NVDA;
-      tested with stand-ins, tests/test_nvda_stub.py.)
+      question that begins "Your request does not name the NVDA command" and ends "Run it?". (Tested with stand-ins,
+      tests/test_nvda_stub.py. Tried 2026-12-08 inside NVDA on 1.23.5 with "How much power do I have left?": no
+      question, rightly, because the plain code that finds commands found power_usage for the word "power" (a command
+      of an add-on), so the command counts as named; the model chose power consumption where the battery report was
+      likely meant, a choice among what the words found. Tried next with "run the command that says which program I'm
+      in", whose words find none of NVDA's own commands: the model chose "say where you are" (focus_info) instead and
+      answered rightly, Program claude, with no command run. The question comes only where the model searches for
+      commands with words of its own, which an everyday request rarely makes it do; left open.)
 - [ ] A program, folder or settings page the model chose and the request does not name is asked about in a question
-      that begins "Your request does not name"; a found thing the request names word for word is opened. (Not run
-      inside NVDA; tested with stand-ins.)
+      that begins "Your request does not name"; a found thing the request names word for word is opened. (Tested with
+      stand-ins. Run 2026-12-08 inside NVDA on 1.23.5 with "open something I can write a letter in": **failed**.
+      find_thing found nothing with the user's words, the model searched again with "Notepad", and the question was
+      only the usual "Open Notepad, a tool of Windows?" (VisionClaw's log). In a recipe the check took what find_thing
+      found as found by the user's words. Corrected the same day: find_thing keeps the words it searched with, and a
+      thing found by other words is held against the step's own words (computertools.thingChecked); a case failed on
+      the old code first. In no build yet; to be run again on the next build. He answered no; nothing was opened.)
 - [ ] With one model on the computer, the settings and the window of the models on this computer say "1 model", not
       "1 models". (Found 2026-12-08 inside NVDA on 1.23.5: "1 models, 6.1 GB on disk in all." Corrected the same day;
       the correction is not in a build yet and was not run inside NVDA; tests/test_models_window.py with the real

@@ -551,7 +551,10 @@ keyboard and speech alone.
       word (`computer.find`, sure) is opened whatever the model chose; a thing its words find is the user's; any other is
       the model's choice, asked about whatever the settings say in a question that begins "Your request does not name
       ...; the model chose it."; never refused. Called without the agent, it is as it was. What may be opened is still
-      only what `find_thing` found on this computer.
+      only what `find_thing` found on this computer. **In a recipe, what was found by words a model wrote is the model's**
+      (2026-12-08, found inside NVDA: "open something I can write a letter in" found nothing, the model searched for
+      Notepad, and only the usual question came): `find_thing` keeps the words it searched with (`task.thingsBy`), and
+      where they are not the step's own words the thing is held against those words and asked about as above.
     - **A window, and what is done with it, are held against the user's own words** (`window_action`, 2026-12-08;
       `computertools.windowAction`, `windowAsk`, `computer.windowsNamed`, `windowActionSaid`, `frontSaid`). In a recipe
       the step's words are the user's: the window that fits them best is used whatever the model wrote, as before; what

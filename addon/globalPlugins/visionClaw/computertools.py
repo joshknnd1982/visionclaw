@@ -808,6 +808,9 @@ def register(add, plugin, text, onMain, confirm, mustAgree, Refused, screen):
 			if any(other["id"] == item["id"] for other in found[:number]):
 				item["id"] = f"{item['id']}-{number + 1}"
 		task.things = found
+		# The words the things were found by, so that open_thing can tell whether they were the step's own words or words a
+		# model wrote after a search that found nothing (thingChecked).
+		task.thingsBy = asked
 		return computer.foundText(found)
 
 	add("find_thing",
@@ -827,8 +830,22 @@ def register(add, plugin, text, onMain, confirm, mustAgree, Refused, screen):
 		chose; a thing its words find is the user's; any other is the model's choice, and the sentence says so, for a
 		question that is asked whatever the settings say. Never refused: the user may have meant it."""
 		filled = getattr(task, "codeFilled", None)
-		if filled is None or "thing" in filled or "asked" in filled:
+		if filled is None or "thing" in filled:
 			return item, ""
+		if "asked" in filled:
+			# A recipe: "asked" is the step's own words. Where find_thing searched with those words, the model chose among
+			# what they found, as before. Where it searched with other words (a model wrote them after a search that found
+			# nothing; found inside NVDA on 2026-12-08), the thing is held against the step's words like a model's choice.
+			by = getattr(task, "thingsBy", None)
+			if by is None or by == computer.wanted(asked or ""):
+				return item, ""
+			kept, _sure = computer.find(computer.wanted(asked or ""), found)
+			if any(one is item for one in kept):
+				return item, ""
+			debuglog.log("verify", f"{item['name']} was found by words the model wrote, {by!r}, not by the user's own words: "
+				"asked about, whatever the settings say.")
+			# Translators: Said at the start of the question before something is opened that the user's request does not name. {name} is its name.
+			return item, _("Your request does not name {name}; the model chose it.").format(name=item["name"])
 		named = False
 		said = [str(getattr(task, name, "") or "") for name in ("request", "said", "original")]
 		for own in dict.fromkeys(one for one in said if one.strip()):

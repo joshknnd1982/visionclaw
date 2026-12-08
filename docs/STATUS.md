@@ -7889,3 +7889,36 @@ every sentence of the result ("1 model was added", "1 newer model needs", "1 ent
 was found ... it says so in the list", "1 more needs a newer engine", "1 more was left out"). The test in
 `tests/test_nvda_stub.py` had pinned "1 newer models need"; it now asks for one and for several, and failed on the old
 code first. In no build yet; not run inside NVDA.
+
+## Inside NVDA, 2026-12-08: the two questions "Your request does not name" (1.23.5)
+
+**"How much power do I have left?"** (the owner's paste): the model chose to run an NVDA command; `find_command` with the
+request's own words found six, among them power_limit, power_state and power_usage (commands of an add-on; they are not
+in `tests/nvda_commands.json`) and say_battery_status; the model chose power_usage ("the power consumption") and NVDA said
+"Power consumption: 71.36 W". **No question, and rightly by the rule**: the command is the user's where the plain code that
+finds commands finds it for the user's own words, and "power" found it. The choice among what the words found was not the
+best one: "left" points to the battery report. Not changed: which of the found commands fits is the model's choice by
+design; a change to how commands are ranked needs measuring first.
+
+**"open something I can write a letter in"** (the owner's paste and VisionClaw's log): `find_thing` with the user's words
+found nothing; the agent let the model fill in the search words again, it wrote "Notepad", and Notepad was found; the
+question was only the usual "Open Notepad, a tool of Windows?". He answered no, and nothing was opened. **A gap in the
+check before the step**: in a recipe (`asked` filled in by code) `thingChecked` took every found thing as found by the
+step's own words, but after a failed search the words are the model's. **Corrected**: `find_thing` keeps the words it
+searched with (`task.thingsBy`); where they are not the step's own words (`computer.wanted(asked)`), the thing is held
+against the step's words, and one they do not find is asked about whatever the settings say, in the question that begins
+"Your request does not name ...; the model chose it.". A case in `tests/test_nvda_stub.py` was run on the old
+`computertools.py` and failed there (Space Trader was opened with no question). In no build yet.
+
+**Tried next for run_command**: "run the command that says which program I'm in", whose words find none of NVDA's own
+commands (checked with `commands.find` against `tests/nvda_commands.json`). The model chose the job where_am_i
+(`focus_info`) instead, and answered "Program: claude. Window title: Claude." with no command run, which fits the request.
+So the run_command question was not seen inside NVDA: it comes only where the model searches for commands with words of
+its own (a plan it wrote itself, or a search again after one that found nothing). Left open in `docs/TESTPLAN.md`.
+
+**"type today's date into the search box"** on wikipedia.org (Chrome), the owner's paste and VisionClaw's log: **passed**.
+The model wrote "October 24, 2023" for the text; plain code took the date from the clock ("The user's words ask for today's
+date: December 8, 2026, from the clock; the model's text is not used."); the question began "Today's date is taken from this
+computer's clock, not from the model." and named December 8, 2026; after yes the field was put into focus mode, the date was
+typed, the read-back found exactly that, and the owner heard it in the field. Seen on the page: Wikipedia's language box now
+says HY (Armenian), where on 2026-12-05 it said Hausa; no request of this day chose anything in it (VisionClaw's log).
