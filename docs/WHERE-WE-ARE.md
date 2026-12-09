@@ -49,7 +49,17 @@ must never be called complete while they are open.
 Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticked), 4.2, 5.2, 5.3, 6.1 (CUDA),
 6.3 (SmallClaw bridge), 6.4 (translations, store submission).
 
-## Checked on 2026-12-08 in the evening, after 18:42 (the newest facts; where a line further down disagrees, this section wins)
+## Checked on 2026-12-09 in the afternoon (the newest facts; where a line further down disagrees, this section wins)
+
+- A session apart from the walk-through checked Gemini's advice on Qwen4 35B A3B, which the owner pasted
+  (`docs/PLAN-qwen4.md`). Not taken: its premise is wrong (every Qwen4 quant keeps the big table in its second file, and
+  the engine already reads it from the disk). Built instead: that table is not counted as memory (`catalog` `onDemand`),
+  so Qwen4's Q6_K is no longer "may not fit" on his computer; `models.json` written again. Committed and pushed; in no
+  build yet. **Open**: the plan's steps 2 to 4 (a larger `-ub` and MTP, measured first) need Qwen4 downloaded again,
+  about 35 GB, with his yes at that moment, and no other session on the graphics card.
+- The walk-through state below is unchanged by it.
+
+## Checked on 2026-12-08 in the evening, after 18:42
 
 - Git: `main` equal to `origin/main` after `d601e3e` and the commit that holds this file. `python tests/run_all.py` at
   `d601e3e`: **117 test files pass**. Installed in the owner's NVDA: still `test-2026-12-08b`. **Committed and in no build

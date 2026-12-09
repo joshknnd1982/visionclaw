@@ -294,6 +294,16 @@ keyboard and speech alone.
     left out: Qwen3.8 27B (dense, above 9B), Qwen3.8 Flash Next (177 billion parameters, not under Apache 2.0),
     Qwen3.8 2.4T A95B, Qwen AgentWorld 35B A3B (no Qwen<number> name; the owner decides), and Unsloth's MTP variants.
     Nothing of it was downloaded or run.
+  - **A part of a model's file that the engine reads from the disk as it needs it is not memory** (2026-12-09, after the
+    owner pasted Gemini's advice to take another quant of Qwen4 "to keep the table on the SSD"; `docs/PLAN-qwen4.md`).
+    The second part of each Qwen4 quant holds only its per-layer table (`per_layer_token_embd`, 20.5 billion values;
+    Unsloth's `engram/README.md`), the same file in UD-IQ4_XS, UD-Q4_K_M and UD-Q4_K_XL; the engine's `--lazy-mode auto`
+    (its default) reads its rows from the disk on demand. So that part is `onDemand` in the catalog (`catalog._file`,
+    `_inMemory`), and `memoryGb` leaves it out, also for the other quant (`_inQuant`): Q4_K_M 23.9 GB, Q6_K 29.1 GB, where
+    the whole files counted said 34.6 and 49.3 and called Q6_K "may not fit" on the owner's computer. Gemini's quant advice
+    was not taken: it rests on a wrong premise. Two options that may make Qwen4 faster without making it worse, a larger
+    `-ub` for a shared mixture of experts and MTP (`--spec-type draft-mtp`, the layer built into every Qwen4 quant), are in
+    the plan and **not used until measured** on this computer, which needs Qwen4 downloaded again with the owner's yes.
 - **The engine is llama.cpp's server, kept up to date only when the user asks, tested before it is used, and in sync
   with everything that reads it** (`claw/engines.py`, `claw/ffmpeg.py`, `engineupdate.py`; the ninth and tenth
   exceptions under "Local only"). What follows from the owner's words of 2026-11-23:

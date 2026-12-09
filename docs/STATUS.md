@@ -8042,3 +8042,44 @@ The help says it under "Managing the add-ons VisionClaw wrote".
 **Tested**: two cases in `tests/test_nvda_stub.py`, run on the old code in a frozen copy, where the first failed (the
 model's choice, fixes_beta_example, was removed instead of the one the words name). Not run inside NVDA, and with no real
 model.
+
+## Qwen4 35B A3B: Gemini's advice checked; the table read from the disk is not counted as memory (2026-12-09)
+
+The owner pasted an answer by Gemini on running Qwen4 35B A3B on his computer and asked: check it, plan a better way
+without making the model worse where there is one, else build the suggestion, else stop. The plan, with every claim
+checked and where it was read, is `docs/PLAN-qwen4.md`.
+
+**Read that day** (reading only): the help of the engine that comes with VisionClaw (llama.cpp b13030, `--lazy-mode`,
+`--load-mode`, `--spec-type`, `--ple`, `-ub`, `--op-offload`); Hugging Face's API for `unsloth/Qwen4-35B-A3B-GGUF`
+(files, sizes, SHA-256, commits); Unsloth's `engram/README.md` and `MTP/README.md` there (revision 3260a77d, 2026-12-09);
+VisionClaw's own log (the engine's log holds only the last run, of the 9B: nothing of Qwen4's memory was in it).
+
+**What was found.** The second file of every Qwen4 quant holds only the per-layer table (`per_layer_token_embd`, 128 by
+160,003,584 values, 20.5 billion); UD-IQ4_XS, UD-Q4_K_M and UD-Q4_K_XL have that file byte for byte the same
+(SHA-256 419b9385...); the engine's `--lazy-mode auto`, its default and VisionClaw's, reads its rows from the disk as it
+needs them. So Gemini's advice, another quant so that the table stays on the SSD, rests on a wrong premise and was not
+taken; IQ4_XS would be a little worse for nothing. Thinking off for small questions and the placement by `--fit` were
+already so. Unsloth replaced the built-in MTP layer of every quant on 7 December (the first part has another SHA-256,
+the same size); VisionClaw's pin is the revision of 4 December, which also has one.
+
+**Built** (`claw/catalog.py`): a part of a model's file that the engine reads from the disk as it needs it is marked
+`onDemand` (`_file`), and the memory figures leave it out (`_inMemory`, in `_inQuant` and `_abliterated`); `checkEntry`
+keeps the mark. Qwen4's entries: Q4_K_M 23.9 GB (was 34.6), used for coding 23.0 (33.8), Q6_K 29.1 (49.3), Q6_K used for
+coding 28.2 (48.5). `models.json` written again. README.md's sentence on its memory and the help page with it.
+
+| What | How | Result |
+|---|---|---|
+| What the models window says on a computer like the owner's (31.3 GB, RTX 5060 Laptop of 8 GB, SSD), plain code | before: Q6_K "may not fit this computer's memory: if it starts, far slower than speech", asked about as heavy; after: "here about 7 to 19 words a second, a guess, about 5 to 31 seconds before the first word of a long request", not heavy. Q4_K_M as before, "about 16 words a second, measured" | as planned |
+| `tests/test_moremodels.py` | the second part of each quant marked, no other model's file marked, the four figures, Q6_K fits the owner's computer, Q4_K_M fits 24 GB with a card of 6 GB and not 16 GB with a card of 8 GB; it failed on the old code first | passes |
+| The new `models.json` read by the catalog code of 1.23.3 and 1.23.5, unpacked from git into a scratch folder | 1.23.3 adds the four Qwen4 entries with the new figures and refuses none; it drops the mark without a word. 1.23.5 has them built in and adds none, as before | as written |
+| `python tests/run_all.py` | 117 test files | all pass |
+
+**Not done, and why** (the plan's steps 2 to 4): a larger `-ub` for a mixture of experts shared between the card and the
+processor (the slow part here is reading a long request, about 11 s) and MTP speculative decoding (`--spec-type
+draft-mtp`, lossless by design; Unsloth measured 1.31 to 1.63 times as fast on a data-centre card) are not used, because
+nothing is used before it is measured here, and Qwen4 is no longer on this computer (removed on 2026-12-08): measuring
+needs it downloaded again, about 35 GB, with the owner's yes. Nothing was downloaded and no engine was started this day.
+**What the change does not reach**: the build installed in the owner's NVDA (`test-2026-12-08b`) has the old figures
+until the next build; a VisionClaw 1.23.3 or 1.23.4 gets the new ones through "Look for newer models". Loading time and the
+speed guess still count the whole file; on the owner's computer the measured figures are used for Q4_K_M. Not run inside
+NVDA.

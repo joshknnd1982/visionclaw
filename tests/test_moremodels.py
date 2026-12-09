@@ -93,7 +93,15 @@ for entry in (four4, six4, coder4, coderSix4):
 	assert catalog.isMoe(entry) and not catalog.suggestable(entry) and entry["thinking"], entry["id"]
 	assert entry["totalB"] == 56.4 and entry["activeB"] == 3.0 and "found" not in entry and "family" not in entry
 	assert catalog.quantOf(entry) == ("Q6_K" if entry["id"].endswith("q6k") else "Q4_K_M")
-assert 33 < coder4["memoryGb"] < four4["memoryGb"] < 36 and 48 < coderSix4["memoryGb"] < six4["memoryGb"] < 51
+# The second part of each quant holds only the per-layer table (per_layer_token_embd, 20.5 billion values; Unsloth's
+# engram/README.md, read on 2026-12-09), which the engine reads from the disk as it needs it (--lazy-mode auto, "read the
+# rows of such tensors from disk on demand instead of keeping them resident", in the help of b13030 the same day). It is
+# marked so, and the memory figure leaves it out: the first part, the projector and about 1 GB more. Counted whole, the
+# Q6_K was 49.3 GB and said not to fit a computer like the owner's (docs/PLAN-qwen4.md).
+for entry in (four4, six4, coder4, coderSix4):
+	assert [bool(f.get("onDemand")) for f in entry["files"] if f["kind"] == "model"] == [False, True], entry["id"]
+assert (coder4["memoryGb"], four4["memoryGb"], coderSix4["memoryGb"], six4["memoryGb"]) == (23.0, 23.9, 28.2, 29.1)
+assert not [e["id"] for e in catalog.CATALOG if not e["id"].startswith("qwen4-") and any(f.get("onDemand") for f in e["files"])]
 assert four4["memoryGb"] <= 64 and six4["memoryGb"] <= 64
 names4 = [catalog.modelName(e) for e in catalog.models(catalog.CATALOG)]
 assert names4.index("Qwen4 35B A3B") == names4.index("Qwen3.6 35B A3B abliterated") + 1, names4
@@ -461,6 +469,12 @@ fit = fitcheck.check(nine, OWNER, catalog.entrySize(nine))
 assert not fit.heavy and fit.memoryOk and fit.diskOk and fit.words[0] > fitcheck.SPEECH_WORDS
 assert fitcheck.label(fit).startswith("here about ") and fitcheck.label(fit).endswith(" words a second, a guess")
 assert not fitcheck.check(moe35, OWNER, catalog.entrySize(moe35)).heavy
+# Qwen4 35B A3B keeps only its first part in memory, the table being read from the disk: its Q6_K (about 29 GB) fits a
+# computer like the owner's, and its Q4_K_M one of 24 GB with a card of 6 GB; neither of 16 GB with a card of 8 GB.
+sixFit = fitcheck.check(six4, OWNER, 0)
+assert sixFit.memoryOk and not fitcheck.label(sixFit).startswith("may not fit"), fitcheck.label(sixFit)
+assert fitcheck.memoryOk(four4, fitcheck.machine(24, [D("V0", "Card", 6144, 6000, True)]))
+assert fitcheck.memoryOk(four4, fitcheck.machine(16, [D("V0", "Card", 8151, 7500, True)])) is False
 # Too heavy: not in the memory, slower than speech, or minutes of loading from a hard disk.
 small = fitcheck.check(moe35, SMALL, catalog.entrySize(moe35))
 assert small.heavy and small.memoryOk is False

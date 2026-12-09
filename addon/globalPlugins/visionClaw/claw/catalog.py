@@ -28,10 +28,20 @@ VISION, CODER = "vision", "coder"
 _HF = "https://huggingface.co/{repo}/resolve/{rev}/{name}"
 
 
-def _file(repo, rev, name, size, sha256, kind="model", folder=""):
-	"""A file of a model: stored on the disk under its own name, read from its folder of the repository, if it has one."""
+def _file(repo, rev, name, size, sha256, kind="model", folder="", onDemand=False):
+	"""A file of a model: stored on the disk under its own name, read from its folder of the repository, if it has one.
+	onDemand: a part that holds only a table the engine reads from the disk as it needs it, never kept in memory."""
 	path = f"{folder}/{name}" if folder else name
-	return {"kind": kind, "name": name, "size": size, "sha256": sha256, "url": _HF.format(repo=repo, rev=rev, name=path)}
+	found = {"kind": kind, "name": name, "size": size, "sha256": sha256, "url": _HF.format(repo=repo, rev=rev, name=path)}
+	if onDemand:
+		found["onDemand"] = True
+	return found
+
+
+def _inMemory(files, kind=None):
+	"""The bytes of these files that stay in memory while the model runs: a part read from the disk as it is needed
+	(onDemand) is left out."""
+	return sum(f["size"] for f in files if not f.get("onDemand") and (kind is None or f["kind"] == kind))
 
 
 _Q35_08B = ("unsloth/Qwen3.5-0.8B-GGUF", "6ab461498e2023f6e3c1baea90a8f0fe38ab64d0")
@@ -176,18 +186,24 @@ _ADDED.update({
 # mradermacher no conversion of one that day (mradermacher's other uncensored versions are not huihui-ai's; another source
 # needs the owner's yes). Not measured with VisionClaw, so never suggested (SUGGESTED_MOE). The engine that comes with
 # VisionClaw since 1.23.3, llama.cpp b13030, names qwen4exp in its llama.dll (read the same day).
+# The second part of each quant holds only the model's per-layer table (per_layer_token_embd, 128 by 160,003,584 values;
+# Unsloth's engram/README.md in that repository, read on 2026-12-09; UD-IQ4_XS, UD-Q4_K_M and UD-Q4_K_XL share that part
+# byte for byte). The engine reads its rows from the disk as it needs them and does not keep it in memory: --lazy-mode,
+# whose default "auto" does so for every tensor over 4 GiB, read in the help of b13030 the same day; turned off on the
+# owner's computer on 2026-12-06, the first answer took 53.9 s (docs/STATUS.md). So that part is onDemand, and the memory
+# figures leave it out (docs/PLAN-qwen4.md).
 _QWEN4_35B = ("unsloth/Qwen4-35B-A3B-GGUF", "85a51187d937d87d799be9a10fa30732ee31432c")  # qwen4exp, 56376690560 parameters
 _QWEN4_35B_Q4 = [
 	_file(*_QWEN4_35B, "Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf", 23664328800,
 		"e726deb276e49404c7f4c9f9b095755f658504fc7a2debd81c23f50be45f7d76", folder="UD-Q4_K_M"),
 	_file(*_QWEN4_35B, "Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf", 11520258240,
-		"419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4", folder="UD-Q4_K_M"),
+		"419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4", folder="UD-Q4_K_M", onDemand=True),
 ]
 _QWEN4_35B_Q6 = [
 	_file(*_QWEN4_35B, "Qwen4-35B-A3B-UD-Q6_K-00001-of-00002.gguf", 29186981984,
 		"51a62faf719e54096d462a20aa7cb8061213bc5a875c6ba59697461ad3cf52f4", folder="UD-Q6_K"),
 	_file(*_QWEN4_35B, "Qwen4-35B-A3B-UD-Q6_K-00002-of-00002.gguf", 21760487616,
-		"537fac733dd303202d4d13e517fd27eb0726b4e6452a45ae6540fa5db067ba0e", folder="UD-Q6_K"),
+		"537fac733dd303202d4d13e517fd27eb0726b4e6452a45ae6540fa5db067ba0e", folder="UD-Q6_K", onDemand=True),
 ]
 _QWEN4_35B_PROJECTOR = _file(*_QWEN4_35B, "mmproj-F16.gguf", 899283200,
 	"3805de49141d2695d7d399ec67766b9f9d9b5f7b00050c1f3e78b3793be77ac6", "mmproj")
@@ -334,10 +350,11 @@ _Q4_ENTRIES = [
 		"files": [_moeFile("qwen3.6-35b-a3b", 1), _moeFile("qwen3.6-35b-a3b", 3, "mmproj")],
 	},
 	# Qwen4 35B A3B: two parts for each quant. totalB is what its file holds in all (56.4 billion), not the 35 of its name;
-	# memoryGb as for the others: the files and about 1 GB more, a rough figure, not measured.
+	# memoryGb as for the others, what stays in memory and about 1 GB more, a rough figure, not measured: the first part
+	# and the projector, not the second part, which the engine reads from the disk as it needs it (onDemand).
 	{
 		"id": "qwen4-35b-a3b", "quant": Q4, "dir": "qwen4-35b-a3b", "role": VISION, "name": "Qwen4 35B A3B",
-		"small": False, "moe": True, "activeB": 3.0, "totalB": 56.4, "thinking": True, "memoryGb": 34.6,
+		"small": False, "moe": True, "activeB": 3.0, "totalB": 56.4, "thinking": True, "memoryGb": 23.9,
 		"maxContext": 16384, "licence": "Apache 2.0", "source": _QWEN4_35B[0],
 		"files": _QWEN4_35B_Q4 + [_QWEN4_35B_PROJECTOR],
 	},
@@ -430,7 +447,7 @@ _Q4_ENTRIES = [
 	{
 		"id": "qwen4-35b-a3b-coder", "quant": Q4, "dir": "qwen4-35b-a3b", "role": CODER,
 		"name": "Qwen4 35B A3B, used for coding", "small": False, "moe": True, "activeB": 3.0, "totalB": 56.4,
-		"thinking": True, "memoryGb": 33.8, "maxContext": 32768, "licence": "Apache 2.0",
+		"thinking": True, "memoryGb": 23.0, "maxContext": 32768, "licence": "Apache 2.0",
 		"source": _QWEN4_35B[0], "files": list(_QWEN4_35B_Q4),
 	},
 	# Gemma 4 used for coding: the same files as the entries that see pictures, without the projector. memoryGb: the file and
@@ -458,11 +475,11 @@ def _inQuant(entry, quant, modelFile):
 	"""The entry of a model in another quant: the same folder and projector, another weights file (or every part of one,
 	as a list), more memory."""
 	new = list(modelFile) if isinstance(modelFile, (list, tuple)) else [modelFile]
-	old = sum(f["size"] for f in entry["files"] if f["kind"] == "model")
+	old = _inMemory(entry["files"], "model")
 	head, sep, tail = entry["name"].partition(", ")
 	return dict(
 		entry, id=f"{entry['id']}-{quant.replace('_', '').lower()[:3]}", quant=quant, name=f"{head} {quant}{sep}{tail}",
-		memoryGb=round(entry["memoryGb"] + (sum(f["size"] for f in new) - old) / 2 ** 30 + 0.05, 1),
+		memoryGb=round(entry["memoryGb"] + (_inMemory(new) - old) / 2 ** 30 + 0.05, 1),
 		files=new + [f for f in entry["files"] if f["kind"] != "model"])
 
 
@@ -478,7 +495,7 @@ def _abliterated(entry):
 	ident = entry["id"]
 	ident = f"{ident[:-6]}-abliterated-coder" if ident.endswith("-coder") else f"{ident}-abliterated"
 	head, sep, tail = entry["name"].partition(", ")
-	grown = (sum(f["size"] for f in files) - sum(f["size"] for f in entry["files"])) / 2 ** 30
+	grown = (_inMemory(files) - _inMemory(entry["files"])) / 2 ** 30
 	return dict(entry, id=ident, dir=key, name=f"{head} abliterated{sep}{tail}", abliterated=True,
 		source=_ADDED[key][0][0], memoryGb=round(entry["memoryGb"] + grown, 1), files=files)
 
@@ -773,6 +790,8 @@ def checkEntry(raw):
 		_need(found is not None, "a file's address is not a pinned Hugging Face address")
 		_need(f"{found.group(1)}/{found.group(2)}" == source and found.group(4) == fileName, "a file's address does not fit the entry")
 		clean.append({"kind": f["kind"], "name": fileName, "size": size, "sha256": sha, "url": url})
+		if f.get("onDemand") is True and f["kind"] == "model":
+			clean[-1]["onDemand"] = True
 	kinds = [f["kind"] for f in clean]
 	_need(_wholeModel([f["name"] for f in clean if f["kind"] == "model"]),
 		"the model must be one file, or all the parts of one model, in order")
