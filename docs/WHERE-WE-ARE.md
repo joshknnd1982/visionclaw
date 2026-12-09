@@ -49,7 +49,27 @@ must never be called complete while they are open.
 Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticked), 4.2, 5.2, 5.3, 6.1 (CUDA),
 6.3 (SmallClaw bridge), 6.4 (translations, store submission).
 
-## Checked on 2026-12-08 at about 18:40 (the newest facts; where a line further down disagrees, this section wins)
+## Checked on 2026-12-08 in the evening, after 18:42 (the newest facts; where a line further down disagrees, this section wins)
+
+- Git: `main` equal to `origin/main` after `d601e3e` and the commit that holds this file. `python tests/run_all.py` at
+  `d601e3e`: **117 test files pass**. Installed in the owner's NVDA: still `test-2026-12-08b`. **Committed and in no build
+  yet**: the edit keys and `remove_helper`'s check below. The next test build holds them; ask the owner before building
+  and before installing.
+- **`open_thing` passed inside NVDA on `-08b`** (18:42): "Your request does not name Notepad; the model chose it. Open
+  Notepad, a tool of Windows?"; he answered no; nothing opened. Ticked in `docs/TESTPLAN.md`.
+- **Edit keys, the owner's yes "Yes, build and measure"**: "copy this", "cut that", "paste it", "undo", "redo it",
+  "save this", "select all" get their key from `claw/knowledge/windows-keyboard.md` by plain code (`shapes.editKeysSaid`,
+  `verify.keyFor`); anything more stays the model's. Measured (`docs/STATUS.md`, "Everyday edit words given their key by
+  plain code"): 32 of 32, held out 13 of 24 (no wrong key; now spent), the real 9B 4 to 5 of 8 on the processor alone,
+  since NVDA's own engine held the graphics card. **To run on the next build**: Notepad, a line selected, "copy this":
+  the usual question "Press control+c in the program?" with nothing before it.
+- **`remove_helper` declares its check before the step**; **7 tools are left on `NOT_YET`**: `add_fix`, `add_skill`,
+  `create_addon`, `create_helper`, `manage_skill`, `name_control`, `ps_keep`.
+- **Asked of the owner and not reported yet**: the click-test page (`tests/pages/click-test.html`, "click the quiet
+  button", "click the mouse only button"). Then the models window (NVDA+Alt+M): "1 model", the Gemma models' labels, the
+  Qwen4 35B A3B line.
+
+## Checked on 2026-12-08 at about 18:40 (older than the section above; where they disagree, the section above wins)
 
 - Git: `main` equal to `origin/main` after this session's last commit, which holds this file. Commits of this session,
   all pushed: `b494f2e` (`switch_driver` declares its check before the step; `open_thing` checks a thing code filled in)
