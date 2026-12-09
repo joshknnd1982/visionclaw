@@ -2346,6 +2346,31 @@ assert kept["fixes_my_site_com"] == {"site": "my-site.com"}
 for name in kept:
 	registry.call(task, "remove_helper", {"name": name})
 
+# Checked before the step (the owner's rule of 2026-12-05; 2026-12-08): what is removed is held against the user's own words
+# and what VisionClaw made. The request names one add-on and the model wrote another: the one the words name is removed,
+# with no question about the model's choice. On the code before it, the model's choice was removed. Questions are off here.
+for site in ("alpha.example", "beta.example"):
+	place = accesstools.Inspection("page", fixes.scopeOf(site=site), [], None, None, "", None)
+	accesstools.install(instance, task, place, [dict(fix) for fix in aFix])
+conf["visionClaw"]["confirmChanges"] = False
+questions = []
+instance.clawAsk = lambda question, choices: questions.append(question) or 0
+rhTask = taskModule.Task("remove the add-on fixes_alpha_example")
+rhTask.codeFilled = ()
+worked, result = registry.call(rhTask, "remove_helper", {"name": "fixes_beta_example"})
+assert worked and result == "Removed fixes_alpha_example." and questions == [], (result, questions)
+assert instance.helpers.store.source("fixes_alpha_example") is None and instance.helpers.store.source("fixes_beta_example")
+# A request that names none: the model's choice is asked about whatever the settings say, and the question says so. On the
+# code before it, it was removed with no question at all, since questions are off. Code filling the name in (one thing
+# listed) is no sign that the words name it.
+rhTask = taskModule.Task("remove the add-on you made for me")
+rhTask.codeFilled = ("name",)
+worked, result = registry.call(rhTask, "remove_helper", {"name": "fixes_beta_example"})
+assert worked and result == "Removed fixes_beta_example.", result
+assert questions == ["Your request does not name fixes_beta_example; the model chose it. Remove fixes_beta_example?"], questions
+# Called without the agent (nothing says which fields code filled in), it is as it was.
+assert registry.call(task, "remove_helper", {"name": "fixes_nothing_here"})[0] is False
+
 # Removing the add-on removes the fixes; nothing of them is left running.
 conf["visionClaw"]["confirmChanges"] = False
 worked, result = registry.call(task, "remove_helper", {"name": "fixes_example_feed_com"})

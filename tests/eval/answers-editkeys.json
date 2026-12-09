@@ -1,0 +1,13 @@
+{
+ "about": "Everyday edit words with the real model: which keys the request ends up pressing. Written on 2026-12-08 before any code for it existed, in a blind person's casual words. Scored with tests/eval_answers.py (VC_SET=answers-editkeys), which carries every step out with the stand-ins of tests/live_orchestrator.py; their press_keys says \"Pressed {keys}.\". says: the key that must have been pressed; never: keys that must not. Only requests whose job is press_keys are here; how routing chooses the job is measured by the routing sets. Never take a request of it into known.json, a pattern's test or a note.",
+ "requests": [
+  {"request": "copy this", "says": [["control+c"]], "never": ["alt+shift"]},
+  {"request": "paste it here", "says": [["control+v"]]},
+  {"request": "cut that", "says": [["control+x"]]},
+  {"request": "undo that please", "says": [["control+z"]]},
+  {"request": "redo", "says": [["control+y"]]},
+  {"request": "select all", "says": [["control+a"]]},
+  {"request": "save this", "says": [["control+s"]], "never": ["control+shift+s"]},
+  {"request": "copy what I selected", "says": [["control+c"]]}
+ ]
+}

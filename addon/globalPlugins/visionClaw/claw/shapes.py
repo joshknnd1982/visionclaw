@@ -10,9 +10,11 @@
 # question with a line of what was looked up instead of with a sentence of the model's own.
 # No NVDA dependencies.
 
+import os
 import re
 
 from . import task as taskModule
+from . import verify
 from .memory import _COMMON, _WORD, stem, words
 
 IDS, NAMES, VALUE, FIELDS = "ids", "names", "value", "fields"
@@ -240,12 +242,57 @@ _ONE_KEY = re.compile(
 	r"(?:up|down|left|right)arrow|page(?:up|down)|capslock|nvda|control|alt|shift|windows)$", re.IGNORECASE)
 
 
+# Everyday edit words as keys (the owner's yes of 2026-12-08, after Qwen3.5 9B chose alt+shift+a for "copy this" in
+# Notepad). Plain code reads the deed and what it is done to; the key is read from the notes on Windows' own keys
+# (claw/knowledge/windows-keyboard.md, verify.keyFor), never written here. Only a request that is the deed alone, with
+# one of the few words of _EDIT_WHAT: anything more ("copy this file to Documents", "save as", "copy the link") is left
+# to the model, whose key is then held against the words and the notes as before (verify.unsaidKeys).
+_EDIT = re.compile(r"^(?P<deed>copy|cut|paste|undo|redo|save|select)(?:\s+(?P<what>.+))?$")
+_EDIT_LEAD = re.compile(r"^(?:(?:please|can you|could you|would you|will you)\s+)+")
+_EDIT_TAIL = re.compile(r"(?:\s+(?:please|for me|now|right now))+$")
+_THIS = ("", "this", "it", "that")
+_EDIT_WHAT = {
+	"copy": _THIS + ("the selection", "the selected text"),
+	"cut": _THIS + ("the selection", "the selected text"),
+	"paste": _THIS + ("here", "it here", "this here", "that here"),
+	"undo": _THIS + ("my last change", "the last change"),
+	"redo": _THIS,
+	"save": _THIS + ("the document",),
+	"select": ("all", "everything"),
+}
+_keyNotes = []
+
+
+def _windowsKeyNotes():
+	"""The notes on Windows' own keys as text, read once; "" where they cannot be read."""
+	if not _keyNotes:
+		try:
+			with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "knowledge", "windows-keyboard.md"),
+					encoding="utf-8") as notes:
+				_keyNotes.append(notes.read())
+		except OSError:
+			_keyNotes.append("")
+	return _keyNotes[0]
+
+
+def editKeysSaid(part, notes=None):
+	"""The key of an everyday edit word ("copy this", "undo that", "select all"), from the notes on Windows' own keys, as
+	press_keys takes it; None where the words are more than such a word or the notes give no one key for it."""
+	text = re.sub(r"[.!?]+$", "", " ".join(str(part or "").lower().split())).strip()
+	text = _EDIT_TAIL.sub("", _EDIT_LEAD.sub("", text)).strip()
+	found = _EDIT.match(text)
+	if not found or (found.group("what") or "") not in _EDIT_WHAT[found.group("deed")]:
+		return None
+	return verify.keyFor(found.group("deed"), _windowsKeyNotes() if notes is None else notes) or None
+
+
 def keysSaid(part):
-	"""The keys the user's words name after "press", as NVDA names them and joined as press_keys takes them ("alt+e, p"),
-	or None where the words are anything but keys ("press the Save button", "copy this")."""
+	"""The keys the user's words name after "press", as NVDA names them and joined as press_keys takes them ("alt+e, p");
+	for an everyday edit word alone ("copy this"), the key the notes on Windows' own keys give for it (editKeysSaid); or
+	None where the words are anything else ("press the Save button", "copy this file to Documents")."""
 	found = _PRESS.match(" ".join(str(part or "").split()))
 	if not found:
-		return None
+		return editKeysSaid(part)
 	pieces = [piece for piece in _PRESS_JOIN.split(found.group("keys")) if piece.strip()]
 	keys = []
 	for piece in pieces:

@@ -3659,9 +3659,41 @@ def build(plugin):
 		or "VisionClaw has not made any helpers or add-ons yet.", looks=True,
 		title="Listing what VisionClaw made", tell=VERBATIM)
 
+	def helperChosen(task, name):
+		"""Checked before the step (the owner's rule of 2026-12-05): the helper or add-on to remove is a field a model fills
+		in, so it is held against the user's own words and what VisionClaw made. Gives (the name to remove, a sentence for
+		the question or ""). Nothing says which fields code filled in (a tool called without the agent): as before. The one
+		thing made that the request names (an add-on by its name, a helper by its key or its item, as whole words) is
+		removed whatever the model wrote; one the request does not name is the model's choice, and the sentence says so,
+		for a question that is asked whatever the settings say. A name code filled in is checked the same way: where one
+		thing was listed, code fills it in whether or not the words name it. Never refused: "remove the add-on you made
+		yesterday" names none and leaves the choice to the model."""
+		if getattr(task, "codeFilled", None) is None:
+			return name, ""
+		made = onMain(plugin.helpers.madeNames) or []
+		named = set(mentioned(saidBy(task), [{"name": spoken} for spoken, _target in made]))
+		targets = list(dict.fromkeys(target for spoken, target in made if match.plain(spoken) in named))
+		if len(targets) == 1:
+			if match.plain(targets[0]) != match.plain(name):
+				debuglog.log("verify", f"The user's words name {targets[0]}; the model wrote {name!r}. The one the words name is removed.")
+			return targets[0], ""
+		chosen = [target for spoken, target in made if match.plain(name) in (match.plain(spoken), match.plain(target))]
+		if chosen and chosen[0] in targets:
+			return chosen[0], ""
+		shown = chosen[0] if chosen else name
+		debuglog.log("verify", f"The user's own words do not name {shown}: asked about, whatever the settings say.")
+		# Translators: Said at the start of the question before VisionClaw removes a helper or add-on that the user's request does not name. {name} is its name or key.
+		return shown, _("Your request does not name {name}; the model chose it.").format(name=shown)
+
 	def removeHelper(task, name):
+		# Before the step: the helper or add-on a model chose is held against the user's own words (helperChosen).
+		name, note = helperChosen(task, name)
 		# Translators: Asked before VisionClaw removes a helper or add-on it made.
-		confirm(_("Remove {name}?").format(name=name))
+		question = _("Remove {name}?").format(name=name)
+		if note:
+			mustAgree(f"{note} {question}")
+		else:
+			confirm(question)
 		if not onMain(plugin.helpers.remove, name):
 			raise ToolError(f"Nothing called \"{name}\" was found. Use a name or key from list_helpers.")
 		# Looked at again: the add-on's files and the file of helpers are read from the disk.
@@ -3672,7 +3704,8 @@ def build(plugin):
 
 	add("remove_helper", "remove an app helper hotkey or an add-on that VisionClaw made", removeHelper,
 		{"name": text("the add-on's name or the helper's key, from list_helpers", maxLength=60)},
-		changes=True, before="list_helpers", title="Removing it", readback=FILE)
+		# Before the step: what is removed is held against the user's own words (helperChosen).
+		changes=True, before="list_helpers", title="Removing it", readback=FILE, precheck=WORDS)
 
 	add("repair_addon",
 		"have the models debug and correct an add-on VisionClaw wrote that fails or does the wrong thing",

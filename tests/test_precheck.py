@@ -51,7 +51,6 @@ NOT_YET = {
 	"manage_skill": "the skill a model chose, against the user's words and the skills there are",
 	"name_control": "the name a model wrote for the control, against the user's words",
 	"ps_keep": "the name a model wrote for the kept script, against the user's words",
-	"remove_helper": "the helper or add-on a model chose, against the user's words and what there is",
 }
 
 

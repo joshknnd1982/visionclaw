@@ -481,7 +481,7 @@ keyboard and speech alone.
     with a case that fails on the old code. **Never add a tool to `NOT_YET`**: a new tool declares its check from the
     start; and never declare a kind for a tool that does not check in every branch. Declared so far: `type_text`,
     `fill_field` and `press_keys` (`PLACE`), `click_item`, `set_setting`, `run_command`, `open_thing`, `window_action`,
-    `drag_item`, `work_control` and `switch_driver` (`WORDS`); 8 are on `NOT_YET`.
+    `drag_item`, `work_control`, `switch_driver` and `remove_helper` (`WORDS`); 7 are on `NOT_YET`.
     What their
     checks hold:
     - **The user's own words are the user's request, never what a model wrote** (`nvdatools.ownWords`, `modelWrote`): in a
@@ -518,7 +518,16 @@ keyboard and speech alone.
       done with a key. The one leniency: where the notes on Windows' own keys (`claw/knowledge/windows-keyboard.md`) say
       of that very key that it does what the request asks ("Control+C copies"; only the key's own verb is compared, and
       weak verbs and words for pressing tie nothing), the model's choice was checked against a source and the usual
-      question stands. **A key with the NVDA key is never pressed into a program** (`verify.nvdaKey`, `NVDA_KEY`):
+      question stands. **An everyday edit word alone is given its key by plain code from those notes** (the owner's yes of
+      2026-12-08, after Qwen3.5 9B chose alt+shift+a for "copy this" in Notepad; `shapes.editKeysSaid`, `verify.keyFor`):
+      copy, cut, paste, undo, redo, save and select all, with only the few words of `shapes._EDIT_WHAT` ("this", "it",
+      "that", "here"); the key is read from the notes, never written in the code, and of two that the notes give, only one
+      of modifiers and a letter, which every keyboard has (Control+C, not Control+Insert). Anything more ("save as", "copy
+      this file to Documents", "copy the link") stays the model's. Measured on 2026-12-08: `tests/eval/editkeys.json` 32 of
+      32, `editkeys-held.json` (held out, now spent) 13 of 24 at its first run with no wrong key given, the 11 misses left
+      to the model as before; with the real 9B on `answers-editkeys.json`, written first, 4 to 5 of 8 ("copy this" from
+      control+shift+v to control+c), on the processor alone; no request of the other 1,604 of the evaluation sets reaches
+      it. **A key with the NVDA key is never pressed into a program** (`verify.nvdaKey`, `NVDA_KEY`):
       NVDA's own `send` injects the keys while NVDA ignores what it injects (keyboardHandler.py, release-2026.3.1), so
       the program would get Insert and a letter; the command is run by `run_command`. **Enter or Space as the first key
       on a button, link or menu item that buys** (`verify.pressedByKeys`, `shopping.isPurchase`) goes through
@@ -591,6 +600,12 @@ keyboard and speech alone.
       said to be the model's in the question, which was always asked ("Your request does not name the synthesizer ...;
       the model chose it."); never refused, because "a different synthesizer" leaves the choice to the model. The refusal
       of a switch that would leave neither speech nor braille still comes first. Called without the agent, it is as it was.
+    - **What is removed of what VisionClaw made is held against the user's own words** (`remove_helper`, 2026-12-08;
+      `nvdatools.helperChosen`, `helpers.madeNames`). Where the agent ran, the one thing made that the request names (an
+      add-on by its name, an app helper by its key or the item it works, as whole words) is removed whatever the model
+      wrote; one the request does not name is asked about whatever the settings say ("Your request does not name ...; the
+      model chose it."), also where code filled the name in because one thing was listed; never refused. Called without
+      the agent, it is as it was.
     Until a tool comes off `NOT_YET`, the rule "Where VisionClaw acts is read from the running NVDA and checked right
     before it acts" says which tools check first. Tested with plain Python and stand-ins; not run inside NVDA.
   - **A field that already holds text is asked about every time, and the read-back of a field is exact**

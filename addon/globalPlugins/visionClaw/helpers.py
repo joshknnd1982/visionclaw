@@ -456,6 +456,22 @@ class Helpers:
 			lines.append(f"Add-on {meta['name']} ({state}): {meta.get('purpose', '')}.{keyText}")
 		return "\n".join(lines)
 
+	def madeNames(self):
+		"""What VisionClaw made, as the words a user names it by, each with the name remove takes: an add-on by its name,
+		an app helper by its key and by the item it works. For the check before a removal (nvdatools.helperChosen)."""
+		made = []
+		for bindings in self._bindings.values():
+			for binding in bindings.values():
+				key = str(binding.get("key", "") or "")
+				if not key:
+					continue
+				made.append((key, key))
+				if binding.get("item"):
+					made.append((str(binding["item"]), key))
+		for meta in self.store.list():
+			made.append((meta["name"], meta["name"]))
+		return made
+
 	def remove(self, name):
 		"""Remove an add-on by name, or an app helper by its key. Main thread. Returns whether one was found."""
 		ident = microaddons.slug(name)

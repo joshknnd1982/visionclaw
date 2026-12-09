@@ -424,6 +424,23 @@ def keyInNotes(words, name, notes):
 	return False
 
 
+_NOTE_KEY = re.compile(r"(?<![\w+])((?:Control|Alt|Shift|Windows)(?:\+[A-Za-z0-9]+)+)(?![\w+])")
+
+
+def keyFor(deed, notes):
+	"""The key the notes on Windows' own keys give for a deed ("Control+C copies" for copy), as press_keys takes it
+	("control+c"); "" where they give none, or more than one that every keyboard has. Of the keys the notes give for
+	it, only those of modifiers and one letter count, since every keyboard has them (Control+Insert also copies, and
+	Insert may be missing)."""
+	keys = set()
+	for found in _NOTE_KEY.finditer(notes or ""):
+		verb = _NOTE_VERB.match(notes, found.end())
+		if verb and _deed(verb.group(1)) == deed:
+			keys.add(found.group(1).lower())
+	lettered = sorted(key for key in keys if len(key.rsplit("+", 1)[-1]) == 1 and key.rsplit("+", 1)[-1].isalpha())
+	return lettered[0] if len(lettered) == 1 else ""
+
+
 def unsaidKeys(words, names, notes=""):
 	"""The keys a model wrote that the user's own words do not name and the notes on Windows' keys do not tie to what the
 	words ask, as they were written. [] where every key is the user's or was checked against the notes."""

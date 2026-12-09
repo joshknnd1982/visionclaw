@@ -521,6 +521,7 @@ Before VisionClaw presses keys, it checks them:
 
 - Keys you named. Keys that are in your request, however you say them ("press control s", "hit the escape key"), are pressed after the usual question, which you can turn off.
 - Keys the model chose. When your request names no keys, for example "close this", the model chooses them. VisionClaw then asks before it presses, every time and also when you turned confirmations off. The question begins "Your request does not name alt+f4; the model chose it." The one exception is a key that Windows' own list of keyboard shortcuts gives for what you asked, such as Control+C for "copy this": it is pressed after the usual question.
+- Everyday edit words. A request that is only "copy", "cut", "paste", "undo", "redo", "save" or "select all", with "this", "it" or "that", gets its key from Windows' own list of keyboard shortcuts, not from the model: "copy this" presses Control+C after the usual question. A request that says more, such as "copy this file to Documents", "save as" or "copy the link", is left to the model and checked as above.
 - Keys with the NVDA key. VisionClaw does not press a key such as NVDA+T into a program, because pressed by a program it never reaches NVDA. Ask for what the command does, for example "say the window title", and VisionClaw runs the NVDA command itself.
 - Enter or Space on a button that buys. When the focus is on a button that buys, books or pays, VisionClaw first asks, with what the page says is to be paid, every time. This looks only at the control that has the focus when the first key is pressed.
 - The same control. If the focus moved to another control or window while you were asked, nothing is pressed, and you are told where the focus was and where it is now.
@@ -2507,6 +2508,8 @@ Generated add-ons load without restarting NVDA and come back after a restart.
 | Keep one as a file | "save the add-on ... as a file", with its name where the dots are |
 
 A saved file is a normal `.nvda-addon` file in your Documents folder, under "VisionClaw add-ons". You can install it like any other add-on or share it with someone who has the same problem.
+
+Before an add-on or an app helper is removed, VisionClaw checks what the model chose against your own words. Where your words name one thing VisionClaw made, an add-on by its name or a helper by its key or the item it works, that one is removed, whatever the model chose. Where the model chose something your request does not name, VisionClaw asks first, whatever your settings say. The question begins "Your request does not name", gives the name, and says that the model chose it. Answer No, leave it, and nothing is removed.
 
 ## Skills
 

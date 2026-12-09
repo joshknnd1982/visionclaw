@@ -89,7 +89,7 @@ the item you are on. Control+A selects everything in the window.
 
 ## Copy, cut, paste, undo and redo
 Control+C copies, Control+X cuts and Control+V pastes, for text and for files. Control+Z undoes the last
-action and Control+Y does it again. Windows+V opens the clipboard history, which has to be turned on the
+action and Control+Y redoes it. Windows+V opens the clipboard history, which has to be turned on the
 first time.
 
 ## Saving and opening a file, in most programs

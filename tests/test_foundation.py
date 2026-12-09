@@ -274,10 +274,15 @@ assert agent.runStep(LLM(FakeRuntime(lambda *a: {"keys": "alt+f4", "hint": "", "
 	0, params._replace(oneByOne=True))
 assert keysPressed[-1] == "control+s" and keysTask.codeFilled == ("keys",), (keysPressed, keysTask.codeFilled)
 # Words that name no keys: a model fills the field in, and the agent names nothing.
+keysTask = taskModule.Task("print this")
+assert agent.runStep(LLM(FakeRuntime(lambda *a: {"keys": "control+p", "hint": "", "reasoning": ""}), keysTask), keysTask,
+	stepRegistry, "print this", [taskModule.Step("Pressing keys", "press_keys", part="print this", recipe="press_keys")], 0, params)
+assert keysPressed[-1] == "control+p" and keysTask.codeFilled == (), keysTask.codeFilled
+# An everyday edit word alone is read by code from the notes on Windows' keys (2026-12-08): the model's alt+f4 is not used.
 keysTask = taskModule.Task("save this")
-assert agent.runStep(LLM(FakeRuntime(lambda *a: {"keys": "control+s", "hint": "", "reasoning": ""}), keysTask), keysTask,
+assert agent.runStep(LLM(FakeRuntime(lambda *a: {"keys": "alt+f4", "hint": "", "reasoning": ""}), keysTask), keysTask,
 	stepRegistry, "save this", [taskModule.Step("Pressing keys", "press_keys", part="save this", recipe="press_keys")], 0, params)
-assert keysPressed[-1] == "control+s" and keysTask.codeFilled == (), keysTask.codeFilled
+assert keysPressed[-1] == "control+s" and keysTask.codeFilled == ("keys",), (keysPressed, keysTask.codeFilled)
 # A plan a model wrote itself: the step's words are the model's, so what code read from them is not named.
 keysTask = taskModule.Task("tidy up")
 assert agent.runStep(LLM(FakeRuntime(lambda *a: {"keys": "alt+f4", "hint": "", "reasoning": ""}), keysTask), keysTask,

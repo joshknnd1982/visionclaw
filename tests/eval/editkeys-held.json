@@ -1,0 +1,29 @@
+{
+ "about": "Everyday edit words read as keys by plain code: the held-out set. Written on 2026-12-08 together with editkeys.json, before any code for it existed and before anything was run on either. keys is what is right for the user (the key from the notes on Windows' keys), or null where plain code must leave the key to the model, whatever plain code is expected to manage. Never write a rule from this set's misses; once it is run, it is spent for the rules it measured.",
+ "requests": [
+  {"request": "copy what I selected", "keys": "control+c"},
+  {"request": "could you paste that please", "keys": "control+v"},
+  {"request": "cut that", "keys": "control+x"},
+  {"request": "undo what I just did", "keys": "control+z"},
+  {"request": "undo please", "keys": "control+z"},
+  {"request": "redo", "keys": "control+y"},
+  {"request": "save my work", "keys": "control+s"},
+  {"request": "save the file", "keys": "control+s"},
+  {"request": "select all the text", "keys": "control+a"},
+  {"request": "select all of it", "keys": "control+a"},
+  {"request": "highlight everything", "keys": "control+a"},
+  {"request": "copy that to the clipboard", "keys": "control+c"},
+  {"request": "put this on the clipboard", "keys": "control+c"},
+  {"request": "paste from the clipboard", "keys": "control+v"},
+  {"request": "ctrl z", "keys": "control+z"},
+  {"request": "copy the link", "keys": null},
+  {"request": "paste the text into the search box", "keys": null},
+  {"request": "save this picture", "keys": null},
+  {"request": "undo the volume change", "keys": null},
+  {"request": "copy this page's address", "keys": null},
+  {"request": "save as a new file", "keys": null},
+  {"request": "make a copy of this file", "keys": null},
+  {"request": "cut and paste this", "keys": null},
+  {"request": "copy the second line", "keys": null}
+ ]
+}

@@ -1453,7 +1453,7 @@ that was not run is listed as not run, with why. Models: Qwen3.5 9B for both job
       in", whose words find none of NVDA's own commands: the model chose "say where you are" (focus_info) instead and
       answered rightly, Program claude, with no command run. The question comes only where the model searches for
       commands with words of its own, which an everyday request rarely makes it do; left open.)
-- [ ] A program, folder or settings page the model chose and the request does not name is asked about in a question
+- [x] A program, folder or settings page the model chose and the request does not name is asked about in a question
       that begins "Your request does not name"; a found thing the request names word for word is opened. (Tested with
       stand-ins. Run 2026-12-08 inside NVDA on 1.23.5 with "open something I can write a letter in": **failed**.
       find_thing found nothing with the user's words, the model searched again with "Notepad", and the question was
@@ -1465,7 +1465,11 @@ that was not run is listed as not run, with why. Models: Qwen3.5 9B for both job
       Notepad opened. With "One small question at a time" on, code filled in the one thing found (shapes.ONLY_ONE),
       and the check took a thing code filled in for the user's before it looked at the search's words. Corrected the
       same evening (a thing code filled in is checked like the model's choice); a case failed on the old code first.
-      To be run again on the next build.)
+      To be run again on the next build. Run again 2026-12-08 at 18:42 on test-2026-12-08b: **passed**. find_thing found
+      nothing with the user's words, the model searched again with "Notepad", and VisionClaw's log says "Notepad was
+      found by words the model wrote, 'notepad', not by the user's own words: asked about, whatever the settings say"
+      and asked "Your request does not name Notepad; the model chose it. Open Notepad, a tool of Windows?". He answered
+      no; nothing was opened. The other half, a found thing the request names word for word, was not run inside NVDA.)
 - [ ] With one model on the computer, the settings and the window of the models on this computer say "1 model", not
       "1 models". (Found 2026-12-08 inside NVDA on 1.23.5: "1 models, 6.1 GB on disk in all." Corrected the same day;
       the correction is in test-2026-12-08a and was not run inside NVDA yet; tests/test_models_window.py with the real
@@ -1485,8 +1489,13 @@ that was not run is listed as not run, with why. Models: Qwen3.5 9B for both job
       nothing changed. The check passed; the model's choice did not, see the next item.)
 - [ ] "copy this" presses Control+C. (Found 2026-12-08 at 18:36 on test-2026-12-08a: the model chose alt+shift+a,
       although the notes on Windows' keys say Control+C copies and a lesson in its own prompt said control+c had
-      worked. Not corrected yet: whether plain code should give the key from the notes for an everyday edit word is
-      the owner's to decide.)
+      worked. The owner chose on 2026-12-08 "Yes, build and measure": an everyday edit word alone now gets its key from
+      the notes on Windows' keys by plain code (docs/STATUS.md, "Everyday edit words given their key by plain code");
+      in no build yet. Run on the next build: in Notepad with a line selected, "copy this": the usual question "Press
+      control+c in the program?", with nothing before it.)
+- [ ] An add-on or app helper the model chose and the request does not name is asked about before it is removed,
+      whatever the settings say, in a question that begins "Your request does not name"; one the request names is the
+      one removed. (Added 2026-12-08; tested with stand-ins; in no build yet.)
 - [x] "close this" closes the window in front after the usual question, with no question about the model's choice:
       "this" names the window in front and "close" the action. (Run 2026-12-08 at 18:36 inside NVDA on
       test-2026-12-08a: the job window_action, VisionClaw's log "The user's own words name the window *aja - Notepad",

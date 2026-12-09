@@ -10,7 +10,7 @@ that only repeats the question being asked again, and an answer made of what was
 What a real small model does with these questions is measured by tests/live_orchestrator.py, not here.
 """
 import harness  # noqa: F401
-from visionClaw.claw import agent, orchestrator, policy, shapes, tools
+from visionClaw.claw import agent, orchestrator, policy, shapes, tools, verify
 from visionClaw.claw import task as taskModule
 
 FOUND = (
@@ -274,9 +274,25 @@ assert shapes.sentencesOf("The answer is no. Then stop.") == ["The answer is no.
 # model's form).
 for words, keys in (("press alt+e, then p.", "alt+e, p"), ("press alt+e and then p", "alt+e, p"), ("Press Control+S", "control+s"),
 		("hit tab then enter", "tab, enter"), ("press alt + f4", "alt+f4"), ("press page down", "pageDown"),
-		("press control plus home", "control+home"), ("press the Save button", None), ("copy this.", None),
+		("press control plus home", "control+home"), ("press the Save button", None), ("copy this.", "control+c"),
 		("press the down arrow key twice", None), ("press p in notepad", None)):
 	assert shapes.keysSaid(words) == keys, (words, shapes.keysSaid(words))
 	assert shapes.said("press_keys", "keys", words, [], 0) == keys
+# An everyday edit word alone is given the key the notes on Windows' own keys give for it, and no model fills it in (the
+# owner's yes of 2026-12-08: inside NVDA on test-2026-12-08a, Qwen3.5 9B chose alt+shift+a for "copy this" in Notepad;
+# on the code before it, every one of these was None and left to the model). Anything more stays the model's.
+for words, keys in (("copy this", "control+c"), ("Please copy that.", "control+c"), ("cut the selection", "control+x"),
+		("paste it here", "control+v"), ("undo", "control+z"), ("redo it", "control+y"), ("select all", "control+a"),
+		("save this now", "control+s"), ("save as", None), ("select this", None), ("copy everything", None),
+		("copy this file to my documents folder", None), ("how do I copy text", None), ("cut it out", None),
+		("undo the last setting change", None), ("copy the url of this page", None)):
+	assert shapes.keysSaid(words) == keys, (words, shapes.keysSaid(words))
+# The key is read from the notes, never written in the code: of Control+C and Control+Insert, which both copy, the one every
+# keyboard has; a deed the notes give no key for, or two such keys, is left to the model.
+assert verify.keyFor("copy", "Control+C copies. Control+Insert copies too.") == "control+c"
+assert verify.keyFor("copy", "Control+C copies. Control+K copies too.") == ""
+assert verify.keyFor("redo", "Control+Y does it again.") == ""
+assert shapes.editKeysSaid("redo", notes="Control+Z undoes the last action and Control+Y does it again.") is None
+assert shapes.editKeysSaid("redo", notes="Control+Z undoes the last action and Control+Y redoes it.") == "control+y"
 
 print("OK")

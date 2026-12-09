@@ -7976,3 +7976,69 @@ inside NVDA again; in no build yet.
 
 Also seen: VisionClaw kept the plan ("Kept: 'open something I can write a letter in.' as open_thing went well"), since the
 request went as the user said yes to. Nothing to correct there.
+
+## Inside NVDA, 2026-12-08: open_thing passed on test-2026-12-08b
+
+**"open something I can write a letter in"** (the owner's paste; VisionClaw's log at 18:42): `find_thing` with the user's
+words found nothing; the model searched again with "Notepad"; the log says "Notepad was found by words the model wrote,
+'notepad', not by the user's own words: asked about, whatever the settings say", and the question was "Your request does
+not name Notepad; the model chose it. Open Notepad, a tool of Windows?". He answered no; nothing was opened. **Passed**;
+ticked in `docs/TESTPLAN.md`. The other half of that item, a found thing the request names word for word, was not run
+inside NVDA.
+
+## Everyday edit words given their key by plain code (2026-12-08)
+
+**Why.** Inside NVDA on test-2026-12-08a, "copy this" in Notepad: Qwen3.5 9B chose alt+shift+a, claiming it is NVDA's key
+for selecting the screen. The check before the step asked about it, as built, but the key was wrong. Asked whether plain
+code should give the key from the notes on Windows' own keys for everyday edit words, the owner chose "Yes, build and
+measure".
+
+**What.** `shapes.keysSaid`, which reads the keys of "press ..." for `press_keys`, now also reads a request that is only an
+edit word (copy, cut, paste, undo, redo, save, select all) with one of a few words (`shapes._EDIT_WHAT`: this, it, that,
+here, the selection, the selected text, the document, my last change, all, everything for select). The key is read from
+`claw/knowledge/windows-keyboard.md` (`verify.keyFor`: "Control+C copies"); of two that the notes give for one deed
+(Control+C and Control+Insert copy), only the one of modifiers and a letter counts, since every keyboard has it. The notes
+said "Control+Y does it again"; Microsoft's page says "Redo an action", so they now say "Control+Y redoes it". Code fills
+the field in, so the usual question is asked ("Press control+c in the program?") and not the one about the model's
+choice. Anything more ("save as", "copy this file to Documents", "copy the link", "select this") is left to the model, and
+its key is checked as before.
+
+**Measured** (all three sets written before the code):
+- Plain code, `python tests/eval_editkeys.py`: the development set `tests/eval/editkeys.json` 32 of 32; the held-out set
+  `editkeys-held.json` 13 of 24 at its first run. Of its 24, every one of the 9 that must stay with the model stayed;
+  the 11 misses are wordings plain code does not read ("save my work", "save the file", "select all the text", "put this
+  on the clipboard", "ctrl z", "highlight everything") and are left to the model, as before. It is spent for these rules.
+- With the real Qwen3.5 9B abliterated Q4_K_M, reasoning high, one small question at a time, **on the processor alone**
+  (NVDA's own engine held the graphics card; `VC_BACKEND=cpu` in frozen copies of the old and new code), on
+  `tests/eval/answers-editkeys.json` (`tests/eval_answers.py`, the live test's stand-ins): **4 of 8 before, 5 of 8
+  after**, none worse. "copy this" went from control+shift+v to control+c. "copy what I selected" stays the model's
+  (control+shift+c before, control+insert after: Control+Insert does copy, but the set asks for Control+C). "undo that
+  please" went to VisionClaw's own undo_change and "redo" to "the same again" in both runs: that is how routing reads
+  those words, and the set's expectation was wrong for them.
+- The other evaluation sets: by plain code, of their 1,604 requests only two routing requests reach `editKeysSaid`
+  ("undo that", "undo the last change"); routing never fills in a form, and no answer set has an edit word. So the
+  routing and answer sets cannot change, and the full run with the 9B was not made (it would have needed the graphics
+  card, which NVDA held).
+
+**Tested**: `tests/test_shapes.py` (the cases, run on the old code: "copy this." gave None there and failed). Not run
+inside NVDA; in no build yet. Not covered: a terminal, where Control+C with nothing selected interrupts what runs (the
+check that refuses Control+C where NVDA reads no selection is unchanged and may not read a terminal's).
+
+## remove_helper declares its check before the step (2026-12-08)
+
+The next tool off `NOT_YET` (the owner's rule of 2026-12-05); **7 are left** (`add_fix`, `add_skill`, `create_addon`,
+`create_helper`, `manage_skill`, `name_control`, `ps_keep`).
+
+**Before**, the name of the add-on or app helper to remove was a field a model filled in, removed after the usual question,
+which can be turned off: with questions off, a model's wrong choice was deleted with no question at all.
+
+**Now** (`nvdatools.helperChosen`, `helpers.madeNames`): where the agent ran, the one thing VisionClaw made that the request
+names (an add-on by its name, an app helper by its key or the item it works, as whole words) is removed whatever the model
+wrote; one the request does not name is asked about whatever the settings say, in a question that begins "Your request
+does not name ...; the model chose it.". Code filling the name in because one thing was listed is no sign that the words
+name it, so that is checked the same way (the lesson of `open_thing`). Never refused. Called without the agent, as it was.
+The help says it under "Managing the add-ons VisionClaw wrote".
+
+**Tested**: two cases in `tests/test_nvda_stub.py`, run on the old code in a frozen copy, where the first failed (the
+model's choice, fixes_beta_example, was removed instead of the one the words name). Not run inside NVDA, and with no real
+model.
