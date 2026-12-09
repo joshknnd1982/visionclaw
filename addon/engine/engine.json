@@ -151,12 +151,14 @@
   "--port",
   "--version",
   "--video-ffmpeg-dir",
+  "-b",
   "-c",
   "-m",
   "-ngl",
   "-np",
   "-t",
-  "-tb"
+  "-tb",
+  "-ub"
  ],
  "tested": "Checked by tools/update_engine.py: it said its version and options."
 }

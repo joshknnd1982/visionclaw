@@ -85,3 +85,41 @@ read in the engine's own help first and measured before it is used"):
   Q6_K's table, and Q6_K is already offered; another kind of file needs the owner's yes.
 - **`-ot per_layer_token_embd=CPU`**: it failed to start on this computer.
 - **Gemini's other benchmarks and sources**: not checked; nothing of VisionClaw rests on them.
+
+## What happened (2026-12-09, the same afternoon)
+
+The owner said "Yes, download it". Step 1 was built and pushed first (commit 5547791). Then:
+
+- **Downloaded**: Qwen4 35B A3B UD-Q4_K_M, both parts and the projector, 36.1 GB in 610 s, through VisionClaw's own
+  `Catalog.download` into its models folder, every file checked against its size and SHA-256. Its file head says
+  `qwen4exp.nextn_predict_layers` 1 (the MTP layer) and `ple.layers` [1] (the table is used at one layer).
+- **Measured** (a script of this session's own in its scratchpad, the engine started as `engine.py` and `backend.py` start
+  it, context 8,192, a request of 2,235 pieces, a form, an answer of about 300 pieces, each three times, thinking off,
+  greedy; nothing else on the card). The first long request after each start took 21 to 31 s whatever the options: the
+  engine reads the model's pages for the first time.
+
+| Options | Ready | Long request read (pieces a second) | Before the first word | Written (pieces a second) | Memory, card |
+|---|---|---|---|---|---|
+| as now (twice) | 15.5 to 20.5 s | 184 to 185 | 13.4 s | 21.6 | 20.3 GB, 5.9 GB |
+| `-ub 1024` | 17.0 s | 250 | 10.2 s | 21.1 | the same |
+| `-b 2048 -ub 2048` | 22.5 s | 320 | 8.5 s | 21.5 | the same |
+| `-b 4096 -ub 4096` | 16.5 s | 459 | 6.4 s | 21.0 | the same |
+| MTP, 1 guessed word | 17.5 s | 171 | 14.2 s | 25.2 | 1 GB more |
+| MTP, 2 guessed words | 16.5 s | 171 | 14.2 s | 24.9 | 1 GB more |
+| MTP, 3 guessed words | 15.9 s | 171 | 14.1 s | 23.1 | 1 GB more |
+
+  Qwen3.5 9B, whole on the card: `-b 2048 -ub 2048` read 1,356 to 1,398, as without (1,340 to 1,383), and wrote the same.
+  With 16 of its layers on the card (forced, to see a dense model shared): 686 pieces a second, then 973 with
+  `-b 4096 -ub 4096`; written 16.4, then 15.9 to 16.4.
+- **The words.** The same options twice gave the very same words. Every option changed the words of the longer answers a
+  little (the sums are made in another order), and of the short answer only for some: the same facts, other wording. The
+  form's answer was the same in every run, and VisionClaw's JSON forms worked with MTP on.
+- **Kept**: batches of 4096 for a model shared between a chip and the processor (`backend.SPLIT_BATCH`), the slow part
+  here cut in half. In `engines.FLAGS` (every llama.cpp build has `-b` and `-ub`), and in `addon/engine/engine.json`.
+- **Not kept: MTP.** One guessed word wrote 17 percent faster, but read the request 8 percent slower and took 1 GB more
+  memory. Writing at 21 pieces a second is already about five times as fast as speech, so a blind user would hear the
+  first word later and nothing sooner. Not measured: the newer MTP layer of 7 December (step 4), which needs another
+  revision pinned; measure it before using it.
+- **The memory figure** is now the measured one: 26.2 GB with the projector, 25.4 without; the Q6_K 31.4 and 30.6.
+- **The answers**: every routing and answer set was run with Qwen4 for both jobs, before and after the batches, on frozen
+  copies of the code (`docs/STATUS.md` has the numbers).

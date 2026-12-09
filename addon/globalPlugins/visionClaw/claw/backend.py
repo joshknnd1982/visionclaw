@@ -107,6 +107,19 @@ def splits(memoryGb, backend):
 WHOLE, SPLIT, PROCESSOR = "whole", "split", "processor"
 # The logical processors that reading a request leaves to NVDA and the user's programs: one core with its two threads.
 LEFT_FREE = 2
+# How many pieces of a request a model shared between a graphics chip and the processor reads in one go ("-b" and "-ub",
+# whose defaults are 2048 and 512, read in the help of llama.cpp b13030). For every such batch the engine does the work of
+# the layers kept on the processor on the chip (its option op-offload, on by default), and copies those layers to the chip for it;
+# fewer, larger batches copy less. VisionClaw's long questions to a model are about 2,000 pieces (fitcheck.LONG_REQUEST), so
+# one batch of 4096 reads them whole. Measured on 2026-12-09 on the owner's computer (RTX 5060 Laptop of 8 GB, Ryzen 7 260,
+# 31 GB; b13030; a request of 2,235 pieces, thinking off; docs/PLAN-qwen4.md): Qwen4 35B A3B UD-Q4_K_M, shared, read 185
+# pieces a second with the defaults, 250 with -ub 1024, 320 with 2048 and 459 with 4096 (13.4 s before the first word, then
+# 6.4 s), and wrote 21.6, 21.1, 21.5 and 21.0 pieces a second; Qwen3.5 9B with 16 of its layers on the card read 686, then
+# 973, and wrote 16.4, then 15.9 to 16.4. A model whole on the card read and wrote the same (9B: 1,340 to 1,400 either way),
+# so it gets nothing. The answers' words can change a little, as the sums are made in another order; a form's answer did
+# not, and two runs with the same options gave the same words. Not measured: a card smaller than 8 GB (the larger batch
+# needs more of the card's memory, which --fit takes from the layers), and a request longer than 4096 pieces.
+SPLIT_BATCH = 4096
 _UNREAD = object()
 
 
@@ -146,5 +159,6 @@ def engineArgs(backend, hasProjector, split=False, cpu=_UNREAD):
 		return (["-ngl", "0", "--device", "none"] + (["--no-mmproj-offload"] if hasProjector else [])
 			+ threadArgs(cpu, PROCESSOR))
 	if split:
-		return ["-ngl", "auto", "--fit", "on", "--device", backend.device.id] + threadArgs(cpu, SPLIT)
+		return (["-ngl", "auto", "--fit", "on", "--device", backend.device.id, "-b", str(SPLIT_BATCH), "-ub", str(SPLIT_BATCH)]
+			+ threadArgs(cpu, SPLIT))
 	return ["-ngl", "99", "--device", backend.device.id]

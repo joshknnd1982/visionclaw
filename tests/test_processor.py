@@ -69,8 +69,12 @@ check(backend.threadArgs(None, backend.PROCESSOR) == [], "no facts, no options")
 check(backend.engineArgs(card, False, cpu=mixed) == ["-ngl", "99", "--device", "Vulkan0"], backend.engineArgs(card, False, cpu=mixed))
 split = backend.engineArgs(card, True, True, cpu=mixed)
 check(split[:6] == ["-ngl", "auto", "--fit", "on", "--device", "Vulkan0"] and "-t" in split, split)
+# Shared with the processor, a request is read in batches of SPLIT_BATCH (measured on 2026-12-09); whole on the card
+# and on the processor alone, the engine's own batches stand.
+check(split[6:10] == ["-b", "4096", "-ub", "4096"], split)
 alone = backend.engineArgs(cpuOnly, True, cpu=mixed)
 check(alone[:5] == ["-ngl", "0", "--device", "none", "--no-mmproj-offload"] and "-t" in alone, alone)
+check("-b" not in alone and "-ub" not in alone, alone)
 # Every option given is one the engine must know.
 for args in (split, alone, backend.threadArgs(plain, backend.PROCESSOR)):
 	check(all(a in engines.FLAGS for a in args if a.startswith("-")), args)

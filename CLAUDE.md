@@ -299,11 +299,15 @@ keyboard and speech alone.
     The second part of each Qwen4 quant holds only its per-layer table (`per_layer_token_embd`, 20.5 billion values;
     Unsloth's `engram/README.md`), the same file in UD-IQ4_XS, UD-Q4_K_M and UD-Q4_K_XL; the engine's `--lazy-mode auto`
     (its default) reads its rows from the disk on demand. So that part is `onDemand` in the catalog (`catalog._file`,
-    `_inMemory`), and `memoryGb` leaves it out, also for the other quant (`_inQuant`): Q4_K_M 23.9 GB, Q6_K 29.1 GB, where
-    the whole files counted said 34.6 and 49.3 and called Q6_K "may not fit" on the owner's computer. Gemini's quant advice
-    was not taken: it rests on a wrong premise. Two options that may make Qwen4 faster without making it worse, a larger
-    `-ub` for a shared mixture of experts and MTP (`--spec-type draft-mtp`, the layer built into every Qwen4 quant), are in
-    the plan and **not used until measured** on this computer, which needs Qwen4 downloaded again with the owner's yes.
+    `_inMemory`), and `memoryGb` leaves it out, also for the other quant (`_inQuant`): Q4_K_M 26.2 GB, as the engine held
+    in memory and on the card while it answered (measured that day), Q6_K 31.4 GB, where the whole files counted said
+    34.6 and 49.3 and called Q6_K "may not fit" on the owner's computer. Gemini's quant advice was not taken: it rests on a
+    wrong premise. Measured the same day, with Qwen4 downloaded again at the owner's word (`docs/PLAN-qwen4.md`): a model
+    shared between a chip and the processor now reads in batches of 4096 (`backend.SPLIT_BATCH`, see the rule on the engine); MTP
+    (`--spec-type draft-mtp`, the layer built into every Qwen4 quant) is **not used**: with the files VisionClaw pins it
+    wrote 17 percent faster with one guessed word, but read the request 8 percent slower and took 1 GB more memory, and
+    writing at 21 pieces a second is already far faster than speech, so the user would hear nothing sooner. Measure it again
+    before using it, with the newer MTP layer of 7 December, which needs another revision pinned.
 - **The engine is llama.cpp's server, kept up to date only when the user asks, tested before it is used, and in sync
   with everything that reads it** (`claw/engines.py`, `claw/ffmpeg.py`, `engineupdate.py`; the ninth and tenth
   exceptions under "Local only"). What follows from the owner's words of 2026-11-23:
@@ -372,7 +376,14 @@ keyboard and speech alone.
       on Microsoft Learn): on a processor with efficiency cores, writing with the performance cores only (`-t`), as llama.cpp
       itself does on Linux and not on Windows (its `common.cpp`, read that day); reading the request with the logical
       processors of those cores but `backend.LEFT_FREE` (`-tb`; 13 percent faster than the engine's own count on the owner's
-      processor). A model whole on a chip gets no thread options. **The engine always runs below normal priority**, so that
+      processor). A model whole on a chip gets no thread options. **A model shared between a chip and the processor reads in
+      batches of `backend.SPLIT_BATCH` (4096; `-b`, `-ub`)** (2026-12-09, `docs/PLAN-qwen4.md`): for every batch the engine
+      copies the layers kept on the processor to the chip to do the work there, so fewer, larger batches copy less. Qwen4
+      35B A3B read a request of 2,235 pieces 2.5 times as fast (185 to 459 pieces a second; 13.4 s to 6.4 s before the first
+      word) and wrote as fast (21.6, then 21.0); Qwen3.5 9B with 16 layers on the card read 686, then 973. Whole on the card,
+      nothing changed, so a whole model gets nothing. The words of a long answer can change a little (the sums are made in
+      another order); every routing and answer set was run with Qwen4 before and after (`docs/STATUS.md`). Not measured:
+      a card under 8 GB, a request over 4096 pieces. **The engine always runs below normal priority**, so that
       NVDA's speech and the user's programs get the processor first; measured with a stand-in for NVDA beside it, it cost no
       speed. Never take every logical processor, and never start the engine above normal priority.
     - **A new option** goes into `engines.FLAGS` only where every engine VisionClaw may run has it (`-t`, `-tb`); else into

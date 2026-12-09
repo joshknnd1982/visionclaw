@@ -77,7 +77,7 @@ NEEDED = (SERVER, "llama.dll", "ggml.dll", "ggml-base.dll", "mtmd.dll", "ggml-vu
 # about. A build whose help does not name one of them is not used: it would not start. tests/test_engines.py fails when
 # one of those files uses an option that is not here.
 FLAGS = ("-m", "--host", "--port", "-c", "-np", "--no-webui", "--mmproj", "-ngl", "--device", "--no-mmproj-offload",
-	"--fit", "--list-devices", "--version", "-t", "-tb")
+	"--fit", "--list-devices", "--version", "-t", "-tb", "-b", "-ub")
 # Where the engine finds FFmpeg for video; given only to an engine whose help names it.
 VIDEO_FLAG = "--video-ffmpeg-dir"
 # The engine's own warm-up, an empty run before it says it is ready. VisionClaw warms the model up itself right after

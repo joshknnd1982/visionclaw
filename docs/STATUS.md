@@ -8083,3 +8083,27 @@ needs it downloaded again, about 35 GB, with the owner's yes. Nothing was downlo
 until the next build; a VisionClaw 1.23.3 or 1.23.4 gets the new ones through "Look for newer models". Loading time and the
 speed guess still count the whole file; on the owner's computer the measured figures are used for Q4_K_M. Not run inside
 NVDA.
+
+## Qwen4 35B A3B downloaded again and measured; a shared model reads in batches of 4096; MTP not used (2026-12-09, later)
+
+The owner answered "Yes, download it" to the question whether VisionClaw may download Qwen4 35B A3B Q4_K_M again to
+measure the two options of `docs/PLAN-qwen4.md`. Downloaded through `Catalog.download` into VisionClaw's models folder
+(36.1 GB in 610 s, every file checked against its size and SHA-256); it is on his disk now. The measurements, the table
+and the reasons are in the plan's last section, "What happened".
+
+**Built**: `backend.SPLIT_BATCH` (4096): a model shared between a graphics chip and the processor is started with
+`-b 4096 -ub 4096`; whole on a chip and on the processor alone, nothing changes. `-b` and `-ub` are in `engines.FLAGS`
+and in `addon/engine/engine.json`'s options. Qwen4's memory figures are the measured ones (26.2 GB, used for coding 25.4,
+Q6_K 31.4 and 30.6); `fitcheck.READ_MEASURED` has Qwen4 at 458 pieces a second, so its quant list no longer says "about
+11 seconds before the first word of a long request". README.md says it in "how the engine runs" and in Qwen4's part.
+**Not built**: MTP (`--spec-type draft-mtp`): faster writing, but a later first word and 1 GB more memory.
+
+| What | How | Result |
+|---|---|---|
+| Reading a long request, Qwen4 shared | the measuring script, three runs each | 185 to 459 pieces a second, 13.4 s to 6.4 s before the first word; writing 21.6 to 21.0 |
+| The same with Qwen3.5 9B | whole on the card; 16 layers on the card | no change whole; 686 to 973 shared |
+| The words | the same options twice; each option against them | the same twice; the form the same in every run; longer answers in other words with the same facts |
+| `tests/test_processor.py`, `tests/test_runtime.py`, `tests/test_engines.py`, `tests/test_moremodels.py` | the batches only where shared, the options in FLAGS and in the stand-in help, the measured memory figures; the first two failed on the old code first | pass |
+| `python tools/update_engine.py --check` | the record of the bundled engine with the two options | fits |
+| `python tests/run_all.py` | 117 test files | all pass |
+| Every routing and answer set with Qwen4 for both jobs, before and after, on frozen copies | `tests/eval_all.py`, tags `q4-before` and `q4-after` | running when this was written; the next section has the numbers |

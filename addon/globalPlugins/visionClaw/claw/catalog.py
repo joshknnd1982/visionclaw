@@ -350,11 +350,14 @@ _Q4_ENTRIES = [
 		"files": [_moeFile("qwen3.6-35b-a3b", 1), _moeFile("qwen3.6-35b-a3b", 3, "mmproj")],
 	},
 	# Qwen4 35B A3B: two parts for each quant. totalB is what its file holds in all (56.4 billion), not the 35 of its name;
-	# memoryGb as for the others, what stays in memory and about 1 GB more, a rough figure, not measured: the first part
-	# and the projector, not the second part, which the engine reads from the disk as it needs it (onDemand).
+	# memoryGb: what stays in memory, not the second part, which the engine reads from the disk as it needs it (onDemand).
+	# Measured on 2026-12-09 on the owner's computer (31 GB, RTX 5060 Laptop of 8 GB; b13030, a context of 8,192, after
+	# long requests): the engine held 20.3 GB of memory (its working set, of which 7.9 GB its own, the rest the first
+	# part's pages it had read) and 5.9 GB of the card, 26.2 GB in all, where the first part and the projector are 22.9 GB.
+	# Without the projector (used for coding), 0.8 GB less.
 	{
 		"id": "qwen4-35b-a3b", "quant": Q4, "dir": "qwen4-35b-a3b", "role": VISION, "name": "Qwen4 35B A3B",
-		"small": False, "moe": True, "activeB": 3.0, "totalB": 56.4, "thinking": True, "memoryGb": 23.9,
+		"small": False, "moe": True, "activeB": 3.0, "totalB": 56.4, "thinking": True, "memoryGb": 26.2,
 		"maxContext": 16384, "licence": "Apache 2.0", "source": _QWEN4_35B[0],
 		"files": _QWEN4_35B_Q4 + [_QWEN4_35B_PROJECTOR],
 	},
@@ -447,7 +450,7 @@ _Q4_ENTRIES = [
 	{
 		"id": "qwen4-35b-a3b-coder", "quant": Q4, "dir": "qwen4-35b-a3b", "role": CODER,
 		"name": "Qwen4 35B A3B, used for coding", "small": False, "moe": True, "activeB": 3.0, "totalB": 56.4,
-		"thinking": True, "memoryGb": 23.0, "maxContext": 32768, "licence": "Apache 2.0",
+		"thinking": True, "memoryGb": 25.4, "maxContext": 32768, "licence": "Apache 2.0",
 		"source": _QWEN4_35B[0], "files": list(_QWEN4_35B_Q4),
 	},
 	# Gemma 4 used for coding: the same files as the entries that see pictures, without the projector. memoryGb: the file and

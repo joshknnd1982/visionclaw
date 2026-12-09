@@ -54,9 +54,11 @@ Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticke
 - A session apart from the walk-through checked Gemini's advice on Qwen4 35B A3B, which the owner pasted
   (`docs/PLAN-qwen4.md`). Not taken: its premise is wrong (every Qwen4 quant keeps the big table in its second file, and
   the engine already reads it from the disk). Built instead: that table is not counted as memory (`catalog` `onDemand`),
-  so Qwen4's Q6_K is no longer "may not fit" on his computer; `models.json` written again. Committed and pushed; in no
-  build yet. **Open**: the plan's steps 2 to 4 (a larger `-ub` and MTP, measured first) need Qwen4 downloaded again,
-  about 35 GB, with his yes at that moment, and no other session on the graphics card.
+  so Qwen4's Q6_K is no longer "may not fit" on his computer; `models.json` written again. Then, at his "Yes, download
+  it", Qwen4 35B A3B Q4_K_M was downloaded again (it is on his disk) and measured: a model shared between the card and
+  the processor now reads in batches of 4096 (`backend.SPLIT_BATCH`; Qwen4's wait before the first word of a long
+  request 13.4 s to 6.4 s); MTP is not used. Committed and pushed; in no build yet. Every routing and answer set was
+  run with Qwen4 before and after on frozen copies (`docs/STATUS.md`, the newest sections).
 - The walk-through state below is unchanged by it.
 
 ## Checked on 2026-12-08 in the evening, after 18:42

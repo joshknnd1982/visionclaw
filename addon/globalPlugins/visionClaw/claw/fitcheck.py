@@ -77,13 +77,15 @@ _OWNER_CARD = "NVIDIA GeForce RTX 5060 Laptop GPU"
 # [(pieces a second, chip, memory in GB, graphics setting, day)]}. Measured on 2026-12-06 on the owner's computer, llama.cpp
 # b13030, a request of 2,114 pieces with thinking off, nothing else running: Qwen3.5 9B whole on the card 1,430 to 1,440
 # (the abliterated twin, the same size); Qwen4 35B A3B UD-Q4_K_M shared between the card and the processor 172 to 191.
+# Measured again on 2026-12-09 with the batches given to a shared model since that day (backend.SPLIT_BATCH), 2,235
+# pieces: Qwen4 35B A3B 458 to 459 (docs/PLAN-qwen4.md).
 READ_MEASURED = {
 	"qwen3.5-9b": [(1430.0, _OWNER_CARD, 31.3, "auto", "2026-12-06")],
 	"qwen3.5-9b-coder": [(1430.0, _OWNER_CARD, 31.3, "auto", "2026-12-06")],
 	"qwen3.5-9b-abliterated": [(1430.0, _OWNER_CARD, 31.3, "auto", "2026-12-06")],
 	"qwen3.5-9b-abliterated-coder": [(1430.0, _OWNER_CARD, 31.3, "auto", "2026-12-06")],
-	"qwen4-35b-a3b": [(180.0, _OWNER_CARD, 31.3, "auto", "2026-12-06")],
-	"qwen4-35b-a3b-coder": [(180.0, _OWNER_CARD, 31.3, "auto", "2026-12-06")],
+	"qwen4-35b-a3b": [(458.0, _OWNER_CARD, 31.3, "auto", "2026-12-09")],
+	"qwen4-35b-a3b-coder": [(458.0, _OWNER_CARD, 31.3, "auto", "2026-12-09")],
 }
 MEASURED = {
 	"qwen3.5-35b-a3b": [(21.0, _OWNER_CARD, 31.3, "auto", "2026-11-21")],
