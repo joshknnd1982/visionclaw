@@ -26,7 +26,8 @@ corrects this file (see "Keeping this file true" at the end).
 VisionClaw (NVDA add-on, owner Josh Kennedy, GitHub `joshknnd1982/visionclaw`) is at **version 1.23.5** (released 2026-12-06
 at about 12:30 at the owner's word, tag `v1.23.5`, commit `cb5579a`, GitHub "Latest"). **Installed in the owner's NVDA since
 2026-12-08 at 18:38 is the test build `test-2026-12-08b`** (version still 1.23.5, built from `b494f2e`; see the newest
-"Checked on" section), which holds everything of 1.23.5 and the fixes made since. 1.23.5 holds everything of 1.23.4, the checks before the step of `run_command` and `open_thing`, Qwen4 35B
+"Checked on" section), which holds everything of 1.23.5 and the fixes made since. The newer test build `test-2026-12-09a`
+(from `81b48b2`) is on GitHub and not installed yet. 1.23.5 holds everything of 1.23.4, the checks before the step of `run_command` and `open_thing`, Qwen4 35B
 A3B built in, and the engine's start options measured and chosen by the computer (`docs/STATUS.md`, last section; the rule
 in `CLAUDE.md` under the engine rule, "How the engine is started is plain code's"). 1.23.4 (tag `v1.23.4`, commit
 `6a1c9fa`) adds downloads over four connections at once and a logged update check (`docs/STATUS.md`, last
@@ -49,17 +50,24 @@ must never be called complete while they are open.
 Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticked), 4.2, 5.2, 5.3, 6.1 (CUDA),
 6.3 (SmallClaw bridge), 6.4 (translations, store submission).
 
-## Checked on 2026-12-09 in the afternoon (the newest facts; where a line further down disagrees, this section wins)
+## Checked on 2026-12-09 in the evening (the newest facts; where a line further down disagrees, this section wins)
 
+- **Test build `test-2026-12-09a`** is on GitHub as a pre-release (GitHub's Latest is still `v1.23.5`, so the update
+  check offers it to no one): version 1.23.5, built at the owner's word ("build the addon, let me test it, commit push
+  and release to my github") from a clean copy of `81b48b2`, file `VisionClaw-1.23.5-test-2026-12-09a.nvda-addon`,
+  SHA-256 bcd09cfb...05c33bc6, the same as GitHub's digest. It holds everything of `-08b` and `d601e3e` (edit words get
+  their key from the notes; `remove_helper` checks before the step) and the Qwen4 work below. **Not installed by this
+  session**: the owner installs it himself, or says so for it to be installed. Nothing new in it has run inside NVDA.
+  To build it again: `git archive 81b48b2`, copy `addon/engine` and `addon/native` in, `python build.py`, rename.
 - A session apart from the walk-through checked Gemini's advice on Qwen4 35B A3B, which the owner pasted
   (`docs/PLAN-qwen4.md`). Not taken: its premise is wrong (every Qwen4 quant keeps the big table in its second file, and
   the engine already reads it from the disk). Built instead: that table is not counted as memory (`catalog` `onDemand`),
   so Qwen4's Q6_K is no longer "may not fit" on his computer; `models.json` written again. Then, at his "Yes, download
   it", Qwen4 35B A3B Q4_K_M was downloaded again (it is on his disk) and measured: a model shared between the card and
   the processor now reads in batches of 4096 (`backend.SPLIT_BATCH`; Qwen4's wait before the first word of a long
-  request 13.4 s to 6.4 s); MTP is not used. Committed and pushed; in no build yet. Every routing and answer set was
+  request 13.4 s to 6.4 s); MTP is not used. Committed and pushed. Every routing and answer set was
   run with Qwen4 before and after on frozen copies: 1,376 and 1,378 of 1,461, 5 requests better and 3 worse, so the
-  batches stay; `advice.MEASURED` now says Qwen4's numbers (`docs/STATUS.md`, the newest sections). Not in a build yet.
+  batches stay; `advice.MEASURED` now says Qwen4's numbers (`docs/STATUS.md`, the newest sections). In `test-2026-12-09a`.
 - The walk-through state below is unchanged by it.
 
 ## Checked on 2026-12-08 in the evening, after 18:42
