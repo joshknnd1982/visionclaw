@@ -15,7 +15,9 @@ log line for removed models corrected, in no build yet; see "Checked on 2026-12-
 `drag_item` and `work_control` off `NOT_YET`; all committed and in no build yet; see "Checked on 2026-12-08 at about
 14:10" below), and at about 18:40 (test builds `test-2026-12-08a` and `-08b` published; **`-08b` is installed**;
 `open_thing` failed again on `-08a` and was fixed in `-08b`; `switch_driver` off `NOT_YET`; see "Checked on 2026-12-08
-at about 18:40" below). **Read this after
+at about 18:40" below), and on 2026-12-09 (Qwen4's memory and the batches of 4096; `test-2026-12-09a` published and
+installed; **1.23.6 released and installed** at 21:09, nothing run on it yet; see "Checked on 2026-12-09 at night"
+below; the session ended there at the owner's word, so begin with the prompt at the end of this file). **Read this after
 `CLAUDE.md`, before anything else.** It exists so
 that a new session, with no memory of the old ones, knows which phase and session we are in and what to do first.
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
@@ -35,7 +37,7 @@ in `CLAUDE.md` under the engine rule, "How the engine is started is plain code's
 section). Before it, 1.23.3 was released the same day (tag `v1.23.3`, commit `1567119`, GitHub "Latest"): everything since 1.23.2 (the test builds
 of 2026-12-04 to 2026-12-06) and the engine llama.cpp b13030 (it carried 11435). VisionClaw's own update check, run on
 GitHub's real list, offers it to a user of 1.23.2 with its "What is new". `docs/STATUS.md`, section "Release 1.23.3", says
-how it was made and tested. 1.23.4 took its place the same day and is the build installed. The big plan in `docs/skillschain.md` has Phases 0 to 9 done and built; the
+how it was made and tested. 1.23.4 took its place the same day. The big plan in `docs/skillschain.md` has Phases 0 to 9 done and built; the
 last one, **Phase 10 ("inside NVDA with the owner, then the release"), is half done**: the release part was made early,
 at the owner's word, as 1.23.0 to 1.23.2, while the walk-through inside NVDA is still going and has open and failed
 items. **We are in the Phase 10 walk-through session, continuing.** Phase 10 is called 7.10 in `CLAUDE.md`, and the
@@ -61,6 +63,10 @@ Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticke
   addons_installAddonPackage`; he answered NVDA's own questions. Read afterwards: the installed manifest says 1.23.6, the
   engine is b13030, both models came over, VisionClaw 1.23.6 started at 21:09:19 in NVDA 2026.3.2, and neither log has an
   error. **No request has been run on it yet.**
+- **Where to begin**: the session of 2026-12-09 stopped here at the owner's word. The next session starts from the prompt
+  at the end of this file: the four checks of what is new in 1.23.6 inside NVDA first ("copy this" in Notepad, removing
+  a helper by name, Qwen4's first word on a long request, the models window), then the older open items below. Git:
+  `main` equal to `origin/main`, nothing left uncommitted by this session; no engine or evaluation is running.
 - **The engine stays llama.cpp b13030.** The release step `update_engine.py --fetch` brought b13132; at the owner's "Get
   13132, check it" Qwen4 was timed on it and on b13030 right after: b13132 read a long request about 10 percent slower
   (397 and 425 pieces a second against 463 and 462); asked again, he chose "Keep 13030", and `addon/engine` was put back
