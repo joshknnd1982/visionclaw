@@ -25,9 +25,8 @@ corrects this file (see "Keeping this file true" at the end).
 
 VisionClaw (NVDA add-on, owner Josh Kennedy, GitHub `joshknnd1982/visionclaw`) is at **version 1.23.6** (released 2026-12-09
 at about 21:10 at the owner's word "make it a full release 1.23.6", tag `v1.23.6`, commit `d0de6c4`, GitHub "Latest"; see
-the newest "Checked on" section). **Installed in the owner's NVDA since 2026-12-09 at 20:41 is the test build
-`test-2026-12-09a`** (version 1.23.5, built from `81b48b2`): its code is 1.23.6's; only the version, the changelog, the help
-and the date of the shipped developer guide differ. 1.23.6 holds everything of 1.23.5, the batches of 4096 for a shared
+the newest "Checked on" section). **1.23.6 is installed in the owner's NVDA since 2026-12-09 at 21:09**, the release's own
+file, in place of the test build `test-2026-12-09a`, whose code was the same. 1.23.6 holds everything of 1.23.5, the batches of 4096 for a shared
 model, Qwen4's memory counted as it is used, everyday edit words given their key, and five more checks before the step.
 1.23.5 holds everything of 1.23.4, the checks before the step of `run_command` and `open_thing`, Qwen4 35B
 A3B built in, and the engine's start options measured and chosen by the computer (`docs/STATUS.md`, last section; the rule
@@ -58,8 +57,10 @@ Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticke
   `VisionClaw.nvda-addon`, SHA-256 8548d001...688e3343). Built from a clean copy of `d0de6c4` with `addon/engine` and
   `addon/native` put in; read afterwards: version 1.23.6, engine b13030, no data folder, the five helpers. `updates.newest`,
   given GitHub's list, offers it to a 1.23.5 user with its "New in" text. `python tests/run_all.py`: 117 test files pass.
-  The owner's update check is on its automatic choice, so his NVDA may say once that 1.23.6 is there; installing it there
-  changes no code he has now.
+  **Installed in the owner's NVDA at 21:09**, at his "Install 1.23.6", through `nvda_slave.exe
+  addons_installAddonPackage`; he answered NVDA's own questions. Read afterwards: the installed manifest says 1.23.6, the
+  engine is b13030, both models came over, VisionClaw 1.23.6 started at 21:09:19 in NVDA 2026.3.2, and neither log has an
+  error. **No request has been run on it yet.**
 - **The engine stays llama.cpp b13030.** The release step `update_engine.py --fetch` brought b13132; at the owner's "Get
   13132, check it" Qwen4 was timed on it and on b13030 right after: b13132 read a long request about 10 percent slower
   (397 and 425 pieces a second against 463 and 462); asked again, he chose "Keep 13030", and `addon/engine` was put back
@@ -630,7 +631,7 @@ Recommended: Claude Fable 5.2 (the owner's choice for the coming sessions), thin
 ```
 Read CLAUDE.md in full, then docs/WHERE-WE-ARE.md, then the last four sections of docs/STATUS.md. We are in the Phase 10
 walk-through inside NVDA. VisionClaw 1.23.6 is released; the test build test-2026-12-09a, whose code is 1.23.6's, is
-installed in my NVDA; ask me first whether I have installed 1.23.6 since. Qwen3.5 9B abliterated and Qwen4 35B A3B are on
+replaced in my NVDA by 1.23.6 itself, installed on 2026-12-09 at 21:09. Qwen3.5 9B abliterated and Qwen4 35B A3B are on
 my disk. Do next, one at a time, and tell me what the question should say but never tell me in advance to answer yes:
 (1) in Notepad with a line selected I say "copy this"; the usual question "Press control+c in the program?" must come
 with nothing before it; (2) I ask to remove one of VisionClaw's add-ons or app helpers by name; the one I named must be
