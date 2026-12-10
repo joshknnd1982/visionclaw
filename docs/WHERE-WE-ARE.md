@@ -23,11 +23,13 @@ corrects this file (see "Keeping this file true" at the end).
 
 ## In one paragraph
 
-VisionClaw (NVDA add-on, owner Josh Kennedy, GitHub `joshknnd1982/visionclaw`) is at **version 1.23.5** (released 2026-12-06
-at about 12:30 at the owner's word, tag `v1.23.5`, commit `cb5579a`, GitHub "Latest"). **Installed in the owner's NVDA since
-2026-12-08 at 18:38 is the test build `test-2026-12-08b`** (version still 1.23.5, built from `b494f2e`; see the newest
-"Checked on" section), which holds everything of 1.23.5 and the fixes made since. The newer test build `test-2026-12-09a`
-(from `81b48b2`) replaced it on 2026-12-09 at 20:41. 1.23.5 holds everything of 1.23.4, the checks before the step of `run_command` and `open_thing`, Qwen4 35B
+VisionClaw (NVDA add-on, owner Josh Kennedy, GitHub `joshknnd1982/visionclaw`) is at **version 1.23.6** (released 2026-12-09
+at about 21:10 at the owner's word "make it a full release 1.23.6", tag `v1.23.6`, commit `d0de6c4`, GitHub "Latest"; see
+the newest "Checked on" section). **Installed in the owner's NVDA since 2026-12-09 at 20:41 is the test build
+`test-2026-12-09a`** (version 1.23.5, built from `81b48b2`): its code is 1.23.6's; only the version, the changelog, the help
+and the date of the shipped developer guide differ. 1.23.6 holds everything of 1.23.5, the batches of 4096 for a shared
+model, Qwen4's memory counted as it is used, everyday edit words given their key, and five more checks before the step.
+1.23.5 holds everything of 1.23.4, the checks before the step of `run_command` and `open_thing`, Qwen4 35B
 A3B built in, and the engine's start options measured and chosen by the computer (`docs/STATUS.md`, last section; the rule
 in `CLAUDE.md` under the engine rule, "How the engine is started is plain code's"). 1.23.4 (tag `v1.23.4`, commit
 `6a1c9fa`) adds downloads over four connections at once and a logged update check (`docs/STATUS.md`, last
@@ -50,7 +52,24 @@ must never be called complete while they are open.
 Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticked), 4.2, 5.2, 5.3, 6.1 (CUDA),
 6.3 (SmallClaw bridge), 6.4 (translations, store submission).
 
-## Checked on 2026-12-09 in the evening (the newest facts; where a line further down disagrees, this section wins)
+## Checked on 2026-12-09 at night (the newest facts; where a line further down disagrees, this section wins)
+
+- **1.23.6 is released** (tag `v1.23.6` on `d0de6c4`, GitHub "Latest", both files: `VisionClaw-1.23.6.nvda-addon` and
+  `VisionClaw.nvda-addon`, SHA-256 8548d001...688e3343). Built from a clean copy of `d0de6c4` with `addon/engine` and
+  `addon/native` put in; read afterwards: version 1.23.6, engine b13030, no data folder, the five helpers. `updates.newest`,
+  given GitHub's list, offers it to a 1.23.5 user with its "New in" text. `python tests/run_all.py`: 117 test files pass.
+  The owner's update check is on its automatic choice, so his NVDA may say once that 1.23.6 is there; installing it there
+  changes no code he has now.
+- **The engine stays llama.cpp b13030.** The release step `update_engine.py --fetch` brought b13132; at the owner's "Get
+  13132, check it" Qwen4 was timed on it and on b13030 right after: b13132 read a long request about 10 percent slower
+  (397 and 425 pieces a second against 463 and 462); asked again, he chose "Keep 13030", and `addon/engine` was put back
+  (`docs/STATUS.md`, the last section). llama.cpp's GitHub now marks every new build as a pre-release; `engines.newest`
+  takes them, so "update the engine" still finds them.
+- **Corrected**: `advice.advise` says a model's measurement only for a model it suggests, so Qwen4's line in
+  `advice.MEASURED` is said to no one (Qwen4 is never suggested). This session had told the owner otherwise; the changelog
+  does not claim it, and the next prompt no longer asks for it. Saying the measurement of the model in use is his to decide.
+
+## Checked on 2026-12-09 in the evening (older than the section above; where they disagree, the section above wins)
 
 - **Test build `test-2026-12-09a`** is on GitHub as a pre-release (GitHub's Latest is still `v1.23.5`, so the update
   check offers it to no one): version 1.23.5, built at the owner's word ("build the addon, let me test it, commit push
@@ -610,20 +629,20 @@ Recommended: Claude Fable 5.2 (the owner's choice for the coming sessions), thin
 
 ```
 Read CLAUDE.md in full, then docs/WHERE-WE-ARE.md, then the last four sections of docs/STATUS.md. We are in the Phase 10
-walk-through inside NVDA. The test build test-2026-12-08b (version 1.23.5, from commit b494f2e) is installed in my NVDA;
-Qwen3.5 9B abliterated Q4_K_M is the one model on my disk. Nothing has been run on 08b yet. Do next, one at a time, and
-tell me what the question should say but never tell me in advance to answer yes: (1) I run "open something I can write
-a letter in" (NVDA+Alt+C opens the Ask window); the question must begin "Your request does not name"; I answer no;
-(2) ask me whether plain code should give the key from the notes on Windows' keys for "copy this" and other everyday edit
-words, since the model chose alt+shift+a for "copy this"; build it only on my yes, with a measurement; (3) the
-click-test page tests/pages/click-test.html ("click the quiet button", "click the mouse only button"); (4) the models
-window (NVDA+Alt+M): "1 model", the Gemma models' labels and the Qwen4 35B A3B line; (5) the other open items in
-docs/WHERE-WE-ARE.md; download nothing, build nothing and install nothing in my NVDA without my yes; (6) my rule of
-2026-12-05, every step checked before and after it is done: take the next tool off NOT_YET in tests/test_precheck.py,
-one tool at a time (8 are left), each with a declared check before the step (precheck=) and a case that fails on the
-old code. Run all tests before each commit, commit only your own files, push; a test build goes to GitHub as a
-pre-release (CLAUDE.md, Releasing, point 6). At the end, record where we are in docs/WHERE-WE-ARE.md, tell me what to do
-next and give me the next prompt in the chat.
+walk-through inside NVDA. VisionClaw 1.23.6 is released; the test build test-2026-12-09a, whose code is 1.23.6's, is
+installed in my NVDA; ask me first whether I have installed 1.23.6 since. Qwen3.5 9B abliterated and Qwen4 35B A3B are on
+my disk. Do next, one at a time, and tell me what the question should say but never tell me in advance to answer yes:
+(1) in Notepad with a line selected I say "copy this"; the usual question "Press control+c in the program?" must come
+with nothing before it; (2) I ask to remove one of VisionClaw's add-ons or app helpers by name; the one I named must be
+the one in the question; (3) a long request with Qwen4 35B A3B, and I say how soon the first word comes (about 6 seconds
+was measured outside NVDA); (4) the models window (NVDA+Alt+M): "1 model", the Gemma models' labels and the Qwen4 line
+with about 26 GB for Q4_K_M; (5) the click-test page tests/pages/click-test.html ("click the quiet button", "click the
+mouse only button"); (6) the other open items in docs/WHERE-WE-ARE.md; download nothing, build nothing and install nothing
+in my NVDA without my yes; (7) my rule of 2026-12-05, every step checked before and after it is done: take the next tool
+off NOT_YET in tests/test_precheck.py, one tool at a time (7 are left), each with a declared check before the step
+(precheck=) and a case that fails on the old code. Run all tests before each commit, commit only your own files, push; a
+test build goes to GitHub as a pre-release (CLAUDE.md, Releasing, point 6). At the end, record where we are in
+docs/WHERE-WE-ARE.md, tell me what to do next and give me the next prompt in the chat.
 ```
 
 ## Keeping this file true
