@@ -6,8 +6,8 @@ VisionClaw is an add-on for the NVDA screen reader. You type or say a request in
 
 <!-- contents: written by tools/write_help_html.py from the headings of this file; do not change it by hand -->
 - [Introduction](#introduction)
-- [What is new in 1.23.5](#what-is-new-in-1235)
-- [What was new in 1.23.4](#what-was-new-in-1234)
+- [What is new in 1.23.6](#what-is-new-in-1236)
+- [What was new in 1.23.5](#what-was-new-in-1235)
 - [System requirements](#system-requirements)
 - [Installing and starting VisionClaw](#installing-and-starting-visionclaw)
 - [The keys of VisionClaw](#the-keys-of-visionclaw)
@@ -113,9 +113,19 @@ VisionClaw is a fork of [VisionMate](https://github.com/athee06/VisionMate) by A
 [SmallClaw](https://github.com/XposeMarket/SmallClaw) by XposeMarket is a Node.js program for the Ollama model server. An NVDA add-on runs inside NVDA's own Python, so SmallClaw cannot be put inside one. VisionClaw has a Python agent core that follows SmallClaw's design: small steps, a second model that advises and checks, handling of loops and failures, knowledge chosen by keywords, and lessons kept between sessions. No SmallClaw code is included. The credits are in the last chapter.
 
 <!-- news: written by tools/write_help.py from manifest.ini; do not change it by hand -->
-This README is for VisionClaw 1.23.5.
+This README is for VisionClaw 1.23.6.
 
-## What is new in 1.23.5
+## What is new in 1.23.6
+
+- A model too large for the graphics card waits about half as long before its first word on a long request. Such a model is shared between the card and the processor, and it now reads your request in large pieces instead of small ones. On a laptop with an 8 GB card, Qwen4 35B A3B went from about 13 seconds to about 6 before the first word of a long request, and it writes as fast as before. A model that fits whole on the card starts as before. There is nothing to set: choose the model in the models window (NVDA+Alt+M) as usual.
+- The models window (NVDA+Alt+M) gives the memory Qwen4 35B A3B really uses: about 26 GB in Q4_K_M and about 31 GB in Q6_K, in memory and on the graphics card together. Part of its file is read from the disk only as it is needed, so that part no longer counts. Before, the whole files were counted, and Q6_K could be said not to fit on a computer with 32 GB of memory.
+- Copy, cut, paste, undo, redo, save and select all, said alone or with "this", "it", "that" or "here" (for example "copy this"), now get the key that VisionClaw's notes on Windows keys give, such as Control+C, instead of a key the model chose; the question before the key is pressed is as before. Anything longer, such as "save as", is left to the model and asked about as before.
+- More steps are checked against your own words before they are done: switching to, closing or minimizing a window, dragging an item, taking hold of a control with the arrow keys, switching the synthesizer or braille display, and removing an add-on or app helper VisionClaw made. What your request names is used whatever the model wrote. A window, item, control, driver or helper your request does not name is asked about first, in a question that begins "Your request does not name".
+- When you ask to open something without naming it, for example "open something I can write a letter in", and the model found the program by searching with words of its own, VisionClaw asks before opening it: "Your request does not name Notepad; the model chose it."
+- The models window and the settings say "1 model" when one model is on the computer, and the answer of Look for newer models (Alt+N in the models window) says one found model as one. When models are removed, VisionClaw's log says which ones and how much room came free; say "open your log" to read it.
+- Of what is new in 1.23.6, the question before opening a thing the model chose was run inside NVDA. The rest has not been run inside NVDA yet; the speed and memory figures were measured on one laptop outside NVDA.
+
+## What was new in 1.23.5
 
 - Models start and answer sooner, on every computer, with nothing to set. The engine no longer runs its own warm-up, because VisionClaw already warms the model up: a model is ready a few seconds sooner (about 3 seconds for Qwen4 35B A3B shared between an 8 GB graphics card and the processor).
 - Where part of a model runs on the processor, your request is read faster: about 13 percent faster with Qwen3.5 9B on the processor of an 8-core laptop. On a processor with performance and efficiency cores, answers are written with the performance cores only. The engine now always runs below normal priority and leaves one core free, so that NVDA's speech and your other programs come first.
@@ -124,11 +134,6 @@ This README is for VisionClaw 1.23.5.
 - Before an NVDA command that the model chose and your request does not name is run, VisionClaw asks, whatever your settings say; the question begins "Your request does not name the NVDA command".
 - Before a program, folder or settings page that the model chose and your request does not name is opened, VisionClaw asks. Where your words name one found thing word for word, that one is opened.
 - None of what is new in 1.23.5 has been run inside NVDA yet.
-
-## What was new in 1.23.4
-
-- Models and the engine download faster: a large file now comes over four connections at once, a piece at a time, instead of one. Press Download in the models window (NVDA+Alt+M) as before, or say "update the engine". A download you stopped still goes on from where it stopped, every file is still checked against its SHA-256, and a server that does not give pieces is downloaded over one connection as before.
-- Looking for a newer version of VisionClaw (NVDA+Alt+U) now writes each step to VisionClaw's log: what was found, what you chose in the window, and when the downloaded file was handed to NVDA. Say "open your log" to read it.
 
 How to use each of these is explained in its own part of this README, further down.
 <!-- /news -->

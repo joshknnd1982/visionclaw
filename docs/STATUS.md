@@ -8145,3 +8145,31 @@ compared; Qwen4 is still never suggested. `tests/test_advice.py` failed on the o
 
 Not measured: Q6_K, the batches on a card under 8 GB, a built-in graphics chip, a processor with efficiency cores, and
 anything inside NVDA.
+
+## 1.23.6: llama.cpp b13132 checked and not taken; where Qwen4's numbers are said (2026-12-09, night)
+
+At the owner's "make it a full release 1.23.6" the release step `python tools/update_engine.py --fetch` found llama.cpp
+b13132 (published that night; GitHub now marks every new build as a pre-release, and `engines.newest` takes them). Asked,
+the owner chose "Get 13132, check it". `--fetch` downloaded it and its version and options passed `--check`;
+`tests/test_engines.py` and `tests/test_moremodels.py` passed with its `llama.dll` (`qwen4exp` is in it). Then Qwen4 35B A3B
+Q4_K_M was started on it as VisionClaw starts a shared model (`-b 4096 -ub 4096`), with this session's measuring script,
+and b13030 again right after it, the same way, nothing else on the card:
+
+| Engine | Ready | Reading a request of 2,235 pieces (warm) | Before the first word | Writing |
+|---|---|---|---|---|
+| b13030, the afternoon | 16.5 s | 459 and 458 pieces a second | 6.4 s | 20.6 pieces a second |
+| b13132 | 18.0 s | 397 and 425 | 6.8 to 7.3 s | 19.7 to 20.1 |
+| b13030 again, right after | 10.9 s (its files cached) | 463 and 462 | 6.3 s | 20.7 to 20.8 |
+
+The answers were the same in substance (the form word for word). b13132 read a long request about 10 percent slower for
+Qwen4 shared; asked again with these numbers, the owner chose "Keep 13030". `addon/engine` was put back from the copy made
+before the fetch, `--check` passed and `engine.json` is unchanged in git, so **1.23.6 comes with b13030**, the engine every
+measurement of the day was made on. Only Qwen4 was timed; a user can still say "update the engine", which tests the newer
+build with their own models first.
+
+**Where Qwen4's numbers are said, corrected.** The section before says `advice.MEASURED` has Qwen4's numbers. Read again
+while the changelog was written: `advice.advise` says a model's measurement only for a model it suggests (`_measured` in
+`advise` and `_hardSentence`), and Qwen4 is never suggested, so no request makes VisionClaw say it. This session had told
+the owner that "which model should I use for planning" would say it; it does not, and the changelog of 1.23.6 does not
+claim it. The line stays in the table as the record, ready for the day Qwen4 may be suggested. Not changed: saying the
+measurement of the model in use where another is suggested is the owner's to decide.
