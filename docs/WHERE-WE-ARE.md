@@ -27,7 +27,7 @@ VisionClaw (NVDA add-on, owner Josh Kennedy, GitHub `joshknnd1982/visionclaw`) i
 at about 12:30 at the owner's word, tag `v1.23.5`, commit `cb5579a`, GitHub "Latest"). **Installed in the owner's NVDA since
 2026-12-08 at 18:38 is the test build `test-2026-12-08b`** (version still 1.23.5, built from `b494f2e`; see the newest
 "Checked on" section), which holds everything of 1.23.5 and the fixes made since. The newer test build `test-2026-12-09a`
-(from `81b48b2`) is on GitHub and not installed yet. 1.23.5 holds everything of 1.23.4, the checks before the step of `run_command` and `open_thing`, Qwen4 35B
+(from `81b48b2`) replaced it on 2026-12-09 at 20:41. 1.23.5 holds everything of 1.23.4, the checks before the step of `run_command` and `open_thing`, Qwen4 35B
 A3B built in, and the engine's start options measured and chosen by the computer (`docs/STATUS.md`, last section; the rule
 in `CLAUDE.md` under the engine rule, "How the engine is started is plain code's"). 1.23.4 (tag `v1.23.4`, commit
 `6a1c9fa`) adds downloads over four connections at once and a logged update check (`docs/STATUS.md`, last
@@ -56,8 +56,14 @@ Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticke
   check offers it to no one): version 1.23.5, built at the owner's word ("build the addon, let me test it, commit push
   and release to my github") from a clean copy of `81b48b2`, file `VisionClaw-1.23.5-test-2026-12-09a.nvda-addon`,
   SHA-256 bcd09cfb...05c33bc6, the same as GitHub's digest. It holds everything of `-08b` and `d601e3e` (edit words get
-  their key from the notes; `remove_helper` checks before the step) and the Qwen4 work below. **Not installed by this
-  session**: the owner installs it himself, or says so for it to be installed. Nothing new in it has run inside NVDA.
+  their key from the notes; `remove_helper` checks before the step) and the Qwen4 work below. **Installed in the owner's
+  NVDA at 20:41**, at his "Install it for me", through `nvda_slave.exe addons_installAddonPackage`; he answered NVDA's own
+  questions. Read afterwards: the installed files are the build's (`SPLIT_BATCH`, Qwen4 in `advice.MEASURED`, `-ub` in
+  `engine.json`), the data folder came over with its models (Qwen3.5 9B abliterated, Qwen4 35B A3B), VisionClaw started at
+  20:41:30 in NVDA 2026.3.2 with llama.cpp b13030, and neither log has an error. **No request has been run on it yet.**
+  Seen in the log, older than this build (the same since 2026-12-08): with "VisionClaw picks" on, the pick says Qwen4 is
+  "the smallest model here, as none fits the graphics card or the memory well", though the 9B on the disk is smaller (it
+  is abliterated, so it is never picked); the sentence is misleading, not yet looked into.
   To build it again: `git archive 81b48b2`, copy `addon/engine` and `addon/native` in, `python build.py`, rename.
 - A session apart from the walk-through checked Gemini's advice on Qwen4 35B A3B, which the owner pasted
   (`docs/PLAN-qwen4.md`). Not taken: its premise is wrong (every Qwen4 quant keeps the big table in its second file, and
