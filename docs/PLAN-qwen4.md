@@ -122,4 +122,5 @@ The owner said "Yes, download it". Step 1 was built and pushed first (commit 554
   revision pinned; measure it before using it.
 - **The memory figure** is now the measured one: 26.2 GB with the projector, 25.4 without; the Q6_K 31.4 and 30.6.
 - **The answers**: every routing and answer set was run with Qwen4 for both jobs, before and after the batches, on frozen
-  copies of the code (`docs/STATUS.md` has the numbers).
+  copies of the code: 1,376 and 1,378 of 1,461, 5 requests better and 3 worse, asked the user 15 and 13 times. Nothing got
+  worse as a whole, so the batches stay (`docs/STATUS.md` has the requests).

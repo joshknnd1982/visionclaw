@@ -382,7 +382,8 @@ keyboard and speech alone.
       35B A3B read a request of 2,235 pieces 2.5 times as fast (185 to 459 pieces a second; 13.4 s to 6.4 s before the first
       word) and wrote as fast (21.6, then 21.0); Qwen3.5 9B with 16 layers on the card read 686, then 973. Whole on the card,
       nothing changed, so a whole model gets nothing. The words of a long answer can change a little (the sums are made in
-      another order); every routing and answer set was run with Qwen4 before and after (`docs/STATUS.md`). Not measured:
+      another order); every routing and answer set was run with Qwen4 before and after: 1,376 and 1,378 of 1,461, 5
+      requests better and 3 worse (`docs/STATUS.md`). Not measured:
       a card under 8 GB, a request over 4096 pieces. **The engine always runs below normal priority**, so that
       NVDA's speech and the user's programs get the processor first; measured with a stand-in for NVDA beside it, it cost no
       speed. Never take every logical processor, and never start the engine above normal priority.

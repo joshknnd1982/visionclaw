@@ -58,7 +58,8 @@ Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticke
   it", Qwen4 35B A3B Q4_K_M was downloaded again (it is on his disk) and measured: a model shared between the card and
   the processor now reads in batches of 4096 (`backend.SPLIT_BATCH`; Qwen4's wait before the first word of a long
   request 13.4 s to 6.4 s); MTP is not used. Committed and pushed; in no build yet. Every routing and answer set was
-  run with Qwen4 before and after on frozen copies (`docs/STATUS.md`, the newest sections).
+  run with Qwen4 before and after on frozen copies: 1,376 and 1,378 of 1,461, 5 requests better and 3 worse, so the
+  batches stay; `advice.MEASURED` now says Qwen4's numbers (`docs/STATUS.md`, the newest sections). Not in a build yet.
 - The walk-through state below is unchanged by it.
 
 ## Checked on 2026-12-08 in the evening, after 18:42

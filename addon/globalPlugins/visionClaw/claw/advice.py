@@ -88,6 +88,12 @@ MEASURED = (
 		"was right on 1143 of VisionClaw's 1220 test requests, as the other 35B model was, where the 9B was right on 1131 "
 		"on the same code; it answered a little better and chose a little worse than the other 35B model, asked the user "
 		"6 times where the 9B asked 3, and took about four times as long as the 9B"),
+	# Measured on 2026-12-09 with every routing and answer set (docs/STATUS.md, tag q4-after), never suggested: not said
+	# yes to. No other model was run on the same 1461 requests, so nothing is compared.
+	("qwen4-35b-a3b", PLAN,
+		"On 2026-12-09, as one model for both jobs, in Q4_K_M shared between a graphics card of 8 GB and the processor, it "
+		"was right on 1378 of VisionClaw's 1461 test requests and asked the user 13 times; no other model was run on the "
+		"same requests, and they took it about 100 minutes"),
 )
 # The least memory a dedicated graphics card should have left over beside a model, in GB. Qwen3.5 9B (7.6 GB) ran
 # on the owner's card of 8 GB on 2026-11-19.

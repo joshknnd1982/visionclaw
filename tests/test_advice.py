@@ -58,6 +58,11 @@ for ident, purpose in (("qwen2.5-coder-1.5b", advice.CODE), ("qwen2.5-coder-1.5b
 	found = next(e for e in catalog.CATALOG if e["id"] == ident)
 	assert advice._measured(found, purpose).startswith("Measured: "), (ident, purpose, advice._measured(found, purpose))
 assert "Qwen3.6" not in said
+# Qwen4 35B A3B was measured on every set on 2026-12-09 (docs/STATUS.md): said for it and for it used for coding, in both
+# quants; until then it was said to be not measured.
+for ident in ("qwen4-35b-a3b", "qwen4-35b-a3b-coder", "qwen4-35b-a3b-q6k", "qwen4-35b-a3b-coder-q6k"):
+	found = next(e for e in catalog.CATALOG if e["id"] == ident)
+	assert "1378 of VisionClaw's 1461" in advice._measured(found, advice.PLAN), (ident, advice._measured(found, advice.PLAN))
 said = advice.advise("suggest a model", catalog.CATALOG, OWNER, STORED, CARD, RAM, {}, (), True)
 assert "For describing pictures and the screen: the same model, Qwen3.5 35B A3B, which sees pictures too" in said, said
 assert "For writing and fixing add-ons: the same model, Qwen3.5 35B A3B" in said and "not measured on writing add-ons" in said

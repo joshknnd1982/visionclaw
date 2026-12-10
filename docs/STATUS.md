@@ -8106,4 +8106,42 @@ Q6_K 31.4 and 30.6); `fitcheck.READ_MEASURED` has Qwen4 at 458 pieces a second, 
 | `tests/test_processor.py`, `tests/test_runtime.py`, `tests/test_engines.py`, `tests/test_moremodels.py` | the batches only where shared, the options in FLAGS and in the stand-in help, the measured memory figures; the first two failed on the old code first | pass |
 | `python tools/update_engine.py --check` | the record of the bundled engine with the two options | fits |
 | `python tests/run_all.py` | 117 test files | all pass |
-| Every routing and answer set with Qwen4 for both jobs, before and after, on frozen copies | `tests/eval_all.py`, tags `q4-before` and `q4-after` | running when this was written; the next section has the numbers |
+| Every routing and answer set with Qwen4 for both jobs, before and after, on frozen copies | `tests/eval_all.py`, tags `q4-before` and `q4-after` | 1,376 and 1,378 of 1,461; the next section |
+
+## Qwen4 35B A3B on every routing and answer set, before and after the batches of 4096 (2026-12-09, evening)
+
+Run with the owner's "Let it run": `tests/eval_all.py` with Qwen4 35B A3B Q4_K_M as one model for both jobs
+(`qwen4-35b-a3b`, `qwen4-35b-a3b-coder`), shared between his RTX 5060 Laptop (8 GB) and the processor, nothing else on
+the card. Two frozen copies in this session's scratchpad: `before` was `git archive` of 5547791 (the batches as llama.cpp
+chooses them), `after` the working folder with `backend.SPLIT_BATCH`, which became 478c281. 16:59 to 20:22.
+
+| Set | Before | After |
+|---|---|---|
+| The 21 routing sets | 1,161 of 1,225, asked the user 15 times | 1,163 of 1,225, asked 13 times |
+| The answer sets, "always" | 105 of 118 | 104 of 118 |
+| The answer sets, Automatic | 110 of 118 | 111 of 118 |
+| In all | **1,376 of 1,461** | **1,378 of 1,461** |
+| Time for all of it | 6,176 s | 6,032 s |
+
+Request by request (`--compare q4-before q4-after`): 5 better, 3 worse, 44 that changed without becoming right or wrong
+(the same answer in other words, or another job beside the right one). Better: "stop reading out every letter I type"
+(typed characters turned off, where before the model had turned off typed words), "head back to the last page" and "open
+the layout tab" (no longer asked), "do a thorough learn of this window" and "ask windows what controls this window has"
+(no longer sent elsewhere). Worse: "read me my health and ammo from the hud" (split into
+two descriptions), "nothing works with this program, i give up, any ideas" (sent to nothing where before it was sent to
+the keys), and "is there a load game button in this window" on "always" (given in the words that were found, a fact
+check having caught the model's words). Of the questions to the user, "the pc is blaring, turn it down" was wrong and is
+now asked, "make my computer louder" was asked and is now wrong. The same code run twice gives the very same words (measured that afternoon), so
+these are the sums made in another order, not chance; they go both ways and the total is two better. **Kept.**
+
+The whole run is only 2 percent faster: nearly every request of the sets is short, read in one batch either way. The
+gain is on a long request: half the wait before the first word (the section before).
+
+`advice.MEASURED` has Qwen4 with these numbers, word for word: "On 2026-12-09, as one model for both jobs, in Q4_K_M
+shared between a graphics card of 8 GB and the processor, it was right on 1378 of VisionClaw's 1461 test requests and
+asked the user 13 times; no other model was run on the same requests, and they took it about 100 minutes". No other model
+was run on these 1,461 requests (the sets have grown since Qwen3.5 9B's 1,230 of 1,328 on 2026-11-23), so nothing is
+compared; Qwen4 is still never suggested. `tests/test_advice.py` failed on the old table first.
+
+Not measured: Q6_K, the batches on a card under 8 GB, a built-in graphics chip, a processor with efficiency cores, and
+anything inside NVDA.
