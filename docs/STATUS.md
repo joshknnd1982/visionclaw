@@ -8514,3 +8514,120 @@ four test builds, open_thing's in one), and no Markdown mark is left in any of t
 passes. **Not in a build**: an installed VisionClaw reads the next release's notes with its own code, so the
 offer of 1.23.9 to a user of 1.23.8 still says "Q4KM", and the correction reaches users with the next release. Not run
 inside NVDA.
+
+## Gemma 4 measured: thinking, pictures, coding, working tasks out, and every set, against Qwen4 (2026-12-12, evening)
+
+The owner asked, after 1.23.9: "Are the gemma 4 models as good as or better than qwen regarding coding, and other
+multimodal vision and agentic tool usage?", then "run those tests while we're at it, and record results in markdown
+files", and "run Qwen4 again too and compare it to the gemma models". Asked which models (one question that named every
+file, its size and its source), he chose "E2B, 12B and 26B A4B". Downloaded the same evening through VisionClaw's own
+catalog (`claw/catalog.py`, every file's revision, size and SHA-256 checked) into VisionClaw's models folder, where they
+stay: Gemma 4 E2B (4.1 GB with its projector, 68 s), 12B (7.3 GB, 131 s) and 26B A4B (18.1 GB, 306 s), all Q4_K_M, at
+about 60 MB a second. Qwen4 35B A3B Q4_K_M was on the disk already.
+
+**How**: one frozen copy of the code (`git archive` of 13fe9ff, then `claw/llm.py` and `tests/test_gemma.py` as committed
+in 831c26d), in this session's scratchpad, run from a terminal outside NVDA; one model at a time on the owner's RTX 5060
+Laptop (8 GB) with the engine that comes with VisionClaw (llama.cpp b13030), each model as one model for both jobs, the
+graphics setting Automatic, nothing else on the card. The scripts are VisionClaw's own (`tests/live_windowlearn.py`,
+`live_naming.py`, `live_codeplan.py`, `live_universal.py`, `eval_all.py`) and three of this session's (the thinking, the
+projector check, the download).
+
+### What was found and corrected on the way: every Gemma form failed
+
+The first picture test with E2B named 1 of 7 parts, and the naming test stopped: "The vision model did not give a
+complete answer". VisionClaw's own log showed why: every answer to a form was empty, stopped because the tokens ran out,
+and what the model wrote was in the engine's thinking ("Thinking Process: 1. Analyze the request ..."). Asked straight at
+the engine in seven ways: without a form and with `enable_thinking` false, no thinking; with a form (`response_format`),
+every Gemma 4 model (E2B, 12B, 26B A4B) thought, with `enable_thinking` false too, until the 200 tokens were gone; the
+request's `thinking_budget_tokens` at 0 made each answer the form at once (E2B "Play button" in 0.3 s, the 12B "Play" in
+1.7 s, the 26B A4B "Play" in 0.9 s); its other name, `reasoning_budget`, changed nothing. **So in 1.23.9 and the test
+build `test-2026-12-12a` a Gemma model can choose no job, fill in no form and name nothing in a picture.** Corrected in
+831c26d (`llm.NO_FORM_THINKING`, given to Gemma 4 models only; a case in `tests/test_gemma.py` failed on the old code;
+every test of `tests/run_all.py` passed); with it E2B answered the naming form "Play button" three times in three, and
+the 12B "Play". Everything below was measured with the correction. The thinking measurements were made before it, and
+stand: they ask for no form.
+
+### Gemma 4's own thinking
+
+`gemma_think.py`: the engine by itself, asked one question with `enable_thinking` on and off; then through
+VisionClaw's own `LLM.text` with each mode of the setting, four short answers from given facts and one line of NVDA code.
+The first answer of each mode includes loading the model and is left out of the averages.
+
+| Model | Engine: thoughts apart? | Off | Short | Long | The line of code (`api.getFocusObject` is NVDA's) |
+|---|---|---|---|---|---|
+| E2B | yes, never in the answer | 0.3 s | 2.9 s | 3.0 s | wrong in all three (made-up names) |
+| 12B | yes, never in the answer | 3.6 s | 39 s | 36 s | wrong in all three; 90 s and 184 s with thinking |
+| 26B A4B | yes, never in the answer | 4.2 s | 20 s | 26 s | wrong off; `api.getFocusedObject()` with thinking, nearly right |
+
+The answers from facts were right in every mode; with thinking they were no more right, only longer. **Thinking makes
+Gemma 4 5 to 10 times slower here.** The thought filter (`engine.ThoughtFilter`) had nothing to do with this engine.
+
+### What each model takes in, read from its own file
+
+`gemma_inputs.py` (catalog.inputsText with Catalog.checkedInputs, on the files as downloaded): Gemma 4 E2B and 12B
+"has a part for pictures and a part for sound"; Qwen4 35B A3B "a part for pictures"; each "used for coding" entry "reads
+text only". As the model cards and the heads read on Hugging Face said.
+
+### Pictures
+
+`tests/live_windowlearn.py` (five drawn windows; the add-on's own questions) and `tests/live_naming.py` (17 drawn icon
+buttons; "as VisionClaw now asks").
+
+| Model | Kinds of part | Main part | Chart | Game's menu | Seconds a question (middle) | Icon buttons named |
+|---|---|---|---|---|---|---|
+| Gemma 4 E2B | 6 of 7 | 2 of 2 | 3 of 4 | 1 of 1 | 1.0 | 14 of 17 |
+| Gemma 4 12B | 7 of 7 | 2 of 2 | 3 of 4 | 1 of 1 | 7.6 | 16 of 17 |
+| Gemma 4 26B A4B | 7 of 7 | 2 of 2 | 3 of 4 | 1 of 1 | 6.5 | 15 of 17 |
+| Qwen4 35B A3B | 7 of 7 | 2 of 2 | 3 of 4 | 1 of 1 | 8.3 | 15 of 17 |
+
+For the drawn windows, measured on 2026-11-23: Qwen3.5 9B, 4B and 2B 7 of 7 and 2 of 2, the chart 3, 4 and 3 of 4. Every
+model missed the chart's trend. The 26B A4B's two naming misses were names left empty (gear, floppy disk); Qwen4's two
+were copies of the controls around the button ("Change Master Key" for a padlock, "Load Game" for an empty button); the
+12B called a heart "Add to favorites"; E2B called a pencil "Save changes" and a bell "Help".
+
+### Coding: add-ons written piece by piece
+
+`tests/live_codeplan.py`: fifteen add-ons written piece by piece, as VisionClaw writes them, each run against stand-ins
+for NVDA to see whether it does what was asked, and one add-on with a mistake in two methods corrected a method at a time.
+
+| Model | Did what was asked | Time for the fifteen | The repair |
+|---|---|---|---|
+| Gemma 4 E2B | 14 of 15 | 71 s | right, 15 s |
+| Gemma 4 12B | 15 of 15 | 2,109 s | right, 443 s |
+| Gemma 4 26B A4B | 15 of 15 | 1,017 s | right, 102 s |
+| Qwen4 35B A3B | 15 of 15 | 192 s | right, 67 s |
+
+E2B's miss called `getValue()`, which NVDA's objects do not have. E2B was also run as one piece (VisionClaw's fallback):
+6 of 15. The 12B's one-piece run was stopped after three add-ons (one took 1,235 s) and the others were run in pieces
+only (`VC_WAYS="in pieces|repair"`); its first three one-piece add-ons did what was asked. **The right answers tie; Qwen4
+is 5 to 10 times faster on this computer** than the 26B A4B and the 12B.
+
+### Working a task out step by step in made-up programs
+
+`tests/live_universal.py`, the first set (sixteen tasks done in a made-up program, three that have nothing to do with it),
+the model choosing every step, plain code judging the state the program ends in.
+
+| Model | Tasks about the program | Unrelated left alone without a question | A wrong press | Seconds in all |
+|---|---|---|---|---|
+| Gemma 4 E2B | 12 of 16 | 1 of 3 (2 after one question) | 0 | 38 |
+| Gemma 4 12B | 14 of 16 | 3 of 3 | 0 | 82 |
+| Gemma 4 26B A4B | 15 of 16 | 3 of 3 | 0 | 80 |
+| Qwen4 35B A3B | 14 of 16 | 3 of 3 | 0 | 126 |
+
+On the same set earlier that day (`docs/PLAN-universal.md`), with the code before 1.23.8: Qwen3.5 9B 14 of 16, Qwen4 14 of
+16. One set of nineteen tasks: a difference of one task is not a measured difference.
+
+### Every routing and answer set
+
+**Running** (`tests/eval_all.py`, every routing set "one question at a time" and every answer set "always" and
+Automatic, each model as one model for both jobs, tags `m-e2b`, `m-12b`, `m-26b-a4b`, `m-qwen4-35b-a3b`), started at
+18:03; this part is written when they end.
+
+### What this says, and what was not measured
+
+**So far** (the sets are still running): on pictures, coding and working a task out, the Gemma 4 12B and 26B A4B
+are as right as Qwen4, and the 26B A4B ended one task more right; E2B, the smallest, is close behind at a fraction of the
+time. Qwen4 is much faster at writing code here. Thinking makes Gemma slower and, on these short questions, no better.
+Gemma 4's sound was not tried: VisionClaw gives no model sound yet. **Not measured**: anything inside NVDA; a real
+program's window; the 31B; Q6_K; the abliterated twins; Gemma's thinking on the sets; and none of it on another
+computer.

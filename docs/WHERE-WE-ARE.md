@@ -97,6 +97,12 @@ Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticke
   offered as "Q4KM and Q6K". Now only Markdown's own marks are taken out; committed and pushed, **in no build yet**: it
   reaches users with the next release, and the offer of 1.23.9 to a user of 1.23.8 still says "Q4KM". The next release's
   changelog gets the point: "When a newer version is offered, what is new keeps names such as Q4_K_M whole".
+- **Gemma 4 measured, at the owner's word, the same evening** (`docs/STATUS.md`, "Gemma 4 measured"): E2B, 12B and
+  26B A4B downloaded into VisionClaw's models folder with his yes (29.5 GB), and measured against Qwen4 outside NVDA.
+  **A fault found and corrected (831c26d, in no build yet): in 1.23.9 every form a Gemma model is asked fails**, so a
+  Gemma model can plan nothing; with the correction the 12B and 26B A4B are as right as Qwen4 on pictures, coding and
+  working a task out, Qwen4 writes code 5 to 10 times faster, and thinking makes Gemma 5 to 10 times slower and no more
+  right on short questions. The routing and answer sets were still running when this was written.
 - **There are now three kinds of next session** (`next_prompt.md`): (A) the general way, continued; (B) the walk-through,
   which the owner does himself, now with the models window and the Gemma setting as its item 4; (C) Gemma 4 measured,
   which needs his yes before any download.
