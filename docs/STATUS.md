@@ -8383,6 +8383,14 @@ file compiled with Python 3.11, 119 test files passed, the add-on built from a c
 `v1.23.8`, pushed, and published on GitHub as the latest release. **Not installed in the owner's NVDA.** The points
 below went into its changelog, said as words to say.
 
+What was read back after it was published: the release commit is `04ee76e`; the file is 37,209,638 bytes, 588 files,
+SHA-256 `6a9335cb45d18d0c8557e7ccd1e180309b936da97a904b1cbc450d1e3e10a15f`, the same for `VisionClaw-1.23.8.nvda-addon`
+and `VisionClaw.nvda-addon`, on GitHub and in `dist`; against the file of 1.23.7 it has no new and no missing file, and
+nine changed ones (the manifest, the help page, and the seven code files of the six checks); no data folder and no
+`__pycache__` inside; the release is no draft and no pre-release, and GitHub's "latest" is `v1.23.8`; the add-on's own
+update code, run from a terminal on GitHub's list of releases, offers 1.23.8 to an installed 1.23.6 and 1.23.7 and
+nothing to 1.23.8. The update itself was not run inside NVDA.
+
 **The points as they were written for the changelog**:
 - "Name this button" without a name no longer keeps a name the model made up: VisionClaw names the object from its
   picture, as NVDA+Shift+Alt+B does, and says the name when it comes. "Call this button Play" keeps Play, whatever the

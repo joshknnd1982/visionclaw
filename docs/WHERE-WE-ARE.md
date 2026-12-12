@@ -77,8 +77,8 @@ Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticke
   stand-ins and a scripted model (119 test files pass), and two real models on twenty made-up programs outside NVDA.
   **It has never run inside NVDA or in a real program.**
 - **1.23.7 is released** (tag `v1.23.7`, the file also in `dist` on the owner's computer), at his word, **and 1.23.8
-  after it the same afternoon** (tag `v1.23.8`, GitHub "Latest", the file also in `dist`), at his word ("Yes, release
-  1.23.8"): 1.23.7 and the six checks before a step of the point below. **Neither is installed in his NVDA**, which
+  after it the same afternoon** (tag `v1.23.8`, commit `04ee76e`, GitHub "Latest", the file also in `dist`, SHA-256
+  `6a9335cb...0a15f`, whole in `docs/STATUS.md`), at his word ("Yes, release 1.23.8"): 1.23.7 and the six checks before a step of the point below. **Neither is installed in his NVDA**, which
   has 1.23.6: installing is his yes. NVDA+Alt+U offers 1.23.8.
 - **The walk-through session ("Visionclaw resume") stopped at the owner's word** and handed over: item 1 ("copy this")
   passed on 1.23.6 and is ticked; item 2 (remove a helper by name) and the items after it were not run. **The owner does
