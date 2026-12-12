@@ -1939,14 +1939,22 @@ keyboard and speech alone.
     without the owner's yes and a measurement.
   - **A form is never answered with a model's own thinking** (`LLM.json`): the form's rules would stop it writing its
     thoughts; a form gets VisionClaw's own written-out reasoning, as before. A description (`engine.chat`'s default) starts
-    at once without thinking. Change either only after measuring with the real model.
+    at once without thinking. Change either only after measuring with the real model. **A Gemma 4 model is also given
+    the engine's budget for thinking at 0 for every form** (`llm.NO_FORM_THINKING`, `_formThinking`: the request's
+    `thinking_budget_tokens`). Found on 2026-12-12 with the real E2B, 12B and 26B A4B and the engine b13030: given a form,
+    the engine lets an answer begin with a block of thoughts, and every Gemma 4 model took it although `enable_thinking`
+    was false, until the few tokens of a form were gone; the answer was empty and every form failed ("did not give a
+    complete answer"), so a Gemma model could plan nothing in 1.23.9. With the budget at 0 each answered at once. The
+    request's other name, `reasoning_budget`, changed nothing. Only Gemma is given it: Qwen's forms were measured without
+    it. Never take it away, and give it to another family only after measuring that family's forms.
   - **A thought is never spoken as the answer.** The engine hands thoughts over apart (`reasoning_content`); plain code
     takes a block of thoughts out of the start of an answer where it is left in it (`engine.ThoughtFilter`, for Gemma's
     `<|channel>thought ... <channel|>` and `<think> ... </think>`), so that it goes to the task's thinking and the log, never
     to speech. The thoughts are in the box Last task of the Ask window.
-  - **Not measured**: tested with plain Python, a stand-in runtime and a stand-in stream (`tests/test_gemma.py`); no Gemma
-    model has thought for VisionClaw, nothing was timed, and none of it has run inside NVDA. Measure the modes on the
-    smallest and the largest Gemma 4 model on the disk before saying how much slower or better thinking makes them.
+  - **Measured on 2026-12-12** (`docs/STATUS.md`, "Gemma 4 measured"), with E2B, 12B and 26B A4B on the owner's computer,
+    outside NVDA: the engine b13030 hands Gemma's thoughts over apart (`reasoning_content`), and no thought reached an
+    answer; thinking on (short or long) made an answer 5 to 10 times slower (E2B 0.3 s to 3 s, the 12B 3.6 s to about 37 s,
+    the 26B A4B 4.2 s to 20 to 26 s) and the short answers no more right. None of it has run inside NVDA.
 - **Whether each model is multimodal, and what it takes in, is said to the user, and checked in the model's own file**
   (`catalog.makersInputs`, `loadedInputs`, `isMultimodal`, `projectorInputs`, `inputsText`, `Catalog.checkedInputs`;
   `dialogs.inputsLabel`; `runtime.aboutText`). The owner said on 2026-12-12: "verify to the user in visionclaw whether each

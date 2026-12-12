@@ -173,6 +173,30 @@ del Runtime.gemmaThinking
 llmModule.LLM(rt, taskModule.Task("Say hello")).text(CODER, "You answer.", "Say hello", 200, reasoning="off")
 assert "chat_template_kwargs" not in rt.asked[0][0]
 
+# A form is never answered with Gemma's own thinking. Measured on 2026-12-12 with the engine b13030: given a form
+# (response_format), every Gemma 4 model began with a block of thoughts although its thinking was off, until the few
+# tokens of a form were gone, and the answer was empty; with the engine's thinking budget at 0 (thinking_budget_tokens)
+# each answered at once. A Qwen model is asked exactly as before.
+FORM = {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]}
+
+
+def form(entry, reasoning="off"):
+	rt = Runtime(entry, "follow", answers=['{"name": "Play"}'])
+	found = llmModule.LLM(rt, taskModule.Task("Name this button")).json(VISION, "You name.", "Name it.", FORM, 24,
+		reasoning=reasoning)
+	return found, rt.asked[0][0]
+
+
+for gemma in ("gemma-4-e2b", "gemma-4-12b", "gemma-4-26b-a4b-coder", "gemma-4-31b-abliterated"):
+	found, options = form(byId[gemma])
+	assert found == {"name": "Play"} and options.get("thinking_budget_tokens") == 0, (gemma, options)
+	assert "response_format" in options
+found, options = form(byId["gemma-4-e4b"], reasoning="high")
+assert options.get("thinking_budget_tokens") == 0, "VisionClaw's own written-out reasoning is a field of the form"
+for qwen in ("qwen3.5-9b", "qwen4-35b-a3b", "qwen2.5-coder-1.5b"):
+	found, options = form(byId[qwen])
+	assert "thinking_budget_tokens" not in options, (qwen, options)
+
 # --- A thought left in the answer is never spoken: the engine's safety net (engine.ThoughtFilter) ---
 
 

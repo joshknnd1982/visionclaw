@@ -44,6 +44,25 @@ _GEMMA_TOKENS = {GEMMA_SHORT: _THINK_TOKENS[MEDIUM], GEMMA_LONG: _THINK_TOKENS[H
 _GEMMA_FAMILY = "gemma"
 
 
+# A form is never answered with Gemma 4's own thinking. Measured on 2026-12-12 with the engine b13030 (llama.cpp) and
+# Gemma 4 E2B, 12B and 26B A4B: given a form (response_format), the engine lets an answer begin with a block of
+# thoughts, and every Gemma 4 model took it although its thinking was off (enable_thinking false), until the few tokens
+# of a form were gone: the answer was empty, and VisionClaw said "did not give a complete answer". With the engine's
+# budget for thinking at 0 (the request's thinking_budget_tokens; its other name, reasoning_budget, changed nothing),
+# each answered the form at once: E2B in 0.3 seconds, the 12B in 1.7, the 26B A4B in 0.9. A Qwen model is asked as
+# before: its forms were measured without this.
+NO_FORM_THINKING = {"thinking_budget_tokens": 0}
+
+
+def _formThinking(runtime, role):
+	"""What a form asks of the engine about the model's own thinking: none for a Gemma 4 model, nothing for any other."""
+	try:
+		entry = runtime.entry(role)
+	except Exception:
+		return {}
+	return dict(NO_FORM_THINKING) if entry and entry.get("family") == _GEMMA_FAMILY else {}
+
+
 def ownThinking(entry, reasoning, gemmaMode=GEMMA_FOLLOW):
 	"""How many tokens a model may think for itself before a written answer, or 0 for none: only a model with its own
 	thinking mode (the catalog's thinking); for Gemma 4 the user's mode (GEMMA_THINKING), else the reasoning level."""
@@ -498,11 +517,13 @@ class LLM:
 			chars = _THOUGHT_CHARS[reasoning]
 			schema = withThought(schema, chars)
 			maxTokens += chars // 3
+		ownThoughts = _formThinking(self.runtime, role)
 		for attempt in range(2):
 			options = {
 				"response_format": {"type": "json_schema", "json_schema": {"name": "form", "strict": True, "schema": schema}},
 				"temperature": temperature,
 			}
+			options.update(ownThoughts)
 			if seed is not None:
 				options["seed"] = seed
 			messages = self._messages(system, user + "\nAnswer with the JSON form only.", image)
