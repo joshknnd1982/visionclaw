@@ -8414,3 +8414,86 @@ restart. **That it loads is all that is known: no request has been run on 1.23.8
 - A skill made in words is called what you say ("make a new skill called quiet mail: ...") and tells VisionClaw your
   own words; where your request does not say to make a skill, VisionClaw asks first.
 
+
+## Every size of Gemma 4, Gemma's own thinking, and what each model takes in (2026-12-12, evening; released in 1.23.9)
+
+The owner asked, in one message and two that followed it while it was built: "add a rule into a markdown file that makes
+claude search the internet for 'gemma 4' models that are not in the list, and adds them ... I think we may be missing some
+12b models and other sizes between the 4b and 26b and 31b models", "add a markdown rule that ensures that visionclaw can
+optionally use gemma 4 thinking reasoning modes for all supported gemma 4 models, and let the user choose thinking modes
+from a combo box", "implement these features", "download, build, and install the new addon ... into my local copy of
+nvda", "push and commit and release", "record where we are in markdown files and the new prompt in next_prompt.md", and
+"also include instruction tuned gemma 4 models. and verify to the user in visionclaw whether each model chosen is
+multimodal or not and what multimodal features it supports. this is useful for future visionclaw features." The three
+rules are in `CLAUDE.md` after the rule "Gemma 4 by Google is offered too".
+
+**What Hugging Face holds, read that day** (the API, newest first): Google publishes five sizes of Gemma 4, E2B, E4B, 12B
+("Gemma 4 12B Unified", published 2026-05-23, encoder-free), 26B A4B and 31B, each as a base model and an instruction-tuned
+one (-it), plus QAT versions and -assistant drafting models. VisionClaw had E2B, E4B and 26B A4B. No other size is
+Google's: the 20B, 22B and 27B Gemma models on Hugging Face are others' fine-tunes or merges. Unsloth publishes
+`gemma-4-12b-it-GGUF` and `gemma-4-31B-it-GGUF` (Q4_K_M and Q6_K, `mmproj-F16.gguf`, architecture gemma4, Apache 2.0,
+base models google/gemma-4-12B-it and google/gemma-4-31B-it, 11,907,350,576 and 30,697,345,596 parameters); mradermacher
+publishes huihui-ai's abliterations of both (for the 31B its second version, v2) in both quants.
+
+**Built**
+- `claw/catalog.py`: Gemma 4 12B and 31B, for both jobs, in Q4_K_M and Q6_K, each with its abliterated twin: 16 entries,
+  108 in all. Every revision, size and SHA-256 from the API that day. Never suggested; above the 9B of the everyday Qwen
+  models by the owner's words. Left out and said why: the QAT conversions (Q4_0 only, no choice of quant), NVFP4, MLX and
+  bnb-4bit files, the -assistant models, others' fine-tunes.
+- What each model takes in: `catalog.TEXT`, `PICTURES`, `SOUND`, `VIDEO`; `_MAKERS_INPUTS` (from the model cards read that
+  day), `makersInputs`, `loadedInputs`, `isMultimodal`, `projectorInputs` (from the projector's own head:
+  `clip.has_vision_encoder`, `clip.has_audio_encoder`), `inputsText`, `Catalog.checkedInputs` (the projector on the disk,
+  also for an entry used for coding). `dialogs.inputsLabel` puts it into every label of the models window;
+  `runtime.aboutText` says it in sentences for each chosen model ("which models do you use", "is my model multimodal").
+- The head of every built-in projector was read on Hugging Face with a range request (`claw/gguf.py`): every Qwen
+  projector has a part for pictures (qwen3vl_merger); Gemma 4 E2B's, E4B's (gemma4v, gemma4a) and 12B's (gemma4uv,
+  gemma4ua) a part for pictures and one for sound; the 26B A4B's and 31B's (gemma4v) for pictures only. Both engines on
+  the owner's computer (b13030 that comes with VisionClaw, his b13019) name gemma4uv and gemma4ua in their mtmd.dll.
+- Gemma 4's own thinking: `llm.GEMMA_THINKING` (follow, off, short, long), `llm.ownThinking`, `runtime.gemmaThinking`,
+  the setting `gemmaThinking` (default follow, which is what VisionClaw did before), the combo box "Gemma 4's own
+  thinking" in VisionClaw's settings (`clawui.gemmaThinkingLabels`). Read in Google's model card and in the chat template
+  of the 12B and E4B files: one switch, `enable_thinking` (the token `<|think|>`), thoughts between `<|channel>thought`
+  and `<channel|>`; no levels of its own. A form is never answered with a model's own thinking, as before.
+- `engine.ThoughtFilter`: a block of thoughts at the very start of an answer is taken out by plain code where the engine
+  left it in, so that it is never spoken; it goes to the task's thinking.
+- `tests/test_gemma.py` (new, in `run_all.py`), and the counts and labels in `test_moremodels.py`, `test_parts.py`,
+  `test_models_window.py`, `test_one_model.py` and `test_nvda_stub.py`.
+- README.md: the Gemma table with 12B and 31B, the sections "Gemma 4's own thinking" and "What each model takes in", the
+  setting in the settings table; the help page written from it.
+
+**Tested**: every test file of `tests/run_all.py` passes (119, `test_gemma.py` among them), and every add-on file
+compiles with Python 3.11. The engine is still llama.cpp b13030 at the owner's "Keep 13030"
+(`tools/update_engine.py --check`); the shipped guide was fetched again (96 sections). **Not tested**: no Gemma model was
+downloaded or run, so neither the thinking modes nor the thought filter met a real Gemma answer, and nothing was timed;
+nothing of it has run inside NVDA beyond the add-on loading (below).
+
+**Released as 1.23.9 the same evening**, at the owner's word ("push and commit and release to my github"): the version
+and the changelog bumped, both help files written again (`tools/write_help.py`, `tools/write_help_html.py`), the shipped
+guide fetched again (unchanged), `models.json` written again (unchanged: Gemma models are not in it), the engine still
+llama.cpp b13030 (`tools/update_engine.py --check`; no newer build fetched), the helpers as the manifest names them
+(`tools/build_native.py --check`). Commit `6b812e3`, built from a clean copy of it (`git archive`, with the engine's and the
+helpers' programs copied in without overwriting a file git has: the first build had overwritten the engine's two licence
+files with the working folder's copies, which differ only in their line endings, and was thrown away), tagged
+`v1.23.9`, pushed, published on GitHub as the latest release. What was read back: the file is 37,217,426 bytes, 588
+files, SHA-256 `93e423f839db0b3d814534733dc41a7b8ae6a666ba405f0c0f9201ea5e890b63`, the same for
+`VisionClaw-1.23.9.nvda-addon` and `VisionClaw.nvda-addon`, on GitHub (downloaded again and hashed) and in `dist`; against
+the file of 1.23.8 it has no new and no missing file, and ten changed ones (the manifest, the help page, and the eight code
+files of this section); no data folder and no `__pycache__` inside; the release is no draft and no pre-release, and
+GitHub's "latest" is `v1.23.9`; the add-on's own update code, run from a terminal on GitHub's list of releases, offers
+1.23.9 to an installed 1.23.7 and 1.23.8 and nothing to 1.23.9.
+
+**Found while reading that back, not changed**: the update window's "What is new" takes every underscore out of the
+release's notes (`updates._newLines` strips `_` as a Markdown mark), so the offer of 1.23.9 says "Q4KM and Q6K" where the
+notes say Q4_K_M and Q6_K. Older than this release; the owner is asked whether to correct it.
+
+**Installed in the owner's NVDA on 2026-12-12 at 14:13**, at his word ("download, build, and install the new addon with
+these features into my local copy of nvda"): the built file was handed to NVDA's own installer (`nvda_slave.exe
+addons_installAddonPackage`), whose questions he answered himself; NVDA 2026.3.2 restarted. Read afterwards, nothing run:
+the installed manifest says 1.23.9; VisionClaw's log says "VisionClaw 1.23.9 started" at 14:13:29 with llama.cpp build
+13030, its settings line has `'gemmaThinking': 'follow'`, and the tool that works a task out is registered; NVDA's log
+says the data folder was carried over by `installTasks.onUninstall`, and the models are there (Qwen4 35B A3B); NVDA's log
+has no error and no warning from VisionClaw (its one warning is Access8Math's), and VisionClaw's log has no error since the
+restart. **That it loads is all that is known: no request has been run on 1.23.9 inside NVDA, the settings panel and the
+models window were not opened by a test, and no Gemma model is on his computer.**
+
+**The points as they were written for the changelog** are in `addon/manifest.ini` under "New in 1.23.9".

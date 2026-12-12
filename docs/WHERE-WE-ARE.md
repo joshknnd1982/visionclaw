@@ -22,7 +22,9 @@ below; the session ended there at the owner's word, so begin with the prompt at 
 "Checked on 2026-12-12 in the morning"), and at midday (the one general loop, U1, built, measured with two real models
 and **released in 1.23.7, which is not installed in the owner's NVDA**; the owner does the walk-through himself later;
 see "Checked on 2026-12-12 at midday"), and in the afternoon (the last six tools given their check before a step and
-**1.23.8 released, and installed in the owner's NVDA at 13:16** at his word; nothing run on it yet; the same section). **Read this after
+**1.23.8 released, and installed in the owner's NVDA at 13:16** at his word; nothing run on it yet; the same section), and in the evening
+(every size of Gemma 4, Gemma 4's own thinking and what each model takes in, **1.23.9 released and installed in the
+owner's NVDA** at his word; see "Checked on 2026-12-12 in the evening"). **Read this after
 `CLAUDE.md`, before anything else.** It exists so
 that a new session, with no memory of the old ones, knows which phase and session we are in and what to do first.
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
@@ -30,10 +32,13 @@ corrects this file (see "Keeping this file true" at the end).
 
 ## In one paragraph
 
-VisionClaw (NVDA add-on, owner Josh Kennedy, GitHub `joshknnd1982/visionclaw`) is at **version 1.23.8** (released
-2026-12-12 in the afternoon at the owner's word "Yes, release 1.23.8", tag `v1.23.8`, commit `04ee76e`, GitHub
-"Latest"; **installed in the owner's NVDA since 2026-12-12 at 13:16**, at his word, and no request has been run on it
-there yet; it holds everything of 1.23.7 and the last six checks before a step). Before it came **version 1.23.7**
+VisionClaw (NVDA add-on, owner Josh Kennedy, GitHub `joshknnd1982/visionclaw`) is at **version 1.23.9** (released
+2026-12-12 in the evening at the owner's word "push and commit and release to my github", tag `v1.23.9`, commit
+`6b812e3`, GitHub "Latest"; **installed in the owner's NVDA since 2026-12-12 at 14:13, at his word**, and no request has been run on it there yet; it holds everything of
+1.23.8, Gemma 4 12B and 31B with their abliterated twins, the setting "Gemma 4's own thinking", and what each model
+takes in). Before it came **version 1.23.8** (released the same afternoon at his word "Yes, release 1.23.8", tag
+`v1.23.8`, commit `04ee76e`; installed in his NVDA from 13:16 until 1.23.9 took its place; it holds everything of 1.23.7
+and the last six checks before a step). Before it came **version 1.23.7**
 (released the same day at midday at his word "commit, push and release a new addon, both locally and to my github",
 tag `v1.23.7`; never installed in his NVDA; it holds everything of 1.23.6, the one general
 loop of `docs/PLAN-universal.md` and the three checks of 2026-12-12). Before it came **version 1.23.6** (released 2026-12-09
@@ -68,7 +73,33 @@ must never be called complete while they are open.
 Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticked), 4.2, 5.2, 5.3, 6.1 (CUDA),
 6.3 (SmallClaw bridge), 6.4 (translations, store submission).
 
-## Checked on 2026-12-12 at midday (the newest facts; where a line further down disagrees, this section wins)
+## Checked on 2026-12-12 in the evening (the newest facts; where a line further down disagrees, this section wins)
+
+- **The owner asked for every size of Gemma 4, Gemma 4's own thinking in a combo box, and that VisionClaw says whether
+  each model is multimodal** ("this is useful for future visionclaw features"). The three rules are in `CLAUDE.md`
+  after the rule "Gemma 4 by Google is offered too"; item 3.78 is ticked. `docs/STATUS.md`, last section, says what was
+  built and tested.
+- **Hugging Face, read that day**: Google publishes five sizes of Gemma 4 (E2B, E4B, 12B, 26B A4B, 31B); VisionClaw now
+  offers all five, instruction-tuned only, in Q4_K_M and Q6_K, each with huihui-ai's abliterated twin from mradermacher:
+  108 models in the catalog, 40 of them Gemma. No other size is Google's. None is suggested; none was downloaded or run.
+- **The setting "Gemma 4's own thinking"** (VisionClaw's settings, after "How much the models think before acting"):
+  follow (the default, as before), off, short, long. **Nothing of it has met a real Gemma answer**: whether the engine
+  hands Gemma's thoughts over apart, and how much slower each mode is, is not measured.
+- **What each model takes in** is said in the models window ("multimodal: pictures, sound and video", "text only") and
+  to "which models do you use" or "is my model multimodal", checked in the head of the model's own projector file where
+  it is on the disk. Read on Hugging Face for every built-in projector: Qwen pictures only; Gemma 4 E2B, E4B and 12B
+  pictures and sound; 26B A4B and 31B pictures only. Sound and video are not given to the models yet.
+- **1.23.9 is released** (tag `v1.23.9`, commit `6b812e3`, GitHub "Latest", SHA-256 `93e423f8...e890b63`, 37,217,426 bytes, 588
+  files; the file also in `dist`), with llama.cpp b13030 as before (the owner's "Keep 13030"). **It is installed in the owner's NVDA since 2026-12-12 at 14:13, at his word**: the built file was handed to NVDA's own installer, whose questions he answered himself; VisionClaw's log says "VisionClaw 1.23.9 started" at 14:13:29 with llama.cpp build 13030 and the setting `gemmaThinking` read as follow; the data folder came over; neither log has an error from VisionClaw.
+  **No request has been run on 1.23.9 inside NVDA.**
+- **Found while reading the release back, not changed**: the update window's "What is new" takes every underscore out
+  of a release's notes (`claw/updates.py`, `_newLines`), so 1.23.9 is offered as "Q4KM and Q6K". Older than 1.23.9; the
+  owner was asked whether to correct it.
+- **There are now three kinds of next session** (`next_prompt.md`): (A) the general way, continued; (B) the walk-through,
+  which the owner does himself, now with the models window and the Gemma setting as its item 4; (C) Gemma 4 measured,
+  which needs his yes before any download.
+
+## Checked on 2026-12-12 at midday (older than the section above; where they disagree, the section above wins)
 
 - **The owner changed the direction on 2026-12-12**: VisionClaw must stop being built one feature at a time and "work
   universally ... get it right the first time around", like a cloud model that works a computer. His words, his two
@@ -608,12 +639,16 @@ no model on the disk: it only reads the lists.
 
 ## What the next session does, in this order
 
-**As of 2026-12-12 at midday there are two kinds of next session, and the owner chooses which he starts.**
+**As of 2026-12-12 in the evening there are three kinds of next session, and the owner chooses which he starts.**
+**(C) Gemma 4 measured**: search Hugging Face again for Gemma 4 models that are missing, then, only with the owner's yes
+to the download, measure the smallest and the largest Gemma 4 that fit his computer: the thinking modes, the thought
+filter, the sets, and what "which models do you use" says of the projector. (A) and (B) stand as below; (B) now begins
+on 1.23.9.
 **(A) The general way, continued** (`docs/PLAN-universal.md`): close the known gaps the measurements showed (plain code
 looks ahead into menus and tabs; a wrong page is backed out of), each measured on a sixth set written before it is run;
 then U2 (the goal check after every ready-made job; other tools as the loop's steps) and U3 (a remedy offered by the
 kind of place and made after a yes). **(B) The walk-through**, which he does
-himself in a session with Claude Opus 5.5 at extra-high effort: first the loop on 1.23.8 in real programs (Notepad, a
+himself in a session with Claude Opus 5.5 at extra-high effort: first the loop on 1.23.9 in real programs (Notepad, a
 settings dialog, a web form, a store app, a game), then the older open items below. Where both run at the same time,
 whoever changes `claw/universal.py` or `universaltools.py` tells the other session first. Everything below this
 paragraph is older and belongs to (B).
@@ -712,9 +747,12 @@ his yes. Then the steps below.
 
 ## The prompt to paste into a new session
 
-There are two, one for each line of work. The owner chooses which session he starts. Both are also in `next_prompt.md`.
+There are three, one for each line of work. The owner chooses which session he starts. All three are also in
+`next_prompt.md`, and are the same there.
 
-**(A) The general way, continued.** Recommended: Claude Fable 5.2, thinking effort high (never max).
+**(A) The general way, continued.**
+
+Recommended: Claude Fable 5.2, thinking effort high (never max).
 
 ```
 Read CLAUDE.md in full, then docs/WHERE-WE-ARE.md, then docs/PLAN-universal.md, then the last section of docs/STATUS.md.
@@ -727,20 +765,22 @@ whole map, and let a wrong page be backed out of; measure each on a sixth set wr
 smallest and the largest model on my disk; (2) build U2 of the plan: after every ready-made job, check that what I
 asked for is really there and let the loop take over where it is not, and let the loop use VisionClaw's other tools as
 steps; (3) then U3: when the general way breaks, offer the remedy that fits the kind of place and make it after my
-yes. The newest release is 1.23.8, which also gives the last six tools their check before a step (CLAUDE.md, "Checked
-before the step, too"). It is installed in my NVDA since 2026-12-12, and no request has been run on it there yet.
+yes. The newest release is 1.23.9 (all five sizes of Gemma 4, Gemma's own thinking modes, what each model takes in);
+1.23.8 before it gave the last six tools their check before a step (CLAUDE.md, "Checked before the step, too"). 1.23.9
+is installed in my NVDA since 2026-12-12, and no request has been run on it there yet.
 Leave the Phase 10 walk-through alone: I do it myself in another session. Download nothing, build nothing and install nothing in my
 NVDA without my yes. Run all tests before each commit, commit only your own files, push; a test build goes to GitHub
 as a pre-release (CLAUDE.md, Releasing, point 6). At the end, record where we are in docs/WHERE-WE-ARE.md and
 docs/PLAN-universal.md, tell me what to do next and give me the next prompt in the chat.
 ```
 
-**(B) The Phase 10 walk-through**, which the owner does himself. His choice of 2026-12-12: Claude Opus 5.5, thinking
-effort extra high.
+**(B) The walk-through inside NVDA, which Josh does himself.**
+
+His choice of 2026-12-12: Claude Opus 5.5, thinking effort extra high.
 
 ```
 Read CLAUDE.md in full, then docs/WHERE-WE-ARE.md, then the last sections of docs/STATUS.md and docs/PLAN-universal.md.
-We are in the Phase 10 walk-through inside NVDA. VisionClaw 1.23.8 is released and installed in my NVDA since
+We are in the Phase 10 walk-through inside NVDA. VisionClaw 1.23.9 is released and installed in my NVDA since
 2026-12-12; no request has been run on it yet. Check that my NVDA still has it; ask my yes before installing anything else. First tell me how working a task out step by
 step changes what I hear before VisionClaw acts: one yes per task, "not that one", and the setting that turns it off.
 Then walk me through these, one at a time, saying what the question or answer should be but never telling me in
@@ -748,16 +788,39 @@ advance to answer yes: (1) in Notepad, "turn on word wrap", then "save this as r
 fold at the edge of this window"; after each, read VisionClaw's log (the lines "universal") and tell me what it did;
 (2) the same kind of request in a settings dialog, on a web form, in a store app and in a game; (3) in Notepad with a
 line selected, "copy this": the answer should say that the clipboard holds the selected text, with how many words;
-(4) removing an app helper by name: first I make one in Notepad ("give this program a hotkey that clicks File"), then
+(4) the models window (NVDA+Alt+M): every model says "multimodal: ..." or "text only"; then ask "which models do you
+use" and "is my model multimodal"; and in VisionClaw's settings the combo box "Gemma 4's own thinking" with its four
+choices; (5) removing an app helper by name: first I make one in Notepad ("give this program a hotkey that clicks File"), then
 "remove one of your helpers" (the question must begin "Your request does not name"), then "remove the hotkey that
-clicks File" (only the usual question); (5) the six checks new in 1.23.8 (docs/TESTPLAN.md, "The last six checks before a step"):
+clicks File" (only the usual question); (6) the six checks new in 1.23.8 (docs/TESTPLAN.md, "The last six checks before a step"):
 "name this button" without a name, "keep that script" without a name, a hotkey asked for without a key, an add-on
-asked for without a name; (6) the other open items of docs/TESTPLAN.md and docs/WHERE-WE-ARE.md.
+asked for without a name; (7) the other open items of docs/TESTPLAN.md and docs/WHERE-WE-ARE.md.
 Download nothing, build nothing and install nothing in my NVDA without my yes. Fix what breaks, each fix with a test
 that fails on the old code; before changing claw/universal.py or universaltools.py, look whether another session is
 working on them and tell it. Run all tests before each commit, commit only your own files, push; a test build goes to
 GitHub as a pre-release (CLAUDE.md, Releasing, point 6). At the end, record where we are in docs/WHERE-WE-ARE.md, tell
 me what to do next and give me the next prompt in the chat.
+```
+
+**(C) Gemma 4 measured: its thinking modes and what it takes in, with a real model.**
+
+Recommended: Claude Fable 5.2, thinking effort high (never max).
+
+```
+Read CLAUDE.md in full (above all the rules "Every Gemma 4 model Google publishes is offered", "Gemma 4's own thinking is
+the user's choice" and "Whether each model is multimodal"), then docs/WHERE-WE-ARE.md and the last section of
+docs/STATUS.md. VisionClaw 1.23.9 offers all five sizes of Gemma 4 (E2B, E4B, 12B, 26B A4B, 31B), has the setting
+"Gemma 4's own thinking" (follow, off, short, long) and says for each model whether it is multimodal, checked in the head
+of its projector file; none of it has met a real Gemma model. First search Hugging Face again for Gemma 4 models that
+are not in the catalog, as the rule says, and tell me what you found. Then ask my yes before downloading anything: I
+would like the smallest and the largest Gemma 4 that fit my computer measured. With my yes, measure outside NVDA:
+whether llama.cpp b13030 hands Gemma's thoughts over apart (reasoning_content) or VisionClaw's ThoughtFilter has to take
+them out; how much slower each thinking mode makes an answer; whether the routing and answer sets get better or worse
+with thinking on (tests/eval_all.py, on a frozen copy); and whether "which models do you use" reads the projector file
+right. Say what was not measured. Download nothing, build nothing and install nothing in my NVDA without my yes. Run all
+tests before each commit, commit only your own files, push; a test build goes to GitHub as a pre-release (CLAUDE.md,
+Releasing, point 6). At the end, record where we are in docs/WHERE-WE-ARE.md and docs/STATUS.md, update next_prompt.md,
+tell me what to do next and give me the next prompt in the chat.
 ```
 
 ## Keeping this file true
