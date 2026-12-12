@@ -406,6 +406,15 @@ def outcome(task):
 			continue
 		if getattr(step, "status", "") != "done" or result.startswith(_NOTHING_DONE) or unanswered(result):
 			return False
+		# A task that was worked out step by step (claw/universal.py) and stopped before the window showed it done.
+		# Where the user said no on the way, or the rest was handed to the user (a question of the program's own, a
+		# field that wants text the request does not give), that says nothing about how it went.
+		facts = getattr(step, "data", None) or {}
+		if facts.get("universal") and facts.get("reached") is not True:
+			if facts.get("declined") or facts.get("handed"):
+				empty = True
+				continue
+			return False
 		if any(said in result for said in _NOT_ANSWERED):
 			return False
 		# A step whose own look afterwards saw no change did not go well (claw/readback.py), so nothing is learned from

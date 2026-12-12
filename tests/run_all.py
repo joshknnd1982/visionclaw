@@ -49,6 +49,9 @@ TESTS = ("test_speaker.py", "test_busy.py", "test_core.py", "test_one_model.py",
 	# docs/skillschain.md): made-up times, no engine and no model.
 	"test_pace.py",
 	"test_tries.py",
+	# One general way of doing things (docs/PLAN-universal.md, U1): the loop that looks, takes one small step, checks and
+	# looks again, on made-up programs; and whole requests where a part no job fits is worked out or planned ahead.
+	"test_universal.py", "test_universal_run.py",
 	# The sets that measure those other ways (tests/eval/answers-tries*.json) and the switch that makes their stand-in
 	# tools fail with everything left as it was; one whole request with a scripted model.
 	"test_eval_tries.py",

@@ -511,8 +511,9 @@ registry = instance.orchestrator.registry
 # 135, the three tools for chains of skills (Phase 7), and the six for what VisionClaw learned by itself (Phase 7b);
 # and learn_layout, how a window is laid out, learned quick or deep (windowlearntools.py), which makes 149; and the five
 # tools for the engine that another session added on 2026-11-23 (engine_info, check_engine, engine_back, get_ffmpeg,
-# remove_engine), which make 154.
-assert len(registry.names()) == 154, registry.names()
+# remove_engine), which make 154; and work_out, the one general loop for what no other tool is made for
+# (universaltools.py, 2026-12-12), which makes 155.
+assert len(registry.names()) == 155, registry.names()
 # Every tool that changes something says how it looks again afterwards (tests/test_readback.py), also one that the
 # reading of the source in that test could not see: the registry itself is asked.
 import test_readback
@@ -7647,6 +7648,192 @@ assert guidetools.ownWindow() is False
 pagetoolsForGuide._where, guidetools.inFront, guidetools._windowThings, guidetools._pressObject = (
 	realWhere, realInFront, realThings, realPress)
 
+# --- Working a task out, the one general loop (universaltools.py, claw/universal.py) ---
+
+import re as reForWork  # noqa: E402
+
+from visionClaw import focustools as focustoolsForWork, universaltools  # noqa: E402
+from visionClaw.claw import tools as toolsForWork, universal  # noqa: E402
+
+assert registry.get(universal.TOOL) is not None and universal.TOOL in guide.OFF_LIMITS
+assert registry.get(universal.TOOL).readback == toolsForWork.STATE and not registry.get(universal.TOOL).chosen()
+
+
+class Control:
+	"""A stand-in control of a made-up editor: its own action does what the test says, or fails."""
+
+	def __init__(self, name, own=True):
+		self.name, self.own = name, own
+		self.location = types.SimpleNamespace(left=100, top=50, width=40, height=20)
+
+	def doAction(self):
+		if not self.own:
+			raise RuntimeError("no action")
+		editorPress(self.name, universal.OWN)
+
+
+editor = {"open": "", "wrap": False, "log": [], "deaf": set()}
+
+
+def editorPress(name, way):
+	editor["log"].append((name, way))
+	if name in editor["deaf"]:
+		return
+	if name == "View":
+		editor["open"] = "View"
+	elif name == "Word wrap":
+		editor["wrap"], editor["open"] = not editor["wrap"], ""
+
+
+def editorThings():
+	things = [guide.Thing(name, "menu item", ("window", Control(name, own=name not in editor.get("noOwn", ()))))
+		for name in ("File", "Edit", "View")]
+	if editor["open"] == "View":
+		things += [guide.Thing("Zoom", "menu item", ("window", Control("Zoom"))),
+			guide.Thing("Word wrap", "menu item", ("window", Control("Word wrap")), checked=editor["wrap"])]
+	return things
+
+
+realWhere, realInFront, realThings = pagetoolsForGuide._where, guidetools.inFront, guidetools._windowThings
+realFocusOn, realClick = focustoolsForWork.focusOn, mousetools.click
+pagetoolsForGuide._where = lambda: None
+guidetools.inFront = lambda: ("notepad", "Untitled - Notepad")
+guidetools._windowThings = editorThings
+guidetools.SETTLE_SECONDS = 0
+# The model that chooses: it is asked only where plain code is not sure, and chooses View.
+realLlmJson = universaltools.LLM.json
+chosenFrom = []
+
+
+def chooseView(self, role, system, user, schema, **options):
+	chosenFrom.append(user)
+	names = reForWork.findall(r"^(\d+)\. (.+)$", user, reForWork.MULTILINE)
+	return {"thing": next((int(number) for number, name in names if name.startswith("View")), 0)}
+
+
+universaltools.LLM.json = chooseView
+task = taskModule.Task("turn on word wrap")
+instance.clawTask = task
+asked = []
+instance.clawAsk = lambda question, choices: asked.append((question, list(choices))) or 0
+# One yes for the task (the default level): the model chooses View, which only opens; Word wrap is named by the
+# user's own words and its state changed, so nothing else is asked, and each step is said as it is taken.
+worked, result = registry.call(task, universal.TOOL, {"asked": "turn on word wrap"})
+facts = toolsForWork.lastResult(task).data
+assert worked and editor["wrap"] and editor["log"] == [("View", universal.OWN), ("Word wrap", universal.OWN)], (result, editor["log"])
+assert len(asked) == 1 and "works it out in notepad" in asked[0][0] and asked[0][1] == list(universal.YES_GO), asked
+assert facts["universal"] and facts["reached"] is True and not facts["nothing"] and len(facts["steps"]) == 2, facts
+assert facts["route"] == "To turn on word wrap: press View, then press Word wrap.", facts["route"]
+assert result.endswith("That did it, as far as the window shows."), result
+stepsSaid = [said for _when, kind, said in task.log if kind == taskModule.STEP]
+assert stepsSaid == ["Step 1: press View menu item.", "Step 2: press Word wrap menu item."], stepsSaid
+assert len(chosenFrom) == 1 and "They are in: notepad, window Untitled - Notepad." in chosenFrom[0], chosenFrom
+# The user says no to the task: nothing is pressed, and the step says so.
+editor.update(open="", wrap=False, log=[])
+instance.clawAsk = lambda question, choices: 2
+worked, result = registry.call(task, universal.TOOL, {"asked": "turn on word wrap"})
+assert worked and result == universal.SAID_NO and editor["log"] == [] and toolsForWork.lastResult(task).data["declined"], result
+# "Not that way; plan it instead": nothing is pressed, and the facts say that everything is as it was.
+instance.clawAsk = lambda question, choices: 1
+worked, result = registry.call(task, universal.TOOL, {"asked": "turn on word wrap"})
+facts = toolsForWork.lastResult(task).data
+assert worked and result == universal.NOT_THAT_WAY and facts["nothing"] and facts["asItWas"] and editor["log"] == [], (result, facts)
+# Nothing here is about it: nothing is asked or pressed, and the facts say that everything is as it was, so that the
+# orchestrator plans it ahead instead.
+instance.clawAsk = lambda question, choices: asked.append((question, list(choices))) or 0
+del asked[:]
+universaltools.LLM.json = lambda self, role, system, user, schema, **options: {"thing": 0}
+worked, result = registry.call(task, universal.TOOL, {"asked": "order a pizza for me"})
+facts = toolsForWork.lastResult(task).data
+assert worked and result == universal.NOTHING_HERE and facts["nothing"] and facts["asItWas"] and not asked and editor["log"] == [], (result, facts)
+universaltools.LLM.json = chooseView
+# Where the general way breaks: the View menu's own action fails here. The keyboard is tried next, with NVDA's focus
+# seen on the thing first, and the way that worked is kept for the program and the kind of thing, read back.
+editor.update(open="", wrap=False, log=[], noOwn=("View",))
+keysSent = []
+focustoolsForWork.focusOn = lambda obj, onMain, cancel=None, seconds=0: keysSent.append(obj.name) or True
+realGestureForWork = sys.modules["keyboardHandler"].KeyboardInputGesture
+
+
+class SentKey:
+	"""A stand-in key press: it reaches the thing NVDA's focus was last put on."""
+
+	def __init__(self, name):
+		self.name = name
+
+	@classmethod
+	def fromName(cls, name):
+		return cls(name)
+
+	def send(self):
+		editorPress(keysSent[-1], universal.KEYS)
+
+
+sys.modules["keyboardHandler"].KeyboardInputGesture = SentKey
+from visionClaw import windowlearntools as privateForWork  # noqa: E402
+
+realPrivateForWork = privateForWork.privateReason
+# In a private place the way is used and nothing is kept.
+privateForWork.privateReason = lambda plugin, task: "a banking place"
+worked, result = registry.call(task, universal.TOOL, {"asked": "turn on word wrap"})
+assert worked and editor["wrap"] and editor["log"][0] == ("View", universal.KEYS), (result, editor["log"])
+assert instance.appWays.get("notepad", universaltools.WAY_KEY + "menu item") is None
+privateForWork.privateReason = lambda plugin, task: ""
+editor.update(open="", wrap=False, log=[])
+worked, result = registry.call(task, universal.TOOL, {"asked": "turn on word wrap"})
+assert worked and editor["wrap"] and editor["log"][0] == ("View", universal.KEYS), (result, editor["log"])
+assert "Step 1: pressed View menu item by the keyboard." in result, result
+assert instance.appWays.get("notepad", universaltools.WAY_KEY + "menu item") == universal.KEYS
+# The next time the kept way comes first for every thing of that kind in this program.
+editor.update(open="", wrap=False, log=[], noOwn=())
+worked, result = registry.call(task, universal.TOOL, {"asked": "turn on word wrap"})
+assert worked and editor["log"] == [("View", universal.KEYS), ("Word wrap", universal.KEYS)], editor["log"]
+instance.appWays.set("notepad", universaltools.WAY_KEY + "menu item", None)
+sys.modules["keyboardHandler"].KeyboardInputGesture = realGestureForWork
+privateForWork.privateReason = realPrivateForWork
+focustoolsForWork.focusOn = realFocusOn
+# A question in between is a gap: where another window is in front after the user answered, nothing is pressed, and
+# the sentence names both windows (claw/verify.py).
+from visionClaw import gototools as gototoolsForWork  # noqa: E402
+
+realSpotForWork = gototoolsForWork.spot
+spotNow = {"window": 11, "app": "notepad", "windowClass": "Notepad", "title": "Untitled - Notepad"}
+gototoolsForWork.spot = lambda count=True: dict(spotNow)
+
+
+def askAndLoseTheWindow(question, choices):
+	spotNow.update(window=12, app="calc", windowClass="CalcFrame", title="Calculator")
+	return 0
+
+
+editor.update(open="", wrap=False, log=[])
+instance.clawAsk = askAndLoseTheWindow
+worked, result = registry.call(task, universal.TOOL, {"asked": "turn on word wrap"})
+assert worked and editor["log"] == [] and "Calculator" in result and result.endswith("VisionClaw stopped here."), (result, editor["log"])
+gototoolsForWork.spot = realSpotForWork
+instance.clawAsk = lambda question, choices: asked.append((question, list(choices))) or 0
+# A fault at the first look: nothing was asked or pressed, the fault is in VisionClaw's log, and the facts say that
+# everything is as it was, so that the task is planned ahead as it was before there was a loop.
+def lookFails():
+	raise AttributeError("a control went away while it was read")
+
+
+guidetools._windowThings = lookFails
+del asked[:]
+editor.update(open="", wrap=False, log=[])
+worked, result = registry.call(task, universal.TOOL, {"asked": "turn on word wrap"})
+facts = toolsForWork.lastResult(task).data
+assert worked and result == universal.NOTHING_HERE and facts["nothing"] and facts["asItWas"] and not asked and editor["log"] == [], (result, facts)
+guidetools._windowThings = editorThings
+# VisionClaw's own windows are never worked.
+guidetools.inFront = lambda: ("nvda", "Ask VisionClaw")
+worked, result = registry.call(task, universal.TOOL, {"asked": "turn on word wrap"})
+assert worked and result == guide.NOT_OWN, result
+guidetools.inFront = lambda: ("notepad", "Untitled - Notepad")
+universaltools.LLM.json = realLlmJson
+pagetoolsForGuide._where, guidetools.inFront, guidetools._windowThings = realWhere, realInFront, realThings
+instance.clawTask = None
+
 # A voice of its own, set in NVDA's Speech settings: one configuration profile, used only for what VisionClaw says.
 configModule.conf = profiled
 spoken, uiSaid, openedSettings = [], [], []
@@ -9413,6 +9600,24 @@ assert not worked and "browse mode" in result and "NVDA+Space" in result and vfT
 vfPage.passThrough = True
 worked, result = registry.call(taskModule.Task("type hello there"), "type_text", {"text": "hello there", "asked": ""})
 assert worked and vfTyped == ["hello there"], result
+# Inside a task that is worked out step by step (claw/universal.py), which the user said yes to as a whole, the usual
+# question before a change is not asked a second time (nvdatools.confirm, universaltools.granted); outside such a task
+# it is asked as ever, and a skill's confirm: always is asked inside it too: nothing takes a skill's question away.
+vfWorkAsked, vfRealAsk, vfRealTask = [], instance.clawAsk, getattr(instance, "clawTask", None)
+instance.clawAsk = lambda question, choices: vfWorkAsked.append(question) or 0
+vfWorkTask = taskModule.Task("type hello there")
+instance.clawTask = vfWorkTask
+vfWorkTask.workGrant = True
+worked, result = registry.call(vfWorkTask, "type_text", {"text": "hello there", "asked": ""})
+assert worked and vfWorkAsked == [] and vfTyped == ["hello there"] * 2, (result, vfWorkAsked)
+vfWorkTask.workGrant = False
+worked, result = registry.call(vfWorkTask, "type_text", {"text": "hello there", "asked": ""})
+assert worked and len(vfWorkAsked) == 1 and "hello there" in vfWorkAsked[0], (result, vfWorkAsked)
+vfWorkTask.workGrant, vfWorkTask.confirmAlways = True, True
+worked, result = registry.call(vfWorkTask, "type_text", {"text": "hello there", "asked": ""})
+assert worked and len(vfWorkAsked) == 2, (result, vfWorkAsked)
+instance.clawAsk, instance.clawTask = vfRealAsk, vfRealTask
+del vfTyped[1:]
 # Typing into a field of the page the words name, from browse mode (docs/PLAN-small-steps.md, S5; the owner, 2026-12-04,
 # "Yes, and say so"): the field is put into focus mode the way NVDA's Enter does, the text is typed and read back, and the
 # answer says that the field is now in focus mode and how to get back. On the code before it nothing was typed.

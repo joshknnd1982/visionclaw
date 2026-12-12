@@ -19,7 +19,9 @@ at about 18:40" below), and on 2026-12-09 (Qwen4's memory and the batches of 409
 installed; **1.23.6 released and installed** at 21:09, nothing run on it yet; see "Checked on 2026-12-09 at night"
 below; the session ended there at the owner's word, so begin with the prompt at the end of this file), and on
 2026-12-12 in the morning (`manage_skill` off `NOT_YET`, committed; walk-through item 1 handed to the owner; see
-"Checked on 2026-12-12 in the morning"). **Read this after
+"Checked on 2026-12-12 in the morning"), and at midday (the one general loop, U1, built, measured with two real models
+and **released in 1.23.7, which is not installed in the owner's NVDA**; the owner does the walk-through himself later;
+see "Checked on 2026-12-12 at midday"). **Read this after
 `CLAUDE.md`, before anything else.** It exists so
 that a new session, with no memory of the old ones, knows which phase and session we are in and what to do first.
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
@@ -27,7 +29,10 @@ corrects this file (see "Keeping this file true" at the end).
 
 ## In one paragraph
 
-VisionClaw (NVDA add-on, owner Josh Kennedy, GitHub `joshknnd1982/visionclaw`) is at **version 1.23.6** (released 2026-12-09
+VisionClaw (NVDA add-on, owner Josh Kennedy, GitHub `joshknnd1982/visionclaw`) is at **version 1.23.7** (released
+2026-12-12 at the owner's word "commit, push and release a new addon, both locally and to my github", tag `v1.23.7`,
+GitHub "Latest"; **not installed in the owner's NVDA, which has 1.23.6**; it holds everything of 1.23.6, the one general
+loop of `docs/PLAN-universal.md` and the three checks of 2026-12-12). Before it came **version 1.23.6** (released 2026-12-09
 at about 21:10 at the owner's word "make it a full release 1.23.6", tag `v1.23.6`, commit `d0de6c4`, GitHub "Latest"; see
 the newest "Checked on" section). **1.23.6 is installed in the owner's NVDA since 2026-12-09 at 21:09**, the release's own
 file, in place of the test build `test-2026-12-09a`, whose code was the same. 1.23.6 holds everything of 1.23.5, the batches of 4096 for a shared
@@ -42,7 +47,11 @@ GitHub's real list, offers it to a user of 1.23.2 with its "What is new". `docs/
 how it was made and tested. 1.23.4 took its place the same day. The big plan in `docs/skillschain.md` has Phases 0 to 9 done and built; the
 last one, **Phase 10 ("inside NVDA with the owner, then the release"), is half done**: the release part was made early,
 at the owner's word, as 1.23.0 to 1.23.2, while the walk-through inside NVDA is still going and has open and failed
-items. **We are in the Phase 10 walk-through session, continuing.** Phase 10 is called 7.10 in `CLAUDE.md`, and the
+items. **Since 2026-12-12 there are two lines of work.** The newer one, at the owner's word that day, is **one general way of
+doing things** (`docs/PLAN-universal.md`, `CLAUDE.md` item 3.77): its first phase, U1, is built, measured outside NVDA
+and released in 1.23.7; U2 to U6 are open. The older one is the Phase 10 walk-through: **the owner said on 2026-12-12
+that he does it later himself, in a session of its own with Claude Opus 5.5 at extra-high effort**; no other session
+carries it on unless he says so. Phase 10 is called 7.10 in `CLAUDE.md`, and the
 older item **3.5 ("Test inside NVDA")** is the same job for the older features. Neither is ticked, and the project
 must never be called complete while they are open.
 
@@ -55,7 +64,33 @@ must never be called complete while they are open.
 Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticked), 4.2, 5.2, 5.3, 6.1 (CUDA),
 6.3 (SmallClaw bridge), 6.4 (translations, store submission).
 
-## Checked on 2026-12-12 in the morning (the newest facts; where a line further down disagrees, this section wins)
+## Checked on 2026-12-12 at midday (the newest facts; where a line further down disagrees, this section wins)
+
+- **The owner changed the direction on 2026-12-12**: VisionClaw must stop being built one feature at a time and "work
+  universally ... get it right the first time around", like a cloud model that works a computer. His words, his two
+  choices ("One yes per task", "Not where it can be undone") and the phases are in `docs/PLAN-universal.md`; the rule is
+  in `CLAUDE.md` (point 8 at the top, and "One general loop").
+- **U1 is built**: a part of a request that no ready-made job fits is worked out in the window in front, one small step
+  at a time, each chosen after a look (`claw/universal.py`, `universaltools.py`, the tool `work_out`, the setting
+  `workAsk`, which can turn it off). `docs/STATUS.md`, last section, says what was tested and measured: plain Python,
+  stand-ins and a scripted model (119 test files pass), and two real models on twenty made-up programs outside NVDA.
+  **It has never run inside NVDA or in a real program.**
+- **1.23.7 is released** (tag `v1.23.7`, GitHub "Latest", the file also in `dist` on the owner's computer), at his word.
+  **It is not installed in his NVDA**, which has 1.23.6: installing is his yes. NVDA+Alt+U offers it.
+- **The walk-through session ("Visionclaw resume") stopped at the owner's word** and handed over: item 1 ("copy this")
+  passed on 1.23.6 and is ticked; item 2 (remove a helper by name) and the items after it were not run. **The owner does
+  the walk-through later himself, in a new session with Claude Opus 5.5 at extra-high effort.** Its prompt is the second
+  one under "The prompt to paste", and in `next_prompt.md`.
+- **`NOT_YET` still has 6 tools** (`add_fix`, `add_skill`, `create_addon`, `create_helper`, `name_control`, `ps_keep`).
+  The owner's view, as the walk-through session reported it: the general loop should make taking them off one at a time
+  unnecessary. **Not decided**: ask him what `tests/test_precheck.py` and the rule "Never add a tool to `NOT_YET`" become
+  (`docs/PLAN-universal.md` says what the loop would have to cover first). Until then nobody takes a tool off the list.
+- **What the measurements say to do first** (`docs/PLAN-universal.md`, "What the measurements showed"): of 80 tasks done
+  in a made-up program, Qwen3.5 9B ended 72 right and Qwen4 35B A3B 68, and neither ever pressed a wrong thing. What is
+  left is the model opening a wrong menu or page first. The next step is plain code that looks ahead into menus and
+  tabs, so that the model chooses once from the whole map; then U2 and U3.
+
+## Checked on 2026-12-12 in the morning (older than the section above; where they disagree, the section above wins)
 
 - **Nothing was run on 1.23.6 from 2026-12-09 at 21:09 to 2026-12-12 at 07:47**: VisionClaw's log has only NVDA's starts
   and closes and one update check (none newer); NVDA's log's one error is NVDA's own add-on store
@@ -560,6 +595,16 @@ no model on the disk: it only reads the lists.
 
 ## What the next session does, in this order
 
+**As of 2026-12-12 at midday there are two kinds of next session, and the owner chooses which he starts.**
+**(A) The general way, continued** (`docs/PLAN-universal.md`): close the known gaps the measurements showed (plain code
+looks ahead into menus and tabs; a wrong page is backed out of), each measured on a sixth set written before it is run;
+then U2 (the goal check after every ready-made job; other tools as the loop's steps) and U3 (a remedy offered by the
+kind of place and made after a yes). Ask the owner what becomes of `NOT_YET`. **(B) The walk-through**, which he does
+himself in a session with Claude Opus 5.5 at extra-high effort: first the loop on 1.23.7 in real programs (Notepad, a
+settings dialog, a web form, a store app, a game), then the older open items below. Where both run at the same time,
+whoever changes `claw/universal.py` or `universaltools.py` tells the other session first. Everything below this
+paragraph is older and belongs to (B).
+
 **As of 2026-12-08 at about 18:40: `test-2026-12-08b` is installed; no build or install is needed to begin. On it, one at
 a time, never telling the owner in advance to answer Yes: (1) "open something I can write a letter in" (NVDA+Alt+C): the
 question must begin "Your request does not name" and name the program the model chose; he answers No and nothing opens;
@@ -654,24 +699,49 @@ his yes. Then the steps below.
 
 ## The prompt to paste into a new session
 
-Recommended: Claude Fable 5.2 (the owner's choice for the coming sessions), thinking effort high (never max).
+There are two, one for each line of work. The owner chooses which session he starts. Both are also in `next_prompt.md`.
+
+**(A) The general way, continued.** Recommended: Claude Fable 5.2, thinking effort high (never max).
 
 ```
-Read CLAUDE.md in full, then docs/WHERE-WE-ARE.md, then the last four sections of docs/STATUS.md. We are in the Phase 10
-walk-through inside NVDA. VisionClaw 1.23.6 is released; the test build test-2026-12-09a, whose code is 1.23.6's, is
-replaced in my NVDA by 1.23.6 itself, installed on 2026-12-09 at 21:09. Qwen3.5 9B abliterated and Qwen4 35B A3B are on
-my disk. Do next, one at a time, and tell me what the question should say but never tell me in advance to answer yes:
-(1) in Notepad with a line selected I say "copy this"; the usual question "Press control+c in the program?" must come
-with nothing before it; (2) I ask to remove one of VisionClaw's add-ons or app helpers by name; the one I named must be
-the one in the question; (3) a long request with Qwen4 35B A3B, and I say how soon the first word comes (about 6 seconds
-was measured outside NVDA); (4) the models window (NVDA+Alt+M): "1 model", the Gemma models' labels and the Qwen4 line
-with about 26 GB for Q4_K_M; (5) the click-test page tests/pages/click-test.html ("click the quiet button", "click the
-mouse only button"); (6) the other open items in docs/WHERE-WE-ARE.md; download nothing, build nothing and install nothing
-in my NVDA without my yes; (7) my rule of 2026-12-05, every step checked before and after it is done: take the next tool
-off NOT_YET in tests/test_precheck.py, one tool at a time (6 are left), each with a declared check before the step
-(precheck=) and a case that fails on the old code. Run all tests before each commit, commit only your own files, push; a
-test build goes to GitHub as a pre-release (CLAUDE.md, Releasing, point 6). At the end, record where we are in
-docs/WHERE-WE-ARE.md, tell me what to do next and give me the next prompt in the chat.
+Read CLAUDE.md in full, then docs/WHERE-WE-ARE.md, then docs/PLAN-universal.md, then the last section of docs/STATUS.md.
+We are making VisionClaw universal: one general loop (look, one small step, check, look again) instead of one feature
+at a time. U1 is built and released in 1.23.7 (claw/universal.py, universaltools.py, the tool work_out); it was measured
+with Qwen3.5 9B and Qwen4 35B A3B on made-up programs and has never run inside NVDA or in a real program. Do next, in
+this order: (1) close the known gaps that docs/PLAN-universal.md lists under "What the measurements showed": let plain
+code look ahead into the menus and tabs of a window that certainly only open, so that a model chooses once from the
+whole map, and let a wrong page be backed out of; measure each on a sixth set written before it is run, with the
+smallest and the largest model on my disk; (2) build U2 of the plan: after every ready-made job, check that what I
+asked for is really there and let the loop take over where it is not, and let the loop use VisionClaw's other tools as
+steps; (3) then U3: when the general way breaks, offer the remedy that fits the kind of place and make it after my
+yes; (4) ask me what becomes of the list NOT_YET in tests/test_precheck.py now that the loop exists. Leave the Phase
+10 walk-through alone: I do it myself in another session. Download nothing, build nothing and install nothing in my
+NVDA without my yes. Run all tests before each commit, commit only your own files, push; a test build goes to GitHub
+as a pre-release (CLAUDE.md, Releasing, point 6). At the end, record where we are in docs/WHERE-WE-ARE.md and
+docs/PLAN-universal.md, tell me what to do next and give me the next prompt in the chat.
+```
+
+**(B) The Phase 10 walk-through**, which the owner does himself. His choice of 2026-12-12: Claude Opus 5.5, thinking
+effort extra high.
+
+```
+Read CLAUDE.md in full, then docs/WHERE-WE-ARE.md, then the last sections of docs/STATUS.md and docs/PLAN-universal.md.
+We are in the Phase 10 walk-through inside NVDA. VisionClaw 1.23.7 is released. Check which version my NVDA has; if it
+is older, ask my yes before installing 1.23.7 (NVDA+Alt+U offers it). First tell me how working a task out step by
+step changes what I hear before VisionClaw acts: one yes per task, "not that one", and the setting that turns it off.
+Then walk me through these, one at a time, saying what the question or answer should be but never telling me in
+advance to answer yes: (1) in Notepad, "turn on word wrap", then "save this as report.txt", then "make the long lines
+fold at the edge of this window"; after each, read VisionClaw's log (the lines "universal") and tell me what it did;
+(2) the same kind of request in a settings dialog, on a web form, in a store app and in a game; (3) in Notepad with a
+line selected, "copy this": the answer should say that the clipboard holds the selected text, with how many words;
+(4) removing an app helper by name: first I make one in Notepad ("give this program a hotkey that clicks File"), then
+"remove one of your helpers" (the question must begin "Your request does not name"), then "remove the hotkey that
+clicks File" (only the usual question); (5) the other open items of docs/TESTPLAN.md and docs/WHERE-WE-ARE.md.
+Download nothing, build nothing and install nothing in my NVDA without my yes. Fix what breaks, each fix with a test
+that fails on the old code; before changing claw/universal.py or universaltools.py, look whether another session is
+working on them and tell it. Run all tests before each commit, commit only your own files, push; a test build goes to
+GitHub as a pre-release (CLAUDE.md, Releasing, point 6). At the end, record where we are in docs/WHERE-WE-ARE.md, tell
+me what to do next and give me the next prompt in the chat.
 ```
 
 ## Keeping this file true

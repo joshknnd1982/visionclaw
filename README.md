@@ -6,8 +6,8 @@ VisionClaw is an add-on for the NVDA screen reader. You type or say a request in
 
 <!-- contents: written by tools/write_help_html.py from the headings of this file; do not change it by hand -->
 - [Introduction](#introduction)
-- [What is new in 1.23.6](#what-is-new-in-1236)
-- [What was new in 1.23.5](#what-was-new-in-1235)
+- [What is new in 1.23.7](#what-is-new-in-1237)
+- [What was new in 1.23.6](#what-was-new-in-1236)
 - [System requirements](#system-requirements)
 - [Installing and starting VisionClaw](#installing-and-starting-visionclaw)
 - [The keys of VisionClaw](#the-keys-of-visionclaw)
@@ -16,6 +16,7 @@ VisionClaw is an add-on for the NVDA screen reader. You type or say a request in
 - [Working the computer for you](#working-the-computer-for-you)
 - [While VisionClaw works](#while-visionclaw-works)
 - [Working through a task](#working-through-a-task)
+- [Working a task out step by step](#working-a-task-out-step-by-step)
 - [The focus and where you are](#the-focus-and-where-you-are)
 - [Models](#models)
 - [How VisionClaw words its answers](#how-visionclaw-words-its-answers)
@@ -102,7 +103,7 @@ VisionClaw asks before it changes a setting, clicks, presses keys or types, unle
 
 ### Testing status
 
-VisionClaw has been tested with plain Python, with stand-ins for NVDA, Windows, the mouse and the internet, and with the real models through the engine that comes with VisionClaw. Inside NVDA 2026.3.1, the developer has run part of the test plan in docs/TESTPLAN.md, in November and December 2026. It found faults, and they were fixed. The last fixes, for choosing a page of NVDA's settings, for choosing an item in a combo box and for naming a program that Windows hides behind its own frame, were not run inside NVDA again. Most of the test plan has not been run inside NVDA yet.
+VisionClaw has been tested with plain Python, with stand-ins for NVDA, Windows, the mouse and the internet, and with the real models through the engine that comes with VisionClaw. Inside NVDA 2026.3.1, the developer has run part of the test plan in docs/TESTPLAN.md, in November and December 2026. It found faults, and they were fixed. The last fixes, for choosing a page of NVDA's settings, for choosing an item in a combo box and for naming a program that Windows hides behind its own frame, were not run inside NVDA again. Most of the test plan has not been run inside NVDA yet. Working a task out step by step has been tested on programs made up by the tests, with a scripted model and with two real models, Qwen3.5 9B and Qwen4 35B A3B. It has not been run inside NVDA or in a real program.
 
 Some features may therefore not work as described. Report problems at [the issues page](https://github.com/joshknnd1982/visionclaw/issues). The file [docs/STATUS.md](https://github.com/joshknnd1982/visionclaw/blob/main/docs/STATUS.md) says exactly what was tested and how.
 
@@ -113,9 +114,22 @@ VisionClaw is a fork of [VisionMate](https://github.com/athee06/VisionMate) by A
 [SmallClaw](https://github.com/XposeMarket/SmallClaw) by XposeMarket is a Node.js program for the Ollama model server. An NVDA add-on runs inside NVDA's own Python, so SmallClaw cannot be put inside one. VisionClaw has a Python agent core that follows SmallClaw's design: small steps, a second model that advises and checks, handling of loops and failures, knowledge chosen by keywords, and lessons kept between sessions. No SmallClaw code is included. The credits are in the last chapter.
 
 <!-- news: written by tools/write_help.py from manifest.ini; do not change it by hand -->
-This README is for VisionClaw 1.23.6.
+This README is for VisionClaw 1.23.7.
 
-## What is new in 1.23.6
+## What is new in 1.23.7
+
+- VisionClaw now works a task out in the window in front when none of its ready-made jobs fits what you ask. Press NVDA+Alt+C and say what you want done in the program in front, for example "turn on word wrap" or "save this as report.txt". VisionClaw looks at what the window offers, presses one thing or types your own text, checks what that brought up, and looks again, until the window shows the task is done or nothing there leads further. Before, the model wrote all the steps ahead without looking at the window.
+- It asks once before the first step. The question names the task, the program and the first step, and has three answers: "Yes, go ahead"; "No, not that way; plan it instead", after which nothing is pressed and the steps are planned ahead as in earlier versions; and "No, leave it". Then each step is said as it is taken. A step that only opens something, such as a menu or a tab, or that your own words name, is done and said. NVDA+Alt+X stops it at any step.
+- A thing that would change something and that your words do not name is asked about every time, in a question that begins "Your request does not name". Answer "No, not that one; look further" to have VisionClaw put it aside and choose another. Anything that may not be possible to take back, such as Delete or Send, is always asked about, and so is a button that buys.
+- Only your own text is typed: what you put in quotes, what follows "called" or "named", or a file name with its ending, such as report.txt. A window that wants text your request does not give, and a question the program itself asks, are handed to you: VisionClaw stops and tells you the field or the choices.
+- When a menu or tab opens nothing by its own action, VisionClaw tries the keyboard and then one mouse click, tells you, and remembers the way that worked for that program. A thing that changes something is pressed one way only; where VisionClaw cannot tell whether the press did it, it says so and gives you the words that click it with the mouse.
+- A new setting chooses how much is asked: in VisionClaw's settings, "When no ready-made job fits a request and VisionClaw works it out step by step, ask" offers once for the task (the default), only before what cannot be taken back, before every step, or "Do not work it out step by step; plan it ahead instead", which turns this off.
+- After "copy this" or "cut this", the clipboard is read and the answer says whether it holds the selected text, and how many words, never the text itself. Where the clipboard still holds what it held before, VisionClaw says that nothing was copied.
+- When you turn a skill off or on or delete one in words, for example "turn off the game skill", the skill your request names is used whatever the model wrote. A skill your request does not name, or an action your words do not say, is asked about first.
+- When you ask which models VisionClaw uses, the reason it gives for the model it picks or would pick now fits this computer: a model that the graphics card and the memory hold together is said to run partly on the processor.
+- Working a task out step by step has not been run inside NVDA or in a real program yet. It was measured outside NVDA with two models, Qwen3.5 9B and Qwen4 35B A3B, on twenty programs made up by a test script: of 80 tasks the 9B ended 72 right and Qwen4 68, and neither pressed a wrong thing in any run. Of the rest, "copy this" was run inside NVDA on 1.23.6, before the clipboard was read back.
+
+## What was new in 1.23.6
 
 - A model too large for the graphics card waits about half as long before its first word on a long request. Such a model is shared between the card and the processor, and it now reads your request in large pieces instead of small ones. On a laptop with an 8 GB card, Qwen4 35B A3B went from about 13 seconds to about 6 before the first word of a long request, and it writes as fast as before. A model that fits whole on the card starts as before. There is nothing to set: choose the model in the models window (NVDA+Alt+M) as usual.
 - The models window (NVDA+Alt+M) gives the memory Qwen4 35B A3B really uses: about 26 GB in Q4_K_M and about 31 GB in Q6_K, in memory and on the graphics card together. Part of its file is read from the disk only as it is needed, so that part no longer counts. Before, the whole files were counted, and Q6_K could be said not to fit on a computer with 32 GB of memory.
@@ -124,16 +138,6 @@ This README is for VisionClaw 1.23.6.
 - When you ask to open something without naming it, for example "open something I can write a letter in", and the model found the program by searching with words of its own, VisionClaw asks before opening it: "Your request does not name Notepad; the model chose it."
 - The models window and the settings say "1 model" when one model is on the computer, and the answer of Look for newer models (Alt+N in the models window) says one found model as one. When models are removed, VisionClaw's log says which ones and how much room came free; say "open your log" to read it.
 - Of what is new in 1.23.6, the question before opening a thing the model chose was run inside NVDA. The rest has not been run inside NVDA yet; the speed and memory figures were measured on one laptop outside NVDA.
-
-## What was new in 1.23.5
-
-- Models start and answer sooner, on every computer, with nothing to set. The engine no longer runs its own warm-up, because VisionClaw already warms the model up: a model is ready a few seconds sooner (about 3 seconds for Qwen4 35B A3B shared between an 8 GB graphics card and the processor).
-- Where part of a model runs on the processor, your request is read faster: about 13 percent faster with Qwen3.5 9B on the processor of an 8-core laptop. On a processor with performance and efficiency cores, answers are written with the performance cores only. The engine now always runs below normal priority and leaves one core free, so that NVDA's speech and your other programs come first.
-- In the models window (NVDA+Alt+M), the quant list now says how long a model waits before its first word when that is 10 seconds or more for a long request, for example "about 11 seconds before the first word of a long request". A model that would wait more than a minute is asked about before Download or Use these models, as a model slower than speech already was.
-- Qwen4 35B A3B is in the models window (NVDA+Alt+M), for both jobs: Q4_K_M about 34 GB and Q6_K about 49 GB to download, each in two files, 56 billion parameters in all, 3 billion at a time. It is never suggested, and no abliterated version exists yet. Timed on a laptop with an 8 GB graphics card and 31 GB of memory, it writes about 21 pieces a second and waits about 11 seconds before the first word of a long request; its answers are not measured yet.
-- Before an NVDA command that the model chose and your request does not name is run, VisionClaw asks, whatever your settings say; the question begins "Your request does not name the NVDA command".
-- Before a program, folder or settings page that the model chose and your request does not name is opened, VisionClaw asks. Where your words name one found thing word for word, that one is opened.
-- None of what is new in 1.23.5 has been run inside NVDA yet.
 
 How to use each of these is explained in its own part of this README, further down.
 <!-- /news -->
@@ -373,6 +377,7 @@ Open the NVDA menu, choose Preferences, choose Settings, and choose the category
 | Let VisionClaw write small native helpers as a last resort, after asking each time | On or off | On at first. When off, VisionClaw never writes or builds a new helper. The five helpers that come with it still work when you ask for one. |
 | End a question to a model that has sent nothing for three minutes while VisionClaw works with PowerShell | On or off | On at first. The request itself goes on. |
 | Before a request of several steps, say the steps and ask | When there are four steps or more, and fewer are only said; Also for a shorter one that changes something; Never ask about the steps, only say them | The steps are always said first. Each step that changes something still asks for itself. The first choice at first. |
+| When no ready-made job fits a request and VisionClaw works it out step by step, ask | Once for the task, then it goes on and says each step; Only before what cannot be taken back, each step is said; Before every step; Do not work it out step by step, plan it ahead instead | How much is asked while a task is worked out step by step. What may not be possible to take back is always asked about. The first choice at first. |
 | How much room the tools VisionClaw downloads may take, in megabytes | 250, 500 or 1000 | 500 at first. |
 | Tools VisionClaw downloaded | Button | Opens a window, read line by line, that says what VisionClaw installed, what was here already, how much room it takes and the words that remove it. Below are the list "Tools VisionClaw installed" and the button "Remove the chosen tool". The button always asks first, then winget uninstalls the tool. Only what VisionClaw installed is listed. Nothing is downloaded from this window. |
 
@@ -904,6 +909,91 @@ VisionClaw tells you what the thing is and which key works it, then asks you to 
 - VisionClaw stays in one program. When a step brings another program to the front, it stops and tells you the next step is there.
 - VisionClaw's own windows are off limits. It never clicks, types or presses keys in them.
 - VisionClaw tells you what it did, step by step, and what is in front at the end.
+
+## Working a task out step by step
+
+When you ask for something that none of VisionClaw's ready-made jobs fits, VisionClaw works it out in the window in front. It looks at what the window offers, takes one small step, checks what that step brought up, and looks again. It goes on until the window shows that the task is done, or until nothing there leads further.
+
+Nothing is planned ahead. Each step is chosen after a look at the window as it is at that moment.
+
+### Asking for it
+
+There are no special words. Say what you want done in the program in front.
+
+| What you want | What to say |
+|---|---|
+| Save a document under a name | "Save this as report.txt" |
+| Turn on an option that is in a menu | "Turn on word wrap" |
+| Do something you do not know the menu for | "Make the long lines fold at the edge of this window" |
+
+A question is never worked out this way. It is looked up, as always.
+
+### A request that is not about the window in front
+
+VisionClaw cannot know for certain that a request has nothing to do with the program in front. Two things keep such a request from pressing anything there.
+
+- Where the model answers that nothing in the window leads to what you asked, nothing is pressed and nothing is asked of you. The model then plans the steps ahead, as in earlier versions.
+- Where the model proposes a first step all the same, the question before the first step names that step. Answer "No, not that way; plan it instead", and nothing is pressed.
+
+A very small model is not asked to choose. With such a model, a request that names nothing in the window is planned ahead.
+
+### What VisionClaw asks
+
+- Before the first step, VisionClaw asks once. The question says what it will work out, in which program, and what the first step is. It has three answers: "Yes, go ahead"; "No, not that way; plan it instead", after which nothing is pressed and the model plans the steps ahead; and "No, leave it", which ends the request. NVDA+Alt+X stops it at any step.
+- Each step is said as it is taken.
+- A step that only opens something or moves the focus, such as a menu, a tab, a dialog or a field, is done and said, not asked about. So is a thing that your own words name. Your words name a thing when more than half of the words that say what you want are in its name.
+- A thing that changes something and that your words do not name is asked about every time. The question says whether the model or VisionClaw chose it. It has three answers: "Yes, press it"; "No, not that one; look further", after which that thing is put aside and VisionClaw chooses another; and "No, stop here". You can say "not that one" twice in one task. After that the question has only yes and stop.
+- Anything that may not be possible to take back, such as Delete, Send or Pay, is asked about every time. A button that buys is asked about with the amount, as everywhere in VisionClaw.
+- When a step brings another program to the front, VisionClaw asks whether to go on there. Your yes was for the first program.
+- A question the program itself asks, such as whether to replace a file, is yours to answer. VisionClaw stops and tells you its choices.
+- A window that opens and wants text that your request does not give, such as a dialog that asks for a file's name, is yours to fill in. VisionClaw stops and tells you which field wants the text.
+
+### Text that is typed
+
+VisionClaw types only your own text: what you put in quotes, what follows "called" or "named", or a file name written with its ending, such as report.txt. It never types into a field for a password, a card number or a security code. Where a field already holds text, you are asked first whether to replace it or add to it.
+
+### When a step brings up nothing
+
+A thing is pressed by its own action first. Where that brings up nothing and the thing only opens something, VisionClaw tries the keyboard with the focus on the thing, then one click of the mouse in its middle, and tells you.
+
+A thing that changes something is pressed one way only, because pressed a second way it could be done twice. Where nothing VisionClaw can find changed afterwards, it says that it cannot tell whether the press did it, and gives you the words that click the thing with the mouse.
+
+The way that worked is kept for that program and that kind of thing, and is tried first the next time. Nothing is kept in a private place, such as a banking site or a password manager.
+
+A thing that opens nothing by any way is put aside, and VisionClaw chooses another thing from the same window. After two such things in a row it stops.
+
+Where VisionClaw stops right after a step that opened a menu or a list, it tells you that it is still open and that Escape closes it.
+
+Where the task was not done and a thing opened nothing by any way, VisionClaw says so and tells you the words that ask for an inspection of the window or for a hotkey. In a window that tells NVDA almost nothing, as many games do, it names the overlay, NVDA+Alt+O, which reads the window from its picture.
+
+### What is remembered
+
+When the window shows that the task is done, VisionClaw writes one line on the scratchpad of that program: the things that led there, in order. The text you had typed is never in it. To read or delete it, say "what have you learned here" or "delete the scratchpad for this program".
+
+### The setting
+
+In VisionClaw's settings, "When no ready-made job fits a request and VisionClaw works it out step by step, ask" has four choices.
+
+| Choice | What it does |
+|---|---|
+| Once for the task; then it goes on and says each step | One question before the first step. The default. |
+| Only before what cannot be taken back; each step is said | No question before the first step. |
+| Before every step | Each step is asked about before it is taken. |
+| Do not work it out step by step; plan it ahead instead | The model writes the steps before anything is looked at, as in earlier versions. |
+
+Whatever you choose, the questions about a thing your words do not name that changes something, and about what may not be possible to take back, are asked.
+
+### How it follows the model you chose
+
+A very small model is not asked to choose. VisionClaw then takes a step only where your own words point clearly at one thing. An everyday model chooses among up to eight things at a time, a model of many billions of parameters among up to ten. After a step, the model is first offered what that step brought up. Where it answers that none of these leads there, it is offered the things that were there before, at most three handfuls in all. VisionClaw takes between five and twelve steps for one task, more with a model that answers quickly on your computer and fewer with a slow one.
+
+### What it cannot do
+
+- It works in the window in front. To work in another program, open or switch to that program first.
+- It cannot tell for certain that a task is done. It says "as far as the window shows", and tells you what it pressed.
+- The model can choose a wrong menu or page. Such a step only opens something. A wrong thing that would change something is asked about before it is pressed.
+- It does not drag, draw or time a click. Ask for those by name.
+- Where the window in front offers nothing for your request, VisionClaw has the model plan the steps ahead instead.
 
 ## The focus and where you are
 

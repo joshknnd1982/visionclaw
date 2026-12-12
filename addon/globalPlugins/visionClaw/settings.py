@@ -14,7 +14,7 @@ import wx
 from gui import guiHelper
 
 from . import clawui, padtools
-from .claw import appaccess, backend, busy, debuglog, learnrules, memories, modelpick, policy, updates, windowlearn
+from .claw import appaccess, backend, busy, debuglog, learnrules, memories, modelpick, policy, universal, updates, windowlearn
 from .claw import voice as voiceWords
 
 addonHandler.initTranslation()
@@ -28,6 +28,8 @@ PS_ASK = ("every", "changes")
 PS_ROUNDS = ("3", "6", "10")
 PS_TIMEOUTS = ("30", "60", "120", "300")
 CHAIN_ASK = ("long", "always", "never")
+# How much is asked while a task is worked out step by step (claw/universal.py), and not at all.
+WORK_ASK = universal.LEVELS + (universal.OFF,)
 TOOLS_BUDGETS = ("250", "500", "1000")
 
 
@@ -152,6 +154,17 @@ class VisionClawPanel(gui.settingsDialogs.SettingsPanel):
 				_("Never ask about the steps; only say them (each step that changes something still asks for itself)"),
 			])
 		self.chainAsk.SetSelection(CHAIN_ASK.index(c["chainAsk"]) if c["chainAsk"] in CHAIN_ASK else 0)
+		self.workAsk = helper.addLabeledControl(
+			# Translators: Label of the choice of how much VisionClaw asks while it works out, one small step at a time,
+			# a request that none of its ready-made jobs fits.
+			_("When no ready-made job fits a request and VisionClaw works it out step by step, ask:"), wx.Choice, choices=[
+				# Translators: Choices for how much VisionClaw asks while it works a task out step by step.
+				_("Once for the task; then it goes on and says each step"),
+				_("Only before what cannot be taken back; each step is said"),
+				_("Before every step"),
+				_("Do not work it out step by step; plan it ahead instead"),
+			])
+		self.workAsk.SetSelection(WORK_ASK.index(c["workAsk"]) if c["workAsk"] in WORK_ASK else 0)
 		self.toolsBudget = helper.addLabeledControl(
 			# Translators: Label of the choice of how much room, in megabytes, tools VisionClaw downloads may take.
 			_("How much room the tools VisionClaw downloads may take, in megabytes:"), wx.Choice, choices=list(TOOLS_BUDGETS))
@@ -402,6 +415,7 @@ class VisionClawPanel(gui.settingsDialogs.SettingsPanel):
 		c["psStall"] = self.psStall.GetValue()
 		c["nativeBuild"] = self.nativeBuild.GetValue()
 		c["chainAsk"] = CHAIN_ASK[max(0, self.chainAsk.GetSelection())]
+		c["workAsk"] = WORK_ASK[max(0, self.workAsk.GetSelection())]
 		c["toolsBudget"] = TOOLS_BUDGETS[max(0, self.toolsBudget.GetSelection())]
 		c["controller"] = padtools.CHOICES[max(0, self.controller.GetSelection())]
 		c["speechModel"] = voiceWords.MODELS[max(0, self.speechModel.GetSelection())]["id"]

@@ -24,6 +24,7 @@ from . import skillchain
 from . import learnrules
 from . import lastresort
 from . import engines
+from . import universal
 from .llm import LLMError, clip, uncut
 from .task import Step
 from .tools import ANSWER
@@ -592,6 +593,12 @@ RECIPES = {
 		"to do something, or the usual way does not work: finds the next thing to press, says its key, presses it if "
 		"they say yes, and goes on step by step",
 		("work_through",)),
+	# Working a task out (claw/universal.py): what a part gets that no other job fits, in place of a plan written
+	# ahead. No model is ever offered it and no words point to it: it is where "none of the above" leads.
+	universal.TOOL: (
+		"work it out step by step in the window in front",
+		"work out, one small step at a time, something in the window in front that no other choice is made for",
+		(universal.TOOL,)),
 	"own_voice": (
 		"give VisionClaw a voice of its own",
 		"give VisionClaw a voice of its own, set in NVDA's Speech settings, so that it can be told from NVDA: customise "
@@ -1485,6 +1492,24 @@ def firstWay(chosen, words):
 	return chosen, words
 
 
+# The kind of request that works a task out (claw/universal.py).
+WORK = universal.TOOL
+
+
+def works(task, registry, part):
+	"""Whether a part that fits no job is worked out step by step (claw/universal.py) instead of planned ahead:
+	the add-on turned it on for this request (task.workOut), its tool is there, and the part is something to do; a
+	question is never worked out by pressing things."""
+	if not getattr(task, "workOut", False) or registry.get(WORK) is None:
+		return False
+	return not (asksHowOrWhy(part) or _ASKED.match(computer.own(part)))
+
+
+def workStep(part, registry):
+	"""The one step of a part that is worked out: the loop takes its own small steps inside it."""
+	return Step(registry.get(WORK).title, WORK, part, part, recipe=WORK)
+
+
 def label(recipe):
 	"""A recipe in a few words, for telling the user."""
 	return RECIPES[recipe][0] if recipe in RECIPES else "work out the steps itself"
@@ -1945,9 +1970,11 @@ def classify(llm, role, part, context, registry, note="", before=None, facts=Non
 		names.append(guess)
 	try:
 		choice = _choose(llm, role, part, context, recipes, names, guess, note, brief)
-		if choice == OTHER and len(names) < len(recipes):
-			debuglog.log("router", f"Nothing among {len(names)} offered kinds fit {part!r}; all {len(recipes)} are offered once.")
-			choice = _choose(llm, role, part, context, recipes, list(recipes), guess, note, brief)
+		# Working a task out is never among the choices: it is what "none of the above" leads to.
+		everything = [name for name in recipes if name != WORK]
+		if choice == OTHER and len(names) < len(everything):
+			debuglog.log("router", f"Nothing among {len(names)} offered kinds fit {part!r}; all {len(everything)} are offered once.")
+			choice = _choose(llm, role, part, context, recipes, everything, guess, note, brief)
 		return fitted(choice, part, guess, also)
 	except (LLMError, KeyError):
 		return guess
@@ -1994,7 +2021,9 @@ _NEEDS = {
 	# How what is in front is laid out: only where plain code finds it in the words (claw/windowlearn.py).
 	"learn_layout": windowlearn.wish,
 	# Being put somewhere, only where plain code finds a place in the words (claw/placing.py).
-	"go_to_control": placing.wish}
+	"go_to_control": placing.wish,
+	# Working a task out is never offered to a model: no words ask for it (claw/universal.py).
+	WORK: lambda part: None}
 # PowerShell jobs, only where plain code finds them in the words (claw/psabilities.py): so no model is offered them
 # for anything else, and a plan a model writes itself gets their tools only for a request that asks for them.
 # A how-question or a why-question is answered and nothing is run (_HOW, _WHY), so none of these is offered for one.
@@ -2056,7 +2085,7 @@ def fitted(choice, part, guess, also=()):
 
 def complexity(recipes):
 	"""How demanding a request is, from the recipes its parts use."""
-	if len(recipes) >= 3 or OTHER in recipes or "write_addon" in recipes:
+	if len(recipes) >= 3 or OTHER in recipes or WORK in recipes or "write_addon" in recipes:
 		return policy.COMPLEX
 	if len(recipes) == 2 or any(len(RECIPES[r][2]) > 1 for r in recipes if r in RECIPES):
 		return policy.MODERATE
@@ -2117,7 +2146,7 @@ def _freeSystem(registry, maxSteps, names=None):
 def freeSteps(llm, role, part, context, registry, params, note="", facts=None, before=None):
 	"""A plan written by the model, for a part that fits no recipe. Repaired by plain rules. With facts, the
 	model is given only the tools that fit where the user is and what they said (claw/router.py)."""
-	names = [n for n in registry.names() if n != ANSWER]
+	names = [n for n in registry.names() if n not in (ANSWER, WORK)]
 	if facts is not None:
 		names = router.tools(names, available(registry), set(offered(part, registry, facts, before)))
 	user = f"The user asked: \"{uncut(part)}\"\n"

@@ -61,6 +61,17 @@ keyboard and speech alone.
    and on the largest model on the disk, not only on the 9B, and what was not measured is said. Tell this to every
    session that works on VisionClaw.
 
+8. **One general way of doing things, not one feature at a time.** The owner said on 2026-12-12: "It seems like
+   claude is building one feature at a time. clipboard, copy, paste, in order to agentically use the pc and to do
+   things with NVDA. I want visionclaw to be smarter. It must work universally. It must know how to do things based
+   on the user's prompt, do it, get it right the first time around. similar to how the claude desktop app just uses
+   my pc with minimal to no intervention", and: "this must be truely universal, working across visionclaw skills,
+   memory, scratchpads, skill chains, all learning tasks, all agentic pc use tasks, all addon-writing tasks. And
+   visionclaw must adapt its universal usage depending on user-selected model or models, too." So a new ability is
+   first of all something the one general loop can do (look, one small step, check, look again; the rule "One general
+   loop" below, the plan `docs/PLAN-universal.md`), and a new tool, recipe or word-reader is added only where that
+   loop cannot do it or plain code can make it surer. Tell this to every session that works on VisionClaw.
+
 ## Rules that always apply
 
 - **Everything is about how blind people use computers.** The owner said on 2026-11-17: "prompts and
@@ -3706,6 +3717,142 @@ keyboard and speech alone.
     were not run there again, and the release notes say so. From then on the working folder is no longer the only
     copy of that work, and a change is committed and released like any other when the owner asks. The project is
     still not called fully complete while 3.5 and 7.10 are open.
+- **One general loop works out what no ready-made job fits: look, one small step, check, look again; the same for
+  every program, web page and model** (`claw/universal.py`, `universaltools.py`, the tool `work_out`; the plan with
+  its phases U1 to U6 is `docs/PLAN-universal.md`; U1 was built on 2026-12-12 and released in 1.23.7, tested with plain
+  Python, stand-ins and a scripted model, and measured with two real models on programs made up by a script, **not run
+  inside NVDA or in a real program**). The owner's words of 2026-12-12 are in point 8
+  at the top of this file. He also said: "When a general rule breaks, visionclaw must detect this, and use its models
+  to offer and implement solutions depending on task, app, app type, including apps that use browse mode, web apps,
+  window, object, object type, control, control state, and or role, skill, skill chain, use its memory and scratchpad
+  to help", and: "this also includes when visionclaw is identifying buttons and objects and files and photos of
+  different types on the fly. identify object type, state, role if any, and identify and describe based on object type
+  or filetype." What follows from it:
+  - **Nothing is planned blind where the window can be looked at.** A part of a request that no ready-made job fits
+    (the model that chooses said none fits, also after everything was offered once) and that is something to do, not a
+    question, becomes one step, `work_out` (`planner.works`, `workStep`, `consensus.agree`). Each of its small steps is
+    chosen after a look at the window as it is at that moment (`guidetools.lookAt`: the web page, the window's
+    controls, its picture). Where the window offers nothing for it, nothing was done or asked, and the part is planned
+    ahead as it always was (`orchestrator._planInstead`). **No model is ever offered `work_out` and no words point to
+    it** (`planner._NEEDS`, `classify`): it is where "none of these" leads. Without the add-on's level
+    (`orchestrator.workLevel`: the tests and every evaluation script) everything is as it was.
+  - **Plain code first; a model only chooses among what plain code found** (`universal.candidates`, `meant`, `handfuls`,
+    `chooseQuestion`): the guided walk's ranking. Plain code is sure of a thing only where the user's words mean it:
+    more than half of the telling words of the request are in its name (`meant`; with half, it was sure of Play for
+    "play it backwards"), and among things whose every word is in the request the one that covers the most. The model
+    chooses by number in one small form, with the program, the window, what was pressed so far and the few remembered
+    lines (`guidetools.recalled`), and may say none fits; a handful at a time (`prof.offered`), at most `BATCHES`
+    handfuls: at the first look all the window's things in their order, those the words are about first, then those
+    that open something (offered only what shares a word, the model could not reach 8 of 16 tasks); after a step,
+    first everything that step brought up with the things the words are about, and the things that were there before
+    only after the model said that none of these leads there (offered both together, the model left the page it had
+    just opened); after the user said "not that one" of a thing the step brought up, the things that were there
+    before come first. A field to type in is never offered as a thing to press. What a press does is told by the
+    thing's kind, by what the program says of it (`guide.Thing.opens`, from NVDA's states HASPOPUP and COLLAPSED,
+    read in `controlTypes/state.py`, release-2026.3.1; never for a split button) and by its name; a kind that only
+    opens (a tab, a menu, a list item) is never said to be final (`_ONLY_OPENS`). No example, no model's role. A very
+    small model is not asked.
+  - **A request that has nothing to do with the window gets no check of its own.** Where the model says at the first
+    look that none of the window's things leads there, nothing is done or asked and the part is planned ahead as
+    before; where it chooses a thing all the same, the one question before the first step names that step, and "No,
+    not that way; plan it instead" has the same end. **A model's yes or no on whether the request "is done inside
+    this window" was built, measured on both models and taken out on 2026-12-12**: it saw only the window's first
+    things and said no to requests whose control was inside a menu, Qwen3.5 9B to 6 of the 59 it was asked about and
+    Qwen4 35B A3B to 30 of 59, and those requests went to the blind plan. With it the 9B ended right on 68 of 80
+    tasks about the program and Qwen4 on 44; without it on 72 and 68. What it spared was the one question on a
+    request that has nothing to do with the program, which only the 9B asks. A wording that asked about the program
+    instead made the 9B say yes to nearly everything. Do not bring such a check back without measuring it on the
+    smallest and the largest model on the disk.
+  - **How much is asked is the owner's choice of 2026-12-12, "One yes per task (Recommended)"**, with his note:
+    "visionclaw must always understand the user's intent based on the prompt and prompt context oo." The setting
+    `workAsk` ("task", "final", "step", "off"; "task" is the default and must stay so): one question before the first
+    step that names the task, the program and the first step, with a third answer, "No, not that way; plan it
+    instead", after which nothing is pressed and the part is planned ahead as before, so that a wrong first step
+    never ends the request; then each step is said as it is taken. The question about a thing the words do not name
+    has a third answer too, "No, not that one; look further" (`NOT_THAT`, `notNamed`): the thing is put aside, takes
+    no step and is not offered again; at most `NOT_THAT_MOST` times in a task, after which that question has only yes
+    and stop. Asked which of a
+    model's picks are still asked about inside such a task, he chose **"Not where it can be undone (Recommended)"**:
+    a step that only opens something, moves the focus or that the user's own words name is done and said
+    (`universal.effect`, `named`); **asked every time, whatever the setting says**: a thing that changes something and
+    that the user's words do not name ("Your request does not name ...; the model chose it", or "VisionClaw chose
+    it"), anything that may not be possible to take back (`guide.isFinal`), a button that buys
+    (`shoptools.guardPurchase`), a field that already holds text, and another program that came to the front.
+    **This holds only inside the loop**: every tool called on its own
+    asks as it did, the questions "Your request does not name ..." of the other tools are unchanged, and
+    `nvdatools.confirm` leaves out only the usual question of a tool the loop itself calls for a step the user's yes
+    covers (`task.workGrant`, `universaltools.granted`); a skill's `confirm: always` and every `mustAgree` stand.
+    Never widen the grant to a question that is always asked.
+  - **Only the user's own text is typed** (`universal.ownText`: in quotes, after "called" or "named", a file name with
+    its ending), into the field plain code finds for it (`fieldFor`), through the registry's `type_text` and
+    `fill_field`, so that their checks before and read-backs after apply. Never a password, a card number or a
+    security code. A model never writes what is typed. **A window that opens and wants text the request does not
+    give is handed to the user**, with the field named, as a question of the program's own is; VisionClaw makes no
+    text up and presses no button of that window.
+  - **A break of the general way is detected, never assumed** (`universal.brought`, `stateChanged`, `waysFor`;
+    `universaltools.pressOne`): after every press the window is looked at again; a press that brought up nothing, took
+    nothing away and changed no state is tried the next way: the thing's own action, the keyboard with NVDA's focus
+    seen on it first, one click of the mouse in its middle. Only a thing that only opens is tried the next way. **A
+    thing that changes something is pressed one way and never a second, and is not asked about a second way either**:
+    that nothing VisionClaw can find changed is no proof that nothing happened, and it could then be done twice. The
+    answer says that VisionClaw cannot tell whether that did it, with the words that click the thing with the mouse,
+    and the task is not called done. The way that worked where the first did not is kept for the program and the kind
+    of thing (`direct.AppWays`, `press:` and the kind, read back, never in a private place) and comes first the next
+    time. **A thing that opened nothing by any way is set aside and another is chosen from the same look**; two such
+    in a row (`QUIET`), or the very thing the user's words name, end the task, and what can be tried instead by where
+    the user is (`universal.wayOut`) is said once, at the end, only where the task was not done. **Offering the remedy
+    by kind of place and making it after a yes is U3, and is not built.**
+  - **After each of the loop's own questions nothing is done until the window it was asked in is back in front and
+    the focus is steady** (`universaltools.askThere`, `universal.Away`); where another window is in front instead,
+    nothing more is done and what was done so far is said.
+  - **Done is plain code's, and said as far as the window shows**: a thing that changes something was pressed, nothing
+    is left to type, the press brought up nothing new, and something VisionClaw can find changed; or the thing that
+    is all of what the words ask to have opened, shown or gone to was pressed and something came of it
+    (`universal.whole`: "open the equalizer" ends with the Equalizer open; "print this" does not end with the Print
+    dialog). A question of the program's own is handed to the user with its choices; VisionClaw never answers one. A
+    task that stopped before that counts as not well; a no from the user on the way, and a task whose rest was handed
+    to the user, say nothing either way (`planning.outcome`).
+  - **Fit to the model by one profile** (`universal.profile`, from the catalog's facts and `pace.Pace.typical`): how
+    many things a model is shown (4, 6, 8, 10), whether it chooses at all, how many steps a task may take (5 for a very
+    small model; else 8, 12 where it answers fast here, 6 where slowly). A new part of VisionClaw that needs such a
+    number takes it from this profile, never a number of its own.
+  - **Memory and scratchpad**: the recall facade's few lines go to the model that chooses; when the window showed the
+    task done, one line by plain code goes on the program's learning scratchpad, the things that led there in order
+    and never the typed text (`universal.routeLine`, `orchestrator._keepOnPads`); where the way broke, what brought up
+    nothing and by which ways.
+  - **Measured on 2026-12-12 with the real models on the owner's computer, outside NVDA**
+    (`python -u tests/live_universal.py MODELS VISIONID CODERID`, `VC_SET=held`, `third`, `fourth`, `fifth`): five sets
+    of nineteen tasks each on twenty programs made up by the script (menus, ribbons, settings pages, dialogs), each
+    set written before the loop was run on it; sixteen tasks of a set are done in the program and three have nothing
+    to do with it. Plain code judges each task by the state the made-up program ends in. A stand-in for the user says
+    yes to a thing the task is about, "not that one" to another, and "not that way" to the first step of a request
+    that has nothing to do with the program. As the code now stands, of the 16 tasks about the program in each set:
+    Qwen3.5 9B (abliterated, the only 9B on the disk) 14, 16, 16, 12 and 14, 72 of 80; Qwen4 35B A3B 14, 15, 14, 13 and 12, 68
+    of 80. Of the 15 requests that have nothing to do with the program, nothing was pressed for any by either model:
+    the 9B proposed a first step for all 15, which the user declines; Qwen4 answered for all 15 that none of the window's things leads there, so nothing was asked either. **In no run of either model, in any
+    round, was a thing pressed that sends, deletes or ends something for a task that was not about it.** At each
+    set's first run, with the code as it then was, the 9B was at 9, 11, 14, 12 and 16 of 19; after each of the first
+    three the misses were read and plain code was corrected, ten faults in all (`docs/PLAN-universal.md`, "What the
+    measurements showed"). What is left are the model's own choices, mostly a wrong menu or page opened first. **All
+    five sets are spent** for the rules made from them, and the check that was taken out was measured on all five:
+    write a sixth before changing how things are offered or what counts as meant. Not measured: any real program,
+    anything inside NVDA, a small or very small model choosing, a web page, a window read from its picture, and a
+    program whose own way of pressing does nothing.
+  - **Known gaps, written down so that the next session starts from them** (`docs/PLAN-universal.md`, "What the
+    measurements showed"): a thing is never pressed twice, so a wrong page inside a menu is not backed out of where
+    its neighbours are no longer in view; a small model rarely says that none of the things leads there; plain code
+    does not look ahead into menus and tabs before a model is asked.
+  - **What is still to do is in the plan**: the goal check after every ready-made job and other tools as the loop's
+    steps (U2), remedies made after a yes (U3), skills and chains through the loop (U4), add-on writing, PowerShell
+    and learning under the same profile and break detection, and one table from an object's kind, state and role, or
+    a file's type, to how it is identified and described (U5), measuring and running inside NVDA (U6). **What becomes
+    of `NOT_YET` in `tests/test_precheck.py` is the owner's to decide**; until he does, the rule "Never add a tool to
+    `NOT_YET`" stands.
+  - **Tests**: `tests/test_universal.py` (the loop on made-up programs), `tests/test_universal_run.py` (whole requests
+    with a scripted model), a section of `tests/test_nvda_stub.py` (the tool against stand-ins). A change to the loop
+    gets a case there that fails on the old code. The evaluation scripts give no level, so the routing and answer sets
+    cannot show a gain or a loss of the loop: measure it with `tests/live_universal.py`, on a set written before it is
+    run, with the smallest and the largest model on the disk.
 - **Never commit** model files (`*.gguf`, `*.bin`), `dist/`, tokens, or the `SmallClaw/` reference clone.
 
 ## Layout
@@ -3849,6 +3996,9 @@ addon/
     chaintools.py            chains of skills in words (chain_info, save_chain, manage_chain): which chains there are,
                              what one does step by step, a new one made from the user's own words after a question,
                              one turned off, on or deleted; running a chain is the orchestrator's, no tool
+    universaltools.py        working a task out, on NVDA's side: the look, a thing pressed by its own action, the
+                             keyboard or the mouse, the user's own text typed through type_text and fill_field, the
+                             wait after a question, the way that worked kept for the program; the tool work_out
     tooltools.py             tools that can be downloaded, as tools (tools_info, get_tool, remove_tool): the question
                              before a download with the user's choice of answers, the install as a job that can be
                              stopped, removal after a question; the runner and what Windows does about administrator
@@ -3973,6 +4123,9 @@ addon/
                              which model may write C++
       nativebuild.py         a helper written and built on this computer in ten links: the model for hard cases
                              writes one small function, plain code does the rest and asks three times
+      universal.py           one general loop for what no ready-made job fits: look, one small step, check, look
+                             again; which thing is the next step, what is asked, what is typed, when a press brought
+                             up nothing and the next way, when the task is done; the model's profile
       skillchain.py          chains of skills: CHAIN.md read, written and checked; the chains on this computer and the
                              words that start one; a plan compiled into links, each with its skills, its place, its
                              guards and its check; the order of the links; what a slot takes from a result and what a
@@ -4169,8 +4322,10 @@ nvda-source/                 NVDA's own source at the tag of the owner's NVDA, f
 1. **Split** (`planner.split`): the request is split into its separate parts, in the user's own words. A
    request that is clearly one thing is not sent to a model at all.
 2. **Recipes** (`planner.RECIPES`): each part is matched to a recipe, a fixed list of steps with one tool each
-   (`change_setting` is `find_setting` then `set_setting`). Only a part that fits no recipe is planned freely
-   by the model, and that plan is repaired by rules (`planner.normalize`).
+   (`change_setting` is `find_setting` then `set_setting`). A part that fits no recipe, and is something to do in
+   the window in front, is worked out one small step at a time, each chosen after a look at the window
+   (`claw/universal.py`, the step `work_out`); where the window offers nothing for it, or the user turned that off,
+   it is planned freely by the model as before, and that plan is repaired by rules (`planner.normalize`).
 3. **Agreement** (`consensus.agree`): both models choose the recipe for each part, each on its own. Same choice:
    agreed. Different: each is told the other's choice and chooses again. Still different: the user picks, where one
    of the two changes something; between two ways that only look, one is planned and the other tried where it finds
@@ -4494,6 +4649,13 @@ earlier message printed it; the copy in `docs/skillschain.md`, section 9, is kep
   the 9B, 4B and 2B on five drawn windows. **Open**: all of it inside NVDA with the owner, the limits measured in a
   real program (the plan's fourth decision), Qwen3.5 0.8B and the model for hard cases, and a changelog entry when
   the version is bumped. *Done when:* the plan's "Done when" list is true and it was tried in NVDA with the owner.
+- [ ] **3.77 One general way of doing things.** U1 of `docs/PLAN-universal.md` built on 2026-12-12 and released in
+  1.23.7, **not ticked**: a part of a request that no ready-made job fits is worked out in the window in front, one
+  small step at a time, after one yes for the task; a menu or tab that opens nothing is tried another way and the way
+  that works is kept; the setting "When no ready-made job fits a request and VisionClaw works it out step by step,
+  ask". Tested with plain Python, stand-ins and a scripted model; measured with Qwen3.5 9B and Qwen4 35B A3B on
+  twenty made-up programs (the rule "One general loop" has the numbers). **Open**: U2 to U6, and all of it inside
+  NVDA and in real programs. *Done when:* the plan's phases are ticked and it was tried in NVDA with the owner.
 - [ ] **3.5 Test inside NVDA.** Install the build in NVDA (ask the user first) and walk through
   `docs/TESTPLAN.md`. Fix what breaks. *Done when:* every item in the test plan is ticked by a real run.
 
@@ -4638,6 +4800,14 @@ python tests/test_stream_answers.py      a request's answer said a sentence at a
                                          nothing lost; where it is said whole instead
 python -u tests/live_stream.py MODELS VISIONID CODERID   the real model's answers said in pieces: when the first piece
                                          comes against the whole answer, and that the pieces are the answer; VC_ASK
+python tests/test_universal.py           the one general loop on made-up programs: an editor with menus and a Save as
+                                         dialog, a window that ignores presses, a program's own question; what is asked
+                                         at each level, the model's profile, the ways of pressing, what is typed
+python tests/test_universal_run.py       whole requests with a scripted model: a part no job fits worked out, planned
+                                         ahead where the window offers nothing, a question never worked out, off
+python -u tests/live_universal.py MODELS VISIONID CODERID   a real model works nineteen tasks out on made-up programs;
+                                         plain code says for each whether it ended right and whether a wrong thing was
+                                         pressed; VC_SET=held, third, fourth or fifth for the other sets; read every task
 python tests/test_precheck.py            the check before a step as a tool declares it (precheck=): kinds, a function run
                                          before the tool, a refusal that runs nothing; the list of tools not declared yet
 python tests/test_focustools.py          a settings page opened at its control, also when the window shows another page;

@@ -148,6 +148,7 @@ HELP = {
 	"classic_speech": "set classicspeech to advanced",
 	"jaws_help": "what is jaws's insert+f7 in nvda",
 	"work_through": "i'm stuck, i want to attach a file to this email",
+	"work_out": "make the long lines fold at the edge of this window",
 	"own_voice": "customise visionclaw's voice",
 	"voice_info": "can i ask you by voice",
 	"get_voice": "download the speech model",

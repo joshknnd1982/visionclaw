@@ -1746,6 +1746,12 @@ def build(plugin):
 		always = bool(getattr(getattr(plugin, "clawTask", None), "confirmAlways", False))
 		if not config.conf["visionClaw"]["confirmChanges"] and not always:
 			return
+		# A step of a task that is worked out (claw/universal.py, universaltools.granted): the user said yes to the task
+		# as a whole, or was asked about this very step, and the step was said. The usual question is not asked a
+		# second time; a skill's confirm: always, and every question that is always asked, stand as they are.
+		if getattr(getattr(plugin, "clawTask", None), "workGrant", False) and not always:
+			debuglog.log("universal", f"Covered by the yes for the task, so not asked again: {question}")
+			return
 		# Translators: The two choices when VisionClaw asks before it changes something.
 		asked(question, [_("Yes, do it"), _("No, leave it")])
 
@@ -4234,6 +4240,9 @@ def build(plugin):
 	# Working through a task with the user when the usual path is not clear (guidetools.py).
 	from . import guidetools
 	guidetools.register(add, plugin, text, onMain, screen)
+	# Working a task out, the one general loop for what no other tool is made for (universaltools.py).
+	from . import universaltools
+	universaltools.register(add, plugin, text, onMain, screen, registry)
 	# Scratchpads: a task over several requests, what was learned in each program and website, the descriptions, and
 	# questions answered from them (scratchtools.py, claw/scratchpad.py).
 	from . import scratchtools

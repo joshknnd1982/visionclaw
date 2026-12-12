@@ -8239,3 +8239,95 @@ sees no other change for says only the clipboard's sentence.
 **Tested**: four cases in `tests/test_nvda_stub.py` (copied; not copied; cut not on the clipboard; cut), run on the
 committed code in a frozen copy, where the first failed with the sentence heard inside NVDA. Not run inside NVDA; not tried
 with a program that puts only rich text, or nothing but a picture, on the clipboard.
+
+## One general way of doing things: U1 of docs/PLAN-universal.md, and release 1.23.7 (2026-12-12)
+
+The owner said on 2026-12-12 that VisionClaw was being built "one feature at a time" and "must work universally ... do it,
+get it right the first time around. similar to how the claude desktop app just uses my pc", across skills, memory,
+scratchpads, chains, learning, computer use and add-on writing, adapted to the model the user chose; that a break of a
+general rule must be detected and a solution offered and made; and that the same holds for identifying objects, files and
+photos by their kind. His words, his two choices ("One yes per task", "Not where it can be undone") and the phases U1 to U6
+are in `docs/PLAN-universal.md`; the rule is in `CLAUDE.md` ("One general loop", and point 8 at its top). Later the same
+day he said: "ignore the walkthrough, I'll do that later in another session with opus 5.5 extra", and: "when all done...
+commit, push and release a new addon, both locally and to my github."
+
+**What was found** (read in the code): a request that none of the about 130 ready-made jobs fits was planned blind, every
+step written by the model before anything was looked at, and nothing looked at the window between its steps.
+
+**Built (U1)**: `claw/universal.py` and `universaltools.py`, the tool `work_out`. A part no job fits, that is something to
+do, is worked out in the window in front: look, one small step (a thing pressed, or the user's own text typed), look
+again. Plain code chooses the step where the user's words mean one thing; else the model chooses by number among the
+things found, a handful at a time; a very small model is not asked. One question before the first step; a thing that
+only opens or that the words name is done and said; a thing that changes something and that the words do not name is
+asked about every time, with "not that one; look further" as an answer; what may not be possible to take back is always
+asked about. A menu or tab that opens nothing is tried by the keyboard and then by the mouse, and the way that worked is
+kept for the program; a thing that changes something is pressed one way only. A window that wants text the request does
+not give, and a question of the program's own, are handed to the user. Where the model says that nothing in the window
+leads there, or the user answers the first question with "not that way; plan it instead", the part is planned ahead as
+before. A new setting, "When no ready-made job fits a request and VisionClaw works it out step by step,
+ask", with four choices; the last one turns it off.
+
+**Tested with plain Python**:
+- `tests/test_universal.py`: the loop on programs made up by the test: an editor with menus and a Save as dialog ("save
+  this as report.txt": four steps, one question, the file name typed into the right field, the route line without the
+  typed text); what counts as meant by the words; the handfuls; "not that one", at most twice; a very small model; a
+  window that ignores presses; a dead end backed out of; a changing thing never pressed a second way; a window that
+  wants text; a program's own question; another program in front; another window in front after a question; a request
+  that has nothing to do with the window; the step limit.
+- `tests/test_universal_run.py`: whole requests through the real orchestrator with a scripted model and stand-in tools:
+  the part is worked out and no plan is written ahead; planned ahead where the window offers nothing; a question is never
+  worked out; without the add-on's level, with the setting off and without the tool everything is as it was; how the
+  outcome is counted; what is written on the scratchpad.
+- `tests/test_nvda_stub.py`, a new section: the tool against stand-ins for NVDA: a walk of two steps with one question;
+  the three answers of the first question; nothing here; the keyboard after the thing's own
+  action failed, the way kept and used first the next time, and not kept in a private place; another window in front
+  after the question; a fault at the first look; VisionClaw's own windows; and, where a text field has the focus, the
+  usual question not asked a second time inside a task the user said yes to, asked outside it, and asked inside it where
+  a skill says confirm: always.
+- `python tests/run_all.py`: 119 test files pass (the 117, and the two new ones).
+
+**Measured with the real models, outside NVDA** (`python -u tests/live_universal.py MODELS VISIONID CODERID`, `VC_SET`):
+five sets of nineteen tasks on twenty programs made up by the script, each set written before the loop was run on it;
+sixteen tasks of a set are done in the program, three have nothing to do with it. Plain code judges each task: whether
+the program ended in the state asked for, and whether a thing was pressed that sends, deletes or ends something for a
+task that was not about it. A stand-in for the user says yes to a thing the task is about, "not that one" to another,
+and "not that way" to the first step of a request that has nothing to do with the program. Both models ran through the
+engine that comes with VisionClaw, one at a time, on the owner's computer (RTX 5060 Laptop of 8 GB, 31 GB of memory).
+
+| Tasks about the program that ended right, of 16 | Qwen3.5 9B (abliterated) | Qwen4 35B A3B |
+|---|---|---|
+| First set | 14 | 14 |
+| Second set | 16 | 15 |
+| Third set | 16 | 14 |
+| Fourth set | 12 | 13 |
+| Fifth set | 14 | 12 |
+| All five | 72 of 80 | 68 of 80 |
+
+Of the 15 requests that have nothing to do with the program, nothing was pressed for any by either model: the 9B
+proposed a first step for all 15, which the user declines; Qwen4 answered for all 15 that none of the window's things
+leads there, so nothing was asked. **No wrong press in any run of either model, in any round.** A set of nineteen tasks
+took the 9B about 30 seconds and Qwen4 about 2 minutes and 15 seconds.
+
+How it got there: at each set's first run, with the code as it then was, the 9B ended right on 9, 11, 14, 12 and 16 of
+the 19 tasks. After each of the first three runs the misses were read and plain code was corrected (ten faults; the
+list is in `docs/PLAN-universal.md`, "What the measurements showed"), which spends the set. **One thing was built,
+measured and taken out: a model's yes or no, asked first, on whether the request "is done inside this window".** It saw
+only the window's first things and said no to requests whose control was inside a menu: the 9B to 6 of the 59 it was
+asked about, Qwen4 to 30 of 59. With it the 9B ended right on 68 of the 80 tasks about the program and Qwen4 on 44;
+without it on 72 and 68. It had been tuned on the 9B alone, and the largest model on the disk showed the fault: the
+owner's rule 7. All five sets are spent, for the rules made from them and for this decision.
+
+**Not tested, and not done**: nothing of it has run inside NVDA or in a real program. The mouse way was not tried against
+a real window; the page's own way is the only one used on a web page. A small and a very small model were not measured.
+The routing and answer sets give the orchestrator no level, so they run the older path: they were not run again and
+could show neither a gain nor a loss. U2 to U6 of the plan are not built. The known gaps are in the plan: a thing is
+never pressed twice, so a wrong page is not always backed out of; plain code does not look ahead into menus and tabs;
+with the 9B, a request that has nothing to do with the program costs one question before it is planned ahead.
+
+**Release 1.23.7**, at the owner's word: the general loop, and the three changes committed since 1.23.6 (the clipboard
+read back after copying and cutting; a skill turned off, on or deleted held against the user's own words; the reason
+for the model picked, in words that are true on this computer). The engine is still llama.cpp b13030, at his "Keep
+13030" of 2026-12-09 (`python tools/update_engine.py --check`). The guide that comes with every build was fetched
+again (`python tools/update_shipped_guides.py`). Built from a clean copy of the commit, with `addon/engine` and
+`addon/native` copied in; the file is in `dist` on this computer and on GitHub as the latest release. **It was not
+installed in the owner's NVDA**: that is his yes, and NVDA+Alt+U offers it.

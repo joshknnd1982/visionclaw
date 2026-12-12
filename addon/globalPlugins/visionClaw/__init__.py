@@ -247,6 +247,12 @@ confspec = {
 	# asked to go ahead where it has four steps or more; "always": also where a shorter one changes something;
 	# "never": only told. Each step that changes something asks for itself whatever this says.
 	"chainAsk": 'option("long", "always", "never", default="long")',
+	# How much is asked while VisionClaw works out, one small step at a time, a request no ready-made job fits
+	# (claw/universal.py): "task": one yes for the task, then each step is said (the owner's choice of 2026-12-12);
+	# "final": only before what cannot be taken back; "step": before every step; "off": planned ahead, as before.
+	# What may not be possible to take back, and a thing that changes something and that the user's words do not name,
+	# are asked about whatever this says.
+	"workAsk": 'option("task", "final", "step", "off", default="task")',
 	# How much VisionClaw learns by itself (claw/learnrules.py; docs/skillschain.md, Part 11): off; ask first;
 	# automatic and tell me in one sentence (the default, the owner's choice of 2026-11-20); quiet.
 	"learnLevel": 'option("off", "ask", "auto", "quiet", default="auto")',
@@ -790,6 +796,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		self.orchestrator.chains = self.chains
 		self.orchestrator.abilities = self.chains.abilities
 		self.orchestrator.chainAsk = lambda: conf()["chainAsk"]
+		# A request no ready-made job fits is worked out step by step (claw/universal.py), unless the user turned it off.
+		self.orchestrator.workLevel = lambda: conf()["workAsk"]
 		# Learning and recalling by itself: the curator and the recall facade are handed the stores, the gate is
 		# given where the user is, and the learned instructions become a third layer of the prompts.
 		learnedtools.wire(self, nvdatools.onMain)

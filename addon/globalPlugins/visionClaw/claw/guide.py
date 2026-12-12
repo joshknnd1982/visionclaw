@@ -142,10 +142,13 @@ class Thing:
 	"""One thing of a window that can be used: its name, its kind in words, what presses it, its key where the
 	program gives it one, and whether it can be used now."""
 
-	def __init__(self, name, kind="", ref=None, key="", usable=True, checked=None):
+	def __init__(self, name, kind="", ref=None, key="", usable=True, checked=None, opens=None):
 		self.name, self.kind, self.ref, self.key, self.usable = _clean(name)[:NAME_CHARS], kind, ref, _clean(key), usable
 		# For a check box, a switch or a radio button: whether it is checked, where that is known (claw/wizard.py).
 		self.checked = checked
+		# True where the program itself says that pressing it opens something: a menu item with a submenu, a button
+		# with a menu, a thing that is collapsed (claw/universal.py). None where it does not say.
+		self.opens = opens
 
 	def said(self):
 		"""The thing as it is said: the Attach File button."""
@@ -307,7 +310,9 @@ OFF_LIMITS = frozenset((
 	"fill_blank", "step_through", "format_document", "human_check", "pick_option", "pick_seat", "go_to_control",
 	# Learning how a window is laid out presses nothing but a menu the user asks to have read, and Escape after it;
 	# VisionClaw's own windows are not what it is for.
-	"learn_layout"))
+	"learn_layout",
+	# Working a task out (claw/universal.py) presses and types in the window in front.
+	"work_out"))
 NO_GOAL = "Say what you want to get done, in your own words, and VisionClaw works through it with you."
 
 

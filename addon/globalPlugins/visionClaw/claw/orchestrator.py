@@ -16,6 +16,7 @@ from . import agent, consensus, debuglog, followups, lookup, pageview, planner, 
 from . import corrections, curator, diagnose, nvdalog, scratchpad, sentences, skilllog, understand, worksheet
 from . import busy, errors, landing, pace, skillchain
 from . import tries
+from . import universal
 from . import spelling
 from . import infront
 from . import learned as learnedModule
@@ -282,6 +283,10 @@ class Orchestrator:
 		# abilities: the PowerShell abilities, for checking a chain file that names one, or None.
 		self.chains = None
 		self.chainAsk = lambda: skillchain.ASK_LONG
+		# How much is asked while a task is worked out (claw/universal.py), from the add-on: one of universal.LEVELS,
+		# or universal.OFF. None where nothing turned it on: then a part no job fits is planned ahead, as it always was
+		# (the tests and the evaluation scripts).
+		self.workLevel = None
 		self.abilities = None
 		# What VisionClaw learns by itself (claw/curator.Curator), or None, in which case nothing is learned by itself
 		# beyond what the older parts keep, and no place is a private one; set by the add-on. recall: the one place that
@@ -588,6 +593,10 @@ class Orchestrator:
 		context = self._context(request, task.givenNotes)
 		if background:
 			context = f"{context}\n{background}" if context else background
+		# What is known, kept for a part that is planned ahead after all (_planInstead), and whether a part no job
+		# fits is worked out step by step (claw/universal.py).
+		task.context = context
+		task.workOut = self._worksOut()
 		# Where the user is, as plain facts for the router (claw/router.py). Unknown hides nothing.
 		try:
 			task.facts = dict(self.facts() or {})
@@ -2195,6 +2204,10 @@ class Orchestrator:
 			step.changesBefore = self._changesMade()
 			worked = agent.runStep(llm, task, self.registry, request, steps, index, params, self.lead, self.other)
 			self._logged(task, step, worked, logged)
+			if worked and step.tool == universal.TOOL and getattr(step, "data", {}).get("nothing") and stop is None:
+				# The window in front offered nothing for it, and nothing was done or asked: planned ahead instead.
+				index = self._planInstead(llm, task, step, index, params)
+				continue
 			if link is not None and stop is None:
 				# The link's check, its other way, and what it hands on (claw/skillchain.py), all by plain code.
 				after = self._afterStep(llm, task, request, link, step, index, params, worked)
@@ -2333,6 +2346,22 @@ class Orchestrator:
 				# Put on the list of what was written by itself only where the scratchpad's file holds it (Pads.learn).
 				if self.pads.learn(where, note.text, scratchpad.BY_MODEL, f"\"{uncut(said)}\"") is not None:
 					self._notedDown(learnedModule.PAD, note.text, where, said)
+			# A task that was worked out (claw/universal.py): the things that led there, in order, as one line by plain
+			# code, so that the next time the way is known; and where the general way broke, what brought up nothing.
+			# Never the text that was typed.
+			for step in task.steps:
+				facts = getattr(step, "data", None) or {}
+				if not facts.get("universal") or step.status != taskModule.STEP_DONE:
+					continue
+				lines = []
+				if facts.get("route") and went is True:
+					lines.append(facts["route"])
+				broke = facts.get("broke")
+				if broke and broke.get("ways"):
+					lines.append(f"Pressing {broke['thing']} here brought up nothing, by " + ", ".join(broke["ways"]) + ".")
+				for line in lines:
+					if self.pads.learn(where, line, scratchpad.BY_VISIONCLAW, f"\"{uncut(said)}\"") is not None:
+						self._notedDown(learnedModule.PAD, line, where, said)
 			tried = getattr(task, "tried", [])
 			# What did not work is written down too, as cloud models keep their failed attempts in view: a way of looking
 			# that found nothing here, where no next way answered, so that the model that chooses is told it next time.
@@ -2424,6 +2453,34 @@ class Orchestrator:
 			return self.changesMade()
 		except Exception:
 			return None
+
+	def _worksOut(self):
+		"""Whether a part no job fits is worked out step by step for this request: the add-on gave a level, and it is
+		not off."""
+		try:
+			return self.workLevel is not None and self.workLevel() != universal.OFF
+		except Exception:
+			return False
+
+	def _planInstead(self, llm, task, step, index, params):
+		"""A part that was to be worked out (claw/universal.py), where the window in front offered nothing for it:
+		it is planned ahead as such a part always was (consensus._onFreePlan), and its steps come right after.
+		Nothing was done or asked before. Returns the index to go on from."""
+		step.status, step.replaced = taskModule.SKIPPED, True
+		# The loop's own sentence says why: the window offered nothing, or the user said that was not the way.
+		step.result = f"{str(step.result or '').strip()} So it is planned ahead instead.".strip()
+		task.emit(taskModule.DETAIL, step.result)
+		recipes = getattr(task, "recipes", None)
+		if recipes and universal.TOOL in recipes:
+			# What follows from a plan a model wrote itself (the check of the result) holds for this part again.
+			recipes[recipes.index(universal.TOOL)] = planner.OTHER
+		new, _how = consensus._onFreePlan(
+			llm, task, step.part, getattr(task, "context", ""), self.registry, params, self._asking(task), self.lead, self.other)
+		for one in new:
+			one.onlyIf = step.onlyIf
+		task.steps[index + 1:index + 1] = new
+		task.emit(taskModule.TALK, "The steps now:\n" + planner.planText(task.steps))
+		return index + 1
 
 	def _usual(self):
 		"""How long one question to the model that chooses takes here, in seconds (claw/pace.py), or None."""

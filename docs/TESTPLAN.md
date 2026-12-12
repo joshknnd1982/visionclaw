@@ -1756,6 +1756,41 @@ that was not run is listed as not run, with why. Models: Qwen3.5 9B for both job
       with the real models before it is trusted. (Not run inside NVDA, by the owner's choice on 2026-11-25: it needs that
       measurement first; his NVDA has VisionClaw pick one model for both jobs.)
 
+## Working a task out step by step (3.77; added 2026-12-12 with 1.23.7; nothing of it has run inside NVDA)
+
+What to find out first, because everything else rests on it: after the View menu of a program is opened, does VisionClaw's
+look find the menu's items at all (VisionClaw's log, lines "universal", and the step's sentence "New here: ...")?
+
+- [ ] In Notepad, NVDA+Alt+C, "turn on word wrap". One question comes before anything is pressed: it names the task, the
+      program and the first step, and has three answers ("Yes, go ahead", "No, not that way; plan it instead", "No, leave
+      it"). After a yes each step is said, Word wrap is pressed without another question, and the answer ends "That did
+      it, as far as the window shows." Is word wrap on? Was the focus back in Notepad before the first press?
+- [ ] Right after it: "what have you learned here". Is there a line with the things that led there, in order?
+- [ ] In Notepad with a new document, "save this as report.txt": File, Save as, the name typed into the File name field
+      and read back, Save. Is there a file report.txt with that name? Where Notepad asks whether to replace a file, is
+      that question handed to you with its choices, and nothing pressed?
+- [ ] "make the long lines fold at the edge of this window": the model chooses. Is there a question that begins "Your
+      request does not name" and says the model chose it, with three answers?
+- [ ] To that question, "No, not that one; look further": is another thing chosen, and the first not offered again?
+- [ ] To the first question, "No, not that way; plan it instead": is nothing pressed, and are the steps planned ahead as
+      in 1.23.6?
+- [ ] In Notepad, a request that has nothing to do with it ("remind me to call the dentist"): either nothing is asked
+      by the loop, or its one question names a first step in Notepad. Answered "No, not that way; plan it instead", is
+      nothing pressed in Notepad? What does the plan made ahead then do?
+- [ ] NVDA+Alt+X while a task is worked out: does it stop at once, and say what was done so far?
+- [ ] A task that stops right after a menu was opened: does the answer say that it is still open and that Escape closes
+      it, and is that so?
+- [ ] In VisionClaw's settings, "When no ready-made job fits a request and VisionClaw works it out step by step, ask":
+      each of the four choices, the last one ("Do not work it out step by step; plan it ahead instead") as in 1.23.6.
+- [ ] A program whose own action does nothing for a menu or tab (a store app, a game's launcher): is the keyboard tried,
+      then the mouse, each said? The next time, is the way that worked tried first?
+- [ ] A settings dialog with pages: a request for an option on another page than the one shown.
+- [ ] A web page in browse mode: a request for a button or check box of the page. Is it pressed by the page's own way?
+- [ ] A window that tells NVDA almost nothing (a game): are things found in its picture, and is the overlay named where
+      nothing works?
+- [ ] With a model that is never suggested (Qwen3.5 0.8B): is the model not asked to choose, and is a request plain
+      code is not sure of planned ahead?
+
 ## Stopping NVDA
 - [x] NVDA exits without an error, and no `vcengine.exe` is left running (Task Manager). (Read 2026-11-25 from the
       restart of NVDA at 09:42:58, right after a request had used the engine: VisionClaw's log says "VisionClaw is closing

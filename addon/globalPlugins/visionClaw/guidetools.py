@@ -76,7 +76,11 @@ def _fromNodes(nodes, make):
 		obj = node.get("obj")
 		key = _safe(lambda: obj.keyboardShortcut) if obj is not None else ""
 		checked = controls.checked(states) if kind in _CHECKED_KINDS else None
-		things.append(guide.Thing(name, kind, make(node), key or "", "UNAVAILABLE" not in states, checked))
+		# NVDA's own states for a thing that opens something when it is pressed: it has a pop-up (a menu item with a
+		# submenu, a button with a menu) or it is collapsed (controlTypes/state.py, release-2026.3.1: HASPOPUP,
+		# COLLAPSED). A split button has a pop-up too, and its own press does its action, so its state says nothing.
+		opens = True if kind != "split button" and ("HASPOPUP" in states or "COLLAPSED" in states) else None
+		things.append(guide.Thing(name, kind, make(node), key or "", "UNAVAILABLE" not in states, checked, opens))
 	return things
 
 
@@ -140,6 +144,25 @@ def pressThing(task, thing, onMain):
 		onMain(nvdatools.Screen.click, ref[1], ref[2])
 
 
+def recalled(plugin, goal):
+	"""The few lines of memories and scratchpads that fit a goal, from the recall facade (claw/recall.py, the budget
+	of a step), labelled with where each is from; nothing in a private place, and nothing where there is no facade.
+	For a walk through a task and for working a task out (universaltools.py). A fault gives nothing."""
+	orchestrator = getattr(plugin, "orchestrator", None)
+	facade = getattr(orchestrator, "recall", None)
+	if facade is None:
+		return []
+	try:
+		from .claw import recall as recallModule
+		program = _safe(lambda: orchestrator.program(), "") or ""
+		return [line.labelled() for line in facade.lines(
+			recallModule.STEP, goal, program, False, stores=(recallModule.MEMORY, recallModule.PAD))]
+	except Exception as e:
+		from .claw import debuglog
+		debuglog.error("guide", "The recall facade gave nothing for a step of a walk", e)
+		return []
+
+
 def register(add, plugin, text, onMain, screen):
 	"""Add the tool. add and text are nvdatools' own; onMain runs a function on NVDA's main thread."""
 
@@ -158,19 +181,7 @@ def register(add, plugin, text, onMain, screen):
 		"""The few lines of memories and scratchpads that fit the goal, from the recall facade (claw/recall.py, the
 		budget of a step), labelled with where each is from; nothing in a private place, and nothing where there is no
 		facade. A fault gives nothing."""
-		orchestrator = getattr(plugin, "orchestrator", None)
-		facade = getattr(orchestrator, "recall", None)
-		if facade is None:
-			return []
-		try:
-			from .claw import recall as recallModule
-			program = _safe(lambda: orchestrator.program(), "") or ""
-			return [line.labelled() for line in facade.lines(
-				recallModule.STEP, goal, program, False, stores=(recallModule.MEMORY, recallModule.PAD))]
-		except Exception as e:
-			from .claw import debuglog
-			debuglog.error("guide", "The recall facade gave nothing for a step of a walk", e)
-			return []
+		return recalled(plugin, goal)
 
 	def choose(task, goal, things, lines=None):
 		"""A model's choice among a few things, or None. A very small model is not given "none of these": it takes

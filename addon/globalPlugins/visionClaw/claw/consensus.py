@@ -355,7 +355,15 @@ def agree(llm, task, request, context, registry, params, askUser, lead=policy.LE
 		for part in actions:
 			task.check()
 			recipe, partHow = _onRecipe(llm, task, part, context, registry, askUser, lead, other, single, before)
-			if recipe == planner.OTHER:
+			if recipe == planner.OTHER and planner.works(task, registry, part):
+				# Nothing is planned ahead: the part is worked out one small step at a time, each step chosen after a
+				# look at the window in front (claw/universal.py). Where that window offers nothing, it is planned
+				# ahead after all, when its turn comes (orchestrator._planInstead).
+				recipe = planner.WORK
+				partSteps = [planner.workStep(part, registry)]
+				task.emit(taskModule.TALK, (
+					f"No ready-made job fits \"{part}\", so VisionClaw works it out step by step in the window in front."))
+			elif recipe == planner.OTHER:
 				partSteps, planHow = _onFreePlan(llm, task, part, context, registry, params, askUser, lead, other)
 				partHow = max(partHow, planHow, key=_RANK.get)
 			else:
