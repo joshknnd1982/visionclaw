@@ -8391,6 +8391,14 @@ nine changed ones (the manifest, the help page, and the seven code files of the 
 update code, run from a terminal on GitHub's list of releases, offers 1.23.8 to an installed 1.23.6 and 1.23.7 and
 nothing to 1.23.8. The update itself was not run inside NVDA.
 
+**Installed in the owner's NVDA on 2026-12-12 at 13:16**, at his word ("now download, build and install into my nvda").
+The released file was downloaded from GitHub into a folder of its own and compared with the build (the same bytes, the
+same SHA-256), then handed to NVDA's own installer, which asked him its questions; NVDA 2026.3.2 restarted. Read
+afterwards, nothing run: the installed manifest says 1.23.8; VisionClaw's log says it started at 13:16:44 with llama.cpp
+build 13030 and that the tool that works a task out is registered; its data came over (5 model files, the memories);
+NVDA's log has no line about a global plugin or an install task that failed; VisionClaw's log has no error since the
+restart. **That it loads is all that is known: no request has been run on 1.23.8 inside NVDA.**
+
 **The points as they were written for the changelog**:
 - "Name this button" without a name no longer keeps a name the model made up: VisionClaw names the object from its
   picture, as NVDA+Shift+Alt+B does, and says the name when it comes. "Call this button Play" keeps Play, whatever the

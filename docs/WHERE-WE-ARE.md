@@ -22,7 +22,7 @@ below; the session ended there at the owner's word, so begin with the prompt at 
 "Checked on 2026-12-12 in the morning"), and at midday (the one general loop, U1, built, measured with two real models
 and **released in 1.23.7, which is not installed in the owner's NVDA**; the owner does the walk-through himself later;
 see "Checked on 2026-12-12 at midday"), and in the afternoon (the last six tools given their check before a step and
-**1.23.8 released**, not installed in the owner's NVDA; the same section). **Read this after
+**1.23.8 released, and installed in the owner's NVDA at 13:16** at his word; nothing run on it yet; the same section). **Read this after
 `CLAUDE.md`, before anything else.** It exists so
 that a new session, with no memory of the old ones, knows which phase and session we are in and what to do first.
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
@@ -30,12 +30,15 @@ corrects this file (see "Keeping this file true" at the end).
 
 ## In one paragraph
 
-VisionClaw (NVDA add-on, owner Josh Kennedy, GitHub `joshknnd1982/visionclaw`) is at **version 1.23.7** (released
-2026-12-12 at the owner's word "commit, push and release a new addon, both locally and to my github", tag `v1.23.7`,
-GitHub "Latest"; **not installed in the owner's NVDA, which has 1.23.6**; it holds everything of 1.23.6, the one general
+VisionClaw (NVDA add-on, owner Josh Kennedy, GitHub `joshknnd1982/visionclaw`) is at **version 1.23.8** (released
+2026-12-12 in the afternoon at the owner's word "Yes, release 1.23.8", tag `v1.23.8`, commit `04ee76e`, GitHub
+"Latest"; **installed in the owner's NVDA since 2026-12-12 at 13:16**, at his word, and no request has been run on it
+there yet; it holds everything of 1.23.7 and the last six checks before a step). Before it came **version 1.23.7**
+(released the same day at midday at his word "commit, push and release a new addon, both locally and to my github",
+tag `v1.23.7`; never installed in his NVDA; it holds everything of 1.23.6, the one general
 loop of `docs/PLAN-universal.md` and the three checks of 2026-12-12). Before it came **version 1.23.6** (released 2026-12-09
 at about 21:10 at the owner's word "make it a full release 1.23.6", tag `v1.23.6`, commit `d0de6c4`, GitHub "Latest"; see
-the newest "Checked on" section). **1.23.6 is installed in the owner's NVDA since 2026-12-09 at 21:09**, the release's own
+the newest "Checked on" section). **1.23.6 was installed in the owner's NVDA from 2026-12-09 at 21:09 until 1.23.8 took its place**, the release's own
 file, in place of the test build `test-2026-12-09a`, whose code was the same. 1.23.6 holds everything of 1.23.5, the batches of 4096 for a shared
 model, Qwen4's memory counted as it is used, everyday edit words given their key, and five more checks before the step.
 1.23.5 holds everything of 1.23.4, the checks before the step of `run_command` and `open_thing`, Qwen4 35B
@@ -78,8 +81,13 @@ Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticke
   **It has never run inside NVDA or in a real program.**
 - **1.23.7 is released** (tag `v1.23.7`, the file also in `dist` on the owner's computer), at his word, **and 1.23.8
   after it the same afternoon** (tag `v1.23.8`, commit `04ee76e`, GitHub "Latest", the file also in `dist`, SHA-256
-  `6a9335cb...0a15f`, whole in `docs/STATUS.md`), at his word ("Yes, release 1.23.8"): 1.23.7 and the six checks before a step of the point below. **Neither is installed in his NVDA**, which
-  has 1.23.6: installing is his yes. NVDA+Alt+U offers 1.23.8.
+  `6a9335cb...0a15f`, whole in `docs/STATUS.md`), at his word ("Yes, release 1.23.8"): 1.23.7 and the six checks before a step of the point below. **1.23.8 is installed in his NVDA since 2026-12-12 at 13:16**, at his word ("now download, build and install into my
+  nvda"): the released file was downloaded from GitHub and was byte for byte the build, then handed to NVDA's own
+  installer (`nvda_slave.exe addons_installAddonPackage`), whose questions he answered himself. Read afterwards: the
+  installed manifest says 1.23.8; VisionClaw's log says "VisionClaw 1.23.8 started in NVDA 2026.3.2" at 13:16:44 with
+  llama.cpp build 13030 and "the tool that works a task out is registered"; the data folder came over (5 model files,
+  the memories); NVDA's log has no line about a plugin or an install task that failed, and VisionClaw's log has no
+  error since the restart. **No request has been run on 1.23.8 inside NVDA yet**: the walk-through starts there.
 - **The walk-through session ("Visionclaw resume") stopped at the owner's word** and handed over: item 1 ("copy this")
   passed on 1.23.6 and is ticked; item 2 (remove a helper by name) and the items after it were not run. **The owner does
   the walk-through later himself, in a new session with Claude Opus 5.5 at extra-high effort.** Its prompt is the second
@@ -720,8 +728,8 @@ smallest and the largest model on my disk; (2) build U2 of the plan: after every
 asked for is really there and let the loop take over where it is not, and let the loop use VisionClaw's other tools as
 steps; (3) then U3: when the general way breaks, offer the remedy that fits the kind of place and make it after my
 yes. The newest release is 1.23.8, which also gives the last six tools their check before a step (CLAUDE.md, "Checked
-before the step, too"); it has not run inside NVDA either. Leave the Phase 10 walk-through alone: I do it myself in
-another session. Download nothing, build nothing and install nothing in my
+before the step, too"). It is installed in my NVDA since 2026-12-12, and no request has been run on it there yet.
+Leave the Phase 10 walk-through alone: I do it myself in another session. Download nothing, build nothing and install nothing in my
 NVDA without my yes. Run all tests before each commit, commit only your own files, push; a test build goes to GitHub
 as a pre-release (CLAUDE.md, Releasing, point 6). At the end, record where we are in docs/WHERE-WE-ARE.md and
 docs/PLAN-universal.md, tell me what to do next and give me the next prompt in the chat.
@@ -732,8 +740,8 @@ effort extra high.
 
 ```
 Read CLAUDE.md in full, then docs/WHERE-WE-ARE.md, then the last sections of docs/STATUS.md and docs/PLAN-universal.md.
-We are in the Phase 10 walk-through inside NVDA. VisionClaw 1.23.8 is released. Check which version my NVDA has; if it
-is older, ask my yes before installing 1.23.8 (NVDA+Alt+U offers it). First tell me how working a task out step by
+We are in the Phase 10 walk-through inside NVDA. VisionClaw 1.23.8 is released and installed in my NVDA since
+2026-12-12; no request has been run on it yet. Check that my NVDA still has it; ask my yes before installing anything else. First tell me how working a task out step by
 step changes what I hear before VisionClaw acts: one yes per task, "not that one", and the setting that turns it off.
 Then walk me through these, one at a time, saying what the question or answer should be but never telling me in
 advance to answer yes: (1) in Notepad, "turn on word wrap", then "save this as report.txt", then "make the long lines
