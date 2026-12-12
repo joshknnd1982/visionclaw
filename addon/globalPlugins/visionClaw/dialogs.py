@@ -114,6 +114,7 @@ def modelLabel(models, entry, suggestedId):
 				parts.append(_("{quant} {size} MB to download").format(
 					quant=catalog.quantOf(kind), size=_mb(models.missingBytes(kind))))
 		label = ", ".join([name] + parts)
+	label += inputsLabel(entry)
 	if any(kind["id"] == suggestedId for kind in kinds):
 		# Translators: Added to the model that is suggested for this computer.
 		label += _(", suggested")
@@ -137,6 +138,37 @@ def modelLabel(models, entry, suggestedId):
 		# Translators: Added to a model of another family than Qwen, such as Gemma by Google, in the list of models.
 		label += _(", by Google, not yet measured with VisionClaw, not suggested")
 	return label
+
+
+def inputsLabel(entry):
+	"""What a model in the list takes in, said after its name and sizes (catalog.makersInputs, loadedInputs; the owner,
+	2026-12-12: "verify to the user in visionclaw whether each model chosen is multimodal or not and what multimodal
+	features it supports"): ", multimodal: pictures, sound and video", ", text only", or, for a multimodal model used for
+	coding without its picture file, that it reads text only here. Asking VisionClaw which models it uses says it in
+	sentences, with what the picture file on this computer says (runtime.aboutText)."""
+	words = {
+		# Translators: A kind of input a model takes in, in the list of models: "multimodal: pictures, sound and video".
+		catalog.PICTURES: _("pictures"),
+		# Translators: A kind of input a model takes in, in the list of models: "multimodal: pictures, sound and video".
+		catalog.SOUND: _("sound"),
+		# Translators: A kind of input a model takes in, in the list of models: "multimodal: pictures, sound and video".
+		catalog.VIDEO: _("video"),
+	}
+	makers, loaded = catalog.makersInputs(entry), catalog.loadedInputs(entry)
+	if makers is None:
+		# Translators: Added to a model in the list that has a picture file, where what else it takes in was not read.
+		return _(", takes in pictures") if catalog.PICTURES in loaded else ""
+	if not catalog.isMultimodal(entry):
+		# Translators: Added to a model in the list that reads and writes text only.
+		return _(", text only")
+	if catalog.PICTURES not in loaded:
+		# Translators: Added to a multimodal model in the coder list, which VisionClaw loads without its picture file.
+		return _(", multimodal model, used here for text only")
+	kinds = [words[kind] for kind in makers if kind in words]
+	# Translators: Joins the last two kinds of input a model takes in: "pictures, sound and video".
+	listed = kinds[0] if len(kinds) == 1 else ", ".join(kinds[:-1]) + _(" and ") + kinds[-1]
+	# Translators: Added to a multimodal model in the list. {inputs} is like "pictures, sound and video".
+	return _(", multimodal: {inputs}").format(inputs=listed)
 
 
 def _billions(value):

@@ -3614,10 +3614,12 @@ shelf = types.SimpleNamespace(entries=catalog.Catalog("nowhere").entries, isInst
 	missingBytes=lambda entry: 703 * 2 ** 20)
 labelOf = lambda ident, suggested=None: dialogs.modelLabel(shelf, catalog.Catalog("nowhere").get(ident), suggested)  # noqa: E731
 assert labelOf("qwen3.5-0.8b") == (
-	"Qwen3.5 0.8B, Q4_K_M 703 MB to download, Q6_K 703 MB to download, very small: fast, less accurate"), labelOf("qwen3.5-0.8b")
+	"Qwen3.5 0.8B, Q4_K_M 703 MB to download, Q6_K 703 MB to download, multimodal: pictures and video, very small: fast, "
+	"less accurate"), labelOf("qwen3.5-0.8b")
 assert labelOf("qwen2.5-coder-0.5b").endswith(", very small: fast, less accurate")
-assert labelOf("qwen3.5-2b", "qwen3.5-2b") == "Qwen3.5 2B, Q4_K_M 703 MB to download, Q6_K 703 MB to download, suggested"
-assert labelOf("qwen3.5-9b") == "Qwen3.5 9B, Q4_K_M 703 MB to download, Q6_K 703 MB to download"
+assert labelOf("qwen3.5-2b", "qwen3.5-2b") == (
+	"Qwen3.5 2B, Q4_K_M 703 MB to download, Q6_K 703 MB to download, multimodal: pictures and video, suggested")
+assert labelOf("qwen3.5-9b") == "Qwen3.5 9B, Q4_K_M 703 MB to download, Q6_K 703 MB to download, multimodal: pictures and video"
 assert labelOf("qwen3.5-9b-q6k", "qwen3.5-9b-q6k").endswith(", suggested")
 
 # --- Arrow keys for a control that is dragged: a dial, a slider, a value Windows offers ---

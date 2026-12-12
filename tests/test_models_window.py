@@ -75,25 +75,26 @@ def where(role, ident, window=None):
 
 # Every model is offered once in the list of models, the 7B and 9B included, and each says its quants.
 assert [items(models[VISION])[where(VISION, ident)] for ident in ("qwen3.5-0.8b", "qwen3.5-2b", "qwen3.5-4b", "qwen3.5-9b")] == [
-	"Qwen3.5 0.8B, Q4_K_M 703 MB to download, Q6_K 805 MB to download, very small: fast, less accurate",
-	"Qwen3.5 2B, Q4_K_M on this computer, Q6_K 1502 MB to download, suggested",
-	"Qwen3.5 4B, Q4_K_M 3255 MB to download, Q6_K 4004 MB to download",
-	"Qwen3.5 9B, Q4_K_M 6293 MB to download, Q6_K 7988 MB to download",
+	"Qwen3.5 0.8B, Q4_K_M 703 MB to download, Q6_K 805 MB to download, multimodal: pictures and video, very small: fast, less accurate",
+	"Qwen3.5 2B, Q4_K_M on this computer, Q6_K 1502 MB to download, multimodal: pictures and video, suggested",
+	"Qwen3.5 4B, Q4_K_M 3255 MB to download, Q6_K 4004 MB to download, multimodal: pictures and video",
+	"Qwen3.5 9B, Q4_K_M 6293 MB to download, Q6_K 7988 MB to download, multimodal: pictures and video",
 ], items(models[VISION])
 # Mixture-of-experts and abliterated models are offered too (the owner, 2026-11-21), each saying what it is, never
 # suggested; an abliterated one right after the model it comes from.
-# 15 Qwen models in the vision list (Qwen4 35B A3B since 2026-12-06) and 6 of Gemma 4 (the owner, 2026-12-04).
-assert len(items(models[VISION])) == 21 and where(VISION, "qwen3.5-9b-abliterated") == where(VISION, "qwen3.5-9b") + 1
+# 15 Qwen models in the vision list (Qwen4 35B A3B since 2026-12-06) and 10 of Gemma 4 (the owner, 2026-12-04; 12B and
+# 31B since 2026-12-12).
+assert len(items(models[VISION])) == 25 and where(VISION, "qwen3.5-9b-abliterated") == where(VISION, "qwen3.5-9b") + 1
 assert items(models[VISION])[where(VISION, "qwen3.5-9b-abliterated")] == (
-	"Qwen3.5 9B abliterated, Q4_K_M 6242 MB to download, Q6_K 7894 MB to download, abliterated: refusals taken out, "
+	"Qwen3.5 9B abliterated, Q4_K_M 6242 MB to download, Q6_K 7894 MB to download, multimodal: pictures and video, abliterated: refusals taken out, "
 	"not suggested"), items(models[VISION])
 assert items(models[VISION])[where(VISION, "qwen3.6-35b-a3b")] == (
-	"Qwen3.6 35B A3B, Q4_K_M 21967 MB to download, Q6_K 28808 MB to download, mixture of experts: 35B in all, 3B at a time")
+	"Qwen3.6 35B A3B, Q4_K_M 21967 MB to download, Q6_K 28808 MB to download, multimodal: pictures and video, mixture of experts: 35B in all, 3B at a time")
 assert items(models[VISION])[where(VISION, "qwen3-vl-30b-a3b")].startswith("Qwen3-VL 30B A3B Instruct, Q4_K_M ")
 # Qwen4 35B A3B: both parts of each quant and the projector are counted as one download; the label says what its file
 # holds in all, which is more than its name says; never suggested.
 assert items(models[VISION])[where(VISION, "qwen4-35b-a3b")] == (
-	"Qwen4 35B A3B, Q4_K_M 34412 MB to download, Q6_K 49445 MB to download, mixture of experts: 56.4B in all, 3B at a time"), (
+	"Qwen4 35B A3B, Q4_K_M 34412 MB to download, Q6_K 49445 MB to download, multimodal: pictures and video, mixture of experts: 56.4B in all, 3B at a time"), (
 	items(models[VISION])[where(VISION, "qwen4-35b-a3b")])
 assert where(VISION, "qwen4-35b-a3b") == where(VISION, "qwen3.6-35b-a3b-abliterated") + 1
 assert not any("suggested" in label and "not suggested" not in label for label in items(models[VISION])
@@ -103,12 +104,22 @@ assert items(models[VISION])[where(VISION, "gemma-4-e4b")].endswith(
 	", by Google, not yet measured with VisionClaw, not suggested"), items(models[VISION])
 assert "mixture of experts: 26B in all, 4B at a time" in items(models[VISION])[where(VISION, "gemma-4-26b-a4b")]
 assert where(VISION, "gemma-4-e2b-abliterated") == where(VISION, "gemma-4-e2b") + 1
-assert len(items(models[CODER])) == 26 and items(models[CODER])[-1].startswith("No coder model now")
-assert items(models[CODER])[where(CODER, "qwen2.5-coder-7b")] == "Qwen2.5 Coder 7B, Q4_K_M 4466 MB to download, Q6_K 5964 MB to download"
+# Whether each model is multimodal and what it takes in (the owner, 2026-12-12), by its makers' words: Gemma 4 E2B, E4B and
+# 12B also sound; in the coder list a model that sees pictures is used for text only.
+assert items(models[VISION])[where(VISION, "gemma-4-12b")].startswith(
+	f"Gemma 4 12B, Q4_K_M {mb(7121861440 + 175115840)} MB to download, Q6_K {mb(9786022720 + 175115840)} MB to download, "
+	"multimodal: pictures, sound and video, by Google"), items(models[VISION])[where(VISION, "gemma-4-12b")]
+assert ", multimodal: pictures and video, by Google" in items(models[VISION])[where(VISION, "gemma-4-31b")]
+assert items(models[CODER])[where(CODER, "gemma-4-12b-coder")].startswith(
+	"Gemma 4 12B, used for coding, Q4_K_M "), items(models[CODER])[where(CODER, "gemma-4-12b-coder")]
+assert ", multimodal model, used here for text only" in items(models[CODER])[where(CODER, "gemma-4-12b-coder")]
+assert all("multimodal" in label or "text only" in label for label in items(models[VISION]) + items(models[CODER])[:-1])
+assert len(items(models[CODER])) == 30 and items(models[CODER])[-1].startswith("No coder model now")
+assert items(models[CODER])[where(CODER, "qwen2.5-coder-7b")] == "Qwen2.5 Coder 7B, Q4_K_M 4466 MB to download, Q6_K 5964 MB to download, text only"
 assert items(models[CODER])[where(CODER, "qwen3-coder-30b-a3b")].endswith("mixture of experts: 30B in all, 3B at a time")
 # The model for hard cases is offered in the coder list too, the user's choice, and says what it is.
 assert items(models[CODER])[where(CODER, "qwen3-14b")] == (
-	f"Qwen3 14B, Q4_K_M {mb(9001752960)} MB to download, Q6_K {mb(12121937248)} MB to download, for hard cases: larger "
+	f"Qwen3 14B, Q4_K_M {mb(9001752960)} MB to download, Q6_K {mb(12121937248)} MB to download, text only, for hard cases: larger "
 	"and slower"), items(models[CODER])
 # Its own list under the coder's: none is chosen at first, so nothing of 9 GB is added to the download unasked.
 hard = dialog.hardChoice

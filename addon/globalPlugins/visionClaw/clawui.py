@@ -39,6 +39,20 @@ def reasoningLabels():
 	]
 
 
+def gemmaThinkingLabels():
+	"""The choices of the setting for Gemma 4's own thinking, in the order of claw/llm.py's GEMMA_THINKING."""
+	return [
+		# Translators: A choice for how Gemma 4 models think for themselves before they answer.
+		_("As the setting above says: Gemma 4 thinks for itself only at Medium or High"),
+		# Translators: A choice for how Gemma 4 models think for themselves before they answer.
+		_("Off: Gemma 4 never thinks for itself and answers at once, fastest"),
+		# Translators: A choice for how Gemma 4 models think for themselves before they answer.
+		_("On, short: Gemma 4 thinks briefly before every answer and every piece of code"),
+		# Translators: A choice for how Gemma 4 models think for themselves before they answer.
+		_("On, long: Gemma 4 thinks at length before every answer and every piece of code, slowest"),
+	]
+
+
 def statusLabels():
 	"""The choices of the setting for status updates, in the order of claw/busy.py's CHOICES."""
 	return [

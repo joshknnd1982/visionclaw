@@ -30,6 +30,7 @@ keyboard and speech alone.
    Every model in the catalog, including the 7B and 9B ones, is offered with every graphics option (they are
    still fast through Vulkan on modest PCs). Hardware only decides what is suggested first.
    The everyday dense models stay at 9B or smaller; one 14B model is kept for hard cases (see the rule on it below);
+   Gemma 4's dense 12B and 31B are offered too, never suggested (the owner, 2026-12-12; the rule "Every Gemma 4 model");
    mixture-of-experts models and abliterated models are offered beside them (see "Mixture-of-experts models and
    abliterated models are offered too" below), and a model too heavy for the computer is asked about, never hidden.
    The owner said on 2026-11-18: "user should be able to choose between q4_k_m and q6_k for everything.
@@ -1853,8 +1854,9 @@ keyboard and speech alone.
   What follows from it (`claw/catalog.py`):
   - **Which.** Gemma 4 E2B, E4B and 26B A4B (26B in all, 4B at a time), each in Q4_K_M and Q6_K, for both jobs from one
     file, from Unsloth (the 26B in its dynamic UD-Q4_K_M and UD-Q6_K), each with its abliterated twin from mradermacher,
-    by the rule that every model comes with its twin. The 12B and 31B dense models are left out: above the 9B cap for
-    everyday dense models. Revisions, sizes and SHA-256 were read from Hugging Face's API on 2026-12-04; the licence,
+    by the rule that every model comes with its twin. The 12B and 31B dense models were left out that day, above the 9B
+    cap for everyday dense models, and are offered since 2026-12-12 at the owner's word (the next rule). Revisions, sizes
+    and SHA-256 were read from Hugging Face's API on 2026-12-04; the licence,
     Apache 2.0, on Google's own page, on both publishers' pages and in each file's head; the architecture, `gemma4`, in the
     `llama.dll` of the engine that comes with VisionClaw (build 11435) and of the owner's (b12686). Read them again before
     adding another Gemma model, and never from memory.
@@ -1882,6 +1884,89 @@ keyboard and speech alone.
     exists; Gemma 4 12B and 31B and their abliterated twins are named as larger than 9B. Not run inside NVDA.
   - **Not measured**: none was downloaded or run on 2026-12-04. Measure with `tests/eval_all.py` before anything says a
     Gemma model does well, and on the smallest and the largest, as the rule on adapting to each computer says.
+- **Every Gemma 4 model Google publishes is offered, and a session looks on Hugging Face for any that is missing.** The
+  owner said on 2026-12-12: "add a rule into a markdown file that makes claude search the internet for 'gemma 4' models
+  that are not in the list, and adds them so the user can download and use them in visionclaw. I think we may be missing
+  some 12b models and other sizes between the 4b and 26b and 31b models...", and then: "also include instruction tuned
+  gemma 4 models." What follows from it:
+  - **A session that brings the catalog up to date, or is asked about Gemma, searches Hugging Face for Gemma 4 models that
+    are not in `CATALOG`; never from memory.** Read, newest first: Google's own list
+    (`https://huggingface.co/api/models?author=google&search=gemma-4&sort=createdAt&direction=-1&limit=100`), which names
+    every size Google publishes; Unsloth's (`author=unsloth&search=gemma-4`), whose GGUF conversions are what VisionClaw
+    downloads; mradermacher's of huihui-ai's abliterations (`author=mradermacher&search=Huihui-gemma-4`); and huihui-ai's
+    own (`author=huihui-ai&search=gemma-4`). For every size Google publishes that `CATALOG` lacks, read
+    `https://huggingface.co/api/models/<repo>?blobs=true` of Unsloth's `gemma-4-<size>-it-GGUF` (revision, size and SHA-256
+    of the Q4_K_M and Q6_K files and of `mmproj-F16.gguf`, the licence, `base_model`, the architecture and the parameters in
+    all), read the head of the projector with a range request (what it has a part for, its projector type), check that
+    the `llama.dll` and `mtmd.dll` of the engine that comes with VisionClaw name the architecture and the projector type,
+    and add the model the way `_ADDED` holds the others: both quants, for both jobs from one file, with its abliterated twin
+    where mradermacher has huihui-ai's in both quants, its row in `catalog._MAKERS_INPUTS` from Google's model card, and
+    the tests that count the catalog brought up to date. Tell the owner which sizes were found, which were added and which
+    were left out, and why.
+  - **Only the instruction-tuned model (`-it`)**, the one made to follow requests: never a base model (no `-it`), which does
+    not follow requests. **Every size is offered, the 9B cap does not hold for Gemma 4**: the owner's words of 2026-12-12
+    are his yes to Gemma 4's dense 12B and 31B, above the everyday Qwen models' 9B. They are never suggested or picked
+    (`catalog.suggestable`), and a model too heavy for the computer is asked about (`fitcheck`), never hidden (rule 5 at
+    the top). The search of the button "Look for newer models" keeps its own cap for found dense models (`DENSE_MAX_B`) and
+    names a larger one: a session adds such a model by this rule, with its facts read on the day.
+  - **Left out, and said so**: the QAT conversions (Google's and Unsloth's `-qat-` repositories: quantization-aware trained,
+    published as Q4_0 or in formats llama.cpp does not read, with no Q6_K, so the user would have no choice of quant;
+    asking the owner before adding one), the NVFP4, MLX and bnb-4bit files (not GGUF for llama.cpp), the `-assistant`
+    drafting models, fine-tunes of others and other uncensored versions (another source needs the owner's yes), and an
+    `i1` file.
+  - **Done on 2026-12-12** (`claw/catalog.py`, the comment above `_ADDED`'s Gemma 4 12B and 31B): Google publishes five
+    sizes of Gemma 4, E2B, E4B, 12B (published 2026-05-23, "Gemma 4 12B Unified", encoder-free), 26B A4B and 31B. The 12B
+    and 31B were missing and were added from Unsloth's `gemma-4-12b-it-GGUF` and `gemma-4-31B-it-GGUF`, with huihui-ai's
+    abliterations from mradermacher (`Huihui-gemma-4-12B-it-abliterated-GGUF`, `Huihui-gemma-4-31B-it-abliterated-v2-GGUF`).
+    The 12B's projector is of the types `gemma4uv` and `gemma4ua`, which the engine of b13030 and the owner's b13019 name.
+    No size between 12B and 26B A4B, or between 4B and 12B, is Google's: the 20B, 22B and 27B Gemma models on Hugging Face
+    are others' fine-tunes or merges. Nothing was downloaded or run; not measured; not run inside NVDA.
+- **Gemma 4's own thinking is the user's choice, in a combo box, for every Gemma 4 model** (`claw/llm.py`, `GEMMA_THINKING`,
+  `ownThinking`; the setting `gemmaThinking`; `settings.py`, "Gemma 4's own thinking"; `clawui.gemmaThinkingLabels`). The
+  owner said on 2026-12-12: "add a markdown rule that ensures that visionclaw can optionally use gemma 4 thinking reasoning
+  modes for all supported gemma 4 models, and let the user choose thinking modes from a combo box." What follows from it:
+  - **What Gemma 4 has was read, not assumed**: one switch, read that day in Google's model card ("Thinking Mode
+    Configuration": the token `<|think|>` at the top of the system turn; thoughts between `<|channel>thought` and
+    `<channel|>`) and in the chat template of every Gemma 4 GGUF VisionClaw offers (`enable_thinking`, off unless asked;
+    without it the 12B, 26B and 31B templates give the model an empty thought block). Gemma 4 has no levels of its own:
+    VisionClaw's modes are when the switch is on and how much room the thinking gets. Read the card and the template again
+    for a newer Gemma before adding a mode, and never from memory.
+  - **Four modes, the user's**: `follow` (the default, and as before: Gemma thinks for itself where the general setting
+    "How much the models think before acting" is Medium or High, like every model with its own thinking), `off`, `short`
+    and `long` (before every written answer and every piece of code, with the room of Medium or High). The mode is
+    Gemma's alone: a Qwen model follows the general setting whatever it says. Every Gemma 4 entry has `thinking` True and
+    the family `gemma`; a Gemma model found by the button too (`catalog.foundEntries`). Never make a mode the default
+    without the owner's yes and a measurement.
+  - **A form is never answered with a model's own thinking** (`LLM.json`): the form's rules would stop it writing its
+    thoughts; a form gets VisionClaw's own written-out reasoning, as before. A description (`engine.chat`'s default) starts
+    at once without thinking. Change either only after measuring with the real model.
+  - **A thought is never spoken as the answer.** The engine hands thoughts over apart (`reasoning_content`); plain code
+    takes a block of thoughts out of the start of an answer where it is left in it (`engine.ThoughtFilter`, for Gemma's
+    `<|channel>thought ... <channel|>` and `<think> ... </think>`), so that it goes to the task's thinking and the log, never
+    to speech. The thoughts are in the box Last task of the Ask window.
+  - **Not measured**: tested with plain Python, a stand-in runtime and a stand-in stream (`tests/test_gemma.py`); no Gemma
+    model has thought for VisionClaw, nothing was timed, and none of it has run inside NVDA. Measure the modes on the
+    smallest and the largest Gemma 4 model on the disk before saying how much slower or better thinking makes them.
+- **Whether each model is multimodal, and what it takes in, is said to the user, and checked in the model's own file**
+  (`catalog.makersInputs`, `loadedInputs`, `isMultimodal`, `projectorInputs`, `inputsText`, `Catalog.checkedInputs`;
+  `dialogs.inputsLabel`; `runtime.aboutText`). The owner said on 2026-12-12: "verify to the user in visionclaw whether each
+  model chosen is multimodal or not and what multimodal features it supports. this is useful for future visionclaw
+  features." What follows from it:
+  - **Three facts, kept apart and each said as what it is**: what the makers say the model takes in (text, pictures,
+    sound, video; `_MAKERS_INPUTS`, read in each model card on 2026-12-12, a row for every built-in model, an abliterated
+    twin like its model; `tests/test_gemma.py` fails on a built-in model without its row); what the head of its projector
+    file on this computer says it has a part for (`clip.has_vision_encoder`, `clip.has_audio_encoder`, read by
+    `claw/gguf.py`; the file wins where it differs from the card); and what VisionClaw gives it (text, and pictures where
+    it is loaded with its projector; an entry "used for coding" reads text only). A found model of no row is said to take
+    in pictures where it has a projector, and that nothing more was read.
+  - **Where it is said**: every model in the models window (", multimodal: pictures, sound and video", ", text only",
+    ", multimodal model, used here for text only"), and the answer to "which models do you use" or "is my model
+    multimodal" (`model_info`), in sentences for each chosen model, once where one model does both jobs.
+  - **What was read on 2026-12-12**: every built-in projector's head, with a range request on Hugging Face: every Qwen
+    projector has a part for pictures only; Gemma 4 E2B's, E4B's and 12B's a part for pictures and one for sound; the
+    26B A4B's and 31B's for pictures only, as the cards say. Sound and video are not given to the main models yet (asking
+    by voice has its own speech model; FFmpeg is kept for video). A future feature that gives a model sound or video
+    checks this first, from the file, and says so.
 - **Before a model too heavy for this computer is downloaded or used, the user is told what to expect and asked**
   (`claw/fitcheck.py`, `hardware.diskFacts`, `dialogs.ModelsDialog._heavyOk`). The owner said on 2026-11-21: "if
   visionclaw determines hardware is too minimal, ask user: are you really sure you want to try to use this model? You
@@ -4713,6 +4798,11 @@ earlier message printed it; the copy in `docs/skillschain.md`, section 9, is kep
   ask". Tested with plain Python, stand-ins and a scripted model; measured with Qwen3.5 9B and Qwen4 35B A3B on
   twenty made-up programs (the rule "One general loop" has the numbers). **Open**: U2 to U6, and all of it inside
   NVDA and in real programs. *Done when:* the plan's phases are ticked and it was tried in NVDA with the owner.
+- [x] **3.78 Every size of Gemma 4, its own thinking, and what each model takes in.** Built on 2026-12-12 and released in
+  1.23.9: Gemma 4 12B and 31B with their abliterated twins (all five sizes Google publishes, instruction-tuned only); the
+  setting "Gemma 4's own thinking" with four modes; every model says whether it is multimodal and what it takes in,
+  checked in the head of its projector file. Tested with plain Python, stand-ins and the files' heads read on Hugging
+  Face (`tests/test_gemma.py`); no Gemma model was downloaded or run, and none of it has run inside NVDA.
 - [ ] **3.5 Test inside NVDA.** Install the build in NVDA (ask the user first) and walk through
   `docs/TESTPLAN.md`. Fix what breaks. *Done when:* every item in the test plan is ticked by a real run.
 

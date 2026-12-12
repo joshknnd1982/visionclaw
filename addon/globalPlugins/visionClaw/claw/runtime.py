@@ -13,7 +13,7 @@ import threading
 import time
 
 from . import backend, engines as enginesModule, gguf, pace, reading
-from .catalog import CODER, VISION, displayName
+from .catalog import CODER, VISION, displayName, inputsText
 from . import debuglog
 from ..engine import Engine, EngineError, imageMessages
 
@@ -155,6 +155,12 @@ class ModelRuntime:
 		engine = self.engines[slot]
 		model = self.catalog.paths(entry if slot == role else self.entry(VISION))[0]
 		return bool(engine.running and engine.modelPath == model)
+
+	def gemmaThinking(self):
+		"""The user's choice of how Gemma 4 thinks for itself (llm.GEMMA_THINKING, the setting gemmaThinking): "follow"
+		where the settings do not say."""
+		mode = self._settings().get("gemmaThinking", "follow")
+		return mode if mode in ("follow", "off", "short", "long") else "follow"
 
 	def oneModel(self):
 		"""Whether one model does both jobs: the same model file is chosen for vision and for code. Then there
@@ -446,6 +452,14 @@ class ModelRuntime:
 		unfinished = [model["name"] for model in stored if model["partial"]]
 		if unfinished:
 			lines.append("A download was not finished: " + ", ".join(unfinished) + ".")
+		# Whether each chosen model is multimodal and what it takes in, its projector file on the disk read where it is
+		# there (the owner, 2026-12-12: "verify to the user in visionclaw whether each model chosen is multimodal or not").
+		for entry in ([vision] if self.oneModel() else [vision, coder]):
+			if entry:
+				try:
+					lines.append(inputsText(entry, getattr(self.catalog, "checkedInputs", lambda _e: None)(entry), named(entry)))
+				except Exception as e:
+					debuglog.error("runtime", "Whether a model is multimodal could not be said", e)
 		where = self.whereText()
 		if where:
 			lines.append(where)

@@ -8,8 +8,8 @@
 <!-- contents: written by tools/write_help_html.py from the headings of this file; do not change it by hand -->
 <ul>
 <li><a href="#introduction">Introduction</a></li>
-<li><a href="#what-is-new-in-1238">What is new in 1.23.8</a></li>
-<li><a href="#what-was-new-in-1237">What was new in 1.23.7</a></li>
+<li><a href="#what-is-new-in-1239">What is new in 1.23.9</a></li>
+<li><a href="#what-was-new-in-1238">What was new in 1.23.8</a></li>
 <li><a href="#system-requirements">System requirements</a></li>
 <li><a href="#installing-and-starting-visionclaw">Installing and starting VisionClaw</a></li>
 <li><a href="#the-keys-of-visionclaw">The keys of VisionClaw</a></li>
@@ -101,8 +101,15 @@
 <p>VisionClaw is a fork of <a href="https://github.com/athee06/VisionMate">VisionMate</a> by Athiban Vijay. It keeps what VisionMate does: image descriptions, the overlay for windows NVDA cannot read, photo descriptions in chat apps, and names for unlabelled buttons. To run both add-ons at once, see Using VisionClaw together with VisionMate.</p>
 <p><a href="https://github.com/XposeMarket/SmallClaw">SmallClaw</a> by XposeMarket is a Node.js program for the Ollama model server. An NVDA add-on runs inside NVDA's own Python, so SmallClaw cannot be put inside one. VisionClaw has a Python agent core that follows SmallClaw's design: small steps, a second model that advises and checks, handling of loops and failures, knowledge chosen by keywords, and lessons kept between sessions. No SmallClaw code is included. The credits are in the last chapter.</p>
 <!-- news: written by tools/write_help.py from manifest.ini; do not change it by hand -->
-<p>This help is for VisionClaw 1.23.8.</p>
-<h2 id="what-is-new-in-1238">What is new in 1.23.8</h2>
+<p>This help is for VisionClaw 1.23.9.</p>
+<h2 id="what-is-new-in-1239">What is new in 1.23.9</h2>
+<ul>
+<li>Gemma 4 12B and Gemma 4 31B are in the models window (NVDA+Alt+M), in the vision list and, from the same file, in the coder list as "used for coding", each in Q4_K_M and Q6_K and each also abliterated: 12B about 6.8 GB to download in Q4_K_M, 31B about 18.2 GB. VisionClaw now offers all five sizes of Gemma 4 that Google publishes, E2B, E4B, 12B, 26B A4B and 31B, always the instruction-tuned model, the one made to follow requests. They are never suggested and not yet measured with VisionClaw; where one is too heavy for your computer, the window says what to expect and asks first.</li>
+<li>A new setting chooses how every Gemma 4 model thinks for itself before it answers: open NVDA's settings, the category VisionClaw, and choose "Gemma 4's own thinking": as the setting "How much the models think before acting" says (the first choice at first, as before), Off for the fastest answers, or On, short and On, long, to have Gemma 4 think before every answer it writes and every piece of code. Its thoughts are never spoken as the answer; you can read them afterwards in the box Last task of the Ask VisionClaw window (NVDA+Alt+C). The setting changes nothing for Qwen models.</li>
+<li>Every model in the models window says what it takes in: for example "multimodal: pictures, sound and video", or "text only"; a model in the coder list that could see pictures says "multimodal model, used here for text only". Ask VisionClaw "which models do you use" or "is my model multimodal": for each chosen model it says whether it is multimodal and what it takes in by its makers' own words, reads the head of its picture file on your computer and says whether that file has a part for pictures and for sound, and says what VisionClaw gives it. Today that is text and pictures; sound and video are not used yet.</li>
+<li>Tested with plain Python, stand-ins for NVDA and the engine, and the files' heads read on Hugging Face. No Gemma model was downloaded or run, and none of it has been run inside NVDA yet.</li>
+</ul>
+<h2 id="what-was-new-in-1238">What was new in 1.23.8</h2>
 <ul>
 <li>"Name this button" without a name no longer keeps a name that the model made up. VisionClaw names the object where you are from its picture, as NVDA+Shift+Alt+B does, and says the name when it comes, with "probably" in front where that is not sure. To give your own name, say "call this button Play": that name is kept, whatever the model wrote.</li>
 <li>"Keep that script" without a name now names the script after what it was asked to do, and the question and the answer tell you the name. To use your own name, say "keep that last PowerShell script and call it folder sizes".</li>
@@ -111,19 +118,6 @@
 <li>A fix asked for in words after "inspect this page", for example "make NVDA+Alt+P press the Play button on this page", is made for the control your request names, whatever the model wrote. Where the model chose the control, the items to move between or the name, the question before the fix is made begins with a sentence that says so, such as "Your request does not name Mute; the model chose it."</li>
 <li>A skill made in words is called what you say: "make a new skill called quiet mail: when I say check mail, read only the subjects". What the skill tells VisionClaw and the words that start it are your own words. Where your request does not say to make a skill and the model chose that all the same, VisionClaw asks first.</li>
 <li>These six checks were tested with plain Python and stand-ins for NVDA. None of them has been run inside NVDA yet, and working a task out step by step, new in 1.23.7, has not either.</li>
-</ul>
-<h2 id="what-was-new-in-1237">What was new in 1.23.7</h2>
-<ul>
-<li>VisionClaw now works a task out in the window in front when none of its ready-made jobs fits what you ask. Press NVDA+Alt+C and say what you want done in the program in front, for example "turn on word wrap" or "save this as report.txt". VisionClaw looks at what the window offers, presses one thing or types your own text, checks what that brought up, and looks again, until the window shows the task is done or nothing there leads further. Before, the model wrote all the steps ahead without looking at the window.</li>
-<li>It asks once before the first step. The question names the task, the program and the first step, and has three answers: "Yes, go ahead"; "No, not that way; plan it instead", after which nothing is pressed and the steps are planned ahead as in earlier versions; and "No, leave it". Then each step is said as it is taken. A step that only opens something, such as a menu or a tab, or that your own words name, is done and said. NVDA+Alt+X stops it at any step.</li>
-<li>A thing that would change something and that your words do not name is asked about every time, in a question that begins "Your request does not name". Answer "No, not that one; look further" to have VisionClaw put it aside and choose another. Anything that may not be possible to take back, such as Delete or Send, is always asked about, and so is a button that buys.</li>
-<li>Only your own text is typed: what you put in quotes, what follows "called" or "named", or a file name with its ending, such as report.txt. A window that wants text your request does not give, and a question the program itself asks, are handed to you: VisionClaw stops and tells you the field or the choices.</li>
-<li>When a menu or tab opens nothing by its own action, VisionClaw tries the keyboard and then one mouse click, tells you, and remembers the way that worked for that program. A thing that changes something is pressed one way only; where VisionClaw cannot tell whether the press did it, it says so and gives you the words that click it with the mouse.</li>
-<li>A new setting chooses how much is asked: in VisionClaw's settings, "When no ready-made job fits a request and VisionClaw works it out step by step, ask" offers once for the task (the default), only before what cannot be taken back, before every step, or "Do not work it out step by step; plan it ahead instead", which turns this off.</li>
-<li>After "copy this" or "cut this", the clipboard is read and the answer says whether it holds the selected text, and how many words, never the text itself. Where the clipboard still holds what it held before, VisionClaw says that nothing was copied.</li>
-<li>When you turn a skill off or on or delete one in words, for example "turn off the game skill", the skill your request names is used whatever the model wrote. A skill your request does not name, or an action your words do not say, is asked about first.</li>
-<li>When you ask which models VisionClaw uses, the reason it gives for the model it picks or would pick now fits this computer: a model that the graphics card and the memory hold together is said to run partly on the processor.</li>
-<li>Working a task out step by step has not been run inside NVDA or in a real program yet. It was measured outside NVDA with two models, Qwen3.5 9B and Qwen4 35B A3B, on twenty programs made up by a test script: of 80 tasks the 9B ended 72 right and Qwen4 68, and neither pressed a wrong thing in any run. Of the rest, "copy this" was run inside NVDA on 1.23.6, before the clipboard was read back.</li>
 </ul>
 <p>How to use each of these is explained in its own part of this page, further down.</p>
 <!-- /news -->
@@ -297,6 +291,7 @@
 <tr><td>Run the models on (graphics)</td><td>Automatic: dedicated graphics card, then Vulkan, then the processor; Dedicated graphics card; Vulkan: any graphics chip, leaves a dedicated card free; Processor only</td><td>Chooses where the models run. Under the choice, the panel lists the graphics chips VisionClaw found.</td></tr>
 <tr><td>When both models do not fit on one graphics chip, run the second one on another chip or the processor, instead of the two taking turns</td><td>On or off</td><td>On at first. When on, the second model runs on another chip or the processor, and both stay loaded. When off, the two models take turns.</td></tr>
 <tr><td>How much the models think before acting</td><td>Automatic: decided for each request; Off: fastest; Low; Medium; High: slowest, most careful</td><td>Automatic at first.</td></tr>
+<tr><td>Gemma 4's own thinking</td><td>As the setting above says: Gemma 4 thinks for itself only at Medium or High; Off: Gemma 4 never thinks for itself and answers at once, fastest; On, short: Gemma 4 thinks briefly before every answer and every piece of code; On, long: Gemma 4 thinks at length before every answer and every piece of code, slowest</td><td>The first choice at first. Applies to every Gemma 4 model; see Gemma 4's own thinking.</td></tr>
 <tr><td>Ask the models one small question at a time</td><td>Automatic: only for the very small models; Always: slower, for any model that makes mistakes; Never</td><td>Automatic does this for the two very small models only.</td></tr>
 <tr><td>Which model does each job</td><td>The models I chose in the models window, and VisionClaw only suggests; VisionClaw picks from the models on this computer for each request, without asking</td><td>The first choice at first. With the second, VisionClaw picks the models before every request.</td></tr>
 </tbody>
@@ -1097,10 +1092,29 @@
 <tbody>
 <tr><td>Gemma 4 E2B</td><td>3.8</td><td>5.1</td><td>4.8</td><td>small</td></tr>
 <tr><td>Gemma 4 E4B</td><td>5.6</td><td>7.5</td><td>6.6</td><td></td></tr>
+<tr><td>Gemma 4 12B</td><td>6.8</td><td>9.3</td><td>7.8</td><td>larger than the everyday Qwen models</td></tr>
 <tr><td>Gemma 4 26B A4B</td><td>16.9</td><td>22.7</td><td>17.9</td><td>mixture of experts: 26B in all, 4B at a time</td></tr>
+<tr><td>Gemma 4 31B</td><td>18.2</td><td>24.6</td><td>19.7</td><td>the largest; needs a computer with much memory</td></tr>
 </tbody>
 </table>
-<p>Each also comes abliterated, listed right after it. The licence is Apache 2.0. Each says "by Google, not yet measured with VisionClaw, not suggested". VisionClaw never suggests or picks a Gemma model by itself, and does not say how well one works until it has been measured. You can choose one like any other model. Look for newer models looks for newer Gemma models too (see Newer models).</p>
+<p>These are all five sizes of Gemma 4 that Google publishes. Each is the instruction-tuned model, the one made to follow requests; Google's base models are not offered. Each also comes abliterated, listed right after it. The licence is Apache 2.0. Each says "by Google, not yet measured with VisionClaw, not suggested". VisionClaw never suggests or picks a Gemma model by itself, and does not say how well one works until it has been measured. You can choose one like any other model. Gemma 4 12B and 31B are larger than the Qwen models VisionClaw suggests for every day: where one is too heavy for your computer, the models window says what to expect and asks before it is downloaded or used. Look for newer models looks for newer Gemma models too (see Newer models).</p>
+<h3 id="gemma-4s-own-thinking">Gemma 4's own thinking</h3>
+<p>Gemma 4 can think step by step before it answers; it has one switch for it, on or off. The setting Gemma 4's own thinking, in VisionClaw's settings, chooses when that switch is on, for every Gemma 4 model:</p>
+<table>
+<thead>
+<tr><th>Choice</th><th>What it does</th></tr>
+</thead>
+<tbody>
+<tr><td>As the setting above says (the first choice at first)</td><td>Gemma 4 thinks for itself only when How much the models think before acting is Medium or High, or Automatic chooses Medium or High for a harder request, as every model that can think does.</td></tr>
+<tr><td>Off</td><td>Gemma 4 never thinks for itself and answers at once. The fastest.</td></tr>
+<tr><td>On, short</td><td>Gemma 4 thinks briefly before every answer it writes and every piece of code.</td></tr>
+<tr><td>On, long</td><td>Gemma 4 thinks at length before every answer it writes and every piece of code. The slowest.</td></tr>
+</tbody>
+</table>
+<p>Its thoughts are never spoken as the answer: VisionClaw keeps them apart. You can read them afterwards, with the other steps of the request, in the box Last task of the Ask VisionClaw window (NVDA+Alt+C). The quick questions VisionClaw asks a model with a form, such as which job fits your request, and descriptions of pictures, are asked without the model's own thinking, whatever this setting says. The setting changes nothing for Qwen models. Thinking makes every answer slower; how much slower depends on your computer.</p>
+<h3 id="what-each-model-takes-in">What each model takes in</h3>
+<p>Some models are multimodal: besides text, they take in pictures, and some take in sound or video too. In the models window, each model in the lists says which: for example "multimodal: pictures, sound and video", or "text only". A model in the coder list that could see pictures says "multimodal model, used here for text only", because VisionClaw loads it for code without its picture file.</p>
+<p>To hear it for the models you use, ask VisionClaw "which models do you use" or "is my model multimodal". For each chosen model it says whether it is multimodal and what it takes in, by its makers' own words; reads the head of its picture file on your computer and says what that file has a part for, pictures or sound; and says what VisionClaw gives it. Today VisionClaw gives a model text and pictures; sound and video are not used yet, and asking by voice uses a speech model of its own. Where the picture file is not on your computer, VisionClaw says that this was not checked. Where the file and the makers' words differ, the file is said.</p>
 <h3 id="newer-models">Newer models</h3>
 <p>To get newer Qwen and Gemma models without waiting for a new version of the add-on, press Look for newer models in the models window. VisionClaw always asks first, and never does this by itself.</p>
 <p>The question says that VisionClaw goes online once, to read a list on its own page on GitHub, and then reads Hugging Face's own lists of models: five lists, three of Qwen models from the Qwen team, Unsloth and mradermacher, and two of Gemma models under Apache 2.0 from Unsloth and mradermacher, with the facts of at most eight models each time. Nothing about you or your computer is sent. GitHub and Hugging Face see your internet address, as any website does.</p>

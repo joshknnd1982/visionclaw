@@ -58,8 +58,10 @@ assert [e["id"] for e in catalog.models(catalog.CATALOG) if e["role"] == VISION]
 	# Qwen4 35B A3B (2026-12-06), which has no abliterated twin yet.
 	"qwen4-35b-a3b",
 	# Gemma 4 by Google (the owner, 2026-12-04), after the Qwen models; tests/test_moremodels.py checks them in full.
-	"gemma-4-e2b", "gemma-4-e2b-abliterated", "gemma-4-e4b", "gemma-4-e4b-abliterated", "gemma-4-26b-a4b",
-	"gemma-4-26b-a4b-abliterated"]
+	"gemma-4-e2b", "gemma-4-e2b-abliterated", "gemma-4-e4b", "gemma-4-e4b-abliterated",
+	# Gemma 4 12B and 31B (the owner, 2026-12-12), in their order of size.
+	"gemma-4-12b", "gemma-4-12b-abliterated", "gemma-4-26b-a4b", "gemma-4-26b-a4b-abliterated", "gemma-4-31b",
+	"gemma-4-31b-abliterated"]
 assert [e["id"] for e in catalog.CATALOG if e["role"] == CODER and standard(e)][:4] == [
 	"qwen2.5-coder-0.5b", "qwen2.5-coder-0.5b-q6k", "qwen2.5-coder-1.5b", "qwen2.5-coder-1.5b-q6k"]
 for memory, card in ((2, 0), (8, 0), (16, 4000)):
@@ -180,9 +182,9 @@ finally:
 
 assert catalog.QUANTS == ("Q4_K_M", "Q6_K") and catalog.DEFAULT_QUANT == "Q4_K_M"
 fours = [e for e in catalog.CATALOG if catalog.quantOf(e) == catalog.Q4]
-# 34 Q4_K_M entries of Qwen models (two of Qwen4 35B A3B since 2026-12-06) and 12 of Gemma 4 (the owner, 2026-12-04),
-# each with its Q6_K.
-assert len(fours) == 46 and len(catalog.CATALOG) == 92
+# 34 Q4_K_M entries of Qwen models (two of Qwen4 35B A3B since 2026-12-06) and 20 of Gemma 4 (the owner, 2026-12-04; 8
+# of them of the 12B and 31B since 2026-12-12), each with its Q6_K.
+assert len(fours) == 54 and len(catalog.CATALOG) == 108
 assert len([e for e in fours if standard(e)]) == 10
 for four in fours:
 	six = catalog.variant(catalog.CATALOG, four, catalog.Q6)
@@ -214,9 +216,12 @@ assert [e["source"] for e in edges[:2]] == ["Qwen/Qwen3-14B-GGUF"] * 2 and all(c
 edges = edges[:2]
 assert all(catalog.checkEntry(e)["edge"] is True for e in edges)
 assert catalog.displayName(edges[1]) == "Qwen3 14B Q6_K" and edges[0]["memoryGb"] > 9 and edges[1]["memoryGb"] > edges[0]["memoryGb"]
-# The cap of 9B is for dense models; a mixture of experts is offered beside them (the owner, 2026-11-21).
-assert all(float(re.search(r"(\d+(?:\.\d+)?)B", e["name"]).group(1)) <= 9 for e in catalog.CATALOG
-	if not catalog.isEdge(e) and not catalog.isMoe(e))
+# The cap of 9B is for dense models; a mixture of experts is offered beside them (the owner, 2026-11-21). Gemma 4's dense
+# 12B and 31B are the one exception, by the owner's word of 2026-12-12; they are never suggested.
+above = [e for e in catalog.CATALOG if not catalog.isEdge(e) and not catalog.isMoe(e)
+	and float(re.search(r"(\d+(?:\.\d+)?)B", e["name"]).group(1)) > 9]
+assert {e["dir"].replace("-abliterated", "") for e in above} == {"gemma-4-12b", "gemma-4-31b"}, [e["id"] for e in above]
+assert all(catalog.isOtherFamily(e) and not catalog.suggestable(e) for e in above)
 for role in (VISION, CODER):
 	for memory, card in ((8, 0), (31, 8192), (64, 24576), (128, 49152)):
 		assert not catalog.isEdge(next(e for e in catalog.CATALOG if e["id"] == catalog.recommend(role, memory, card))), (role, memory, card)
@@ -399,7 +404,7 @@ for wrong in ({"format": 2, "models": []}, {"format": 1}, [], "list", {"format":
 folder = tempfile.mkdtemp()
 asked = []
 shelf = catalog.Catalog(folder)
-assert shelf.offered() == [] and len(shelf.entries(VISION)) == len([e for e in catalog.CATALOG if e["role"] == VISION]) == 42  # 30 of Qwen models, 12 of Gemma 4
+assert shelf.offered() == [] and len(shelf.entries(VISION)) == len([e for e in catalog.CATALOG if e["role"] == VISION]) == 50  # 30 of Qwen models, 20 of Gemma 4 (12B and 31B since 2026-12-12)
 found = shelf.look("0.4.0", lambda url: asked.append(url) or copy.deepcopy(later))
 assert asked == [catalog.LIST_URL]
 assert found == {"new": ["Qwen9 1B"], "tooNew": 1, "refused": 0, "updated": "2027-03-01"}, found

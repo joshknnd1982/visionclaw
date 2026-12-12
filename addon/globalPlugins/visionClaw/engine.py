@@ -224,6 +224,59 @@ class RepeatGuard:
 		return "".join(self._out)
 
 
+class ThoughtFilter:
+	"""Takes a model's own thoughts out of the start of its answer where the engine left them in it, so that a thought is
+	never spoken or taken for the answer: they go to the thinking, the rest is passed on. The engine normally hands
+	thoughts over apart (reasoning_content); this is plain code's safety net for a model or an engine that does not.
+	Gemma 4 writes its thoughts between <|channel>thought and <channel|> (Google's model card, "Thinking Mode
+	Configuration", and the chat template of its GGUF files, read on 2026-12-12); Qwen between <think> and </think>. Only
+	a block at the very start of the answer is taken out: text held back only while it could still be the start of one."""
+
+	PAIRS = (("<|channel>thought", "<channel|>"), ("<think>", "</think>"))
+
+	def __init__(self, passOn, thinking):
+		"""passOn(text) passes text on and returns False to stop the model; thinking is the list thoughts are added to."""
+		self._passOn = passOn
+		self._thinking = thinking
+		self._held = ""
+		self._closer = None
+		self._done = False
+
+	def feed(self, delta):
+		if self._done:
+			return self._passOn(delta)
+		self._held += delta
+		if self._closer is None:
+			text = self._held.lstrip()
+			if not text:
+				return True
+			for opener, closer in self.PAIRS:
+				if text.startswith(opener):
+					self._closer, self._held = closer, text[len(opener):]
+					break
+			else:
+				if any(opener.startswith(text) for opener, _closer in self.PAIRS):
+					return True
+				held, self._held, self._done = self._held, "", True
+				return self._passOn(held)
+		at = self._held.find(self._closer)
+		if at < 0:
+			return True
+		self._thinking.append(self._held[:at])
+		rest = self._held[at + len(self._closer):].lstrip()
+		self._held, self._done = "", True
+		return self._passOn(rest) if rest else True
+
+	def finish(self):
+		"""What is still held at the end: a thought that never ended stays thinking; anything else is passed on."""
+		if not self._done and self._held:
+			if self._closer is not None:
+				self._thinking.append(self._held)
+			else:
+				self._passOn(self._held)
+		self._held, self._done = "", True
+
+
 class _PassThrough:
 	"""Passes streamed text on unchanged; used where RepeatGuard would damage the answer, like JSON and code."""
 
@@ -449,6 +502,7 @@ class Engine:
 			body.update(options)
 		guard = CodeGuard(onText) if raw == "code" else _PassThrough(onText) if raw else RepeatGuard(onText)
 		thinking = []
+		thoughts = ThoughtFilter(guard.feed, thinking)
 		asked = time.monotonic()
 		if info is not None:
 			# How long this question takes, for whoever keeps how fast the model answers here (claw/pace.py).
@@ -499,7 +553,7 @@ class Engine:
 				if delta.get("reasoning_content"):
 					thinking.append(delta["reasoning_content"])
 				text = delta.get("content")
-				if text and not guard.feed(text):
+				if text and not thoughts.feed(text):
 					log.debug("VisionClaw: the description repeated itself; stopped")
 					break  # closing the connection below stops the engine
 		except (http.client.HTTPException, OSError) as e:
@@ -520,6 +574,7 @@ class Engine:
 		if cancel is not None and cancel.is_set():
 			debuglog.log("engine", f"The question was stopped after {time.monotonic() - asked:.2f} s.")
 			return None
+		thoughts.finish()
 		answer = guard.finish().strip()
 		if debuglog.detailed():
 			debuglog.detail("engine", (

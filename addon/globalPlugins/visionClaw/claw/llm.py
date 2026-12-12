@@ -24,6 +24,34 @@ LEVELS = (OFF, LOW, MEDIUM, HIGH)
 _THOUGHT_CHARS = {LOW: 160, MEDIUM: 400, HIGH: 900}
 # Extra tokens a model with its own thinking mode may spend thinking before a text answer.
 _THINK_TOKENS = {MEDIUM: 700, HIGH: 1800}
+# Gemma 4's own thinking, the user's choice in the settings (gemmaThinking). The owner said on 2026-12-12: "ensures that
+# visionclaw can optionally use gemma 4 thinking reasoning modes for all supported gemma 4 models, and let the user choose
+# thinking modes from a combo box." Gemma 4 has one switch, read that day in Google's model card (google/gemma-4-12B-it,
+# "Thinking Mode Configuration") and in the chat template of every Gemma 4 GGUF VisionClaw offers: enable_thinking puts the
+# token <|think|> at the top of the system turn, and the model then writes its thoughts between <|channel>thought and
+# <channel|> before the answer; without it the template gives the model an empty thought block, and it answers at once.
+# VisionClaw's modes are how often it is switched on and how long the thinking may be:
+#   follow: as the general setting "How much the models think before acting" says, as for every model (Medium and High
+#     let a model think for itself before a written answer); the default, as VisionClaw did before.
+#   off: never, whatever that setting says: the fastest answers.
+#   short, long: before every written answer and every piece of code, with the room of Medium or of High.
+# A form (LLM.json) is never answered with the model's own thinking, for every model: the form's rules would stop it
+# writing its thoughts; a form gets VisionClaw's own written-out reasoning (THOUGHT) as before.
+GEMMA_FOLLOW, GEMMA_OFF, GEMMA_SHORT, GEMMA_LONG = "follow", "off", "short", "long"
+GEMMA_THINKING = (GEMMA_FOLLOW, GEMMA_OFF, GEMMA_SHORT, GEMMA_LONG)
+_GEMMA_TOKENS = {GEMMA_SHORT: _THINK_TOKENS[MEDIUM], GEMMA_LONG: _THINK_TOKENS[HIGH]}
+# The family a Gemma model's catalog entry names (catalog.GEMMA).
+_GEMMA_FAMILY = "gemma"
+
+
+def ownThinking(entry, reasoning, gemmaMode=GEMMA_FOLLOW):
+	"""How many tokens a model may think for itself before a written answer, or 0 for none: only a model with its own
+	thinking mode (the catalog's thinking); for Gemma 4 the user's mode (GEMMA_THINKING), else the reasoning level."""
+	if not entry or not entry.get("thinking"):
+		return 0
+	if entry.get("family") == _GEMMA_FAMILY and gemmaMode != GEMMA_FOLLOW:
+		return _GEMMA_TOKENS.get(gemmaMode, 0)
+	return _THINK_TOKENS.get(reasoning, 0)
 _IMAGE_TOKENS = 1300
 THOUGHT = "reasoning"
 # For an answer that copies what was looked up: the engine's setting against repeating is off (LLM.text, exact).
@@ -511,16 +539,26 @@ class LLM:
 		if exact:
 			options.update(EXACT)
 		entry = self.runtime.entry(role)
-		thinks = reasoning in _THINK_TOKENS and entry is not None and entry.get("thinking")
+		mode = GEMMA_FOLLOW
+		try:
+			mode = self.runtime.gemmaThinking()
+		except Exception:
+			pass
+		thinkTokens = ownThinking(entry, reasoning, mode)
+		thinks = thinkTokens > 0
 		limit = maxTokens
 		if thinks:
 			options["chat_template_kwargs"] = {"enable_thinking": True}
-			limit += _THINK_TOKENS[reasoning]
+			limit += thinkTokens
+			if entry.get("family") == _GEMMA_FAMILY and mode != GEMMA_FOLLOW:
+				debuglog.log("model", f"Gemma 4's own thinking is on ({mode}, at most {thinkTokens} tokens), as the settings say.")
 		messages = self._messages(system, user, image)
 		room, context = self._fitted(role, system, user, image, limit)
 		answer, info = self._ask(
 			role, messages, room, options, context, onText,
-			raw="code" if code else False, thinking=reasoning if thinks else OFF)
+			raw="code" if code else False,
+			thinking=(reasoning if reasoning in _THINK_TOKENS else (MEDIUM if thinkTokens <= _THINK_TOKENS[MEDIUM] else HIGH))
+			if thinks else OFF)
 		if thinks and not (answer or "").strip():
 			# A model with its own thinking mode can think until no tokens are left, and then the answer is empty:
 			# measured with Qwen3.5 9B writing an add-on at reasoning High. Asked again without thinking, it answers.

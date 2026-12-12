@@ -22,7 +22,7 @@ import re
 import time
 
 from .. import net
-from . import safewrite
+from . import gguf, safewrite
 
 VISION, CODER = "vision", "coder"
 _HF = "https://huggingface.co/{repo}/resolve/{rev}/{name}"
@@ -138,7 +138,7 @@ _ADDED = {
 
 # Gemma 4 by Google, added on 2026-12-04. Asked whether Gemma models may be in the catalog, the owner chose "Small ones and
 # the MoE": Gemma 4 E2B, E4B and the 26B mixture of experts, in both quants, from Unsloth, never suggested until measured;
-# the 12B and 31B dense models left out. Read that day from Hugging Face's API (/api/models/<repo>?blobs=true): every
+# the 12B and 31B dense models left out that day (added on 2026-12-12 at his word, below). Read that day from Hugging Face's API (/api/models/<repo>?blobs=true): every
 # revision, size and SHA-256; the licence Apache 2.0 on Google's own pages (google/gemma-4-E2B-it) and on every repository
 # here, and in each file's own head (general.license), which also names the architecture gemma4; both the engine that
 # comes with VisionClaw (build 11435) and the one downloaded on the owner's computer (b12686) name gemma4 in their
@@ -173,6 +173,41 @@ _ADDED.update({
 		("Huihui-gemma-4-26B-A4B-it-abliterated.Q4_K_M.gguf", 16796011680, "eb75eb4b4bdf22168eb7b05fda8be80071e0bcc9f0e7f9e25768857442a9053f"),
 		("Huihui-gemma-4-26B-A4B-it-abliterated.Q6_K.gguf", 22638395040, "c685e591246810010ccf44c0bb4c68a7f586252490c35a58ac2440a01d617f61"),
 		("Huihui-gemma-4-26B-A4B-it-abliterated.mmproj-f16.gguf", 1193058848, "8ef0d43ca26d7a553b579e28c827e6c86bde96cf0b7b95bc0441c1edde95057f")),
+})
+# Gemma 4 12B and 31B, the two dense sizes between E4B and the 26B A4B and above it, added on 2026-12-12 at the owner's
+# word: "search the internet for gemma 4 models that are not in the list, and adds them so the user can download and use
+# them in visionclaw. I think we may be missing some 12b models and other sizes between the 4b and 26b and 31b models",
+# and "also include instruction tuned gemma 4 models". That is his yes to offer Gemma 4's dense models above the 9B of the
+# everyday Qwen models; they are never suggested, and a model too heavy for the computer is asked about (fitcheck). Read
+# that day from Hugging Face's API: Google's own list (author=google, search=gemma-4) names five sizes, E2B, E4B, 12B
+# (published 2026-05-23, "Gemma 4 12B Unified"), 26B A4B and 31B, each with a base model and an instruction-tuned one (-it);
+# only the -it models are offered, because a base model does not follow requests. Unsloth's conversions of
+# google/gemma-4-12B-it and google/gemma-4-31B-it (/api/models/<repo>?blobs=true: revision, size and SHA-256 of every file,
+# Apache 2.0, architecture gemma4, 11,907,350,576 and 30,697,345,596 parameters), and huihui-ai's abliterations converted
+# by mradermacher (for the 31B its second version, v2). The head of every projector was read that day with a range request
+# (claw/gguf.py): the 12B's (projector types gemma4uv and gemma4ua, encoder-free) has a part for pictures and one for sound,
+# the 31B's (gemma4v) a part for pictures only, as Google's model card says. The engine that comes with VisionClaw
+# (b13030) and the owner's downloaded one (b13019) name gemma4, gemma4uv and gemma4ua in their llama.dll and mtmd.dll.
+# Left out that day: Google's and Unsloth's QAT conversions (quantization-aware trained, Q4_0 only, no Q6_K, so no choice
+# of quant), the NVFP4, MLX and bnb-4bit files (not GGUF for llama.cpp), the -assistant drafting models, and the
+# fine-tunes and other uncensored versions of others (another source needs the owner's yes).
+_ADDED.update({
+	"gemma-4-12b": (("unsloth/gemma-4-12b-it-GGUF", "fc034cfff751157913579611efad8462ac1be606"),  # gemma4, 11.9B parameters
+		("gemma-4-12b-it-Q4_K_M.gguf", 7121861440, "0a270ec9fe6b34f4a0d33992b6135117b484ebc4766ab76b51d4ae8c457e4c42"),
+		("gemma-4-12b-it-Q6_K.gguf", 9786022720, "6f394336500bb5409bd68c31aa9d75097b5e6104f6cf30c82a09a7b64df41faf"),
+		("mmproj-F16.gguf", 175115840, "91f086971e56d7a7d8d39e271873fccdb49541bd259d6e02c401a4f1cb7a219e")),
+	"gemma-4-31b": (("unsloth/gemma-4-31B-it-GGUF", "c1ac76e99d5513b141e8adde7288b85c3f9c32ec"),  # gemma4, 30.7B parameters
+		("gemma-4-31B-it-Q4_K_M.gguf", 18323733440, "38bd64c852c4b460434cc7162fa9bdcf242faf86502581a754cb72956bb17f84"),
+		("gemma-4-31B-it-Q6_K.gguf", 25201486784, "4660692bca96f1d9d19c550641088789c8c0c25bb07965a1e2798e3cb16885fb"),
+		("mmproj-F16.gguf", 1198957024, "6edcca228213c28d3567a35d22f849eea52d8360875093851959adf5d2f270eb")),
+	"gemma-4-12b-abliterated": (("mradermacher/Huihui-gemma-4-12B-it-abliterated-GGUF", "f28c4a14112582b38d1afb0710ffbb94904aaac8"),
+		("Huihui-gemma-4-12B-it-abliterated.Q4_K_M.gguf", 7381382720, "46fce9e43ba9d625317e95513c6a47d126196a300536b54391c88e6d1ad9573a"),
+		("Huihui-gemma-4-12B-it-abliterated.Q6_K.gguf", 9786021440, "c055863d22c08835c3064204a2567f091244555b790dc06b05d01f89f4607774"),
+		("Huihui-gemma-4-12B-it-abliterated.mmproj-f16.gguf", 122031616, "ad9909a32d3aeada004787fb58bc57405fca2c025dc1ef0d25fce5634b0c61f8")),
+	"gemma-4-31b-abliterated": (("mradermacher/Huihui-gemma-4-31B-it-abliterated-v2-GGUF", "84c1e2370d29d328e98bbe562e2f288f2e4b2d1a"),
+		("Huihui-gemma-4-31B-it-abliterated-v2.Q4_K_M.gguf", 18687058336, "38e9124a84b6cac1c2b36d3114b086ac448a9c7d85c167d6951580a1ba8f4130"),
+		("Huihui-gemma-4-31B-it-abliterated-v2.Q6_K.gguf", 25201480096, "efaa7df3ab571046303c28665bccc5d6ced83be7dc45c1b6f6d8c65baea12fc3"),
+		("Huihui-gemma-4-31B-it-abliterated-v2.mmproj-f16.gguf", 1198957120, "b21362bc92671a16a3f56c37dd5d2e60f70f0017f76bc3a066e5c11ecf973893")),
 })
 # Qwen4 35B A3B, the first model of Qwen 4, added on 2026-12-06 (the owner: "I want visionclaw to offer qwen 3 models, qwen
 # 4 models, future qwen 5, 6, 7, 8, 9, 10, etcetera models and so on."). Read that day from Hugging Face's API: the lists
@@ -258,9 +293,9 @@ _Q6_FILES = {
 		"ec1f1d1421d7636a23e17645cac6fda39ee4b5f1f11e42eb09238089705ef699"),
 }
 for _key in ("qwen3.5-35b-a3b", "qwen3.6-35b-a3b", "qwen3-vl-30b-a3b", "qwen3-coder-30b-a3b", "gemma-4-e2b", "gemma-4-e4b",
-		"gemma-4-26b-a4b"):
+		"gemma-4-12b", "gemma-4-26b-a4b", "gemma-4-31b"):
 	_Q6_FILES[_key] = _file(*_ADDED[_key][0], *_ADDED[_key][2])
-for _key in ("gemma-4-e2b", "gemma-4-e4b", "gemma-4-26b-a4b"):
+for _key in ("gemma-4-e2b", "gemma-4-e4b", "gemma-4-12b", "gemma-4-26b-a4b", "gemma-4-31b"):
 	_Q6_FILES[_key + "-coder"] = _Q6_FILES[_key]
 # A quant in parts: every part, in order (_inQuant takes a list).
 _Q6_FILES["qwen4-35b-a3b"] = _Q6_FILES["qwen4-35b-a3b-coder"] = _QWEN4_35B_Q6
@@ -373,11 +408,23 @@ _Q4_ENTRIES = [
 		"thinking": True, "memoryGb": 6.6, "maxContext": 16384, "licence": "Apache 2.0", "family": GEMMA,
 		"source": _ADDED["gemma-4-e4b"][0][0], "files": [_moeFile("gemma-4-e4b", 1), _moeFile("gemma-4-e4b", 3, "mmproj")],
 	},
+	# Gemma 4 12B and 31B (2026-12-12): memoryGb the files and about 1 GB more (1.5 GB for the 31B, which keeps more of
+	# each word); a rough figure, not measured.
+	{
+		"id": "gemma-4-12b", "quant": Q4, "dir": "gemma-4-12b", "role": VISION, "name": "Gemma 4 12B", "small": False,
+		"thinking": True, "memoryGb": 7.8, "maxContext": 16384, "licence": "Apache 2.0", "family": GEMMA,
+		"source": _ADDED["gemma-4-12b"][0][0], "files": [_moeFile("gemma-4-12b", 1), _moeFile("gemma-4-12b", 3, "mmproj")],
+	},
 	{
 		"id": "gemma-4-26b-a4b", "quant": Q4, "dir": "gemma-4-26b-a4b", "role": VISION, "name": "Gemma 4 26B A4B",
 		"small": False, "moe": True, "activeB": 4.0, "totalB": 26.0, "thinking": True, "memoryGb": 17.9,
 		"maxContext": 16384, "licence": "Apache 2.0", "family": GEMMA, "source": _ADDED["gemma-4-26b-a4b"][0][0],
 		"files": [_moeFile("gemma-4-26b-a4b", 1), _moeFile("gemma-4-26b-a4b", 3, "mmproj")],
+	},
+	{
+		"id": "gemma-4-31b", "quant": Q4, "dir": "gemma-4-31b", "role": VISION, "name": "Gemma 4 31B", "small": False,
+		"thinking": True, "memoryGb": 19.7, "maxContext": 16384, "licence": "Apache 2.0", "family": GEMMA,
+		"source": _ADDED["gemma-4-31b"][0][0], "files": [_moeFile("gemma-4-31b", 1), _moeFile("gemma-4-31b", 3, "mmproj")],
 	},
 	{
 		"id": "qwen2.5-coder-0.5b", "quant": Q4, "dir": "qwen2.5-coder-0.5b", "role": CODER, "name": "Qwen2.5 Coder 0.5B",
@@ -466,10 +513,20 @@ _Q4_ENTRIES = [
 		"source": _ADDED["gemma-4-e4b"][0][0], "files": [_moeFile("gemma-4-e4b", 1)],
 	},
 	{
+		"id": "gemma-4-12b-coder", "quant": Q4, "dir": "gemma-4-12b", "role": CODER, "name": "Gemma 4 12B, used for coding",
+		"small": False, "thinking": True, "memoryGb": 7.6, "maxContext": 32768, "licence": "Apache 2.0", "family": GEMMA,
+		"source": _ADDED["gemma-4-12b"][0][0], "files": [_moeFile("gemma-4-12b", 1)],
+	},
+	{
 		"id": "gemma-4-26b-a4b-coder", "quant": Q4, "dir": "gemma-4-26b-a4b", "role": CODER,
 		"name": "Gemma 4 26B A4B, used for coding", "small": False, "moe": True, "activeB": 4.0, "totalB": 26.0,
 		"thinking": True, "memoryGb": 17.3, "maxContext": 32768, "licence": "Apache 2.0", "family": GEMMA,
 		"source": _ADDED["gemma-4-26b-a4b"][0][0], "files": [_moeFile("gemma-4-26b-a4b", 1)],
+	},
+	{
+		"id": "gemma-4-31b-coder", "quant": Q4, "dir": "gemma-4-31b", "role": CODER, "name": "Gemma 4 31B, used for coding",
+		"small": False, "thinking": True, "memoryGb": 18.6, "maxContext": 32768, "licence": "Apache 2.0", "family": GEMMA,
+		"source": _ADDED["gemma-4-31b"][0][0], "files": [_moeFile("gemma-4-31b", 1)],
 	},
 ]
 
@@ -599,6 +656,125 @@ def isAbliterated(entry):
 def isFound(entry):
 	"""Whether a model was found on Hugging Face's own lists, and so has not been tried by VisionClaw's makers."""
 	return bool(entry) and bool(entry.get("found"))
+
+
+# What a model takes in. The owner said on 2026-12-12: "verify to the user in visionclaw whether each model chosen is
+# multimodal or not and what multimodal features it supports. this is useful for future visionclaw features."
+TEXT, PICTURES, SOUND, VIDEO = "text", "pictures", "sound", "video"
+INPUTS = (TEXT, PICTURES, SOUND, VIDEO)
+# What each model takes in by its makers' own words, by the start of its folder (dir), an abliterated twin like the model
+# it comes from. Read on 2026-12-12 in the model cards on Hugging Face: Google's Gemma 4 card (google/gemma-4-12B-it:
+# "text and image input (with audio supported on E2B, E4B, and 12B)", video "by processing sequences of frames"), the
+# Qwen team's cards of Qwen3.5 (0.8B and 9B), Qwen3.6 35B A3B and Qwen4 35B A3B (pictures and video), Qwen3-VL (pictures
+# and video), and Qwen2.5 Coder, Qwen3 14B and Qwen3-Coder, which read text. The same day the head of every built-in
+# projector file was read on Hugging Face with a range request (claw/gguf.py) and agreed: every Qwen projector has a part
+# for pictures (qwen3vl_merger), Gemma 4 E2B's, E4B's and 12B's a part for pictures and one for sound, the 26B A4B's and
+# 31B's a part for pictures only. A model of a new kind gets its row only from its makers' own card, never from memory.
+_MAKERS_INPUTS = (
+	("gemma-4-e2b", (TEXT, PICTURES, SOUND, VIDEO)),
+	("gemma-4-e4b", (TEXT, PICTURES, SOUND, VIDEO)),
+	("gemma-4-12b", (TEXT, PICTURES, SOUND, VIDEO)),
+	("gemma-4-26b-a4b", (TEXT, PICTURES, VIDEO)),
+	("gemma-4-31b", (TEXT, PICTURES, VIDEO)),
+	("qwen3.5-", (TEXT, PICTURES, VIDEO)),
+	("qwen3.6-", (TEXT, PICTURES, VIDEO)),
+	("qwen3-vl-", (TEXT, PICTURES, VIDEO)),
+	("qwen4-", (TEXT, PICTURES, VIDEO)),
+	("qwen2.5-coder-", (TEXT,)),
+	("qwen3-coder-", (TEXT,)),
+	("qwen3-14b", (TEXT,)),
+)
+# The keys of a projector file's own head that say what it has a part for (llama.cpp's clip format, read in the files'
+# heads on 2026-12-12).
+PROJECTOR_KEYS = {PICTURES: "clip.has_vision_encoder", SOUND: "clip.has_audio_encoder"}
+
+
+def makersInputs(entry):
+	"""What a model takes in by its makers' own words (a tuple of INPUTS), or None where VisionClaw has not read them (a
+	model found on Hugging Face or of a fetched list that is of no kind in the table)."""
+	if not entry:
+		return None
+	if entry.get("id") == VISIONMATE_ID:
+		return (TEXT, PICTURES, VIDEO)  # Qwen3-VL 2B
+	if isFound(entry):
+		return None
+	folder = str(entry.get("dir") or "")
+	for start, inputs in _MAKERS_INPUTS:
+		if folder.startswith(start):
+			return inputs
+	return None
+
+
+def loadedInputs(entry):
+	"""What VisionClaw gives this entry of a model: text, and pictures where it is loaded with its projector file. Sound
+	and video are not given to the main models yet (asking by voice has a speech model of its own, claw/voice.py)."""
+	if not entry:
+		return ()
+	if entry.get("id") == VISIONMATE_ID or any(f["kind"] == "mmproj" for f in entry.get("files", ())):
+		return (TEXT, PICTURES)
+	return (TEXT,)
+
+
+def isMultimodal(entry):
+	"""Whether a model takes in more than text, by its makers' words or, where they were not read, by its projector file."""
+	inputs = makersInputs(entry)
+	if inputs is None:
+		return PICTURES in loadedInputs(entry)
+	return any(kind != TEXT for kind in inputs)
+
+
+def projectorInputs(facts):
+	"""What a projector file's own head says it has a part for, from gguf.facts of the file, as a tuple of INPUTS; None
+	where the head could not be read (no file, or no keys)."""
+	if not facts or not any(key in facts for key in PROJECTOR_KEYS.values()):
+		return None
+	return tuple(kind for kind, key in PROJECTOR_KEYS.items() if facts.get(key) is True)
+
+
+def _listed(kinds):
+	kinds = list(kinds)
+	return kinds[0] if len(kinds) == 1 else ", ".join(kinds[:-1]) + " and " + kinds[-1]
+
+
+def inputsText(entry, checked=None, name=None):
+	"""Whether a model is multimodal and what it takes in, in sentences for the user: by its makers' words, what its
+	projector file on this computer says (checked: projectorInputs of it, None where it was not read here), and what
+	VisionClaw gives it. Plain code from the catalog and the file; no model is asked."""
+	if not entry:
+		return ""
+	name = name or modelName(entry).split(", used for")[0]
+	makers, loaded = makersInputs(entry), loadedInputs(entry)
+	lines = []
+	if makers is None:
+		if PICTURES in loaded:
+			lines.append(f"{name} has a picture file, so it takes in pictures; what else it takes in was not read.")
+		else:
+			lines.append(f"{name} has no picture file, so VisionClaw gives it text only; whether its makers made it "
+				"multimodal was not read.")
+	elif makers == (TEXT,):
+		return f"{name} is not multimodal: it reads and writes text only."
+	else:
+		lines.append(f"{name} is multimodal: by its makers' own words it takes in {_listed(makers)}"
+			+ ("; a video is read as pictures in a row." if VIDEO in makers else "."))
+	if PICTURES not in loaded:
+		if makers is not None:
+			lines.append("Used for coding, it is loaded without its picture file, so here it reads text only.")
+		return " ".join(lines)
+	if checked is None:
+		lines.append("Its picture file was not found whole on this computer, so this was not checked here.")
+	elif not checked:
+		lines.append("Its picture file on this computer says it has no part for pictures or sound.")
+	else:
+		lines.append("Its picture file on this computer was checked: it has a part for "
+			+ " and a part for ".join(checked) + ".")
+		if makers is not None and SOUND in makers and SOUND not in checked:
+			lines.append("Its makers say it takes in sound, but this file has no part for sound.")
+		elif makers is not None and SOUND in checked and SOUND not in makers:
+			lines.append("Its makers do not say it takes in sound, but this file has a part for sound.")
+	unused = [kind for kind in (makers or ()) if kind not in loaded]
+	lines.append("VisionClaw gives it text and pictures" + (
+		f"; {_listed(unused)} {'is' if len(unused) == 1 else 'are'} not used yet." if unused else "."))
+	return " ".join(lines)
 
 
 # The mixtures of experts VisionClaw suggests, by the id of the model's vision entry, on a computer that can hold them
@@ -1399,6 +1575,22 @@ class Catalog:
 				# A model in parts is started from its first part; the engine reads the others from the same folder.
 				model = self._path(entry, f)
 		return model, mmproj
+
+	def checkedInputs(self, entry):
+		"""What the projector file of this model on this computer says it has a part for (projectorInputs), read from the
+		head of the file (claw/gguf.py); for an entry used for coding, the projector of the same model in the same folder.
+		None where no projector of it is whole on the disk. Never raises."""
+		try:
+			if entry["id"] == VISIONMATE_ID:
+				return None
+			mates = [entry] + [e for e in self.all() if e.get("dir") == entry.get("dir") and e is not entry]
+			for mate in mates:
+				for f in mate["files"]:
+					if f["kind"] == "mmproj" and self._has(mate, f):
+						return projectorInputs(gguf.facts(self._path(mate, f)))
+		except Exception:
+			return None
+		return None
 
 	def allPaths(self, entry):
 		"""Every file of an installed model on the disk: every part of its weights, and its projector."""

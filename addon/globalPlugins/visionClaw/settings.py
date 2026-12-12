@@ -14,7 +14,7 @@ import wx
 from gui import guiHelper
 
 from . import clawui, padtools
-from .claw import appaccess, backend, busy, debuglog, learnrules, memories, modelpick, policy, universal, updates, windowlearn
+from .claw import appaccess, backend, busy, debuglog, learnrules, llm, memories, modelpick, policy, universal, updates, windowlearn
 from .claw import voice as voiceWords
 
 addonHandler.initTranslation()
@@ -74,6 +74,11 @@ class VisionClawPanel(gui.settingsDialogs.SettingsPanel):
 			_("How much the models &think before acting:"), wx.Choice, choices=clawui.reasoningLabels())
 		self.reasoning.SetSelection(
 			policy.REASONING_CHOICES.index(c["reasoning"]) if c["reasoning"] in policy.REASONING_CHOICES else 0)
+		self.gemmaThinking = helper.addLabeledControl(
+			# Translators: Label of the choice of how Gemma 4 models think for themselves (claw/llm.py, GEMMA_THINKING).
+			_("Gemma 4's own thi&nking:"), wx.Choice, choices=clawui.gemmaThinkingLabels())
+		self.gemmaThinking.SetSelection(
+			llm.GEMMA_THINKING.index(c["gemmaThinking"]) if c["gemmaThinking"] in llm.GEMMA_THINKING else 0)
 		self.oneAtATime = helper.addLabeledControl(
 			# Translators: Label of the choice of whether the models are asked one small question at a time.
 			_("Ask the models &one small question at a time:"), wx.Choice, choices=clawui.stepwiseLabels())
@@ -402,6 +407,7 @@ class VisionClawPanel(gui.settingsDialogs.SettingsPanel):
 			c["autoDescribe"] = self.autoDescribe.GetValue()
 		c["backend"] = backend.CHOICES[max(0, self.backend.GetSelection())]
 		c["reasoning"] = policy.REASONING_CHOICES[max(0, self.reasoning.GetSelection())]
+		c["gemmaThinking"] = llm.GEMMA_THINKING[max(0, self.gemmaThinking.GetSelection())]
 		c["oneAtATime"] = policy.STEPWISE_CHOICES[max(0, self.oneAtATime.GetSelection())]
 		c["modelPick"] = modelpick.CHOICES[max(0, self.modelPick.GetSelection())]
 		c["updateCheck"] = updates.MODES[max(0, self.updateCheck.GetSelection())]

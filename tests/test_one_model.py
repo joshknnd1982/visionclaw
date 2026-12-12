@@ -202,13 +202,17 @@ assert task.answer == "The screen shows a game menu with four buttons.", task.an
 # --- Which models VisionClaw has and uses: plain code answers, from the settings and the disk ---
 
 
-def about(vision, coder, stored, loaded=False):
+def about(vision, coder, stored, loaded=False, checked=None):
 	chosen = {VISION: vision, CODER: coder}
-	stand = type("Catalog", (), {
+	parts = {
 		"selected": lambda self, role, preferred=None: chosen[role],
 		"paths": lambda self, entry: real.paths(entry),
 		"stored": lambda self: stored,
-	})()
+	}
+	if checked is not None:
+		# What the projector file's own head says it has a part for (catalog.Catalog.checkedInputs).
+		parts["checkedInputs"] = lambda self, entry: checked
+	stand = type("Catalog", (), parts)()
 	rt = runtime.ModelRuntime("engine", stand, lambda: {})
 	if loaded:
 		rt.engines[VISION] = type("Engine", (), {"running": True})()
@@ -221,9 +225,16 @@ nineStored = {"key": "qwen3.5-9b", "name": "Qwen3.5 9B Q4_K_M", "bytes": 6598688
 text = about(nine, nineForCode, [nineStored])
 assert text == (
 	"VisionClaw uses one model, Qwen3.5 9B Q4_K_M, for both jobs: looking at the screen and planning, and checking "
-	"and writing code. One model is stored on this computer: Qwen3.5 9B Q4_K_M, 6.1 GB. No model is loaded at the "
-	"moment. "
+	"and writing code. One model is stored on this computer: Qwen3.5 9B Q4_K_M, 6.1 GB. "
+	"Qwen3.5 9B Q4_K_M is multimodal: by its makers' own words it takes in text, pictures and video; a video is read as "
+	"pictures in a row. Its picture file was not found whole on this computer, so this was not checked here. VisionClaw "
+	"gives it text and pictures; video is not used yet. No model is loaded at the moment. "
 	"A model is loaded when it is needed."), text
+assert not TWO.search(text.replace("No model is", "")), text
+# Whether each chosen model is multimodal (the owner, 2026-12-12): its picture file on this computer is read; one model for
+# both jobs is said once; a model used for coding only reads text.
+text = about(nine, nineForCode, [nineStored], checked=(catalog.PICTURES,))
+assert "Its picture file on this computer was checked: it has a part for pictures." in text and text.count("multimodal") == 1, text
 assert not TWO.search(text.replace("No model is", "")), text
 assert "One model does both jobs and runs on the processor." in about(nine, nineForCode, [nineStored], loaded=True)
 otherStored = {"key": anotherCoder["dir"], "name": anotherCoder["name"], "bytes": 2 ** 30, "roles": ["coder"],

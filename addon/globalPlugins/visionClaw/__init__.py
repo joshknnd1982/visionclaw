@@ -185,6 +185,9 @@ confspec = {
 	# computer, for each request and without asking (claw/modelpick.py). The user's own choice is the default.
 	"modelPick": 'option("mine", "auto", default="mine")',
 	"reasoning": 'option("auto", "off", "low", "medium", "high", default="auto")',
+	# Gemma 4's own thinking (claw/llm.py, GEMMA_THINKING): as the reasoning setting says, never, or before every written
+	# answer, short or long. The owner, 2026-12-12: "let the user choose thinking modes from a combo box".
+	"gemmaThinking": 'option("follow", "off", "short", "long", default="follow")',
 	"oneAtATime": 'option("auto", "always", "never", default="auto")',
 	# The model for hard cases (claw/hardcase.py): "" any on the disk, "none" never, or a catalog id; and whether the user
 	# is asked before it is used. Both are chosen in the models window.
@@ -344,7 +347,7 @@ _PICKED = {}
 
 def _runtimeSettings():
 	c = conf()
-	found = {key: c[key] for key in ("backend", "visionModel", "coderModel", "sideBySide")}
+	found = {key: c[key] for key in ("backend", "visionModel", "coderModel", "sideBySide", "gemmaThinking")}
 	if c["modelPick"] == modelpick.AUTO and _PICKED.get(VISION):
 		found["visionModel"] = _PICKED[VISION]
 		found["coderModel"] = _PICKED.get(CODER) or found["coderModel"]
