@@ -98,10 +98,10 @@ What follows from the owner's words:
   largest model on the disk; a live script for the loop's own question on made-up windows, written before it is run;
   then real programs with the owner: Notepad, a settings dialog, a web form, a store app, a game.
 
-What happens to the list `NOT_YET` of `tests/test_precheck.py` (six tools left: add_fix, add_skill, create_addon,
-create_helper, name_control, ps_keep) is the owner's to decide. The loop does not call those tools yet; when U3 has it
-call them, each call is covered by the loop's own check before the step (the thing or the words must be the user's, or it
-is asked about), and the list can then end. Until he says so the rule in `CLAUDE.md` stands.
+What happens to the list `NOT_YET` of `tests/test_precheck.py` was the owner's to decide. Asked on 2026-12-12, after U1
+was released, he chose "Give each its check". The six tools left on it (add_fix, add_skill, create_addon, create_helper,
+name_control, ps_keep) each got their check the same day (`CLAUDE.md`, the rule "Checked before the step, too"), and the
+list is empty. When the loop calls such a tool as a step (U2, U3), the tool's own check still runs.
 
 ## Built in U1 (2026-12-12)
 

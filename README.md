@@ -1310,8 +1310,8 @@ Some windows, games and custom controls tell NVDA little or nothing. VisionClaw 
 
 - The overlay turns the window into a list you can move through and click. See The overlay.
 - Say "press the Start button". VisionClaw lists what is in the window from its picture and clicks the item. It asks first, unless you turned confirmations off.
-- An app helper gives a program a hotkey for one item. Say "give this program a hotkey that clicks Send". VisionClaw finds the item by its name each time, so the hotkey still works when the window moves. A helper is saved as plain data, not as code.
-- A name replaces a missing label. Say "call this button Play" to name an unlabelled button from then on.
+- An app helper gives a program a hotkey for one item. Say "give this program a hotkey that clicks Send". VisionClaw finds the item by its name each time, so the hotkey still works when the window moves. A helper is saved as plain data, not as code. The item and the key your request names are used, whatever the model wrote. If you name no key, VisionClaw chooses one that nothing else uses there, never the model, and the question and the answer tell you which. If your request names none of the listed items, VisionClaw asks first, whatever your settings say, in a question that begins "Your request does not name".
+- A name replaces a missing label. Say "call this button Play" to name an unlabelled button from then on. The name you say is used, whatever the model wrote. If you give no name, as in "name this button", VisionClaw keeps no name that a model wrote without looking. It names the object from its picture instead, as NVDA+Shift+Alt+B does, and says the name when it comes, with "probably" in front where that is not sure.
 - An add-on gives behaviour nothing else can. The coder model writes a small NVDA add-on for you. See Add-ons written by VisionClaw.
 
 ### The overlay
@@ -1563,6 +1563,8 @@ Say "fix all of it" or "fix number 2". Or say what you want in your own words:
 | A key that reads | "Make a key that reads the time" | One key reads a part of the page or window. |
 | A name for a control | "Name the focused button Share on this website" | A control without a name gets one. |
 | Being told of a change | "Tell me when the inbox count changes" | You hear a part's new text whenever it changes. |
+
+Before a fix asked for in words is made, VisionClaw checks what the model chose against your own words. The control your request names is the one that gets the fix, whatever the model wrote. The items to move between are read from your own words, and the name you give is the name used. Where the model chose a control, a kind of item or a name that your request does not say, the question before the fix is made begins with a sentence that says so, such as "Your request does not name Mute; the model chose it."
 
 For a name, VisionClaw uses what the page's own code says the control is. Where the code does not say, the model that sees looks at the control's picture. It names the control in one to three words that say what it does, never its colour or shape, and you are told that the name is a guess. "Play button" becomes Play, since NVDA says the kind itself.
 
@@ -2434,7 +2436,7 @@ When Windows security stops a script, VisionClaw says so and tries once more wit
 
 To hear the last run, say "what PowerShell did you run". It says when, what you asked, your answer and how it ended. Add "with the script" to hear the script itself, or ask for the list of all runs.
 
-To keep a script, say "keep that last PowerShell script and call it folder sizes". A kept script is checked and asked about again whenever it is used.
+To keep a script, say "keep that last PowerShell script and call it folder sizes". A kept script is checked and asked about again whenever it is used. The name you give is the name used. If you give none, as in "keep that script", VisionClaw names it after what the script was asked to do, never by a name the model wrote, and the question and the answer say so.
 
 Say "forget the PowerShell history" to delete the history of the last run. VisionClaw asks before it deletes the history of all runs.
 
@@ -2553,6 +2555,8 @@ Describe what the add-on should do. For example, say "write an add-on that beeps
 
 Each piece is one key command or one thing that happens by itself. VisionClaw writes the parts around the pieces itself: the key you named, the event, the kind of control ("a link", "a heading", "a checkbox"), the state and the program. A state such as "gets checked" speaks only when the box is now checked, not when it is unchecked. The model writes only the few lines inside one piece. Each piece is checked, corrected and reviewed on its own, and then the whole add-on is checked once more.
 
+To name the add-on, say "write an add-on called link beeper that beeps when a link gets the focus". If you give no name, the model names it, and the question before the add-on is turned on says that the model chose the name. A name the model chose never replaces an add-on VisionClaw wrote before: VisionClaw adds a number to it and says so. If you give the name of an add-on that exists, the new one takes its place, and the question says so first.
+
 VisionClaw also tells you what the add-on cannot do before you turn it on. An add-on for headings that get the focus works in a program and in focus mode, but in browse mode on a web page, moving to a heading does not move the focus.
 
 ### What an add-on can react to
@@ -2632,7 +2636,7 @@ The skills that come with VisionClaw cover how a blind person works with photos,
 | Turn one off | "turn off the game skill" |
 | Delete one of yours | "delete my recipes skill" |
 
-What a skill you make says to VisionClaw is your own words.
+What a skill you make says to VisionClaw is your own words. So are the words that start it. To name the skill, say "make a new skill called quiet mail: when I say check mail, read only the subjects". If you give no name, the skill is named by a name made of your own words, or by its first starting words. If your request does not say to make a skill and the model chose that all the same, VisionClaw asks first, whatever your settings say, in a question that begins "Your request does not say to make a skill".
 
 Before a skill is turned off, turned on or deleted, VisionClaw checks what the model chose against your own words. Where your words name a skill, that one is used, whatever the model chose, and what your words say to do with it is done. Where the model chose a skill your request does not name, VisionClaw asks first, whatever your settings say. The question begins "Your request does not name the skill", gives its name, and says that the model chose it. Where your request does not say whether to turn the skill off, turn it on or delete it, the question begins "Your request does not say to" and then what would be done. Answer No, leave it, and nothing is changed.
 

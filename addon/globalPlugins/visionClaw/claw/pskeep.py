@@ -65,6 +65,27 @@ def slug(name):
 	return _NAME.sub("-", str(name or "").lower()).strip("-")[:60]
 
 
+# Words of a request that say nothing about what a script does, for a name made from it.
+_NAME_SKIP = frozenset((
+	"the and with for from this that these those all any some please powershell script scripts command commands run "
+	"use using can you could would will show tell give get find make have has what which who how many much are "
+	"was were there here into onto out off not but its his her your our their them then than when where want need "
+	"visionclaw computer").split())
+NAME_WORDS = 4
+
+
+def nameFrom(asked, taken=()):
+	"""A name for a kept script, made by plain code from what the script was asked to do: its first telling words, as a
+	folder name that none of the kept scripts has. Nothing that looks like a secret goes into it."""
+	said = re.findall(r"[a-z0-9]+", scrub.clean(str(asked or "")).lower())
+	words = [word for word in said if len(word) > 2 and word not in _NAME_SKIP and word != "hidden"][:NAME_WORDS]
+	base = slug("-".join(words)) or "script"
+	name, number = base, 2
+	while name in taken:
+		name, number = f"{base}-{number}", number + 1
+	return name
+
+
 def _size(path):
 	"""The bytes of a file, or of everything in a folder."""
 	if os.path.isfile(path):

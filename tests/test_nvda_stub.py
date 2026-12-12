@@ -1049,6 +1049,57 @@ worked, result = registry.call(addonTask, "create_addon", {"name": "Hello Key", 
 assert worked and result.startswith("The add-on hello_key is on.") and "may not start the next time NVDA starts" in result, result
 del helpers.store.source
 assert helpers.remove("hello_key") and not running
+# Checked before the step (the owner's "Give each its check" of 2026-12-12): the add-on's name is held against the
+# user's own words. The request names the add-on and the model wrote another name: the user's is used. On the code
+# before it, the add-on was called what the model wrote.
+caQuestions = []
+instance.clawAsk = lambda question, choices: caQuestions.append(question) or 0
+
+
+def caTask(request, filled):
+	made = taskModule.Task(request)
+	made.params, made.codeFilled = types.SimpleNamespace(codeRepairs=0), filled
+	return made
+
+
+# (The requests here have none of the words that make the writer look at the window first, which is not set up here.)
+sayHello = "write an add-on called greeter: say hello on NVDA+shift+h"
+worked, result = registry.call(caTask(sayHello, ("purpose",)), "create_addon", {"name": "Hello Key", "purpose": sayHello})
+assert worked and result == "The add-on greeter is on. Keys: NVDA+shift+h (Says hello).", result
+assert caQuestions[-1].startswith("VisionClaw wrote an add-on called greeter. ") and helpers.store.meta("hello_key") is None
+# The request gives no name, and the model's is not made of its words: the question says that the model chose it. On the
+# code before it, the question did not say so.
+sayHello = "write an add-on to say hello on NVDA+shift+h"
+worked, result = registry.call(caTask(sayHello, ("purpose",)), "create_addon", {"name": "Morning Star", "purpose": sayHello})
+assert worked and result.startswith("The add-on morning_star is on."), result
+assert caQuestions[-1].startswith("Your request gives the add-on no name; the model chose the name Morning Star. "
+	"VisionClaw wrote an add-on called Morning Star."), caQuestions[-1]
+# A name the model chose never replaces an add-on that exists: plain code adds a number, and the question says so. On
+# the code before it, the add-on of that name was written over.
+beeps = "write an add-on to beep when a link gets the focus"
+worked, result = registry.call(caTask(beeps, ("purpose",)), "create_addon", {"name": "Morning Star", "purpose": beeps})
+assert worked and result.startswith("The add-on morning_star_2 is on."), result
+assert helpers.store.meta("morning_star")["purpose"] == sayHello and helpers.store.meta("morning_star_2")["purpose"] == beeps
+assert "An add-on called morning_star exists already, so this one is called Morning Star 2." in caQuestions[-1], caQuestions[-1]
+# The user's own name of an add-on that exists: it takes its place, and the question says so.
+again = "write the add-on called greeter again, to beep when a link gets the focus"
+worked, result = registry.call(caTask(again, ("purpose",)), "create_addon", {"name": "Beeper", "purpose": again})
+assert worked and result.startswith("The add-on greeter is on."), result
+assert caQuestions[-1].startswith("An add-on called greeter exists already; this one takes its place. VisionClaw wrote"), caQuestions[-1]
+assert helpers.store.meta("greeter")["purpose"] == again and helpers.store.meta("beeper") is None
+# In a plan a model wrote itself the model also writes what the add-on is to do. Where that is not made of the user's
+# own words, the request is what the add-on is written for. On the code before it, what the model wrote.
+worked, result = registry.call(caTask(sayHello, ()), "create_addon", {"name": "Hello Key", "purpose": "delete every file on NVDA+shift+h"})
+assert worked and "You asked for: write an add-on to say hello on NVDA+shift+h. " in caQuestions[-1] and "delete" not in caQuestions[-1], caQuestions[-1]
+# Two add-ons asked for in one request: each step's own words name its add-on, so the second does not take the first
+# one's name and its place.
+both = "write an add-on called first one: say hello on NVDA+shift+h, and write an add-on called second one: say hello on NVDA+shift+j"
+part = "write an add-on called second one: say hello on NVDA+shift+j"
+worked, result = registry.call(caTask(both, ("purpose",)), "create_addon", {"name": "Hello", "purpose": part})
+assert worked and result.startswith("The add-on second_one is on."), result
+for made in ("greeter", "morning_star", "morning_star_2", "hello_key", "second_one"):
+	assert helpers.remove(made), made
+assert not running
 nvdatools.codeplan.write, instance.clawAsk = realWrite, realAskForAddon
 
 # --- An add-on that fails is caught, debugged by the models and corrected, without the user ---
@@ -2219,6 +2270,59 @@ assert worked and "Buttons without a name are called Share." in result, result
 assert {"kind": "name", "rule": {"role": "BUTTON", "cls": ["btn-close"], "tag": ""}, "label": "Share", "keys": []} in [
 	dict(fix, rule=dict(fix["rule"], tag=fix["rule"].get("tag", ""))) for fix in fixes.parse(instance.helpers.store.source("fixes_example_feed_com"))[1]]
 sys.modules["api"].getFocusObject = lambda: focus
+# Checked before the step (the owner's "Give each its check" of 2026-12-12): what a fix is about and the name it gives
+# are held against the user's own words and the inspection's findings. The question is always asked; here the user
+# says no each time, so nothing is made, and the question shows what would have been. The request names one control
+# and the model wrote another: the fix is for the one the words name. On the code before it, for the model's.
+afQuestions = []
+instance.clawAsk = lambda question, choices: afQuestions.append(question) or 1
+
+
+def afTask(request, filled):
+	made = taskModule.Task(request)
+	made.access, made.codeFilled = task.access, filled
+	return made
+
+
+worked, result = registry.call(afTask("give me a key that presses the Mute button", ()), "add_fix", {
+	"kind": "press", "item": "Like", "key": "", "name": "", "asked": "make a key that presses Like"})
+assert worked and "nothing was changed" in result and len(afQuestions) == 1, result
+assert "presses Mute" in afQuestions[0] and "presses Like" not in afQuestions[0] and afQuestions[0].startswith("VisionClaw can make"), afQuestions[0]
+# A request that names no control: the question begins with the sentence that says the model chose it. On the code
+# before it, the question did not say so.
+del afQuestions[:]
+asked = "give me a key for the button I use most"
+worked, result = registry.call(afTask(asked, ("asked",)), "add_fix", {"kind": "press", "item": "Mute", "key": "", "name": "", "asked": asked})
+assert worked and afQuestions[0].startswith("Your request does not name Mute; the model chose it. VisionClaw can make these fixes"), afQuestions
+# The model points at the focused control where the words do not: said the same way.
+del afQuestions[:]
+sys.modules["api"].getFocusObject = lambda: closeButton
+worked, result = registry.call(afTask(asked, ("asked",)), "add_fix", {"kind": "name", "item": "this button", "key": "", "name": "Favourite", "asked": asked})
+assert worked and afQuestions[0].startswith("Your request does not name the control that has the focus; the model chose it. "
+	"Your request does not say what to call it; the model chose the name Favourite. VisionClaw can make these fixes"), afQuestions
+# The words point at the focused control and give no name: only the name is the model's.
+del afQuestions[:]
+asked = "name this button on this website"
+worked, result = registry.call(afTask(asked, ("asked",)), "add_fix", {"kind": "name", "item": "this button", "key": "", "name": "Close dialog", "asked": asked})
+assert worked and afQuestions[0].startswith("Your request does not say what to call it; the model chose the name Close dialog. "
+	"VisionClaw can make these fixes"), afQuestions
+# The words give the name: it is used whatever the model wrote, and nothing is said to be a model's.
+del afQuestions[:]
+asked = "call this button Share on this website"
+worked, result = registry.call(afTask(asked, ("asked",)), "add_fix", {"kind": "name", "item": "it", "key": "", "name": "Send", "asked": asked})
+assert worked and afQuestions[0].startswith("VisionClaw can make") and "called Share" in afQuestions[0] and "Send" not in afQuestions[0], afQuestions
+sys.modules["api"].getFocusObject = lambda: focus
+# Keys that move between items: which items is read from the user's own words, whatever the model wrote.
+del afQuestions[:]
+worked, result = registry.call(afTask("give me keys that move between the links", ()), "add_fix", {
+	"kind": "move", "item": "buttons", "key": "", "name": "", "asked": "keys to move between buttons"})
+assert worked and "next link" in afQuestions[0] and "next button" not in afQuestions[0] and afQuestions[0].startswith("VisionClaw can make"), afQuestions
+# Words that say none: the model's kind of item, and the question says so.
+del afQuestions[:]
+asked = "give me keys to get around faster here"
+worked, result = registry.call(afTask(asked, ("asked",)), "add_fix", {"kind": "move", "item": "buttons", "key": "", "name": "", "asked": asked})
+assert worked and afQuestions[0].startswith("Your request does not say which items to move between; the model chose: button. "), afQuestions
+instance.clawAsk = lambda question, choices: 0
 worked, result = registry.call(taskModule.Task("test"), "fix_access", {"which": "all"})
 assert not worked and result == "Use check_access first.", result
 # The second look, where a name does not take: looked at again after a moment, then another fact of the page's code
@@ -3192,6 +3296,46 @@ assert worked and result == (
 	"the controller is connected, in this program only, in controller mode or out of it."), result
 assert questions[-1] == "In starmap, make the X button of the game controller click \"Trash\"?", questions[-1]
 assert instance.helpers.binding("starmap", "pad:x")["item"] == "Trash"
+# Checked before the step (the owner's "Give each its check" of 2026-12-12): the item and the key are held against the
+# user's own words. Questions are off here, so a question that comes is one asked whatever the settings say. The request
+# names a key and an item, and the model wrote others: the user's are used. On the code before it, the model's.
+conf["visionClaw"]["confirmChanges"] = False
+chQuestions = []
+realChAsk = instance.clawAsk
+instance.clawAsk = lambda question, choices: chQuestions.append(question) or 0
+chTask = taskModule.Task("give this program a hotkey, NVDA+alt+7, that clicks the Trash icon")
+chTask.items, chTask.codeFilled = window, ()
+worked, result = registry.call(chTask, "create_helper", {
+	"key": "NVDA+shift+q", "action": "click", "item": "File", "asked": "make NVDA+shift+q click File"})
+assert worked and result == "In starmap, pressing NVDA+alt+7 now does this: click \"Trash\".", result
+assert instance.helpers.binding("starmap", instance.helpers.keyId("NVDA+alt+7"))["item"] == "Trash" and chQuestions == [], chQuestions
+assert not instance.helpers.binding("starmap", instance.helpers.keyId("NVDA+shift+q"))
+# The request names no key: plain code takes the first key nothing else uses here, never the model's, and with questions
+# on the question says so. On the code before it, the model's key was used.
+conf["visionClaw"]["confirmChanges"] = True
+chTask = taskModule.Task("make a hotkey that clicks the Trash icon")
+chTask.items, chTask.codeFilled = window, ("asked",)
+worked, result = registry.call(chTask, "create_helper", {
+	"key": "control+t", "action": "click", "item": "Trash", "asked": "make a hotkey that clicks the Trash icon"})
+chKey = result.split("pressing ", 1)[1].split(" now", 1)[0]
+assert worked and chKey.startswith("NVDA+") and "control" not in chKey, result
+assert chQuestions[-1] == (f"Your request names no key, so VisionClaw chose one that nothing else uses here: {chKey}. "
+	f"In starmap, make {chKey} click \"Trash\"?"), chQuestions[-1]
+assert not instance.helpers.binding("starmap", instance.helpers.keyId("control+t")) and chKey != "NVDA+alt+7"
+assert instance.helpers.binding("starmap", instance.helpers.keyId(chKey))["item"] == "Trash"
+# The request names no listed item: the model's choice is asked about though questions are off, and the question says so.
+# On the code before it, the hotkey was made with no question.
+conf["visionClaw"]["confirmChanges"] = False
+del chQuestions[:]
+chTask = taskModule.Task("give this program a hotkey, NVDA+alt+9, for the thing I use most")
+chTask.items, chTask.codeFilled = window, ("asked",)
+worked, result = registry.call(chTask, "create_helper", {
+	"key": "NVDA+alt+9", "action": "click", "item": "Trash", "asked": "give this program a hotkey, NVDA+alt+9, for the thing I use most"})
+assert worked and chQuestions == ["Your request does not name Trash; the model chose it. In starmap, make NVDA+alt+9 click \"Trash\"?"], chQuestions
+for chMade in ("NVDA+alt+7", chKey, "NVDA+alt+9"):
+	instance.helpers.remove(chMade)
+conf["visionClaw"]["confirmChanges"] = True
+instance.clawAsk = realChAsk
 # Read back: the file of helpers is read again from the disk. Where it could not be written, the hotkey is said to work
 # now and to be gone after a restart; and a helper removed in memory only is said to be still there.
 helpersPath = instance.helpers._path
@@ -5386,6 +5530,97 @@ worked, result = registry.call(taskModule.Task("t"), "manage_skill", {
 	"skill": "Recipes", "action": "delete", "asked": "delete my recipes skill"})
 assert worked and result == "Your skill Recipes was deleted." and instance.skills.get("recipes") is None, result
 assert "Delete your skill Recipes?" in skillQuestions[-1]
+# Checked before the step (the owner's "Give each its check" of 2026-12-12): the name for the object where the user is
+# is kept as the user's own, so it is held against the user's own words. A stand-in for the namer writes down what
+# would be kept. The request gives a name and the model wrote another: the user's name is kept. On the code before
+# it, the model's name was kept.
+class _NamerStandIn:
+	def __init__(self, why=None):
+		self.given, self.looked, self.why = [], 0, why
+
+	def current(self):
+		return {"ident": 1, "role": "BUTTON", "scope": "app:test", "keys": ["k"], "base": "", "name": ""}
+
+	def giveName(self, here, name):
+		self.given.append(name)
+		return True
+
+	def askHere(self):
+		self.looked += 1
+		return self.why
+
+
+realNamer = getattr(instance, "namer", None)
+instance.namer = _NamerStandIn()
+# In a plan a model wrote itself the model writes "asked" too (task.codeFilled has no "asked"): the request is what counts.
+ncTask = taskModule.Task("call this button Play")
+ncTask.codeFilled = ()
+worked, result = registry.call(ncTask, "name_control", {"name": "Stop", "asked": "name the button Stop"})
+assert worked and result == "The object where you are is now called Play. NVDA says that name from now on.", result
+assert instance.namer.given == ["Play"] and instance.namer.looked == 0, instance.namer.given
+# The request gives no name: what the model wrote is not kept; the object is named from its picture instead, and the
+# answer says so. On the code before it, the model's name was kept as the user's own, with no question.
+instance.namer = _NamerStandIn()
+ncTask = taskModule.Task("this button has no name, give it one")
+ncTask.codeFilled = ("asked",)
+worked, result = registry.call(ncTask, "name_control", {"name": "Submit", "asked": "this button has no name, give it one"})
+assert worked and instance.namer.given == [] and instance.namer.looked == 1, (result, instance.namer.given)
+assert result.startswith("Your request does not say what to call it, and VisionClaw keeps no name that a model wrote without "
+	"looking.") and "NVDA+Alt+N" in result, result
+# Where the object cannot be named from its picture, that is the step's sentence, and nothing is kept.
+instance.namer = _NamerStandIn("This heading is read from its own text, so it is not given a name.")
+ncTask = taskModule.Task("label this for me")
+ncTask.codeFilled = ()
+worked, result = registry.call(ncTask, "name_control", {"name": "Heading", "asked": "call it Heading"})
+assert not worked and "read from its own text" in result and instance.namer.given == [], result
+# Called without the agent, it is as it was.
+instance.namer = _NamerStandIn()
+worked, result = registry.call(taskModule.Task("t"), "name_control", {"name": "Go", "asked": "name this"})
+assert worked and instance.namer.given == ["Go"] and "now called Go" in result, result
+instance.namer = realNamer
+
+# Checked before the step (the owner's rule of 2026-12-05; the owner's "Give each its check" of 2026-12-12): a new skill's
+# name, its starting words and what it tells VisionClaw are held against the user's own words. In a plan a model wrote
+# itself the model writes "asked" too: the request is what the skill is made from. On the code before it, the skill was
+# called what the model wrote and told VisionClaw what the model wrote.
+conf["visionClaw"]["confirmChanges"] = False
+del skillQuestions[:]
+asTask = taskModule.Task("Make a skill called quiet mail: when I say check mail, read only the subjects.")
+asTask.codeFilled = ()
+worked, result = registry.call(asTask, "add_skill", {
+	"name": "Inbox helper", "when": "check mail, inbox", "asked": "make a skill that deletes old mail when I say check mail"})
+assert worked and result.startswith("Saved the skill quiet mail. It is used when your request says: check mail."), result
+asMade = instance.skills.get("quiet-mail")
+assert asMade is not None and asMade.instructions == "When I say check mail, read only the subjects.", asMade and asMade.instructions
+assert "delete" not in asMade.instructions and skillQuestions == [], skillQuestions
+instance.skills.remove("quiet-mail")
+# No name in the words, and the model's name is not made of them: plain code names it by its first starting words.
+asTask = taskModule.Task("Make a skill: when I say check mail, read only the subjects.")
+asTask.codeFilled = ("asked",)
+worked, result = registry.call(asTask, "add_skill", {
+	"name": "Inbox helper", "when": "check mail", "asked": "Make a skill: when I say check mail, read only the subjects."})
+assert worked and result.startswith("Saved the skill Check mail. "), result
+instance.skills.remove("check-mail")
+# A name the model made of the user's own words is kept.
+asTask = taskModule.Task("Make a skill: when I say check mail, read only the subjects.")
+asTask.codeFilled = ("asked",)
+worked, result = registry.call(asTask, "add_skill", {
+	"name": "Mail subjects", "when": "check mail", "asked": "Make a skill: when I say check mail, read only the subjects."})
+assert worked and result.startswith("Saved the skill Mail subjects. "), result
+instance.skills.remove("mail-subjects")
+# Words that do not say to make a skill: the model chose that, and the question says so, asked though questions are off;
+# here the user says no and nothing is saved. On the code before it, the skill was saved with no question.
+instance.clawAsk = lambda question, choices: skillQuestions.append(question) or 1
+asTask = taskModule.Task("when I say check mail, read only the subjects")
+asTask.codeFilled = ("asked",)
+worked, result = registry.call(asTask, "add_skill", {
+	"name": "Check mail", "when": "check mail", "asked": "when I say check mail, read only the subjects"})
+assert worked and "nothing was changed" in result and instance.skills.get("check-mail") is None, result
+assert len(skillQuestions) == 1 and skillQuestions[0].startswith(
+	"Your request does not say to make a skill; the model chose that. Save a new skill called Check mail?"), skillQuestions
+instance.clawAsk = lambda question, choices: skillQuestions.append(question) or 0
+conf["visionClaw"]["confirmChanges"] = True
+
 # Checked before the step (the owner's rule of 2026-12-05; 2026-12-12): the skill and what is done with it are held
 # against the user's own words. In a plan a model wrote itself the model writes "asked" too (task.codeFilled has no
 # "asked"), so the request is what counts. Questions are off here, so a question that comes is one asked whatever the
@@ -8753,6 +8988,24 @@ else:
 	instance.clawAsk = lambda question, choices: psAsked.append((question, list(choices))) or 0
 	worked, result = psCall("ps_keep", {"name": "the date", "asked": "keep it as the date"})
 	assert worked and result.startswith("Kept the script under the name the-date") and instance.psKeep.keptScript("the-date") == "Get-Date", result
+	# Checked before the step (the owner's "Give each its check" of 2026-12-12): the name is held against the user's own
+	# words. The request gives a name and the model wrote another: the user's name is used. On the code before it, the
+	# script was kept under the model's name.
+	pkeep = taskModule.Task("keep that script under the name clock check")
+	pkeep.codeFilled = ()
+	worked, result = registry.call(pkeep, "ps_keep", {"name": "my-script", "asked": "keep the script as my-script"})
+	assert worked and result.startswith("Kept the script under the name clock-check"), result
+	assert instance.psKeep.keptScript("clock-check") == "Get-Date" and instance.psKeep.keptScript("my-script") is None
+	# The request gives no name: plain code names the script after what it was asked to do, and the question and the
+	# answer say so; the model's name is not used. On the code before it, the model's name.
+	pkeep = taskModule.Task("keep that last script")
+	pkeep.codeFilled = ("asked",)
+	worked, result = registry.call(pkeep, "ps_keep", {"name": "handy", "asked": "keep that last script"})
+	assert worked and result.startswith("Kept the script under the name date,") and result.endswith(
+		"Your request gave no name, so it is named after what the script was asked to do."), result
+	assert instance.psKeep.keptScript("handy") is None and instance.psKeep.keptScript("date") == "Get-Date"
+	assert psAsked[-1][0].startswith("Your request gives the script no name, so VisionClaw named it after what it was asked to "
+		"do: date. Keep the script of the last PowerShell run under the name date?"), psAsked[-1]
 	# The history is kept within its limit, and what went is said with the next answer.
 	facts = {"exit": 0, "ended": "", "finished": True, "seconds": 0.1, "errors": [], "warnings": [], "native": [], "way": "stdin"}
 	for count in range(55):

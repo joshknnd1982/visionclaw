@@ -17,7 +17,7 @@ import re
 import addonHandler
 import wx
 
-from .claw import debuglog, planner, scope, skills as skillsModule
+from .claw import debuglog, planner, scope, skills as skillsModule, verify
 from .claw.memory import wordList
 from .claw.tools import FILE, VERBATIM, WORDS, ToolError
 
@@ -105,6 +105,12 @@ _TURN_ON = re.compile(r"\b(turn on|switch on|enable|start using|use again)\b", r
 _TURN_OFF = re.compile(r"\b(turn off|switch off|disable|stop using|pause)\b", re.IGNORECASE)
 # The words that say to delete a skill. A bare "remove" or "forget" is one too: the recipe is started by them.
 _DELETE = re.compile(r"\b(delete|remove|forget|erase|get rid of)\b", re.IGNORECASE)
+
+
+# The words that say to make a skill.
+_MAKES = re.compile(
+	r"\b(?:make|making|create|add|write|teach|save|set\s+up|new)\b[^.;!?]*?\bskills?\b|"
+	r"\bskills?\b[^.;!?]*?\b(?:make|create|add|write|teach|save)\b", re.IGNORECASE)
 
 
 def actionOf(asked):
@@ -198,7 +204,37 @@ def register(plugin, add, text, onMain, confirm, mustAgree=None, userWords=None)
 			found = best if most[1] or most[0] else None
 		return found or lib.find(said)
 
+	def skillMade(task, name, asked):
+		"""Checked before the step (the owner's rule of 2026-12-05): the name and the starting words of a new skill are
+		fields a model fills in, and in a plan a model wrote itself so is "asked", which is what the skill tells
+		VisionClaw. Gives (the name, the user's own words, a sentence for the question or ""). Nothing says which fields
+		code filled in (a tool called without the agent): as before. The user's own words are the step's where code
+		filled them in, else the request; what the skill tells VisionClaw and the words that start it are taken from
+		them alone. The name the words give ("a skill called ...") is used whatever the model wrote; a name the model
+		wrote is kept only where it is made of the user's own words; else plain code names the skill by its first
+		starting words, which the user said. Where the words do not say to make a skill, the model chose that: the
+		sentence says so, for a question that is asked whatever the settings say. Never refused."""
+		if getattr(task, "codeFilled", None) is None or userWords is None:
+			return name, asked, ""
+		words = userWords(task, asked)
+		given = verify.nameGiven(words, name, verify.SKILL_NOUNS)
+		if given:
+			if " ".join(str(name or "").split()).lower() != given.lower():
+				debuglog.log("verify", f"The user's words call the skill {given!r}; the model wrote {name!r}. The user's name is used.")
+			name = given
+		elif name and not verify.ownWording(words, name):
+			debuglog.log("verify", f"The name {name!r} is not made of the user's own words: the skill is named by its first starting words.")
+			name = ""
+		note = ""
+		if not _MAKES.search(words or ""):
+			debuglog.log("verify", "The user's own words do not say to make a skill: asked about, whatever the settings say.")
+			# Translators: Said at the start of the question before VisionClaw keeps a new skill where the user's request does not say to make one.
+			note = _("Your request does not say to make a skill; the model chose that.")
+		return name, words, note
+
 	def addSkill(task, name, when, asked):
+		# Before the step: the name, the starting words and what the skill says are held against the user's own words.
+		name, asked, note = skillMade(task, name, asked)
 		instructions = ownWords(asked)
 		phrases = keptPhrases(when, asked)
 		if not phrases:
@@ -220,11 +256,15 @@ def register(plugin, add, text, onMain, confirm, mustAgree=None, userWords=None)
 		applies = where.text()
 		# Translators: Asked before VisionClaw keeps a new skill. {name} is its name, {words} the words that start
 		# it, {where} says where it applies, {instructions} what it tells VisionClaw, in the user's own words.
-		confirm(_(
+		question = _(
 			"Save a new skill called {name}? It is used when your request says: {words}. {where} It tells VisionClaw: "
 			"{instructions}").format(
 				name=skill.name, words="; ".join(skill.when), instructions=skill.instructions,
-				where=("It is used only there: " + applies) if applies else "It is used everywhere."))
+				where=("It is used only there: " + applies) if applies else "It is used everywhere.")
+		if note:
+			mustAgree(f"{note} {question}")
+		else:
+			confirm(question)
 		try:
 			saved = library().save(skill)
 		except (skillsModule.SkillError, OSError) as e:
@@ -241,7 +281,9 @@ def register(plugin, add, text, onMain, confirm, mustAgree=None, userWords=None)
 			"when": text(
 				"the words of the user's request that should start the skill, separated by commas", maxLength=200),
 			"asked": text("what the user asked for, in their own words", maxLength=1000, auto=True),
-		}, changes=True, title="Making the skill", tell=VERBATIM, readback=FILE)
+		# Before the step: the name, the starting words and what the skill tells VisionClaw are held against the user's
+		# own words (skillMade, keptPhrases).
+		}, changes=True, title="Making the skill", tell=VERBATIM, readback=FILE, precheck=WORDS)
 
 	def listSkills(task, asked):
 		lib = library()

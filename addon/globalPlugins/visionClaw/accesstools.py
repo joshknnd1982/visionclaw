@@ -30,14 +30,14 @@ import inputCore
 from .vclog import log
 
 from . import controlkeys, deepquery, fixruntime, hardtools, mousetools, nvdainfo, ocr
-from .claw import accessnotes, hardcase
+from .claw import accessnotes, debuglog, hardcase
 from .claw import addons as addonsModule
 from .claw import audit, direct, dragcontrol, fixes, helpfiles, lookup, match, microaddons, pointer, policy, prompts, scrolling
 from .claw import verify, web, working
 from .claw.catalog import CODER, VISION
 from .claw.fixmatch import hostOf, labelOf, matches, nodeFromObject, plainText
 from .claw.llm import LLM, MEDIUM, LLMError, uncut
-from .claw.tools import FILE, VERBATIM, ToolError
+from .claw.tools import FILE, VERBATIM, WORDS, ToolError
 from .engine import prepareImage
 from .nvdatools import UserSaidNo, _safe, onMain
 
@@ -821,11 +821,12 @@ def nameByLooking(plugin, task, inspection, group):
 	return names[0]
 
 
-def install(plugin, task, inspection, new, notes=(), drop=()):
+def install(plugin, task, inspection, new, notes=(), drop=(), lead=""):
 	"""Add fixes to the add-on of a website or program, after the user has agreed, and turn it on.
 	Returns the sentence that says what was made; what was made is kept as inspection.made, for the second look
 	(afterFix). drop: fixes already in the add-on that the new ones take the place of (a name that did not take with
-	one fact of the code, given with another)."""
+	one fact of the code, given with another). lead: sentences the question begins with, such as that a model chose
+	what the fix is about."""
 	scope = inspection.scope
 	if not (scope.get("site") or scope.get("app")):
 		raise ToolError("Fixes belong to one website or one program, and this place is neither.")
@@ -865,6 +866,8 @@ def install(plugin, task, inspection, new, notes=(), drop=()):
 	question = _(
 		"VisionClaw can make these fixes for {where}, as an add-on that stays until you have it removed. {facts} "
 	).format(where=where, facts=facts)
+	if lead:
+		question = f"{lead} {question}"
 	if old:
 		# Translators: Added to the question when fixes for this website or program exist already.
 		question += _("They join the {count} fixes already made for it. ").format(count=len(old))
@@ -1212,9 +1215,24 @@ def addonSections():
 	return found
 
 
-def register(plugin, add, text, registry=None):
+def namedLabels(words, nodes):
+	"""The controls of an inspection that the user's own words name: their labels, each once, where the label without
+	the word for its kind stands in the words as whole words. Of two that overlap, the longer."""
+	said = f" {plainText(words)} "
+	found = []
+	labels = list(dict.fromkeys(labelOf(node) for node in nodes if labelOf(node)))
+	for label in sorted(labels, key=lambda one: -len(plainText(one))):
+		plain = audit._nameWords(label)
+		if len(plain) >= 2 and f" {plain} " in said and not any(f" {plain} " in f" {audit._nameWords(other)} " for other in found):
+			found.append(label)
+	return found
+
+
+def register(plugin, add, text, registry=None, userWords=None, nameIn=None):
 	"""Add the tools to the registry. add and text are the helpers of nvdatools.build; registry is where the
-	tools are kept, so that one tool can hand a question on to another."""
+	tools are kept, so that one tool can hand a question on to another. userWords(task, asked) gives the user's own
+	words for a step and nameIn(task, asked, wrote, nouns, pointed) the name they give to a thing (nvdatools.ownWords,
+	nameIn), for the check before a fix is made."""
 	_help["dir"] = getattr(plugin, "helpDir", "") or ""
 	plugin.knowledge.addSource("addons", addonSections)
 
@@ -1313,16 +1331,50 @@ def register(plugin, add, text, registry=None):
 		nodes = found.nodes
 		name = " ".join(str(name or "").split())
 		notes = []
+		# Checked before the step (the owner's rule of 2026-12-05; his "Give each its check" of 2026-12-12): what the fix
+		# is about and the name it gives are fields a model fills in, so they are held against the user's own words and
+		# the inspection's findings. Where the agent ran (task.codeFilled says which fields code filled in): the words
+		# are the step's where code filled them in, else the request. The one control of the inspection the words name
+		# is used whatever the model wrote; the focused control only where the words point at it; the kind of item to
+		# move between is read from the words themselves; the name is the one the words give. What the words do not
+		# say is the model's choice, and the question, which is always asked, begins with the sentence that says so.
+		# Never refused. Called without the agent, it is as it was.
+		ran = getattr(task, "codeFilled", None) is not None and userWords is not None
+		words = userWords(task, asked) if ran else (asked or "")
+		lead = []
 		if kind == "move":
-			try:
-				rule, label = audit.groupRule(item, found.report, nodes)
-			except ValueError as e:
-				raise ToolError(str(e))
-			said = install(plugin, task, found, [{"kind": fixes.JUMP, "rule": rule, "label": label, "keys": []}], notes)
+			rule = None
+			if ran:
+				try:
+					rule, label = audit.groupRule(words, found.report, nodes)
+				except ValueError:
+					rule = None
+			if rule is None:
+				try:
+					rule, label = audit.groupRule(item, found.report, nodes)
+				except ValueError as e:
+					raise ToolError(str(e))
+				if ran:
+					debuglog.log("verify", f"The user's own words do not say which items to move between; the model wrote {item!r}.")
+					# Translators: Said at the start of the question before keys that move between items are made, where the user's request does not say which items. {label} is one such item.
+					lead.append(_("Your request does not say which items to move between; the model chose: {label}.").format(label=label))
+			said = install(plugin, task, found, [{"kind": fixes.JUMP, "rule": rule, "label": label, "keys": []}], notes,
+				lead=" ".join(lead))
 			return " ".join(part for part in (said, afterFix(plugin, task, found)) if part)
 		# The user's own words decide whether the focused control is meant, whatever a model wrote as the item.
+		pointed = bool(_FOCUSED.search(words) or _THIS.search(item))
+		byModel = False
+		if ran:
+			named = namedLabels(words, nodes)
+			if len(named) == 1 and not _FOCUSED.search(words):
+				if plainText(named[0]) != plainText(item):
+					debuglog.log("verify", f"The user's words name {named[0]!r}; the model wrote {item!r}. The one the words name is used.")
+				item, pointed = named[0], False
+			else:
+				here = bool(_FOCUSED.search(words) or _THIS.search(words))
+				byModel = not here and not verify.ownWording(words, item)
 		node = None
-		if _FOCUSED.search(asked or "") or _THIS.search(item):
+		if pointed:
 			if kind == "name" or not audit.findByName(item, nodes):
 				node = onMain(_focusedNode, found)
 		if node is None:
@@ -1333,6 +1385,25 @@ def register(plugin, add, text, registry=None):
 				f"Nothing called \"{item}\" was found here. Give the control's own name, or move to it first and call "
 				"it the focused control. Controls here: " + uncut(", ".join(names[:25]) or "none with a name"))
 		shown = labelOf(node)
+		if byModel:
+			debuglog.log("verify", f"The user's own words do not name {shown or 'the focused control'}: the question says that the model chose it.")
+			# Translators: Said at the start of the question before a fix is made for a control that the user's request does not name. {name} is the control.
+			lead.append(_("Your request does not name {name}; the model chose it.").format(
+				# Translators: What a control without a name is called in a question about a fix for it.
+				name=shown or _("the control that has the focus")))
+		if ran and nameIn is not None:
+			given = nameIn(task, asked, name, verify.CONTROL_NOUNS, True)
+			if given:
+				if plainText(given) != plainText(name):
+					debuglog.log("verify", f"The user's words give the name {given!r}; the model wrote {name!r}. The user's name is used.")
+				name = given
+			elif kind == "name" and name and plainText(name) != plainText(shown):
+				debuglog.log("verify", f"The user's own words give no name; the question says that the model chose {name!r}.")
+				# Translators: Said at the start of the question before a control is given a name that the user's request does not give. {name} is the name.
+				lead.append(_("Your request does not say what to call it; the model chose the name {name}.").format(name=name))
+			elif kind != "name" and name and not verify.ownWording(words, name):
+				# What a key or a watched part is called is plain code's where the words give no name.
+				name = ""
 		if kind == "press" and shown:
 			rule = audit.pressRule(node)
 		else:
@@ -1360,7 +1431,8 @@ def register(plugin, add, text, registry=None):
 				notes.append(f"{wanted} already does something else in NVDA here, so another key was chosen.")
 			else:
 				keys = [wanted]
-		said = install(plugin, task, found, [{"kind": _KIND_OF[kind], "rule": rule, "label": uncut(label), "keys": keys}], notes)
+		said = install(plugin, task, found, [{"kind": _KIND_OF[kind], "rule": rule, "label": uncut(label), "keys": keys}], notes,
+			lead=" ".join(lead))
 		return " ".join(part for part in (said, afterFix(plugin, task, found)) if part)
 
 	add("add_fix",
@@ -1373,7 +1445,9 @@ def register(plugin, add, text, registry=None):
 			"key": text("the hotkey the user named, or empty to have a free one chosen", maxLength=30, auto=fixes.keyIn),
 			"name": text("for the kind name: the new name. Otherwise empty", maxLength=60),
 			"asked": text("what the user asked for, in their own words", maxLength=300, auto=True),
-		}, changes=True, before="check_access", title="Making the fix", readback=FILE)
+		# Before the step: the control, the kind of item and the name are held against the user's own words and what the
+		# inspection found (addFix); the question is always asked and says what a model chose.
+		}, changes=True, before="check_access", title="Making the fix", readback=FILE, precheck=WORDS)
 
 	def coach(task, asked):
 		state, folder, progress, languages = onMain(coachNow)

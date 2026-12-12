@@ -603,6 +603,14 @@ class Flow:
 				"Close any program that has it open, and say it again.")
 		return f"Deleted the history of the last PowerShell run, from {facts['when']}."
 
+	def nameForLast(self):
+		"""A name for the script of the newest run, made by plain code from what that run was asked to do (pskeep.nameFrom),
+		free among the kept scripts; "" where no script was run."""
+		runs = self.keep.runs()
+		if not runs:
+			return ""
+		return pskeep.nameFrom(self.keep.facts(runs[0][0]).get("asked", ""), self.keep.kept())
+
 	def keepLast(self, name, confirm):
 		"""Keep the script of the newest run under a name the user gave."""
 		runs = self.keep.runs()

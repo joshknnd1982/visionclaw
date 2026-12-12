@@ -597,6 +597,108 @@ NOT_FOCUS_MODE = ("Nothing was typed: the {field} could not be put into focus mo
 	"mode, where letters would move NVDA's reading position. Press Enter on the field or NVDA+Space, then ask again.")
 
 
+# --- A name the user's own words give ---
+
+# What a name is given to, as the tool that asks says it: the nouns the user's words may use for it.
+SKILL_NOUNS = ("skill",)
+ADDON_NOUNS = ("add-on", "add on", "addon", "plugin", "plug-in")
+SCRIPT_NOUNS = ("script",)
+CONTROL_NOUNS = ("button", "control", "icon", "object", "field", "link", "check box", "checkbox", "item", "picture",
+	"image", "graphic", "tab", "slider", "box", "thing", "one")
+
+# The most words a name read by plain code may have; a longer stretch is not a name plain code is sure of.
+NAME_WORDS = 6
+_NAME_END = re.compile(r"[.;:!?,\n]")
+# Where a name written without quotes ends: the words that begin what follows it.
+_NAME_TAIL = re.compile(
+	r"\s+(?:that|which|who|so|when|whenever|if|because|and|then|but|please|from\s+now|instead|again|now|here|only|"
+	r"for\s+me|(?:in|for|on|at)\s+(?:this|that|every|all|the|any|my))\b.*$", re.I)
+_QUOTED_NAME = re.compile(r"^[\"'‘“`]\s*([^\"'’”`]{1,60}?)\s*[\"'’”`]")
+# What follows a naming word and is no name: the thing itself, or words that only ask for a name.
+_NO_NAME = re.compile(
+	r"^(?:(?:it|this|that|them)(?:\s+(?:is|was|were|stands)\b.*)?|something|anything|one|out|up|off|back|again|"
+	r"(?:a|an|some|any)\b.*|(?:the\s+)?(?:name|label|title)\b.*)$",
+	re.I)
+_GIVING = r"(?:called|named|titled|labell?ed)"
+_BEING = r"(?:(?:is|was|should\s+be|must\s+be|will\s+be|to\s+be)\s+)?"
+
+
+def _nouns(nouns):
+	"""The nouns as one pattern, the longer first, with any space between their words."""
+	if not nouns:
+		return r"[a-z][a-z-]*"
+	return "(?:" + "|".join(r"\s+".join(re.escape(part) for part in noun.split())
+		for noun in sorted(nouns, key=len, reverse=True)) + ")"
+
+
+def _nameAfter(rest, wrote, nouns, sure):
+	"""The name at the start of what follows a naming word, or "". In quotes: what the quotes hold. The name a model wrote
+	standing right there: that, in the user's own spelling. Else, only where sure: the words up to where the name
+	ends, at most NAME_WORDS of them."""
+	quoted = _QUOTED_NAME.match(rest)
+	if quoted:
+		return quoted.group(1).strip()
+	raw = _NAME_END.split(rest, 1)[0].strip()
+	if not raw:
+		return ""
+	said = raw.split()
+	count = len(str(wrote or "").split())
+	if count and len(said) >= count and match.plain(" ".join(said[:count])) == match.plain(wrote) and match.plain(wrote):
+		return "" if _NO_NAME.match(" ".join(said[:count])) else " ".join(said[:count])
+	if not sure:
+		return ""
+	name = _NAME_TAIL.sub("", " " + raw).strip()
+	if not name or len(name.split()) > NAME_WORDS or _NO_NAME.match(name):
+		return ""
+	if nouns and re.fullmatch(_nouns(nouns) + "s?", name, re.I):
+		return ""
+	return name
+
+
+def nameGiven(words, wrote="", nouns=(), pointed=False):
+	"""The name the user's own words give to something, in their own spelling, or "" where they give none. wrote: the
+	name a model wrote, which counts where it stands in the words right after a word that gives a name. nouns: what the
+	thing is called in the words ("skill"; "button", "control"). pointed: the thing is one the user points at (a
+	control), so "call this button Play" and "name it Play" give a name; for a thing that is being made (a skill, an
+	add-on, a kept script) "call it" could be about something else, so there it counts only with quotes or with the
+	model's name right after it.
+
+	Kept narrow: where plain code is not sure where a name ends, there is none, and the caller treats the name as a
+	model's. "Name this button" and "give it a name" give none."""
+	text = " ".join(str(words or "").split())
+	if not text:
+		return ""
+	noun = _nouns(nouns)
+	thing = rf"(?:(?:the|this|that|my)\s+(?:[a-z-]+\s+){{0,2}}?{noun}|it|this|that|them)"
+	strong = [
+		rf"\b{noun}s?\s+(?:(?:that|which)\s+)?{_BEING}{_GIVING}\s+",
+		rf"\b(?:under|with|by)\s+the\s+(?:name|label|title)\s+(?:of\s+)?",
+		rf"\bgive\s+{thing}\s+the\s+(?:name|label|title)\s+(?:of\s+)?",
+	]
+	weak = [r"\b(?:keep|save|store|rename|label|name|call)\b[^.;!?]*?\b(?:as|to)\s+"]
+	naming = rf"\b(?:call|name|label|title|rename)\s+{thing}\s+(?:as\s+|to\s+)?"
+	being = rf"\b(?:it|this|that)\s+(?:is|should\s+be|must\s+be|will\s+be|to\s+be)\s+{_GIVING}\s+"
+	(strong if pointed else weak).extend((naming, being))
+	for patterns, sure in ((strong, True), (weak, False)):
+		for pattern in patterns:
+			for found in re.finditer(pattern, text, re.I):
+				name = _nameAfter(text[found.end():], wrote, nouns, sure)
+				if name:
+					return name
+	return ""
+
+
+def ownWording(words, wrote):
+	"""Whether a short text a model wrote is made of the user's own words: every telling word of it is in them, the
+	endings of words aside. Empty text, or text with no telling word, is not."""
+	said = {match.plain(word) for word in re.findall(r"[A-Za-z0-9']+", str(words or ""))}
+	stems = {word[:-1] if word.endswith("s") and len(word) > 3 else word for word in said}
+	telling = [match.plain(word) for word in re.findall(r"[A-Za-z0-9']+", str(wrote or "")) if len(word) > 2]
+	if not telling:
+		return False
+	return all(word in said or (word[:-1] if word.endswith("s") and len(word) > 3 else word) in stems for word in telling)
+
+
 def checked(facts):
 	"""What was checked before acting, in one line for VisionClaw's log. Never the value of a field: that may be text
 	the user typed in another program."""

@@ -43,13 +43,9 @@ def check(holds, what):
 # The tools that change something, have a field a model fills in, and declare no check before the step yet, each with
 # what its check must hold what the model chose against. One tool at a time comes off, with a case that fails on the old
 # code. Never add a tool here: a new tool declares its check from the start.
+# Empty since 2026-12-12: the owner chose "Give each its check" for the last six tools on it. It stays empty: a new tool
+# declares its check from the start (CLAUDE.md, "Checked before the step, too").
 NOT_YET = {
-	"add_fix": "the item and the name a model wrote, against the user's words and the inspection's findings",
-	"add_skill": "the name and the starting words a model wrote, against the user's own words",
-	"create_addon": "the name a model wrote for the add-on, against the user's words",
-	"create_helper": "the key and the item a model chose, against the user's words and the listed items",
-	"name_control": "the name a model wrote for the control, against the user's words",
-	"ps_keep": "the name a model wrote for the kept script, against the user's words",
 }
 
 

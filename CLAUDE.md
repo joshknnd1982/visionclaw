@@ -510,11 +510,13 @@ keyboard and speech alone.
     it was, and a check that cannot check runs nothing either), or `notChosen(reason)`. A question to the user is no
     check. `tests/test_precheck.py` (in `run_all.py`) and the real registry in `tests/test_nvda_stub.py`
     (`Registry.unchecked`) fail for a tool that declares nothing and is not on that test's list `NOT_YET`, each with what
-    its check must hold, and for one on the list that declares something: the list only shrinks, one tool at a time, each
-    with a case that fails on the old code. **Never add a tool to `NOT_YET`**: a new tool declares its check from the
-    start; and never declare a kind for a tool that does not check in every branch. Declared so far: `type_text`,
-    `fill_field` and `press_keys` (`PLACE`), `click_item`, `set_setting`, `run_command`, `open_thing`, `window_action`,
-    `drag_item`, `work_control`, `switch_driver`, `remove_helper` and `manage_skill` (`WORDS`); 6 are on `NOT_YET`.
+    its check must hold, and for one on the list that declares something. **The list is empty since 2026-12-12**: asked
+    that day what should happen to the six tools still on it, the owner chose "Give each its check", and each got it
+    the same day, with a case that fails on the old code. **It stays empty: never add a tool to `NOT_YET`.** A new tool
+    declares its check from the start; and never declare a kind for a tool that does not check in every branch. Every
+    tool declares: `type_text`, `fill_field` and `press_keys` (`PLACE`); `click_item`, `set_setting`, `run_command`,
+    `open_thing`, `window_action`, `drag_item`, `work_control`, `switch_driver`, `remove_helper`, `manage_skill`,
+    `add_skill`, `name_control`, `ps_keep`, `create_helper`, `add_fix` and `create_addon` (`WORDS`).
     What their
     checks hold:
     - **The user's own words are the user's request, never what a model wrote** (`nvdatools.ownWords`, `modelWrote`): in a
@@ -647,8 +649,62 @@ keyboard and speech alone.
       (turn on, turn off, delete) is done whatever the model wrote; where they say none ("I don't need the game skill"),
       what is done is asked about the same way ("Your request does not say to delete a skill."); never refused. Called
       without the agent, it is as it was.
-    Until a tool comes off `NOT_YET`, the rule "Where VisionClaw acts is read from the running NVDA and checked right
-    before it acts" says which tools check first. Tested with plain Python and stand-ins; not run inside NVDA.
+    - **The name the user's own words give to a thing is read by plain code** (2026-12-12; `verify.nameGiven`,
+      `nvdatools.nameIn`): after the thing's own noun ("a skill called ...", "an add-on named ..."), after "under the
+      name" and "give it the name", in quotes, and, for a control the user points at, after "call this button" and
+      "name it". For a thing that is being made or kept, "call it" may be about something else, so there it counts only
+      with quotes or with the model's name standing right after it. Kept narrow: where plain code is not sure where a
+      name ends, there is none ("name this button", "give it a name"), and the name is then a model's. Each wording of
+      the request is read on its own, so that no name runs from one into the next. `verify.ownWording` says whether a
+      short text a model wrote is made of the user's own words. Add a case to `tests/test_verify.py` for every wording
+      the owner finds read wrongly.
+    - **A new skill is made of the user's own words** (`add_skill`, 2026-12-12; `skilltools.skillMade`). Where the
+      agent ran, the words are the step's where code filled them in, else the request: what the skill tells VisionClaw
+      and the words that start it are taken from them alone, never from an "asked" a model wrote. The name the words
+      give is used whatever the model wrote; a name the model wrote is kept only where it is made of the user's own
+      words; else plain code names the skill by its first starting words. Where the words do not say to make a skill,
+      the model chose that, and the question begins "Your request does not say to make a skill; the model chose that.",
+      asked whatever the settings say; never refused. Called without the agent, it is as it was.
+    - **A name for the object where the user is is the user's own, or the object is named from its picture**
+      (`name_control`, 2026-12-12; `nvdatools.nameControl`). The name is kept as the user's own, which NVDA then says
+      in place of any label, and the tool asks nothing. So the name the words give is used whatever the model wrote;
+      where they give none ("name this button"), a name a model wrote is never kept: the object is named from its
+      picture as NVDA+Shift+Alt+B does (`nametools.Namer.askHere`), which checks the name and says "probably" where it
+      is not sure, and the answer says so. Before it, the model that fills in forms, which sees no picture, wrote a
+      name that was kept as the user's. Where the object cannot be named from its picture, that sentence is the
+      step's. Called without the agent, it is as it was.
+    - **A kept script's name is the user's, or plain code's** (`ps_keep`, 2026-12-12; `powershelltools.keepScript`,
+      `psflow.nameForLast`, `pskeep.nameFrom`). The name the words give is used whatever the model wrote. Where they
+      give none ("keep that script"), plain code makes the name from what the script was asked to do: its first
+      telling words, free among the kept scripts, nothing that looks like a secret; the usual question begins with the
+      sentence that says so, and so does the answer. A model's name is never used. Called without the agent, as it was.
+    - **A program's hotkey: the item and the key are the user's, or said not to be** (`create_helper`, 2026-12-12;
+      `nvdatools.helperChoice`). The one listed item the words name is used whatever the model wrote; an item they do
+      not name is asked about whatever the settings say ("Your request does not name ...; the model chose it."); never
+      refused. A controller button only where the words name it. A key the words write out is used, or the model's key
+      where the words say it; where they name no key, plain code takes the first key that nothing else uses there
+      (`fixes.freeKeys`, `accesstools.usedKeys`), never the model's, and the usual question begins with the sentence
+      that says so. Called without the agent, it is as it was.
+    - **One fix: the control, the kind of item and the name** (`add_fix`, 2026-12-12; `accesstools.addFix`,
+      `namedLabels`). The one control of the inspection the words name is used whatever the model wrote; the focused
+      control only where the user's words point at it, never because a model wrote "this"; which items keys move
+      between is read from the words themselves (`audit.groupRule` on the user's words); the name is the one the words
+      give. What the words do not say is the model's choice, and the question, which is always asked, begins with the
+      sentence that says so ("Your request does not name ...; the model chose it.", "Your request does not say what
+      to call it; the model chose the name ...", "Your request does not say which items to move between; the model
+      chose: ..."). What a key or a watched part is called is plain code's where the words give no name. Called
+      without the agent, it is as it was.
+    - **A written add-on's name, and what it is to do** (`create_addon`, 2026-12-12; `nvdatools.addonNamed`). The name
+      the words give is used whatever the model wrote; a name the model wrote is said to be the model's in the
+      question, which is always asked, unless it is made of the user's own words. **A name a model chose never
+      replaces an add-on that exists**: plain code adds a number and the question says so. Found by reading the code
+      that day: an add-on saved under a name that exists wrote over the add-on of that name, and nothing said so.
+      Where the user's own words give the name of an add-on that exists, the new one takes its place, and the question
+      says so first. In a plan a model wrote itself the model also writes what the add-on is to do: where that is not
+      made of the user's own words, the request itself is what the add-on is written for. Called without the agent,
+      it is as it was.
+    The rule "Where VisionClaw acts is read from the running NVDA and checked right before it acts" says which tools
+    also read the place first. Tested with plain Python and stand-ins; not run inside NVDA.
   - **A field that already holds text is asked about every time, and the read-back of a field is exact**
     (`nvdatools.fieldBefore`, `fieldReady`, `verify.fillWay`, `allSelected`, `readback.fieldHolds`, `filledText`). The owner
     chose on 2026-12-05, asked which way a field that holds text is treated: "Ask every time". Found inside NVDA that day:
@@ -3846,8 +3902,9 @@ keyboard and speech alone.
     steps (U2), remedies made after a yes (U3), skills and chains through the loop (U4), add-on writing, PowerShell
     and learning under the same profile and break detection, and one table from an object's kind, state and role, or
     a file's type, to how it is identified and described (U5), measuring and running inside NVDA (U6). **What becomes
-    of `NOT_YET` in `tests/test_precheck.py` is the owner's to decide**; until he does, the rule "Never add a tool to
-    `NOT_YET`" stands.
+    of `NOT_YET` in `tests/test_precheck.py` was the owner's to decide, and he decided on 2026-12-12: "Give each its
+    check".** The six tools left on it got their check that day, the list is empty, and the rule "Never add a tool to
+    `NOT_YET`" stands; when the loop calls such a tool as a step (U2, U3), the tool's own check still runs.
   - **Tests**: `tests/test_universal.py` (the loop on made-up programs), `tests/test_universal_run.py` (whole requests
     with a scripted model), a section of `tests/test_nvda_stub.py` (the tool against stand-ins). A change to the loop
     gets a case there that fails on the old code. The evaluation scripts give no level, so the routing and answer sets

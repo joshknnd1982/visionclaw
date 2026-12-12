@@ -8331,3 +8331,63 @@ for the model picked, in words that are true on this computer). The engine is st
 again (`python tools/update_shipped_guides.py`). Built from a clean copy of the commit, with `addon/engine` and
 `addon/native` copied in; the file is in `dist` on this computer and on GitHub as the latest release. **It was not
 installed in the owner's NVDA**: that is his yes, and NVDA+Alt+U offers it.
+
+## The last six tools declare their check before the step (2026-12-12, after 1.23.7; committed, in no build)
+
+Asked what should happen to the six tools still on `NOT_YET` (`tests/test_precheck.py`), the owner chose "Give each its
+check". Each got it the same day; the list is empty and stays so. What each check holds is in `CLAUDE.md` (the rule
+"Checked before the step, too").
+
+**Built**
+- `claw/verify.py`: `nameGiven` (the name the user's own words give to a thing, read by plain code, kept narrow) and
+  `ownWording` (whether a short text a model wrote is made of the user's own words); `nvdatools.nameIn` reads each
+  wording of the request on its own.
+- `add_skill` (`skilltools.skillMade`): the skill's instructions and starting words come from the user's own words,
+  never from an "asked" a model wrote; the name is the user's, or made of their words, or the first starting words; a
+  request that does not say to make a skill is asked about whatever the settings say.
+- `name_control` (`nvdatools.nameControl`): the user's name is used; where the words give none, no model's name is
+  kept and the object is named from its picture (`Namer.askHere`).
+- `ps_keep` (`powershelltools.keepScript`, `psflow.nameForLast`, `pskeep.nameFrom`): the user's name, else a name plain
+  code makes from what the script was asked to do; never a model's.
+- `create_helper` (`nvdatools.helperChoice`): the item and the key the words name are used; a key they do not name is
+  the first free one, chosen by plain code; an item they do not name is asked about whatever the settings say.
+- `add_fix` (`accesstools.addFix`, `namedLabels`; `install(lead=)`): the control the words name, the kind of item read
+  from the words, the name the words give; what the model chose is said at the start of the question, which is always
+  asked.
+- `create_addon` (`nvdatools.addonNamed`): the user's name; a model's name is said to be the model's; **a name a model
+  chose no longer writes over an add-on that exists** (found by reading the code: `microaddons.Store.save` replaces an
+  add-on of the same name, and nothing said so); in a plan a model wrote itself, what the add-on is to do is the
+  request where the model's text is not made of the user's words.
+- The help: each of the six features says the change in its own part of `README.md`; the help page was made again.
+
+**Tested with plain Python**
+- `tests/test_verify.py`: 28 wordings that give a name and that give none, for a control, a skill, an add-on and a
+  script; `ownWording`.
+- `tests/test_psflow.py`: a name made from a request, a taken name, a secret left out, the newest run's name.
+- `tests/test_nvda_stub.py`, the real tools against stand-ins, with the agent's mark on the task (`task.codeFilled`):
+  for each of the six, the case where the request names the thing and the model wrote another (the user's is used; on
+  the code before, the model's), the case where the request names none, and the call without the agent, which is as
+  it was. For `create_addon` also: an add-on of the model's name exists and is not written over.
+- `tests/test_precheck.py`: `NOT_YET` is empty and every tool that changes something and has a field a model fills in
+  declares a check.
+- `python tests/run_all.py`: 119 test files pass.
+
+**Not tested**: nothing inside NVDA, and no real model. In `name_control` the look at the object's picture is the
+existing code of NVDA+Shift+Alt+B, stood in for in the test. Whether these checks ask more often than a user likes is
+not known; each question that is always asked is listed in `CLAUDE.md`.
+
+**Points ready for the next changelog** (the version was not bumped: 1.23.7 was released before this):
+- "Name this button" without a name no longer keeps a name the model made up: VisionClaw names the object from its
+  picture, as NVDA+Shift+Alt+B does, and says the name when it comes. "Call this button Play" keeps Play, whatever the
+  model wrote.
+- "Keep that script" without a name names the script after what it was asked to do and tells you the name. "Keep that
+  script and call it folder sizes" uses your name.
+- "Give this program a hotkey that clicks Send" without a key: VisionClaw chooses a key that nothing else uses there
+  and tells you which; the model no longer chooses it. An item your request does not name is asked about first.
+- "Write an add-on called link beeper ..." uses your name. A name the model chose is said to be the model's, and never
+  replaces an add-on VisionClaw wrote before: a number is added.
+- A fix asked for in words ("make a key that presses the Mute button") is made for the control your request names,
+  whatever the model wrote; the question says what the model chose where your request does not say it.
+- A skill made in words is called what you say ("make a new skill called quiet mail: ...") and tells VisionClaw your
+  own words; where your request does not say to make a skill, VisionClaw asks first.
+

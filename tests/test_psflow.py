@@ -470,6 +470,12 @@ def testHistory():
 	listed = flow.historyText("list all the scripts")
 	check(listed.startswith("VisionClaw has the history of 2 PowerShell runs") and "1. On " in listed and "2. On " in listed and "read there.txt" in listed, f"the list: {listed}")
 	check(flow.keepLast("  ", user.confirm).startswith("A kept script needs a name"), "a kept script needs a name")
+	# A name made by plain code from what a script was asked to do: its first telling words, free among the kept ones,
+	# and nothing that looks like a secret.
+	check(pskeep.nameFrom("with powershell, list the services that are running") == "list-services-running", pskeep.nameFrom("with powershell, list the services that are running"))
+	check(pskeep.nameFrom("what is the date", ["date"]) == "date-2" and pskeep.nameFrom("", []) == "script", "a taken name gets a number; no words give script")
+	check("hunter2" not in pskeep.nameFrom("sign in with password: hunter2 and list files"), pskeep.nameFrom("sign in with password: hunter2 and list files"))
+	check(flow.nameForLast() == "date", f"the newest run's own request names it: {flow.nameForLast()}")
 	said = flow.keepLast("Date Check", user.confirm)
 	check(said.startswith("Kept the script under the name date-check") and keep.kept() == ["date-check"] and keep.keptScript("date-check") == LOOKS, said)
 	check("checked and asked about again every time" in user.confirmed[-1], "keeping is asked about, and says that it is checked again")

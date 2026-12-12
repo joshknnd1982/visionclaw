@@ -37,10 +37,10 @@ import globalVars
 
 from . import computertools, psrun, tooltools
 from .claw import changes, debuglog, planning, policy, psabilities, pscheck, psfacts, psflow, psforms, pskeep, psloop, pswriter
-from .claw import scope, scratchpad
+from .claw import scope, scratchpad, verify
 from .claw.catalog import CODER, VISION
 from .claw.llm import LLM
-from .claw.tools import FILE, VERBATIM, Result, ToolError
+from .claw.tools import FILE, VERBATIM, WORDS, Result, ToolError
 
 # The settings, kept in NVDA's configuration under visionClaw: how the question is asked, and a script's time.
 ASK_MODES = (psflow.EVERY, psflow.CHANGES)
@@ -358,7 +358,7 @@ def loopFor(plugin, task, onMain, mustAgree):
 		maxRounds=rounds(), stallOn=stallOn(), here=lambda: whereUserIs(plugin, task, onMain), tools=toolsOf(plugin))
 
 
-def register(add, plugin, text, onMain, confirm, mustAgree):
+def register(add, plugin, text, onMain, confirm, mustAgree, nameIn=None):
 	"""Build the tools. add(name, description, fn, fields, **options) puts one into the registry it is for."""
 	if getattr(plugin, "psKeep", None) is None:
 		startUp(plugin)
@@ -445,9 +445,35 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		lambda task, asked: flowFor(plugin, mustAgree).forget(asked or getattr(task, "request", ""), confirm),
 		{"asked": asked}, changes=True, title="Deleting PowerShell history", tell=VERBATIM, readback=FILE)
 
+	def keepScript(task, name, asked):
+		"""Checked before the step (the owner's rule of 2026-12-05; his "Give each its check" of 2026-12-12): the name is a
+		field a model fills in, so it is held against the user's own words (nameIn, verify.nameGiven): the name they
+		give is used whatever the model wrote. Where they give none, plain code makes the name from what the script was
+		asked to do (psflow.nameForLast), and the question and the answer say so: a name a model wrote is never used.
+		Called without the agent (nothing says which fields code filled in), it is as it was."""
+		flow = flowFor(plugin, mustAgree)
+		if getattr(task, "codeFilled", None) is None or nameIn is None:
+			return flow.keepLast(name, confirm)
+		given = nameIn(task, asked, name, verify.SCRIPT_NOUNS)
+		if given:
+			if pskeep.slug(given) != pskeep.slug(name):
+				debuglog.log("verify", f"The user's words give the name {given!r}; the model wrote {name!r}. The user's name is used.")
+			return flow.keepLast(given, confirm)
+		made = flow.nameForLast()
+		if not made:
+			return flow.keepLast("", confirm)
+		debuglog.log("verify", f"The user's own words give no name; the model wrote {name!r}. Plain code named the script {made!r} after what it was asked to do.")
+		# Translators: Said at the start of the question before a PowerShell script is kept under a name VisionClaw made. {name} is the name.
+		lead = _("Your request gives the script no name, so VisionClaw named it after what it was asked to do: {name}.").format(name=made)
+		said = flow.keepLast(made, lambda question: confirm(f"{lead} {question}"))
+		if said.startswith("Kept the script"):
+			said += " Your request gave no name, so it is named after what the script was asked to do."
+		return said
+
 	add("ps_keep",
 		"keep the script of the last PowerShell run under a name, with what it does in plain words",
-		lambda task, name, asked: flowFor(plugin, mustAgree).keepLast(name, confirm), {
+		keepScript, {
 			"name": text("the name to keep the script under", maxLength=60),
 			"asked": asked,
-		}, changes=True, title="Keeping a PowerShell script", tell=VERBATIM, readback=FILE)
+		# Before the step: the name is the one the user's own words give, else plain code's (keepScript).
+		}, changes=True, title="Keeping a PowerShell script", tell=VERBATIM, readback=FILE, precheck=WORDS)

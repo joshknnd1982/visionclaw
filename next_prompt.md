@@ -22,8 +22,9 @@ whole map, and let a wrong page be backed out of; measure each on a sixth set wr
 smallest and the largest model on my disk; (2) build U2 of the plan: after every ready-made job, check that what I
 asked for is really there and let the loop take over where it is not, and let the loop use VisionClaw's other tools as
 steps; (3) then U3: when the general way breaks, offer the remedy that fits the kind of place and make it after my
-yes; (4) ask me what becomes of the list NOT_YET in tests/test_precheck.py now that the loop exists. Leave the Phase
-10 walk-through alone: I do it myself in another session. Download nothing, build nothing and install nothing in my
+yes. After 1.23.7 the last six tools got their check before a step (committed and pushed, in no build yet; the points
+for the next changelog are in docs/STATUS.md): do not undo that. Leave the Phase 10 walk-through alone: I do it myself
+in another session. Download nothing, build nothing and install nothing in my
 NVDA without my yes. Run all tests before each commit, commit only your own files, push; a test build goes to GitHub
 as a pre-release (CLAUDE.md, Releasing, point 6). At the end, record where we are in docs/WHERE-WE-ARE.md and
 docs/PLAN-universal.md, tell me what to do next and give me the next prompt in the chat.
@@ -45,7 +46,9 @@ fold at the edge of this window"; after each, read VisionClaw's log (the lines "
 line selected, "copy this": the answer should say that the clipboard holds the selected text, with how many words;
 (4) removing an app helper by name: first I make one in Notepad ("give this program a hotkey that clicks File"), then
 "remove one of your helpers" (the question must begin "Your request does not name"), then "remove the hotkey that
-clicks File" (only the usual question); (5) the other open items of docs/TESTPLAN.md and docs/WHERE-WE-ARE.md.
+clicks File" (only the usual question); (5) if my NVDA has a build newer than 1.23.7, the six checks added after it:
+"name this button" without a name, "keep that script" without a name, a hotkey asked for without a key, an add-on
+asked for without a name; (6) the other open items of docs/TESTPLAN.md and docs/WHERE-WE-ARE.md.
 Download nothing, build nothing and install nothing in my NVDA without my yes. Fix what breaks, each fix with a test
 that fails on the old code; before changing claw/universal.py or universaltools.py, look whether another session is
 working on them and tell it. Run all tests before each commit, commit only your own files, push; a test build goes to

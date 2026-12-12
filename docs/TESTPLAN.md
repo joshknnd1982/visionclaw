@@ -1791,6 +1791,27 @@ look find the menu's items at all (VisionClaw's log, lines "universal", and the 
 - [ ] With a model that is never suggested (Qwen3.5 0.8B): is the model not asked to choose, and is a request plain
       code is not sure of planned ahead?
 
+## The last six checks before a step (added 2026-12-12 after 1.23.7; needs a build newer than 1.23.7; nothing run inside NVDA)
+
+- [ ] On a button NVDA reads without a name, "call this button Play": is it called Play at once, with no question?
+- [ ] On another such button, "name this button": is no made-up name kept? Is the object named from its picture, the
+      name said when it comes, with "probably" where it is not sure? Does the answer say so and name NVDA+Alt+N?
+- [ ] After any PowerShell request that ran a script, "keep that script": is it named after what the script was asked to
+      do, and do the question and the answer say so? Then "keep that script and call it folder sizes": that name.
+- [ ] In a program with a window VisionClaw can list, "give this program a hotkey that clicks" and the name of an item,
+      with no key: does VisionClaw choose a free key and tell it, and does that key work?
+- [ ] The same with a key ("... NVDA+Alt+7 ..."): is that key used?
+- [ ] "Give this program a hotkey for the thing I use most": is there a question that begins "Your request does not
+      name", also with confirmations turned off?
+- [ ] After "inspect this page" on a web page, "make a key that presses" and the name of a button of the page: is the
+      fix for that button? With a request that names no control, does the question begin "Your request does not name"?
+- [ ] "Write an add-on called link beeper that beeps when a link gets the focus": is the add-on called link_beeper?
+- [ ] "Write an add-on that says the time with NVDA+Alt+T" (no name): does the question say that the model chose the
+      name? Asked a second time with another purpose, if the model writes the same name: is a number added, and is
+      the first add-on still there (say "list your add-ons")?
+- [ ] "Make a new skill called quiet mail: when I say check mail, read only the subjects": is the skill called quiet
+      mail, and does it say your words?
+
 ## Stopping NVDA
 - [x] NVDA exits without an error, and no `vcengine.exe` is left running (Task Manager). (Read 2026-11-25 from the
       restart of NVDA at 09:42:58, right after a request had used the engine: VisionClaw's log says "VisionClaw is closing

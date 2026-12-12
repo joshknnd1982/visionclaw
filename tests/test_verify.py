@@ -325,4 +325,51 @@ assert verify.optionSaid("set the pause mode to after one sentence", "After One 
 assert not verify.optionSaid("change the punctuation level", "all") and not verify.optionSaid("almost done", "most")
 assert not verify.optionSaid("set punctuation to most", "") and not verify.optionSaid("", "most")
 
+# --- A name the user's own words give (verify.nameGiven), for the checks before a thing is named or made ---
+
+# A control the user points at: "call this button Play", "name it Play", a name in quotes, a name of several words.
+C = verify.CONTROL_NOUNS
+for words, wrote, name in (
+		("call this button Play", "", "Play"), ("name it Play", "Stop", "Play"), ("label this as Save", "", "Save"),
+		("call the focused button Submit order please", "", "Submit order"),
+		("this button should be called Play so I know what it is", "", "Play"),
+		("give this button the name Play", "", "Play"), ("give it the label \"Send now\"", "", "Send now"),
+		# Where the name ends is not sure by plain code alone; the model's copy of it, standing right there, settles it.
+		("call this button Search and replace", "Search and replace", "Search and replace")):
+	assert verify.nameGiven(words, wrote, C, pointed=True) == name, (words, verify.nameGiven(words, wrote, C, pointed=True))
+# Words that give no name: the name is then never the user's, whatever a model wrote.
+for words, wrote in (
+		("name this button", "Play"), ("give this button a name", "Button"), ("label it for me", "Play"),
+		("this button has no name, give it one", "OK"), ("label this control", ""),
+		("the program called Notepad has a button with no label, name it", "Notepad"), ("", "Play")):
+	assert verify.nameGiven(words, wrote, C, pointed=True) == "", (words, verify.nameGiven(words, wrote, C, pointed=True))
+# A thing that is being made or kept: its name follows its own noun, or "under the name"; "call it" counts only with
+# quotes or with the model's name right after it, because "it" may be something else.
+for words, wrote, nouns, name in (
+		("make a skill called quiet mail: when I say check mail, read only the subjects", "Mail", verify.SKILL_NOUNS, "quiet mail"),
+		("create a new skill named 'Morning news', when I say morning news open the news site", "", verify.SKILL_NOUNS, "Morning news"),
+		("write an add-on called beeper that beeps when a link gets the focus", "", verify.ADDON_NOUNS, "beeper"),
+		("write an add-on that beeps on links and call it link beeper", "link beeper", verify.ADDON_NOUNS, "link beeper"),
+		("keep that script as nightly", "nightly", verify.SCRIPT_NOUNS, "nightly"),
+		("keep the last script under the name disk report", "x", verify.SCRIPT_NOUNS, "disk report"),
+		("save it as \"disk report\"", "x", verify.SCRIPT_NOUNS, "disk report"),
+		("keep the script called services", "", verify.SCRIPT_NOUNS, "services")):
+	assert verify.nameGiven(words, wrote, nouns) == name, (words, verify.nameGiven(words, wrote, nouns))
+for words, wrote, nouns in (
+		("make a skill: when I say call it a day, lock the computer", "Lock", verify.SKILL_NOUNS),
+		("make a skill for the program called Notepad that reads the title", "Notepad", verify.SKILL_NOUNS),
+		("write an add-on that beeps on links and call it link beeper", "Beeper", verify.ADDON_NOUNS),
+		("write an add-on to label this button Play", "Label", verify.ADDON_NOUNS),
+		("write an add-on that reads the title and to call it out", "Title", verify.ADDON_NOUNS),
+		("write an add-on that says the name of the focused control", "Namer", verify.ADDON_NOUNS),
+		("write an add-on that beeps when a button called Save gets the focus", "Save", verify.ADDON_NOUNS),
+		("keep that script as nightly", "backup", verify.SCRIPT_NOUNS), ("keep the script as it is", "it is", verify.SCRIPT_NOUNS),
+		("keep that script", "last-script", verify.SCRIPT_NOUNS)):
+	assert verify.nameGiven(words, wrote, nouns) == "", (words, verify.nameGiven(words, wrote, nouns))
+# A short text a model wrote is made of the user's own words where every telling word of it is in them.
+said = "make a skill: when I say check mail, read only the subjects"
+assert verify.ownWording(said, "Check mail subjects") and not verify.ownWording(said, "Inbox reader")
+assert verify.ownWording("beep when a link gets the focus", "link focus beep") and not verify.ownWording("beep when links get the focus", "Link beeper")
+assert not verify.ownWording(said, "") and not verify.ownWording("", "Check mail")
+
 print("OK")

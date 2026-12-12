@@ -2587,6 +2587,18 @@ def build(plugin):
 			return asked
 		return getattr(task, "request", "") or ""
 
+	def nameIn(task, asked, wrote, nouns, pointed=False, own=""):
+		"""The name the user's own words give to a thing (verify.nameGiven), or "": looked for in the step's own words where
+		code filled them in (own: a field of the step that code filled in from the user's words; else "asked"), then in
+		the request as it was understood, as it was said and as it was before a follow-up was written out; each on its
+		own, so that no name runs from one wording into the next. The step's own words come first: of two things
+		asked for in one request, each has its own name."""
+		for words in (own, ownWords(task, asked), getattr(task, "request", ""), getattr(task, "said", ""), getattr(task, "original", "")):
+			given = verify.nameGiven(words, wrote, nouns, pointed) if words else ""
+			if given:
+				return given
+		return ""
+
 	def typedNote(task, typed, words):
 		"""Checked before the step: the text to be typed is a field a model fills in, so it is held against the user's own
 		words: the request as it was understood, as it was said, and the part this step is for where the task has none. In
@@ -2796,7 +2808,29 @@ def build(plugin):
 		# opened, checked; the text held against the user's own words (typedNote).
 		}, changes=True, title="Typing", readback=STATE, precheck=PLACE))
 
-	def nameControl(task, name):
+	def nameControl(task, name, asked=""):
+		# Checked before the step (the owner's rule of 2026-12-05; his "Give each its check" of 2026-12-12): the name is a
+		# field a model fills in, and it is kept as the user's own name for the object, which NVDA then says in place of
+		# any label. So it is held against the user's own words (verify.nameGiven): the name they give is used whatever
+		# the model wrote. Where they give none, a name a model wrote is not kept: the object is named from its picture,
+		# as NVDA+Shift+Alt+B does (nametools.Namer.askHere), which checks the name and says "probably" where it is not
+		# sure. Called without the agent (nothing says which fields code filled in), it is as it was.
+		if getattr(task, "codeFilled", None) is not None:
+			given = nameIn(task, asked, name, verify.CONTROL_NOUNS, pointed=True)
+			if not given:
+				debuglog.log("verify", f"The user's own words give no name; the model wrote {name!r}. It is not kept: the object is named from its picture.")
+				why = onMain(plugin.namer.askHere)
+				if why:
+					raise ToolError(why)
+				return (
+					"Your request does not say what to call it, and VisionClaw keeps no name that a model wrote without "
+					"looking. The object where you are is being named from its picture now. Its name is said when it "
+					"comes, with probably in front where that is not sure. To give it a name of your own, say what to "
+					"call it, or press NVDA+Alt+N.")
+			if match.plain(given) != match.plain(name):
+				debuglog.log("verify", f"The user's words give the name {given!r}; the model wrote {name!r}. The user's name is used.")
+			name = given
+
 		def work():
 			# The object where the user is, or in browse mode the control at the cursor: the same as NVDA+Alt+N.
 			here = plugin.namer.current()
@@ -2810,8 +2844,11 @@ def build(plugin):
 		return f"The object where you are is now called {name}. NVDA says that name from now on."
 
 	add("name_control", "give the focused button, which has no useful name, a name that NVDA will say from now on",
-		nameControl, {"name": text("the new name, 1 to 4 words", maxLength=40)}, changes=True,
-		title="Naming the button", readback=FILE)
+		nameControl, {
+			"name": text("the new name, 1 to 4 words", maxLength=40),
+			"asked": text("what the user asked for, in their own words", maxLength=300, auto=True),
+		# Before the step: the name is held against the user's own words; where they give none, no model's name is kept.
+		}, changes=True, title="Naming the button", readback=FILE, precheck=WORDS)
 
 	# Settings.
 	def findSetting(task, words):
@@ -3511,15 +3548,61 @@ def build(plugin):
 		{"question": text("the question, in plain words", maxLength=200)}, looks=True, title="Asking you")
 
 	# App helpers and add-ons.
+	def helperChoice(task, key, item, asked, names):
+		"""Checked before the step (the owner's rule of 2026-12-05; his "Give each its check" of 2026-12-12): the item and
+		the key of a program's hotkey are fields a model fills in, so both are held against the user's own words. Gives
+		(the item to look up, the key, the controller button or None, a sentence the usual question begins with or "",
+		a sentence for a question that is asked whatever the settings say or ""). Nothing says which fields code filled
+		in (a tool called without the agent): as before.
+		The item: the one listed item the words name is used whatever the model wrote; where they name several, the
+		model's is kept if it is one of them; an item the words do not name is the model's choice, and the sentence
+		says so. Never refused: "a hotkey for the thing I use most" leaves the choice to the model.
+		The key: a controller button only where the words name it; a key the words write out, or the model's key where
+		the words say it; else plain code takes the first key that nothing else uses here (fixes.freeKeys), and the
+		question says so. A model never chooses the key."""
+		if getattr(task, "codeFilled", None) is None:
+			return item, key, gamepad.buttonOf(asked or task.request) or gamepad.buttonOf(key), "", ""
+		words = ownWords(task, asked)
+		note = lead = ""
+		said = mentioned(words, [{"name": name} for name in names])
+		index = match.itemIndex(item, names)
+		chosen = match.plain(names[index]) if index is not None else ""
+		if len(said) == 1:
+			if chosen != said[0]:
+				debuglog.log("verify", f"The user's words name {said[0]!r}; the model wrote {item!r}. The one the words name is used.")
+			item = said[0]
+		elif index is not None and chosen not in said:
+			debuglog.log("verify", f"The user's own words do not name {names[index]}: asked about, whatever the settings say.")
+			# Translators: Said at the start of the question before a hotkey is made for an item that the user's request does not name. {name} is the item.
+			note = _("Your request does not name {name}; the model chose it.").format(name=names[index])
+		button = gamepad.buttonOf(words)
+		if button is None:
+			written = fixes.keyIn(words)
+			if written:
+				if fixes.normKey(written) != fixes.normKey(key):
+					debuglog.log("verify", f"The user's words name the key {written}; the model wrote {key!r}. The user's key is used.")
+				key = written
+			elif not verify.keySaid(words, key):
+				free = fixes.freeKeys(1, onMain(accesstools.usedKeys, plugin))
+				if not free:
+					raise ToolError("Your request names no key, and no key is free here for a new hotkey. Say which key to use. "
+						"Nothing was made.")
+				debuglog.log("verify", f"The user's own words name no key; the model wrote {key!r}. Plain code chose {free[0]}, which nothing else uses here.")
+				key = free[0]
+				# Translators: Said at the start of the question before a hotkey is made with a key VisionClaw chose. {key} is the key.
+				lead = _("Your request names no key, so VisionClaw chose one that nothing else uses here: {key}.").format(key=key)
+		return item, key, button, lead, note
+
 	def createHelper(task, key, action, item, asked=""):
 		result = getattr(task, "items", None) or screen.items()
+		# Before the step: the item and the key are held against the user's own words (helperChoice).
+		item, key, button, lead, note = helperChoice(task, key, item, asked, Screen.names(result))
 		index = match.itemIndex(item, Screen.names(result))
 		if index is None:
 			raise ToolError(f"There is no item called \"{item}\" in the window. Use a name from list_items.")
 		name = Screen.names(result)[index]
 		app = onMain(screen.where)[0]
 		# A button of a game controller can be the hotkey: the user's own words say which.
-		button = gamepad.buttonOf(asked or task.request) or gamepad.buttonOf(key)
 		if button is not None:
 			key = f"{gamepad.buttonText(button)} of the game controller"
 			keyId = gamepad.identifier(button)
@@ -3530,7 +3613,13 @@ def build(plugin):
 				f"\"{key}\" is not a key. Use something like NVDA+alt+1 or NVDA+shift+p, or name a button of the game "
 				"controller, such as the X button or the left shoulder button.")
 		# Translators: Asked before VisionClaw saves a hotkey for a program.
-		confirm(_("In {app}, make {key} {action} \"{item}\"?").format(app=app, key=key, action=action, item=name))
+		question = _("In {app}, make {key} {action} \"{item}\"?").format(app=app, key=key, action=action, item=name)
+		if lead:
+			question = f"{lead} {question}"
+		if note:
+			mustAgree(f"{note} {question}")
+		else:
+			confirm(question)
 		plugin.helpers.add(app, key, keyId, action, name)
 		# Looked at again: the file of helpers is read from the disk.
 		kept = onMain(plugin.helpers.keptOnDisk, app, keyId)
@@ -3560,7 +3649,9 @@ def build(plugin):
 				enum=pointer.ACTIONS + ["read"], auto=helperAction),
 			"item": text("the name of the item, from list_items", maxLength=80),
 			"asked": text("what the user asked for, in their own words", maxLength=300, auto=True),
-		}, changes=True, before="list_items", title="Making the hotkey", readback=FILE)
+		# Before the step: the item and the key are held against the user's own words; a key they do not name is plain
+		# code's, never a model's (helperChoice).
+		}, changes=True, before="list_items", title="Making the hotkey", readback=FILE, precheck=WORDS)
 
 	def usedKeys():
 		"""The keys VisionClaw's own add-ons and helpers already use, so that a key chosen for a new one is free."""
@@ -3574,7 +3665,51 @@ def build(plugin):
 			debuglog.error("codeplan", "The keys in use could not be listed", e)
 		return [key for key in keys if key]
 
+	def addonNamed(task, name, purpose):
+		"""Checked before the step (the owner's rule of 2026-12-05; his "Give each its check" of 2026-12-12): the add-on's
+		name is a field a model fills in, and in a plan a model wrote itself so is what the add-on is to do. Gives (the
+		name, what it is to do, sentences the question begins with). Nothing says which fields code filled in (a tool
+		called without the agent): as before.
+		What it is to do: where a model wrote it and it is not made of the user's own words, the request itself is used.
+		The name: the one the user's words give ("an add-on called ...") is used whatever the model wrote; where an
+		add-on of that name exists, the question says that this one takes its place. A name a model wrote is said to be
+		the model's unless it is made of the user's own words, and it never replaces an add-on that exists: plain code
+		adds a number, and the question says so. The question is always asked. Never refused."""
+		filled = getattr(task, "codeFilled", None)
+		if filled is None:
+			return name, purpose, ""
+		lead = []
+		request = getattr(task, "request", "") or ""
+		if "purpose" not in filled and request and not verify.ownWording(request, purpose):
+			debuglog.log("verify", "What the add-on is to do was written by a model and is not made of the user's own words: the request is used.")
+			purpose = request
+		store = plugin.helpers.store
+		given = nameIn(task, "", name, verify.ADDON_NOUNS, own=purpose if "purpose" in filled else "")
+		if given:
+			if match.plain(given) != match.plain(name):
+				debuglog.log("verify", f"The user's words call the add-on {given!r}; the model wrote {name!r}. The user's name is used.")
+			name = given
+			if store.meta(name) is not None:
+				# Translators: Said at the start of the question before a newly written add-on is turned on, where an add-on of the name the user gave exists. {name} is the name.
+				lead.append(_("An add-on called {name} exists already; this one takes its place.").format(name=microaddons.slug(name)))
+			return name, purpose, " ".join(lead)
+		if not verify.ownWording(request or purpose, name):
+			debuglog.log("verify", f"The user's own words give the add-on no name: the question says that the model chose {name!r}.")
+			# Translators: Said at the start of the question before a newly written add-on is turned on, where the user's request gives it no name. {name} is the name the model wrote.
+			lead.append(_("Your request gives the add-on no name; the model chose the name {name}.").format(name=name))
+		if store.meta(name) is not None:
+			base, number = name, 2
+			while store.meta(name) is not None:
+				name, number = f"{base} {number}", number + 1
+			debuglog.log("verify", f"An add-on called {base!r} exists already and the user's words do not name it: this one is called {name!r}.")
+			# Translators: Said at the start of the question before a newly written add-on is turned on, where its name was taken. {old} is the name that exists, {name} the new one.
+			lead.append(_("An add-on called {old} exists already, so this one is called {name}.").format(
+				old=microaddons.slug(base), name=name))
+		return name, purpose, " ".join(lead)
+
 	def createAddon(task, name, purpose):
+		# Before the step: the name and what the add-on is to do are held against the user's own words (addonNamed).
+		name, purpose, nameLead = addonNamed(task, name, purpose)
 		params = task.params
 		llm = LLM(plugin.runtime, task)
 		facts = onMain(screen.situation) + "\n" + onMain(screen.controlFacts)
@@ -3627,6 +3762,8 @@ def build(plugin):
 			"VisionClaw wrote an add-on called {name}. You asked for: {purpose}. "
 			"Checking the code shows: {facts} Turn it on?"
 		).format(name=name, purpose=purpose.rstrip("."), facts=checked)
+		if nameLead:
+			question = f"{nameLead} {question}"
 		if getattr(task, "codeDoubt", ""):
 			if policy.isOneModel(plugin.runtime):
 				# Translators: Added to the question when the one model, reading its own code again, is not sure about it.
@@ -3696,7 +3833,9 @@ def build(plugin):
 			"name": text("a short name for the add-on, 1 to 3 words", maxLength=40),
 			"purpose": text("exactly what the add-on must do, when, in which program, and with which key", maxLength=500,
 				auto=True),
-		}, changes=True, title="Writing the add-on", readback=STATE)
+		# Before the step: the name is the user's own or said to be the model's, and never replaces an add-on that
+		# exists unasked; what the add-on is to do is the user's own words (addonNamed). The question is always asked.
+		}, changes=True, title="Writing the add-on", readback=STATE, precheck=WORDS)
 
 	add("list_helpers", "list the app helpers and add-ons VisionClaw has made on this computer",
 		lambda task: "\n".join(part for part in (plugin.helpers.listText(), "\n".join(plugin.appWays.lines())) if part)
@@ -4180,7 +4319,7 @@ def build(plugin):
 	controlkeys.register(add, plugin, text, confirm, screen, pickItem, mentioned, ownWords, modelWrote)
 	# Deep inspection, lasting fixes for a website or program, and questions about installed add-ons.
 	from . import accesstools
-	accesstools.register(plugin, add, text, registry)
+	accesstools.register(plugin, add, text, registry, ownWords, nameIn)
 	# A whole program made accessible window after window: learned, planned and fixed (appaccesstools.py, claw/appaccess.py).
 	from . import appaccesstools
 	appaccesstools.register(plugin, add, text)
@@ -4301,7 +4440,7 @@ def build(plugin):
 	# offered only where plain code finds it in the user's own words (planner._NEEDS), so that a plan a model writes
 	# itself gets them only for a request that asks for them.
 	from . import powershelltools
-	powershelltools.register(add, plugin, text, onMain, confirm, mustAgree)
+	powershelltools.register(add, plugin, text, onMain, confirm, mustAgree, nameIn)
 	# Tools that can be downloaded, always after a question, and removed again (tooltools.py; Part 04 of the plan).
 	# Each is the tool of a kind of request that plain code reads from the user's own words (claw/toolpacks.wish).
 	from . import tooltools

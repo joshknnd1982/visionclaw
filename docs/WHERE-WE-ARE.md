@@ -81,10 +81,13 @@ Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticke
   passed on 1.23.6 and is ticked; item 2 (remove a helper by name) and the items after it were not run. **The owner does
   the walk-through later himself, in a new session with Claude Opus 5.5 at extra-high effort.** Its prompt is the second
   one under "The prompt to paste", and in `next_prompt.md`.
-- **`NOT_YET` still has 6 tools** (`add_fix`, `add_skill`, `create_addon`, `create_helper`, `name_control`, `ps_keep`).
-  The owner's view, as the walk-through session reported it: the general loop should make taking them off one at a time
-  unnecessary. **Not decided**: ask him what `tests/test_precheck.py` and the rule "Never add a tool to `NOT_YET`" become
-  (`docs/PLAN-universal.md` says what the loop would have to cover first). Until then nobody takes a tool off the list.
+- **`NOT_YET` is empty since the afternoon of 2026-12-12.** Asked what should happen to the six tools left on it, the
+  owner chose "Give each its check". `add_skill`, `name_control`, `ps_keep`, `create_helper`, `add_fix` and
+  `create_addon` each declare their check before the step now, each with cases that fail on the old code (`CLAUDE.md`,
+  the rule "Checked before the step, too"; `docs/STATUS.md`, last section). One fault was found on the way by reading
+  the code: an add-on written under a name that exists wrote over the add-on of that name; a name a model chose now
+  gets a number instead. 119 test files pass. **Committed and pushed after 1.23.7, in no build**: the points for the
+  next changelog are in `docs/STATUS.md`. Nothing of it has run inside NVDA.
 - **What the measurements say to do first** (`docs/PLAN-universal.md`, "What the measurements showed"): of 80 tasks done
   in a made-up program, Qwen3.5 9B ended 72 right and Qwen4 35B A3B 68, and neither ever pressed a wrong thing. What is
   left is the model opening a wrong menu or page first. The next step is plain code that looks ahead into menus and
@@ -599,7 +602,7 @@ no model on the disk: it only reads the lists.
 **(A) The general way, continued** (`docs/PLAN-universal.md`): close the known gaps the measurements showed (plain code
 looks ahead into menus and tabs; a wrong page is backed out of), each measured on a sixth set written before it is run;
 then U2 (the goal check after every ready-made job; other tools as the loop's steps) and U3 (a remedy offered by the
-kind of place and made after a yes). Ask the owner what becomes of `NOT_YET`. **(B) The walk-through**, which he does
+kind of place and made after a yes). **(B) The walk-through**, which he does
 himself in a session with Claude Opus 5.5 at extra-high effort: first the loop on 1.23.7 in real programs (Notepad, a
 settings dialog, a web form, a store app, a game), then the older open items below. Where both run at the same time,
 whoever changes `claw/universal.py` or `universaltools.py` tells the other session first. Everything below this
@@ -714,8 +717,9 @@ whole map, and let a wrong page be backed out of; measure each on a sixth set wr
 smallest and the largest model on my disk; (2) build U2 of the plan: after every ready-made job, check that what I
 asked for is really there and let the loop take over where it is not, and let the loop use VisionClaw's other tools as
 steps; (3) then U3: when the general way breaks, offer the remedy that fits the kind of place and make it after my
-yes; (4) ask me what becomes of the list NOT_YET in tests/test_precheck.py now that the loop exists. Leave the Phase
-10 walk-through alone: I do it myself in another session. Download nothing, build nothing and install nothing in my
+yes. After 1.23.7 the last six tools got their check before a step (committed and pushed, in no build yet; the points
+for the next changelog are in docs/STATUS.md): do not undo that. Leave the Phase 10 walk-through alone: I do it myself
+in another session. Download nothing, build nothing and install nothing in my
 NVDA without my yes. Run all tests before each commit, commit only your own files, push; a test build goes to GitHub
 as a pre-release (CLAUDE.md, Releasing, point 6). At the end, record where we are in docs/WHERE-WE-ARE.md and
 docs/PLAN-universal.md, tell me what to do next and give me the next prompt in the chat.
@@ -736,7 +740,9 @@ fold at the edge of this window"; after each, read VisionClaw's log (the lines "
 line selected, "copy this": the answer should say that the clipboard holds the selected text, with how many words;
 (4) removing an app helper by name: first I make one in Notepad ("give this program a hotkey that clicks File"), then
 "remove one of your helpers" (the question must begin "Your request does not name"), then "remove the hotkey that
-clicks File" (only the usual question); (5) the other open items of docs/TESTPLAN.md and docs/WHERE-WE-ARE.md.
+clicks File" (only the usual question); (5) if my NVDA has a build newer than 1.23.7, the six checks added after it:
+"name this button" without a name, "keep that script" without a name, a hotkey asked for without a key, an add-on
+asked for without a name; (6) the other open items of docs/TESTPLAN.md and docs/WHERE-WE-ARE.md.
 Download nothing, build nothing and install nothing in my NVDA without my yes. Fix what breaks, each fix with a test
 that fails on the old code; before changing claw/universal.py or universaltools.py, look whether another session is
 working on them and tell it. Run all tests before each commit, commit only your own files, push; a test build goes to
