@@ -32,7 +32,7 @@
 
 import re
 
-from .catalog import CODER, DEFAULT_QUANT, VISION, isAbliterated, isFound, isOtherFamily, quantOf
+from .catalog import CODER, DEFAULT_QUANT, VISION, canHold, isAbliterated, isFound, isOtherFamily, quantOf
 
 MINE, AUTO = "mine", "auto"
 CHOICES = (MINE, AUTO)
@@ -157,8 +157,9 @@ def _smallestSuggested(models):
 	return min(suggested, key=lambda entry: entry.get("memoryGb", 0)) if suggested else None
 
 
-def _planner(models, dedicatedMb, ramGb, outcomes, fast):
-	"""The model that plans (and looks at pictures), with why."""
+def _planner(models, dedicatedMb, ramGb, outcomes, fast, passed=()):
+	"""The model that plans (and looks at pictures), with why. passed: the names of the models here that VisionClaw never
+	picks (_passedOver)."""
 	good = [entry for entry in models if not _poor(entry, outcomes)] or models
 	onCard = [entry for entry in good if _fitsCard(entry, dedicatedMb)]
 	if fast:
@@ -184,7 +185,46 @@ def _planner(models, dedicatedMb, ramGb, outcomes, fast):
 	if inMemory:
 		return _largest(inMemory), (
 			"the largest model here that fits your computer's memory; without room on a graphics card it runs slower")
-	return _smallestSuggested(good), "the smallest model here, as none fits the graphics card or the memory well"
+	return _leastBad(models, good, dedicatedMb, ramGb, passed)
+
+
+def _leastBad(models, good, dedicatedMb, ramGb, passed):
+	"""Where no model fits the graphics card or its share of the memory: the smallest, with why in words that are true
+	here. Found in the owner's log on 2026-12-12: with Qwen3.5 9B abliterated and Qwen4 35B A3B on the disk, the pick said
+	"the smallest model here, as none fits the graphics card or the memory well", though the 9B is smaller (VisionClaw never
+	picks an abliterated model) and Qwen4 runs on his computer, shared between the card and the processor. So a model that
+	is the only one VisionClaw may pick is called that, with the models of the user's own choosing it passed over, and where
+	the card and the memory together hold it (catalog.canHold, as fitcheck counts), it is said to run shared."""
+	entry = _smallestSuggested(good)
+	held = dedicatedMb > 0 and canHold(entry, ramGb, dedicatedMb)
+	if len(models) > 1:
+		if held:
+			return entry, ("the smallest model here; none fits your graphics card whole, so part of it runs on the processor, "
+				"which is slower")
+		return entry, ("the smallest model here, as none fits the graphics card or the memory well" if dedicatedMb > 0 else
+			"the smallest model here, as none fits this computer's memory well")
+	lead = "the only model here it may pick" + (
+		f", since it never picks {_listed(passed)}, which only you choose" if passed else "")
+	if held:
+		how = "it does not fit your graphics card whole, so part of it runs on the processor, which is slower"
+	elif dedicatedMb > 0:
+		how = "it may not fit your graphics card and memory together, so it may be slow or not start"
+	else:
+		how = "it is large for this computer's memory, and without a graphics card it runs slower"
+	return entry, f"{lead}; {how}"
+
+
+def _listed(names):
+	names = list(names)
+	return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
+def _passedOver(entries, installed, role):
+	"""The models of a role on this computer that VisionClaw never picks because the user chooses those (abliterated,
+	found on Hugging Face, of another family), by name, each once."""
+	return list(dict.fromkeys(name(entry) for entry in entries
+		if entry.get("role") == role and entry.get("id") in installed and not entry.get("edge")
+		and (isAbliterated(entry) or isFound(entry) or isOtherFamily(entry))))
 
 
 def _coder(models, planner, wantsCode, dedicatedMb, ramGb, outcomes, loaded):
@@ -227,7 +267,7 @@ def pick(request, entries, installed, dedicatedMb, ramGb, triage=None, loaded=()
 		return Pick(jobs=jobs)
 	fast = (wantsSpeed(remembered) and SEE not in jobs and CODE not in jobs
 		and triage.get("complexity", "simple") != "complex")
-	planner, planWhy = _planner(planners, dedicatedMb, ramGb, outcomes, fast)
+	planner, planWhy = _planner(planners, dedicatedMb, ramGb, outcomes, fast, _passedOver(entries, installed, VISION))
 	why = {VISION: planWhy}
 	coder = None
 	if coders:

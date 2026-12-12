@@ -8197,3 +8197,23 @@ that names none; an action the words say against the model's; words that say no 
 a frozen copy, the first failed (the model's choice, the chart skill, was turned off instead of the game skill the words
 name); the other three were reasoned from the old code, not run on it one by one. `python tests/run_all.py`: 117 test files
 pass. Not run inside NVDA, and with no real model.
+
+## The everyday pick says why in words that are true here (2026-12-12)
+
+Found in VisionClaw's log on the owner's computer: at every start since 2026-12-08, with "VisionClaw picks" on, the pick
+said "For planning what to do, VisionClaw picked Qwen4 35B A3B: the smallest model here, as none fits the graphics card or
+the memory well." Both halves misled: Qwen3.5 9B abliterated, also on his disk, is smaller, but VisionClaw never picks an
+abliterated model; and Qwen4 runs on his computer, shared between the 8 GB card and the processor (measured on 2026-12-09).
+Asked, the owner said "Yes, fix the wording".
+
+**Now** (`modelpick._leastBad`, `_passedOver`): where no model fits the graphics card or its share of the memory, the one
+model VisionClaw may pick is called "the only model here it may pick", naming the models here it never picks because the
+user chooses those (abliterated, found on Hugging Face, of another family); where the card and the memory together hold it
+(`catalog.canHold`, as fitcheck counts), it is said to run partly on the processor; where they do not, that it may be slow
+or not start; without a card, that it is large for the memory. Of several models, the smallest, said the same way. On his
+computer the log now says: "... picked Qwen4 35B A3B: the only model here it may pick, since it never picks Qwen3.5 9B
+abliterated, which only you choose; it does not fit your graphics card whole, so part of it runs on the processor, which is
+slower." **Which model is picked did not change**, only the words.
+
+**Tested**: `tests/test_modelpick.py`, five cases on made-up computers, the first of which (his computer) failed on the old
+code with the sentence of his log. `python tests/run_all.py`: 117 test files pass. Not run inside NVDA.

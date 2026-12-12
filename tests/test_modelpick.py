@@ -56,6 +56,33 @@ assert ids(picked("speak faster", today, 7810, 6))[0] == "qwen3.5-2b"
 # The user who asked for speed still gets the fastest suggested model for a simple request.
 assert ids(picked("speak faster", today, 7810, 31, remembered=("the 9B is too slow for me",)))[0] == "qwen3.5-2b"
 
+# The owner's computer on 2026-12-12: Qwen3.5 9B abliterated, which VisionClaw never picks, and Qwen4 35B A3B, which fits
+# neither the 8 GB card nor its share of the memory, but the two together (catalog.canHold). Before, the pick said "the
+# smallest model here, as none fits the graphics card or the memory well", though the 9B on the disk is smaller and Qwen4
+# runs here, shared; asked, the owner said "Yes, fix the wording".
+twelfth = {"qwen3.5-9b-abliterated", "qwen3.5-9b-abliterated-coder", "qwen4-35b-a3b", "qwen4-35b-a3b-coder"}
+found = picked("speak faster", twelfth, 8151, 31)
+assert ids(found) == ("qwen4-35b-a3b", "qwen4-35b-a3b-coder"), found
+said = modelpick.pickedText(found)
+assert said.startswith("For planning what to do, VisionClaw picked Qwen4 35B A3B: the only model here it may pick, since it "
+	"never picks Qwen3.5 9B abliterated, which only you choose; it does not fit your graphics card whole, so part of it runs "
+	"on the processor, which is slower."), said
+assert "smallest" not in said and "none fits" not in said, said
+# Where the card and the memory together cannot hold it either, nothing is claimed about how it runs.
+why = picked("speak faster", twelfth, 8151, 16).why[VISION]
+assert why.endswith("it may not fit your graphics card and memory together, so it may be slow or not start"), why
+# Without a graphics card it is said to be large for the memory.
+why = picked("speak faster", {"qwen4-35b-a3b"}, 0, 31).why[VISION]
+assert why == ("the only model here it may pick; it is large for this computer's memory, and without a graphics card it "
+	"runs slower"), why
+# Several models, none of which fits the card or its share of the memory: the smallest, and how it runs here.
+why = picked("speak faster", {"qwen4-35b-a3b", "qwen3.6-35b-a3b"}, 8151, 31)
+assert ids(why)[0] == "qwen3.6-35b-a3b", why
+assert why.why[VISION] == ("the smallest model here; none fits your graphics card whole, so part of it runs on the processor, "
+	"which is slower"), why.why
+assert picked("speak faster", {"qwen4-35b-a3b", "qwen3.6-35b-a3b"}, 8151, 16).why[VISION] == (
+	"the smallest model here, as none fits the graphics card or the memory well")
+
 # Several models here, an 8 GB card: the largest that fits plans; the 9B does not fit beside it with a coder.
 several = {"qwen3.5-2b", "qwen3.5-4b", "qwen3.5-4b-coder", "qwen2.5-coder-1.5b", "qwen3.5-0.8b"}
 found = picked("turn off the typing echo", several, 8151)

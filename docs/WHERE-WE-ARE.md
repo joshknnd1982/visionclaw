@@ -61,8 +61,8 @@ Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticke
   and closes and one update check (none newer); NVDA's log's one error is NVDA's own add-on store
   (`VirusTotalScanResults.fromDict`). Every start logs the everyday pick "Qwen4 35B A3B: the smallest model here, as
   none fits the graphics card or the memory well": misleading (Qwen4 is the only model VisionClaw may pick, the 9B being
-  abliterated, and it runs shared); **offered to the owner as a wording fix, not done, his to decide**
-  (`claw/modelpick.py`, `_planner`'s last line; `catalog.canHold` could tell "runs shared").
+  abliterated, and it runs shared). **Fixed at the owner's "Yes, fix the wording"** (`modelpick._leastBad`; which model
+  is picked did not change; `docs/STATUS.md`, last section). Committed and pushed; in no build yet.
 - **`manage_skill` declares its check before the step** (commit `e5ac4b9`, pushed; `docs/STATUS.md`, last section):
   the skill and the action are held against the user's own words. **6 tools are left on `NOT_YET`**: `add_fix`,
   `add_skill`, `create_addon`, `create_helper`, `name_control`, `ps_keep`. `python tests/run_all.py`: 117 test files

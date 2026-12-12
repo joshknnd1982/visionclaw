@@ -1487,12 +1487,14 @@ that was not run is listed as not run, with why. Models: Qwen3.5 9B for both job
       screen; the question was "Your request does not name alt+shift+a; the model chose it. Press alt+shift+a in the
       program?". The owner said yes, because he had been told to expect Control+C and to say yes; NVDA reported
       nothing changed. The check passed; the model's choice did not, see the next item.)
-- [ ] "copy this" presses Control+C. (Found 2026-12-08 at 18:36 on test-2026-12-08a: the model chose alt+shift+a,
+- [x] "copy this" presses Control+C. (Found 2026-12-08 at 18:36 on test-2026-12-08a: the model chose alt+shift+a,
       although the notes on Windows' keys say Control+C copies and a lesson in its own prompt said control+c had
       worked. The owner chose on 2026-12-08 "Yes, build and measure": an everyday edit word alone now gets its key from
-      the notes on Windows' keys by plain code (docs/STATUS.md, "Everyday edit words given their key by plain code");
-      in no build yet. Run on the next build: in Notepad with a line selected, "copy this": the usual question "Press
-      control+c in the program?", with nothing before it.)
+      the notes on Windows' keys by plain code (docs/STATUS.md, "Everyday edit words given their key by plain code").
+      Run 2026-12-12 at 08:25 inside NVDA on 1.23.6, with Qwen4 35B A3B picked, in Notepad with a line selected:
+      "copy this"; the question was "Press control+c in the program?" with nothing before it, and VisionClaw's log
+      shows the form filled in with control+c with no question to the model. Passed. The answer said "nothing NVDA
+      can see changed": the clipboard is not read back.)
 - [ ] An add-on or app helper the model chose and the request does not name is asked about before it is removed,
       whatever the settings say, in a question that begins "Your request does not name"; one the request names is the
       one removed. (Added 2026-12-08; tested with stand-ins; in no build yet.)
