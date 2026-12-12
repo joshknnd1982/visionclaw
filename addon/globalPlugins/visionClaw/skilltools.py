@@ -17,9 +17,9 @@ import re
 import addonHandler
 import wx
 
-from .claw import planner, scope, skills as skillsModule
+from .claw import debuglog, planner, scope, skills as skillsModule
 from .claw.memory import wordList
-from .claw.tools import FILE, VERBATIM, ToolError
+from .claw.tools import FILE, VERBATIM, WORDS, ToolError
 
 addonHandler.initTranslation()
 
@@ -101,20 +101,82 @@ def keptPhrases(when, asked):
 	return kept
 
 
+_TURN_ON = re.compile(r"\b(turn on|switch on|enable|start using|use again)\b", re.IGNORECASE)
+_TURN_OFF = re.compile(r"\b(turn off|switch off|disable|stop using|pause)\b", re.IGNORECASE)
+# The words that say to delete a skill. A bare "remove" or "forget" is one too: the recipe is started by them.
+_DELETE = re.compile(r"\b(delete|remove|forget|erase|get rid of)\b", re.IGNORECASE)
+
+
 def actionOf(asked):
 	low = f" {str(asked or '').lower()} "
-	if re.search(r"\b(turn on|switch on|enable|start using|use again)\b", low):
+	if _TURN_ON.search(low):
 		return "turn on"
-	if re.search(r"\b(turn off|switch off|disable|stop using|pause)\b", low):
+	if _TURN_OFF.search(low):
 		return "turn off"
 	return "delete"
 
 
-def register(plugin, add, text, onMain, confirm):
-	"""The skill tools. add, text, onMain and confirm are the helpers of nvdatools.build."""
+def actionsSaid(words):
+	"""What the user's own words say to do with a skill: the actions of manage_skill they name, in no order. Empty where
+	they name none ("I don't want the game skill"): then actionOf would give "delete" by default, which nobody said."""
+	low = f" {str(words or '').lower()} "
+	return {action for action, pattern in (("turn on", _TURN_ON), ("turn off", _TURN_OFF), ("delete", _DELETE))
+		if pattern.search(low)}
+
+
+def register(plugin, add, text, onMain, confirm, mustAgree=None, userWords=None):
+	"""The skill tools. add, text, onMain, confirm and mustAgree are the helpers of nvdatools.build; userWords(task, asked)
+	gives the user's own words for a step (nvdatools.ownWords), where a model may have written "asked" itself."""
+	mustAgree = mustAgree or confirm
 
 	def library():
 		return plugin.skills
+
+	def named(words):
+		"""The skill the user's own words name, or None. Only their words: nothing a model wrote is looked at."""
+		return meant(words) if set(wordList(words)) - _ABOUT else None
+
+	def skillChosen(task, skill, asked, action):
+		"""Checked before the step (the owner's rule of 2026-12-05): the skill and what is done with it are fields a model
+		fills in, so they are held against the user's own words. Gives (the skill or None, the action, the words, a
+		sentence for the question or ""). Nothing says which fields code filled in (a tool called without the agent): as
+		before. The one skill the request names is used whatever the model wrote; one it does not name is the model's
+		choice, and the sentence says so. An action the request says is used; where it says several, the model's is
+		kept if it is among them; where it says none, what is done is not the user's, and the sentence says so. The
+		question is then asked whatever the settings say. Never refused: "turn off that skill" leaves the choice to the
+		model."""
+		if getattr(task, "codeFilled", None) is None or userWords is None:
+			return meant(asked, skill), action, asked, ""
+		words = userWords(task, asked)
+		notes = []
+		found = named(words)
+		if found is not None:
+			if found is not library().find(skill):
+				debuglog.log("verify", f"The user's words name the skill {found.name}; the model wrote {skill!r}. The one the words name is used.")
+		else:
+			found = library().find(skill)
+			if found is not None:
+				debuglog.log("verify", f"The user's own words do not name the skill {found.name}: asked about, whatever the settings say.")
+				# Translators: Said at the start of the question before VisionClaw changes or deletes a skill that the user's request does not name. {name} is the skill's name.
+				notes.append(_("Your request does not name the skill {name}; the model chose it.").format(name=found.name))
+		said = actionsSaid(words)
+		if len(said) == 1:
+			chosen = next(iter(said))
+			if chosen != action:
+				debuglog.log("verify", f"The user's words say to {chosen} the skill; the model wrote {action!r}. What the words say is done.")
+			action = chosen
+		elif action not in said:
+			debuglog.log("verify", f"The user's own words do not say to {action} a skill: asked about, whatever the settings say.")
+			if action == "turn on":
+				# Translators: Said at the start of the question before VisionClaw turns on a skill where the user's request does not say to.
+				notes.append(_("Your request does not say to turn on a skill."))
+			elif action == "turn off":
+				# Translators: Said at the start of the question before VisionClaw turns off a skill where the user's request does not say to.
+				notes.append(_("Your request does not say to turn off a skill."))
+			else:
+				# Translators: Said at the start of the question before VisionClaw deletes a skill where the user's request does not say to.
+				notes.append(_("Your request does not say to delete a skill."))
+		return found, action, words, " ".join(notes)
 
 	def meant(asked, said=""):
 		"""The skill the user's own words name, else the one the model wrote."""
@@ -270,11 +332,21 @@ def register(plugin, add, text, onMain, confirm):
 
 	def manageSkill(task, skill, action, asked):
 		lib = library()
-		if action == "delete" and _ALL.search(asked or ""):
+		# Before the step: the skill and the action a model chose are held against the user's own words (skillChosen).
+		found, action, words, note = skillChosen(task, skill, asked, action)
+		if action == "delete" and _ALL.search(words or ""):
 			raise ToolError("Skills are deleted one at a time. Name the skill to delete.")
-		found = meant(asked, skill)
 		if found is None:
 			raise ToolError(f"There is no skill called \"{skill}\". Use a name from list_skills.")
+
+		def ask(question):
+			"""The usual question, which the user can turn off; with a note it is asked whatever the settings say, and
+			begins with the note."""
+			if note:
+				mustAgree(f"{note} {question}")
+			else:
+				confirm(question)
+
 		def turned(on):
 			"""Turn it off or on, and look again: the file of skills turned off is read from the disk."""
 			if lib.setOn(found.slug, on) is False:
@@ -283,19 +355,25 @@ def register(plugin, add, text, onMain, confirm):
 					f"off was read again it did not say so, so it may be {'off' if on else 'on'} after NVDA restarts.")
 
 		if action == "turn on":
+			if note:
+				# Translators: Asked before VisionClaw turns on a skill, where the user's request does not name it or does not say to. {name} is its name.
+				mustAgree(f"{note} " + _("Turn on the skill {name}?").format(name=found.name))
 			turned(True)
 			return f"The skill {found.name} is on."
 		if action == "delete" and found.source != skillsModule.YOURS:
 			# Translators: Asked when the user wants to delete a skill that comes with VisionClaw. {name} is its name.
-			confirm(_("The skill {name} comes with VisionClaw and cannot be deleted. Turn it off instead?").format(
+			ask(_("The skill {name} comes with VisionClaw and cannot be deleted. Turn it off instead?").format(
 				name=found.name))
 			turned(False)
 			return f"The skill {found.name} comes with VisionClaw, so it was turned off. It can be turned on again."
 		if action == "turn off":
+			if note:
+				# Translators: Asked before VisionClaw turns off a skill, where the user's request does not name it or does not say to. {name} is its name.
+				mustAgree(f"{note} " + _("Turn off the skill {name}?").format(name=found.name))
 			turned(False)
 			return f"The skill {found.name} is off. It can be turned on again."
 		# Translators: Asked before one of the user's skills is deleted. {name} is its name.
-		confirm(_("Delete your skill {name}? Its file is removed from this computer.").format(name=found.name))
+		ask(_("Delete your skill {name}? Its file is removed from this computer.").format(name=found.name))
 		try:
 			return lib.remove(found.slug)
 		except (skillsModule.SkillError, OSError) as e:
@@ -305,4 +383,5 @@ def register(plugin, add, text, onMain, confirm):
 		"skill": text("the name of the skill, from list_skills", maxLength=80),
 		"action": text("what to do with it", enum=["delete", "turn off", "turn on"], auto=actionOf),
 		"asked": text("what the user asked for, in their own words", maxLength=300, auto=True),
-	}, changes=True, before="list_skills", title="Changing the skill", tell=VERBATIM, readback=FILE)
+		# Before the step: the skill and the action are held against the user's own words (skillChosen).
+	}, changes=True, before="list_skills", title="Changing the skill", tell=VERBATIM, readback=FILE, precheck=WORDS)

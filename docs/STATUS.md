@@ -8173,3 +8173,27 @@ while the changelog was written: `advice.advise` says a model's measurement only
 the owner that "which model should I use for planning" would say it; it does not, and the changelog of 1.23.6 does not
 claim it. The line stays in the table as the record, ready for the day Qwen4 may be suggested. Not changed: saying the
 measurement of the model in use where another is suggested is the owner's to decide.
+
+## manage_skill declares its check before the step (2026-12-12)
+
+The next tool off `NOT_YET` (the owner's rule of 2026-12-05); **6 are left** (`add_fix`, `add_skill`, `create_addon`,
+`create_helper`, `name_control`, `ps_keep`).
+
+**Before**, the skill to turn off, turn on or delete, and which of the three, were fields a model filled in. In a plan a model
+wrote itself the model also wrote "asked", so what it chose was held against its own words. Turning a skill on or off asked
+nothing at all, and deleting asked only the usual question, which can be turned off.
+
+**Now** (`skilltools.skillChosen`, `actionsSaid`; `skilltools.register` is given `nvdatools.mustAgree` and `ownWords`, and
+`manage_skill` declares `precheck=WORDS`): where the agent ran, the one skill the user's own words name is used whatever the
+model wrote; one they do not name is asked about whatever the settings say, in a question that begins "Your request does not
+name the skill ...; the model chose it.". What the words say to do (turn on, turn off, delete) is done whatever the model
+wrote; where they say several, the model's is kept only if it is among them; where they say none ("I don't need the game
+skill", where `actionOf` gives "delete" by default), the question begins "Your request does not say to delete a skill.".
+Never refused. Called without the agent, as it was. A skill that comes with VisionClaw is still turned off instead of deleted,
+after the same question.
+
+**Tested**: four cases in `tests/test_nvda_stub.py` (a request that names one skill where the model wrote another; a request
+that names none; an action the words say against the model's; words that say no action, answered no). Run on the old code in
+a frozen copy, the first failed (the model's choice, the chart skill, was turned off instead of the game skill the words
+name); the other three were reasoned from the old code, not run on it one by one. `python tests/run_all.py`: 117 test files
+pass. Not run inside NVDA, and with no real model.

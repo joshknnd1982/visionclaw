@@ -4151,7 +4151,7 @@ def build(plugin):
 	engineupdate.register(plugin, add, text, onMain, confirm, mustAgree)
 	# Skills: making, listing, reading, turning off and deleting them, in words.
 	from . import skilltools
-	skilltools.register(plugin, add, text, onMain, confirm)
+	skilltools.register(plugin, add, text, onMain, confirm, mustAgree, ownWords)
 	# Chains of skills: which there are, what one does, a new one made in words, one turned off or deleted
 	# (claw/skillchain.py). Running a chain is no tool: the orchestrator does it.
 	from . import chaintools

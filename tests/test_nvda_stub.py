@@ -5385,6 +5385,50 @@ worked, result = registry.call(taskModule.Task("t"), "manage_skill", {
 	"skill": "Recipes", "action": "delete", "asked": "delete my recipes skill"})
 assert worked and result == "Your skill Recipes was deleted." and instance.skills.get("recipes") is None, result
 assert "Delete your skill Recipes?" in skillQuestions[-1]
+# Checked before the step (the owner's rule of 2026-12-05; 2026-12-12): the skill and what is done with it are held
+# against the user's own words. In a plan a model wrote itself the model writes "asked" too (task.codeFilled has no
+# "asked"), so the request is what counts. Questions are off here, so a question that comes is one asked whatever the
+# settings say. The request names one skill and the model wrote another: the one the words name is turned off, with no
+# question. On the code before it, the model's choice was turned off.
+conf["visionClaw"]["confirmChanges"] = False
+gameName = instance.skills.get("game").name
+del skillQuestions[:]
+msTask = taskModule.Task("turn off the game skill")
+msTask.codeFilled = ()
+worked, result = registry.call(msTask, "manage_skill", {
+	"skill": "chart", "action": "turn off", "asked": "turn off the chart skill"})
+assert worked and result == f"The skill {gameName} is off. It can be turned on again.", result
+assert not instance.skills.get("game").on and instance.skills.get("chart").on and skillQuestions == [], skillQuestions
+instance.skills.setOn("game", True)
+# A request that names no skill: the model's choice is asked about, and the question says so. On the code before it, the
+# skill was turned off with no question at all.
+msTask = taskModule.Task("turn off that skill")
+msTask.codeFilled = ()
+worked, result = registry.call(msTask, "manage_skill", {
+	"skill": "game", "action": "turn off", "asked": "turn off the game skill"})
+assert worked and not instance.skills.get("game").on, result
+assert skillQuestions == [f"Your request does not name the skill {gameName}; the model chose it. Turn off the skill {gameName}?"], skillQuestions
+instance.skills.setOn("game", True)
+# What the user's words say to do is done, whatever the model wrote. On the code before it, the skill was turned off.
+instance.skills.setOn("game", False)
+del skillQuestions[:]
+msTask = taskModule.Task("turn on the game skill")
+msTask.codeFilled = ("asked",)
+worked, result = registry.call(msTask, "manage_skill", {
+	"skill": "game", "action": "turn off", "asked": "turn on the game skill"})
+assert worked and result == f"The skill {gameName} is on." and instance.skills.get("game").on and skillQuestions == [], (result, skillQuestions)
+# Words that say nothing to do: what is done is not the user's, and the question says so; here the user says no and
+# nothing changes. On the code before it, the skill was turned off with no question.
+instance.clawAsk = lambda question, choices: skillQuestions.append(question) or 1
+msTask = taskModule.Task("I don't need the game skill")
+msTask.codeFilled = ("asked",)
+worked, result = registry.call(msTask, "manage_skill", {
+	"skill": "game", "action": "delete", "asked": "I don't need the game skill"})
+assert worked and "nothing was changed" in result and instance.skills.get("game").on, result
+assert skillQuestions == [f"Your request does not say to delete a skill. The skill {gameName} comes with VisionClaw and "
+	"cannot be deleted. Turn it off instead?"], skillQuestions
+instance.clawAsk = lambda question, choices: skillQuestions.append(question) or 0
+conf["visionClaw"]["confirmChanges"] = True
 # The skills window (skillsui.py) needs real wx lists, which the stand-in does not have; it is tested in NVDA.
 
 # --- The developer guides put to use, add-ons by what the user wants, and NVDA Coach ---

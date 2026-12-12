@@ -48,7 +48,6 @@ NOT_YET = {
 	"add_skill": "the name and the starting words a model wrote, against the user's own words",
 	"create_addon": "the name a model wrote for the add-on, against the user's words",
 	"create_helper": "the key and the item a model chose, against the user's words and the listed items",
-	"manage_skill": "the skill a model chose, against the user's words and the skills there are",
 	"name_control": "the name a model wrote for the control, against the user's words",
 	"ps_keep": "the name a model wrote for the kept script, against the user's words",
 }

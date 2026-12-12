@@ -503,7 +503,7 @@ keyboard and speech alone.
     with a case that fails on the old code. **Never add a tool to `NOT_YET`**: a new tool declares its check from the
     start; and never declare a kind for a tool that does not check in every branch. Declared so far: `type_text`,
     `fill_field` and `press_keys` (`PLACE`), `click_item`, `set_setting`, `run_command`, `open_thing`, `window_action`,
-    `drag_item`, `work_control`, `switch_driver` and `remove_helper` (`WORDS`); 7 are on `NOT_YET`.
+    `drag_item`, `work_control`, `switch_driver`, `remove_helper` and `manage_skill` (`WORDS`); 6 are on `NOT_YET`.
     What their
     checks hold:
     - **The user's own words are the user's request, never what a model wrote** (`nvdatools.ownWords`, `modelWrote`): in a
@@ -628,6 +628,14 @@ keyboard and speech alone.
       wrote; one the request does not name is asked about whatever the settings say ("Your request does not name ...; the
       model chose it."), also where code filled the name in because one thing was listed; never refused. Called without
       the agent, it is as it was.
+    - **A skill turned off, on or deleted, and what is done with it, are held against the user's own words**
+      (`manage_skill`, 2026-12-12; `skilltools.skillChosen`, `actionsSaid`; `skilltools.register` is given
+      `nvdatools.mustAgree` and `ownWords`). Where the agent ran, the one skill the request names is used whatever the
+      model wrote; one it does not name is asked about whatever the settings say ("Your request does not name the skill
+      ...; the model chose it."), also for turning a skill on or off, which asked nothing before. What the words say to do
+      (turn on, turn off, delete) is done whatever the model wrote; where they say none ("I don't need the game skill"),
+      what is done is asked about the same way ("Your request does not say to delete a skill."); never refused. Called
+      without the agent, it is as it was.
     Until a tool comes off `NOT_YET`, the rule "Where VisionClaw acts is read from the running NVDA and checked right
     before it acts" says which tools check first. Tested with plain Python and stand-ins; not run inside NVDA.
   - **A field that already holds text is asked about every time, and the read-back of a field is exact**
