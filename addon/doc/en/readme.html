@@ -8,8 +8,8 @@
 <!-- contents: written by tools/write_help_html.py from the headings of this file; do not change it by hand -->
 <ul>
 <li><a href="#introduction">Introduction</a></li>
-<li><a href="#what-is-new-in-1237">What is new in 1.23.7</a></li>
-<li><a href="#what-was-new-in-1236">What was new in 1.23.6</a></li>
+<li><a href="#what-is-new-in-1238">What is new in 1.23.8</a></li>
+<li><a href="#what-was-new-in-1237">What was new in 1.23.7</a></li>
 <li><a href="#system-requirements">System requirements</a></li>
 <li><a href="#installing-and-starting-visionclaw">Installing and starting VisionClaw</a></li>
 <li><a href="#the-keys-of-visionclaw">The keys of VisionClaw</a></li>
@@ -101,8 +101,18 @@
 <p>VisionClaw is a fork of <a href="https://github.com/athee06/VisionMate">VisionMate</a> by Athiban Vijay. It keeps what VisionMate does: image descriptions, the overlay for windows NVDA cannot read, photo descriptions in chat apps, and names for unlabelled buttons. To run both add-ons at once, see Using VisionClaw together with VisionMate.</p>
 <p><a href="https://github.com/XposeMarket/SmallClaw">SmallClaw</a> by XposeMarket is a Node.js program for the Ollama model server. An NVDA add-on runs inside NVDA's own Python, so SmallClaw cannot be put inside one. VisionClaw has a Python agent core that follows SmallClaw's design: small steps, a second model that advises and checks, handling of loops and failures, knowledge chosen by keywords, and lessons kept between sessions. No SmallClaw code is included. The credits are in the last chapter.</p>
 <!-- news: written by tools/write_help.py from manifest.ini; do not change it by hand -->
-<p>This help is for VisionClaw 1.23.7.</p>
-<h2 id="what-is-new-in-1237">What is new in 1.23.7</h2>
+<p>This help is for VisionClaw 1.23.8.</p>
+<h2 id="what-is-new-in-1238">What is new in 1.23.8</h2>
+<ul>
+<li>"Name this button" without a name no longer keeps a name that the model made up. VisionClaw names the object where you are from its picture, as NVDA+Shift+Alt+B does, and says the name when it comes, with "probably" in front where that is not sure. To give your own name, say "call this button Play": that name is kept, whatever the model wrote.</li>
+<li>"Keep that script" without a name now names the script after what it was asked to do, and the question and the answer tell you the name. To use your own name, say "keep that last PowerShell script and call it folder sizes".</li>
+<li>"Give this program a hotkey that clicks Send" without a key: VisionClaw chooses a key that nothing else uses there and tells you which. The model no longer chooses the key. To choose it yourself, say "give this program a hotkey, NVDA+Alt+7, that clicks Send". An item your request does not name is asked about first, in a question that begins "Your request does not name".</li>
+<li>"Write an add-on called link beeper that beeps when a link gets the focus" names the add-on link beeper. If you give no name, the model names it, and the question before the add-on is turned on says that the model chose the name. A name the model chose never replaces an add-on VisionClaw wrote before: a number is added to it, and the question says so. In earlier versions such an add-on was written over without a word. If you give the name of an add-on that exists, the new one takes its place, and the question says so first.</li>
+<li>A fix asked for in words after "inspect this page", for example "make NVDA+Alt+P press the Play button on this page", is made for the control your request names, whatever the model wrote. Where the model chose the control, the items to move between or the name, the question before the fix is made begins with a sentence that says so, such as "Your request does not name Mute; the model chose it."</li>
+<li>A skill made in words is called what you say: "make a new skill called quiet mail: when I say check mail, read only the subjects". What the skill tells VisionClaw and the words that start it are your own words. Where your request does not say to make a skill and the model chose that all the same, VisionClaw asks first.</li>
+<li>These six checks were tested with plain Python and stand-ins for NVDA. None of them has been run inside NVDA yet, and working a task out step by step, new in 1.23.7, has not either.</li>
+</ul>
+<h2 id="what-was-new-in-1237">What was new in 1.23.7</h2>
 <ul>
 <li>VisionClaw now works a task out in the window in front when none of its ready-made jobs fits what you ask. Press NVDA+Alt+C and say what you want done in the program in front, for example "turn on word wrap" or "save this as report.txt". VisionClaw looks at what the window offers, presses one thing or types your own text, checks what that brought up, and looks again, until the window shows the task is done or nothing there leads further. Before, the model wrote all the steps ahead without looking at the window.</li>
 <li>It asks once before the first step. The question names the task, the program and the first step, and has three answers: "Yes, go ahead"; "No, not that way; plan it instead", after which nothing is pressed and the steps are planned ahead as in earlier versions; and "No, leave it". Then each step is said as it is taken. A step that only opens something, such as a menu or a tab, or that your own words name, is done and said. NVDA+Alt+X stops it at any step.</li>
@@ -114,16 +124,6 @@
 <li>When you turn a skill off or on or delete one in words, for example "turn off the game skill", the skill your request names is used whatever the model wrote. A skill your request does not name, or an action your words do not say, is asked about first.</li>
 <li>When you ask which models VisionClaw uses, the reason it gives for the model it picks or would pick now fits this computer: a model that the graphics card and the memory hold together is said to run partly on the processor.</li>
 <li>Working a task out step by step has not been run inside NVDA or in a real program yet. It was measured outside NVDA with two models, Qwen3.5 9B and Qwen4 35B A3B, on twenty programs made up by a test script: of 80 tasks the 9B ended 72 right and Qwen4 68, and neither pressed a wrong thing in any run. Of the rest, "copy this" was run inside NVDA on 1.23.6, before the clipboard was read back.</li>
-</ul>
-<h2 id="what-was-new-in-1236">What was new in 1.23.6</h2>
-<ul>
-<li>A model too large for the graphics card waits about half as long before its first word on a long request. Such a model is shared between the card and the processor, and it now reads your request in large pieces instead of small ones. On a laptop with an 8 GB card, Qwen4 35B A3B went from about 13 seconds to about 6 before the first word of a long request, and it writes as fast as before. A model that fits whole on the card starts as before. There is nothing to set: choose the model in the models window (NVDA+Alt+M) as usual.</li>
-<li>The models window (NVDA+Alt+M) gives the memory Qwen4 35B A3B really uses: about 26 GB in Q4_K_M and about 31 GB in Q6_K, in memory and on the graphics card together. Part of its file is read from the disk only as it is needed, so that part no longer counts. Before, the whole files were counted, and Q6_K could be said not to fit on a computer with 32 GB of memory.</li>
-<li>Copy, cut, paste, undo, redo, save and select all, said alone or with "this", "it", "that" or "here" (for example "copy this"), now get the key that VisionClaw's notes on Windows keys give, such as Control+C, instead of a key the model chose; the question before the key is pressed is as before. Anything longer, such as "save as", is left to the model and asked about as before.</li>
-<li>More steps are checked against your own words before they are done: switching to, closing or minimizing a window, dragging an item, taking hold of a control with the arrow keys, switching the synthesizer or braille display, and removing an add-on or app helper VisionClaw made. What your request names is used whatever the model wrote. A window, item, control, driver or helper your request does not name is asked about first, in a question that begins "Your request does not name".</li>
-<li>When you ask to open something without naming it, for example "open something I can write a letter in", and the model found the program by searching with words of its own, VisionClaw asks before opening it: "Your request does not name Notepad; the model chose it."</li>
-<li>The models window and the settings say "1 model" when one model is on the computer, and the answer of Look for newer models (Alt+N in the models window) says one found model as one. When models are removed, VisionClaw's log says which ones and how much room came free; say "open your log" to read it.</li>
-<li>Of what is new in 1.23.6, the question before opening a thing the model chose was run inside NVDA. The rest has not been run inside NVDA yet; the speed and memory figures were measured on one laptop outside NVDA.</li>
 </ul>
 <p>How to use each of these is explained in its own part of this page, further down.</p>
 <!-- /news -->

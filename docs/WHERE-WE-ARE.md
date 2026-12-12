@@ -21,7 +21,8 @@ below; the session ended there at the owner's word, so begin with the prompt at 
 2026-12-12 in the morning (`manage_skill` off `NOT_YET`, committed; walk-through item 1 handed to the owner; see
 "Checked on 2026-12-12 in the morning"), and at midday (the one general loop, U1, built, measured with two real models
 and **released in 1.23.7, which is not installed in the owner's NVDA**; the owner does the walk-through himself later;
-see "Checked on 2026-12-12 at midday"). **Read this after
+see "Checked on 2026-12-12 at midday"), and in the afternoon (the last six tools given their check before a step and
+**1.23.8 released**, not installed in the owner's NVDA; the same section). **Read this after
 `CLAUDE.md`, before anything else.** It exists so
 that a new session, with no memory of the old ones, knows which phase and session we are in and what to do first.
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
@@ -75,8 +76,10 @@ Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticke
   `workAsk`, which can turn it off). `docs/STATUS.md`, last section, says what was tested and measured: plain Python,
   stand-ins and a scripted model (119 test files pass), and two real models on twenty made-up programs outside NVDA.
   **It has never run inside NVDA or in a real program.**
-- **1.23.7 is released** (tag `v1.23.7`, GitHub "Latest", the file also in `dist` on the owner's computer), at his word.
-  **It is not installed in his NVDA**, which has 1.23.6: installing is his yes. NVDA+Alt+U offers it.
+- **1.23.7 is released** (tag `v1.23.7`, the file also in `dist` on the owner's computer), at his word, **and 1.23.8
+  after it the same afternoon** (tag `v1.23.8`, GitHub "Latest", the file also in `dist`), at his word ("Yes, release
+  1.23.8"): 1.23.7 and the six checks before a step of the point below. **Neither is installed in his NVDA**, which
+  has 1.23.6: installing is his yes. NVDA+Alt+U offers 1.23.8.
 - **The walk-through session ("Visionclaw resume") stopped at the owner's word** and handed over: item 1 ("copy this")
   passed on 1.23.6 and is ticked; item 2 (remove a helper by name) and the items after it were not run. **The owner does
   the walk-through later himself, in a new session with Claude Opus 5.5 at extra-high effort.** Its prompt is the second
@@ -86,8 +89,7 @@ Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticke
   `create_addon` each declare their check before the step now, each with cases that fail on the old code (`CLAUDE.md`,
   the rule "Checked before the step, too"; `docs/STATUS.md`, last section). One fault was found on the way by reading
   the code: an add-on written under a name that exists wrote over the add-on of that name; a name a model chose now
-  gets a number instead. 119 test files pass. **Committed and pushed after 1.23.7, in no build**: the points for the
-  next changelog are in `docs/STATUS.md`. Nothing of it has run inside NVDA.
+  gets a number instead. 119 test files pass. **Released in 1.23.8.** Nothing of it has run inside NVDA.
 - **What the measurements say to do first** (`docs/PLAN-universal.md`, "What the measurements showed"): of 80 tasks done
   in a made-up program, Qwen3.5 9B ended 72 right and Qwen4 35B A3B 68, and neither ever pressed a wrong thing. What is
   left is the model opening a wrong menu or page first. The next step is plain code that looks ahead into menus and
@@ -603,7 +605,7 @@ no model on the disk: it only reads the lists.
 looks ahead into menus and tabs; a wrong page is backed out of), each measured on a sixth set written before it is run;
 then U2 (the goal check after every ready-made job; other tools as the loop's steps) and U3 (a remedy offered by the
 kind of place and made after a yes). **(B) The walk-through**, which he does
-himself in a session with Claude Opus 5.5 at extra-high effort: first the loop on 1.23.7 in real programs (Notepad, a
+himself in a session with Claude Opus 5.5 at extra-high effort: first the loop on 1.23.8 in real programs (Notepad, a
 settings dialog, a web form, a store app, a game), then the older open items below. Where both run at the same time,
 whoever changes `claw/universal.py` or `universaltools.py` tells the other session first. Everything below this
 paragraph is older and belongs to (B).
@@ -717,9 +719,9 @@ whole map, and let a wrong page be backed out of; measure each on a sixth set wr
 smallest and the largest model on my disk; (2) build U2 of the plan: after every ready-made job, check that what I
 asked for is really there and let the loop take over where it is not, and let the loop use VisionClaw's other tools as
 steps; (3) then U3: when the general way breaks, offer the remedy that fits the kind of place and make it after my
-yes. After 1.23.7 the last six tools got their check before a step (committed and pushed, in no build yet; the points
-for the next changelog are in docs/STATUS.md): do not undo that. Leave the Phase 10 walk-through alone: I do it myself
-in another session. Download nothing, build nothing and install nothing in my
+yes. The newest release is 1.23.8, which also gives the last six tools their check before a step (CLAUDE.md, "Checked
+before the step, too"); it has not run inside NVDA either. Leave the Phase 10 walk-through alone: I do it myself in
+another session. Download nothing, build nothing and install nothing in my
 NVDA without my yes. Run all tests before each commit, commit only your own files, push; a test build goes to GitHub
 as a pre-release (CLAUDE.md, Releasing, point 6). At the end, record where we are in docs/WHERE-WE-ARE.md and
 docs/PLAN-universal.md, tell me what to do next and give me the next prompt in the chat.
@@ -730,8 +732,8 @@ effort extra high.
 
 ```
 Read CLAUDE.md in full, then docs/WHERE-WE-ARE.md, then the last sections of docs/STATUS.md and docs/PLAN-universal.md.
-We are in the Phase 10 walk-through inside NVDA. VisionClaw 1.23.7 is released. Check which version my NVDA has; if it
-is older, ask my yes before installing 1.23.7 (NVDA+Alt+U offers it). First tell me how working a task out step by
+We are in the Phase 10 walk-through inside NVDA. VisionClaw 1.23.8 is released. Check which version my NVDA has; if it
+is older, ask my yes before installing 1.23.8 (NVDA+Alt+U offers it). First tell me how working a task out step by
 step changes what I hear before VisionClaw acts: one yes per task, "not that one", and the setting that turns it off.
 Then walk me through these, one at a time, saying what the question or answer should be but never telling me in
 advance to answer yes: (1) in Notepad, "turn on word wrap", then "save this as report.txt", then "make the long lines
@@ -740,7 +742,7 @@ fold at the edge of this window"; after each, read VisionClaw's log (the lines "
 line selected, "copy this": the answer should say that the clipboard holds the selected text, with how many words;
 (4) removing an app helper by name: first I make one in Notepad ("give this program a hotkey that clicks File"), then
 "remove one of your helpers" (the question must begin "Your request does not name"), then "remove the hotkey that
-clicks File" (only the usual question); (5) if my NVDA has a build newer than 1.23.7, the six checks added after it:
+clicks File" (only the usual question); (5) the six checks new in 1.23.8 (docs/TESTPLAN.md, "The last six checks before a step"):
 "name this button" without a name, "keep that script" without a name, a hotkey asked for without a key, an add-on
 asked for without a name; (6) the other open items of docs/TESTPLAN.md and docs/WHERE-WE-ARE.md.
 Download nothing, build nothing and install nothing in my NVDA without my yes. Fix what breaks, each fix with a test

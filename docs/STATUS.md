@@ -8332,7 +8332,7 @@ again (`python tools/update_shipped_guides.py`). Built from a clean copy of the 
 `addon/native` copied in; the file is in `dist` on this computer and on GitHub as the latest release. **It was not
 installed in the owner's NVDA**: that is his yes, and NVDA+Alt+U offers it.
 
-## The last six tools declare their check before the step (2026-12-12, after 1.23.7; committed, in no build)
+## The last six tools declare their check before the step (2026-12-12, after 1.23.7; released in 1.23.8)
 
 Asked what should happen to the six tools still on `NOT_YET` (`tests/test_precheck.py`), the owner chose "Give each its
 check". Each got it the same day; the list is empty and stays so. What each check holds is in `CLAUDE.md` (the rule
@@ -8376,7 +8376,14 @@ check". Each got it the same day; the list is empty and stays so. What each chec
 existing code of NVDA+Shift+Alt+B, stood in for in the test. Whether these checks ask more often than a user likes is
 not known; each question that is always asked is listed in `CLAUDE.md`.
 
-**Points ready for the next changelog** (the version was not bumped: 1.23.7 was released before this):
+**Released as 1.23.8 the same afternoon**, at the owner's word ("Yes, release 1.23.8"): the version and the changelog
+bumped, both help files written again, the shipped guide fetched again (unchanged), the engine still llama.cpp b13030
+(`tools/update_engine.py --check`; no newer build was fetched), the helpers as the manifest names them, every add-on
+file compiled with Python 3.11, 119 test files passed, the add-on built from a clean copy of the commit, tagged
+`v1.23.8`, pushed, and published on GitHub as the latest release. **Not installed in the owner's NVDA.** The points
+below went into its changelog, said as words to say.
+
+**The points as they were written for the changelog**:
 - "Name this button" without a name no longer keeps a name the model made up: VisionClaw names the object from its
   picture, as NVDA+Shift+Alt+B does, and says the name when it comes. "Call this button Play" keeps Play, whatever the
   model wrote.

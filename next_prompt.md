@@ -1,7 +1,8 @@
 # The next prompt
 
 Written on 2026-12-12 by the session "Visionclaw universal agent capabilities", which built the one general loop (U1 of
-`docs/PLAN-universal.md`), measured it and released it in 1.23.7. It takes the place of the prompt the session
+`docs/PLAN-universal.md`), measured it and released it in 1.23.7, then gave the last six tools their check before a
+step and released 1.23.8 the same day. It takes the place of the prompt the session
 "Visionclaw resume" left here that morning. Where this file disagrees with `docs/WHERE-WE-ARE.md`, that file wins; a
 session that changes where we are updates both.
 
@@ -22,9 +23,9 @@ whole map, and let a wrong page be backed out of; measure each on a sixth set wr
 smallest and the largest model on my disk; (2) build U2 of the plan: after every ready-made job, check that what I
 asked for is really there and let the loop take over where it is not, and let the loop use VisionClaw's other tools as
 steps; (3) then U3: when the general way breaks, offer the remedy that fits the kind of place and make it after my
-yes. After 1.23.7 the last six tools got their check before a step (committed and pushed, in no build yet; the points
-for the next changelog are in docs/STATUS.md): do not undo that. Leave the Phase 10 walk-through alone: I do it myself
-in another session. Download nothing, build nothing and install nothing in my
+yes. The newest release is 1.23.8, which also gives the last six tools their check before a step (CLAUDE.md, "Checked
+before the step, too"); it has not run inside NVDA either. Leave the Phase 10 walk-through alone: I do it myself in
+another session. Download nothing, build nothing and install nothing in my
 NVDA without my yes. Run all tests before each commit, commit only your own files, push; a test build goes to GitHub
 as a pre-release (CLAUDE.md, Releasing, point 6). At the end, record where we are in docs/WHERE-WE-ARE.md and
 docs/PLAN-universal.md, tell me what to do next and give me the next prompt in the chat.
@@ -36,8 +37,8 @@ His choice of 2026-12-12: Claude Opus 5.5, thinking effort extra high.
 
 ```
 Read CLAUDE.md in full, then docs/WHERE-WE-ARE.md, then the last sections of docs/STATUS.md and docs/PLAN-universal.md.
-We are in the Phase 10 walk-through inside NVDA. VisionClaw 1.23.7 is released. Check which version my NVDA has; if it
-is older, ask my yes before installing 1.23.7 (NVDA+Alt+U offers it). First tell me how working a task out step by
+We are in the Phase 10 walk-through inside NVDA. VisionClaw 1.23.8 is released. Check which version my NVDA has; if it
+is older, ask my yes before installing 1.23.8 (NVDA+Alt+U offers it). First tell me how working a task out step by
 step changes what I hear before VisionClaw acts: one yes per task, "not that one", and the setting that turns it off.
 Then walk me through these, one at a time, saying what the question or answer should be but never telling me in
 advance to answer yes: (1) in Notepad, "turn on word wrap", then "save this as report.txt", then "make the long lines
@@ -46,7 +47,7 @@ fold at the edge of this window"; after each, read VisionClaw's log (the lines "
 line selected, "copy this": the answer should say that the clipboard holds the selected text, with how many words;
 (4) removing an app helper by name: first I make one in Notepad ("give this program a hotkey that clicks File"), then
 "remove one of your helpers" (the question must begin "Your request does not name"), then "remove the hotkey that
-clicks File" (only the usual question); (5) if my NVDA has a build newer than 1.23.7, the six checks added after it:
+clicks File" (only the usual question); (5) the six checks new in 1.23.8 (docs/TESTPLAN.md, "The last six checks before a step"):
 "name this button" without a name, "keep that script" without a name, a hotkey asked for without a key, an add-on
 asked for without a name; (6) the other open items of docs/TESTPLAN.md and docs/WHERE-WE-ARE.md.
 Download nothing, build nothing and install nothing in my NVDA without my yes. Fix what breaks, each fix with a test

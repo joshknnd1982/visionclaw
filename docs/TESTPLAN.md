@@ -1791,7 +1791,7 @@ look find the menu's items at all (VisionClaw's log, lines "universal", and the 
 - [ ] With a model that is never suggested (Qwen3.5 0.8B): is the model not asked to choose, and is a request plain
       code is not sure of planned ahead?
 
-## The last six checks before a step (added 2026-12-12 after 1.23.7; needs a build newer than 1.23.7; nothing run inside NVDA)
+## The last six checks before a step (added 2026-12-12; in 1.23.8; nothing run inside NVDA)
 
 - [ ] On a button NVDA reads without a name, "call this button Play": is it called Play at once, with no question?
 - [ ] On another such button, "name this button": is no made-up name kept? Is the object named from its picture, the
