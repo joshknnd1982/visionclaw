@@ -67,9 +67,13 @@ Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticke
   the skill and the action are held against the user's own words. **6 tools are left on `NOT_YET`**: `add_fix`,
   `add_skill`, `create_addon`, `create_helper`, `name_control`, `ps_keep`. `python tests/run_all.py`: 117 test files
   pass. In no build yet.
-- **Walk-through item 1 handed to the owner at about 07:50** (Notepad, a line selected, "copy this"; the question must be
-  "Press control+c in the program?" with nothing before it). **Not reported yet.** "VisionClaw picks" is on, so the
-  first request loads Qwen4 35B A3B.
+- **Walk-through item 1 passed at 08:25** (Notepad, a line selected, "copy this": "Press control+c in the program?" with
+  nothing before it; the log shows plain code filled in the key); ticked in `docs/TESTPLAN.md`. Its answer said "nothing
+  NVDA can see changed": at the owner's "Yes, check it", Control+C and Control+X are now read back from the clipboard
+  (`readback.clipText`; `docs/STATUS.md`, last section); committed and pushed, in no build yet.
+- **Item 2 handed to the owner**: in Notepad make a helper ("give this program a hotkey that clicks File"), then "remove
+  one of your helpers" (the question must begin "Your request does not name"), then "remove the hotkey that clicks
+  File" (only "Remove" and the key). **Not reported yet.** VisionClaw had made no add-on or helper on his computer.
 
 ## Checked on 2026-12-09 at night (older than the section above; where they disagree, the section above wins)
 

@@ -8217,3 +8217,25 @@ slower." **Which model is picked did not change**, only the words.
 
 **Tested**: `tests/test_modelpick.py`, five cases on made-up computers, the first of which (his computer) failed on the old
 code with the sentence of his log. `python tests/run_all.py`: 117 test files pass. Not run inside NVDA.
+
+## Copying and cutting are read back from the clipboard (2026-12-12)
+
+Inside NVDA on 2026-12-12 at 08:25, on 1.23.6, "copy this" in Notepad was answered "Pressed control+c. Afterwards NVDA
+reports the same window, control and value as before, so nothing NVDA can see changed." That is true, since NVDA does not
+watch the clipboard, but it sounds as if nothing was copied, and the phrase is one of `readback._NOT_SEEN`, so every copy
+was counted as not gone well (`planning.outcome`). Asked whether "copy this" should check that the clipboard holds the
+selected text, the owner said "Yes, check it".
+
+**Now** (`readback.clipText`, `KEYS_SAME`; `nvdatools.clipboardText`, `readClipboard`, `CLIPBOARD_SECONDS`): for
+Control+C and Control+X alone, the clipboard is read right before the keys and after them, as NVDA reads it
+(`api.getClipData`, api.py of release-2026.3.1), waiting up to a second for the program; the selected text was read already
+for the check that something is selected. Plain code compares them, spaces and line breaks aside: "The clipboard now holds
+the selected text, N words."; where it still holds what it held before, the step fails with "Pressed control+c, but the
+clipboard still holds what it held before, so the selected text is not on it." (after Control+X: "If the text is gone
+from where it was, Control+Z brings it back."); where the selection could not be read, or the clipboard holds other words,
+that is said and nothing is claimed. The clipboard's text is never said and never written to the log. A copy that NVDA
+sees no other change for says only the clipboard's sentence.
+
+**Tested**: four cases in `tests/test_nvda_stub.py` (copied; not copied; cut not on the clipboard; cut), run on the
+committed code in a frozen copy, where the first failed with the sentence heard inside NVDA. Not run inside NVDA; not tried
+with a program that puts only rich text, or nothing but a picture, on the clipboard.

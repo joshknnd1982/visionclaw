@@ -522,6 +522,8 @@ A question that begins with how is answered with the keys, for next time, and no
 
 Keys that go through a menu, such as Alt+E then P, wait until the menu is open. If a menu is left open with nothing chosen in it, VisionClaw closes it with Escape and says so. Control+C and Control+X are not pressed where nothing is selected: VisionClaw says so, and how to select the text first.
 
+After Control+C or Control+X, VisionClaw reads the clipboard and says whether it now holds the selected text, with how many words, for example "The clipboard now holds the selected text, 12 words." It does not read the text itself aloud. If the clipboard still holds what it held before, VisionClaw says that the text is not on it; after Control+X it adds that Control+Z brings the text back if it is gone from where it was.
+
 Before VisionClaw presses keys, it checks them:
 
 - Keys you named. Keys that are in your request, however you say them ("press control s", "hit the escape key"), are pressed after the usual question, which you can turn off.

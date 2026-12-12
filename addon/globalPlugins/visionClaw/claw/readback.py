@@ -28,12 +28,46 @@ def keysText(before, after):
 		before.get("focusValue") or "") != (after.get("focusValue") or "") or (
 		sorted(before.get("focusStates") or ()) != sorted(after.get("focusStates") or ()))
 	if not changed:
-		return ("Afterwards NVDA reports the same window, control and value as before, so nothing NVDA can see "
-			"changed.")
+		return KEYS_SAME
 	place = landing.placeText(after)
 	said = "Afterwards, y" + place[1:] if place.startswith("You") else "Afterwards: " + place
 	dialog = landing.dialogText(before or {}, after) if before else ""
 	return f"{said} {dialog}".strip()
+
+
+# Said by keysText where nothing NVDA reports changed.
+KEYS_SAME = "Afterwards NVDA reports the same window, control and value as before, so nothing NVDA can see changed."
+
+
+def _wordCount(text):
+	count = len(str(text or "").split())
+	return "1 word" if count == 1 else f"{count} words"
+
+
+def clipText(selected, before, after, cut=False):
+	"""What Control+C or Control+X did to the clipboard, from the text that was selected and the clipboard's text before
+	and after: (a sentence, True where the clipboard holds the selected text, False where it certainly does not, None where
+	it is not known). The owner said "Yes, check it" on 2026-12-12, after "copy this" in Notepad was answered "nothing NVDA
+	can see changed": NVDA does not watch the clipboard. The clipboard's text is never said, only whether it is the
+	selected text and how many words it holds: it may be long, or private. selected: None where the selection could not be
+	read (browse mode, a control without text); before, after: None where the clipboard could not be read. Spaces and
+	line breaks are not compared: a program and NVDA may write them differently."""
+	what = "the text that was cut" if cut else "the selected text"
+	if after is None:
+		return f"VisionClaw could not read the clipboard afterwards, so it is not confirmed that {what} is on it.", None
+	if selected is not None and str(selected).strip():
+		if _words(after) == _words(selected):
+			return f"The clipboard now holds {what}, {_wordCount(after)}.", True
+		if before is not None and after == before:
+			said = f"The clipboard still holds what it held before, so {what} is not on it."
+			if cut:
+				said += " If the text is gone from where it was, Control+Z brings it back."
+			return said, False
+		return (f"The clipboard now holds {_wordCount(after)}, but not exactly {what}, so what was "
+			f"{'cut' if cut else 'copied'} is not confirmed."), None
+	if before is not None and after == before:
+		return "The clipboard holds what it held before, so nothing new may be on it.", None
+	return (f"The clipboard now holds {_wordCount(after)}; the selected text could not be read to compare it with."), None
 
 
 def pictureText(before, after):

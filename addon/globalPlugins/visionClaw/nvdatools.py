@@ -47,6 +47,8 @@ CLICK_SETTLE_SECONDS = 0.7
 KEYS_SETTLE_SECONDS = 0.4
 # How long a key that opens a menu (Alt and a letter) may take to open it before the next key is pressed.
 MENU_KEYS_SECONDS = 1.0
+# How long a program may take to put copied or cut text on the clipboard, or to let go of it, before it is read back.
+CLIPBOARD_SECONDS = 1.0
 # Kinds of control whose selected text Control+C and Control+X copy; where nothing is selected there, nothing is copied.
 _COPIES_FROM = ("EDITABLETEXT", "DOCUMENT", "RICHEDIT", "TERMINAL")
 # Some commands speak a moment after they were run; what they say is waited for this long.
@@ -435,6 +437,14 @@ def selectionFacts():
 		return role, str(focus.makeTextInfo(textInfos.POSITION_SELECTION).text or "")
 	except Exception:
 		return None
+
+
+def clipboardText():
+	"""The clipboard's text, read as NVDA reads it (api.getClipData, api.py of release-2026.3.1: its Unicode text, "" where
+	it holds none; OSError while another program has it open). Main thread. Only compared (readback.clipText): never
+	written to a log, never said. None where what came back is no text."""
+	text = api.getClipData()
+	return text if isinstance(text, str) else None
 
 
 def _typedFacts(obj=None, whole=False):
@@ -2296,6 +2306,10 @@ def build(plugin):
 		# against the request), else looked for elsewhere or asked about; a button that buys always asked about.
 		}, changes=True, before="list_items", title="Clicking the item", readback=PICTURE, precheck=WORDS)
 
+	def readClipboard():
+		"""The clipboard's text, or None where it could not be read."""
+		return _safe(lambda: onMain(clipboardText))
+
 	def pressKeys(task, keys):
 		from keyboardHandler import KeyboardInputGesture
 		names = [k.strip().replace(" ", "") for k in re.split(r",|\bthen\b", keys) if k.strip()]
@@ -2320,7 +2334,10 @@ def build(plugin):
 			raise ToolError(verify.NVDA_KEY.format(key=nvdaOwn))
 		# Copying or cutting where nothing is selected copies nothing: said, and nothing is pressed (found inside NVDA on
 		# 2026-11-24: "copy this" pressed Control+C in Notepad with nothing selected, and the paste after it pasted nothing).
-		if [name.lower().replace("ctrl", "control") for name in names] in (["control+c"], ["control+x"]):
+		clipboardJob = {("control+c",): "copy", ("control+x",): "cut"}.get(
+			tuple(name.lower().replace("ctrl", "control") for name in names))
+		selected = None
+		if clipboardJob:
 			selected = _safe(lambda: onMain(selectionFacts))
 			if selected is not None and not selected[1].strip():
 				raise ToolError(
@@ -2352,6 +2369,8 @@ def build(plugin):
 			raise ToolError(refusal)
 		from . import gototools, windowlearntools
 		before = _safe(lambda: onMain(gototools.spot, False), {}) or {}
+		# Copying and cutting are read back from the clipboard (readback.clipText): what it holds right before the keys.
+		clipBefore = readClipboard() if clipboardJob else None
 		inMenu = lambda default: _safe(lambda: onMain(windowlearntools.inMenu), default)
 		menuBefore = inMenu(False)
 		for index, gesture in enumerate(gestures):
@@ -2379,7 +2398,26 @@ def build(plugin):
 			closed = (" The keys left a menu open with nothing chosen in it, so VisionClaw closed it with Escape."
 				if not inMenu(True) else " The keys left a menu open with nothing chosen in it: press Escape to close it.")
 		after = _safe(lambda: onMain(gototools.spot, False), {}) or {}
-		return f"Pressed {', '.join(names)}. {readback.keysText(before, after)}{closed}"
+		keysSaid = readback.keysText(before, after)
+		if not clipboardJob:
+			return f"Pressed {', '.join(names)}. {keysSaid}{closed}"
+		# Looked at again: the clipboard. NVDA does not watch it, so "nothing NVDA can see changed" is no answer for a copy
+		# (the owner's "Yes, check it", 2026-12-12). A program may put the text there a moment after the keys.
+		wanted = selected[1] if selected else None
+		clipAfter = readClipboard()
+		end = time.monotonic() + CLIPBOARD_SECONDS
+		while time.monotonic() < end and (clipAfter is None or (
+				clipBefore is not None and clipAfter == clipBefore and wanted is not None
+				and readback._words(clipAfter) != readback._words(wanted))):
+			time.sleep(0.1)
+			clipAfter = readClipboard()
+		clipSaid, onClipboard = readback.clipText(wanted, clipBefore, clipAfter, cut=clipboardJob == "cut")
+		debuglog.log("readback", f"{names[0]}: {clipSaid}")
+		if onClipboard is False:
+			raise ToolError(f"Pressed {names[0]}, but {clipSaid[:1].lower()}{clipSaid[1:]}")
+		# A copy that NVDA sees no other change for says only what the clipboard holds.
+		shown = "" if clipboardJob == "copy" and keysSaid == readback.KEYS_SAME else f" {keysSaid}"
+		return f"Pressed {names[0]}. {clipSaid}{shown}{closed}"
 
 	def keysNote(task, names):
 		"""Checked before the step: the keys are a field a model fills in, so they are held against the user's own words.

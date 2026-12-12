@@ -9335,6 +9335,32 @@ assert rbErrors.sort(result).category == "refused", result
 rbDoc.makeTextInfo = lambda position: types.SimpleNamespace(text="hello")
 worked, result = registry.call(taskModule.Task("copy this"), "press_keys", {"keys": "control+c"})
 assert worked and rbCopied == [1], result
+# The clipboard is read back after Control+C and Control+X (the owner's "Yes, check it", 2026-12-12). Inside NVDA that day
+# "copy this" in Notepad was answered "nothing NVDA can see changed", which sounded as if nothing was copied and counted
+# the request as not gone well (readback.notSeen). Only whether the clipboard holds the selected text is said, and how
+# many words, never its text. On the code before it, the answer said that nothing NVDA can see changed.
+from visionClaw.claw import readback as rbReadback  # noqa: E402
+rbClip = {"text": "old words"}
+sys.modules["api"].getClipData = lambda: rbClip["text"]
+RbGesture.effects["control+c"] = lambda: rbClip.update(text="hello")
+worked, result = registry.call(taskModule.Task("copy this"), "press_keys", {"keys": "control+c"})
+assert worked and result == "Pressed control+c. The clipboard now holds the selected text, 1 word.", result
+assert not rbReadback.notSeen(result), result
+# A copy that did not reach the clipboard fails the step and says so; what the clipboard holds is not said.
+rbClip["text"] = "old words"
+RbGesture.effects["control+c"] = lambda: None
+worked, result = registry.call(taskModule.Task("copy this"), "press_keys", {"keys": "control+c"})
+assert not worked and result.startswith("Pressed control+c, but the clipboard still holds what it held before, so the "
+	"selected text is not on it."), result
+assert "old words" not in result, result
+# Cutting: the same, and where the text did not reach the clipboard, how to bring it back.
+RbGesture.effects["control+x"] = lambda: None
+worked, result = registry.call(taskModule.Task("cut this"), "press_keys", {"keys": "control+x"})
+assert not worked and result.endswith("If the text is gone from where it was, Control+Z brings it back."), result
+RbGesture.effects["control+x"] = lambda: rbClip.update(text="hello")
+worked, result = registry.call(taskModule.Task("cut this"), "press_keys", {"keys": "control+x"})
+assert worked and result.startswith("Pressed control+x. The clipboard now holds the text that was cut, 1 word."), result
+del RbGesture.effects["control+x"], sys.modules["api"].getClipData
 del RbGesture.effects["control+c"]
 rbPlace["focus"] = rbEditor
 # type_text: whether the typed text is in the control in focus afterwards; a password field is never read back.
