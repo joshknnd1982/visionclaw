@@ -17,7 +17,9 @@ log line for removed models corrected, in no build yet; see "Checked on 2026-12-
 `open_thing` failed again on `-08a` and was fixed in `-08b`; `switch_driver` off `NOT_YET`; see "Checked on 2026-12-08
 at about 18:40" below), and on 2026-12-09 (Qwen4's memory and the batches of 4096; `test-2026-12-09a` published and
 installed; **1.23.6 released and installed** at 21:09, nothing run on it yet; see "Checked on 2026-12-09 at night"
-below; the session ended there at the owner's word, so begin with the prompt at the end of this file). **Read this after
+below; the session ended there at the owner's word, so begin with the prompt at the end of this file), and on
+2026-12-12 in the morning (`manage_skill` off `NOT_YET`, committed; walk-through item 1 handed to the owner; see
+"Checked on 2026-12-12 in the morning"). **Read this after
 `CLAUDE.md`, before anything else.** It exists so
 that a new session, with no memory of the old ones, knows which phase and session we are in and what to do first.
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
@@ -53,7 +55,23 @@ must never be called complete while they are open.
 Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticked), 4.2, 5.2, 5.3, 6.1 (CUDA),
 6.3 (SmallClaw bridge), 6.4 (translations, store submission).
 
-## Checked on 2026-12-09 at night (the newest facts; where a line further down disagrees, this section wins)
+## Checked on 2026-12-12 in the morning (the newest facts; where a line further down disagrees, this section wins)
+
+- **Nothing was run on 1.23.6 from 2026-12-09 at 21:09 to 2026-12-12 at 07:47**: VisionClaw's log has only NVDA's starts
+  and closes and one update check (none newer); NVDA's log's one error is NVDA's own add-on store
+  (`VirusTotalScanResults.fromDict`). Every start logs the everyday pick "Qwen4 35B A3B: the smallest model here, as
+  none fits the graphics card or the memory well": misleading (Qwen4 is the only model VisionClaw may pick, the 9B being
+  abliterated, and it runs shared); **offered to the owner as a wording fix, not done, his to decide**
+  (`claw/modelpick.py`, `_planner`'s last line; `catalog.canHold` could tell "runs shared").
+- **`manage_skill` declares its check before the step** (commit `e5ac4b9`, pushed; `docs/STATUS.md`, last section):
+  the skill and the action are held against the user's own words. **6 tools are left on `NOT_YET`**: `add_fix`,
+  `add_skill`, `create_addon`, `create_helper`, `name_control`, `ps_keep`. `python tests/run_all.py`: 117 test files
+  pass. In no build yet.
+- **Walk-through item 1 handed to the owner at about 07:50** (Notepad, a line selected, "copy this"; the question must be
+  "Press control+c in the program?" with nothing before it). **Not reported yet.** "VisionClaw picks" is on, so the
+  first request loads Qwen4 35B A3B.
+
+## Checked on 2026-12-09 at night (older than the section above; where they disagree, the section above wins)
 
 - **1.23.6 is released** (tag `v1.23.6` on `d0de6c4`, GitHub "Latest", both files: `VisionClaw-1.23.6.nvda-addon` and
   `VisionClaw.nvda-addon`, SHA-256 8548d001...688e3343). Built from a clean copy of `d0de6c4` with `addon/engine` and
@@ -646,7 +664,7 @@ was measured outside NVDA); (4) the models window (NVDA+Alt+M): "1 model", the G
 with about 26 GB for Q4_K_M; (5) the click-test page tests/pages/click-test.html ("click the quiet button", "click the
 mouse only button"); (6) the other open items in docs/WHERE-WE-ARE.md; download nothing, build nothing and install nothing
 in my NVDA without my yes; (7) my rule of 2026-12-05, every step checked before and after it is done: take the next tool
-off NOT_YET in tests/test_precheck.py, one tool at a time (7 are left), each with a declared check before the step
+off NOT_YET in tests/test_precheck.py, one tool at a time (6 are left), each with a declared check before the step
 (precheck=) and a case that fails on the old code. Run all tests before each commit, commit only your own files, push; a
 test build goes to GitHub as a pre-release (CLAUDE.md, Releasing, point 6). At the end, record where we are in
 docs/WHERE-WE-ARE.md, tell me what to do next and give me the next prompt in the chat.
