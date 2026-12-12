@@ -99,6 +99,14 @@ assert "The release does not say what is new." in updates.offerText(dict(found, 
 assert updates.whatsNew("word " * 4000) == " ".join(["word"] * 4000)
 long = updates.notesOf("word " * 400)
 assert long == " ".join(["word"] * 400) and not long.endswith("...")
+# Only Markdown's own marks are taken out: a mark inside a name stays. The offer of 1.23.9 said "Q4KM and Q6K", because
+# every underscore was taken out (2026-12-12).
+marked = ("## New in 1.23.9\n\n- Gemma 4 12B in Q4_K_M and Q6_K, **never** suggested; *quietly* and _gently_, `the box`.\n"
+	"* NVDA+Alt+M; Settings > General; C# and snake_case; 2 * 3 is 6.\n> A quote.\n\n### What was tested\n\n- All.")
+assert updates.whatsNew(marked) == (
+	"Gemma 4 12B in Q4_K_M and Q6_K, never suggested; quietly and gently, the box.\n"
+	"NVDA+Alt+M; Settings > General; C# and snake_case; 2 * 3 is 6.\nA quote."), updates.whatsNew(marked)
+assert "Q4_K_M and Q6_K" in updates.notesOf(marked)
 # Only VisionClaw's own repository is ever read.
 assert updates.RELEASES_URL == "https://api.github.com/repos/joshknnd1982/visionclaw/releases?per_page=20"
 print("OK")

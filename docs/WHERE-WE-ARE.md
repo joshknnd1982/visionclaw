@@ -92,9 +92,11 @@ Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticke
 - **1.23.9 is released** (tag `v1.23.9`, commit `6b812e3`, GitHub "Latest", SHA-256 `93e423f8...e890b63`, 37,217,426 bytes, 588
   files; the file also in `dist`), with llama.cpp b13030 as before (the owner's "Keep 13030"). **It is installed in the owner's NVDA since 2026-12-12 at 14:13, at his word**: the built file was handed to NVDA's own installer, whose questions he answered himself; VisionClaw's log says "VisionClaw 1.23.9 started" at 14:13:29 with llama.cpp build 13030 and the setting `gemmaThinking` read as follow; the data folder came over; neither log has an error from VisionClaw.
   **No request has been run on 1.23.9 inside NVDA.**
-- **Found while reading the release back, not changed**: the update window's "What is new" takes every underscore out
-  of a release's notes (`claw/updates.py`, `_newLines`), so 1.23.9 is offered as "Q4KM and Q6K". Older than 1.23.9; the
-  owner was asked whether to correct it.
+- **Found while reading the release back, and corrected after it at the owner's word ("Yes, fix it")**: the update
+  window's "What is new" took every underscore out of a release's notes (`claw/updates.py`, `_newLines`), so 1.23.9 is
+  offered as "Q4KM and Q6K". Now only Markdown's own marks are taken out; committed and pushed, **in no build yet**: it
+  reaches users with the next release, and the offer of 1.23.9 to a user of 1.23.8 still says "Q4KM". The next release's
+  changelog gets the point: "When a newer version is offered, what is new keeps names such as Q4_K_M whole".
 - **There are now three kinds of next session** (`next_prompt.md`): (A) the general way, continued; (B) the walk-through,
   which the owner does himself, now with the models window and the Gemma setting as its item 4; (C) Gemma 4 measured,
   which needs his yes before any download.

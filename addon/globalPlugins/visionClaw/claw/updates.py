@@ -58,10 +58,19 @@ def _newLines(body):
 		raw = raw[start + 1:end]
 	lines = []
 	for line in raw:
-		line = re.sub(r"[*_`#>]+", "", line).strip(" -\t")
+		line = _LEAD.sub("", line)
+		line = _EMPHASIS.sub("", line.replace("`", "")).strip(" -\t")
 		if line:
 			lines.append(line)
 	return lines
+
+
+# Markdown's own marks, and only those: a heading's or a quote's signs and a list's mark at the start of a line, and
+# stars and underscores that open or close emphasis. A mark inside a name stays: Q4_K_M, snake_case, C#, "Settings >
+# General", "2 * 3". Until 2026-12-12 every one of these signs was taken out wherever it stood, so that the offer of
+# 1.23.9 said "Q4KM and Q6K".
+_LEAD = re.compile(r"^\s*(?:(?:#+|>+)\s*|[-*+]\s+)+")
+_EMPHASIS = re.compile(r"(?<!\w)[*_]+(?=[^\s*_])|(?<=[^\s*_])[*_]+(?!\w)")
 
 
 def whatsNew(body):

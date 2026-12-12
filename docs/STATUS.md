@@ -8484,7 +8484,8 @@ GitHub's "latest" is `v1.23.9`; the add-on's own update code, run from a termina
 
 **Found while reading that back, not changed**: the update window's "What is new" takes every underscore out of the
 release's notes (`updates._newLines` strips `_` as a Markdown mark), so the offer of 1.23.9 says "Q4KM and Q6K" where the
-notes say Q4_K_M and Q6_K. Older than this release; the owner is asked whether to correct it.
+notes say Q4_K_M and Q6_K. Older than this release; the owner is asked whether to correct it. **Corrected the same
+evening, after 1.23.9, at his word ("Yes, fix it"; below).**
 
 **Installed in the owner's NVDA on 2026-12-12 at 14:13**, at his word ("download, build, and install the new addon with
 these features into my local copy of nvda"): the built file was handed to NVDA's own installer (`nvda_slave.exe
@@ -8497,3 +8498,19 @@ restart. **That it loads is all that is known: no request has been run on 1.23.9
 models window were not opened by a test, and no Gemma model is on his computer.**
 
 **The points as they were written for the changelog** are in `addon/manifest.ini` under "New in 1.23.9".
+
+## What is new keeps the marks inside a name (2026-12-12, after 1.23.9; in no build yet)
+
+Asked whether to correct what reading 1.23.9 back had found, the owner said "Yes, fix it". `claw/updates.py`, `_newLines`,
+took every `*`, `_`, backtick, `#` and `>` out of a release's notes wherever it stood, so that the update window said
+"Q4KM and Q6K" for Q4_K_M and Q6_K, "openthing's" for open_thing's, "Settings  General" for "Settings > General" and "C"
+for C#. Now only Markdown's own marks are taken out (`_LEAD`, `_EMPHASIS`): a heading's or a quote's signs and a list's
+mark at the start of a line, stars and underscores that open or close emphasis, and backticks.
+
+**Tested**: a case in `tests/test_updates.py` that failed on the old code (it said "Q4KM", "Settings  General", "C and
+snakecase", "2  3 is 6") and passes now; the old and the new cleaning run on the notes of the 20 newest releases on GitHub:
+nine lines differ, each only where a name got its underscore back (Q4_K_M and Q6_K in 1.23.3, 1.23.5, 1.23.6, 1.23.9 and
+four test builds, open_thing's in one), and no Markdown mark is left in any of them; every test file of `tests/run_all.py`
+passes. **Not in a build**: an installed VisionClaw reads the next release's notes with its own code, so the
+offer of 1.23.9 to a user of 1.23.8 still says "Q4KM", and the correction reaches users with the next release. Not run
+inside NVDA.
