@@ -8658,3 +8658,14 @@ is suggested, because the owner has not said yes to one (the rule "Gemma 4 by Go
 Gemma's thinking modes on the sets; `fitcheck.MEASURED` (no `tests/live_speed.py` run, so the models window still guesses
 the Gemma models' speed); and none of it on another computer. One run each: a difference of a few requests is within what
 moves between runs of the same code for a large model.
+
+**Test build `test-2026-12-12b`**, at the owner's word ("Yes, a test build"), version still 1.23.9, built from a clean copy
+of d159a23 (the engine's and the helpers' programs copied in without overwriting a file git has), every add-on file
+compiled with Python 3.11, every test of `tests/run_all.py` passing. 37,218,565 bytes, 588 files, SHA-256
+`919b36913fd3a28790f1b032d4daf64d565e15d066d359e09226ee7d91c44e5a`; against `test-2026-12-12a` two files changed
+(`claw/llm.py`, the form fix of 831c26d, and `claw/advice.py`, the measured rows). **Installed in the owner's NVDA at
+22:34**, handed to NVDA's own installer, whose questions he answered; read afterwards, nothing run: VisionClaw's log says
+it started at 22:34:29, the installed `llm.py` and `advice.py` are the committed ones, the models folder came over with
+the three Gemma models and Qwen4, and neither log has an error from VisionClaw. Published on GitHub as a pre-release
+(`test-2026-12-12b`, never offered by the update check; "latest" is still `v1.23.9`). **No Gemma model has been asked
+anything inside NVDA yet.**

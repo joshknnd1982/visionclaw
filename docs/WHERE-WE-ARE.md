@@ -24,7 +24,8 @@ and **released in 1.23.7, which is not installed in the owner's NVDA**; the owne
 see "Checked on 2026-12-12 at midday"), and in the afternoon (the last six tools given their check before a step and
 **1.23.8 released, and installed in the owner's NVDA at 13:16** at his word; nothing run on it yet; the same section), and in the evening
 (every size of Gemma 4, Gemma 4's own thinking and what each model takes in, **1.23.9 released and installed in the
-owner's NVDA** at his word; see "Checked on 2026-12-12 in the evening"). **Read this after
+owner's NVDA** at his word; then Gemma 4 measured against Qwen4, a fault of every Gemma form corrected, and **test build
+`test-2026-12-12b` installed at 22:34**; see "Checked on 2026-12-12 in the evening"). **Read this after
 `CLAUDE.md`, before anything else.** It exists so
 that a new session, with no memory of the old ones, knows which phase and session we are in and what to do first.
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
@@ -104,8 +105,9 @@ Open in `CLAUDE.md` besides 7.10 and 3.5: 3.74 (learn a window; built, not ticke
   working a task out, Qwen4 writes code 5 to 10 times faster, and thinking makes Gemma 5 to 10 times slower and no more
   right on short questions. On every routing and answer set (18:03 to 22:23): E2B 1,343, the 12B 1,373, the 26B A4B
   1,377 and Qwen4 1,378 of 1,461, the Gemma models asking the user about half as often. The three Gemma models stay in
-  his models folder (29.5 GB); none is suggested, which needs his yes. **The fix of 831c26d is in no build yet**: he was
-  asked whether to make one.
+  his models folder (29.5 GB); none is suggested, which needs his yes. **The fix of 831c26d is in test build
+  `test-2026-12-12b`** (built from d159a23, at his word "Yes, a test build"), **installed in his NVDA at 22:34** and
+  published as a pre-release; no release has it yet. No Gemma model has been asked anything inside NVDA yet.
 - **There are now three kinds of next session** (`next_prompt.md`): (A) the general way, continued; (B) the walk-through,
   which the owner does himself, now with the models window and the Gemma setting as its item 4; (C) Gemma 4 measured,
   which needs his yes before any download.
@@ -778,7 +780,7 @@ steps; (3) then U3: when the general way breaks, offer the remedy that fits the 
 yes. The newest release is 1.23.9 (all five sizes of Gemma 4, Gemma's own thinking modes, what each model takes in);
 1.23.8 before it gave the last six tools their check before a step (CLAUDE.md, "Checked before the step, too"). 1.23.9
 is installed in my NVDA since 2026-12-12, and no request has been run on it there yet. In 1.23.9 a Gemma model fails
-every form (corrected in 831c26d, in no build until docs/WHERE-WE-ARE.md says otherwise): measure with Qwen.
+every form; corrected in 831c26d, which is in test build test-2026-12-12b, installed in my NVDA since 22:34 that day.
 Leave the Phase 10 walk-through alone: I do it myself in another session. Download nothing, build nothing and install nothing in my
 NVDA without my yes. Run all tests before each commit, commit only your own files, push; a test build goes to GitHub
 as a pre-release (CLAUDE.md, Releasing, point 6). At the end, record where we are in docs/WHERE-WE-ARE.md and
@@ -801,7 +803,7 @@ fold at the edge of this window"; after each, read VisionClaw's log (the lines "
 line selected, "copy this": the answer should say that the clipboard holds the selected text, with how many words;
 (4) the models window (NVDA+Alt+M): every model says "multimodal: ..." or "text only"; then ask "which models do you
 use" and "is my model multimodal"; and in VisionClaw's settings the combo box "Gemma 4's own thinking" with its four
-choices (do not plan with a Gemma model on a build without 831c26d: every form fails there); (5) removing an app helper by name: first I make one in Notepad ("give this program a hotkey that clicks File"), then
+choices (test-2026-12-12b is installed, with the fix of 831c26d: a Gemma model can plan there; on 1.23.9 every form fails); (5) removing an app helper by name: first I make one in Notepad ("give this program a hotkey that clicks File"), then
 "remove one of your helpers" (the question must begin "Your request does not name"), then "remove the hotkey that
 clicks File" (only the usual question); (6) the six checks new in 1.23.8 (docs/TESTPLAN.md, "The last six checks before a step"):
 "name this button" without a name, "keep that script" without a name, a hotkey asked for without a key, an add-on
@@ -823,7 +825,8 @@ choice" and "Whether each model is multimodal"), then docs/WHERE-WE-ARE.md and t
 docs/STATUS.md. On 2026-12-12 Gemma 4 E2B, 12B and 26B A4B were measured against Qwen4 35B A3B outside NVDA: the 12B and
 26B A4B were as right as Qwen4 on every set and asked me half as often, and a fault was corrected on the way (831c26d:
 every form failed for a Gemma model in 1.23.9). The three Gemma models are in my VisionClaw models folder. Do next, in this
-order: (1) check whether a build with 831c26d is installed in my NVDA; if not, tell me, and make one only with my yes;
+order: (1) check that my NVDA still has test build test-2026-12-12b (it has the fix); if not, tell me, and build
+nothing without my yes;
 (2) run tests/live_speed.py for the three Gemma models and put what it measures into fitcheck.MEASURED, so that the models
 window says their real speed here; (3) measure Gemma's thinking modes (off, short, long) on the answer sets with the 12B,
 on a frozen copy, and say whether any mode is worth its time; (4) then ask me whether VisionClaw should suggest a Gemma
