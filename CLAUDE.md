@@ -1882,8 +1882,14 @@ keyboard and speech alone.
     6, 7, 10 and 12.5 names, an E-model too large by its file, a model under another licence, a QAT conversion), and the
     search run once from a terminal against Hugging Face's real lists that day: no Gemma newer than the built-in ones
     exists; Gemma 4 12B and 31B and their abliterated twins are named as larger than 9B. Not run inside NVDA.
-  - **Not measured**: none was downloaded or run on 2026-12-04. Measure with `tests/eval_all.py` before anything says a
-    Gemma model does well, and on the smallest and the largest, as the rule on adapting to each computer says.
+  - **Measured on 2026-12-12**, with the owner's yes to the downloads ("E2B, 12B and 26B A4B"), on his computer outside
+    NVDA, against Qwen4 35B A3B on the same frozen code (`docs/STATUS.md`, "Gemma 4 measured"; `advice.MEASURED`): on
+    every routing and answer set E2B 1,343, the 12B 1,373, the 26B A4B 1,377 and Qwen4 1,378 of 1,461, the Gemma models
+    asking the user about half as often as Qwen4; the same on the drawn windows and icon buttons; fifteen add-ons in
+    pieces 14, 15, 15 and 15, Qwen4 5 to 10 times faster at it; working a task out 12, 14, 15 and 14 of 16. Only after a
+    fault was corrected: every form failed for a Gemma model in 1.23.9 (the rule "Gemma 4's own thinking", the bullet on
+    forms). **Still never suggested**: suggesting one needs the owner's yes, as for the mixtures of experts. Not measured:
+    the E4B, the 31B, Q6_K, the abliterated twins, the speed in `fitcheck.MEASURED`, anything inside NVDA.
 - **Every Gemma 4 model Google publishes is offered, and a session looks on Hugging Face for any that is missing.** The
   owner said on 2026-12-12: "add a rule into a markdown file that makes claude search the internet for 'gemma 4' models
   that are not in the list, and adds them so the user can download and use them in visionclaw. I think we may be missing

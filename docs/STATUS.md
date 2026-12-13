@@ -8619,15 +8619,42 @@ On the same set earlier that day (`docs/PLAN-universal.md`), with the code befor
 
 ### Every routing and answer set
 
-**Running** (`tests/eval_all.py`, every routing set "one question at a time" and every answer set "always" and
-Automatic, each model as one model for both jobs, tags `m-e2b`, `m-12b`, `m-26b-a4b`, `m-qwen4-35b-a3b`), started at
-18:03; this part is written when they end.
+`tests/eval_all.py`: the 21 routing sets with "one question at a time" on, as the owner has it, and the five answer sets
+"always" and Automatic, each model as one model for both jobs, tags `m-e2b`, `m-12b`, `m-26b-a4b`, `m-qwen4-35b-a3b`
+(the result files are in `tests/eval`). 18:03 to 22:23.
+
+| Model | Routing (of 1,225) | Asked the user | Answers "always" (of 118) | Answers Automatic (of 118) | In all (of 1,461) | Time |
+|---|---|---|---|---|---|---|
+| Gemma 4 E2B | 1,140 | 12 | 100 | 103 | **1,343** | 20 min |
+| Gemma 4 12B | 1,164 | 6 | 102 | 107 | **1,373** | 63 min |
+| Gemma 4 26B A4B | 1,165 | 7 | 103 | 109 | **1,377** | 81 min |
+| Qwen4 35B A3B | 1,163 | 13 | 104 | 111 | **1,378** | 96 min |
+
+Qwen4 had 1,378 on 2026-12-09 too, with the code of that day. Request by request against Qwen4 (`--compare`): the 26B
+A4B 14 better and 15 worse, the 12B 14 better and 19 worse, E2B 10 better and 45 worse; the rest that changed were the
+same verdict in other words or with another job beside the right one. Where the 26B A4B was worse: "what windows do I have
+open", "what's the role and state of the focused thing", "is the remember me box checked", "hide the hidden files again",
+"check broken.py for syntax errors", "what helpers do i have for this app", "where is helper.cpp", "read me the name of
+this window" (both answer modes), "I'm used to jaws, what does insert f7 do over here" and "any new downloads" (both); where
+better: "this button has no label, name it play", "what's this page going on about", "make nvda beep instead of talking
+when it changes to focus mode", the chain "open notepad, type shopping list, press enter, type milk, then tell me the time",
+"what build of windows have I got" (both), and seven requests on which Qwen4 had asked the user ("read the status
+bar" in two sets, "skip to where the main stuff starts", "the pc is blaring, turn it down", "I can't hear capital letters,
+make nvda beep for them", "go to the next heading", "find the download button"). Every set here except the newest few is
+spent for rules; for comparing models it is the same for all four.
 
 ### What this says, and what was not measured
 
-**So far** (the sets are still running): on pictures, coding and working a task out, the Gemma 4 12B and 26B A4B
-are as right as Qwen4, and the 26B A4B ended one task more right; E2B, the smallest, is close behind at a fraction of the
-time. Qwen4 is much faster at writing code here. Thinking makes Gemma slower and, on these short questions, no better.
-Gemma 4's sound was not tried: VisionClaw gives no model sound yet. **Not measured**: anything inside NVDA; a real
-program's window; the 31B; Q6_K; the abliterated twins; Gemma's thinking on the sets; and none of it on another
-computer.
+**What it says.** On this computer and these tests, **Gemma 4 26B A4B and 12B are as right as Qwen4**: within one and
+five requests of 1,461 on the sets, the same on pictures and coding, and the 26B A4B one task more right in the made-up
+programs; and **both ask the user about half as often**. **E2B, the smallest, is about 2.5 percent behind** (1,343), at a
+fifth of the time. **Qwen4 writes code far faster here** (3 minutes for fifteen add-ons against 17 and 35); on the sets the
+Gemma models are faster than Qwen4. **Gemma's own thinking** makes it 5 to 10 times slower and, on short questions, no more
+right. Gemma 4 E2B and 12B have a part for sound, which no Qwen model here has; VisionClaw gives no model sound yet.
+`advice.MEASURED` has these numbers since this day (each model for planning, pictures and code); none of the Gemma models
+is suggested, because the owner has not said yes to one (the rule "Gemma 4 by Google is offered too").
+
+**Not measured**: anything inside NVDA; a real program's window; the 31B and the E4B; Q6_K; the abliterated twins;
+Gemma's thinking modes on the sets; `fitcheck.MEASURED` (no `tests/live_speed.py` run, so the models window still guesses
+the Gemma models' speed); and none of it on another computer. One run each: a difference of a few requests is within what
+moves between runs of the same code for a large model.

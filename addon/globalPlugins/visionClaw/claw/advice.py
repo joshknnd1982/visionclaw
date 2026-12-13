@@ -88,8 +88,46 @@ MEASURED = (
 		"was right on 1143 of VisionClaw's 1220 test requests, as the other 35B model was, where the 9B was right on 1131 "
 		"on the same code; it answered a little better and chose a little worse than the other 35B model, asked the user "
 		"6 times where the 9B asked 3, and took about four times as long as the 9B"),
+	# Gemma 4 and Qwen4 measured on 2026-12-12 on one frozen copy of the code, each as one model for both jobs, in Q4_K_M
+	# on a graphics card of 8 GB (docs/STATUS.md, "Gemma 4 measured"; tags m-e2b, m-12b, m-26b-a4b, m-qwen4-35b-a3b).
+	# None of them is suggested: the owner has not said yes to one. The first sentence of a model and a purpose is said.
+	("qwen4-35b-a3b", PLAN,
+		"On 2026-12-12, as one model for both jobs, it was right on 1378 of VisionClaw's 1461 test requests and asked "
+		"the user 13 times, in about 96 minutes; on the same requests Gemma 4 26B A4B was right on 1377, the 12B on 1373 "
+		"and E2B on 1343"),
+	("qwen4-35b-a3b", SEE,
+		"On 2026-12-12 it told the parts of five drawn windows 7 of 7 and named 15 of 17 drawn icon buttons, about 8 "
+		"seconds a question"),
+	("qwen4-35b-a3b", CODE,
+		"On 2026-12-12 fifteen add-ons it wrote piece by piece all did what was asked, in about 3 minutes in all"),
+	("gemma-4-26b-a4b", PLAN,
+		"On 2026-12-12, as one model for both jobs, it was right on 1377 of VisionClaw's 1461 test requests where Qwen4 "
+		"35B A3B was right on 1378, and asked the user 7 times where Qwen4 asked 13, in about 81 minutes"),
+	("gemma-4-26b-a4b", SEE,
+		"On 2026-12-12 it told the parts of five drawn windows 7 of 7 and named 15 of 17 drawn icon buttons, about 7 "
+		"seconds a question"),
+	("gemma-4-26b-a4b", CODE,
+		"On 2026-12-12 fifteen add-ons it wrote piece by piece all did what was asked, in about 17 minutes in all, where "
+		"Qwen4 35B A3B took about 3"),
+	("gemma-4-12b", PLAN,
+		"On 2026-12-12, as one model for both jobs, it was right on 1373 of VisionClaw's 1461 test requests where Qwen4 "
+		"35B A3B was right on 1378, and asked the user 6 times where Qwen4 asked 13, in about 63 minutes"),
+	("gemma-4-12b", SEE,
+		"On 2026-12-12 it told the parts of five drawn windows 7 of 7 and named 16 of 17 drawn icon buttons, about 8 "
+		"seconds a question"),
+	("gemma-4-12b", CODE,
+		"On 2026-12-12 fifteen add-ons it wrote piece by piece all did what was asked, in about 35 minutes in all, where "
+		"Qwen4 35B A3B took about 3"),
+	("gemma-4-e2b", PLAN,
+		"On 2026-12-12, as one model for both jobs, it was right on 1343 of VisionClaw's 1461 test requests where Qwen4 "
+		"35B A3B was right on 1378, and asked the user 12 times, in about 20 minutes"),
+	("gemma-4-e2b", SEE,
+		"On 2026-12-12 it told the parts of five drawn windows 6 of 7 and named 14 of 17 drawn icon buttons, about 1 "
+		"second a question"),
+	("gemma-4-e2b", CODE,
+		"On 2026-12-12 fourteen of fifteen add-ons it wrote piece by piece did what was asked, in about a minute in all"),
 	# Measured on 2026-12-09 with every routing and answer set (docs/STATUS.md, tag q4-after), never suggested: not said
-	# yes to. No other model was run on the same 1461 requests, so nothing is compared.
+	# yes to. Measured again on 2026-12-12 beside Gemma 4 (above), which is the sentence said.
 	("qwen4-35b-a3b", PLAN,
 		"On 2026-12-09, as one model for both jobs, in Q4_K_M shared between a graphics card of 8 GB and the processor, it "
 		"was right on 1378 of VisionClaw's 1461 test requests and asked the user 13 times; no other model was run on the "
