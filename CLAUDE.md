@@ -44,6 +44,20 @@ keyboard and speech alone.
    with `tests/live_quants.py`). A stored model is one folder and quant (`catalog.storeKey`), so the quant no
    longer used can be offered for removal. A new model in the catalog comes in both quants, from the same
    publisher and revision, or the owner is told which quant is missing.
+   **Unsloth's dynamic quants too** (the owner, 2026-12-15: "add Unsloth's version of all qwen models ... Offer and
+   suggest different quants based on the user's computer architecture type ... unsloth has unique dynamic quants, and I
+   want users to be able to take advantage of this ... If unsloth offers gemma, add that too"; `docs/PLAN-unsloth.md`):
+   every model offered from Unsloth also comes in UD-Q2_K_XL, UD-Q3_K_XL, UD-Q4_K_XL, UD-Q5_K_XL, UD-Q6_K_XL and
+   UD-Q8_K_XL (`catalog.DYNAMIC`, `QUANTS` smallest first), read with `python tools/read_unsloth_quants.py` from Hugging
+   Face's API at the revisions the catalog pins and written into `claw/unsloth.py`, never by hand. Nothing below
+   UD-Q2_K_XL (Unsloth: 1-bit is not for agentic use). Where the computer's facts are known, the quant suggested for such a
+   model follows where it runs (`fitcheck.suggestQuant`, Unsloth's own advice: Dynamic 4-bit, 8-bit for the small models,
+   then smaller; whole on a dedicated card, else in the memory; never 2-bit while a larger one fits the memory), and says
+   why and that Unsloth measured it, VisionClaw not yet. The kind of processor changes nothing: llama.cpp b13030 repacks
+   the K quants for x64 and ARM alike (its `ggml-cpu/repack.cpp`); read it again for a newer engine before suggesting
+   another quant for ARM. `models.json` carries no dynamic quant (an older VisionClaw cannot read one). A model of a new
+   generation from Unsloth gets its dynamic quants in the tool's `REPOS`; measure a dynamic quant against Q4_K_M with
+   VisionClaw's own sets before calling it better.
 
 6. **The user cannot read, write or debug code.** Never make the user's safety or success depend on looking at
    code. Say what code does in plain words taken from the code itself (`microaddons.describe`). When generated
@@ -4174,6 +4188,8 @@ addon/
       catalog.py             model catalog (dense, mixture-of-experts and abliterated models, each in Q4_K_M and
                              Q6_K), the fetched list of newer models and its checks, new Qwen mixture-of-experts
                              models found on Hugging Face's own lists, what is installed, downloads
+      unsloth.py             Unsloth's dynamic quants of the models offered from Unsloth, as data written by
+                             tools/read_unsloth_quants.py; never edited by hand
       fitcheck.py            what a model is likely to be like on this computer: where it runs, a rough guess of
                              its speed, loading from an SSD or a hard disk, memory and room on the drive; the
                              question before a model too heavy for it
@@ -4934,6 +4950,10 @@ python tests/test_engine_update.py       the engine kept up to date on NVDA's si
                                          programs and the models: looked for, got, tested, undone, refused, FFmpeg, removed
 python tools/update_engine.py --check    whether addon/engine/engine.json fits the engine; --describe writes it; --fetch
                                          puts llama.cpp's newest Vulkan build into addon/engine, checked, before a release
+python tests/test_unsloth.py             Unsloth's dynamic quants: the data, the entries, the quant suggested on made-up
+                                         computers, the published list, a found model's dynamic quants
+python tools/read_unsloth_quants.py      reads Unsloth's dynamic quants from Hugging Face's API and writes claw/unsloth.py;
+                                         --check only says what it read
 python tests/test_moremodels.py          mixture-of-experts and abliterated models, never suggested; new ones found on a
                                          stand-in for Hugging Face's lists; a model's fit and speed on made-up computers,
                                          and the question before one that is too heavy

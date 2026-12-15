@@ -6,8 +6,8 @@ VisionClaw is an add-on for the NVDA screen reader. You type or say a request in
 
 <!-- contents: written by tools/write_help_html.py from the headings of this file; do not change it by hand -->
 - [Introduction](#introduction)
-- [What is new in 1.23.9](#what-is-new-in-1239)
-- [What was new in 1.23.8](#what-was-new-in-1238)
+- [What is new in 1.24.0](#what-is-new-in-1240)
+- [What was new in 1.23.9](#what-was-new-in-1239)
 - [System requirements](#system-requirements)
 - [Installing and starting VisionClaw](#installing-and-starting-visionclaw)
 - [The keys of VisionClaw](#the-keys-of-visionclaw)
@@ -114,24 +114,19 @@ VisionClaw is a fork of [VisionMate](https://github.com/athee06/VisionMate) by A
 [SmallClaw](https://github.com/XposeMarket/SmallClaw) by XposeMarket is a Node.js program for the Ollama model server. An NVDA add-on runs inside NVDA's own Python, so SmallClaw cannot be put inside one. VisionClaw has a Python agent core that follows SmallClaw's design: small steps, a second model that advises and checks, handling of loops and failures, knowledge chosen by keywords, and lessons kept between sessions. No SmallClaw code is included. The credits are in the last chapter.
 
 <!-- news: written by tools/write_help.py from manifest.ini; do not change it by hand -->
-This README is for VisionClaw 1.23.9.
+This README is for VisionClaw 1.24.0.
 
-## What is new in 1.23.9
+## What is new in 1.24.0
+
+- Unsloth's dynamic quants: every model VisionClaw offers from Unsloth, Qwen3.5 0.8B to 9B, Qwen3 14B for hard cases, the mixtures of experts up to Qwen4 35B A3B, and every Gemma 4 model, now also comes in six of Unsloth's dynamic quants, UD-Q2_K_XL, UD-Q3_K_XL, UD-Q4_K_XL, UD-Q5_K_XL, UD-Q6_K_XL and UD-Q8_K_XL, beside Q4_K_M and Q6_K. Unsloth keeps each layer at a precision chosen for that model, so that a dynamic quant is more exact for its size, by Unsloth's own measurements; VisionClaw has not measured them yet. To use one, open the models window with NVDA+Alt+M, choose a model, then choose the quant in the quant list under it, which is now smallest first and says what each quant is, and press Download.
+- The quant suggested for a model now follows your computer: the quant list chooses it first and says "suggested for this computer" and why. Following Unsloth's own advice, it is Unsloth's dynamic 4-bit, or 8-bit for the smallest models, where that runs well on your computer, else a smaller dynamic quant that does: whole on a dedicated graphics card, or in your memory with a built-in graphics chip or none. Every quant is still offered, and the choice is yours. Qwen2.5 Coder and the abliterated models keep Q4_K_M and Q6_K only, because their publishers make no dynamic quants of them.
+
+## What was new in 1.23.9
 
 - Gemma 4 12B and Gemma 4 31B are in the models window (NVDA+Alt+M), in the vision list and, from the same file, in the coder list as "used for coding", each in Q4_K_M and Q6_K and each also abliterated: 12B about 6.8 GB to download in Q4_K_M, 31B about 18.2 GB. VisionClaw now offers all five sizes of Gemma 4 that Google publishes, E2B, E4B, 12B, 26B A4B and 31B, always the instruction-tuned model, the one made to follow requests. They are never suggested and not yet measured with VisionClaw; where one is too heavy for your computer, the window says what to expect and asks first.
 - A new setting chooses how every Gemma 4 model thinks for itself before it answers: open NVDA's settings, the category VisionClaw, and choose "Gemma 4's own thinking": as the setting "How much the models think before acting" says (the first choice at first, as before), Off for the fastest answers, or On, short and On, long, to have Gemma 4 think before every answer it writes and every piece of code. Its thoughts are never spoken as the answer; you can read them afterwards in the box Last task of the Ask VisionClaw window (NVDA+Alt+C). The setting changes nothing for Qwen models.
 - Every model in the models window says what it takes in: for example "multimodal: pictures, sound and video", or "text only"; a model in the coder list that could see pictures says "multimodal model, used here for text only". Ask VisionClaw "which models do you use" or "is my model multimodal": for each chosen model it says whether it is multimodal and what it takes in by its makers' own words, reads the head of its picture file on your computer and says whether that file has a part for pictures and for sound, and says what VisionClaw gives it. Today that is text and pictures; sound and video are not used yet.
 - Tested with plain Python, stand-ins for NVDA and the engine, and the files' heads read on Hugging Face. No Gemma model was downloaded or run, and none of it has been run inside NVDA yet.
-
-## What was new in 1.23.8
-
-- "Name this button" without a name no longer keeps a name that the model made up. VisionClaw names the object where you are from its picture, as NVDA+Shift+Alt+B does, and says the name when it comes, with "probably" in front where that is not sure. To give your own name, say "call this button Play": that name is kept, whatever the model wrote.
-- "Keep that script" without a name now names the script after what it was asked to do, and the question and the answer tell you the name. To use your own name, say "keep that last PowerShell script and call it folder sizes".
-- "Give this program a hotkey that clicks Send" without a key: VisionClaw chooses a key that nothing else uses there and tells you which. The model no longer chooses the key. To choose it yourself, say "give this program a hotkey, NVDA+Alt+7, that clicks Send". An item your request does not name is asked about first, in a question that begins "Your request does not name".
-- "Write an add-on called link beeper that beeps when a link gets the focus" names the add-on link beeper. If you give no name, the model names it, and the question before the add-on is turned on says that the model chose the name. A name the model chose never replaces an add-on VisionClaw wrote before: a number is added to it, and the question says so. In earlier versions such an add-on was written over without a word. If you give the name of an add-on that exists, the new one takes its place, and the question says so first.
-- A fix asked for in words after "inspect this page", for example "make NVDA+Alt+P press the Play button on this page", is made for the control your request names, whatever the model wrote. Where the model chose the control, the items to move between or the name, the question before the fix is made begins with a sentence that says so, such as "Your request does not name Mute; the model chose it."
-- A skill made in words is called what you say: "make a new skill called quiet mail: when I say check mail, read only the subjects". What the skill tells VisionClaw and the words that start it are your own words. Where your request does not say to make a skill and the model chose that all the same, VisionClaw asks first.
-- These six checks were tested with plain Python and stand-ins for NVDA. None of them has been run inside NVDA yet, and working a task out step by step, new in 1.23.7, has not either.
 
 How to use each of these is explained in its own part of this README, further down.
 <!-- /news -->
@@ -1104,7 +1099,38 @@ A model "used for coding" needs no download if you chose it for vision. If the V
 
 VisionClaw suggests Qwen3.5 2B for vision and Qwen2.5 Coder 1.5B for code. On a computer with 30 GB of memory or more, or a graphics card with about 11 GB or more, it suggests Qwen3.5 4B for both jobs. A suggestion is marked "suggested". You can choose any other model.
 
-Every model comes in two quants, chosen in the list under it. Q4_K_M is smaller and faster. Q6_K is larger and more exact, which helps most when add-ons are written for you, and needs about as much more memory as its file is larger. Q4_K_M is suggested for every model.
+Every model comes in two quants, chosen in the list under it. Q4_K_M is smaller and faster. Q6_K is larger and more exact, which helps most when add-ons are written for you, and needs about as much more memory as its file is larger. Models from Unsloth also come in Unsloth's dynamic quants (next section), and for those the quant suggested follows your computer. For any other model, Q4_K_M is suggested.
+
+### Unsloth's dynamic quants
+
+Every model VisionClaw offers from Unsloth also comes in six of Unsloth's dynamic quants, named UD. Unsloth keeps each layer of the model at a precision chosen for that model, so that a dynamic quant is more exact for its size than a standard one, by Unsloth's own measurements. VisionClaw has not yet measured them with its own tests.
+
+They are offered for Qwen3.5 0.8B, 2B, 4B and 9B; Qwen3 14B, the model for hard cases; the mixtures of experts Qwen3-VL 30B A3B, Qwen3-Coder 30B A3B, Qwen3.5 35B A3B, Qwen3.6 35B A3B and Qwen4 35B A3B; and Gemma 4 E2B, E4B, 12B, 26B A4B and 31B. Qwen3.5 35B A3B has no 8-bit dynamic quant, because its file is larger than VisionClaw accepts. Qwen2.5 Coder and the abliterated models come in Q4_K_M and Q6_K only, because their publishers make no dynamic quants of them.
+
+In the list of models, a model's dynamic quants that are not on your computer are said together, with how many there are and the download size of the smallest and the largest, so that each model stays quick to hear; the quant list under it names each one.
+
+The quant list under a model is in order of size, smallest first:
+
+| Quant | What it is |
+| --- | --- |
+| UD-Q2_K_XL | Unsloth Dynamic 2-bit: the smallest, for little memory, the least exact |
+| UD-Q3_K_XL | Unsloth Dynamic 3-bit: small, for less memory |
+| Q4_K_M | Standard 4-bit: smaller and faster, the quant VisionClaw was measured with |
+| UD-Q4_K_XL | Unsloth Dynamic 4-bit: a little larger than Q4_K_M, more exact by Unsloth's measurements |
+| UD-Q5_K_XL | Unsloth Dynamic 5-bit: larger and more exact |
+| Q6_K | Standard 6-bit: larger and more exact, for writing add-ons |
+| UD-Q6_K_XL | Unsloth Dynamic 6-bit: larger still, close to the model as it was trained |
+| UD-Q8_K_XL | Unsloth Dynamic 8-bit: the largest and slowest, nearly the model as it was trained |
+
+To use one, open the models window with NVDA+Alt+M, choose the model in the Vision model or Coder model list, then choose the quant in the quant list under it, and press Download. The quant suggested for your computer is chosen first in the list and says "suggested for this computer" and why, for example "Unsloth's first choice for this model, and it is whole on your graphics card". VisionClaw chooses the suggestion this way, following Unsloth's own advice:
+
+- For a small model, Qwen3.5 0.8B and 2B and Gemma 4 E2B, it tries UD-Q8_K_XL first, then UD-Q6_K_XL, then the smaller ones.
+- For any other model, it tries UD-Q4_K_XL first, then UD-Q3_K_XL, then UD-Q2_K_XL.
+- The first one that runs well on your computer is suggested. With a dedicated graphics card, that is one that fits whole on the card, so that it does not share its work with the processor. A mixture of experts shares its work by design, so it needs to fit the card and your memory together. With a graphics chip built into the processor, or no graphics chip, it needs to fit your memory. In every case it should answer at least as fast as speech.
+- UD-Q2_K_XL is suggested only where no larger quant fits your memory at all. Where a larger quant fits your memory but not your graphics card, that larger quant is suggested, and the list says it shares its work with the processor.
+- Whether your processor is an x64 or an ARM processor does not change the suggestion: the engine that comes with VisionClaw reads these quants quickly on both.
+
+A suggestion is only a suggestion: every quant is offered, and the choice is yours. Each quant is downloaded on its own and kept in the model's folder beside the others; a vision model's picture file is shared by all its quants and downloaded once. A quant you no longer use can be removed with the button See, remove or swap models in VisionClaw's settings. A model found with Look for newer models gets Unsloth's dynamic quants too, where Unsloth published every file of them. VisionClaw's own list of models on GitHub carries only Q4_K_M and Q6_K, so that older versions of VisionClaw can still read it.
 
 ### Downloading a model
 
@@ -1192,7 +1218,7 @@ One larger model, Qwen3 14B, is kept for what the everyday models could not do:
 
 Then VisionClaw asks: "... VisionClaw has a larger model for hard cases on this computer ... Try once more with it?" Loading it and its answer may take a few minutes. The everyday models are unloaded meanwhile and come back with the next request. NVDA+Alt+X stops it. It reads and writes text only, and its work goes through the same checks as any other.
 
-Choose it in the models window, in the list Model for hard cases: None, Qwen3 14B Q4_K_M (suggested) or Qwen3 14B Q6_K, each with an abliterated version. None is chosen until you choose otherwise, so nothing of 9 GB is downloaded unasked. The check box Ask me before the model for hard cases is used is checked at first. Unchecked, VisionClaw uses the model without asking.
+Choose it in the models window, in the list Model for hard cases: None, Qwen3 14B Q4_K_M (suggested), Qwen3 14B Q6_K or one of Unsloth's six dynamic quants of it, and the abliterated version in Q4_K_M and Q6_K. None is chosen until you choose otherwise, so nothing of 9 GB is downloaded unasked. The check box Ask me before the model for hard cases is used is checked at first. Unchecked, VisionClaw uses the model without asking.
 
 To use it at once, say "fix my add-on Beeper with the model for hard cases". When it is not on your computer, the answer to a hard case says where to get it. Nothing is downloaded by itself.
 

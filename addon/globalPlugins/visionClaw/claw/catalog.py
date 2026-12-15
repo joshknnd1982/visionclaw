@@ -15,6 +15,10 @@
 # say"): Q4_K_M, smaller and faster, and Q6_K, larger and closer to the model as it was trained. Each quant is an
 # entry of its own, so that an older VisionClaw can read the published list; the two entries of a model share
 # its folder, and with it the vision projector file, which is downloaded once.
+# Every model VisionClaw offers from Unsloth is also offered in Unsloth's dynamic quants, UD-Q2_K_XL to UD-Q8_K_XL (the
+# owner, 2026-12-15: "I want users to be able to take advantage of this"; docs/PLAN-unsloth.md), from the data
+# tools/read_unsloth_quants.py writes into claw/unsloth.py. Which quant is suggested follows where the model runs on this
+# computer and how much memory there is (fitcheck.suggestQuant).
 
 import json
 import os
@@ -22,7 +26,7 @@ import re
 import time
 
 from .. import net
-from . import gguf, safewrite
+from . import gguf, safewrite, unsloth
 
 VISION, CODER = "vision", "coder"
 _HF = "https://huggingface.co/{repo}/resolve/{rev}/{name}"
@@ -265,7 +269,15 @@ _Q35_9B_MODEL = _file(*_Q35_9B, "Qwen3.5-9B-Q4_K_M.gguf", 5680522464,
 # The quants a model is offered in. Q4_K_M is smaller and faster; Q6_K is larger, slower, and closer to the model
 # as it was trained, which matters most for exact names in code. The user chooses either for any model.
 Q4, Q6 = "Q4_K_M", "Q6_K"
-QUANTS = (Q4, Q6)
+# Unsloth's dynamic quants (claw/unsloth.py, docs/PLAN-unsloth.md): every layer kept at a precision of its own, chosen for
+# each model. Read on Unsloth's own pages on 2026-12-15: "the recommended starting point for the small models is 8-bit and
+# the larger models is Dynamic 4-bit", "We recommend using at least 2-bit dynamic quant UD-Q2_K_XL", and 1-bit "should not
+# be used for agentic use-cases", which VisionClaw is; so the ladder starts at UD-Q2_K_XL.
+DYNAMIC = unsloth.LADDER
+# Every quant, smallest first: the order of the list of quants in the models window.
+QUANTS = ("UD-Q2_K_XL", "UD-Q3_K_XL", Q4, "UD-Q4_K_XL", "UD-Q5_K_XL", Q6, "UD-Q6_K_XL", "UD-Q8_K_XL")
+assert set(DYNAMIC) <= set(QUANTS), "a dynamic quant of claw/unsloth.py has no place in QUANTS"
+# The quant an older setting without a quant means, and the one VisionClaw was measured with.
 DEFAULT_QUANT = Q4
 # The quant suggested first for a model, where measuring showed one other than DEFAULT_QUANT clearly better:
 # {id of the model's Q4_K_M entry: quant}. Only a suggestion: every quant of every model is always offered.
@@ -531,16 +543,48 @@ _Q4_ENTRIES = [
 ]
 
 
-def _inQuant(entry, quant, modelFile):
+def quantSuffix(quant):
+	"""What a quant adds to the id of a model's entry in it: "q6k" for Q6_K, "udq4kxl" for UD-Q4_K_XL."""
+	return re.sub(r"[^a-z0-9]", "", str(quant or "").lower())
+
+
+def isDynamic(entry_or_quant):
+	"""Whether a quant, or the quant of an entry, is one of Unsloth's dynamic quants that VisionClaw names so (UD-...)."""
+	quant = entry_or_quant if isinstance(entry_or_quant, str) else quantOf(entry_or_quant)
+	return str(quant or "").upper().startswith("UD-")
+
+
+def _inQuant(entry, quant, modelFile, source=None):
 	"""The entry of a model in another quant: the same folder and projector, another weights file (or every part of one,
-	as a list), more memory."""
+	as a list), more memory. source: the repository of the new file, where it is not the entry's own (Qwen3 14B's dynamic
+	quants are Unsloth's, its Q4_K_M the Qwen team's)."""
 	new = list(modelFile) if isinstance(modelFile, (list, tuple)) else [modelFile]
 	old = _inMemory(entry["files"], "model")
 	head, sep, tail = entry["name"].partition(", ")
-	return dict(
-		entry, id=f"{entry['id']}-{quant.replace('_', '').lower()[:3]}", quant=quant, name=f"{head} {quant}{sep}{tail}",
+	made = dict(
+		entry, id=f"{entry['id']}-{quantSuffix(quant)}", quant=quant, name=f"{head} {quant}{sep}{tail}",
 		memoryGb=round(entry["memoryGb"] + (_inMemory(new) - old) / 2 ** 30 + 0.05, 1),
 		files=new + [f for f in entry["files"] if f["kind"] != "model"])
+	if source:
+		made["source"] = source
+	return made
+
+
+def _dynamicEntries(entry):
+	"""The entries of a built-in model in Unsloth's dynamic quants (claw/unsloth.py), in the order of QUANTS, or [] where
+	Unsloth publishes none for its folder (Qwen2.5 Coder, the abliterated twins)."""
+	found = unsloth.QUANTS.get(entry["dir"])
+	if not found or entry.get("abliterated") is True:
+		return []
+	repo, rev, quants = found
+	made = []
+	for quant in QUANTS:
+		if quant not in quants:
+			continue
+		files = [_file(repo, rev, name, size, sha, folder=folder, onDemand=onDemand)
+			for folder, name, size, sha, onDemand in quants[quant]]
+		made.append(_inQuant(entry, quant, files, source=repo))
+	return made
 
 
 def _abliterated(entry):
@@ -567,6 +611,9 @@ for _entry in _Q4_ENTRIES:
 			continue
 		CATALOG.append(_one)
 		CATALOG.append(_inQuant(_one, Q6, _six or _moeFile(_one["dir"], 2)))
+		# Unsloth's dynamic quants of the same model, after its Q4_K_M and Q6_K, so that the first entry of a model is still
+		# its Q4_K_M (models, recommend).
+		CATALOG.extend(_dynamicEntries(_one))
 del _entry, _one, _six, _key
 
 # VisionMate's vision data (Qwen3-VL 2B), if that add-on downloaded it on this computer. It is used where it is.
@@ -588,8 +635,9 @@ LIST_FORMAT = 1
 LIST_UPDATED = "2026-12-06"
 LIST_BYTES = 400000
 MAX_OFFERED = 40
-# The most found entries kept (findMoe): eight models, each in four entries at most, and a few more.
-MAX_FOUND = 48
+# The most found entries kept (findMoe): eight models, each in sixteen entries at most (two roles, Q4_K_M, Q6_K and six of
+# Unsloth's dynamic quants), and a few more.
+MAX_FOUND = 8 * 16 + 8
 # Who may publish the files: the Qwen team itself, and Unsloth, whose conversions the built-in models use.
 PUBLISHERS = ("Qwen", "unsloth")
 # Who may publish an abliterated model, and only that: mradermacher, whose conversions of huihui-ai's abliterations the
@@ -616,7 +664,8 @@ _PART = re.compile(r"^(?P<head>.+)-(?P<at>\d{5})-of-(?P<of>\d{5})\.gguf$")
 MAX_PARTS = 8
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 _VERSION = re.compile(r"^\d+(\.\d+){0,3}$")
-_QUANT = re.compile(r"^[A-Z][A-Z0-9_]{1,11}$")
+# A quant's name as the file names it: Q4_K_M, or one of Unsloth's dynamic quants, UD-Q4_K_XL.
+_QUANT = re.compile(r"^(?:UD-)?[A-Z][A-Z0-9_]{1,11}$")
 
 
 def _namesQuant(fileName, quant):
@@ -788,12 +837,21 @@ SUGGESTED_MOE = ("qwen3.5-35b-a3b",)
 HOLD_SPARE_GB, HOLD_CARD_SPARE_GB = 3.0, 1.0
 
 
+def baseId(entry):
+	"""The id of a model's entry without its quant (an entry or an id): qwen3.5-9b-coder-udq4kxl is qwen3.5-9b-coder."""
+	ident = str(entry.get("id", "") if isinstance(entry, dict) else entry or "")
+	for quant in QUANTS:
+		end = f"-{quantSuffix(quant)}"
+		if quant != DEFAULT_QUANT and ident.endswith(end):
+			return ident[:-len(end)]
+	return ident
+
+
 def _modelOf(entry):
 	"""The id of a model's vision entry in Q4_K_M, from any of its entries: qwen3.5-35b-a3b-coder-q6k is qwen3.5-35b-a3b."""
-	ident = str((entry or {}).get("id", ""))
-	for end in ("-q6k", "-coder"):
-		if ident.endswith(end):
-			ident = ident[:-len(end)]
+	ident = baseId(entry or {})
+	if ident.endswith("-coder"):
+		ident = ident[:-len("-coder")]
 	return ident
 
 
@@ -1329,6 +1387,15 @@ def foundEntries(info, today):
 	if family is not None:
 		common["family"] = family
 	gb = sum(f["size"] for f in four) / 2 ** 30
+	# Unsloth's dynamic quants of the same model, where every file of one is there (docs/PLAN-unsloth.md); a quant that is
+	# not there whole is left out, as the abliterated conversions have none.
+	dynamic = []
+	if repo.split("/")[0] in PUBLISHERS:
+		for quant in DYNAMIC:
+			try:
+				dynamic.append((quant, _quantFile(files, quant)))
+			except ValueError:
+				continue
 	made = []
 	if projectors:
 		projector = dict(files[projectors[0]], kind="mmproj")
@@ -1337,9 +1404,11 @@ def foundEntries(info, today):
 		coder = dict(common, id=f"{key}-coder", role=CODER, name=f"{words}, used for coding", maxContext=32768,
 			files=list(four), memoryGb=round(gb + spare, 1))
 		made += [vision, _inQuant(vision, Q6, six), coder, _inQuant(coder, Q6, six)]
+		made += [_inQuant(entry, quant, found) for entry in (vision, coder) for quant, found in dynamic]
 	else:
 		coder = dict(common, id=key, role=CODER, name=words, maxContext=32768, files=list(four), memoryGb=round(gb + spare, 1))
 		made += [coder, _inQuant(coder, Q6, six)]
+		made += [_inQuant(coder, quant, found) for quant, found in dynamic]
 	return [checkEntry(entry) for entry in made]
 
 
@@ -1436,8 +1505,10 @@ def publishedList():
 		if len([f for f in entry["files"] if f["kind"] == "model"]) > 1:
 			return {"minVersion": PARTS_VERSION}
 		return {"minVersion": MOE_VERSION} if isMoe(entry) or isAbliterated(entry) else {}
+	# Unsloth's dynamic quants are left out: an older VisionClaw cannot read a quant named UD-... and would count it as
+	# refused; this version has them built in.
 	return {"format": LIST_FORMAT, "updated": LIST_UPDATED, "models": [
-		dict(entry, **needs(entry)) for entry in CATALOG if not isOtherFamily(entry)]}
+		dict(entry, **needs(entry)) for entry in CATALOG if not isOtherFamily(entry) and not isDynamic(entry)]}
 
 
 class Catalog:

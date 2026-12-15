@@ -25,7 +25,7 @@ see "Checked on 2026-12-12 at midday"), and in the afternoon (the last six tools
 **1.23.8 released, and installed in the owner's NVDA at 13:16** at his word; nothing run on it yet; the same section), and in the evening
 (every size of Gemma 4, Gemma 4's own thinking and what each model takes in, **1.23.9 released and installed in the
 owner's NVDA** at his word; then Gemma 4 measured against Qwen4, a fault of every Gemma form corrected, and **test build
-`test-2026-12-12b` installed at 22:34**; see "Checked on 2026-12-12 in the evening"). **Read this after
+`test-2026-12-12b` installed at 22:34**; see "Checked on 2026-12-12 in the evening"), and on 2026-12-15 (Unsloth's dynamic quants for every model offered from Unsloth, the quant suggested by the computer, `docs/PLAN-unsloth.md`; **1.24.0 released**, not installed in the owner's NVDA by this session, no dynamic quant downloaded or run; see `docs/STATUS.md`, "Unsloth's dynamic quants"). **Read this after
 `CLAUDE.md`, before anything else.** It exists so
 that a new session, with no memory of the old ones, knows which phase and session we are in and what to do first.
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session

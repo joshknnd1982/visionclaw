@@ -8669,3 +8669,31 @@ it started at 22:34:29, the installed `llm.py` and `advice.py` are the committed
 the three Gemma models and Qwen4, and neither log has an error from VisionClaw. Published on GitHub as a pre-release
 (`test-2026-12-12b`, never offered by the update check; "latest" is still `v1.23.9`). **No Gemma model has been asked
 anything inside NVDA yet.**
+
+## Unsloth's dynamic quants, and the quant suggested by the computer (1.24.0, 2026-12-15)
+
+The owner asked for Unsloth's version of every Qwen model, and Gemma's, with quants suggested by the computer, and a release.
+The plan, what was read and every decision are in `docs/PLAN-unsloth.md`. What was built:
+
+- `tools/read_unsloth_quants.py` read Hugging Face's API at the revisions the catalog pins and wrote `claw/unsloth.py`:
+  89 dynamic quants of 15 models (UD-Q2_K_XL to UD-Q8_K_XL of Qwen3.5 0.8B, 2B, 4B and 9B, Qwen3 14B, Qwen3-VL 30B A3B,
+  Qwen3-Coder 30B A3B, Qwen3.5 35B A3B, Qwen3.6 35B A3B, Qwen4 35B A3B, and Gemma 4 E2B, E4B, 12B, 26B A4B and 31B; Qwen3.5
+  35B A3B's UD-Q8_K_XL left out, one file of 48.7 GB). Unsloth's Qwen2.5 Coder repositories have no dynamic quants.
+- The catalog has 148 more entries (256 in all), every one passing `checkEntry`; `models.json` is unchanged (no dynamic quant
+  in it, which an older VisionClaw could not read).
+- `fitcheck.suggestQuant` suggests a quant by where the model runs and the memory (Unsloth's advice: Dynamic 4-bit, 8-bit
+  for the small models, then smaller; never 2-bit while a larger one fits the memory); the models window says it and why.
+  On the owner's computer (31 GB, RTX 5060 Laptop of 8 GB), worked out by plain code, not run in the window: Qwen3.5 9B
+  UD-Q4_K_XL whole on the card; Qwen3.5 0.8B and 2B and Gemma 4 E2B UD-Q8_K_XL; Qwen4 35B A3B and Qwen3.5 35B A3B UD-Q4_K_XL
+  on the card and in memory; Qwen3 14B UD-Q4_K_XL shared.
+- The list of models says a model's dynamic quants that are not on the computer together, how many and the smallest and
+  largest download (`dialogs.modelLabel`), so that each model stays quick to hear; the quant list under it says each one in
+  plain words (`dialogs.quantWords`). Five older tests (test_moremodels, test_parts, test_stubborn, test_models_window, test_nvda_stub) counted two quants
+  per model and were brought up to date.
+- llama.cpp b13030's `ggml/src/ggml-cpu/repack.cpp` was read: the K quants are repacked for x64 (AVX2) and ARM (dotprod,
+  i8mm) alike, so the kind of processor does not change the suggestion, and no Q4_0 or IQ4_NL quant was added for ARM.
+
+Tested: `tests/test_unsloth.py` (new) and the whole of `tests/run_all.py`, plain Python. **Not tested**: no dynamic quant
+was downloaded or run, none was measured with VisionClaw's sets (Unsloth's measurements only), the models window was opened
+with them only with the real wxPython in `tests/test_models_window.py`, and nothing of it has run inside NVDA. The engine and the shipped guides were not fetched again for
+1.24.0 (as for 1.23.6 to 1.23.9): the engine is still b13030.

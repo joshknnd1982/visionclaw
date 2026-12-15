@@ -3613,13 +3613,18 @@ assert dialogs.moeResult({"names": ["A", "B"], "tooNew": 0, "tooLarge": [], "ref
 shelf = types.SimpleNamespace(entries=catalog.Catalog("nowhere").entries, isInstalled=lambda entry: False,
 	missingBytes=lambda entry: 703 * 2 ** 20)
 labelOf = lambda ident, suggested=None: dialogs.modelLabel(shelf, catalog.Catalog("nowhere").get(ident), suggested)  # noqa: E731
+# Unsloth's dynamic quants not on the computer are said together (2026-12-15); here the stand-in gives each the same size.
 assert labelOf("qwen3.5-0.8b") == (
-	"Qwen3.5 0.8B, Q4_K_M 703 MB to download, Q6_K 703 MB to download, multimodal: pictures and video, very small: fast, "
-	"less accurate"), labelOf("qwen3.5-0.8b")
+	"Qwen3.5 0.8B, Q4_K_M 703 MB to download, Q6_K 703 MB to download, 6 of Unsloth's dynamic quants, 703 MB each to download, "
+	"multimodal: pictures and video, very small: fast, less accurate"), labelOf("qwen3.5-0.8b")
 assert labelOf("qwen2.5-coder-0.5b").endswith(", very small: fast, less accurate")
 assert labelOf("qwen3.5-2b", "qwen3.5-2b") == (
-	"Qwen3.5 2B, Q4_K_M 703 MB to download, Q6_K 703 MB to download, multimodal: pictures and video, suggested")
-assert labelOf("qwen3.5-9b") == "Qwen3.5 9B, Q4_K_M 703 MB to download, Q6_K 703 MB to download, multimodal: pictures and video"
+	"Qwen3.5 2B, Q4_K_M 703 MB to download, Q6_K 703 MB to download, 6 of Unsloth's dynamic quants, 703 MB each to download, "
+	"multimodal: pictures and video, suggested")
+assert labelOf("qwen3.5-9b") == ("Qwen3.5 9B, Q4_K_M 703 MB to download, Q6_K 703 MB to download, 6 of Unsloth's dynamic quants, "
+	"703 MB each to download, multimodal: pictures and video")
+# Qwen2.5 Coder has no dynamic quants from Unsloth: Q4_K_M and Q6_K only.
+assert "Unsloth" not in labelOf("qwen2.5-coder-0.5b")
 assert labelOf("qwen3.5-9b-q6k", "qwen3.5-9b-q6k").endswith(", suggested")
 
 # --- Arrow keys for a control that is dragged: a dial, a slider, a value Windows offers ---

@@ -28,7 +28,7 @@
 import re
 
 from . import voice
-from .catalog import CODER, VISION, DEFAULT_QUANT, Q6, canHold, isAbliterated, isEdge, isMoe, quantOf, suggestable, variant
+from .catalog import CODER, VISION, DEFAULT_QUANT, Q6, baseId, canHold, isAbliterated, isEdge, isMoe, quantOf, suggestable, variant
 
 PLAN, SEE, CODE, FAST = "plan", "see", "code", "fast"
 ACCESS, HARD, VOICE = "access", "hard", "voice"
@@ -259,7 +259,7 @@ def _measuredIds(entry):
 	"""The ids a model's measurements may stand under in MEASURED: its own id without its quant, and, for a model that
 	sees used for coding ("qwen3.5-9b-coder"), the id of the model itself. Until 2026-11-23 "-coder" was taken out of
 	the middle of an id too, so that Qwen2.5 Coder 1.5B, the coder VisionClaw suggests, was said to be not measured."""
-	ident = re.sub(r"-q6k$", "", str(entry["id"]))
+	ident = baseId(entry)
 	return (ident, re.sub(r"-coder$", "", ident))
 
 

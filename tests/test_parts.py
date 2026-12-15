@@ -45,7 +45,8 @@ assert catalog.recommend(VISION, 64, 0) == "qwen3.5-4b" and catalog.recommend(CO
 assert catalog.recommend(CODER, 16, 12000) == "qwen3.5-35b-a3b-coder" and catalog.recommend(VISION, 31, 8151) == "qwen3.5-35b-a3b"
 assert {"qwen2.5-coder-7b", "qwen3.5-9b"} <= set(ids)
 # Several small sizes of each kind are offered, the smallest first; the very smallest are never the suggestion.
-standard = lambda e: not catalog.isMoe(e) and not catalog.isAbliterated(e) and not catalog.isOtherFamily(e)  # noqa: E731
+standard = lambda e: (not catalog.isMoe(e) and not catalog.isAbliterated(e) and not catalog.isOtherFamily(e)  # noqa: E731
+	and not catalog.isDynamic(e))
 assert [e["id"] for e in catalog.CATALOG if e["role"] == VISION and standard(e)] == [
 	"qwen3.5-0.8b", "qwen3.5-0.8b-q6k", "qwen3.5-2b", "qwen3.5-2b-q6k", "qwen3.5-4b", "qwen3.5-4b-q6k", "qwen3.5-9b",
 	"qwen3.5-9b-q6k"]
@@ -180,11 +181,14 @@ finally:
 
 # --- Quants: every model in Q4_K_M and Q6_K, the user's choice (the owner, 2026-11-18) ---
 
-assert catalog.QUANTS == ("Q4_K_M", "Q6_K") and catalog.DEFAULT_QUANT == "Q4_K_M"
+# Unsloth's dynamic quants since 2026-12-15 (docs/PLAN-unsloth.md, tests/test_unsloth.py), smallest first.
+assert catalog.QUANTS == ("UD-Q2_K_XL", "UD-Q3_K_XL", "Q4_K_M", "UD-Q4_K_XL", "UD-Q5_K_XL", "Q6_K", "UD-Q6_K_XL",
+	"UD-Q8_K_XL") and catalog.DEFAULT_QUANT == "Q4_K_M"
 fours = [e for e in catalog.CATALOG if catalog.quantOf(e) == catalog.Q4]
 # 34 Q4_K_M entries of Qwen models (two of Qwen4 35B A3B since 2026-12-06) and 20 of Gemma 4 (the owner, 2026-12-04; 8
 # of them of the 12B and 31B since 2026-12-12), each with its Q6_K.
-assert len(fours) == 54 and len(catalog.CATALOG) == 108
+# Unsloth's dynamic quants add 148 entries (2026-12-15).
+assert len(fours) == 54 and len(catalog.CATALOG) == 108 + 148
 assert len([e for e in fours if standard(e)]) == 10
 for four in fours:
 	six = catalog.variant(catalog.CATALOG, four, catalog.Q6)
@@ -202,13 +206,17 @@ for four in fours:
 	assert six["memoryGb"] > four["memoryGb"]
 	assert catalog.modelName(six) == catalog.modelName(four) == four["name"]
 	assert catalog.displayName(four).startswith(four["name"].split(",")[0] + " Q4_K_M")
-	assert catalog.variants(catalog.CATALOG, six) == [four, six] and catalog.storeKey(four) == four["dir"]
+	# Unsloth's dynamic quants of the same model are variants too (2026-12-15), in QUANTS' order, smallest first.
+	assert [v for v in catalog.variants(catalog.CATALOG, six) if not catalog.isDynamic(v)] == [four, six]
+	assert catalog.storeKey(four) == four["dir"]
 	assert catalog.storeKey(six) == four["dir"] + "@Q6_K"
 assert catalog.displayName(next(e for e in catalog.CATALOG if e["id"] == "qwen3.5-9b-coder-q6k")) == "Qwen3.5 9B Q6_K, used for coding"
 # The model for hard cases (the owner, 2026-11-19: "capped at 9b parameter models, with edge cases using a 14b parameter
 # model"): Qwen3 14B, Qwen's own files, in both quants like every model, for the coder's job, never suggested, and
 # every everyday model is 9B or smaller.
-edges = [e for e in catalog.CATALOG if catalog.isEdge(e)]
+edges = [e for e in catalog.CATALOG if catalog.isEdge(e) and not catalog.isDynamic(e)]
+# Unsloth's six dynamic quants of Qwen3 14B (2026-12-15) are in tests/test_unsloth.py.
+assert len([e for e in catalog.CATALOG if catalog.isEdge(e)]) == 4 + 6
 assert [e["id"] for e in edges] == ["qwen3-14b", "qwen3-14b-q6k", "qwen3-14b-abliterated", "qwen3-14b-abliterated-q6k"]
 assert [catalog.quantOf(e) for e in edges] == ["Q4_K_M", "Q6_K"] * 2
 assert all(e["role"] == CODER and e["licence"] == "Apache 2.0" for e in edges)
@@ -230,7 +238,7 @@ assert "edge" not in catalog.checkEntry(dict(edges[0], edge="yes")) and "edge" n
 assert catalog.models(catalog.CATALOG) == fours
 # What a file is, when an older list does not say: from its name, where Q6_K_XL is not Q6_K.
 assert catalog.quantOf({"files": [{"kind": "model", "name": "qwen2.5-coder-1.5b-instruct-q6_k.gguf"}]}) == "Q6_K"
-assert catalog.quantOf({"files": [{"kind": "model", "name": "Qwen3.5-2B-UD-Q6_K_XL.gguf"}]}) == ""
+assert catalog.quantOf({"files": [{"kind": "model", "name": "Qwen3.5-2B-UD-Q6_K_XL.gguf"}]}) == "UD-Q6_K_XL"
 assert catalog.quantOf(None) == ""
 # The suggestion stays Q4_K_M, whatever the computer; a model measured better in Q6_K would be suggested so.
 assert catalog.recommend(VISION, 64, 0) == "qwen3.5-4b" and catalog.suggestedQuant(catalog.CATALOG[3]) == "Q4_K_M"
@@ -404,7 +412,7 @@ for wrong in ({"format": 2, "models": []}, {"format": 1}, [], "list", {"format":
 folder = tempfile.mkdtemp()
 asked = []
 shelf = catalog.Catalog(folder)
-assert shelf.offered() == [] and len(shelf.entries(VISION)) == len([e for e in catalog.CATALOG if e["role"] == VISION]) == 50  # 30 of Qwen models, 20 of Gemma 4 (12B and 31B since 2026-12-12)
+assert shelf.offered() == [] and len(shelf.entries(VISION)) == len([e for e in catalog.CATALOG if e["role"] == VISION]) == 50 + 77  # 30 of Qwen models, 20 of Gemma 4 (12B and 31B since 2026-12-12), 77 of Unsloth's dynamic quants (2026-12-15)
 found = shelf.look("0.4.0", lambda url: asked.append(url) or copy.deepcopy(later))
 assert asked == [catalog.LIST_URL]
 assert found == {"new": ["Qwen9 1B"], "tooNew": 1, "refused": 0, "updated": "2027-03-01"}, found

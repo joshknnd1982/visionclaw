@@ -49,8 +49,9 @@ assert not byId["qwen3-vl-30b-a3b"]["thinking"] and not byId["qwen3-coder-30b-a3
 # abliteration of it and mradermacher no conversion of one (the other uncensored versions there are not huihui-ai's, and
 # another source needs the owner's yes). When one exists in both quants, it is added and the model taken off this list.
 NO_TWIN = ("qwen4-35b-a3b",)
+# Unsloth's dynamic quants have no twin: mradermacher publishes the twins in Q4_K_M and Q6_K only (docs/PLAN-unsloth.md).
 for at, entry in enumerate(catalog.CATALOG):
-	if catalog.isAbliterated(entry):
+	if catalog.isAbliterated(entry) or catalog.isDynamic(entry):
 		continue
 	if entry["dir"] in NO_TWIN:
 		assert not any(e["dir"] == entry["dir"] + "-abliterated" for e in catalog.CATALOG), entry["id"]
@@ -68,7 +69,8 @@ for at, entry in enumerate(catalog.CATALOG):
 	assert abs(twin["memoryGb"] - entry["memoryGb"]) < 1.0, twin["id"]
 # 32 abliterated and 24 mixture-of-experts entries of Qwen models; Gemma 4 (2026-12-04) adds 12 and 8; Qwen4 35B A3B
 # (2026-12-06) adds 4 mixture-of-experts entries and no abliterated one; Gemma 4 12B and 31B (2026-12-12) add 8 abliterated.
-assert len(abliterated) == 52 and len(moe) == 36
+# Unsloth's dynamic quants (2026-12-15) add 58 mixture-of-experts entries, six or five quants for each job of each model.
+assert len(abliterated) == 52 and len([e for e in moe if not catalog.isDynamic(e)]) == 36 and len(moe) == 94
 
 # Qwen4 35B A3B, built in since 2026-12-06 (the owner: "I want visionclaw to offer qwen 3 models, qwen 4 models, future
 # qwen 5 ... models"): for both jobs from the same files, each quant two parts in a folder of its own, every part pinned.
@@ -186,7 +188,8 @@ assert not catalog.isAbliterated(advice.hardPick(catalog.CATALOG, 24576, 64)[0])
 installed = {e["id"] for e in catalog.CATALOG}
 assert not any(catalog.isAbliterated(e) for role in (VISION, CODER) for e in modelpick._usable(catalog.CATALOG, installed, role))
 assert any(catalog.isMoe(e) for e in modelpick._usable(catalog.CATALOG, installed, VISION))
-assert [catalog.isAbliterated(e) for e in hardcase.candidates(catalog.CATALOG)] == [False, False, True, True]
+# Unsloth's six dynamic quants of the standard 14B come after its Q4_K_M, before the abliterated one (2026-12-15).
+assert [catalog.isAbliterated(e) for e in hardcase.candidates(catalog.CATALOG)] == [False] * 8 + [True] * 2
 
 # --- New mixture-of-experts models found on Hugging Face's own lists ---
 
@@ -278,8 +281,12 @@ assert found["tooNew"] == 1 and found["refused"] == 2 and not found["more"], fou
 assert any("no Q6_K" in why for why in found["reasons"]) and any("Apache" in why for why in found["reasons"])
 assert any("Qwen team's own model" in why for why in found["reasons"]), found["reasons"]
 made = {e["id"]: e for e in found["entries"]}
+# Unsloth's repository also has the dynamic UD-Q6_K_XL, offered beside Q4_K_M and Q6_K since 2026-12-15 (its UD-Q4_K_M
+# is no quant of the ladder, and the plain Q4_K_M comes first).
 assert sorted(made) == sorted(["qwen3.7-35b-a3b", "qwen3.7-35b-a3b-q6k", "qwen3.7-35b-a3b-coder", "qwen3.7-35b-a3b-coder-q6k",
+	"qwen3.7-35b-a3b-udq6kxl", "qwen3.7-35b-a3b-coder-udq6kxl",
 	"qwen3.7-35b-a3b-abliterated", "qwen3.7-35b-a3b-abliterated-q6k"]), sorted(made)
+assert [f["name"] for f in made["qwen3.7-35b-a3b-udq6kxl"]["files"]][0] == "Qwen3.7-35B-A3B-UD-Q6_K_XL.gguf"
 seen = made["qwen3.7-35b-a3b"]
 assert seen["source"] == "unsloth/Qwen3.7-35B-A3B-GGUF" and seen["found"] == "2027-03-02" and seen["role"] == VISION
 assert [f["name"] for f in seen["files"]] == ["Qwen3.7-35B-A3B-Q4_K_M.gguf", "mmproj-F16.gguf"]  # the plain file, F16
@@ -540,7 +547,10 @@ for ident, rows in measuredOnOwner.items():
 # --- Gemma 4 by Google (the owner, 2026-12-04: "Small ones and the MoE") ---
 # E2B, E4B and the 26B A4B mixture of experts, each in both quants, for both jobs, with its abliterated twin; from Unsloth,
 # the twins from mradermacher; never suggested or picked; not in the published list; a fetched list adds none.
-gemma = [e for e in catalog.CATALOG if catalog.isOtherFamily(e)]
+gemma = [e for e in catalog.CATALOG if catalog.isOtherFamily(e) and not catalog.isDynamic(e)]
+# Unsloth's six dynamic quants of each of the five, for both jobs (2026-12-15): of the family, never suggested.
+gemmaDynamic = [e for e in catalog.CATALOG if catalog.isOtherFamily(e) and catalog.isDynamic(e)]
+assert len(gemmaDynamic) == 5 * 2 * 6 and all(e["family"] == catalog.GEMMA and not catalog.suggestable(e) for e in gemmaDynamic)
 # Gemma 4 12B and 31B, the dense sizes above the everyday 9B, since 2026-12-12 at the owner's word: 16 entries more.
 assert len(gemma) == 40 and all(e["family"] == catalog.GEMMA and e["licence"] == "Apache 2.0" for e in gemma)
 for ident in ("gemma-4-e2b", "gemma-4-e4b", "gemma-4-12b", "gemma-4-26b-a4b", "gemma-4-31b"):

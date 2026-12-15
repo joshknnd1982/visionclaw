@@ -73,12 +73,13 @@ def where(role, ident, window=None):
 	return [e["id"] if e else None for e in (window or dialog)._shown[role]].index(ident)
 
 
-# Every model is offered once in the list of models, the 7B and 9B included, and each says its quants.
+# Every model is offered once in the list of models, the 7B and 9B included, and each says its quants; Unsloth's dynamic
+# quants that are not on the computer are said together, how many and their sizes (2026-12-15).
 assert [items(models[VISION])[where(VISION, ident)] for ident in ("qwen3.5-0.8b", "qwen3.5-2b", "qwen3.5-4b", "qwen3.5-9b")] == [
-	"Qwen3.5 0.8B, Q4_K_M 703 MB to download, Q6_K 805 MB to download, multimodal: pictures and video, very small: fast, less accurate",
-	"Qwen3.5 2B, Q4_K_M on this computer, Q6_K 1502 MB to download, multimodal: pictures and video, suggested",
-	"Qwen3.5 4B, Q4_K_M 3255 MB to download, Q6_K 4004 MB to download, multimodal: pictures and video",
-	"Qwen3.5 9B, Q4_K_M 6293 MB to download, Q6_K 7988 MB to download, multimodal: pictures and video",
+	"Qwen3.5 0.8B, Q4_K_M 703 MB to download, Q6_K 805 MB to download, 6 of Unsloth's dynamic quants, 594 to 1327 MB to download, multimodal: pictures and video, very small: fast, less accurate",
+	"Qwen3.5 2B, Q4_K_M on this computer, Q6_K 1502 MB to download, 6 of Unsloth's dynamic quants, 922 to 2704 MB to download, multimodal: pictures and video, suggested",
+	"Qwen3.5 4B, Q4_K_M 3255 MB to download, Q6_K 4004 MB to download, 6 of Unsloth's dynamic quants, 2492 to 6318 MB to download, multimodal: pictures and video",
+	"Qwen3.5 9B, Q4_K_M 6293 MB to download, Q6_K 7988 MB to download, 6 of Unsloth's dynamic quants, 4806 to 13249 MB to download, multimodal: pictures and video",
 ], items(models[VISION])
 # Mixture-of-experts and abliterated models are offered too (the owner, 2026-11-21), each saying what it is, never
 # suggested; an abliterated one right after the model it comes from.
@@ -89,12 +90,12 @@ assert items(models[VISION])[where(VISION, "qwen3.5-9b-abliterated")] == (
 	"Qwen3.5 9B abliterated, Q4_K_M 6242 MB to download, Q6_K 7894 MB to download, multimodal: pictures and video, abliterated: refusals taken out, "
 	"not suggested"), items(models[VISION])
 assert items(models[VISION])[where(VISION, "qwen3.6-35b-a3b")] == (
-	"Qwen3.6 35B A3B, Q4_K_M 21967 MB to download, Q6_K 28808 MB to download, multimodal: pictures and video, mixture of experts: 35B in all, 3B at a time")
+	"Qwen3.6 35B A3B, Q4_K_M 21967 MB to download, Q6_K 28808 MB to download, 6 of Unsloth's dynamic quants, 12579 to 37528 MB to download, multimodal: pictures and video, mixture of experts: 35B in all, 3B at a time")
 assert items(models[VISION])[where(VISION, "qwen3-vl-30b-a3b")].startswith("Qwen3-VL 30B A3B Instruct, Q4_K_M ")
 # Qwen4 35B A3B: both parts of each quant and the projector are counted as one download; the label says what its file
 # holds in all, which is more than its name says; never suggested.
 assert items(models[VISION])[where(VISION, "qwen4-35b-a3b")] == (
-	"Qwen4 35B A3B, Q4_K_M 34412 MB to download, Q6_K 49445 MB to download, multimodal: pictures and video, mixture of experts: 56.4B in all, 3B at a time"), (
+	"Qwen4 35B A3B, Q4_K_M 34412 MB to download, Q6_K 49445 MB to download, 6 of Unsloth's dynamic quants, 27257 to 60263 MB to download, multimodal: pictures and video, mixture of experts: 56.4B in all, 3B at a time"), (
 	items(models[VISION])[where(VISION, "qwen4-35b-a3b")])
 assert where(VISION, "qwen4-35b-a3b") == where(VISION, "qwen3.6-35b-a3b-abliterated") + 1
 assert not any("suggested" in label and "not suggested" not in label for label in items(models[VISION])
@@ -108,7 +109,7 @@ assert where(VISION, "gemma-4-e2b-abliterated") == where(VISION, "gemma-4-e2b") 
 # 12B also sound; in the coder list a model that sees pictures is used for text only.
 assert items(models[VISION])[where(VISION, "gemma-4-12b")].startswith(
 	f"Gemma 4 12B, Q4_K_M {mb(7121861440 + 175115840)} MB to download, Q6_K {mb(9786022720 + 175115840)} MB to download, "
-	"multimodal: pictures, sound and video, by Google"), items(models[VISION])[where(VISION, "gemma-4-12b")]
+	"6 of Unsloth's dynamic quants, 4612 to 13173 MB to download, multimodal: pictures, sound and video, by Google"), items(models[VISION])[where(VISION, "gemma-4-12b")]
 assert ", multimodal: pictures and video, by Google" in items(models[VISION])[where(VISION, "gemma-4-31b")]
 assert items(models[CODER])[where(CODER, "gemma-4-12b-coder")].startswith(
 	"Gemma 4 12B, used for coding, Q4_K_M "), items(models[CODER])[where(CODER, "gemma-4-12b-coder")]
@@ -119,42 +120,60 @@ assert items(models[CODER])[where(CODER, "qwen2.5-coder-7b")] == "Qwen2.5 Coder 
 assert items(models[CODER])[where(CODER, "qwen3-coder-30b-a3b")].endswith("mixture of experts: 30B in all, 3B at a time")
 # The model for hard cases is offered in the coder list too, the user's choice, and says what it is.
 assert items(models[CODER])[where(CODER, "qwen3-14b")] == (
-	f"Qwen3 14B, Q4_K_M {mb(9001752960)} MB to download, Q6_K {mb(12121937248)} MB to download, text only, for hard cases: larger "
-	"and slower"), items(models[CODER])
+	f"Qwen3 14B, Q4_K_M {mb(9001752960)} MB to download, Q6_K {mb(12121937248)} MB to download, 6 of Unsloth's dynamic quants, "
+	"5786 to 17886 MB to download, text only, for hard cases: larger and slower"), items(models[CODER])
 # Its own list under the coder's: none is chosen at first, so nothing of 9 GB is added to the download unasked.
 hard = dialog.hardChoice
 assert items(hard) == [
 	"None: never use a larger model for hard cases", f"Qwen3 14B Q4_K_M, {mb(9001752960)} MB to download, suggested",
+	# Unsloth's six dynamic quants of it, offered too (2026-12-15), smallest first, Q6_K in its place among them.
+	"Qwen3 14B UD-Q2_K_XL, 5786 MB to download", "Qwen3 14B UD-Q3_K_XL, 7242 MB to download",
+	"Qwen3 14B UD-Q4_K_XL, 8735 MB to download", "Qwen3 14B UD-Q5_K_XL, 10058 MB to download",
 	f"Qwen3 14B Q6_K, {mb(12121937248)} MB to download",
+	"Qwen3 14B UD-Q6_K_XL, 12671 MB to download", "Qwen3 14B UD-Q8_K_XL, 17886 MB to download",
 	f"Qwen3 14B abliterated Q4_K_M, {mb(9001749792)} MB to download, abliterated: refusals taken out, not suggested",
 	f"Qwen3 14B abliterated Q6_K, {mb(12121934112)} MB to download, abliterated: refusals taken out, not suggested"], items(hard)
 assert hard.GetSelection() == 0 and dialog._hardSelected() is None and dialog.hardAsk.GetValue()
 # The older setting, without a quant, is Qwen3.5 2B in Q4_K_M: what the user had goes on working unchanged.
-assert models[VISION].GetSelection() == where(VISION, "qwen3.5-2b") and quants[VISION].GetSelection() == 0
+assert models[VISION].GetSelection() == where(VISION, "qwen3.5-2b")
+assert catalog.quantOf(dialog._kinds[VISION][quants[VISION].GetSelection()]) == "Q4_K_M"
 assert dialog._selected()[VISION]["id"] == "qwen3.5-2b"
 # The quants of the chosen model, in plain words with their sizes; the suggested one is marked.
+# Unsloth's model has its six dynamic quants too (2026-12-15), smallest first; without the computer's facts the suggested
+# one is Q4_K_M, the quant VisionClaw was measured with.
 assert items(quants[VISION]) == [
-	"Q4_K_M, smaller and faster, 1222 MB, on this computer, suggested",
-	"Q6_K, larger and more exact, best for writing add-ons, 1502 MB, 1502 MB to download",
+	"UD-Q2_K_XL, Unsloth Dynamic 2-bit: the smallest, for little memory, the least exact, 922 MB, 922 MB to download",
+	"UD-Q3_K_XL, Unsloth Dynamic 3-bit: small, for less memory, 1106 MB, 1106 MB to download",
+	"Q4_K_M, standard 4-bit: smaller and faster, the quant VisionClaw was measured with, 1222 MB, on this computer, suggested",
+	"UD-Q4_K_XL, Unsloth Dynamic 4-bit: a little larger than Q4_K_M, more exact by Unsloth's measurements, 1278 MB, 1278 MB to download",
+	"UD-Q5_K_XL, Unsloth Dynamic 5-bit: larger and more exact, 1399 MB, 1399 MB to download",
+	"Q6_K, standard 6-bit: larger and more exact, best for writing add-ons, 1502 MB, 1502 MB to download",
+	"UD-Q6_K_XL, Unsloth Dynamic 6-bit: larger still, close to the model as it was trained, 1778 MB, 1778 MB to download",
+	"UD-Q8_K_XL, Unsloth Dynamic 8-bit: the largest and slowest, nearly the model as it was trained, 2704 MB, 2704 MB to download",
 ], items(quants[VISION])
 # With no coder chosen yet, the suggested coder and its suggested quant are chosen first.
 assert dialog._selected()[CODER]["id"] == "qwen2.5-coder-1.5b"
 assert dialog.startBtn.GetLabel() == f"&Download ({mb(1117320768)} MB)"
 
 # The user takes Q6_K for vision: only its own file is to download, the projector is on the disk already.
-quants[VISION].SetSelection(1)
+SIX = catalog.QUANTS.index("Q6_K")  # where Q6_K is in the list of an Unsloth model's quants
+quants[VISION].SetSelection(SIX)
 dialog._updateButton()
 assert dialog._selected()[VISION]["id"] == "qwen3.5-2b-q6k"
 assert dialog.startBtn.GetLabel() == f"&Download ({mb(1574961408 + 1117320768)} MB)", dialog.startBtn.GetLabel()
 # Another model keeps the quant the user chose; a model of a role is always offered in both quants.
 models[VISION].SetSelection(where(VISION, "qwen3.5-9b"))
 dialog._modelChanged(VISION)
-assert dialog._selected()[VISION]["id"] == "qwen3.5-9b-q6k" and quants[VISION].GetCount() == 2
-assert items(quants[VISION])[0].endswith(", suggested") and not items(quants[VISION])[1].endswith(", suggested")
+assert dialog._selected()[VISION]["id"] == "qwen3.5-9b-q6k" and quants[VISION].GetCount() == 8
+FOUR = catalog.QUANTS.index("Q4_K_M")
+assert items(quants[VISION])[FOUR].endswith(", suggested") and not items(quants[VISION])[SIX].endswith(", suggested")
 for at in range(models[CODER].GetCount() - 1):
 	models[CODER].SetSelection(at)
 	dialog._modelChanged(CODER)
-	assert [catalog.quantOf(e) for e in dialog._kinds[CODER]] == ["Q4_K_M", "Q6_K"], at
+	# Q4_K_M and Q6_K for every model; Unsloth's dynamic quants besides for a model offered from Unsloth (2026-12-15).
+	quantsHere = [catalog.quantOf(e) for e in dialog._kinds[CODER]]
+	assert [q for q in quantsHere if not q.startswith("UD-")] == ["Q4_K_M", "Q6_K"], at
+	assert [q for q in quantsHere if q.startswith("UD-")] in ([], list(catalog.DYNAMIC), list(catalog.DYNAMIC[:-1])), (at, quantsHere)
 models[CODER].SetSelection(where(CODER, "qwen2.5-coder-7b"))
 dialog._modelChanged(CODER)
 quants[CODER].SetSelection(1)
@@ -184,7 +203,7 @@ dialog.Destroy()
 
 # Opened again, the window shows what was chosen.
 again = dialogs.ModelsDialog(None, shelf, conf, suggested, _quiet)
-assert again._choices[VISION].GetSelection() == where(VISION, "qwen3.5-9b", again) and again._quantChoices[VISION].GetSelection() == 1
+assert again._choices[VISION].GetSelection() == where(VISION, "qwen3.5-9b", again) and again._quantChoices[VISION].GetSelection() == SIX
 assert again._selected()[CODER]["id"] == "qwen2.5-coder-7b-q6k"
 # Each list has a label before it, which NVDA reads, with a key of its own.
 labels = [child.GetLabel() for child in again.GetChildren() if isinstance(child, wx.StaticText)]
@@ -194,7 +213,7 @@ again.Destroy()
 # Never chosen, a model for hard cases already on the disk is the one shown; "none" chosen stays none.
 withHard = Shelf(list(shelf.onDisk) + [("qwen3-14b", "Qwen3-14B-Q6_K.gguf")])
 seen = dialogs.ModelsDialog(None, withHard, {"visionModel": "qwen3.5-2b", "coderModel": ""}, suggested, _quiet)
-assert seen._hardSelected()["id"] == "qwen3-14b-q6k" and items(seen.hardChoice)[2] == "Qwen3 14B Q6_K, on this computer"
+assert seen._hardSelected()["id"] == "qwen3-14b-q6k" and items(seen.hardChoice)[6] == "Qwen3 14B Q6_K, on this computer"  # after Q4_K_M and four dynamic quants
 assert items(seen.hardChoice)[1].endswith(", suggested")  # Q4_K_M is suggested, as for every model
 seen._finished()
 seen.Destroy()
@@ -306,7 +325,7 @@ fits.Destroy()
 heavy = dialogs.ModelsDialog(None, shelf, {"visionModel": "qwen3.5-2b", "coderModel": ""}, suggested, _quiet, here=tiny)
 heavy._choices[VISION].SetSelection(where(VISION, "qwen3.5-35b-a3b", heavy))
 heavy._modelChanged(VISION)
-assert items(heavy._quantChoices[VISION])[0].endswith("may not fit this computer's memory: if it starts, far slower than speech")
+assert items(heavy._quantChoices[VISION])[FOUR].endswith("may not fit this computer's memory: if it starts, far slower than speech")
 said.clear()
 heavy._start()
 assert not heavy._working and len(said) == 1, said  # asked, and No (the stand-in's answer) downloads nothing

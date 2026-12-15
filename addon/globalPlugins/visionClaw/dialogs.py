@@ -80,10 +80,22 @@ def _mb(n):
 def quantWords(quant):
 	"""What a quant means for the user, in a few plain words, or "" for one VisionClaw has no words for."""
 	return {
+		# Translators: Said of Unsloth's dynamic 2-bit quant (UD-Q2_K_XL) of a model in the models window.
+		"UD-Q2_K_XL": _("Unsloth Dynamic 2-bit: the smallest, for little memory, the least exact"),
+		# Translators: Said of Unsloth's dynamic 3-bit quant (UD-Q3_K_XL) of a model in the models window.
+		"UD-Q3_K_XL": _("Unsloth Dynamic 3-bit: small, for less memory"),
 		# Translators: Said of the Q4_K_M quant of a model in the models window.
-		catalog.Q4: _("smaller and faster"),
+		catalog.Q4: _("standard 4-bit: smaller and faster, the quant VisionClaw was measured with"),
+		# Translators: Said of Unsloth's dynamic 4-bit quant (UD-Q4_K_XL) of a model in the models window.
+		"UD-Q4_K_XL": _("Unsloth Dynamic 4-bit: a little larger than Q4_K_M, more exact by Unsloth's measurements"),
+		# Translators: Said of Unsloth's dynamic 5-bit quant (UD-Q5_K_XL) of a model in the models window.
+		"UD-Q5_K_XL": _("Unsloth Dynamic 5-bit: larger and more exact"),
 		# Translators: Said of the Q6_K quant of a model in the models window.
-		catalog.Q6: _("larger and more exact, best for writing add-ons"),
+		catalog.Q6: _("standard 6-bit: larger and more exact, best for writing add-ons"),
+		# Translators: Said of Unsloth's dynamic 6-bit quant (UD-Q6_K_XL) of a model in the models window.
+		"UD-Q6_K_XL": _("Unsloth Dynamic 6-bit: larger still, close to the model as it was trained"),
+		# Translators: Said of Unsloth's dynamic 8-bit quant (UD-Q8_K_XL) of a model in the models window.
+		"UD-Q8_K_XL": _("Unsloth Dynamic 8-bit: the largest and slowest, nearly the model as it was trained"),
 	}.get(quant, "")
 
 
@@ -105,7 +117,14 @@ def modelLabel(models, entry, suggestedId):
 			label = _("{name}, {size} MB to download").format(name=name, size=_mb(models.missingBytes(entry)))
 	else:
 		parts = []
+		# Unsloth's dynamic quants not on this computer are said together, so that a model is quick to hear in the list;
+		# the quant list under it says each one. A single one is said by its name, like the others.
+		dynamic = [kind for kind in kinds if catalog.isDynamic(kind) and not models.isInstalled(kind)]
+		if len(dynamic) == 1:
+			dynamic = []
 		for kind in kinds:
+			if kind in dynamic:
+				continue
 			if models.isInstalled(kind):
 				# Translators: Part of a model in the list. {quant} is a quant such as Q4_K_M.
 				parts.append(_("{quant} on this computer").format(quant=catalog.quantOf(kind)))
@@ -113,6 +132,18 @@ def modelLabel(models, entry, suggestedId):
 				# Translators: Part of a model in the list. {quant} is a quant such as Q6_K, {size} megabytes.
 				parts.append(_("{quant} {size} MB to download").format(
 					quant=catalog.quantOf(kind), size=_mb(models.missingBytes(kind))))
+		if dynamic:
+			sizes = sorted(_mb(models.missingBytes(kind)) for kind in dynamic)
+			# Translators: Part of a model in the list. {count} is how many of Unsloth's dynamic quants of it are offered and
+			# not on this computer, {smallest} and {largest} the megabytes to download for the smallest and the largest.
+			if sizes[0] == sizes[-1]:
+				# Translators: Part of a model in the list. {count} is how many of Unsloth's dynamic quants of it are offered
+				# and not on this computer, {size} the megabytes to download for each of them.
+				parts.append(_("{count} of Unsloth's dynamic quants, {size} MB each to download").format(
+					count=len(dynamic), size=sizes[0]))
+			else:
+				parts.append(_("{count} of Unsloth's dynamic quants, {smallest} to {largest} MB to download").format(
+					count=len(dynamic), smallest=sizes[0], largest=sizes[-1]))
 		label = ", ".join([name] + parts)
 	label += inputsLabel(entry)
 	if any(kind["id"] == suggestedId for kind in kinds):
@@ -198,10 +229,10 @@ def hardLabel(models, entry):
 	return label
 
 
-def quantLabel(models, entry, suggestedQuant, fit=None):
+def quantLabel(models, entry, suggestedQuant, fit=None, why=""):
 	"""One quant of the chosen model in the list of quants: what it means, how large its model file is, whether
-	it is on this computer or what is left to download, whether it is the suggested one, and, with fit (a
-	fitcheck.Fit), about how fast it would write on this computer."""
+	it is on this computer or what is left to download, whether it is the suggested one and why (fitcheck.suggestQuant's
+	words), and, with fit (a fitcheck.Fit), about how fast it would write on this computer."""
 	if entry is None:
 		# Translators: The only item of the quant list when no coder model is chosen.
 		return _("No coder model, so there is no quant to choose")
@@ -221,7 +252,11 @@ def quantLabel(models, entry, suggestedQuant, fit=None):
 		# megabytes, {missing} what is left to download in megabytes.
 		label = _("{quant}, {size} MB, {missing} MB to download").format(
 			quant=named, size=size, missing=_mb(models.missingBytes(entry)))
-	if quant == suggestedQuant:
+	if quant == suggestedQuant and why:
+		# Translators: Added to the quant suggested for the chosen model on this computer. {why} is VisionClaw's own words,
+		# like "Unsloth's first choice for this model, and it is whole on your graphics card".
+		label += _(", suggested for this computer: {why}").format(why=why)
+	elif quant == suggestedQuant:
 		# Translators: Added to the quant that is suggested for the chosen model.
 		label += _(", suggested")
 	if fit is not None:
@@ -351,7 +386,11 @@ class ModelsDialog(wx.Dialog):
 			"Choose the models below. Larger models are more accurate and slower, and need more memory. "
 			"All of them are offered whatever your computer is; the suggested ones are the safe choice. "
 			"Every model comes in two quants, chosen in the list under it: Q4_K_M is smaller and faster, Q6_K is "
-			"larger, slower and more exact, which helps most when add-ons are written for you. The choice is yours. "
+			"larger, slower and more exact, which helps most when add-ons are written for you. Models from Unsloth also "
+			"come in Unsloth's dynamic quants, from 2-bit to 8-bit, named UD: each layer is kept at a precision of its "
+			"own, so that a quant is more exact for its size by Unsloth's own measurements; VisionClaw has not measured "
+			"them yet. The quant list is smallest first, and the quant suggested for this computer says why. The choice "
+			"is yours. "
 			"The very small ones are for a computer that can run nothing larger: they make more mistakes, so "
 			"VisionClaw asks them one small question at a time. "
 			"A mixture of experts has many parameters in all and only a few at work for each word: about as fast as a "
@@ -489,9 +528,17 @@ class ModelsDialog(wx.Dialog):
 		model = self._shown[role][max(0, self._choices[role].GetSelection())]
 		kinds = catalog.variants(self._entries[role], model) if model is not None else [None]
 		self._kinds[role] = kinds
-		suggestedQuant = catalog.suggestedQuant(model)
+		suggestedQuant, why = catalog.suggestedQuant(model), ""
+		if model is not None and self._here is not None:
+			# Unsloth's dynamic quant that runs well on this computer (docs/PLAN-unsloth.md), else the suggestion as before.
+			try:
+				entry, why = fitcheck.suggestQuant(kinds, self._here)
+				suggestedQuant = catalog.quantOf(entry) or suggestedQuant
+			except Exception:
+				log.debugWarning("VisionClaw: which quant to suggest could not be worked out", exc_info=True)
+				why = ""
 		choice = self._quantChoices[role]
-		choice.Set([quantLabel(self._models, kind, suggestedQuant, self._fit(kind)) for kind in kinds])
+		choice.Set([quantLabel(self._models, kind, suggestedQuant, self._fit(kind), why) for kind in kinds])
 		names = [catalog.quantOf(kind) for kind in kinds]
 		for wanted in (quant, suggestedQuant):
 			if wanted in names:

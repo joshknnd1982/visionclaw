@@ -23,7 +23,7 @@ import collections
 import math
 
 from . import backend
-from .catalog import entrySize, isMoe, modelName
+from .catalog import entrySize, isDynamic, isMoe, modelName, quantOf, suggestedQuant
 
 # How fast each kind of chip reads memory, in GB a second, as (slow, fast) for an everyday computer: a dedicated graphics
 # card reads its own memory (most cards of 4 to 16 GB); a graphics chip built into the processor, used through Vulkan, and
@@ -246,6 +246,86 @@ def check(entry, here, missingBytes=0):
 		or LONG_REQUEST / max(middle(reads), 1e-9) > READ_SLOW_SECONDS)
 	return Fit(kind, device, share, words, load, fits, diskOk(missingBytes, here), heavy, float(entry.get("memoryGb") or 0),
 		reads, wait)
+
+
+# --- Which quant is suggested on this computer ---
+# The owner, 2026-12-15: "Offer and suggest different quants based on the user's computer architecture type ... unsloth
+# has unique dynamic quants, and I want users to be able to take advantage of this" (docs/PLAN-unsloth.md). The quants
+# tried, in order, are Unsloth's own advice, read on its pages that day: "the recommended starting point for the small
+# models is 8-bit and the larger models is Dynamic 4-bit", and "at least 2-bit dynamic quant UD-Q2_K_XL". The first of them
+# that runs well here is suggested: a dense model whole on a dedicated graphics card, so that it does not share its work
+# with the processor; a mixture of experts, which shares its work by design, where it fits the card and the memory
+# together; on a built-in graphics chip or the processor alone, where it fits the memory; and in every case not slower than
+# speech by the guess. The kind of processor changes nothing: llama.cpp b13030, the engine that comes with VisionClaw,
+# reads the K quants these are made of the fast way on x64 and on ARM processors alike (its ggml-cpu/repack.cpp, read the
+# same day). Unsloth measured these quants; VisionClaw has not measured them on its own sets yet, and the words say so.
+SMALL_LADDER = ("UD-Q8_K_XL", "UD-Q6_K_XL", "UD-Q4_K_XL", "UD-Q3_K_XL", "UD-Q2_K_XL")
+LADDER = ("UD-Q4_K_XL", "UD-Q3_K_XL", "UD-Q2_K_XL")
+FLOOR = "UD-Q2_K_XL"
+
+
+def _runsWell(entry, here):
+	"""Where a quant would run here and whether it runs well there, as (how it fits in words, runs well, fits the
+	memory). How it fits: "card" whole on a dedicated card, "both" on the card and in the memory together, "memory" in
+	the computer's memory."""
+	kind, _device, share = place(entry, here)
+	fits = memoryOk(entry, here) is not False
+	fast = middle(wordsRange(entry, here)) >= SPEECH_WORDS
+	if kind == "card" and not isMoe(entry):
+		return ("card" if share >= 1 else "both"), fits and fast and share >= 1, fits
+	return ("both" if kind == "card" else "memory"), fits and fast, fits
+
+
+_FITS_WORDS = {
+	"card": "is whole on your graphics card",
+	"both": "fits your graphics card and memory together",
+	"memory": "fits this computer's memory",
+}
+
+
+def suggestQuant(kinds, here):
+	"""Which quant of a model to suggest on this computer, and why, in a few words: (entry, why). kinds: the entries of
+	one model for one role (catalog.variants). A model without Unsloth's dynamic quants, or a computer whose facts are not
+	known (here None), keeps the quant suggested as before (catalog.suggestedQuant) and no words. Plain code; every quant
+	is still offered, and the user chooses."""
+	kinds = [k for k in kinds or () if k is not None]
+	if not kinds:
+		return None, ""
+	byQuant = {quantOf(k): k for k in kinds}
+	before = byQuant.get(suggestedQuant(kinds[0])) or kinds[0]
+	small = bool(kinds[0].get("small")) and not isMoe(kinds[0])
+	ladder = [q for q in (SMALL_LADDER if small else LADDER) if q in byQuant]
+	if here is None or not ladder or not any(isDynamic(q) for q in byQuant):
+		return before, ""
+	fitting = None
+	for quant in ladder:
+		entry = byQuant[quant]
+		where, well, fits = _runsWell(entry, here)
+		# The 2-bit quant is Unsloth's floor, not a way to get onto the card: it is suggested only where nothing larger fits
+		# the memory at all (on an 8 GB card, Qwen3 14B shared in 4-bit rather than whole in 2-bit).
+		if well and (quant != FLOOR or fitting is None):
+			if quant == ladder[0]:
+				return entry, (f"Unsloth's first choice for {'a small model' if small else 'this model'}, and it "
+					f"{_FITS_WORDS[where]}")
+			return entry, f"the largest of Unsloth's dynamic quants that {_FITS_WORDS[where]} and is not slower than speech"
+		if fits and fitting is None:
+			fitting = (entry, where)
+	if fitting is not None:
+		entry, where = fitting
+		if where == "both" and not isMoe(entry):
+			after = "; none is whole on your graphics card, so it shares its work with the processor and answers more slowly"
+		else:
+			after = "; by the guess none of them answers as fast as speech here"
+		return entry, f"the largest of Unsloth's dynamic quants that {_FITS_WORDS[where]}{after}"
+	return byQuant[ladder[-1]], "the smallest of Unsloth's dynamic quants; even it may not fit this computer's memory"
+
+
+def suggestText(entry, why):
+	"""The suggestion of a quant in a sentence, for the help and for a question about it."""
+	if not entry or not why:
+		return ""
+	return (f"{quantOf(entry)} is suggested for {modelName(entry)} on this computer: {why}. Unsloth measured its dynamic "
+		"quants; VisionClaw has not measured them on its own tests yet. Every quant is offered, and the choice is yours.")
 
 
 # --- In words ---
