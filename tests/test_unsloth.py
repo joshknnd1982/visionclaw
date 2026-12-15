@@ -193,4 +193,140 @@ assert all(f["url"].endswith("Qwen5-35B-A3B-UD-Q4_K_XL.gguf") for e in made if e
 # mradermacher's abliterated conversions have no dynamic quants: none is looked for there.
 assert catalog.MAX_FOUND >= 8 * 16
 
+# --- Models found before 1.24.0 get their dynamic quants when the user looks again ---
+# Found inside NVDA on 2026-12-15: every model "Look for newer models" had found before 1.24.0 was kept with Q4_K_M and Q6_K
+# only, a look skips a model offered already, and so none of them ever got Unsloth's dynamic quants; nor did a model found on
+# the Qwen team's own page, which publishes none. A look now reads Unsloth's page of each again, apart from new models.
+import copy  # noqa: E402
+import json  # noqa: E402
+import tempfile  # noqa: E402
+import urllib.error  # noqa: E402
+
+OLD, NEW = "a" * 40, "b" * 40
+
+
+def oldFacts(repo, stem, rev, base, dynamic=(), projector=None, arch="qwen3vl", projectorSha="7"):
+	names = [(f"{stem}-Q4_K_M.gguf", "1"), (f"{stem}-Q6_K.gguf", "2")] + [(f"{stem}-{q}.gguf", str(i + 3))
+		for i, q in enumerate(dynamic)]
+	sibs = [sibling(n, 3 * 2 ** 30, s) for n, s in names]
+	if projector:
+		sibs.append(sibling(projector, 2 ** 29, projectorSha))
+	return {"id": repo, "sha": rev, "cardData": {"license": "apache-2.0", "base_model": base}, "gguf": {"architecture": arch},
+		"siblings": sibs}
+
+
+knowsBefore = catalog.engineKnows
+catalog.engineKnows = lambda name: name in ("qwen3", "qwen3vl")
+# As 1.23.9 found them: Unsloth's vision model and the Qwen team's text model, Q4_K_M and Q6_K only.
+vlOld = oldFacts("unsloth/Qwen3-VL-4B-Instruct-GGUF", "Qwen3-VL-4B-Instruct", OLD, "Qwen/Qwen3-VL-4B-Instruct",
+	projector="mmproj-F16.gguf")
+textOld = oldFacts("Qwen/Qwen3-8B-GGUF", "Qwen3-8B", OLD, "Qwen/Qwen3-8B", arch="qwen3")
+before = [e for e in catalog.foundEntries(vlOld, "2026-12-08") + catalog.foundEntries(textOld, "2026-12-14")
+	if not catalog.isDynamic(e)]
+assert len(before) == 6
+# Today Unsloth's pages are at a newer revision, with the dynamic quants; its projector was uploaded again under the same name.
+PAGES = {
+	"unsloth/Qwen3-VL-4B-Instruct-GGUF": oldFacts("unsloth/Qwen3-VL-4B-Instruct-GGUF", "Qwen3-VL-4B-Instruct", NEW,
+		"Qwen/Qwen3-VL-4B-Instruct", DYNAMIC, projector="mmproj-F16.gguf", projectorSha="9"),
+	"unsloth/Qwen3-8B-GGUF": oldFacts("unsloth/Qwen3-8B-GGUF", "Qwen3-8B", NEW, "Qwen/Qwen3-8B", DYNAMIC[2:4], arch="qwen3"),
+}
+reads = []
+
+
+def hub(url):
+	reads.append(url)
+	if url in [u for _p, u in catalog.HF_LISTINGS]:
+		return []
+	for repo, facts in PAGES.items():
+		if url == catalog.HF_REPO.format(repo=repo):
+			return copy.deepcopy(facts)
+	raise urllib.error.HTTPError(url, 404, "Not Found", None, None)
+
+
+assert [key for key, _r, _o in catalog.withoutDynamic(catalog.CATALOG + before, {}, "2026-12-15")] == ["qwen3-8b",
+	"qwen3-vl-4b-instruct"], "the most recently found first; nothing built in"
+assert catalog.unslothRepo("Qwen/Qwen3-8B-GGUF") == "unsloth/Qwen3-8B-GGUF"
+assert catalog.unslothRepo("unsloth/Qwen3-8B-GGUF") == "unsloth/Qwen3-8B-GGUF"
+assert catalog.unslothRepo("mradermacher/Huihui-Qwen3-8B-abliterated-GGUF") is None
+result = catalog.findMoe(hub, catalog.CATALOG + before, "2026-12-15", {})
+assert result["dynamic"] == ["Qwen3 8B", "Qwen3-VL 4B Instruct"], result
+assert result["checked"] == {"qwen3-8b": "2026-12-15", "qwen3-vl-4b-instruct": "2026-12-15"}
+added = {e["id"]: e for e in result["entries"]}
+assert sorted(added) == sorted(["qwen3-8b-udq4kxl", "qwen3-8b-udq5kxl"] + [f"qwen3-vl-4b-instruct{r}-{catalog.quantSuffix(q)}"
+	for r in ("", "-coder") for q in DYNAMIC]), sorted(added)
+# The Qwen team's model gets Unsloth's dynamic quants, from Unsloth's page, in the same folder: one model in the list.
+eight = added["qwen3-8b-udq4kxl"]
+assert eight["source"] == "unsloth/Qwen3-8B-GGUF" and eight["dir"] == "qwen3-8b" and eight["role"] == CODER
+assert all(f["url"].startswith(f"https://huggingface.co/unsloth/Qwen3-8B-GGUF/resolve/{NEW}/") for f in eight["files"])
+offeredNow = catalog.CATALOG + before + result["entries"]
+assert [catalog.quantOf(v) for v in catalog.variants(offeredNow, before[-2])] == ["Q4_K_M", "UD-Q4_K_XL", "UD-Q5_K_XL", "Q6_K"]
+# Unsloth's own model keeps the projector it has here, the file that may be on this computer already, not the one uploaded
+# again; the dynamic model file is read at the page's revision of today.
+vision = added["qwen3-vl-4b-instruct-udq4kxl"]
+projector = [f for f in vision["files"] if f["kind"] == "mmproj"][0]
+assert projector == [f for f in before[0]["files"] if f["kind"] == "mmproj"][0] and f"/{OLD}/" in projector["url"]
+assert f"/{NEW}/" in vision["files"][0]["url"] and vision["files"][0]["name"] == "Qwen3-VL-4B-Instruct-UD-Q4_K_XL.gguf"
+assert all(catalog.checkEntry(copy.deepcopy(e)) == e and catalog.isFound(e) for e in result["entries"])
+assert [catalog.quantOf(v) for v in catalog.variants(offeredNow, before[0])] == list(catalog.QUANTS)
+# Read only Hugging Face's own lists and these pages, apart from the new models' budget.
+assert all(url.startswith("https://huggingface.co/api/models") for url in reads)
+# Read once: a model read for them is not read again for DYNAMIC_AGAIN_DAYS, whatever was found; then again.
+assert catalog.withoutDynamic(catalog.CATALOG + before, result["checked"], "2026-12-20") == []
+assert len(catalog.withoutDynamic(catalog.CATALOG + before, result["checked"], "2027-01-20")) == 2
+# A model with dynamic quants already, a built-in one and an abliterated one are never read for them.
+assert catalog.withoutDynamic(offeredNow, {}, "2026-12-15") == []
+# Where Unsloth has no page of the model, that is kept as read; where Hugging Face was out of reach for a moment, it is not.
+PAGES.pop("unsloth/Qwen3-8B-GGUF")
+missing = catalog.findMoe(hub, catalog.CATALOG + before, "2026-12-15", {"qwen3-vl-4b-instruct": "2026-12-15"})
+assert missing["dynamic"] == [] and missing["checked"] == {"qwen3-8b": "2026-12-15"} and missing["entries"] == [], missing
+
+
+def outOfReach(url):
+	if url in [u for _p, u in catalog.HF_LISTINGS]:
+		return []
+	raise urllib.error.URLError("timed out")
+
+
+assert catalog.findMoe(outOfReach, catalog.CATALOG + before, "2026-12-15", {})["checked"] == {}
+# At most HF_MAX_DYNAMIC pages are read for them in one look; the rest are said to be there.
+limit = catalog.HF_MAX_DYNAMIC
+catalog.HF_MAX_DYNAMIC = 1
+few = catalog.findMoe(hub, catalog.CATALOG + before, "2026-12-15", {})
+assert few["more"] and len(few["checked"]) == 1
+catalog.HF_MAX_DYNAMIC = limit
+assert catalog.HF_MAX_DYNAMIC >= 10, "a user who looked before 1.24.0 has about ten models found; one look reads them all"
+
+# The catalog keeps the entries and the days on the disk, through a look at VisionClaw's own list too.
+PAGES["unsloth/Qwen3-8B-GGUF"] = oldFacts("unsloth/Qwen3-8B-GGUF", "Qwen3-8B", NEW, "Qwen/Qwen3-8B", DYNAMIC, arch="qwen3")
+folder = tempfile.mkdtemp()
+with open(os.path.join(folder, "offered.json"), "w", encoding="utf-8") as f:
+	json.dump({"format": catalog.LIST_FORMAT, "updated": "", "models": [], "found": before}, f)
+shelf = catalog.Catalog(folder)
+assert shelf.lookMoe(hub, "2026-12-15")["dynamic"] == ["Qwen3 8B", "Qwen3-VL 4B Instruct"]
+again = catalog.Catalog(folder)
+assert again.get("qwen3-8b-udq8kxl") is not None and again.get("qwen3-vl-4b-instruct-coder-udq2kxl") is not None
+assert again.get("qwen3-8b") is not None and again.get("qwen3-vl-4b-instruct-q6k") is not None, "nothing found before is lost"
+again.look("1.24.1", lambda url: {"format": catalog.LIST_FORMAT, "updated": "2026-12-15", "models": []})
+with open(os.path.join(folder, "offered.json"), encoding="utf-8") as f:
+	assert json.load(f)["dynamicRead"] == {"qwen3-8b": "2026-12-15", "qwen3-vl-4b-instruct": "2026-12-15"}
+reads.clear()
+assert again.lookMoe(hub, "2026-12-16")["dynamic"] == [] and not any("/api/models/unsloth" in url for url in reads)
+catalog.engineKnows = knowsBefore
+
+# --- Whole models are kept, the newest first ---
+# In 1.24.0 the found entries were cut to 136 by count, and a look that added dynamic quants took the oldest models' entries.
+many = []
+for n in range(catalog.MAX_FOUND_MODELS + 3):
+	many += [{"dir": f"m{n}", "id": f"m{n}"}, {"dir": f"m{n}", "id": f"m{n}-q6k"}]
+many += [{"dir": "m0", "id": "m0-udq4kxl"}]
+kept = catalog.keepFound(many)
+folders = {e["dir"] for e in kept}
+assert len(folders) == catalog.MAX_FOUND_MODELS and "m0" in folders and "m3" not in folders and "m4" in folders
+assert {e["id"] for e in kept if e["dir"] == "m0"} == {"m0", "m0-q6k", "m0-udq4kxl"}, "a model is kept whole"
+assert catalog.MAX_FOUND >= catalog.MAX_FOUND_MODELS * 16
+# The model an abliterated one was made from, for the models window.
+assert catalog.standardOf(catalog.CATALOG, byId["qwen3.5-9b-abliterated"])["id"] == "qwen3.5-9b"
+assert catalog.standardOf(catalog.CATALOG, byId["qwen3.5-9b-abliterated-coder"])["id"] == "qwen3.5-9b-coder"
+assert catalog.standardOf(catalog.CATALOG, byId["qwen3.5-9b"]) is None
+
 print("OK")

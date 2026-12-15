@@ -635,9 +635,11 @@ LIST_FORMAT = 1
 LIST_UPDATED = "2026-12-06"
 LIST_BYTES = 400000
 MAX_OFFERED = 40
-# The most found entries kept (findMoe): eight models, each in sixteen entries at most (two roles, Q4_K_M, Q6_K and six of
-# Unsloth's dynamic quants), and a few more.
-MAX_FOUND = 8 * 16 + 8
+# The most found models kept (findMoe, keepFound), each whole: a model has sixteen entries at most (two roles, Q4_K_M, Q6_K
+# and six of Unsloth's dynamic quants). Counted by entries (8 * 16 + 8 in 1.24.0), a look that added dynamic quants to the
+# models found before took the oldest models' entries away; so whole models are kept, the newest first.
+MAX_FOUND_MODELS = 40
+MAX_FOUND = MAX_FOUND_MODELS * 16
 # Who may publish the files: the Qwen team itself, and Unsloth, whose conversions the built-in models use.
 PUBLISHERS = ("Qwen", "unsloth")
 # Who may publish an abliterated model, and only that: mradermacher, whose conversions of huihui-ai's abliterations the
@@ -1130,6 +1132,13 @@ HF_LISTINGS = (
 HF_REPO = _HF_API + "/{repo}?blobs=true"
 # At most this many repositories are read for one look; looking again reads the next ones.
 HF_MAX_REPOS = 8
+# At most this many more are read for one look for Unsloth's dynamic quants of models offered without them (withoutDynamic):
+# a budget of its own, so that new models and these do not wait for each other. Found inside NVDA on 2026-12-15: every model
+# found before 1.24.0 kept only Q4_K_M and Q6_K, because a look skips a model offered already.
+HF_MAX_DYNAMIC = 12
+# A model read for its dynamic quants and found to have none (Unsloth publishes none of it, or no page of it) is read for them
+# again only after this many days, so that a look does not spend its reads on the same pages every time.
+DYNAMIC_AGAIN_DAYS = 30
 HF_LIST_BYTES = 2000000
 HF_REPO_BYTES = 2000000
 # The largest found mixture of experts, in billions of parameters in all, read from its name: its Q6_K, about 0.83 bytes a
@@ -1412,14 +1421,113 @@ def foundEntries(info, today):
 	return [checkEntry(entry) for entry in made]
 
 
-def findMoe(fetch, known, today=None):
+def unslothRepo(source):
+	"""Unsloth's repository of the same model as a found model's own (source): its own where it is Unsloth's, else Unsloth's
+	of the same name (Qwen/Qwen3-8B-GGUF is unsloth/Qwen3-8B-GGUF), or None for a publisher of whom Unsloth converts nothing
+	(mradermacher's abliterations)."""
+	owner, _sep, name = str(source or "").partition("/")
+	if owner == "unsloth" and name:
+		return source
+	if owner == "Qwen" and name:
+		return f"unsloth/{name}"
+	return None
+
+
+def _daysBetween(before, after):
+	"""How many days lie between two days written YYYY-MM-DD, or None where one is no such day."""
+	try:
+		return round((time.mktime(time.strptime(after, "%Y-%m-%d")) - time.mktime(time.strptime(before, "%Y-%m-%d"))) / 86400)
+	except (TypeError, ValueError, OverflowError):
+		return None
+
+
+def withoutDynamic(known, checked=None, today=None):
+	"""The models offered only as found ones (not built in, not abliterated) of which no entry is in one of Unsloth's dynamic
+	quants, the most recently found first, as [(key, Unsloth's repository of the model, its entries)]. A model found before
+	VisionClaw read dynamic quants (1.24.0), or found on the Qwen team's own page, which publishes none, is one. A model read
+	for them on a day of checked ({key: day}) fewer than DYNAMIC_AGAIN_DAYS ago is left out."""
+	today = today or time.strftime("%Y-%m-%d")
+	checked = checked if isinstance(checked, dict) else {}
+	byFolder = {}
+	for entry in known:
+		if isinstance(entry, dict) and entry.get("dir"):
+			byFolder.setdefault(entry["dir"], []).append(entry)
+	stale = []
+	for key, entries in byFolder.items():
+		if not all(isFound(e) for e in entries) or any(isAbliterated(e) or isDynamic(e) for e in entries):
+			continue
+		repo = unslothRepo(entries[0].get("source"))
+		if repo is None or any(e.get("source") not in (entries[0].get("source"), repo) for e in entries):
+			continue
+		days = _daysBetween(checked.get(key), today)
+		if days is not None and 0 <= days < DYNAMIC_AGAIN_DAYS:
+			continue
+		stale.append((max(e["found"] for e in entries), key, repo, entries))
+	stale.sort(key=lambda s: s[0], reverse=True)
+	return [(key, repo, entries) for _day, key, repo, entries in stale]
+
+
+def dynamicEntries(own, info, today):
+	"""Unsloth's dynamic quants of a model offered without them (own: its entries), from the facts of Unsloth's repository of
+	the same model (info), with every check a found model has (foundEntries: the publisher, the licence, a conversion of the
+	maker's own model, the architecture, every file whole). Only for the roles the model has here. Where that repository is
+	the model's own, a dynamic quant keeps the projector of the model's own entries, a file of the same name that may be on
+	this computer already. Raises what foundEntries raises, and ValueError where the facts are of another model."""
+	made = foundEntries(info, today)
+	key = own[0]["dir"]
+	_need(all(entry["dir"] == key for entry in made), "it is another model")
+	roles = {entry["role"] for entry in own}
+	sameRepo = all(entry.get("source") == info.get("id") for entry in own)
+	projectors = {f["name"]: f for entry in own for f in entry["files"] if f["kind"] == "mmproj"} if sameRepo else {}
+	added = []
+	for entry in made:
+		if not isDynamic(entry) or entry["role"] not in roles:
+			continue
+		files = [dict(projectors[f["name"]]) if f["kind"] == "mmproj" and f["name"] in projectors else f for f in entry["files"]]
+		added.append(checkEntry(dict(entry, files=files)))
+	return added
+
+
+def keepFound(entries):
+	"""The found entries to keep on the disk: every entry of the MAX_FOUND_MODELS models found or added to most recently (the
+	last in the list), each model whole, in the order they came, and at most MAX_FOUND."""
+	newest = []
+	for entry in reversed(entries):
+		folder = entry.get("dir") if isinstance(entry, dict) else None
+		if folder and folder not in newest:
+			newest.append(folder)
+	kept = set(newest[:MAX_FOUND_MODELS])
+	return [entry for entry in entries if isinstance(entry, dict) and entry.get("dir") in kept][-MAX_FOUND:]
+
+
+def standardOf(entries, entry):
+	"""The entry of the model an abliterated model was made from, for the same role, among entries (any quant of it), or
+	None: Qwen3.5 9B for Qwen3.5 9B abliterated."""
+	if not isAbliterated(entry) or not str(entry.get("dir", "")).endswith("-abliterated"):
+		return None
+	folder = entry["dir"][:-len("-abliterated")]
+	return next((e for e in entries if e is not None and e["dir"] == folder and e["role"] == entry["role"]
+		and not isAbliterated(e)), None)
+
+
+def _notThere(error):
+	"""Whether a page Hugging Face was asked for is not there (it answers so for a repository that does not exist), not merely
+	out of reach for a moment."""
+	return getattr(error, "code", None) in (401, 404)
+
+
+def findMoe(fetch, known, today=None, checked=None):
 	"""Look on Hugging Face's own lists (HF_LISTINGS) for Qwen models of any generation not offered yet, mixtures of experts
 	and dense ones, newest first, the Qwen team's own conversion before Unsloth's, and read at most HF_MAX_REPOS of them.
 	Only ever called when the user asked and said yes. fetch(url) returns Python data. known: the entries offered now.
+	Then Unsloth's dynamic quants of models offered without them (withoutDynamic; checked: {key: the day each was last read
+	for them}), at most HF_MAX_DYNAMIC repositories more.
 	Returns a dictionary: entries (the new entries), names (their models, once each), tooNew (how many need a newer
 	engine), tooLarge (the names of dense models larger than DENSE_MAX_B, which are not read and not offered), refused (how
 	many could not be offered, with why in reasons), more (whether there were more than could be read this time), read
-	(the addresses). Raises OSError if Hugging Face cannot be reached, ValueError if a list cannot be read."""
+	(the addresses), dynamic (the names of models offered before that now have Unsloth's dynamic quants too), checked
+	({key: today} of every model read for them, whatever was found). Raises OSError if Hugging Face cannot be reached,
+	ValueError if a list cannot be read."""
 	today = today or time.strftime("%Y-%m-%d")
 	known = list(known)
 	knownKeys = {named[0] for named in (foundName(e.get("source")) for e in known) if named}
@@ -1477,8 +1585,37 @@ def findMoe(fetch, known, today=None):
 			break
 		if not done and not more:
 			refused += 1
+	# Unsloth's dynamic quants of models offered without them: found before 1.24.0, or on the Qwen team's own page, which
+	# publishes none (docs/PLAN-unsloth.md); a model found just now on the Qwen team's page is one too.
+	dynamicNames, checkedNow, dynamicReads = [], {}, 0
+	for key, repo, own in withoutDynamic(known + entries, checked, today):
+		if dynamicReads >= HF_MAX_DYNAMIC:
+			more = True
+			break
+		dynamicReads += 1
+		url = HF_REPO.format(repo=repo)
+		read.append(url)
+		try:
+			facts = fetch(url)
+		except OSError as e:
+			reasons.append(f"{repo}: {e}")
+			if _notThere(e):
+				checkedNow[key] = today
+			continue
+		checkedNow[key] = today
+		try:
+			added = dynamicEntries(own, facts, today)
+		except (NeedsNewer, TooLarge, ValueError, KeyError, TypeError, AttributeError) as e:
+			reasons.append(f"{repo}: no dynamic quants offered: {e}")
+			continue
+		kept = [entry for entry in added if _fits(entry, CATALOG + known + entries)]
+		if len(kept) < len(added):
+			reasons.append(f"{repo}: a file of the same name is another file")
+		if kept:
+			entries += kept
+			dynamicNames.append(modelName(own[0]).partition(", ")[0])
 	return {"entries": entries, "names": names, "tooNew": tooNew, "tooLarge": tooLarge, "refused": refused,
-		"reasons": reasons, "more": more, "read": read}
+		"reasons": reasons, "more": more, "read": read, "dynamic": dynamicNames, "checked": checkedNow}
 
 
 def readFound(raw, known):
@@ -1565,9 +1702,10 @@ class Catalog:
 		data = fetch(LIST_URL)
 		entries, tooNew, refused, updated = readList(data, version)
 		before = {entry["id"] for entry in self.offered()}
-		found = self._saved().get("found", [])
+		saved = self._saved()
+		found = saved.get("found", [])
 		self._keep({"format": LIST_FORMAT, "updated": updated, "forVersion": str(version), "models": entries,
-			"found": found if isinstance(found, list) else []})
+			"found": found if isinstance(found, list) else [], "dynamicRead": self._dynamicRead(saved)})
 		return {
 			"new": [entry["name"] for entry in entries if entry["id"] not in before], "tooNew": tooNew,
 			"refused": refused, "updated": updated,
@@ -1581,13 +1719,26 @@ class Catalog:
 		if fetch is None:
 			lists = {url for _publisher, url in HF_LISTINGS}
 			fetch = lambda url: net.fetchJson(url, limit=HF_LIST_BYTES if url in lists else HF_REPO_BYTES)  # noqa: E731
-		result = findMoe(fetch, self.all(), today)
-		if result["entries"]:
-			saved = self._saved()
+		saved = self._saved()
+		read = self._dynamicRead(saved)
+		result = findMoe(fetch, self.all(), today, read)
+		if result["entries"] or result["checked"]:
 			kept = saved.get("found") if isinstance(saved.get("found"), list) else []
-			saved["found"] = (kept + result["entries"])[-MAX_FOUND:]
+			saved["found"] = keepFound(kept + result["entries"])
+			read.update(result["checked"])
+			# Only the days of models still kept: the list stays as small as what is offered.
+			folders = {entry.get("dir") for entry in saved["found"] if isinstance(entry, dict)}
+			saved["dynamicRead"] = {key: day for key, day in read.items() if key in folders}
 			self._keep(saved)
 		return result
+
+	@staticmethod
+	def _dynamicRead(saved):
+		"""The days models offered without Unsloth's dynamic quants were last read for them, as kept: {key: YYYY-MM-DD}, only
+		what is of that form."""
+		read = saved.get("dynamicRead") if isinstance(saved, dict) else None
+		return {key: day for key, day in (read.items() if isinstance(read, dict) else ())
+			if isinstance(key, str) and isinstance(day, str) and _DAY.match(day)}
 
 	def _visionMatePaths(self):
 		if not self._visionMateDir:

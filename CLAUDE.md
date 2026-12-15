@@ -58,6 +58,15 @@ keyboard and speech alone.
    another quant for ARM. `models.json` carries no dynamic quant (an older VisionClaw cannot read one). A model of a new
    generation from Unsloth gets its dynamic quants in the tool's `REPOS`; measure a dynamic quant against Q4_K_M with
    VisionClaw's own sets before calling it better.
+   **A found model gets them too, also one found before 1.24.0** (the owner found on 2026-12-15, in NVDA, that "Look for
+   newer models" showed no dynamic quants): in 1.24.0 only a model found that day got them, because a look skips a model
+   offered already, and one found on the Qwen team's own page never did. Since 1.24.1 every look also reads Unsloth's page
+   of up to `catalog.HF_MAX_DYNAMIC` found models without dynamic quants (`withoutDynamic`, `unslothRepo`: their own page,
+   or Unsloth's of the same name for the Qwen team's), with every check of a found model (`dynamicEntries`, through
+   `foundEntries`); a model read is read again only after `DYNAMIC_AGAIN_DAYS` (`dynamicRead` in `offered.json`); found
+   models are kept whole, by model (`keepFound`, `MAX_FOUND_MODELS`), never cut by a count of entries; an abliterated
+   model's label names the model that has the dynamic quants (`standardOf`). Ran once against Hugging Face's real lists
+   with a copy of the owner's list of found models: ten models, six dynamic quants each, one look.
 
 6. **The user cannot read, write or debug code.** Never make the user's safety or success depend on looking at
    code. Say what code does in plain words taken from the code itself (`microaddons.describe`). When generated
@@ -201,7 +210,8 @@ keyboard and speech alone.
   newer models", after the same question, also reads Hugging Face's own lists of models (`catalog.HF_LISTINGS`:
   fixed addresses at `huggingface.co/api/models`: three of Qwen models, one each for the Qwen team, Unsloth and
   mradermacher, and since 2026-12-06 two of Gemma models under Apache 2.0, Unsloth's and mradermacher's) and
-  then the facts of at most `catalog.HF_MAX_REPOS` repositories (`?blobs=true`), to find Qwen and Gemma models of any
+  then the facts of at most `catalog.HF_MAX_REPOS` repositories (`?blobs=true`), and since 1.24.1 of at most
+  `catalog.HF_MAX_DYNAMIC` more for Unsloth's dynamic quants of models found before, to find Qwen and Gemma models of any
   generation, mixtures of experts and small dense ones, that are not offered yet (`catalog.findMoe`). Only when the user presses the button, never by itself, on a
   timer or at start-up; the question names Hugging Face and how many pages are read; nothing is sent but the
   requests, which call themselves "VisionClaw" (`net.USER_AGENT`) and carry nothing about the user. What comes back

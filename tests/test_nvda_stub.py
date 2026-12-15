@@ -3626,6 +3626,20 @@ assert labelOf("qwen3.5-9b") == ("Qwen3.5 9B, Q4_K_M 703 MB to download, Q6_K 70
 # Qwen2.5 Coder has no dynamic quants from Unsloth: Q4_K_M and Q6_K only.
 assert "Unsloth" not in labelOf("qwen2.5-coder-0.5b")
 assert labelOf("qwen3.5-9b-q6k", "qwen3.5-9b-q6k").endswith(", suggested")
+# An abliterated model says where the dynamic quants are (found inside NVDA on 2026-12-15: with Qwen3.5 9B abliterated
+# chosen, the quant list had only Q4_K_M and Q6_K, and nothing said why); its twin of Qwen2.5 Coder, whose model has none,
+# says nothing of them.
+assert labelOf("qwen3.5-9b-abliterated") == ("Qwen3.5 9B abliterated, Q4_K_M 703 MB to download, Q6_K 703 MB to download, "
+	"no dynamic quants: Unsloth makes none of abliterated models; Qwen3.5 9B has them, multimodal: pictures and video, "
+	"abliterated: refusals taken out, not suggested"), labelOf("qwen3.5-9b-abliterated")
+assert "has them" in labelOf("qwen3.5-9b-abliterated-coder") and "Qwen3.5 9B has them" in labelOf("qwen3.5-9b-abliterated-coder")
+assert "dynamic" not in labelOf("qwen2.5-coder-0.5b-abliterated")
+# After a look that added Unsloth's dynamic quants to models found before, the window says which.
+assert dialogs.moeResult({"names": [], "dynamic": ["Qwen3 8B", "Qwen3-VL 4B Instruct"], "tooNew": 0, "tooLarge": [],
+	"refused": 0, "more": False}) == ("Unsloth's dynamic quants were added to models found before: Qwen3 8B, Qwen3-VL 4B "
+	"Instruct. Choose the model, then its quant in the list under it.")
+assert dialogs.moeResult({"names": ["A"], "dynamic": ["B"], "tooNew": 0, "refused": 0}).startswith(
+	"On Hugging Face, 1 new model was found and added to the lists: A.")
 
 # --- Arrow keys for a control that is dragged: a dial, a slider, a value Windows offers ---
 

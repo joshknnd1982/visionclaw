@@ -87,7 +87,8 @@ assert [items(models[VISION])[where(VISION, ident)] for ident in ("qwen3.5-0.8b"
 # 31B since 2026-12-12).
 assert len(items(models[VISION])) == 25 and where(VISION, "qwen3.5-9b-abliterated") == where(VISION, "qwen3.5-9b") + 1
 assert items(models[VISION])[where(VISION, "qwen3.5-9b-abliterated")] == (
-	"Qwen3.5 9B abliterated, Q4_K_M 6242 MB to download, Q6_K 7894 MB to download, multimodal: pictures and video, abliterated: refusals taken out, "
+	"Qwen3.5 9B abliterated, Q4_K_M 6242 MB to download, Q6_K 7894 MB to download, no dynamic quants: Unsloth makes none of "
+	"abliterated models; Qwen3.5 9B has them, multimodal: pictures and video, abliterated: refusals taken out, "
 	"not suggested"), items(models[VISION])
 assert items(models[VISION])[where(VISION, "qwen3.6-35b-a3b")] == (
 	"Qwen3.6 35B A3B, Q4_K_M 21967 MB to download, Q6_K 28808 MB to download, 6 of Unsloth's dynamic quants, 12579 to 37528 MB to download, multimodal: pictures and video, mixture of experts: 35B in all, 3B at a time")

@@ -6,8 +6,8 @@ VisionClaw is an add-on for the NVDA screen reader. You type or say a request in
 
 <!-- contents: written by tools/write_help_html.py from the headings of this file; do not change it by hand -->
 - [Introduction](#introduction)
-- [What is new in 1.24.0](#what-is-new-in-1240)
-- [What was new in 1.23.9](#what-was-new-in-1239)
+- [What is new in 1.24.1](#what-is-new-in-1241)
+- [What was new in 1.24.0](#what-was-new-in-1240)
 - [System requirements](#system-requirements)
 - [Installing and starting VisionClaw](#installing-and-starting-visionclaw)
 - [The keys of VisionClaw](#the-keys-of-visionclaw)
@@ -114,19 +114,20 @@ VisionClaw is a fork of [VisionMate](https://github.com/athee06/VisionMate) by A
 [SmallClaw](https://github.com/XposeMarket/SmallClaw) by XposeMarket is a Node.js program for the Ollama model server. An NVDA add-on runs inside NVDA's own Python, so SmallClaw cannot be put inside one. VisionClaw has a Python agent core that follows SmallClaw's design: small steps, a second model that advises and checks, handling of loops and failures, knowledge chosen by keywords, and lessons kept between sessions. No SmallClaw code is included. The credits are in the last chapter.
 
 <!-- news: written by tools/write_help.py from manifest.ini; do not change it by hand -->
-This README is for VisionClaw 1.24.0.
+This README is for VisionClaw 1.24.1.
 
-## What is new in 1.24.0
+## What is new in 1.24.1
+
+- Models that Look for newer models found before 1.24.0 now get Unsloth's dynamic quants too. Open the models window (NVDA+Alt+M), press Look for newer models and say Yes: VisionClaw reads Unsloth's page of each model it found earlier, and the window says which models now come in Unsloth's dynamic quants. Choose the model, then its quant in the list under it. In 1.24.0 such a model kept only Q4_K_M and Q6_K, because a look skipped every model already in the lists.
+- A model found on the Qwen team's own page, which publishes no dynamic quants, such as Qwen3 8B, also gets Unsloth's dynamic quants of the same model the next time you look.
+- An abliterated model now says in the list of models that it has no dynamic quants, because Unsloth makes none of abliterated models, and names the model that has them: for example, Qwen3.5 9B abliterated says that Qwen3.5 9B has them.
+- The window keeps every model it found whole. In 1.24.0 a long list of found models could lose some quants of the oldest ones.
+- Tested with plain Python and a stand-in for Hugging Face, and once against Hugging Face's real lists with a copy of a real list of found models: ten models found before got their six dynamic quants each in one look. Nothing was downloaded, and none of it has been run inside NVDA yet.
+
+## What was new in 1.24.0
 
 - Unsloth's dynamic quants: every model VisionClaw offers from Unsloth, Qwen3.5 0.8B to 9B, Qwen3 14B for hard cases, the mixtures of experts up to Qwen4 35B A3B, and every Gemma 4 model, now also comes in six of Unsloth's dynamic quants, UD-Q2_K_XL, UD-Q3_K_XL, UD-Q4_K_XL, UD-Q5_K_XL, UD-Q6_K_XL and UD-Q8_K_XL, beside Q4_K_M and Q6_K. Unsloth keeps each layer at a precision chosen for that model, so that a dynamic quant is more exact for its size, by Unsloth's own measurements; VisionClaw has not measured them yet. To use one, open the models window with NVDA+Alt+M, choose a model, then choose the quant in the quant list under it, which is now smallest first and says what each quant is, and press Download.
 - The quant suggested for a model now follows your computer: the quant list chooses it first and says "suggested for this computer" and why. Following Unsloth's own advice, it is Unsloth's dynamic 4-bit, or 8-bit for the smallest models, where that runs well on your computer, else a smaller dynamic quant that does: whole on a dedicated graphics card, or in your memory with a built-in graphics chip or none. Every quant is still offered, and the choice is yours. Qwen2.5 Coder and the abliterated models keep Q4_K_M and Q6_K only, because their publishers make no dynamic quants of them.
-
-## What was new in 1.23.9
-
-- Gemma 4 12B and Gemma 4 31B are in the models window (NVDA+Alt+M), in the vision list and, from the same file, in the coder list as "used for coding", each in Q4_K_M and Q6_K and each also abliterated: 12B about 6.8 GB to download in Q4_K_M, 31B about 18.2 GB. VisionClaw now offers all five sizes of Gemma 4 that Google publishes, E2B, E4B, 12B, 26B A4B and 31B, always the instruction-tuned model, the one made to follow requests. They are never suggested and not yet measured with VisionClaw; where one is too heavy for your computer, the window says what to expect and asks first.
-- A new setting chooses how every Gemma 4 model thinks for itself before it answers: open NVDA's settings, the category VisionClaw, and choose "Gemma 4's own thinking": as the setting "How much the models think before acting" says (the first choice at first, as before), Off for the fastest answers, or On, short and On, long, to have Gemma 4 think before every answer it writes and every piece of code. Its thoughts are never spoken as the answer; you can read them afterwards in the box Last task of the Ask VisionClaw window (NVDA+Alt+C). The setting changes nothing for Qwen models.
-- Every model in the models window says what it takes in: for example "multimodal: pictures, sound and video", or "text only"; a model in the coder list that could see pictures says "multimodal model, used here for text only". Ask VisionClaw "which models do you use" or "is my model multimodal": for each chosen model it says whether it is multimodal and what it takes in by its makers' own words, reads the head of its picture file on your computer and says whether that file has a part for pictures and for sound, and says what VisionClaw gives it. Today that is text and pictures; sound and video are not used yet.
-- Tested with plain Python, stand-ins for NVDA and the engine, and the files' heads read on Hugging Face. No Gemma model was downloaded or run, and none of it has been run inside NVDA yet.
 
 How to use each of these is explained in its own part of this README, further down.
 <!-- /news -->
@@ -1107,7 +1108,7 @@ Every model VisionClaw offers from Unsloth also comes in six of Unsloth's dynami
 
 They are offered for Qwen3.5 0.8B, 2B, 4B and 9B; Qwen3 14B, the model for hard cases; the mixtures of experts Qwen3-VL 30B A3B, Qwen3-Coder 30B A3B, Qwen3.5 35B A3B, Qwen3.6 35B A3B and Qwen4 35B A3B; and Gemma 4 E2B, E4B, 12B, 26B A4B and 31B. Qwen3.5 35B A3B has no 8-bit dynamic quant, because its file is larger than VisionClaw accepts. Qwen2.5 Coder and the abliterated models come in Q4_K_M and Q6_K only, because their publishers make no dynamic quants of them.
 
-In the list of models, a model's dynamic quants that are not on your computer are said together, with how many there are and the download size of the smallest and the largest, so that each model stays quick to hear; the quant list under it names each one.
+In the list of models, a model's dynamic quants that are not on your computer are said together, with how many there are and the download size of the smallest and the largest, so that each model stays quick to hear; the quant list under it names each one. An abliterated model says in the list that it has no dynamic quants and names the model it was made from, which has them: for example, Qwen3.5 9B abliterated says that Qwen3.5 9B has them.
 
 The quant list under a model is in order of size, smallest first:
 
@@ -1130,7 +1131,7 @@ To use one, open the models window with NVDA+Alt+M, choose the model in the Visi
 - UD-Q2_K_XL is suggested only where no larger quant fits your memory at all. Where a larger quant fits your memory but not your graphics card, that larger quant is suggested, and the list says it shares its work with the processor.
 - Whether your processor is an x64 or an ARM processor does not change the suggestion: the engine that comes with VisionClaw reads these quants quickly on both.
 
-A suggestion is only a suggestion: every quant is offered, and the choice is yours. Each quant is downloaded on its own and kept in the model's folder beside the others; a vision model's picture file is shared by all its quants and downloaded once. A quant you no longer use can be removed with the button See, remove or swap models in VisionClaw's settings. A model found with Look for newer models gets Unsloth's dynamic quants too, where Unsloth published every file of them. VisionClaw's own list of models on GitHub carries only Q4_K_M and Q6_K, so that older versions of VisionClaw can still read it.
+A suggestion is only a suggestion: every quant is offered, and the choice is yours. Each quant is downloaded on its own and kept in the model's folder beside the others; a vision model's picture file is shared by all its quants and downloaded once. A quant you no longer use can be removed with the button See, remove or swap models in VisionClaw's settings. A model found with Look for newer models gets Unsloth's dynamic quants too, where Unsloth published every file of them. A model found before VisionClaw 1.24.0, or found on the Qwen team's own page, which publishes no dynamic quants, gets Unsloth's dynamic quants of the same model the next time you press Look for newer models. VisionClaw's own list of models on GitHub carries only Q4_K_M and Q6_K, so that older versions of VisionClaw can still read it.
 
 ### Downloading a model
 
@@ -1298,7 +1299,9 @@ Only Qwen models from Hugging Face are offered, each pinned to one version with 
 
 Gemma models by Google of every generation, Gemma 4 and every later one, are looked for the same way: Unsloth's own conversions of Google's instruction-tuned models, and huihui-ai's abliterated ones from mradermacher, under Apache 2.0 in both quants, mixture-of-experts models and models of 9 billion parameters or fewer. A Gemma model named with an E, such as E4B, holds more parameters than its name says; the size its file gives is what counts. A Gemma model found this way says both "found on Hugging Face, not tried by VisionClaw's makers" and "by Google, not yet measured with VisionClaw, not suggested". Only the button adds a Gemma model: VisionClaw's own list on GitHub never does.
 
-A model of a new kind may need a newer engine than the one you have. It is then not offered, and you are told how many there are. Say "update the engine" to VisionClaw, and once the newer engine works, press Look for newer models again. Where there are more to read, press the button again. Each model found this way says "found on Hugging Face, not tried by VisionClaw's makers". Nothing is downloaded until you choose it and press Download.
+A model of a new kind may need a newer engine than the one you have. It is then not offered, and you are told how many there are. Say "update the engine" to VisionClaw, and once the newer engine works, press Look for newer models again. Where there are more to read, press the button again. Each model found this way says "found on Hugging Face, not tried by VisionClaw's makers".
+
+Each time you press the button, VisionClaw also reads Unsloth's page of up to 12 models it found before that have no dynamic quants yet, and adds Unsloth's dynamic quants where Unsloth published every file of them; the window then names those models. A model read this way is not read again for 30 days. The window keeps up to 40 models it found, each with every quant, the most recent first. Nothing is downloaded until you choose it and press Download.
 
 ### What a model will be like on your computer
 

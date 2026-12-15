@@ -145,6 +145,15 @@ def modelLabel(models, entry, suggestedId):
 				parts.append(_("{count} of Unsloth's dynamic quants, {smallest} to {largest} MB to download").format(
 					count=len(dynamic), smallest=sizes[0], largest=sizes[-1]))
 		label = ", ".join([name] + parts)
+		# An abliterated model has no dynamic quants (Unsloth converts no abliterations): where the model it was made from has
+		# them, that is said here, so that the user knows where they are without looking through the list.
+		standard = catalog.standardOf(models.entries(entry["role"]), entry)
+		if (standard is not None and not any(catalog.isDynamic(kind) for kind in kinds)
+				and any(catalog.isDynamic(kind) for kind in catalog.variants(models.entries(entry["role"]), standard))):
+			# Translators: Added to an abliterated model in the list. {name} is the model it was made from, which comes in
+			# Unsloth's dynamic quants.
+			label += _(", no dynamic quants: Unsloth makes none of abliterated models; {name} has them").format(
+				name=catalog.modelName(standard).partition(", ")[0])
 	label += inputsLabel(entry)
 	if any(kind["id"] == suggestedId for kind in kinds):
 		# Translators: Added to the model that is suggested for this computer.
@@ -314,9 +323,16 @@ def moeResult(found, error=""):
 			"On Hugging Face, {count} new models were found and added to the lists: {names}. "
 			"VisionClaw's makers have not tried them; each says so in the list."
 		)).format(count=len(found["names"]), names=", ".join(found["names"])))
-	else:
+	elif not found.get("dynamic"):
 		# Translators: Shown after looking on Hugging Face when nothing new was found.
 		lines.append(_("On Hugging Face, no new Qwen or Gemma models were found."))
+	if found.get("dynamic"):
+		# Translators: Shown after looking on Hugging Face, when models found before now also come in Unsloth's dynamic quants.
+		# {names} are the models.
+		lines.append(_(
+			"Unsloth's dynamic quants were added to models found before: {names}. Choose the model, then its quant in the "
+			"list under it."
+		).format(names=", ".join(found["dynamic"])))
 	if found.get("tooNew"):
 		# Translators: Shown when found models need a newer engine. {count} is how many.
 		lines.append((_(
@@ -389,8 +405,10 @@ class ModelsDialog(wx.Dialog):
 			"larger, slower and more exact, which helps most when add-ons are written for you. Models from Unsloth also "
 			"come in Unsloth's dynamic quants, from 2-bit to 8-bit, named UD: each layer is kept at a precision of its "
 			"own, so that a quant is more exact for its size by Unsloth's own measurements; VisionClaw has not measured "
-			"them yet. The quant list is smallest first, and the quant suggested for this computer says why. The choice "
-			"is yours. "
+			"them yet. The quant list is smallest first, and the quant suggested for this computer says why. An abliterated "
+			"model comes in Q4_K_M and Q6_K only, because Unsloth makes no dynamic quants of abliterated models. A model "
+			"that Look for newer models found before VisionClaw 1.24.0 gets its dynamic quants when you press that button "
+			"again. The choice is yours. "
 			"The very small ones are for a computer that can run nothing larger: they make more mistakes, so "
 			"VisionClaw asks them one small question at a time. "
 			"A mixture of experts has many parameters in all and only a few at work for each word: about as fast as a "
@@ -720,11 +738,12 @@ class ModelsDialog(wx.Dialog):
 		question = _(
 			"VisionClaw will go online once, to its own page on GitHub, and read the list of Qwen models it can "
 			"offer. Then it reads Hugging Face's own lists of models, where the Qwen team, Unsloth and mradermacher "
-			"publish them, to find new Qwen and Gemma models of every generation: {lists} lists and the facts of at most "
-			"{count} models. Nothing about you, your computer or what you do is sent; GitHub and Hugging Face see your "
-			"internet address, as any website does. Nothing is downloaded or changed except the lists in this window."
+			"publish them, to find new Qwen and Gemma models of every generation, and Unsloth's dynamic quants of models "
+			"found before: {lists} lists and the facts of at most {count} models. Nothing about you, your computer or what "
+			"you do is sent; GitHub and Hugging Face see your internet address, as any website does. Nothing is downloaded "
+			"or changed except the lists in this window."
 			"\n\nLook now?"
-		).format(lists=len(catalog.HF_LISTINGS), count=catalog.HF_MAX_REPOS)
+		).format(lists=len(catalog.HF_LISTINGS), count=catalog.HF_MAX_REPOS + catalog.HF_MAX_DYNAMIC)
 		# Translators: Title of the question asked before VisionClaw goes online to read the list of models.
 		if gui.messageBox(question, _("Look for newer models"), wx.YES_NO | wx.NO_DEFAULT | wx.ICON_QUESTION, self) != wx.YES:
 			return
@@ -766,7 +785,7 @@ class ModelsDialog(wx.Dialog):
 				"connection and try again later."
 			).format(error=error or moeError))
 			return
-		if (found and found["new"]) or (moe and moe["names"]):
+		if (found and found["new"]) or (moe and (moe["names"] or moe.get("dynamic"))):
 			# The new models join the lists; what was selected stays selected.
 			chosen = self._selected()
 			for role in self._choices:

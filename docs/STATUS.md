@@ -8697,3 +8697,30 @@ Tested: `tests/test_unsloth.py` (new) and the whole of `tests/run_all.py`, plain
 was downloaded or run, none was measured with VisionClaw's sets (Unsloth's measurements only), the models window was opened
 with them only with the real wxPython in `tests/test_models_window.py`, and nothing of it has run inside NVDA. The engine and the shipped guides were not fetched again for
 1.24.0 (as for 1.23.6 to 1.23.9): the engine is still b13030.
+
+## Dynamic quants for models found before, and the abliterated models' note (1.24.1, 2026-12-15)
+
+The owner, with 1.24.0 installed, pressed Look for newer models and found no dynamic quants in the list. Read in his
+VisionClaw's data that day (`offered.json`, the log): sixteen models found on Hugging Face, all but one with Q4_K_M and Q6_K
+only. Two faults: a look skips a model offered already (`findMoe`'s `knownKeys`), so a model found before 1.24.0 never got its
+dynamic quants; and a model found on the Qwen team's own page (Qwen3 4B, 8B, 30B A3B), which publishes none, never got
+Unsloth's. A third waited for the first fix: the found entries were cut by count (136), and adding the dynamic quants of ten
+models would have taken the oldest models' entries. And where he was, with Qwen3.5 9B abliterated chosen, the quant list had
+two quants and nothing said why. What was built (`claw/catalog.py`, `dialogs.py`):
+
+- `withoutDynamic`, `unslothRepo`, `dynamicEntries`: every look also reads Unsloth's page of up to `HF_MAX_DYNAMIC` (12) found
+  models without dynamic quants, its own page or Unsloth's of the same name, with every check of a found model; Unsloth's own
+  model keeps the projector it has here; a model read is read again only after `DYNAMIC_AGAIN_DAYS` (30), kept as
+  `dynamicRead` in `offered.json` (a page not there counts as read; Hugging Face out of reach does not).
+- `keepFound`, `MAX_FOUND_MODELS` (40): found models kept whole, the most recent first.
+- The window says which models got them; an abliterated model's label names the model that has them (`standardOf`); the
+  question before the look counts the pages (8 + 12).
+
+Tested: `tests/test_unsloth.py` (a stand-in Hugging Face: a model found on Unsloth's page and one on the Qwen team's, a
+projector uploaded again, a page not there, Hugging Face out of reach, the budget, the days, `look` keeping the days, whole
+models kept), `tests/test_nvda_stub.py` and `tests/test_models_window.py` (the labels and the window's sentence), and the
+whole of `tests/run_all.py`. **Run once against Hugging Face's real lists**, from plain Python with a copy of the owner's
+`offered.json` in a scratch folder and the llama.dll of his engine for the architectures: one look added six dynamic quants
+to each of his ten models found before (Qwen3 0.6B, 1.7B, 4B, 8B, 30B A3B, Qwen3 4B Instruct 2507, Qwen3-VL 2B, 4B and 8B
+Instruct, Qwen2.5-VL 7B Instruct), 140 entries kept, none lost, and a second look read none of them again. **Not tested**:
+nothing downloaded or run, the window not opened inside NVDA, his own `offered.json` not changed (he presses the button).
