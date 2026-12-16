@@ -14,7 +14,9 @@ visionclaw. make a markdown plan to implement it so we can implement at a later 
 Later the same day: "user must be able to switch between llamacpp and magnitude with a combo box" (M3), and: "I just
 forked magnitude now. https://github.com/joshknnd1982/magnitude I want magnitude to be modded, so that it will work with
 the abliterated models. and to ensure that when the time comes, it will work fully with multimodal audio and video and
-vision models too." (the part "The owner's fork").
+vision models too." (the part "The owner's fork"). And: "all claude development will take place on my own machine,
+after claude code git clones it to my pc. Claude must focus only on models running on my machine with magnitude. testing
+on other machines must be left up to other people and is out of my hands." (the part "Where the work is done").
 
 ## What Magnitude is
 
@@ -116,9 +118,9 @@ and the owner decides after it whether to go on.
 - **O4. A choice per model as well?** The combo box switches every model Magnitude can run. If the owner also wants to
   keep some of those models in llama.cpp (for example the 9B in llama.cpp and Qwen4 in Magnitude), each model gets its own
   choice on top of the combo box. Not built unless he asks.
-- **O5. Where the fork is built** (F0): on GitHub's own Windows machines in the fork (free for a public repository, slower
-  than upstream's), or on this computer, which needs Rust, Bun and Visual Studio's C++ build tools installed. Nothing is
-  installed on this computer without his yes at that moment.
+- **O5. Where the fork is built** (F0). **Answered 2026-12-16: on the owner's computer**, from a clone Claude Code makes
+  there (the part "Where the work is done"). Still asked at that moment: his yes to installing Rust, Bun, Visual Studio's
+  C++ build tools and `uv`, each named with its size.
 - **O6. May the fork's sound and video work be offered to Magnitude's makers as pull requests?** Each would carry a
   description he writes or approves, as their CONTRIBUTING.md asks. If they take it, the fork carries less of its own.
 - **O7. What comes first after F1**: sound for Gemma 4 (F2), video (F3), or Qwen3-VL and the other families Magnitude lacks
@@ -262,6 +264,38 @@ multimodal audio and video and vision models too."
 from NVIDIA's own redistributable site during the build. Upstream takes outside work as issues and pull requests with a
 description a person wrote (`CONTRIBUTING.md`).
 
+### Where the work is done: the owner's computer, and only what runs on it
+
+The owner, 2026-12-16: "all claude development will take place on my own machine, after claude code git clones it to my
+pc. Claude must focus only on models running on my machine with magnitude. testing on other machines must be left up to
+other people and is out of my hands."
+
+- **The clone.** Claude Code clones the fork to the owner's computer once, `git clone
+  https://github.com/joshknnd1982/magnitude`, into a folder of its own beside VisionClaw's (proposed:
+  `C:\Users\joshk\magnitude`), never inside VisionClaw's repository, and works on the branch `visionclaw` (the fork's rule
+  2). Every change is written, built, tested and measured there, and pushed from there to the fork.
+- **Built there.** Building needs Rust (the version upstream pins in `rust-toolchain.toml`), Bun and Visual Studio's C++
+  build tools, and Magnitude's measuring tool `mrig` needs `uv`. Each is installed only with the owner's yes at that moment,
+  after a question that names it, its size and how to remove it. NVIDIA's NVRTC is fetched by the build, as upstream's
+  build does. The build's `target` folder can grow to many gigabytes (measured at the first build and said); it is cleaned
+  with `cargo clean` once a release is made, so that the computer is not cluttered.
+- **Only this computer's hardware**: Windows 11 x64, the RTX 5060 Laptop GPU through CUDA, and the processor. The fork's own
+  work is written, tested and tuned for these alone. Vulkan (the graphics chip in the processor too, unless the owner asks
+  for it), Metal, ARM, Linux, macOS and other cards are not built for, tested or tuned by Claude. A new part of the fork
+  that is not built for a backend says so plainly when it is asked for there ("not built for this kind of computer"),
+  never fails silently, and nothing claims that it works there. Testing on other computers is left to other people.
+- **Only the models on this computer.** F1 to F4 are tried with the models on the owner's disk. Nothing is downloaded to
+  test the fork without his yes, and a model, size or family that is not on the disk is said to be untested.
+- **Upstream's checks that need machines the owner does not have** (`mrig`'s hosts, upstream's release matrix of machines)
+  are left out. Every report says what was run instead: the fork's own tests on this computer and VisionClaw's live
+  scripts.
+- **The fork's releases are built on this computer** and published to the fork's GitHub releases from here with `gh`:
+  Windows x64 only, unsigned, with the file's size and SHA-256. No GitHub machine builds anything (F0).
+- **This narrows the fork's work, not VisionClaw's.** VisionClaw still adapts to each user's computer (rule 7 of
+  `CLAUDE.md`). On another computer, the combo box's note says that Magnitude and the fork's own parts were tested only on
+  the owner's computer; on a computer the fork's release is not built for (Windows on ARM), Magnitude is not offered, and
+  the note says why.
+
 ### Abliterated models: what Magnitude does today, and what the fork adds
 
 **Nothing in Magnitude's code refuses an abliterated model or treats it differently.** A model is taken by its
@@ -311,10 +345,10 @@ working, and fit VisionClaw's own way of keeping them:
 2. **Branches.** The fork's `main` stays a copy of upstream's `main`, synced, never committed to. VisionClaw's work is on a
    branch `visionclaw`, which takes upstream's release tag VisionClaw wants by a merge, never by rewriting history.
    Releases are tagged `visionclaw-<upstream version>-<n>`.
-3. **Upstream's standards and VisionClaw's.** Upstream's (its `AGENTS.md`: the widest fix, one owner for each job, kernels
-   for every backend the fork serves, correctness before speed, Windows checked) and VisionClaw's: measured on the owner's
-   computer with the smallest and the largest model on the disk, what was not measured said, honest reports. The engine is
-   Rust; VisionClaw's own side stays Python.
+3. **Upstream's standards and VisionClaw's.** Upstream's (its `AGENTS.md`: the widest fix, one owner for each job,
+   correctness before speed) for the backends of the owner's computer (CUDA and the processor; the part "Where the work is
+   done"), and VisionClaw's: measured on the owner's computer with the smallest and the largest model on the disk, what was
+   not measured said, honest reports. The engine is Rust; VisionClaw's own side stays Python.
 4. **Sound and video only as data VisionClaw sends.** In memory, from the user's own file or microphone, after
    VisionClaw's own rules for them; the engine fetches nothing. Upstream refuses a picture's web address; the fork refuses
    one for sound and video too.
@@ -326,16 +360,18 @@ working, and fit VisionClaw's own way of keeping them:
 
 ### Phases of the fork (after M0, each only with the owner's yes)
 
-- **F0. Build the fork unchanged.** Upstream's Windows build made to run in the fork (O5): GitHub's own Windows machines in
-  place of Blacksmith's names in `targets.ts` and the workflows, unsigned, NVRTC from NVIDIA as upstream fetches it, every
-  other secret step (Apple, Docker, signing) left off. *Done when* the fork's own release file starts on the owner's
-  computer and answers as upstream's did in M0, and VisionClaw can read the fork's release list.
+- **F0. Build the fork unchanged, on the owner's computer.** The clone made (the part "Where the work is done"), the
+  tools installed after his yes, upstream's Windows x64 build run here (`packages/release/scripts/build/windows.ps1`, read
+  first for what it needs), unsigned, NVRTC fetched as upstream fetches it, every step for other machines and for signing
+  (Apple, Docker, Linux, ARM, Azure) left out. The release file published to the fork's releases from here. *Done when*
+  the fork's own release file starts on the owner's computer and answers as upstream's did in M0, VisionClaw can read the
+  fork's release list, and the build folder was cleaned.
 - **F1. Abliterated models**: A1 to A4. *Done when* every abliterated twin on the disk answers the same small form and
   picture on both engines, its drafter measured.
 - **F2. Sound for Gemma 4 E2B, E4B and 12B.** The kinds of the sound part read from each file's head first (the 12B's
   projector is `gemma4ua` beside `gemma4uv`; read E2B's and E4B's before writing a line); the front end that turns sound
-  into what the encoder reads, as the model's own processor says it; the encoder as programs of the engine for each
-  backend it serves; the sound's place in the prompt from the model's own template; the request's `input_audio` part
+  into what the encoder reads, as the model's own processor says it; the encoder as programs of the engine, built and
+  tested for CUDA and the processor; the sound's place in the prompt from the model's own template; the request's `input_audio` part
   (OpenAI's form, base64), with limits on length and bytes, and a stop that ends it. Checked against llama.cpp on the same
   sound and the same model. *Done when* a short recording is answered as llama.cpp answers it, on the card and on the
   processor.
@@ -359,10 +395,14 @@ when the owner asks for that feature, and then both engines must give the same i
 does not.
 
 **How big this is, honestly.** Magnitude is about 60 MB of Rust with its own kernel language (Seismic), and its makers
-write each kernel for Metal, CUDA, Vulkan and the processor. F1 and F0 are small. F2 and F3 are large: an encoder and its
-kernels for each backend, written by Claude sessions and tried by the owner, over many sessions. Upstream publishes almost
-every day, so the fork has to take upstream's releases regularly; rules 1, 2 and 5 keep that work small, and nothing in
-VisionClaw depends on the fork until its release passed VisionClaw's own test with the owner's models.
+write each kernel for Metal, CUDA, Vulkan and the processor. Working on the owner's computer alone (the part "Where the work
+is done") takes away most of the testing, tuning and fast hand-written kernels for the other backends, every build for
+other machines, and the release machinery. It does not make the model code smaller: an encoder is written once as programs
+of the engine ("ordinary programs", `inference/docs/engine/inputs.md`), whatever the backends, and so are its front end,
+its place in the prompt and its request fields. F0 and F1 are small. F2 and F3 stay the large ones, written by Claude
+sessions and tried by the owner, over several sessions. Upstream publishes almost every day, so the fork has to take
+upstream's releases regularly; rules 1, 2 and 5 keep that work small, and nothing in VisionClaw depends on the fork until its
+release passed VisionClaw's own test with the owner's models.
 
 ## What could stop it
 
