@@ -300,7 +300,9 @@ smallest and the largest model on the disk and say what was not measured. Help f
 
 ## 6. The phases
 
-- [ ] Phase 1: the speed box everywhere, and a chat window that holds a general conversation
+- [x] Phase 1: the speed box everywhere, and a chat window that holds a general conversation (2026-12-16, 1.26.0 in
+  the manifest, not released; tested with plain Python, the real wxPython, a scripted model and ten turns with the real
+  Qwen4 35B A3B outside NVDA; **not run inside NVDA**; `docs/STATUS.md`, "VisionClaw chat, Phase 1")
 - [ ] Phase 2a: reading documents
 - [ ] Phase 2b: attaching, questions, reading aloud, summaries
 - [ ] Phase 3: pictures, scanned pages, charts, equations

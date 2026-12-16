@@ -8810,3 +8810,93 @@ completed by the AI model. This should be in the ask visionclaw dialog box"), th
   `measured`, every sentence, the runtime's noting with a stand-in engine, and a whole request through the orchestrator;
   `tests/test_ask_window.py`: the box with the real wxPython. **Not run**: a request with a real model through VisionClaw,
   anything inside NVDA.
+
+## VisionClaw chat, Phase 1 of docs/PLAN-chatbot.md (1.26.0, 2026-12-16)
+
+Built in one session with Claude Opus 5.5 at extra effort (checked at its start), at the owner's word: "Build Phase 1 of
+the chat plan and nothing past it". **Nothing of it has run inside NVDA, and nothing was installed in the owner's NVDA.**
+
+**Part A, the box of tokens per second in every window where a model answers** (`speedui.py`, `claw/speed.py`).
+
+| Window | Model answer in it | Box |
+|---|---|---|
+| Ask VisionClaw (`clawui.AskDialog`) | the request's answer | yes, as in 1.25.0, now through `speedui.SpeedBox` |
+| Description window (`dialogs.ResultDialog`) | a description (element, window, screen, clipboard, file, chat photo) and each answer about the picture | yes, a `speed.Record` for each, filled once complete (`_describeNow`, `_answerNow`, `watchSpeed`) |
+| Saved object names (`namesui.NamesDialog`) | the last name a model made (`nametools._name`) | yes, the last `NAME` record kept since NVDA started; empty before |
+| VisionClaw chat (`chatui.ChatDialog`) | each answer | yes, the turn's record |
+| Saved chats (`chatui.SavedChatsDialog`) | none | no |
+| Models, Manage models, Learned lines, How VisionClaw answers, Checks, Memories, Portable copy, Skills, Edit skill, Tools, Update, Does it work? (`_KeepDialog`) | none: lists, settings, questions | no |
+| The page "Show me the code first" (`nvdatools`, `ui.browseableMessage`) and "What VisionClaw can download" | the code of a request's add-on; plain code's overview | no box: the code's speed is the request's, in the Ask window |
+
+Where a model answers with no window (the overlay's icons, names as the user moves, automatic and spoken descriptions),
+the request "how fast was the last answer" (`answer_speed`, a sure job of the planner, read by `speed.wish`, kept narrow:
+it takes no request of `tests/eval/*.json`) says the newest answer the user asked for and, on one line, a newer one made
+by itself (`speed.lastText`, `speed.Kept`). The box's timer belongs to no window and stops itself once its window is gone
+(`speedui._Timer`): found by the test, a timer owned by the window was not stopped by the destroy event (wx hands over
+another object for a window being destroyed), and a timer that fires for a deleted window can crash NVDA.
+
+**Part B, the chat** (`chatui.py`, `chattools.py`, `claw/chat.py`, `claw/chatstore.py`, `claw/mdpage.py`;
+`llm.LLM.converse`, `runtime.ModelRuntime.chatting`, `reading.CHAT_SHARES`, `prompts.CHATTING`, `recall.lines(keep=False)`,
+`debuglog.quiet`, `busy.Board.begin(private=)`, `voiceui.Voice.start(quiet=)`). NVDA+Alt+Q (`script_chat`, free in the
+owner's gestures.ini; VisionAssistant uses Alt+Q only inside its own layer).
+
+- **The model the user chose answers every question of the chat** (the plan, 4.6): `runtime.chatting(entry)` for the
+  chat's thread alone, also where VisionClaw picks the models and for an abliterated model; nothing is unloaded. No filter,
+  warning or refusal of VisionClaw's own; `prompts.CHATTING` holds no word that restricts a subject (`tests/test_chat.py`
+  holds it against a list). The one check of an answer is about the computer: "Nothing on your computer was changed."
+  after an answer that says it did something the message asked of the computer (`chat.checkAnswer`, kept narrow: never in
+  a story, a game or a how-question), never sent back to the model as its words.
+- **Nothing of a chat is written to VisionClaw's log** (the plan, 4.7): every thread of the chat enters
+  `debuglog.quiet()`, a per-thread block, so the user's Log setting is never changed and a request is still logged; the
+  NVDA-side `vclog` writes nothing to NVDA's log either inside the block; the chat's status updates are not logged
+  (`Board.private`); a spoken message's listening thread is quiet. A fault inside a chat turn is said to the user in words,
+  since it leaves no trace. Where NVDA's own level records speech (`log.isEnabledFor(log.IO)`), the chat says so once per
+  NVDA session and changes nothing. **Not covered**: the speech engine's own stderr file (`data/logs/speech.log`, written
+  by llama.cpp only where VisionClaw's log was Detailed when NVDA started), which holds no words of the request at the
+  engine's default verbosity; not read for this.
+- **Budget**: system 15, digests 10, passages 35, turns 25, answer 15 percent of the context the runtime allows here
+  (`reading.chatShare`); without files the digests' and passages' shares go to the turns. The newest turns that fit are
+  read whole; older ones get a note written by the same model and kept only where `llm.factsNotFound` finds every number
+  and name of it in those turns (`chat.checkedNote`); the very smallest models write none. The system prompt is the same
+  from turn to turn, so the engine reuses what it read (seen in the live run: 292 to 743 tokens kept, 16 to 27 read).
+- **Speech**: `chat.Spoken` drops the marks of headings, bullets, quotes and rules while the answer comes, and says a table,
+  a block of code or an equation set apart in one sentence with "Control+B reads the answer as a page" (`mdpage.page`, a
+  converter of our own that escapes everything; shown with `ui.browseableMessage`, guarded for NVDA 2024.1). The equation
+  sentence was added after the live run below spoke Qwen4's `$$x = \frac{-b ...}$$` as it stands.
+- **Saved chats**: only at the user's yes, when the window closes, a new chat begins or another is opened
+  (`data/chats/<date>-<title>.md`, `safewrite`, read back; the user's words as written, VisionClaw's scrubbed). Found by
+  the test and fixed: the title ran into a second sentence and put "My wifi password is: ..." into the file's name; it is
+  now the first sentence's telling words with secrets left out (`chat.titleOf`). Open, rename and delete (asked, to the
+  Recycle Bin) in the window of saved chats, and in words ("open my chat about ..."); the open chat follows a rename.
+- **One thing at a time**: a chat message waits while a request runs, and a request while the chat answers.
+- **Silencing speech stops only the speaking** (`chattools.Session.hush`): NVDA silences speech at every key press
+  (`inputCore.py`), so in the chat, where the user reads the Conversation box or types while an answer comes, it stops
+  the speaking of that answer and never its writing; Escape, Stop and NVDA+Alt+X stop the answer. Found by reading the
+  code before any run: wired as for a request's answer, any key would have cut the answer short.
+- **Not built in Phase 1**, as the plan says: files and pictures (Control+O says so), internet search, digests, the
+  orchestrator's help. The script's description leaves out the plan's "and about your documents and photos" until Phase
+  2b gives the chat files.
+
+**Tests** (all in `run_all.py`): `tests/test_chat.py` (wish, title, budget, messages, notes, the check, speech in pieces,
+equations, the page, no restricting word, quiet log for the chat's thread alone with another thread logged, the board's
+status, and turns with a scripted model through the real runtime's choice of model: the settings' model, an abliterated
+one chosen while VisionClaw picked another, a model that is gone, the claim check, one thing at a time, stop, notes,
+the very smallest model, no model, the Model list, nothing in the log); `tests/test_chatstore.py`;
+`tests/test_chat_window.py` (real wxPython: controls and labels in order, Enter and Shift+Enter, the answer shown as it
+comes with the reading position kept, the box, every key, Escape, commands in words, the Model list, voice quiet and not
+sent, the saved chats window, the save question's three answers, nothing in the log); `tests/test_speed_windows.py`
+(the box in the description and names windows, its timer stopped with the window, `Record`, `Kept`, `wish`,
+`lastText`). `python tests/run_all.py`: all 126 test files pass (the 122 of before, and the four new ones). The full run
+found two faults of this work, both fixed: naming an object asked the plugin's runtime to note its speed where a runtime
+may not (now optional, `nametools`), and an answer about a picture assumed a window that shows a speed (now optional,
+`_answerNow`); `tests/test_nvda_stub.py` counts 156 tools with `answer_speed`.
+
+**Live, outside NVDA** (`python -u tests/live_chat.py MODELS qwen4-35b-a3b-udq4kxl`, 2026-12-16): Qwen4 35B A3B
+UD-Q4_K_XL, the only model on the owner's computer that day, so the smallest and the largest are the same; shared
+between the RTX 5060 Laptop and the processor, engine b13030. Ten turns, every one answered, every plain-code check
+passed: "make it shorter" shortened the answer before; a table of three screen readers; "which of those is free" named
+NVDA and Narrator; 17 times 23 is 391 with the working; the quadratic formula in LaTeX; "save this file to my desktop"
+answered that it cannot (so nothing was added); "what did I ask you first" right; a summary of the conversation. 16.5 to
+19.3 tokens a second written; the first turn 25.1 s with loading, the others 1.2 to 5.1 s. VisionClaw's log at Detailed
+held 2 lines, neither with the chat's words. **Not run**: a small model (none on the disk), a chat long enough for notes
+with a real model, a saved chat opened with a real model, anything inside NVDA, the speech of a real synthesizer.

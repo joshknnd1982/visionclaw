@@ -3951,6 +3951,18 @@ def build(plugin):
 		"they run",
 		modelInfo, looks=True, title="Checking VisionClaw's models", tell=VERBATIM)
 
+	# How fast the model wrote and read for the last answer, in tokens per second, in the words of the box "Tokens per
+	# second of the last answer" (claw/speed.py): kept in memory by the plugin for every answer a model gave since NVDA
+	# started. The request that asks it is not its own last answer: it is kept only when it ends.
+	def answerSpeed(task):
+		from .claw import speed as speedWords
+		return speedWords.lastText(getattr(plugin, "speedsKept", None))
+
+	add("answer_speed",
+		"say how fast the model wrote and read for the last answer, in tokens per second, and which model it was; "
+		"changes nothing",
+		answerSpeed, looks=True, title="Checking how fast the last answer was", tell=VERBATIM)
+
 	# What NVDA has and uses.
 	add("nvda_info",
 		"report what NVDA has and uses: the speech synthesizer, its voices and settings, the braille display and "

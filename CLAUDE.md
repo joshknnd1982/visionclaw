@@ -899,8 +899,8 @@ keyboard and speech alone.
     it is, and read, changed and deleted by the user: memories first of all, then scratchpads, notes on programs,
     access notes, learned lines, skills and chains, the library, the guides and training material, and the help files;
     and those that their own rules name: the layouts of windows learned, PowerShell's history, backups and the scripts
-    the user kept, the native helpers built here, the tools downloaded, the corrections of VisionClaw's own code and
-    VisionClaw's log. Data that is no text for people to read (`changes.json`, `plans.json`, the settings) is kept as
+    the user kept, the native helpers built here, the tools downloaded, the corrections of VisionClaw's own code,
+    the chats the user said yes to saving (`chats`, `claw/chatstore.py`) and VisionClaw's log. Data that is no text for people to read (`changes.json`, `plans.json`, the settings) is kept as
     it always was. No other Markdown or text file stays. A feature that seems to need another kind of lasting file
     stores a memory instead, or asks the owner; it never adds a new folder of Markdown or text on its own. An
     unfinished download is kept on purpose, so that it can be resumed, and is no text file.
@@ -4077,8 +4077,15 @@ keyboard and speech alone.
     gets a case there that fails on the old code. The evaluation scripts give no level, so the routing and answer sets
     cannot show a gain or a loss of the loop: measure it with `tests/live_universal.py`, on a set written before it is
     run, with the smallest and the largest model on the disk.
-- **VisionClaw chat: planned, not built; `docs/PLAN-chatbot.md` is what a session follows** (the owner, 2026-12-15:
-  "We will implement a general chatbot into claude, similar to claude cowork"). Nothing of it is built. His decisions of
+- **VisionClaw chat: Phase 1 built, the rest planned; `docs/PLAN-chatbot.md` is what a session follows** (the owner,
+  2026-12-15: "We will implement a general chatbot into claude, similar to claude cowork"). Phase 1 was built on
+  2026-12-16 (`chatui.py`, `chattools.py`, `speedui.py`, `claw/chat.py`, `chatstore.py`, `mdpage.py`; NVDA+Alt+Q; the
+  box of tokens per second in every window where a model answers; `docs/STATUS.md`, "VisionClaw chat, Phase 1"), not
+  run inside NVDA. **Nothing of a chat is written to VisionClaw's log**: every thread of the chat enters
+  `debuglog.quiet()` (`vclog` writes nothing to NVDA's log inside it, `Board.begin(private=True)` keeps its status
+  updates out); never change the user's Log setting for it, and give every new thread of the chat the block. **The
+  model chosen in the chat answers it** (`runtime.chatting`), and `prompts.CHATTING` holds no word that restricts a
+  subject (`tests/test_chat.py` fails on one). The rest is not built. His decisions of
   that day, which are his yes for the two things that change rules above: **pypdf** (BSD) may be bundled to read PDFs,
   the one exception to "only Python's standard library"; **the chat may search the internet** (the eleventh exception
   under "Local only", for the chat alone: in the user's own browser, or with the user's own key to a search service; it
@@ -4239,6 +4246,12 @@ addon/
     chaintools.py            chains of skills in words (chain_info, save_chain, manage_chain): which chains there are,
                              what one does step by step, a new one made from the user's own words after a question,
                              one turned off, on or deleted; running a chain is the orchestrator's, no tool
+    chatui.py                the VisionClaw chat window (NVDA+Alt+Q) and the window of saved chats: keys, the answer
+                             shown as it comes, the save question, commands in words; nothing of it in the log
+    chattools.py             one turn of the chat on a worker thread: the chosen model, speech, the board, stop,
+                             notes for old turns, memories read without keeping; every thread in debuglog.quiet()
+    speedui.py               the read-only box "Tokens per second of the last answer" used by every window with a
+                             model answer; its timer belongs to no window and stops once the window is gone
     universaltools.py        working a task out, on NVDA's side: the look, a thing pressed by its own action, the
                              keyboard or the mouse, the user's own text typed through type_text and fill_field, the
                              wait after a question, the way that worked kept for the program; the tool work_out
@@ -4371,6 +4384,10 @@ addon/
                              which model may write C++
       nativebuild.py         a helper written and built on this computer in ten links: the model for hard cases
                              writes one small function, plain code does the rest and asks three times
+      chat.py                the chat as plain logic: what a message asks, the title, the budget, the messages, notes
+                             for old turns, the check about the computer, an answer made ready to be spoken
+      chatstore.py           saved chats as Markdown files the user owns: save, read back, list, rename, find
+      mdpage.py              Markdown to a safe HTML page for browse mode: everything escaped, only its marks written
       universal.py           one general loop for what no ready-made job fits: look, one small step, check, look
                              again; which thing is the next step, what is asked, what is typed, when a press brought
                              up nothing and the next way, when the task is done; the model's profile
@@ -4910,7 +4927,8 @@ earlier message printed it; the copy in `docs/skillschain.md`, section 9, is kep
   checked in the head of its projector file. Tested with plain Python, stand-ins and the files' heads read on Hugging
   Face (`tests/test_gemma.py`); no Gemma model was downloaded or run, and none of it has run inside NVDA.
 - [ ] **3.79 VisionClaw chat.** A general chatbot with documents, pictures, internet search and file work, opened with
-  NVDA+Alt+Q. Planned on 2026-12-15 in `docs/PLAN-chatbot.md` (Phases 1 to 9 there); not built. *Done when:* the plan's
+  NVDA+Alt+Q. Planned on 2026-12-15 in `docs/PLAN-chatbot.md` (Phases 1 to 9 there); Phase 1 built on 2026-12-16, not
+  run inside NVDA; the rest not built. *Done when:* the plan's
   phases are ticked, it was tried in NVDA with the owner, it is released, and he was told it is complete.
 - [ ] **3.5 Test inside NVDA.** Install the build in NVDA (ask the user first) and walk through
   `docs/TESTPLAN.md`. Fix what breaks. *Done when:* every item in the test plan is ticked by a real run.

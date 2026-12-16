@@ -6,13 +6,14 @@ VisionClaw is an add-on for the NVDA screen reader. You type or say a request in
 
 <!-- contents: written by tools/write_help_html.py from the headings of this file; do not change it by hand -->
 - [Introduction](#introduction)
-- [What is new in 1.25.0](#what-is-new-in-1250)
-- [What was new in 1.24.2](#what-was-new-in-1242)
+- [What is new in 1.26.0](#what-is-new-in-1260)
+- [What was new in 1.25.0](#what-was-new-in-1250)
 - [System requirements](#system-requirements)
 - [Installing and starting VisionClaw](#installing-and-starting-visionclaw)
 - [The keys of VisionClaw](#the-keys-of-visionclaw)
 - [Settings](#settings)
 - [Asking VisionClaw](#asking-visionclaw)
+- [Chatting with VisionClaw](#chatting-with-visionclaw)
 - [Working the computer for you](#working-the-computer-for-you)
 - [While VisionClaw works](#while-visionclaw-works)
 - [Working through a task](#working-through-a-task)
@@ -103,7 +104,7 @@ VisionClaw asks before it changes a setting, clicks, presses keys or types, unle
 
 ### Testing status
 
-VisionClaw has been tested with plain Python, with stand-ins for NVDA, Windows, the mouse and the internet, and with the real models through the engine that comes with VisionClaw. Inside NVDA 2026.3.1, the developer has run part of the test plan in docs/TESTPLAN.md, in November and December 2026. It found faults, and they were fixed. The last fixes, for choosing a page of NVDA's settings, for choosing an item in a combo box and for naming a program that Windows hides behind its own frame, were not run inside NVDA again. Most of the test plan has not been run inside NVDA yet. Working a task out step by step has been tested on programs made up by the tests, with a scripted model and with two real models, Qwen3.5 9B and Qwen4 35B A3B. It has not been run inside NVDA or in a real program.
+VisionClaw has been tested with plain Python, with stand-ins for NVDA, Windows, the mouse and the internet, and with the real models through the engine that comes with VisionClaw. Inside NVDA 2026.3.1, the developer has run part of the test plan in docs/TESTPLAN.md, in November and December 2026. The VisionClaw chat has been tested with plain Python, the real wxPython, a scripted model and the real model Qwen4 35B A3B, but has not been run inside NVDA yet. It found faults, and they were fixed. The last fixes, for choosing a page of NVDA's settings, for choosing an item in a combo box and for naming a program that Windows hides behind its own frame, were not run inside NVDA again. Most of the test plan has not been run inside NVDA yet. Working a task out step by step has been tested on programs made up by the tests, with a scripted model and with two real models, Qwen3.5 9B and Qwen4 35B A3B. It has not been run inside NVDA or in a real program.
 
 Some features may therefore not work as described. Report problems at [the issues page](https://github.com/joshknnd1982/visionclaw/issues). The file [docs/STATUS.md](https://github.com/joshknnd1982/visionclaw/blob/main/docs/STATUS.md) says exactly what was tested and how.
 
@@ -114,21 +115,21 @@ VisionClaw is a fork of [VisionMate](https://github.com/athee06/VisionMate) by A
 [SmallClaw](https://github.com/XposeMarket/SmallClaw) by XposeMarket is a Node.js program for the Ollama model server. An NVDA add-on runs inside NVDA's own Python, so SmallClaw cannot be put inside one. VisionClaw has a Python agent core that follows SmallClaw's design: small steps, a second model that advises and checks, handling of loops and failures, knowledge chosen by keywords, and lessons kept between sessions. No SmallClaw code is included. The credits are in the last chapter.
 
 <!-- news: written by tools/write_help.py from manifest.ini; do not change it by hand -->
-This README is for VisionClaw 1.25.0.
+This README is for VisionClaw 1.26.0.
 
-## What is new in 1.25.0
+## What is new in 1.26.0
+
+- The VisionClaw chat: press NVDA+Alt+Q, type a message and press Enter (Shift+Enter starts a new line). You talk with the model you choose about anything, and the answer is spoken a sentence at a time while it is written and added to the Conversation box. Escape stops an answer; Control+R says it again; Control+B shows it as a page with its headings, lists, tables and code; Alt+Up Arrow and Alt+Down Arrow say the previous and next message; Control+Shift+C copies it. A table, a block of code or an equation is said in one sentence, such as "Here is a table of 4 rows. Control+B reads the answer as a page."
+- The chat's Model list chooses the model that answers, any model on this computer, abliterated ones too; it answers every message, also where VisionClaw picks the models for requests. VisionClaw adds no filter, warning or refusal of its own to a chat. The chat changes nothing on your computer: where you ask for that and its answer says it was done, it adds "Nothing on your computer was changed." It does not read files or pictures yet; paste text into the Message box.
+- Nothing of a chat is written to VisionClaw's log, whatever the Log setting says, and the setting is not changed. When you close the chat, VisionClaw asks "Save this chat?"; nothing is saved without your yes. A saved chat is a Markdown file in the folder chats of VisionClaw's data. Control+L, or the message "show my saved chats", lists them to open, rename or delete; "open my chat about the garden" opens one by its words.
+- The box "Tokens per second of the last answer" is now also in the description window, for the description and each answer about the picture, in the window of saved object names (press NVDA+Alt+N twice), for the last name a model made, and in the chat. Alt+T goes to it. Where a model answers without a window, press NVDA+Alt+C and ask "how fast was the last answer".
+- Tested with plain Python, the real wxPython, a scripted model, and a conversation of ten turns with the real Qwen4 35B A3B outside NVDA, which gave every answer and left nothing of the chat in VisionClaw's log. None of it has been run inside NVDA yet.
+
+## What was new in 1.25.0
 
 - The Ask VisionClaw window has a new read-only box, "Tokens per second of the last answer". After a request has finished, press NVDA+Alt+C, then Alt+T, or Tab past the Last task box, and read it line by line with the arrow keys. It says how many tokens the model wrote for the answer, how many tokens per second and in how many seconds; how fast it read your question, and how many tokens it kept from an earlier question and did not read again; how long it took until its first token; for the whole request, how many questions went to the model and their average speed of writing and reading; which model it was and where it ran, such as your graphics card or the processor; and how long the whole request took. The figures are measured by the engine, llama.cpp, itself.
 - The box is filled in only once the answer is complete. While a request still runs, it says that the figures come when the answer is complete; if the window is open when the answer completes, the box is filled in then, without a word. There is no box before your first request since NVDA started. Where VisionClaw said what was done in the tools' own words, without a model writing the answer, the box says so and gives the speed of the last thing the model wrote; where no model was asked anything, it says that. Every question counts, also one a tool puts to the model that sees, such as describing the screen.
 - Tested with plain Python, the real wxPython and a stand-in for the engine that sends its figures as llama.cpp's server does; the engine that comes with VisionClaw was run once on the processor with a small model and sent them that way. No request has been run with a real model through VisionClaw, and none of it has been run inside NVDA yet.
-
-## What was new in 1.24.2
-
-- Two abliterated versions of Qwen4 35B A3B in Unsloth's dynamic quants are in the models window (NVDA+Alt+M), in the vision list and, from the same files, in the coder list as "used for coding": "Qwen4 35B A3B abliterated by gbuzhf", in UD-Q4_K_XL, about 37 GB to download, and "Qwen4 35B A3B abliterated by Qwara", in Q4_K_M and UD-Q3_K_XL, about 36 and 32 GB. Each is Unsloth's own file with a refusal edit put in, and the rest of the file is Unsloth's unchanged. Choose one, then its quant in the list under it, and press Download. Like every abliterated model, they are never suggested and have not been measured with VisionClaw.
-- Gemma 4 31B abliterated now also comes in six dynamic quants, UD-Q2_K_XL to UD-Q8_K_XL, beside Q4_K_M and Q6_K: groxaxo made them from the same abliterated model, huihui-ai's, with Unsloth's own settings. Choose Gemma 4 31B abliterated in the models window, then the quant in the list under it; each of these quants says "this abliterated file is groxaxo's". They share the model's picture file, which is downloaded once.
-- Look for newer models also reads the lists of gbuzhf, Qwara and groxaxo, and offers a new abliterated Qwen or Gemma model of theirs in the quants VisionClaw offers, named after its publisher, for example "abliterated by Qwara". Press Look for newer models in the models window and say Yes; the question names who publishes the lists it reads. Other abliterated Gemma models in dynamic quants on Hugging Face are not offered: groxaxo's Gemma 4 26B A4B, because its page states no licence, and others that are fine-tuned, QAT versions or from other publishers.
-- A model larger than the graphics card, which VisionClaw shares between the card and the processor, such as Qwen4 35B A3B or Gemma 4 26B A4B on a card of 8 GB, now reads a short question on the processor alone, instead of first copying its part of the model to the card, which took about 3 seconds for every question; a question of 2,048 pieces or more is still read with the card's help. There is nothing to do: it applies by itself, and a model that fits on the card, or runs on the processor alone, starts as before. Measured with Qwen4 35B A3B in UD-Q4_K_XL on a laptop with an 8 GB card: eight of VisionClaw's evaluation sets took 38 percent less time, and as many answers were right (360 and 361 of 383). Not measured on another computer or with another model.
-- Tested with plain Python and a stand-in for Hugging Face, and the heads of the real files read on Hugging Face: each Qwen4 file is of the kind the engine that comes with VisionClaw knows, qwen4exp, and groxaxo's Gemma files are gemma4, with the same kind of picture file as the model's other quants. Nothing was downloaded, and none of it has been run inside NVDA yet.
 
 How to use each of these is explained in its own part of this README, further down.
 <!-- /news -->
@@ -277,7 +278,7 @@ The copy holds the lessons and guides that VisionClaw downloaded for your own re
 
 ### Where VisionClaw keeps its files
 
-VisionClaw keeps everything in the folder `data` inside its own add-on folder. In an installed NVDA this is `%APPDATA%\nvda\addons\visionClaw\data`. The folder holds the models, the guides, the training material, notes, memories, skills, your library, the logs, and whatever else you have VisionClaw download or keep. Its size is whatever you have put there.
+VisionClaw keeps everything in the folder `data` inside its own add-on folder. In an installed NVDA this is `%APPDATA%\nvda\addons\visionClaw\data`. The folder holds the models, the guides, the training material, notes, memories, skills, your library, the chats you saved, the logs, and whatever else you have VisionClaw download or keep. Its size is whatever you have put there.
 
 - When VisionClaw is updated, this folder moves into the newer version by itself.
 - When VisionClaw is removed, the folder is kept in `%APPDATA%\nvda\visionClaw`, and a later install takes it in again.
@@ -290,7 +291,8 @@ VisionClaw keeps everything in the folder `data` inside its own add-on folder. I
 | Name | Key | Description |
 |---|---|---|
 | Ask VisionClaw | NVDA+Alt+C | Opens the Ask VisionClaw window, where you type a request. |
-| Ask by voice | NVDA+Alt+V | Opens the same window and listens to a request you speak. What was heard is put into the box and read to you. Enter sends it. |
+| Ask by voice | NVDA+Alt+V | Opens the same window and listens to a request you speak. What was heard is put into the box and read to you. Enter sends it. In the VisionClaw chat, it listens to a message for the chat instead. |
+| VisionClaw chat | NVDA+Alt+Q | Opens the VisionClaw chat, where you talk with the model you choose about anything. Nothing of a chat is written to VisionClaw's log. See Chatting with VisionClaw. |
 | Progress | NVDA+Alt+P | Says how far VisionClaw is with a request, a description, an answer about a picture, the words you spoke or the overlay's icons. With nothing running, it also says again what VisionClaw said by itself in the last ten minutes, such as an error in NVDA's log. |
 | Stop | NVDA+Alt+X | Stops the current request, or a description or answer about a picture that is still on its way. |
 | Models | NVDA+Alt+M | Opens the window that shows the models on this computer, to see, remove or swap them. With no model on the computer, it opens the window for choosing models. |
@@ -468,7 +470,7 @@ The answer says what VisionClaw really did and names any part it could not do. I
 
 ### Tokens per second of the last answer
 
-The read-only box "Tokens per second of the last answer" in the Ask VisionClaw window says how fast the model wrote and read for your last request. A token is a piece of a word, the unit a model reads and writes in. The figures are measured by the engine the models run in, llama.cpp, and nothing is sent anywhere.
+The read-only box "Tokens per second of the last answer" is in every window where a model answers: the Ask VisionClaw window, the description window, the window of saved object names and the VisionClaw chat. In the Ask VisionClaw window it says how fast the model wrote and read for your last request. A token is a piece of a word, the unit a model reads and writes in. The figures are measured by the engine the models run in, llama.cpp, and nothing is sent anywhere.
 
 To read it:
 
@@ -497,6 +499,20 @@ The box is filled in only once the answer is complete:
 - Where the model thought before it answered, the box says that the tokens written include its thinking.
 
 Every question VisionClaw puts to a model for the request is counted, also one that a tool asks the model that sees, such as describing the screen. The box shows only the last request; the next request replaces it.
+
+#### In the other windows
+
+The box has the same lines in the other windows, each about what that window shows:
+
+- In the description window, which opens when you press a describe command twice, the box is about the description, and then about each answer to a question you ask about the picture.
+- In the window of saved object names, which opens when you press NVDA+Alt+N twice, the box is about the last name a model gave an object since NVDA started. Before that, it is empty.
+- In the VisionClaw chat, the box is about the last answer of the chat. See Chatting with VisionClaw.
+
+In each window the box is filled in only once the answer is complete, without a word, and Alt+T goes to it.
+
+#### Asking how fast the last answer was
+
+Where a model answers without a window, as when the overlay's icons are named, a name is said as you move, or a description is spoken, there is no box. Press NVDA+Alt+C and ask "how fast was the last answer". VisionClaw says what the last answer you asked for was, how long ago, and the same lines as the box. Where VisionClaw named or described something by itself after it, one more line says how fast that was. Nothing is changed.
 
 ### Example requests
 
@@ -758,6 +774,107 @@ NVDA writes a change to whichever profile is on. Once a program has settings of 
 - A program named with "in" alone is enough where it is well known or the one in front: "Stop announcing capital letters in Word."
 - If you say neither and the program in front has settings of its own, VisionClaw asks: "only in Word, or everywhere?"
 - After any change, VisionClaw names the programs that keep a value of their own for that setting. "Undo that" puts each change back where it was made.
+
+## Chatting with VisionClaw
+
+The VisionClaw chat is a conversation with the model you choose, about anything you like: questions, explanations, writing, a story, a game of words. It is a window of its own, apart from the Ask VisionClaw window. The chat does nothing on your computer. To have something done, use the Ask VisionClaw window, NVDA+Alt+C.
+
+### Opening the chat
+
+1. Press NVDA+Alt+Q. The VisionClaw chat opens with the focus in the Message box.
+2. Type a message.
+3. Press Enter to send it. Shift+Enter starts a new line in the message.
+
+You hear the answer a sentence at a time while the model writes it, and it is added to the Conversation box. Press NVDA+Alt+Q again to bring the window to the front. The conversation stays while NVDA runs, also after you close the window without saving it.
+
+The chat needs a model. With no model on the computer, it says so; press NVDA+Alt+M to choose one and download it.
+
+### The chat window
+
+| Control | Description |
+|---|---|
+| Conversation | A read-only box, Alt+C, with the whole conversation. Each message begins with "You:" or "VisionClaw:". Read it line by line with the arrow keys. New words are added at its end without moving your reading position. |
+| Message | An edit box, Alt+M, for your message. Enter sends it. Shift+Enter starts a new line. |
+| Model | A list, Alt+O, of the model that answers this chat. "As my settings say" uses the model your settings choose. The other choices are every model on this computer, the abliterated models and the model for hard cases included. The choice is kept. |
+| Reasoning | A list, Alt+R, of how much the model thinks before it answers: Automatic, Off, Low, Medium or High. Automatic answers without the model's own thinking. The setting for Gemma 4's own thinking still applies to a Gemma 4 model. |
+| Tokens per second of the last answer | A read-only box, Alt+T, that says how fast the model wrote and read the last answer, once it is complete. See Tokens per second of the last answer. |
+
+The buttons are Send, Speak (Alt+V), Stop, New chat, Saved chats, Save, Read answer as a page, and Close. Each does what its name says. Speak listens to a message you speak, as asking by voice does; without the speech model, it offers to get it first.
+
+### Keys in the chat
+
+| Key | What it does |
+|---|---|
+| Enter | In the Message box, sends the message. |
+| Shift+Enter | In the Message box, starts a new line. |
+| Escape | Stops the answer the model is writing. When no answer is being written, closes the window. |
+| Control | Silences the answer being spoken. The model goes on writing it into the Conversation box. Any other key that silences NVDA does the same, so you can read the Conversation box or type your next message while an answer comes. |
+| Control+R | Says the last answer again. |
+| Control+B | Shows the last answer as a page in browse mode, with its headings, lists, tables and code, to read with NVDA's usual keys. |
+| Control+Shift+C | Copies the last answer to the clipboard, as the model wrote it. |
+| Alt+Up Arrow and Alt+Down Arrow | Say the previous or the next message of the conversation. |
+| Control+N | Begins a new chat. |
+| Control+S | Saves the chat. |
+| Control+L | Opens the list of saved chats. |
+| Control+O | Says that attaching files is not part of this version of the chat. |
+| NVDA+Alt+V | Listens to a message you speak and puts it into the Message box. Enter sends it. |
+| NVDA+Alt+X | Stops the answer, as Escape does. |
+| NVDA+Alt+P | Says how far the answer is. |
+
+You can also type these as a message. Each is done at once and is not sent to the model:
+
+| Message | What it does |
+|---|---|
+| new chat | Begins a new chat. |
+| save this chat | Saves the chat. |
+| read the last answer again | Says the last answer again. |
+| stop | Stops the answer. |
+| show my saved chats | Opens the list of saved chats. |
+| open my chat about the garden | Opens the saved chat whose title or words fit best. Where several fit as well, the list shows only those. |
+| how fast was the last answer | Says how fast the model wrote and read the last answer. |
+
+### How an answer is spoken
+
+The model may write headings, lists, tables, code and equations. You hear the words without their marks. A table, a block of code or an equation set apart on its own lines is not read out mark by mark. You hear, for example, "Here is a table of 4 rows. Control+B reads the answer as a page." Press Control+B to read it as a page, with the table as a table. An equation is shown there in the LaTeX the model wrote.
+
+To hear each answer whole once the model has finished, clear the setting "Speak answers and descriptions a sentence at a time while the model writes them".
+
+### Which model answers
+
+The model in the Model list answers every message of the chat. That holds also where you let VisionClaw pick the models for your requests, and also for an abliterated model. VisionClaw adds no filter, warning or refusal of its own to a chat, and does not change what you write or what the model answers. What the model itself answers is up to the model you chose.
+
+What you asked VisionClaw to remember goes with your message where it fits. Nothing of a chat is remembered or learned by itself.
+
+When the early part of a long chat no longer fits what the model can read at once, the model writes a short note of it, and VisionClaw keeps the note only where every number and name in it is in those messages. The model then reads the note instead of those messages. The Conversation box still shows every word.
+
+VisionClaw does one thing at a time. While the chat answers, a request in the Ask VisionClaw window waits, and while a request runs, the chat waits. VisionClaw says so.
+
+### What the chat does not do
+
+- It changes nothing on your computer. Where you ask it to save a file, change a setting or the like and its answer says that this was done, VisionClaw adds the line "Nothing on your computer was changed." Use the Ask VisionClaw window for such things.
+- It does not read files, pictures or web pages, and does not search the internet. Paste text into the Message box to talk about it.
+
+### Saving and opening chats
+
+When you close the window, begin a new chat or open another, and the chat holds something not yet saved, VisionClaw asks "Save this chat?". Yes saves it, No does not, and Cancel goes back to the chat. Nothing is saved without your yes.
+
+A saved chat is a Markdown file in the folder `chats` of VisionClaw's data folder, named by its date and a title made from the first sentence of your first message. The file says at its top what it is. Your words are kept as you wrote them. In VisionClaw's answers, anything that looks like a secret, such as a password, is written as [hidden]. You may read, change or delete the file.
+
+The Saved chats button, or Control+L, opens the list of saved chats, the newest first:
+
+| Control | Description |
+|---|---|
+| Saved chats | The list, with each chat's title, when it was saved, and how many messages it holds. |
+| Open | Opens the chosen chat in the chat window, to read and go on with. Enter does the same. |
+| Rename | Gives the chosen chat another title. Its file is renamed too. |
+| Delete | After a question, moves the chosen chat's file to the Recycle Bin, from where it can be brought back. The Delete key does the same. |
+| Close | Closes the list. |
+
+### Your privacy in the chat
+
+Nothing of a chat is written to VisionClaw's log, whatever the Log setting says, and the setting is not changed: your messages, the answers and what VisionClaw does with them are left out while the chat works. A request in the Ask VisionClaw window is logged as before. Nothing of a chat leaves the computer.
+
+NVDA's own log is NVDA's. Where NVDA's logging level is set to record input and output, or debug, NVDA writes what it speaks into its log, the chat's answers included. VisionClaw says so once when the chat opens and does not change NVDA's level. It is in NVDA's settings, Privacy and Security, Logging level.
 
 ## Working the computer for you
 

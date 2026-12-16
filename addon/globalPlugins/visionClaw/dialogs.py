@@ -15,7 +15,7 @@ import ui
 import wx
 from .vclog import log
 
-from . import checklist, net, sounds
+from . import checklist, net, sounds, speedui
 from .claw import advice, catalog, fitcheck, hardcase
 
 addonHandler.initTranslation()
@@ -32,6 +32,9 @@ USAGE = _(
 	"high beep; when you stop speaking, what was heard is put into the box and read to you. Only Enter sends it, "
 	"so you can correct a word that was heard wrongly first. In the Ask VisionClaw window, Alt+V does the same. "
 	"The first time, VisionClaw asks before it downloads the speech model. Nothing you say leaves your computer.\n"
+	"NVDA+Alt+Q: the VisionClaw chat, a conversation about anything with the model you choose. Enter sends a "
+	"message, Escape stops an answer, Control+B shows the last answer as a page. Nothing of a chat is written to "
+	"VisionClaw's log, and a chat is saved only if you say yes when you close it.\n"
 	"NVDA+Alt+P: hear how far VisionClaw is with what it is working on: a request, a description, an answer about "
 	"a picture, the words you spoke, or the icons of the overlay. NVDA+Alt+X: stop it.\n"
 	"NVDA+Alt+A: describe the current element.\n"
@@ -1087,9 +1090,11 @@ class ManageModelsDialog(wx.Dialog):
 
 class ResultDialog(wx.Dialog):
 	"""Shows a description so it can be read line by line, copied and closed.
-	With onAsk, it also has a box for questions about the image: onAsk(question, dialog)."""
+	With onAsk, it also has a box for questions about the image: onAsk(question, dialog).
+	record: how fast the model wrote the description (claw/speed.Record), shown in the read-only box "Tokens per second
+	of the last answer" once it is complete; then the same for each answer to a question about the picture (watchSpeed)."""
 
-	def __init__(self, parent, text, onAsk=None):
+	def __init__(self, parent, text, onAsk=None, record=None):
 		# Translators: Title of the window showing a detailed description.
 		super().__init__(parent, title=_("VisionClaw description"))
 		self._text = text
@@ -1111,6 +1116,8 @@ class ResultDialog(wx.Dialog):
 			main.Add(ask, flag=wx.LEFT | wx.RIGHT | wx.EXPAND, border=10)
 			self.question.Bind(wx.EVT_TEXT_ENTER, lambda e: self.ask())
 			askBtn.Bind(wx.EVT_BUTTON, lambda e: self.ask())
+		# How fast the model wrote the description, and then each answer about the picture (speedui.py).
+		self.speedBox = speedui.SpeedBox(self, main, record, size=(600, 110))
 		buttons = wx.BoxSizer(wx.HORIZONTAL)
 		# Translators: Button that copies the description to the clipboard.
 		copyBtn = wx.Button(self, label=_("&Copy"))
@@ -1135,6 +1142,11 @@ class ResultDialog(wx.Dialog):
 		self.question.Clear()
 		self.asking = True
 		self._onAsk(question, self)
+
+	def watchSpeed(self, record):
+		"""The box of tokens per second shows this answer from now on, filled in once it is complete."""
+		if self:
+			self.speedBox.watch(record)
 
 	def addAnswer(self, question, answer):
 		"""Called on the GUI thread when an answer is complete."""
@@ -1161,13 +1173,15 @@ class StreamingResult:
 
 	_FIRST = re.compile(r"[.!?。！？]\s")
 
-	def __init__(self, onOpened, onAsk=None):
+	def __init__(self, onOpened, onAsk=None, record=None):
 		self._text = ""
 		self._shown = 0
 		self._requested = False
 		self._dialog = None
 		self._onOpened = onOpened
 		self._onAsk = onAsk
+		# How fast the model wrote the description (claw/speed.Record), for the window's box of tokens per second.
+		self._record = record
 
 	def feed(self, delta):
 		self._text += delta
@@ -1182,7 +1196,7 @@ class StreamingResult:
 		wx.CallAfter(self._finish, finalText)
 
 	def _open(self):
-		self._dialog = ResultDialog(gui.mainFrame, _streamClean(self._text), self._onAsk)
+		self._dialog = ResultDialog(gui.mainFrame, _streamClean(self._text), self._onAsk, self._record)
 		self._shown = len(self._text)
 		show(self._dialog)
 		self._onOpened()

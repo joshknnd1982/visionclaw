@@ -143,10 +143,12 @@ class Recall:
 			return []
 		return [Line(LESSON, text, text, 0.6) for text in self.lessons.search(words, limit)]
 
-	def lines(self, consumer, words, program="", small=False, stores=(MEMORY, PAD, LESSON), given=None):
+	def lines(self, consumer, words, program="", small=False, stores=(MEMORY, PAD, LESSON), given=None, keep=True):
 		"""The few lines that go to one consumer for these words, the best first, each labelled with its store. Empty
 		in a private place and where nothing fits. given: a list the scratchpad lines are added to, so that how the
-		request went is counted on them (scratchpad.Pads.judge). Never raises: a store that fails gives nothing."""
+		request went is counted on them (scratchpad.Pads.judge). keep False: what is given is not kept for "what did you
+		use for that" and not counted for trust, and nothing is written to the log: for the VisionClaw chat, of which
+		nothing is learned or logged (docs/PLAN-chatbot.md, 4.7). Never raises: a store that fails gives nothing."""
 		most = budget(consumer, small)
 		if not self.allowed() or most <= 0 or not str(words or "").strip():
 			return []
@@ -166,6 +168,8 @@ class Recall:
 		found = [line for line in found if line.score >= RELATIVE * best]
 		order = mmr.order([line.score for line in found], [line.text for line in found], most)
 		chosen = [found[at] for at in order]
+		if not keep:
+			return chosen
 		debuglog.log("recall", f"Given for {CONSUMER_SAID.get(consumer, consumer)} ({words!r}): "
 			+ "; ".join(f"{line.store} {line.ident!r}" for line in chosen))
 		if given is not None:

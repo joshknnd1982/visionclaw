@@ -55,6 +55,24 @@ MORE = {RESULT: 2, STEP: 2, FOUND: 2}
 # few hundred tokens, which a context of this size has to spare.
 ROOMY = 8192
 
+# The VisionClaw chat (claw/chat.py; docs/PLAN-chatbot.md, 4.3): each part of what the model reads gets a share of the
+# context a question may have here, in percent. These are the plan's first numbers, not measured: measure before changing
+# them (Phase 9 of the plan). The answer's share is its least; the rest goes where it is needed. While no file is attached
+# (Phase 1 attaches none), the shares of the digests and the passages go to the earlier turns (chatShare, unused).
+CHAT_SYSTEM, CHAT_DIGESTS, CHAT_PASSAGES, CHAT_TURNS, CHAT_ANSWER = "system", "digests", "passages", "turns", "answer"
+CHAT_SHARES = {CHAT_SYSTEM: 15, CHAT_DIGESTS: 10, CHAT_PASSAGES: 35, CHAT_TURNS: 25, CHAT_ANSWER: 15}
+
+
+def chatShare(kind, room, unused=()):
+	"""How many tokens of a context of room tokens the chat's part kind may take; the shares of the kinds in unused go to
+	the earlier turns."""
+	room = max(0, int(room or 0))
+	percent = CHAT_SHARES[kind]
+	if kind == CHAT_TURNS:
+		percent += sum(CHAT_SHARES[other] for other in unused if other in CHAT_SHARES and other != CHAT_TURNS)
+	return room * percent // 100
+
+
 # The kinds of model, from the catalog's facts (tierOf).
 TINY, SMALL, EVERYDAY, LARGE = "tiny", "small", "everyday", "large"
 LEAD, CODER = "lead", "code"

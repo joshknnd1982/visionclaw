@@ -23,6 +23,7 @@
 # Nothing here may let an error reach NVDA: a fault ends in the log, and NVDA's own name is used.
 
 import collections
+import contextlib
 import os
 import threading
 import time
@@ -36,6 +37,7 @@ import wx
 
 from . import labels, ocr
 from .claw import accessnotes, audit, naming, prompts, working
+from .claw import speed as speedWords
 from .claw.catalog import VISION
 from .claw.fixmatch import fileOf, hostOf
 from .claw.llm import LLM
@@ -650,15 +652,30 @@ class Namer:
 				working.NAME_SCHEMA, maxTokens=24, image=jpeg)
 			return audit.cleanName(answer.get("name") if isinstance(answer, dict) else answer)
 
+		# How fast the model made the name: for the window of saved names and for "how fast was the last answer"
+		# (claw/speed.py). A name the user asked for (NVDA+Shift+Alt+B), or one made as the user moves.
+		record = speedWords.Record(speedWords.NAME, asked=bool(target.get("asked")))
+		state = speedWords.FAILED_STATE
 		try:
-			modelName = working.named(ask, entry, target["around"], target["neighbours"], target["others"])
-		except Cancelled:
-			return None
-		except Exception:
-			if cancel.is_set():
+			try:
+				# Noting how fast it was never stops a name: a runtime that cannot note is asked as before.
+				noting = getattr(getattr(self.plugin, "runtime", None), "noting", None)
+				with noting(record.speeds) if noting is not None else contextlib.nullcontext():
+					modelName = working.named(ask, entry, target["around"], target["neighbours"], target["others"])
+				state = speedWords.DONE
+			except Cancelled:
+				state = speedWords.STOPPED_STATE
 				return None
-			log.debugWarning("VisionClaw: the model could not name an object", exc_info=True)
-			modelName = ""
+			except Exception:
+				if cancel.is_set():
+					state = speedWords.STOPPED_STATE
+					return None
+				log.debugWarning("VisionClaw: the model could not name an object", exc_info=True)
+				modelName = ""
+		finally:
+			kept = getattr(self.plugin, "speedsKept", None)
+			if kept is not None and record.speeds:
+				kept.keep(record.done(speedWords.STOPPED_STATE if cancel.is_set() else state))
 		if cancel.is_set():
 			return None
 		return naming.decide(modelName, read, target["code"], role)

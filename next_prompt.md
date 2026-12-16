@@ -9,7 +9,23 @@ that file wins; a session that changes where we are updates both.
 There are four prompts, one for each line of work. Josh chooses which session he starts. Brought up to date at
 22:30 the same evening, after Gemma 4 was measured: (C) is now what those measurements leave to do.
 
-## The VisionClaw chat, Phase 1 (newest, 2026-12-15)
+## The VisionClaw chat, Phase 2a (newest, 2026-12-16)
+
+Phase 1 was built on 2026-12-16 and is not run inside NVDA (`docs/WHERE-WE-ARE.md`). Use Claude Opus 5.5, thinking
+effort extra (never max).
+
+```
+Read CLAUDE.md, then docs/WHERE-WE-ARE.md, then docs/PLAN-chatbot.md (sections 1 to 5 and Phase 2a). You must be Claude
+Opus 5.5 at extra effort, and any subagent you start too; if you are not, tell me before you build. Build Phase 2a of the
+chat plan and nothing past it: the readers that turn documents into Markdown and passages with addresses (text, Markdown,
+CSV and code files, .docx, .odt, .pptx, .odp, .xlsx, .xlsm, .ods, .html and .pdf, and .doc, .xls, .ppt and .rtf through
+LibreOffice or Word where one is installed), and the library using them. Before you download pypdf, tell me its file
+name, version, size and source and wait for my yes. Write the tests the plan names, run every test, say what was and was
+not run inside NVDA, and do not install anything in my NVDA without asking. When Phase 2a is done, stop, tell me what
+to do next and print the prompt for Phase 2b.
+```
+
+## The VisionClaw chat, Phase 1 (done on 2026-12-16; kept for the record)
 
 Use Claude Opus 5.5, thinking effort extra (never max).
 

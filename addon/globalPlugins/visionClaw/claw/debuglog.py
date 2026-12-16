@@ -10,6 +10,7 @@
 # The file is kept small: when it is full it is put aside under a number, and only a few old ones are kept.
 # Nothing here may raise: a log that fails must never stop the work it records. No NVDA dependencies.
 
+import contextlib
 import os
 import sys
 import threading
@@ -32,6 +33,27 @@ KEPT = 3
 
 _lock = threading.Lock()
 _state = {"path": None, "level": OFF, "max": MAX_BYTES}
+# Nothing of a chat is written to the log (the owner, 2026-12-15: "logging should be turned off for all chatbot chats,
+# and turned back on once chat is complete for privacy"; docs/PLAN-chatbot.md, 4.7). The user's Log setting is never
+# changed for it: every thread that does the chat's work enters quiet() itself, and while it is inside, nothing that
+# thread writes reaches the log, at any level, errors included. A thread does not take it over from the thread that
+# started it, so a crash cannot leave logging off, and a request made outside the chat meanwhile is logged as before.
+_quiet = threading.local()
+
+
+@contextlib.contextmanager
+def quiet():
+	"""Nothing this thread writes to the log inside the with block is written. Blocks may be nested."""
+	_quiet.depth = getattr(_quiet, "depth", 0) + 1
+	try:
+		yield
+	finally:
+		_quiet.depth = max(0, getattr(_quiet, "depth", 1) - 1)
+
+
+def isQuiet():
+	"""Whether this thread is inside quiet(): then nothing it writes reaches the log."""
+	return getattr(_quiet, "depth", 0) > 0
 
 
 def start(folder, level=DETAILED, maxBytes=MAX_BYTES):
@@ -68,11 +90,11 @@ def path():
 
 
 def on():
-	return _state["path"] is not None and _state["level"] != OFF
+	return _state["path"] is not None and _state["level"] != OFF and not isQuiet()
 
 
 def detailed():
-	return _state["path"] is not None and _state["level"] == DETAILED
+	return _state["path"] is not None and _state["level"] == DETAILED and not isQuiet()
 
 
 def _rotate(path):
@@ -87,6 +109,8 @@ def _rotate(path):
 
 
 def _write(area, text):
+	if isQuiet():
+		return
 	try:
 		# What looks like a secret is not written (claw/scrub.py): [hidden] stands in its place and the entry says
 		# so. Nothing else of the entry is cut.

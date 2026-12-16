@@ -15,8 +15,9 @@ import gui
 import ui
 import wx
 
-from . import checklist
+from . import checklist, speedui
 from .claw import debuglog, naming
+from .claw import speed as speedWords
 
 addonHandler.initTranslation()
 
@@ -47,6 +48,11 @@ class NamesDialog(wx.Dialog):
 		main.Add(self.nameList, proportion=1, flag=wx.ALL | wx.EXPAND, border=10)
 		self.total = wx.StaticText(self, label="")
 		main.Add(self.total, flag=wx.LEFT | wx.RIGHT | wx.BOTTOM, border=10)
+		# How fast the model made the last name, in tokens per second (speedui.py, claw/speed.py): empty until a model
+		# has named an object since NVDA started.
+		kept = getattr(plugin, "speedsKept", None)
+		last = kept.last((speedWords.NAME,)) if kept is not None else None
+		self.speedBox = speedui.SpeedBox(self, main, last[1] if last else None)
 		buttons = wx.BoxSizer(wx.HORIZONTAL)
 		# Translators: Button that changes the selected saved name.
 		self.changeBtn = wx.Button(self, label=_("&Change the selected name..."))

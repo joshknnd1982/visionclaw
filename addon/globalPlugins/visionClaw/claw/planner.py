@@ -25,6 +25,7 @@ from . import learnrules
 from . import lastresort
 from . import engines
 from . import universal
+from . import speed
 from .llm import LLMError, clip, uncut
 from .task import Step
 from .tools import ANSWER
@@ -159,6 +160,14 @@ RECIPES = {
 		"say which version of VisionClaw itself, of NVDA, of one add-on installed in NVDA or of the program in front is "
 		"installed here; only the version that was asked for",
 		("version_info",)),
+	# How fast the model wrote and read for the last answer, in tokens per second (claw/speed.py), said by plain code:
+	# for the answers that have no window with the box of tokens per second (a spoken description, the overlay's icons,
+	# names said as the user moves), and for any other.
+	"answer_speed": (
+		"tell you how fast the last answer was",
+		"say how fast the model wrote and read for the last answer, in tokens per second: of a request, a description, an "
+		"answer about a picture, a name of an object or the chat; only how fast, nothing is changed",
+		("answer_speed",)),
 	"visionclaw_models": (
 		"tell you which AI models VisionClaw uses",
 		"say which AI model or models VisionClaw itself, the assistant, has installed, downloaded or stored and "
@@ -895,6 +904,8 @@ _HINTS = (
 	# Which version of something is installed: the version alone (claw/versions.py). Asked on 2026-11-19 after "tell me
 	# the version of visionclaw I have installed?" set off the pattern for what NVDA has, which reads out every add-on.
 	("version_info", lambda part: versions.wish(part) is not None),
+	# How fast the last answer was, in tokens per second (claw/speed.py): only where the words ask exactly that.
+	("answer_speed", lambda part: speed.wish(part) is not None),
 	# A field of a form that is marked only by a red border: what is stopping the form is found, and the reading
 	# position is put there (pagetools measures the picture where the page tells NVDA nothing).
 	("form_trouble", r"\b(fields?|box(es)?|forms?)\b.{0,60}\b(red (border|outline|box|line|frame)|(outlined|highlighted|marked|circled) in red)\b"
@@ -2005,7 +2016,7 @@ _NEEDS = {
 	"step_through": wizard.wish, "fill_blank": paper.wish, "format_document": docformat.wish,
 	"check_layout": docformat.layoutWish, "human_check": lambda part: humancheck.about(part) or None, "pick_seat": seats.seatWish,
 	"pick_option": lambda part: None if guide.asks(part) else shopping.optionWish(part), "look_picture": images.meant,
-	"about_focus": focus.wish, "version_info": versions.wish,
+	"about_focus": focus.wish, "version_info": versions.wish, "answer_speed": speed.wish,
 	# Scratchpads and VisionClaw's own logs and code: only where plain code finds it in the words. A model never
 	# chooses to read the log or correct VisionClaw's code by itself (the owner, 2026-11-19: "only ... upon user request").
 	"scratchpad": lambda part: True if scratchpad.asks(part) else None,
@@ -2044,7 +2055,7 @@ _NEEDS.update({job: (lambda part, job=job: True if learnrules.jobOf(part) == job
 # their tools asks the user before it changes anything.
 _SURE = ("power", "windows_part", "read_place", "empty_bin", "recycle_bin", "system_volume", "file_task", "pick_date", "work_through",
 	"teach_words", "step_through", "fill_blank", "format_document", "check_layout", "human_check", "pick_seat", "pick_option",
-	"look_picture", "about_focus", "version_info", "scratchpad", "ask_scratchpad", "own_errors", "fix_self", "own_fixes",
+	"look_picture", "about_focus", "version_info", "answer_speed", "scratchpad", "ask_scratchpad", "own_errors", "fix_self", "own_fixes",
 	"nvda_log", "program_access", "fix_program", "go_to_control", "learn_layout") + psabilities.JOBS + tuple(skillchain.JOBS.values()) + tuple(
 	learnrules.JOBS.values()) + lastresort.JOBS + engines.JOBS
 

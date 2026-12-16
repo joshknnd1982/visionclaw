@@ -78,6 +78,20 @@ EXACT = {"dry_multiplier": 0}
 # How much chance is in the answers after the first, when a small model's choice is voted on, and the first seed.
 VOTE_TEMPERATURE = 0.7
 VOTE_SEED = 1000
+# The VisionClaw chat (converse): how long an answer may be at most, and how much chance is in it. A conversation is no
+# form: a little chance keeps a small model from answering every message alike, and little enough that it does not make
+# things up for it. First numbers, not measured yet (docs/PLAN-chatbot.md, Phase 9 measures them).
+CHAT_TOKENS = 1500
+CHAT_TEMPERATURE = 0.3
+
+
+def _shownText(content):
+	"""A message's content as text, for counting its tokens: the text of every part, and a picture as about what it costs."""
+	if isinstance(content, list):
+		return " ".join(
+			str(part.get("text", "")) if isinstance(part, dict) and part.get("type") == "text" else "x" * (_IMAGE_TOKENS * 3)
+			for part in content)
+	return str(content or "")
 
 
 class LLMError(EngineError):
@@ -401,6 +415,10 @@ class LLM:
 		(claw/reading.py): where the question needs more, its answer gets less room, down to half; where it still does
 		not fit, nothing is asked and LLMError says why. The user's words are never cut for it."""
 		need = tokens(system) + tokens(user) + maxTokens + (_IMAGE_TOKENS if image is not None else 0) + 128
+		return self._fit(role, need, maxTokens)
+
+	def _fit(self, role, need, maxTokens):
+		"""_fitted for a question whose need in tokens of context is already counted, its answer's maxTokens included."""
 		ceiling = self.ceiling(role)
 		answer = reading.fit(need, maxTokens, ceiling)
 		if answer is None:
@@ -594,4 +612,39 @@ class LLM:
 			answer, _info = self._ask(
 				role, messages, room, options, context, onText,
 				raw="code" if code else False)
+		return answer
+
+	def converse(self, role, messages, maxTokens=CHAT_TOKENS, reasoning=OFF, onText=None, temperature=CHAT_TEMPERATURE):
+		"""Ask with a whole conversation, for the VisionClaw chat (claw/chat.py): messages is the list of turns in the
+		engine's own form, the system prompt first, then each earlier turn as user and assistant, then the new message.
+		The same room, thinking and repeat handling as text(): the answer gets less room where the conversation needs
+		more, down to half, and nothing is asked where it still does not fit (LLMError says why); a model with its own
+		thinking thinks as the reasoning level and Gemma 4's own setting say; a sentence said twice is left out and a
+		model saying it again and again stopped (engine.RepeatGuard). The model's answer is returned as it wrote it; its
+		thoughts go to the task's thinking (the engine hands them over apart), never into the answer."""
+		messages = [dict(message) for message in messages or ()]
+		if not messages:
+			raise LLMError("There is nothing to ask.")
+		options = {"temperature": temperature}
+		entry = self.runtime.entry(role)
+		mode = GEMMA_FOLLOW
+		try:
+			mode = self.runtime.gemmaThinking()
+		except Exception:
+			pass
+		thinkTokens = ownThinking(entry, reasoning, mode)
+		limit = maxTokens + thinkTokens
+		if thinkTokens:
+			options["chat_template_kwargs"] = {"enable_thinking": True}
+		need = sum(tokens(_shownText(message.get("content"))) + 4 for message in messages) + limit + 128
+		room, context = self._fit(role, need, limit)
+		answer, info = self._ask(
+			role, messages, room, options, context, onText, raw=False,
+			thinking=(reasoning if reasoning in _THINK_TOKENS else (MEDIUM if thinkTokens <= _THINK_TOKENS[MEDIUM] else HIGH))
+			if thinkTokens else OFF)
+		if thinkTokens and not (answer or "").strip():
+			# As in text(): it thought until no tokens were left; asked again without thinking, it answers.
+			options = {"temperature": temperature}
+			room, context = self._fit(role, need - thinkTokens, maxTokens)
+			answer, _info = self._ask(role, messages, room, options, context, onText, raw=False)
 		return answer

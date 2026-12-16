@@ -224,6 +224,7 @@ NOTES = {
 from . import knowledge as _gates  # noqa: E402
 
 NOTES["visionclaw-chains"] = (NVDA, "VisionClaw's notes on chains of steps", _gates.ONLY_FOR["visionclaw-chains"])
+NOTES["visionclaw-chat"] = (NVDA, "VisionClaw's notes on the VisionClaw chat", _gates.ONLY_FOR["visionclaw-chat"])
 # The notes of Phase 8 (docs/skillschain.md, Part 08, section 9), each behind the gate claw/knowledge.py keeps for
 # it: asked only where the question, or the program in front, names its subject.
 from . import knowledge as _knowledge  # noqa: E402

@@ -31,7 +31,19 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Newest: the VisionClaw chat is planned (2026-12-15, at night)
+## Newest: Phase 1 of the VisionClaw chat is built (2026-12-16)
+
+The session "VisionClaw chat, Phase 1" (Claude Opus 5.5 at extra effort) built Phase 1 of `docs/PLAN-chatbot.md` and
+nothing past it: the box "Tokens per second of the last answer" in the description window, the window of saved object
+names and the chat (`speedui.py`), the request "how fast was the last answer", and the VisionClaw chat, NVDA+Alt+Q
+(`chatui.py`, `chattools.py`, `claw/chat.py`, `chatstore.py`, `mdpage.py`). The version in the manifest is 1.26.0; **it
+is not released, no test build was made, and nothing was installed in the owner's NVDA**. Tested with plain Python, the
+real wxPython, a scripted model, and ten turns with the real Qwen4 35B A3B outside NVDA, the only model on his
+computer that day (`docs/STATUS.md`, "VisionClaw chat, Phase 1"). Committed and pushed. **Nothing of it has run inside
+NVDA.** The next phase is 2a, reading documents; its prompt is the first one in `next_prompt.md`. Before that, the
+owner may want to try the chat inside NVDA from a test build, which a session makes only at his word.
+
+## Older: the VisionClaw chat is planned (2026-12-15, at night)
 
 The owner asked for a general chatbot in VisionClaw, like Claude Cowork, and for a plan first; he then begins a new
 session to build it. **The plan is `docs/PLAN-chatbot.md`; nothing of it is built.** Its section 2 holds his decisions,

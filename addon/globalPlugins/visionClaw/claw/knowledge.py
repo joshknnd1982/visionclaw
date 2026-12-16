@@ -46,6 +46,11 @@ ONLY_FOR = {
 	# The notes on words typed in a hurry or heard wrongly (claw/spelling.py, 2026-11-25): only where a question names
 	# typing mistakes, spelling or a word heard wrongly.
 	"visionclaw-typing": re.compile(r"\btypos?\b|\bmis-?typ\w*|\bmis-?spel\w*|\bspelling\b|\bspelled\b|\bspellers?\b|\bspell ?check\w*|\bmis-?heard\b|\bmis-?hear\w*|\bheard (me |it |that |my \w+ )?wrong(ly)?\b|\b(typing|spelling) (mistakes?|errors?)\b|\btyp\w* (too )?(fast|quickly|in a hurry)\b", re.IGNORECASE),
+	# The notes on the VisionClaw chat (docs/PLAN-chatbot.md, 2026-12-16) speak of saving, models, logs and keys: only
+	# where a question names the VisionClaw chat itself, never a chat in another program.
+	"visionclaw-chat": re.compile(
+		r"\bvisionclaw('s)? chat( ?bots?)?\b|\b(your|its) chat ?bots?\b|\bnvda\+alt\+q\b|\bsaved chats?\b"
+		r"|\b(talk|chat)\w* (with|to) (the|a|my|your) (model|ai|local model)\b", re.IGNORECASE),
 	# The notes on chains of steps speak of steps, running and settings: only where a chain is named (2026-11-24).
 	"visionclaw-chains": re.compile(r"\bchains?\b(?!\s+(?:saws?|reactions?|stores?|mail|letters?|link fences?))", re.IGNORECASE)}
 

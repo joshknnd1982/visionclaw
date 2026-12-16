@@ -130,9 +130,30 @@ class ModelRuntime:
 					if self.engines[slot].running and self.engines[slot].modelPath == path and not self._busy[slot]:
 						self.stop(slot)
 
+	@contextlib.contextmanager
+	def chatting(self, entry):
+		"""Use this model for both jobs for what this thread asks inside the with block: the model the user chose in the
+		VisionClaw chat's Model list (docs/PLAN-chatbot.md, 4.6; the owner, 2026-12-15: "visionclaw chatbot must always
+		respect the model used"). Also where the user lets VisionClaw pick, and also an abliterated model. Unlike hardCase
+		nothing is unloaded, before or after: the model stays loaded between the chat's turns, as a model of the settings
+		does. entry None: the models the settings say, as for any request."""
+		if entry is None:
+			yield
+			return
+		before = (getattr(self._local, "over", None), getattr(self._local, "chat", False))
+		self._local.over, self._local.chat = entry, True
+		try:
+			yield
+		finally:
+			self._local.over, self._local.chat = before
+
+	def inChat(self):
+		"""Whether this thread uses the model the user chose in the chat (chatting)."""
+		return bool(getattr(self._local, "chat", False)) and getattr(self._local, "over", None) is not None
+
 	def inHardCase(self):
 		"""Whether this thread is in a hard case: then the model for hard cases does every job."""
-		return getattr(self._local, "over", None) is not None
+		return getattr(self._local, "over", None) is not None and not getattr(self._local, "chat", False)
 
 	def hasModel(self, role):
 		return self.entry(role) is not None

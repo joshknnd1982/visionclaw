@@ -1,0 +1,679 @@
+# Copyright (C) 2026 Josh Kennedy
+# This file is licensed under the GNU General Public License, version 2 or later.
+# See LICENSE for the full terms.
+
+# VisionClaw - the VisionClaw chat window (NVDA+Alt+Q) and the window of saved chats (docs/PLAN-chatbot.md, 4.9 and
+# Phase 1). One window only, not modal; NVDA+Alt+Q again brings it to the front. Everything is worked from the keyboard:
+# Enter sends, Shift+Enter makes a new line, Escape stops an answer and closes the window when none is being written,
+# and the keys of the window are ones every keyboard has. The answer is spoken while it is written and shown in the
+# Conversation box, which can be read line by line; the focus is never taken away. Attaching files comes with Phase 2b
+# of the plan. Nothing of a chat is written to VisionClaw's log: what the window does with the chat's words is done
+# inside debuglog.quiet() (the plan, 4.7). The turns themselves are chattools.py's.
+
+import functools
+import os
+
+import addonHandler
+import wx
+
+from . import chattools, speedui
+from .claw import chat as chatModule
+from .claw import debuglog, mdpage, policy
+from .claw import speed as speedWords
+
+addonHandler.initTranslation()
+
+# Said once while NVDA runs, where NVDA's own log is set to record speech.
+_told = {"speechLogged": False}
+
+
+def _quietly(method):
+	"""A handler of the window that works with the chat's words: nothing it does is written to VisionClaw's log."""
+	@functools.wraps(method)
+	def run(*args, **kwargs):
+		with debuglog.quiet():
+			return method(*args, **kwargs)
+	return run
+
+
+def helpText():
+	# Translators: Shown in the Conversation box of the VisionClaw chat before anything was said.
+	return _(
+		"Nothing said yet. Type a message in the Message box and press Enter to send it; Shift+Enter makes a new line. "
+		"You can talk about anything. The answer is spoken while it is written and shown here.\n"
+		"Escape stops an answer, and closes the window when none is being written.\n"
+		"Keys: Control+N new chat, Control+S save, Control+L saved chats, Control+B the last answer as a page, "
+		"Control+R say the last answer again, Alt+Up and Alt+Down the previous and next message, Control+Shift+C copy the "
+		"last answer.\n"
+		"Nothing of a chat is written to VisionClaw's log. When you close the window, you are asked whether to save the "
+		"chat.")
+
+
+def attachLater():
+	# Translators: Said when Control+O is pressed in the VisionClaw chat, before attaching files is built.
+	return _("Attaching files is not part of this version of the chat yet. You can paste text into the Message box.")
+
+
+def speechLoggedText():
+	# Translators: Said once when the VisionClaw chat opens while NVDA's own log is set to record speech.
+	return _(
+		"NVDA's own logging level is set to record speech, so NVDA writes what it speaks of this chat into NVDA's log. "
+		"VisionClaw writes nothing of the chat into its own log, and does not change NVDA's level: it is in NVDA's "
+		"settings, Privacy and Security, Logging level.")
+
+
+def speechLogged():
+	"""Whether NVDA's own log records what is spoken: its level is input/output or debug (logHandler.Logger.IO, read in
+	NVDA 2026.3.1's source/logHandler.py)."""
+	try:
+		from logHandler import log
+		return bool(log.isEnabledFor(log.IO))
+	except Exception:
+		return False
+
+
+def showPage(html, title):
+	"""A page in NVDA's browse mode (ui.browseableMessage), with a Close button where this NVDA has one; NVDA 2024.1's
+	takes only the message, the title and isHtml."""
+	import ui
+	try:
+		ui.browseableMessage(html, title, isHtml=True, closeButton=True)
+	except TypeError:
+		ui.browseableMessage(html, title, isHtml=True)
+
+
+def _message(text):
+	import ui
+	ui.message(text)
+
+
+def _askSave(parent):
+	"""Yes, No or Cancel: whether to save the chat before it is left."""
+	import gui
+	# Translators: The question when the VisionClaw chat is closed, or a new or another chat is opened, with something
+	# unsaved.
+	answer = gui.messageBox(_("Save this chat?"), _("VisionClaw chat"), wx.YES_NO | wx.CANCEL | wx.ICON_QUESTION, parent)
+	return "yes" if answer == wx.YES else "no" if answer == wx.NO else "cancel"
+
+
+class ChatDialog(wx.Dialog):
+	"""The VisionClaw chat. session: chattools.Session. voice: asking by voice (voiceui.Voice), or None. names: names of
+	where the user is, for the speech model. onModel(modelId): the Model list was changed. onClosed(): the window is gone.
+	The rest are stand-ins in the tests: message(text) says something, askSave(parent) gives "yes", "no" or "cancel",
+	openPage(html, title), copy(text), recycle(path)."""
+
+	def __init__(self, parent, session, voice=None, names=(), reasoning=policy.AUTO, onModel=None, onClosed=None,
+			message=None, askSave=None, openPage=None, copy=None, recycle=None):
+		# Translators: Title of the VisionClaw chat window.
+		super().__init__(parent, title=_("VisionClaw chat"), style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
+		self.session = session
+		self._voice, self._names = voice, tuple(names or ())
+		self._onModel, self._onClosed = onModel, onClosed
+		self._say = message or _message
+		self._askSave = askSave or _askSave
+		self._openPage = openPage or showPage
+		self._copy = copy or _copyToClip
+		self._recycle = recycle
+		self._at = None
+		self._closing = False
+		self._savedDialog = None
+		main = wx.BoxSizer(wx.VERTICAL)
+		# Translators: Label of the read-only box that shows the conversation in the VisionClaw chat.
+		main.Add(wx.StaticText(self, label=_("&Conversation:")), flag=wx.LEFT | wx.RIGHT | wx.TOP, border=10)
+		self.conversation = wx.TextCtrl(self, value=helpText(), size=(620, 260), style=wx.TE_MULTILINE | wx.TE_READONLY)
+		main.Add(self.conversation, proportion=1, flag=wx.ALL | wx.EXPAND, border=10)
+		# Translators: Label of the box where the user types a message in the VisionClaw chat.
+		main.Add(wx.StaticText(self, label=_("&Message (Enter sends, Shift+Enter makes a new line):")),
+			flag=wx.LEFT | wx.RIGHT, border=10)
+		self.message = wx.TextCtrl(self, size=(620, 80), style=wx.TE_MULTILINE)
+		main.Add(self.message, flag=wx.ALL | wx.EXPAND, border=10)
+		row = wx.BoxSizer(wx.HORIZONTAL)
+		# Translators: Label of the list of models in the VisionClaw chat: the model that answers this chat.
+		row.Add(wx.StaticText(self, label=_("M&odel:")), flag=wx.ALIGN_CENTER_VERTICAL)
+		self.choices = chattools.modelChoices(session.plugin.models, getattr(session.plugin, "runtime", None))
+		self.model = wx.Choice(self, choices=[label for _ident, label in self.choices])
+		ids = [ident for ident, _label in self.choices]
+		self.model.SetSelection(ids.index(session.conversation.model) if session.conversation.model in ids else 0)
+		if session.conversation.model not in ids:
+			session.setModel(chattools.SETTINGS)
+		row.Add(self.model, proportion=1, flag=wx.LEFT, border=8)
+		# Translators: Label of the choice of how much the model thinks, in the VisionClaw chat.
+		row.Add(wx.StaticText(self, label=_("&Reasoning:")), flag=wx.ALIGN_CENTER_VERTICAL | wx.LEFT, border=16)
+		from .clawui import reasoningLabels
+		self.reasoning = wx.Choice(self, choices=reasoningLabels())
+		self.reasoning.SetSelection(policy.REASONING_CHOICES.index(reasoning) if reasoning in policy.REASONING_CHOICES else 0)
+		row.Add(self.reasoning, flag=wx.LEFT, border=8)
+		main.Add(row, flag=wx.LEFT | wx.RIGHT | wx.BOTTOM | wx.EXPAND, border=10)
+		# How fast the model wrote and read for the last answer (speedui.py): filled in once it is complete.
+		self.speedBox = speedui.SpeedBox(self, main, session.record, size=(620, 100))
+		buttons = wx.BoxSizer(wx.HORIZONTAL)
+		self.sendBtn = wx.Button(self, label=_("&Send"))
+		self.voiceBtn = None
+		if voice is not None:
+			# Translators: Button of the VisionClaw chat that listens to a message the user speaks.
+			self._speakLabel = _("Speak (&V)")
+			self.voiceBtn = wx.Button(self, label=self._speakLabel)
+		# Translators: Buttons of the VisionClaw chat.
+		self.stopBtn = wx.Button(self, label=_("Sto&p"))
+		self.newBtn = wx.Button(self, label=_("&New chat"))
+		self.savedBtn = wx.Button(self, label=_("Save&d chats"))
+		self.saveBtn = wx.Button(self, label=_("S&ave"))
+		self.pageBtn = wx.Button(self, label=_("Read answer as a pa&ge"))
+		self.closeBtn = wx.Button(self, wx.ID_CLOSE, label=_("C&lose"))
+		for button in (self.sendBtn, self.voiceBtn, self.stopBtn, self.newBtn, self.savedBtn, self.saveBtn, self.pageBtn,
+				self.closeBtn):
+			if button is not None:
+				buttons.Add(button, flag=wx.RIGHT, border=6)
+		main.Add(buttons, flag=wx.ALL, border=10)
+		self.SetSizerAndFit(main)
+		self.CentreOnScreen()
+		self.sendBtn.Bind(wx.EVT_BUTTON, lambda e: self.send())
+		if self.voiceBtn is not None:
+			self.voiceBtn.Bind(wx.EVT_BUTTON, lambda e: self.speak())
+		self.stopBtn.Bind(wx.EVT_BUTTON, lambda e: self.stop())
+		self.newBtn.Bind(wx.EVT_BUTTON, lambda e: self.newChat())
+		self.savedBtn.Bind(wx.EVT_BUTTON, lambda e: self.showSaved())
+		self.saveBtn.Bind(wx.EVT_BUTTON, lambda e: self.save())
+		self.pageBtn.Bind(wx.EVT_BUTTON, lambda e: self.readAsPage())
+		self.closeBtn.Bind(wx.EVT_BUTTON, lambda e: self.close())
+		self.model.Bind(wx.EVT_CHOICE, lambda e: self._modelChanged())
+		self.Bind(wx.EVT_CLOSE, self._onClose)
+		self.Bind(wx.EVT_CHAR_HOOK, self._onKey)
+		if not session.conversation.empty():
+			self._show()
+		self.message.SetFocus()
+
+	# --- Keys ---
+
+	def _onKey(self, event):
+		key = event.GetKeyCode()
+		control, shift, alt = event.ControlDown(), event.ShiftDown(), event.AltDown()
+		plain = not (control or shift or alt)
+		if key == wx.WXK_ESCAPE and plain:
+			if not self.stop(quiet=True):
+				self.close()
+			return
+		if key in (wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER) and plain and self.FindFocus() is self.message:
+			self.send()
+			return
+		if control and not shift and not alt:
+			action = {
+				ord("O"): lambda: self._say(attachLater()), ord("N"): self.newChat, ord("S"): self.save,
+				ord("L"): self.showSaved, ord("B"): self.readAsPage, ord("R"): self.sayLast}.get(key)
+			if action is not None:
+				action()
+				return
+		if control and shift and not alt and key == ord("C"):
+			self.copyLast()
+			return
+		if alt and not control and not shift and key in (wx.WXK_UP, wx.WXK_DOWN) and not isinstance(self.FindFocus(), wx.Choice):
+			# Not in a list: there Alt+Down opens it.
+			self.move(-1 if key == wx.WXK_UP else 1)
+			return
+		event.Skip()
+
+	# --- Sending, and the answer coming ---
+
+	@_quietly
+	def send(self):
+		text = self.message.GetValue().strip()
+		if not text:
+			return
+		kind, detail = chatModule.wish(text)
+		if kind != chatModule.TALK:
+			self.message.Clear()
+			self._command(kind, detail)
+			return
+		reasoning = policy.REASONING_CHOICES[max(0, self.reasoning.GetSelection())]
+		refused = self.session.send(text, reasoning, self._piece, self._done)
+		if refused:
+			self._say(refused)
+			return
+		self.message.Clear()
+		self._at = None
+		self.speedBox.watch(self.session.record)
+		self._show()
+
+	def _piece(self, delta):
+		"""Worker thread: a piece of the answer, as the model wrote it, added to the Conversation box."""
+		wx.CallAfter(self._append, delta)
+
+	def _append(self, delta):
+		"""What the model has written so far is added to the end of the box; the reading position stays where it is. What
+		is shown is compared with the conversation, so that a piece is never shown twice or lost."""
+		if not self or self._closing:
+			return
+		with debuglog.quiet():
+			full = chatModule.conversationText(self.session.conversation)
+			now = self.conversation.GetValue()
+			if not full.startswith(now):
+				self._show()
+				return
+			if len(full) > len(now):
+				at = self.conversation.GetInsertionPoint()
+				self.conversation.AppendText(full[len(now):])
+				self.conversation.SetInsertionPoint(at)
+
+	def _done(self, turn):
+		"""Worker thread: the answer is complete, stopped or failed."""
+		wx.CallAfter(self._answered, turn)
+
+	def _answered(self, turn):
+		if not self or self._closing:
+			return
+		with debuglog.quiet():
+			self._show()
+			self.speedBox.check()
+			if turn.state == chatModule.DONE and not self.IsActive():
+				# Translators: Said when the VisionClaw chat answered while the user was in another window.
+				self._say(_("VisionClaw answered in the chat. NVDA+Alt+Q goes back to it."))
+
+	def _show(self):
+		"""The whole conversation in the box, with the reading position kept where it was."""
+		at = self.conversation.GetInsertionPoint()
+		text = chatModule.conversationText(self.session.conversation) or helpText()
+		self.conversation.SetValue(text)
+		self.conversation.SetInsertionPoint(min(at, self.conversation.GetLastPosition()))
+
+	def stop(self, quiet=False):
+		"""Stop the answer being written. Returns whether one was."""
+		if self.session.stop():
+			# Translators: Said when the user stops an answer in the VisionClaw chat.
+			self._say(_("Stopping."))
+			return True
+		if not quiet:
+			# Translators: Said when Stop is pressed in the VisionClaw chat and no answer is being written.
+			self._say(_("No answer is being written."))
+		return False
+
+	# --- Commands in words, and the buttons ---
+
+	def _command(self, kind, detail):
+		if kind == chatModule.NEW_CHAT:
+			self.newChat()
+		elif kind == chatModule.SAVE:
+			self.save()
+		elif kind == chatModule.READ_LAST:
+			self.sayLast()
+		elif kind == chatModule.STOP:
+			self.stop()
+		elif kind == chatModule.SAVED_LIST:
+			self.showSaved()
+		elif kind == chatModule.OPEN_SAVED:
+			self.openNamed(detail)
+		elif kind == chatModule.SPEED:
+			self._say(speedWords.lastText(getattr(self.session.plugin, "speedsKept", None)))
+
+	def _mayLeave(self):
+		"""Whether the chat may be left: nothing unsaved, or the user said yes or no to saving it. Cancel stays."""
+		conversation = self.session.conversation
+		if conversation.empty() or conversation.saved:
+			return True
+		answer = self._askSave(self)
+		if answer == "cancel":
+			return False
+		if answer == "yes":
+			return self.save()
+		return True
+
+	@_quietly
+	def newChat(self):
+		if self.session.busy():
+			self.session.stop()
+		if not self._mayLeave():
+			return
+		self.session.newChat()
+		self._at = None
+		self.conversation.SetValue(helpText())
+		self.message.SetFocus()
+		# Translators: Said when a new chat is begun in the VisionClaw chat.
+		self._say(_("New chat."))
+
+	@_quietly
+	def save(self):
+		"""Save the chat at the user's word. Returns whether it was saved."""
+		conversation = self.session.conversation
+		if conversation.empty():
+			# Translators: Said when Save is pressed in the VisionClaw chat with nothing said yet.
+			self._say(_("There is nothing to save yet."))
+			return False
+		try:
+			path = self.session.save()
+		except (OSError, ValueError) as e:
+			# Translators: Said when a chat could not be saved. {error} is the reason.
+			self._say(_("The chat could not be saved: {error}").format(error=e))
+			return False
+		# Translators: Said when the VisionClaw chat was saved. {title} is its title, {name} its file's name.
+		self._say(_("Saved as {title}, in the file {name} of VisionClaw's chats folder.").format(
+			title=conversation.title, name=os.path.basename(path)))
+		return True
+
+	def _lastTurn(self):
+		turn = self.session.conversation.lastAnswer()
+		if turn is None:
+			# Translators: Said when the last answer is asked for in the VisionClaw chat and there is none yet.
+			self._say(_("There is no answer yet."))
+		return turn
+
+	@_quietly
+	def sayLast(self):
+		turn = self._lastTurn()
+		if turn is not None:
+			self._say(chatModule.spokenText(turn.shown()))
+
+	@_quietly
+	def readAsPage(self):
+		turn = self._lastTurn()
+		if turn is not None:
+			# Translators: Title of the page that shows the VisionClaw chat's last answer in browse mode.
+			self._openPage(mdpage.page(turn.shown()), _("VisionClaw chat: the last answer"))
+
+	@_quietly
+	def copyLast(self):
+		turn = self._lastTurn()
+		if turn is not None:
+			self._copy(turn.shown())
+
+	@_quietly
+	def move(self, step):
+		"""Alt+Up and Alt+Down: the previous or next message, said."""
+		turns = [turn for turn in self.session.conversation.turns if turn.shown().strip()]
+		if not turns:
+			# Translators: Said when Alt+Up or Alt+Down is pressed in the VisionClaw chat before anything was said.
+			self._say(_("Nothing said yet."))
+			return
+		if self._at is None:
+			self._at = len(turns) if step < 0 else -1
+		self._at = max(0, min(len(turns) - 1, self._at + step))
+		self._say(chatModule.said(turns[self._at]))
+
+	def _modelChanged(self):
+		ident = self.choices[max(0, self.model.GetSelection())][0]
+		self.session.setModel(ident)
+		if self._onModel is not None:
+			self._onModel(ident)
+
+	# --- Saved chats ---
+
+	def showSaved(self, only=None):
+		if self._savedDialog:
+			self._savedDialog.Raise()
+			return
+		self._savedDialog = SavedChatsDialog(
+			self, self.session.store, self.openSaved, message=self._say, recycle=self._recycle, only=only,
+			onClosed=lambda: setattr(self, "_savedDialog", None), onRenamed=self._renamed, onDeleted=self._deleted)
+		self._savedDialog.Show()
+
+	def _same(self, path):
+		mine = self.session.conversation.path
+		return bool(mine and path) and os.path.normcase(os.path.abspath(mine)) == os.path.normcase(os.path.abspath(path))
+
+	def _renamed(self, old, new, title):
+		"""The chat open here was renamed in the window of saved chats: it is saved under its new name from now on."""
+		if self._same(old):
+			self.session.conversation.path = new
+			self.session.conversation.title = title
+
+	def _deleted(self, path):
+		"""The chat open here was deleted: it is no longer saved, and closing asks again."""
+		if self._same(path):
+			self.session.conversation.path = None
+			self.session.conversation.saved = self.session.conversation.empty()
+
+	@_quietly
+	def openSaved(self, path):
+		"""Open a saved chat in this window, after the question about the chat in it. Returns whether it was opened."""
+		if self.session.busy():
+			self.session.stop()
+		if not self._mayLeave():
+			return False
+		try:
+			conversation = self.session.open(path)
+		except OSError as e:
+			# Translators: Said when a saved chat could not be opened. {error} is the reason.
+			self._say(_("The chat could not be opened: {error}").format(error=e))
+			return False
+		self._at = None
+		self._show()
+		self.message.SetFocus()
+		# Translators: Said when a saved chat was opened in the VisionClaw chat. {title} is its title, {count} how many
+		# messages it holds.
+		self._say(_("Opened the chat {title}, {count} messages. You can go on with it.").format(
+			title=conversation.title, count=len(conversation.turns)))
+		return True
+
+	@_quietly
+	def openNamed(self, words):
+		"""A saved chat named in words ("open my chat about the garden"): opened where one fits best, else the saved chats
+		are shown."""
+		found = self.session.store.find(words)
+		if len(found) == 1:
+			self.openSaved(found[0].path)
+			return
+		if not found:
+			# Translators: Said when no saved chat fits the words. {words} are the user's words.
+			self._say(_("No saved chat is about {words}.").format(words=words))
+			return
+		# Translators: Said when several saved chats fit the words. {titles} are their titles.
+		self._say(_("These saved chats fit: {titles}. Choose one in the window of saved chats.").format(
+			titles="; ".join(item.title for item in found)))
+		self.showSaved(only=[item.path for item in found])
+
+	# --- Asking by voice ---
+
+	def speak(self):
+		"""The Speak button and NVDA+Alt+V in the chat: what is heard is put into the Message box and read out; only Enter
+		sends it."""
+		voice = self._voice
+		if voice is None:
+			return
+		if voice.downloading():
+			voice.stopDownload()
+			return
+		if voice.listening():
+			voice.stop()
+			return
+		if not voice.ready():
+			voice.offer(self, then=lambda: self.speak() if self else None)
+			return
+		if self.voiceBtn is not None and not self.voiceBtn.HasFocus():
+			# Translators: The Speak button of the VisionClaw chat while it listens.
+			self.voiceBtn.SetLabel(_("Stop listening (&V)"))
+		voice.start(self._voiceState, self._voiceDone, self._names, quiet=True)
+
+	def _voiceState(self, state):
+		if self and self.voiceBtn is not None and state == "thinking":
+			# Translators: The Speak button of the VisionClaw chat while the spoken words are worked out.
+			self.voiceBtn.SetLabel(_("Working out what you said"))
+
+	def _voiceDone(self, text, problem):
+		if not self:
+			return
+		if self.voiceBtn is not None:
+			self.voiceBtn.SetLabel(self._speakLabel)
+		if text:
+			before = self.message.GetValue().strip()
+			self.message.SetValue(f"{before} {text}" if before else text)
+			self.message.SetInsertionPointEnd()
+			self.message.SetFocus()
+			from .claw import voice as voiceWords
+			self._say(voiceWords.saidText(text))
+		elif problem:
+			self._say(problem)
+
+	# --- Closing ---
+
+	def _onClose(self, event):
+		if not self.close() and event.CanVeto():
+			event.Veto()
+
+	@_quietly
+	def close(self):
+		"""Close the window, after the question about saving. Returns whether it closed."""
+		if self._closing:
+			return True
+		if self.session.busy():
+			self.session.stop()
+		if not self._mayLeave():
+			return False
+		self._closing = True
+		self.speedBox.stop()
+		if self._voice is not None:
+			try:
+				self._voice.stop()
+			except Exception:
+				pass
+		if self._savedDialog:
+			self._savedDialog.Destroy()
+		if self._onClosed is not None:
+			self._onClosed()
+		self.Destroy()
+		return True
+
+
+def _copyToClip(text):
+	import api
+	api.copyToClip(text, notify=True)
+
+
+class SavedChatsDialog(wx.Dialog):
+	"""The saved chats: open one, rename it, delete it (asked first; to the Recycle Bin where Windows can). store:
+	chatstore.Store. onOpen(path) opens one in the chat and returns whether it did. only: the paths to show, or None for
+	every saved chat."""
+
+	def __init__(self, parent, store, onOpen, message=None, recycle=None, only=None, onClosed=None, ask=None, askText=None,
+			onRenamed=None, onDeleted=None):
+		# Translators: Title of the window of saved chats of the VisionClaw chat.
+		super().__init__(parent, title=_("VisionClaw: saved chats"))
+		self.store = store
+		self._onOpen = onOpen
+		self._say = message or _message
+		self._recycle = recycle
+		self._only = set(only) if only else None
+		self._onClosed = onClosed
+		self._onRenamed, self._onDeleted = onRenamed, onDeleted
+		self._ask = ask or _yesNo
+		self._askText = askText or _textEntry
+		self.items = []
+		main = wx.BoxSizer(wx.VERTICAL)
+		# Translators: Label of the list of saved chats.
+		main.Add(wx.StaticText(self, label=_("&Saved chats, the newest first:")), flag=wx.LEFT | wx.RIGHT | wx.TOP, border=10)
+		self.list = wx.ListBox(self, size=(560, 220))
+		main.Add(self.list, proportion=1, flag=wx.ALL | wx.EXPAND, border=10)
+		buttons = wx.BoxSizer(wx.HORIZONTAL)
+		# Translators: Buttons of the window of saved chats.
+		self.openBtn = wx.Button(self, label=_("&Open"))
+		self.renameBtn = wx.Button(self, label=_("&Rename..."))
+		self.deleteBtn = wx.Button(self, label=_("&Delete..."))
+		closeBtn = wx.Button(self, wx.ID_CLOSE, label=_("C&lose"))
+		for button in (self.openBtn, self.renameBtn, self.deleteBtn, closeBtn):
+			buttons.Add(button, flag=wx.RIGHT, border=8)
+		main.Add(buttons, flag=wx.ALL, border=10)
+		self.SetSizerAndFit(main)
+		self.SetEscapeId(wx.ID_CLOSE)
+		self.CentreOnScreen()
+		self.openBtn.Bind(wx.EVT_BUTTON, lambda e: self.open())
+		self.list.Bind(wx.EVT_LISTBOX_DCLICK, lambda e: self.open())
+		self.renameBtn.Bind(wx.EVT_BUTTON, lambda e: self.rename())
+		self.deleteBtn.Bind(wx.EVT_BUTTON, lambda e: self.delete())
+		closeBtn.Bind(wx.EVT_BUTTON, lambda e: self.close())
+		self.Bind(wx.EVT_CLOSE, lambda e: self.close())
+		self.Bind(wx.EVT_CHAR_HOOK, self._onKey)
+		self.refresh()
+		self.list.SetFocus()
+
+	def _onKey(self, event):
+		if event.GetKeyCode() in (wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER) and self.FindFocus() is self.list:
+			self.open()
+			return
+		if event.GetKeyCode() == wx.WXK_DELETE and self.FindFocus() is self.list:
+			self.delete()
+			return
+		event.Skip()
+
+	def refresh(self, select=0):
+		with debuglog.quiet():
+			self.items = [item for item in self.store.list() if self._only is None or item.path in self._only]
+		self.list.Set([item.label() for item in self.items] or [_("No chat has been saved yet.")])
+		self.list.SetSelection(min(select, len(self.items) - 1) if self.items else 0)
+		for button in (self.openBtn, self.renameBtn, self.deleteBtn):
+			button.Enable(bool(self.items))
+
+	def _chosen(self):
+		at = self.list.GetSelection()
+		return self.items[at] if self.items and 0 <= at < len(self.items) else None
+
+	@_quietly
+	def open(self):
+		item = self._chosen()
+		if item is not None and self._onOpen(item.path):
+			self.close()
+
+	@_quietly
+	def rename(self):
+		item = self._chosen()
+		if item is None:
+			return
+		# Translators: The question for a saved chat's new title.
+		title = self._askText(self, _("A new title for the chat:"), item.title)
+		if not title or title == item.title:
+			return
+		try:
+			target = self.store.rename(item.path, title)
+		except (OSError, ValueError) as e:
+			# Translators: Said when a saved chat could not be renamed. {error} is the reason.
+			self._say(_("The chat could not be renamed: {error}").format(error=e))
+			return
+		if self._onRenamed is not None:
+			self._onRenamed(item.path, target, title)
+		if self._only is not None:
+			self._only = None
+		self.refresh()
+		# Translators: Said when a saved chat was renamed. {title} is its new title.
+		self._say(_("Renamed to {title}.").format(title=title))
+
+	@_quietly
+	def delete(self):
+		item = self._chosen()
+		if item is None:
+			return
+		# Translators: The question before a saved chat is deleted. {title} is its title.
+		question = _("Delete the saved chat {title}? It goes to the Recycle Bin, from where it can be brought back.").format(
+			title=item.title)
+		if not self._ask(self, question, _("Delete a saved chat")):
+			return
+		try:
+			if self._recycle is not None:
+				self._recycle(item.path)
+			else:
+				from . import computertools
+				computertools.recycle(item.path)
+		except OSError as e:
+			# Translators: Said when a saved chat could not be deleted. {error} is the reason.
+			self._say(_("The chat could not be deleted: {error}").format(error=e))
+			return
+		if self._onDeleted is not None:
+			self._onDeleted(item.path)
+		at = self.list.GetSelection()
+		self.refresh(select=at)
+		# Translators: Said when a saved chat was moved to the Recycle Bin.
+		self._say(_("Deleted. It is in the Recycle Bin."))
+
+	def close(self):
+		if self._onClosed is not None:
+			self._onClosed()
+			self._onClosed = None
+		self.Destroy()
+
+
+def _yesNo(parent, question, title):
+	import gui
+	return gui.messageBox(question, title, wx.YES_NO | wx.NO_DEFAULT | wx.ICON_QUESTION, parent) == wx.YES
+
+
+def _textEntry(parent, question, value):
+	dialog = wx.TextEntryDialog(parent, question, _("VisionClaw chat"), value)
+	try:
+		return dialog.GetValue().strip() if dialog.ShowModal() == wx.ID_OK else ""
+	finally:
+		dialog.Destroy()

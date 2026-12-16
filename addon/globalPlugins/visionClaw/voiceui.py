@@ -139,10 +139,11 @@ class Voice:
 		"""Stop listening. What was said so far is still turned into text."""
 		self._stop.set()
 
-	def start(self, onState, onDone, names=()):
+	def start(self, onState, onDone, names=(), quiet=False):
 		"""Listen for one spoken request. onState(state) and onDone(text, problem) are called on the main thread.
 		While the microphone is open nothing is spoken: a high beep says that listening has begun, a lower one
-		that it is over and the words are being worked out."""
+		that it is over and the words are being worked out. quiet: a message for the VisionClaw chat, of which nothing
+		is written to VisionClaw's log or NVDA's (docs/PLAN-chatbot.md, 4.7)."""
 		if self.listening():
 			return
 		self._stop.clear()
@@ -166,12 +167,21 @@ class Voice:
 						_("The speech model is turning your words into text."))
 			wx.CallAfter(onState, now)
 
+		def listen():
+			try:
+				return voiceinput.listen(self.ears, self._stop, state, names)
+			except Exception as e:
+				if not quiet:
+					log.error("VisionClaw: listening failed", exc_info=True)
+				return "", f"Listening did not work: {type(e).__name__}: {e}"
+
 		def run():
 			try:
-				text, problem = voiceinput.listen(self.ears, self._stop, state, names)
-			except Exception as e:
-				log.error("VisionClaw: listening failed", exc_info=True)
-				text, problem = "", f"Listening did not work: {type(e).__name__}: {e}"
+				if quiet:
+					with debuglog.quiet():
+						text, problem = listen()
+				else:
+					text, problem = listen()
 			finally:
 				if board is not None:
 					board.end(working["job"])

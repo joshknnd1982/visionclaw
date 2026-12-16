@@ -57,7 +57,9 @@ TEXT_ENDINGS = (".md", ".txt")
 # tools the user had downloaded, and the corrections of VisionClaw's own code. Markdown or text is allowed in these only.
 STORE_FOLDERS = {
 	"memories", "scratchpads", "notes", "access", "learned", "skills", "chains", "library", "guides", "training", "help",
-	"layouts", "powershell", "native", "tools", "ownfixes"}
+	"layouts", "powershell", "native", "tools", "ownfixes",
+	# Saved chats, kept only where the user said yes (docs/PLAN-chatbot.md, D1).
+	"chats"}
 
 
 def strays(root):

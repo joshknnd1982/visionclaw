@@ -55,6 +55,7 @@ HELP = {
 	"nvda_info": "which speech synthesizer am i using",
 	"visionclaw_models": "what model is installed",
 	"version_info": "which version of visionclaw do i have",
+	"answer_speed": "how fast was the last answer",
 	"scratchpad": "start a scratchpad for setting up my game",
 	"ask_scratchpad": "what did you write on the scratchpad about the vocals",
 	"own_errors": "what errors are in your log",

@@ -97,8 +97,11 @@ class Stage:
 class Job:
 	"""One thing VisionClaw is busy with. Made by Board.begin."""
 
-	def __init__(self, board, doing, activity="", cancel=None, doneText=""):
+	def __init__(self, board, doing, activity="", cancel=None, doneText="", private=False):
 		self._board = board
+		# A job of the VisionClaw chat: what is said about it is not written to VisionClaw's log
+		# (docs/PLAN-chatbot.md, 4.7).
+		self.private = private
 		# What it is doing, to follow "Still": "describing the screen".
 		self.doing = doing
 		# What it is doing right now, a sentence, or a function that gives one when it is asked for.
@@ -184,9 +187,10 @@ class Board:
 
 	# --- Jobs ---
 
-	def begin(self, doing, activity="", cancel=None, doneText=""):
-		"""A job begins. Returns it; end it with end(job), also when it failed or was stopped."""
-		job = Job(self, doing, activity, cancel, doneText)
+	def begin(self, doing, activity="", cancel=None, doneText="", private=False):
+		"""A job begins. Returns it; end it with end(job), also when it failed or was stopped. private: a job of the
+		chat, of which nothing is written to the log."""
+		job = Job(self, doing, activity, cancel, doneText, private)
 		with self._lock:
 			self._jobs.append(job)
 			start = self._speak is not None and self._thread is None and not self._closed.is_set()
@@ -294,8 +298,13 @@ class Board:
 			job.heard = now
 		return texts
 
+	def private(self):
+		"""Whether a job of the chat is running: then no status update is written to the log, of any job."""
+		return any(job.private for job in self.running())
+
 	def _say(self, text):
-		debuglog.log("status", text)
+		if not self.private():
+			debuglog.log("status", text)
 		try:
 			self._speak(text)
 		except Exception as e:

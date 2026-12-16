@@ -36,9 +36,11 @@ from speech import extensions as speechExtensions
 
 from . import autodescribe, clawui, controlkeys, curtain, dialogs, explorer, followup, hardware, helpers, imaging, labels, localmedia, mousetools, nvdatools, ocr, sounds, updater, viewers, winzapp
 from . import asktools, memorytools, nametools, ownvoice, padtools, scratchtools, touchinput, voiceui
+from . import chattools, chatui
 from . import engineupdate
 from .claw import busy, catalog, direct, drivers, guides, learn, offers, planning, policy, portable, prompts, training, understand, worksheet
 from .claw import fitcheck, modelpick, naming, scratchpad, sentences, verify, windowlearn
+from .claw import speed as speedWords
 from .claw.changes import ChangeLog
 from .claw import debuglog
 from .claw import task as clawTask
@@ -127,6 +129,8 @@ NAME_TWICE_MS = 550
 QUESTION_GONE_SECONDS = 2.0
 # How far back NVDA+Alt+P says again what VisionClaw said by itself, with nothing running.
 TOLD_AGAIN_SECONDS = 600
+# How long after the VisionClaw chat opens the one sentence about NVDA's own log is said, so that NVDA has said the window.
+CHAT_NOTICE_MS = 1200
 QUESTION_LOOK_SECONDS = 0.05
 
 
@@ -188,6 +192,9 @@ confspec = {
 	# Gemma 4's own thinking (claw/llm.py, GEMMA_THINKING): as the reasoning setting says, never, or before every written
 	# answer, short or long. The owner, 2026-12-12: "let the user choose thinking modes from a combo box".
 	"gemmaThinking": 'option("follow", "off", "short", "long", default="follow")',
+	# The model of the VisionClaw chat (docs/PLAN-chatbot.md, 4.6): "" for the one the settings say, else a model's id.
+	# The chat's own Model list sets it; the model chosen there answers, also where VisionClaw picks the models.
+	"chatModel": 'string(default="")',
 	"oneAtATime": 'option("auto", "always", "never", default="auto")',
 	# The model for hard cases (claw/hardcase.py): "" any on the disk, "none" never, or a catalog id; and whether the user
 	# is asked before it is used. Both are chosen in the models window.
@@ -309,6 +316,7 @@ confspec = {
 	"promptQuick": 'string(default="")',
 	"promptDetailed": 'string(default="")',
 	"promptBrief": 'string(default="")',
+	"promptChatting": 'string(default="")',
 	"progressBeeps": "boolean(default=True)",
 	"useOcr": "boolean(default=True)",
 	"iconLabeler": "boolean(default=False)",
@@ -380,6 +388,7 @@ PROMPT_KEYS = {
 	"nativeHelp": "promptNativeHelp", "nativeCode": "promptNativeCode",
 	"chainHelp": "promptChainHelp", "abilityHelp": "promptAbilityHelp", "learnedHelp": "promptLearnedHelp",
 	"quick": "promptQuick", "detailed": "promptDetailed", "brief": "promptBrief",
+	"chatting": "promptChatting",
 }
 
 
@@ -662,6 +671,9 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		# Where a model starts on no choice, the engine in use is named, and an older one here is offered (S5).
 		self.runtime.olderEngine = self.engines.olderName
 		self._engine = _VisionEngine(self.runtime)
+		# How fast the model answered, for the boxes "Tokens per second of the last answer" and for "how fast was the last
+		# answer": the last answer of each kind, in memory only (claw/speed.py).
+		self.speedsKept = speedWords.Kept()
 		# What VisionClaw is busy with for the user, and a status update when it has been quiet too long: a large
 		# model, or one that thinks a lot first, can take minutes (claw/busy.py). NVDA+Alt+P asks it at any time.
 		self.board = busy.Board(_speak, lambda: busy.seconds(conf()["statusUpdates"]))
@@ -769,6 +781,9 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		self.voice = voiceui.Voice(self, self.engineDir, DATA_DIR, lambda: conf()["speechModel"])
 		self.clawTask = None
 		self._askDialog = None
+		# The VisionClaw chat (chatui.py, chattools.py): its window, and the conversation, which stays while NVDA runs.
+		self._chatDialog = None
+		self.chatSession = None
 		# The corrections of VisionClaw's own code the user said yes to, put in place again (diagnosetools.py). Before the
 		# tools are made, so that a corrected function is the one they use.
 		from . import diagnosetools
@@ -1110,6 +1125,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		config.post_configReset.unregister(applyPrompts)
 		if self.clawTask is not None:
 			self.clawTask.stop()
+		if self.chatSession is not None:
+			self.chatSession.stop()
 		if getattr(self, "_debugTask", None) is not None:
 			self._debugTask.stop()
 		self.controller.stop()
@@ -1335,6 +1352,9 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			# Translators: A label of a part of the instructions the user can rewrite, in "How VisionClaw answers": what the
 			# model for hard cases is told when it writes a native helper's lines.
 			("nativeCode", _("The lines of a native helper, written by the model for hard cases")),
+			# Translators: A label of a part of the instructions the user can rewrite, in "How VisionClaw answers": what the
+			# model is told in the VisionClaw chat (NVDA+Alt+Q).
+			("chatting", _("The VisionClaw chat")),
 		]
 		values = {part: prompts.part(part) if prompts.isCustom(part) else "" for part in prompts.PARTS}
 		values["own"] = c["ownInstructions"]
@@ -1701,6 +1721,11 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			# Translators: Reported when a request is made while another is still being worked on.
 			ui.message(_("VisionClaw is still working on the last request. Press NVDA+Alt+X to stop it."))
 			return
+		if self.chatSession is not None and self.chatSession.busy():
+			# One thing at a time: the chat and a request use the same models (docs/PLAN-chatbot.md, 4.9).
+			# Translators: Reported when a request is made while the VisionClaw chat is still answering.
+			ui.message(_("The VisionClaw chat is still answering. Stop it with NVDA+Alt+X, or wait until it is done."))
+			return
 		conf()["reasoning"] = reasoning
 		for role in (VISION, CODER):
 			if not self.runtime.hasModel(role):
@@ -1729,6 +1754,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			log.error("VisionClaw: the task failed", exc_info=True)
 		finally:
 			self.board.end(task.statusJob)
+			# How fast the models answered for it, for "how fast was the last answer" (claw/speed.py).
+			self.speedsKept.keep(task, speedWords.REQUEST)
 			if self._speakingCancel is getattr(task, "quiet", None):
 				self._speakingCancel = None
 			self._lastRequest = time.monotonic()
@@ -1825,7 +1852,56 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		gesture="kb:NVDA+alt+v",
 	)
 	def script_askByVoice(self, gesture):
+		# In the VisionClaw chat, a spoken message goes into the chat's own Message box.
+		chat = self._chatDialog
+		if chat and chat.IsActive():
+			chat.speak()
+			return
 		self._openAsk(listenNow=True)
+
+	@script(
+		# Translators: Description of a command in the Input Gestures dialog.
+		description=_(
+			"Opens the VisionClaw chat, to talk about anything with the model you choose. Nothing of a chat is written "
+			"to VisionClaw's log."),
+		gesture="kb:NVDA+alt+q",
+	)
+	def script_chat(self, gesture):
+		# A window is never opened from inside NVDA's handling of a key press.
+		wx.CallAfter(self.showChat)
+
+	def chatSessionNow(self):
+		"""The chat's conversation, made the first time it is needed; it stays while NVDA runs."""
+		if self.chatSession is None:
+			self.chatSession = chattools.Session(
+				self, _speak, lambda cancel, onFirst: SentenceSpeaker(cancel, onFirst=onFirst, whole=_whole()), wx.CallAfter,
+				model=conf()["chatModel"])
+		return self.chatSession
+
+	def showChat(self):
+		"""The VisionClaw chat window: one only; opened again, it comes to the front."""
+		if self._chatDialog:
+			self._chatDialog.Raise()
+			self._chatDialog.message.SetFocus()
+			return
+		session = self.chatSessionNow()
+
+		def modelChosen(ident):
+			conf()["chatModel"] = ident
+
+		def closed():
+			self._chatDialog = None
+
+		with debuglog.quiet():
+			names = voiceui.namesHere(self)
+		self._chatDialog = chatui.ChatDialog(
+			gui.mainFrame, session, voice=self.voice, names=names, reasoning=conf()["reasoning"], onModel=modelChosen,
+			onClosed=closed)
+		dialogs.show(self._chatDialog)
+		if chatui.speechLogged() and not chatui._told["speechLogged"]:
+			chatui._told["speechLogged"] = True
+			# After NVDA has said the window, so that the one does not cut the other off.
+			wx.CallLater(CHAT_NOTICE_MS, ui.message, chatui.speechLoggedText())
 
 	@script(
 		# Translators: Description of a command in the Input Gestures dialog. It has no key until the user gives it one.
@@ -2103,8 +2179,13 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		speaker = None if detailed or mode == ICON else SentenceSpeaker(
 			cancel, prefix=_("Image: ") if mode == AUTO else "", onFirst=started, whole=_whole())
 		conversation = {"start": None, "history": []}
+		# How fast the model wrote it: in the description window's box of tokens per second, and for "how fast was the
+		# last answer" (claw/speed.py). A description the user asked for, or one VisionClaw made by itself.
+		record = speedWords.Record(
+			speedWords.ICON if mode == ICON else speedWords.AUTOMATIC if mode == AUTO else speedWords.DESCRIPTION)
 		window = dialogs.StreamingResult(
 			onOpened=started, onAsk=lambda question, dialog: self._askFollowUp(conversation, question, dialog),
+			record=record,
 		) if detailed else None
 
 		def onText(delta):
@@ -2119,12 +2200,15 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		if mode == AUTO:
 			# An automatic description is given up as soon as the user goes on reading, even before it is spoken.
 			self._speakingCancel = cancel
+		state = speedWords.FAILED_STATE
 		try:
 			jpeg = prepareImage(image, size)
 			for attempt in range(2):
 				try:
 					self._ensureEngine()
-					text = self._engine.describe(jpeg, prompt, maxTokens, onText, cancel, system=system)
+					with self.runtime.noting(record.speeds):
+						text = self._engine.describe(jpeg, prompt, maxTokens, onText, cancel, system=system)
+					state = speedWords.STOPPED_STATE if text is None or cancel.is_set() else speedWords.DONE
 					break
 				except EngineError:
 					# The GPU can fail mid-request (e.g. driver reset). Retry once on the processor.
@@ -2145,6 +2229,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			stopBeeps.set()
 			if self._speakingCancel is cancel:
 				self._speakingCancel = None
+			self.speedsKept.keep(record.done(speedWords.STOPPED_STATE if cancel.is_set() else state))
 		if text is None or cancel.is_set():
 			return
 		if cacheKey and text:
@@ -2225,6 +2310,12 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 
 	def _answerNow(self, conversation, question, dialog, cancel, messages, speaker, onText):
 		answer = None
+		# How fast the model wrote this answer: the window's box of tokens per second shows it once it is complete.
+		record = speedWords.Record(speedWords.PICTURE_ANSWER)
+		watch = getattr(dialog, "watchSpeed", None)
+		if watch is not None:
+			wx.CallAfter(watch, record)
+		state = speedWords.FAILED_STATE
 		debuglog.log("describe", f"Question about the picture: {question!r}")
 		# A question that asks how something is done is given what NVDA's own help on this computer says about
 		# it, found by plain code (followup.known). This only helps: a fault here never ends the answer.
@@ -2239,10 +2330,12 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		try:
 			with self._inUse():
 				self._ensureEngine()
-				answer = self._engine.chat(
-					messages + [{"role": "user", "content": question + found + followup.ANSWER + _languageInstruction()}],
-					followup.MAX_TOKENS, onText, cancel,
-				)
+				with self.runtime.noting(record.speeds):
+					answer = self._engine.chat(
+						messages + [{"role": "user", "content": question + found + followup.ANSWER + _languageInstruction()}],
+						followup.MAX_TOKENS, onText, cancel,
+					)
+				state = speedWords.STOPPED_STATE if answer is None else speedWords.DONE
 		except EngineError as e:
 			log.error("VisionClaw: follow-up question failed", exc_info=True)
 			if not cancel.is_set():
@@ -2251,6 +2344,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		finally:
 			if self._speakingCancel is cancel:
 				self._speakingCancel = None
+			self.speedsKept.keep(record.done(speedWords.STOPPED_STATE if cancel.is_set() else state))
 		debuglog.log("describe", f"Answer about the picture: {answer!r}")
 		if not answer:
 			answer = None
@@ -2314,7 +2408,16 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 
 	def _backgroundDescribe(self, image, prompt, maxTokens, size, cancel, system=None):
 		self._ensureEngine()
-		return self._engine.describe(prepareImage(image, size), prompt, maxTokens, cancel=cancel, system=system)
+		# How fast the model named the icons, for "how fast was the last answer" (claw/speed.py).
+		record = speedWords.Record(speedWords.ICON)
+		state = speedWords.FAILED_STATE
+		try:
+			with self.runtime.noting(record.speeds):
+				answer = self._engine.describe(prepareImage(image, size), prompt, maxTokens, cancel=cancel, system=system)
+			state = speedWords.STOPPED_STATE if answer is None else speedWords.DONE
+			return answer
+		finally:
+			self.speedsKept.keep(record.done(speedWords.STOPPED_STATE if cancel.is_set() else state))
 
 	def nameIcons(self, app, icons, onNamed):
 		"""Name icons for the overlay in the background, up to 16 at a time from one picture.
