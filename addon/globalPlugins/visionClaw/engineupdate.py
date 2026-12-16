@@ -373,7 +373,8 @@ class Keeper:
 			passed = False
 			try:
 				try:
-					engine.ensure(model, mmproj, backend.engineArgs(choice, bool(mmproj), split), TEST_CONTEXT)
+					engine.ensure(model, mmproj, backend.engineArgs(choice, bool(mmproj), split), TEST_CONTEXT,
+						env=backend.engineEnv(choice, split))
 				except EngineError as e:
 					raise TestFailed(f"it did not start {name} on {backend.describe(choice)}: {e}")
 				seconds = time.monotonic() - started

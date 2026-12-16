@@ -29,9 +29,11 @@ class FakeEngine:
 		self.device = None
 		self.starts = []
 		self.args = []
+		self.envs = []
 
-	def ensure(self, modelPath, mmprojPath, backendArgs, context=4096):
+	def ensure(self, modelPath, mmprojPath, backendArgs, context=4096, env=None):
 		self.stop()
+		self.envs.append(dict(env or {}))
 		device = backendArgs[backendArgs.index("--device") + 1]
 		self.starts.append(device)
 		self.args.append(list(backendArgs))
@@ -205,6 +207,9 @@ with rt.hardCase(HARD):
 	rt.ensure(CODER)
 	assert world.where()[VISION] == "Vulkan0" and rt.engines[VISION].modelPath == "hard.gguf"
 	assert rt.engines[VISION].args[-1][:2] == ["-ngl", "auto"]
+	# Shared with the processor, a short question is worked on the processor, a long one with the card's help
+	# (backend.SPLIT_ON_CHIP, measured on 2026-12-15); the engine is told in its environment.
+	assert rt.engines[VISION].envs[-1] == {"GGML_OP_OFFLOAD_MIN_BATCH": "2048"}, rt.engines[VISION].envs
 	# Another thread, such as a description asked for meanwhile, still has the everyday model.
 	other = threading.Thread(target=lambda: elsewhere.update(entry=rt.entry(VISION), hard=rt.inHardCase()))
 	other.start()
@@ -213,6 +218,7 @@ assert elsewhere == {"entry": NINE, "hard": False}
 assert world.where() == {VISION: None, CODER: None} and rt.entry(CODER) is NINE and not rt.inHardCase()
 rt.ensure(VISION)
 assert rt.engines[VISION].modelPath != "hard.gguf" and rt.engines[VISION].args[-1][:2] == ["-ngl", "99"]
+assert rt.engines[VISION].envs[-1] == {}  # whole on the card: nothing set
 # An error inside the hard case still ends it.
 try:
 	with rt.hardCase(HARD):
@@ -229,6 +235,7 @@ world.broken = {"Vulkan0"}
 with world.runtime.hardCase(HARD):
 	world.runtime.ensure(CODER)
 	assert world.where()[VISION] == "none"
+	assert world.runtime.engines[VISION].envs[-1] == {}  # the processor alone: nothing set
 assert [backend.key(b) for b in world.runtime.chain()] == ["dedicated:Vulkan0", "cpu"]
 
 # 13. The engine's program is not there (an old engine is deleted once a newer one works, engineupdate.py, so this is
@@ -287,4 +294,41 @@ assert said == "could not start on none", said
 # The engine and the model the user chose are left as they are: nothing was switched.
 assert world.runtime.engineName == "" and world.runtime.engines[VISION].starts == ["Vulkan0", "Vulkan0", "Vulkan1", "Vulkan1", "none"], (
 	world.runtime.engines[VISION].starts)
+
+# 15. The real engine hands what is set for it (backend.engineEnv) to the program it starts, besides everything it
+#     inherits; with nothing set it inherits as before; and another setting is another start.
+import os  # noqa: E402
+from visionClaw import engine as engmod  # noqa: E402
+
+
+class _Proc:
+	_handle = 0
+
+	def poll(self):
+		return None
+
+	def kill(self):
+		pass
+
+	def wait(self, timeout=None):
+		return 0
+
+
+handed = []
+realPopen = engmod.subprocess.Popen
+engmod.subprocess.Popen = lambda args, **kw: handed.append(kw.get("env")) or _Proc()
+try:
+	eng = engmod.Engine("C:\\nowhere")
+	eng._job = None
+	eng._waitHealthy = lambda timeout: None
+	eng._warmUp = lambda hasProjector: None
+	eng.ensure("m.gguf", None, ["-ngl", "auto"], 4096, env={"GGML_OP_OFFLOAD_MIN_BATCH": "2048"})
+	assert handed[-1]["GGML_OP_OFFLOAD_MIN_BATCH"] == "2048" and handed[-1].get("PATH") == os.environ.get("PATH"), handed
+	eng.ensure("m.gguf", None, ["-ngl", "auto"], 4096, env={"GGML_OP_OFFLOAD_MIN_BATCH": "2048"})
+	assert len(handed) == 1, "the same start is not made again"
+	eng.ensure("m.gguf", None, ["-ngl", "auto"], 4096)
+	assert len(handed) == 2 and handed[-1] is None, handed
+	eng.stop()
+finally:
+	engmod.subprocess.Popen = realPopen
 print("OK")

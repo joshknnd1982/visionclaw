@@ -139,7 +139,7 @@ class FakeEngine:
 	def __init__(self, folder, logPath=None, extraArgs=()):
 		self.folder, self.extra, self.logPath = folder, list(extraArgs), logPath
 
-	def ensure(self, model, mmproj, args, context):
+	def ensure(self, model, mmproj, args, context, env=None):
 		# As the real engine does (engine.py, Engine._start): what it says of itself goes to the log file it was given.
 		if self.logPath:
 			with open(self.logPath, "w", encoding="utf-8") as f:

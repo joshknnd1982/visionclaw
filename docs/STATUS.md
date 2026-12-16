@@ -8724,3 +8724,60 @@ whole of `tests/run_all.py`. **Run once against Hugging Face's real lists**, fro
 to each of his ten models found before (Qwen3 0.6B, 1.7B, 4B, 8B, 30B A3B, Qwen3 4B Instruct 2507, Qwen3-VL 2B, 4B and 8B
 Instruct, Qwen2.5-VL 7B Instruct), 140 entries kept, none lost, and a second look read none of them again. **Not tested**:
 nothing downloaded or run, the window not opened inside NVDA, his own `offered.json` not changed (he presses the button).
+
+## Abliterated models in Unsloth's dynamic quants (1.24.2, 2026-12-15)
+
+At the owner's word (`docs/PLAN-unsloth.md`, section 6): Qwen4 35B A3B abliterated by gbuzhf (UD-Q4_K_XL) and by Qwara
+(Q4_K_M, UD-Q3_K_XL), and groxaxo's six dynamic quants of Gemma 4 31B abliterated beside its Q4_K_M and Q6_K; "Look for
+newer models" reads gbuzhf's, Qwara's and groxaxo's lists of abliterated models under Apache 2.0 (8 lists in all). Facts read
+on Hugging Face's API with `python tools/read_unsloth_quants.py` (89 quants of 15 models as before, 9 quants of 3
+abliterations), every offered file's head read with a range request. **Tested**: `tests/test_unsloth.py` (the data, the
+entries, the labels, `checkEntry`'s refusals, a stand-in Hugging Face with a new groxaxo Gemma model found and others refused),
+`tests/test_parts.py`, `tests/test_moremodels.py`, the whole of `tests/run_all.py`; the three real lists read once from plain
+Python: only the three built-in models are read, and a look skips them. **Not tested**: nothing downloaded or run, nothing
+measured, the models window not opened inside NVDA. The engine is still llama.cpp b13030, at the owner's "Keep
+13030" (`tools/update_engine.py --check`); the shipped guide was fetched again (96 sections, only its date changed).
+
+## The engine for models shared between the card and the processor (1.24.2, 2026-12-15)
+
+At the owner's word, the same day: "optomize llamacpp for the ud-quant models" (after PolyStrata and Strata were left out:
+CLAUDE.md, the engine rule). Only Qwen4 35B A3B UD-Q4_K_XL is on his disk, with llama.cpp b13344, which his VisionClaw
+downloaded that day; it runs shared between his RTX 5060 Laptop (8 GB) and the processor (Ryzen 7 260, 31 GB). Read: b13344's
+help, its Vulkan library's environment variable `GGML_OP_OFFLOAD_MIN_BATCH` in llama.cpp's `ggml-vulkan.cpp` at b13030 and
+b13344 (the fewest pieces of a batch whose work on the processor's layers is done on the chip; default 32), the model's own
+head (`qwen4exp`: three of every four layers recurrent).
+
+- **Captured**: the 57 questions VisionClaw put to the model for the answer set (`tests/eval/answers.json`; 35 to 879 pieces,
+  one of 5,553), then replayed against the engine started as VisionClaw starts it, plus one option at a time:
+
+  | Options | Whole | Reading | Writing |
+  |---|---|---|---|
+  | VisionClaw's own | 278.9 s | 218.6 s | 19.7 a second |
+  | `GGML_OP_OFFLOAD_MIN_BATCH=1024` | 145.8 s | 88.6 s | 20.7 |
+  | `--no-op-offload` | 155.5 s | 94.4 s | 20.1 |
+  | `-cms 0` | 271.7 s | 211.7 s | 19.9 |
+  | `--fit-target 512` | 257.9 s | 198.8 s | 20.4 |
+
+  Every set took the same 11,625 pieces from the cache: the checkpoints changed nothing. The copy to the chip cost about
+  2.7 s for every question however short; once there, the chip read a piece no faster than the processor.
+- **Where the chip pays**: questions of 345 to 4,242 pieces, each with a beginning of its own, twice: the processor was
+  faster up to 1,725 pieces (1.4 s against 3.8 s for 345; 4.5 against 5.0 for 1,725), the chip from 2,362 (5.4 against
+  5.9; 9.4 against 10.0 for 4,242). So `backend.SPLIT_ON_CHIP` is 2048.
+- **The sets**, with the variable at 2048 through VisionClaw's own code and without it (the wrapper took `engineEnv` away),
+  Qwen4 for both jobs: answers 31 and 31 of 32, answers-held 28 and 29 of 30, answers-held2 29 and 29 of 30, answers-held3
+  9 and 8 of 14, requests2 84 and 84 of 88, requests3 61 and 61 of 65, requests5 61 and 61 of 64, requests6 57 and 58 of
+  60: 360 with it and 361 without, of 383; 1,269 s and 2,040 s. Request by request: better with it, "how does buying and
+  selling work in space trader"; worse, "I'm used to jaws, what does insert f7 do over here" (to nvda_question) and "I can't
+  hear capital letters, make nvda beep for them" (asked the user first); "open nvda settings" was wrong both ways, but
+  without the variable the user was asked first and with it a wrong job was chosen; "how big is my braille display, how many
+  cells" chose its job better with it. Two runs with the variable gave the same scores. Only the reading of a question
+  changes; the words are written on the processor either way, so this is the order of the sums, as for the batches of
+  4096 (5 better and 3 worse, 2026-12-09).
+- **A first run was void**: the evaluation scripts import VisionClaw's code from the working folder, and the change was put
+  in while the runs went on, so the "without" runs that started afterwards had the variable too. They were run again with
+  `engineEnv` taken away in the wrapper.
+- **Not given**: `-cms 0`, `--fit-target 512` (7 percent faster but less room for Windows and NVDA on the card),
+  `--load-mode none` (not tried: Qwen4's per-layer table of 11.5 GB would be kept in memory), MTP (as measured on
+  2026-12-09). **Not measured**: another computer, a desktop's faster link to its card, a card under 8 GB, Gemma or any other
+  model shared with the processor, and anything inside NVDA. Tests: `tests/test_processor.py` (`engineEnv`),
+  `tests/test_runtime.py` (handed on for a shared model only; the real engine passes it to the program it starts).

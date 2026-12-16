@@ -10,6 +10,9 @@ Every file is read at the revision the catalog already pins for that repository,
 its folder and its vision projector, and with its size and SHA-256, which the download checks. Nothing is written from
 memory: a quant is written only where the API names every one of its files with a size and a SHA-256.
 
+It also reads the abliterations other publishers made into Unsloth's dynamic quants, each publisher with the owner's yes
+(ABLITERATED_REPOS, docs/PLAN-unsloth.md, section 6), at the revision read on the day they were added.
+
     python tools/read_unsloth_quants.py            read and write claw/unsloth.py
     python tools/read_unsloth_quants.py --check    read and say what would change; write nothing
 """
@@ -51,6 +54,25 @@ REPOS = (
 	("gemma-4-26b-a4b", "unsloth/gemma-4-26B-A4B-it-GGUF", "c099eb48e663fd284577b04978a94ffccb261841"),
 	("gemma-4-31b", "unsloth/gemma-4-31B-it-GGUF", "c1ac76e99d5513b141e8adde7288b85c3f9c32ec"),
 )
+# Abliterations other publishers made into Unsloth's dynamic quants (the owner, 2026-12-15: "You must also offer these
+# abliterated ud-quant dynamic models, visionclaw should also look for abliterated ud-quant dynamic quant gemma models and
+# offer those too", naming the first two): (the catalog's folder, the repository, the revision read on 2026-12-15).
+# gbuzhf: Unsloth's UD-Q4_K_XL of Qwen4 35B A3B with OpenUncensored's refusal edit in 78 tensors, the rest Unsloth's bytes.
+# Qwara: Unsloth's UD quants of Qwen4 35B A3B with OrcaRouter's refusal edit transplanted, the rest Unsloth's bytes.
+# groxaxo: huihui-ai's abliteration v2 of Gemma 4 31B, quantized in Unsloth's dynamic quants with Unsloth's imatrix; the
+# same model as mradermacher's conversion that VisionClaw offers, so its quants join that folder and its projector.
+ABLITERATED_REPOS = (
+	("qwen4-35b-a3b-abliterated-gbuzhf", "gbuzhf/Qwen4-35B-A3B-UD-Q4_K_XL-abliterated-GGUF",
+		"25b28d1db1dee872579b159b2768abfe34def778"),
+	("qwen4-35b-a3b-abliterated-qwara", "Qwara/Qwen4-35B-A3B-Unsloth-abliterated-GGUF",
+		"987ba302abee8db97868336d394f06eb517776a1"),
+	("gemma-4-31b-abliterated", "groxaxo/Huihui-gemma-4-31B-it-abliterated-v2-GGUF",
+		"fec18d4a0082e9b086c686551f3108af07608c2f"),
+)
+# The quants read of them: Q4_K_M (a file named Q4_K_M or UD-Q4_K_M, as the Q4_K_M VisionClaw offers of Qwen4 is Unsloth's
+# UD-Q4_K_M) and the ladder. Others (UD-IQ1_S, UD-IQ3_S, UD-IQ3_XXS, UD-IQ4_XS) are left out, as of Unsloth's own.
+ABLITERATED_QUANTS = ("Q4_K_M",) + LADDER
+_F16 = re.compile(r"(^|[-_.])f16([-.]|$)")
 # Models whose last part holds only the per-layer table the engine reads from the disk as it needs it (claw/catalog.py, the
 # comment above _QWEN4_35B; Unsloth's page on Qwen4: "We made the last file of GGUFs the engram").
 ON_DEMAND_LAST = ("qwen4-35b-a3b",)
@@ -90,6 +112,66 @@ def _quant(files, quant):
 	return [(quant, p.rpartition("/")[2], *files[p]) for p in parts]
 
 
+def _named(name, quant):
+	"""Whether a file's name says it is in this quant, as a part of the name of its own (claw/catalog.py, _namesQuant)."""
+	return re.search(rf"(^|[-_.]){re.escape(quant)}([-.]|$)", name.upper()) is not None
+
+
+def _abliteratedQuant(files, quant):
+	"""The files of one quant of an abliteration at the top of its repository, as [(folder, name, size, sha256)]: one file,
+	or every part of one, in order, each named as abliterated ("ablit"); a plain Q4_K_M before a UD-Q4_K_M; None where
+	neither is there whole."""
+	named = [p for p in files if "/" not in p and "ablit" in p.lower() and "mmproj" not in p.lower() and _named(p, quant)]
+	groups = {}
+	for p in named:
+		part = _PART.match(p)
+		groups.setdefault((part.group("head"), part.group("of")) if part else (p, None), []).append(p)
+	choices = []
+	for (head, of), paths in groups.items():
+		paths.sort()
+		if of is None:
+			if len(paths) == 1:
+				choices.append(("UD-" in head.upper(), paths))
+			continue
+		numbers = [int(_PART.match(p).group("at")) for p in paths]
+		if numbers == list(range(1, len(paths) + 1)) and int(of) == len(paths):
+			choices.append(("UD-" in head.upper(), paths))
+	if not choices:
+		return None
+	paths = min(choices)[1]
+	return [("", p, *files[p]) for p in paths]
+
+
+def readAbliterated():
+	"""The abliterations of ABLITERATED_REPOS: {folder: (repo, rev, projector (name, size, sha256) or None, {quant: files})}."""
+	data, notes = {}, []
+	for key, repo, rev in ABLITERATED_REPOS:
+		info = _get(API.format(repo=repo, rev=rev))
+		licence = (info.get("cardData") or {}).get("license")
+		if info.get("sha") != rev or licence not in ("apache-2.0", ["apache-2.0"]):
+			notes.append(f"{repo}: left out, revision {info.get('sha')} or licence {licence} is not as pinned")
+			continue
+		files, quants = _files(info), {}
+		for quant in ABLITERATED_QUANTS:
+			found = _abliteratedQuant(files, quant)
+			if found is None:
+				continue
+			if any(size > MAX_FILE for _f, _n, size, _s in found):
+				notes.append(f"{repo}: {quant} left out, a file is larger than 40 GiB")
+				continue
+			onDemand = key.startswith(ON_DEMAND_LAST)
+			quants[quant] = [(folder, name, size, sha, onDemand and at == len(found) - 1 and len(found) > 1)
+				for at, (folder, name, size, sha) in enumerate(found)]
+		projectors = sorted(p for p in files if "/" not in p and "mmproj" in p.lower() and _F16.search(p.lower()))
+		projector = (projectors[0], *files[projectors[0]]) if projectors else None
+		if not quants:
+			notes.append(f"{repo}: no quant VisionClaw offers")
+			continue
+		notes.append(f"{repo}: {', '.join(quants)}; projector {projector[0] if projector else 'none'}")
+		data[key] = (repo, rev, projector, quants)
+	return data, notes
+
+
 def read():
 	data, notes = {}, []
 	for key, repo, rev in REPOS:
@@ -113,7 +195,7 @@ def read():
 	return data, notes
 
 
-def render(data, day):
+def render(data, day, abliterated=None):
 	lines = [
 		"# Copyright (C) 2026 Josh Kennedy",
 		"# This file is licensed under the GNU General Public License, version 2 or later.",
@@ -141,15 +223,33 @@ def render(data, day):
 			lines.append("\t\t],")
 		lines.append("\t}),")
 	lines.append("}")
+	lines += [
+		"# Abliterations other publishers made into Unsloth's dynamic quants, each publisher with the owner's yes of 2026-12-15",
+		"# (docs/PLAN-unsloth.md, section 6): {the catalog's folder: (repository, revision, vision projector as (name, size,",
+		"#   SHA-256) or None, {quant: [files as above]})}. A folder of a built-in abliterated model adds its quants to it.",
+		"ABLITERATED = {",
+	]
+	for key, (repo, rev, projector, quants) in (abliterated or {}).items():
+		lines.append(f'\t"{key}": ("{repo}", "{rev}", {projector!r}, {{')
+		for quant, files in quants.items():
+			lines.append(f'\t\t"{quant}": [')
+			for folder, name, size, sha, onDemand in files:
+				lines.append(f'\t\t\t("{folder}", "{name}", {size}, "{sha}", {onDemand}),')
+			lines.append("\t\t],")
+		lines.append("\t}),")
+	lines.append("}")
 	return "\n".join(lines) + "\n"
 
 
 def main():
 	data, notes = read()
-	text = render(data, datetime.date.today().isoformat())
+	abliterated, more = readAbliterated()
+	notes += more
+	text = render(data, datetime.date.today().isoformat(), abliterated)
 	for note in notes:
 		print(note)
 	print(f"{sum(len(q) for _r, _v, q in data.values())} quants of {len(data)} models read.")
+	print(f"{sum(len(q) for _r, _v, _p, q in abliterated.values())} quants of {len(abliterated)} abliterations read.")
 	if "--check" in sys.argv:
 		return
 	with open(TARGET, "w", encoding="utf-8", newline="\n") as f:

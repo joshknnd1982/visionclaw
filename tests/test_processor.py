@@ -75,6 +75,12 @@ check(split[6:10] == ["-b", "4096", "-ub", "4096"], split)
 alone = backend.engineArgs(cpuOnly, True, cpu=mixed)
 check(alone[:5] == ["-ngl", "0", "--device", "none", "--no-mmproj-offload"] and "-t" in alone, alone)
 check("-b" not in alone and "-ub" not in alone, alone)
+# Shared with the processor, a batch of fewer than SPLIT_ON_CHIP pieces is worked on the processor (measured on
+# 2026-12-15); whole on the card and on the processor alone nothing is set in the engine's environment.
+check(backend.engineEnv(card, True) == {"GGML_OP_OFFLOAD_MIN_BATCH": "2048"}, backend.engineEnv(card, True))
+check(backend.engineEnv(card, False) == {} and backend.engineEnv(cpuOnly, True) == {} and backend.engineEnv(None, True) == {},
+	"nothing set where nothing is shared")
+check(backend.SPLIT_ON_CHIP <= backend.SPLIT_BATCH, "a batch can be as large as the fewest pieces the chip helps with")
 # Every option given is one the engine must know.
 for args in (split, alone, backend.threadArgs(plain, backend.PROCESSOR)):
 	check(all(a in engines.FLAGS for a in args if a.startswith("-")), args)

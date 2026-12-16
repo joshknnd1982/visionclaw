@@ -56,8 +56,9 @@ assert [e["id"] for e in catalog.models(catalog.CATALOG) if e["role"] == VISION]
 	"qwen3.5-0.8b", "qwen3.5-0.8b-abliterated", "qwen3.5-2b", "qwen3.5-2b-abliterated", "qwen3.5-4b",
 	"qwen3.5-4b-abliterated", "qwen3.5-9b", "qwen3.5-9b-abliterated", "qwen3-vl-30b-a3b", "qwen3-vl-30b-a3b-abliterated",
 	"qwen3.5-35b-a3b", "qwen3.5-35b-a3b-abliterated", "qwen3.6-35b-a3b", "qwen3.6-35b-a3b-abliterated",
-	# Qwen4 35B A3B (2026-12-06), which has no abliterated twin yet.
-	"qwen4-35b-a3b",
+	# Qwen4 35B A3B (2026-12-06), which has no abliterated twin of huihui-ai's yet; then the abliterations gbuzhf and Qwara
+	# made into Unsloth's dynamic quants (2026-12-15), gbuzhf's in UD-Q4_K_XL only.
+	"qwen4-35b-a3b", "qwen4-35b-a3b-abliterated-gbuzhf-udq4kxl", "qwen4-35b-a3b-abliterated-qwara",
 	# Gemma 4 by Google (the owner, 2026-12-04), after the Qwen models; tests/test_moremodels.py checks them in full.
 	"gemma-4-e2b", "gemma-4-e2b-abliterated", "gemma-4-e4b", "gemma-4-e4b-abliterated",
 	# Gemma 4 12B and 31B (the owner, 2026-12-12), in their order of size.
@@ -187,10 +188,11 @@ assert catalog.QUANTS == ("UD-Q2_K_XL", "UD-Q3_K_XL", "Q4_K_M", "UD-Q4_K_XL", "U
 fours = [e for e in catalog.CATALOG if catalog.quantOf(e) == catalog.Q4]
 # 34 Q4_K_M entries of Qwen models (two of Qwen4 35B A3B since 2026-12-06) and 20 of Gemma 4 (the owner, 2026-12-04; 8
 # of them of the 12B and 31B since 2026-12-12), each with its Q6_K.
-# Unsloth's dynamic quants add 148 entries (2026-12-15).
-assert len(fours) == 54 and len(catalog.CATALOG) == 108 + 148
+# Unsloth's dynamic quants add 148 entries (2026-12-15); the abliterations of others in them 18, two of them Qwara's Qwen4 35B
+# A3B in Q4_K_M, which has no Q6_K.
+assert len(fours) == 56 and len(catalog.CATALOG) == 108 + 148 + 18
 assert len([e for e in fours if standard(e)]) == 10
-for four in fours:
+for four in (four for four in fours if not catalog.byOthers(four)):
 	six = catalog.variant(catalog.CATALOG, four, catalog.Q6)
 	# Every model, the 7B and 9B included, can be had as Q6_K: from the same publisher, at the same revision,
 	# in the same folder, with the same vision projector, so that the projector is downloaded once.
@@ -235,7 +237,10 @@ for role in (VISION, CODER):
 		assert not catalog.isEdge(next(e for e in catalog.CATALOG if e["id"] == catalog.recommend(role, memory, card))), (role, memory, card)
 # A list that says nothing of edge has none; a fetched entry keeps it only as True.
 assert "edge" not in catalog.checkEntry(dict(edges[0], edge="yes")) and "edge" not in catalog.checkEntry(fours[0])
-assert catalog.models(catalog.CATALOG) == fours
+# Every model's first entry is its Q4_K_M, but for gbuzhf's abliteration of Qwen4 35B A3B, which is in UD-Q4_K_XL only.
+assert [e for e in catalog.models(catalog.CATALOG) if catalog.quantOf(e) == catalog.Q4] == fours
+assert [e["id"] for e in catalog.models(catalog.CATALOG) if e not in fours] == [
+	"qwen4-35b-a3b-abliterated-gbuzhf-udq4kxl", "qwen4-35b-a3b-abliterated-gbuzhf-coder-udq4kxl"]
 # What a file is, when an older list does not say: from its name, where Q6_K_XL is not Q6_K.
 assert catalog.quantOf({"files": [{"kind": "model", "name": "qwen2.5-coder-1.5b-instruct-q6_k.gguf"}]}) == "Q6_K"
 assert catalog.quantOf({"files": [{"kind": "model", "name": "Qwen3.5-2B-UD-Q6_K_XL.gguf"}]}) == "UD-Q6_K_XL"
@@ -320,8 +325,18 @@ finally:
 
 # --- Newer models: the list the user can have fetched ---
 
-# Every built-in model follows the rules a fetched one must follow, and the published list is the catalog.
+# Every built-in model follows the rules a fetched one must follow, and the published list is the catalog. The one kind of
+# entry whose files come from two repositories: groxaxo's dynamic quants of Gemma 4 31B abliterated (2026-12-15), its own
+# weights with the projector of mradermacher's conversion of the same model, the file the folder's quants share; a fetched
+# list never carries them (publishedList), and a found model always takes the projector of its own repository.
+shared = [e for e in catalog.CATALOG if catalog.byOthers(e) == "groxaxo" and e["role"] == VISION]
+assert len(shared) == 6 and all(e["dir"] == "gemma-4-31b-abliterated" for e in shared)
 for entry in catalog.CATALOG:
+	if entry in shared:
+		twin = next(e for e in catalog.CATALOG if e["id"] == "gemma-4-31b-abliterated")
+		entry = dict(entry, files=[f for f in entry["files"] if f["kind"] == "model"], role=CODER)
+		assert [f for f in twin["files"] if f["kind"] == "mmproj"][0]["url"].startswith(
+			"https://huggingface.co/mradermacher/Huihui-gemma-4-31B-it-abliterated-v2-GGUF/resolve/")
 	assert catalog.checkEntry(copy.deepcopy(entry)) == entry, entry["id"]
 with open(os.path.join(harness.ROOT, "models.json"), encoding="utf-8") as f:
 	published = json.load(f)
@@ -412,7 +427,7 @@ for wrong in ({"format": 2, "models": []}, {"format": 1}, [], "list", {"format":
 folder = tempfile.mkdtemp()
 asked = []
 shelf = catalog.Catalog(folder)
-assert shelf.offered() == [] and len(shelf.entries(VISION)) == len([e for e in catalog.CATALOG if e["role"] == VISION]) == 50 + 77  # 30 of Qwen models, 20 of Gemma 4 (12B and 31B since 2026-12-12), 77 of Unsloth's dynamic quants (2026-12-15)
+assert shelf.offered() == [] and len(shelf.entries(VISION)) == len([e for e in catalog.CATALOG if e["role"] == VISION]) == 50 + 77 + 9  # 30 of Qwen models, 20 of Gemma 4 (12B and 31B since 2026-12-12), 77 of Unsloth's dynamic quants (2026-12-15), 9 of the abliterations of others in them
 found = shelf.look("0.4.0", lambda url: asked.append(url) or copy.deepcopy(later))
 assert asked == [catalog.LIST_URL]
 assert found == {"new": ["Qwen9 1B"], "tooNew": 1, "refused": 0, "updated": "2027-03-01"}, found

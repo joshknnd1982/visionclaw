@@ -83,9 +83,20 @@ assert [items(models[VISION])[where(VISION, ident)] for ident in ("qwen3.5-0.8b"
 ], items(models[VISION])
 # Mixture-of-experts and abliterated models are offered too (the owner, 2026-11-21), each saying what it is, never
 # suggested; an abliterated one right after the model it comes from.
-# 15 Qwen models in the vision list (Qwen4 35B A3B since 2026-12-06) and 10 of Gemma 4 (the owner, 2026-12-04; 12B and
-# 31B since 2026-12-12).
-assert len(items(models[VISION])) == 25 and where(VISION, "qwen3.5-9b-abliterated") == where(VISION, "qwen3.5-9b") + 1
+# 17 Qwen models in the vision list (Qwen4 35B A3B since 2026-12-06, its abliterations by gbuzhf and Qwara since
+# 2026-12-15) and 10 of Gemma 4 (the owner, 2026-12-04; 12B and 31B since 2026-12-12).
+assert len(items(models[VISION])) == 27 and where(VISION, "qwen3.5-9b-abliterated") == where(VISION, "qwen3.5-9b") + 1
+# Abliterated models in Unsloth's dynamic quants made by others (the owner, 2026-12-15) name their publisher, right
+# after Qwen4 35B A3B; groxaxo's quants of Gemma 4 31B abliterated join its twin and the label says whose they are.
+assert items(models[VISION])[where(VISION, "qwen4-35b-a3b-abliterated-gbuzhf-udq4kxl")] == (
+	"Qwen4 35B A3B abliterated by gbuzhf, UD-Q4_K_XL 35418 MB to download, multimodal: pictures and video, mixture of "
+	"experts: 56.4B in all, 3B at a time, abliterated: refusals taken out, not suggested"), items(models[VISION])
+assert items(models[VISION])[where(VISION, "qwen4-35b-a3b-abliterated-qwara")].startswith(
+	"Qwen4 35B A3B abliterated by Qwara, UD-Q3_K_XL 30308 MB to download, Q4_K_M 34412 MB to download, "), items(models[VISION])
+assert {where(VISION, "qwen4-35b-a3b-abliterated-gbuzhf-udq4kxl"), where(VISION, "qwen4-35b-a3b-abliterated-qwara")} == {
+	where(VISION, "qwen4-35b-a3b") + 1, where(VISION, "qwen4-35b-a3b") + 2}
+assert ", 6 of Unsloth's dynamic quants, 12373 to 34541 MB to download, its dynamic quants are groxaxo's, " in (
+	items(models[VISION])[where(VISION, "gemma-4-31b-abliterated")]), items(models[VISION])[where(VISION, "gemma-4-31b-abliterated")]
 assert items(models[VISION])[where(VISION, "qwen3.5-9b-abliterated")] == (
 	"Qwen3.5 9B abliterated, Q4_K_M 6242 MB to download, Q6_K 7894 MB to download, no dynamic quants: Unsloth makes none of "
 	"abliterated models; Qwen3.5 9B has them, multimodal: pictures and video, abliterated: refusals taken out, "
@@ -116,7 +127,8 @@ assert items(models[CODER])[where(CODER, "gemma-4-12b-coder")].startswith(
 	"Gemma 4 12B, used for coding, Q4_K_M "), items(models[CODER])[where(CODER, "gemma-4-12b-coder")]
 assert ", multimodal model, used here for text only" in items(models[CODER])[where(CODER, "gemma-4-12b-coder")]
 assert all("multimodal" in label or "text only" in label for label in items(models[VISION]) + items(models[CODER])[:-1])
-assert len(items(models[CODER])) == 30 and items(models[CODER])[-1].startswith("No coder model now")
+# Two more since 2026-12-15: the abliterations of Qwen4 35B A3B by gbuzhf and by Qwara, used for coding.
+assert len(items(models[CODER])) == 32 and items(models[CODER])[-1].startswith("No coder model now")
 assert items(models[CODER])[where(CODER, "qwen2.5-coder-7b")] == "Qwen2.5 Coder 7B, Q4_K_M 4466 MB to download, Q6_K 5964 MB to download, text only"
 assert items(models[CODER])[where(CODER, "qwen3-coder-30b-a3b")].endswith("mixture of experts: 30B in all, 3B at a time")
 # The model for hard cases is offered in the coder list too, the user's choice, and says what it is.
@@ -173,6 +185,12 @@ for at in range(models[CODER].GetCount() - 1):
 	dialog._modelChanged(CODER)
 	# Q4_K_M and Q6_K for every model; Unsloth's dynamic quants besides for a model offered from Unsloth (2026-12-15).
 	quantsHere = [catalog.quantOf(e) for e in dialog._kinds[CODER]]
+	# The one exception: an abliteration another publisher made in Unsloth's dynamic quants comes only in the quants
+	# that publisher made (the owner, 2026-12-15, naming them; he was told which quants are missing): gbuzhf's Qwen4
+	# 35B A3B in UD-Q4_K_XL alone, Qwara's in Q4_K_M and UD-Q3_K_XL.
+	if all(catalog.byOthers(e) for e in dialog._kinds[CODER]):
+		assert quantsHere in (["UD-Q4_K_XL"], ["UD-Q3_K_XL", "Q4_K_M"], ["Q4_K_M", "UD-Q3_K_XL"]), (at, quantsHere)
+		continue
 	assert [q for q in quantsHere if not q.startswith("UD-")] == ["Q4_K_M", "Q6_K"], at
 	assert [q for q in quantsHere if q.startswith("UD-")] in ([], list(catalog.DYNAMIC), list(catalog.DYNAMIC[:-1])), (at, quantsHere)
 models[CODER].SetSelection(where(CODER, "qwen2.5-coder-7b"))

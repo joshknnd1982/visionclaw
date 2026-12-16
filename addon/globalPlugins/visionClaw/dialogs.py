@@ -145,6 +145,11 @@ def modelLabel(models, entry, suggestedId):
 				parts.append(_("{count} of Unsloth's dynamic quants, {smallest} to {largest} MB to download").format(
 					count=len(dynamic), smallest=sizes[0], largest=sizes[-1]))
 		label = ", ".join([name] + parts)
+		others = sorted({catalog.byOthers(kind) for kind in kinds} - {""})
+		if others and not any(publisher in name for publisher in others):
+			# Translators: Added to an abliterated model in the list whose dynamic quants another publisher made. {publisher} is
+			# its name on Hugging Face, like groxaxo.
+			label += _(", its dynamic quants are {publisher}'s").format(publisher=", ".join(others))
 		# An abliterated model has no dynamic quants (Unsloth converts no abliterations): where the model it was made from has
 		# them, that is said here, so that the user knows where they are without looking through the list.
 		standard = catalog.standardOf(models.entries(entry["role"]), entry)
@@ -261,6 +266,11 @@ def quantLabel(models, entry, suggestedQuant, fit=None, why=""):
 		# megabytes, {missing} what is left to download in megabytes.
 		label = _("{quant}, {size} MB, {missing} MB to download").format(
 			quant=named, size=size, missing=_mb(models.missingBytes(entry)))
+	publisher = catalog.byOthers(entry)
+	if publisher and publisher not in catalog.modelName(entry):
+		# Translators: Added to a quant of an abliterated model that another publisher made in Unsloth's dynamic quants, not
+		# the publisher of the model's other quants. {publisher} is its name on Hugging Face, like groxaxo.
+		label += _(", this abliterated file is {publisher}'s").format(publisher=publisher)
 	if quant == suggestedQuant and why:
 		# Translators: Added to the quant suggested for the chosen model on this computer. {why} is VisionClaw's own words,
 		# like "Unsloth's first choice for this model, and it is whole on your graphics card".
@@ -405,8 +415,10 @@ class ModelsDialog(wx.Dialog):
 			"larger, slower and more exact, which helps most when add-ons are written for you. Models from Unsloth also "
 			"come in Unsloth's dynamic quants, from 2-bit to 8-bit, named UD: each layer is kept at a precision of its "
 			"own, so that a quant is more exact for its size by Unsloth's own measurements; VisionClaw has not measured "
-			"them yet. The quant list is smallest first, and the quant suggested for this computer says why. An abliterated "
-			"model comes in Q4_K_M and Q6_K only, because Unsloth makes no dynamic quants of abliterated models. A model "
+			"them yet. The quant list is smallest first, and the quant suggested for this computer says why. Unsloth makes "
+			"no dynamic quants of abliterated models; where another publisher made some, the list names that publisher: "
+			"Qwen4 35B A3B abliterated by gbuzhf and by Qwara, and the dynamic quants of Gemma 4 31B abliterated, "
+			"which are groxaxo's. A model "
 			"that Look for newer models found before VisionClaw 1.24.0 gets its dynamic quants when you press that button "
 			"again. The choice is yours. "
 			"The very small ones are for a computer that can run nothing larger: they make more mistakes, so "
@@ -738,7 +750,8 @@ class ModelsDialog(wx.Dialog):
 		question = _(
 			"VisionClaw will go online once, to its own page on GitHub, and read the list of Qwen models it can "
 			"offer. Then it reads Hugging Face's own lists of models, where the Qwen team, Unsloth and mradermacher "
-			"publish them, to find new Qwen and Gemma models of every generation, and Unsloth's dynamic quants of models "
+			"publish them, and gbuzhf, Qwara and groxaxo publish abliterated models in Unsloth's dynamic quants, to find "
+			"new Qwen and Gemma models of every generation, and Unsloth's dynamic quants of models "
 			"found before: {lists} lists and the facts of at most {count} models. Nothing about you, your computer or what "
 			"you do is sent; GitHub and Hugging Face see your internet address, as any website does. Nothing is downloaded "
 			"or changed except the lists in this window."

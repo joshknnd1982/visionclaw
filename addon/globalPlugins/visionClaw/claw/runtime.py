@@ -254,7 +254,8 @@ class ModelRuntime:
 				ways = (split,) if split or choice.kind == backend.CPU else (False, True)
 				for way in ways:
 					try:
-						engine.ensure(model, mmproj, backend.engineArgs(choice, bool(mmproj), way), want)
+						engine.ensure(model, mmproj, backend.engineArgs(choice, bool(mmproj), way), want,
+							env=backend.engineEnv(choice, way))
 					except EngineError as e:
 						log.warning(f"VisionClaw: the {slot} model did not start on {backend.key(choice)}: {e}")
 						debuglog.error("runtime", f"The {slot} model did not start on {backend.key(choice)}"
@@ -310,7 +311,9 @@ class ModelRuntime:
 			if backend.key(choice) != current and not self._hasRoom(choice, entry, devices):
 				continue
 			try:
-				engine.ensure(model, mmproj, backend.engineArgs(choice, bool(mmproj), backend.splits(entry["memoryGb"], choice)), want)
+				split = backend.splits(entry["memoryGb"], choice)
+				engine.ensure(model, mmproj, backend.engineArgs(choice, bool(mmproj), split), want,
+					env=backend.engineEnv(choice, split))
 			except EngineError as e:
 				# Most likely it did not fit after all. The backend itself is not marked as broken.
 				log.warning(f"VisionClaw: the {slot} model did not start beside the other on {backend.key(choice)}: {e}")

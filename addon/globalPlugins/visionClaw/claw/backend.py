@@ -120,6 +120,20 @@ LEFT_FREE = 2
 # not, and two runs with the same options gave the same words. Not measured: a card smaller than 8 GB (the larger batch
 # needs more of the card's memory, which --fit takes from the layers), and a request longer than 4096 pieces.
 SPLIT_BATCH = 4096
+# The fewest pieces of a request that a model shared between a graphics chip and the processor reads with the chip's
+# help (GGML_OP_OFFLOAD_MIN_BATCH, an environment variable of the engine's Vulkan library, ggml-vulkan.dll: a batch of
+# at least that many pieces has the work of the layers kept on the processor done on the chip, which first copies those
+# layers to it; a smaller batch is worked on the processor; read in llama.cpp's ggml-vulkan.cpp at b13030 and at b13344,
+# whose default is 32). VisionClaw's own questions are mostly short: 57 questions of its answer set, captured with
+# Qwen4 35B A3B UD-Q4_K_XL on 2026-12-15, were 35 to 879 pieces, one 5,553. On the owner's computer (RTX 5060 Laptop of
+# 8 GB, Ryzen 7 260, 31 GB; llama.cpp b13344) the copy cost about 3 seconds for every question however short, and the
+# processor read a question as fast as the chip once it was there, so the chip paid only from about 2,000 pieces:
+# measured with questions of 345 to 4,242 pieces, the processor was faster up to 1,725 (1.4 s against 3.8 s for 345;
+# 4.5 against 5.0 for 1,725) and the chip from 2,362 (5.4 against 5.9; 9.4 against 10.0 for 4,242). With 2048, the 57
+# questions were read in 88.6 seconds where they had taken 218.6 (all of them: 145.8 s, then 278.9), and written as fast
+# (20.7 and 19.7 pieces a second). Given only to a model shared between a chip and the processor (engineEnv). Not
+# measured: another computer, a desktop's faster link to its card, a card under 8 GB, and models other than Qwen4.
+SPLIT_ON_CHIP = 2048
 _UNREAD = object()
 
 
@@ -145,6 +159,15 @@ def threadArgs(cpu, where):
 	if reading > cpu.fast:
 		args += ["-tb", str(reading)]
 	return args
+
+
+def engineEnv(backend, split=False):
+	"""What VisionClaw sets in the engine's environment for this backend: for a model shared between a graphics chip and
+	the processor, the fewest pieces of a batch that the chip helps with (SPLIT_ON_CHIP); nothing otherwise. A model whole
+	on the chip keeps nothing on the processor, and the processor alone has no chip to copy to."""
+	if not split or backend is None or backend.kind == CPU:
+		return {}
+	return {"GGML_OP_OFFLOAD_MIN_BATCH": str(SPLIT_ON_CHIP)}
 
 
 def engineArgs(backend, hasProjector, split=False, cpu=_UNREAD):

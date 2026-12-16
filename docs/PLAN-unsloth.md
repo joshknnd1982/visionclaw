@@ -132,3 +132,29 @@ The model for hard cases keeps Q4_K_M first in its list (`hardcase.candidates`).
 - **Two quants of Qwen4 keep the same per-layer table twice** on the disk (the second parts up to `UD-Q4_K_XL` are one file
   under several names). Sharing it would save 11.5 GB for each extra quant; not built.
 - Nothing of this has run inside NVDA, and no dynamic quant was downloaded or run.
+
+## 6. Abliterated models in Unsloth's dynamic quants (1.24.2, 2026-12-15)
+
+The owner, the same day: "You must also offer these abliterated ud-quant dynamic models, visionclaw should also look for
+abliterated ud-quant dynamic quant gemma models and offer those too", naming two repositories on Hugging Face. Unsloth makes
+no dynamic quant of an abliterated model; other publishers make them from Unsloth's files. Read on Hugging Face's API that
+day, and the head of every file VisionClaw offers read with a range request:
+
+| Repository, revision | What it is | Offered |
+|---|---|---|
+| `gbuzhf/Qwen4-35B-A3B-UD-Q4_K_XL-abliterated-GGUF`, `25b28d1` | Unsloth's UD-Q4_K_XL of Qwen4 35B A3B with OpenUncensored's edit in 78 tensors; Apache 2.0; the second part (the per-layer table) and the projector are Unsloth's files, the same SHA-256 | UD-Q4_K_XL, as "Qwen4 35B A3B abliterated by gbuzhf"; the API calls its architecture `qwen4exp-ablit`, read from a small file of directions; the model file's head says `qwen4exp` |
+| `Qwara/Qwen4-35B-A3B-Unsloth-abliterated-GGUF`, `987ba30` | OrcaRouter's edit put into Unsloth's files; Apache 2.0; projector Unsloth's | UD-Q4_K_M (offered as Q4_K_M, as Unsloth's own Qwen4 Q4_K_M is) and UD-Q3_K_XL, as "Qwen4 35B A3B abliterated by Qwara"; UD-IQ1_S, UD-IQ3_S and UD-IQ3_XXS left out (not in `QUANTS`) |
+| `groxaxo/Huihui-gemma-4-31B-it-abliterated-v2-GGUF`, `fec18d4` | huihui-ai's Gemma 4 31B abliterated v2, the model of VisionClaw's twin, in Unsloth's six dynamic quants; Apache 2.0; projector in BF16 only | UD-Q2_K_XL to UD-Q8_K_XL, in the twin's folder `gemma-4-31b-abliterated`, sharing mradermacher's F16 projector (the same projector type, `gemma4v`) |
+
+Left out, and named to the owner: groxaxo's Gemma 4 26B A4B and deewu0809's copy of it (no licence on the page), the QAT and
+Heretic versions (RemySkye, ZeroWw and others), `huihui-ai/Huihui-Qwen4-35B-A3B-abliterated-GGUF` (huihui-ai's own UD quants,
+not asked for) and `SC117/Qwen4-35B-A3B-abliterated-UD-GGUF` with its many copies. gbuzhf's IQ4_XS, high-precision and ISTA
+files, and the patched engine and scripts in its repository, are not used.
+
+Built (`tools/read_unsloth_quants.py` `ABLITERATED_REPOS`, `claw/unsloth.py` `ABLITERATED`, `claw/catalog.py`
+`_abliteratedBy`, `_dynamicEntries`, `DYNAMIC_ABLITERATED_PUBLISHERS`, `byOthers`, `abliteratedByName`,
+`_byOthersEntries`, `dialogs.py`): 18 entries, each model in the vision list and in the coder list "used for coding"; never
+suggested, not in `models.json`; three more lists for "Look for newer models", one per publisher, filtered to "abliterated"
+and Apache 2.0, read on 2026-12-15: they hold the three models built in and five that plain code refuses by their names
+(Inkling, Occamy, a Qwen3.6 MACaQ, a Ternary Bonsai, a Heretic version). Tests: `tests/test_unsloth.py`, `test_parts.py`,
+`test_moremodels.py`. Nothing was downloaded or run, and none of it has run inside NVDA.

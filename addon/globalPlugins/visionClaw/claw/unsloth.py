@@ -318,3 +318,44 @@ QUANTS = {
 		],
 	}),
 }
+# Abliterations other publishers made into Unsloth's dynamic quants, each publisher with the owner's yes of 2026-12-15
+# (docs/PLAN-unsloth.md, section 6): {the catalog's folder: (repository, revision, vision projector as (name, size,
+#   SHA-256) or None, {quant: [files as above]})}. A folder of a built-in abliterated model adds its quants to it.
+ABLITERATED = {
+	"qwen4-35b-a3b-abliterated-gbuzhf": ("gbuzhf/Qwen4-35B-A3B-UD-Q4_K_XL-abliterated-GGUF", "25b28d1db1dee872579b159b2768abfe34def778", ('mmproj-F16.gguf', 899283200, '3805de49141d2695d7d399ec67766b9f9d9b5f7b00050c1f3e78b3793be77ac6'), {
+		"UD-Q4_K_XL": [
+			("", "Qwen4-35B-A3B-UD-Q4_K_XL-ablit-00001-of-00002.gguf", 24719106144, "9185f9a8b7287fb7dee6b680029ac1fcf91bfef9519ad51809663629011b5477", False),
+			("", "Qwen4-35B-A3B-UD-Q4_K_XL-ablit-00002-of-00002.gguf", 11520258240, "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4", True),
+		],
+	}),
+	"qwen4-35b-a3b-abliterated-qwara": ("Qwara/Qwen4-35B-A3B-Unsloth-abliterated-GGUF", "987ba302abee8db97868336d394f06eb517776a1", ('mmproj-F16.gguf', 899283200, '3805de49141d2695d7d399ec67766b9f9d9b5f7b00050c1f3e78b3793be77ac6'), {
+		"Q4_K_M": [
+			("", "Qwen4-35B-A3B-UD-Q4_K_M-abliterated-00001-of-00002.gguf", 23664328800, "5df262e43d7f198698bad5e84b41959eaa2b5f0a2328f5b9692455a32f2e0b88", False),
+			("", "Qwen4-35B-A3B-UD-Q4_K_M-abliterated-00002-of-00002.gguf", 11520258240, "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4", True),
+		],
+		"UD-Q3_K_XL": [
+			("", "Qwen4-35B-A3B-UD-Q3_K_XL-abliterated-00001-of-00002.gguf", 19360743520, "5513f80026b7830995699ac3946be1849e7148e904a667d50406ccc0c591c648", False),
+			("", "Qwen4-35B-A3B-UD-Q3_K_XL-abliterated-00002-of-00002.gguf", 11520258240, "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4", True),
+		],
+	}),
+	"gemma-4-31b-abliterated": ("groxaxo/Huihui-gemma-4-31B-it-abliterated-v2-GGUF", "fec18d4a0082e9b086c686551f3108af07608c2f", None, {
+		"UD-Q2_K_XL": [
+			("", "Huihui-gemma-4-31B-it-abliterated-v2-UD-Q2_K_XL.gguf", 11774984224, "19e15e4ed7fe71f6d96709de8a2d41207fe550c9b8f1f5886c86f6e11eed052e", False),
+		],
+		"UD-Q3_K_XL": [
+			("", "Huihui-gemma-4-31B-it-abliterated-v2-UD-Q3_K_XL.gguf", 15322413088, "37c09d681586820a51ab49a772db03b5f594177ad1e06b346a8fe98843c83bc8", False),
+		],
+		"UD-Q4_K_XL": [
+			("", "Huihui-gemma-4-31B-it-abliterated-v2-UD-Q4_K_XL.gguf", 19184488480, "2ea2bc1564e09efe24d4426f7940fc9601e203da53f50d41428ae88ca3e4ffef", False),
+		],
+		"UD-Q5_K_XL": [
+			("", "Huihui-gemma-4-31B-it-abliterated-v2-UD-Q5_K_XL.gguf", 22153631776, "b53e5527285963cda0c450ee2ce200e4e541b45adb8f1ae93da79d1211dd91b3", False),
+		],
+		"UD-Q6_K_XL": [
+			("", "Huihui-gemma-4-31B-it-abliterated-v2-UD-Q6_K_XL.gguf", 27521331232, "c292992263d7780a380d49c6a504138dfb83f1733b040eef0cbabfea1811eb4d", False),
+		],
+		"UD-Q8_K_XL": [
+			("", "Huihui-gemma-4-31B-it-abliterated-v2-UD-Q8_K_XL.gguf", 35020034080, "65ce1d6b3d20142e27737c32cf3543c649ef6dbdb3eb350568d73807edacd538", False),
+		],
+	}),
+}

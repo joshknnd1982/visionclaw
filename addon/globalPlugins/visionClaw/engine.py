@@ -385,10 +385,11 @@ class Engine:
 	def modelPath(self):
 		return self._config[0] if self.running and self._config else None
 
-	def ensure(self, modelPath, mmprojPath, backendArgs, context=4096):
+	def ensure(self, modelPath, mmprojPath, backendArgs, context=4096, env=None):
 		"""Start the server with this configuration unless it is already running with it.
-		backendArgs are the engine arguments that choose the graphics device or the processor."""
-		config = (modelPath, mmprojPath, tuple(backendArgs), int(context))
+		backendArgs are the engine arguments that choose the graphics device or the processor; env, what is set in the
+		engine's environment besides what it inherits (backend.engineEnv)."""
+		config = (modelPath, mmprojPath, tuple(backendArgs), int(context), tuple(sorted((env or {}).items())))
 		with self._lock:
 			if self.running and self._config == config:
 				return
@@ -396,7 +397,7 @@ class Engine:
 			self._start(config)
 
 	def _start(self, config):
-		modelPath, mmprojPath, backendArgs, context = config
+		modelPath, mmprojPath, backendArgs, context, env = config
 		self._port = _freePort()
 		args = [
 			self._exe, "-m", modelPath, "--host", "127.0.0.1", "--port", str(self._port),
@@ -406,13 +407,14 @@ class Engine:
 			args += ["--mmproj", mmprojPath]
 		args += list(backendArgs) + self._extra
 		log.debug(f"VisionClaw: starting {args}")
-		debuglog.log("engine", f"Starting the engine: {args}")
+		debuglog.log("engine", f"Starting the engine: {args}" + (f", with {dict(env)} in its environment" if env else ""))
 		started = time.monotonic()
 		logFile = open(self._logPath, "w", encoding="utf-8", errors="replace") if self._logPath else subprocess.DEVNULL
 		try:
 			self._proc = subprocess.Popen(
 				args, cwd=os.path.dirname(self._exe), stdin=subprocess.DEVNULL,
 				stdout=subprocess.DEVNULL, stderr=logFile, creationflags=CREATE_NO_WINDOW | BELOW_NORMAL_PRIORITY_CLASS,
+				env=dict(os.environ, **dict(env)) if env else None,
 			)
 		finally:
 			if logFile is not subprocess.DEVNULL:

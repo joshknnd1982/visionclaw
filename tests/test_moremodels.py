@@ -70,7 +70,10 @@ for at, entry in enumerate(catalog.CATALOG):
 # 32 abliterated and 24 mixture-of-experts entries of Qwen models; Gemma 4 (2026-12-04) adds 12 and 8; Qwen4 35B A3B
 # (2026-12-06) adds 4 mixture-of-experts entries and no abliterated one; Gemma 4 12B and 31B (2026-12-12) add 8 abliterated.
 # Unsloth's dynamic quants (2026-12-15) add 58 mixture-of-experts entries, six or five quants for each job of each model.
-assert len(abliterated) == 52 and len([e for e in moe if not catalog.isDynamic(e)]) == 36 and len(moe) == 94
+# The abliterations of others in Unsloth's dynamic quants (2026-12-15) add 18 abliterated entries: gbuzhf's Qwen4 35B A3B in
+# one quant and Qwara's in two, for both jobs (6, all mixtures of experts, 2 of them Q4_K_M), groxaxo's six of Gemma 4 31B
+# abliterated for both jobs (12).
+assert len(abliterated) == 70 and len([e for e in moe if not catalog.isDynamic(e)]) == 38 and len(moe) == 100
 
 # Qwen4 35B A3B, built in since 2026-12-06 (the owner: "I want visionclaw to offer qwen 3 models, qwen 4 models, future
 # qwen 5 ... models"): for both jobs from the same files, each quant two parts in a folder of its own, every part pinned.
@@ -550,7 +553,8 @@ for ident, rows in measuredOnOwner.items():
 gemma = [e for e in catalog.CATALOG if catalog.isOtherFamily(e) and not catalog.isDynamic(e)]
 # Unsloth's six dynamic quants of each of the five, for both jobs (2026-12-15): of the family, never suggested.
 gemmaDynamic = [e for e in catalog.CATALOG if catalog.isOtherFamily(e) and catalog.isDynamic(e)]
-assert len(gemmaDynamic) == 5 * 2 * 6 and all(e["family"] == catalog.GEMMA and not catalog.suggestable(e) for e in gemmaDynamic)
+# And groxaxo's six of Gemma 4 31B abliterated, for both jobs (2026-12-15).
+assert len(gemmaDynamic) == 5 * 2 * 6 + 2 * 6 and all(e["family"] == catalog.GEMMA and not catalog.suggestable(e) for e in gemmaDynamic)
 # Gemma 4 12B and 31B, the dense sizes above the everyday 9B, since 2026-12-12 at the owner's word: 16 entries more.
 assert len(gemma) == 40 and all(e["family"] == catalog.GEMMA and e["licence"] == "Apache 2.0" for e in gemma)
 for ident in ("gemma-4-e2b", "gemma-4-e4b", "gemma-4-12b", "gemma-4-26b-a4b", "gemma-4-31b"):

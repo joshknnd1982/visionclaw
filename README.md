@@ -6,8 +6,8 @@ VisionClaw is an add-on for the NVDA screen reader. You type or say a request in
 
 <!-- contents: written by tools/write_help_html.py from the headings of this file; do not change it by hand -->
 - [Introduction](#introduction)
-- [What is new in 1.24.1](#what-is-new-in-1241)
-- [What was new in 1.24.0](#what-was-new-in-1240)
+- [What is new in 1.24.2](#what-is-new-in-1242)
+- [What was new in 1.24.1](#what-was-new-in-1241)
 - [System requirements](#system-requirements)
 - [Installing and starting VisionClaw](#installing-and-starting-visionclaw)
 - [The keys of VisionClaw](#the-keys-of-visionclaw)
@@ -114,20 +114,23 @@ VisionClaw is a fork of [VisionMate](https://github.com/athee06/VisionMate) by A
 [SmallClaw](https://github.com/XposeMarket/SmallClaw) by XposeMarket is a Node.js program for the Ollama model server. An NVDA add-on runs inside NVDA's own Python, so SmallClaw cannot be put inside one. VisionClaw has a Python agent core that follows SmallClaw's design: small steps, a second model that advises and checks, handling of loops and failures, knowledge chosen by keywords, and lessons kept between sessions. No SmallClaw code is included. The credits are in the last chapter.
 
 <!-- news: written by tools/write_help.py from manifest.ini; do not change it by hand -->
-This README is for VisionClaw 1.24.1.
+This README is for VisionClaw 1.24.2.
 
-## What is new in 1.24.1
+## What is new in 1.24.2
+
+- Two abliterated versions of Qwen4 35B A3B in Unsloth's dynamic quants are in the models window (NVDA+Alt+M), in the vision list and, from the same files, in the coder list as "used for coding": "Qwen4 35B A3B abliterated by gbuzhf", in UD-Q4_K_XL, about 37 GB to download, and "Qwen4 35B A3B abliterated by Qwara", in Q4_K_M and UD-Q3_K_XL, about 36 and 32 GB. Each is Unsloth's own file with a refusal edit put in, and the rest of the file is Unsloth's unchanged. Choose one, then its quant in the list under it, and press Download. Like every abliterated model, they are never suggested and have not been measured with VisionClaw.
+- Gemma 4 31B abliterated now also comes in six dynamic quants, UD-Q2_K_XL to UD-Q8_K_XL, beside Q4_K_M and Q6_K: groxaxo made them from the same abliterated model, huihui-ai's, with Unsloth's own settings. Choose Gemma 4 31B abliterated in the models window, then the quant in the list under it; each of these quants says "this abliterated file is groxaxo's". They share the model's picture file, which is downloaded once.
+- Look for newer models also reads the lists of gbuzhf, Qwara and groxaxo, and offers a new abliterated Qwen or Gemma model of theirs in the quants VisionClaw offers, named after its publisher, for example "abliterated by Qwara". Press Look for newer models in the models window and say Yes; the question names who publishes the lists it reads. Other abliterated Gemma models in dynamic quants on Hugging Face are not offered: groxaxo's Gemma 4 26B A4B, because its page states no licence, and others that are fine-tuned, QAT versions or from other publishers.
+- A model larger than the graphics card, which VisionClaw shares between the card and the processor, such as Qwen4 35B A3B or Gemma 4 26B A4B on a card of 8 GB, now reads a short question on the processor alone, instead of first copying its part of the model to the card, which took about 3 seconds for every question; a question of 2,048 pieces or more is still read with the card's help. There is nothing to do: it applies by itself, and a model that fits on the card, or runs on the processor alone, starts as before. Measured with Qwen4 35B A3B in UD-Q4_K_XL on a laptop with an 8 GB card: eight of VisionClaw's evaluation sets took 38 percent less time, and as many answers were right (360 and 361 of 383). Not measured on another computer or with another model.
+- Tested with plain Python and a stand-in for Hugging Face, and the heads of the real files read on Hugging Face: each Qwen4 file is of the kind the engine that comes with VisionClaw knows, qwen4exp, and groxaxo's Gemma files are gemma4, with the same kind of picture file as the model's other quants. Nothing was downloaded, and none of it has been run inside NVDA yet.
+
+## What was new in 1.24.1
 
 - Models that Look for newer models found before 1.24.0 now get Unsloth's dynamic quants too. Open the models window (NVDA+Alt+M), press Look for newer models and say Yes: VisionClaw reads Unsloth's page of each model it found earlier, and the window says which models now come in Unsloth's dynamic quants. Choose the model, then its quant in the list under it. In 1.24.0 such a model kept only Q4_K_M and Q6_K, because a look skipped every model already in the lists.
 - A model found on the Qwen team's own page, which publishes no dynamic quants, such as Qwen3 8B, also gets Unsloth's dynamic quants of the same model the next time you look.
 - An abliterated model now says in the list of models that it has no dynamic quants, because Unsloth makes none of abliterated models, and names the model that has them: for example, Qwen3.5 9B abliterated says that Qwen3.5 9B has them.
 - The window keeps every model it found whole. In 1.24.0 a long list of found models could lose some quants of the oldest ones.
 - Tested with plain Python and a stand-in for Hugging Face, and once against Hugging Face's real lists with a copy of a real list of found models: ten models found before got their six dynamic quants each in one look. Nothing was downloaded, and none of it has been run inside NVDA yet.
-
-## What was new in 1.24.0
-
-- Unsloth's dynamic quants: every model VisionClaw offers from Unsloth, Qwen3.5 0.8B to 9B, Qwen3 14B for hard cases, the mixtures of experts up to Qwen4 35B A3B, and every Gemma 4 model, now also comes in six of Unsloth's dynamic quants, UD-Q2_K_XL, UD-Q3_K_XL, UD-Q4_K_XL, UD-Q5_K_XL, UD-Q6_K_XL and UD-Q8_K_XL, beside Q4_K_M and Q6_K. Unsloth keeps each layer at a precision chosen for that model, so that a dynamic quant is more exact for its size, by Unsloth's own measurements; VisionClaw has not measured them yet. To use one, open the models window with NVDA+Alt+M, choose a model, then choose the quant in the quant list under it, which is now smallest first and says what each quant is, and press Download.
-- The quant suggested for a model now follows your computer: the quant list chooses it first and says "suggested for this computer" and why. Following Unsloth's own advice, it is Unsloth's dynamic 4-bit, or 8-bit for the smallest models, where that runs well on your computer, else a smaller dynamic quant that does: whole on a dedicated graphics card, or in your memory with a built-in graphics chip or none. Every quant is still offered, and the choice is yours. Qwen2.5 Coder and the abliterated models keep Q4_K_M and Q6_K only, because their publishers make no dynamic quants of them.
 
 How to use each of these is explained in its own part of this README, further down.
 <!-- /news -->
@@ -1106,9 +1109,9 @@ Every model comes in two quants, chosen in the list under it. Q4_K_M is smaller 
 
 Every model VisionClaw offers from Unsloth also comes in six of Unsloth's dynamic quants, named UD. Unsloth keeps each layer of the model at a precision chosen for that model, so that a dynamic quant is more exact for its size than a standard one, by Unsloth's own measurements. VisionClaw has not yet measured them with its own tests.
 
-They are offered for Qwen3.5 0.8B, 2B, 4B and 9B; Qwen3 14B, the model for hard cases; the mixtures of experts Qwen3-VL 30B A3B, Qwen3-Coder 30B A3B, Qwen3.5 35B A3B, Qwen3.6 35B A3B and Qwen4 35B A3B; and Gemma 4 E2B, E4B, 12B, 26B A4B and 31B. Qwen3.5 35B A3B has no 8-bit dynamic quant, because its file is larger than VisionClaw accepts. Qwen2.5 Coder and the abliterated models come in Q4_K_M and Q6_K only, because their publishers make no dynamic quants of them.
+They are offered for Qwen3.5 0.8B, 2B, 4B and 9B; Qwen3 14B, the model for hard cases; the mixtures of experts Qwen3-VL 30B A3B, Qwen3-Coder 30B A3B, Qwen3.5 35B A3B, Qwen3.6 35B A3B and Qwen4 35B A3B; and Gemma 4 E2B, E4B, 12B, 26B A4B and 31B. Qwen3.5 35B A3B has no 8-bit dynamic quant, because its file is larger than VisionClaw accepts. Qwen2.5 Coder comes in Q4_K_M and Q6_K only, because its publishers make no dynamic quants of it. Unsloth makes no dynamic quants of abliterated models; the abliterated models that come in dynamic quants all the same, made by other publishers, are described in Abliterated models in Unsloth's dynamic quants.
 
-In the list of models, a model's dynamic quants that are not on your computer are said together, with how many there are and the download size of the smallest and the largest, so that each model stays quick to hear; the quant list under it names each one. An abliterated model says in the list that it has no dynamic quants and names the model it was made from, which has them: for example, Qwen3.5 9B abliterated says that Qwen3.5 9B has them.
+In the list of models, a model's dynamic quants that are not on your computer are said together, with how many there are and the download size of the smallest and the largest, so that each model stays quick to hear; the quant list under it names each one. An abliterated model without dynamic quants says so in the list and names the model it was made from, which has them: for example, Qwen3.5 9B abliterated says that Qwen3.5 9B has them.
 
 The quant list under a model is in order of size, smallest first:
 
@@ -1252,9 +1255,23 @@ Qwen3.5 35B A3B is suggested where your computer can hold it: a dedicated graphi
 
 ### Abliterated models
 
-An abliterated model is a model whose habit of refusing requests was removed by its publisher, huihui-ai. The files are converted by mradermacher. Every model in the lists also comes abliterated, in Q4_K_M and Q6_K, including one for hard cases. The one exception is Qwen4 35B A3B, of which huihui-ai has published no abliterated version yet. Each is listed right after the model it comes from, and says "abliterated: refusals taken out, not suggested".
+An abliterated model is a model whose habit of refusing requests was removed by its publisher, huihui-ai. The files are converted by mradermacher. Every model in the lists also comes abliterated, in Q4_K_M and Q6_K, including one for hard cases. The one exception is Qwen4 35B A3B, of which huihui-ai's version is not offered; two other abliterated versions of it are (next section). Each is listed right after the model it comes from, and says "abliterated: refusals taken out, not suggested".
 
 VisionClaw never suggests or picks an abliterated model by itself. You choose it. VisionClaw's own care does not come from the model. Every question before a change, every check of code and every refusal to cut off speech stays, whichever model you choose. Taking out refusals can make a model a little less exact.
+
+### Abliterated models in Unsloth's dynamic quants
+
+Unsloth makes no dynamic quants of abliterated models, but three other publishers on Hugging Face make abliterated models in Unsloth's dynamic quants, and VisionClaw offers theirs:
+
+| Model in the lists | Quants | Who made it, and how |
+| --- | --- | --- |
+| Qwen4 35B A3B abliterated by gbuzhf | UD-Q4_K_XL | Unsloth's own UD-Q4_K_XL file, with the refusal edit of OpenUncensored put into 78 of its parts; the rest is Unsloth's file unchanged |
+| Qwen4 35B A3B abliterated by Qwara | Q4_K_M and UD-Q3_K_XL | Unsloth's own UD-Q4_K_M and UD-Q3_K_XL files, with the refusal edit of OrcaRouter put into the parts it changes; the rest is Unsloth's file unchanged. Its Q4_K_M is Unsloth's UD-Q4_K_M, as for Qwen4 35B A3B itself |
+| Gemma 4 31B abliterated | UD-Q2_K_XL to UD-Q8_K_XL, beside Q4_K_M and Q6_K | huihui-ai's abliterated Gemma 4 31B, the same model as its Q4_K_M and Q6_K, made into Unsloth's dynamic quants by groxaxo with Unsloth's own settings. These six quants share the picture file of the model's other quants, so it is downloaded once |
+
+Each of them sees pictures and is offered for coding too, from the same files, like the model it was made from. In the quant list of Gemma 4 31B abliterated, each of groxaxo's quants says "this abliterated file is groxaxo's". In the list of models, Gemma 4 31B abliterated says "its dynamic quants are groxaxo's". With the picture file, the two Qwen4 versions are about 32 to 37 GB to download, and groxaxo's quants of Gemma 4 31B abliterated about 13 to 36 GB, depending on the quant. The quant suggested for this computer is chosen the same way as for any model with dynamic quants. Like every abliterated model, none of them is ever suggested or picked by VisionClaw, and none has been measured with VisionClaw.
+
+Other quants these publishers made are left out: 1-bit and the i-quants (UD-IQ1_S, UD-IQ3_S, UD-IQ3_XXS, UD-IQ4_XS), as for Unsloth's own, and versions that need their own engine. gbuzhf also offers a patched engine and scripts in the same place on Hugging Face; VisionClaw downloads only the model files and runs them with its own engine. Abliterated models in dynamic quants by other publishers are not offered, because each new publisher needs the add-on author's yes. Look for newer models looks for new abliterated models of gbuzhf, Qwara and groxaxo too (see Newer models).
 
 ### Gemma models
 
@@ -1293,11 +1310,13 @@ To hear it for the models you use, ask VisionClaw "which models do you use" or "
 
 To get newer Qwen and Gemma models without waiting for a new version of the add-on, press Look for newer models in the models window. VisionClaw always asks first, and never does this by itself.
 
-The question says that VisionClaw goes online once, to read a list on its own page on GitHub, and then reads Hugging Face's own lists of models: five lists, three of Qwen models from the Qwen team, Unsloth and mradermacher, and two of Gemma models under Apache 2.0 from Unsloth and mradermacher, with the facts of at most eight models each time. Nothing about you or your computer is sent. GitHub and Hugging Face see your internet address, as any website does.
+The question says that VisionClaw goes online once, to read a list on its own page on GitHub, and then reads Hugging Face's own lists of models: eight lists, three of Qwen models from the Qwen team, Unsloth and mradermacher, two of Gemma models under Apache 2.0 from Unsloth and mradermacher, and three of abliterated models under Apache 2.0 from gbuzhf, Qwara and groxaxo, with the facts of at most eight models each time. Nothing about you or your computer is sent. GitHub and Hugging Face see your internet address, as any website does.
 
 Only Qwen models from Hugging Face are offered, each pinned to one version with its size and SHA-256. A model on VisionClaw's own list that needs a newer VisionClaw is not offered, and you are told. The Hugging Face lists are read to find new Qwen models of every generation, Qwen 3, Qwen 4 and every later one: mixture-of-experts models, and small models of 9 billion parameters or fewer, under Apache 2.0 in both quants, and huihui-ai's abliterated ones from mradermacher. A model whose files are kept in a folder, or split into several parts, is found too; the parts are downloaded together and count as one model. A model that always thinks is left out. A larger model that is not a mixture of experts is named and not offered.
 
 Gemma models by Google of every generation, Gemma 4 and every later one, are looked for the same way: Unsloth's own conversions of Google's instruction-tuned models, and huihui-ai's abliterated ones from mradermacher, under Apache 2.0 in both quants, mixture-of-experts models and models of 9 billion parameters or fewer. A Gemma model named with an E, such as E4B, holds more parameters than its name says; the size its file gives is what counts. A Gemma model found this way says both "found on Hugging Face, not tried by VisionClaw's makers" and "by Google, not yet measured with VisionClaw, not suggested". Only the button adds a Gemma model: VisionClaw's own list on GitHub never does.
+
+Abliterated Qwen and Gemma models in Unsloth's dynamic quants are looked for on the lists of gbuzhf, Qwara and groxaxo: a model of the kinds above, abliterated from its maker's own model, under Apache 2.0, in at least one of the quants VisionClaw offers, Q4_K_M, Q6_K or a dynamic quant from UD-Q2_K_XL to UD-Q8_K_XL. Such a model is named after its publisher, for example "Qwen4 35B A3B abliterated by Qwara", and says "found on Hugging Face, not tried by VisionClaw's makers". A larger model that is not a mixture of experts is named and not offered, as above.
 
 A model of a new kind may need a newer engine than the one you have. It is then not offered, and you are told how many there are. Say "update the engine" to VisionClaw, and once the newer engine works, press Look for newer models again. Where there are more to read, press the button again. Each model found this way says "found on Hugging Face, not tried by VisionClaw's makers".
 

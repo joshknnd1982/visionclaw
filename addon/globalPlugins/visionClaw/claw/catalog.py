@@ -19,6 +19,10 @@
 # owner, 2026-12-15: "I want users to be able to take advantage of this"; docs/PLAN-unsloth.md), from the data
 # tools/read_unsloth_quants.py writes into claw/unsloth.py. Which quant is suggested follows where the model runs on this
 # computer and how much memory there is (fitcheck.suggestQuant).
+# Abliterations other publishers made into Unsloth's dynamic quants are offered too (the owner, 2026-12-15: "You must also
+# offer these abliterated ud-quant dynamic models, visionclaw should also look for abliterated ud-quant dynamic quant gemma
+# models and offer those too"): read by the same tool into claw/unsloth.py (ABLITERATED), from DYNAMIC_ABLITERATED_PUBLISHERS
+# only, and looked for by "Look for newer models" on those publishers' own lists (docs/PLAN-unsloth.md, section 6).
 
 import json
 import os
@@ -572,14 +576,20 @@ def _inQuant(entry, quant, modelFile, source=None):
 
 def _dynamicEntries(entry):
 	"""The entries of a built-in model in Unsloth's dynamic quants (claw/unsloth.py), in the order of QUANTS, or [] where
-	Unsloth publishes none for its folder (Qwen2.5 Coder, the abliterated twins)."""
-	found = unsloth.QUANTS.get(entry["dir"])
-	if not found or entry.get("abliterated") is True:
+	there are none for its folder (Qwen2.5 Coder). An abliterated twin has those another publisher made of the same
+	abliteration (unsloth.ABLITERATED: groxaxo's of huihui-ai's Gemma 4 31B), with the twin's own projector, a file of the
+	folder the twin's quants share."""
+	if entry.get("abliterated") is True:
+		found = unsloth.ABLITERATED.get(entry["dir"])
+		found = found and (found[0], found[1], found[3])
+	else:
+		found = unsloth.QUANTS.get(entry["dir"])
+	if not found:
 		return []
 	repo, rev, quants = found
 	made = []
 	for quant in QUANTS:
-		if quant not in quants:
+		if quant not in quants or not isDynamic(quant):
 			continue
 		files = [_file(repo, rev, name, size, sha, folder=folder, onDemand=onDemand)
 			for folder, name, size, sha, onDemand in quants[quant]]
@@ -604,6 +614,40 @@ def _abliterated(entry):
 		source=_ADDED[key][0][0], memoryGb=round(entry["memoryGb"] + grown, 1), files=files)
 
 
+def _abliteratedBy(entry):
+	"""The abliterations other publishers made of a built-in model in Unsloth's dynamic quants (unsloth.ABLITERATED, a folder
+	named <the model's folder>-abliterated-<publisher>), each a model of its own in a folder of its own, for the same job as
+	entry (a Q4_K_M entry), in every quant there is of it, in the order of QUANTS; [] where there is none. A model that sees
+	pictures gets the projector of the same repository, and none without one. Its first entry is its first quant, which
+	need not be Q4_K_M (gbuzhf's Qwen4 35B A3B is UD-Q4_K_XL only)."""
+	made = []
+	for folder, (repo, rev, projector, quants) in unsloth.ABLITERATED.items():
+		if not folder.startswith(f"{entry['dir']}-abliterated-"):
+			continue
+		publisher = repo.split("/")[0]
+		# Q4_K_M first where there is one, as every model's first entry is (models); then the others, smallest first.
+		order = sorted((quant for quant in QUANTS if quant in quants), key=lambda quant: quant != Q4)
+		extra = []
+		if any(f["kind"] == "mmproj" for f in entry["files"]):
+			if projector is None:
+				continue
+			extra = [_file(repo, rev, *projector, "mmproj")]
+		weights = {quant: [_file(repo, rev, name, size, sha, folder=sub, onDemand=onDemand)
+			for sub, name, size, sha, onDemand in quants[quant]] for quant in order}
+		ident = entry["id"]
+		ident = (f"{ident[:-6]}-abliterated-{publisher.lower()}-coder" if ident.endswith("-coder")
+			else f"{ident}-abliterated-{publisher.lower()}")
+		head, sep, tail = entry["name"].partition(", ")
+		# The base each quant is made from: its Q4_K_M where there is one, else its first quant, which is then no entry of
+		# its own under the name Q4_K_M.
+		first = weights.get(Q4) or weights[order[0]]
+		grown = (_inMemory(first) - _inMemory(entry["files"], "model")) / 2 ** 30
+		base = dict(entry, id=ident, dir=folder, name=f"{head} abliterated by {publisher}{sep}{tail}", abliterated=True,
+			source=repo, quant=Q4, memoryGb=round(entry["memoryGb"] + grown, 1), files=first + extra)
+		made += [base if quant == Q4 else _inQuant(base, quant, weights[quant]) for quant in order]
+	return made
+
+
 CATALOG = []
 for _entry in _Q4_ENTRIES:
 	for _one, _six in ((_entry, _Q6_FILES[_entry["id"]]), (_abliterated(_entry), None)):
@@ -614,6 +658,8 @@ for _entry in _Q4_ENTRIES:
 		# Unsloth's dynamic quants of the same model, after its Q4_K_M and Q6_K, so that the first entry of a model is still
 		# its Q4_K_M (models, recommend).
 		CATALOG.extend(_dynamicEntries(_one))
+	# The abliterations other publishers made in Unsloth's dynamic quants, after the model and its twin.
+	CATALOG.extend(_abliteratedBy(_entry))
 del _entry, _one, _six, _key
 
 # VisionMate's vision data (Qwen3-VL 2B), if that add-on downloaded it on this computer. It is used where it is.
@@ -645,6 +691,12 @@ PUBLISHERS = ("Qwen", "unsloth")
 # Who may publish an abliterated model, and only that: mradermacher, whose conversions of huihui-ai's abliterations the
 # built-in abliterated models use (the owner, 2026-11-21: "both standard and abliterated or uncensored if they exist").
 ABLITERATED_PUBLISHERS = ("mradermacher",)
+# Who may publish an abliterated model made into Unsloth's dynamic quants (the owner, 2026-12-15: "You must also offer these
+# abliterated ud-quant dynamic models, visionclaw should also look for abliterated ud-quant dynamic quant gemma models and
+# offer those too"): gbuzhf and Qwara, whose Qwen4 35B A3B he named, and groxaxo, the one publisher of an abliterated Gemma 4
+# in Unsloth's dynamic quants whose page states a licence (read on Hugging Face that day). Only abliterated models, as for
+# mradermacher; another publisher needs the owner's yes.
+DYNAMIC_ABLITERATED_PUBLISHERS = ("gbuzhf", "Qwara", "groxaxo")
 # The version of VisionClaw that knows mixture-of-experts and abliterated entries; an older one is told it needs a newer
 # VisionClaw (minVersion in the published list).
 MOE_VERSION = "1.23.0"
@@ -985,7 +1037,7 @@ def checkEntry(raw):
 	builtIn = family in OTHER_FAMILIES and any(e["id"] == ident and e.get("family") == family for e in CATALOG)
 	foundHere = (family in OTHER_FAMILIES and isinstance(raw.get("found"), str) and _DAY.match(raw["found"]) is not None
 		and isinstance(raw.get("source"), str) and raw["source"].split("/")[0] in (FAMILY_PUBLISHERS[family]
-		+ (ABLITERATED_PUBLISHERS if raw.get("abliterated") is True else ())))
+		+ (ABLITERATED_PUBLISHERS + DYNAMIC_ABLITERATED_PUBLISHERS if raw.get("abliterated") is True else ())))
 	_need(family is None or builtIn or foundHere, "a model of another family is only offered built in or found")
 	pattern = _ID if family is None else re.compile(rf"^{re.escape(family)}[a-z0-9.-]{{1,60}}$")
 	_need(isinstance(ident, str) and pattern.match(ident), "the id is not a Qwen model's")
@@ -998,7 +1050,7 @@ def checkEntry(raw):
 	source = raw.get("source")
 	abliterated = raw.get("abliterated") is True
 	_need(raw.get("abliterated") in (None, False, True), "abliterated is not yes or no")
-	publishers = ABLITERATED_PUBLISHERS if abliterated else PUBLISHERS
+	publishers = ABLITERATED_PUBLISHERS + DYNAMIC_ABLITERATED_PUBLISHERS if abliterated else PUBLISHERS
 	_need(isinstance(source, str) and source.count("/") == 1 and source.split("/")[0] in publishers, "the publisher is not known")
 	moe = raw.get("moe") is True
 	_need(raw.get("moe") in (None, False, True), "moe is not yes or no")
@@ -1022,7 +1074,8 @@ def checkEntry(raw):
 		_need(isinstance(f, dict) and f.get("kind") in ("model", "mmproj"), "a file's kind is unknown")
 		fileName, size, sha, url = f.get("name"), f.get("size"), f.get("sha256"), f.get("url")
 		_need(isinstance(fileName, str) and _FILE_NAME.match(fileName), "a file's name is not allowed")
-		_need(not abliterated or f["kind"] != "model" or "abliterated" in fileName.lower(), "an abliterated model's file is not named so")
+		# "ablit": gbuzhf names its files so (Qwen4-35B-A3B-UD-Q4_K_XL-ablit-00001-of-00002.gguf).
+		_need(not abliterated or f["kind"] != "model" or "ablit" in fileName.lower(), "an abliterated model's file is not named so")
 		_need(isinstance(size, int) and not isinstance(size, bool) and 50 * 2 ** 20 <= size <= 40 * 2 ** 30, "a file's size is not allowed")
 		_need(isinstance(sha, str) and _SHA256.match(sha), "a file has no SHA-256")
 		found = _FILE_URL.match(url) if isinstance(url, str) else None
@@ -1127,6 +1180,10 @@ HF_LISTINGS = (
 	("unsloth", _HF_API + "?author=unsloth&search=gemma&filter=gguf&filter=license:apache-2.0&sort=createdAt&direction=-1&limit=100"),
 	("mradermacher", _HF_API + "?author=mradermacher&search=Huihui-gemma&filter=gguf&filter=license:apache-2.0&sort=createdAt"
 		"&direction=-1&limit=100"),
+	# Abliterations made into Unsloth's dynamic quants, Qwen and Gemma of any generation, by the publishers the owner said yes
+	# to on 2026-12-15 (DYNAMIC_ABLITERATED_PUBLISHERS), only those Hugging Face lists under Apache 2.0.
+	*((publisher, _HF_API + f"?author={publisher}&search=abliterated&filter=gguf&filter=license:apache-2.0&sort=createdAt"
+		"&direction=-1&limit=100") for publisher in DYNAMIC_ABLITERATED_PUBLISHERS),
 )
 # The facts of one repository: its revision, licence, architecture and every file with its size and SHA-256.
 HF_REPO = _HF_API + "/{repo}?blobs=true"
@@ -1283,6 +1340,40 @@ def gemmaName(repo):
 	return found.group("base").lower() + ("-abliterated" if abliterated else ""), words, total, active, abliterated, active is not None
 
 
+# An abliteration made into Unsloth's dynamic quants by one of DYNAMIC_ABLITERATED_PUBLISHERS: [Huihui-]<a Qwen or Gemma
+# model's name>[-UD-<quant>][-Unsloth]-abliterated|-ablit[-v<n>]-GGUF, read on Hugging Face on 2026-12-15
+# ("gbuzhf/Qwen4-35B-A3B-UD-Q4_K_XL-abliterated-GGUF", "Qwara/Qwen4-35B-A3B-Unsloth-abliterated-GGUF",
+# "groxaxo/Huihui-gemma-4-31B-it-abliterated-v2-GGUF"). The model's name is read as moeName, denseName and gemmaName read it.
+_BY_OTHERS_NAME = re.compile(
+	r"^(?P<huihui>Huihui-)?(?P<model>[A-Za-z0-9.-]+?)(?:-UD-[A-Z0-9_]+)?(?:-Unsloth)?-(?:abliterated|ablit)(?:-v\d+)?-GGUF$")
+
+
+def abliteratedByName(repo):
+	"""(key, name in words, billions in all, billions at a time or None, True, mixture of experts, family) of a repository of
+	one of DYNAMIC_ABLITERATED_PUBLISHERS that holds an abliterated Qwen or Gemma model in Unsloth's dynamic quants, or None.
+	The key and the name say whose abliteration it is: qwen4-35b-a3b-abliterated-gbuzhf, "Qwen4 35B A3B abliterated by
+	gbuzhf"."""
+	owner, _sep, name = str(repo or "").partition("/")
+	found = _BY_OTHERS_NAME.match(name)
+	if owner not in DYNAMIC_ABLITERATED_PUBLISHERS or not found:
+		return None
+	model = f"unsloth/{found.group('model')}-GGUF"
+	named = moeName(model)
+	if named is not None:
+		key, words, total, active, _ab = named
+		read = (key, words, total, active, True, None)
+	elif denseName(model) is not None:
+		key, words, total, _ab = denseName(model)
+		read = (key, words, total, None, False, None)
+	elif gemmaName(model) is not None:
+		key, words, total, active, _ab, moe = gemmaName(model)
+		read = (key, words, total, active, moe, GEMMA)
+	else:
+		return None
+	key, words, total, active, moe, family = read
+	return f"{key}-abliterated-{owner.lower()}", f"{words} abliterated by {owner}", total, active, True, moe, family
+
+
 def foundName(repo):
 	"""(key, name in words, billions in all, billions at a time or None, abliterated, mixture of experts, family) of a
 	repository that holds a Qwen model of any generation, a mixture of experts or a dense one, or a Gemma model of any
@@ -1297,7 +1388,7 @@ def foundName(repo):
 	named = gemmaName(repo)
 	if named is not None:
 		return named + (GEMMA,)
-	return None
+	return abliteratedByName(repo)
 
 
 def _ggufFiles(info, repo, rev):
@@ -1349,6 +1440,7 @@ def foundEntries(info, today):
 	named = foundName(repo)
 	_need(named is not None, "it is no Qwen or Gemma model of a known publisher")
 	key, words, total, active, abliterated, moe, family = named
+	byOthers = repo.split("/")[0] in DYNAMIC_ABLITERATED_PUBLISHERS
 	_need(moe or total <= DENSE_MAX_B, f"it is larger than {DENSE_MAX_B}B")
 	_need(isinstance(rev, str) and _REVISION.match(rev) is not None, "it has no revision")
 	card = info.get("cardData") if isinstance(info.get("cardData"), dict) else {}
@@ -1356,7 +1448,14 @@ def foundEntries(info, today):
 	_need(licence == "apache-2.0" or licence == ["apache-2.0"], "its licence is not Apache 2.0")
 	bases = card.get("base_model")
 	bases = [b.lower() for b in ([bases] if isinstance(bases, str) else bases if isinstance(bases, list) else []) if isinstance(b, str)]
-	if abliterated:
+	if byOthers:
+		# An abliteration of the maker's own model: made from Unsloth's conversion of it, from the model itself, or from
+		# huihui-ai's abliteration of it; never of a model others made from it.
+		model = key[:-len(f"-abliterated-{repo.split('/')[0].lower()}")]
+		maker = FAMILY_MAKERS.get(family, "qwen")
+		_need(any(b in (f"unsloth/{model}-gguf", f"{maker}/{model}") or b.startswith(f"huihui-ai/huihui-{model}-abliterated")
+			for b in bases), "it is not an abliteration of its maker's own model")
+	elif abliterated:
 		_need(any(b.startswith("huihui-ai/") for b in bases), "it is not huihui-ai's abliteration")
 	elif family is not None:
 		# Unsloth's conversion of the maker's own model (Google's, for Gemma), never of a model others made from one.
@@ -1373,6 +1472,8 @@ def foundEntries(info, today):
 	if not knownArchitecture(gguf.get("architecture")):
 		raise NeedsNewer(str(gguf.get("architecture")))
 	files = _ggufFiles(info, repo, rev)
+	if byOthers:
+		return _byOthersEntries(info, files, named, today)
 	four, six = _quantFile(files, Q4), _quantFile(files, Q6)
 	# The projector at the top of the repository before one in a folder.
 	projectors = sorted((n for n in files if "mmproj" in n.lower() and _F16.search(files[n]["name"].lower())),
@@ -1418,6 +1519,49 @@ def foundEntries(info, today):
 		coder = dict(common, id=key, role=CODER, name=words, maxContext=32768, files=list(four), memoryGb=round(gb + spare, 1))
 		made += [coder, _inQuant(coder, Q6, six)]
 		made += [_inQuant(coder, quant, found) for quant, found in dynamic]
+	return [checkEntry(entry) for entry in made]
+
+
+def _byOthersEntries(info, files, named, today):
+	"""The entries of an abliteration one of DYNAMIC_ABLITERATED_PUBLISHERS made into Unsloth's dynamic quants (foundEntries
+	read and checked its facts): every quant of QUANTS of which every file is there and named as abliterated, at least one;
+	a model that sees pictures (a projector in F16) for both jobs, else for coding."""
+	repo, gguf = info["id"], info.get("gguf") if isinstance(info.get("gguf"), dict) else {}
+	key, words, total, active, _abliterated, moe, family = named
+	files = {path: f for path, f in files.items() if "mmproj" in f["name"].lower() or "ablit" in f["name"].lower()}
+	quants = []
+	for quant in QUANTS:
+		try:
+			quants.append((quant, _quantFile(files, quant)))
+		except ValueError:
+			continue
+	_need(quants, "it has no quant VisionClaw offers")
+	quants.sort(key=lambda found: found[0] != Q4)
+	# The base each quant is made from: its Q4_K_M where there is one, else its first quant (no entry under the name Q4_K_M).
+	first = dict(quants).get(Q4) or quants[0][1]
+	projectors = sorted((n for n in files if "mmproj" in n.lower() and _F16.search(files[n]["name"].lower())),
+		key=lambda n: ("/" in n, n))
+	thinking = (gguf.get("architecture") in _THINKING_ARCHITECTURES or family == GEMMA
+		or ("instruct" not in key and "coder" not in key))
+	common = {"quant": Q4, "dir": key, "small": not moe and total <= SMALL_MAX_B, "thinking": thinking, "licence": LICENCE,
+		"source": repo, "found": today, "abliterated": True}
+	if moe:
+		common.update(moe=True, activeB=active, totalB=total)
+	if family is not None:
+		common["family"] = family
+	gb, spare = sum(f["size"] for f in first) / 2 ** 30, 1.5 if moe else 1.0
+	bases = []
+	if projectors:
+		projector = dict(files[projectors[0]], kind="mmproj")
+		bases.append(dict(common, id=key, role=VISION, name=words, maxContext=16384, files=first + [projector],
+			memoryGb=round(gb + projector["size"] / 2 ** 30 + spare, 1)))
+		bases.append(dict(common, id=f"{key}-coder", role=CODER, name=f"{words}, used for coding", maxContext=32768,
+			files=list(first), memoryGb=round(gb + spare, 1)))
+	else:
+		bases.append(dict(common, id=key, role=CODER, name=words, maxContext=32768, files=list(first),
+			memoryGb=round(gb + spare, 1)))
+	# The first quant is the base each other is made from; it is an entry of its own only where it is Q4_K_M.
+	made = [base if quant == Q4 else _inQuant(base, quant, found) for base in bases for quant, found in quants]
 	return [checkEntry(entry) for entry in made]
 
 
@@ -1502,10 +1646,11 @@ def keepFound(entries):
 
 def standardOf(entries, entry):
 	"""The entry of the model an abliterated model was made from, for the same role, among entries (any quant of it), or
-	None: Qwen3.5 9B for Qwen3.5 9B abliterated."""
-	if not isAbliterated(entry) or not str(entry.get("dir", "")).endswith("-abliterated"):
+	None: Qwen3.5 9B for Qwen3.5 9B abliterated, Qwen4 35B A3B for Qwen4 35B A3B abliterated by gbuzhf."""
+	found = re.match(r"^(?P<folder>.+)-abliterated(?:-[a-z0-9]+)?$", str(entry.get("dir", ""))) if isAbliterated(entry) else None
+	if found is None:
 		return None
-	folder = entry["dir"][:-len("-abliterated")]
+	folder = found.group("folder")
 	return next((e for e in entries if e is not None and e["dir"] == folder and e["role"] == entry["role"]
 		and not isAbliterated(e)), None)
 
@@ -1643,9 +1788,18 @@ def publishedList():
 			return {"minVersion": PARTS_VERSION}
 		return {"minVersion": MOE_VERSION} if isMoe(entry) or isAbliterated(entry) else {}
 	# Unsloth's dynamic quants are left out: an older VisionClaw cannot read a quant named UD-... and would count it as
-	# refused; this version has them built in.
+	# refused; this version has them built in. So are the abliterations of DYNAMIC_ABLITERATED_PUBLISHERS, whom an older
+	# VisionClaw does not know.
 	return {"format": LIST_FORMAT, "updated": LIST_UPDATED, "models": [
-		dict(entry, **needs(entry)) for entry in CATALOG if not isOtherFamily(entry) and not isDynamic(entry)]}
+		dict(entry, **needs(entry)) for entry in CATALOG if not isOtherFamily(entry) and not isDynamic(entry)
+		and not byOthers(entry)]}
+
+
+def byOthers(entry):
+	"""The publisher of an abliteration made into Unsloth's dynamic quants by one of DYNAMIC_ABLITERATED_PUBLISHERS (gbuzhf,
+	Qwara, groxaxo), or "": an entry whose weights are that publisher's."""
+	owner = str((entry or {}).get("source") or "").split("/")[0]
+	return owner if isAbliterated(entry) and owner in DYNAMIC_ABLITERATED_PUBLISHERS else ""
 
 
 class Catalog:

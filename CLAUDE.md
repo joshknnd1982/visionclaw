@@ -67,6 +67,28 @@ keyboard and speech alone.
    models are kept whole, by model (`keepFound`, `MAX_FOUND_MODELS`), never cut by a count of entries; an abliterated
    model's label names the model that has the dynamic quants (`standardOf`). Ran once against Hugging Face's real lists
    with a copy of the owner's list of found models: ten models, six dynamic quants each, one look.
+   **Abliterated models in Unsloth's dynamic quants, from the publishers the owner named** (the owner, 2026-12-15: "You
+   must also offer these abliterated ud-quant dynamic models, visionclaw should also look for abliterated ud-quant dynamic
+   quant gemma models and offer those too", naming gbuzhf/Qwen4-35B-A3B-UD-Q4_K_XL-abliterated-GGUF and
+   Qwara/Qwen4-35B-A3B-Unsloth-abliterated-GGUF; `docs/PLAN-unsloth.md`, section 6). Unsloth makes no dynamic quant of an
+   abliterated model, so these are other publishers' files: `catalog.DYNAMIC_ABLITERATED_PUBLISHERS` (gbuzhf, Qwara,
+   groxaxo), read with the same tool into `unsloth.ABLITERATED`, never by hand. An abliteration that is a model of its own
+   (gbuzhf's and Qwara's of Qwen4 35B A3B, each Unsloth's file with a refusal edit) has a folder of its own,
+   `<model>-abliterated-<publisher>`, and is named "abliterated by <publisher>" (`catalog._abliteratedBy`); one that is the
+   same model as a twin already offered (groxaxo's UD quants of huihui-ai's Gemma 4 31B abliterated v2) joins that twin's
+   folder and shares its projector, and its quants say whose file they are (`dialogs.quantLabel`, `catalog.byOthers`). Only
+   the quants of `catalog.QUANTS` (Q4_K_M, Q6_K, the six UD quants): never an IQ quant, a 1-bit one, a file of high
+   precision, a patched engine or a script a repository ships, and only the quants the publisher made: gbuzhf's Qwen4 has
+   UD-Q4_K_XL alone and Qwara's Q4_K_M and UD-Q3_K_XL, neither a Q6_K (the one exception to "both quants", said to the owner;
+   `tests/test_models_window.py`). Never suggested, never in `models.json` (`publishedList`).
+   "Look for newer models" reads each publisher's list of abliterated models under Apache 2.0 (`catalog.HF_LISTINGS`) and
+   offers a new one only where its name is read (`abliteratedByName`), its `base_model` is Unsloth's or the maker's model
+   or huihui-ai's abliteration of it, and `checkEntry` passes every file (`_byOthersEntries`); with only a BF16 projector it
+   is offered for coding only. Read on Hugging Face's API that day, every file's head read with a range request (each Qwen4
+   file `qwen4exp`, groxaxo's `gemma4` with the projector type `gemma4v`); left out and named to the owner: groxaxo's Gemma 4
+   26B A4B (its page states no licence), QAT and Heretic versions, and huihui-ai's own UD quants of Qwen4 35B A3B and
+   SC117's (not asked for: the owner decides). Another publisher needs the owner's yes. Nothing was downloaded or run
+   inside NVDA.
 
 6. **The user cannot read, write or debug code.** Never make the user's safety or success depend on looking at
    code. Say what code does in plain words taken from the code itself (`microaddons.describe`). When generated
@@ -209,7 +231,8 @@ keyboard and speech alone.
   so when a new one comes out, user can easily download it right from visionclaw"): the same button, "Look for
   newer models", after the same question, also reads Hugging Face's own lists of models (`catalog.HF_LISTINGS`:
   fixed addresses at `huggingface.co/api/models`: three of Qwen models, one each for the Qwen team, Unsloth and
-  mradermacher, and since 2026-12-06 two of Gemma models under Apache 2.0, Unsloth's and mradermacher's) and
+  mradermacher, since 2026-12-06 two of Gemma models under Apache 2.0, Unsloth's and mradermacher's, and since 1.24.2
+  three of abliterated models under Apache 2.0, one each for gbuzhf, Qwara and groxaxo) and
   then the facts of at most `catalog.HF_MAX_REPOS` repositories (`?blobs=true`), and since 1.24.1 of at most
   `catalog.HF_MAX_DYNAMIC` more for Unsloth's dynamic quants of models found before, to find Qwen and Gemma models of any
   generation, mixtures of experts and small dense ones, that are not offered yet (`catalog.findMoe`). Only when the user presses the button, never by itself, on a
@@ -420,7 +443,19 @@ keyboard and speech alone.
       nothing changed, so a whole model gets nothing. The words of a long answer can change a little (the sums are made in
       another order); every routing and answer set was run with Qwen4 before and after: 1,376 and 1,378 of 1,461, 5
       requests better and 3 worse (`docs/STATUS.md`). Not measured:
-      a card under 8 GB, a request over 4096 pieces. **The engine always runs below normal priority**, so that
+      a card under 8 GB, a request over 4096 pieces. **A batch of fewer than `backend.SPLIT_ON_CHIP` (2048) pieces of such
+      a model is worked on the processor** (2026-12-15, at the owner's word "optomize llamacpp for the ud-quant models";
+      the engine's environment variable `GGML_OP_OFFLOAD_MIN_BATCH`, read in llama.cpp's `ggml-vulkan.cpp` at b13030 and
+      b13344, default 32; set only for a shared model, `backend.engineEnv`, handed on by `Engine.ensure(env=)`): copying
+      the processor's layers to the chip cost about 3 seconds for every batch however short, and VisionClaw's own questions
+      are mostly 100 to 900 pieces. Measured with Qwen4 35B A3B UD-Q4_K_XL on b13344 on the owner's computer: the processor
+      faster up to 1,725 pieces, the chip from 2,362; 57 questions captured from the answer set read in 88.6 s where they
+      took 218.6; eight routing and answer sets (383 requests) in 1,269 s where they took 2,040, 360 and 361 right (1 better,
+      2 worse, request by request; `docs/STATUS.md`). Not measured: another computer, a card under 8 GB, Gemma or another
+      model shared with the processor. Also measured that day and **not given**: `-cms 0` (no change), `--fit-target 512` (7
+      percent faster, less room left on the card for Windows and NVDA). `--load-mode none`, which b13344 suggests when
+      layers are kept on the processor, was not tried: it would keep Qwen4's per-layer table of 11.5 GB in memory.
+      **The engine always runs below normal priority**, so that
       NVDA's speech and the user's programs get the processor first; measured with a stand-in for NVDA beside it, it cost no
       speed. Never take every logical processor, and never start the engine above normal priority.
     - **A new option** goes into `engines.FLAGS` only where every engine VisionClaw may run has it (`-t`, `-tb`); else into
@@ -438,6 +473,13 @@ keyboard and speech alone.
     `get_ffmpeg`, `remove_engine`), kept narrow: a search engine, a game's or a voice's engine, FFmpeg used on a file,
     a car, and a how-question or a why-question are no job here; `tests/test_engines.py` fails when a known or
     evaluation request is taken. A question about which models are used stays model_info.
+  - **PolyStrata and the Strata project's engine are not offered** (the owner, 2026-12-15, after hearing what they are:
+    "Leave PolyStrata out", then "just ignore poly-strata and ignore strata. optomize llamacpp for the ud-quant models
+    instead"). Read that day on GitHub (`simplexai-labs/PolyStrata`, MIT, release v0.2.20-poly.15; `Niko1221/Strata`): its
+    engine strata-poly runs Qwen4 35B A3B, Gemma 4 26B A4B and Qwen3.6 35B A3B in Unsloth's quants, only on NVIDIA (CUDA 13,
+    driver 580 or newer) and AMD cards, takes token numbers through a line protocol, and needs PolyStrata's own Python server
+    (Python 3.12, a private environment, NVIDIA's CUDA libraries from pip) for its OpenAI interface; it has no grammar
+    decoder, so a form would only be checked after it was written. Never add it, or another engine, without the owner's yes.
   - **Not built**: the CUDA build for NVIDIA cards (phase 6.1), which needs its own runtime files and device names;
     video itself in VisionClaw's models (FFmpeg is only kept for it). Tests never go online, download or run an
     engine: `tests/test_engine_update.py` stands in for GitHub, the engine's programs and the models. A real
@@ -1848,7 +1890,9 @@ keyboard and speech alone.
     GGUF by mradermacher (`catalog.ABLITERATED_PUBLISHERS`), for every built-in model where such a conversion exists in
     both quants, read on 2026-11-21: Qwen3.5 0.8B, 2B, 4B and 9B, Qwen2.5 Coder 0.5B, 1.5B and 7B, Qwen3 14B (v2, for
     hard cases), and the four mixture-of-experts models. Apache 2.0 like the models they come from. mradermacher may
-    publish only entries marked abliterated, and an abliterated entry only from them. They are listed right after the
+    publish only entries marked abliterated, and an abliterated entry only from them, or since 1.24.2 from the three
+    publishers of abliterated models in Unsloth's dynamic quants (`DYNAMIC_ABLITERATED_PUBLISHERS`, the rule on quants
+    at the top). They are listed right after the
     model they come from. Their label says what they are; VisionClaw's own safety is plain code (questions, checks,
     `mustAgree`), which no model can take away, and the help says that. Other uncensored versions (HauhauCS's, those
     made with the Heretic tool, and many more) are not offered: one source of abliterations covers every built-in model
