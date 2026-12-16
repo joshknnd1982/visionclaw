@@ -1,0 +1,1570 @@
+{
+	"about": "The development set of Phase 4 of docs/PLAN-chatbot.md: spreadsheets, tables inside documents and arithmetic in ordinary talk, in a blind person's casual words, written on 2026-12-16 before any code of Phase 4 existed and before anything was run on it. tests/databuild.py builds every document from this file (no binary file in git). Every expected number was worked out from the raw data by a separate script, not by VisionClaw's code. Each item says what plain code must take the message for (kind: table, a calculation or a value looked up in a table; cell, a cell named by its reference; formula, a cell's formula said or explained; arith, arithmetic in ordinary talk; or one of chatdocs' kinds, list, summary, read, count, or ask for talk). 'plain': whether plain code must read the whole question by itself (true), or may leave fields of the small form to the model (false). 'says' is groups of phrases of which the answer must have one each, 'never' phrases it must not have (tests/answercheck.py; 're:' begins a regular expression). 'cells' is groups of cells the answer must name. Write rules from this set's misses; the held-out set is chat-data-held.json.",
+	"documents": {
+		"sales": {
+			"file": "Shop sales.xlsx",
+			"sheets": [
+				{
+					"name": "Orders",
+					"rows": [
+						[
+							"Order",
+							"Date",
+							"Customer",
+							"Region",
+							"Product",
+							"Quantity",
+							"Unit price",
+							"Amount",
+							"Discount"
+						],
+						[
+							1001,
+							{
+								"date": "2026-03-02"
+							},
+							"Ava Brown",
+							"North",
+							"Lamp",
+							2,
+							{
+								"n": 24.5,
+								"fmt": "money"
+							},
+							{
+								"f": "F2*G2",
+								"v": 49.0,
+								"fmt": "money"
+							},
+							{
+								"n": 0.0,
+								"fmt": "percent"
+							}
+						],
+						[
+							1002,
+							{
+								"date": "2026-03-03"
+							},
+							"Ben Carter",
+							"South",
+							"Chair",
+							4,
+							{
+								"n": 45.0,
+								"fmt": "money"
+							},
+							{
+								"f": "F3*G3",
+								"v": 180.0,
+								"fmt": "money"
+							},
+							{
+								"n": 0.1,
+								"fmt": "percent"
+							}
+						],
+						[
+							1003,
+							{
+								"date": "2026-03-05"
+							},
+							"Cleo Dunn",
+							"East",
+							"Desk",
+							1,
+							{
+								"n": 199.99,
+								"fmt": "money"
+							},
+							{
+								"f": "F4*G4",
+								"v": 199.99,
+								"fmt": "money"
+							},
+							{
+								"n": 0.0,
+								"fmt": "percent"
+							}
+						],
+						[
+							1004,
+							{
+								"date": "2026-03-09"
+							},
+							"Dev Patel",
+							"North",
+							"Chair",
+							2,
+							{
+								"n": 45.0,
+								"fmt": "money"
+							},
+							{
+								"f": "F5*G5",
+								"v": 90.0,
+								"fmt": "money"
+							},
+							{
+								"n": 0.05,
+								"fmt": "percent"
+							}
+						],
+						[
+							1005,
+							{
+								"date": "2026-03-12"
+							},
+							"Ava Brown",
+							"West",
+							"Desk",
+							2,
+							{
+								"n": 199.99,
+								"fmt": "money"
+							},
+							{
+								"f": "F6*G6",
+								"v": 399.98,
+								"fmt": "money"
+							},
+							{
+								"n": 0.1,
+								"fmt": "percent"
+							}
+						],
+						[
+							1006,
+							{
+								"date": "2026-03-15"
+							},
+							"Eve Fox",
+							"South",
+							"Lamp",
+							6,
+							{
+								"n": 24.5,
+								"fmt": "money"
+							},
+							{
+								"f": "F7*G7",
+								"v": 147.0,
+								"fmt": "money"
+							},
+							{
+								"n": 0.0,
+								"fmt": "percent"
+							}
+						],
+						[
+							1007,
+							{
+								"date": "2026-03-18"
+							},
+							"Ben Carter",
+							"North",
+							"Shelf",
+							3,
+							{
+								"n": 60.0,
+								"fmt": "money"
+							},
+							{
+								"f": "F8*G8",
+								"v": 180.0,
+								"fmt": "money"
+							},
+							{
+								"n": 0.0,
+								"fmt": "percent"
+							}
+						],
+						[
+							1008,
+							{
+								"date": "2026-03-21"
+							},
+							"Gus Hall",
+							"East",
+							"Lamp",
+							1,
+							{
+								"n": 24.5,
+								"fmt": "money"
+							},
+							{
+								"f": "F9*G9",
+								"v": 24.5,
+								"fmt": "money"
+							},
+							{
+								"n": 0.0,
+								"fmt": "percent"
+							}
+						],
+						[
+							1009,
+							{
+								"date": "2026-04-02"
+							},
+							"Cleo Dunn",
+							"West",
+							"Chair",
+							8,
+							{
+								"n": 45.0,
+								"fmt": "money"
+							},
+							{
+								"f": "F10*G10",
+								"v": 360.0,
+								"fmt": "money"
+							},
+							{
+								"n": 0.15,
+								"fmt": "percent"
+							}
+						],
+						[
+							1010,
+							{
+								"date": "2026-04-06"
+							},
+							"Hana Ito",
+							"South",
+							"Shelf",
+							2,
+							{
+								"n": 60.0,
+								"fmt": "money"
+							},
+							{
+								"f": "F11*G11",
+								"v": 120.0,
+								"fmt": "money"
+							},
+							{
+								"n": 0.0,
+								"fmt": "percent"
+							}
+						],
+						[
+							1011,
+							{
+								"date": "2026-04-11"
+							},
+							"Dev Patel",
+							"East",
+							"Desk",
+							1,
+							{
+								"n": 199.99,
+								"fmt": "money"
+							},
+							{
+								"f": "F12*G12",
+								"v": 199.99,
+								"fmt": "money"
+							},
+							{
+								"n": 0.05,
+								"fmt": "percent"
+							}
+						],
+						[
+							1012,
+							{
+								"date": "2026-04-14"
+							},
+							"Ava Brown",
+							"North",
+							"Lamp",
+							4,
+							{
+								"n": 24.5,
+								"fmt": "money"
+							},
+							{
+								"f": "F13*G13",
+								"v": 98.0,
+								"fmt": "money"
+							},
+							{
+								"n": 0.0,
+								"fmt": "percent"
+							}
+						],
+						[
+							"Total",
+							null,
+							null,
+							null,
+							null,
+							{
+								"f": "SUM(F2:F13)",
+								"v": 36
+							},
+							null,
+							{
+								"f": "SUM(H2:H13)",
+								"v": 2048.46,
+								"fmt": "money"
+							},
+							null
+						]
+					]
+				},
+				{
+					"name": "Targets",
+					"rows": [
+						[
+							"Region",
+							"Target",
+							"Last year"
+						],
+						[
+							"North",
+							500,
+							380
+						],
+						[
+							"South",
+							400,
+							410
+						],
+						[
+							"East",
+							450,
+							300
+						],
+						[
+							"West",
+							600,
+							520
+						]
+					]
+				}
+			]
+		},
+		"grades": {
+			"file": "Class grades.ods",
+			"title": "Class grades",
+			"sheets": [
+				{
+					"name": "Term 1",
+					"rows": [
+						[
+							"Student",
+							"Test 1",
+							"Test 2",
+							"Final",
+							"Grade"
+						],
+						[
+							"Ava",
+							78,
+							85,
+							88,
+							"B"
+						],
+						[
+							"Ben",
+							92,
+							90,
+							95,
+							"A"
+						],
+						[
+							"Cleo",
+							65,
+							70,
+							72,
+							"C"
+						],
+						[
+							"Dev",
+							88,
+							84,
+							90,
+							"A"
+						],
+						[
+							"Eve",
+							55,
+							62,
+							60,
+							"D"
+						],
+						[
+							"Finn",
+							81,
+							88,
+							85,
+							"B"
+						],
+						[
+							"Gus",
+							74,
+							79,
+							80,
+							"B"
+						],
+						[
+							"Hana",
+							90,
+							95,
+							98,
+							"A"
+						]
+					]
+				}
+			]
+		},
+		"expenses": {
+			"file": "Trip expenses.csv",
+			"text": "Date,Category,Description,Amount,Paid by\n2026-05-01,Travel,Train tickets,$84.00,Sam\n2026-05-01,Food,Lunch at station,$23.50,Jo\n2026-05-02,Lodging,Hotel night 1,$129.00,Sam\n2026-05-02,Food,Dinner,$41.20,Sam\n2026-05-03,Lodging,Hotel night 2,$129.00,Jo\n2026-05-03,Food,Breakfast,$12.80,Jo\n2026-05-03,Tickets,Museum,$30.00,Jo\n2026-05-04,Travel,Taxi,$18.75,Sam\n2026-05-04,Food,Snacks,$7.25,Sam\n"
+		},
+		"visits": {
+			"file": "Website report.docx",
+			"title": "Website report",
+			"blocks": [
+				[
+					"h",
+					1,
+					"Visitors"
+				],
+				[
+					"p",
+					"Visits grew through the spring, helped by the April newsletter."
+				],
+				[
+					"table",
+					[
+						[
+							"Month",
+							"Visitors",
+							"Sign-ups"
+						],
+						[
+							"January",
+							"1,200",
+							"48"
+						],
+						[
+							"February",
+							"1,500",
+							"63"
+						],
+						[
+							"March",
+							"1,350",
+							"54"
+						],
+						[
+							"April",
+							"1,800",
+							"90"
+						]
+					]
+				],
+				[
+					"p",
+					"The newsletter goes out on the first Monday of each month."
+				]
+			]
+		},
+		"books": {
+			"file": "Reading log.md",
+			"text": "# Reading log\n\nBooks I finished this year.\n\n| Book | Pages | Days | Rating |\n|---|---|---|---|\n| The Hobbit | 310 | 9 | 5 |\n| Dune | 612 | 21 | 4 |\n| Emma | 474 | 18 | 3 |\n| Beloved | 324 | 12 | 5 |\n| Ivanhoe | 528 | 25 | 2 |\n\nI want to read more next year.\n"
+		},
+		"budget": {
+			"file": "Household budget.xlsx",
+			"sheets": [
+				{
+					"name": "Monthly",
+					"rows": [
+						[
+							"Item",
+							"January",
+							"February",
+							"Change"
+						],
+						[
+							"Rent",
+							1200,
+							1200,
+							{
+								"f": "C2-B2",
+								"v": 0
+							}
+						],
+						[
+							"Food",
+							450,
+							520,
+							{
+								"f": "C3-B3",
+								"v": 70
+							}
+						],
+						[
+							"Power",
+							90,
+							75,
+							{
+								"f": "C4-B4",
+								"v": -15
+							}
+						],
+						[
+							"Phone",
+							40,
+							40,
+							{
+								"f": "C5-B5",
+								"v": 0
+							}
+						],
+						[
+							"Total",
+							{
+								"f": "SUM(B2:B5)",
+								"v": 1780
+							},
+							{
+								"f": "SUM(C2:C5)",
+								"v": 1835
+							},
+							{
+								"f": "C6-B6",
+								"v": 55
+							}
+						],
+						[
+							null,
+							null,
+							null,
+							null
+						],
+						[
+							"Food share",
+							{
+								"f": "B3/B6",
+								"v": 0.252809,
+								"fmt": "percent"
+							},
+							{
+								"f": "C3/C6",
+								"v": 0.283379,
+								"fmt": "percent"
+							},
+							null
+						],
+						[
+							"Over budget?",
+							{
+								"f": "IF(C6>1800,\"Yes\",\"No\")",
+								"s": "Yes"
+							},
+							null,
+							null
+						],
+						[
+							"Average",
+							{
+								"f": "AVERAGE(B2:B5)"
+							},
+							null,
+							null
+						]
+					]
+				}
+			]
+		}
+	},
+	"items": [
+		{
+			"id": "s1",
+			"doc": "sales",
+			"ask": "what is the total of the Amount column?",
+			"kind": "table",
+			"plain": true,
+			"says": [
+				[
+					"re:(?<![\\d.])\\$2,?048\\.46(?![\\d])"
+				]
+			],
+			"cells": [
+				[
+					"H2"
+				],
+				[
+					"H13"
+				]
+			]
+		},
+		{
+			"id": "s2",
+			"doc": "sales",
+			"ask": "how many orders came from the North region?",
+			"kind": "table",
+			"plain": true,
+			"says": [
+				[
+					"re:\\b4 (?:rows|orders)\\b",
+					"four"
+				]
+			]
+		},
+		{
+			"id": "s3",
+			"doc": "sales",
+			"ask": "what's the average quantity?",
+			"kind": "table",
+			"plain": true,
+			"says": [
+				[
+					"re:(?<![\\d.])3(?![\\d])"
+				]
+			]
+		},
+		{
+			"id": "s4",
+			"doc": "sales",
+			"ask": "which order had the highest amount?",
+			"kind": "table",
+			"plain": true,
+			"says": [
+				[
+					"1005"
+				],
+				[
+					"re:(?<![\\d.])\\$399\\.98(?![\\d])"
+				]
+			]
+		},
+		{
+			"id": "s5",
+			"doc": "sales",
+			"ask": "who is the customer with the biggest order?",
+			"kind": "table",
+			"plain": true,
+			"says": [
+				[
+					"Ava Brown"
+				]
+			],
+			"never": [
+				"1012"
+			]
+		},
+		{
+			"id": "s6",
+			"doc": "sales",
+			"ask": "total sales by region",
+			"kind": "table",
+			"plain": false,
+			"says": [
+				[
+					"re:(?<![\\d.])\\$417\\.00(?![\\d])"
+				],
+				[
+					"re:(?<![\\d.])\\$447\\.00(?![\\d])"
+				],
+				[
+					"re:(?<![\\d.])\\$424\\.48(?![\\d])"
+				],
+				[
+					"re:(?<![\\d.])\\$759\\.98(?![\\d])"
+				]
+			]
+		},
+		{
+			"id": "s7",
+			"doc": "sales",
+			"ask": "what were the top 3 orders by amount?",
+			"kind": "table",
+			"plain": true,
+			"says": [
+				[
+					"1005"
+				],
+				[
+					"1009"
+				],
+				[
+					"re:(?<![\\d.])\\$199\\.99(?![\\d])"
+				]
+			]
+		},
+		{
+			"id": "s8",
+			"doc": "sales",
+			"ask": "how many lamps did we sell?",
+			"kind": "table",
+			"plain": true,
+			"says": [
+				[
+					"re:\\b13\\b"
+				]
+			]
+		},
+		{
+			"id": "s9",
+			"doc": "sales",
+			"ask": "list the orders over $150",
+			"kind": "table",
+			"plain": true,
+			"says": [
+				[
+					"1002"
+				],
+				[
+					"1003"
+				],
+				[
+					"1005"
+				],
+				[
+					"1007"
+				],
+				[
+					"1009"
+				],
+				[
+					"1011"
+				]
+			],
+			"never": [
+				"1001",
+				"1008"
+			]
+		},
+		{
+			"id": "s10",
+			"doc": "sales",
+			"ask": "what did Cleo Dunn spend in total?",
+			"kind": "table",
+			"plain": false,
+			"says": [
+				[
+					"re:(?<![\\d.])\\$559\\.99(?![\\d])"
+				]
+			]
+		},
+		{
+			"id": "s11",
+			"doc": "sales",
+			"ask": "what's the median unit price?",
+			"kind": "table",
+			"plain": true,
+			"says": [
+				[
+					"re:(?<![\\d.])\\$45\\.00(?![\\d])"
+				]
+			]
+		},
+		{
+			"id": "s12",
+			"doc": "sales",
+			"ask": "what's the average discount?",
+			"kind": "table",
+			"plain": true,
+			"says": [
+				[
+					"re:3\\.75 ?(%|percent)"
+				]
+			]
+		},
+		{
+			"id": "s13",
+			"doc": "sales",
+			"ask": "how many orders were placed in April?",
+			"kind": "table",
+			"plain": true,
+			"says": [
+				[
+					"re:\\b4 (?:rows|orders)\\b",
+					"four"
+				]
+			]
+		},
+		{
+			"id": "s14",
+			"doc": "sales",
+			"ask": "what is the total amount for orders after March 15?",
+			"kind": "table",
+			"plain": true,
+			"says": [
+				[
+					"re:(?<![\\d.])\\$982\\.49(?![\\d])"
+				]
+			]
+		},
+		{
+			"id": "s15",
+			"doc": "sales",
+			"ask": "sort the orders by amount from lowest to highest",
+			"kind": "table",
+			"plain": true,
+			"says": [
+				[
+					"1008"
+				],
+				[
+					"1005"
+				]
+			]
+		},
+		{
+			"id": "s16",
+			"doc": "sales",
+			"ask": "what's in cell H6?",
+			"kind": "cell",
+			"plain": true,
+			"says": [
+				[
+					"re:(?<![\\d.])\\$399\\.98(?![\\d])"
+				]
+			],
+			"cells": [
+				[
+					"H6"
+				]
+			]
+		},
+		{
+			"id": "s17",
+			"doc": "sales",
+			"ask": "what formula is in H14?",
+			"kind": "formula",
+			"plain": true,
+			"says": [
+				[
+					"SUM(H2:H13)"
+				],
+				[
+					"re:(?<![\\d.])\\$2,?048\\.46(?![\\d])"
+				]
+			],
+			"cells": [
+				[
+					"H14"
+				]
+			]
+		},
+		{
+			"id": "s18",
+			"doc": "sales",
+			"ask": "how many different customers are there?",
+			"kind": "table",
+			"plain": true,
+			"says": [
+				[
+					"re:\\b7\\b",
+					"seven"
+				]
+			]
+		},
+		{
+			"id": "s19",
+			"doc": "sales",
+			"ask": "which region had the most orders?",
+			"kind": "table",
+			"plain": true,
+			"says": [
+				[
+					"North"
+				]
+			]
+		},
+		{
+			"id": "s20",
+			"doc": "sales",
+			"ask": "how much more did the West region make than the East?",
+			"kind": "table",
+			"plain": false,
+			"says": [
+				[
+					"re:(?<![\\d.])\\$335\\.50(?![\\d])"
+				]
+			]
+		},
+		{
+			"id": "s21",
+			"doc": "sales",
+			"ask": "what's the target for the South?",
+			"kind": "table",
+			"plain": true,
+			"says": [
+				[
+					"re:\\b400\\b"
+				]
+			]
+		},
+		{
+			"id": "s22",
+			"doc": "sales",
+			"ask": "what's the difference between the target and last year for the East?",
+			"kind": "table",
+			"plain": true,
+			"says": [
+				[
+					"re:\\b150\\b"
+				]
+			]
+		},
+		{
+			"id": "s23",
+			"doc": "sales",
+			"ask": "what's the percent change from last year to target for North?",
+			"kind": "table",
+			"plain": true,
+			"says": [
+				[
+					"re:31\\.58 ?(%|percent)"
+				]
+			]
+		},
+		{
+			"id": "s24",
+			"doc": "sales",
+			"ask": "list the sheets",
+			"kind": "list",
+			"what": "sheets"
+		},
+		{
+			"id": "s25",
+			"doc": "sales",
+			"ask": "summarize this spreadsheet",
+			"kind": "summary"
+		},
+		{
+			"id": "s26",
+			"doc": "sales",
+			"ask": "tell me a joke",
+			"kind": "ask"
+		},
+		{
+			"id": "g1",
+			"doc": "grades",
+			"ask": "what's the class average on the final?",
+			"kind": "table",
+			"plain": true,
+			"says": [
+				[
+					"re:(?<![\\d.])83\\.5(?![\\d])"
+				]
+			]
+		},
+		{
+			"id": "g2",
+			"doc": "grades",
+			"ask": "who got the highest score on test 2?",
+			"kind": "table",
+			"plain": true,
+			"says": [
+				[
+					"Hana"
+				],
+				[
+					"re:\\b95\\b"
+				]
+			]
+		},
+		{
+			"id": "g3",
+			"doc": "grades",
+			"ask": "how many students got an A?",
+			"kind": "table",
+			"plain": true,
+			"says": [
+				[
+					"re:\\b3\\b",
+					"three"
+				]
+			]
+		},
+		{
+			"id": "g4",
+			"doc": "grades",
+			"ask": "how much did Eve improve from test 1 to test 2?",
+			"kind": "table",
+			"plain": true,
+			"says": [
+				[
+					"re:\\b7\\b",
+					"seven"
+				]
+			]
+		},
+		{
+			"id": "g5",
+			"doc": "grades",
+			"ask": "list the students who scored below 70 on test 1",
+			"kind": "table",
+			"plain": true,
+			"says": [
+				[
+					"Cleo"
+				],
+				[
+					"Eve"
+				]
+			],
+			"never": [
+				"Ava",
+				"Hana"
+			]
+		},
+		{
+			"id": "g6",
+			"doc": "grades",
+			"ask": "what is Dev's final mark?",
+			"kind": "table",
+			"plain": true,
+			"says": [
+				[
+					"re:\\b90\\b"
+				]
+			]
+		},
+		{
+			"id": "g7",
+			"doc": "grades",
+			"ask": "rank the students by final score",
+			"kind": "table",
+			"plain": true,
+			"says": [
+				[
+					"Hana"
+				],
+				[
+					"Eve"
+				]
+			]
+		},
+		{
+			"id": "g8",
+			"doc": "grades",
+			"ask": "what's the average of test 1 for B students?",
+			"kind": "table",
+			"plain": true,
+			"says": [
+				[
+					"re:(?<![\\d.])77\\.67(?![\\d])"
+				]
+			]
+		},
+		{
+			"id": "g9",
+			"doc": "grades",
+			"ask": "who did worse on the final than on test 2?",
+			"kind": "table",
+			"plain": false,
+			"says": [
+				[
+					"Eve"
+				],
+				[
+					"Finn"
+				]
+			],
+			"never": [
+				"Hana"
+			]
+		},
+		{
+			"id": "g10",
+			"doc": "grades",
+			"ask": "what's the lowest grade on test 1?",
+			"kind": "table",
+			"plain": true,
+			"says": [
+				[
+					"re:\\b55\\b"
+				]
+			]
+		},
+		{
+			"id": "e1",
+			"doc": "expenses",
+			"ask": "how much did we spend on food?",
+			"kind": "table",
+			"plain": true,
+			"says": [
+				[
+					"re:(?<![\\d.])\\$84\\.75(?![\\d])"
+				]
+			]
+		},
+		{
+			"id": "e2",
+			"doc": "expenses",
+			"ask": "how much did Sam pay altogether?",
+			"kind": "table",
+			"plain": true,
+			"says": [
+				[
+					"re:(?<![\\d.])\\$280\\.20(?![\\d])"
+				]
+			]
+		},
+		{
+			"id": "e3",
+			"doc": "expenses",
+			"ask": "what's the total of all expenses?",
+			"kind": "table",
+			"plain": true,
+			"says": [
+				[
+					"re:(?<![\\d.])\\$475\\.50(?![\\d])"
+				]
+			]
+		},
+		{
+			"id": "e4",
+			"doc": "expenses",
+			"ask": "break down the spending by category",
+			"kind": "table",
+			"plain": true,
+			"says": [
+				[
+					"re:(?<![\\d.])\\$102\\.75(?![\\d])"
+				],
+				[
+					"re:(?<![\\d.])\\$84\\.75(?![\\d])"
+				],
+				[
+					"re:(?<![\\d.])\\$258\\.00(?![\\d])"
+				],
+				[
+					"re:(?<![\\d.])\\$30\\.00(?![\\d])"
+				]
+			]
+		},
+		{
+			"id": "e5",
+			"doc": "expenses",
+			"ask": "what was the most expensive item?",
+			"kind": "table",
+			"plain": true,
+			"says": [
+				[
+					"Hotel night"
+				],
+				[
+					"re:(?<![\\d.])\\$129\\.00(?![\\d])"
+				]
+			]
+		},
+		{
+			"id": "e6",
+			"doc": "expenses",
+			"ask": "how many expenses were there on May 3?",
+			"kind": "table",
+			"plain": true,
+			"says": [
+				[
+					"re:\\b3\\b",
+					"three"
+				]
+			]
+		},
+		{
+			"id": "e7",
+			"doc": "expenses",
+			"ask": "what did we pay for the museum?",
+			"kind": "table",
+			"plain": true,
+			"says": [
+				[
+					"re:(?<![\\d.])\\$30\\.00(?![\\d])"
+				]
+			]
+		},
+		{
+			"id": "e8",
+			"doc": "expenses",
+			"ask": "which day did we spend the most?",
+			"kind": "table",
+			"plain": false,
+			"says": [
+				[
+					"May 3"
+				],
+				[
+					"re:(?<![\\d.])\\$171\\.80(?![\\d])"
+				]
+			]
+		},
+		{
+			"id": "v1",
+			"doc": "visits",
+			"ask": "how many visitors were there in total?",
+			"kind": "table",
+			"plain": true,
+			"says": [
+				[
+					"re:(?<![\\d.])5,?850(?![\\d])"
+				]
+			]
+		},
+		{
+			"id": "v2",
+			"doc": "visits",
+			"ask": "what was the percent change in visitors from January to April?",
+			"kind": "table",
+			"plain": true,
+			"says": [
+				[
+					"re:\\b50 ?(%|percent)"
+				]
+			]
+		},
+		{
+			"id": "v3",
+			"doc": "visits",
+			"ask": "which month had the fewest sign-ups?",
+			"kind": "table",
+			"plain": true,
+			"says": [
+				[
+					"January"
+				],
+				[
+					"re:\\b48\\b"
+				]
+			]
+		},
+		{
+			"id": "v4",
+			"doc": "visits",
+			"ask": "what's the average number of sign-ups per month?",
+			"kind": "table",
+			"plain": true,
+			"says": [
+				[
+					"re:(?<![\\d.])63\\.75(?![\\d])"
+				]
+			]
+		},
+		{
+			"id": "v5",
+			"doc": "visits",
+			"ask": "what does the report say about the newsletter?",
+			"kind": "ask"
+		},
+		{
+			"id": "b1",
+			"doc": "books",
+			"ask": "how many pages did I read in total?",
+			"kind": "table",
+			"plain": true,
+			"says": [
+				[
+					"re:(?<![\\d.])2,?248(?![\\d])"
+				]
+			]
+		},
+		{
+			"id": "b2",
+			"doc": "books",
+			"ask": "which book took the longest to read?",
+			"kind": "table",
+			"plain": false,
+			"says": [
+				[
+					"Ivanhoe"
+				]
+			]
+		},
+		{
+			"id": "b3",
+			"doc": "books",
+			"ask": "what's the average rating?",
+			"kind": "table",
+			"plain": true,
+			"says": [
+				[
+					"re:(?<![\\d.])3\\.8(?![\\d])"
+				]
+			]
+		},
+		{
+			"id": "b4",
+			"doc": "books",
+			"ask": "how many books did I rate 5?",
+			"kind": "table",
+			"plain": true,
+			"says": [
+				[
+					"re:\\b2\\b",
+					"two"
+				]
+			]
+		},
+		{
+			"id": "b5",
+			"doc": "books",
+			"ask": "how many pages per day did I read for Dune?",
+			"kind": "table",
+			"plain": false,
+			"says": [
+				[
+					"re:(?<![\\d.])29\\.14(?![\\d])"
+				]
+			]
+		},
+		{
+			"id": "f1",
+			"doc": "budget",
+			"ask": "what's the formula in D3?",
+			"kind": "formula",
+			"plain": true,
+			"says": [
+				[
+					"C3-B3"
+				],
+				[
+					"February"
+				],
+				[
+					"January"
+				]
+			],
+			"cells": [
+				[
+					"D3"
+				]
+			]
+		},
+		{
+			"id": "f2",
+			"doc": "budget",
+			"ask": "explain the formula in B8",
+			"kind": "formula",
+			"plain": true,
+			"says": [
+				[
+					"B3/B6"
+				],
+				[
+					"Food"
+				],
+				[
+					"Total"
+				]
+			],
+			"cells": [
+				[
+					"B8"
+				]
+			]
+		},
+		{
+			"id": "f3",
+			"doc": "budget",
+			"ask": "what is the value of B10?",
+			"kind": "cell",
+			"plain": true,
+			"says": [
+				[
+					"AVERAGE(B2:B5)"
+				],
+				[
+					"no value"
+				]
+			],
+			"cells": [
+				[
+					"B10"
+				]
+			]
+		},
+		{
+			"id": "f4",
+			"doc": "budget",
+			"ask": "how is the total for February worked out?",
+			"kind": "formula",
+			"plain": true,
+			"says": [
+				[
+					"SUM(C2:C5)"
+				]
+			],
+			"cells": [
+				[
+					"C6"
+				]
+			]
+		},
+		{
+			"id": "f5",
+			"doc": "budget",
+			"ask": "what does the over budget cell say?",
+			"kind": "table",
+			"plain": true,
+			"says": [
+				[
+					"Yes"
+				]
+			],
+			"cells": [
+				[
+					"B9"
+				]
+			]
+		},
+		{
+			"id": "f6",
+			"doc": "budget",
+			"ask": "how much did food go up from January to February?",
+			"kind": "table",
+			"plain": true,
+			"says": [
+				[
+					"re:\\b70\\b"
+				]
+			]
+		},
+		{
+			"id": "f7",
+			"doc": "budget",
+			"ask": "what's the total for January?",
+			"kind": "table",
+			"plain": true,
+			"says": [
+				[
+					"re:(?<![\\d.])1,?780(?![\\d])"
+				]
+			]
+		},
+		{
+			"id": "a1",
+			"doc": null,
+			"ask": "what's 23 times 47?",
+			"kind": "arith",
+			"plain": true,
+			"says": [
+				[
+					"re:(?<![\\d.])1,?081(?![\\d])"
+				]
+			]
+		},
+		{
+			"id": "a2",
+			"doc": null,
+			"ask": "what is 15% of 240?",
+			"kind": "arith",
+			"plain": true,
+			"says": [
+				[
+					"re:\\b36\\b"
+				]
+			]
+		},
+		{
+			"id": "a3",
+			"doc": null,
+			"ask": "how much is 1,250 divided by 4?",
+			"kind": "arith",
+			"plain": true,
+			"says": [
+				[
+					"re:312\\.5\\b"
+				]
+			]
+		},
+		{
+			"id": "a4",
+			"doc": null,
+			"ask": "I bought 3 boxes of 12 eggs and used 7. How many eggs are left?",
+			"kind": "arith",
+			"plain": false,
+			"says": [
+				[
+					"re:\\b29\\b"
+				]
+			]
+		},
+		{
+			"id": "a5",
+			"doc": null,
+			"ask": "if a meal costs $64 and I want to leave an 18% tip, how much is the tip?",
+			"kind": "arith",
+			"plain": false,
+			"says": [
+				[
+					"re:11\\.52"
+				]
+			]
+		},
+		{
+			"id": "a6",
+			"doc": null,
+			"ask": "what's 2 to the power of 10",
+			"kind": "arith",
+			"plain": true,
+			"says": [
+				[
+					"re:(?<![\\d.])1,?024(?![\\d])"
+				]
+			]
+		},
+		{
+			"id": "a7",
+			"doc": null,
+			"ask": "tell me about the year 1969",
+			"kind": "ask"
+		},
+		{
+			"id": "a8",
+			"doc": null,
+			"ask": "what's the square root of 144?",
+			"kind": "arith",
+			"plain": true,
+			"says": [
+				[
+					"re:\\b12\\b"
+				]
+			]
+		},
+		{
+			"id": "a9",
+			"doc": null,
+			"ask": "what is 100 minus 37 plus 12",
+			"kind": "arith",
+			"plain": true,
+			"says": [
+				[
+					"re:\\b75\\b"
+				]
+			]
+		},
+		{
+			"id": "a10",
+			"doc": null,
+			"ask": "write a poem about 2 cats",
+			"kind": "ask"
+		},
+		{
+			"id": "a11",
+			"doc": null,
+			"ask": "My rent is $1,200 and I split it with 2 roommates. What's my share?",
+			"kind": "arith",
+			"plain": false,
+			"says": [
+				[
+					"re:\\b400\\b"
+				]
+			]
+		},
+		{
+			"id": "a12",
+			"doc": null,
+			"ask": "how many people lived in London in 1900 and in 2000?",
+			"kind": "ask"
+		}
+	]
+}

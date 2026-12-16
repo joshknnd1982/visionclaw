@@ -1,0 +1,829 @@
+{
+ "about": "The held-out set of Phase 4 of docs/PLAN-chatbot.md, written on 2026-12-16 together with chat-data.json, before any code of Phase 4 existed and before anything was run on it. The same form as chat-data.json. Never write a rule from its misses; once rules are made from them, it is spent and a new held-out set is needed.",
+ "documents": {
+  "stock": {
+   "file": "Stock list.xlsx",
+   "sheets": [
+    {
+     "name": "Stock",
+     "rows": [
+      [
+       "SKU",
+       "Item",
+       "Category",
+       "In stock",
+       "Reorder at",
+       "Unit cost",
+       "Value"
+      ],
+      [
+       "A-100",
+       "Pens",
+       "Office",
+       240,
+       100,
+       {
+        "n": 0.8,
+        "fmt": "money"
+       },
+       {
+        "f": "D2*F2",
+        "v": 192.0,
+        "fmt": "money"
+       }
+      ],
+      [
+       "A-101",
+       "Paper",
+       "Office",
+       35,
+       50,
+       {
+        "n": 4.5,
+        "fmt": "money"
+       },
+       {
+        "f": "D3*F3",
+        "v": 157.5,
+        "fmt": "money"
+       }
+      ],
+      [
+       "A-102",
+       "Stapler",
+       "Office",
+       12,
+       10,
+       {
+        "n": 6.25,
+        "fmt": "money"
+       },
+       {
+        "f": "D4*F4",
+        "v": 75.0,
+        "fmt": "money"
+       }
+      ],
+      [
+       "B-200",
+       "Mugs",
+       "Kitchen",
+       18,
+       20,
+       {
+        "n": 3.1,
+        "fmt": "money"
+       },
+       {
+        "f": "D5*F5",
+        "v": 55.8,
+        "fmt": "money"
+       }
+      ],
+      [
+       "B-201",
+       "Kettle",
+       "Kitchen",
+       4,
+       5,
+       {
+        "n": 22.0,
+        "fmt": "money"
+       },
+       {
+        "f": "D6*F6",
+        "v": 88.0,
+        "fmt": "money"
+       }
+      ],
+      [
+       "C-300",
+       "Bulbs",
+       "Hardware",
+       60,
+       40,
+       {
+        "n": 1.75,
+        "fmt": "money"
+       },
+       {
+        "f": "D7*F7",
+        "v": 105.0,
+        "fmt": "money"
+       }
+      ],
+      [
+       "C-301",
+       "Tape",
+       "Hardware",
+       25,
+       30,
+       {
+        "n": 2.4,
+        "fmt": "money"
+       },
+       {
+        "f": "D8*F8",
+        "v": 60.0,
+        "fmt": "money"
+       }
+      ],
+      [
+       "Total",
+       null,
+       null,
+       {
+        "f": "SUM(D2:D8)",
+        "v": 394
+       },
+       null,
+       null,
+       {
+        "f": "SUM(G2:G8)",
+        "v": 733.3,
+        "fmt": "money"
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  "runs": {
+   "file": "Running log.csv",
+   "text": "Date,Route,Distance km,Minutes\n2026-06-01,Park loop,5.2,31\n2026-06-03,River path,8.0,50\n2026-06-05,Park loop,5.2,29\n2026-06-08,Hill climb,6.5,45\n2026-06-10,River path,8.0,48\n2026-06-12,Park loop,5.2,28\n2026-07-01,Hill climb,6.5,43\n"
+  },
+  "club": {
+   "file": "Chess club.odt",
+   "title": "Chess club",
+   "blocks": [
+    [
+     "h",
+     1,
+     "Members"
+    ],
+    [
+     "p",
+     "Our members and their games this season."
+    ],
+    [
+     "table",
+     [
+      [
+       "Member",
+       "Joined",
+       "Games",
+       "Wins"
+      ],
+      [
+       "Ruth",
+       "2019",
+       "40",
+       "22"
+      ],
+      [
+       "Omar",
+       "2021",
+       "35",
+       "20"
+      ],
+      [
+       "Lena",
+       "2018",
+       "52",
+       "31"
+      ],
+      [
+       "Theo",
+       "2023",
+       "18",
+       "7"
+      ],
+      [
+       "Ines",
+       "2020",
+       "44",
+       "19"
+      ]
+     ]
+    ]
+   ]
+  },
+  "survey": {
+   "file": "Survey.ods",
+   "title": "Survey",
+   "sheets": [
+    {
+     "name": "Answers",
+     "rows": [
+      [
+       "Question",
+       "Yes",
+       "No",
+       "Unsure"
+      ],
+      [
+       "Likes the new layout",
+       62,
+       25,
+       13
+      ],
+      [
+       "Finds it faster",
+       48,
+       30,
+       22
+      ],
+      [
+       "Would recommend",
+       71,
+       12,
+       17
+      ]
+     ]
+    }
+   ]
+  },
+  "loan": {
+   "file": "Car loan.xlsx",
+   "sheets": [
+    {
+     "name": "Loan",
+     "rows": [
+      [
+       "Item",
+       "Value"
+      ],
+      [
+       "Price",
+       {
+        "n": 18000,
+        "fmt": "money"
+       }
+      ],
+      [
+       "Deposit",
+       {
+        "n": 3000,
+        "fmt": "money"
+       }
+      ],
+      [
+       "Borrowed",
+       {
+        "f": "B2-B3",
+        "v": 15000,
+        "fmt": "money"
+       }
+      ],
+      [
+       "Rate",
+       {
+        "n": 0.069,
+        "fmt": "percent"
+       }
+      ],
+      [
+       "Months",
+       48
+      ],
+      [
+       "Payment",
+       {
+        "f": "PMT(B5/12,B6,-B4)",
+        "v": 358.498155,
+        "fmt": "money"
+       }
+      ],
+      [
+       "Total paid",
+       {
+        "f": "B7*B6",
+        "v": 17207.911438,
+        "fmt": "money"
+       }
+      ]
+     ]
+    }
+   ]
+  }
+ },
+ "items": [
+  {
+   "id": "i1",
+   "doc": "stock",
+   "ask": "what's the total value of the stock?",
+   "kind": "table",
+   "plain": true,
+   "says": [
+    [
+     "re:(?<![\\d.])\\$733\\.30(?![\\d])"
+    ]
+   ]
+  },
+  {
+   "id": "i2",
+   "doc": "stock",
+   "ask": "which items need reordering?",
+   "kind": "table",
+   "plain": false,
+   "says": [
+    [
+     "Paper"
+    ],
+    [
+     "Mugs"
+    ],
+    [
+     "Kettle"
+    ],
+    [
+     "Tape"
+    ]
+   ],
+   "never": [
+    "Pens",
+    "Bulbs"
+   ]
+  },
+  {
+   "id": "i3",
+   "doc": "stock",
+   "ask": "how many items are in the kitchen category?",
+   "kind": "table",
+   "plain": true,
+   "says": [
+    [
+     "re:\\b2\\b",
+     "two"
+    ]
+   ]
+  },
+  {
+   "id": "i4",
+   "doc": "stock",
+   "ask": "what does a kettle cost?",
+   "kind": "table",
+   "plain": true,
+   "says": [
+    [
+     "re:(?<![\\d.])\\$22\\.00(?![\\d])"
+    ]
+   ]
+  },
+  {
+   "id": "i5",
+   "doc": "stock",
+   "ask": "list the hardware items",
+   "kind": "table",
+   "plain": true,
+   "says": [
+    [
+     "Bulbs"
+    ],
+    [
+     "Tape"
+    ]
+   ],
+   "never": [
+    "Pens"
+   ]
+  },
+  {
+   "id": "i6",
+   "doc": "stock",
+   "ask": "what's the cheapest item?",
+   "kind": "table",
+   "plain": true,
+   "says": [
+    [
+     "Pens"
+    ],
+    [
+     "re:(?<![\\d.])\\$0\\.80(?![\\d])"
+    ]
+   ]
+  },
+  {
+   "id": "i7",
+   "doc": "stock",
+   "ask": "how many pens are in stock?",
+   "kind": "table",
+   "plain": true,
+   "says": [
+    [
+     "re:\\b240\\b"
+    ]
+   ]
+  },
+  {
+   "id": "i8",
+   "doc": "stock",
+   "ask": "what formula is in G4?",
+   "kind": "formula",
+   "plain": true,
+   "says": [
+    [
+     "D4*F4"
+    ],
+    [
+     "In stock"
+    ],
+    [
+     "Unit cost"
+    ]
+   ],
+   "cells": [
+    [
+     "G4"
+    ]
+   ]
+  },
+  {
+   "id": "i9",
+   "doc": "stock",
+   "ask": "average unit cost by category",
+   "kind": "table",
+   "plain": true,
+   "says": [
+    [
+     "re:(?<![\\d.])\\$3\\.85(?![\\d])"
+    ],
+    [
+     "re:(?<![\\d.])\\$12\\.55(?![\\d])"
+    ],
+    [
+     "re:(?<![\\d.])\\$2\\.08(?![\\d])"
+    ]
+   ]
+  },
+  {
+   "id": "i10",
+   "doc": "stock",
+   "ask": "show the 2 items with the most stock",
+   "kind": "table",
+   "plain": true,
+   "says": [
+    [
+     "Pens"
+    ],
+    [
+     "Bulbs"
+    ]
+   ],
+   "never": [
+    "Tape"
+   ]
+  },
+  {
+   "id": "r1",
+   "doc": "runs",
+   "ask": "how far did I run in total?",
+   "kind": "table",
+   "plain": false,
+   "says": [
+    [
+     "re:(?<![\\d.])44\\.6(?![\\d])"
+    ]
+   ]
+  },
+  {
+   "id": "r2",
+   "doc": "runs",
+   "ask": "what was my fastest park loop?",
+   "kind": "table",
+   "plain": false,
+   "says": [
+    [
+     "re:\\b28\\b"
+    ]
+   ]
+  },
+  {
+   "id": "r3",
+   "doc": "runs",
+   "ask": "how many runs did I do in June?",
+   "kind": "table",
+   "plain": true,
+   "says": [
+    [
+     "re:\\b6\\b",
+     "six"
+    ]
+   ]
+  },
+  {
+   "id": "r4",
+   "doc": "runs",
+   "ask": "what's my average distance?",
+   "kind": "table",
+   "plain": true,
+   "says": [
+    [
+     "re:(?<![\\d.])6\\.37(?![\\d])"
+    ]
+   ]
+  },
+  {
+   "id": "r5",
+   "doc": "runs",
+   "ask": "how many times did I run the river path?",
+   "kind": "table",
+   "plain": true,
+   "says": [
+    [
+     "re:\\b2\\b",
+     "two"
+    ]
+   ]
+  },
+  {
+   "id": "r6",
+   "doc": "runs",
+   "ask": "what's the longest run?",
+   "kind": "table",
+   "plain": false,
+   "says": [
+    [
+     "re:\\b8\\b"
+    ]
+   ]
+  },
+  {
+   "id": "r7",
+   "doc": "runs",
+   "ask": "total minutes by route",
+   "kind": "table",
+   "plain": true,
+   "says": [
+    [
+     "re:\\b88\\b"
+    ],
+    [
+     "re:\\b98\\b"
+    ],
+    [
+     "re:\\b88\\b"
+    ]
+   ]
+  },
+  {
+   "id": "c1",
+   "doc": "club",
+   "ask": "who has won the most games?",
+   "kind": "table",
+   "plain": false,
+   "says": [
+    [
+     "Lena"
+    ]
+   ]
+  },
+  {
+   "id": "c2",
+   "doc": "club",
+   "ask": "how many games have members played in total?",
+   "kind": "table",
+   "plain": true,
+   "says": [
+    [
+     "re:\\b189\\b"
+    ]
+   ]
+  },
+  {
+   "id": "c3",
+   "doc": "club",
+   "ask": "what's Theo's win count?",
+   "kind": "table",
+   "plain": true,
+   "says": [
+    [
+     "re:\\b7\\b",
+     "seven"
+    ]
+   ]
+  },
+  {
+   "id": "c4",
+   "doc": "club",
+   "ask": "how many members joined before 2020?",
+   "kind": "table",
+   "plain": true,
+   "says": [
+    [
+     "re:\\b2\\b",
+     "two"
+    ]
+   ]
+  },
+  {
+   "id": "c5",
+   "doc": "club",
+   "ask": "what's the average number of wins?",
+   "kind": "table",
+   "plain": true,
+   "says": [
+    [
+     "re:(?<![\\d.])19\\.8(?![\\d])"
+    ]
+   ]
+  },
+  {
+   "id": "q1",
+   "doc": "survey",
+   "ask": "how many people answered yes to would recommend?",
+   "kind": "table",
+   "plain": true,
+   "says": [
+    [
+     "re:\\b71\\b"
+    ]
+   ]
+  },
+  {
+   "id": "q2",
+   "doc": "survey",
+   "ask": "what's the total of the No column?",
+   "kind": "table",
+   "plain": true,
+   "says": [
+    [
+     "re:\\b67\\b"
+    ]
+   ]
+  },
+  {
+   "id": "q3",
+   "doc": "survey",
+   "ask": "which question had the most unsure answers?",
+   "kind": "table",
+   "plain": true,
+   "says": [
+    [
+     "Finds it faster"
+    ]
+   ]
+  },
+  {
+   "id": "q4",
+   "doc": "survey",
+   "ask": "read the sheet Answers",
+   "kind": "read"
+  },
+  {
+   "id": "l1",
+   "doc": "loan",
+   "ask": "what's the formula for the payment?",
+   "kind": "formula",
+   "plain": true,
+   "says": [
+    [
+     "PMT(B5/12,B6,-B4)"
+    ]
+   ],
+   "cells": [
+    [
+     "B7"
+    ]
+   ]
+  },
+  {
+   "id": "l2",
+   "doc": "loan",
+   "ask": "explain how the payment is worked out",
+   "kind": "formula",
+   "plain": true,
+   "says": [
+    [
+     "PMT"
+    ]
+   ],
+   "cells": [
+    [
+     "B7"
+    ]
+   ]
+  },
+  {
+   "id": "l3",
+   "doc": "loan",
+   "ask": "how much am I borrowing?",
+   "kind": "table",
+   "plain": true,
+   "says": [
+    [
+     "re:(?<![\\d.])\\$15,?000\\.00(?![\\d])"
+    ]
+   ]
+  },
+  {
+   "id": "l4",
+   "doc": "loan",
+   "ask": "what's in B8?",
+   "kind": "cell",
+   "plain": true,
+   "says": [
+    [
+     "re:(?<![\\d.])\\$17,?207\\.91(?![\\d])"
+    ]
+   ],
+   "cells": [
+    [
+     "B8"
+    ]
+   ]
+  },
+  {
+   "id": "x1",
+   "doc": null,
+   "ask": "what's 48 times 25?",
+   "kind": "arith",
+   "plain": true,
+   "says": [
+    [
+     "re:(?<![\\d.])1,?200(?![\\d])"
+    ]
+   ]
+  },
+  {
+   "id": "x2",
+   "doc": null,
+   "ask": "how much is 20 percent of 85?",
+   "kind": "arith",
+   "plain": true,
+   "says": [
+    [
+     "re:\\b17\\b"
+    ]
+   ]
+  },
+  {
+   "id": "x3",
+   "doc": null,
+   "ask": "what is 7 plus 8 times 2?",
+   "kind": "arith",
+   "plain": true,
+   "says": [
+    [
+     "re:\\b23\\b"
+    ]
+   ]
+  },
+  {
+   "id": "x4",
+   "doc": null,
+   "ask": "I earn $2,400 a month and save 15% of it. How much do I save in a year?",
+   "kind": "arith",
+   "plain": false,
+   "says": [
+    [
+     "re:(?<![\\d.])4,?320(?![\\d])"
+    ]
+   ]
+  },
+  {
+   "id": "x5",
+   "doc": null,
+   "ask": "a pizza is cut into 8 slices and 3 friends and I share it equally. How many slices does each person get?",
+   "kind": "arith",
+   "plain": false,
+   "says": [
+    [
+     "re:\\b2\\b",
+     "two"
+    ]
+   ]
+  },
+  {
+   "id": "x6",
+   "doc": null,
+   "ask": "what's 1000 divided by 8?",
+   "kind": "arith",
+   "plain": true,
+   "says": [
+    [
+     "re:\\b125\\b"
+    ]
+   ]
+  },
+  {
+   "id": "x7",
+   "doc": null,
+   "ask": "tell me a fun fact about the number 7",
+   "kind": "ask"
+  },
+  {
+   "id": "x8",
+   "doc": null,
+   "ask": "what's the square root of 81",
+   "kind": "arith",
+   "plain": true,
+   "says": [
+    [
+     "re:\\b9\\b",
+     "nine"
+    ]
+   ]
+  }
+ ]
+}

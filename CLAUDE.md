@@ -4077,7 +4077,7 @@ keyboard and speech alone.
     gets a case there that fails on the old code. The evaluation scripts give no level, so the routing and answer sets
     cannot show a gain or a loss of the loop: measure it with `tests/live_universal.py`, on a set written before it is
     run, with the smallest and the largest model on the disk.
-- **VisionClaw chat: Phases 1, 2a, 2b and 3 built, the rest planned; `docs/PLAN-chatbot.md` is what a session follows** (the owner,
+- **VisionClaw chat: Phases 1, 2a, 2b, 3 and 4 built, the rest planned; `docs/PLAN-chatbot.md` is what a session follows** (the owner,
   2026-12-15: "We will implement a general chatbot into claude, similar to claude cowork"). Phase 1 was built on
   2026-12-16 (`chatui.py`, `chattools.py`, `speedui.py`, `claw/chat.py`, `chatstore.py`, `mdpage.py`; NVDA+Alt+Q; the
   box of tokens per second in every window where a model answers; `docs/STATUS.md`, "VisionClaw chat, Phase 1"), not
@@ -4159,7 +4159,24 @@ keyboard and speech alone.
   a picture linked from the internet inside a document is never fetched; a kind PIL cannot open (HEIC, HEIF, AVIF, SVG,
   camera raw) is said, never guessed. Measured: `tests/eval/chat-pics.json` (to write from) 46 of 46 by plain code;
   `chat-pics-held.json` (held out) 27 of 30 at its first run, and **spent**: three rules were made from its misses, and
-  one more from its miss with the real model; with the real model in the numbers of `docs/STATUS.md`. The rest is not built. His decisions of
+  one more from its miss with the real model; with the real model in the numbers of `docs/STATUS.md`. **Phase 4,
+  spreadsheets and calculations, was built the same day** (`claw/chatdata.py`, `claw/arithmetic.py`,
+  `claw/documents/data.py`; `docs/STATUS.md`, "VisionClaw chat, Phase 4"), not run inside NVDA. What follows from it:
+  **every number in an answer about a table, a spreadsheet's summary included, is worked out by Python, and the answer
+  says which cells it used**; what a message asks of the attached tables, or of a sum in ordinary talk, is read by plain
+  code from the user's own message (`chatdata.wish`, first in the chat's turn, before `chatpics.wish` and
+  `chatdocs.wish`), and where plain code read all of it no model is asked; **a model only fills in a small form whose
+  choices are the table's own column names** (`operationForm`, `valueForm`, with "nothing to work out", one field at a
+  time for the very smallest models), plain code checks what it wrote against the table and the message, and the answer
+  then begins "Read with the model's help as" so that a misreading can be heard; a sum is worked out only by the safe
+  evaluator (`arithmetic.evaluate`: Python's own parser, numbers, + - * / ** and brackets, exact fractions, limits; never
+  `eval`), and a word problem's sum written by the model is said with the numbers it brought in; a cell is said as the
+  file shows it, its formula as written with the headings of the cells it uses, and a formula with no value kept is said
+  so, never guessed; a formula's explanation is the model's, held against its cells (`chatdocs.Grounded`); a workbook's
+  summary is plain code's facts first (`chatdata.summaryFacts`), then at most two sentences of the model's about what it
+  is for, with no number of its own. Measured: `tests/eval/chat-data.json` (to write from) 73 of 73 by plain code;
+  `chat-data-held.json` (held out) 28 of 38 at its first run, and **spent**; with the real model in the numbers of
+  `docs/STATUS.md`. The rest is not built. His decisions of
   that day, which are his yes for the two things that change rules above: **pypdf** (BSD) may be bundled to read PDFs,
   the one exception to "only Python's standard library"; **the chat may search the internet** (the eleventh exception
   under "Local only", for the chat alone: in the user's own browser, or with the user's own key to a search service; it
@@ -4327,7 +4344,9 @@ addon/
                              files attached and read on a worker thread, a password asked once and kept nowhere, plain
                              answers from the files, a question with passages and places, a summary part by part;
                              pictures (Phase 3): OCR at attaching, one picture to a question, scanned pages read when
-                             needed, a chart from its data, an equation spoken or opened as a page
+                             needed, a chart from its data, an equation spoken or opened as a page; tables and sums
+                             (Phase 4): plain code's answer said as it is, else one small form for the model (one field
+                             at a time for the very smallest), the number still worked out by plain code
     chatfiles.py             files for the chat on NVDA's side: the files copied to the clipboard, a picture copied to
                              it, a file named in words in the user's own folders, the file the user is on in File
                              Explorer or on the desktop, LibreOffice run through psrun.native for an old format, NVDA's
@@ -4479,6 +4498,12 @@ addon/
                              picture, a chart or an equation, which picture is meant, the question with the rule of its
                              kind, the head that says what read it, the parts of a page OCR read nothing in, a scanned
                              page read, a chart's answer, an equation's page, the time a long scan takes
+      chatdata.py            tables and sums in the chat as plain logic (Phase 4): what a message asks of the attached
+                             files' tables (an operation, a column, a group, conditions, a row, a cell, a formula) or of
+                             arithmetic in ordinary talk; the small forms whose choices are the table's own column names,
+                             and the check of what the model filled in; every answer with the cells it used
+      arithmetic.py          a small safe evaluator of sums: Python's own parser, numbers and + - * / ** and brackets
+                             only, exact fractions, limits on size; a sum read from ordinary words and said in words
       documents/             a document read from its own contents (Phase 2a of docs/PLAN-chatbot.md): model.py (Document,
                              Block, Address, the limits, the errors), safezip.py (a zip read with limits), text.py (text,
                              Markdown, CSV, code), docx.py, pptx.py, xlsx.py, odf.py (Writer, Impress, Calc), webpage.py,
@@ -4487,7 +4512,9 @@ addon/
                              media.py (a picture's bytes taken out of a document, a scanned page's stored picture),
                              render.py (PDF pages made pictures by Windows' own renderer), convert.py (old
                              formats through LibreOffice), markdown.py (a document or a part as Markdown), passages.py
-                             (passages with their places; the library's sections)
+                             (passages with their places; the library's sections), data.py (tables: header rows, the
+                             kinds of column, the file's own totals, count, sum, average, median, smallest, largest,
+                             filter, group, sort, top, difference, percent change, a ratio, a lookup, how a value is shown)
       vendor/pypdf/          pypdf 7.4.0, written by tools/vendor_pypdf.py; never edited by hand
       universal.py           one general loop for what no ready-made job fits: look, one small step, check, look
                              again; which thing is the next step, what is asked, what is typed, when a press brought
@@ -5029,7 +5056,7 @@ earlier message printed it; the copy in `docs/skillschain.md`, section 9, is kep
   checked in the head of its projector file. Tested with plain Python, stand-ins and the files' heads read on Hugging
   Face (`tests/test_gemma.py`); no Gemma model was downloaded or run, and none of it has run inside NVDA.
 - [ ] **3.79 VisionClaw chat.** A general chatbot with documents, pictures, internet search and file work, opened with
-  NVDA+Alt+Q. Planned on 2026-12-15 in `docs/PLAN-chatbot.md` (Phases 1 to 9 there); Phases 1, 2a, 2b and 3 built on
+  NVDA+Alt+Q. Planned on 2026-12-15 in `docs/PLAN-chatbot.md` (Phases 1 to 9 there); Phases 1, 2a, 2b, 3 and 4 built on
   2026-12-16, not run inside NVDA; the rest not built. *Done when:* the plan's
   phases are ticked, it was tried in NVDA with the owner, it is released, and he was told it is complete.
 - [ ] **3.5 Test inside NVDA.** Install the build in NVDA (ask the user first) and walk through
@@ -5194,6 +5221,13 @@ python tests/eval_chatpics.py [chat-pics-held] [-v]   the picture sets by plain 
                                          and the answers plain code gives from a file
 python -u tests/live_chatpics.py MODELS ID   every message of a picture set through the chat with a real model, Windows'
                                          own OCR and PDF renderer and NVDA's own MathCAT (tests/winocr.py); VC_SET=chat-pics-held
+python tests/test_chatdata.py            spreadsheets and sums in the chat: the safe evaluator and what it refuses, the table
+                                         model, what each message is taken for and left alone for, the model's forms and what
+                                         plain code refuses of them, whole turns with a scripted model; nothing in the log
+python tests/eval_chatdata.py [chat-data-held] [-v]   the table sets by plain code: what each message is taken for, and
+                                         plain code's answers judged with the cells they must name
+python -u tests/live_chatdata.py MODELS ID   every message of a table set through the chat with a real model;
+                                         VC_SET=chat-data-held for the held-out set; read every answer
 python tools/vendor_pypdf.py WHEEL       writes claw/vendor/pypdf from pypdf 7.4.0's wheel, checked by size and SHA-256
 python tests/test_stream_answers.py      a request's answer said a sentence at a time while a stand-in model writes it,
                                          nothing lost; where it is said whole instead

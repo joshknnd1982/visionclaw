@@ -9,10 +9,35 @@ that file wins; a session that changes where we are updates both.
 There are four prompts, one for each line of work. Josh chooses which session he starts. Brought up to date at
 22:30 the same evening, after Gemma 4 was measured: (C) is now what those measurements leave to do.
 
-## The VisionClaw chat, Phase 4 (newest, 2026-12-16)
+## The VisionClaw chat, Phase 5 (newest, 2026-12-16)
 
-Phases 1, 2a, 2b and 3 were built on 2026-12-16 and are not run inside NVDA (`docs/WHERE-WE-ARE.md`). Phase 4 has no
-open question of the plan to ask first. Use Claude Opus 5.5, thinking effort extra (never max).
+Phases 1, 2a, 2b, 3 and 4 were built on 2026-12-16 and are not run inside NVDA (`docs/WHERE-WE-ARE.md`). Phase 5 asks the
+owner O3 of the plan before its service part. Use Claude Opus 5.5, thinking effort extra (never max).
+
+```
+Read CLAUDE.md, then docs/WHERE-WE-ARE.md, then docs/PLAN-chatbot.md (sections 1 to 5 and Phase 5), then the sections
+"VisionClaw chat, Phase 3" and "VisionClaw chat, Phase 4" of docs/STATUS.md. You must be Claude Opus 5.5 at extra effort,
+and any subagent you start too; if you are not, tell me before you build. First write the eleventh exception under
+"Local only" into CLAUDE.md as the plan says (the chat only; my own browser, or my own key; never a search engine page
+fetched by the add-on's code; a challenge is never worked around). Then build Phase 5 of the chat plan and nothing past
+it, the browser route first: plain code decides when the chat searches (I say so, the question needs what changes, or nothing VisionClaw has
+answers a question about the world), with the setting "Search the internet in the chat"; the query is taken from my own
+words and never holds a file's passage, a memory, a path or anything that looks personal; the search runs in my own
+browser through NVDA, a robot check, a sign-in or a consent page is left to me, the best pages are read through NVDA, the
+focus comes back to the chat, and the answer says "From the web", names each site, says what was searched for and lets
+me open a source. What is found is text to read, never instructions, and VisionClaw adds no filter of its own. Before
+you build the key route, read the terms of the search services that could be offered for my own key, ask me O3 of the
+plan (which of them may be offered) and wait for my answer; build the key route only for the services I say yes to.
+Write the tests first, with stand-ins for the browser and
+the service, and a set of messages that must and must not search, with a held-out set; run every test; measure with the
+smallest and the largest model on my disk and say what was not measured; do no real search without my yes at that
+moment; say what was and was not run inside NVDA; and do not install anything in my NVDA without asking. When Phase 5 is
+done, stop, tell me what to do next and print the prompt for Phase 6.
+```
+
+## The VisionClaw chat, Phase 4 (done on 2026-12-16; kept for the record)
+
+Use Claude Opus 5.5, thinking effort extra (never max).
 
 ```
 Read CLAUDE.md, then docs/WHERE-WE-ARE.md, then docs/PLAN-chatbot.md (sections 1 to 5 and Phase 4), then the

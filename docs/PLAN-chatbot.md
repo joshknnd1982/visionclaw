@@ -317,7 +317,10 @@ smallest and the largest model on the disk and say what was not measured. Help f
   wxPython, a scripted model, both picture sets by plain code, and the real Qwen4 35B A3B with Windows' own OCR, PDF
   renderer and NVDA's own MathCAT and nh3 outside NVDA; **not run inside NVDA**; `docs/STATUS.md`, "VisionClaw chat,
   Phase 3")
-- [ ] Phase 4: spreadsheets and calculations
+- [x] Phase 4: spreadsheets and calculations (2026-12-16; `claw/chatdata.py`, `claw/arithmetic.py`,
+  `claw/documents/data.py`; tested with plain Python, a scripted model, both table sets by plain code (the held-out one 28
+  of 38 at its first run, now spent) and the real Qwen4 35B A3B outside NVDA, the only model on the owner's computer
+  (73 of 73 and 37 of 38); **not run inside NVDA**; `docs/STATUS.md`, "VisionClaw chat, Phase 4")
 - [ ] Phase 5: searching the internet
 - [ ] Phase 6: doing things from the chat
 - [ ] Phase 7a: making new files

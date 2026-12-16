@@ -9276,3 +9276,139 @@ readable (NVDA's own PIL has an AVIF module; AVIF is still refused, to be sure o
 from the user's words, so a question about a chart picture that says no chart word goes to the model as a plain question,
 its numbers checked against OCR; Windows rendered a page 1.25 times wider than asked on a display scaled to 125 percent;
 and a general question that shares one telling word with the words in a picture is sent to the model with the picture.
+
+## VisionClaw chat, Phase 4: spreadsheets and calculations (2026-12-16)
+
+Built by the session "VisionClaw chat, Phase 4" (Claude Opus 5.5 at extra effort), on Phases 2a to 3, and nothing past
+it. Phase 4 has no open question of the plan. **Nothing of it has run inside NVDA**; the version in the manifest is still
+1.26.0, not released, and nothing was installed in the owner's NVDA.
+
+What was built:
+
+- **A table model** (`claw/documents/data.py`): a table from a sheet of an Excel workbook or a LibreOffice Calc
+  spreadsheet, a CSV file, and a table inside a Word, Writer, Markdown or web page file. The header row is the reader's
+  (`passages.headerAt`); each column's kind is read from its cells (a number, money, a percentage, a date, a text, true or
+  false; 80 percent of a column's filled cells decide), with the money sign, the decimals and whether thousands are
+  written with commas, from the cells' own shown text. Rows whose name says "Total", "Sum", "Grand total" and the like
+  are the file's own totals and are never counted; rows after an empty row are kept apart (a block of results under a
+  table). The column that names the rows: a text column whose texts are all different and are words, not codes ("Pens"
+  before "A-100"), else an identifier (a column of whole numbers named "Order", "ID", "No."), else a column of different
+  dates, else the first text column. Every value keeps its cell's reference (H6), its formula and whether the file keeps
+  a value for it. CSV cells get references like a sheet's; a document's table is told by its rows ("rows 2 to 5 of the
+  table").
+- **Every operation in Python**: count, the different values of a column, sum, average, median, smallest, largest,
+  the rows that meet conditions (is, is not, contains, more than, at least, less than, at most, before, after, on a day,
+  in a month), group by with each group's total or average, sort, top N and bottom N with the rows tied with the last,
+  the difference and the percent change between two rows, two columns or two groups, one column divided by another, and
+  a value looked up by its row. Money is shown with two decimals, rounded half up; a rounded number is said with
+  "about"; dates as "March 15, 2026".
+- **What a message asks is read by plain code from the user's own message** (`claw/chatdata.py` `wish`), before
+  `chatpics.wish` and `chatdocs.wish` in the chat's turn: the table (by its sheet's name, the file's name, and which
+  table the message names most; between two tables named as much, words of money go to the one that holds money), the
+  operation, the column (named, or the one the words mean: money for "spend", a count of things for "how many lamps did
+  we sell", a distance for "how far", a time for "fastest"), groups ("by region"), conditions (a text of the table, a
+  number with "over", "under", "at least", a date or a month), the row a value is looked up in, two rows to compare, a
+  cell's reference, a formula by the names of its row and column, how many for a top N, and two columns of the same row
+  compared ("who did worse on the final than on test 2" is Final less than Test 2). "How many orders" counts
+  rows where "orders" names the rows; "how many lamps did we sell" adds up the quantity. A question that names nothing of
+  the table is left to the chat as before ("tell me a joke", "what is the capital of Portugal?" beside a column named
+  What), so is a question about a document's words ("what does the guide say about the rain barrel") and a question a
+  column does not answer ("how big is the rain barrel" beside a column of costs).
+- **The model never does arithmetic.** Where plain code read the whole question, no model is asked: the answer is plain
+  code's and is said as it is. Where a field is missing, the model fills in one small form (`operationForm`, `valueForm`)
+  whose choices are the table's own column names and the operations, with "nothing to work out" (then the model answers
+  in words, as before) and "no grouping", "no condition"; a text it writes for a row or a condition must be a text of the
+  table, a number must be in the message or the table, else nothing is worked out and the sentence says what could not be
+  used and asks for the column or the row as the table writes it. The answer then begins "Read with the model's help as:
+  ..." so that a misreading can be heard. The very smallest models fill the form one field at a time.
+- **Every answer says which cells were used** ("worked out from 12 cells, H2 to H13, on the sheet Orders"; "From D2, D5,
+  D8 and D13"), with the rows it names, and where the file holds its own total, whether it is the same as VisionClaw's.
+- **A cell and its formula** (`cellText`, `formulaText`): the cell's value as the file shows it (a percentage in a column
+  of numbers is said as the percentage the file shows: found with the real model, where 25.28% had been said as 0.25), its formula as written,
+  the cells the formula uses with their row and column headings ("F6 (Quantity of Order 1005, 2)"), and what plain code
+  can say it does (the operators in words, and SUM, AVERAGE, MIN, MAX, COUNT, COUNTA, MEDIAN, ROUND, ABS, PRODUCT,
+  SUMIF, COUNTIF, AVERAGEIF, IF, TODAY, NOW, PMT, VLOOKUP, XLOOKUP, CONCAT). A formula with no value kept is said so,
+  never guessed. "Explain the formula in B8" says that first, then the model explains it, held against the cells it uses
+  (`chatdocs.Grounded`): a number they do not have ends the explanation there, and a sentence says so
+  (`chatdata.explainStopped`). The very smallest models give plain code's words only.
+- **Arithmetic in ordinary talk** (`claw/arithmetic.py`): a small safe evaluator on Python's own parser that takes
+  numbers, + - * / ** and brackets only, works with exact fractions (0.1 + 0.2 is 0.3), and refuses names, calls, lists,
+  texts, a division by zero and numbers or powers too large. A message that is only a sum ("what's 23 times 47?", "what
+  is 15% of 240?", "the square root of 144", number words) is read by plain code and said in words ("23 times 47 is
+  1,081"), since NVDA speaks the signs only at a higher symbol level (`symbols.dic`, release-2026.3.1). A word problem is
+  written as a sum by the model in one small form, worked out by VisionClaw, and said with the sum it read and any number
+  the model brought in that the message does not have; an empty or broken sum leaves the model to answer in words. The
+  very smallest models answer word problems in words, as before.
+- **The chat's turn** (`chattools.Session._plainData`, `_modelData`, `_form`): nothing of it is written to VisionClaw's
+  log (`debuglog.quiet()` as every turn); a later turn sends the model plain code's answer as VisionClaw's note ("(VisionClaw
+  worked this out by plain code and said: ...)"), never as the model's own words.
+- **A workbook's summary** (Phase 2b's path, changed under this phase's rule; `chatdata.summaryFacts`,
+  `chattools.Session._summarize`): found with the real model, whose summary of the orders workbook said "11 individual
+  orders" where there are 12 and worked out ranges itself. Now plain code says first, for each sheet, its rows of data
+  and columns, the file's own total rows, the values of a text column of a few values, the span of its dates, and for
+  each column of numbers its total (an amount, a count of things, or a column the file totals itself) or its average
+  (prices, scores, ratings), its lowest and its highest with their rows, and whether the file's own total is the same;
+  then the model says in at most two sentences what the workbook is for, with no number of its own, held against those
+  facts and the tables' texts. A workbook whose sheets make no table keeps Phase 2b's counted facts and summary.
+- **Help**: README.md, "Spreadsheets and calculations in the chat", and the help page from it; two sections of
+  `claw/knowledge/visionclaw-chat.md`.
+- **A change to Phase 2b's answers**: a question about a figure in a document's table ("how much does the rain barrel
+  cost?", "how much is the hotel?") is now looked up by plain code with its row, where Phase 2b gave it to the model with
+  the passages. `tests/test_chatdocs.py` puts the files' tables aside where it tests the model's path.
+
+How it was tested:
+
+- **Tests first**: `tests/eval/chat-data.json` (73 messages about six documents built by `tests/databuild.py`: an Excel
+  workbook of orders with a Total row and a sheet of targets, a Calc spreadsheet of grades, a CSV of expenses, a Word
+  report with a table, a Markdown reading log, a budget workbook with formulas, a percentage, an IF, and an AVERAGE whose
+  value is not kept; and arithmetic), written with every expected number worked out independently of the code, before
+  the code; `chat-data-held.json` (38 messages about five other documents: a stock list, a running log in CSV, a chess
+  club in Writer, a survey in Calc, a car loan with PMT; and arithmetic), written at the same time and run only after
+  the development set passed.
+- **By plain code** (`python tests/eval_chatdata.py`): the development set 73 of 73 after corrections made from its
+  misses; two of its checks were found too loose while reading the answers ("4" matched "4 cells" where 11 had been
+  summed for "how many orders came from the North"), corrected in the reader and tightened in the set. The held-out set
+  **28 of 38 at its first run**; it is **spent**: its misses showed general faults that were corrected (a column named
+  Value taken for a common word, codes taken as the rows' names, "how far", "fastest" and "longest" naming no column,
+  "explain how the payment is worked out" not taken for a formula, "how many runs in June" not seen as about the table),
+  after which it reads 38 of 38, which measures nothing. Write `chat-data-held2.json` before measuring a change.
+- `tests/test_chatdata.py` (in `run_all.py`): the evaluator's sums and refusals, the table model, what each message is
+  taken for and left alone for, the model's forms and what plain code refuses of them, and whole turns with a scripted
+  model (plain code alone, the operation or a column from the model, a column the table does not have, "nothing to work
+  out", word problems good, with a number brought in, broken and empty, a formula explained and a made-up number in the
+  explanation stopped, the very smallest model one field at a time and never asked for a sum), and nothing in the log.
+  The earlier evaluation sets by plain code are unchanged (chat-docs 55 of 55, chat-docs-held 37 of 38, chat-pics 46 of
+  46, chat-pics-held 30 of 30); of their messages, six about a figure in a table (named above) are now plain code's.
+- **With the real model**, Qwen4 35B A3B UD-Q4_K_XL, the only model on the owner's computer, so the smallest and the
+  largest on the disk are the same model and the plan's "smallest model that is not very small" could not be run apart;
+  on his graphics card shared with the processor, outside NVDA (`python -u tests/live_chatdata.py`, every message through
+  the chat's own turn). Every answer was read. Two passes on the development set; between them, corrections made from
+  what it showed: a cell of a kind other than its column said as its column (25.28% as 0.25), an explanation cut short
+  that quoted the user's message as the file's words, the workbook's summary with a count of the model's own ("11
+  individual orders" where there are 12), a comparison of two columns filled the wrong way round by the model (now read
+  by plain code), "the longest to read" naming no column of days, and how the script itself labels who answered.
+  - First pass: the development set 72 of 73 (the comparison filled the wrong way round).
+  - Second pass: the development set **73 of 73**: 62 answered by plain code alone, 3 by the model's form with plain
+    code's number, 2 formulas said by plain code and explained by the model, 6 talk. The held-out set (spent for plain
+    code's rules before this run) **37 of 38**: the one miss is talk ("tell me a fun fact about the number 7" begins
+    "Here's"); every table answer right; the model filled "which items need reordering?" as In stock less than Reorder
+    at, and wrote the word problems' sums right, the 12 months of a year and the 1 for "and I" said as numbers it
+    brought in.
+  - A formula explanation that went on to work out "0.25" itself was stopped there, with the sentence that says so: the
+    model does no arithmetic, also in an explanation. Talk without files is the model's, unpoliced, as before (its
+    answer about 1969 has a mistake of history, which is no part of this phase).
+  - VisionClaw's log at Detailed held 2 lines in each run, none with the tables' words. Plain code's answers came at
+    once; the model's forms took 1 to 4 seconds, 22.6 with the model loading; an explanation 4 to 12 seconds, a
+    workbook's summary 31 seconds with the first question of a run. The model wrote 16 to 20 tokens a second.
+- `python tests/run_all.py`: all 130 test files pass.
+
+**Not done or not measured**: anything inside NVDA (the chat's keys, speech of the answers, a real spreadsheet from the
+user's own folders); a second model: only Qwen4 is on the disk, so the smallest that is not very small was not run apart,
+and the very smallest model's path (one field at a time, no sum written) ran only with a scripted model; workbooks made
+by Excel or LibreOffice themselves (the tests build theirs), a workbook of many thousands of rows (its tables are made on
+the attaching thread, timed nowhere), merged header cells, a table whose header is two rows, dates kept as text in a CSV
+in another order than the month first, currencies other than the dollar sign in a real file, formulas of functions plain
+code does not know (said as written, with no words for what they do). The weak points: a question whose words name
+neither a column nor an operation plain code knows goes to the model's form, and "Read with the model's help as" is then
+the only sign of a misreading; a comparison of two columns is read only in the form "better on A than on B"; the summary
+of a workbook describes at most eight columns of a sheet and says so.

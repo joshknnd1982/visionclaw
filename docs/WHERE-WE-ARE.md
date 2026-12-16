@@ -31,7 +31,25 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Newest: Phase 3 of the VisionClaw chat is built: pictures, scanned pages, charts and equations (2026-12-16)
+## Newest: Phase 4 of the VisionClaw chat is built: spreadsheets and calculations (2026-12-16)
+
+The session "VisionClaw chat, Phase 4" (Claude Opus 5.5 at extra effort) built Phase 4 of `docs/PLAN-chatbot.md` and
+nothing past it, on Phases 2a to 3: a table model from Excel and Calc sheets, CSV files and the tables inside documents
+(header rows, the kinds of column, money, percentages, dates, the file's own totals; `claw/documents/data.py`); count,
+sum, average, median, smallest, largest, conditions, groups, sorting, top N, differences and percent changes, ratios and
+lookups, all worked out by Python; what a message asks read by plain code (`claw/chatdata.py`), and only a missing field
+left to the model in one small form whose choices are the table's own column names, checked by plain code; every answer
+says which cells it used; a cell's formula said as written with the headings of the cells it uses, then explained by the
+model and held against those cells; a formula with no value kept said so; and sums in ordinary talk worked out by a
+small safe evaluator (`claw/arithmetic.py`), a word problem written as a sum by the model and worked out by VisionClaw
+(`docs/STATUS.md`, "VisionClaw chat, Phase 4"). Tested with plain Python, a scripted model, the two table sets (written
+first; the held-out one, 28 of 38 at its first run, is spent) and the real Qwen4 35B A3B outside NVDA. With the real model, the development set 73 of 73 and the held-out set 37 of 38 (its one miss is talk, not a table); every number in a table answer, and in a workbook summary, is Python's. No new
+version in the manifest (still 1.26.0, not released), no test build, nothing installed in the owner's NVDA, **nothing of
+it run inside NVDA**. Committed and pushed. The next phase is 5 (searching the internet), which asks the owner O3 before
+its service part; its prompt is the first one in `next_prompt.md`. Before it, the owner may want to try the chat inside
+NVDA from a test build, which a session makes only at his word.
+
+## Older: Phase 3 of the VisionClaw chat is built: pictures, scanned pages, charts and equations (2026-12-16)
 
 The session "VisionClaw chat, Phase 3" (Claude Opus 5.5 at extra effort) asked the owner O2 first ("Yes, no question":
 VisionClaw's fixed reading program turns PDF pages into pictures without asking each time), then built Phase 3 of

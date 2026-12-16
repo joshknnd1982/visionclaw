@@ -62,6 +62,9 @@ TESTS = ("test_speaker.py", "test_busy.py", "test_core.py", "test_one_model.py",
 	# and the parts it cannot read, a chart's numbers from its own data, equations from Office Math and MathML, LaTeX, the
 	# page of an equation; with a scripted model, a stand-in OCR and a stand-in for Windows' PDF renderer.
 	"test_chatpics.py",
+	# Spreadsheets and calculations in the chat (Phase 4): the safe evaluator, the table model, what a message is taken for,
+	# the model's small forms with the column names as its choices, every number worked out by Python; with a scripted model.
+	"test_chatdata.py",
 	"test_tries.py",
 	# One general way of doing things (docs/PLAN-universal.md, U1): the loop that looks, takes one small step, checks and
 	# looks again, on made-up programs; and whole requests where a part no job fits is worked out or planned ahead.

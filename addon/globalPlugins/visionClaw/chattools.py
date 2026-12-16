@@ -34,7 +34,7 @@ import time
 import addonHandler
 
 from .claw import chat as chatModule
-from .claw import chatdocs, chatpics, chatstore, debuglog, prompts, reading, worksheet
+from .claw import arithmetic, chatdata, chatdocs, chatpics, chatstore, debuglog, prompts, reading, worksheet
 from .claw import documents as documentsModule
 from .claw.documents import charts as chartsModule
 from .claw.documents import convert as convertModule
@@ -350,6 +350,9 @@ class Session:
 		except documentsModule.DocumentError as e:
 			return str(e)
 		item = chatdocs.Attached(path, doc, len(self.files) + 1)
+		# Its tables are made here, on this worker thread, and kept with it: a message is read on NVDA's own thread
+		# (send), where a large workbook must not hold up speech (Phase 4).
+		chatdata.tablesOf([item])
 		self.files.append(item)
 		self.conversation.files = len(self.files)
 		return chatdocs.attachedText(item)
@@ -470,25 +473,28 @@ class Session:
 		request = getattr(self.plugin, "clawTask", None)
 		if request is not None and not request.finished:
 			return busyRequest()
-		pic = chatpics.wish(message, self.files, self.recentPicture, self._reading())
-		found = None if pic is not None else chatdocs.wish(message, self.files, self._reading())
+		# A table's numbers and a sum in ordinary talk first (Phase 4): plain code reads what is to be worked out, and only
+		# what it could not read is asked of the model in a small form.
+		calc = chatdata.wish(message, self.files, self._reading())
+		pic = None if calc is not None else chatpics.wish(message, self.files, self.recentPicture, self._reading())
+		found = None if pic is not None or calc is not None else chatdocs.wish(message, self.files, self._reading())
 		task = taskModule.Task(message, reasoning=reasoning)
 		self.task = task
 		self.record = speedWords.Record(speedWords.CHAT)
 		self.conversation.add(chatModule.YOU, message)
 		turn = self.conversation.add(chatModule.VISIONCLAW, "", chatModule.WRITING)
 		self.thread = threading.Thread(
-			target=self._run, args=(task, self.record, message, reasoning, turn, onText, onDone, found, pic),
+			target=self._run, args=(task, self.record, message, reasoning, turn, onText, onDone, found, pic, calc),
 			name="visionClaw-chat", daemon=True)
 		self.thread.start()
 		return ""
 
-	def _run(self, task, record, message, reasoning, turn, onText, onDone, found=None, pic=None):
+	def _run(self, task, record, message, reasoning, turn, onText, onDone, found=None, pic=None, calc=None):
 		# Nothing of the chat is written to VisionClaw's log, by this thread (the plan, 4.7).
 		with debuglog.quiet():
-			self._turn(task, record, message, reasoning, turn, onText, onDone, found, pic)
+			self._turn(task, record, message, reasoning, turn, onText, onDone, found, pic, calc)
 
-	def _turn(self, task, record, message, reasoning, turn, onText, onDone, found=None, pic=None):
+	def _turn(self, task, record, message, reasoning, turn, onText, onDone, found=None, pic=None, calc=None):
 		plugin = self.plugin
 		board = getattr(plugin, "board", None)
 		job = board.begin(
@@ -539,6 +545,10 @@ class Session:
 				self._readPages(need, task, record)
 			if pic is not None and self._plainPicture(pic, task, record, message, show, turn):
 				end = speedWords.DONE
+			elif calc is not None and calc.ready() and not (calc.kind == chatdata.FORMULA and calc.explain):
+				# Worked out by plain code from the table or the message: no model is asked, and every number is Python's.
+				self._plainData(calc, show, turn)
+				end = speedWords.DONE
 			elif pic is None and found is not None and found.kind in _PLAIN:
 				# Answered by plain code from the attached files, word for word: no model is asked.
 				text, forModel = self._plain(found)
@@ -560,6 +570,8 @@ class Session:
 					self._noteOld(llm, ceiling, chosen, small)
 					if pic is not None:
 						self._modelPicture(pic, llm, task, record, message, reasoning, ceiling, chosen, show, turn)
+					elif calc is not None and self._modelData(calc, llm, task, reasoning, chosen, small, show, turn):
+						pass
 					elif found is not None and found.kind == chatdocs.SUMMARY:
 						self._summarize(llm, task, found, reasoning, ceiling, chosen, show, turn)
 					else:
@@ -660,6 +672,96 @@ class Session:
 			self.sources = [(item.name, text)]
 			return text, f"(VisionClaw said where {item.name} mentions {found.what}, from the file.)"
 		return "", ""
+
+	# --- A table's numbers and sums in ordinary talk (Phase 4) ---
+
+	def _plainData(self, calc, show, turn):
+		"""What plain code worked out, said as it is: the answer with the cells it used, or the sum."""
+		text, forModel = chatdata.plainAnswer(calc, len(self.files) > 1)
+		turn.forModel = forModel
+		show(text, asIs=True)
+		self.sources = [(calc.item.name, text)] if calc.item is not None else []
+
+	def _modelData(self, calc, llm, task, reasoning, chosen, small, show, turn):
+		"""A table question or a word problem plain code could not read whole: the model fills in one small form, whose
+		choices are the table's own column names, and plain code checks what it wrote and does every calculation. A formula
+		explained: plain code says it first, then the model explains it, held against the cells it uses. Returns False where
+		the model is to answer in words instead (nothing to work out, or a word problem it could not write as a sum)."""
+		if calc.kind == chatdata.ARITH:
+			if small:
+				# The very smallest models do not write a sum: they answer in words, as before.
+				return False
+			system, question, schema = chatdata.expressionForm(calc.message)
+			try:
+				answer = llm.json(VISION, prompts.IDENTITY + "\n" + system, question, schema, maxTokens=chatdata.EXPRESSION_TOKENS)
+			except LLMError:
+				return False
+			expression = str((answer or {}).get("expression", "")).strip()
+			if not expression:
+				return False
+			try:
+				arithmetic.evaluate(expression)
+			except arithmetic.CalcError:
+				return False
+			calc.expression = expression
+			calc.byModel.append("expression")
+			self._plainData(calc, show, turn)
+			return True
+		if calc.kind == chatdata.FORMULA:
+			text, forModel = chatdata.plainAnswer(calc, len(self.files) > 1)
+			show(text, asIs=True)
+			self.sources = [(calc.item.name, text)]
+			turn.forModel = forModel
+			if small or not chatdata.hasFormula(calc):
+				return True
+			show("\n", asIs=True)
+			before = turn.text
+			self._worded(llm, prompts.chatting(), chatdata.explainQuestion(calc), chatdata.EXPLAIN_TOKENS, reasoning,
+				chatdata.explainSources(calc), show, turn, task=task, stopped=chatdata.explainStopped)
+			explained = turn.text[len(before):].strip()
+			if explained:
+				turn.forModel = forModel + "\n" + explained
+			return True
+		if "operation" in calc.missing:
+			system, question, schema = chatdata.operationForm(calc)
+			got = chatdata.withOperation(calc, self._form(llm, system, question, schema, small))
+			if got is None:
+				return False
+			if isinstance(got, str):
+				show(chatdata.notWorkedOut(got), asIs=True)
+				return True
+		if calc.missing:
+			system, question, schema = chatdata.valueForm(calc)
+			if schema["properties"]:
+				got = chatdata.withValues(calc, self._form(llm, system, question, schema, small))
+				if isinstance(got, str):
+					show(chatdata.notWorkedOut(got), asIs=True)
+					return True
+			calc.missing = []
+		self._plainData(calc, show, turn)
+		return True
+
+	def _form(self, llm, system, question, schema, small):
+		"""The model's answer to a small form: for the very smallest models one field at a time (the rule "The very
+		smallest models get one small question at a time"); {} where it gave none."""
+		system = prompts.IDENTITY + "\n" + system
+		fields = schema.get("properties", {})
+		try:
+			if not small or len(fields) <= 1:
+				return llm.json(VISION, system, question, schema, maxTokens=chatdata.FORM_TOKENS) or {}
+			answer = {}
+			for name, field in fields.items():
+				if name in ("condition test", "condition value") and answer.get("condition column") == chatdata.NO_FILTER:
+					answer[name] = "" if name == "condition value" else chatdata.TESTS[0]
+					continue
+				one = {"type": "object", "properties": {name: field}, "required": [name], "additionalProperties": False}
+				got = llm.json(VISION, system, question + "\n\n" + chatdata.oneFieldText(name), one,
+					maxTokens=chatdata.FORM_TOKENS) or {}
+				if name in got:
+					answer[name] = got[name]
+			return answer
+		except LLMError:
+			return {}
 
 	# --- A question to the model, with the attached files ---
 
@@ -1176,10 +1278,19 @@ class Session:
 		small = reading.tierOf(chosen) == reading.TINY
 		chars = max(1500, min(chatModule.filesShare(reading.CHAT_PASSAGES, ceiling, chosen), 6000))
 		if chatdocs.isWorkbook(item, part):
-			facts = chatdocs.workbookFacts(item.doc)
+			# Phase 4: every number of a workbook's summary is worked out by plain code and said first, as it is; the
+			# model then says only what the workbook is for, held against those facts and the tables' texts, with no
+			# number of its own. A workbook whose sheets make no table keeps Phase 2b's counted facts and summary.
+			counted = chatdata.summaryFacts(item)
+			facts = counted or chatdocs.workbookFacts(item.doc)
 			source = chatdocs.workbookQuestion(item, facts, chars)
 			if small:
 				show("\n".join(facts), asIs=True)
+			elif counted:
+				show("\n".join(facts), asIs=True)
+				show("\n", asIs=True)
+				self._worded(llm, prompts.IDENTITY + "\n" + chatdata.ABOUT_SYSTEM, source, chatdata.ABOUT_TOKENS, reasoning,
+					chatdata.summarySources(item, facts), show, turn, task=task)
 			else:
 				self._worded(llm, prompts.IDENTITY + "\n" + chatdocs.SHEET_SYSTEM.format(
 					sentences=chatdocs.WHOLE_SENTENCES[length]), source, chatdocs.SUMMARY_TOKENS[length], reasoning,
@@ -1238,7 +1349,7 @@ class Session:
 		turn.added = "\n".join(text for text in (turn.added, line) if text)
 		self.sources = [(one.place or item.name, one.text) for one in parts]
 
-	def _worded(self, llm, system, question, tokens, reasoning, sources, show, turn, parts=None, task=None):
+	def _worded(self, llm, system, question, tokens, reasoning, sources, show, turn, parts=None, task=None, stopped=None):
 		"""A summary written and spoken as it comes, held against its sources a sentence at a time; where it names a number
 		or a name they do not have, the rest is left out and, for a summary of parts, each part's own summary is said."""
 		grounded = chatdocs.Grounded(sources)
@@ -1258,7 +1369,10 @@ class Session:
 		show(grounded.finish())
 		if grounded.madeUp:
 			named = ", ".join(grounded.madeUp[:3])
-			if parts:
+			if stopped is not None:
+				# An explanation held against a formula's cells: said where it stopped, with nothing put in its place.
+				said = stopped(named)
+			elif parts:
 				lines = [f"The summary went on to name {named}, which the file does not say, so here is each part's summary:"]
 				lines += [f"{place[:1].upper() + place[1:] if place else 'Part'}: {summary}" for place, summary in parts]
 				said = "\n".join(lines)

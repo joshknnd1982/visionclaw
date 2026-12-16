@@ -2,7 +2,8 @@
 turn), claw/chat.py (what a message asks, how an answer is spoken, the check of an answer), claw/chatstore.py (saved
 chats), claw/debuglog.py (quiet), and, for documents, claw/chatdocs.py and chatfiles.py (Phase 2b, the same day), and for
 pictures, scanned pages, charts and equations claw/chatpics.py, claw/documents/charts.py, mathml.py, media.py and render.py
-(Phase 3, the same day).
+(Phase 3, the same day), and for spreadsheets and sums claw/chatdata.py, claw/arithmetic.py and claw/documents/data.py
+(Phase 4, the same day).
 When the code changes, read it again and bring these up to date; do not write them from memory. Each section is short on purpose: one section is one answer, and it is given to the user word for word by
 the smallest models. Nothing may stand between this comment and the first heading but the title, or it becomes a
 section. -->
@@ -65,3 +66,12 @@ the page. Escape stops the reading.
 A chart made by Word, Excel or PowerPoint is read from its own data: what does the chart show gives its numbers, the
 highest, the lowest and which way each series goes. Read equation 1 says an equation, with NVDA's math speech where NVDA
 has it; read the equation as a page opens it on a page to explore; explain equation 1 has the model explain it.
+
+## How do I ask about the numbers in a spreadsheet in the VisionClaw chat
+Attach the workbook, CSV file or document with the table, then ask: what is the total of the Amount column, total sales
+by region, how many orders came from the North, the top 3 orders, what is in cell H6. VisionClaw works every number out
+itself and says which cells it used.
+
+## Can the VisionClaw chat work out a sum
+Yes. Type it in words, such as: what is 15 percent of 240, or what is 23 times 47. VisionClaw works it out itself and
+says it in words. For a word problem the model writes the sum and VisionClaw works it out, and says which sum it read.

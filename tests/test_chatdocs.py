@@ -389,7 +389,15 @@ try:
 	refused, done, shown = turn(session, "where does it mention compost?")
 	check("mentions turn", "Under the heading Costs" in shown, shown)
 
-	# A question: passages numbered with places, the answer says where, "show me where".
+	# A number in a table of a file is worked out by plain code (Phase 4, claw/chatdata.py): no model is asked.
+	before = len(runtime.calls)
+	refused, done, shown = turn(session, "how much does the rain barrel cost?")
+	check("table lookup without model", len(runtime.calls) == before and shown.startswith("For Rain barrel, Cost in dollars is 85")
+		and "under the heading Costs" in shown and done.forModel.startswith("(VisionClaw worked this out"), shown)
+	# A question: passages numbered with places, the answer says where, "show me where". The files' tables are put aside
+	# here, so that the figure is one no table holds and the model answers from the passages.
+	for item in session.files:
+		item.tables = []
 	refused, done, shown = turn(session, "how much does the rain barrel cost?")
 	system, user, options = asked[-1]
 	check("copying asked exactly", options.get("dry_multiplier") == 0, options)
@@ -528,6 +536,9 @@ try:
 	# The very smallest model: it chooses a passage in one small form, and its words are said as they are.
 	tiny, tinyRuntime, tinySpeakers, tinySaid = makeSession(TINY, script, folder)
 	attach(tiny, [garden.path])
+	# Its table put aside, so that the figure is one no table holds (a table's figure is plain code's, Phase 4).
+	for item in tiny.files:
+		item.tables = []
 	refused, done, shown = turn(tiny, "how much does the rain barrel cost?")
 	check("tiny quotes", shown.startswith("From under the heading Costs, word for word:") and "Rain barrel" in shown, shown)
 	check("tiny asked a form", any("response_format" in json.dumps(options) for _s, _u, options in asked[-3:]))
