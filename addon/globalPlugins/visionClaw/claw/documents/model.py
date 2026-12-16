@@ -101,12 +101,13 @@ def ref(row, col):
 class Address:
 	"""Where a block is. page, slide: counted from 1. sheet: a sheet's name, cells: "A1:D9" or "B7". headings: the
 	headings above it, the outermost first. paragraph: its number among the document's paragraphs. lines: (first,
-	last) lines of a text file."""
+	last) lines of a text file. seen: how its words were read from a picture of the page (Phase 3 of docs/PLAN-chatbot.md),
+	as the place says it ("read from the picture of the page"), or None for words the file holds as text."""
 
-	__slots__ = ("page", "slide", "sheet", "cells", "headings", "paragraph", "lines", "label")
+	__slots__ = ("page", "slide", "sheet", "cells", "headings", "paragraph", "lines", "label", "seen")
 
 	def __init__(self, page=None, slide=None, sheet=None, cells=None, headings=(), paragraph=None, lines=None,
-			label=None):
+			label=None, seen=None):
 		self.page = page
 		self.slide = slide
 		self.sheet = sheet
@@ -116,6 +117,7 @@ class Address:
 		self.lines = lines
 		# A page's own label where it has one (a PDF's "iv" or "A-3").
 		self.label = label
+		self.seen = seen
 
 	def unit(self):
 		"""The page, slide or sheet it is on, as (kind, number or name), or None."""
@@ -148,6 +150,8 @@ class Address:
 		if self.lines and not parts:
 			first, last = self.lines
 			parts.append(f"line {first}" if first == last else f"lines {first} to {last}")
+		if self.seen and parts:
+			parts.append(self.seen)
 		return ", ".join(parts)
 
 	def __repr__(self):

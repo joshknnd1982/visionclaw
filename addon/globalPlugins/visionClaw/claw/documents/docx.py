@@ -11,7 +11,7 @@
 
 import re
 
-from . import charts, mathml, model
+from . import charts, mathml, media, model
 from .model import Address, Block, Document
 from .safezip import Archive, localName
 
@@ -477,7 +477,7 @@ class _Reader:
 	def graphic(self, data, alt, name, where):
 		uri = data.get("uri", "")
 		if uri.endswith("/picture"):
-			self.doc.add(Block(model.PICTURE, alt, address=where, picture={"name": name}))
+			self.doc.add(Block(model.PICTURE, alt, address=where, picture={"name": name, "part": media.blipPart(data, self.rels)}))
 		elif uri.endswith("/chart"):
 			ref = data.find(f"{{{C}}}chart")
 			ident = ref.get(f"{{{R}}}id") if ref is not None else None
@@ -492,7 +492,8 @@ class _Reader:
 			for picture in pictures:
 				props = next((node for node in picture.iter() if localName(node.tag) == "cNvPr"), None)
 				words = (props.get("descr") or props.get("title") or "").strip() if props is not None else ""
-				self.doc.add(Block(model.PICTURE, words, address=where, picture={"name": props.get("name", "") if props is not None else ""}))
+				self.doc.add(Block(model.PICTURE, words, address=where, picture={"name": props.get("name", "") if props is not None else "",
+					"part": media.blipPart(picture, self.rels)}))
 			for chart in data.iter(f"{{{C}}}chart"):
 				self.chart(chart.get(f"{{{R}}}id"), "", where)
 			if not boxes and not pictures and alt:

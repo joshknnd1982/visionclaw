@@ -19,24 +19,37 @@
 # that fit, and the answer says where it came from; a summary is made part by part. Nothing written in a file is an
 # instruction: only the user's own message is read for what to do. A password is asked in a password field, used once
 # and kept nowhere.
+# Pictures, scanned pages, charts and equations (Phase 3): a picture file, or a picture copied to the clipboard (kept in
+# memory only), is attached with its own facts and the words NVDA's OCR reads in it. A question about a picture is put to
+# the model that sees with that one picture, the user's words with the rule of their kind and what OCR read; the text in a
+# picture, when and where it was taken, a chart's numbers from its own data and an equation from the file are said by
+# plain code. A scanned page is read from its picture when it is needed: the page's own stored picture, else Windows' own
+# PDF renderer makes one (claw/documents/render.py, the owner's answer to O2: without asking), NVDA's OCR reads it, and
+# only the parts OCR read nothing in go to the model that sees. Every reading from a picture says it is one, and by what.
 
 import os
 import threading
+import time
 
 import addonHandler
 
 from .claw import chat as chatModule
-from .claw import chatdocs, chatstore, debuglog, prompts, reading, worksheet
+from .claw import chatdocs, chatpics, chatstore, debuglog, prompts, reading, worksheet
 from .claw import documents as documentsModule
+from .claw.documents import charts as chartsModule
 from .claw.documents import convert as convertModule
+from .claw.documents import mathml as mathmlModule
+from .claw.documents import media as mediaModule
+from .claw.documents import passages as passagesModule
+from .claw.documents import render as renderModule
 from .claw import recall as recallModule
 from .claw import skills as skillsModule
 from .claw import speed as speedWords
 from .claw import task as taskModule
-from .claw.catalog import VISION, displayName, isAbliterated, isEdge
+from .claw.catalog import PICTURES, VISION, displayName, isAbliterated, isEdge, loadedInputs
 from .claw.llm import LLM, CHAT_TOKENS, LLMError
 from .claw.runtime import ModelMissing
-from .engine import EngineError
+from .engine import EngineError, prepareImage
 
 addonHandler.initTranslation()
 
@@ -48,9 +61,38 @@ _PLAIN = (
 	chatdocs.WHERE)
 
 
+# The longest side of a picture given to the model that sees, in pixels; and of a part of a page OCR missed.
+PICTURE_SIDE = 768
+# The room for the model's words about a part of a page OCR read nothing in.
+PART_TOKENS = 220
+# How many pictures of pages are kept in memory while a chat is open, so that a question about a page does not make it again.
+PAGES_KEPT = 3
+
+
 def _officeRunner(program, arguments, stop, seconds):
 	from . import chatfiles
 	return chatfiles.officeRunner(program, arguments, stop, seconds)
+
+
+def _renderRunner(program, payload, stop, seconds):
+	from . import chatfiles
+	return chatfiles.renderRunner(program, payload, stop, seconds)
+
+
+def noPictureText():
+	# Translators: Said in the VisionClaw chat when the user asks about a picture and none is attached.
+	return _("No picture is attached to the chat. Attach one with the Attach files button, or copy a picture and press "
+		"Control+V in the Message box.")
+
+
+def _withPicture(message, jpeg):
+	"""A user message with one picture before its words, in the engine's own form."""
+	import base64
+	content = message.get("content")
+	text = content if isinstance(content, str) else ""
+	return {"role": message.get("role", "user"), "content": [
+		{"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + base64.b64encode(jpeg).decode("ascii")}},
+		{"type": "text", "text": text}]}
 
 
 def failedText(error):
@@ -153,6 +195,21 @@ class Session:
 		self.office = None
 		# askPassword(name): the password of a locked file, asked on NVDA's main thread, or None. Set by the window.
 		self.askPassword = None
+		# Pictures (Phase 3): ocr(image, cancel) gives NVDA's OCR's lines of words (chatfiles.ocrLines); renderer runs the
+		# fixed program that makes a PDF page a picture (chatfiles.renderRunner); mathSpeech(mathml) gives NVDA's math
+		# speech's words for an equation, or None (chatfiles.mathSpeech); showPage(html, title, math) opens a page, set by
+		# the window. Stand-ins in the tests.
+		self.ocr = None
+		self.renderer = None
+		self.mathSpeech = None
+		self.showPage = None
+		self.pictureSide = PICTURE_SIDE
+		# The picture asked about last, for a follow-up about it; the equation said last, for "read the equation as a page";
+		# the pictures of pages made in this chat, newest last; how long a page took to read here.
+		self.recentPicture = None
+		self.lastEquation = None
+		self._pages = []
+		self._pageTimes = []
 
 	# --- State ---
 
@@ -190,6 +247,7 @@ class Session:
 		model = self.conversation.model
 		self.conversation = chatModule.Conversation(model)
 		self.files, self.reading, self.sources = [], None, []
+		self.recentPicture, self.lastEquation, self._pages = None, None, []
 
 	def _reading(self):
 		reading = self.reading
@@ -244,6 +302,8 @@ class Session:
 				task.activity = f"reading {os.path.basename(path)}"
 				said.append(self._attachOne(path, task))
 			text = "\n".join(line for line in said if line)
+			# "The picture" now means the one just attached, not the one asked about before.
+			self.recentPicture = None
 			if text:
 				turn = self.conversation.add(chatModule.VISIONCLAW, text)
 				self.speak(text)
@@ -265,6 +325,12 @@ class Session:
 		if problem:
 			return problem
 		name = os.path.basename(path)
+		if chatpics.isPicture(path):
+			try:
+				doc = chatpics.readPicture(path)
+			except documentsModule.DocumentError as e:
+				return str(e)
+			return self._attached(path, doc, task)
 		converter = convertModule.Converter(self._workDir(), self.runner or _officeRunner, office=self.office)
 		try:
 			try:
@@ -287,6 +353,69 @@ class Session:
 		self.files.append(item)
 		self.conversation.files = len(self.files)
 		return chatdocs.attachedText(item)
+
+	def _attached(self, path, doc, task):
+		"""A picture attached: the words OCR reads in it are read now, so that a question can be held against them."""
+		item = chatdocs.Attached(path, doc, len(self.files) + 1)
+		task.activity = f"reading the text in {item.name}"
+		try:
+			lines = self._ocrLines(chatpics.imageOf(item), task)
+		except documentsModule.DocumentError as e:
+			return str(e)
+		if lines is None:
+			# Translators: Said when a picture is attached to the VisionClaw chat and NVDA's OCR cannot be used here.
+			doc.info["noOcr"] = _("NVDA's OCR is not available here, so the words in it were not read.")
+		else:
+			doc.info["ocr"] = chatpics.ocrText(lines)
+		self.files.append(item)
+		self.conversation.files = len(self.files)
+		return chatdocs.attachedText(item)
+
+	def attachImage(self, image, onDone=None):
+		"""Attach a picture copied to the clipboard, on a worker thread. It is kept in memory only, never written to a file.
+		Returns "" when it started, else the sentence that says why not."""
+		if self.busy():
+			return busyChat()
+		request = getattr(self.plugin, "clawTask", None)
+		if request is not None and not request.finished:
+			return busyRequest()
+		if len(self.files) >= chatdocs.MAX_FILES:
+			return chatdocs.attachProblem("copied.png", self.files)
+		# Translators: The name of a picture copied to the clipboard and attached to the VisionClaw chat.
+		name = _("the picture you copied")
+		taken = {item.name for item in self.files}
+		number = 2
+		while name in taken:
+			# Translators: The name of the second, third ... picture copied to the clipboard and attached to the chat.
+			name = _("the picture you copied {number}").format(number=number)
+			number += 1
+		task = taskModule.Task("attach", reasoning="off")
+		self.task = task
+
+		def run():
+			with debuglog.quiet():
+				turn = None
+				try:
+					try:
+						doc = chatpics.readPicture(name, image=image.convert("RGB"), name=name)
+						said = self._attached(name, doc, task)
+						self.recentPicture = None
+					except documentsModule.DocumentError as e:
+						said = str(e)
+					turn = self.conversation.add(chatModule.VISIONCLAW, said)
+					self.speak(said)
+					task.setState(taskModule.DONE, "Attached.")
+				except Exception as e:
+					task.setState(taskModule.FAILED, str(e))
+					self.speak(failedText(f"{type(e).__name__}: {e}"))
+				finally:
+					self.conversation.files = len(self.files)
+					if onDone is not None:
+						onDone(turn)
+
+		self.thread = threading.Thread(target=run, name="visionClaw-chat-attach", daemon=True)
+		self.thread.start()
+		return ""
 
 	def _password(self, name, task):
 		"""The password of a locked file, asked in a password field on NVDA's main thread; None where none is given. It is
@@ -341,24 +470,25 @@ class Session:
 		request = getattr(self.plugin, "clawTask", None)
 		if request is not None and not request.finished:
 			return busyRequest()
-		found = chatdocs.wish(message, self.files, self._reading())
+		pic = chatpics.wish(message, self.files, self.recentPicture, self._reading())
+		found = None if pic is not None else chatdocs.wish(message, self.files, self._reading())
 		task = taskModule.Task(message, reasoning=reasoning)
 		self.task = task
 		self.record = speedWords.Record(speedWords.CHAT)
 		self.conversation.add(chatModule.YOU, message)
 		turn = self.conversation.add(chatModule.VISIONCLAW, "", chatModule.WRITING)
 		self.thread = threading.Thread(
-			target=self._run, args=(task, self.record, message, reasoning, turn, onText, onDone, found),
+			target=self._run, args=(task, self.record, message, reasoning, turn, onText, onDone, found, pic),
 			name="visionClaw-chat", daemon=True)
 		self.thread.start()
 		return ""
 
-	def _run(self, task, record, message, reasoning, turn, onText, onDone, found=None):
+	def _run(self, task, record, message, reasoning, turn, onText, onDone, found=None, pic=None):
 		# Nothing of the chat is written to VisionClaw's log, by this thread (the plan, 4.7).
 		with debuglog.quiet():
-			self._turn(task, record, message, reasoning, turn, onText, onDone, found)
+			self._turn(task, record, message, reasoning, turn, onText, onDone, found, pic)
 
-	def _turn(self, task, record, message, reasoning, turn, onText, onDone, found=None):
+	def _turn(self, task, record, message, reasoning, turn, onText, onDone, found=None, pic=None):
 		plugin = self.plugin
 		board = getattr(plugin, "board", None)
 		job = board.begin(
@@ -383,22 +513,33 @@ class Session:
 
 		speaker = self.speaker(_Either(task.cancel, hush), first)
 
-		def show(text, asIs=False):
+		def show(text, asIs=False, said=None):
 			"""Shown in the conversation and spoken: through the filter that makes Markdown ready to be heard, or, for a
-			file's own words read aloud, as they are."""
+			file's own words read aloud, as they are. said: what is spoken in place of the text (an equation, in the words
+			of NVDA's math speech)."""
+			if not written:
+				# Nothing of the answer shown yet: no blank line before it.
+				text = (text or "").lstrip()
 			if not text:
 				return
 			written.append(text)
 			turn.text = "".join(written)
 			if onText is not None:
 				onText(text)
-			said = text if asIs else spoken.feed(text)
+			if said is None:
+				said = text if asIs else spoken.feed(text)
 			if said:
 				speaker.feed(said)
 
 		end = speedWords.FAILED_STATE
 		try:
-			if found is not None and found.kind in _PLAIN:
+			need = chatpics.pagesFor(found, self.files) if pic is None else {}
+			if need:
+				# Scanned pages are read from their pictures first, what the message needs of them (Phase 3).
+				self._readPages(need, task, record)
+			if pic is not None and self._plainPicture(pic, task, record, message, show, turn):
+				end = speedWords.DONE
+			elif pic is None and found is not None and found.kind in _PLAIN:
 				# Answered by plain code from the attached files, word for word: no model is asked.
 				text, forModel = self._plain(found)
 				turn.forModel = forModel
@@ -417,7 +558,9 @@ class Session:
 					ceiling = llm.ceiling(VISION)
 					small = reading.tierOf(chosen) == reading.TINY
 					self._noteOld(llm, ceiling, chosen, small)
-					if found is not None and found.kind == chatdocs.SUMMARY:
+					if pic is not None:
+						self._modelPicture(pic, llm, task, record, message, reasoning, ceiling, chosen, show, turn)
+					elif found is not None and found.kind == chatdocs.SUMMARY:
 						self._summarize(llm, task, found, reasoning, ceiling, chosen, show, turn)
 					else:
 						self._answer(llm, task, message, reasoning, ceiling, chosen, small, show, turn)
@@ -614,6 +757,414 @@ class Session:
 			number = 0
 		return next((one for one in given if one.number == number), given[0])
 
+	# --- Pictures, scanned pages, charts and equations (Phase 3) ---
+
+	def _ocrLines(self, image, task):
+		"""NVDA's OCR's lines of words in a picture (chatfiles.ocrLines), or None where OCR cannot be used here."""
+		ocr = self.ocr
+		if ocr is None:
+			try:
+				from . import chatfiles
+				ocr = chatfiles.ocrLines
+			except Exception:
+				return None
+		task.check()
+		try:
+			lines = ocr(image, task.cancel)
+		except taskModule.Cancelled:
+			raise
+		except Exception:
+			lines = None
+		task.check()
+		return lines
+
+	def _speech(self, markup):
+		"""NVDA's math speech's words for an equation (chatfiles.mathSpeech: MathCAT where NVDA has it), or None."""
+		speech = self.mathSpeech
+		if speech is None:
+			try:
+				from . import chatfiles
+				speech = chatfiles.mathSpeech
+			except Exception:
+				return None
+		try:
+			words = speech(markup) if markup else None
+		except Exception:
+			return None
+		return " ".join(str(words).split()) if words else None
+
+	def _pageImage(self, item, page, task):
+		"""The picture of a page of an attached PDF: its own stored picture, else one Windows' PDF renderer makes, in a
+		folder of VisionClaw's own that is deleted at once. The last few are kept in memory while the chat is open."""
+		key = (item.path, page)
+		for kept, image in self._pages:
+			if kept == key:
+				return image
+		image = mediaModule.pageImage(item.path, page)
+		if image is None:
+			task.activity = f"making a picture of page {page} of {item.name}"
+			renderer = renderModule.Renderer(self._workDir(), self.renderer or _renderRunner)
+			try:
+				image = renderer.render(item.path, [page], stop=task.cancel)[page]
+			except documentsModule.Stopped:
+				task.check()
+				raise
+		self._pages = (self._pages + [(key, image)])[-PAGES_KEPT:]
+		return image
+
+	def _pageSeconds(self):
+		times = self._pageTimes
+		return sum(times) / len(times) if times else chatpics.PAGE_SECONDS
+
+	def _readPages(self, need, task, record):
+		"""Read scanned pages from their pictures: NVDA's OCR reads each page, and the parts with ink it read nothing in go
+		to the model that sees, each said to be the model's. A long scanned document is said to take a while first; Escape
+		stops it, and the pages read so far stay read."""
+		seconds = self._pageSeconds()
+		for item, pages in need.items():
+			if len(pages) > chatpics.ASK_PAGES:
+				self.speak(chatpics.timeText(item, len(pages), seconds))
+		for item, pages in need.items():
+			try:
+				for number, page in enumerate(pages, 1):
+					task.check()
+					task.activity = f"reading page {page} of {item.name} from its picture" + (
+						f", {number} of {len(pages)}" if len(pages) > 1 else "")
+					started = time.monotonic()
+					try:
+						image = self._pageImage(item, page, task)
+					except documentsModule.DocumentError as e:
+						chatpics.pageRead(item.doc, page, str(e))
+						continue
+					lines = self._ocrLines(image, task)
+					read = chatpics.ocrText(lines) if lines is not None else ""
+					parts = chatpics.missed(image, lines) if lines is not None else [(0, 0, image.size[0], image.size[1])]
+					said, note = self._seeParts(image, parts, task, record)
+					text = chatpics.seenText(read, said)
+					if lines is None:
+						# Translators: Said of a scanned page in the VisionClaw chat when NVDA's OCR cannot be used here.
+						text = "\n".join(line for line in (_("NVDA's OCR is not available here."), text) if line)
+					if note:
+						text = "\n".join(line for line in (text, note) if line)
+					chatpics.pageRead(item.doc, page, text)
+					self._pageTimes = (self._pageTimes + [time.monotonic() - started])[-10:]
+			finally:
+				item.pieces = passagesModule.passages(item.doc)
+
+	def _seeParts(self, image, parts, task, record):
+		"""What the model that sees reads in the parts of a page OCR read nothing in: ([its words for each part], a note
+		where they could not be read)."""
+		if not parts:
+			return [], ""
+		runtime = self.plugin.runtime
+		said = []
+		# Translators: Said of a scanned page in the VisionClaw chat when a part OCR could not read was not read either.
+		blind = _("A part of this page that OCR could not read, such as a drawing, was not read: the model chosen for the "
+			"chat does not take in pictures.")
+		try:
+			with runtime.chatting(self.entry()), runtime.noting(record.speeds), self._inUse():
+				chosen = runtime.entry(VISION)
+				if chosen is None or PICTURES not in loadedInputs(chosen):
+					return [], blind
+				llm = LLM(runtime, task)
+				for box in parts:
+					task.check()
+					jpeg = prepareImage(chatpics.crop(image, box), self.pictureSide)
+					messages = [{"role": "system", "content": prompts.seeing()}, _withPicture(
+						{"role": "user", "content": chatpics.MISSED_QUESTION}, jpeg)]
+					said.append(llm.converse(VISION, messages, PART_TOKENS, "off", exact=True) or "")
+		except ModelMissing:
+			return [], blind
+		return said, ""
+
+	def _targetImage(self, target, task):
+		"""The picture a question is about, opened: a picture file, a picture inside a document, or a page's picture."""
+		if target.page is not None:
+			return self._pageImage(target.item, target.page, task)
+		if target.block is not None:
+			name = chatpics.where(target)
+			return mediaModule.openImage(mediaModule.pictureBytes(target.item.doc, target.block), name[:1].upper() + name[1:])
+		return chatpics.imageOf(target.item)
+
+	def _readIn(self, target, task, record):
+		"""The words OCR reads in a picture, read once and kept with it: "" where it read none, None where OCR cannot be
+		used here."""
+		item = target.item
+		if target.page is not None:
+			if chatpics.unreadPages(item, [target.page]):
+				self._readPages({item: [target.page]}, task, record)
+			block = next((one for one in item.doc.of(documentsModule.model.SCANNED) if one.address.page == target.page), None)
+			return block.text if block is not None else ""
+		if target.block is not None:
+			if "ocr" not in target.block.extra:
+				lines = self._ocrLines(self._targetImage(target, task), task)
+				target.block.extra["ocr"] = chatpics.ocrText(lines) if lines is not None else None
+			return target.block.extra.get("ocr")
+		if item.doc.info.get("ocr") is None:
+			lines = self._ocrLines(chatpics.imageOf(item), task)
+			if lines is not None:
+				item.doc.info["ocr"] = chatpics.ocrText(lines)
+		return item.doc.info.get("ocr")
+
+	def _seeing(self):
+		"""The models on this computer that take in pictures."""
+		models = self.plugin.models
+		try:
+			entries = models.entries()
+		except Exception:
+			return []
+		return [entry for entry in entries if models.isInstalled(entry) and PICTURES in loadedInputs(entry) and not isEdge(entry)]
+
+	def _plainPicture(self, pic, task, record, message, show, turn):
+		"""What plain code says about a picture, a chart or an equation, without a model: True where it said it."""
+		kind, target = pic.kind, pic.target
+		if kind == chatpics.NO_PICTURE:
+			show(noPictureText(), asIs=True)
+			return True
+		if kind in (chatpics.TAKEN, chatpics.PLACE):
+			text = chatpics.takenAnswer(target.item) if kind == chatpics.TAKEN else chatpics.placeAnswer(target.item)
+			show(text, asIs=True)
+			turn.forModel = f"(VisionClaw said, from the photo's own facts: {text})"
+			return True
+		if kind == chatpics.CHART:
+			self._chartAnswer(pic, message, show, turn)
+			return True
+		if kind in (chatpics.EQUATION, chatpics.EQUATION_PAGE) and pic.item is not None:
+			self._fileEquation(pic, show, turn)
+			return True
+		if kind == chatpics.EQUATION_PAGE and self.lastEquation is not None and (
+				target is None or self.lastEquation[3] is target.item):
+			self._openEquationPage(show)
+			return True
+		if kind == chatpics.TEXT:
+			self._textAnswer(target, task, record, message, show, turn)
+			return True
+		if kind == chatpics.ASK and target is not None and target.block is None and target.page is None \
+				and target.item.doc.kind != chatpics.PICTURE:
+			item = target.item
+			count = len(item.doc.of(documentsModule.model.PICTURE))
+			if target.index:
+				show(chatpics.noSuchPicture(item, target.index, count), asIs=True)
+			else:
+				show(chatdocs.listAnswer(item, chatdocs.PICTURES, len(self.files) > 1), asIs=True)
+			return True
+		return False
+
+	def _textAnswer(self, target, task, record, message, show, turn):
+		"""The words OCR read in a picture, word for word, said to be read by OCR."""
+		try:
+			read = self._readIn(target, task, record)
+		except documentsModule.DocumentError as e:
+			show(str(e), asIs=True)
+			return
+		where = chatpics.where(target)
+		if read is None:
+			show(chatpics.noOcrText(where), asIs=True)
+		elif not read.strip():
+			show(chatpics.noTextText(where), asIs=True)
+		else:
+			show(chatpics.head(target, ocr=True) + "\n" + read.strip(), asIs=True)
+			turn.forModel = f"(VisionClaw read the text of {where} to the user, as OCR read it:)\n{read.strip()}"
+		target.said = f"{message} {read or ''}"
+		self.recentPicture = target
+
+	def _chartAnswer(self, pic, message, show, turn):
+		"""A chart an office program made, from its own data: no model, and no number guessed."""
+		item = pic.item
+		block, index = chatpics.blockNumbered(item, documentsModule.model.CHART, pic.number)
+		if block is None:
+			show(chatpics.noSuch(item, "chart", pic.number, index), asIs=True)
+			return
+		text = chatpics.chartText(block.chart, message)
+		where = f"chart {index} of {item.name}" + (f", {block.address.words()}" if block.address.words() else "")
+		show(text, asIs=True)
+		# Translators: Said after the data of a chart is read in the VisionClaw chat. {where}: which chart of which file.
+		turn.added = _("That is {where}.").format(where=where)
+		turn.forModel = f"(VisionClaw read the data of {where} to the user:)\n{text}"
+		self.sources = [(where, chartsModule.chartMarkdown(block.chart) or text)]
+
+	def _fileEquation(self, pic, show, turn):
+		"""An equation of a file: its line shown, NVDA's math speech's words spoken (else words plain code makes), or the
+		equation opened as a page with its MathML."""
+		item = pic.item
+		block, index = chatpics.blockNumbered(item, documentsModule.model.MATH, pic.number)
+		if block is None:
+			show(chatpics.noSuch(item, "equation", pic.number, index), asIs=True)
+			return
+		markup = mathmlModule.mathmlOf(block)
+		line = block.text or mathmlModule.lineOf(markup)
+		title = f"Equation {index} of {item.name}"
+		self.lastEquation = (markup, title, line, item)
+		if pic.kind == chatpics.EQUATION_PAGE:
+			self._openEquationPage(show)
+			return
+		self._sayEquation(markup, line, f"{title}, from the file:", show, turn)
+		turn.forModel = f"(VisionClaw read {title} to the user, from the file: {line})"
+		self.sources = [(f"equation {index} of {item.name}" + (f", {block.address.words()}" if block.address.words() else ""), line)]
+
+	def _sayEquation(self, markup, line, head, show, turn):
+		words = self._speech(markup) or mathmlModule.spokenLine(line)
+		show(f"{head}\n{line}", asIs=True, said=f"{head}\n{words}")
+		turn.added = chatpics.PAGE_HINT
+
+	def equationPage(self):
+		"""(the HTML page, its title) of the equation said last, or None."""
+		if self.lastEquation is None:
+			return None
+		markup, title, line, _item = self.lastEquation
+		return chatpics.equationHtml(markup, title, line), title
+
+	def _openEquationPage(self, show):
+		page = self.equationPage()
+		if page is None:
+			show(chatpics.NO_EQUATION_YET, asIs=True)
+			return
+		html, title = page
+		if self.showPage is not None:
+			self.callAfter(self.showPage, html, title, True)
+		show(chatpics.pageOpenedText(title), asIs=True)
+
+	def _modelPicture(self, pic, llm, task, record, message, reasoning, ceiling, chosen, show, turn):
+		"""What the model answers about a picture, a chart in a picture or an equation: one picture to a question."""
+		kind, target = pic.kind, pic.target
+		if kind == chatpics.EXPLAIN and pic.item is not None:
+			block, index = chatpics.blockNumbered(pic.item, documentsModule.model.MATH, pic.number)
+			if block is None:
+				show(chatpics.noSuch(pic.item, "equation", pic.number, index), asIs=True)
+				return
+			markup = mathmlModule.mathmlOf(block)
+			self._explain(llm, message, mathmlModule.latexOf(markup) or block.text, block.text or mathmlModule.lineOf(markup),
+				reasoning, ceiling, chosen, show, turn)
+			return
+		if PICTURES not in loadedInputs(chosen):
+			show(chatpics.cannotSee(chosen, self._seeing()), asIs=True)
+			return
+		if target is None:
+			show(noPictureText(), asIs=True)
+			return
+		try:
+			image = self._targetImage(target, task)
+		except documentsModule.DocumentError as e:
+			show(str(e), asIs=True)
+			return
+		if kind in (chatpics.EQUATION, chatpics.EQUATION_PAGE, chatpics.EXPLAIN):
+			latex = self._transcribe(target, image, llm, show, turn)
+			if latex and kind == chatpics.EQUATION_PAGE:
+				self._openEquationPage(show)
+			elif latex and kind == chatpics.EXPLAIN:
+				show("\n\n", asIs=True)
+				self._explain(llm, message, latex, mathmlModule.latexText(latex), reasoning, ceiling, chosen, show, turn)
+			return
+		try:
+			read = self._readIn(target, task, record) or ""
+		except documentsModule.DocumentError:
+			read = ""
+		jpeg = prepareImage(image, self.pictureSide)
+		if pic.chart:
+			self._chartParts(target, jpeg, read, llm, task, show, turn)
+		else:
+			question = chatpics.question(message, target, read)
+
+			def messagesFor(plain):
+				messages = chatModule.messages(self.conversation, prompts.seeing(), question, "", ceiling, chosen, plain=plain)
+				messages[-1] = _withPicture(messages[-1], jpeg)
+				return messages
+
+			show(chatpics.head(target) + "\n", asIs=True)
+			task.wording = True
+			answer = self._guarded(llm, messagesFor, reasoning, show, turn, bool(read.strip()), chatpics.HeadGuard())
+			task.wording = False
+			# A number the model read that OCR did not read in the picture, nor the user wrote, was read by eye: said so.
+			byEye = chatpics.byEyeText(chatpics.unread(answer or "", read, message))
+			if byEye:
+				turn.added = byEye
+		target.said = f"{message} {turn.text}"
+		self.recentPicture = target
+
+	def _chartParts(self, target, jpeg, read, llm, task, show, turn):
+		"""A chart that is only a picture, asked about in parts, one small question each; a number the model reads that
+		OCR did not read is said to be read by eye and not confirmed."""
+		from .claw import windowlearn
+		answers = {}
+		for key, asked, schema in windowlearn.chartQuestions():
+			task.check()
+			task.activity = f"asking about the chart in {chatpics.where(target)}"
+			try:
+				answers[key] = llm.json(VISION, prompts.IDENTITY + "\n" + windowlearn.CHART_SYSTEM, asked, schema, maxTokens=80,
+					image=jpeg)
+			except LLMError:
+				answers[key] = {}
+		lines = chatpics.chartLines(answers, read.split())
+		show(chatpics.head(target) + "\n" + "\n".join(lines), asIs=True)
+		# Sent back in later turns as VisionClaw's note, never as the model's own words: given the lines plain code made
+		# as its own answer, Qwen4 35B A3B copied them whole before its next answer (2026-12-16).
+		turn.forModel = f"(VisionClaw read the chart in {chatpics.where(target)} to the user, in parts, as the model saw it: " \
+			+ " ".join(lines[:-1]) + ")"
+
+	def _transcribe(self, target, image, llm, show, turn):
+		"""An equation in a picture, written as LaTeX by the model that sees, made MathML by plain code and said: the
+		model's reading, which can be wrong. Returns the LaTeX, or "" where the model found none."""
+		jpeg = prepareImage(image, self.pictureSide)
+		try:
+			answer = llm.json(VISION, prompts.seeing(), chatpics.EQUATION_QUESTION, chatpics.LATEX_SCHEMA, maxTokens=300, image=jpeg)
+		except LLMError:
+			answer = {}
+		latex = " ".join(str((answer or {}).get("latex") or "").split()).strip().strip("$").strip()
+		where = chatpics.where(target)
+		if not latex:
+			show(chatpics.noEquationText(where), asIs=True)
+			return ""
+		markup = mathmlModule.latexToMathml(latex)
+		line = mathmlModule.lineOf(markup) if markup else mathmlModule.latexText(latex)
+		self.lastEquation = (markup, f"The equation in {where}", line, target.item)
+		self._sayEquation(markup, line, chatpics.head(target, by="the model, which can be wrong"), show, turn)
+		turn.forModel = f"(VisionClaw read the equation in {where} to the user, as the model read it: {line})"
+		return latex
+
+	def _explain(self, llm, message, latex, line, reasoning, ceiling, chosen, show, turn):
+		"""An equation explained by the model, given as LaTeX and as one line."""
+		question = chatpics.explainQuestion(message, latex, line)
+		self._guarded(llm, lambda plain: chatModule.messages(
+			self.conversation, prompts.chatting(), question, "", ceiling, chosen, plain=plain), reasoning, show, turn, True)
+
+	def _guarded(self, llm, messagesFor, reasoning, show, turn, exact, head=None):
+		"""The model's answer shown as it comes, one of VisionClaw's own notes copied from the conversation never shown or
+		spoken (chatdocs.NoteGuard): where nothing else was written, it is asked once more without the turns plain code
+		answered, else NO_OWN_ANSWER is said. Found on 2026-12-16 with Qwen4 35B A3B (tests/live_chatpics.py): asked to
+		explain an equation read just before, it began its answer with the note of that turn. head: a chatpics.HeadGuard,
+		for an answer about a picture, which leaves out VisionClaw's own head where the model copied it. Returns the answer."""
+		state = {"came": False, "guard": chatdocs.NoteGuard()}
+		before = turn.text
+
+		def piece(delta):
+			state["came"] = True
+			out = state["guard"].feed(delta)
+			out = head.feed(out) if head is not None else out
+			if turn.text == before:
+				# Nothing of the answer shown yet: no blank line before it (left where a copied note was taken out).
+				out = out.lstrip()
+			show(out)
+
+		def ask(sent):
+			state["came"] = False
+			answer = llm.converse(VISION, sent, CHAT_TOKENS, _thinking(reasoning), onText=piece, exact=exact)
+			if not state["came"] and answer:
+				piece(answer)
+			held = state["guard"].finish()
+			if head is not None:
+				held = head.feed(held) + head.finish()
+			return held
+
+		held = ask(messagesFor(True))
+		if state["guard"].copied and not held.strip() and turn.text == before:
+			state["guard"] = chatdocs.NoteGuard()
+			held = ask(messagesFor(False))
+		show(held.lstrip() if turn.text == before else held)
+		if state["guard"].copied and turn.text == before:
+			show(chatdocs.NO_OWN_ANSWER, asIs=True)
+		return turn.text[len(before):]
+
+
 	# --- A summary, part by part ---
 
 	def _summarize(self, llm, task, found, reasoning, ceiling, chosen, show, turn):
@@ -780,6 +1331,7 @@ class Session:
 		self.conversation = self.store.load(path)
 		self.conversation.model = model
 		self.files, self.reading, self.sources = [], None, []
+		self.recentPicture, self.lastEquation, self._pages = None, None, []
 		return self.conversation
 
 

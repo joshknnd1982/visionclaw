@@ -203,7 +203,7 @@ try:
 
 	voice = FakeVoice()
 	# Stand-ins for every window and the clipboard: nothing real opens in the test.
-	toChoose, onClip, found, choices, passwords, pictureOnClip = [], [], [], [], [], [False]
+	toChoose, onClip, found, choices, passwords, pictureOnClip = [], [], [], [], [], [None]
 
 	def chooseOne(parent, question, labels):
 		choices.append((question, labels))
@@ -409,15 +409,22 @@ try:
 	window.attachFiles()
 	pump(lambda: not session.busy())
 	check("same file not twice", len(session.files) == 1 and said[-1].endswith("is attached already."), said[-1])
-	# Control+V: copied files are attached; a picture alone is said not to be read yet; text is pasted as usual.
+	# Control+V: copied files are attached; a picture copied from a program is attached as it is (Phase 3), in memory
+	# only; text is pasted as usual.
 	onClip[:] = [recipe]
 	check("control v handled", not key(window, ord("V"), control=True, focus=window.message))
 	check("control v attaches", pump(lambda: not session.busy() and len(session.files) == 2), [f.name for f in session.files])
 	onClip[:] = []
-	pictureOnClip[0] = True
+	from PIL import Image
+	pictureOnClip[0] = Image.new("RGB", (300, 200), "white")
+	session.ocr = lambda image, cancel=None: []
 	key(window, ord("V"), control=True, focus=window.message)
-	check("picture said", said[-1].startswith("The clipboard holds a picture"), said[-1])
-	pictureOnClip[0] = False
+	check("picture attached", pump(lambda: not session.busy() and len(session.files) == 3), [f.name for f in session.files])
+	check("picture said", any("Attached the picture you copied" in line for line in said[-3:]), said[-3:])
+	check("picture in no file", not any(os.path.exists(item.path) for item in session.files[2:]),
+		[item.path for item in session.files])
+	pictureOnClip[0] = None
+	session.files[2:] = []
 	check("text pasted as usual", key(window, ord("V"), control=True, focus=window.message))
 	# Read aloud, and "show me where".
 	window.message.SetValue("read the section Costs")

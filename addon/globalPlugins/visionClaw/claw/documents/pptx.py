@@ -8,7 +8,7 @@
 # SmartArt's text, equations, the speaker notes and the comments; a hidden slide is said to be hidden. Nothing in the file
 # is run (docs/PLAN-chatbot.md, Phase 2a). No NVDA imports.
 
-from . import charts, mathml, model
+from . import charts, mathml, media, model
 from .docx import choice, mainPart, properties
 from .model import Address, Block, Document
 from .safezip import Archive, localName
@@ -215,7 +215,8 @@ class _Slides:
 		elif name == "pic":
 			props = node.find(f"{_p('nvPicPr')}/{_p('cNvPr')}")
 			alt = ((props.get("descr") or props.get("title") or "") if props is not None else "").strip()
-			self.doc.add(Block(model.PICTURE, alt, address=where, picture={"name": props.get("name", "") if props is not None else ""}))
+			self.doc.add(Block(model.PICTURE, alt, address=where, picture={"name": props.get("name", "") if props is not None else "",
+				"part": media.blipPart(node, rels)}))
 		elif name == "graphicFrame":
 			data = node.find(f"{_a('graphic')}/{_a('graphicData')}")
 			if data is None:

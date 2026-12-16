@@ -118,6 +118,23 @@ def pictures(resources, depth=0, seen=None, names=None):
 	return count
 
 
+def pictureNames(resources, names=None):
+	"""The names of the pictures a page draws itself, in the order its resources list them; pictures inside forms are
+	counted by pictures() and not named here."""
+	found = []
+	try:
+		objects = resources.get("/XObject") if resources is not None else None
+		objects = objects.get_object() if objects is not None else None
+		for name, ref in (objects or {}).items():
+			if names is not None and str(name) not in names:
+				continue
+			if ref.get_object().get("/Subtype") == "/Image":
+				found.append(str(name))
+	except Exception:
+		pass
+	return found
+
+
 def paragraphs(text, headings):
 	"""A page's text as (kind, text, level): a heading where a line is one of the outline's titles for the page, an item
 	where a line starts with a bullet or a number, else paragraphs of the lines that run on."""
@@ -271,7 +288,9 @@ def read(path, name, stop=None, password=""):
 			resources = resources.get_object() if resources is not None else None
 		except Exception:
 			resources = None
-		images = pictures(resources, names=drawn(page))
+		onPage = drawn(page)
+		images = pictures(resources, names=onPage)
+		named = pictureNames(resources, onPage)
 		letters = len(re.sub(r"\s", "", text))
 
 		def where(counted=True):
@@ -295,8 +314,9 @@ def read(path, name, stop=None, password=""):
 					doc.add(Block(model.ITEM, words, level=1, address=where(), marker=shown))
 				else:
 					doc.add(Block(model.PARAGRAPH, words, address=where()))
-			for _ in range(images):
-				doc.add(Block(model.PICTURE, "", address=where(False), picture={"pdf": True}))
+			for at in range(images):
+				doc.add(Block(model.PICTURE, "", address=where(False), picture={"pdf": True, "page": pageNumber,
+					"name": named[at] if at < len(named) else None}))
 		try:
 			annots = page.get("/Annots")
 			annots = annots.get_object() if annots is not None else []
@@ -322,7 +342,8 @@ def read(path, name, stop=None, password=""):
 		said = _pages(scanned)
 		doc.warn(f"{said} is a picture of a page, with no text in the file." if len(scanned) == 1 else
 			f"{said} are pictures of pages, with no text in the file.")
-		doc.warn("Reading text from a picture of a page is not built yet.")
+		doc.warn("In the chat, it is read from its picture when it is needed, with OCR." if len(scanned) == 1 else
+			"In the chat, they are read from their pictures when they are needed, with OCR.")
 	if unread:
 		doc.warn(f"{_pages(unread)} could not be read: the file may be damaged there.")
 	doc.info.update({"pages": count, "outline": marks, "scanned": scanned, "labels": labels or None})
@@ -341,6 +362,7 @@ def _pages(numbers):
 			runs[-1][1] = number
 		else:
 			runs.append([number, number])
-	shown = [str(first) if first == last else f"{first} to {last}" for first, last in runs]
+	shown = [str(first) if first == last else (f"{first} and {last}" if last == first + 1 else f"{first} to {last}")
+		for first, last in runs]
 	said = shown[0] if len(shown) == 1 else ", ".join(shown[:-1]) + " and " + shown[-1]
 	return f"Pages {said}"

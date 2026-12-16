@@ -31,7 +31,32 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Newest: Phase 2b of the VisionClaw chat is built: documents in the chat (2026-12-16)
+## Newest: Phase 3 of the VisionClaw chat is built: pictures, scanned pages, charts and equations (2026-12-16)
+
+The session "VisionClaw chat, Phase 3" (Claude Opus 5.5 at extra effort) asked the owner O2 first ("Yes, no question":
+VisionClaw's fixed reading program turns PDF pages into pictures without asking each time), then built Phase 3 of
+`docs/PLAN-chatbot.md` and nothing past it, on Phases 2a and 2b: picture files and pictures copied to the clipboard are
+attached to the chat and asked about one picture at a time, with the words in them read by NVDA's OCR; scanned pages are
+read when needed (Windows' own PDF renderer where the page is not one stored picture, NVDA's OCR, and the model that sees
+only for what OCR could not read); the pictures inside files are listed with their alternative text and described one at
+a time; charts made by an office program are read from their own data, with the highest, the lowest and the trend worked
+out by plain code; charts that are only pictures are asked about in parts where the question is about the whole chart;
+equations are spoken through NVDA's math speech (MathCAT) where NVDA has it, else in one line, and "read the equation as
+a page" opens a page that keeps the MathML; every reading from a picture says it is one, and by what
+(`claw/chatpics.py`, `claw/documents/media.py`, `render.py`, `charts.py`, `mathml.py`; `docs/STATUS.md`, "VisionClaw
+chat, Phase 3"). Tested with plain Python, the real wxPython, a scripted model, the two picture sets (written first; the
+held-out one is spent), and the real Qwen4 35B A3B with Windows' own OCR, Windows' own PDF renderer and NVDA's own
+MathCAT and nh3 outside NVDA. It also corrected two faults of the chat that Phase 2b had too: an answer still being
+written was sent back to the model as an earlier answer of its own (`chat.Conversation.groups`), and a copied note with
+brackets of its own got through (`chatdocs.NoteGuard`). No new version in the manifest (still 1.26.0, not released; its
+changelog point no longer says the chat reads no files or pictures), no test build, nothing installed in the owner's
+NVDA, **nothing of it run inside NVDA**: whether NVDA's browse mode speaks the equation page's MathML through MathCAT, and
+NVDA's own OCR on a real page, are the first things to try there. Committed and pushed. The next phase is 4
+(spreadsheets and calculations), which has no question of the plan to ask first; its prompt is the first one in
+`next_prompt.md`. Before it, the owner may want to try the chat inside NVDA from a test build, which a session makes only
+at his word.
+
+## Older: Phase 2b of the VisionClaw chat is built: documents in the chat (2026-12-16)
 
 The session "VisionClaw chat, Phase 2b" (Claude Opus 5.5 at extra effort) built Phase 2b of `docs/PLAN-chatbot.md` and
 nothing past it, on the readers of Phase 2a: files are attached to the chat with Control+O or the button "Attach files",

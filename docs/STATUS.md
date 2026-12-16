@@ -9109,3 +9109,170 @@ model; pictures (Phase 3). The weak points: "where does it mention" matches word
 third") is not held against the file; a question that shares half its telling words with a file but is not about it is
 still held against it; the chat does not write a spelled-out key as NVDA writes it ("Control plus S"), which the Ask
 window does (`llm.nvdaKeys`); and a model sometimes begins a summary with "Here is a summary".
+
+## VisionClaw chat, Phase 3: pictures, scanned pages, charts and equations (2026-12-16)
+
+Built by the session "VisionClaw chat, Phase 3" (Claude Opus 5.5 at extra effort), on Phases 2a and 2b, and nothing past
+it. The owner's answer to O2, asked first: "Yes, no question (Recommended)": VisionClaw's fixed reading program turns PDF
+pages into pictures without asking each time. **Nothing of it has run inside NVDA**; the version in the manifest is still
+1.26.0, not released, and nothing was installed in the owner's NVDA.
+
+What was built:
+
+- **Picture files and pictures copied to the clipboard** (`claw/chatpics.py` `readPicture`, `attachedText`;
+  `chattools.Session._attached`, `attachImage`; `chatfiles.clipboardPicture`; `chatui.pasteFiles`): PNG, JPEG, BMP, GIF,
+  WebP and TIFF are attached like documents (Control+O, the button, Control+V of files, "attach" and a name, NVDA+Alt+Q in
+  File Explorer); HEIC, HEIF and AVIF are said not to be readable, with what to do; a picture too large for PIL's limit is
+  said to be too large. A picture copied from a program (CF_BITMAP, read through wxPython's `BitmapDataObject`) is
+  attached with Control+V in the Message box, kept in memory only and never written to a file. On attaching, plain code
+  says its size, when it was taken where its own EXIF facts say so, and how many words NVDA's OCR read in it (read once,
+  kept with it). The place it was taken is read from its GPS facts and said only when asked ("where was the photo
+  taken"), as latitude and longitude, and never sent anywhere.
+- **What a message asks of a picture, a chart or an equation is read by plain code from the message alone**
+  (`chatpics.wish`), before `chatdocs.wish`: a question to the model about one picture (ASK), the words OCR read (TEXT),
+  when and where it was taken, a chart, an equation, the equation as a page, an equation explained, and "no picture is
+  attached". A question about a picture is about the newest picture, the one the message names ("picture 2 of the
+  report", "the first picture", a file's name), or the one asked about before; "it" that points at nothing ("what day is
+  it") is no pointing; a general question beside a picture ("tell me a joke", "a good recipe for pancakes") stays talk,
+  while one that shares a telling word with the words OCR read or with the picture file's own name ("what platform is
+  the train on?" beside a station sign) is about it.
+- **A question about a picture goes to the model that sees with that one picture** (`chattools.Session._modelPicture`):
+  the user's words with the rule of their kind from `claw/pictures.py` and what OCR read, under `prompts.seeing()`, the
+  picture made no larger than 768 pixels on its longer side; the answer begins "Read from the picture ... by the model:"
+  and is spoken as it comes. A picture inside a document is taken out of the file by plain code (`claw/documents/media.py`:
+  Word, PowerPoint, Excel and LibreOffice by their own relationships, a PDF's image by pypdf; a picture linked from the
+  internet is never fetched) and asked about the same way. Where the chat's model does not take in pictures, plain code
+  says so and names the models on this computer that do (`chatpics.cannotSee`).
+- **The text in a picture** ("read me the sign", "what does it say") is said word for word as NVDA's OCR read it, without
+  a model, with "read ... by OCR"; OCR not being available is said.
+- **Scanned pages** (`claw/documents/render.py`, `chattools.Session._readPages`, `chatpics.missed`, `pageRead`): a PDF page
+  that is only a picture is read when a message needs it. Its own stored picture is taken straight from the file where it
+  is one picture (`media.pageImage`); else Windows' own PDF renderer (Windows.Data.Pdf) makes a picture of it through a
+  fixed PowerShell program run by `psrun.program`, in a folder of VisionClaw's own in the work folder, deleted when the
+  page is read and swept at start-up (`render.clean`, by its prefix). NVDA's OCR reads the page; only the parts with ink
+  that OCR read nothing in (a drawing, a table it missed) are cut out and given to the model that sees, each said to be
+  the model's. The page's words become its passages, with the place "page N, read from the picture of the page". Before a
+  document of more than three pages is read whole, plain code says about how long it will take, from how long pages took
+  here; Escape stops it, and the pages read so far stay read.
+- **Charts made by an office program** (`claw/documents/charts.py` `seriesFacts`, `chartAnswer`, `chatpics.chartText`):
+  read from the chart's own data, never from a picture: its kind, title, axes and every number, the highest and the
+  lowest, and the way each series goes (rises, falls, level, up and down), worked out by plain code; a pie chart's shares
+  in percent. The answer begins "From the chart's data:"; a question about the highest or the trend gets that part.
+- **Charts and diagrams that are only pictures**, asked about as a whole ("what does this chart show", `chatpics.wholeChart`),
+  are asked in parts, one small form each (`windowlearn.chartQuestions`): kind, title, axes, labels, highest, lowest,
+  trend; a number the model reads that OCR did not read is said to be "read by eye and not confirmed"
+  (`chatpics.chartLines`). A question about one thing of such a chart is asked as it is, with the picture. After any
+  answer about a picture, plain code names the numbers the model read that OCR did not read there (`chatpics.byEyeText`).
+- **Equations** (`claw/documents/mathml.py`): Word's and PowerPoint's Office Math turned into MathML by plain code
+  (`ommlToMathml`: fractions, scripts, roots, big operators, delimiters, functions, limits, accents, bars, matrices,
+  equation arrays), a file's own MathML cleaned to a list of known elements and attributes (`cleanMathml`), and both
+  written as LaTeX (`latexOf`) and as one line (`lineOf`). "read equation 1" shows the line and speaks NVDA's math speech's
+  words for its MathML (`chatfiles.mathSpeech`: `mathPres.speechProvider`, MathCAT in NVDA 2026.3.1, asked on NVDA's main
+  thread), else words plain code makes from the line (`spokenLine`). "read the equation as a page" opens it with its
+  MathML on a page of browse mode (`chatpics.equationHtml`, `chatui.showMathPage`); NVDA's `ui.browseableMessage` cleans a
+  page with `nh3.clean`, whose own list keeps no MathML, so the page is cleaned with `nh3` and MathML's elements added
+  (`chatui.mathSanitizer`). "explain equation 1" gives the model the LaTeX and the line. An equation in a picture is
+  written out by the model that sees as LaTeX (one small form), turned into MathML by plain code (`latexToMathml`, which
+  refuses a command it does not know) and said to be "read from the picture ... by the model, which can be wrong".
+- **Every reading from a picture says it is one, and by what**: "Read from the picture ... by the model", "read ... by
+  OCR", "page N, read from the picture of the page", "read by eye and not confirmed".
+- **Nothing of it is written to VisionClaw's log**: every new thread is the chat's own, inside `debuglog.quiet()`.
+- The user guide (README.md and the help page) has a part "Pictures, scanned pages, charts and equations in the chat",
+  and `claw/knowledge/visionclaw-chat.md` three new sections; the 1.26.0 changelog point that said the chat reads no
+  files or pictures was corrected.
+
+Tested:
+
+- `tests/test_chatpics.py` (in `run_all.py`), written before the code: Office Math of every kind turned into MathML,
+  LaTeX, one line and words; a file's MathML cleaned (a script, an `onclick` and a link taken out); LaTeX read into MathML
+  and anything it does not know refused; every chart's facts (a series that rises, falls, stays level or goes up and
+  down; a pie's shares; the highest and lowest of several series); a picture taken out of Word, PowerPoint, Excel,
+  LibreOffice and a PDF; a scanned page's stored picture; the renderer with a stand-in runner (its folder gone after, a
+  stop, a failure said); a photo's date and place from its EXIF facts; HEIC and a picture too large; NVDA's OCR's lines
+  as text, and the parts of a page it read nothing in; what every kind of message asks and what it must not be taken
+  for; whole turns with a scripted model and stand-ins for OCR, the renderer and math speech: a photo described, its
+  text, its date and place, a scanned page read and asked about with its place, a long scan's time said first, a
+  picture inside a document described, a chart from its data, an equation spoken and opened as a page, an equation
+  explained, a chart picture asked in parts, an equation in a picture transcribed, a model that does not take in
+  pictures, a pasted picture, nothing in VisionClaw's log and nothing left in the work folder. Each fault the real model
+  showed got a case first that failed on the old code: a copied note of VisionClaw's own (also one with brackets of its
+  own, in `tests/test_chatdocs.py`), VisionClaw's own head copied by the model, a number read by eye not said to be,
+  and a question about one thing of a chart asked in parts.
+- `tests/test_chatdocs.py` and `tests/test_chat_window.py`: a picture is no longer refused before it is read; Control+V
+  of a picture copied from a program attaches it, kept in memory only. `tests/test_cleanup.py`: a folder of page pictures
+  left over is swept at start-up, and nothing else. `tests/test_help.py`: the new part of the user guide.
+- **The evaluation sets, written before any code of Phase 3 existed**: `tests/eval/chat-pics.json` (to write from, 46
+  messages about 10 files: a photo with EXIF facts, a sign, a chart and an equation drawn as pictures, a scanned PDF of
+  two pages, a Word file with two pictures, a chart and six equations, an Excel file with a pie chart and a picture, a
+  PowerPoint file with a line chart, a Writer file with a picture and a formula, and no file) and
+  `tests/eval/chat-pics-held.json` (held out, 30 messages). Every file is built by `tests/picbuild.py`; no binary file is
+  in git. By plain code (`python tests/eval_chatpics.py`, with the words OCR reads in each picture stood in for): the
+  development set 39 of 46 at its first run, 46 of 46 after the rules made from its misses (a picture file's "read me the
+  sign" taken for reading a document, "read the equation in the picture" for a list); **the held-out set 27 of 30 at its
+  first run**, and every answer plain code gives from a file right (8 of 8). Its three misses were corrected ("what
+  colour is the sign" beside Station sign.png: a word of the picture file's own name now counts; "which bar is the
+  lowest": a bar, a column, a slice and an axis are parts of a chart; "say the equation": one equation, not the list), so
+  **the held-out set is spent** for what a message asks; 30 of 30 now.
+- **Outside NVDA, the parts of Windows and NVDA the chat uses inside NVDA**, on the owner's computer: Windows' own PDF
+  renderer through `psrun.program`, as `chatfiles.renderRunner` runs it (two pages of a scanned PDF in 0.8 seconds, the
+  folder deleted after; on this computer, with its display scaled to 125 percent, Windows made the page 1.25 times wider
+  than asked, which only costs time); Windows' own OCR, the engine NVDA's OCR asks, through a fixed PowerShell program
+  (`tests/winocr.py`; it read every word of the drawn sign and the drawn chart); NVDA 2026.3.1's own MathCAT
+  (`libmathcat_py.pyd` and its Rules, loaded read-only from NVDA's folder: "x is equal to 1 half"); and NVDA's own nh3
+  (`nh3.nh3.pyd`, loaded read-only): its default `clean` takes an equation's MathML out of a page, and
+  `chatui.mathSanitizer` keeps it and still takes out a script and a `javascript:` link.
+- **With the real model**, Qwen4 35B A3B UD-Q4_K_XL, the only model on the owner's computer, so the smallest and the
+  largest on the disk are the same model, on his graphics card shared with the processor, outside NVDA
+  (`python -u tests/live_chatpics.py`), with Windows' own OCR, Windows' own PDF renderer and NVDA's own MathCAT. Every
+  answer was read.
+  Every answer was read. Four passes; between them, corrections made from what the development set showed, and once
+  from the held-out set, which is spent for that:
+  - First pass, as the code was first written: the development set 42 of 46 (one of the four was the script's own
+    check, which did not take "OCR read no text in ..." for saying how it was read; corrected in the script). The model
+    wrote "explain equation 1"
+    after a copy of VisionClaw's own note of the turn before; a sentence of the chart in parts without a number was
+    marked "read by eye"; and a plain question about the chart picture got the model's numbers with no mark. Corrected:
+    the picture and explain answers go through the guard against copied notes (`chattools.Session._guarded`), a line of a
+    chart is marked only for a number OCR did not read (`chatpics.unread`), and after any answer about a picture plain
+    code names the numbers the model read that OCR did not read there (`chatpics.byEyeText`).
+  - Second pass: 44 of 46. A second question about the chart picture began with VisionClaw's own head line, so it was
+    said twice; a copied note with brackets of its own let ")/2a)" through. Corrected: `chatpics.HeadGuard`, and
+    `chatdocs.NoteGuard` counts brackets (`_closing`). **The held-out set at its first run, on that code: 26 of 30**; its
+    real miss, "how much rain fell in February according to the graph", got the chart in parts, which never says
+    February's value. Corrected: only a question about the whole chart is asked in parts (`chatpics.wholeChart`), so the
+    held-out set is spent for that too.
+  - Third pass: 44 of 46 and 29 of 30. Asked one more thing after the chart in parts, the model first copied that whole
+    answer. The cause, which Phase 2b had too: an answer still being written already holds VisionClaw's first line, and
+    `chat.Conversation.groups` sent it back to the model as an earlier answer of its own, after the same question; and
+    plain code's chart lines were sent back as the model's own words. Corrected: a turn still being written is no group,
+    and the chart in parts is sent back as VisionClaw's note (`Turn.forModel`).
+  - Final pass, the code as committed but for a blank line taken off the start of an answer afterwards: the development
+    set **43 of 46**, the held-out set **27 of 30**. What is left, in both: the sets' word "ball" for the photo, where
+    `tests/picbuild.py` draws a plain red circle and the model said "a red circle" (the sets are kept as they were
+    written), and "Here's" or "Here are" before an answer to a general question (Phase 1's chat, not Phase 3). Every
+    answer read from a picture said so, and by what; no copied note, head or earlier answer; no thought in an answer;
+    VisionClaw's log at Detailed held 2 lines in every pass, none with the pictures' words; nothing was left in the work
+    folder. Answers of the model took a median of about 5 seconds (1.2 to 22), a whole chart picture in parts about 20
+    (seven small questions with the picture), the first question of a run about 20 while the model loaded; plain code's
+    answers at once. The model wrote 19 to 20 tokens a second.
+  - **A scanned page Windows must render** (`VC_ONLY=r`; `picbuild.smallScan`, a scan whose stored picture is too small to
+    read from): in the chat's own turn, Windows' own PDF renderer made the page a picture through `psrun.program`, Windows'
+    OCR read its four lines word for word, only the drawn circle went to the model, "what is the total on the receipt?"
+    was answered 12.35 with the place "(page 1, read from the picture of the page)", in 18.3 seconds with the model
+    loading and 2.9 after; nothing left in the work folder, nothing in the log.
+  - **The document set of Phase 2b again**, because a turn still being written is no longer sent back: 52 of 54, the same
+    as Phase 2b's final pass, with the same two misses ("Here is" before a summary, a spelled-out key).
+
+**Not done or not measured**: anything inside NVDA: NVDA's own OCR (`contentRecog.uwpOcr` through VisionClaw's `ocr.py`,
+on NVDA's main thread; outside NVDA Windows' own OCR stood in for it, the same engine), NVDA's math speech asked on NVDA's
+main thread, whether browse mode speaks the equation page's MathML through MathCAT, Control+V of a picture copied from a
+real program (wxPython's `BitmapDataObject` was not run against a real clipboard), the progress spoken while pages are
+read, and every key. A second model: only Qwen4 is on the disk, so the smallest and the largest are the same model; a
+model that does not take in pictures ran only with a scripted model. Real photos (people, handwriting, a dark photo), a
+real scanned document of many pages and its time said first, PDFs whose pictures are JPEG 2000 or JBIG2 (pypdf does not
+decode JBIG2 without a program, which VisionClaw never starts), Office files made by Word, Excel or PowerPoint themselves
+(the tests build theirs), and a chart in a LibreOffice file with the real model. HEIC, HEIF and AVIF are said not to be
+readable (NVDA's own PIL has an AVIF module; AVIF is still refused, to be sure on every NVDA). The weak points: whether a picture is a chart is known only
+from the user's words, so a question about a chart picture that says no chart word goes to the model as a plain question,
+its numbers checked against OCR; Windows rendered a page 1.25 times wider than asked on a display scaled to 125 percent;
+and a general question that shares one telling word with the words in a picture is sent to the model with the picture.

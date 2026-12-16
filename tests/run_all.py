@@ -58,6 +58,10 @@ TESTS = ("test_speaker.py", "test_busy.py", "test_core.py", "test_one_model.py",
 	# Documents in the chat (Phase 2b): attaching, what a message asks of them, plain answers, passages with places,
 	# summaries part by part, instructions inside a file that do nothing; with a scripted model and documents the test makes.
 	"test_chatdocs.py",
+	# Pictures, scanned pages, charts and equations in the chat (Phase 3): picture files and pictures inside documents, OCR
+	# and the parts it cannot read, a chart's numbers from its own data, equations from Office Math and MathML, LaTeX, the
+	# page of an equation; with a scripted model, a stand-in OCR and a stand-in for Windows' PDF renderer.
+	"test_chatpics.py",
 	"test_tries.py",
 	# One general way of doing things (docs/PLAN-universal.md, U1): the loop that looks, takes one small step, checks and
 	# looks again, on made-up programs; and whole requests where a part no job fits is worked out or planned ahead.

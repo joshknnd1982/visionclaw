@@ -14,7 +14,7 @@ import datetime
 import posixpath
 import re
 
-from . import charts, mathml, model
+from . import charts, mathml, media, model
 from .model import Address, Block, Cell, Document
 from .safezip import Archive, localName
 
@@ -337,7 +337,8 @@ class _Text:
 		for child in node:
 			kind = localName(child.tag)
 			if kind == "image":
-				self.doc.add(Block(model.PICTURE, alt, address=where, picture={"name": node.get(_q(DRAW, "name"), "")}))
+				self.doc.add(Block(model.PICTURE, alt, address=where, picture={"name": node.get(_q(DRAW, "name"), ""),
+					"part": media.zipPart(child.get(_q(XLINK, "href")))}))
 				return
 			if kind == "object":
 				self.embedded(child, alt, where)

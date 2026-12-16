@@ -229,7 +229,8 @@ try:
 		and "1 hidden slide" in said and said.endswith("Slide 4 is hidden: not shown in a slide show."), said)
 	check("attached already", chatdocs.attachProblem(garden.path, four).endswith("is attached already."))
 	check("too many", chatdocs.attachProblem(report.path, four * 2).startswith("At most 8 files"))
-	check("picture", "does not read pictures yet" in chatdocs.attachProblem(os.path.join(folder, "beach.jpg"), four))
+	# A picture is no longer refused before it is read (Phase 3): claw/chatpics.py reads it, or says why it cannot.
+	check("picture", chatdocs.attachProblem(os.path.join(folder, "beach.jpg"), four) == "")
 	check("unknown kind", chatdocs.attachProblem(os.path.join(folder, "song.mp3"), four).startswith(
 		"VisionClaw does not read files of the kind .mp3"))
 	check("folder", chatdocs.attachProblem(folder, []).endswith("Attach the files in it, not the folder."))
@@ -316,6 +317,11 @@ try:
 	guard = chatdocs.NoteGuard()
 	check("answer after a note", guard.feed("(VisionClaw read it.) The answer is 4.") + guard.finish() == " The answer is 4."
 		and guard.copied)
+	# Found with the real model in Phase 3: a note about an equation has brackets of its own, and ")/2a)" was let through.
+	guard = chatdocs.NoteGuard()
+	said = guard.feed("(VisionClaw read Equation 1 to the user, from the file: x=(-b±sqrt(b^2") + guard.feed("-4ac))/2a)\n\nThis is")
+	said += guard.feed(" the quadratic formula.") + guard.finish()
+	check("a note with brackets of its own", said.strip() == "This is the quadratic formula." and guard.copied, said)
 	check("covered", chatdocs.coveredText(bigItem, [("the section Alpha", "A.")], 4).startswith("Stopped after part 1 of 4"))
 
 	# --- Whole turns with a scripted model ---
@@ -367,7 +373,8 @@ try:
 	check("attach turn", session.conversation.turns[-1].text.startswith("Attached Vegetable garden guide.docx"))
 	check("conversation knows files", session.conversation.files == 4)
 	attach(session, [garden.path, os.path.join(folder, "beach.jpg")])
-	check("again and picture", "is attached already." in said[-1] and "does not read pictures yet" in said[-1], said[-1])
+	check("again and picture", "is attached already." in said[-1] and "beach.jpg" in said[-1]
+		and "does not read pictures yet" not in said[-1], said[-1])
 
 	# A part read aloud: no model, word for word, and the model is never sent the file's words as its own.
 	before = len(runtime.calls)

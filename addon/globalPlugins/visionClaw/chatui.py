@@ -163,6 +163,45 @@ def showPage(html, title):
 		ui.browseableMessage(html, title, isHtml=True)
 
 
+# The MathML elements and attributes an equation's page keeps (claw/documents/mathml.py keeps no others), so that NVDA's
+# math speech reads the equation there. ui.browseableMessage cleans a page with nh3.clean, whose own list keeps no MathML
+# (read in NVDA 2026.3.1's source/ui.py: sanitizeHtmlFunc, nh3.clean by default).
+MATH_TAGS = frozenset((
+	"math", "mrow", "mi", "mn", "mo", "mtext", "ms", "mspace", "msup", "msub", "msubsup", "mfrac", "msqrt", "mroot", "munder",
+	"mover", "munderover", "mmultiscripts", "mprescripts", "none", "mtable", "mtr", "mtd", "mlabeledtr", "mfenced", "menclose",
+	"mpadded", "mphantom", "mstyle", "merror"))
+MATH_ATTRIBUTES = frozenset((
+	"xmlns", "display", "mathvariant", "open", "close", "separators", "fence", "stretchy", "form", "linethickness",
+	"columnalign", "rowalign", "notation", "accent", "accentunder", "displaystyle", "scriptlevel", "largeop", "movablelimits",
+	"separator", "lspace", "rspace", "width", "height", "depth", "symmetric", "columnspan", "rowspan", "bevelled"))
+
+
+def mathSanitizer():
+	"""nh3.clean with MathML kept, for a page that holds an equation; None where this NVDA has no nh3."""
+	try:
+		import nh3
+	except ImportError:
+		return None
+	tags = set(nh3.ALLOWED_TAGS) | set(MATH_TAGS)
+	attributes = {tag: set(names) for tag, names in nh3.ALLOWED_ATTRIBUTES.items()}
+	for tag in MATH_TAGS:
+		attributes[tag] = set(attributes.get(tag, ())) | set(MATH_ATTRIBUTES)
+	return lambda text: nh3.clean(text, tags=tags, attributes=attributes)
+
+
+def showMathPage(html, title):
+	"""A page with an equation's MathML, which NVDA's math speech reads in browse mode."""
+	import ui
+	sanitize = mathSanitizer()
+	if sanitize is None:
+		showPage(html, title)
+		return
+	try:
+		ui.browseableMessage(html, title, isHtml=True, closeButton=True, sanitizeHtmlFunc=sanitize)
+	except TypeError:
+		showPage(html, title)
+
+
 def _message(text):
 	import ui
 	ui.message(text)
@@ -196,6 +235,8 @@ class ChatDialog(wx.Dialog):
 		self._say = message or _message
 		self._askSave = askSave or _askSave
 		self._openPage = openPage or showPage
+		self._openMathPage = openPage or showMathPage
+		session.showPage = lambda html, title, math=False: (self._openMathPage if math else self._openPage)(html, title)
 		self._copy = copy or _copyToClip
 		self._recycle = recycle
 		self._chooseFiles = chooseFiles or _chooseFiles
@@ -461,15 +502,21 @@ class ChatDialog(wx.Dialog):
 
 	@_quietly
 	def pasteFiles(self):
-		"""Control+V in the Message box: files copied in File Explorer are attached; a picture alone is said not to be read
-		yet; anything else is pasted as usual (returns False)."""
+		"""Control+V in the Message box: files copied in File Explorer are attached; a picture copied from a program is
+		attached as it is, kept in memory only; anything else is pasted as usual (returns False)."""
 		paths = self._clipFiles()
 		if paths:
 			self.attach(paths)
 			return True
-		if self._clipPicture():
-			# Translators: Said when a picture is pasted into the VisionClaw chat, which reads documents in this version.
-			self._say(_("The clipboard holds a picture. The chat does not read pictures yet; it reads documents."))
+		picture = self._clipPicture()
+		if picture is not None and picture is not False:
+			refused = self.session.attachImage(picture, self._attached)
+			if refused:
+				self._say(refused)
+				return True
+			# Translators: Said while a picture copied to the clipboard is attached to the VisionClaw chat.
+			self._say(_("Reading the picture."))
+			self._show()
 			return True
 		return False
 

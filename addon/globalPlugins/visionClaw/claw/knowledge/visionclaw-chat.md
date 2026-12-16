@@ -1,6 +1,8 @@
 <!-- Written on 2026-12-16 from VisionClaw's own code: chatui.py (the chat window and the saved chats), chattools.py (a
 turn), claw/chat.py (what a message asks, how an answer is spoken, the check of an answer), claw/chatstore.py (saved
-chats), claw/debuglog.py (quiet), and, for documents, claw/chatdocs.py and chatfiles.py (Phase 2b, the same day).
+chats), claw/debuglog.py (quiet), and, for documents, claw/chatdocs.py and chatfiles.py (Phase 2b, the same day), and for
+pictures, scanned pages, charts and equations claw/chatpics.py, claw/documents/charts.py, mathml.py, media.py and render.py
+(Phase 3, the same day).
 When the code changes, read it again and bring these up to date; do not write them from memory. Each section is short on purpose: one section is one answer, and it is given to the user word for word by
 the smallest models. Nothing may stand between this comment and the first heading but the title, or it becomes a
 section. -->
@@ -48,3 +50,18 @@ Explorer, NVDA+Alt+Q on a document opens the chat with it attached. Delete in th
 Ask any question; the answer says where in the file it came from. Say read page 2, read the section Costs, list the
 headings, how many slides, where does it mention a word, or summarize it. Say next for the next piece of a long part,
 and show me where to see the words an answer came from.
+
+## How do I ask about a picture or a photo in the VisionClaw chat
+Attach the picture with Control+O, or copy a picture and press Control+V in the Message box. Then ask, such as: what is
+in this photo, or read me the sign. The model that sees answers about that one picture; the words in it are read by
+NVDA's OCR. Every answer says it was read from the picture, and by OCR or by the model.
+
+## How are scanned pages read in the VisionClaw chat
+A PDF page that is only a picture is read when you ask about it: Windows makes a picture of the page, NVDA's OCR reads
+it, and the model that sees reads only what OCR could not, such as a drawing. The answer says: read from the picture of
+the page. Escape stops the reading.
+
+## How are charts and equations read in the VisionClaw chat
+A chart made by Word, Excel or PowerPoint is read from its own data: what does the chart show gives its numbers, the
+highest, the lowest and which way each series goes. Read equation 1 says an equation, with NVDA's math speech where NVDA
+has it; read the equation as a page opens it on a page to explore; explain equation 1 has the model explain it.

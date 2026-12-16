@@ -4077,7 +4077,7 @@ keyboard and speech alone.
     gets a case there that fails on the old code. The evaluation scripts give no level, so the routing and answer sets
     cannot show a gain or a loss of the loop: measure it with `tests/live_universal.py`, on a set written before it is
     run, with the smallest and the largest model on the disk.
-- **VisionClaw chat: Phases 1, 2a and 2b built, the rest planned; `docs/PLAN-chatbot.md` is what a session follows** (the owner,
+- **VisionClaw chat: Phases 1, 2a, 2b and 3 built, the rest planned; `docs/PLAN-chatbot.md` is what a session follows** (the owner,
   2026-12-15: "We will implement a general chatbot into claude, similar to claude cowork"). Phase 1 was built on
   2026-12-16 (`chatui.py`, `chattools.py`, `speedui.py`, `claw/chat.py`, `chatstore.py`, `mdpage.py`; NVDA+Alt+Q; the
   box of tokens per second in every window where a model answers; `docs/STATUS.md`, "VisionClaw chat, Phase 1"), not
@@ -4131,9 +4131,35 @@ keyboard and speech alone.
   from the clipboard's CF_HDROP through wxPython (`chatfiles.clipboardFiles`, Microsoft Learn read on 2026-12-16); a file
   named in words is found in the user's own folders by `computertools.searchFiles`; opening the chat on a document in File
   Explorer attaches it (the setting `chatAttachFocused`, on at first), and the command "Add the file you are on to the
-  VisionClaw chat" has no key. Pictures are not read before Phase 3. Measured: `tests/eval/chat-docs.json` (to write
+  VisionClaw chat" has no key. Measured: `tests/eval/chat-docs.json` (to write
   from) 55 of 55 by plain code, `chat-docs-held.json` (held out, now spent) 37 of 38 at its first run; with the real model
-  in the numbers of `docs/STATUS.md`. The rest is not built. His decisions of
+  in the numbers of `docs/STATUS.md`. **Phase 3, pictures, scanned pages, charts and equations, was built the same day**
+  (`claw/chatpics.py`, `claw/documents/media.py` and `render.py`, the charts' facts in `charts.py`, the equations in
+  `mathml.py`; `docs/STATUS.md`, "VisionClaw chat, Phase 3"), not run inside NVDA. The owner's answer to O2: **"Yes, no
+  question"**: VisionClaw's fixed reading program (`render.PROGRAM`, Windows.Data.Pdf through `psrun.program`) turns a
+  PDF page into a picture without asking each time; it only reads the file, writes the picture only into a folder of
+  VisionClaw's own in the work folder (`render.PREFIX`), deletes it when the page is read and sweeps what is left at
+  start-up (`render.clean`); a page that is one stored picture is taken straight from the file and nothing runs
+  (`media.pageImage`). What follows from it: **every reading from a picture says it is one, and by what** ("Read from the
+  picture ... by the model", "read ... by OCR", "page N, read from the picture of the page", "read by eye and not
+  confirmed"); **the words in a picture are NVDA's OCR's, said word for word without a model**, and only the parts of a
+  scanned page OCR read nothing in go to the model that sees (`chatpics.missed`); **one picture to a question**, made no
+  larger than 768 pixels, under `prompts.seeing()`; **a chart an office program made is read from its own data**, its
+  highest, lowest and trend worked out by plain code (`charts.seriesFacts`), and no model gives a number of it; a chart
+  that is only a picture, asked about as a whole, is asked in parts (`chatpics.wholeChart`, `windowlearn.chartQuestions`),
+  and after any answer about a picture plain code names the numbers the model read that OCR did not read there
+  (`chatpics.unread`, `byEyeText`); **an answer still being written is never sent back to the model** as an earlier
+  answer (`chat.Conversation.groups`), and a turn plain code made goes back as VisionClaw's note (`Turn.forModel`), which
+  is never shown or spoken where the model copies it (`chatdocs.NoteGuard`, `chatpics.HeadGuard`); **an equation is MathML made by plain code** (`mathml.ommlToMathml`,
+  `cleanMathml`, `latexToMathml`, which refuses a command it does not know), spoken by NVDA's math speech
+  (`chatfiles.mathSpeech`: `mathPres.speechProvider`, MathCAT in NVDA 2026.3.1) else by `mathml.spokenLine`; its page keeps
+  the MathML through `chatui.mathSanitizer` (NVDA's `ui.browseableMessage` cleans with `nh3.clean`, whose list keeps no
+  MathML: read in NVDA 2026.3.1's `source/ui.py` and tried with NVDA's own nh3); **where a photo was taken is said only
+  when asked, and never sent anywhere**; a picture copied from a program is kept in memory only, never written to a file;
+  a picture linked from the internet inside a document is never fetched; a kind PIL cannot open (HEIC, HEIF, AVIF, SVG,
+  camera raw) is said, never guessed. Measured: `tests/eval/chat-pics.json` (to write from) 46 of 46 by plain code;
+  `chat-pics-held.json` (held out) 27 of 30 at its first run, and **spent**: three rules were made from its misses, and
+  one more from its miss with the real model; with the real model in the numbers of `docs/STATUS.md`. The rest is not built. His decisions of
   that day, which are his yes for the two things that change rules above: **pypdf** (BSD) may be bundled to read PDFs,
   the one exception to "only Python's standard library"; **the chat may search the internet** (the eleventh exception
   under "Local only", for the chat alone: in the user's own browser, or with the user's own key to a search service; it
@@ -4299,10 +4325,13 @@ addon/
     chattools.py             one turn of the chat on a worker thread: the chosen model, speech, the board, stop,
                              notes for old turns, memories read without keeping; every thread in debuglog.quiet();
                              files attached and read on a worker thread, a password asked once and kept nowhere, plain
-                             answers from the files, a question with passages and places, a summary part by part
-    chatfiles.py             files for the chat on NVDA's side: the files copied to the clipboard, a file named in words
-                             in the user's own folders, the file the user is on in File Explorer or on the desktop, and
-                             LibreOffice run through psrun.native for an old format
+                             answers from the files, a question with passages and places, a summary part by part;
+                             pictures (Phase 3): OCR at attaching, one picture to a question, scanned pages read when
+                             needed, a chart from its data, an equation spoken or opened as a page
+    chatfiles.py             files for the chat on NVDA's side: the files copied to the clipboard, a picture copied to
+                             it, a file named in words in the user's own folders, the file the user is on in File
+                             Explorer or on the desktop, LibreOffice run through psrun.native for an old format, NVDA's
+                             OCR on a picture, Windows' PDF renderer run through psrun.program, NVDA's math speech
     speedui.py               the read-only box "Tokens per second of the last answer" used by every window with a
                              model answer; its timer belongs to no window and stops once the window is gone
     universaltools.py        working a task out, on NVDA's side: the look, a thing pressed by its own action, the
@@ -4445,10 +4474,18 @@ addon/
                              the sentence said when one is attached, parts read aloud, lists, counts, mentions, the
                              digest, the passages for a question with their places, a passage's number turned into its
                              place, an answer held against the file, summaries part by part, where an answer came from
+      chatpics.py            pictures, scanned pages, charts and equations in the chat as plain logic (Phase 3): a
+                             picture file's facts (size, when and where it was taken), what a message asks of a
+                             picture, a chart or an equation, which picture is meant, the question with the rule of its
+                             kind, the head that says what read it, the parts of a page OCR read nothing in, a scanned
+                             page read, a chart's answer, an equation's page, the time a long scan takes
       documents/             a document read from its own contents (Phase 2a of docs/PLAN-chatbot.md): model.py (Document,
                              Block, Address, the limits, the errors), safezip.py (a zip read with limits), text.py (text,
                              Markdown, CSV, code), docx.py, pptx.py, xlsx.py, odf.py (Writer, Impress, Calc), webpage.py,
-                             pdf.py (with vendor/pypdf), charts.py, mathml.py (equations as one line), convert.py (old
+                             pdf.py (with vendor/pypdf), charts.py (a chart's numbers, its highest, lowest and trend),
+                             mathml.py (Office Math and MathML to MathML, LaTeX, one line and words; LaTeX to MathML),
+                             media.py (a picture's bytes taken out of a document, a scanned page's stored picture),
+                             render.py (PDF pages made pictures by Windows' own renderer), convert.py (old
                              formats through LibreOffice), markdown.py (a document or a part as Markdown), passages.py
                              (passages with their places; the library's sections)
       vendor/pypdf/          pypdf 7.4.0, written by tools/vendor_pypdf.py; never edited by hand
@@ -4992,7 +5029,7 @@ earlier message printed it; the copy in `docs/skillschain.md`, section 9, is kep
   checked in the head of its projector file. Tested with plain Python, stand-ins and the files' heads read on Hugging
   Face (`tests/test_gemma.py`); no Gemma model was downloaded or run, and none of it has run inside NVDA.
 - [ ] **3.79 VisionClaw chat.** A general chatbot with documents, pictures, internet search and file work, opened with
-  NVDA+Alt+Q. Planned on 2026-12-15 in `docs/PLAN-chatbot.md` (Phases 1 to 9 there); Phases 1, 2a and 2b built on
+  NVDA+Alt+Q. Planned on 2026-12-15 in `docs/PLAN-chatbot.md` (Phases 1 to 9 there); Phases 1, 2a, 2b and 3 built on
   2026-12-16, not run inside NVDA; the rest not built. *Done when:* the plan's
   phases are ticked, it was tried in NVDA with the owner, it is released, and he was told it is complete.
 - [ ] **3.5 Test inside NVDA.** Install the build in NVDA (ask the user first) and walk through
@@ -5150,6 +5187,13 @@ python tests/eval_chatdocs.py [chat-docs-held] [-v]   the document sets by plain
                                          answers judged, and whether the passages a model is given hold the answer
 python -u tests/live_chatdocs.py MODELS ID   every question of a document set through the chat with a real model;
                                          VC_SET=chat-docs-held for the held-out set; read every answer
+python tests/test_chatpics.py            pictures, scanned pages, charts and equations in the chat: picture files and pictures
+                                         in documents, OCR and its missed parts, a chart's facts, equations, LaTeX, whole turns
+                                         with a scripted model and stand-ins for OCR, the renderer and math speech
+python tests/eval_chatpics.py [chat-pics-held] [-v]   the picture sets by plain code: what each message is taken for,
+                                         and the answers plain code gives from a file
+python -u tests/live_chatpics.py MODELS ID   every message of a picture set through the chat with a real model, Windows'
+                                         own OCR and PDF renderer and NVDA's own MathCAT (tests/winocr.py); VC_SET=chat-pics-held
 python tools/vendor_pypdf.py WHEEL       writes claw/vendor/pypdf from pypdf 7.4.0's wheel, checked by size and SHA-256
 python tests/test_stream_answers.py      a request's answer said a sentence at a time while a stand-in model writes it,
                                          nothing lost; where it is said whole instead

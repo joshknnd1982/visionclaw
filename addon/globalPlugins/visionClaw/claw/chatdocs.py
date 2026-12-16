@@ -58,8 +58,8 @@ SUMMARY_TOKENS = {SHORT: 160, NORMAL: 420, DETAILED: 900}
 SENTENCES = {SHORT: 2, NORMAL: 4, DETAILED: 7}
 WHOLE_SENTENCES = {SHORT: 3, NORMAL: 8, DETAILED: 16}
 
-# Picture files: the chat reads documents in this version; pictures come with a later part of the plan (Phase 3).
-PICTURE_ENDINGS = (".png", ".jpg", ".jpeg", ".bmp", ".gif", ".webp", ".tif", ".tiff", ".heic")
+# The endings of picture files the chat attaches (Phase 3, claw/chatpics.py); a kind it cannot open, as HEIC, says so.
+PICTURE_ENDINGS = (".png", ".jpg", ".jpeg", ".bmp", ".gif", ".webp", ".tif", ".tiff", ".heic", ".heif", ".avif")
 
 
 class Attached:
@@ -76,6 +76,8 @@ class Attached:
 
 	def kindWords(self):
 		from . import documents
+		if self.doc.kind == "picture":
+			return "picture"
 		return documents.kindOf(self.path) or "document"
 
 	def lines(self):
@@ -531,6 +533,8 @@ def sizeText(doc):
 	unit = units(doc)
 	if unit:
 		return _count(unit[1], unit[0])
+	if doc.kind == "picture":
+		return f"{doc.info.get('width', 0)} by {doc.info.get('height', 0)} pixels"
 	if doc.info.get("pagesSaved"):
 		return _count(doc.info["pagesSaved"], "page") + " as it was saved"
 	if doc.kind == "csv" and doc.info.get("rows"):
@@ -584,6 +588,9 @@ def attachedText(item):
 	"""The one sentence said when a file is attached: its name, its kind, its size in pages, slides or sheets, and what is
 	in it; then what the user should know about how it was read, where anything."""
 	doc = item.doc
+	if doc.kind == "picture":
+		from . import chatpics
+		return chatpics.attachedText(item)
 	kind = item.kindWords()
 	what = contents(doc)
 	sentence = f"Attached {item.name}, {_article(kind)} {kind} file of {sizeText(doc)}"
@@ -614,6 +621,12 @@ def digest(files, chars):
 		"Passages of them, numbered, come with the user's message where they fit it."]
 	for item in files:
 		doc = item.doc
+		if doc.kind == "picture":
+			# A picture: its size, and the words OCR read in it, as text to read (Phase 3).
+			lines.append(f"File {item.number}: {item.name}, a picture of {sizeText(doc)}.")
+			if (doc.info.get("ocr") or "").strip():
+				lines.append("The words OCR read in it: " + " ".join(doc.info["ocr"].split()))
+			continue
 		head = f"File {item.number}: {item.name}, {_article(item.kindWords())} {item.kindWords()} file of {sizeText(doc)}"
 		if doc.title and doc.title != item.name:
 			head += f", titled {doc.title}"
@@ -759,6 +772,9 @@ def blockLine(block):
 	if block.kind == model.PARAGRAPH:
 		return block.text
 	if block.kind == model.SCANNED:
+		if block.extra.get("read"):
+			# A scanned page read from its picture (Phase 3): said to be.
+			return f"Page {block.address.page}, {block.address.seen} by OCR:\n{block.text}"
 		return block.text
 	return passagesModule.blockText(block)
 
@@ -793,6 +809,8 @@ class Reading:
 		self.parts = parts
 		self.at = 0
 		self.blocks = list(blocks)
+		# How the part's words were read where not from the file's text: "read from the picture of the page by OCR".
+		self.seen = ""
 
 	def done(self):
 		return self.at >= len(self.parts)
@@ -805,9 +823,16 @@ def readAnswer(item, part, many=False):
 	if not blocks:
 		return place, None, []
 	text = readText(blocks)
+	seen = ""
+	said = [block for block in blocks if blockLine(block).strip()]
+	if said and all(block.kind == model.SCANNED and block.extra.get("read") for block in said) and len(said) == 1:
+		# One page read from its picture: the head says so, and the page's words follow as they were read.
+		seen = f"{said[0].address.seen} by OCR"
+		text = said[0].text
 	if not text.strip():
 		return f"{place[:1].upper()}{place[1:]} of {item.name} has no text.", None, blocks
 	reading = Reading(item, place, pieces(text), blocks)
+	reading.seen = seen
 	return nextAnswer(reading, many), reading, blocks
 
 
@@ -819,6 +844,8 @@ def nextAnswer(reading, many=False):
 	reading.at += 1
 	head = reading.place if reading.place.startswith("the whole of") else f"{reading.place} of {reading.item.name}"
 	head = head[:1].upper() + head[1:]
+	if getattr(reading, "seen", ""):
+		head += f", {reading.seen}"
 	total = len(reading.parts)
 	if total > 1:
 		head += f", part {reading.at} of {total}"
@@ -901,6 +928,9 @@ def listAnswer(item, what, many=False):
 		else:
 			said = block.text
 		lines.append(said + (f" ({where})" if where else ""))
+	if what == PICTURES:
+		# Phase 3: a picture inside a file is described by the model that sees, one at a time, when the user asks.
+		lines.append("Say describe picture and its number to have the model that sees describe one.")
 	return f"{name} has {_count(len(found), one)}:\n" + "\n".join(lines)
 
 
@@ -1341,6 +1371,19 @@ NOTE_START = "(VisionClaw "
 NO_OWN_ANSWER = "The model wrote no answer of its own, only a note of what VisionClaw did before. Ask again in other words."
 
 
+def _closing(text):
+	"""Where the bracket that opens text closes, counting the brackets inside it ("(... x=(-b)/2a)"), or -1."""
+	depth = 0
+	for at, mark in enumerate(text):
+		if mark == "(":
+			depth += 1
+		elif mark == ")":
+			depth -= 1
+			if depth == 0:
+				return at
+	return -1
+
+
 class NoteGuard:
 	"""Text a model writes, held while it may be one of VisionClaw's own notes copied from the conversation ("(VisionClaw
 	read ... )"): such a note is never shown or spoken, and copied is then True; anything else is passed on as it comes.
@@ -1365,7 +1408,7 @@ class NoteGuard:
 				self._deciding = False
 				out, self._held = self._held, ""
 				return out
-			end = lead.find(")")
+			end = _closing(lead)
 			if end < 0:
 				return ""
 			self.copied = True
@@ -1513,7 +1556,7 @@ def _same(first, second):
 
 
 def attachProblem(path, files):
-	"""Why a file is not attached, before it is read, or "": already attached, too many files, a picture, or a kind
+	"""Why a file is not attached, before it is read, or "": already attached, too many files, a folder, or a kind
 	VisionClaw does not read."""
 	from . import documents
 	name = os.path.basename(path)
@@ -1523,7 +1566,8 @@ def attachProblem(path, files):
 		return (f"At most {MAX_FILES} files can be attached to one chat, so {name} was not attached. Take one away first: "
 			"select it in the list of attached files and press Delete.")
 	if path.lower().endswith(PICTURE_ENDINGS):
-		return f"{name} is a picture. The chat does not read pictures yet; it reads documents."
+		# A picture is read by claw/chatpics.py, which says where it cannot open one.
+		return ""
 	if os.path.isdir(path):
 		return f"{name} is a folder. Attach the files in it, not the folder."
 	if not documents.kindOf(path):

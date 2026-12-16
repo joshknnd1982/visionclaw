@@ -283,6 +283,15 @@ try:
 	check(treeOf(sheets) == ["somebody-elses-notes.md", os.path.join("users-own-folder", "letter.docx")],
 		f"and nothing else: {treeOf(sheets)}")
 	check(convert.clean(os.path.join(root, "not-there")) == 0, "no work folder is no fault")
+	# The pictures of PDF pages Windows' renderer was making for the chat when NVDA closed (claw/documents/render.py).
+	from visionClaw.claw.documents import render
+	os.makedirs(os.path.join(sheets, render.PREFIX + "abc"))
+	with open(os.path.join(sheets, render.PREFIX + "abc", "page-1.png"), "wb") as f:
+		f.write(b"x")
+	check(render.clean(sheets) == 1, "a folder of page pictures left over is deleted")
+	check(treeOf(sheets) == ["somebody-elses-notes.md", os.path.join("users-own-folder", "letter.docx")],
+		f"and nothing else: {treeOf(sheets)}")
+	check(render.clean(os.path.join(root, "not-there")) == 0, "no work folder is no fault for pictures either")
 	shutil.rmtree(os.path.join(sheets, "users-own-folder"))
 
 	keep = pskeep.Keep(os.path.join(root, "powershell"))

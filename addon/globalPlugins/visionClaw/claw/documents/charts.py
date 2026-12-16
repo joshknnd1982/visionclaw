@@ -157,3 +157,194 @@ def odf(root):
 		vertical = any(node.get(f"{{{CHART}}}vertical") == "true" for node in root.iter() if f"{{{CHART}}}vertical" in node.attrib)
 		kind = "bar" if vertical else "column"
 	return model.Chart(kind, title, series, categories, axes)
+
+
+# --- What a chart's own numbers say, worked out by plain code (Phase 3 of docs/PLAN-chatbot.md) ---
+# Every number said comes from the chart's own data; the highest, the lowest and the way a series goes are worked out
+# here, never asked of a model.
+
+LEVEL = "level"
+RISES = "rises"
+FALLS = "falls"
+UP_DOWN_HIGHER = "up and down, higher"
+UP_DOWN_LOWER = "up and down, lower"
+UP_DOWN_SAME = "up and down, the same"
+_SHARES = ("pie", "doughnut")
+
+
+class SeriesFacts:
+	"""What one series of a chart says: its numbers by category, the highest and the lowest with every category that
+	has them, its first and last, and the way it goes (one of LEVEL, RISES, FALLS, UP_DOWN_*; None for fewer than two
+	numbers)."""
+
+	def __init__(self, name, points):
+		self.name = name
+		self.points = points
+		numbers = [(category, value) for category, value in points if value is not None]
+		self.count = len(numbers)
+		self.highest = self.lowest = self.first = self.last = None
+		self.trend = None
+		if not numbers:
+			return
+		top = max(value for _category, value in numbers)
+		bottom = min(value for _category, value in numbers)
+		self.highest = (top, [category for category, value in numbers if value == top])
+		self.lowest = (bottom, [category for category, value in numbers if value == bottom])
+		self.first, self.last = numbers[0], numbers[-1]
+		if len(numbers) < 2:
+			return
+		values = [value for _category, value in numbers]
+		steps = [after - before for before, after in zip(values, values[1:])]
+		if all(step == 0 for step in steps):
+			self.trend = LEVEL
+		elif all(step >= 0 for step in steps):
+			self.trend = RISES
+		elif all(step <= 0 for step in steps):
+			self.trend = FALLS
+		elif values[-1] > values[0]:
+			self.trend = UP_DOWN_HIGHER
+		elif values[-1] < values[0]:
+			self.trend = UP_DOWN_LOWER
+		else:
+			self.trend = UP_DOWN_SAME
+
+
+def _categories(chart):
+	length = max([len(chart.categories)] + [len(values) for _name, values in chart.series])
+	return [(chart.categories[at] if at < len(chart.categories) and chart.categories[at] else str(at + 1)) for at in range(length)]
+
+
+def seriesFacts(chart):
+	"""The facts of every series of a chart, in its order."""
+	categories = _categories(chart)
+	facts = []
+	for at, (name, values) in enumerate(chart.series):
+		points = [(category, values[index] if index < len(values) else None) for index, category in enumerate(categories)]
+		facts.append(SeriesFacts(name or f"Series {at + 1}", points))
+	return facts
+
+
+def _and(words):
+	words = list(words)
+	if len(words) <= 1:
+		return "".join(words)
+	return ", ".join(words[:-1]) + " and " + words[-1]
+
+
+def overall(chart):
+	"""The highest and the lowest number of the whole chart, each with every (series, category) that has it; None for a
+	chart without numbers."""
+	numbers = []
+	for facts in seriesFacts(chart):
+		numbers.extend((value, facts.name, category) for category, value in facts.points if value is not None)
+	if not numbers:
+		return None
+	top = max(value for value, _name, _category in numbers)
+	bottom = min(value for value, _name, _category in numbers)
+	return ((top, [(name, category) for value, name, category in numbers if value == top]),
+		(bottom, [(name, category) for value, name, category in numbers if value == bottom]))
+
+
+def _where(chart, pairs):
+	if len(chart.series) == 1:
+		return "in " + _and(category for _name, category in pairs)
+	return _and(f"{name} in {category}" for name, category in pairs)
+
+
+def extremesText(chart):
+	"""The highest and the lowest number of the whole chart, in two sentences."""
+	found = overall(chart)
+	if found is None:
+		return "The chart has no numbers."
+	(top, highs), (bottom, lows) = found
+	return (f"The highest value is {model.number(top)}, {_where(chart, highs)}. "
+		f"The lowest value is {model.number(bottom)}, {_where(chart, lows)}.")
+
+
+def trendText(facts):
+	"""The way one series goes, in words; "" for fewer than two numbers."""
+	if facts.trend is None:
+		return ""
+	firstCategory, firstValue = facts.first
+	lastCategory, _lastValue = facts.last
+	if facts.trend == LEVEL:
+		return f"it stays at {model.number(firstValue)}"
+	if facts.trend == RISES:
+		return f"it rises from {firstCategory} to {lastCategory}"
+	if facts.trend == FALLS:
+		return f"it falls from {firstCategory} to {lastCategory}"
+	if facts.trend == UP_DOWN_HIGHER:
+		return "it goes up and down, ending higher than it began"
+	if facts.trend == UP_DOWN_LOWER:
+		return "it goes up and down, ending lower than it began"
+	return "it goes up and down, ending where it began"
+
+
+def seriesText(chart, facts):
+	"""One sentence for a series: its highest, its lowest and, but for a pie, the way it goes."""
+	if not facts.count:
+		return f"{facts.name}: it has no numbers."
+	top, highs = facts.highest
+	bottom, lows = facts.lowest
+	parts = [f"highest {model.number(top)} in {_and(highs)}"]
+	if facts.count > 1:
+		parts.append(f"lowest {model.number(bottom)} in {_and(lows)}")
+	if chart.kind not in _SHARES:
+		trend = trendText(facts)
+		if trend:
+			parts.append(trend)
+	return f"{facts.name}: " + "; ".join(parts) + "."
+
+
+def _share(value, total):
+	share = round(value * 100.0 / total, 1)
+	return f"{int(share)}" if share == int(share) else f"{share}"
+
+
+def categoryLines(chart):
+	"""A line for every category with each series' number; for a pie, each slice's number and its share in percent."""
+	facts = seriesFacts(chart)
+	categories = _categories(chart)
+	lines = []
+	if chart.kind in _SHARES and len(facts) == 1:
+		total = sum(value for _category, value in facts[0].points if value is not None and value > 0)
+		for category, value in facts[0].points:
+			if value is None:
+				lines.append(f"{category}: no value")
+			elif total > 0 and value >= 0:
+				lines.append(f"{category}: {model.number(value)} ({_share(value, total)} percent)")
+			else:
+				lines.append(f"{category}: {model.number(value)}")
+		return lines
+	for index, category in enumerate(categories):
+		parts = []
+		for one in facts:
+			value = one.points[index][1]
+			parts.append(f"{one.name} {'no value' if value is None else model.number(value)}")
+		lines.append(f"{category}: " + "; ".join(parts))
+	return lines
+
+
+def chartAnswer(chart, fileName=""):
+	"""Everything a chart's own data says, from its numbers: what it is, a line for each category, a sentence for each
+	series, and its highest and lowest. Said to be from the chart's data."""
+	if not chart.series:
+		return "From the chart's data: " + chart.summary() + " It stores no numbers."
+	lines = ["From the chart's data: " + chart.summary()]
+	lines.extend(categoryLines(chart))
+	facts = seriesFacts(chart)
+	lines.extend(seriesText(chart, one) for one in facts)
+	if len(facts) > 1:
+		lines.append(extremesText(chart))
+	return "\n".join(lines)
+
+
+def chartMarkdown(chart):
+	"""The chart's data as a Markdown table, for a page."""
+	rows = chart.rows()
+	if not rows:
+		return ""
+	escape = lambda cell: str(cell).replace("|", "\\|")  # noqa: E731
+	lines = ["| " + " | ".join(escape(cell) for cell in rows[0]) + " |", "|" + " --- |" * len(rows[0])]
+	lines.extend("| " + " | ".join(escape(cell) for cell in row) + " |" for row in rows[1:])
+	return "\n".join(lines)

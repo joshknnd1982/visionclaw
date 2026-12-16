@@ -12,7 +12,7 @@ import datetime
 import decimal
 import re
 
-from . import charts, model
+from . import charts, media, model
 from .docx import mainPart, properties
 from .model import Address, Block, Cell, Document
 from .safezip import Archive, localName
@@ -361,7 +361,8 @@ class _Book:
 				props = next((child for child in node.iter() if localName(child.tag) == "cNvPr"), None)
 				alt = ((props.get("descr") or props.get("title") or "") if props is not None else "").strip()
 				if kind == "pic":
-					self.doc.add(Block(model.PICTURE, alt, address=where, picture={"name": props.get("name", "") if props is not None else ""}))
+					self.doc.add(Block(model.PICTURE, alt, address=where, picture={"name": props.get("name", "") if props is not None else "",
+						"part": media.blipPart(node, rels)}))
 				elif kind == "graphicFrame":
 					ref = next(iter(node.iter(f"{{{C}}}chart")), None)
 					target = rels.get(ref.get(f"{{{R}}}id") if ref is not None else "", ("", None, None))[1]
@@ -381,7 +382,8 @@ class _Book:
 				elif kind == "grpSp":
 					for picture in node.iter(f"{{{XDR}}}pic"):
 						inner = next((child for child in picture.iter() if localName(child.tag) == "cNvPr"), None)
-						self.doc.add(Block(model.PICTURE, ((inner.get("descr") or "") if inner is not None else "").strip(), address=where))
+						self.doc.add(Block(model.PICTURE, ((inner.get("descr") or "") if inner is not None else "").strip(), address=where,
+							picture={"name": inner.get("name", "") if inner is not None else "", "part": media.blipPart(picture, rels)}))
 
 	def comments(self, name, part):
 		root = self.archive.maybe(part)

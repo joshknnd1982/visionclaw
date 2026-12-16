@@ -80,6 +80,7 @@ Added on 2026-12-16:
 | D6 | Are chats written to VisionClaw's log? | **No. Logging is off for every chat and on again once the chat is complete**, for privacy (4.7). |
 | D7 | Which Claude builds this? | **Claude Opus 5.5 at extra effort**, if possible (section 0). |
 | D8 | What happens when every phase is done? | **All new source and a newly built add-on are committed, pushed and released on his GitHub, then Claude tells him in the chat that the whole project is complete** (Phase 9). |
+| O2 | May VisionClaw's fixed reading program turn PDF pages into pictures without asking each time? (asked 2026-12-16, at the start of Phase 3) | **"Yes, no question (Recommended)".** Windows' own PDF renderer, run by a fixed program that only reads the file, writes the page pictures only into VisionClaw's own work folder and deletes them; a page that is one stored picture is taken straight from the file. |
 
 D2 is the one exception to "only Python's standard library". D4 and D5 are a new exception under "Local only" in
 `CLAUDE.md` (the eleventh), for the chat only. D6 is an exception to "What happened is written to VisionClaw's own log".
@@ -311,7 +312,11 @@ smallest and the largest model on the disk and say what was not measured. Help f
   window's list of attached files; tested with plain Python, the real wxPython, a scripted model, both document sets by
   plain code and with the real Qwen4 35B A3B outside NVDA, the only model on the owner's computer; **not run inside
   NVDA**; `docs/STATUS.md`, "VisionClaw chat, Phase 2b")
-- [ ] Phase 3: pictures, scanned pages, charts, equations
+- [x] Phase 3: pictures, scanned pages, charts, equations (2026-12-16; `claw/chatpics.py`, `claw/documents/media.py`,
+  `render.py`, the charts' facts in `charts.py` and the equations in `mathml.py`; tested with plain Python, the real
+  wxPython, a scripted model, both picture sets by plain code, and the real Qwen4 35B A3B with Windows' own OCR, PDF
+  renderer and NVDA's own MathCAT and nh3 outside NVDA; **not run inside NVDA**; `docs/STATUS.md`, "VisionClaw chat,
+  Phase 3")
 - [ ] Phase 4: spreadsheets and calculations
 - [ ] Phase 5: searching the internet
 - [ ] Phase 6: doing things from the chat
@@ -433,7 +438,7 @@ instructions inside a file do nothing.
 
 ### Phase 3: pictures, scanned pages, charts, equations
 
-Ask O2 first.
+Ask O2 first. (Asked on 2026-12-16: "Yes, no question"; section 2.1. Built the same day; `docs/STATUS.md`.)
 
 1. **Photos and picture files**: `.png .jpg .jpeg .bmp .gif .webp .tif .heic`. Loaded as VisionClaw already loads
    pictures; a kind that cannot be read is said. One picture per question to the model (`prompts.seeing()`); text in the

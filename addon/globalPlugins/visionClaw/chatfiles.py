@@ -39,17 +39,87 @@ def clipboardFiles():
 
 
 def clipboardPicture():
-	"""Whether the clipboard holds a picture and no text (a picture copied from a program, CF_BITMAP): the chat reads
-	pictures from a later part of the plan, and says so."""
+	"""The picture copied to the clipboard by a program (Windows' CF_BITMAP), as a PIL image in memory, where the clipboard
+	holds a picture and no text; else None. Read with wxPython's BitmapDataObject; nothing on the clipboard is changed, and
+	the picture is never written to a file."""
 	import wx
+	from PIL import Image
 	board = wx.TheClipboard
 	if not board.Open():
-		return False
+		return None
 	try:
-		return (board.IsSupported(wx.DataFormat(wx.DF_BITMAP)) and not board.IsSupported(wx.DataFormat(wx.DF_UNICODETEXT))
-			and not board.IsSupported(wx.DataFormat(wx.DF_TEXT)))
+		if not board.IsSupported(wx.DataFormat(wx.DF_BITMAP)) or board.IsSupported(wx.DataFormat(wx.DF_UNICODETEXT)) \
+				or board.IsSupported(wx.DataFormat(wx.DF_TEXT)):
+			return None
+		data = wx.BitmapDataObject()
+		if not board.GetData(data):
+			return None
+		bitmap = data.GetBitmap()
 	finally:
 		board.Close()
+	if not bitmap or not bitmap.IsOk():
+		return None
+	image = bitmap.ConvertToImage()
+	width, height = image.GetWidth(), image.GetHeight()
+	if not width or not height or width * height > 50_000_000:
+		return None
+	return Image.frombytes("RGB", (width, height), bytes(image.GetData()))
+
+
+# How long NVDA's OCR may take for one picture of a page.
+OCR_SECONDS = 30
+
+
+def ocrLines(image, cancel=None):
+	"""What NVDA's OCR (Windows' own OCR through NVDA's contentRecog.uwpOcr, VisionClaw's ocr.py) reads in a picture: its
+	lines of words, each word with its place in the picture's pixels. Raises documents.DocumentError where OCR cannot be
+	used on this computer, or did not answer in time."""
+	from . import ocr
+	lines = ocr.recognize(image, timeout=OCR_SECONDS)
+	if lines is None:
+		raise documents.DocumentError("NVDA's OCR is not available here.")
+	return lines
+
+
+def renderRunner(program, payload, stop, seconds):
+	"""Runs claw/documents/render.py's fixed program, which makes pages of a PDF pictures with Windows' own PDF renderer:
+	through psrun.program, the payload as data, ended with everything it started where the user stops it or it takes longer
+	than seconds. (what it wrote, "" or a sentence where it did not run to its end)."""
+	from . import psrun
+	cancel = stop if hasattr(stop, "is_set") else None
+	done = psrun.program(program, payload, cancel=cancel, timeout=seconds)
+	if done.ended == psrun.STOPPED:
+		return done.out or "", "it was stopped"
+	if done.ended == psrun.TIMED_OUT:
+		return done.out or "", f"it took more than {seconds} seconds"
+	if done.ended:
+		return done.out or "", done.problem or "it did not run to its end"
+	return done.out or "", " ".join((done.err or "").split())[:300]
+
+
+def mathSpeech(markup):
+	"""The words NVDA's math speech says for an equation's MathML: mathPres.speechProvider, which is MathCAT in NVDA
+	2026.3.1 (source/mathPres/__init__.py, initialize), asked on NVDA's main thread; only its words, never its speech
+	commands. None where NVDA has no math speech or it did not answer."""
+	import threading
+	import wx
+	box, done = {}, threading.Event()
+
+	def run():
+		try:
+			import mathPres
+			provider = getattr(mathPres, "speechProvider", None)
+			if provider is not None:
+				sequence = provider.getSpeechForMathMl(markup)
+				box["words"] = " ".join(str(item) for item in sequence or () if isinstance(item, str))
+		except Exception:
+			pass
+		finally:
+			done.set()
+
+	wx.CallAfter(run)
+	done.wait(10)
+	return " ".join(box.get("words", "").split()) or None
 
 
 def findNamed(words, cancel=None):

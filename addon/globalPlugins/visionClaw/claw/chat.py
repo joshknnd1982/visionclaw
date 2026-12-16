@@ -105,11 +105,14 @@ class Conversation:
 
 	def groups(self):
 		"""The turns as pairs of the user's message and VisionClaw's answer, oldest first; a message without an answer
-		(it failed, or nothing was written) is no group: it would leave two messages of the user in a row."""
+		(it failed, or nothing was written) is no group: it would leave two messages of the user in a row. An answer still
+		being written is no group either: it is the turn the model is asked for now. Found on 2026-12-16 with Qwen4 35B
+		A3B (tests/live_chatpics.py): an answer about a picture shows its first line before the model is asked, and that
+		line was sent back to the model as an earlier answer of its own, after the same question; it copied it."""
 		found, turns, index = [], self.turns, 0
 		while index < len(turns):
 			if (turns[index].role == YOU and index + 1 < len(turns) and turns[index + 1].role == VISIONCLAW
-					and turns[index + 1].text.strip()):
+					and turns[index + 1].text.strip() and turns[index + 1].state != WRITING):
 				found.append((index, turns[index], turns[index + 1]))
 				index += 2
 			else:

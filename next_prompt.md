@@ -9,10 +9,30 @@ that file wins; a session that changes where we are updates both.
 There are four prompts, one for each line of work. Josh chooses which session he starts. Brought up to date at
 22:30 the same evening, after Gemma 4 was measured: (C) is now what those measurements leave to do.
 
-## The VisionClaw chat, Phase 3 (newest, 2026-12-16)
+## The VisionClaw chat, Phase 4 (newest, 2026-12-16)
 
-Phases 1, 2a and 2b were built on 2026-12-16 and are not run inside NVDA (`docs/WHERE-WE-ARE.md`). Use Claude Opus 5.5,
-thinking effort extra (never max).
+Phases 1, 2a, 2b and 3 were built on 2026-12-16 and are not run inside NVDA (`docs/WHERE-WE-ARE.md`). Phase 4 has no
+open question of the plan to ask first. Use Claude Opus 5.5, thinking effort extra (never max).
+
+```
+Read CLAUDE.md, then docs/WHERE-WE-ARE.md, then docs/PLAN-chatbot.md (sections 1 to 5 and Phase 4), then the
+sections "VisionClaw chat, Phase 2b" and "VisionClaw chat, Phase 3" of docs/STATUS.md. You must be Claude Opus 5.5 at
+extra effort, and any subagent you start too; if you are not, tell me before you build. Then build Phase 4 of the chat
+plan and nothing past it, on Phases 2a to 3: a table model (claw/documents/data.py) from .xlsx, .ods and .csv files and
+the tables inside documents, with header rows, column types, dates, currencies and percentages; count, sum, average,
+median, smallest, largest, filter, group by, sort, top N, the difference and percent change between columns or rows, and
+looking up a value, all computed by Python; the model never does arithmetic: it only fills one small form whose choices
+are the real column names, and every answer says which cells were used; a cell's formula said as written with the
+headers of the cells it uses, then explained, and a file that holds a formula without its value said so; and arithmetic
+in ordinary talk worked out by a small safe evaluator. Write the tests and the evaluation sets first, a held-out set
+too, run every test, measure with the smallest and the largest model on my disk and say what was not measured, say what
+was and was not run inside NVDA, and do not install anything in my NVDA without asking. When Phase 4 is done, stop, tell
+me what to do next and print the prompt for Phase 5.
+```
+
+## The VisionClaw chat, Phase 3 (done on 2026-12-16; kept for the record)
+
+Use Claude Opus 5.5, thinking effort extra (never max).
 
 ```
 Read CLAUDE.md, then docs/WHERE-WE-ARE.md, then docs/PLAN-chatbot.md (sections 1 to 5 and Phase 3), then the
