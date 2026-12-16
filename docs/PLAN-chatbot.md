@@ -331,7 +331,14 @@ smallest and the largest model on the disk and say what was not measured. Help f
   the routing sets by plain code (two held-out sets, 29 of 38 and 31 of 37 at their first runs, both spent) and the real
   Qwen4 35B A3B against stand-in tools outside NVDA, the only model on the owner's computer (the small form 20 of 20,
   whole turns 8 of 8, after corrections); **not run inside NVDA**; `docs/STATUS.md`, "VisionClaw chat, Phase 6")
-- [ ] Phase 7a: making new files
+- [x] Phase 7a: making new files (2026-12-16; `claw/documents/write.py`, `claw/chatsave.py`, the save turn in
+  `chattools.py`; ten kinds with real headings, lists and header rows, read by plain code from the user's own message,
+  asked with `confirm`, only in the user's own folders, never over a file, read back with the Phase 2a reader, "open it",
+  "undo that"; every kind opened by LibreOffice 26.8.3 on the owner's computer and read back the same, 10 of 10; the
+  wordings by plain code (`chat-save-held.json` 23 of 30 and 20 of 20 at its first run, spent; `chat-save-held2.json` 24
+  of 25 and 15 of 15); the real Qwen4 35B A3B outside NVDA, the only model on the owner's computer; **no Word, Excel or
+  PowerPoint on his computer, not run inside NVDA**; the "Done when" asks the owner to open the files in `tryout\phase7a`;
+  `docs/STATUS.md`, "VisionClaw chat, Phase 7a")
 - [ ] Phase 7b: editing existing documents
 - [ ] Phase 8a, 8b, 8c: the proposed ideas
 - [ ] Phase 9: measure, walk through inside NVDA, release, and tell him the project is complete

@@ -57,6 +57,8 @@ def helpText():
 		"The internet: say \"search the web for\" and what to look for, or ask about something that changes, such as "
 		"today's weather or the news. The search runs in your own browser; the answer says \"From the web\" and names each "
 		"site, and \"open source 2\" opens a page again. VisionClaw's settings say whether the chat searches by itself.\n"
+		"Files: say \"save that as a Word document in Documents\", \"save the table as an Excel workbook\" or \"make that "
+		"into a PowerPoint presentation\" to save the last answer as a new file; then \"open it\" opens it.\n"
 		"Nothing of a chat is written to VisionClaw's log. When you close the window, you are asked whether to save the "
 		"chat.")
 

@@ -185,20 +185,25 @@ _STRONG = re.compile(r"(\*\*|__)(?=\S)(.+?)(?<=\S)\1")
 _EMPHASIS = re.compile(r"(?<![\w*])\*(?=\S)([^*\n]+?)(?<=\S)\*(?![\w*])|(?<![\w_])_(?=\S)([^_\n]+?)(?<=\S)_(?![\w_])")
 _STRIKE = re.compile(r"~~(?=\S)(.+?)(?<=\S)~~")
 _CODE_SPAN = re.compile(r"(`+)(.+?)\1")
+# A code span, or a backslash before a mark of ASCII punctuation (CommonMark's backslash escape: that character, never a
+# mark), whichever comes first; an escape inside a code span is no escape.
+_SPAN_OR_ESCAPE = re.compile(r"(`+)(.+?)\1|\\([!-/:-@\[-`{-~])")
 
 
 def inline(text):
 	"""A line of Markdown as it reads: its marks for bold, italic, struck and code taken out, a link as its words with
 	the address after them, a picture inside a line as its description. A blind reader hears "star" for every mark."""
-	if not text or not any(mark in text for mark in "*_`[!~"):
+	if not text or not any(mark in text for mark in "*_`[!~\\"):
 		return text
 	spans = []
 
 	def keep(match):
-		spans.append(match.group(2).strip())
+		# A code span keeps what is inside it; an escaped character is itself (Phase 7a: VisionClaw's Markdown files escape
+		# the marks their text has, 2026-12-16).
+		spans.append(match.group(3) if match.group(3) is not None else match.group(2).strip())
 		return f"\0{len(spans) - 1}\0"
 
-	text = _CODE_SPAN.sub(keep, text)
+	text = _SPAN_OR_ESCAPE.sub(keep, text)
 	text = _INLINE_IMAGE.sub(lambda match: f"(picture: {match.group(1).strip()})" if match.group(1).strip() else "", text)
 	text = _LINK.sub(lambda match: match.group(1) if match.group(1) == match.group(2) else f"{match.group(1)} ({match.group(2)})", text)
 	text = _STRONG.sub(lambda match: match.group(2), text)

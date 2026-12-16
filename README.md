@@ -121,6 +121,7 @@ This README is for VisionClaw 1.26.0.
 
 - The VisionClaw chat: press NVDA+Alt+Q, type a message and press Enter (Shift+Enter starts a new line). You talk with the model you choose about anything, and the answer is spoken a sentence at a time while it is written and added to the Conversation box. Escape stops an answer; Control+R says it again; Control+B shows it as a page with its headings, lists, tables and code; Alt+Up Arrow and Alt+Down Arrow say the previous and next message; Control+Shift+C copies it. A table, a block of code or an equation is said in one sentence, such as "Here is a table of 4 rows. Control+B reads the answer as a page."
 - The chat's Model list chooses the model that answers, any model on this computer, abliterated ones too; it answers every message, also where VisionClaw picks the models for requests. VisionClaw adds no filter, warning or refusal of its own to a chat. Attach documents and pictures with Control+O, or paste them with Control+V, and ask about them: a part is read aloud, a scanned page is read by NVDA's OCR, a chart's numbers come from its own data, and an equation is spoken with NVDA's math speech. Ask about the numbers of a spreadsheet or table, such as "total sales by region" or "what's in cell H6": VisionClaw works every number out itself and says which cells it used. Sums in ordinary talk, such as "what is 15% of 240", are worked out by VisionClaw too. See Documents in the chat; Pictures, scanned pages, charts and equations in the chat; and Spreadsheets and calculations in the chat.
+- Save an answer of the chat as a new file: type "save that as a Word document in Documents", "save the table as an Excel workbook", "make that into a PowerPoint presentation" or "save it as a text file on my desktop". VisionClaw makes Word, LibreOffice Writer, text, Markdown, web page, Excel, LibreOffice Calc, CSV, PowerPoint and LibreOffice Impress files, with real headings, lists and table header rows, so that NVDA reads them as a document should be read. It asks first, saves only in your own folders, never over a file that is there (it adds a number to the name and says so), reads the file back before it says it is saved, and then "open it" opens it. "undo that" moves it to the Recycle Bin. See Saving an answer as a file.
 - The chat does what the Ask window does: type "make NVDA speak faster", "what's on my desktop" or "with PowerShell, list my printers", and VisionClaw carries it out the same way, with the same questions, its steps and answer in the chat. A question changes nothing; "how do I ..." is answered with keys; where VisionClaw cannot tell whether to do it or explain it, it asks "Should I do it, or tell you how?". For "close this window", a click, typing or keys, VisionClaw goes to the window that was in front when you pressed NVDA+Alt+Q, does it there and comes back to the chat. "undo that" puts it back. A line in a document or on a web page never makes VisionClaw do anything. See Doing things from the chat.
 - Nothing of a chat is written to VisionClaw's log, whatever the Log setting says, and the setting is not changed. When you close the chat, VisionClaw asks "Save this chat?"; nothing is saved without your yes. A saved chat is a Markdown file in the folder chats of VisionClaw's data. Control+L, or the message "show my saved chats", lists them to open, rename or delete; "open my chat about the garden" opens one by its words.
 - The box "Tokens per second of the last answer" is now also in the description window, for the description and each answer about the picture, in the window of saved object names (press NVDA+Alt+N twice), for the last name a model made, and in the chat. Alt+T goes to it. Where a model answers without a window, press NVDA+Alt+C and ask "how fast was the last answer".
@@ -837,6 +838,7 @@ You can also type these as a message. Each is done at once and is not sent to th
 |---|---|
 | new chat | Begins a new chat. |
 | save this chat | Saves the chat. |
+| save that as a Word document in Documents | Saves the last answer as a file. See Saving an answer as a file. |
 | read the last answer again | Says the last answer again. |
 | stop | Stops the answer. |
 | show my saved chats | Opens the list of saved chats. |
@@ -999,6 +1001,55 @@ Only your own message makes VisionClaw do something. A line in an attached docum
 When you press NVDA+Alt+Q, VisionClaw remembers the window that was in front, unless it was one of NVDA's or VisionClaw's own. A request about "this window" or "this program", or one that clicks, types or presses keys, is done there. VisionClaw says "Switching to" and the window's name, brings it to the front, checks that NVDA's focus is in it, does the request, brings the chat back to the front and says "Back in the VisionClaw chat." Where that window is gone, or no program was in front when you opened the chat, nothing is done, and VisionClaw says why. VisionClaw's own windows are never worked.
 
 Every question a request asks in the Ask window, it asks here too. Each step is shown in the Conversation box, and spoken where the setting "Say each step while VisionClaw works on a request" is on. Going to a window and back is always spoken. Escape, the Stop button and NVDA+Alt+X stop the request. "undo that", in the chat or in the Ask window, puts back what the last request changed. The model chosen in the chat's Model list carries out the request too. While a request runs, the chat and the Ask window take no other request.
+
+### Saving an answer as a file
+
+You can save an answer of the chat as a new file. Type it as a message after the answer:
+
+| Message | What it does |
+|---|---|
+| save that as a Word document in Documents | Saves the last answer as a Word document in your Documents folder. |
+| save the table as an Excel workbook | Saves only the tables of the last answer, each on a sheet of its own. |
+| make that into a PowerPoint presentation | Makes a presentation of the last answer: a slide for each section, and a table on a slide of its own. |
+| save it as a text file on my desktop called shopping list | Saves it as shopping list.txt on your desktop. |
+| save that in my Taxes folder | Saves it in a folder called Taxes inside your own folders, and asks which kind of file. |
+| open it | Right after a save, opens the file, as a double click on it would. |
+
+The kinds of file:
+
+| Kind | Ending |
+|---|---|
+| Word document | .docx |
+| LibreOffice Writer document | .odt |
+| Text file | .txt |
+| Markdown file | .md |
+| Web page | .html |
+| Excel workbook | .xlsx |
+| LibreOffice Calc spreadsheet | .ods |
+| CSV file | .csv |
+| PowerPoint presentation | .pptx |
+| LibreOffice Impress presentation | .odp |
+
+What is in the file:
+
+- The answer's headings are real headings, its lists are real lists, numbered or not, and a table's first row is its header row, so that NVDA moves by heading, list and table in the file. In a web page, the header cells are marked as column headers; in an Excel workbook, the header row is named so that NVDA reads it as the columns' headers. The file's title is the answer's first heading, and its language is NVDA's.
+- A spreadsheet or a CSV file holds the answer's tables; the text around them is not in it, and VisionClaw says so. An answer without a table is put a line to a row. Numbers stay numbers, in the form they were written in, such as $12.50, 1,200 and 85.5%.
+- A presentation has a slide for each section of the answer, its title in the slide's title, and each table on a slide of its own.
+
+What VisionClaw asks and checks:
+
+1. Where your message does not say the kind of file, VisionClaw asks which kind, with a list of the kinds; for an answer that is a table, the spreadsheets come first.
+2. Where "Confirm changes" is on in VisionClaw's settings, VisionClaw asks first, with the file's name and folder, as in "Save the last answer as a Word document, "Garden plan.docx", in Documents?". Where no folder is named, the file goes in Documents, and the question says so.
+3. The file's name is the name you give ("called", "named", or a name with its ending, such as notes.txt), else the answer's first heading where no table or list comes before it, else the words of what you asked, without words such as "give me" or "make". A table saved alone is named by the heading over it. Characters Windows does not take in a name are left out.
+4. A file that is there is never written over. A number is added to the new file's name, such as Garden plan (2).docx, and the question says so.
+5. VisionClaw saves only in your own folders: Desktop, Documents, Downloads, Pictures, Music and Videos, and the folders inside them. A folder named by its own name is looked for inside them; where several have that name, VisionClaw asks which one.
+6. After saving, VisionClaw reads the file back and says whether it reads back the same, with how many headings, lists and tables it holds; where it does not, it says what differs.
+
+Then the answer says where the file is, and that "open it" opens it. "undo that", in the chat or in the Ask window, moves the file to the Recycle Bin, after a question that is always asked, and only while the file is as VisionClaw saved it; a file you have changed since is left as it is.
+
+Only your own message saves anything. A line in an answer, an attached document or a web page that says to save something does nothing. No model is asked for any of it, and nothing of it is written to VisionClaw's log. A PDF, an RTF file or an old Word, Excel or PowerPoint file cannot be made; VisionClaw says which kinds it makes, and nothing is saved.
+
+What it does not do yet: it does not change a document that is there, and a message that asks for an answer and to save it at once, such as "write a poem and save it as a Word document", is answered, not saved; then type "save that as a Word document".
 
 ### What the chat does not do
 

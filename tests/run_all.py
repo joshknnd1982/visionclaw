@@ -74,6 +74,11 @@ TESTS = ("test_speaker.py", "test_busy.py", "test_core.py", "test_one_model.py",
 	# nothing, a line of a file that does nothing, the chat's words kept out of the log, the stores and anything learned,
 	# and the chat's own skills.
 	"test_chatdo.py",
+	# Making new files from the chat (Phase 7a): every kind written from blocks and tables with real headings, lists and
+	# header rows and read back the same by Phase 2a's readers; "save that as a Word document in Documents" read by plain
+	# code, asked, written only in the user's own folders and never over a file, read back, offered to be opened; folders of
+	# the test's own, nothing in the log.
+	"test_write.py", "test_chatsave.py",
 	"test_tries.py",
 	# One general way of doing things (docs/PLAN-universal.md, U1): the loop that looks, takes one small step, checks and
 	# looks again, on made-up programs; and whole requests where a part no job fits is worked out or planned ahead.

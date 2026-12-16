@@ -9690,3 +9690,156 @@ form, which costs one question to the model; a question whose job the orchestrat
 speech rate too fast?") is put to the user as a choice of ways, and the way that would change the setting is then
 refused with a sentence that says how to ask for it to be done, where a look at the rate would have answered it; the
 stand-in tools of the live test are not this computer's (the window closed was the stand-in's own).
+
+## VisionClaw chat, Phase 7a: making new files (2026-12-16)
+
+Built by the session "VisionClaw chat, Phase 7a" (Claude Opus 5.5 at extra effort; no subagent was started), on Phases 1
+to 6, and nothing past it. **Nothing of it has run inside NVDA**; the version in the manifest is still 1.26.0, not
+released, and nothing was installed in the owner's NVDA. No file of the owner's was opened or changed: every file was
+written into a folder of a test's own and deleted, except the ten files left for the owner in `tryout\phase7a` (git
+ignores `tryout/`).
+
+What was built:
+
+- **Ten kinds of file from blocks and tables** (`claw/documents/write.py`, Python's own `zipfile`, `xml` escaping, `csv`
+  and `html` only): `.txt .md .csv .html .docx .odt .xlsx .ods .pptx .odp`, from the blocks of a Markdown answer
+  (`write.fromMarkdown`, with the Phase 2a Markdown reader) made tidy first (`tidy`: heading levels from 1 and never
+  skipping, list levels never skipping, every row of a table as wide as the widest). What makes each accessible:
+  - Word: the built-in styles Heading 1 to 6 (`styleId` Heading1, name "heading 1", `w:outlineLvl`), so that NVDA's
+    heading keys and Word's navigation pane find them; lists through `numbering.xml`, a bullet or a number of its own for
+    each level and a fresh numbering for each list, with its start; a table's first row repeated as its header
+    (`w:tblHeader`) and bold; the title in the document's properties; the language NVDA's; the page Letter where the
+    language's country uses it, else A4.
+  - LibreOffice Writer: `text:h` with its outline level and the paragraph styles Heading 1 to 6, the outline numbering
+    style, list styles, `table:table-header-rows`, the title in `meta.xml`.
+  - A web page: `<!DOCTYPE html>`, `lang`, `<title>`, `<main>`, headings `h1` to `h6`, nested `ul` and `ol` with `start`,
+    a table with `thead` and `th scope="col"`.
+  - Markdown: `#` headings, `-` and `1.` lists indented by level, pipe tables with their header row; everything that
+    would become a mark is escaped (`write._mdText`), so "<the notes>" is not taken for a tag.
+  - Text: headings and lists as plain lines ("- ", "1. "), indented by level, a table's cells separated by tabs, Windows'
+    line ends.
+  - Excel: one sheet for each table, named by the heading over it and kept to Excel's rules for names, the header row
+    bold and frozen, and named `ColumnTitle_<hex>` for that sheet so that NVDA reads it as the columns' headers (read in
+    NVDA 2026.3.1's `NVDAObjects/window/excel.py`); numbers stored as numbers with their own form ($12.50, 1,200, 85.5%)
+    only where Excel's reader gives back the very text that was written (`write.numberOf`); text outside the tables left
+    out and said, and an answer without a table put a line to a row.
+  - LibreOffice Calc: the same, with `float`, `percentage` and `currency` cells and their data styles, and the header row
+    as `table:table-header-rows`.
+  - CSV: UTF-8 with its mark, so that Excel reads the letters, Windows' line ends, several tables one after the other
+    with an empty row between, and that said; a cell that holds a semicolon, a tab or a bar is quoted too, so that no
+    program that guesses the mark between cells takes one of those for it (`write._csvCell`).
+  - PowerPoint: 16:9, a slide for each section with its heading in the slide's title placeholder and its text in the body
+    placeholder, bullets and numbers by level, a table on a slide of its own titled "<section>, table" with its first row
+    marked, every title made unique; the parts as Microsoft Learn's sample of a minimal presentation has them.
+  - LibreOffice Impress: the same, with the page layouts "title and outline" and "title only", the presentation styles
+    of the title and the outline and the master page's placeholders, so that LibreOffice takes each title for a title:
+    without them it exported every title to PowerPoint as a plain text box (found with `tests/live_write.py`).
+- **Saving without writing over anything** (`write.cleanName`, `freePath`, `save`): Windows' characters that a name
+  cannot hold and its reserved names taken out; " (2)", " (3)" added where the name is taken; the file opened with "xb",
+  so that a file that appeared in between is never written over, flushed to the disk, and a half-written file taken away
+  where the writing fails.
+- **What the user's message asks is read by plain code** (`claw/chatsave.py` `wish`, first in `chatdo.route`, from the
+  user's own message alone): a verb that saves, writes, puts, exports, keeps, copies, turns, makes or converts; what is
+  saved (that, it, this, the answer, the reply, the table, the list, a copy of that, what you wrote); the kind in words
+  ("a Word document", "a LibreOffice Calc spreadsheet", "an Impress slide show", "a .docx", "a text file"), a family
+  ("a spreadsheet", "a presentation", "a document") whose kind is then asked, or none, which is asked too; the name
+  ("called", "named", "call it", in quotes, or written with its ending, "list.txt"); the folder (Desktop, Documents,
+  Downloads, Pictures, Music, Videos, a folder named by its own name, or a path, which must be inside the user's own
+  folders). "save it", "save the document as a PDF", "I'll save that later", a question how to save, "save the picture",
+  "save Notepad's file" and "export the chat" are none of it. A PDF, RTF, EPUB, a picture or a sound file is said to be a
+  kind VisionClaw cannot make. "open it", right after a save, opens the file.
+- **The save turn** (`chattools.Session._saveTurn`): the last answer of VisionClaw's that holds text (a stopped answer
+  too, and said), the table alone where the message says "the table", its blocks, the name (the given one, else the
+  answer's title, its first heading where no table or list comes before it, else the telling words of what was asked
+  without the words that only ask, "Give me a table comparing ..." being "Table comparing ..."; a table saved alone is
+  named by the heading over it, never by the answer's title), the folder (`chatsave.folderFor`: a named folder is
+  looked for to three levels inside the user's own folders, never inside a link or a hidden folder; two of that name are
+  asked about), the question with the kind, the file and the folder ("Save the last answer as a Word document, "Garden
+  plan.docx", in Documents?", with "a number was added" and "no folder was named" where they hold), asked only where
+  "Confirm changes" is on, as `confirm` does; then written, read back with the Phase 2a reader (`chatsave.readBack`:
+  "It reads back the same: 3 headings, 2 lists and 1 table."; where it does not, what differs), put on the list of
+  changes as `file:write` with its size and SHA-256 and "a request made in the VisionClaw chat" in place of the words,
+  and the sentences that "open it" opens it and "undo that" moves it to the Recycle Bin. No model is asked for any of it,
+  and the turn is in the chat's quiet block, so nothing of it reaches VisionClaw's log. The model is told afterwards only
+  "(VisionClaw saved the last answer as ...)" as a note it never reads out (`chatsave.forModelText`).
+- **Undo** (`computertools.undoFile`, the kind "write"): the file is read; where its size or SHA-256 differs from what
+  was saved, it is left, and that is said; else the user is asked, always (`mustAgree`), and the file goes to the Recycle
+  Bin and is looked for again.
+- **The Phase 2a Markdown reader now reads CommonMark's backslash escapes** (`text.inline`): `\*` is a star, not
+  emphasis. Found when VisionClaw's own escaped Markdown did not read back the same.
+- **Help**: a changelog point of 1.26.0, a section "Saving an answer as a file" in README.md and the help page, a line in
+  the table of typed messages and in the chat's own help text, two sections of `claw/knowledge/visionclaw-chat.md`.
+
+How it was tested, and what came of it:
+
+- **Tests first** (`tests/test_write.py`, `tests/test_chatsave.py`, both written before the code, both in `run_all.py`):
+  every kind made from the same answer (headings of three levels, nested lists of both kinds, two tables, a quote, code,
+  a picture's line, characters of several languages, Markdown's own marks in the text) and read back with the Phase 2a
+  reader to the same headings, items, levels and table cells; each package's parts checked (content types, relations,
+  the `mimetype` entry first and stored, the manifest); Word's styles, numbering and header rows; ODF's outline levels
+  and header rows; the web page's `th scope`; Excel's numbers, number forms and `ColumnTitle_` names; slides; names,
+  free names, never over a file, no half file, a long answer, the language. Whole save turns in stand-in own folders
+  with a stand-in user: the question and its words, a number added, the kind asked, cancelled, no table, no answer, a
+  folder found and not found, a path outside the user's folders refused, a stopped answer, every kind, the model's own
+  words naming a file saving nothing, "open it", undo with a file changed since and unchanged, nothing in the log.
+  `tests/test_nvda_stub.py` runs the undo through the real `computertools.undoFile` with the Recycle Bin stood in for.
+- **Every kind opened by LibreOffice on the owner's computer** (`python -u tests/live_write.py`, LibreOffice with a
+  profile of its own in the script's folder): each file made, read back the same, then opened by LibreOffice and written
+  out in its partner format (Word and Writer into each other, text, Markdown and the web page into Writer, Excel and Calc
+  into each other, CSV into Calc, PowerPoint and Impress into each other) and as PDF, and the partner read back the same:
+  **10 of 10**, after three corrections it showed: the web page is opened with LibreOffice's filter "HTML (StarWriter)"
+  (as a web page it kept the first heading as a paragraph of a heading's style), Impress's layouts and placeholders, and
+  Markdown's escapes with the reader's.
+- **Plain code on the wordings**: `tests/eval/chat-save-held.json`, written before `chatsave.wish` was run on it, 23 of 30
+  requests to save read right and 20 of 20 other messages left alone at its first run. Six rules were made from its
+  misses (a kind written as its ending, "a LibreOffice document", "an Impress slide show", "a copy of that", "write that
+  out to", "call it Prices"), so it is **spent**: after them 29 of 30. Its one miss left, "save the steps as a numbered
+  list in Word", is not read: "the steps" is no word for the answer, and widening that would take "save the steps" of
+  other things. `tests/eval/chat-save-held2.json`, written after those rules and before they were run on it: 24 of 25 and
+  15 of 15 at its first run; its miss, "could you put those steps in a text file", is the same kind. Nothing was changed
+  from it.
+- **Python 3.11** (32-bit, as on this computer): the new and changed files compile, and `test_write.py`,
+  `test_chatsave.py` and `test_nvda_stdlib.py` pass with it.
+- **Every test**: `python tests/run_all.py`, 134 test files, all passed. A run made while the model and LibreOffice were
+  working failed once in a timing check of `tests/test_nvda_stub.py` (a touch stopped 0.3 seconds in, before any finger
+  went down); on a quiet computer it passed.
+- **With the real model**: Qwen4 35B A3B UD-Q4_K_XL, on the owner's computer outside NVDA, through the chat as the
+  window runs it (`python -u tests/live_chatsave.py MODELS qwen4-35b-a3b-udq4kxl --office`; the set
+  `tests/eval/chat-save-answers.json`, eleven requests whose answers are saved, written before the model was run). The
+  model answered each request (a garden plan, a recipe, three tables, a talk's outline, a letter, a packing list, a few
+  paragraphs, a slide outline, five tips), then the user's save message was carried out in stand-in own folders. **First
+  run**: 11 of 11 saved as asked and read back the same, no model asked for any save, nothing of the chat in VisionClaw's
+  log; each answer also saved in all ten kinds, 109 of 110 read back the same. It showed three faults, each corrected with
+  a test that failed first: an answer of one column with "tools; use underscores" in a line was read back from the CSV as
+  two cells (the CSV reader takes a semicolon for the mark between cells in a file of one column: the writer now quotes a
+  cell with a semicolon, a tab or a bar); a table saved alone was named "Tips for Customizing This Schedule", a heading
+  under it (a heading after a table or a list is no title, and a table alone is named by the heading over it or the
+  request); and names began "Give me" and "List the" (the words that only ask are left out). **Second run, on the
+  corrected code**: 11 of 11 saved as asked and read back the same, the names "Table comparing three screen readers by
+  price", "Keyboard shortcuts for copy paste cut undo and redo", "Weekly Study Schedule", "Five tips for organizing files
+  on my computer"; no model asked for a save; every kind 110 of 110 read back the same; nothing of the chat in the log. Each
+  of the 110 files was also opened by LibreOffice and written out in its partner format: 99 of 110 the same in every
+  respect; the other 11 are the Markdown files, whose only difference was the title of LibreOffice's copy, which it takes
+  from the file's name because a Markdown file holds no title; the script's check was too strict there and now holds the
+  title only against kinds that keep one (not run again with the model). The model took 10 to 20 seconds for an answer; a
+  save takes no model and was said at once.
+
+Not measured, and not run:
+
+- **Nothing of it inside NVDA**: the question through NVDA's dialog, a real save into the owner's own Documents, "open
+  it" in his programs, "undo that" with the real Recycle Bin, the chat's quiet block around a real save.
+- **Microsoft Word, Excel and PowerPoint**: none is on the owner's computer, so no file was opened by them. Only
+  LibreOffice 26.8.3 opened them. Whether NVDA in Word finds the headings and reads the header row, and whether NVDA in Excel
+  reads the `ColumnTitle_` names as headers, is the first thing to try where Office is.
+- **One model only**: Qwen4 35B A3B UD-Q4_K_XL is the only model on the owner's disk, so it is both the smallest and the
+  largest; no small model wrote an answer that was saved, and none ran on the processor alone. The save itself asks no
+  model, so what a smaller model changes is only the answer that is saved.
+- **Not built**: a message that asks for an answer and to save it at once ("write a poem and save it as a Word
+  document"); it is answered, and then "save that as a Word document" saves it. Saving into a folder outside the user's
+  own folders. A picture of the answer in the file.
+
+The files for the owner to open by hand, in `C:\Users\joshk\VisionMate\tryout\phase7a`, all made from one answer
+("Spring garden plan": headings, a bulleted list with a list inside it, a numbered list, a table of costs, a quote):
+"Spring garden plan.docx", ".odt", ".txt", ".md" and ".html" in LibreOffice Writer (and Word where one is), ".xlsx", ".ods"
+and ".csv" in Calc (and Excel), ".pptx" and ".odp" in Impress (and PowerPoint). What the plan's "Done when" asks of each:
+it opens without a complaint, and NVDA reads the same headings, lists and table, with the header row, as the answer had.

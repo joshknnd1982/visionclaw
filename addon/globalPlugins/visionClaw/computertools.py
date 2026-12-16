@@ -733,9 +733,10 @@ def _putBackCheck(what, new, old, shown):
 		"list of changes.")
 
 
-def undoFile(plugin, change, confirm):
-	"""Put back what VisionClaw did to a file: a rename or a move is turned round, and something it made is
-	removed again if it is still empty. Returns the sentence for the user."""
+def undoFile(plugin, change, confirm, mustAgree=None):
+	"""Put back what VisionClaw did to a file: a rename or a move is turned round, something it made is removed again if
+	it is still empty, and a file the VisionClaw chat saved (Phase 7a, "file:write") is moved to the Recycle Bin while it
+	is as it was saved, after a question that is always asked (mustAgree). Returns the sentence for the user."""
 	kind = str(change["setting"]).split(":", 1)[1]
 	old, new = change["old"], change["new"]
 	what = change["label"]
@@ -744,6 +745,25 @@ def undoFile(plugin, change, confirm):
 	if not os.path.exists(new):
 		plugin.changes.markUndone(change)
 		return f"{What} is no longer where VisionClaw put it, so there is nothing to put back."
+	if kind == "write":
+		# A file the chat saved: taken away only while it is as it was saved, read now (its size and its SHA-256), so
+		# that nothing the user added to it since is lost; and only to the Recycle Bin, from where it can be brought back.
+		import hashlib
+		try:
+			with open(new, "rb") as handle:
+				data = handle.read()
+		except OSError as e:
+			return f"{What} could not be read, so it was left: {e}"
+		if len(data) != change.get("size") or hashlib.sha256(data).hexdigest() != change.get("digest"):
+			return f"{What} was changed after VisionClaw saved it, so it was left. To remove it, ask to delete it."
+		# Translators: Asked before VisionClaw moves a file the chat saved to the Recycle Bin. {what} is the file.
+		(mustAgree or confirm)(_("Move {what} to the Recycle Bin? It can be brought back from there.").format(what=what))
+		recycle(new)
+		# Looked at again: the folder is read after the move.
+		if os.path.exists(new):
+			raise ToolError(f"{What} was to be moved to the Recycle Bin, but when its folder was looked at again it was still there.")
+		plugin.changes.markUndone(change)
+		return f"Moved {what} to the Recycle Bin."
 	if kind == "make":
 		full = bool(os.listdir(new)) if os.path.isdir(new) else os.path.getsize(new) > 0
 		if full:

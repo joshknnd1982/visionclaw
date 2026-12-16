@@ -45,6 +45,13 @@
 # the chat and says so. Nothing of it is written to VisionClaw's log (the request runs on the chat's thread, inside its
 # quiet block, and what it hands to NVDA's main thread carries the block, debuglog.carried), its words are not kept in the
 # list of changes or the PowerShell history (claw/scrub.request), and nothing of it is learned (task.fromChat).
+# Saving an answer as a new file (Phase 7a): "save that as a Word document in Documents" is read by plain code from the
+# user's own message (claw/chatsave.py) for the kind, the name and the folder; the user is asked first where "Confirm
+# changes" is on, and the kind where the words do not say it. The file is made by claw/documents/write.py with real
+# headings, lists and table header rows, only in the user's own folders, never over a file that is there (a number is
+# added, and said), read back with Phase 2a's reader before it is said to be saved, put on the list of changes so that
+# "undo that" moves it to the Recycle Bin, and offered to be opened ("open it"). No model is asked; nothing of it is
+# written to VisionClaw's log.
 
 import datetime
 import os
@@ -54,7 +61,7 @@ import time
 import addonHandler
 
 from .claw import chat as chatModule
-from .claw import arithmetic, chatdata, chatdo, chatdocs, chatpics, chatstore, debuglog, prompts, reading, websearch, worksheet
+from .claw import arithmetic, chatdata, chatdo, chatdocs, chatpics, chatsave, chatstore, debuglog, prompts, reading, websearch, worksheet
 from .claw import documents as documentsModule
 from .claw.documents import charts as chartsModule
 from .claw.documents import convert as convertModule
@@ -62,6 +69,7 @@ from .claw.documents import mathml as mathmlModule
 from .claw.documents import media as mediaModule
 from .claw.documents import passages as passagesModule
 from .claw.documents import render as renderModule
+from .claw.documents import write as writeModule
 from .claw import recall as recallModule
 from .claw import skills as skillsModule
 from .claw import speed as speedWords
@@ -255,6 +263,18 @@ class Session:
 		self.askUser = None
 		self.progressSpoken = None
 		self.acting = None
+		# Saving an answer as a file (Phase 7a). userFolders() gives the user's own folders by computer.FOLDERS' keys
+		# (computertools.userFolders); insideOwnCheck(path, folders) is the plugin's own check that a path is in them
+		# (computertools.insideOwn), beside claw/chatsave.insideOwn; openFile(path) opens a file as a double click would
+		# (computertools.shellOpen); confirmChanges() gives the setting "Confirm changes" (None: asked); language() gives
+		# NVDA's language, which the file is written in. lastSaved: the file this chat saved last, with its turn, for "open
+		# it" right after. Set by the plugin; stand-ins in the tests.
+		self.userFolders = None
+		self.insideOwnCheck = None
+		self.openFile = None
+		self.confirmChanges = None
+		self.language = None
+		self.lastSaved = None
 
 	# --- State ---
 
@@ -528,6 +548,8 @@ class Session:
 		# Which way the message goes, by plain code (claw/chatdo.route): a table or a sum (Phase 4), a picture (Phase 3),
 		# the attached files (Phase 2b), something to do or a question about the computer (Phase 6), the internet (Phase 5).
 		way = self._route(message)
+		save = way.detail if way.kind == chatdo.SAVE else None
+		opened = way.detail if way.kind == chatdo.OPENED else None
 		calc = way.detail if way.kind == chatdo.CALC else None
 		pic = way.detail if way.kind == chatdo.PICTURE else None
 		found = way.detail if way.kind == chatdo.FILE else None
@@ -541,7 +563,7 @@ class Session:
 		self.conversation.add(chatModule.YOU, message)
 		turn = self.conversation.add(chatModule.VISIONCLAW, "", chatModule.WRITING)
 		self.thread = threading.Thread(
-			target=self._run, args=(task, self.record, message, reasoning, turn, onText, onDone, found, pic, calc, web, act),
+			target=self._run, args=(task, self.record, message, reasoning, turn, onText, onDone, found, pic, calc, web, act, save, opened),
 			name="visionClaw-chat", daemon=True)
 		self.thread.start()
 		return ""
@@ -561,14 +583,16 @@ class Session:
 		earlier = self._earlier()
 		return chatdo.route(
 			message, self.files, self._registry(), setting=setting, earlier=earlier, today=today, reading=self._reading(),
-			recentPicture=self.recentPicture)
+			recentPicture=self.recentPicture, saved=self.savedNow())
 
-	def _run(self, task, record, message, reasoning, turn, onText, onDone, found=None, pic=None, calc=None, web=None, act=None):
+	def _run(self, task, record, message, reasoning, turn, onText, onDone, found=None, pic=None, calc=None, web=None, act=None,
+			save=None, opened=None):
 		# Nothing of the chat is written to VisionClaw's log, by this thread (the plan, 4.7).
 		with debuglog.quiet():
-			self._turn(task, record, message, reasoning, turn, onText, onDone, found, pic, calc, web, act)
+			self._turn(task, record, message, reasoning, turn, onText, onDone, found, pic, calc, web, act, save, opened)
 
-	def _turn(self, task, record, message, reasoning, turn, onText, onDone, found=None, pic=None, calc=None, web=None, act=None):
+	def _turn(self, task, record, message, reasoning, turn, onText, onDone, found=None, pic=None, calc=None, web=None, act=None,
+			save=None, opened=None):
 		plugin = self.plugin
 		board = getattr(plugin, "board", None)
 		job = board.begin(
@@ -634,7 +658,16 @@ class Session:
 			if need:
 				# Scanned pages are read from their pictures first, what the message needs of them (Phase 3).
 				self._readPages(need, task, record)
-			if pic is not None and self._plainPicture(pic, task, record, message, show, turn):
+			if save is not None:
+				# The last answer saved as a file, by plain code (Phase 7a): no model is asked. What it says is what it did.
+				self._saveTurn(save, task, message, show, turn)
+				state["acted"] = True
+				end = speedWords.DONE
+			elif opened is not None:
+				self._openTurn(opened, show, turn)
+				state["acted"] = True
+				end = speedWords.DONE
+			elif pic is not None and self._plainPicture(pic, task, record, message, show, turn):
 				end = speedWords.DONE
 			elif calc is not None and calc.ready() and not (calc.kind == chatdata.FORMULA and calc.explain):
 				# Worked out by plain code from the table or the message: no model is asked, and every number is Python's.
@@ -729,6 +762,167 @@ class Session:
 			self.conversation.saved = False
 			if onDone is not None:
 				onDone(turn)
+
+	# --- Saving an answer as a file (Phase 7a) ---
+
+	def savedNow(self):
+		"""What the chat saved last, where its turn is the last turn of the conversation (so "open it" right after means
+		that file), else None."""
+		saved = self.lastSaved
+		turns = self.conversation.turns
+		if saved and turns and turns[-1] is saved.get("turn"):
+			return saved
+		return None
+
+	def _confirming(self):
+		get = self.confirmChanges
+		try:
+			return bool(get()) if callable(get) else True
+		except Exception:
+			return True
+
+	def _languageNow(self):
+		get = self.language
+		try:
+			return (get() if callable(get) else get) or "en-US"
+		except Exception:
+			return "en-US"
+
+	def _saveTurn(self, found, task, message, show, turn):
+		"""Save the chat's last answer as a new file, as the user's own message asked (claw/chatsave.py): never over a file
+		that is there, only in the user's own folders, asked first, read back, put on the list of changes, offered to be
+		opened. Everything said is plain code's."""
+
+		def say(text, note):
+			show(text, asIs=True)
+			turn.forModel = chatsave.notSavedText(note)
+
+		task.activity = "saving the answer as a file"
+		if found.unsupported:
+			say(chatsave.cannotText(found.unsupported), f"it cannot make a {found.unsupported} file")
+			return
+		answer = chatsave.source(self.conversation)
+		if answer is None:
+			say(chatsave.NO_ANSWER, "there was no answer to save")
+			return
+		blocks = writeModule.fromMarkdown(answer.text)
+		chosen = chatsave.blocksFor(found, blocks)
+		if not chosen:
+			say(chatsave.NO_TABLE if found.table else chatsave.NOTHING, "the answer had nothing of what was asked for")
+			return
+		get = self.userFolders
+		try:
+			folders = dict(get() or {}) if callable(get) else {}
+		except Exception:
+			folders = {}
+		if not folders:
+			say(chatsave.NO_FOLDERS, "the user's own folders were not found")
+			return
+		try:
+			folder, place, notes = chatsave.folderFor(
+				found, folders, lambda question, choices: self._ask(question, choices, task))
+		except chatsave.Refused as e:
+			say(str(e), "the folder could not be used")
+			return
+		ending = found.ending
+		if not ending:
+			kinds = chatsave.kindChoices(found, chosen)
+			picked = self._ask(chatsave.KIND_QUESTION, [chatsave.kindLabel(kind) for kind in kinds], task)
+			if picked is None or not 0 <= picked < len(kinds):
+				say(chatsave.NOT_SAVED, "the user chose no kind of file")
+				return
+			ending = kinds[picked]
+		name = chatsave.nameFor(found, blocks, chatsave.askedFor(self.conversation, answer))
+		wanted = name + ending
+		path = writeModule.freePath(folder, name, ending)
+		if not self._ownPlace(path, folders):
+			say(chatsave.ONLY_OWN, "the place is not in the user's own folders")
+			return
+		what = chatsave.whatText(found, chosen)
+		if self._confirming():
+			question = chatsave.questionText(what, ending, path, place, notes, wanted)
+			if self._ask(question, [chatsave.YES, chatsave.NO], task) != 0:
+				say(chatsave.NOT_SAVED, "the user said no")
+				return
+		task.check()
+		title = writeModule.titleOf(writeModule.tidy(chosen), name)
+		try:
+			made = writeModule.build(ending, chosen, title=title, language=self._languageNow())
+		except writeModule.NothingToWrite:
+			say(chatsave.NOTHING, "the answer had nothing to write")
+			return
+		try:
+			try:
+				writeModule.save(path, made.data)
+			except FileExistsError:
+				# Made by something else between the question and now: the next free name, never over it.
+				path = writeModule.freePath(folder, name, ending)
+				if not self._ownPlace(path, folders):
+					raise OSError(chatsave.ONLY_OWN)
+				writeModule.save(path, made.data)
+		except OSError as e:
+			reason = str(e).strip() or type(e).__name__
+			say(chatsave.NOT_WRITTEN.format(reason=reason), "it could not be written")
+			return
+		file = os.path.basename(path)
+		same, readSaid = chatsave.readBack(path, ending, chosen, title, made)
+		recorded = self._recordSaved(path, ending, place, message, made.data)
+		said = [chatsave.SAVED.format(what=what, kind=writeModule.kindName(ending), file=file, place=place), readSaid]
+		said.extend(made.said)
+		if answer.state == chatModule.STOPPED:
+			said.append(chatsave.STOPPED_NOTE)
+		said.append(chatsave.OPEN_OFFER)
+		if recorded:
+			said.append(chatsave.UNDO_NOTE)
+		show(" ".join(part for part in said if part), asIs=True)
+		turn.forModel = chatsave.forModelText(what, writeModule.SAID[ending], file, place)
+		self.lastSaved = {"path": path, "file": file, "place": place, "turn": turn}
+
+	def _ownPlace(self, path, folders):
+		"""Whether a new file's path is in the user's own folders, by chatsave's check and by the plugin's own
+		(computertools.insideOwn) where it is given: both must say so."""
+		if not chatsave.insideOwn(path, folders):
+			return False
+		check = self.insideOwnCheck
+		if check is None:
+			return True
+		try:
+			return bool(check(path, folders))
+		except Exception:
+			return False
+
+	def _recordSaved(self, path, ending, place, message, data):
+		"""Put the new file on the list of changes, so that "undo that" moves it to the Recycle Bin while it is as it was
+		saved (computertools.undoFile, "file:write"). The request is kept as the stand-in that names the chat, never its
+		words (claw/scrub.request, in the chat's quiet block). Returns whether it was."""
+		log = getattr(self.plugin, "changes", None)
+		if log is None:
+			return False
+		try:
+			log.add(
+				"file:write", f"the {writeModule.SAID[ending]} {os.path.basename(path)}", "", path, "not there", place, message,
+				more={"digest": chatsave.digest(data), "size": len(data)})
+			return True
+		except Exception:
+			return False
+
+	def _openTurn(self, saved, show, turn):
+		"""Open the file this chat just saved, as the user's "open it" asked: as a double click would."""
+		file, place, path = saved.get("file", ""), saved.get("place", ""), saved.get("path", "")
+		turn.forModel = chatsave.openedText(file, place)
+		if not path or not os.path.exists(path):
+			show(chatsave.GONE.format(file=file, place=place), asIs=True)
+			return
+		opener = self.openFile
+		if opener is None:
+			show(chatsave.NO_OPENER.format(place=place), asIs=True)
+			return
+		try:
+			opener(path)
+		except Exception as e:
+			show(chatsave.NOT_OPENED.format(file=file, reason=str(e).strip() or type(e).__name__), asIs=True)
+			return
+		show(chatsave.OPENING.format(file=file), asIs=True)
 
 	# --- Doing things from the chat (Phase 6) ---
 

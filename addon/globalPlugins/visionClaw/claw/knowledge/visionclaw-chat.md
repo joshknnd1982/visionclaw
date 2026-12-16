@@ -4,7 +4,8 @@ chats), claw/debuglog.py (quiet), and, for documents, claw/chatdocs.py and chatf
 pictures, scanned pages, charts and equations claw/chatpics.py, claw/documents/charts.py, mathml.py, media.py and render.py
 (Phase 3, the same day), and for spreadsheets and sums claw/chatdata.py, claw/arithmetic.py and claw/documents/data.py
 (Phase 4, the same day), and for searching the internet claw/websearch.py and chatweb.py (Phase 5, the same day), and for
-doing things claw/chatdo.py, chattools.py and the plugin's runChatRequest (Phase 6, the same day).
+doing things claw/chatdo.py, chattools.py and the plugin's runChatRequest (Phase 6, the same day), and for saving an
+answer as a file claw/chatsave.py, claw/documents/write.py and chattools.py (Phase 7a, the same day).
 When the code changes, read it again and bring these up to date; do not write them from memory. Each section is short on purpose: one section is one answer, and it is given to the user word for word by
 the smallest models. Nothing may stand between this comment and the first heading but the title, or it becomes a
 section. -->
@@ -91,3 +92,12 @@ itself and says which cells it used.
 ## Can the VisionClaw chat work out a sum
 Yes. Type it in words, such as: what is 15 percent of 240, or what is 23 times 47. VisionClaw works it out itself and
 says it in words. For a word problem the model writes the sum and VisionClaw works it out, and says which sum it read.
+
+## How do I save a chat answer as a Word document or another file
+Type save that as a Word document in Documents, or save the table as an Excel workbook, or make that into a PowerPoint
+presentation. VisionClaw asks first, saves only in your own folders, never over a file that is there, and reads the file
+back. Then open it opens it, and undo that moves it to the Recycle Bin.
+
+## Which kinds of file can the VisionClaw chat make
+Word, LibreOffice Writer, text, Markdown, web page, Excel, LibreOffice Calc, CSV, PowerPoint and LibreOffice Impress
+files, with real headings, lists and table header rows. A spreadsheet holds the answer's tables. It cannot make a PDF.

@@ -2033,6 +2033,14 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			self.chatSession.switchTo = self.chatSwitchTo
 			self.chatSession.askUser = self.chatAsk
 			self.chatSession.progressSpoken = lambda: conf()["speakProgress"]
+			# Saving an answer as a file (Phase 7a): the user's own folders, the check that a file is in them, opening
+			# the file as a double click would, the setting "Confirm changes", and NVDA's language for the file.
+			from . import computertools
+			self.chatSession.userFolders = computertools.userFolders
+			self.chatSession.insideOwnCheck = computertools.insideOwn
+			self.chatSession.openFile = computertools.shellOpen
+			self.chatSession.confirmChanges = lambda: conf()["confirmChanges"]
+			self.chatSession.language = languageHandler.getLanguage
 		return self.chatSession
 
 	def showChat(self, attach=None, quietSame=True):

@@ -7311,6 +7311,34 @@ assert there("documents", "budget.xlsx") and not there("documents", "Budget 2026
 # Something that was made is removed again only while it is empty.
 worked, result = registry.call(taskModule.Task("undo that"), "undo_change", {"what": "undo that"})
 assert worked and result == "Removed the text file shopping list.txt again." and not there("desktop", "shopping list.txt"), result
+# A file the VisionClaw chat saved (Phase 7a, "file:write"): moved to the Recycle Bin, never deleted, only while it is as it
+# was saved, and always asked about, whatever the settings say.
+import hashlib as hashlibForSaved  # noqa: E402
+savedFile = os.path.join(ownFolders["documents"], "Garden plan.docx")
+with open(savedFile, "wb") as f:
+	f.write(b"PK saved by the chat")
+instance.changes.add(
+	"file:write", "the Word document Garden plan.docx", "", savedFile, "not there", "Documents", "save that as a Word document",
+	more={"digest": hashlibForSaved.sha256(b"PK saved by the chat").hexdigest(), "size": len(b"PK saved by the chat")})
+with open(savedFile, "ab") as f:
+	f.write(b" and the user's own words")
+recycled.clear()
+del questions[:]
+instance.clawAsk = lambda question, choices: questions.append(question) or 0
+worked, result = registry.call(taskModule.Task("undo that"), "undo_change", {"what": "undo that"})
+assert worked and result.startswith("The Word document Garden plan.docx was changed after VisionClaw saved it") and not recycled, result
+assert there("documents", "Garden plan.docx") and not questions, questions
+with open(savedFile, "wb") as f:
+	f.write(b"PK saved by the chat")
+conf["visionClaw"]["confirmChanges"] = False
+worked, result = registry.call(taskModule.Task("undo that"), "undo_change", {"what": "undo that"})
+assert worked and result == "Moved the Word document Garden plan.docx to the Recycle Bin." and recycled == [savedFile], result
+assert questions == ["Move the Word document Garden plan.docx to the Recycle Bin? It can be brought back from there."], questions
+assert not there("documents", "Garden plan.docx")
+# The chat's session is given what saving needs: the user's own folders, the plugin's check, opening, the setting.
+chatSessionForSave = instance.chatSessionNow()
+assert chatSessionForSave.insideOwnCheck is computertools.insideOwn and chatSessionForSave.openFile is computertools.shellOpen
+assert chatSessionForSave.confirmChanges() is False and callable(chatSessionForSave.userFolders) and callable(chatSessionForSave.language)
 computertools.userFolders, computertools.searchFiles = realUserFolders, fakeSearch
 computertools.userFolders = lambda: ownFolders
 instance.clawAsk = lambda question, choices: questions.append(question) or 0

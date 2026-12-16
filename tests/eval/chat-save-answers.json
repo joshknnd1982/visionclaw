@@ -1,0 +1,16 @@
+{
+	"about": "Requests to the chat whose answers are saved as files (Phase 7a of docs/PLAN-chatbot.md), written on 2026-12-16 before any model was run on them: ask is put to the real model in the chat; save is the user's next message, which plain code carries out without a model; kind is the ending it must give, or \"choose\" where the kind is asked (the first choice is taken); folder, where one is named. Run by tests/live_chatsave.py.",
+	"items": [
+		{"ask": "Make me a short garden plan for spring with a heading for each part, a bulleted list of vegetables and a table of costs.", "save": "save that as a Word document in Documents", "kind": ".docx", "folder": "documents"},
+		{"ask": "Write a recipe for pancakes with a list of ingredients and numbered steps.", "save": "save the recipe as a LibreOffice Writer document", "kind": ".odt"},
+		{"ask": "Give me a table comparing three screen readers by price, platform and braille support.", "save": "save the table as an Excel workbook", "kind": ".xlsx"},
+		{"ask": "Outline a five-minute talk about accessible web design, with a few sections and bullet points.", "save": "make that into a PowerPoint presentation", "kind": ".pptx"},
+		{"ask": "Write a short letter to my landlord asking to fix the heating.", "save": "save that as a text file on my desktop", "kind": ".txt", "folder": "desktop"},
+		{"ask": "List the keyboard shortcuts for copy, paste, cut, undo and redo in Windows as a table.", "save": "save that as a CSV file", "kind": ".csv"},
+		{"ask": "Write a packing list for a weekend trip, grouped by kind with headings.", "save": "save it as a Markdown file", "kind": ".md"},
+		{"ask": "Explain in a few paragraphs how to make a cup of tea, with one heading.", "save": "save that as a web page in Downloads", "kind": ".html", "folder": "downloads"},
+		{"ask": "Make a weekly study schedule as a table with days and subjects.", "save": "save the table as a LibreOffice Calc spreadsheet", "kind": ".ods"},
+		{"ask": "Write a three-slide outline introducing braille, each part with a heading and a few points.", "save": "save that as a LibreOffice Impress presentation", "kind": ".odp"},
+		{"ask": "Give me five tips for organizing files on my computer.", "save": "save that in Documents", "kind": "choose", "folder": "documents"}
+	]
+}

@@ -21,3 +21,5 @@ nvda-source/
 .claude/
 # VisionClaw's data folder, when the add-on runs from this folder.
 addon/data/
+# Files made for the owner to open by hand (tests/live_write.py --keep); never committed.
+tryout/

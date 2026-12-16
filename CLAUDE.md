@@ -4134,7 +4134,7 @@ keyboard and speech alone.
     gets a case there that fails on the old code. The evaluation scripts give no level, so the routing and answer sets
     cannot show a gain or a loss of the loop: measure it with `tests/live_universal.py`, on a set written before it is
     run, with the smallest and the largest model on the disk.
-- **VisionClaw chat: Phases 1, 2a, 2b, 3, 4, 5 and 6 built, the rest planned; `docs/PLAN-chatbot.md` is what a session follows** (the owner,
+- **VisionClaw chat: Phases 1, 2a, 2b, 3, 4, 5, 6 and 7a built, the rest planned; `docs/PLAN-chatbot.md` is what a session follows** (the owner,
   2026-12-15: "We will implement a general chatbot into claude, similar to claude cowork"). Phase 1 was built on
   2026-12-16 (`chatui.py`, `chattools.py`, `speedui.py`, `claw/chat.py`, `chatstore.py`, `mdpage.py`; NVDA+Alt+Q; the
   box of tokens per second in every window where a model answers; `docs/STATUS.md`, "VisionClaw chat, Phase 1"), not
@@ -4271,7 +4271,32 @@ keyboard and speech alone.
   reach a request of the Ask window. Measured: `tests/eval/chat-do.json` (to write from) 59 of 60 by plain code;
   `chat-do-held.json` 29 of 38 and `chat-do-held2.json` 31 of 37 at their first runs, both **spent**; with the real model
   the small form 20 of 20 on `chat-do-form.json` (19 at its first run; spent for plain code's reading of wishes) and 8 of 8
-  whole turns against stand-in tools, after corrections made from what it showed. The rest is not built. His decisions of
+  whole turns against stand-in tools, after corrections made from what it showed. **Phase 7a, making new files, was built
+  the same day** (`claw/documents/write.py`, `claw/chatsave.py`, the save turn in `chattools.py`; `docs/STATUS.md`,
+  "VisionClaw chat, Phase 7a"), not run inside NVDA. What follows from it: **the chat's last answer is saved as a new file
+  only where the user's own message asks for exactly that** (`chatsave.wish`, first in `chatdo.route`, from the message
+  alone, never from an answer, a file or a page; "save that", a kind, a name, a folder); **plain code reads the kind, the
+  name and the folder, and no model is asked for any of it**; ten kinds, `.txt .md .csv .html .docx .odt .xlsx .ods .pptx
+  .odp`, written by `write.build` from the answer's blocks with Python's own modules only, with **real headings, real lists
+  and a table's header row marked** (Word's Heading N styles and numbering, ODF's text:h and list styles, `<th scope=col>`,
+  Excel's `ColumnTitle_` defined names read in NVDA 2026.3.1's `NVDAObjects/window/excel.py`, table header rows in ODF and
+  `tblHeader` in Word), the title from the answer's first heading and the language NVDA's; **asked with `confirm`** (the
+  question names the kind, the file and the folder; Documents where none is named); **only in the user's own folders**
+  (`chatsave.insideOwn` and the plugin's `computertools.insideOwn`; a folder named by its name is looked for inside them,
+  and two of that name are asked about); **never over a file that is there** (`write.freePath` adds " (2)", the file is
+  opened with "xb", and a half-written file is taken away); **read back with the Phase 2a reader before it is said to be
+  saved** (`chatsave.readBack`, `write.compare`), and what differs is said; then "open it" opens it (`computertools.
+  shellOpen`), only right after; "undo that" moves it to the Recycle Bin after a question that is always asked, only while
+  its size and SHA-256 are as saved (`file:write` entries, `computertools.undoFile`); nothing of it is written to
+  VisionClaw's log, and the list of changes keeps "a request made in the VisionClaw chat" in place of the words. A
+  spreadsheet holds the answer's tables (a number stays a number only where Excel's reader gives the same text back,
+  `write.numberOf`); a presentation has a slide for each section and a table on a slide of its own; Markdown escapes what
+  would become a mark (`write._mdText`), and the Phase 2a Markdown reader now reads CommonMark's backslash escapes
+  (`text.inline`). A PDF, RTF or an old format is never made. Measured: `tests/test_write.py` and `test_chatsave.py`, every
+  kind read back the same and opened by LibreOffice on the owner's computer into its partner format and read back the same
+  (`tests/live_write.py`); `tests/eval/chat-save-held.json` 23 of 30 and 20 of 20 at its first run, **spent** (rules were
+  made from its misses), `chat-save-held2.json` 24 of 25 and 15 of 15 at its first run; with the real model in the numbers
+  of `docs/STATUS.md`. Not built: a message that asks for an answer and to save it at once. The rest is not built. His decisions of
   that day, which are his yes for the two things that change rules above: **pypdf** (BSD) may be bundled to read PDFs,
   the one exception to "only Python's standard library"; **the chat may search the internet** (the eleventh exception
   under "Local only", for the chat alone: in the user's own browser, or with the user's own key to a search service; it
@@ -4444,7 +4469,9 @@ addon/
                              at a time for the very smallest), the number still worked out by plain code; doing things
                              (Phase 6): the small form and "Should I do it, or tell you how?", the request handed to the
                              orchestrator through the plugin's runChatRequest, the window that was in front gone to and
-                             come back from, the steps spoken by VisionClaw's own voice and shown, the answer said
+                             come back from, the steps spoken by VisionClaw's own voice and shown, the answer said;
+                             saving (Phase 7a): the last answer written as a new file after a question, read back, put
+                             on the list of changes, opened with "open it"
     chatfiles.py             files for the chat on NVDA's side: the files copied to the clipboard, a picture copied to
                              it, a file named in words in the user's own folders, the file the user is on in File
                              Explorer or on the desktop, LibreOffice run through psrun.native for an old format, NVDA's
@@ -4609,6 +4636,9 @@ addon/
                              sum, a picture, the attached files, something to do, a question about the computer, the
                              internet, talk); the small form answer, do or unsure; whether a request needs the window
                              that was in front; every sentence of switching and coming back; what the model is told
+      chatsave.py            saving the chat's answer as a new file as plain logic (Phase 7a): what the user's own message
+                             asks (the kind, the name, the folder), which answer and which part of it, the folder found
+                             in the user's own folders, the question, the read-back, every sentence; no NVDA imports
       websearch.py           searching the internet from the chat as plain logic (Phase 5): when a message searches, the
                              words sent and what never goes out, the model's two small forms, the result links of a
                              search page, a check for robots, a sign-in or a consent page, the search in a browser,
@@ -4623,7 +4653,9 @@ addon/
                              formats through LibreOffice), markdown.py (a document or a part as Markdown), passages.py
                              (passages with their places; the library's sections), data.py (tables: header rows, the
                              kinds of column, the file's own totals, count, sum, average, median, smallest, largest,
-                             filter, group, sort, top, difference, percent change, a ratio, a lookup, how a value is shown)
+                             filter, group, sort, top, difference, percent change, a ratio, a lookup, how a value is shown),
+                             write.py (Phase 7a: ten kinds of file made from blocks and tables with real headings, lists
+                             and header rows; a free name; saved without writing over anything; what a read-back differs in)
       vendor/pypdf/          pypdf 7.4.0, written by tools/vendor_pypdf.py; never edited by hand
       universal.py           one general loop for what no ready-made job fits: look, one small step, check, look
                              again; which thing is the next step, what is asked, what is typed, when a press brought
@@ -5165,7 +5197,7 @@ earlier message printed it; the copy in `docs/skillschain.md`, section 9, is kep
   checked in the head of its projector file. Tested with plain Python, stand-ins and the files' heads read on Hugging
   Face (`tests/test_gemma.py`); no Gemma model was downloaded or run, and none of it has run inside NVDA.
 - [ ] **3.79 VisionClaw chat.** A general chatbot with documents, pictures, internet search and file work, opened with
-  NVDA+Alt+Q. Planned on 2026-12-15 in `docs/PLAN-chatbot.md` (Phases 1 to 9 there); Phases 1, 2a, 2b, 3, 4, 5 and 6
+  NVDA+Alt+Q. Planned on 2026-12-15 in `docs/PLAN-chatbot.md` (Phases 1 to 9 there); Phases 1, 2a, 2b, 3, 4, 5, 6 and 7a
   built on 2026-12-16 (Phase 5 the browser route only), not run inside NVDA; the rest not built. *Done when:* the plan's
   phases are ticked, it was tried in NVDA with the owner, it is released, and he was told it is complete.
 - [ ] **3.5 Test inside NVDA.** Install the build in NVDA (ask the user first) and walk through
@@ -5343,6 +5375,15 @@ python tests/eval_chatsearch.py [chat-search-held] [-v]   the search sets by pla
                                          and what the words sent must and must never hold
 python -u tests/live_chatsearch.py MODELS ID [decide|answer]   a real model decides, proposes search words and answers
                                          from made-up pages through the chat; nothing goes online; VC_ONLY=d65,h39
+python tests/test_write.py               every kind of file made from blocks and read back with the Phase 2a readers: headings,
+                                         lists, header rows, numbers, slides, names, never over a file, no half file
+python tests/test_chatsave.py            saving the chat's answer: what a message asks, routing, whole save turns in stand-in own
+                                         folders, the question, a number added, read-back, open it, undo, nothing in the log
+python -u tests/live_write.py [--keep FOLDER]   every kind made and opened by this computer's LibreOffice into its partner
+                                         format and PDF, read back; --keep leaves the ten files for a person to open
+python tests/eval_chatsave.py [chat-save-held2] [-v]   the save wordings by plain code: the kind, name and folder read
+python -u tests/live_chatsave.py MODELS ID [--office] [--keep FOLDER]   a real model answers in the chat and each answer is
+                                         saved as asked and in every kind, read back, and with --office opened by LibreOffice
 python tools/vendor_pypdf.py WHEEL       writes claw/vendor/pypdf from pypdf 7.4.0's wheel, checked by size and SHA-256
 python tests/test_stream_answers.py      a request's answer said a sentence at a time while a stand-in model writes it,
                                          nothing lost; where it is said whole instead

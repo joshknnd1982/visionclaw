@@ -9,10 +9,36 @@ that file wins; a session that changes where we are updates both.
 There are four prompts, one for each line of work. Josh chooses which session he starts. Brought up to date at
 22:30 the same evening, after Gemma 4 was measured: (C) is now what those measurements leave to do.
 
-## The VisionClaw chat, Phase 7a (newest, 2026-12-16)
+## The VisionClaw chat, Phase 7b (newest, 2026-12-16)
 
-Phases 1 to 6 were built on 2026-12-16 and are not run inside NVDA (`docs/WHERE-WE-ARE.md`). Phase 7a has no open
-question of the plan; Phase 7b needs O4 first. Use Claude Opus 5.5, thinking effort extra (never max).
+Phases 1 to 7a were built on 2026-12-16 and are not run inside NVDA (`docs/WHERE-WE-ARE.md`). Phase 7b begins by asking
+the owner O4 of the plan. Use Claude Opus 5.5, thinking effort extra (never max).
+
+```
+Read CLAUDE.md, then docs/WHERE-WE-ARE.md, then docs/PLAN-chatbot.md (sections 1 to 5 and Phase 7b), then the sections
+"VisionClaw chat, Phase 2a", "VisionClaw chat, Phase 6" and "VisionClaw chat, Phase 7a" of docs/STATUS.md. You must be
+Claude Opus 5.5 at extra effort, and any subagent you start too; if you are not, tell me before you build. First ask me O4
+of the plan, how long the backups of edited documents are kept, with your recommendation, and wait for my answer. Then
+build Phase 7b of the chat plan and nothing past it: the chat edits a document that is there (.docx, .xlsx, .pptx, .odt,
+.ods, .odp, .txt, .md, .csv; never a PDF, an old format or a file with macros) with the plan's fixed list of operations;
+plain code finds the place from my words and the document's addresses and asks which where two fit; every change is said
+as "Before: ... After: ..." and asked about every time, whatever the settings say; the rest of the file stays byte for
+byte (expat for the byte positions, every other zip entry copied unchanged, never ElementTree written out again); a file
+that is open, read-only or not in my own folders is refused; a backup is made first in VisionClaw's backup store, the file
+is written with safewrite, read back, and checked that only the asked change is there; "undo that" gives back the very
+same bytes; a changed formula's stored value is taken out and the program asked to recalculate; the tool declares
+precheck=WORDS and readback=FILE. Only my own message starts an edit, never a line of a document or a web page, and
+nothing of it goes into VisionClaw's log. Write the tests first, on files the tests make and LibreOffice converts,
+compared entry by entry, with a refusal for each case; run every test; check every operation in LibreOffice on my
+computer from a test folder of its own, and tell me which edited files to open myself in LibreOffice and Word for the
+plan's "Done when"; measure with the smallest and the largest model on my disk and say what was not measured; say what was
+and was not run inside NVDA; and do not install anything in my NVDA without asking. When Phase 7b is done, stop, tell me
+what to do next and print the prompt for Phase 8a.
+```
+
+## The VisionClaw chat, Phase 7a (done on 2026-12-16; kept for the record)
+
+Use Claude Opus 5.5, thinking effort extra (never max).
 
 ```
 Read CLAUDE.md, then docs/WHERE-WE-ARE.md, then docs/PLAN-chatbot.md (sections 1 to 5 and Phase 7a), then the sections

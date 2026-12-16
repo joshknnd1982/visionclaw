@@ -3092,7 +3092,7 @@ def build(plugin):
 		if str(change["setting"]).startswith("file:"):
 			# What VisionClaw did to a file of the user's: turned round by the tool that did it.
 			try:
-				return computertools.undoFile(plugin, change, confirm)
+				return computertools.undoFile(plugin, change, confirm, mustAgree)
 			except OSError as e:
 				raise ToolError(f"It could not be put back. {e}")
 		kind = changes.kindOf(change)

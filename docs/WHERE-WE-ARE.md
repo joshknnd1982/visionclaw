@@ -31,7 +31,30 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Newest: Phase 6 of the VisionClaw chat is built: doing things from the chat (2026-12-16)
+## Newest: Phase 7a of the VisionClaw chat is built: making new files (2026-12-16)
+
+The session "VisionClaw chat, Phase 7a" (Claude Opus 5.5 at extra effort) built Phase 7a of `docs/PLAN-chatbot.md` and
+nothing past it: the chat's last answer is saved as a new file where the user's own message asks for it ("save that as a
+Word document in Documents", "save the table as an Excel workbook", "make that into a PowerPoint presentation"); plain
+code reads the kind, the name and the folder (`claw/chatsave.py`), asks with `confirm`, writes only in the user's own
+folders, never over a file that is there (a number is added), reads the file back with the Phase 2a reader before it is
+said to be saved, and offers "open it"; "undo that" moves it to the Recycle Bin after a question, only while it is as
+saved. Ten kinds, `.txt .md .csv .html .docx .odt .xlsx .ods .pptx .odp`, made with Python's own modules by
+`claw/documents/write.py`, with real headings, lists and table header rows (Excel's header row named for NVDA as its
+`ColumnTitle_` names). No model is asked for a save, and nothing of it reaches VisionClaw's log. Tested with plain Python
+(tests written first), stand-in own folders, LibreOffice 26.8.3 on the owner's computer (every kind opened, written out in
+its partner format and as PDF, and read back the same, 10 of 10), two held-out sets of wordings by plain code (the first
+spent), and the real Qwen4 35B A3B outside NVDA: eleven of its answers saved as asked and read back the same, each also in
+all ten kinds (110 of 110 the same), no model asked for any save, nothing of the chat in the log. The real model's run found three faults, each corrected with a
+test that failed first: a CSV cell with a semicolon read back as two cells, a table named by a heading under it, and names
+beginning "Give me". **Nothing of it ran inside NVDA**, no Word, Excel or PowerPoint is on the owner's computer, no new
+version (still 1.26.0, not released), no test build, nothing installed in the owner's NVDA. The owner's part of the plan's
+"Done when": open the ten files in `C:\Users\joshk\VisionMate\tryout\phase7a` with LibreOffice (and Word, Excel and
+PowerPoint where he has them) and say whether NVDA reads the headings, lists and tables as the answer had them. Committed
+and pushed. The next phase is 7b (editing existing documents), which asks the owner O4 first; its prompt is the first one
+in `next_prompt.md`.
+
+## Older: Phase 6 of the VisionClaw chat is built: doing things from the chat (2026-12-16)
 
 The session "VisionClaw chat, Phase 6" (Claude Opus 5.5 at extra effort) built Phase 6 of `docs/PLAN-chatbot.md` and
 nothing past it: plain code decides which way a message goes (`claw/chatdo.py`: a table or a sum, a picture, the
