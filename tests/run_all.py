@@ -65,6 +65,10 @@ TESTS = ("test_speaker.py", "test_busy.py", "test_core.py", "test_one_model.py",
 	# Spreadsheets and calculations in the chat (Phase 4): the safe evaluator, the table model, what a message is taken for,
 	# the model's small forms with the column names as its choices, every number worked out by Python; with a scripted model.
 	"test_chatdata.py",
+	# Searching the internet from the chat (Phase 5): when it searches, the words sent and what never goes out, the result
+	# links, a check for robots left to the user, whole turns that say "From the web" and name each site; with a stand-in
+	# browser and a scripted model.
+	"test_websearch.py",
 	"test_tries.py",
 	# One general way of doing things (docs/PLAN-universal.md, U1): the loop that looks, takes one small step, checks and
 	# looks again, on made-up programs; and whole requests where a part no job fits is worked out or planned ahead.

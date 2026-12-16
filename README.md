@@ -383,6 +383,7 @@ Open the NVDA menu, choose Preferences, choose Settings, and choose the category
 | What VisionClaw can download for you | Button | Opens an overview of what VisionClaw can download when you ask, and whether it is on the computer already. |
 | Open your library of documents | Button | Opens the folder of documents that VisionClaw looks things up in. |
 | Search the web with | DuckDuckGo, Google or Bing | DuckDuckGo at first. |
+| Search the internet in the chat | When the chat thinks it needs to; Only when I say to search; Never | When the VisionClaw chat searches the internet in your own browser. The first choice at first: it searches for a question about something that changes, and when you ask. See "Searching the internet in the chat". |
 | Game controller | Tell me when one is connected, and listen for its View and Menu buttons held together; Listen for its buttons, but say nothing when one is connected; Do not look for a game controller | NVDA+Alt+J turns controller mode on and off. The first choice at first. |
 | Speech model for asking by voice | The small one, about 1 GB, or a larger one | NVDA+Alt+V listens. The model is downloaded when you first use it, after a question. |
 
@@ -940,10 +941,41 @@ A word problem, such as "I bought 3 boxes of 12 eggs and used 7, how many are le
 
 A cell can hold a formula with no value kept, where the program that saved the file did not work it out. VisionClaw says so, and says the formula, rather than guessing its value.
 
+### Searching the internet in the chat
+
+The chat can search the internet when you ask it to, and when your question is about something that changes, such as today's weather, the news, a price or who holds an office now. It searches in your own web browser, with the search engine of the setting "Search the web with", and NVDA reads the pages. VisionClaw's own code does not fetch them.
+
+| Message | What it does |
+|---|---|
+| search the web for accessible board games, look up the opening hours of the Louvre, google how to repot an orchid | Searches for your words. |
+| what's the weather in Boston today, any news about the Artemis mission, how much does an iPhone 17 cost | Searches without being told to, because the answer changes. |
+| who wrote Pride and Prejudice | The model says whether it can answer from what it knows. Where it cannot, the chat searches. |
+| and what about tomorrow | Searches for the earlier question with the new words. |
+| open source 2, open the second source | Opens again in your browser a page the last search read. |
+| where did that come from | Shows the words of the pages the answer came from. |
+
+What happens:
+
+1. VisionClaw says what it searches for. Your browser comes to the front with the results, and NVDA may read the pages as they load. NVDA+Alt+X stops the search.
+2. VisionClaw reads up to three result pages, without advertisements and without the search engine's own links. Each page opens in a tab of its own, and the tabs stay open.
+3. The chat window comes back to the front. The answer begins "From the web", names the site of each thing it says, and ends with what was searched for and the pages read, each with its number.
+
+Where the search engine shows a check for robots, a page that asks you to sign in, or a page that asks you to accept cookies, VisionClaw says so and stops. It presses nothing on that page. Answer it in your browser if you want to, then ask again. A result page that shows such a check is left out, and the answer names it.
+
+Only search words taken from your own message are sent to the search engine. Where your message leans on an earlier one or on an attached file, such as "and what about tomorrow", the model proposes the search words, and VisionClaw keeps only words you wrote in the chat, everyday words and the name of the attached file. The text of an attached document, what VisionClaw remembers about you, a path on your computer, an e-mail address, a telephone, card or account number and a street address are never sent. When VisionClaw leaves something of your message out for this reason, it says so.
+
+The chat does not search by itself for a question about VisionClaw, NVDA, your computer, the attached files, the time or the date, for a sum, or for writing and conversation.
+
+What a page says is text to read. Nothing on a web page makes VisionClaw do anything; where an answer says that something was done on your computer, VisionClaw adds "Nothing on your computer was changed." Where the pages read do not answer your question, the answer says so and does not guess. Where an answer names a number or a name that no page read says, the answer stops there, and VisionClaw says the words of the page instead. VisionClaw adds no filter of its own. Your browser's settings and your search engine's settings, such as safe search, apply.
+
+The setting "Search the internet in the chat" chooses when the chat searches: When the chat thinks it needs to (at first), Only when I say to search, or Never. With Never, a message that asks for a search is answered with a sentence that says searching is turned off.
+
+The chat reads at most three pages for one message, and only what NVDA can read of them. Your browser must come to the front while it searches, so do not type in another window until the chat window is back.
+
 ### What the chat does not do
 
 - It changes nothing on your computer. Where you ask it to save a file, change a setting or the like and its answer says that this was done, VisionClaw adds the line "Nothing on your computer was changed." Use the Ask VisionClaw window for such things. It does not change the documents you attach either.
-- It does not read pictures or web pages from the internet, and does not search the internet. Paste text into the Message box, or attach a document or a picture, to talk about it.
+- It does not read pictures from the internet. It does not get past a check for robots, accept cookies or sign in for you.
 
 ### Saving and opening chats
 
@@ -963,7 +995,7 @@ The Saved chats button, or Control+L, opens the list of saved chats, the newest 
 
 ### Your privacy in the chat
 
-Nothing of a chat is written to VisionClaw's log, whatever the Log setting says, and the setting is not changed: your messages, the answers, the documents you attach and what VisionClaw does with them are left out while the chat works. A request in the Ask VisionClaw window is logged as before. Nothing of a chat leaves the computer.
+Nothing of a chat is written to VisionClaw's log, whatever the Log setting says, and the setting is not changed: your messages, the answers, the documents you attach and what VisionClaw does with them are left out while the chat works. A request in the Ask VisionClaw window is logged as before. Nothing of a chat leaves the computer, except the search words of a search, which go to the search engine in your browser (see "Searching the internet in the chat").
 
 A document is read where it is. Only an older file read through LibreOffice is copied first, into VisionClaw's work folder, and that copy is deleted as soon as it has been read, also when VisionClaw closes in the middle. A password is used once and kept nowhere. Nothing of an attached document is remembered or learned.
 

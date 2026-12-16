@@ -3,7 +3,7 @@ turn), claw/chat.py (what a message asks, how an answer is spoken, the check of 
 chats), claw/debuglog.py (quiet), and, for documents, claw/chatdocs.py and chatfiles.py (Phase 2b, the same day), and for
 pictures, scanned pages, charts and equations claw/chatpics.py, claw/documents/charts.py, mathml.py, media.py and render.py
 (Phase 3, the same day), and for spreadsheets and sums claw/chatdata.py, claw/arithmetic.py and claw/documents/data.py
-(Phase 4, the same day).
+(Phase 4, the same day), and for searching the internet claw/websearch.py and chatweb.py (Phase 5, the same day).
 When the code changes, read it again and bring these up to date; do not write them from memory. Each section is short on purpose: one section is one answer, and it is given to the user word for word by
 the smallest models. Nothing may stand between this comment and the first heading but the title, or it becomes a
 section. -->
@@ -36,6 +36,16 @@ opens the saved chat whose words fit.
 ## How is a table, code or an equation in a chat answer read
 You hear one sentence for it, such as: Here is a table of 4 rows. Control+B reads the answer as a page. Control+B
 shows the answer in browse mode, with its headings, lists, tables and code, and the equation as the model wrote it.
+
+## Can the VisionClaw chat search the internet
+Yes, in your own browser, with the engine of Search the web with. Say search the web for, or ask about something that
+changes, such as the weather today. The answer begins From the web and names each site; open source 2 opens a page
+again. The setting Search the internet in the chat turns it off, or makes it search only when you say to.
+
+## What does the VisionClaw chat send when it searches
+Only search words from your own message. Never the text of an attached document, what VisionClaw remembers, a path, an
+e-mail address, a telephone, card or account number, or a street address. A check for robots or a sign-in page is left
+to you; VisionClaw presses nothing on it.
 
 ## Can the chat change things on my computer
 No. The chat only talks. Where its answer says it did something on your computer, VisionClaw adds: Nothing on your

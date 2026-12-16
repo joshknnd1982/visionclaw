@@ -10,7 +10,9 @@
 # plan) with the Attach files button or Control+O, with Control+V of files copied in File Explorer, and by naming them in
 # a message ("attach my budget spreadsheet"); the list of attached files shows them, and Delete takes one away. Nothing
 # of a chat is written to VisionClaw's log: what the window does with the chat's words is done inside debuglog.quiet()
-# (the plan, 4.7). The turns themselves are chattools.py's.
+# (the plan, 4.7). The turns themselves are chattools.py's. The chat searches the internet in the user's own browser
+# (Phase 5, chatweb.py): the window gives the session the browser, which brings this window back to the front when a search
+# is done, and "open source 2" opens a page a search read again in the browser.
 
 import functools
 import os
@@ -19,9 +21,9 @@ import threading
 import addonHandler
 import wx
 
-from . import chattools, speedui
+from . import chattools, chatweb, speedui
 from .claw import chat as chatModule
-from .claw import chatdocs, debuglog, documents, mdpage, policy
+from .claw import chatdocs, debuglog, documents, mdpage, policy, websearch
 from .claw import speed as speedWords
 
 addonHandler.initTranslation()
@@ -52,6 +54,9 @@ def helpText():
 		"\"attach\" and a file's name. Then ask about them, or say \"read page 2\", \"list the headings\", \"where does "
 		"it mention\" and a word, or \"summarize it\". Every answer says where in the file it came from, and \"show me "
 		"where\" shows those words as a page. Delete in the list of attached files takes one away.\n"
+		"The internet: say \"search the web for\" and what to look for, or ask about something that changes, such as "
+		"today's weather or the news. The search runs in your own browser; the answer says \"From the web\" and names each "
+		"site, and \"open source 2\" opens a page again. VisionClaw's settings say whether the chat searches by itself.\n"
 		"Nothing of a chat is written to VisionClaw's log. When you close the window, you are asked whether to save the "
 		"chat.")
 
@@ -222,11 +227,13 @@ class ChatDialog(wx.Dialog):
 	The rest are stand-ins in the tests: message(text) says something, askSave(parent) gives "yes", "no" or "cancel",
 	openPage(html, title), copy(text), recycle(path), chooseFiles(parent) the paths chosen to attach, clipFiles() the
 	files copied, clipPicture() whether a picture is copied, findFiles(words, cancel) the documents named in words,
-	chooseOne(parent, question, labels) a choice among them, askPassword(parent, name), background(work, then)."""
+	chooseOne(parent, question, labels) a choice among them, askPassword(parent, name), background(work, then), browser the
+	user's browser as a search reads it (chatweb.NvdaBrowser), openAddress(url) a page opened again in it."""
 
 	def __init__(self, parent, session, voice=None, names=(), reasoning=policy.AUTO, onModel=None, onClosed=None,
 			message=None, askSave=None, openPage=None, copy=None, recycle=None, chooseFiles=None, clipFiles=None,
-			clipPicture=None, findFiles=None, chooseOne=None, askPassword=None, background=None):
+			clipPicture=None, findFiles=None, chooseOne=None, askPassword=None, background=None, browser=None,
+			openAddress=None):
 		# Translators: Title of the VisionClaw chat window.
 		super().__init__(parent, title=_("VisionClaw chat"), style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
 		self.session = session
@@ -247,6 +254,9 @@ class ChatDialog(wx.Dialog):
 		askPassword = askPassword or _askPassword
 		session.askPassword = lambda name: askPassword(self, name)
 		self._background = background or _inBackground
+		# Searching the internet (Phase 5): the user's own browser, read through NVDA, which brings this window back.
+		session.browser = browser or chatweb.NvdaBrowser(self)
+		self._openAddress = openAddress or chatweb.openAddress
 		self._at = None
 		self._closing = False
 		self._savedDialog = None
@@ -375,6 +385,11 @@ class ChatDialog(wx.Dialog):
 		if kind != chatModule.TALK:
 			self.message.Clear()
 			self._command(kind, detail)
+			return
+		number = websearch.openWish(text)
+		if number is not None:
+			self.message.Clear()
+			self.openSource(number)
 			return
 		found = chatdocs.wish(text, self.session.files, self.session._reading())
 		if found is not None and found.kind == chatdocs.ATTACH:
@@ -574,6 +589,18 @@ class ChatDialog(wx.Dialog):
 		if markdown:
 			# Translators: Title of the page that shows where in the attached files the last answer came from.
 			self._openPage(mdpage.page(markdown), _("VisionClaw chat: where the answer came from"))
+
+	@_quietly
+	def openSource(self, number):
+		"""A page the last search read, opened again in the user's browser ("open source 2"); said first."""
+		said, url = self.session.openSource(number)
+		self._say(said)
+		if url:
+			try:
+				self._openAddress(url)
+			except Exception:
+				# Translators: Said when a page a search of the VisionClaw chat read could not be opened again.
+				self._say(_("The page could not be opened."))
 
 	# --- Commands in words, and the buttons ---
 
@@ -808,6 +835,9 @@ class ChatDialog(wx.Dialog):
 		if not self._mayLeave():
 			return False
 		self._closing = True
+		if getattr(self.session.browser, "dialog", None) is self:
+			# A search after the window is gone has no chat to bring back: the session asks for a new window.
+			self.session.browser = None
 		self.speedBox.stop()
 		if self._voice is not None:
 			try:

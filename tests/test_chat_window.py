@@ -434,6 +434,24 @@ try:
 	window.message.SetValue("show me where")
 	window.send()
 	check("where page", pages and "where the answer came from" in pages[-1][1] and "Rain barrel" in pages[-1][0], pages[-1:])
+	# The internet (Phase 5): the window gives the session the user's own browser, which brings this window back to the
+	# front, and "open source 2" opens a page the last search read again in the browser; nothing else is opened.
+	from visionClaw import chatweb
+	from visionClaw.claw import websearch
+	check("browser given", isinstance(session.browser, chatweb.NvdaBrowser) and session.browser.dialog is window)
+	session.webFound = websearch.Found("rain")
+	session.webFound.pages = [websearch.Page(1, "https://a.example/rain", "a.example", "Rain", "Rain today."),
+		websearch.Page(2, "https://b.example/", "b.example", "B", "Sun.")]
+	opened = []
+	window._openAddress = opened.append
+	window.message.SetValue("open source 2")
+	window.send()
+	check("open source", opened == ["https://b.example/"] and said[-1] == "Opening source 2, b.example, in your browser.",
+		(opened, said[-1:]))
+	window.message.SetValue("open source 7")
+	window.send()
+	check("no source 7", len(opened) == 1 and "no source 7" in said[-1], said[-1:])
+	check("no turn for it", "open source" not in window.conversation.GetValue())
 	# A file named in words: one found is attached; of several, the one chosen.
 	locked = os.path.join(folder, "docs", "Locked report.pdf")
 	docbuild.lockedPdf(locked, user="secret")

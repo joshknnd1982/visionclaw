@@ -257,8 +257,16 @@ def keysNotFound(text, sources):
 # Words a model may write with a capital letter in the middle of a sentence without having them from anywhere.
 _ORDINARY_NAMES = KEY_NAMES | frozenset((
 	"i", "nvda", "visionclaw", "windows", "ok", "okay", "yes", "no", "page", "lock", "start", "internet", "web",
-	"keyboard", "braille", "sorry", "note", "please", "understood"))
-_SENTENCE_END = re.compile(r"(?<=[.!?:;])\s+|\n+")
+	"keyboard", "braille", "sorry", "note", "please", "understood",
+	# Little words of the language, which begin a clause after a colon or a list's mark and are never a name (found with
+	# Qwen4 35B A3B on 2026-12-16: "- **Current conditions:** It is 39 degrees" stopped an answer at "It").
+	"it", "its", "the", "this", "that", "these", "those", "there", "they", "their", "he", "his", "she", "her", "we", "our",
+	"you", "your", "a", "an", "and", "but", "or", "so", "if", "then", "here", "now", "also", "in", "on", "at", "for",
+	"with", "from", "by", "as", "of", "to", "not", "all", "some", "most", "one", "each", "both", "after", "before",
+	"when", "while", "today", "tonight", "tomorrow", "yesterday"))
+# The end of a sentence, a clause after a colon or a semicolon, or a line; marks of Markdown and closing quotes or
+# brackets may stand between the punctuation and the space ("conditions:** It").
+_SENTENCE_END = re.compile(r"(?<=[.!?:;])[*_)\]\"'\u201d\u2019]*\s+|\n+")
 # What an answer counts off by itself is no fact: "the 12th", "item 12", "step 10".
 _ORDINAL = re.compile(r"(?:st|nd|rd|th)\b", re.IGNORECASE)
 _COUNTED = re.compile(r"\b(?:item|step|number|line|point|part)\s+$", re.IGNORECASE)

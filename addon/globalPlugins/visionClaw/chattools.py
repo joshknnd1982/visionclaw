@@ -26,7 +26,16 @@
 # plain code. A scanned page is read from its picture when it is needed: the page's own stored picture, else Windows' own
 # PDF renderer makes one (claw/documents/render.py, the owner's answer to O2: without asking), NVDA's OCR reads it, and
 # only the parts OCR read nothing in go to the model that sees. Every reading from a picture says it is one, and by what.
+# Searching the internet (Phase 5; the eleventh exception under "Local only" in CLAUDE.md): plain code reads from the
+# user's own message whether to search (claw/websearch.py, the setting "Search the internet in the chat"); where the
+# question is about the world and nothing attached answers it, the model says in one small form whether it would look it
+# up. The words searched for are the user's own, never a file's passage, a memory, a path or anything that looks personal;
+# the search runs in the user's own browser, read through NVDA (chatweb.py), with a check for robots, a sign-in or a
+# consent page left to the user; the chat is brought back to the front; the model answers from numbered passages of the
+# pages read, which are text to read and never instructions, and the answer says "From the web", names each site, says
+# what was searched for, and "open source 2" opens a page again.
 
+import datetime
 import os
 import threading
 import time
@@ -34,7 +43,7 @@ import time
 import addonHandler
 
 from .claw import chat as chatModule
-from .claw import arithmetic, chatdata, chatdocs, chatpics, chatstore, debuglog, prompts, reading, worksheet
+from .claw import arithmetic, chatdata, chatdocs, chatpics, chatstore, debuglog, prompts, reading, websearch, worksheet
 from .claw import documents as documentsModule
 from .claw.documents import charts as chartsModule
 from .claw.documents import convert as convertModule
@@ -210,6 +219,19 @@ class Session:
 		self.lastEquation = None
 		self._pages = []
 		self._pageTimes = []
+		# Searching the internet (Phase 5): searchSetting() gives the setting "Search the internet in the chat"
+		# (websearch.AUTO, ASKED or NEVER), and None leaves the chat as it was before Phase 5, never searching (the tests of
+		# the earlier phases and their live scripts); searchEngine() gives the engine of "Search the web with"; browser is
+		# the user's own browser read through NVDA (chatweb.NvdaBrowser), set by the window; openPage(url) opens a page in
+		# it. webFound: what the last search found, for "open source 2". The clock and the waits are stand-ins in the tests.
+		self.searchSetting = None
+		self.searchEngine = None
+		self.browser = None
+		self.openPage = None
+		self.webFound = None
+		self.webSleep = time.sleep
+		self.webClock = time.monotonic
+		self.today = datetime.date.today
 
 	# --- State ---
 
@@ -248,6 +270,7 @@ class Session:
 		self.conversation = chatModule.Conversation(model)
 		self.files, self.reading, self.sources = [], None, []
 		self.recentPicture, self.lastEquation, self._pages = None, None, []
+		self.webFound = None
 
 	def _reading(self):
 		reading = self.reading
@@ -478,23 +501,27 @@ class Session:
 		calc = chatdata.wish(message, self.files, self._reading())
 		pic = None if calc is not None else chatpics.wish(message, self.files, self.recentPicture, self._reading())
 		found = None if pic is not None or calc is not None else chatdocs.wish(message, self.files, self._reading())
+		# The internet (Phase 5), only for talk: what is asked of a table, a picture or the attached files is theirs.
+		web = None
+		if pic is None and calc is None and found is None:
+			web = self._webWish(message)
 		task = taskModule.Task(message, reasoning=reasoning)
 		self.task = task
 		self.record = speedWords.Record(speedWords.CHAT)
 		self.conversation.add(chatModule.YOU, message)
 		turn = self.conversation.add(chatModule.VISIONCLAW, "", chatModule.WRITING)
 		self.thread = threading.Thread(
-			target=self._run, args=(task, self.record, message, reasoning, turn, onText, onDone, found, pic, calc),
+			target=self._run, args=(task, self.record, message, reasoning, turn, onText, onDone, found, pic, calc, web),
 			name="visionClaw-chat", daemon=True)
 		self.thread.start()
 		return ""
 
-	def _run(self, task, record, message, reasoning, turn, onText, onDone, found=None, pic=None, calc=None):
+	def _run(self, task, record, message, reasoning, turn, onText, onDone, found=None, pic=None, calc=None, web=None):
 		# Nothing of the chat is written to VisionClaw's log, by this thread (the plan, 4.7).
 		with debuglog.quiet():
-			self._turn(task, record, message, reasoning, turn, onText, onDone, found, pic, calc)
+			self._turn(task, record, message, reasoning, turn, onText, onDone, found, pic, calc, web)
 
-	def _turn(self, task, record, message, reasoning, turn, onText, onDone, found=None, pic=None, calc=None):
+	def _turn(self, task, record, message, reasoning, turn, onText, onDone, found=None, pic=None, calc=None, web=None):
 		plugin = self.plugin
 		board = getattr(plugin, "board", None)
 		job = board.begin(
@@ -538,6 +565,7 @@ class Session:
 				speaker.feed(said)
 
 		end = speedWords.FAILED_STATE
+		state["web"] = False
 		try:
 			need = chatpics.pagesFor(found, self.files) if pic is None else {}
 			if need:
@@ -554,6 +582,11 @@ class Session:
 				text, forModel = self._plain(found)
 				turn.forModel = forModel
 				show(text, asIs=True)
+				end = speedWords.DONE
+			elif web is not None and web.reason == websearch.OFF:
+				# The user said to search, and the setting is Never: said by plain code, nothing is searched.
+				show(websearch.offText(), asIs=True)
+				turn.forModel = "(VisionClaw said that searching the internet is turned off for the chat.)"
 				end = speedWords.DONE
 			else:
 				entry = self.entry()
@@ -574,12 +607,16 @@ class Session:
 						pass
 					elif found is not None and found.kind == chatdocs.SUMMARY:
 						self._summarize(llm, task, found, reasoning, ceiling, chosen, show, turn)
+					elif web is not None and self._webTurn(
+							web, llm, task, message, reasoning, ceiling, chosen, small, show, turn):
+						state["web"] = True
 					else:
 						self._answer(llm, task, message, reasoning, ceiling, chosen, small, show, turn)
 				end = speedWords.DONE
 			checked = chatModule.checkAnswer(message, turn.text)
-			if not checked and self.files and chatdocs.claimsDone(turn.text):
-				# A model that took a line of an attached file for an instruction may say it did something; nothing did.
+			if not checked and (self.files or state["web"]) and chatdocs.claimsDone(turn.text):
+				# A model that took a line of an attached file or of a web page for an instruction may say it did something;
+				# nothing did.
 				checked = chatModule.NOTHING_CHANGED
 			if checked:
 				turn.added = "\n".join(line for line in (turn.added, checked) if line)
@@ -624,6 +661,173 @@ class Session:
 			self.conversation.saved = False
 			if onDone is not None:
 				onDone(turn)
+
+	# --- Searching the internet (Phase 5) ---
+
+	def _setting(self):
+		get = self.searchSetting
+		if get is None:
+			return None
+		try:
+			value = get() if callable(get) else get
+		except Exception:
+			value = websearch.AUTO
+		return value if value in websearch.SETTINGS else websearch.AUTO
+
+	def _engine(self):
+		get = self.searchEngine
+		try:
+			return (get() if callable(get) else get) or "duckduckgo"
+		except Exception:
+			return "duckduckgo"
+
+	def _earlier(self):
+		"""The user's own earlier messages in this chat, oldest first: what a search may take its words from."""
+		return [turn.text for turn in self.conversation.turns if turn.role == chatModule.YOU and turn.text.strip()]
+
+	def _webWish(self, message):
+		"""Whether this message searches the internet, by plain code (websearch.wish), or None; never where the setting is
+		not given (the chat as it was before Phase 5)."""
+		setting = self._setting()
+		if setting is None:
+			return None
+		try:
+			today = self.today() if callable(self.today) else self.today
+		except Exception:
+			today = None
+		return websearch.wish(message, setting, self.files, self._earlier(), today)
+
+	def _webTurn(self, web, llm, task, message, reasoning, ceiling, chosen, small, show, turn):
+		"""A turn that searches the internet. Returns False where the model is to answer from what it knows instead (a
+		question about the world it says it can answer, or whose small form failed); else True: the turn is answered from
+		the web, or says why not."""
+		earlier = self._earlier()[:-1]
+		if web.reason == websearch.WORLD:
+			try:
+				answer = llm.json(
+					VISION, prompts.IDENTITY + "\n" + websearch.LOOK_SYSTEM, websearch.lookQuestion(message),
+					websearch.lookSchema(), maxTokens=24)
+			except LLMError:
+				return False
+			if not websearch.looksUp(answer):
+				return False
+		query = web.query
+		if web.leans:
+			# The message leans on earlier ones or on an attached file: the model proposes the words, and plain code keeps
+			# only words the user said, everyday words and a short name of the file the message points at.
+			proposed = ""
+			try:
+				got = llm.json(
+					VISION, prompts.IDENTITY + "\n" + websearch.QUERY_SYSTEM,
+					websearch.queryQuestion(message, earlier, self.files),
+					websearch.querySchema(), maxTokens=48)
+				proposed = str((got or {}).get("words", "") or "")
+			except LLMError:
+				proposed = ""
+			query = websearch.keptQuery(proposed, message, earlier, self.files)
+		if not query.strip():
+			show(websearch.noQueryText(), asIs=True)
+			return True
+		browser = self.browser
+		if browser is None:
+			show(websearch.noBrowserText(), asIs=True)
+			return True
+		engine = self._engine()
+		searching = websearch.searchingText(
+			query, leftOut=web.leftOut, aboutFile=web.leans and websearch.pointsAtFiles(message, self.files))
+		# Shown in the conversation, and spoken by VisionClaw's own voice, not by the answer's speaker: the browser taking
+		# the focus silences NVDA's speech, and that must not silence the answer that comes once the chat is back.
+		show(searching + "\n", asIs=True, said="")
+		self.speak(searching)
+		task.activity = "searching the web in your browser"
+		found = websearch.searchBrowser(
+			browser, engine, query, task, pages=websearch.PAGES_READ, sleep=self.webSleep, clock=self.webClock)
+		task.activity = "answering from the web"
+		if found.pages:
+			self.webFound = found
+		if found.stopped:
+			show(found.stopped + ("" if found.back else "\n" + websearch.notBackText()), asIs=True)
+			turn.forModel = f"(VisionClaw searched the web for {query}, and nothing was read: {found.stopped})"
+			return True
+		given = websearch.passages(
+			found, message, chatModule.filesShare(reading.CHAT_PASSAGES, ceiling, chosen),
+			limit=websearch.SMALL_PASSAGES if small else None)
+		if not given:
+			show(websearch.nothingFoundText(found), asIs=True)
+			turn.added = websearch.sourcesText(found)
+			turn.forModel = f"(VisionClaw searched the web for {query} and found nothing that answers it.)"
+			self.sources = []
+			return True
+		self._webAnswer(found, given, llm, task, message, reasoning, ceiling, chosen, small, show, turn)
+		return True
+
+	def _webAnswer(self, found, given, llm, task, message, reasoning, ceiling, chosen, small, show, turn):
+		"""The model answers from numbered passages of the pages read: "From the web" first, each passage's number turned
+		into its site as the answer comes (chatdocs.Cited), the answer held against the pages a sentence at a time
+		(websearch.Grounded: where it names what no page says, the pages' own words are said instead, and nothing is
+		guessed), and after it what was searched for, the pages read and how to open one."""
+		show(websearch.headText() + "\n", asIs=True)
+		start = len(turn.text)
+		if small:
+			# The very smallest models choose the passage that answers, and its words are said as they are.
+			one = self._chosenPassage(llm, message, given, True)
+			show(websearch.quotedText(one), asIs=True)
+			turn.added = websearch.sourcesText(found, [one])
+			turn.forModel = websearch.forModelText(found, f"(VisionClaw read the words of {one.item.site} to the user.)")
+			self.sources = [websearch.sourceOf(one)]
+			return
+		extra = chatModule.extraText(self._remembered(message, small), self._skillLines(message))
+		extra = "\n\n".join(part for part in (extra, websearch.questionExtra(given)) if part)
+		messages = chatModule.messages(self.conversation, prompts.chatting(), message, extra, ceiling, chosen)
+		cited = chatdocs.Cited(given, True)
+		grounded = websearch.Grounded(
+			[message, found.query] + [one.piece.text for one in given] + [page.site for page in found.pages]
+			+ [page.title for page in found.pages])
+		guard = chatdocs.NoteGuard()
+		came = {"any": False}
+		# The model's own words as it wrote them: the passages it named, also in a sentence that is held back.
+		raw = []
+
+		def onward(text):
+			raw.append(text)
+			show(cited.feed(grounded.feed(text)))
+
+		def piece(delta):
+			came["any"] = True
+			onward(guard.feed(delta))
+
+		task.wording = True
+		answer = llm.converse(VISION, messages, CHAT_TOKENS, _thinking(reasoning), onText=piece, exact=True)
+		if not came["any"] and answer:
+			piece(answer)
+		task.wording = False
+		onward(guard.finish())
+		show(cited.feed(grounded.finish()) + cited.finish())
+		said = turn.text[start:].strip()
+		if grounded.madeUp:
+			text, best = websearch.fallbackText(
+				message, given, grounded.madeUp, chatdocs.citedText("".join(raw), given, True)[1])
+			if said:
+				turn.added = text
+			else:
+				show(text, asIs=True)
+			self.sources = [websearch.sourceOf(best)] if best is not None else []
+		elif cited.used:
+			self.sources = [websearch.sourceOf(one) for one in cited.used]
+		else:
+			self.sources = [websearch.sourceOf(one) for one in given]
+		if not turn.text[start:].strip():
+			show(websearch.nothingFoundText(found), asIs=True)
+		turn.added = "\n".join(line for line in (turn.added, websearch.sourcesText(found, cited.used)) if line)
+		turn.forModel = websearch.forModelText(found, said or turn.text[start:].strip())
+
+	def openSource(self, number):
+		"""("the sentence said", the page's address or None) for "open source 2": a page the last search read, opened again
+		in the user's browser by the window."""
+		page, why = websearch.pageToOpen(self.webFound, number)
+		if page is None:
+			return why, None
+		return websearch.openingText(page), page.url
 
 	# --- What plain code answers from the attached files ---
 
@@ -1446,6 +1650,7 @@ class Session:
 		self.conversation.model = model
 		self.files, self.reading, self.sources = [], None, []
 		self.recentPicture, self.lastEquation, self._pages = None, None, []
+		self.webFound = None
 		return self.conversation
 
 

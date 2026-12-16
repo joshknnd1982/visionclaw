@@ -209,8 +209,14 @@ for fine in (
 		"Press Enter, then Tab, and then Escape.", "I could not find that. NVDA has no such key, and VisionClaw found none.",
 		"The capital of France is not in what was looked up.", "Use the Windows key. OneCore is installed.", "",
 		# What an answer counts off by itself: an ordinal, an item of its own list, the number of a list's line.
-		"Item 12 of the list: press NVDA+f12 for the 12th thing.", "Do step 10 next. 11. Press Alt+N. 12. Press Enter."):
+		"Item 12 of the list: press NVDA+f12 for the 12th thing.", "Do step 10 next. 11. Press Alt+N. 12. Press Enter.",
+		# A clause after a colon and Markdown's marks begins with a capital; a little word is never a name (found with
+		# Qwen4 35B A3B on 2026-12-16, where "It" stopped an answer from the web).
+		"- **Build:** It is 26100.", "Your synthesizers: They are eSpeak NG and OneCore.", "Note (Alt+N): Then press Enter."):
 	assert llm.factsNotFound(fine, known) == [], (fine, llm.factsNotFound(fine, known))
+# A name in the middle of a clause is still held against what was looked up, also after a list's mark.
+assert llm.factsNotFound("- **Capital:** the city of Paris.", known) == ["Paris"], llm.factsNotFound(
+	"- **Capital:** the city of Paris.", known)
 
 
 class MakesUpAKey(Scripted):

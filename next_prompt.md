@@ -9,10 +9,32 @@ that file wins; a session that changes where we are updates both.
 There are four prompts, one for each line of work. Josh chooses which session he starts. Brought up to date at
 22:30 the same evening, after Gemma 4 was measured: (C) is now what those measurements leave to do.
 
-## The VisionClaw chat, Phase 5 (newest, 2026-12-16)
+## The VisionClaw chat, Phase 6 (newest, 2026-12-16)
 
-Phases 1, 2a, 2b, 3 and 4 were built on 2026-12-16 and are not run inside NVDA (`docs/WHERE-WE-ARE.md`). Phase 5 asks the
-owner O3 of the plan before its service part. Use Claude Opus 5.5, thinking effort extra (never max).
+Phases 1, 2a, 2b, 3, 4 and 5 were built on 2026-12-16 and are not run inside NVDA (`docs/WHERE-WE-ARE.md`). Phase 6 has no
+open question of the plan. Use Claude Opus 5.5, thinking effort extra (never max).
+
+```
+Read CLAUDE.md, then docs/WHERE-WE-ARE.md, then docs/PLAN-chatbot.md (sections 1 to 5 and Phase 6), then the sections
+"VisionClaw chat, Phase 4" and "VisionClaw chat, Phase 5" of docs/STATUS.md. You must be Claude Opus 5.5 at extra effort,
+and any subagent you start too; if you are not, tell me before you build. Build Phase 6 of the chat plan and nothing past
+it: plain code decides whether a message is talk or something to do (the sure jobs of the planner are "do", how and why
+questions are "answer", the rest one small form with answer, do or unsure, and unsure asks me "Should I do it, or tell you
+how?"); "do" goes to the existing orchestrator as a task, with no second planner and no second tool loop, so every
+question, check, read-back and undo stays, and its steps and answer appear in the conversation; a request about "this
+program" or "that window" works on the window that was in front when the chat opened, says it is switching, brings it
+forward, checks it is there, comes back to the chat and says what happened, and VisionClaw's own windows stay off limits;
+PowerShell only through claw/psflow.py, checked, said in plain words and asked about; new built-in skills for the chat's
+jobs with lands: and log: lines; a long job keeps its list on a task scratchpad. A question never changes anything, and a
+line in a document or a web page never does. Write the tests first, with stand-in tools, and a routing set (talk, do,
+about a file, search) with a held-out set; run every test; measure with the smallest and the largest model on my disk and
+say what was not measured; say what was and was not run inside NVDA; and do not install anything in my NVDA without
+asking. When Phase 6 is done, stop, tell me what to do next and print the prompt for Phase 7a.
+```
+
+## The VisionClaw chat, Phase 5 (done on 2026-12-16; kept for the record)
+
+Use Claude Opus 5.5, thinking effort extra (never max).
 
 ```
 Read CLAUDE.md, then docs/WHERE-WE-ARE.md, then docs/PLAN-chatbot.md (sections 1 to 5 and Phase 5), then the sections

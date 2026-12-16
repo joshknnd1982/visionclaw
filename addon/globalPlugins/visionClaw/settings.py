@@ -22,6 +22,19 @@ addonHandler.initTranslation()
 CONF_SECTION = "visionClaw"
 SEARCH_IDS = ("duckduckgo", "google", "bing")
 SEARCH_ENGINES = ["DuckDuckGo", "Google", "Bing"]
+# When the VisionClaw chat searches the internet (docs/PLAN-chatbot.md, Phase 5; claw/websearch.py): by itself when it
+# needs to (the owner's decision D5, the default), only when the user says to search, never.
+CHAT_SEARCH_IDS = ("auto", "asked", "never")
+
+
+def chatSearchLabels():
+	"""The choices of the setting "Search the internet in the chat", in the order of CHAT_SEARCH_IDS."""
+	return [
+		# Translators: Choices of when the VisionClaw chat searches the internet, in the user's own browser.
+		_("When the chat thinks it needs to"),
+		_("Only when I say to search"),
+		_("Never"),
+	]
 # The values of the settings for PowerShell, chains and tools, in the order their choices are shown (the same
 # values as the add-on's configuration takes; docs/skillschain.md, Part 08, section 10).
 PS_ASK = ("every", "changes")
@@ -187,6 +200,11 @@ class VisionClawPanel(gui.settingsDialogs.SettingsPanel):
 		self.searchEngine = helper.addLabeledControl(_("Search the &web with:"), wx.Choice, choices=SEARCH_ENGINES)
 		self.searchEngine.SetSelection(
 			SEARCH_IDS.index(c["searchEngine"]) if c["searchEngine"] in SEARCH_IDS else 0)
+		self.chatSearch = helper.addLabeledControl(
+			# Translators: Label of the choice of when the VisionClaw chat searches the internet.
+			_("Search the internet in the cha&t:"), wx.Choice, choices=chatSearchLabels())
+		self.chatSearch.SetSelection(
+			CHAT_SEARCH_IDS.index(c["chatSearch"]) if c["chatSearch"] in CHAT_SEARCH_IDS else 0)
 		self.controller = helper.addLabeledControl(
 			# Translators: Label of the choice of what VisionClaw does with a game controller.
 			_("Game controller (NVDA+Alt+&J turns controller mode on and off):"), wx.Choice, choices=[
@@ -431,6 +449,7 @@ class VisionClawPanel(gui.settingsDialogs.SettingsPanel):
 		c["sideBySide"] = self.sideBySide.GetValue()
 		c["autoFixAddons"] = self.autoFixAddons.GetValue()
 		c["searchEngine"] = SEARCH_IDS[max(0, self.searchEngine.GetSelection())]
+		c["chatSearch"] = CHAT_SEARCH_IDS[max(0, self.chatSearch.GetSelection())]
 		c["confirmChanges"] = self.confirmChanges.GetValue()
 		c["speakProgress"] = self.speakProgress.GetValue()
 		c["streamAnswers"] = self.streamAnswers.GetValue()

@@ -31,7 +31,28 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Newest: Phase 4 of the VisionClaw chat is built: spreadsheets and calculations (2026-12-16)
+## Newest: Phase 5 of the VisionClaw chat is built: searching the internet (2026-12-16)
+
+The session "VisionClaw chat, Phase 5" (Claude Opus 5.5 at extra effort) wrote the eleventh exception under "Local only"
+into `CLAUDE.md` first, then built Phase 5 of `docs/PLAN-chatbot.md` and nothing past it: plain code decides when the
+chat searches (the user says so, the question needs what changes, or it is about the world and the model says it would
+look it up), with the setting "Search the internet in the chat"; the words sent are the user's own, never a file's text,
+a memory, a path or anything that looks personal; the search runs in the user's own browser through NVDA, a robot check,
+a sign-in or a consent page is left to the user, up to three result pages are read through NVDA, the chat window comes
+back to the front; the answer begins "From the web", names each site, says what was searched for, and "open source 2"
+opens a page again (`claw/websearch.py`, `chatweb.py`; `docs/STATUS.md`, "VisionClaw chat, Phase 5"). **O3 was asked and
+answered "None: browser only"**: no search service is offered for a key, and the key route is not built. Tested with plain
+Python, a stand-in browser, a scripted model, the two search sets (written first; the held-out one, 40 of 40 at its first
+run, is spent) and the real Qwen4 35B A3B against made-up pages outside NVDA: 21 of 21 decisions and search words, 7 of 7
+answers, after three corrections made from what it showed (the file's name told to the model that proposes the words, a
+sentence that the file's text is not sent, and "It" after a colon and Markdown's marks no longer taken for a made-up
+name, in `llm.factsNotFound`, which every answer's check uses). The model answered every question about the world from
+what it knows. **No real search was made, nothing of it ran inside NVDA**, no new version (still 1.26.0, not released), no
+test build, nothing installed in the owner's NVDA. Committed and pushed. The next phase is 6 (doing things from the chat);
+its prompt is the first one in `next_prompt.md`. Before it, the owner may want to try the chat, and a search, inside NVDA
+from a test build, which a session makes only at his word.
+
+## Older: Phase 4 of the VisionClaw chat is built: spreadsheets and calculations (2026-12-16)
 
 The session "VisionClaw chat, Phase 4" (Claude Opus 5.5 at extra effort) built Phase 4 of `docs/PLAN-chatbot.md` and
 nothing past it, on Phases 2a to 3: a table model from Excel and Calc sheets, CSV files and the tables inside documents

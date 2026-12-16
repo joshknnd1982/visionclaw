@@ -197,6 +197,10 @@ confspec = {
 	"chatModel": 'string(default="")',
 	# Opening the VisionClaw chat while on a document in File Explorer or on the desktop attaches it (Phase 2b).
 	"chatAttachFocused": "boolean(default=True)",
+	# When the VisionClaw chat searches the internet (docs/PLAN-chatbot.md, Phase 5; the eleventh exception under "Local
+	# only" in CLAUDE.md): when it needs to (the owner's decision D5: no question before, and what was searched is said),
+	# only when the user says to search, never.
+	"chatSearch": 'option("auto", "asked", "never", default="auto")',
 	"oneAtATime": 'option("auto", "always", "never", default="auto")',
 	# The model for hard cases (claw/hardcase.py): "" any on the disk, "none" never, or a catalog id; and whether the user
 	# is asked before it is used. Both are chosen in the models window.
@@ -1913,6 +1917,9 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			self.chatSession = chattools.Session(
 				self, _speak, lambda cancel, onFirst: SentenceSpeaker(cancel, onFirst=onFirst, whole=_whole()), wx.CallAfter,
 				model=conf()["chatModel"])
+			# Searching the internet (Phase 5): the settings are read at every message, so a change takes effect at once.
+			self.chatSession.searchSetting = lambda: conf()["chatSearch"]
+			self.chatSession.searchEngine = lambda: conf()["searchEngine"]
 		return self.chatSession
 
 	def showChat(self, attach=None, quietSame=True):

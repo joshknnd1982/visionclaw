@@ -98,7 +98,7 @@ D2 is the one exception to "only Python's standard library". D4 and D5 are a new
 | # | Phase | Question | Recommendation |
 |---|---|---|---|
 | O2 | 3 | May VisionClaw's fixed reading program turn PDF pages into pictures without asking each time? | Yes: he attached the file, and the program only reads it. |
-| O3 | 5 | Which search service or services may be offered for a user's own key? Read their terms first. | Decide after reading. |
+| O3 | 5 | Which search service or services may be offered for a user's own key? Read their terms first. | **Answered 2026-12-16: "None: browser only".** Asked after the terms were read: Brave, Mojeek and Marginalia were recommended; Yep, Exa and You.com train on searches; Tavily, Perplexity, Kagi, SerpApi and Serper use or resell Google's results or keep what is searched; Google's and Bing's APIs are closed. No service is offered for a key, and the key route is not built; a service needs his yes later. |
 | O4 | 7b | How long are the backups of edited documents kept: 14 days and 200 MB like script backups, or until he deletes them? | 14 days, said in the answer. |
 | O5 | 8c | Chat projects (a new store) and a small embedding model (a new download). | Ask only when 8a and 8b are done. |
 
@@ -321,7 +321,11 @@ smallest and the largest model on the disk and say what was not measured. Help f
   `claw/documents/data.py`; tested with plain Python, a scripted model, both table sets by plain code (the held-out one 28
   of 38 at its first run, now spent) and the real Qwen4 35B A3B outside NVDA, the only model on the owner's computer
   (73 of 73 and 37 of 38); **not run inside NVDA**; `docs/STATUS.md`, "VisionClaw chat, Phase 4")
-- [ ] Phase 5: searching the internet
+- [x] Phase 5: searching the internet (2026-12-16; the browser route only, O3 answered "None: browser only";
+  `claw/websearch.py`, `chatweb.py`; tested with plain Python, a stand-in browser, a scripted model, both search sets by
+  plain code (the held-out one 40 of 40 at its first run, now spent) and the real Qwen4 35B A3B against made-up pages
+  outside NVDA, the only model on the owner's computer; **no real search, not run inside NVDA**; `docs/STATUS.md`,
+  "VisionClaw chat, Phase 5")
 - [ ] Phase 6: doing things from the chat
 - [ ] Phase 7a: making new files
 - [ ] Phase 7b: editing existing documents
@@ -511,7 +515,8 @@ At most 3 searches and 5 pages for one message.
 5. Open the best pages, read their text through NVDA, keep the passages about the question (`web.passages`).
 6. Bring the focus back to the chat (`focustools`), checked. Leave the tabs open and say so.
 
-**The key route** (optional): a setting for the service and a button to enter the key. The user types the key himself.
+**The key route** (optional; **not built**: O3 was answered "None: browser only" on 2026-12-16, so no service is
+offered for a key until the owner says yes to one): a setting for the service and a button to enter the key. The user types the key himself.
 Store it with Windows data protection (DPAPI), never in the log, a chat or plain text; say that a portable copy on
 another computer asks for it again. Requests go over https to the service's fixed host with the query and key only.
 Result pages: https only, never a private or local address, no cookies, limits on size and time, text, HTML or PDF only,
