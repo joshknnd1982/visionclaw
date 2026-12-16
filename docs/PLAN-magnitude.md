@@ -1,0 +1,223 @@
+# Plan: Magnitude as a second engine beside llama.cpp (2026-12-16)
+
+**Status: planned only.** Nothing is built, nothing was downloaded or run, and nothing of Magnitude is on the owner's
+computer. The rule on the engine says: "Never add it, or another engine, without the owner's yes." This plan is what the
+owner says yes or no to, phase by phase. Phase M0 needs his yes before anything is downloaded.
+
+## What was asked
+
+The owner, 2026-12-16: "audit this repo. https://github.com/magnitudedev/magnitude ... tell me if this AI inference
+engine would be a good fit for visionclaw alongside with llamacpp ... if this inference engine would be a good fit for
+visionclaw. make a markdown plan to implement it so we can implement at a later time."
+
+## What Magnitude is
+
+Read on 2026-12-16 on GitHub, through GitHub's API: the repository `magnitudedev/magnitude` at `main`, its documentation
+(`docs/`, `inference/docs/`), the source of its server (`inference/service/`, `inference/engine/serving/`,
+`inference/engine/chat/`, `inference/engine/families/`), and its newest release `@magnitudedev/cli@0.3.35` (published
+2026-12-16, source commit `8d91b1eb6fbf563e664e143a8bee4782c6f2ed47`). Nothing of it was run.
+
+| Fact | What was read | Where |
+|---|---|---|
+| A local inference engine written in Rust, with its own kernel language and compiler (Seismic) and kernels for Vulkan, CUDA, Metal and the processor | "the Rust engine, the Seismic kernel language and compiler, native kernels for Metal, CUDA, Vulkan and CPU" | `AGENTS.md`, `inference/README.md` |
+| Licence Apache 2.0, the same as the Qwen models | GitHub's licence field, `LICENSE` | repository |
+| Young and fast-moving: created 2026-06-12; a release almost every day (0.3.28 to 0.3.35 between 2026-12-11 and 2026-12-16) | GitHub's API | releases |
+| Windows x64 and ARM64: the processor (x86-64-v2 or newer), CUDA on NVIDIA cards of compute capability 8.0 (RTX 30) and newer, Vulkan 1.3 for the rest (AMD, Intel, older NVIDIA) | the table "Summary" and the Vulkan floor | `inference/docs/compatibility.md` |
+| **Its makers have no Windows computer to test on**: Windows is checked by cross-compiling only | "The rig has no Windows host, so code that calls the OS ... is checked for Windows by cross-compiling" | `inference/AGENTS.md` |
+| What it is for: a mixture-of-experts model larger than the graphics card, with the experts it uses most on the card, the next in memory, the rest read from the SSD and fetched ahead of time; kernels tuned on the user's own chip; speculative decoding with a small drafter model | README, FAQ | `README.md`, `docs/models.mdx`, `inference/docs/tuning.md` |
+| Model families it runs (GGUF architectures): `qwen35` and `qwen35moe` (Qwen3.5 0.8B to 9B, Qwen3.5 and Qwen3.6 35B A3B), `qwen4exp` (Qwen4 35B A3B), `gemma4`, `llama`, and others VisionClaw does not offer | `FAMILIES` and each family's `FAMILY_IDS` | `inference/engine/families/registry/src/lib.rs`, `families/qwen35/src/lib.rs`, `families/qwen4exp/src/lib.rs`, `families/gemma4/src/lib.rs` |
+| It does **not** run `qwen2` (Qwen2.5 Coder 0.5B, 1.5B, 7B), `qwen3` (Qwen3 14B, the model for hard cases), `qwen3moe` (Qwen3-Coder 30B A3B) or `qwen3vlmoe` (Qwen3-VL 30B A3B), nor the speech model Qwen3-ASR | no family claims these names | the same files |
+| Pictures: the projector files of Qwen3.5 (`qwen3vl_merger`) and Gemma 4 are read; a picture is sent as a base64 data address, never a web address, at most 8 MB | `IMAGE_PLACEHOLDER`, `media.rs` | `families/qwen35/src/family.rs`, `inference/engine/serving/src/media.rs` |
+| Sound and video are not taken in | no audio part in the request | `inference/engine/serving/src/chat.rs` |
+| It reads the quants VisionClaw downloads: its own test files hold the heads of Q4_K_M, Q6_K, UD-Q4_K_XL and UD-Q6_K_XL files of Qwen3.5 and Qwen3.6 | file names of the test headers | `inference/engine/fixtures/assessment/headers/` |
+| An OpenAI-compatible server: `POST /inference/v1/chat/completions`, `GET /health`, streaming as server-sent events | the API reference | `docs/api/endpoints.mdx` |
+| Forms are enforced: `response_format` with a JSON schema, by llguidance (`anyOf`, `oneOf`, `pattern` and the rest of JSON Schema admitted; a schema it cannot enforce is refused, not ignored) | "Token constraints use llguidance"; `schema.rs` | `inference/docs/engine/chat.md`, `inference/engine/chat/src/schema.rs` |
+| The request takes what VisionClaw sends today: `temperature` (0 to 2), `top_p`, `top_k`, `min_p`, `seed`, `max_tokens`, `enable_thinking`, `thinking_budget_tokens`, `chat_template_kwargs`, `cache_prompt`, `timings_per_token`, `logit_bias` (only -100); thoughts come back apart as `reasoning_content`; the engine's timings come back | `ChatCompletionRequest`, `sampling.rs` | `inference/engine/serving/src/chat.rs`, `sampling.rs` |
+| **No DRY setting against repeating.** A field it does not know (`dry_multiplier` and the others of `engine.ANTI_LOOP`) is not refused on the request; it is left unused, without a word | the request structure has no `deny_unknown_fields`; no `dry_` field | `chat.rs` |
+| The engine program is `magnitude-inference serve`, started with an address (`--bind`, default `127.0.0.1:8080`), `--exit-on-stdin-eof` (it ends when its parent closes its input), a private key (`MAGNITUDE_ICN_AUTH_TOKEN`), and folders of the caller's choosing (`--model-store`, `--cache-root`, `--local-models-config`, `--devices-config`, `--memory-limits-config`, `--installation`) | `Command::Serve` | `inference/service/server/src/main.rs`, `parent_control.rs` |
+| Published on GitHub with a SHA-256 for every file. The engine alone is `magnitude-icn-base-windows-x64-msvc.tar.gz` (178,695,656 bytes) and `...-windows-arm64-msvc.tar.gz` (157,612,507 bytes); `magnitude-release.json` names every file with its size and SHA-256 | the release's assets and their digests | release `@magnitudedev/cli@0.3.35` |
+| Its telemetry (OpenTelemetry) goes out only where an environment variable names a place (`MAGNITUDE_OTEL`, `MAGNITUDE_OTEL_ENDPOINT`, `OTEL_EXPORTER_OTLP_*`); `MAGNITUDE_OTEL=1` means a collector on this computer (`127.0.0.1:27686`) | `otlp_endpoints` | `inference/service/server/src/telemetry.rs` |
+| A model added from Hugging Face is checked for an update every 6 hours, in the background; a model in a local folder is not | `CHECK_INTERVAL` | `inference/service/models/src/upstream_updates.rs` |
+| The CLI and the desktop app update themselves ("updates itself while `magnitude serve` runs"; `autoDownloadUpdates`) | Windows install page, configuration file | `docs/installation/windows.mdx`, `docs/reference/configuration-file.mdx` |
+| The first load of a model tunes its kernels on this chip, for up to 60 seconds; the results are kept in its cache | "The serving allowance is 60 seconds for the load's tuning work" | `inference/docs/tuning.md` |
+| A model is served with at least 32K of context where its full context does not fit; a hidden option for evaluation sets another | `docs/hardware.mdx`; `--context-tokens` (hidden) | `main.rs` |
+| It makes its own plan of what goes on the card, in memory and on the SSD, and unloads a model after an hour without requests (`--model-idle-timeout-minutes`, `never` possible) | hardware page, `main.rs` | `docs/hardware.mdx` |
+
+## Verdict: a good fit as a second engine, for the models it runs; not a replacement
+
+**Why it fits.** It is local, Apache 2.0, a single program VisionClaw can start, watch and end as it starts
+`vcengine.exe`, on Windows with Vulkan, CUDA and the processor. Its server takes nearly the same request as llama.cpp's,
+forms included, and gives thoughts and timings back the same way. It runs the families VisionClaw uses most: Qwen3.5,
+Qwen3.6, Qwen4 and Gemma 4, with pictures. And what it is built for is VisionClaw's weakest case today: a mixture of
+experts larger than the card, such as Qwen4 35B A3B on the owner's 8 GB card, where llama.cpp writes about 21 pieces a
+second and reads a long request slowly (`docs/PLAN-qwen4.md`, `docs/STATUS.md`). It is unlike PolyStrata, which the owner
+left out on 2026-12-15: no Python server, no CUDA from pip, not NVIDIA and AMD only, and a grammar decoder of its own.
+
+**Why llama.cpp stays.** Magnitude runs neither Qwen2.5 Coder, nor Qwen3 14B, nor Qwen3-VL, nor Qwen3-Coder, nor the
+speech model; it has no DRY setting, which VisionClaw gives llama.cpp against a model stuck repeating (`engine.ANTI_LOOP`); its makers have not run it on Windows; and it
+is six months old and changes every day. So llama.cpp stays the engine of every model, and Magnitude is offered per model,
+as the user's choice, only for the families it runs, and suggested only where it was measured better here.
+
+**What is not known until it is measured on the owner's computer**: whether it starts there at all, whether it is faster
+than llama.cpp b13030 or b13344 on the same files, whether its forms give the same answers on VisionClaw's sets, how much
+memory and time its first load takes, and whether it stays off the internet with local models only. Phase M0 finds out,
+and the owner decides after it whether to go on.
+
+## Rules it must keep (the owner's rules in `CLAUDE.md`, applied to it)
+
+1. **User choice** (rule 5): llama.cpp stays the default for every model. "Engine for this model" is the user's, offered
+   for every model whose architecture Magnitude reads; never forced, never hidden, suggested only after measuring and the
+   owner's yes.
+2. **Local only**: a new exception under "Local only", which only the owner can give. Proposed wording: only when the user
+   asks, after a question that names the file, its size and where it is from; only GitHub's releases of
+   `magnitudedev/magnitude`; only the file `magnitude-icn-base-windows-<x64|arm64>-msvc.tar.gz` of one release, with the
+   size and SHA-256 GitHub gives (checked also against the release's `magnitude-release.json`); never the CLI, the desktop
+   app or `install.ps1`; never at start-up unless the user chose the daily look, as for llama.cpp.
+3. **Nothing goes online from the engine.** VisionClaw gives it only its own models folder as a local root, never a model
+   "added from Hugging Face", never a Hugging Face sign-in; it starts the engine with every `OTEL_*` and `MAGNITUDE_OTEL*`
+   variable taken out of the child's environment; it never starts the CLI, so nothing updates itself. Phase M0 checks with
+   the computer's own list of connections that nothing goes out; if anything does, the plan stops there.
+4. **Everything in the add-on's data folder** (the portable rule): the engine in `data/engine/magnitude/<version>`, its
+   kernel cache in `data/engine/magnitude/cache` (disposable, as its makers say), its configuration files written by
+   VisionClaw into `data/engine/magnitude/config`; never `%USERPROFILE%\.magnitude`, which belongs to a Magnitude the user
+   may have installed himself and is never touched.
+5. **Plain code decides, from facts read here** (rule 7): which engine may run a model is read from the engine's own report
+   of a model file (its inspection through its API, or `doctor`), never from a list written from memory; how long to wait
+   for a first load (the 60 seconds of tuning) comes from `claw/pace.py` and is said by `claw/busy.py`.
+6. **The engine never takes the machine**: below normal priority, as `vcengine.exe`; its threads and memory limits set by
+   VisionClaw (`--memory-limits-config`, the worker's `--threads`) from `claw/processor.py` and `claw/fitcheck.py`, so that
+   NVDA's speech and the other engine keep their room. Measured, not guessed.
+7. **Every request can be stopped**; a stop closes the stream, which ends the request in the engine (its disconnect
+   cancels generation, `chat.md`). Checked in M0.
+8. **Never cut off speech and braille, never break NVDA**: the engine is a child process outside NVDA, as llama.cpp is.
+9. **Tests never download or run it**: stand-ins for GitHub, the engine's program and its server, as
+   `tests/test_engine_update.py` does for llama.cpp.
+10. **One model is never called two**, and the user hears which engine runs a model only in plain words ("Magnitude",
+    "llama.cpp"), from plain code.
+
+## Questions for the owner before M0
+
+- **O1. May VisionClaw's developer session download Magnitude's engine once to this computer to measure it?** The file is
+  `magnitude-icn-base-windows-x64-msvc.tar.gz`, 178.7 MB, from GitHub's release of `magnitudedev/magnitude`, checked by its
+  SHA-256; unpacked into a scratch folder, run from a terminal outside NVDA, deleted after measuring unless he says keep it.
+- **O2. Which models to measure with**: the proposal is Qwen4 35B A3B UD-Q4_K_XL (the shared case), Qwen3.5 9B Q4_K_M
+  (whole on the card) and the smallest Qwen3.5 on the disk, all already on the computer, so nothing else is downloaded.
+- **O3. NVIDIA's NVRTC** comes inside the engine (to compile CUDA kernels on the user's computer) under NVIDIA's own
+  licence: read the licence files in the download in M0 and put them to the owner before anything is shipped.
+
+## Phases
+
+Each phase ends with its tests passing, `docs/STATUS.md` saying what was run and how, and the owner told what is next.
+
+### M0. Measure it on the owner's computer, from a terminal (needs O1 and O2)
+
+Nothing in VisionClaw changes in this phase; one live script `tests/live_magnitude.py` is written, which starts the engine
+from a scratch folder and talks to it.
+
+- Download the file once with the owner's yes, check its size and SHA-256, list what is in it, read every licence file.
+- `magnitude-inference version --json` and `doctor`: what it sees of the RTX 5060 Laptop (CUDA, `sm_120`), the AMD chip
+  (Vulkan) and the processor.
+- Start `serve` with `--exit-on-stdin-eof`, a private key, `--bind 127.0.0.1:<free port>`, the cache and model store in the
+  scratch folder, a local-models configuration that names only the folder of VisionClaw's models. Look at the computer's
+  connections (`Get-NetTCPConnection` for its process) the whole time: nothing may go out.
+- For each model of O2 against llama.cpp b13344 with VisionClaw's own options, one model on the card at a time (never while
+  another session measures on the card): the time to load, the first-load tuning time and the second load, words a second,
+  the wait for the first word of a long request (2,235 pieces, as in `docs/PLAN-qwen4.md`), memory and graphics memory.
+- VisionClaw's forms: every schema `claw/llm.py` and the tools send, through a stand-in of `engine.LLM` that talks to
+  Magnitude (a test-only switch, no change to the add-on): is each admitted, enforced, and answered. A Gemma 4 model's forms
+  with `thinking_budget_tokens: 0`, if a Gemma model is on the disk.
+- A picture described (`data:image/jpeg`), a stream stopped half way, thoughts in `reasoning_content`.
+- With the owner's yes for the time it takes: every routing and answer set (`tests/eval_all.py`) with Qwen4 35B A3B on
+  both engines, from a frozen copy, compared request by request; the loss of DRY shows here.
+- **Decision gate**: the numbers go to `docs/STATUS.md` ("Magnitude measured") and to the owner. He decides whether to go
+  on, and for which models. Where it is not faster, or not as right, or goes online, the plan ends here and says why.
+
+### M1. The engine as plain code (`claw/magnitude.py`), no NVDA imports
+
+- What may be downloaded: the release list read from GitHub's API like `engines.RELEASES_URL`; only the one file name;
+  size and SHA-256 from GitHub and from `magnitude-release.json`, both, or refused; fixed hosts (those of `engines.HOSTS`,
+  read again on the day for where GitHub redirects a release file), checked after a redirect as
+  `net.download(hosts=)` does.
+- What is kept of the archive (the program, its DLLs, NVRTC, its licences, `installation.json` or what `--installation`
+  needs, read in M0), and a refusal of an archive laid out otherwise.
+- How it is started (`engineArgs` for Magnitude), the environment it gets (without `OTEL_*`), the configuration files
+  VisionClaw writes (local models, devices, memory limits), and which engine is used for a model.
+- Every sentence the user hears about it, in both forms of `policy.roleName` where a role is named.
+- `tests/test_magnitude.py`: the release list, the files, the archive, the arguments, the environment, the sentences, with
+  stand-ins; a case that fails where the CLI, the desktop app or another repository would be downloaded.
+
+### M2. One way to talk to either engine (`engine.py`)
+
+- The process part of `engine.Engine` made to serve both kinds: start, `/health` (with the key), the chat address
+  (`/v1/chat/completions` for llama.cpp, `/inference/v1/chat/completions` for Magnitude), the key in the request's header,
+  stop and cancel. The engine stays in VisionClaw's job object, which ends it and the worker processes it starts
+  (`inference-worker`) when NVDA closes; its standard input is a pipe VisionClaw keeps open (`--exit-on-stdin-eof`), where
+  llama.cpp gets none.
+- What is sent: the same body, less what Magnitude does not take (`ANTI_LOOP`'s `dry_*`), plus nothing new. Where DRY is
+  missing, `engine.RepeatGuard` still leaves out sentences said twice; whether a repetition penalty in its place helps is
+  measured in M0, never assumed.
+- What comes back: `reasoning_content`, `timings` mapped to what `claw/speed.py` and `claw/pace.py` read.
+- Tested with a stand-in server that answers as Magnitude's code says it answers (`chat.rs`), stream and no stream.
+
+### M3. Which engine runs which model, the user's choice (`catalog.py`, `runtime.py`, `dialogs.py`, `settings.py`)
+
+- A model's facts gain "engines it can run on": llama.cpp for all; Magnitude only where the engine in use, asked about the
+  model's file, takes it (its inspection), kept beside the model like `knownArchitecture`, never from memory.
+- In the models window, a third list under a model's quant: "Engine: llama.cpp (Recommended)" or "Magnitude", only where
+  it can run; its label says what M0 measured here, or that it was not measured on this computer.
+- `runtime` starts the chosen engine for each job; two models on two engines side by side (`_placeBeside`) with Magnitude's
+  memory limits set so that both fit, as `fitcheck` counts them; one model for both jobs runs once, on one engine.
+- `fitcheck` says what Magnitude says of where the model would run (card, memory, SSD) as Magnitude's own estimate.
+- `modelpick` and `advice` never choose Magnitude until it was measured and the owner said yes, as for a mixture of experts.
+
+### M4. Getting it, updating it, removing it (`magnitudeupdate.py`, on NVDA's side)
+
+Built after `engineupdate.py`, the same rules: only when the user asks ("get the Magnitude engine", "update the Magnitude
+engine", "remove the Magnitude engine", a button in the models window), a question that names the file, its size, where it
+is from, its licence and that its makers have not tested it on Windows; the download as a job that can be stopped; tested
+with the user's own model before it is used (one small question in VisionClaw's form, and a picture for a model that sees);
+an older Magnitude deleted once the new one works; a build that fails not used and not offered again; "undo that" and
+"switch back" go to llama.cpp for that model. The daily look is the user's choice and off by default.
+
+### M5. First load and its tuning, said to the user
+
+- The first load of a model on Magnitude tunes for up to 60 seconds: `busy.py` says so at the first status update ("The
+  Magnitude engine is tuning itself to this computer for this model; this happens once"), from plain code.
+- `--model-idle-timeout-minutes never`: VisionClaw loads and unloads, as it does with llama.cpp.
+- The cache is swept only by VisionClaw's own folder rules; "remove the Magnitude engine" takes it with it.
+
+### M6. Measured on the sets (rule 7)
+
+The smallest and the largest model on the disk that Magnitude runs, on both engines, every routing and answer set, the
+live scripts that matter (`live_codeplan.py`, `live_universal.py`, `live_speed.py`), one frozen copy, compared request by
+request. What is suggested follows only what was measured, with the owner's yes. Rows in `advice.MEASURED` and
+`fitcheck.MEASURED` with the engine named.
+
+### M7. Help, notes, rule
+
+Both help files (`README.md`, then `python tools/write_help_html.py`): what the Magnitude engine is, how to get it, the
+setting, what it cannot run, how to remove it, that its makers have not tested it on Windows. `claw/knowledge` notes with a
+gate. The changelog's points with the words to say. The rule in `CLAUDE.md`, written only after the owner's yes, in his
+words.
+
+### M8. Inside NVDA with the owner
+
+Installed only with his yes; the walk-through of `docs/TESTPLAN.md` gets a section for the second engine.
+
+## What could stop it
+
+- It does not start on the owner's Windows, or not on his card (its makers have no Windows host).
+- It goes online with local models only (rule "Local only"); then it is not offered.
+- It is not faster than llama.cpp b13344 for Qwen4 35B A3B on an 8 GB card, which is the one reason to add it.
+- VisionClaw's forms or answers are worse on it (no DRY, another grammar decoder).
+- It changes too fast: a release almost every day; a pinned version and VisionClaw's own test before use are the answer,
+  and the owner may still decide the churn is not worth it.
+- NVRTC's licence does not allow passing it on inside VisionClaw's portable copy.
+
+## Not checked in this audit
+
+Nothing was downloaded, unpacked or run. Speeds are the makers' own claims, on Macs, an RTX 3090, an RTX 5090 and a DGX
+Spark. Whether the archive needs anything from `%USERPROFILE%\.magnitude` or the CLI to start was not read (the
+`--installation` file's form). The Responses and Anthropic routes were not read. The Gemma 4 thinking channel's handling
+was read only as far as `reasoning_content`. Whether `n` above 1, `logprobs` or the engine's own `/tokenize` exist did not
+matter here: VisionClaw does not use them for llama.cpp's server either.
