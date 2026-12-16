@@ -1,0 +1,52 @@
+{
+ "about": "Phase 6 of docs/PLAN-chatbot.md: a second held-out set of which way a message of the VisionClaw chat goes, written on 2026-12-16 after chat-do-held.json was run once (29 of 38) and before the corrections made from its misses, to measure them. The same fields as chat-do.json. A statement (neither a question nor an instruction) that plain code reads as a job goes to the small form where it names the computer, else it is talk; a world question under the setting auto is the internet's (Phase 5), so the talk items here that ask about the world say setting never.",
+ "files": {
+  "Minutes.txt": "Minutes of the tenants' meeting, March 3.\nPresent: Ana, Ben and Chloe.\nThe lift will be repaired on March 20.\nThe next meeting is on April 7 at 6 in the evening.",
+  "Shopping.csv": "Item,Price\nMilk,1.20\nBread,2.50\nCoffee,6.80\n"
+ },
+ "items": [
+  {"id": "k01", "message": "make the speech rate 70", "expect": "do", "window": false},
+  {"id": "k02", "message": "open file explorer", "expect": "do", "window": false},
+  {"id": "k03", "message": "please restart the computer", "expect": "do", "window": false},
+  {"id": "k04", "message": "minimize this window", "expect": "do", "window": true},
+  {"id": "k05", "message": "would you open the downloads folder?", "expect": "do", "window": false},
+  {"id": "k06", "message": "paste it here", "expect": "do", "window": true},
+  {"id": "k07", "message": "save this document", "expect": "do", "window": true},
+  {"id": "k08", "message": "turn off the screen curtain", "expect": "do", "window": false},
+  {"id": "k09", "message": "switch to notepad please", "expect": "do", "window": false},
+  {"id": "k10", "message": "with powershell, make a folder called Taxes in my documents", "expect": "do", "window": false},
+
+  {"id": "k20", "message": "what's in my downloads folder?", "expect": "look", "window": false},
+  {"id": "k21", "message": "how do I find the menu bar in this program?", "expect": "look", "window": true},
+  {"id": "k22", "message": "which window am I in?", "expect": "look", "window": true},
+  {"id": "k23", "message": "is the screen curtain on?", "expect": "look", "window": false},
+  {"id": "k24", "message": "how do I copy text with the keyboard?", "expect": "look", "window": false},
+  {"id": "k25", "message": "why won't NVDA read my emails?", "expect": "look", "window": false},
+  {"id": "k26", "message": "what's the shortcut for the NVDA settings?", "expect": "look", "window": false},
+
+  {"id": "k30", "message": "tell me something interesting about octopuses", "expect": "talk"},
+  {"id": "k31", "message": "write a limerick about a cat who loves keyboards", "expect": "talk"},
+  {"id": "k32", "message": "what's your favourite season?", "expect": "talk"},
+  {"id": "k33", "message": "I just got back from a lovely walk", "expect": "talk"},
+  {"id": "k34", "message": "can you suggest a menu for a dinner party?", "expect": "talk"},
+  {"id": "k35", "message": "explain photosynthesis simply", "expect": "talk"},
+  {"id": "k36", "message": "how do I knit a scarf?", "expect": "talk", "setting": "never"},
+  {"id": "k37", "message": "I watched a great film last night", "expect": "talk"},
+  {"id": "k38", "message": "what rhymes with window?", "expect": "talk", "setting": "never"},
+  {"id": "k39", "message": "my sister bought a new laptop", "expect": "form"},
+
+  {"id": "k40", "message": "the recycle bin is full", "expect": "form"},
+  {"id": "k41", "message": "NVDA is too quiet", "expect": "form"},
+  {"id": "k42", "message": "I'd like to hear my emails", "expect": "form"},
+
+  {"id": "k50", "message": "when is the next meeting?", "expect": "file", "attached": ["Minutes.txt"]},
+  {"id": "k51", "message": "who was present?", "expect": "file", "attached": ["Minutes.txt"]},
+  {"id": "k52", "message": "summarize the minutes", "expect": "file", "attached": ["Minutes.txt"]},
+
+  {"id": "k60", "message": "what's the most expensive item?", "expect": "calc", "attached": ["Shopping.csv"]},
+  {"id": "k61", "message": "what's 12 divided by 4?", "expect": "calc"},
+
+  {"id": "k70", "message": "search online for accessible board games", "expect": "search"},
+  {"id": "k71", "message": "what's the weather in Leeds today?", "expect": "search"}
+ ]
+}

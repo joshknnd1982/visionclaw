@@ -9,7 +9,8 @@
 #   name: Describe a photo
 #   description: what the skill is for, in one line
 #   when: photo, picture, selfie            the words that start it, separated by commas
-#   uses: describe                          the recipes it is for (planner.RECIPES), separated by commas
+#   uses: describe                          the recipes it is for (planner.RECIPES), separated by commas; chat (CHAT)
+#                                           for a skill of the VisionClaw chat's own, whose sentences only its model reads
 #   instead of: another-skill               optional: skills that are not used when this one is, by folder name
 #   log: errors, objects                    optional: what the skill wants from NVDA's own log (LOG_KINDS), given with
 #                                           its sentences where NVDA logged it in the last minutes (claw/skilllog.py)
@@ -164,6 +165,13 @@ LOG_KINDS = ("errors", "add-ons", "speech", "audio", "braille", "freezes", "sess
 # Where a skill's job leaves the user (lands: in SKILL.md), checked at the end of the request by plain code
 # (claw/landing.py). The owner said on 2026-11-19 that the user must never be "left in the middle of nowhere".
 LANDS = ("stay", "moved", "told")
+
+# The job of a skill of the VisionClaw chat's own (docs/PLAN-chatbot.md, Phase 6): its sentences are given only to the
+# model that answers in the chat (chattools._skillLines, choose(chat=True)), never to a request of the Ask window, a step,
+# a chain's link or the model that chooses a job. A skill that is for the chat and for recipes too is chosen for both.
+CHAT = "chat"
+# What the job is called where a skill is said in words or listed in the skills window.
+CHAT_LABEL = "answering in the VisionClaw chat"
 
 
 def logKinds(text):
@@ -417,7 +425,7 @@ def check(skill, recipes, looks=None):
 			problems.append(
 				f"The words \"{phrase}\" are too common to tell this skill apart. Give words that name what it is about.")
 	for name in skill.uses:
-		if name not in recipes:
+		if name not in recipes and name != CHAT:
 			problems.append(f"It is for \"{name}\", which is not something VisionClaw can do.")
 	for recipe, _words in skill.steps:
 		if recipe not in recipes:
@@ -847,8 +855,9 @@ class Skills:
 				found.append((skill, specific))
 		return found
 
-	def choose(self, request, limit=MAX_CHOSEN, where=None):
-		"""The skills that fit a request, best first, by their starting words. Plain code; no model.
+	def choose(self, request, limit=MAX_CHOSEN, where=None, chat=False):
+		"""The skills that fit a request, best first, by their starting words. Plain code; no model. chat: for the
+		VisionClaw chat's model, which also gets the chat's own skills (CHAT); everywhere else they are passed over.
 		where: where the user is (claw/scope.py), or None where that is not known. A skill whose scope contradicts
 		a known fact is left out; among those the words start, the one whose scope says most about the place comes
 		first, then the better words, then the user's own. Without where, nothing is left out and the order is by
@@ -856,6 +865,8 @@ class Skills:
 		scored, left = [], []
 		for skill in self._load().values():
 			if not self.usable(skill):
+				continue
+			if chatOnly(skill) and not chat:
 				continue
 			# A last resort is never chosen from its words alone (docs/skillschain.md, Part 10).
 			if skill.lastResort and not (self.lastResort is not None and self.lastResort(skill, request, where)):
@@ -1113,10 +1124,19 @@ def riskText(skill, looks=None):
 	return said
 
 
+def chatOnly(skill):
+	"""Whether a skill is for the VisionClaw chat alone: then nothing but the chat's model reads it."""
+	return bool(skill.uses) and all(name == CHAT for name in skill.uses)
+
+
 def describe(skill, label=None, lib=None):
 	"""Everything about a skill, as the user reads or hears it. label(recipe) says a recipe in words. lib: the
 	Skills it is one of, for what it still needs on this computer."""
-	say = label or (lambda name: name)
+	named = label or (lambda name: name)
+
+	def say(name):
+		return CHAT_LABEL if name == CHAT else named(name)
+
 	lines = [skill.name + (f": {skill.description}" if skill.description else "")]
 	where = "Yours" if skill.source == YOURS else "Comes with VisionClaw"
 	if skill.replaces:

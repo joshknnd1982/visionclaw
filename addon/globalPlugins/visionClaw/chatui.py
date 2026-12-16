@@ -256,6 +256,9 @@ class ChatDialog(wx.Dialog):
 		self._background = background or _inBackground
 		# Searching the internet (Phase 5): the user's own browser, read through NVDA, which brings this window back.
 		session.browser = browser or chatweb.NvdaBrowser(self)
+		# Doing things (Phase 6): after a request done in the window that was in front, this window is brought back to the
+		# front the same way, with NVDA's focus seen in it.
+		session.comeBack = session.browser.back if hasattr(session.browser, "back") else None
 		self._openAddress = openAddress or chatweb.openAddress
 		self._at = None
 		self._closing = False
@@ -838,6 +841,7 @@ class ChatDialog(wx.Dialog):
 		if getattr(self.session.browser, "dialog", None) is self:
 			# A search after the window is gone has no chat to bring back: the session asks for a new window.
 			self.session.browser = None
+			self.session.comeBack = None
 		self.speedBox.stop()
 		if self._voice is not None:
 			try:

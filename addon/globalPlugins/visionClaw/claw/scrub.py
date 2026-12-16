@@ -254,3 +254,24 @@ def said(count):
 		return ""
 	what = "one thing" if count == 1 else f"{count} things"
 	return f"VisionClaw hid {what} here that looked like a secret, such as a password or a token, and wrote {HIDDEN} instead."
+
+
+# --- The words of a request made in the VisionClaw chat ---
+
+# What a lasting store keeps in place of the words of a request made in the VisionClaw chat (docs/PLAN-chatbot.md, 4.7,
+# Phase 6): the list of changes, the PowerShell history and the list of tools VisionClaw downloaded keep what undo and
+# removal need, never the chat's words. The owner, 2026-12-15: "logging should be turned off for all chatbot chats ... for
+# privacy".
+CHAT_REQUEST = "a request made in the VisionClaw chat"
+
+
+def request(words):
+	"""The words of a request as a lasting store may keep them: inside the chat's own work (the thread is in
+	debuglog.quiet(), which every thread of the chat enters), CHAT_REQUEST; else the words as they are."""
+	from . import debuglog
+	try:
+		if debuglog.isQuiet():
+			return CHAT_REQUEST
+	except Exception:
+		pass
+	return words

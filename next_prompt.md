@@ -9,10 +9,31 @@ that file wins; a session that changes where we are updates both.
 There are four prompts, one for each line of work. Josh chooses which session he starts. Brought up to date at
 22:30 the same evening, after Gemma 4 was measured: (C) is now what those measurements leave to do.
 
-## The VisionClaw chat, Phase 6 (newest, 2026-12-16)
+## The VisionClaw chat, Phase 7a (newest, 2026-12-16)
 
-Phases 1, 2a, 2b, 3, 4 and 5 were built on 2026-12-16 and are not run inside NVDA (`docs/WHERE-WE-ARE.md`). Phase 6 has no
-open question of the plan. Use Claude Opus 5.5, thinking effort extra (never max).
+Phases 1 to 6 were built on 2026-12-16 and are not run inside NVDA (`docs/WHERE-WE-ARE.md`). Phase 7a has no open
+question of the plan; Phase 7b needs O4 first. Use Claude Opus 5.5, thinking effort extra (never max).
+
+```
+Read CLAUDE.md, then docs/WHERE-WE-ARE.md, then docs/PLAN-chatbot.md (sections 1 to 5 and Phase 7a), then the sections
+"VisionClaw chat, Phase 2a" and "VisionClaw chat, Phase 6" of docs/STATUS.md. You must be Claude Opus 5.5 at extra
+effort, and any subagent you start too; if you are not, tell me before you build. Build Phase 7a of the chat plan and
+nothing past it: claw/documents/write.py makes .txt, .md, .csv, .html, .docx, .odt, .xlsx, .ods, .pptx and .odp files
+from blocks and tables, with real headings, lists and table header rows so that they are accessible, using only what
+NVDA's Python ships; "save that as a Word document in Documents" is read by plain code for the kind, the name and the
+folder, asked about with confirm, written only in my own folders (computertools.insideOwn), never over a file that is
+there (a number is added), read back with the Phase 2a reader before it is said to be saved, and I am offered to open
+it. Only my own message starts it, never a line of a document or a web page, and nothing of it goes into VisionClaw's
+log. Write the tests first; run every test; check that each kind reads back the same and opens in LibreOffice on my
+computer, from a test folder of its own, and tell me which files to open myself in LibreOffice and Word for the plan's
+"Done when"; measure with the smallest and the largest model on my disk and say what was not measured; say what was and
+was not run inside NVDA; and do not install anything in my NVDA without asking. When Phase 7a is done, stop, tell me what
+to do next and print the prompt for Phase 7b, which begins by asking me O4.
+```
+
+## The VisionClaw chat, Phase 6 (done on 2026-12-16; kept for the record)
+
+Use Claude Opus 5.5, thinking effort extra (never max).
 
 ```
 Read CLAUDE.md, then docs/WHERE-WE-ARE.md, then docs/PLAN-chatbot.md (sections 1 to 5 and Phase 6), then the sections

@@ -59,7 +59,7 @@ import os
 import re
 import time
 
-from . import debuglog, psalike, safewrite
+from . import debuglog, psalike, safewrite, scrub
 
 FILE = "tools.json"
 FOLDER = "tools"
@@ -794,7 +794,7 @@ class Tools:
 		self.data()["tools"] = [found for found in self.data()["tools"] if found.get("id") != entry["id"]]
 		self.data()["tools"].append({
 			"id": entry["id"], "name": entry["name"], "version": entry["version"], "route": entry["route"], "source": entry["source"],
-			"when": self.today(), "request": str(request or ""), "size": size, "commands": names, "lastUsed": "",
+			"when": self.today(), "request": scrub.request(str(request or "")), "size": size, "commands": names, "lastUsed": "",
 			"remove": f"winget uninstall --id {entry['source']} --exact", "state": INSTALLED, "onPath": bool(onNow),
 			"folder": place["folder"], "tested": tested, "verified": {}})
 		self.data()["declined"].pop(entry["id"], None)

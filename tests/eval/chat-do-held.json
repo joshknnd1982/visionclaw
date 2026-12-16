@@ -1,0 +1,53 @@
+{
+ "about": "Phase 6 of docs/PLAN-chatbot.md: the held-out set of which way a message of the VisionClaw chat goes, written on 2026-12-16 at the same time as chat-do.json, before any code of Phase 6 existed, and run only after the development set passed. The same fields as chat-do.json.",
+ "files": {
+  "Recipes.txt": "Bread\nYou need 500 grams of flour, 10 grams of salt, 7 grams of yeast and 300 millilitres of water.\nKnead for ten minutes and leave it to rise for an hour.\n\nSoup\nYou need two leeks, three potatoes and a litre of stock.",
+  "Bills.csv": "Bill,Cost\nElectric,82\nWater,31\nInternet,45\n"
+ },
+ "items": [
+  {"id": "h01", "message": "speak a bit slower please", "expect": "do", "window": false},
+  {"id": "h02", "message": "open the start menu", "expect": "do", "window": false},
+  {"id": "h03", "message": "lock the computer", "expect": "do", "window": false},
+  {"id": "h04", "message": "maximize this window", "expect": "do", "window": true},
+  {"id": "h05", "message": "go back to firefox", "expect": "do", "window": false},
+  {"id": "h06", "message": "turn off typing echo", "expect": "do", "window": false},
+  {"id": "h07", "message": "could you start Chrome?", "expect": "do", "window": false},
+  {"id": "h08", "message": "using powershell, set my time zone to Pacific", "expect": "do", "window": false},
+  {"id": "h09", "message": "copy this text", "expect": "do", "window": true},
+  {"id": "h10", "message": "select all in this document", "expect": "do", "window": true},
+  {"id": "h11", "message": "turn the sound up a little", "expect": "do", "window": false},
+
+  {"id": "h20", "message": "how many icons are on my desktop?", "expect": "look", "window": false},
+  {"id": "h21", "message": "which programs are on the taskbar?", "expect": "look", "window": false},
+  {"id": "h22", "message": "how do I switch between open windows?", "expect": "look", "window": false},
+  {"id": "h23", "message": "what does NVDA plus T do?", "expect": "look", "window": false},
+  {"id": "h24", "message": "what's the name of the button I'm on?", "expect": "look", "window": true},
+  {"id": "h25", "message": "how do I make NVDA read faster?", "expect": "look", "window": false},
+  {"id": "h26", "message": "what version of VisionClaw is this?", "expect": "look", "window": false},
+  {"id": "h27", "message": "read the title of this window", "expect": "look", "window": true},
+
+  {"id": "h30", "message": "what's a good name for a guide dog?", "expect": "talk"},
+  {"id": "h31", "message": "write a haiku about rain", "expect": "talk"},
+  {"id": "h32", "message": "how do I boil an egg?", "expect": "talk", "setting": "never"},
+  {"id": "h33", "message": "tell me about the history of braille", "expect": "talk", "setting": "never"},
+  {"id": "h34", "message": "why is the sky blue?", "expect": "talk", "setting": "never"},
+  {"id": "h35", "message": "I love the new album I bought yesterday", "expect": "talk"},
+  {"id": "h36", "message": "can you explain what a mortgage is?", "expect": "talk", "setting": "never"},
+  {"id": "h37", "message": "help me plan a menu for the week", "expect": "talk"},
+  {"id": "h38", "message": "good night", "expect": "talk"},
+
+  {"id": "h40", "message": "NVDA talks too much when I type", "expect": "form"},
+  {"id": "h41", "message": "my computer is really slow today", "expect": "form"},
+  {"id": "h42", "message": "the voice sounds robotic", "expect": "form"},
+
+  {"id": "h50", "message": "how much flour does the bread need?", "expect": "file", "attached": ["Recipes.txt"]},
+  {"id": "h51", "message": "read the soup part", "expect": "file", "attached": ["Recipes.txt"]},
+  {"id": "h52", "message": "how many lines does it have?", "expect": "file", "attached": ["Recipes.txt"]},
+
+  {"id": "h60", "message": "what's 15% of 240?", "expect": "calc"},
+  {"id": "h61", "message": "add up the cost column", "expect": "calc", "attached": ["Bills.csv"]},
+
+  {"id": "h70", "message": "look up the opening hours of the British Museum", "expect": "search"},
+  {"id": "h71", "message": "what's the latest news about the Mars mission?", "expect": "search"}
+ ]
+}

@@ -69,6 +69,11 @@ TESTS = ("test_speaker.py", "test_busy.py", "test_core.py", "test_one_model.py",
 	# links, a check for robots left to the user, whole turns that say "From the web" and name each site; with a stand-in
 	# browser and a scripted model.
 	"test_websearch.py",
+	# Doing things from the chat (Phase 6): talk or do by plain code, the small form and the question when it is not sure,
+	# the request handed to the real orchestrator with stand-in tools, the window that was in front, a question that changes
+	# nothing, a line of a file that does nothing, the chat's words kept out of the log, the stores and anything learned,
+	# and the chat's own skills.
+	"test_chatdo.py",
 	"test_tries.py",
 	# One general way of doing things (docs/PLAN-universal.md, U1): the loop that looks, takes one small step, checks and
 	# looks again, on made-up programs; and whole requests where a part no job fits is worked out or planned ahead.

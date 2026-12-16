@@ -326,7 +326,11 @@ smallest and the largest model on the disk and say what was not measured. Help f
   plain code (the held-out one 40 of 40 at its first run, now spent) and the real Qwen4 35B A3B against made-up pages
   outside NVDA, the only model on the owner's computer; **no real search, not run inside NVDA**; `docs/STATUS.md`,
   "VisionClaw chat, Phase 5")
-- [ ] Phase 6: doing things from the chat
+- [x] Phase 6: doing things from the chat (2026-12-16; `claw/chatdo.py`, `chattools.py`, the plugin's `runChatRequest`,
+  seven skills of the chat's own; tested with plain Python, stand-in tools, the real orchestrator with a scripted model,
+  the routing sets by plain code (two held-out sets, 29 of 38 and 31 of 37 at their first runs, both spent) and the real
+  Qwen4 35B A3B against stand-in tools outside NVDA, the only model on the owner's computer (the small form 20 of 20,
+  whole turns 8 of 8, after corrections); **not run inside NVDA**; `docs/STATUS.md`, "VisionClaw chat, Phase 6")
 - [ ] Phase 7a: making new files
 - [ ] Phase 7b: editing existing documents
 - [ ] Phase 8a, 8b, 8c: the proposed ideas

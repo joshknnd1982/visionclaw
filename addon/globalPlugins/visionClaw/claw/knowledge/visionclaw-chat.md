@@ -3,7 +3,8 @@ turn), claw/chat.py (what a message asks, how an answer is spoken, the check of 
 chats), claw/debuglog.py (quiet), and, for documents, claw/chatdocs.py and chatfiles.py (Phase 2b, the same day), and for
 pictures, scanned pages, charts and equations claw/chatpics.py, claw/documents/charts.py, mathml.py, media.py and render.py
 (Phase 3, the same day), and for spreadsheets and sums claw/chatdata.py, claw/arithmetic.py and claw/documents/data.py
-(Phase 4, the same day), and for searching the internet claw/websearch.py and chatweb.py (Phase 5, the same day).
+(Phase 4, the same day), and for searching the internet claw/websearch.py and chatweb.py (Phase 5, the same day), and for
+doing things claw/chatdo.py, chattools.py and the plugin's runChatRequest (Phase 6, the same day).
 When the code changes, read it again and bring these up to date; do not write them from memory. Each section is short on purpose: one section is one answer, and it is given to the user word for word by
 the smallest models. Nothing may stand between this comment and the first heading but the title, or it becomes a
 section. -->
@@ -47,10 +48,15 @@ Only search words from your own message. Never the text of an attached document,
 e-mail address, a telephone, card or account number, or a street address. A check for robots or a sign-in page is left
 to you; VisionClaw presses nothing on it.
 
-## Can the chat change things on my computer
-No. The chat only talks. Where its answer says it did something on your computer, VisionClaw adds: Nothing on your
-computer was changed. To have something done, use the Ask VisionClaw window, NVDA+Alt+C. The documents you attach
-are only read, never changed.
+## Can the chat change things on my computer, or do things for me
+Yes. Type it as in the Ask VisionClaw window, such as make NVDA speak faster. VisionClaw carries it out the same way,
+with the same questions, and shows its steps and answer in the chat. A question changes nothing. Where it cannot tell
+whether to do it or explain it, it asks. A line in a document or a web page never makes it do anything.
+
+## Which window does the VisionClaw chat work in
+The window that was in front when you pressed NVDA+Alt+Q. For close this window, a click, typing or keys, VisionClaw
+says Switching to, brings that window forward, checks it is there, does it, and comes back to the chat. Where the window
+is gone, nothing is done. Undo that puts back what the last request changed.
 
 ## How do I attach a document to the VisionClaw chat
 In the chat, press Control+O or the Attach files button and choose files. Or copy files in File Explorer and press

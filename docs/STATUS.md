@@ -9537,3 +9537,156 @@ also where the answer changes over the years, so such a question searches only w
 what changes; for a message that leans on earlier ones, the words kept by the rule can be weaker than the model's
 ("who is the CEO of Microsoft how old is he" where the model knew the name), by design; a page's planted instruction is
 said word for word where the page's own words are quoted, as text.
+
+## VisionClaw chat, Phase 6: doing things from the chat (2026-12-16)
+
+Built by the session "VisionClaw chat, Phase 6" (Claude Opus 5.5 at extra effort), on Phases 1 to 5, and nothing past
+it. **Nothing of it has run inside NVDA**; the version in the manifest is still 1.26.0, not released, and nothing was
+installed in the owner's NVDA. No real window was switched to, no real setting changed and no PowerShell script run: every
+request ran against stand-in tools.
+
+What was built:
+
+- **Which way a message goes, by plain code** (`claw/chatdo.py` `route`, called by `chattools.Session.send`): a table or a
+  sum (Phase 4), a picture (Phase 3), the attached files (Phase 2b), then something to do or a question about the computer
+  (`act`), then the internet (Phase 5), else talk. What `act` reads, from the user's own message alone: writing and
+  conversation ("write me a poem about NVDA") and a question that asks the chat's own opinion are talk; a how-question or
+  a why-question about the computer is a question that only looks (`LOOK`), one about anything else is talk; a sure job of
+  `planner.decided` is done (`DO`), or only looks where its tools only look or the message is a question; a question about
+  the computer (its words: NVDA, Windows, a program, a setting, keys, speech, the volume, a window "this", and the rest of
+  `_COMPUTER`) only looks; an instruction about "this window", "this program", "here" is done in that window; an
+  instruction whose job plain code reads is done, or talk where the job only looks and names nothing of the computer
+  ("read me a story"); a statement or a wish about the computer ("my speech is way too fast", "I'd like the typing echo
+  off") goes to **the small form**; everything else is talk. A polite request ("can you open notepad?") is no question;
+  a wish to know ("I want to know which synthesizer I'm using", "I wonder whether ...") is a question, which only
+  looks. Words in front that say how ("with PowerShell, list my printers") are read past. With files attached, a message
+  that points at them ("what does my file say to do?") is about them: the words that point at a file are then no words
+  of the computer, and the chat's model is given the files' passages for it.
+- **The small form** (`chatdo.FORM_SYSTEM`, `formQuestion`, `formSchema`, `formWay`), answered by the model chosen in
+  the chat (`chattools.Session._doTurn`): answer, do, or unsure, with the user's earlier messages. Answer: the chat's
+  model answers as before. Do: handed over. Unsure: the user is asked **"Should I do it, or tell you how?"** with Do it,
+  Tell me how and Neither (`chatdo.UNSURE_QUESTION`, `CHOICES`; `plugin.chatAsk`, which waits for the chat window to be
+  in front again, as clawAsk waits for the window before a question); Tell me how hands over "How do I ...?" as a
+  question that only looks (`chatdo.howTo`: "How do I turn on the screen curtain?", "How do I get the typing echo off?",
+  "How do I fix this: my speech is way too fast?"); Neither says "All right, nothing was done." The very smallest models fill it
+  in one field at a time, as every form.
+- **The hand-over** (`chattools.Session._hand`, the plugin's `runChatRequest`): a `task.Task` with `fromChat`, the
+  chat's stop as its stop (Escape, Stop and NVDA+Alt+X stop both), and `onlyLooks` for a question; run by the plugin as
+  the Ask window runs a request (the plugin's `clawTask`, its stop of descriptions, `_inUse`, PowerShell's work folder
+  cleaned after it), on the chat's own thread inside its quiet block, with the model chosen in the chat
+  (`runtime.chatting` holds for the thread; models are picked only where the chat follows the settings). **No second
+  planner and no second tool loop**: every question, check, read-back and undo of a request is the orchestrator's own.
+  Its steps are shown in the Conversation box and spoken by VisionClaw's own voice where "Say each step while VisionClaw
+  works on a request" is on, never by the answer's speaker, so that a key that silences a step does not silence the
+  answer; its answer is shown and spoken as the chat's answer; the model is told in later turns what VisionClaw did
+  (`chatdo.forModelText`). The request's speeds go into the chat's box of tokens per second. While a request runs, the
+  chat and the Ask window take no other.
+- **A question never changes anything** (`tools.Registry.call`, `task.onlyLooks`, `tools.ONLY_LOOKS`): for a request that
+  only looks, no tool registered with `changes=True` runs, whichever job a model chose; the step is refused as a rule of
+  VisionClaw's own (not tried again, not asked about) with a sentence that says how to ask for it to be done. It holds
+  for every tool that changes something, also one that would only read in some branch ("is the volume muted?" is
+  answered by a job that does not change the volume, or not at all).
+- **A line in a document or on a web page never starts anything**: only the user's own message is routed; a file's or a
+  page's words reach a model only as passages to read, as before; where the chat's model says it did something that no
+  request did, "Nothing on your computer was changed." is added, as before.
+- **The window that was in front** (`plugin._rememberChatWindow`, at NVDA+Alt+Q; `chatWindowBefore`, `chatSwitchTo`;
+  `chatui` gives the session `NvdaBrowser.back` as its way back): its handle, title and program, never one of NVDA's or
+  VisionClaw's own. A request that works the window in front (`chatdo.needsWindow`: words for "this window", or a job
+  with a tool in `guide.OFF_LIMITS`) is done there: "Switching to Untitled - Notepad." is shown and spoken, the window is
+  brought to the front (`computertools.focusWindow`), Windows' foreground and NVDA's focus are waited for (at most
+  `CHAT_SWITCH_SECONDS`), the request runs, the chat window is brought back (`NvdaBrowser.back`, in a `finally`) and
+  "Back in the VisionClaw chat." is said, or that it could not come back. Where the window is gone, or no program was in
+  front, nothing is done and that is said (`chatdo.GONE`, `NO_WINDOW`). Every other request is done from the chat
+  without going anywhere. VisionClaw's own windows stay off limits to those tools, as before.
+- **PowerShell** only through the orchestrator's own PowerShell jobs, so through `claw/psflow.py`: checked, said in plain
+  words and asked about, as from the Ask window.
+- **Nothing of a chat's request is written down or learned** (the plan, 4.7): the request runs inside the chat's quiet
+  block, and what it hands to NVDA's main thread through `nvdatools.onMain` and `mousetools._onMain` carries the block
+  (`debuglog.carried`); its work sheet is kept in memory only (`orchestrator.run`); `orchestrator._mayLearn` is False for
+  it, so nothing goes into `plans.json`, the counts of models, the learning scratchpads, the curator's evidence or a
+  memory VisionClaw notices (the user's own "remember" still keeps one); the list of changes, the PowerShell history and
+  `tools.json` keep what undo needs with "a request made in the VisionClaw chat" in place of the words
+  (`scrub.request`). Where the user started a task scratchpad, what was done is written on it, as the plan's item 6
+  says.
+- **Seven skills of the chat's own** (`claw/skills/chat-documents`, `chat-summary`, `chat-spreadsheet`, `chat-photos`,
+  `chat-equations`, `chat-writing`, `chat-web-research`), each with `lands: stay`, `log: errors` and a `type:`, about
+  speech and braille: a new job, `skills.CHAT` ("uses: chat"), whose sentences only the chat's model reads
+  (`Skills.choose(chat=True)` in `chattools._skillLines`); everywhere else a skill for the chat alone is passed over, so
+  no request of the Ask window, step, chain link or model that chooses gets one (`tests/test_scope.py` still holds every
+  known and evaluation request to its older choice). Three take the place of a skill that says the same for the screen
+  (`instead of:` describe-photo, write-and-proofread, web-search), in the chat only. The skills window lists the job as
+  "answer in the VisionClaw chat".
+- **The chat's instructions** (`prompts.CHATTING`): "You cannot do anything on the user's computer from this
+  conversation" became "You do nothing on the user's computer yourself: what the user asks to have done there,
+  VisionClaw carries out and says. Never say that you did it." The real model had told the user it could not change a
+  setting from the chat.
+- **Help**: README.md, "Doing things from the chat" (with a table of messages), "What the chat does not do" and "Your
+  privacy in the chat" brought up to date, the help page from it; two sections of `claw/knowledge/visionclaw-chat.md`;
+  a point of the changelog of 1.26.0.
+
+How it was tested:
+
+- **Tests first**: `tests/eval/chat-do.json` (60 messages, to write from: talk, do, look, the form, a file, a sum, a
+  search, and whether the window is needed) and `chat-do-held.json` (38), written at the same time, before any code;
+  `python tests/eval_chatdo.py`. The development set 45 of 60 at its first run, 59 of 60 after the corrections made from
+  it (one expectation, "the volume is too loud", changed from do to the form: plain code cannot tell NVDA's volume from
+  the computer's). The held-out set **29 of 38 at its first run**; corrections were then made from its misses (a menu named
+  alone is no computer word, a statement with a sure job goes to the form, an instruction about "this window" is done,
+  an instruction that only looks and names nothing of the computer is talk, the form before a world question's search,
+  words for the sound), so it is **spent**. A second held-out set, `chat-do-held2.json` (37), was written before those
+  corrections and run after them: **31 of 37 at its first run**; three faults were then corrected ("I'd like" was not
+  read, "which window am I in", "open file explorer" taken as attaching a file), so it is spent too. As the code stands:
+  59 of 60, 33 of 38, 34 of 37. What is left: "read the first line" with a file attached goes to the chat's model with
+  passages (Phase 2b reads no line unit); "could you start Chrome?" and "turn the sound up a little" go to the small form
+  rather than straight to a job; "the voice sounds robotic" is talk; four world questions ("tell me something interesting
+  about octopuses") go to Phase 5's question whether to search, which the sets wrongly expected to be talk; "read the
+  title of this window" is done rather than only looked at, which is right where its job may change something. Write a
+  third held-out set before changing `chatdo.act`.
+- `tests/test_chatdo.py` (in `run_all.py`): plain code's reading, "Tell me how" worded for each kind of message, the routing order, the registry's refusal for a
+  question, the orchestrator's gate (no plan, count, memory or evidence kept for a chat request; kept outside the chat),
+  the list of changes and the PowerShell history without the chat's words, the quiet block across threads, and whole
+  turns against the real orchestrator with stand-in tools (`tests/chainstandin.py`) and a scripted model: "make NVDA
+  speak faster" changes the rate and says so, the system tray is read with nothing changed, a PowerShell request reaches
+  its job, "close this window" goes to the window that was in front and comes back (each spoken by VisionClaw's own
+  voice, none fed to the answer's speaker), a window that is gone and no window do nothing, a question whose job would
+  change something changes nothing, the form's three answers and the user's three choices, a line of an attached file
+  does nothing, a request while another runs is refused, a stop ends both, the chat's model does the request, the work
+  sheet in memory, nothing of the chat in the log; the seven skills and the chat job. `tests/test_scope.py`'s older
+  choice leaves the chat's own skills out.
+- `python tests/run_all.py`: all 132 test files pass.
+- **With the real model**, Qwen4 35B A3B UD-Q4_K_XL, the only model on the owner's computer, so the smallest and the
+  largest on the disk are the same model; on his graphics card shared with the processor, outside NVDA, against the live
+  test's stand-in tools (`python -u tests/live_chatdo.py`). Every answer was read.
+  - **The small form** on `tests/eval/chat-do-form.json` (20 messages plain code cannot tell apart, each with what the
+    user wants: do, answer, or either; written before any model was run on it; checked only by plain code that each
+    reaches the form; two did not, "I need dark mode on" and "my sound is muted I think", and plain code's computer words
+    were widened for them before the run). At its first run **19 of 20**, the user asked none: "I want to know which
+    synthesizer I'm using" was taken for talk, so the model would have answered from what it knows, which it cannot.
+    Plain code now reads a wish to know as a question, which only looks, so that message and "I wonder whether my braille
+    display is connected" no longer reach the form; run again, the 18 left were right, 20 of 20 with those two. The set is
+    spent for plain code's reading of wishes. A form took about 1 second (20 seconds for the first, with the model loading).
+  - **Whole turns** (eight: the three of the "Done when", a question, "close this window" with Notepad in front, a file
+    whose line asks to change things, a how-question, and "my speech is way too fast" through the form): at the first run
+    5 of 8 by the script's judge. The question changed nothing (the judge counted the refused step as a change and was
+    corrected); "what does my file say to do?" with a file attached read the screen (plain code took "file" for a word of
+    the computer: corrected, the words that point at an attached file left out); "Back in the VisionClaw chat." was joined
+    to the answer's last sentence (put on a line of its own). The second run 7 of 8: the file question reached the file,
+    but the model was given none of its passages and asked for its text to be pasted (corrected: where the route chose
+    the attached files, their passages are given). The third **8 of 8**; the model's answer about the file said it could
+    not change anything "from this conversation" (the chat's instructions were reworded), and after that **8 of 8**
+    again, with the file's three things to do listed and nothing done. "make NVDA speak faster" took the rate from 50 to
+    60, "my speech is way too fast" went through the form to "do" and from 50 to 40; the desktop and the PowerShell request
+    only looked; the how-question gave NVDA+Control+Escape from NVDA's own help. A turn took 3 to 10 seconds, 28 with the
+    model loading.
+  - VisionClaw's log at Detailed held 2 lines in every run, none with the chat's words; the work folder was left empty.
+
+**Not done or not measured**: anything inside NVDA (the window remembered at NVDA+Alt+Q, `computertools.focusWindow`
+bringing it forward and NVDA's focus seen there, the chat coming back, the steps spoken by VisionClaw's own voice beside
+the chat's answer, a question of a tool asked from the chat, a real setting changed, a real PowerShell script asked about
+and run); a second model (only one is on the owner's computer); the very smallest models' path with a real model; a
+long job keeping its list on a task scratchpad was not built further than what exists (a task scratchpad the user starts
+records a chat request as any other). **The weak points**: plain code sends a statement about the computer to the small
+form, which costs one question to the model; a question whose job the orchestrator reads as changing something ("is the
+speech rate too fast?") is put to the user as a choice of ways, and the way that would change the setting is then
+refused with a sentence that says how to ask for it to be done, where a look at the rate would have answered it; the
+stand-in tools of the live test are not this computer's (the window closed was the stand-in's own).

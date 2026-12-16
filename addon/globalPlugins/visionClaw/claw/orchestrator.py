@@ -294,6 +294,10 @@ class Orchestrator:
 		# decides which remembered lines go to whom (claw/recall.Recall), or None.
 		self.curator = None
 		self.recall = None
+		# Whether the request that runs was made in the VisionClaw chat (task.fromChat): then nothing of it is learned or
+		# kept by itself (docs/PLAN-chatbot.md, 4.7, Phase 6: "a chat's requests are not put into plans.json, the scratchpads
+		# or anything learned"). What the user asks to have kept, a memory or a task scratchpad, is kept as for any request.
+		self._fromChat = False
 
 	def _oneByOne(self):
 		try:
@@ -326,8 +330,11 @@ class Orchestrator:
 		"""Carry out a task. Never raises: the outcome is in task.state and task.answer."""
 		debuglog.log("task", f"New request: {task.request!r}. Reasoning setting: {task.reasoning}.")
 		task.original = task.request
+		self._fromChat = bool(getattr(task, "fromChat", False))
 		try:
-			task.sheet = worksheet.Sheet(self.workFolder, task.request)
+			# A request made in the VisionClaw chat keeps its work sheet in memory only, as the chat's own summaries do: no
+			# file of the chat's words is written, not even for the time the request runs (docs/PLAN-chatbot.md, 4.7).
+			task.sheet = worksheet.Sheet(None if self._fromChat else self.workFolder, task.request)
 		except Exception as e:
 			debuglog.error("worksheet", "The work sheet could not be made; the request goes on without a file", e)
 			task.sheet = worksheet.Sheet(None, task.request)
@@ -434,8 +441,10 @@ class Orchestrator:
 				pass
 
 	def _mayLearn(self, task=None):
-		"""Whether anything may be written by itself for this request: not in a private place, and not while the user
-		turned learning by itself off. Without a curator, as before."""
+		"""Whether anything may be written by itself for this request: not in a private place, not while the user
+		turned learning by itself off, and never for a request made in the VisionClaw chat. Without a curator, as before."""
+		if self._fromChat or getattr(task, "fromChat", False):
+			return False
 		if self.curator is None:
 			return True
 		try:
@@ -485,7 +494,15 @@ class Orchestrator:
 
 	def _endLearning(self, task):
 		"""A request ended: how it went is counted on every learned thing it was given, and what it was given is kept
-		for a question about it. Never a fault."""
+		for a question about it. Never a fault. A request made in the VisionClaw chat counts on nothing learned."""
+		if getattr(task, "fromChat", False):
+			try:
+				prompts.takeGiven()
+				if self.recall is not None:
+					self.recall.end(getattr(task, "original", "") or task.request)
+			except Exception as e:
+				debuglog.error("learning", "What was given with the request could not be kept for a question about it", e)
+			return
 		try:
 			finished = task.state in (taskModule.DONE, taskModule.FAILED)
 			if self.curator is not None:
@@ -509,7 +526,9 @@ class Orchestrator:
 
 	def _keepEvidence(self, task):
 		"""Keep what the request was and did as evidence, in memory, with the last ones (claw/curator.py). Never a
-		fault of the request."""
+		fault of the request. A request made in the VisionClaw chat is no evidence for learning by itself."""
+		if getattr(task, "fromChat", False):
+			return
 		try:
 			models = {"one": bool(policy.isOneModel(self.runtime))}
 			for name, role in (("lead", self.lead), ("other", self.other)):
@@ -2329,7 +2348,9 @@ class Orchestrator:
 				answer = " ".join(str(getattr(task, "plainAnswer", "") or task.answer or "").split())
 				outcome = answer if task.state == taskModule.DONE else "it did not work."
 				self.pads.record(said, outcome or "done.", getattr(task, "where", ""))
-			if not self._learning():
+			# A request made in the VisionClaw chat is kept only on the task scratchpad the user started: nothing is written
+			# on the learning scratchpads, and nothing is counted on their lines (docs/PLAN-chatbot.md, 4.7).
+			if not self._learning() or getattr(task, "fromChat", False):
 				return
 			went = planning.outcome(task) if finished else None
 			writes = self._mayWrite()
@@ -2994,7 +3015,8 @@ class Orchestrator:
 		"""Keeps what the user said about themselves or how they like things done, when nothing else in the
 		request kept it and they allow it; returns the sentence that tells them, or "". Plain code decides; a
 		memory never ends a request."""
-		if self.memories is None:
+		if self.memories is None or getattr(task, "fromChat", False):
+			# A request made in the VisionClaw chat keeps a memory only where the user asks for one (docs/PLAN-chatbot.md, 4.7).
 			return ""
 		try:
 			when = self.remembering()

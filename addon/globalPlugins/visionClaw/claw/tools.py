@@ -81,6 +81,14 @@ def lastResult(task):
 # What is not a fault of a tool but ends more than its step: the user stopped the request or said no to all of
 # it, or the engine is gone. These are passed on to whoever runs the request. By name, because the classes
 # live in modules this one must not depend on.
+# A request that only finds something out (task.onlyLooks: a question asked in the VisionClaw chat, docs/PLAN-chatbot.md,
+# Phase 6, "a question never changes anything") runs no tool that changes something; this is its step's sentence. It says
+# what to do instead in general words, and gives no example: a model may read it (CLAUDE.md, "Never put an example in a
+# message a model reads after a failure"). It is sorted as a refusal (claw/errors.py), so it is not tried again.
+ONLY_LOOKS = (
+	"Nothing was changed: this was asked as a question, and VisionClaw does not change anything for a question; "
+	"{title} would change something. To have it done, ask for it as something to do rather than as a question.")
+
 PASSED_ON = frozenset(("Cancelled", "Declined", "EngineError", "LLMError", "ModelMissing"))
 PASSED_ON_KINDS = (KeyboardInterrupt, SystemExit)
 
@@ -385,6 +393,12 @@ class Registry:
 		if missing:
 			debuglog.log("tool", f"{name}: the form is missing {missing}. Form: {form}")
 			return False, f"The form is missing: {', '.join(missing)}."
+		if getattr(task, "onlyLooks", False) and tool.changes:
+			# A question never changes anything: nothing is run, so everything is as it was (claw/tries.py, AS_IT_WAS).
+			refused = ONLY_LOOKS.format(title=(tool.title or name)[:1].lower() + (tool.title or name)[1:])
+			debuglog.log("tool", f"{name} was not run: the request only finds something out, and the tool changes something.")
+			self._keep(task, Result(refused, {"asItWas": True}))
+			return False, refused
 		debuglog.log("tool", f"{name} starts. Form: {form}")
 		# Checked before the step: where the tool declares a function for it, the tool does not start until it passed.
 		refused = self._checkFirst(task, tool, {f: form[f] for f in tool.fields})

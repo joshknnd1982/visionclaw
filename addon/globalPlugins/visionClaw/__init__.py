@@ -132,6 +132,19 @@ TOLD_AGAIN_SECONDS = 600
 # How long after the VisionClaw chat opens the one sentence about NVDA's own log is said, so that NVDA has said the window.
 CHAT_NOTICE_MS = 1200
 QUESTION_LOOK_SECONDS = 0.05
+# How long the window that was in front when the chat opened may take to be in front again, with NVDA's focus in it, when
+# the chat goes there to do something (docs/PLAN-chatbot.md, Phase 6), and between two looks.
+CHAT_SWITCH_SECONDS = 3.0
+CHAT_SWITCH_STEP = 0.1
+
+
+class _ChatQuestion:
+	"""What _questionGone needs of a question the chat asks itself: its stop, and that it is the chat's."""
+
+	fromChat = True
+
+	def __init__(self, cancel):
+		self.cancel = cancel if cancel is not None else threading.Event()
 
 
 def foregroundWindow():
@@ -803,6 +816,9 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		# The VisionClaw chat (chatui.py, chattools.py): its window, and the conversation, which stays while NVDA runs.
 		self._chatDialog = None
 		self.chatSession = None
+		# The window that was in front when the chat was last opened or brought to the front with its key, not one of NVDA's
+		# or VisionClaw's own: where a request about "this window" made in the chat is done (Phase 6).
+		self._chatWindowBefore = None
 		# The corrections of VisionClaw's own code the user said yes to, put in place again (diagnosetools.py). Before the
 		# tools are made, so that a corrected function is the one they use.
 		from . import diagnosetools
@@ -1492,6 +1508,17 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			pass
 		return chosen
 
+	def chatAsk(self, question, choices, cancel=None):
+		"""A question of the VisionClaw chat's own, before a request is handed over ("Should I do it, or tell you how?").
+		Like clawAsk, but with the chat's own stop, not the task of an earlier request, and nothing kept on a request: the
+		chat's turn is no request. The chat's window is in front again before the turn goes on. Nothing is written to the
+		log: the chat's thread is quiet. Returns the index, or None."""
+		_sound("receive")
+		front = foregroundWindow()
+		chosen = clawui.choose(question, choices, cancel)
+		self._questionGone(_ChatQuestion(cancel), front)
+		return chosen
+
 	def _questionGone(self, task, front=(0, False)):
 		"""Wait until the window that was really in front before the question is in front again, so that what the
 		request does next, typing or a key, goes to the program and not elsewhere. front: foregroundWindow() before the
@@ -1503,12 +1530,14 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		Never a fault."""
 		from . import guidetools
 		hwnd, ours = front if isinstance(front, tuple) and len(front) == 2 else (0, False)
+		# A request made in the VisionClaw chat, done from the chat: the chat's own window is the one to be in front again.
+		chatting = bool(getattr(task, "fromChat", False))
 		end = time.monotonic() + QUESTION_GONE_SECONDS
 		while time.monotonic() < end:
 			if task is not None and task.cancel.is_set():
 				return
 			try:
-				if hwnd and not ours:
+				if hwnd and (not ours or chatting):
 					if foregroundWindow()[0] == hwnd:
 						return
 				elif not nvdatools.onMain(lambda: guidetools.ownWindow(), timeout=2):
@@ -1887,6 +1916,9 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		gesture="kb:NVDA+alt+q",
 	)
 	def script_chat(self, gesture):
+		# The window in front is remembered now, before the chat takes the front (Phase 6): a request about "this window"
+		# made in the chat is done there.
+		self._rememberChatWindow()
 		# The file the user is on is read now, while File Explorer is in front; the window opens after the key press.
 		path = None
 		if conf()["chatAttachFocused"]:
@@ -1911,6 +1943,81 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			return
 		wx.CallAfter(self.showChat, path, False)
 
+	def _rememberChatWindow(self):
+		"""Remember the window in front, where it is no window of NVDA's or VisionClaw's own: its handle, title and program.
+		On NVDA's main thread, at the chat's key. Never a fault, and nothing of it is written to the log: it is the chat's."""
+		try:
+			hwnd, ours = foregroundWindow()
+			if not hwnd or ours:
+				return
+			foreground = api.getForegroundObject()
+			title = getattr(foreground, "name", "") or ""
+			app = inner = ""
+			try:
+				app = foreground.appModule.appName or ""
+				inner = api.getFocusObject().appModule.appName or ""
+			except Exception:
+				pass
+			self._chatWindowBefore = {"hwnd": int(hwnd), "title": title, "app": verify.programOf(app, inner), "own": False}
+		except Exception:
+			pass
+
+	def chatWindowBefore(self):
+		"""The window that was in front when the chat was opened, or None where it is gone."""
+		window = self._chatWindowBefore
+		if not window:
+			return None
+		try:
+			import ctypes
+			if not ctypes.windll.user32.IsWindow(ctypes.c_void_p(window["hwnd"])):
+				return None
+		except Exception:
+			return None
+		return dict(window)
+
+	def chatSwitchTo(self, window, cancel=None):
+		"""Bring the window that was in front when the chat opened to the front, and wait until Windows has it in front and
+		NVDA's focus is in it. On the chat's thread. Returns whether it is there."""
+		from . import chatweb, computertools
+		hwnd = (window or {}).get("hwnd")
+		if not hwnd:
+			return False
+		try:
+			computertools.focusWindow(hwnd)
+		except Exception:
+			return False
+		end = time.monotonic() + CHAT_SWITCH_SECONDS
+		while time.monotonic() < end:
+			if cancel is not None and cancel.is_set():
+				return False
+			if foregroundWindow()[0] == hwnd and chatweb.onMain(chatweb._inWindow, hwnd):
+				return True
+			time.sleep(CHAT_SWITCH_STEP)
+		return False
+
+	def runChatRequest(self, task):
+		"""A request the VisionClaw chat hands over (docs/PLAN-chatbot.md, Phase 6), run as the Ask window runs one: the
+		orchestrator, with its every question, check, read-back and undo. On the chat's own thread, inside its quiet block,
+		so that nothing of it is written to VisionClaw's log; the chat's task (task.fromChat) is learned from nowhere. The
+		model chosen in the chat does it where one is chosen (the chat's thread is in runtime.chatting); else the models
+		are picked as for any request, where the user lets VisionClaw pick. The chat's own job on the board stands for it."""
+		self.clawTask = task
+		picks = not self.runtime.inChat()
+		try:
+			self._cancel.set()
+			self._backgroundCancel.set()
+			if picks:
+				self._pickModels(task)
+			with self._inUse():
+				self.orchestrator.run(task)
+		finally:
+			self._lastRequest = time.monotonic()
+			# What a PowerShell script left in VisionClaw's work folder goes with the request, as the work sheet does.
+			from . import powershelltools
+			powershelltools.requestEnded(self)
+			if picks:
+				self._pickModels(None)
+
 	def chatSessionNow(self):
 		"""The chat's conversation, made the first time it is needed; it stays while NVDA runs."""
 		if self.chatSession is None:
@@ -1920,6 +2027,12 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			# Searching the internet (Phase 5): the settings are read at every message, so a change takes effect at once.
 			self.chatSession.searchSetting = lambda: conf()["chatSearch"]
 			self.chatSession.searchEngine = lambda: conf()["searchEngine"]
+			# Doing things from the chat (Phase 6): the window to do them in, the question to the user, whether the steps
+			# are spoken. The window brings the chat back to the front (chatui).
+			self.chatSession.windowBefore = self.chatWindowBefore
+			self.chatSession.switchTo = self.chatSwitchTo
+			self.chatSession.askUser = self.chatAsk
+			self.chatSession.progressSpoken = lambda: conf()["speakProgress"]
 		return self.chatSession
 
 	def showChat(self, attach=None, quietSame=True):

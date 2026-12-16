@@ -1,0 +1,25 @@
+{
+	"about": "Messages of the VisionClaw chat that plain code cannot tell apart (Phase 6 of docs/PLAN-chatbot.md): each goes to the small form, where the model chosen in the chat says answer, do or unsure. want: do (the user wants it done, or looked at on the computer), answer (the user wants to be told), either (both are fair). Written on 2026-12-16 before any model was run on it; checked only by plain code that each reaches the form.",
+	"items": [
+		{"id": "f01", "message": "my speech is way too fast", "want": "do"},
+		{"id": "f02", "message": "the volume is too loud", "want": "do"},
+		{"id": "f03", "message": "I can't hear NVDA over my music", "want": "either"},
+		{"id": "f04", "message": "I'd like the typing echo off", "want": "do"},
+		{"id": "f05", "message": "I want NVDA to stop reading punctuation", "want": "do"},
+		{"id": "f06", "message": "the braille display scrolls too fast for me", "want": "do"},
+		{"id": "f07", "message": "it would be nice if NVDA said capital letters with a higher pitch", "want": "do"},
+		{"id": "f08", "message": "I need dark mode on", "want": "do"},
+		{"id": "f09", "message": "NVDA talks too much when I move around", "want": "either"},
+		{"id": "f10", "message": "my friend says NVDA has a key for the time", "want": "answer"},
+		{"id": "f11", "message": "I keep forgetting the key for the NVDA menu", "want": "answer"},
+		{"id": "f12", "message": "I wonder whether my braille display is connected", "want": "do"},
+		{"id": "f13", "message": "the speech rate setting confuses me", "want": "answer"},
+		{"id": "f14", "message": "I never understood browse mode and focus mode", "want": "answer"},
+		{"id": "f15", "message": "focus mode keeps turning on by itself in Chrome", "want": "either"},
+		{"id": "f16", "message": "I'd like to learn the keys for reading tables", "want": "answer"},
+		{"id": "f17", "message": "the start menu always confuses me", "want": "answer"},
+		{"id": "f18", "message": "my sound is muted I think", "want": "either"},
+		{"id": "f19", "message": "I want to know which synthesizer I'm using", "want": "do"},
+		{"id": "f20", "message": "NVDA's voice is too quiet next to my other programs", "want": "do"}
+	]
+}

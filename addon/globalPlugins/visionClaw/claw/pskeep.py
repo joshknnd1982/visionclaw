@@ -142,6 +142,8 @@ class Keep:
 		words. answer: what the user chose. facts: how it ended, as the runner gives it. output: what it wrote.
 		changed: what it changed, one sentence each. notes: anything else to say, such as a second try."""
 		output = str(output or "")
+		# A request made in the VisionClaw chat is kept as a stand-in that names the chat, never its words (scrub.request).
+		asked = scrub.request(asked)
 		left = ""
 		if len(output) > KEEP_OUTPUT:
 			half = KEEP_OUTPUT // 2

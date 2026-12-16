@@ -12,7 +12,7 @@ import threading
 import time
 
 from .memory import words
-from . import safewrite
+from . import safewrite, scrub
 
 MAX_CHANGES = 200
 # A change that is not a setting of NVDA is told apart by how its "setting" begins, and put back by the tool that
@@ -66,7 +66,8 @@ class ChangeLog:
 			changes = self._load()
 			entry = {
 				"setting": setting, "label": label, "old": old, "new": new, "oldShown": str(oldShown),
-				"newShown": str(newShown), "request": request, "time": time.time(), "undone": False,
+				# Inside the chat's own work, a stand-in that names the chat, never its words (scrub.request).
+				"newShown": str(newShown), "request": scrub.request(request), "time": time.time(), "undone": False,
 			}
 			if profile:
 				entry["profile"], entry["program"] = profile, program or profile

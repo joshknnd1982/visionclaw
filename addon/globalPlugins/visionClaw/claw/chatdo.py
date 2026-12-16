@@ -1,0 +1,436 @@
+# Copyright (C) 2026 Josh Kennedy
+# This file is licensed under the GNU General Public License, version 2 or later.
+# See LICENSE for the full terms.
+
+# VisionClaw - doing things from the VisionClaw chat, as plain logic (Phase 6 of docs/PLAN-chatbot.md). Which way a
+# message of the chat goes: the attached files, a table or a sum, and the internet first, as the earlier phases read them
+# (route); then whether it is talk, something to do, or a question about the computer, which only finds something out
+# (act). Something to do and a question about the computer are handed to VisionClaw's own orchestrator as a request, as
+# the Ask window hands it over: no second planner and no second tool loop, so that every question, check, read-back and
+# undo of a request stays. A question never changes anything: a request made of a question only finds things out
+# (task.onlyLooks, which tools.Registry.call holds every tool that changes something to).
+#
+# Plain code decides wherever it can (the plan, Phase 6, 1): a job the planner is sure of (planner.decided), an
+# instruction whose words point at a job (planner.hint), how- and why-questions about the computer, writing and talk.
+# Only where something points at doing and plain code is not sure is the model asked, in one small form with three
+# answers (FORM_SYSTEM: answer, do, unsure); and where it is not sure either, the user is asked UNSURE_QUESTION.
+#
+# Only the user's own message is read here: never a line of an attached file, a web page or a model's answer, so nothing
+# written in a file can start an action. Whether VisionClaw goes to the window that was in front when the chat opened is
+# plain code's too (needsWindow): where the words point at it ("this window", "here") or the job works or reads the window
+# in front. No NVDA imports.
+
+import re
+
+from . import chatdata, chatdocs, chatpics, computer, guide, planner, websearch
+
+# Which way a message goes. CALC, PICTURE, FILE and SEARCH are the earlier phases' (claw/chatdata.py, chatpics.py,
+# chatdocs.py, websearch.py); DO and LOOK are handed to the orchestrator; FORM asks the model in one small form; TALK is
+# answered by the chat's own model.
+CALC, PICTURE, FILE, SEARCH, DO, LOOK, FORM, TALK = (
+	"calc", "picture", "file", "search", "do", "look", "form", "talk")
+HANDED = (DO, LOOK)
+
+
+class Way:
+	"""Which way a message goes. kind: one of the kinds above. detail: what the earlier phases read of it (their wish),
+	or None. recipe: the job plain code reads the words as, or "". window: whether VisionClaw first goes to the window that
+	was in front when the chat opened. question: whether the message asks something rather than says what to do. why:
+	how plain code decided, in a few words (for the tests and the evaluation script; never said to the user)."""
+
+	__slots__ = ("kind", "detail", "recipe", "window", "question", "why", "sure")
+
+	def __init__(self, kind, detail=None, recipe="", window=False, question=False, why="", sure=False):
+		self.kind = kind
+		# Whether plain code is sure of the job: the planner is (planner.decided), or the words are an instruction that
+		# points to one job. Then the internet and the attached files do not take the message.
+		self.sure = bool(sure)
+		self.detail = detail
+		self.recipe = recipe or ""
+		self.window = bool(window)
+		self.question = bool(question)
+		self.why = why
+
+	def __repr__(self):
+		return f"Way({self.kind!r}, recipe={self.recipe!r}, window={self.window}, why={self.why!r})"
+
+
+# --- What kind of message it is ---
+
+_POLITE = r"(?:(?:please|ok(?:ay)?|now|so|and|well|hey|hi|hello|um|uh)[,\s]+)*"
+# A request said politely as a question is a request: "can you open Notepad?", "would you turn the volume down?".
+_POLITE_REQUEST = re.compile(
+	rf"^\W*{_POLITE}(?:(?:can|could|would|will)\s+you|would\s+you\s+mind|could\s+i\s+get\s+you\s+to|"
+	r"i'?d\s+like\s+you\s+to|i\s+want\s+you\s+to|i\s+need\s+you\s+to)\b", re.IGNORECASE)
+# But "can you tell me whether ...", "could you say if ..." asks something.
+_POLITE_ASKS = re.compile(
+	rf"^\W*{_POLITE}(?:can|could|would|will)\s+you\s+(?:please\s+)?(?:tell|say|explain\s+to)\s+me\s+(?:if|whether|why|how|what|which|who|when|where)\b",
+	re.IGNORECASE)
+# A question, by its first words.
+_ASKS = re.compile(
+	rf"^\W*{_POLITE}(?:what|what's|whats|which|who|who's|whose|whom|when|where|where's|why|how(?!\s+about\b)|"
+	r"(?:is|are|was|were|am|do|does|did|has|have|had|should|shall|may|might|must|isn'?t|aren'?t|doesn'?t|don'?t|didn'?t|"
+	r"wasn'?t|weren'?t|hasn'?t|haven'?t|won'?t|can'?t|couldn'?t|shouldn'?t)\s+(?:i|you|it|this|that|these|those|there|the|"
+	r"my|we|they|he|she|any|a|an|nvda|windows|visionclaw|anything|something|everything)|can\s+i|could\s+i|will\s+(?:it|the|my|this))\b",
+	re.IGNORECASE)
+# A question said as a wish to know: "I want to know which synthesizer I'm using", "I wonder whether my braille display is
+# connected". It asks, and only looks; answered from what a model knows, it would be made up (found on 2026-12-16 with
+# tests/eval/chat-do-form.json and the real Qwen4 35B A3B, which took the first for talk).
+_WANTS_TO_KNOW = re.compile(
+	rf"^\W*{_POLITE}(?:i(?:\s+(?:want|need|would\s+like)|'d\s+like|’d\s+like|\s+wanna)\s+to\s+(?:know|find\s+out|check)|"
+	r"i(?:'m|’m|\s+am)?\s+wonder(?:ing)?|i'?d\s+love\s+to\s+know)\b", re.IGNORECASE)
+
+# Writing, a story, a game or talk: never something to do on the computer, whatever it names ("write a story where I turn
+# up the volume").
+_WRITING = re.compile(
+	r"\b(?:story|stories|poem|poems|haiku|limerick|essay|song|lyrics|joke|jokes|riddle|role[- ]?play|pretend|imagine|"
+	r"fairy\s+tale|novel|fiction|let'?s\s+(?:play|talk|chat)|game\s+where|a\s+letter\s+to|write\s+(?:me\s+)?a\s+letter|"
+	r"help\s+me\s+write)\b", re.IGNORECASE)
+# What may be done in the user's own words to start writing on the computer: then it is no writing for the chat.
+_TYPED = re.compile(r"^\W*(?:please\s+)?(?:type|paste|enter|fill\s+in|put)\b", re.IGNORECASE)
+
+# Things of the computer, NVDA and VisionClaw, for a question or a statement that is about them. Kept narrow: a word that
+# is everyday too ("voice", "speech", "window", "braille") counts only with what makes it the computer's.
+_COMPUTER = re.compile(
+	r"\b(?:nvda|screen\s*reader|visionclaw|jaws|narrator|windows(?:\s+\d+)?|computer|pc|laptop|desktop|taskbar|"
+	r"start\s+menu|system\s+tray|notification\s+area|quick\s+settings|recycle\s+bin|clipboard|file\s+explorer|"
+	r"files?|folders?|drives?|downloads?|documents?\s+folder|program|programs|app|apps|application|applications|"
+	r"(?:this|that|the|a|my)\s+(?:window|dialog|dialogue|button|field|edit\s+box|check\s*box|combo\s*box|tab|"
+	r"control|screen|keyboard)|(?:this|that|the\s+current)\s+(?:list|link|page|document|site|website|game|menu)|windows\s+of|"
+	r"(?:nvda|start|context|file|edit|view|tools|help|system)\s+menu|menu\s+bar|"
+	r"(?:the|my)\s+sound|sound\s+(?:up|down|off|on|louder|quieter)|"
+	r"(?:which|what)\s+(?:window|program|app|application|page|tab|field|control)\b|where\s+am\s+i|"
+	r"my\s+speech|the\s+speech\s+(?:is|was|keeps|sounds|goes|says)|speech\s+is\s+too|"
+	r"browser|chrome|firefox|edge|word|excel|outlook|notepad|powerpoint|libreoffice|teams|zoom|"
+	r"keys?|keyboard|shortcuts?|keystrokes?|hot\s*keys?|insert\s+key|caps\s*lock|control\+|ctrl\+|alt\+|shift\+|"
+	r"nvda\s*(?:\+|plus)|focus(?:ed)?|cursor|caret|browse\s+mode|focus\s+mode|object\s+navigation|"
+	r"braille\s+(?:display|table|input|output|cursor|settings?)|synthesi[sz]ers?|speech\s+(?:rate|settings?|viewer|"
+	r"dictionary|mode|volume)|(?:nvda'?s|the\s+screen\s+reader'?s)\s+(?:voice|speech)|typing\s+echo|punctuation|"
+	r"screen\s+curtain|dark\s+mode|light\s+mode|high\s+contrast|night\s+light|volume|speakers?|headphones|sound\s+card|microphone|wi-?fi|bluetooth|printers?|battery|"
+	r"settings?|add-?ons?|updates?|install(?:ed|ing)?|uninstall\w*|log|logging|powershell|command\s+prompt|"
+	r"mouse|touch\s*pad|track\s*pad|monitor|display\s+settings|resolution|e-?mail\s+program|"
+	r"you\s+(?:change|changed|do|did|just\s+do|learn|learned|remember)|what\s+can\s+you\s+do|your\s+(?:version|model|models|settings?))\b",
+	re.IGNORECASE)
+# A question that asks the chat itself for an opinion or a taste is talk, whatever it names.
+_OPINION = re.compile(
+	r"\b(?:what\s+do\s+you\s+think|do\s+you\s+(?:like|prefer|love|enjoy)|your\s+(?:opinion|favou?rite|view)|"
+	r"which\s+(?:do\s+you|would\s+you)|would\s+you\s+rather)\b", re.IGNORECASE)
+# A statement of what the user wants to do: plain code cannot tell whether it is talk or something to do.
+_WANTING = re.compile(
+	rf"^\W*{_POLITE}i(?:\s+want|\s+need|\s+would\s+like|'d\s+like|’d\s+like|\s+wanna|\s+wish)\s+to\s+\w", re.IGNORECASE)
+# Leading words that say how or where something is to be done, before what is to be done.
+_LEADING = re.compile(r"^\W*(?:please\s+)?(?:with|using|in|on|inside|from|via|through)\s+[^,.?!]{1,40},\s*", re.IGNORECASE)
+# Words that point at a file or a document, left out where the message points at an attached one (route).
+_FILE_WORDS = re.compile(
+	r"\b(?:(?:the|this|that|my|your|these|those|the\s+attached|this\s+attached|my\s+attached)\s+)?"
+	r"(?:files?|documents?|docs?|pdfs?|attachments?)\b", re.IGNORECASE)
+# The jobs that answer a question in general words: a question that hints only these is no question about the computer
+# by that alone.
+_GENERAL = (planner.OTHER, "nvda_question", "explain_keys")
+
+# Words that point at where the user was: the window, program, page or control that was in front when the chat opened.
+_HERE = re.compile(
+	r"\b(?:this|the\s+current|the\s+open|that|the\s+front)\s+(?:window|program|app|application|dialog|dialogue|document|"
+	r"doc|page|tab|field|edit\s+box|box|list|menu|control|button|link|game|site|website|screen|text|item|file|email|"
+	r"message|spreadsheet|sheet|cell|slide)\b|\bhere\b|\bin\s+front\b|\bi'?m\s+(?:on|in|at)\b|\bwhere\s+i\s+am\b|"
+	r"\bthe\s+(?:focused|current|selected)\s+(?:control|item|object|window|text|field|button)\b|\bthe\s+window\s+in\s+front\b",
+	re.IGNORECASE)
+# Jobs that read or work where the user is, besides those whose tools work the window in front (guide.OFF_LIMITS).
+_WINDOW_JOBS = frozenset((
+	"about_focus", "where_am_i", "describe", "read_text", "explore_page", "web_page", "page_navigate", "page_outline",
+	"form_trouble", "check_access", "fix_access", "program_access", "fix_program", "learn_layout", "object_facts",
+	"set_control", "go_to_control", "work_through", "work_out", "look_picture", "name_button", "make_hotkey", "add_fix",
+	"program_settings", "go_to", "scroll", "click", "fill_field", "type_text", "press_keys", "drag", "gesture",
+	"timed_click", "touch", "pressure", "turn_view", "work_control", "pick_date", "pick_option", "pick_seat", "fill_blank",
+	"step_through", "human_check", "format_document", "check_layout", "mouse_way", "learn_app", "app_notes", "note_page"))
+# Jobs that name what they work on in the user's words and need no window in front for it: a program to open or switch
+# to by its name, a window by its name, NVDA's settings, the computer's own things, PowerShell.
+_NO_WINDOW_JOBS = frozenset((
+	"open_thing", "open_website", "change_setting", "system_volume", "power", "windows_part", "read_place", "empty_bin",
+	"recycle_bin", "file_task", "files", "version_info", "undo_change", "list_changes", "remember", "forget_memory",
+	"memories", "scratchpad", "ask_scratchpad", "switch_driver", "nvda_info", "computer_info", "do_command"))
+
+
+def _clean(text):
+	return " ".join(str(text or "").split())
+
+
+def isQuestion(message):
+	"""Whether a message asks something rather than says what to do, by plain code: it begins as a question, or ends with
+	a question mark, and is no request said politely ("can you open Notepad?" is a request; "can you tell me whether the
+	volume is muted?" asks)."""
+	words = _clean(message)
+	if not words:
+		return False
+	if _POLITE_ASKS.match(words):
+		return True
+	if _POLITE_REQUEST.match(words):
+		return False
+	return bool(_ASKS.match(words) or _WANTS_TO_KNOW.match(words) or words.rstrip().endswith("?"))
+
+
+def aboutComputer(message, hint=planner.OTHER, registry=None):
+	"""Whether a message is about the computer, NVDA or VisionClaw: it names one of their things (_COMPUTER). The words alone
+	decide: a job the planner's words point to does not, since a question for an opinion that names braille books pointed
+	to NVDA's own facts (found on 2026-12-16 with tests/eval/chat-do.json)."""
+	return bool(_COMPUTER.search(_clean(message)))
+
+
+def needsWindow(message, recipe, registry=None):
+	"""Whether VisionClaw first goes to the window that was in front when the chat opened: the words point at it, or the job
+	works or reads the window in front. A job that names its own target in the user's words (open a program by its name,
+	switch to a window by its name, an NVDA setting) needs none."""
+	words = _clean(message)
+	if _HERE.search(words):
+		return True
+	if not recipe or recipe in _NO_WINDOW_JOBS:
+		return False
+	if recipe in _WINDOW_JOBS:
+		return True
+	tools = planner.RECIPES.get(recipe, (None, None, ()))[2] or ()
+	return any(tool in guide.OFF_LIMITS for tool in tools)
+
+
+def _available(recipe, registry):
+	if not recipe or recipe == planner.OTHER or registry is None:
+		return False
+	try:
+		return recipe in planner.available(registry)
+	except Exception:
+		return False
+
+
+def _looks(recipe, registry):
+	try:
+		return bool(recipe) and planner.onlyLooks(recipe, registry)
+	except Exception:
+		return False
+
+
+def act(message, registry, files=()):
+	"""Whether a message is talk (TALK), something to do (DO), a question about the computer that only finds something out
+	(LOOK), or a message the model is asked about in one small form (FORM), by plain code. registry: the orchestrator's
+	tools; None leaves every message talk, as before Phase 6."""
+	words = _clean(message)
+	if not words or registry is None:
+		return Way(TALK, why="empty" if not words else "no tools")
+	question = isQuestion(words)
+	if _WRITING.search(words) and not _TYPED.match(words):
+		return Way(TALK, question=question, why="writing")
+	if _OPINION.search(words):
+		return Way(TALK, question=question, why="an opinion")
+	try:
+		sure = planner.decided(words, registry)
+	except Exception:
+		sure = None
+	try:
+		hint = planner.hint(words)
+	except Exception:
+		hint = planner.OTHER
+	if planner.asksHowOrWhy(words):
+		if aboutComputer(words, hint, registry):
+			recipe = sure or hint
+			return Way(LOOK, recipe=recipe, window=needsWindow(words, recipe, registry), question=True, why="how or why, the computer")
+		return Way(TALK, question=True, why="how or why, not the computer")
+	# "With PowerShell, turn on dark mode", "in this program, press Control+S": what is done is read after the leading
+	# words that say how or where.
+	rest = _LEADING.sub("", words)
+	instruction = bool(computer.STARTS_ACT.match(rest) or _POLITE_REQUEST.match(rest))
+	computerish = aboutComputer(words, hint, registry) or bool(_HERE.search(words))
+	if sure and not question and not instruction:
+		# A statement that plain code reads as a job ("the recycle bin is full", "I love the new album I bought"): the
+		# user did not ask for it to be done. Where it names the computer the model is asked; else it is talk.
+		if computerish:
+			return Way(FORM, recipe=sure, window=needsWindow(words, sure, registry), why="a statement, a sure job")
+		return Way(TALK, why="a statement that names nothing of the computer")
+	if sure:
+		if _looks(sure, registry) or question:
+			return Way(LOOK, recipe=sure, window=needsWindow(words, sure, registry), question=question,
+				why="a sure job that only looks" if not question else "a question, a sure job", sure=True)
+		return Way(DO, recipe=sure, window=needsWindow(words, sure, registry), why="a sure job", sure=True)
+	if question:
+		if aboutComputer(words, hint, registry):
+			recipe = hint if _available(hint, registry) else ""
+			return Way(LOOK, recipe=recipe, window=needsWindow(words, recipe, registry), question=True, why="a question about the computer")
+		return Way(TALK, question=True, why="a question, not the computer")
+	pointed = hint not in _GENERAL and _available(hint, registry)
+	if instruction and _HERE.search(words):
+		# An instruction about the window, document or text that was in front ("copy this text", "save this document").
+		recipe = hint if pointed else ""
+		kind = LOOK if _looks(recipe, registry) else DO
+		return Way(kind, recipe=recipe, window=True, why="an instruction about where the user was", sure=True)
+	if pointed and instruction:
+		if _looks(hint, registry) and not computerish:
+			# "Tell me about the history of braille": a request for talk, though a word of it points to NVDA's facts.
+			return Way(TALK, why="an instruction to tell, naming nothing of the computer")
+		kind = LOOK if _looks(hint, registry) else DO
+		return Way(kind, recipe=hint, window=needsWindow(words, hint, registry), why="an instruction the words point to a job for",
+			sure=True)
+	if (pointed and computerish) or aboutComputer(words, hint, registry) or _WANTING.match(words):
+		return Way(FORM, recipe=hint if pointed else "", window=needsWindow(words, hint if pointed else "", registry),
+			why="points at the computer, plain code is not sure")
+	return Way(TALK, why="talk")
+
+
+def route(message, files=(), registry=None, setting=None, earlier=(), today=None, reading=False, recentPicture=None):
+	"""Which way a message of the chat goes. In this order: a table or a sum (Phase 4), a picture (Phase 3), what the
+	attached files answer by plain code (Phase 2b); then talk or do (act), where plain code is sure of the job; then a
+	question about the attached files, which the model answers from their passages; then the internet (Phase 5, only where
+	setting is given), which a question about the computer never goes to by itself; then talk or do.
+	- An instruction plain code is sure of is done also beside attached files: "open the lease in Word" opens it.
+	- With files attached, a message that names nothing of the computer and that plain code is not sure of is about them:
+	  "read the first line" reads the file, not the screen.
+	- The user's words that say to search the internet always search; a question that needs what changes searches, also
+	  where it names the computer ("what is the latest version of NVDA"); a question about the computer the model would
+	  otherwise be asked to look up on the internet is found out on the computer instead."""
+	files = list(files or ())
+	words = _clean(message)
+	calc = chatdata.wish(message, files, reading)
+	if calc is not None:
+		return Way(CALC, calc, why="a table or a sum")
+	pic = chatpics.wish(message, files, recentPicture, reading)
+	if pic is not None:
+		return Way(PICTURE, pic, why="a picture")
+	found = chatdocs.wish(message, files, reading)
+	way = act(message, registry, files) if registry is not None else Way(TALK, why="no tools")
+	if found is not None:
+		if found.kind == chatdocs.ASK and way.kind == DO and way.sure and not way.question:
+			return way
+		# "Open file explorer" is no file to attach: where the planner is sure of the job, it is done.
+		if found.kind == chatdocs.ATTACH and way.kind == DO and way.why == "a sure job":
+			return way
+		return Way(FILE, found, why="the attached files")
+	# Where the message points at an attached file ("what does my file say to do?"), the words that point at it are no
+	# words of the computer: the file is the one attached (found on 2026-12-16 with the real model, which read the screen).
+	besides = _FILE_WORDS.sub(" ", words) if files and websearch.pointsAtFiles(message, files) else words
+	if files and (way.kind in (DO, LOOK, FORM) and not way.sure and not (_COMPUTER.search(besides) or _HERE.search(besides))
+			or way.kind == TALK and websearch.aboutAttached(words, files)):
+		return Way(FILE, why="a question about the attached files")
+	if setting is not None:
+		web = websearch.wish(message, setting, files, list(earlier or ()), today)
+		if web is not None:
+			if web.reason in (websearch.SAID, websearch.OFF):
+				return Way(SEARCH, web, why="the user said to search")
+			if way.kind == DO and way.sure:
+				return way
+			if way.kind == LOOK and (way.sure or web.reason == websearch.WORLD):
+				return way
+			# A message about the computer is never looked up on the internet by itself (Phase 5's own rule): where plain
+			# code is not sure, the model is asked whether to do it.
+			if way.kind == FORM and web.reason == websearch.WORLD:
+				return way
+			return Way(SEARCH, web, why="the internet")
+	return way
+
+
+# --- The model's small form, where plain code is not sure ---
+
+ANSWER, DO_IT, UNSURE = "answer", "do", "unsure"
+FORM_SYSTEM = (
+	"You decide what the user wants from a message they sent in a chat with VisionClaw, which can also work their "
+	"computer, NVDA and its own settings for them. Answer with one word: answer, where they want to talk or to be told "
+	"something; do, where they want something done on their computer now; unsure, where it could be either.")
+
+
+def formQuestion(message, earlier=()):
+	"""The question to the model: the message, and the user's last earlier message where there is one."""
+	before = [text for text in (earlier or ()) if _clean(text)]
+	lead = f"Their message before it: \"{_clean(before[-1])}\"\n" if before else ""
+	return f"{lead}The user's message: \"{_clean(message)}\"\nWhat do they want?"
+
+
+def formSchema():
+	return {"type": "object", "properties": {"way": {"type": "string", "enum": [ANSWER, DO_IT, UNSURE]}}, "required": ["way"]}
+
+
+def formWay(answer):
+	"""The model's answer as DO, TALK or UNSURE; anything else is UNSURE, so that the user is asked."""
+	way = str((answer or {}).get("way", "") if isinstance(answer, dict) else answer or "").strip().lower()
+	return {ANSWER: TALK, DO_IT: DO}.get(way, UNSURE)
+
+
+# --- Telling the user how to ask, where neither plain code nor the model is sure ---
+
+UNSURE_QUESTION = "Should I do it, or tell you how?"
+CHOICES = ("Do it", "Tell me how", "Neither")
+DO_CHOICE, HOW_CHOICE, NEITHER_CHOICE = 0, 1, 2
+NOTHING_DONE = "All right, nothing was done."
+
+_LEAD = re.compile(
+	rf"^\W*{_POLITE}(?:(?:can|could|would|will)\s+you\s+(?:please\s+)?|please\s+|i\s+(?:want|need|would\s+like|'d\s+like)\s+"
+	r"(?:you\s+)?to\s+|i\s+wish\s+|it\s+would\s+be\s+nice\s+if\s+|let'?s\s+)", re.IGNORECASE)
+
+
+# A wish for a thing to be some way, for "Tell me how": "I'd like the typing echo off" is "How do I get the typing echo off?".
+_WISH_FOR = re.compile(
+	rf"^\W*{_POLITE}i(?:\s+(?:want|need|would\s+like)|'d\s+like|’d\s+like|\s+wanna)\s+(?!to\b)", re.IGNORECASE)
+
+
+def howTo(message):
+	"""A message read as a question of how it is done, for "Tell me how", the user's own words kept after the words that
+	ask: an instruction "can you turn on the screen curtain?" is "How do I turn on the screen curtain?"; a wish "I'd like
+	the typing echo off" is "How do I get the typing echo off?"; anything else, a complaint or a statement, is "How do I fix
+	this: my speech is way too fast?"."""
+	words = _clean(message).strip()
+	bare = words.rstrip("?.!").strip()
+
+	def first(text):
+		# The first letter lowered, unless the first word is a name written in capitals (NVDA, VisionClaw's OCR).
+		head = text.split(" ", 1)[0]
+		return text if len(head) > 1 and head[1:2].isupper() else text[:1].lower() + text[1:]
+
+	wish = _WISH_FOR.match(bare)
+	if wish:
+		rest = bare[wish.end():].strip()
+		if rest:
+			return f"How do I get {first(rest)}?"
+	if _HOPE.match(bare):
+		return f"How do I make this happen: {first(bare)}?"
+	rest = _LEAD.sub("", bare).strip()
+	if rest and (rest != bare or computer.STARTS_ACT.match(rest)) and not _STATING.search(rest.partition(" ")[2]):
+		return f"How do I {first(rest)}?"
+	return f"How do I fix this: {first(bare)}?"
+
+
+# A hope rather than an instruction: "it would be nice if NVDA said capital letters with a higher pitch".
+_HOPE = re.compile(rf"^\W*{_POLITE}(?:i\s+wish\b|it\s+would\s+be\s+(?:nice|great|good|better)\s+if\b)", re.IGNORECASE)
+# Words after the first that say how something is, so that a message is a statement, though it begins with a word that
+# can be an instruction: "focus mode keeps turning on by itself in Chrome". Only forms that cannot follow an instruction's
+# own verb ("stop reading punctuation", "make it say capitals louder" are instructions).
+_STATING = re.compile(
+	r"\b(?:is|are|was|were|isn'?t|aren'?t|wasn'?t|keeps|kept|seems|sounds|looks|talks|says|said|stops|stopped|"
+	r"won'?t|doesn'?t|didn'?t|can'?t|cannot)\b", re.IGNORECASE)
+
+
+# --- What the chat says around a request it hands over ---
+
+SWITCHING = "Switching to {name}."
+BACK = "Back in the VisionClaw chat."
+NOT_BACK = "VisionClaw could not bring the chat back to the front. Press NVDA+Alt+Q to go back to it."
+GONE = (
+	"The window that was in front when the chat opened, {name}, could not be brought to the front, so nothing was done. "
+	"Go to the program, then press NVDA+Alt+Q and ask again.")
+NO_WINDOW = (
+	"No program was in front when the chat opened, so there is no window to do this in, and nothing was done. Go to the "
+	"program, then press NVDA+Alt+Q and ask again.")
+DOING = "Doing it: {request}"
+LOOKING = "Finding it out, without changing anything: {request}"
+
+
+def windowName(window):
+	"""The name a window is said by: its title, else its program."""
+	window = window or {}
+	return _clean(window.get("title")) or _clean(window.get("app")) or "the window"
+
+
+def forModelText(request, answer, looked=False):
+	"""What the model is told in later turns of the chat about a request VisionClaw carried out: VisionClaw's note, never
+	words the model said itself."""
+	said = _clean(answer) or "nothing"
+	what = "found this out on the computer" if looked else "carried this out on the computer"
+	return f"(VisionClaw {what} for the user's message \"{_clean(request)}\", and said: {said})"
+
+
+def stepLine(text):
+	"""A step of the request as the conversation shows it, on a line of its own."""
+	return _clean(text)

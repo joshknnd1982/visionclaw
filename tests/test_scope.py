@@ -272,6 +272,9 @@ def older(request, limit=skills.MAX_CHOSEN):
 		# A skill that is a last resort was never chosen from its words (Phase 6), and is not while its gate is closed.
 		if not lib.usable(skill) or skill.lastResort:
 			continue
+		# The VisionClaw chat's own skills (Phase 6 of docs/PLAN-chatbot.md) are never chosen for a request outside it.
+		if skills.chatOnly(skill):
+			continue
 		found = skills.score(skill, request)
 		if found:
 			scored.append((-found, 0 if skill.source == skills.YOURS else 1, skill.name.lower(), skill))

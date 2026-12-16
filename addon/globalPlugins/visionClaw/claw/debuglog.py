@@ -56,6 +56,19 @@ def isQuiet():
 	return getattr(_quiet, "depth", 0) > 0
 
 
+def carried(fn):
+	"""fn, to be run on another thread (NVDA's main thread, through wx.CallAfter): where the thread that hands it over is
+	inside quiet(), the other thread runs it inside quiet() too, so that what a request made in the chat has done on NVDA's
+	main thread is not written to the log either (docs/PLAN-chatbot.md, 4.7, Phase 6). Outside quiet(), fn as it is."""
+	if not isQuiet():
+		return fn
+
+	def run(*args, **kwargs):
+		with quiet():
+			return fn(*args, **kwargs)
+	return run
+
+
 def start(folder, level=DETAILED, maxBytes=MAX_BYTES):
 	"""Begin writing to visionclaw.log in a folder. Returns the path, or None if the folder cannot be used."""
 	try:

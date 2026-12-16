@@ -157,7 +157,9 @@ def onMain(fn, *args, timeout=20):
 			box["error"] = e
 		done.set()
 
-	wx.CallAfter(run)
+	# A request made in the VisionClaw chat writes nothing to the log on NVDA's main thread either (docs/PLAN-chatbot.md,
+	# 4.7): its quiet block goes with what it hands over.
+	wx.CallAfter(debuglog.carried(run))
 	if not done.wait(timeout):
 		raise ToolError("NVDA did not answer in time.")
 	if "error" in box:

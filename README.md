@@ -120,7 +120,8 @@ This README is for VisionClaw 1.26.0.
 ## What is new in 1.26.0
 
 - The VisionClaw chat: press NVDA+Alt+Q, type a message and press Enter (Shift+Enter starts a new line). You talk with the model you choose about anything, and the answer is spoken a sentence at a time while it is written and added to the Conversation box. Escape stops an answer; Control+R says it again; Control+B shows it as a page with its headings, lists, tables and code; Alt+Up Arrow and Alt+Down Arrow say the previous and next message; Control+Shift+C copies it. A table, a block of code or an equation is said in one sentence, such as "Here is a table of 4 rows. Control+B reads the answer as a page."
-- The chat's Model list chooses the model that answers, any model on this computer, abliterated ones too; it answers every message, also where VisionClaw picks the models for requests. VisionClaw adds no filter, warning or refusal of its own to a chat. The chat changes nothing on your computer: where you ask for that and its answer says it was done, it adds "Nothing on your computer was changed." Attach documents and pictures with Control+O, or paste them with Control+V, and ask about them: a part is read aloud, a scanned page is read by NVDA's OCR, a chart's numbers come from its own data, and an equation is spoken with NVDA's math speech. Ask about the numbers of a spreadsheet or table, such as "total sales by region" or "what's in cell H6": VisionClaw works every number out itself and says which cells it used. Sums in ordinary talk, such as "what is 15% of 240", are worked out by VisionClaw too. See Documents in the chat; Pictures, scanned pages, charts and equations in the chat; and Spreadsheets and calculations in the chat.
+- The chat's Model list chooses the model that answers, any model on this computer, abliterated ones too; it answers every message, also where VisionClaw picks the models for requests. VisionClaw adds no filter, warning or refusal of its own to a chat. Attach documents and pictures with Control+O, or paste them with Control+V, and ask about them: a part is read aloud, a scanned page is read by NVDA's OCR, a chart's numbers come from its own data, and an equation is spoken with NVDA's math speech. Ask about the numbers of a spreadsheet or table, such as "total sales by region" or "what's in cell H6": VisionClaw works every number out itself and says which cells it used. Sums in ordinary talk, such as "what is 15% of 240", are worked out by VisionClaw too. See Documents in the chat; Pictures, scanned pages, charts and equations in the chat; and Spreadsheets and calculations in the chat.
+- The chat does what the Ask window does: type "make NVDA speak faster", "what's on my desktop" or "with PowerShell, list my printers", and VisionClaw carries it out the same way, with the same questions, its steps and answer in the chat. A question changes nothing; "how do I ..." is answered with keys; where VisionClaw cannot tell whether to do it or explain it, it asks "Should I do it, or tell you how?". For "close this window", a click, typing or keys, VisionClaw goes to the window that was in front when you pressed NVDA+Alt+Q, does it there and comes back to the chat. "undo that" puts it back. A line in a document or on a web page never makes VisionClaw do anything. See Doing things from the chat.
 - Nothing of a chat is written to VisionClaw's log, whatever the Log setting says, and the setting is not changed. When you close the chat, VisionClaw asks "Save this chat?"; nothing is saved without your yes. A saved chat is a Markdown file in the folder chats of VisionClaw's data. Control+L, or the message "show my saved chats", lists them to open, rename or delete; "open my chat about the garden" opens one by its words.
 - The box "Tokens per second of the last answer" is now also in the description window, for the description and each answer about the picture, in the window of saved object names (press NVDA+Alt+N twice), for the last name a model made, and in the chat. Alt+T goes to it. Where a model answers without a window, press NVDA+Alt+C and ask "how fast was the last answer".
 - Tested with plain Python, the real wxPython, a scripted model, and a conversation of ten turns with the real Qwen4 35B A3B outside NVDA, which gave every answer and left nothing of the chat in VisionClaw's log. None of it has been run inside NVDA yet.
@@ -972,9 +973,36 @@ The setting "Search the internet in the chat" chooses when the chat searches: Wh
 
 The chat reads at most three pages for one message, and only what NVDA can read of them. Your browser must come to the front while it searches, so do not type in another window until the chat window is back.
 
+### Doing things from the chat
+
+The chat can do what the Ask VisionClaw window does: change an NVDA setting, say what is on your desktop, open a program, run a PowerShell request, and the rest. Type it as you would in the Ask window. VisionClaw carries it out the same way, with the same questions before anything is changed, and its steps and its answer appear in the Conversation box.
+
+| Message | What it does |
+|---|---|
+| make NVDA speak faster | Changes NVDA's speech rate, as in the Ask window. |
+| what's on my desktop, what's in the system tray | Reads it and says it. Nothing is changed. |
+| with PowerShell, list my printers | Runs a PowerShell request, after the question that says in plain words what the script does. |
+| close this window, click the Send button, press Control+S | Works the window that was in front when you opened the chat. |
+| how do I turn on the screen curtain | Says how, with the keys. Nothing is done. |
+| my speech is too fast | The model decides whether you want it done or explained. Where it cannot tell, VisionClaw asks "Should I do it, or tell you how?" |
+
+How VisionClaw tells talk from something to do:
+
+1. A message about the attached files, a sum or a search goes there, as before.
+2. A message that asks for something to be done, in words VisionClaw is sure of, is done.
+3. A question is answered, and nothing is changed for a question, also where a step on the way would change something. To have it done, ask for it as something to do: "is the speech rate too fast?" changes nothing, "make the speech slower" does.
+4. A how-question or a why-question is answered with keys and explanations. Nothing is done.
+5. For the rest, the model chosen in the chat says whether to answer or to do it. Where it is not sure, VisionClaw asks "Should I do it, or tell you how?" with the choices Do it, Tell me how and Neither.
+
+Only your own message makes VisionClaw do something. A line in an attached document, on a web page or in an answer never does.
+
+When you press NVDA+Alt+Q, VisionClaw remembers the window that was in front, unless it was one of NVDA's or VisionClaw's own. A request about "this window" or "this program", or one that clicks, types or presses keys, is done there. VisionClaw says "Switching to" and the window's name, brings it to the front, checks that NVDA's focus is in it, does the request, brings the chat back to the front and says "Back in the VisionClaw chat." Where that window is gone, or no program was in front when you opened the chat, nothing is done, and VisionClaw says why. VisionClaw's own windows are never worked.
+
+Every question a request asks in the Ask window, it asks here too. Each step is shown in the Conversation box, and spoken where the setting "Say each step while VisionClaw works on a request" is on. Going to a window and back is always spoken. Escape, the Stop button and NVDA+Alt+X stop the request. "undo that", in the chat or in the Ask window, puts back what the last request changed. The model chosen in the chat's Model list carries out the request too. While a request runs, the chat and the Ask window take no other request.
+
 ### What the chat does not do
 
-- It changes nothing on your computer. Where you ask it to save a file, change a setting or the like and its answer says that this was done, VisionClaw adds the line "Nothing on your computer was changed." Use the Ask VisionClaw window for such things. It does not change the documents you attach either.
+- Its model changes nothing on your computer by itself. Only a request VisionClaw carries out does, as described in "Doing things from the chat". Where the model's answer says it did something on your computer that VisionClaw did not do, VisionClaw adds the line "Nothing on your computer was changed." It does not change the documents you attach.
 - It does not read pictures from the internet. It does not get past a check for robots, accept cookies or sign in for you.
 
 ### Saving and opening chats
@@ -995,7 +1023,9 @@ The Saved chats button, or Control+L, opens the list of saved chats, the newest 
 
 ### Your privacy in the chat
 
-Nothing of a chat is written to VisionClaw's log, whatever the Log setting says, and the setting is not changed: your messages, the answers, the documents you attach and what VisionClaw does with them are left out while the chat works. A request in the Ask VisionClaw window is logged as before. Nothing of a chat leaves the computer, except the search words of a search, which go to the search engine in your browser (see "Searching the internet in the chat").
+Nothing of a chat is written to VisionClaw's log, whatever the Log setting says, and the setting is not changed: your messages, the answers, the documents you attach and what VisionClaw does with them are left out while the chat works. That includes a request carried out from the chat. A request in the Ask VisionClaw window is logged as before.
+
+What VisionClaw does from the chat is not learned from: it is not kept as a way that worked, counted for a model, written on a program's learning scratchpad or kept as a memory, unless you ask VisionClaw to remember something. The list of changes and the history of PowerShell scripts keep what "undo that" needs, with "a request made in the VisionClaw chat" in place of your words. Where you started a task scratchpad, what was done is written on it, as for any request. Nothing of a chat leaves the computer, except the search words of a search, which go to the search engine in your browser (see "Searching the internet in the chat").
 
 A document is read where it is. Only an older file read through LibreOffice is copied first, into VisionClaw's work folder, and that copy is deleted as soon as it has been read, also when VisionClaw closes in the middle. A password is used once and kept nowhere. Nothing of an attached document is remembered or learned.
 

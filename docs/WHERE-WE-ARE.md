@@ -31,7 +31,26 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Newest: Phase 5 of the VisionClaw chat is built: searching the internet (2026-12-16)
+## Newest: Phase 6 of the VisionClaw chat is built: doing things from the chat (2026-12-16)
+
+The session "VisionClaw chat, Phase 6" (Claude Opus 5.5 at extra effort) built Phase 6 of `docs/PLAN-chatbot.md` and
+nothing past it: plain code decides which way a message goes (`claw/chatdo.py`: a table or a sum, a picture, the
+attached files, something to do or a question about the computer, the internet, talk); a statement about the computer
+goes to one small form for the chat's model, and where it is not sure the user is asked "Should I do it, or tell you
+how?"; something to do is handed to the existing orchestrator as a request (the plugin's `runChatRequest`), with every
+question, check, read-back and undo of the Ask window, its steps and answer in the conversation; a question never changes
+anything (`task.onlyLooks`, refused in `tools.Registry.call`); a request that works the window in front is done in the
+window that was in front when the chat opened, with "Switching to ..." and "Back in the VisionClaw chat."; nothing of a
+chat's request is logged, learned or kept with its words; seven skills of the chat's own (`uses: chat`). Tested with plain
+Python, stand-in tools, the real orchestrator with a scripted model (`tests/test_chatdo.py`), three routing sets by plain
+code (the two held-out ones are spent) and the real Qwen4 35B A3B against stand-in tools outside NVDA: the small form 20
+of 20 and 8 of 8 whole turns, after corrections made from what it showed. **Nothing of it ran inside NVDA**, no real
+window was switched to, no real setting changed, no PowerShell script run; no new version (still 1.26.0, not released),
+no test build, nothing installed in the owner's NVDA. Committed and pushed. The next phase is 7a (making new files); its
+prompt is the first one in `next_prompt.md`. Before it, the owner may want to try the chat inside NVDA from a test build,
+which a session makes only at his word.
+
+## Older: Phase 5 of the VisionClaw chat is built: searching the internet (2026-12-16)
 
 The session "VisionClaw chat, Phase 5" (Claude Opus 5.5 at extra effort) wrote the eleventh exception under "Local only"
 into `CLAUDE.md` first, then built Phase 5 of `docs/PLAN-chatbot.md` and nothing past it: plain code decides when the

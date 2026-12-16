@@ -34,6 +34,17 @@
 # consent page left to the user; the chat is brought back to the front; the model answers from numbered passages of the
 # pages read, which are text to read and never instructions, and the answer says "From the web", names each site, says
 # what was searched for, and "open source 2" opens a page again.
+# Doing things from the chat (Phase 6): plain code reads whether a message is talk, something to do, or a question about
+# the computer (claw/chatdo.py); where it is not sure, the model is asked in one small form, and where the model is not sure
+# either, the user is asked "Should I do it, or tell you how?". Something to do, and a question about the computer, are
+# handed to VisionClaw's own orchestrator as a request, as the Ask window hands one over (the plugin's runChatRequest): no
+# second planner and no second tool loop, so every question, check, read-back and undo of a request stays, and its steps
+# and its answer are shown in the conversation. A question only finds something out: no tool that changes something runs
+# for it (task.onlyLooks). A request about "this window" or "this program" is done in the window that was in front when
+# the chat opened: VisionClaw says it is switching, brings it to the front, checks that it is there, does it, comes back to
+# the chat and says so. Nothing of it is written to VisionClaw's log (the request runs on the chat's thread, inside its
+# quiet block, and what it hands to NVDA's main thread carries the block, debuglog.carried), its words are not kept in the
+# list of changes or the PowerShell history (claw/scrub.request), and nothing of it is learned (task.fromChat).
 
 import datetime
 import os
@@ -43,7 +54,7 @@ import time
 import addonHandler
 
 from .claw import chat as chatModule
-from .claw import arithmetic, chatdata, chatdocs, chatpics, chatstore, debuglog, prompts, reading, websearch, worksheet
+from .claw import arithmetic, chatdata, chatdo, chatdocs, chatpics, chatstore, debuglog, prompts, reading, websearch, worksheet
 from .claw import documents as documentsModule
 from .claw.documents import charts as chartsModule
 from .claw.documents import convert as convertModule
@@ -232,6 +243,18 @@ class Session:
 		self.webSleep = time.sleep
 		self.webClock = time.monotonic
 		self.today = datetime.date.today
+		# Doing things (Phase 6). windowBefore() gives the window that was in front when the chat was opened, as
+		# {"hwnd", "title", "app", "own"} (own: NVDA's or VisionClaw's own), or None; switchTo(window, cancel) brings it to
+		# the front and gives whether it is there; comeBack() brings the chat back to the front and gives whether NVDA's
+		# focus is in it; askUser(question, choices, cancel) asks the user and gives the index chosen, or None; progressSpoken()
+		# says whether the steps of a request are spoken (the setting "speakProgress"). Set by the plugin and the window;
+		# stand-ins in the tests. acting: the request the chat handed to the orchestrator, while it runs.
+		self.windowBefore = None
+		self.switchTo = None
+		self.comeBack = None
+		self.askUser = None
+		self.progressSpoken = None
+		self.acting = None
 
 	# --- State ---
 
@@ -240,12 +263,18 @@ class Session:
 		return task is not None and not task.finished
 
 	def stop(self):
-		"""Stop the answer being written, or the file being attached. Returns whether one was."""
+		"""Stop the answer being written, the file being attached, or the request the chat handed over. Returns whether one
+		was."""
 		task = self.task
+		stopped = False
+		acting = self.acting
+		if acting is not None and not acting.finished:
+			acting.stop()
+			stopped = True
 		if task is not None and not task.finished:
 			task.stop()
-			return True
-		return False
+			stopped = True
+		return stopped
 
 	def setModel(self, modelId):
 		self.conversation.model = modelId or SETTINGS
@@ -496,32 +525,50 @@ class Session:
 		request = getattr(self.plugin, "clawTask", None)
 		if request is not None and not request.finished:
 			return busyRequest()
-		# A table's numbers and a sum in ordinary talk first (Phase 4): plain code reads what is to be worked out, and only
-		# what it could not read is asked of the model in a small form.
-		calc = chatdata.wish(message, self.files, self._reading())
-		pic = None if calc is not None else chatpics.wish(message, self.files, self.recentPicture, self._reading())
-		found = None if pic is not None or calc is not None else chatdocs.wish(message, self.files, self._reading())
-		# The internet (Phase 5), only for talk: what is asked of a table, a picture or the attached files is theirs.
-		web = None
-		if pic is None and calc is None and found is None:
-			web = self._webWish(message)
+		# Which way the message goes, by plain code (claw/chatdo.route): a table or a sum (Phase 4), a picture (Phase 3),
+		# the attached files (Phase 2b), something to do or a question about the computer (Phase 6), the internet (Phase 5).
+		way = self._route(message)
+		calc = way.detail if way.kind == chatdo.CALC else None
+		pic = way.detail if way.kind == chatdo.PICTURE else None
+		found = way.detail if way.kind == chatdo.FILE else None
+		web = way.detail if way.kind == chatdo.SEARCH else None
+		act = way if way.kind in (chatdo.DO, chatdo.LOOK, chatdo.FORM) else None
 		task = taskModule.Task(message, reasoning=reasoning)
+		# A question about the attached files that plain code answers nothing of: the model is given their passages.
+		task.aboutFiles = way.kind == chatdo.FILE
 		self.task = task
 		self.record = speedWords.Record(speedWords.CHAT)
 		self.conversation.add(chatModule.YOU, message)
 		turn = self.conversation.add(chatModule.VISIONCLAW, "", chatModule.WRITING)
 		self.thread = threading.Thread(
-			target=self._run, args=(task, self.record, message, reasoning, turn, onText, onDone, found, pic, calc, web),
+			target=self._run, args=(task, self.record, message, reasoning, turn, onText, onDone, found, pic, calc, web, act),
 			name="visionClaw-chat", daemon=True)
 		self.thread.start()
 		return ""
 
-	def _run(self, task, record, message, reasoning, turn, onText, onDone, found=None, pic=None, calc=None, web=None):
+	def _registry(self):
+		"""The orchestrator's tools, or None where the chat hands nothing over (the tests of the earlier phases)."""
+		return getattr(getattr(self.plugin, "orchestrator", None), "registry", None)
+
+	def _route(self, message):
+		"""Which way a message goes (claw/chatdo.route). The internet only where its setting is given, and something to do
+		only where the orchestrator's tools are there: else the chat reads it as the earlier phases did."""
+		setting = self._setting()
+		try:
+			today = self.today() if callable(self.today) else self.today
+		except Exception:
+			today = None
+		earlier = self._earlier()
+		return chatdo.route(
+			message, self.files, self._registry(), setting=setting, earlier=earlier, today=today, reading=self._reading(),
+			recentPicture=self.recentPicture)
+
+	def _run(self, task, record, message, reasoning, turn, onText, onDone, found=None, pic=None, calc=None, web=None, act=None):
 		# Nothing of the chat is written to VisionClaw's log, by this thread (the plan, 4.7).
 		with debuglog.quiet():
-			self._turn(task, record, message, reasoning, turn, onText, onDone, found, pic, calc, web)
+			self._turn(task, record, message, reasoning, turn, onText, onDone, found, pic, calc, web, act)
 
-	def _turn(self, task, record, message, reasoning, turn, onText, onDone, found=None, pic=None, calc=None, web=None):
+	def _turn(self, task, record, message, reasoning, turn, onText, onDone, found=None, pic=None, calc=None, web=None, act=None):
 		plugin = self.plugin
 		board = getattr(plugin, "board", None)
 		job = board.begin(
@@ -545,6 +592,7 @@ class Session:
 				plugin._speakingCancel = hush
 
 		speaker = self.speaker(_Either(task.cancel, hush), first)
+		self._job = job
 
 		def show(text, asIs=False, said=None):
 			"""Shown in the conversation and spoken: through the filter that makes Markdown ready to be heard, or, for a
@@ -564,8 +612,23 @@ class Session:
 			if said:
 				speaker.feed(said)
 
+		def sayOnly(text):
+			"""Spoken and not shown: a state of a request handed over, where the user hears its progress. By VisionClaw's
+			own voice, never the answer's speaker, so that silencing it does not silence the answer."""
+			if text:
+				try:
+					self.speak(text)
+				except Exception:
+					pass
+				if job is not None:
+					try:
+						job.heardNow()
+					except Exception:
+						pass
+
 		end = speedWords.FAILED_STATE
 		state["web"] = False
+		state["acted"] = False
 		try:
 			need = chatpics.pagesFor(found, self.files) if pic is None else {}
 			if need:
@@ -600,8 +663,12 @@ class Session:
 					llm = LLM(runtime, task)
 					ceiling = llm.ceiling(VISION)
 					small = reading.tierOf(chosen) == reading.TINY
-					self._noteOld(llm, ceiling, chosen, small)
-					if pic is not None:
+					if act is None or act.kind == chatdo.FORM:
+						self._noteOld(llm, ceiling, chosen, small)
+					if act is not None:
+						state["acted"] = self._doTurn(
+							act, llm, task, record, message, reasoning, ceiling, chosen, small, show, sayOnly, turn)
+					elif pic is not None:
 						self._modelPicture(pic, llm, task, record, message, reasoning, ceiling, chosen, show, turn)
 					elif calc is not None and self._modelData(calc, llm, task, reasoning, chosen, small, show, turn):
 						pass
@@ -613,8 +680,9 @@ class Session:
 					else:
 						self._answer(llm, task, message, reasoning, ceiling, chosen, small, show, turn)
 				end = speedWords.DONE
-			checked = chatModule.checkAnswer(message, turn.text)
-			if not checked and (self.files or state["web"]) and chatdocs.claimsDone(turn.text):
+			# A request VisionClaw carried out says itself what it did: nothing is added.
+			checked = "" if state["acted"] else chatModule.checkAnswer(message, turn.text)
+			if not checked and not state["acted"] and (self.files or state["web"]) and chatdocs.claimsDone(turn.text):
 				# A model that took a line of an attached file or of a web page for an instruction may say it did something;
 				# nothing did.
 				checked = chatModule.NOTHING_CHANGED
@@ -662,6 +730,164 @@ class Session:
 			if onDone is not None:
 				onDone(turn)
 
+	# --- Doing things from the chat (Phase 6) ---
+
+	def _doTurn(self, way, llm, task, record, message, reasoning, ceiling, chosen, small, show, sayOnly, turn):
+		"""Something to do, a question about the computer, or a message plain code is not sure of (claw/chatdo.py). Where
+		plain code is not sure, the model chosen for the chat answers one small form (answer, do, unsure), and where it is
+		not sure either the user is asked. Returns whether VisionClaw carried out a request (then the answer is the request's
+		own), else False: the chat's model answered, or nothing was done."""
+		request, looks = message, way.kind == chatdo.LOOK
+		if way.kind == chatdo.FORM:
+			task.activity = "deciding whether to do it"
+			answer = self._form(llm, chatdo.FORM_SYSTEM, chatdo.formQuestion(message, self._earlier()[:-1]), chatdo.formSchema(), small)
+			decided = chatdo.formWay(answer)
+			if decided == chatdo.TALK:
+				self._answer(llm, task, message, reasoning, ceiling, chosen, small, show, turn)
+				return False
+			if decided == chatdo.UNSURE:
+				picked = self._ask(chatdo.UNSURE_QUESTION, list(chatdo.CHOICES), task)
+				if picked == chatdo.HOW_CHOICE:
+					request, looks = chatdo.howTo(message), True
+				elif picked != chatdo.DO_CHOICE:
+					show(chatdo.NOTHING_DONE, asIs=True)
+					turn.forModel = "(VisionClaw asked whether to do it or tell how, and the user said neither; nothing was done.)"
+					return False
+			needs = way.window if request == message else False
+			recipe = way.recipe if request == message else ""
+			way = chatdo.Way(chatdo.LOOK if looks else chatdo.DO, recipe=recipe, window=needs, question=looks)
+		return self._hand(way, request, looks, task, record, reasoning, show, sayOnly, turn, message)
+
+	def _ask(self, question, choices, task):
+		"""A question to the user from the chat's thread; None where nobody can be asked or the turn was stopped."""
+		ask = self.askUser
+		if ask is None:
+			return None
+		try:
+			picked = ask(question, choices, task.cancel)
+		except Exception:
+			return None
+		task.check()
+		return picked if isinstance(picked, int) else None
+
+	def _window(self):
+		get = self.windowBefore
+		try:
+			window = get() if callable(get) else get
+		except Exception:
+			window = None
+		return dict(window) if isinstance(window, dict) and window.get("hwnd") else None
+
+	def _hand(self, way, request, looks, task, record, reasoning, show, sayOnly, turn, message):
+		"""Hand a request to the orchestrator, as the Ask window does (the plugin's runChatRequest), and show its steps and
+		its answer in the conversation. Where it is about the window that was in front, VisionClaw goes there first and
+		comes back to the chat after. Returns True where the request ran."""
+		progress = self.progressSpoken
+		try:
+			spokenSteps = bool(progress()) if callable(progress) else True
+		except Exception:
+			spokenSteps = True
+		board = getattr(self, "_job", None)
+
+		def tell(text, always=False):
+			# Shown in the conversation, and spoken by VisionClaw's own voice, not by the answer's speaker: a step is no part
+			# of the answer, and silencing it (any key) must not silence the answer that comes after it. Steps are spoken
+			# where the user hears a request's progress (the setting "Speak progress"); going to a window and back always.
+			text = str(text or "").strip()
+			if not text:
+				return
+			if turn.text and not turn.text.endswith("\n"):
+				# On a line of its own, after a sentence of the request's answer.
+				show("\n", asIs=True, said="")
+			show(text + "\n", asIs=True, said="")
+			if always or spokenSteps:
+				try:
+					self.speak(text)
+				except Exception:
+					pass
+				if board is not None:
+					try:
+						# The user just heard where it is: a status update waits for the next stretch of quiet.
+						board.heardNow()
+					except Exception:
+						pass
+
+		if request != message:
+			tell(chatdo.LOOKING.format(request=request), always=True)
+		window = self._window()
+		switched = False
+		if way.window:
+			if window is None or window.get("own"):
+				show(chatdo.NO_WINDOW, asIs=True)
+				turn.forModel = "(VisionClaw did nothing: no program was in front when the chat opened.)"
+				return False
+		else:
+			# A request that does not work the window in front is done from here, without going anywhere.
+			window = None
+		if window is not None:
+			name = chatdo.windowName(window)
+			tell(chatdo.SWITCHING.format(name=name), always=True)
+			try:
+				there = bool(self.switchTo(window, task.cancel)) if self.switchTo is not None else False
+			except Exception:
+				there = False
+			task.check()
+			if not there:
+				show(chatdo.GONE.format(name=name), asIs=True)
+				turn.forModel = f"(VisionClaw did nothing: the window {name} could not be brought to the front.)"
+				return False
+			switched = True
+		seen = {"streamed": False, "state": ""}
+
+		def onEvent(job, kind, text):
+			text = str(text or "")
+			if kind == taskModule.STEP:
+				tell(chatdo.stepLine(text))
+			elif kind == taskModule.STATE:
+				seen["state"] = text
+				if spokenSteps and job.state not in (taskModule.DONE,) and not job.finished:
+					sayOnly(text)
+			elif kind == taskModule.SAY:
+				seen["streamed"] = True
+				show(text, asIs=True)
+			elif kind == taskModule.ANSWER:
+				if not seen["streamed"] and not getattr(job, "streamed", False):
+					show(text, asIs=True)
+			elif kind == taskModule.ERROR:
+				show(text + "\n", asIs=True)
+
+		job = taskModule.Task(request, onEvent, reasoning)
+		# One stop for both: Escape in the chat, NVDA+Alt+X and Stop stop the request and the turn alike.
+		job.cancel = task.cancel
+		job.fromChat = True
+		job.onlyLooks = bool(looks)
+		job.statusJob = getattr(self, "_job", None)
+		self.acting = job
+		task.activity = "doing it" if not looks else "finding it out"
+		try:
+			run = getattr(self.plugin, "runChatRequest", None)
+			if run is not None:
+				run(job)
+			else:
+				self.plugin.clawTask = job
+				self.plugin.orchestrator.run(job)
+		finally:
+			self.acting = None
+			if switched:
+				try:
+					back = bool(self.comeBack()) if self.comeBack is not None else False
+				except Exception:
+					back = False
+				tell(chatdo.BACK if back else chatdo.NOT_BACK, always=True)
+			record.speeds.extend(getattr(job, "speeds", None) or ())
+		said = getattr(job, "answer", "") or ""
+		if not said.strip() and not turn.text.strip() and seen["state"]:
+			show(seen["state"], asIs=True)
+		turn.forModel = chatdo.forModelText(request, said or seen["state"], looked=looks)
+		if task.cancel.is_set():
+			raise taskModule.Cancelled()
+		return True
+
 	# --- Searching the internet (Phase 5) ---
 
 	def _setting(self):
@@ -684,18 +910,6 @@ class Session:
 	def _earlier(self):
 		"""The user's own earlier messages in this chat, oldest first: what a search may take its words from."""
 		return [turn.text for turn in self.conversation.turns if turn.role == chatModule.YOU and turn.text.strip()]
-
-	def _webWish(self, message):
-		"""Whether this message searches the internet, by plain code (websearch.wish), or None; never where the setting is
-		not given (the chat as it was before Phase 5)."""
-		setting = self._setting()
-		if setting is None:
-			return None
-		try:
-			today = self.today() if callable(self.today) else self.today
-		except Exception:
-			today = None
-		return websearch.wish(message, setting, self.files, self._earlier(), today)
 
 	def _webTurn(self, web, llm, task, message, reasoning, ceiling, chosen, small, show, turn):
 		"""A turn that searches the internet. Returns False where the model is to answer from what it knows instead (a
@@ -981,7 +1195,8 @@ class Session:
 			digest = chatdocs.digest(files, chatModule.filesShare(reading.CHAT_DIGESTS, ceiling, chosen))
 			given = chatdocs.relevant(
 				files, message, chatModule.filesShare(reading.CHAT_PASSAGES, ceiling, chosen),
-				limit=chatdocs.SMALL_CHOICES if small else None, fallback=chatdocs.refersToFile(message))
+				limit=chatdocs.SMALL_CHOICES if small else None,
+				fallback=chatdocs.refersToFile(message) or bool(getattr(task, "aboutFiles", False)))
 		facts = chatdocs.aboutFiles(message, given)
 		if small and facts:
 			# The very smallest models choose the passage that answers, and its words are said as they are.
@@ -1633,7 +1848,8 @@ class Session:
 		if skills is None:
 			return ""
 		try:
-			return skillsModule.guide(skills.choose(message))
+			# The chat's own skills too (skills.CHAT), which nothing outside the chat reads.
+			return skillsModule.guide(skills.choose(message, chat=True))
 		except Exception:
 			return ""
 

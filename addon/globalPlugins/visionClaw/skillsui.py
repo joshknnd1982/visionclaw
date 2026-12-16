@@ -521,6 +521,8 @@ class EditSkillDialog(wx.Dialog):
 			title = _("Change the skill {name}").format(name=skill.name)
 		super().__init__(parent, title=title)
 		self._recipes = list(planner.RECIPES)
+		# The jobs a skill can be for: every recipe, and answering in the VisionClaw chat (skills.CHAT), which is no step.
+		self._jobs = self._recipes + [skillsModule.CHAT]
 		self._steps = list(skill.steps) if skill else []
 		# What this window has no field for is kept as the skill had it.
 		self._kept = skill
@@ -536,7 +538,9 @@ class EditSkillDialog(wx.Dialog):
 		# Translators: Label of the list of the kinds of job a skill is for.
 		self.uses = helper.addLabeledControl(
 			_("&Jobs it is for (check none for every job):"), checklist.checkListClass(),
-			choices=[planner.label(name) for name in self._recipes])
+			choices=[planner.label(name) for name in self._recipes] + [
+				# Translators: In the list of the jobs a skill is for: the skill is for answers in the VisionClaw chat.
+				_("answer in the VisionClaw chat")])
 		# Translators: Label of the field with what a skill tells VisionClaw.
 		self.instructions = helper.addLabeledControl(
 			_("What it tells &VisionClaw, in plain sentences:"), wx.TextCtrl, style=wx.TE_MULTILINE, size=(520, 140))
@@ -590,8 +594,8 @@ class EditSkillDialog(wx.Dialog):
 			self.when.SetValue(", ".join(skill.when))
 			self.instructions.SetValue(skill.instructions)
 			for name in skill.uses:
-				if name in self._recipes:
-					self.uses.Check(self._recipes.index(name))
+				if name in self._jobs:
+					self.uses.Check(self._jobs.index(name))
 			lines = skill.scope.lines
 			for field, line in ((self.appTypes, "app type"), (self.apps, "app"), (self.windows, "window"),
 					(self.controls, "control"), (self.classes, "class"), (self.roles, "role")):
@@ -666,7 +670,7 @@ class EditSkillDialog(wx.Dialog):
 		confirm = "always" if self.confirm.GetValue() else ("" if kept is None or kept.confirm == "always" else kept.confirm)
 		made = skillsModule.Skill(
 			self.name.GetValue(), self.description.GetValue(), self.when.GetValue(),
-			[self._recipes[i] for i in self.uses.GetCheckedItems()], self._steps, self.instructions.GetValue(),
+			[self._jobs[i] for i in self.uses.GetCheckedItems()], self._steps, self.instructions.GetValue(),
 			instead=kept.instead if kept is not None else (), log=kept.log if kept is not None else (),
 			lands=kept.lands if kept is not None else "", scope=where, needs=self.needs.GetValue(),
 			risk=kept.risk if kept is not None else "", confirm=confirm,

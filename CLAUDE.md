@@ -4134,7 +4134,7 @@ keyboard and speech alone.
     gets a case there that fails on the old code. The evaluation scripts give no level, so the routing and answer sets
     cannot show a gain or a loss of the loop: measure it with `tests/live_universal.py`, on a set written before it is
     run, with the smallest and the largest model on the disk.
-- **VisionClaw chat: Phases 1, 2a, 2b, 3, 4 and 5 built, the rest planned; `docs/PLAN-chatbot.md` is what a session follows** (the owner,
+- **VisionClaw chat: Phases 1, 2a, 2b, 3, 4, 5 and 6 built, the rest planned; `docs/PLAN-chatbot.md` is what a session follows** (the owner,
   2026-12-15: "We will implement a general chatbot into claude, similar to claude cowork"). Phase 1 was built on
   2026-12-16 (`chatui.py`, `chattools.py`, `speedui.py`, `claw/chat.py`, `chatstore.py`, `mdpage.py`; NVDA+Alt+Q; the
   box of tokens per second in every window where a model answers; `docs/STATUS.md`, "VisionClaw chat, Phase 1"), not
@@ -4249,7 +4249,29 @@ keyboard and speech alone.
   corrected that day from what the real model showed). Measured: `tests/eval/chat-search.json` (to write from) 70 of 70
   by plain code; `chat-search-held.json` (held out) 40 of 40 at its first run, and **spent**; with the real model 21 of
   21 decisions and search words and 7 of 7 answers on made-up pages, after three corrections; it answered every
-  question about the world from what it knows. The rest is not built. His decisions of
+  question about the world from what it knows. **Phase 6, doing things from the chat, was built the same day**
+  (`claw/chatdo.py`, the chat's hand-over in `chattools.py`, the plugin's `runChatRequest`; `docs/STATUS.md`, "VisionClaw
+  chat, Phase 6"), not run inside NVDA. What follows from it: **which way a message goes is plain code's**
+  (`chatdo.route`: a table or a sum, a picture, the attached files, then something to do or a question about the computer,
+  then the internet, else talk), from the user's own message alone; a statement or a wish about the computer goes to one
+  small form (answer, do, unsure) for the model chosen in the chat, and unsure asks the user "Should I do it, or tell you
+  how?"; **"do" is handed to the existing orchestrator as a request** (`task.fromChat`), run as the Ask window runs one,
+  with no second planner and no second tool loop, so every question, check, read-back and undo stays; **a question never
+  changes anything** (`task.onlyLooks`: `tools.Registry.call` refuses every tool with `changes=True` for it, as a rule of
+  VisionClaw's own); **only the user's own message starts an action**, never a line of a file, a page or an answer;
+  **a request that works the window in front is done in the window that was in front when the chat opened** (remembered
+  at NVDA+Alt+Q, never one of NVDA's or VisionClaw's own): "Switching to ..." is said, the window brought forward and
+  NVDA's focus checked there, and the chat brought back in a `finally`; where it is gone nothing is done; **the steps are
+  spoken by VisionClaw's own voice, never by the answer's speaker**, so that a key that silences a step does not silence
+  the answer; **nothing of a chat's request is written down or learned**: it runs in the chat's quiet block, what it hands
+  to NVDA's main thread carries the block (`debuglog.carried`; give it to every new hand-over to the main thread), its work
+  sheet is in memory, `orchestrator._mayLearn` is False for it, and the list of changes, the PowerShell history and
+  `tools.json` keep "a request made in the VisionClaw chat" in place of its words (`scrub.request`); **skills of the chat's
+  own** say `uses: chat` (`skills.CHAT`) and only the chat's model reads them (`Skills.choose(chat=True)`); never let one
+  reach a request of the Ask window. Measured: `tests/eval/chat-do.json` (to write from) 59 of 60 by plain code;
+  `chat-do-held.json` 29 of 38 and `chat-do-held2.json` 31 of 37 at their first runs, both **spent**; with the real model
+  the small form 20 of 20 on `chat-do-form.json` (19 at its first run; spent for plain code's reading of wishes) and 8 of 8
+  whole turns against stand-in tools, after corrections made from what it showed. The rest is not built. His decisions of
   that day, which are his yes for the two things that change rules above: **pypdf** (BSD) may be bundled to read PDFs,
   the one exception to "only Python's standard library"; **the chat may search the internet** (the eleventh exception
   under "Local only", for the chat alone: in the user's own browser, or with the user's own key to a search service; it
@@ -4419,7 +4441,10 @@ addon/
                              pictures (Phase 3): OCR at attaching, one picture to a question, scanned pages read when
                              needed, a chart from its data, an equation spoken or opened as a page; tables and sums
                              (Phase 4): plain code's answer said as it is, else one small form for the model (one field
-                             at a time for the very smallest), the number still worked out by plain code
+                             at a time for the very smallest), the number still worked out by plain code; doing things
+                             (Phase 6): the small form and "Should I do it, or tell you how?", the request handed to the
+                             orchestrator through the plugin's runChatRequest, the window that was in front gone to and
+                             come back from, the steps spoken by VisionClaw's own voice and shown, the answer said
     chatfiles.py             files for the chat on NVDA's side: the files copied to the clipboard, a picture copied to
                              it, a file named in words in the user's own folders, the file the user is on in File
                              Explorer or on the desktop, LibreOffice run through psrun.native for an old format, NVDA's
@@ -4580,6 +4605,10 @@ addon/
                              and the check of what the model filled in; every answer with the cells it used
       arithmetic.py          a small safe evaluator of sums: Python's own parser, numbers and + - * / ** and brackets
                              only, exact fractions, limits on size; a sum read from ordinary words and said in words
+      chatdo.py              doing things from the chat as plain logic (Phase 6): which way a message goes (a table or a
+                             sum, a picture, the attached files, something to do, a question about the computer, the
+                             internet, talk); the small form answer, do or unsure; whether a request needs the window
+                             that was in front; every sentence of switching and coming back; what the model is told
       websearch.py           searching the internet from the chat as plain logic (Phase 5): when a message searches, the
                              words sent and what never goes out, the model's two small forms, the result links of a
                              search page, a check for robots, a sign-in or a consent page, the search in a browser,
@@ -5136,8 +5165,8 @@ earlier message printed it; the copy in `docs/skillschain.md`, section 9, is kep
   checked in the head of its projector file. Tested with plain Python, stand-ins and the files' heads read on Hugging
   Face (`tests/test_gemma.py`); no Gemma model was downloaded or run, and none of it has run inside NVDA.
 - [ ] **3.79 VisionClaw chat.** A general chatbot with documents, pictures, internet search and file work, opened with
-  NVDA+Alt+Q. Planned on 2026-12-15 in `docs/PLAN-chatbot.md` (Phases 1 to 9 there); Phases 1, 2a, 2b, 3, 4 and 5 built
-  on 2026-12-16 (Phase 5 the browser route only), not run inside NVDA; the rest not built. *Done when:* the plan's
+  NVDA+Alt+Q. Planned on 2026-12-15 in `docs/PLAN-chatbot.md` (Phases 1 to 9 there); Phases 1, 2a, 2b, 3, 4, 5 and 6
+  built on 2026-12-16 (Phase 5 the browser route only), not run inside NVDA; the rest not built. *Done when:* the plan's
   phases are ticked, it was tried in NVDA with the owner, it is released, and he was told it is complete.
 - [ ] **3.5 Test inside NVDA.** Install the build in NVDA (ask the user first) and walk through
   `docs/TESTPLAN.md`. Fix what breaks. *Done when:* every item in the test plan is ticked by a real run.
