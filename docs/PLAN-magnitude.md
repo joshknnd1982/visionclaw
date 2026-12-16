@@ -2,13 +2,19 @@
 
 **Status: planned only.** Nothing is built, nothing was downloaded or run, and nothing of Magnitude is on the owner's
 computer. The rule on the engine says: "Never add it, or another engine, without the owner's yes." This plan is what the
-owner says yes or no to, phase by phase. Phase M0 needs his yes before anything is downloaded.
+owner says yes or no to, phase by phase. Phase M0 needs his yes before anything is downloaded. The owner forked Magnitude
+the same day (`joshknnd1982/magnitude`); the part "The owner's fork" says what the fork is for, and its phases F0 to F6.
 
 ## What was asked
 
 The owner, 2026-12-16: "audit this repo. https://github.com/magnitudedev/magnitude ... tell me if this AI inference
 engine would be a good fit for visionclaw alongside with llamacpp ... if this inference engine would be a good fit for
 visionclaw. make a markdown plan to implement it so we can implement at a later time."
+
+Later the same day: "user must be able to switch between llamacpp and magnitude with a combo box" (M3), and: "I just
+forked magnitude now. https://github.com/joshknnd1982/magnitude I want magnitude to be modded, so that it will work with
+the abliterated models. and to ensure that when the time comes, it will work fully with multimodal audio and video and
+vision models too." (the part "The owner's fork").
 
 ## What Magnitude is
 
@@ -69,8 +75,9 @@ and the owner decides after it whether to go on.
    "user must be able to switch between llamacpp and magnitude with a combo box"; M3 says how it works). llama.cpp is its
    default; Magnitude is never forced, never hidden, and suggested only after measuring and the owner's yes.
 2. **Local only**: a new exception under "Local only", which only the owner can give. Proposed wording: only when the user
-   asks, after a question that names the file, its size and where it is from; only GitHub's releases of
-   `magnitudedev/magnitude`; only the file `magnitude-icn-base-windows-<x64|arm64>-msvc.tar.gz` of one release, with the
+   asks, after a question that names the file, its size and where it is from; only GitHub's releases of the owner's fork
+   `joshknnd1982/magnitude` once it publishes its own (the fork's rule 6; until then, for M0 only, upstream's
+   `magnitudedev/magnitude`); only the file `magnitude-icn-base-windows-<x64|arm64>-msvc.tar.gz` of one release, with the
    size and SHA-256 GitHub gives (checked also against the release's `magnitude-release.json`); never the CLI, the desktop
    app or `install.ps1`; never at start-up unless the user chose the daily look, as for llama.cpp.
 3. **Nothing goes online from the engine.** VisionClaw gives it only its own models folder as a local root, never a model
@@ -102,11 +109,20 @@ and the owner decides after it whether to go on.
   SHA-256; unpacked into a scratch folder, run from a terminal outside NVDA, deleted after measuring unless he says keep it.
 - **O2. Which models to measure with**: the proposal is Qwen4 35B A3B UD-Q4_K_XL (the shared case), Qwen3.5 9B Q4_K_M
   (whole on the card) and the smallest Qwen3.5 on the disk, all already on the computer, so nothing else is downloaded.
+  The 9B on the disk is the abliterated one (`docs/PLAN-universal.md`), so M0 also checks an abliterated model (A1); a
+  Gemma 4 model and its abliterated twin are added where they are on the disk.
 - **O3. NVIDIA's NVRTC** comes inside the engine (to compile CUDA kernels on the user's computer) under NVIDIA's own
   licence: read the licence files in the download in M0 and put them to the owner before anything is shipped.
 - **O4. A choice per model as well?** The combo box switches every model Magnitude can run. If the owner also wants to
   keep some of those models in llama.cpp (for example the 9B in llama.cpp and Qwen4 in Magnitude), each model gets its own
   choice on top of the combo box. Not built unless he asks.
+- **O5. Where the fork is built** (F0): on GitHub's own Windows machines in the fork (free for a public repository, slower
+  than upstream's), or on this computer, which needs Rust, Bun and Visual Studio's C++ build tools installed. Nothing is
+  installed on this computer without his yes at that moment.
+- **O6. May the fork's sound and video work be offered to Magnitude's makers as pull requests?** Each would carry a
+  description he writes or approves, as their CONTRIBUTING.md asks. If they take it, the fork carries less of its own.
+- **O7. What comes first after F1**: sound for Gemma 4 (F2), video (F3), or Qwen3-VL and the other families Magnitude lacks
+  (F4).
 
 ## Phases
 
@@ -232,6 +248,121 @@ words.
 ### M8. Inside NVDA with the owner
 
 Installed only with his yes; the walk-through of `docs/TESTPLAN.md` gets a section for the second engine.
+
+## The owner's fork, and what it must do (added 2026-12-16)
+
+The owner, 2026-12-16: "I just forked magnitude now. https://github.com/joshknnd1982/magnitude I want magnitude to be
+modded, so that it will work with the abliterated models. and to ensure that when the time comes, it will work fully with
+multimodal audio and video and vision models too."
+
+**The fork as read that day**, through GitHub's API: `joshknnd1982/magnitude`, public, Apache 2.0, made 2026-12-16 at
+21:30 UTC, identical to upstream's `main` (nothing ahead, nothing behind). How upstream builds a Windows release
+(`.github/workflows/release-build.yml`, `packages/release/src/targets.ts`): on Blacksmith's paid machines
+(`blacksmith-16vcpu-windows-2025`), unsigned unless its Windows signing is turned on (Azure), with NVIDIA's NVRTC fetched
+from NVIDIA's own redistributable site during the build. Upstream takes outside work as issues and pull requests with a
+description a person wrote (`CONTRIBUTING.md`).
+
+### Abliterated models: what Magnitude does today, and what the fork adds
+
+**Nothing in Magnitude's code refuses an abliterated model or treats it differently.** A model is taken by its
+architecture (`qwen35`, `qwen35moe`, `qwen4exp`, `gemma4`), and an abliterated twin has its model's architecture. Its own
+tests use such files: the heads of `Qwen3.5-2B-Uncensored-Abliterix-SOM.i1-Q4_K_M`, `Qwen3.5-9B-heretic-Q4_K_M` and
+`Gemma-4-E2B-Uncensored-HauhauCS-Aggressive-Q2_K_P` (`inference/engine/fixtures/assessment/headers/`), and repositories
+such as `mradermacher/Qwen3.5-4B-Heretic-i1-GGUF` and `HauhauCS/Qwen3.6-35B-A3B-Uncensored-GGUF`
+(`inference/service/models/src/candidate_files.rs`, `custom_models.rs`). Its chat code adds no filter, moderation or
+refusal of its own (`inference/engine/serving/src/chat.rs`). So the fork does not have to unlock them. It has to keep them
+working, and fit VisionClaw's own way of keeping them:
+
+- **A1. Each of VisionClaw's abliterated twins is tried in M0 and F1**: huihui-ai's from mradermacher, and the UD quants of
+  gbuzhf, Qwara and groxaxo (`catalog.DYNAMIC_ABLITERATED_PUBLISHERS`), as far as they are on the disk; nothing is
+  downloaded for it without the owner's yes.
+- **A2. The right projector for each file.** VisionClaw keeps the quants of one model in one folder with one projector, and
+  some twins of other publishers in their twin's folder (`byOthers` in `claw/catalog.py`). Upstream's scan of a folder takes a lone
+  projector and needs a declared path where there are several (`catalog/README.md`, `candidate_files.rs`). VisionClaw does
+  not leave it to a scan: it names each model's exact file, parts and projector in the configuration it gives the engine
+  (`--local-models-config`). Where the engine's format cannot say that, the fork adds it. M0 says which.
+- **A3. Drafters and abliterated models.** A drafter Magnitude pairs with a model was trained on the original model. With
+  an abliterated model the abliterated model checks every guess, so the answer is its own; only the speed may be lower.
+  Measured in F1; where it is slower, no drafter.
+- **A4. A test in the fork with the heads of VisionClaw's abliterated files** (heads only, read with a range request as
+  VisionClaw reads them, never whole models), so that an upstream change that would refuse them fails the fork's tests
+  before any release of the fork.
+- **A5. VisionClaw's own rule stays**: the model the user chose answers, with no filter, warning or refusal added by
+  VisionClaw or by the fork (the chat's rule against policing, `docs/PLAN-chatbot.md`, 4.6).
+
+### Sound, video and more vision models: what is missing today
+
+- **Sound: none.** Gemma 4 E2B, E4B and 12B have a sound part in their projector file, and Magnitude skips it: "Audio
+  components that share the projector file are not interpreted" (`inference/engine/families/gemma4/src/projector.rs`).
+  The request takes no sound (`chat.rs`). llama.cpp reads pictures and sound itself (its `mtmd.dll`, the tenth exception
+  under "Local only"), so llama.cpp is the reference to compare with.
+- **Video: none.** A picture is one frame: "exact merge-aligned single-frame grids" (`inference/docs/engine/inputs.md`).
+  Qwen's vision tower is built for frames in pairs over time (the time axis of its patch order, `engine/models.md`), but
+  Magnitude takes one frame. llama.cpp hands video to FFmpeg, which VisionClaw keeps for it.
+- **Vision families: Qwen3.5, Qwen3.6, Qwen4 and Gemma 4 only.** Qwen3-VL (`qwen3vl`, `qwen3vlmoe`) is not read.
+
+### The fork's rules
+
+1. **Added, not rewritten.** What VisionClaw needs goes into new family crates, new input kinds and new request fields,
+   each registered where upstream registers its own ("A new family is registered here and nowhere else",
+   `inference/engine/families/registry/src/lib.rs`), so that taking upstream's next release stays easy. A file of
+   upstream's is changed only where there is no other way; each such file carries a line "Modified for VisionClaw" with the
+   day, as the Apache License asks of a changed file (section 4), and a NOTICE file in the fork lists them.
+2. **Branches.** The fork's `main` stays a copy of upstream's `main`, synced, never committed to. VisionClaw's work is on a
+   branch `visionclaw`, which takes upstream's release tag VisionClaw wants by a merge, never by rewriting history.
+   Releases are tagged `visionclaw-<upstream version>-<n>`.
+3. **Upstream's standards and VisionClaw's.** Upstream's (its `AGENTS.md`: the widest fix, one owner for each job, kernels
+   for every backend the fork serves, correctness before speed, Windows checked) and VisionClaw's: measured on the owner's
+   computer with the smallest and the largest model on the disk, what was not measured said, honest reports. The engine is
+   Rust; VisionClaw's own side stays Python.
+4. **Sound and video only as data VisionClaw sends.** In memory, from the user's own file or microphone, after
+   VisionClaw's own rules for them; the engine fetches nothing. Upstream refuses a picture's web address; the fork refuses
+   one for sound and video too.
+5. **Upstream first where it helps everyone.** Sound for Gemma 4 and video for Qwen help every user of Magnitude: offered
+   to its makers as pull requests where the owner says yes (O6). What they take, the fork no longer carries.
+6. **VisionClaw downloads the fork's releases.** Once the fork publishes its own, rule 2 above names
+   `github.com/joshknnd1982/magnitude`, the one engine file of a release, its size and SHA-256 from GitHub. Upstream's file
+   is used only for M0.
+
+### Phases of the fork (after M0, each only with the owner's yes)
+
+- **F0. Build the fork unchanged.** Upstream's Windows build made to run in the fork (O5): GitHub's own Windows machines in
+  place of Blacksmith's names in `targets.ts` and the workflows, unsigned, NVRTC from NVIDIA as upstream fetches it, every
+  other secret step (Apple, Docker, signing) left off. *Done when* the fork's own release file starts on the owner's
+  computer and answers as upstream's did in M0, and VisionClaw can read the fork's release list.
+- **F1. Abliterated models**: A1 to A4. *Done when* every abliterated twin on the disk answers the same small form and
+  picture on both engines, its drafter measured.
+- **F2. Sound for Gemma 4 E2B, E4B and 12B.** The kinds of the sound part read from each file's head first (the 12B's
+  projector is `gemma4ua` beside `gemma4uv`; read E2B's and E4B's before writing a line); the front end that turns sound
+  into what the encoder reads, as the model's own processor says it; the encoder as programs of the engine for each
+  backend it serves; the sound's place in the prompt from the model's own template; the request's `input_audio` part
+  (OpenAI's form, base64), with limits on length and bytes, and a stop that ends it. Checked against llama.cpp on the same
+  sound and the same model. *Done when* a short recording is answered as llama.cpp answers it, on the card and on the
+  processor.
+- **F3. Video.** First as frames: VisionClaw cuts frames with its own FFmpeg (the tenth exception) and the engine takes them
+  as one sequence, each frame with its time. Then the model's own video path: Qwen's two frames to a patch and the time
+  axis of its positions, Gemma 4's form, each read from the model's own processor first. A `video` part with a data
+  address, limits, a stop. *Done when* a short clip is described as llama.cpp describes it.
+- **F4. More vision models, and the families Magnitude lacks, only where the owner wants them (O7):** Qwen3-VL (`qwen3vl`,
+  `qwen3vlmoe`), and for one engine for everything VisionClaw offers: `qwen2` (Qwen2.5 Coder), `qwen3` (Qwen3 14B),
+  `qwen3moe` (Qwen3-Coder 30B A3B), the speech model Qwen3-ASR. Each a family crate of its own, checked against llama.cpp.
+- **F5. New generations.** When a new Qwen or Gemma comes out (the rule that every generation is looked for), the fork takes
+  it from upstream where upstream adds it, else adds its family; what the engine in use can read is asked of the engine,
+  never written from memory, so that the combo box's note says which engine runs it.
+- **F6. VisionClaw knows what each engine gives each model.** Beside what the makers say a model takes in
+  (`catalog.makersInputs`), what each engine gives it: "sound: llama.cpp yes, Magnitude yes or no". The models window and
+  `model_info` say it; the combo box's note says where switching would lose a kind of input.
+
+**On VisionClaw's side**, sound and video for the main models are a feature of their own (what is sent, when, from where,
+and what is kept: today VisionClaw gives them text and pictures only). The fork makes the engine ready; using it is planned
+when the owner asks for that feature, and then both engines must give the same input or the combo box's note says which
+does not.
+
+**How big this is, honestly.** Magnitude is about 60 MB of Rust with its own kernel language (Seismic), and its makers
+write each kernel for Metal, CUDA, Vulkan and the processor. F1 and F0 are small. F2 and F3 are large: an encoder and its
+kernels for each backend, written by Claude sessions and tried by the owner, over many sessions. Upstream publishes almost
+every day, so the fork has to take upstream's releases regularly; rules 1, 2 and 5 keep that work small, and nothing in
+VisionClaw depends on the fork until its release passed VisionClaw's own test with the owner's models.
 
 ## What could stop it
 
