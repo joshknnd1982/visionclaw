@@ -16,7 +16,8 @@ forked magnitude now. https://github.com/joshknnd1982/magnitude I want magnitude
 the abliterated models. and to ensure that when the time comes, it will work fully with multimodal audio and video and
 vision models too." (the part "The owner's fork"). And: "all claude development will take place on my own machine,
 after claude code git clones it to my pc. Claude must focus only on models running on my machine with magnitude. testing
-on other machines must be left up to other people and is out of my hands." (the part "Where the work is done").
+on other machines must be left up to other people and is out of my hands." (the part "Where the work is done"), and:
+"my fork must also work with vulkan too ... most people have igpus." (the same part).
 
 ## What Magnitude is
 
@@ -144,6 +145,10 @@ from a scratch folder and talks to it.
 - For each model of O2 against llama.cpp b13344 with VisionClaw's own options, one model on the card at a time (never while
   another session measures on the card): the time to load, the first-load tuning time and the second load, words a second,
   the wait for the first word of a long request (2,235 pieces, as in `docs/PLAN-qwen4.md`), memory and graphics memory.
+- The same through Vulkan (the owner's rule that the fork works with Vulkan): on the graphics chip built into the AMD
+  processor, and on the RTX 5060 through Vulkan, for the models that fit there, beside llama.cpp's Vulkan build, which is
+  the one VisionClaw runs today. Whether Magnitude takes the built-in chip at all is read first (`doctor`, its Vulkan
+  floor in `inference/docs/compatibility.md`); if it does not, that is said and goes into the decision gate.
 - VisionClaw's forms: every schema `claw/llm.py` and the tools send, through a stand-in of `engine.LLM` that talks to
   Magnitude (a test-only switch, no change to the add-on): is each admitted, enforced, and answered. A Gemma 4 model's forms
   with `thinking_budget_tokens: 0`, if a Gemma model is on the disk.
@@ -279,11 +284,18 @@ other people and is out of my hands."
   after a question that names it, its size and how to remove it. NVIDIA's NVRTC is fetched by the build, as upstream's
   build does. The build's `target` folder can grow to many gigabytes (measured at the first build and said); it is cleaned
   with `cargo clean` once a release is made, so that the computer is not cluttered.
-- **Only this computer's hardware**: Windows 11 x64, the RTX 5060 Laptop GPU through CUDA, and the processor. The fork's own
-  work is written, tested and tuned for these alone. Vulkan (the graphics chip in the processor too, unless the owner asks
-  for it), Metal, ARM, Linux, macOS and other cards are not built for, tested or tuned by Claude. A new part of the fork
-  that is not built for a backend says so plainly when it is asked for there ("not built for this kind of computer"),
-  never fails silently, and nothing claims that it works there. Testing on other computers is left to other people.
+- **Only this computer's hardware, through both of its ways to a graphics chip**: Windows 11 x64; CUDA on the RTX 5060
+  Laptop GPU; **Vulkan**, on the graphics chip built into the AMD processor and on the RTX 5060 as well; and the processor.
+  The owner, 2026-12-16: "my fork must also work with vulkan too ... most people have igpus." So every part the fork adds
+  (F1 to F4) is built, tested and tuned for Vulkan as well as for CUDA and the processor, and the built-in chip is where
+  Vulkan is tried first, because it is what most people have. A built-in chip shares the computer's memory: how much
+  Magnitude takes there, and that NVDA, the other engine and the computer keep their room, is measured on this computer,
+  never assumed. Which chip Magnitude uses follows VisionClaw's own graphics choice (Automatic, the dedicated card, Vulkan,
+  the processor), handed to it through `--devices-config`.
+- **Other computers are left to other people.** Intel's built-in chips and other AMD and NVIDIA cards run the same Vulkan
+  code, untested by Claude: that is said, never claimed to work. Metal, ARM, Linux and macOS are not built for, tested or
+  tuned by Claude. A new part of the fork that is not built for a backend says so plainly when it is asked for there ("not
+  built for this kind of computer"), and never fails silently.
 - **Only the models on this computer.** F1 to F4 are tried with the models on the owner's disk. Nothing is downloaded to
   test the fork without his yes, and a model, size or family that is not on the disk is said to be untested.
 - **Upstream's checks that need machines the owner does not have** (`mrig`'s hosts, upstream's release matrix of machines)
@@ -346,7 +358,7 @@ working, and fit VisionClaw's own way of keeping them:
    branch `visionclaw`, which takes upstream's release tag VisionClaw wants by a merge, never by rewriting history.
    Releases are tagged `visionclaw-<upstream version>-<n>`.
 3. **Upstream's standards and VisionClaw's.** Upstream's (its `AGENTS.md`: the widest fix, one owner for each job,
-   correctness before speed) for the backends of the owner's computer (CUDA and the processor; the part "Where the work is
+   correctness before speed) for the backends of the owner's computer (CUDA, Vulkan and the processor; the part "Where the work is
    done"), and VisionClaw's: measured on the owner's computer with the smallest and the largest model on the disk, what was
    not measured said, honest reports. The engine is Rust; VisionClaw's own side stays Python.
 4. **Sound and video only as data VisionClaw sends.** In memory, from the user's own file or microphone, after
@@ -371,14 +383,14 @@ working, and fit VisionClaw's own way of keeping them:
 - **F2. Sound for Gemma 4 E2B, E4B and 12B.** The kinds of the sound part read from each file's head first (the 12B's
   projector is `gemma4ua` beside `gemma4uv`; read E2B's and E4B's before writing a line); the front end that turns sound
   into what the encoder reads, as the model's own processor says it; the encoder as programs of the engine, built and
-  tested for CUDA and the processor; the sound's place in the prompt from the model's own template; the request's `input_audio` part
+  tested for CUDA, Vulkan and the processor; the sound's place in the prompt from the model's own template; the request's `input_audio` part
   (OpenAI's form, base64), with limits on length and bytes, and a stop that ends it. Checked against llama.cpp on the same
-  sound and the same model. *Done when* a short recording is answered as llama.cpp answers it, on the card and on the
-  processor.
+  sound and the same model. *Done when* a short recording is answered as llama.cpp answers it, on the RTX 5060 through CUDA, on the
+  built-in chip through Vulkan, and on the processor.
 - **F3. Video.** First as frames: VisionClaw cuts frames with its own FFmpeg (the tenth exception) and the engine takes them
   as one sequence, each frame with its time. Then the model's own video path: Qwen's two frames to a patch and the time
   axis of its positions, Gemma 4's form, each read from the model's own processor first. A `video` part with a data
-  address, limits, a stop. *Done when* a short clip is described as llama.cpp describes it.
+  address, limits, a stop. *Done when* a short clip is described as llama.cpp describes it, on the same three.
 - **F4. More vision models, and the families Magnitude lacks, only where the owner wants them (O7):** Qwen3-VL (`qwen3vl`,
   `qwen3vlmoe`), and for one engine for everything VisionClaw offers: `qwen2` (Qwen2.5 Coder), `qwen3` (Qwen3 14B),
   `qwen3moe` (Qwen3-Coder 30B A3B), the speech model Qwen3-ASR. Each a family crate of its own, checked against llama.cpp.
@@ -396,8 +408,9 @@ does not.
 
 **How big this is, honestly.** Magnitude is about 60 MB of Rust with its own kernel language (Seismic), and its makers
 write each kernel for Metal, CUDA, Vulkan and the processor. Working on the owner's computer alone (the part "Where the work
-is done") takes away most of the testing, tuning and fast hand-written kernels for the other backends, every build for
-other machines, and the release machinery. It does not make the model code smaller: an encoder is written once as programs
+is done") takes away Metal, ARM, Linux and macOS, the testing on other people's computers, every build for other machines,
+and the release machinery. Vulkan stays (the owner's rule: most people have a built-in chip), so the fork writes and
+tunes its Vulkan paths too, tried on the built-in chip and on the RTX 5060 through Vulkan. It does not make the model code smaller: an encoder is written once as programs
 of the engine ("ordinary programs", `inference/docs/engine/inputs.md`), whatever the backends, and so are its front end,
 its place in the prompt and its request fields. F0 and F1 are small. F2 and F3 stay the large ones, written by Claude
 sessions and tried by the owner, over several sessions. Upstream publishes almost every day, so the fork has to take
