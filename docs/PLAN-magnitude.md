@@ -4,6 +4,8 @@
 computer. The rule on the engine says: "Never add it, or another engine, without the owner's yes." This plan is what the
 owner says yes or no to, phase by phase. Phase M0 needs his yes before anything is downloaded. The owner forked Magnitude
 the same day (`joshknnd1982/magnitude`); the part "The owner's fork" says what the fork is for, and its phases F0 to F6.
+Later that day he asked that every user of VisionClaw be able to choose Magnitude, on any computer, with Magnitude adapting
+to the hardware it finds there; the part "Every computer VisionClaw runs on" says how, with its phases H1 to H6.
 
 ## What was asked
 
@@ -17,7 +19,10 @@ the abliterated models. and to ensure that when the time comes, it will work ful
 vision models too." (the part "The owner's fork"). And: "all claude development will take place on my own machine,
 after claude code git clones it to my pc. Claude must focus only on models running on my machine with magnitude. testing
 on other machines must be left up to other people and is out of my hands." (the part "Where the work is done"), and:
-"my fork must also work with vulkan too ... most people have igpus." (the same part).
+"my fork must also work with vulkan too ... most people have igpus." (the same part). And: "I want magnitude to work on any
+user's computer, by adapting to the user's computer based on found hardware. Claude must mod magnitude further, so any
+user, can choose and use it.", and: "I want everyone who downloads visionclaw to be able to use magnitude if they choose to
+do so." (the part "Every computer VisionClaw runs on").
 
 ## What Magnitude is
 
@@ -76,7 +81,8 @@ and the owner decides after it whether to go on.
 
 1. **User choice** (rule 5): the user switches between llama.cpp and Magnitude with a combo box (the owner, 2026-12-16:
    "user must be able to switch between llamacpp and magnitude with a combo box"; M3 says how it works). llama.cpp is its
-   default; Magnitude is never forced, never hidden, and suggested only after measuring and the owner's yes.
+   default; Magnitude is never forced, never hidden, and suggested only after measuring and the owner's yes. It is offered
+   to every user, on every computer VisionClaw runs on (the part "Every computer VisionClaw runs on").
 2. **Local only**: a new exception under "Local only", which only the owner can give. Proposed wording: only when the user
    asks, after a question that names the file, its size and where it is from; only GitHub's releases of the owner's fork
    `joshknnd1982/magnitude` once it publishes its own (the fork's rule 6; until then, for M0 only, upstream's
@@ -126,6 +132,8 @@ and the owner decides after it whether to go on.
   description he writes or approves, as their CONTRIBUTING.md asks. If they take it, the fork carries less of its own.
 - **O7. What comes first after F1**: sound for Gemma 4 (F2), video (F3), or Qwen3-VL and the other families Magnitude lacks
   (F4).
+- **O8 to O11** (not needed before M0) belong to the part "Every computer VisionClaw runs on": the floors of what Magnitude
+  runs on, NVIDIA's NVRTC for every user, signing, and testers on other computers.
 
 ## Phases
 
@@ -292,21 +300,23 @@ other people and is out of my hands."
   Magnitude takes there, and that NVDA, the other engine and the computer keep their room, is measured on this computer,
   never assumed. Which chip Magnitude uses follows VisionClaw's own graphics choice (Automatic, the dedicated card, Vulkan,
   the processor), handed to it through `--devices-config`.
-- **Other computers are left to other people.** Intel's built-in chips and other AMD and NVIDIA cards run the same Vulkan
-  code, untested by Claude: that is said, never claimed to work. Metal, ARM, Linux and macOS are not built for, tested or
-  tuned by Claude. A new part of the fork that is not built for a backend says so plainly when it is asked for there ("not
-  built for this kind of computer"), and never fails silently.
+- **Other computers are tested by other people.** Intel's built-in chips, other AMD and NVIDIA cards and Windows on ARM
+  run what the fork builds for them (the part "Every computer VisionClaw runs on"), untested by Claude: that is said, never
+  claimed to work, and VisionClaw's own test on each user's computer (H5) finds out there whether it works. Metal, Linux
+  and macOS are not built for: NVDA runs on Windows only. A new part of the fork that cannot be built for a kind of Windows
+  computer says so plainly when it is asked for there ("not built for this kind of computer"), and never fails silently.
 - **Only the models on this computer.** F1 to F4 are tried with the models on the owner's disk. Nothing is downloaded to
   test the fork without his yes, and a model, size or family that is not on the disk is said to be untested.
 - **Upstream's checks that need machines the owner does not have** (`mrig`'s hosts, upstream's release matrix of machines)
   are left out. Every report says what was run instead: the fork's own tests on this computer and VisionClaw's live
   scripts.
 - **The fork's releases are built on this computer** and published to the fork's GitHub releases from here with `gh`:
-  Windows x64 only, unsigned, with the file's size and SHA-256. No GitHub machine builds anything (F0).
-- **This narrows the fork's work, not VisionClaw's.** VisionClaw still adapts to each user's computer (rule 7 of
-  `CLAUDE.md`). On another computer, the combo box's note says that Magnitude and the fork's own parts were tested only on
-  the owner's computer; on a computer the fork's release is not built for (Windows on ARM), Magnitude is not offered, and
-  the note says why.
+  Windows x64 and Windows on ARM64 (H6), unsigned, with each file's size and SHA-256. No GitHub machine builds anything
+  (F0).
+- **This narrows where the work is tested, not who may use it.** VisionClaw adapts to each user's computer (rule 7 of
+  `CLAUDE.md`) and offers Magnitude to every user (the part "Every computer VisionClaw runs on"). On another computer, the
+  combo box's note says that Magnitude and the fork's own parts were tested by Claude only on the owner's computer, and
+  what VisionClaw's own test found on this one (H5).
 
 ### Abliterated models: what Magnitude does today, and what the fork adds
 
@@ -374,10 +384,11 @@ working, and fit VisionClaw's own way of keeping them:
 
 - **F0. Build the fork unchanged, on the owner's computer.** The clone made (the part "Where the work is done"), the
   tools installed after his yes, upstream's Windows x64 build run here (`packages/release/scripts/build/windows.ps1`, read
-  first for what it needs), unsigned, NVRTC fetched as upstream fetches it, every step for other machines and for signing
-  (Apple, Docker, Linux, ARM, Azure) left out. The release file published to the fork's releases from here. *Done when*
-  the fork's own release file starts on the owner's computer and answers as upstream's did in M0, VisionClaw can read the
-  fork's release list, and the build folder was cleaned.
+  first for what it needs), unsigned, NVRTC fetched as upstream fetches it, every step for other systems and for signing
+  (Apple, Docker, Linux, Azure) left out; Windows on ARM64 kept and built here (H6). The release files published to the
+  fork's releases from here. *Done when* the fork's own x64 release file starts on the owner's computer and answers as
+  upstream's did in M0, the ARM64 file is built and published with its size and SHA-256 (and said not to have been run),
+  VisionClaw can read the fork's release list, and the build folder was cleaned.
 - **F1. Abliterated models**: A1 to A4. *Done when* every abliterated twin on the disk answers the same small form and
   picture on both engines, its drafter measured.
 - **F2. Sound for Gemma 4 E2B, E4B and 12B.** The kinds of the sound part read from each file's head first (the 12B's
@@ -408,8 +419,10 @@ does not.
 
 **How big this is, honestly.** Magnitude is about 60 MB of Rust with its own kernel language (Seismic), and its makers
 write each kernel for Metal, CUDA, Vulkan and the processor. Working on the owner's computer alone (the part "Where the work
-is done") takes away Metal, ARM, Linux and macOS, the testing on other people's computers, every build for other machines,
-and the release machinery. Vulkan stays (the owner's rule: most people have a built-in chip), so the fork writes and
+is done") takes away Metal, Linux and macOS, the testing on other people's computers, every build for other systems, and
+the release machinery. Making it work for every user (the part "Every computer VisionClaw runs on") adds back the ARM64
+build, the facts and choices on VisionClaw's side, VisionClaw's own test on each user's computer, and the fork's
+corrections where a kind of computer needs one; it adds no testing on other people's computers, which they do. Vulkan stays (the owner's rule: most people have a built-in chip), so the fork writes and
 tunes its Vulkan paths too, tried on the built-in chip and on the RTX 5060 through Vulkan. It does not make the model code smaller: an encoder is written once as programs
 of the engine ("ordinary programs", `inference/docs/engine/inputs.md`), whatever the backends, and so are its front end,
 its place in the prompt and its request fields. F0 and F1 are small. F2 and F3 stay the large ones, written by Claude
@@ -417,9 +430,127 @@ sessions and tried by the owner, over several sessions. Upstream publishes almos
 upstream's releases regularly; rules 1, 2 and 5 keep that work small, and nothing in VisionClaw depends on the fork until its
 release passed VisionClaw's own test with the owner's models.
 
+## Every computer VisionClaw runs on: Magnitude for every user who chooses it (added 2026-12-16)
+
+The owner, 2026-12-16: "I want magnitude to work on any user's computer, by adapting to the user's computer based on found
+hardware. Claude must mod magnitude further, so any user, can choose and use it.", and: "I want everyone who downloads
+visionclaw to be able to use magnitude if they choose to do so."
+
+**What changes, and what does not.**
+
+- **Built for every computer, tested on the owner's.** The part "Where the work is done" still says where the work is done
+  and tested: on the owner's computer, with the models on his disk; other computers are tested by other people. What
+  changes is what is built for: every computer VisionClaw runs on, which is every Windows computer NVDA runs on, x64 and
+  ARM64, as VisionClaw's llama.cpp engine already is (`engines.ARCHES`). Metal, Linux and macOS stay out: NVDA runs on
+  Windows only.
+- **Offered to everyone.** The combo box offers Magnitude to every user, on every computer (rule 5 of `CLAUDE.md`: never
+  hidden because of the computer). Where it cannot run on a computer, or runs worse than llama.cpp there, the combo box's
+  note says so for that computer in plain words, and choosing it is asked about, never refused in silence. llama.cpp stays
+  the default.
+- **Never claimed where it was not run.** A computer Claude did not run Magnitude on is never said to work. VisionClaw tests
+  Magnitude on each user's own computer, with that user's own model, before it is used there (H5): whether it works there
+  is found out there, not assumed.
+- **Models Magnitude cannot run yet** stay in llama.cpp for every user, said in one sentence as in M3; F4 is what closes
+  that gap.
+
+**What Magnitude adapts by itself today** (read in the audit; checked in M0): it makes its own plan of what goes on the
+card, in memory and on the SSD (`docs/hardware.mdx`), and tunes its kernels on the user's own chip at a model's first load
+(`inference/docs/tuning.md`). Its floors (`inference/docs/compatibility.md`): a processor of x86-64-v2 or newer on x64;
+CUDA only on NVIDIA cards of compute capability 8.0 (RTX 30) and newer; Vulkan 1.3 for every other graphics chip, older
+NVIDIA cards included. So the engine adapts already. What is missing: VisionClaw handing it the facts of each computer and
+the user's own choices, a release for ARM64 from the fork, and the corrections that hardware its makers and the owner do
+not have will need.
+
+**The rules of this part.**
+
+1. **Plain code reads the computer**, never a model, and never a number for one computer (rule 7 of `CLAUDE.md`). The
+   facts: the processor's kind (x64 or ARM64) and level, its cores and efficiency cores, the memory, each graphics chip
+   with its maker, its memory (its own, or shared with the processor), its Vulkan version, its CUDA level and its driver
+   version, and the drive of the models (SSD or hard disk, free room). They come from `hardware.py`, `claw/processor.py`
+   and `claw/backend.py`, and from Windows' own functions read on Microsoft Learn on the day, never from memory; and they
+   are held against what Magnitude's own `doctor` says it sees. Where the two differ, Magnitude's word counts for Magnitude
+   and the difference goes to VisionClaw's log.
+2. **Every choice is made from those facts**: which chips and in which order (`--devices-config`), the memory limits
+   (`--memory-limits-config`), the threads, the context, whether a drafter is used, and how long the first load is waited
+   for (`claw/pace.py`). They follow the user's graphics setting (Automatic, the dedicated card, Vulkan, the processor) as
+   llama.cpp's start does.
+3. **The next way when a start fails**, as `backend.py` does for llama.cpp: CUDA, then Vulkan on the dedicated card, then
+   Vulkan on the built-in chip, then the processor, each only where the computer has it. Only then is the user asked about
+   llama.cpp for this time (M3); the engine is never switched by itself.
+4. **What worked on this computer is kept as data**, in `data/engine/magnitude/config`, never as code; what failed on
+   which chip with which driver is remembered, and tried again after a new driver, a new chip or a newer Magnitude.
+5. **NVDA and the computer keep their room**: below normal priority; memory limits that leave room for Windows, NVDA and
+   the other engine, counted as `fitcheck` counts; on a built-in chip the memory is one pool and is counted once.
+6. **Nothing goes online for any of it.** The computer is read on the computer, nothing about it is sent anywhere, and
+   the result of VisionClaw's own test (H5) is kept in the user's own log, which the user may send to the owner themself.
+7. **A floor is said, never hidden**: where a computer is below what Magnitude runs on (O8), the combo box says what is
+   missing there.
+
+**Phases.** H1 to H3 and H5 are VisionClaw's side and are built with M1 to M4, so that no user gets Magnitude before it
+adapts to their computer. H4 is the fork's, after F1. H6 widens F0.
+
+- **H1. The computer's facts** (`claw/magnitude.py`, `hardware.py`): rule 1, as plain data. Tested with made-up computers
+  written before the test is run, as `tests/test_modelpick.py` does: a desktop with an RTX 40 card, an older GTX card that
+  only Vulkan reaches, an AMD card, an Intel Arc card, a laptop with only an Intel or AMD built-in chip, a laptop with a
+  built-in chip and a card, Windows on ARM, 8 GB of memory, models on a hard disk, a computer below a floor. *Done when*
+  each made-up computer gets the facts and the order of ways written down for it beforehand.
+- **H2. The engine's configuration from the facts**: rules 2 to 5, the three files and the arguments, the next way after
+  a failed start, what worked kept and what failed remembered. Tested with a stand-in engine that fails on a chosen chip.
+- **H3. What the user hears before choosing**: `fitcheck` with Magnitude: where the model would run on this computer, a
+  rough speed guess said as one, the wait for the first load's tuning, and the combo box's note for this computer. Measured
+  figures replace the guess only on a computer like the one measured (`fitcheck.MEASURED`), as for llama.cpp.
+- **H4. The fork made to run on more computers**, each change only where reading the code or a report shows a gap, built
+  and tested on the owner's computer as far as it can be there:
+  - **Windows paths**: VisionClaw's data folder is under the user's own folder, whose name may hold spaces and letters of
+    any language and may be long; the fork's tests use such paths.
+  - **The kernel cache** keyed by the chip and its driver, so that a new driver tunes again instead of failing; read first
+    how upstream keys it.
+  - **Tuning on a slow chip**: the first load's 60 seconds said, never left hanging, ended with the request when it is
+    stopped.
+  - **A built-in chip**, whose memory is the computer's memory: Magnitude's own plan counts it once; read and measured on
+    the owner's AMD chip.
+  - **A hard disk**: no expert read from a hard disk during an answer unless that was measured to be bearable; `fitcheck`
+    then says the model must fit the memory.
+  - **A plain refusal**: where Magnitude cannot use a chip (Vulkan below 1.3, a driver too old), it says so in a form
+    VisionClaw reads and says in plain words, never a crash and never silence.
+  - **Windows' own protection**: whether an unsigned engine is stopped (Smart App Control, Microsoft Defender, other
+    security software) is read on Microsoft Learn on the day, tried on the owner's computer as far as it can be, and said
+    in plain words where it happens, as decision D19 says for PowerShell; never worked around (O10).
+  - **The floors themselves** (O8): widened only with the owner's yes.
+- **H5. VisionClaw's own test on every user's computer**: M4's test, made the gate for each computer. Before Magnitude runs
+  a model on a computer it starts, answers one small question in VisionClaw's form, describes a small picture where the
+  model sees, and is timed against llama.cpp with the same file on the same computer. Where it fails or is slower, that is
+  said, the combo box's note says it for this computer, and llama.cpp runs that model; the user may still choose Magnitude
+  (rule 5). Done again after a new Magnitude, a new driver or a new chip. Nothing is sent; the result is in the user's own
+  log.
+- **H6. Releases for every computer**: F0 builds Windows x64 and Windows on ARM64 on the owner's computer, the ARM64 file
+  with Visual Studio's ARM64 build tools, installed only with his yes; read first whether upstream's ARM64 build can be
+  made on an x64 computer, and where it cannot, the owner decides. VisionClaw downloads the file for the user's processor,
+  as `engines.ARCHES` chooses llama.cpp's. Read in F0 whether the release can be split so that a computer without an NVIDIA
+  card does not download NVRTC. Each release's notes say what was run where: x64 on the owner's computer, ARM64 not run by
+  Claude.
+
+**Questions for the owner** (after M0; they join O1 to O7)
+
+- **O8. The floors.** Below x86-64-v2 and below Vulkan 1.3, Magnitude does not run as its makers built it (an NVIDIA card
+  below CUDA level 8.0 goes through Vulkan). Should the fork widen a floor where computers that run NVDA fall below it, or
+  should the combo box say so there? The proposal: read first which Windows versions NVDA supports and what they ask of a
+  processor; say the floor; widen it only with his yes, because a new path is a set of kernels of its own.
+- **O9. NVRTC for every user.** O3 is then needed for everyone: where NVIDIA's licence does not allow passing NVRTC on to
+  every VisionClaw user, the choices are a release without CUDA (NVIDIA cards through Vulkan), or NVRTC downloaded from
+  NVIDIA after a question, which is a new source under "Local only" and needs his yes.
+- **O10. Signing.** The fork's releases built on his computer are unsigned (upstream signs only where its Azure signing is
+  turned on, read in its release workflow). A code-signing certificate costs money every year and is his to decide;
+  without one, what Windows does is said to the user where it happens.
+- **O11. Testers.** Other computers are tested by other people. May test builds of the fork, and of VisionClaw with
+  Magnitude, be offered to other NVDA users who want to try them (as pre-releases, never Latest), with a plain request that
+  they send their own VisionClaw log themselves if something fails?
+
 ## What could stop it
 
 - It does not start on the owner's Windows, or not on his card (its makers have no Windows host).
+- It cannot be made to run well on kinds of computers many users have (a built-in chip below Vulkan 1.3, Windows on ARM);
+  then the combo box says so on those computers, and llama.cpp runs their models.
 - It goes online with local models only (rule "Local only"); then it is not offered.
 - It is not faster than llama.cpp b13344 for Qwen4 35B A3B on an 8 GB card, which is the one reason to add it.
 - VisionClaw's forms or answers are worse on it (no DRY, another grammar decoder).
