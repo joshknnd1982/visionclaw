@@ -1,7 +1,7 @@
 <!-- Written on 2026-12-16 from VisionClaw's own code: chatui.py (the chat window and the saved chats), chattools.py (a
 turn), claw/chat.py (what a message asks, how an answer is spoken, the check of an answer), claw/chatstore.py (saved
-chats) and claw/debuglog.py (quiet). When the code changes, read it again and bring these up to date; do not write them
-from memory. Each section is short on purpose: one section is one answer, and it is given to the user word for word by
+chats), claw/debuglog.py (quiet), and, for documents, claw/chatdocs.py and chatfiles.py (Phase 2b, the same day).
+When the code changes, read it again and bring these up to date; do not write them from memory. Each section is short on purpose: one section is one answer, and it is given to the user word for word by
 the smallest models. Nothing may stand between this comment and the first heading but the title, or it becomes a
 section. -->
 # The VisionClaw chat
@@ -34,7 +34,17 @@ opens the saved chat whose words fit.
 You hear one sentence for it, such as: Here is a table of 4 rows. Control+B reads the answer as a page. Control+B
 shows the answer in browse mode, with its headings, lists, tables and code, and the equation as the model wrote it.
 
-## Can the chat change things on my computer or read my files
+## Can the chat change things on my computer
 No. The chat only talks. Where its answer says it did something on your computer, VisionClaw adds: Nothing on your
-computer was changed. To have something done, use the Ask VisionClaw window, NVDA+Alt+C. Paste text into the Message
-box to talk about it.
+computer was changed. To have something done, use the Ask VisionClaw window, NVDA+Alt+C. The documents you attach
+are only read, never changed.
+
+## How do I attach a document to the VisionClaw chat
+In the chat, press Control+O or the Attach files button and choose files. Or copy files in File Explorer and press
+Control+V in the Message box. Or type attach and the file's name, such as: attach my budget spreadsheet. In File
+Explorer, NVDA+Alt+Q on a document opens the chat with it attached. Delete in the list of attached files takes one away.
+
+## What can I ask about an attached document
+Ask any question; the answer says where in the file it came from. Say read page 2, read the section Costs, list the
+headings, how many slides, where does it mention a word, or summarize it. Say next for the next piece of a long part,
+and show me where to see the words an answer came from.

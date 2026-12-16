@@ -360,6 +360,9 @@ class VisionClawPanel(gui.settingsDialogs.SettingsPanel):
 		self.answerInNvdaLanguage = checkbox(_("Answer in NVDA's &language"), "answerInNvdaLanguage")
 		# Translators: Checkbox in settings.
 		self.progressBeeps = checkbox(_("Play a soft t&ick while waiting for a description"), "progressBeeps")
+		self.chatAttachFocused = checkbox(
+			# Translators: Checkbox in settings: opening the VisionClaw chat while on a document attaches it.
+			_("Opening the VisionClaw chat on a document in File Explorer or on the desktop attaches it"), "chatAttachFocused")
 
 	def _openSkillsFolder(self):
 		"""Opens the folder of the user's own skills in File Explorer. Each skill is a folder with SKILL.md in it."""
@@ -438,6 +441,7 @@ class VisionClawPanel(gui.settingsDialogs.SettingsPanel):
 		c["programFollow"] = appaccess.FOLLOW_CHOICES[max(0, self.programFollow.GetSelection())]
 		c["learnMode"] = windowlearn.SETTING[max(0, self.learnMode.GetSelection())]
 		c["offerHelp"] = self.offerHelp.GetValue()
+		c["chatAttachFocused"] = self.chatAttachFocused.GetValue()
 		c["ownVoice"] = self.ownVoice.GetValue()
 		c["readAhead"] = self.readAhead.GetValue()
 		c["iconLabeler"] = self.iconLabeler.GetValue()

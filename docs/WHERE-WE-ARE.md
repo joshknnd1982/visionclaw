@@ -31,7 +31,24 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Newest: Phase 2a of the VisionClaw chat is built: reading documents (2026-12-16)
+## Newest: Phase 2b of the VisionClaw chat is built: documents in the chat (2026-12-16)
+
+The session "VisionClaw chat, Phase 2b" (Claude Opus 5.5 at extra effort) built Phase 2b of `docs/PLAN-chatbot.md` and
+nothing past it, on the readers of Phase 2a: files are attached to the chat with Control+O or the button "Attach files",
+Control+V of files copied in File Explorer, "attach" and a file's name, or NVDA+Alt+Q on a document in File Explorer or
+on the desktop; one sentence says what was attached; a part is read aloud word for word, lists, counts and "where does it
+mention" are answered by plain code; a question goes to the model with the passages that fit it, its answer names the
+place it came from and is held against the file; summaries are made part by part, say how far they are and can be
+stopped; old formats go through LibreOffice by `psrun.native`; a password is asked once and kept nowhere; instructions
+inside a file do nothing (`claw/chatdocs.py`, `chatfiles.py`; `docs/STATUS.md`, "VisionClaw chat, Phase 2b"). Tested with
+plain Python, the real wxPython, a scripted model, the two document sets (written first; the held-out one is spent) and
+the real Qwen4 35B A3B outside NVDA, the only model on the owner's computer. No new version in the manifest (still
+1.26.0, not released), no test build, nothing installed in the owner's NVDA, **nothing of it run inside NVDA**.
+Committed and pushed. The next phase is 3 (pictures, scanned pages, charts, equations), which asks the owner O2 first;
+its prompt is the first one in `next_prompt.md`. Before it, the owner may want to try the chat inside NVDA from a test
+build, which a session makes only at his word.
+
+## Older: Phase 2a of the VisionClaw chat is built: reading documents (2026-12-16)
 
 The session "VisionClaw chat, Phase 2a" (Claude Opus 5.5 at extra effort) built Phase 2a of `docs/PLAN-chatbot.md` and
 nothing past it: `claw/documents` reads text, Markdown, CSV, code, Word, PowerPoint, Excel, LibreOffice's three kinds,

@@ -50,14 +50,22 @@ class Turn:
 	added is what plain code said after an answer (NOTHING_CHANGED), shown on a line of its own and never sent back to
 	the model as if the model had written it."""
 
-	__slots__ = ("role", "text", "state", "added", "time")
+	__slots__ = ("role", "text", "state", "added", "time", "forModel")
 
-	def __init__(self, role, text, state=DONE, added=""):
+	def __init__(self, role, text, state=DONE, added="", forModel=""):
 		self.role = role
 		self.text = str(text or "")
 		self.state = state
 		self.added = str(added or "")
 		self.time = time.time()
+		# What the model is told this turn was, where that is not its text: a part of an attached file read aloud word
+		# for word is sent back to the model as "VisionClaw read ... aloud", never as words the model said itself, so
+		# that nothing written in a file stands among the model's own words (docs/PLAN-chatbot.md, Phase 2b).
+		self.forModel = str(forModel or "")
+
+	def sentText(self):
+		"""The turn as the model reads it in later turns."""
+		return self.forModel or self.text
 
 	def shown(self):
 		"""The turn as the conversation shows it: what was written, and what plain code added on a line of its own."""
@@ -76,9 +84,12 @@ class Conversation:
 		self.path = None
 		self.title = ""
 		self.saved = True
+		# How many files are attached to the chat now (chattools.Session.files): with files, the shares of their digests
+		# and passages are theirs, and the earlier turns have only their own share (turnsShare). Not saved with the chat.
+		self.files = 0
 
-	def add(self, role, text, state=DONE, added=""):
-		turn = Turn(role, text, state, added)
+	def add(self, role, text, state=DONE, added="", forModel=""):
+		turn = Turn(role, text, state, added, forModel)
 		self.turns.append(turn)
 		self.saved = False
 		if role == YOU and not self.title:
@@ -193,10 +204,17 @@ def room(ceiling, entry=None):
 	return top if isinstance(top, int) and top > 0 else DEFAULT_ROOM
 
 
-def turnsShare(ceiling, entry=None):
+def turnsShare(ceiling, entry=None, files=False):
 	"""How many tokens the earlier turns may take: their share, and, with no file attached, the shares of the digests and
 	the passages too (claw/reading.py, chatShare)."""
-	return reading.chatShare(reading.CHAT_TURNS, room(ceiling, entry), unused=(reading.CHAT_DIGESTS, reading.CHAT_PASSAGES))
+	unused = () if files else (reading.CHAT_DIGESTS, reading.CHAT_PASSAGES)
+	return reading.chatShare(reading.CHAT_TURNS, room(ceiling, entry), unused=unused)
+
+
+def filesShare(kind, ceiling, entry=None):
+	"""How many characters the attached files' digests (reading.CHAT_DIGESTS) or the passages about a message
+	(reading.CHAT_PASSAGES) may take: their share of the context, in characters as llm.tokens counts them."""
+	return max(0, reading.chatShare(kind, room(ceiling, entry)) - 8) * 3
 
 
 def systemShare(ceiling, entry=None):
@@ -211,10 +229,10 @@ def kept(conversation, ceiling, entry=None):
 	"""Which earlier groups of turns the model reads whole: the newest that fit the turns' share together, as a list of
 	(index, user turn, answer); and the groups before them, which do not."""
 	groups = conversation.groups()
-	share = turnsShare(ceiling, entry)
+	share = turnsShare(ceiling, entry, files=bool(getattr(conversation, "files", 0)))
 	chosen, used = [], 0
 	for group in reversed(groups):
-		cost = _tokens(group[1].text) + _tokens(group[2].text) + 8
+		cost = _tokens(group[1].text) + _tokens(group[2].sentText()) + 8
 		if chosen and used + cost > share:
 			break
 		if not chosen and cost > share:
@@ -252,17 +270,23 @@ def notesText(conversation, ceiling, entry=None, system=""):
 	return head + ":\n" + "\n".join(f"- {note}" for note in chosen)
 
 
-def messages(conversation, system, message, extra="", ceiling=None, entry=None):
+def messages(conversation, system, message, extra="", ceiling=None, entry=None, digest="", plain=True):
 	"""The messages the model is given for a new message, in the engine's own form: the system prompt (the same from turn
-	to turn, so that the engine reuses what it read of it, with the notes on early turns after it), every earlier group
-	of turns that fits whole, each as it was written, then the new message with what plain code found for it (extra:
-	remembered lines, skills' sentences) after it. What plain code added to an answer is not sent back as the model's."""
+	to turn, so that the engine reuses what it read of it, with the digest of the attached files and the notes on early
+	turns after it), every earlier group of turns that fits whole, each as it was written, then the new message with what
+	plain code found for it (extra: remembered lines, skills' sentences, passages of the attached files) after it. What
+	plain code added to an answer is not sent back as the model's, and a part of a file read aloud is sent as what it was
+	(Turn.forModel). plain False leaves out the turns plain code answered, with the messages that asked for them: for a
+	model that copied the note of one as its own answer."""
 	chosen, _left = kept(conversation, ceiling, entry)
 	notes = notesText(conversation, ceiling, entry, system)
-	found = [{"role": "system", "content": system + (f"\n\n{notes}" if notes else "")}]
+	head = system + (f"\n\n{digest}" if digest else "") + (f"\n\n{notes}" if notes else "")
+	found = [{"role": "system", "content": head}]
 	for _index, asked, answer in chosen:
+		if not plain and answer.forModel:
+			continue
 		found.append({"role": "user", "content": asked.text})
-		found.append({"role": "assistant", "content": answer.text})
+		found.append({"role": "assistant", "content": answer.sentText()})
 	last = str(message or "")
 	if extra:
 		last += f"\n\n{extra}"
@@ -303,7 +327,7 @@ def toNote(conversation, ceiling, entry=None):
 def noteQuestion(group):
 	"""What the model is asked to write a note of one group of turns."""
 	_index, asked, answer = group
-	return f"The part of the conversation:\nThe user: {asked.text}\nThe answer: {answer.text}"
+	return f"The part of the conversation:\nThe user: {asked.text}\nThe answer: {answer.sentText()}"
 
 
 def checkedNote(note, group):
@@ -311,9 +335,9 @@ def checkedNote(note, group):
 	else None, and those turns are left out of what the model reads (the conversation still shows every word)."""
 	note = " ".join(str(note or "").split())
 	_index, asked, answer = group
-	if not note or llmModule.factsNotFound(note, [asked.text, answer.text]):
+	if not note or llmModule.factsNotFound(note, [asked.text, answer.sentText()]):
 		return None
-	if _tokens(note) >= _tokens(asked.text) + _tokens(answer.text):
+	if _tokens(note) >= _tokens(asked.text) + _tokens(answer.sentText()):
 		return None
 	return note
 
@@ -326,7 +350,7 @@ def addNote(conversation, group, note):
 def worthNoting(group):
 	"""Whether a group of turns is long enough that a note of it saves room."""
 	_index, asked, answer = group
-	return _tokens(asked.text) + _tokens(answer.text) >= NOTE_WORTH
+	return _tokens(asked.text) + _tokens(answer.sentText()) >= NOTE_WORTH
 
 
 # --- Checks on an answer (the plan, 4.5): truth and the computer, never the subject ---

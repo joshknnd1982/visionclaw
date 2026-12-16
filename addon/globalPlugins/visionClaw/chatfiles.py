@@ -1,0 +1,114 @@
+# Copyright (C) 2026 Josh Kennedy
+# This file is licensed under the GNU General Public License, version 2 or later.
+# See LICENSE for the full terms.
+
+# VisionClaw - files for the VisionClaw chat, on NVDA's side (docs/PLAN-chatbot.md, Phase 2b): the files copied to the
+# clipboard, a file named in words found in the user's own folders, the file the user is on in File Explorer or on the
+# desktop, and the runner that hands a file in an old format to LibreOffice through psrun.native. Nothing here opens,
+# copies, moves or changes a file of the user's: a path is only handed to the chat's reader (claw/documents), which
+# reads it. The chat calls all of it inside debuglog.quiet(), so nothing of it is written to a log.
+
+import os
+
+from .claw import documents
+from .claw import chatdocs
+
+# At most this many documents found by words are offered to choose from.
+MAX_FOUND = 12
+
+
+def clipboardFiles():
+	"""The files copied to the clipboard (Control+C on files in File Explorer), as paths; [] where it holds none. Read
+	with wxPython's FileDataObject, which reads Windows' CF_HDROP format (15): "A handle to type HDROP that identifies a
+	list of files", the paths being "a double null-terminated character array" (Microsoft Learn, "Standard Clipboard
+	Formats" and "Shell Clipboard Formats", read on 2026-12-16). The clipboard is opened, read and closed again; nothing
+	on it is changed."""
+	import wx
+	board = wx.TheClipboard
+	if not board.Open():
+		return []
+	try:
+		if not board.IsSupported(wx.DataFormat(wx.DF_FILENAME)):
+			return []
+		data = wx.FileDataObject()
+		if not board.GetData(data):
+			return []
+		return [path for path in data.GetFilenames() if path]
+	finally:
+		board.Close()
+
+
+def clipboardPicture():
+	"""Whether the clipboard holds a picture and no text (a picture copied from a program, CF_BITMAP): the chat reads
+	pictures from a later part of the plan, and says so."""
+	import wx
+	board = wx.TheClipboard
+	if not board.Open():
+		return False
+	try:
+		return (board.IsSupported(wx.DataFormat(wx.DF_BITMAP)) and not board.IsSupported(wx.DataFormat(wx.DF_UNICODETEXT))
+			and not board.IsSupported(wx.DataFormat(wx.DF_TEXT)))
+	finally:
+		board.Close()
+
+
+def findNamed(words, cancel=None):
+	"""The documents in the user's own folders (Desktop, Documents, Downloads, Pictures, Music, Videos) whose names hold
+	the telling words of what the user said, the newest first: [(name, folder, changed as text, path)]. The words are
+	read by plain code (computer.fileWish); a kind of file named ("the budget spreadsheet") narrows it. A whole path
+	that is a file is taken as it is."""
+	from . import computertools
+	from .claw import computer
+	said = str(words or "").strip().strip("\"'")
+	if os.path.isabs(said) and os.path.isfile(said):
+		return [(os.path.basename(said), os.path.dirname(said), "", said)]
+	wish = computer.fileWish(said)
+	if not wish["words"] and not wish["kinds"]:
+		return []
+	wish["order"] = computer.NEWEST
+	shown, hits, _folders, _cut = computertools.searchFiles(wish, cancel)
+	found = []
+	for (name, where, _size, changed, isFolder), hit in zip(shown, hits):
+		path = hit[5]
+		if isFolder or not (documents.kindOf(path) or path.lower().endswith(chatdocs.PICTURE_ENDINGS)):
+			continue
+		found.append((name, where, changed, path))
+		if len(found) >= MAX_FOUND:
+			break
+	return found
+
+
+def focusedFile():
+	"""The file the user is on in File Explorer or on the desktop, or None: where the focus is an item of a list in
+	Windows' own Explorer, the path Windows gives for the item with the focus (explorer.py). A folder is no file."""
+	import api
+	import controlTypes
+	from . import explorer
+	try:
+		obj = api.getFocusObject()
+		if not explorer.isExplorer(getattr(getattr(obj, "appModule", None), "appName", "")):
+			return None
+		if obj.role != controlTypes.Role.LISTITEM:
+			return None
+		front = api.getForegroundObject()
+		onDesktop = getattr(front, "windowClassName", "") in ("Progman", "WorkerW")
+		path = explorer.desktopFile(obj.name) if onDesktop else explorer.focusedFile(front.windowHandle, obj.name)
+	except Exception:
+		return None
+	return path if path and os.path.isfile(path) else None
+
+
+def officeRunner(program, arguments, stop, seconds):
+	"""Runs LibreOffice for claw/documents/convert.py: by its full path with a list of arguments and no shell, ended with
+	everything it started where the user stops it or it takes longer than seconds (psrun.native and its job object).
+	(its exit number or None, "" or a sentence where it did not run to its end)."""
+	from . import psrun
+	cancel = stop if hasattr(stop, "is_set") else None
+	done = psrun.native(program, arguments, cancel=cancel, timeout=seconds, cwd=os.path.dirname(program))
+	if done.ended == psrun.STOPPED:
+		return done.exit, "it was stopped"
+	if done.ended == psrun.TIMED_OUT:
+		return done.exit, f"it took more than {seconds} seconds"
+	if done.ended:
+		return done.exit, done.problem or "it did not run to its end"
+	return done.exit, ""

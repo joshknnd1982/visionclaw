@@ -36,7 +36,7 @@ from speech import extensions as speechExtensions
 
 from . import autodescribe, clawui, controlkeys, curtain, dialogs, explorer, followup, hardware, helpers, imaging, labels, localmedia, mousetools, nvdatools, ocr, sounds, updater, viewers, winzapp
 from . import asktools, memorytools, nametools, ownvoice, padtools, scratchtools, touchinput, voiceui
-from . import chattools, chatui
+from . import chatfiles, chattools, chatui
 from . import engineupdate
 from .claw import busy, catalog, direct, drivers, guides, learn, offers, planning, policy, portable, prompts, training, understand, worksheet
 from .claw import fitcheck, modelpick, naming, scratchpad, sentences, verify, windowlearn
@@ -195,6 +195,8 @@ confspec = {
 	# The model of the VisionClaw chat (docs/PLAN-chatbot.md, 4.6): "" for the one the settings say, else a model's id.
 	# The chat's own Model list sets it; the model chosen there answers, also where VisionClaw picks the models.
 	"chatModel": 'string(default="")',
+	# Opening the VisionClaw chat while on a document in File Explorer or on the desktop attaches it (Phase 2b).
+	"chatAttachFocused": "boolean(default=True)",
 	"oneAtATime": 'option("auto", "always", "never", default="auto")',
 	# The model for hard cases (claw/hardcase.py): "" any on the disk, "none" never, or a catalog id; and whether the user
 	# is asked before it is used. Both are chosen in the models window.
@@ -1869,13 +1871,35 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 	@script(
 		# Translators: Description of a command in the Input Gestures dialog.
 		description=_(
-			"Opens the VisionClaw chat, to talk about anything with the model you choose. Nothing of a chat is written "
-			"to VisionClaw's log."),
+			"Opens the VisionClaw chat, to talk about anything with the model you choose, and about documents you attach. "
+			"Opened on a document in File Explorer or on the desktop, it attaches it. Nothing of a chat is written to "
+			"VisionClaw's log."),
 		gesture="kb:NVDA+alt+q",
 	)
 	def script_chat(self, gesture):
+		# The file the user is on is read now, while File Explorer is in front; the window opens after the key press.
+		path = None
+		if conf()["chatAttachFocused"]:
+			with debuglog.quiet():
+				path = chatfiles.focusedFile()
+			from .claw import documents
+			path = path if path and documents.kindOf(path) else None
 		# A window is never opened from inside NVDA's handling of a key press.
-		wx.CallAfter(self.showChat)
+		wx.CallAfter(self.showChat, path)
+
+	@script(
+		# Translators: Description of a command in the Input Gestures dialog. It has no key until the user gives it one.
+		description=_(
+			"Adds the file you are on in File Explorer or on the desktop to the VisionClaw chat, and opens the chat."),
+	)
+	def script_chatAttachFile(self, gesture):
+		with debuglog.quiet():
+			path = chatfiles.focusedFile()
+		if not path:
+			# Translators: Said when the command that adds a file to the VisionClaw chat is used away from a file.
+			ui.message(_("Go to a file in File Explorer or on the desktop first; a folder is no file."))
+			return
+		wx.CallAfter(self.showChat, path, False)
 
 	def chatSessionNow(self):
 		"""The chat's conversation, made the first time it is needed; it stays while NVDA runs."""
@@ -1885,11 +1909,15 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 				model=conf()["chatModel"])
 		return self.chatSession
 
-	def showChat(self):
-		"""The VisionClaw chat window: one only; opened again, it comes to the front."""
+	def showChat(self, attach=None, quietSame=True):
+		"""The VisionClaw chat window: one only; opened again, it comes to the front. attach: a file to attach to it, said
+		in one sentence once it is read; quietSame: a file attached already is passed over without a word (the chat opened
+		again on the same file)."""
 		if self._chatDialog:
 			self._chatDialog.Raise()
 			self._chatDialog.message.SetFocus()
+			if attach:
+				self._chatDialog.attach([attach], quietSame=quietSame)
 			return
 		session = self.chatSessionNow()
 
@@ -1905,6 +1933,9 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			gui.mainFrame, session, voice=self.voice, names=names, reasoning=conf()["reasoning"], onModel=modelChosen,
 			onClosed=closed)
 		dialogs.show(self._chatDialog)
+		if attach:
+			# After NVDA has said the window, so that the one does not cut the other off.
+			wx.CallLater(CHAT_NOTICE_MS, lambda: self._chatDialog and self._chatDialog.attach([attach], quietSame=quietSame))
 		if chatui.speechLogged() and not chatui._told["speechLogged"]:
 			chatui._told["speechLogged"] = True
 			# After NVDA has said the window, so that the one does not cut the other off.

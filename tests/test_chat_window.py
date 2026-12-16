@@ -9,8 +9,12 @@ filled once the answer is complete; Escape stops an answer, and closes the windo
 whether to save (Yes saves, No saves nothing, Cancel stays); Control+N, Control+S, Control+L, Control+B, Control+R,
 Control+O, Control+Shift+C, Alt+Up and Alt+Down; commands in words; the Model list; asking by voice puts the words into
 the Message box without sending them and keeps them out of the log; the saved chats window opens, renames and deletes
-(asked first, to a stand-in for the Recycle Bin), and keeps the open chat right; nothing of any of it is written to
-VisionClaw's log. Nothing is shown on the screen, no model is run, no microphone is opened. Skipped without wxPython.
+(asked first, to a stand-in for the Recycle Bin), and keeps the open chat right; attaching files (Phase 2b): Control+O and
+the Attach files button with a stand-in for Windows' file window, Control+V of copied files and of a picture, a file named
+in words found by a stand-in and chosen among several, a locked PDF opened with a password typed into a stand-in and kept
+nowhere, Delete in the list of attached files, "show me where" as a page, a part read aloud; nothing of any of it is
+written to VisionClaw's log. Nothing is shown on the screen, no model is run, no microphone is opened, no file of the
+user's is read: the documents are made by the test in a folder of its own. Skipped without wxPython.
 
   python tests/test_chat_window.py
 """
@@ -41,6 +45,8 @@ builtins._ = getattr(builtins, "_", None) or (lambda text: text)
 sys.modules.setdefault("addonHandler", types.SimpleNamespace(initTranslation=lambda: None))
 
 from visionClaw import chattools, chatui  # noqa: E402
+import chatdocbuild  # noqa: E402
+import docbuild  # noqa: E402
 from visionClaw.claw import busy, chat, debuglog, mdpage  # noqa: E402
 from visionClaw.claw import runtime as runtimeModule  # noqa: E402
 from visionClaw.claw import speed as speedWords  # noqa: E402
@@ -196,22 +202,39 @@ try:
 		return answers.pop(0) if answers else "no"
 
 	voice = FakeVoice()
+	# Stand-ins for every window and the clipboard: nothing real opens in the test.
+	toChoose, onClip, found, choices, passwords, pictureOnClip = [], [], [], [], [], [False]
+
+	def chooseOne(parent, question, labels):
+		choices.append((question, labels))
+		return 1
+
+	def askPassword(parent, name):
+		passwords.append(name)
+		return "secret"
+
+	standIns = dict(
+		chooseFiles=lambda parent: toChoose.pop(0) if toChoose else [], clipFiles=lambda: list(onClip),
+		clipPicture=lambda: pictureOnClip[0], findFiles=lambda words, cancel=None: list(found), chooseOne=chooseOne,
+		askPassword=askPassword, background=lambda work, then: then(work()))
 	window = chatui.ChatDialog(
 		None, session, voice=voice, names=["Notepad"], onModel=chosen.append, onClosed=lambda: closed.append(True),
 		message=said.append, askSave=askSave, openPage=lambda html, title: pages.append((html, title)), copy=copied.append,
-		recycle=recycle)
+		recycle=recycle, **standIns)
 
 	# The controls and labels, in their order.
 	labels = [child.GetLabel() for child in window.GetChildren() if isinstance(child, wx.StaticText)]
 	check("labels", labels == [
-		"&Conversation:", "&Message (Enter sends, Shift+Enter makes a new line):", "M&odel:", "&Reasoning:",
-		"&Tokens per second of the last answer:"], labels)
+		"&Conversation:", "&Message (Enter sends, Shift+Enter makes a new line):", "Attached &files (Delete takes one away):",
+		"M&odel:", "&Reasoning:", "&Tokens per second of the last answer:"], labels)
+	check("files list empty", window.filesList.GetStrings() == [chatui.noFilesItem()], window.filesList.GetStrings())
 	boxes = [child for child in window.GetChildren() if isinstance(child, wx.TextCtrl)]
 	check("box order", boxes == [window.conversation, window.message, window.speedBox.box], boxes)
 	check("read only", not window.conversation.IsEditable() and not window.speedBox.box.IsEditable() and window.message.IsEditable())
 	buttons = [child.GetLabel() for child in window.GetChildren() if isinstance(child, wx.Button)]
 	check("buttons", buttons == [
-		"&Send", "Speak (&V)", "Sto&p", "&New chat", "Save&d chats", "S&ave", "Read answer as a pa&ge", "C&lose"], buttons)
+		"Attac&h files...", "&Send", "Speak (&V)", "Sto&p", "&New chat", "Save&d chats", "S&ave", "Read answer as a pa&ge",
+		"C&lose"], buttons)
 	check("help shown", window.conversation.GetValue() == chatui.helpText())
 	check("title", window.GetTitle() == "VisionClaw chat")
 	models_ = [window.model.GetString(at) for at in range(window.model.GetCount())]
@@ -250,7 +273,7 @@ try:
 	key(window, ord("C"), control=True, shift=True)
 	check("control shift c", copied == [session.conversation.lastAnswer().shown()], copied)
 	key(window, ord("O"), control=True)
-	check("control o", said[-1] == chatui.attachLater())
+	check("control o, nothing chosen", not session.files and not session.busy())
 	key(window, wx.WXK_UP, alt=True, focus=window.message)
 	check("alt up", said[-1].startswith("VisionClaw: Hi"), said[-1])
 	key(window, wx.WXK_UP, alt=True)
@@ -270,7 +293,7 @@ try:
 	window = chatui.ChatDialog(
 		None, session, voice=voice, names=["Notepad"], onModel=chosen.append, onClosed=lambda: closed.append(True),
 		message=said.append, askSave=askSave, openPage=lambda html, title: pages.append((html, title)), copy=copied.append,
-		recycle=recycle)
+		recycle=recycle, **standIns)
 	check("conversation kept", "Hello there" in window.conversation.GetValue())
 
 	# The Model list.
@@ -372,6 +395,62 @@ try:
 	check("refused while a request runs", said[-1] == chattools.busyRequest() and window.message.GetValue() == "hello")
 	plugin.clawTask = None
 
+	# Attaching files (Phase 2b), with documents the test makes.
+	made, _set = chatdocbuild.buildSet("chat-docs", os.path.join(folder, "docs"))
+	garden, recipe = made["garden"], made["recipe"]
+	toChoose.append([garden])
+	key(window, ord("O"), control=True)
+	check("control o attaches", pump(lambda: not session.busy() and len(session.files) == 1), said[-3:])
+	check("attach said", any(line.startswith("Attached ") and os.path.basename(garden) in line for line in said[-3:]), said[-3:])
+	check("files list", pump(lambda: window.filesList.GetStrings()[0].startswith("1. " + os.path.basename(garden))),
+		window.filesList.GetStrings())
+	check("attach in the conversation", "VisionClaw: Attached " in window.conversation.GetValue())
+	toChoose.append([garden])
+	window.attachFiles()
+	pump(lambda: not session.busy())
+	check("same file not twice", len(session.files) == 1 and said[-1].endswith("is attached already."), said[-1])
+	# Control+V: copied files are attached; a picture alone is said not to be read yet; text is pasted as usual.
+	onClip[:] = [recipe]
+	check("control v handled", not key(window, ord("V"), control=True, focus=window.message))
+	check("control v attaches", pump(lambda: not session.busy() and len(session.files) == 2), [f.name for f in session.files])
+	onClip[:] = []
+	pictureOnClip[0] = True
+	key(window, ord("V"), control=True, focus=window.message)
+	check("picture said", said[-1].startswith("The clipboard holds a picture"), said[-1])
+	pictureOnClip[0] = False
+	check("text pasted as usual", key(window, ord("V"), control=True, focus=window.message))
+	# Read aloud, and "show me where".
+	window.message.SetValue("read the section Costs")
+	window.send()
+	check("read aloud", pump(lambda: not session.busy() and "Rain barrel" in window.conversation.GetValue()),
+		window.conversation.GetValue()[-300:])
+	window.message.SetValue("show me where")
+	window.send()
+	check("where page", pages and "where the answer came from" in pages[-1][1] and "Rain barrel" in pages[-1][0], pages[-1:])
+	# A file named in words: one found is attached; of several, the one chosen.
+	locked = os.path.join(folder, "docs", "Locked report.pdf")
+	docbuild.lockedPdf(locked, user="secret")
+	found[:] = [("Garden plan.docx", "Documents", "today", garden), ("Locked report.pdf", "Documents", "today", locked)]
+	window.message.SetValue("attach the report")
+	window.send()
+	check("several offered", choices and len(choices[-1][1]) == 2, choices)
+	pump(lambda: not session.busy())
+	check("chosen attached", any(item.name == "Locked report.pdf" for item in session.files), [f.name for f in session.files])
+	check("password asked once", passwords == ["Locked report.pdf"], passwords)
+	found[:] = []
+	window.message.SetValue("attach my tax return")
+	window.send()
+	check("none found", said[-1].startswith("No document with tax return in its name"), said[-1])
+	# Delete in the list takes the selected file away.
+	count = len(session.files)
+	window.filesList.SetSelection(0)
+	key(window, wx.WXK_DELETE, focus=window.filesList)
+	check("delete takes away", len(session.files) == count - 1 and said[-1].startswith("Took ") and
+		"not changed on your computer" in said[-1], said[-1])
+	check("list renumbered", window.filesList.GetStrings()[0].startswith("1. "), window.filesList.GetStrings())
+	key(window, ord("N"), control=True)
+	check("new chat drops files", not session.files and window.filesList.GetStrings() == [chatui.noFilesItem()])
+
 	# Close with something unsaved: Cancel stays, Yes saves and closes.
 	window.message.SetValue("one more")
 	window.send()
@@ -386,7 +465,8 @@ try:
 	# Nothing of the chat in VisionClaw's log.
 	debuglog.log("test", "AFTER-THE-WINDOW")
 	logText = open(debuglog.path(), encoding="utf-8").read()
-	for word in ("Hello there", "garden", "joke", "count", "Greetings", "volcanoes"):
+	for word in ("Hello there", "garden", "joke", "count", "Greetings", "volcanoes", "Rain barrel", "tax return",
+			"secret"):
 		check("not in the log", word.lower() not in logText.lower(), word)
 	check("log works", "AFTER-THE-WINDOW" in logText)
 finally:

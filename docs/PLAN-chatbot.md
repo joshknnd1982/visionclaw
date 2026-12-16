@@ -307,7 +307,10 @@ smallest and the largest model on the disk and say what was not measured. Help f
   pypdf 7.4.0 vendored; tested with plain Python on files the test builds, and the LibreOffice round trip on the owner's
   computer, 33 of 33; the old formats through LibreOffice only, Word not used; **not run inside NVDA**; `docs/STATUS.md`,
   "VisionClaw chat, Phase 2a")
-- [ ] Phase 2b: attaching, questions, reading aloud, summaries
+- [x] Phase 2b: attaching, questions, reading aloud, summaries (2026-12-16; `claw/chatdocs.py`, `chatfiles.py`, the
+  window's list of attached files; tested with plain Python, the real wxPython, a scripted model, both document sets by
+  plain code and with the real Qwen4 35B A3B outside NVDA, the only model on the owner's computer; **not run inside
+  NVDA**; `docs/STATUS.md`, "VisionClaw chat, Phase 2b")
 - [ ] Phase 3: pictures, scanned pages, charts, equations
 - [ ] Phase 4: spreadsheets and calculations
 - [ ] Phase 5: searching the internet

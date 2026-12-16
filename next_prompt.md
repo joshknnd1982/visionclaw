@@ -9,10 +9,31 @@ that file wins; a session that changes where we are updates both.
 There are four prompts, one for each line of work. Josh chooses which session he starts. Brought up to date at
 22:30 the same evening, after Gemma 4 was measured: (C) is now what those measurements leave to do.
 
-## The VisionClaw chat, Phase 2b (newest, 2026-12-16)
+## The VisionClaw chat, Phase 3 (newest, 2026-12-16)
 
-Phases 1 and 2a were built on 2026-12-16 and are not run inside NVDA (`docs/WHERE-WE-ARE.md`). Use Claude Opus 5.5,
+Phases 1, 2a and 2b were built on 2026-12-16 and are not run inside NVDA (`docs/WHERE-WE-ARE.md`). Use Claude Opus 5.5,
 thinking effort extra (never max).
+
+```
+Read CLAUDE.md, then docs/WHERE-WE-ARE.md, then docs/PLAN-chatbot.md (sections 1 to 5 and Phase 3), then the
+sections "VisionClaw chat, Phase 2a" and "VisionClaw chat, Phase 2b" of docs/STATUS.md. You must be Claude Opus 5.5 at
+extra effort, and any subagent you start too; if you are not, tell me before you build. Before you build anything, ask
+me O2 of the plan (may VisionClaw's fixed reading program turn PDF pages into pictures without asking each time?) and
+wait for my answer. Then build Phase 3 of the chat plan and nothing past it, on Phases 2a and 2b: photos and picture
+files attached to the chat and asked about one picture at a time, with the text in them read by OCR; scanned pages read
+with NVDA's OCR and, for what OCR cannot read, the model that sees; the pictures inside files listed with their
+alternative text and described one at a time when I ask; charts made by an office program read from their own data,
+with the highest, the lowest and the trend worked out by plain code and no value guessed by a model; charts and
+diagrams that are only pictures asked about in parts; and equations spoken through NVDA's MathCAT where my NVDA has it,
+else read in one line, with "read the equation as a page". Every reading from a picture must say it is one. Write the
+tests first, run every test, measure with the smallest and the largest model on my disk and say what was not measured,
+say what was and was not run inside NVDA, and do not install anything in my NVDA without asking. When Phase 3 is done,
+stop, tell me what to do next and print the prompt for Phase 4.
+```
+
+## The VisionClaw chat, Phase 2b (done on 2026-12-16; kept for the record)
+
+Use Claude Opus 5.5, thinking effort extra (never max).
 
 ```
 Read CLAUDE.md, then docs/WHERE-WE-ARE.md, then docs/PLAN-chatbot.md (sections 1 to 5 and Phase 2b), then the section

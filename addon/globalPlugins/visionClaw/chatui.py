@@ -6,19 +6,22 @@
 # Phase 1). One window only, not modal; NVDA+Alt+Q again brings it to the front. Everything is worked from the keyboard:
 # Enter sends, Shift+Enter makes a new line, Escape stops an answer and closes the window when none is being written,
 # and the keys of the window are ones every keyboard has. The answer is spoken while it is written and shown in the
-# Conversation box, which can be read line by line; the focus is never taken away. Attaching files comes with Phase 2b
-# of the plan. Nothing of a chat is written to VisionClaw's log: what the window does with the chat's words is done
-# inside debuglog.quiet() (the plan, 4.7). The turns themselves are chattools.py's.
+# Conversation box, which can be read line by line; the focus is never taken away. Files are attached (Phase 2b of the
+# plan) with the Attach files button or Control+O, with Control+V of files copied in File Explorer, and by naming them in
+# a message ("attach my budget spreadsheet"); the list of attached files shows them, and Delete takes one away. Nothing
+# of a chat is written to VisionClaw's log: what the window does with the chat's words is done inside debuglog.quiet()
+# (the plan, 4.7). The turns themselves are chattools.py's.
 
 import functools
 import os
+import threading
 
 import addonHandler
 import wx
 
 from . import chattools, speedui
 from .claw import chat as chatModule
-from .claw import debuglog, mdpage, policy
+from .claw import chatdocs, debuglog, documents, mdpage, policy
 from .claw import speed as speedWords
 
 addonHandler.initTranslation()
@@ -45,13 +48,91 @@ def helpText():
 		"Keys: Control+N new chat, Control+S save, Control+L saved chats, Control+B the last answer as a page, "
 		"Control+R say the last answer again, Alt+Up and Alt+Down the previous and next message, Control+Shift+C copy the "
 		"last answer.\n"
+		"Documents: Control+O attaches files; Control+V in the Message box attaches files copied in File Explorer; or say "
+		"\"attach\" and a file's name. Then ask about them, or say \"read page 2\", \"list the headings\", \"where does "
+		"it mention\" and a word, or \"summarize it\". Every answer says where in the file it came from, and \"show me "
+		"where\" shows those words as a page. Delete in the list of attached files takes one away.\n"
 		"Nothing of a chat is written to VisionClaw's log. When you close the window, you are asked whether to save the "
 		"chat.")
 
 
-def attachLater():
-	# Translators: Said when Control+O is pressed in the VisionClaw chat, before attaching files is built.
-	return _("Attaching files is not part of this version of the chat yet. You can paste text into the Message box.")
+def noFilesItem():
+	# Translators: The only item of the list of attached files of the VisionClaw chat while none is attached.
+	return _("No file is attached.")
+
+
+def fileItem(item):
+	# Translators: An item of the list of attached files of the VisionClaw chat. {number}: its number, {name}: the file's
+	# name, {kind}: its kind ("Word"), {size}: "3 pages".
+	return _("{number}. {name}, {kind}, {size}").format(
+		number=item.number, name=item.name, kind=item.kindWords(), size=chatdocs.sizeText(item.doc))
+
+
+def wildcard():
+	"""The kinds the Attach files window offers: every document VisionClaw reads, then all files."""
+	patterns = ";".join("*" + ending for ending in documents.KINDS)
+	# Translators: The kinds of file offered in the window that attaches files to the VisionClaw chat.
+	return _("Documents ({patterns})|{patterns}|All files (*.*)|*.*").format(patterns=patterns)
+
+
+def _chooseFiles(parent):
+	"""The paths chosen in Windows' own window for opening files, or []."""
+	start = os.path.join(os.path.expanduser("~"), "Documents")
+	# Translators: Title of the window that attaches files to the VisionClaw chat.
+	dialog = wx.FileDialog(parent, _("Attach files to the chat"), defaultDir=start if os.path.isdir(start) else "",
+		wildcard=wildcard(), style=wx.FD_OPEN | wx.FD_MULTIPLE | wx.FD_FILE_MUST_EXIST)
+	try:
+		return list(dialog.GetPaths()) if dialog.ShowModal() == wx.ID_OK else []
+	finally:
+		dialog.Destroy()
+
+
+def _chooseOne(parent, question, labels):
+	"""The number of the choice the user takes in a list, or None."""
+	# Translators: Title of the window that asks which of several found files to attach to the VisionClaw chat.
+	dialog = wx.SingleChoiceDialog(parent, question, _("VisionClaw chat"), labels)
+	try:
+		return dialog.GetSelection() if dialog.ShowModal() == wx.ID_OK else None
+	finally:
+		dialog.Destroy()
+
+
+def _askPassword(parent, name):
+	"""The password of a locked file, typed into a password field, or None. It is used once and kept nowhere."""
+	# Translators: The question for the password of a locked file attached to the VisionClaw chat. {name} is the file.
+	dialog = wx.PasswordEntryDialog(parent, _("{name} is locked with a password. Type it to read the file:").format(
+		name=name), _("VisionClaw chat"))
+	try:
+		return dialog.GetValue() if dialog.ShowModal() == wx.ID_OK else None
+	finally:
+		dialog.Destroy()
+
+
+def _clipFiles():
+	from . import chatfiles
+	return chatfiles.clipboardFiles()
+
+
+def _clipPicture():
+	from . import chatfiles
+	return chatfiles.clipboardPicture()
+
+
+def _findFiles(words, cancel=None):
+	from . import chatfiles
+	return chatfiles.findNamed(words, cancel)
+
+
+def _inBackground(work, then):
+	"""work() on a worker thread, inside debuglog.quiet(); then(result) on NVDA's main thread."""
+	def run():
+		with debuglog.quiet():
+			try:
+				result = work()
+			except Exception as e:
+				result = e
+		wx.CallAfter(then, result)
+	threading.Thread(target=run, name="visionClaw-chat-find", daemon=True).start()
 
 
 def speechLoggedText():
@@ -100,10 +181,13 @@ class ChatDialog(wx.Dialog):
 	"""The VisionClaw chat. session: chattools.Session. voice: asking by voice (voiceui.Voice), or None. names: names of
 	where the user is, for the speech model. onModel(modelId): the Model list was changed. onClosed(): the window is gone.
 	The rest are stand-ins in the tests: message(text) says something, askSave(parent) gives "yes", "no" or "cancel",
-	openPage(html, title), copy(text), recycle(path)."""
+	openPage(html, title), copy(text), recycle(path), chooseFiles(parent) the paths chosen to attach, clipFiles() the
+	files copied, clipPicture() whether a picture is copied, findFiles(words, cancel) the documents named in words,
+	chooseOne(parent, question, labels) a choice among them, askPassword(parent, name), background(work, then)."""
 
 	def __init__(self, parent, session, voice=None, names=(), reasoning=policy.AUTO, onModel=None, onClosed=None,
-			message=None, askSave=None, openPage=None, copy=None, recycle=None):
+			message=None, askSave=None, openPage=None, copy=None, recycle=None, chooseFiles=None, clipFiles=None,
+			clipPicture=None, findFiles=None, chooseOne=None, askPassword=None, background=None):
 		# Translators: Title of the VisionClaw chat window.
 		super().__init__(parent, title=_("VisionClaw chat"), style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
 		self.session = session
@@ -114,6 +198,14 @@ class ChatDialog(wx.Dialog):
 		self._openPage = openPage or showPage
 		self._copy = copy or _copyToClip
 		self._recycle = recycle
+		self._chooseFiles = chooseFiles or _chooseFiles
+		self._clipFiles = clipFiles or _clipFiles
+		self._clipPicture = clipPicture or _clipPicture
+		self._findFiles = findFiles or _findFiles
+		self._chooseOne = chooseOne or _chooseOne
+		askPassword = askPassword or _askPassword
+		session.askPassword = lambda name: askPassword(self, name)
+		self._background = background or _inBackground
 		self._at = None
 		self._closing = False
 		self._savedDialog = None
@@ -127,6 +219,15 @@ class ChatDialog(wx.Dialog):
 			flag=wx.LEFT | wx.RIGHT, border=10)
 		self.message = wx.TextCtrl(self, size=(620, 80), style=wx.TE_MULTILINE)
 		main.Add(self.message, flag=wx.ALL | wx.EXPAND, border=10)
+		# Translators: Label of the list of files attached to the VisionClaw chat. Delete takes the selected one away.
+		main.Add(wx.StaticText(self, label=_("Attached &files (Delete takes one away):")), flag=wx.LEFT | wx.RIGHT, border=10)
+		filesRow = wx.BoxSizer(wx.HORIZONTAL)
+		self.filesList = wx.ListBox(self, size=(480, 60))
+		filesRow.Add(self.filesList, proportion=1, flag=wx.RIGHT, border=8)
+		# Translators: Button of the VisionClaw chat that attaches files (Control+O does the same).
+		self.attachBtn = wx.Button(self, label=_("Attac&h files..."))
+		filesRow.Add(self.attachBtn, flag=wx.ALIGN_TOP)
+		main.Add(filesRow, flag=wx.LEFT | wx.RIGHT | wx.BOTTOM | wx.EXPAND, border=10)
 		row = wx.BoxSizer(wx.HORIZONTAL)
 		# Translators: Label of the list of models in the VisionClaw chat: the model that answers this chat.
 		row.Add(wx.StaticText(self, label=_("M&odel:")), flag=wx.ALIGN_CENTER_VERTICAL)
@@ -168,6 +269,7 @@ class ChatDialog(wx.Dialog):
 		self.SetSizerAndFit(main)
 		self.CentreOnScreen()
 		self.sendBtn.Bind(wx.EVT_BUTTON, lambda e: self.send())
+		self.attachBtn.Bind(wx.EVT_BUTTON, lambda e: self.attachFiles())
 		if self.voiceBtn is not None:
 			self.voiceBtn.Bind(wx.EVT_BUTTON, lambda e: self.speak())
 		self.stopBtn.Bind(wx.EVT_BUTTON, lambda e: self.stop())
@@ -181,6 +283,7 @@ class ChatDialog(wx.Dialog):
 		self.Bind(wx.EVT_CHAR_HOOK, self._onKey)
 		if not session.conversation.empty():
 			self._show()
+		self._showFiles()
 		self.message.SetFocus()
 
 	# --- Keys ---
@@ -196,9 +299,17 @@ class ChatDialog(wx.Dialog):
 		if key in (wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER) and plain and self.FindFocus() is self.message:
 			self.send()
 			return
+		if key in (wx.WXK_DELETE, wx.WXK_NUMPAD_DELETE) and plain and self.FindFocus() is self.filesList:
+			self.takeAwaySelected()
+			return
+		if control and not shift and not alt and key == ord("V") and self.FindFocus() is self.message:
+			if self.pasteFiles():
+				return
+			event.Skip()
+			return
 		if control and not shift and not alt:
 			action = {
-				ord("O"): lambda: self._say(attachLater()), ord("N"): self.newChat, ord("S"): self.save,
+				ord("O"): self.attachFiles, ord("N"): self.newChat, ord("S"): self.save,
 				ord("L"): self.showSaved, ord("B"): self.readAsPage, ord("R"): self.sayLast}.get(key)
 			if action is not None:
 				action()
@@ -223,6 +334,21 @@ class ChatDialog(wx.Dialog):
 		if kind != chatModule.TALK:
 			self.message.Clear()
 			self._command(kind, detail)
+			return
+		found = chatdocs.wish(text, self.session.files, self.session._reading())
+		if found is not None and found.kind == chatdocs.ATTACH:
+			if self.session.busy():
+				self._say(chattools.busyChat())
+				return
+			self.message.Clear()
+			if found.what:
+				self.attachNamed(found.what, text)
+			else:
+				self.attachFiles()
+			return
+		if found is not None and found.kind == chatdocs.WHERE:
+			self.message.Clear()
+			self.showWhere()
 			return
 		reasoning = policy.REASONING_CHOICES[max(0, self.reasoning.GetSelection())]
 		refused = self.session.send(text, reasoning, self._piece, self._done)
@@ -263,6 +389,7 @@ class ChatDialog(wx.Dialog):
 			return
 		with debuglog.quiet():
 			self._show()
+			self._showFiles()
 			self.speedBox.check()
 			if turn.state == chatModule.DONE and not self.IsActive():
 				# Translators: Said when the VisionClaw chat answered while the user was in another window.
@@ -285,6 +412,121 @@ class ChatDialog(wx.Dialog):
 			# Translators: Said when Stop is pressed in the VisionClaw chat and no answer is being written.
 			self._say(_("No answer is being written."))
 		return False
+
+	# --- Attaching files ---
+
+	def _showFiles(self):
+		"""The list of attached files, the selection kept where it can be."""
+		files = self.session.files
+		at = self.filesList.GetSelection()
+		self.filesList.Set([fileItem(item) for item in files] or [noFilesItem()])
+		if files:
+			self.filesList.SetSelection(min(max(at, 0), len(files) - 1))
+		else:
+			self.filesList.SetSelection(0)
+
+	@_quietly
+	def attachFiles(self):
+		"""The Attach files button and Control+O: Windows' own window for choosing files, then they are attached."""
+		if self.session.busy():
+			self._say(chattools.busyChat())
+			return
+		paths = self._chooseFiles(self)
+		if paths:
+			self.attach(paths)
+		self.message.SetFocus()
+
+	@_quietly
+	def attach(self, paths, message="", quietSame=False):
+		"""Attach files; each is said in one sentence when it has been read."""
+		refused = self.session.attach(paths, self._attached, message=message, quietSame=quietSame)
+		if refused:
+			self._say(refused)
+			return
+		if self.session.busy():
+			# Translators: Said while files are read to be attached to the VisionClaw chat.
+			self._say(_("Reading the file.") if len(paths) == 1 else _("Reading the files."))
+		self._show()
+
+	def _attached(self, turn):
+		"""Worker thread: the files were read and attached, or why not was said."""
+		wx.CallAfter(self._afterAttach)
+
+	def _afterAttach(self):
+		if not self or self._closing:
+			return
+		with debuglog.quiet():
+			self._show()
+			self._showFiles()
+
+	@_quietly
+	def pasteFiles(self):
+		"""Control+V in the Message box: files copied in File Explorer are attached; a picture alone is said not to be read
+		yet; anything else is pasted as usual (returns False)."""
+		paths = self._clipFiles()
+		if paths:
+			self.attach(paths)
+			return True
+		if self._clipPicture():
+			# Translators: Said when a picture is pasted into the VisionClaw chat, which reads documents in this version.
+			self._say(_("The clipboard holds a picture. The chat does not read pictures yet; it reads documents."))
+			return True
+		return False
+
+	@_quietly
+	def attachNamed(self, words, message=""):
+		"""A file named in a message ("attach my budget spreadsheet"): looked for in the user's own folders on a worker
+		thread; one found is attached, several are offered to choose from, none is said."""
+		# Translators: Said while the VisionClaw chat looks for a file named in a message. {words} are the user's words.
+		self._say(_("Looking for {words}.").format(words=words))
+		self._background(lambda: self._findFiles(words), lambda found: self._foundNamed(words, message, found))
+
+	def _foundNamed(self, words, message, found):
+		if not self or self._closing:
+			return
+		with debuglog.quiet():
+			if isinstance(found, Exception) or not found:
+				# Translators: Said when no document fits the words in the user's own folders. {words} are the user's words.
+				self._say(_(
+					"No document with {words} in its name was found in your Desktop, Documents, Downloads, Pictures, Music "
+					"and Videos folders. Press Control+O to choose it yourself.").format(words=words))
+				return
+			if len(found) == 1:
+				self.attach([found[0][3]], message=message)
+				return
+			# Translators: One of the documents found by words, in the list to choose from: {name}, the folder it is in,
+			# and when it was changed.
+			labels = [_("{name}, in {folder}, changed {changed}").format(name=name, folder=folder, changed=changed)
+				for name, folder, changed, _path in found]
+			# Translators: The question when several documents fit the words of a message. {count}: how many.
+			at = self._chooseOne(self, _("{count} documents fit. Which one should be attached?").format(count=len(found)),
+				labels)
+			if at is not None and 0 <= at < len(found):
+				self.attach([found[at][3]], message=message)
+
+	@_quietly
+	def takeAwaySelected(self):
+		"""Delete in the list of attached files: the selected file is taken away from the chat; nothing on the computer is
+		changed."""
+		files = self.session.files
+		at = self.filesList.GetSelection()
+		if not files or not (0 <= at < len(files)):
+			self._say(noFilesItem())
+			return
+		if self.session.busy():
+			self._say(chattools.busyChat())
+			return
+		self._say(self.session.detach([files[at]]))
+		self._showFiles()
+
+	@_quietly
+	def showWhere(self):
+		"""Where the last answer came from: said, and its words shown as a page."""
+		said, markdown = self.session.whereAnswer()
+		self._say(said)
+		if markdown:
+			# Translators: Title of the page that shows where in the attached files the last answer came from.
+			self._openPage(mdpage.page(markdown), _("VisionClaw chat: where the answer came from"))
 
 	# --- Commands in words, and the buttons ---
 
@@ -325,6 +567,7 @@ class ChatDialog(wx.Dialog):
 		self.session.newChat()
 		self._at = None
 		self.conversation.SetValue(helpText())
+		self._showFiles()
 		self.message.SetFocus()
 		# Translators: Said when a new chat is begun in the VisionClaw chat.
 		self._say(_("New chat."))
@@ -435,6 +678,7 @@ class ChatDialog(wx.Dialog):
 			return False
 		self._at = None
 		self._show()
+		self._showFiles()
 		self.message.SetFocus()
 		# Translators: Said when a saved chat was opened in the VisionClaw chat. {title} is its title, {count} how many
 		# messages it holds.

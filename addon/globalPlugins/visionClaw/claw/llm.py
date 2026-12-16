@@ -614,18 +614,23 @@ class LLM:
 				raw="code" if code else False)
 		return answer
 
-	def converse(self, role, messages, maxTokens=CHAT_TOKENS, reasoning=OFF, onText=None, temperature=CHAT_TEMPERATURE):
+	def converse(self, role, messages, maxTokens=CHAT_TOKENS, reasoning=OFF, onText=None, temperature=CHAT_TEMPERATURE,
+			exact=False):
 		"""Ask with a whole conversation, for the VisionClaw chat (claw/chat.py): messages is the list of turns in the
 		engine's own form, the system prompt first, then each earlier turn as user and assistant, then the new message.
 		The same room, thinking and repeat handling as text(): the answer gets less room where the conversation needs
 		more, down to half, and nothing is asked where it still does not fit (LLMError says why); a model with its own
 		thinking thinks as the reasoning level and Gemma 4's own setting say; a sentence said twice is left out and a
 		model saying it again and again stopped (engine.RepeatGuard). The model's answer is returned as it wrote it; its
-		thoughts go to the task's thinking (the engine hands them over apart), never into the answer."""
+		thoughts go to the task's thinking (the engine hands them over apart), never into the answer. exact, as in
+		text(): the conversation gives the model words to copy (passages of an attached file), so the engine's setting
+		against repeating is off. Measured on 2026-12-16 with Qwen4 35B A3B on the chat's documents
+		(tests/live_chatdocs.py): with it on, the model wrote "h edges", "12 egg s", "up to 1 2 eggs", "the bus leaves at 7
+		in the." and "thelast frost", the same words in two runs."""
 		messages = [dict(message) for message in messages or ()]
 		if not messages:
 			raise LLMError("There is nothing to ask.")
-		options = {"temperature": temperature}
+		options = dict({"temperature": temperature}, **(EXACT if exact else {}))
 		entry = self.runtime.entry(role)
 		mode = GEMMA_FOLLOW
 		try:
@@ -644,7 +649,7 @@ class LLM:
 			if thinkTokens else OFF)
 		if thinkTokens and not (answer or "").strip():
 			# As in text(): it thought until no tokens were left; asked again without thinking, it answers.
-			options = {"temperature": temperature}
+			options = dict({"temperature": temperature}, **(EXACT if exact else {}))
 			room, context = self._fit(role, need - thinkTokens, maxTokens)
 			answer, _info = self._ask(role, messages, room, options, context, onText, raw=False)
 		return answer
