@@ -4089,6 +4089,11 @@ keyboard and speech alone.
   autonomy ... no policing. no treating the user like a kid"**: the model the user chose answers, abliterated ones
   included, and VisionClaw adds no content filter, warning or refusal of its own to a conversation (the plan, 4.6). The
   questions before something on the computer is changed stay.
+  Also his, the same day: **"logging should be turned off for all chatbot chats, and turned back on once chat is complete
+  for privacy"**, an exception to "What happened is written to VisionClaw's own log": nothing of a chat is written there,
+  by a block around the chat's own work, never by changing the user's Log setting (the plan, 4.7). And **"claude must use
+  opus 5.5 to do all this if possible. opus 5.5 at extra effort"**: every session on the chat, and every subagent it
+  starts, uses Claude Opus 5.5 at extra effort, never max.
 - **Never commit** model files (`*.gguf`, `*.bin`), `dist/`, tokens, or the `SmallClaw/` reference clone.
 
 ## Layout

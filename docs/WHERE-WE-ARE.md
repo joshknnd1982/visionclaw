@@ -37,7 +37,8 @@ The owner asked for a general chatbot in VisionClaw, like Claude Cowork, and for
 session to build it. **The plan is `docs/PLAN-chatbot.md`; nothing of it is built.** Its section 2 holds his decisions,
 section 6 the phases (the next one is Phase 1), section 7 the proposed ideas. `CLAUDE.md` has a short rule and item 3.79.
 The prompt for the next session is the first one in `next_prompt.md`. The plan, `CLAUDE.md`, this file and
-`next_prompt.md` were committed and pushed at his word. No code was changed.
+`next_prompt.md` were committed and pushed at his word. No code was changed. His two later rules are in them too:
+nothing of a chat is written to VisionClaw's log, and **every session on the chat uses Claude Opus 5.5 at extra effort**.
 
 ## In one paragraph
 

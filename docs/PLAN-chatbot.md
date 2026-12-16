@@ -15,7 +15,10 @@ disagree, stop and ask the owner.
 5. A phase is done only when its "Done when" list is true. Then tick it in section 6, write what was tested in
    `docs/STATUS.md`, bring `docs/WHERE-WE-ARE.md` up to date, update `README.md` and the help page, and end with what
    the owner does next and the next prompt printed whole in the chat.
-6. Recommended for every session: **Claude Opus 5.5, thinking effort extra** (never max).
+6. **Use Claude Opus 5.5 at thinking effort extra** (never max) for every session that builds this plan, and for every
+   subagent it starts (the owner, 2026-12-15: "claude must use opus 5.5 to do all this if possible"). At the start,
+   check which model you are. If you are not Opus 5.5, say so and ask him to switch before you build. If Opus 5.5 cannot
+   be used, say so and ask which model to use.
 
 ## 1. What the owner asked for, in his words
 
@@ -52,6 +55,10 @@ Added the same day:
 > questions to a chosen abliterated model, visionclaw must get out of the user's way and let user do so. no policing.
 > no treating the user like a kid.
 
+> logging should be turned off for all chatbot chats, and turned back on once chat is complete for privacy.
+
+> claude must use opus 5.5 to do all this if possible. opus 5.5 at extra effort.
+
 ## 2. Decisions
 
 ### 2.1 Made by the owner (2026-12-15)
@@ -63,9 +70,11 @@ Added the same day:
 | D3 | May the chat make files? | **Yes, and also edit existing Office and LibreOffice files, always keeping a backup copy.** |
 | D4 | How does it search the internet? | **The user's own browser, plus the user's own key** for a search service if he adds one. |
 | D5 | Does it ask before searching? | **No. It searches when needed** and says what it searched. It can be turned off. |
+| D6 | Are chats written to VisionClaw's log? | **No. Logging is off for every chat and on again once the chat is complete**, for privacy (4.7). |
+| D7 | Which Claude builds this? | **Claude Opus 5.5 at extra effort**, if possible (section 0). |
 
 D2 is the one exception to "only Python's standard library". D4 and D5 are a new exception under "Local only" in
-`CLAUDE.md` (the eleventh), for the chat only.
+`CLAUDE.md` (the eleventh), for the chat only. D6 is an exception to "What happened is written to VisionClaw's own log".
 
 ### 2.2 Chosen by Claude (the owner may change them)
 
@@ -79,7 +88,6 @@ D2 is the one exception to "only Python's standard library". D4 and D5 are a new
 
 | # | Phase | Question | Recommendation |
 |---|---|---|---|
-| O1 | 1 | VisionClaw's detailed log writes whole prompts, so chats (adult or personal ones too) and text from attached documents will be in it (secrets hidden). Keep that? | Keep it, as the logging rule says; the Log setting (Brief or Off) is the user's way out. Check that Brief holds no chat words. |  **logging should be turned off for all chatbot chats, and turned back on once chat is complete for privacy.**
 | O2 | 3 | May VisionClaw's fixed reading program turn PDF pages into pictures without asking each time? | Yes: he attached the file, and the program only reads it. |
 | O3 | 5 | Which search service or services may be offered for a user's own key? Read their terms first. | Decide after reading. |
 | O4 | 7b | How long are the backups of edited documents kept: 14 days and 200 MB like script backups, or until he deletes them? | 14 days, said in the answer. |
@@ -212,7 +220,26 @@ NVDA side:
   rules that keep speech and braille working. They protect the user's computer. They do not decide what the user may
   talk about.
 
-### 4.7 Safety rules for the chat (in addition to CLAUDE.md)
+### 4.7 No logging during chats (the owner's rule, D6)
+
+- **Nothing of a chat is written to VisionClaw's log**: no message, answer, thought, file name or content, search words,
+  tool step or error, at Detailed or Brief. Once the chat's work is done, logging goes on as before.
+- **Never change the user's Log setting to do this.** Keep it to the chat's own work: a `debuglog.quiet()` block that
+  every thread the chat starts enters (the turn, tools, web search, page rendering, converting, speaking). A thread does
+  not take it over from the one that started it, so each enters it itself. Then a crash cannot leave logging off, and
+  requests made outside the chat are still logged while the chat window is open.
+- The same holds for what a chat makes VisionClaw do (Phase 6): the orchestrator, `engine.py`'s whole-prompt lines and
+  `vclog` (which also writes to NVDA's log) are all quiet for it. Check that the engine's own log file holds no prompt.
+- **Other places that keep words**: a chat's requests are not put into `plans.json`, the scratchpads or anything learned;
+  the list of changes and the PowerShell history keep what undo needs, without the chat's words. A memory is kept only
+  where the user asks for one. A chat is saved only with his yes (D1).
+- A fault in a chat leaves no trace in the log, so say it to the user in words.
+- **NVDA's own log is NVDA's.** At a level that records speech, it holds what is spoken. VisionClaw never changes NVDA's
+  level; the chat's help says this, and the chat says it once when the level would record speech.
+- Test it: private words go through a whole chat turn, a search and an action; none is in VisionClaw's log or the data
+  folder's stores; the Log setting is as it was; a request outside the chat is still logged.
+
+### 4.8 Safety rules for the chat (in addition to CLAUDE.md)
 
 - **Only the user's own typed or spoken message starts an action.** Never a line of a document, a web page, a picture or
   a model's answer. Test this with files and pages that contain instructions.
@@ -225,7 +252,7 @@ NVDA side:
 - A new tool that changes something declares `precheck=` and `readback=`.
 - Every standard module imported must be one NVDA ships (`tests/test_nvda_stdlib.py`).
 
-### 4.8 The window
+### 4.9 The window
 
 Title "VisionClaw chat". A modeless window; one only; NVDA+Alt+Q again brings it to the front.
 
@@ -298,12 +325,13 @@ smallest and the largest model on the disk and say what was not measured. Help f
 Tests first: the box in each window with the real wxPython (as `tests/test_ask_window.py` does), filled only when the
 answer is complete, saying which model and where it ran.
 
-**Part B, the chat.** Ask O1 first.
+**Part B, the chat.** Logging is off for it from the first turn (D6, 4.7): build `debuglog.quiet()` and its test
+before the first model call of the chat.
 
 1. `claw/chat.py` (conversation, budget, messages, compaction, check), `claw/chatstore.py`.
 2. `claw/llm.py`: `converse(role, messages, maxTokens, reasoning, onText)`: a list of turns, the same room, thinking and
    repeat handling as `LLM.text`.
-3. `chatui.py` and `chattools.py` as in 4.8. The script in `__init__.py`:
+3. `chatui.py` and `chattools.py` as in 4.9. The script in `__init__.py`:
    `description=_("Opens the VisionClaw chat, to talk about anything, and about your documents and photos.")`,
    `gesture="kb:NVDA+alt+q"`. Being a `@script` with a description, it is changed in NVDA's Input Gestures.
 4. `prompts.chatting()`; memories through the recall facade; skill lines through `skills`. The Model list and the rules
@@ -325,7 +353,7 @@ Tests first: `tests/test_chat.py` (budget, messages, compaction, checks, a scrip
 shorter"), read every answer.
 
 **Done when:** NVDA+Alt+Q opens the chat; a conversation of many turns works and is spoken as it is written; Stop works;
-closing asks about saving; a saved chat opens again; every window with a model answer shows the speed; the tests pass;
+nothing of it is in VisionClaw's log; closing asks about saving; a saved chat opens again; every window with a model answer shows the speed; the tests pass;
 said which of it has run inside NVDA.
 
 ### Phase 2a: reading documents (no window work)
@@ -592,15 +620,15 @@ any of them. Ideas marked **needs his yes** are not built without it.
 16. **Follow-up suggestions**: after attaching, one sentence on what can be asked. A setting turns it off.
 17. **Double-check**: "are you sure?" looks the answer up again in its sources and says which parts are supported.
 18. **Export a chat** as `.docx`, `.odt` or a web page.
+19. **A private chat**: one switch so that saving is never offered at close and nothing is left on this computer
+    afterwards. (Logging is already off for every chat, D6.)
 
 ### Group 8c: need his yes
 
-19. **Projects**, like Cowork's: a named folder of files, standing instructions and its chats. **Needs his yes** (a new
+20. **Projects**, like Cowork's: a named folder of files, standing instructions and its chats. **Needs his yes** (a new
     kind of saved file).
-20. **Search by meaning** with a small embedding model beside BM25. **Needs his yes** (a new kind of model and download,
+21. **Search by meaning** with a small embedding model beside BM25. **Needs his yes** (a new kind of model and download,
     from a publisher allowed for it). Build only if measuring shows BM25 misses answers that it finds.
-21. **A private chat**: one switch so that nothing of a chat goes into the log, the scratchpads or anything learned, and
-    it cannot be saved by mistake. **Needs his yes** (the logging rule says the log cuts nothing).
 
 **Done when (each idea):** tests first, then the feature, the help text, and a line in `docs/STATUS.md` saying how it was
 tested.
@@ -610,6 +638,7 @@ tested.
 These are about the computer and the internet, never about what the user may talk about (4.6).
 
 - It does not send files, chats or memories anywhere. Only a search's words and, with a key, the key go out (Phase 5).
+- It writes nothing of a chat to VisionClaw's log (4.7).
 - It does not solve or bypass checks for robots, accept consent or terms, sign, buy or log in.
 - It does not edit PDF files or old Office formats, and never runs macros.
 - A small local model is not Claude: it knows less and makes more mistakes. This is why facts, numbers, reading aloud
