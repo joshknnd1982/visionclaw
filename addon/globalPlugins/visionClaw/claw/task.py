@@ -236,6 +236,12 @@ class Task:
 		self.asked = []
 		# What the tool that was called last gave back beside its sentence (tools.Result), or None.
 		self.toolResult = None
+		# What each question to a model took while the request ran, as the engine measured it (claw/speed.py), and
+		# whether the question being asked now words the answer the user hears (set by the orchestrator).
+		self.speeds = []
+		self.wording = False
+		# When the request ended (time.monotonic()), or None while it runs.
+		self.ended = None
 
 	def emit(self, kind, text):
 		self.log.append((time.monotonic() - self.started, kind, text))
@@ -251,6 +257,8 @@ class Task:
 
 	def setState(self, state, text):
 		self.state = state
+		if state in FINISHED and self.ended is None:
+			self.ended = time.monotonic()
 		self.emit(STATE, text)
 
 	def check(self):

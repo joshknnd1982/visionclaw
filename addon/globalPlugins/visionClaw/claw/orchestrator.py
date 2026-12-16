@@ -10,6 +10,7 @@
 # result says that the next steps need, and what was written down on the lasting scratchpads before is given to the
 # steps it is about (claw/scratchpad.py): query, write down, act, and query again. No NVDA dependencies.
 
+import contextlib
 import time
 
 from . import agent, consensus, debuglog, followups, lookup, pageview, planner, planning, policy, prompts, shapes
@@ -344,8 +345,12 @@ class Orchestrator:
 		if self._mayRecall():
 			task.sheet.layout = lambda query: self.layoutLines(query)
 		readersBefore = readingModule.use(*self._readers())
+		# What every question to a model takes while this request runs, for the Ask window (claw/speed.py).
+		noting = getattr(self.runtime, "noting", None)
+		speeds = getattr(task, "speeds", None)
 		try:
-			self._run(task)
+			with noting(speeds) if noting is not None and speeds is not None else contextlib.nullcontext():
+				self._run(task)
 		except taskModule.Cancelled:
 			self._keepStopped(task)
 			self._securityTold(task)
@@ -2802,12 +2807,15 @@ class Orchestrator:
 			sources += [text for text in (guide, "\n".join(logLines or ()), "\n".join(wanted or ())) if text]
 			if spoken is not None:
 				spoken.sources = sources
+			task.wording = True
 			try:
 				summary = llm.text(
 					self.lead, prompts.speaking(_ANSWER_TASK, found=user), user, maxTokens=params.answerTokens,
 					reasoning=params.reasoning, onText=spoken.feed if spoken is not None else None, exact=True)
 			except LLMError:
 				summary = ""
+			finally:
+				task.wording = False
 			if spoken is not None:
 				spoken.flush()
 			# What plain code can correct in the model's words, it corrects: keys as NVDA writes them, and nothing of

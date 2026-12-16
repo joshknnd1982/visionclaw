@@ -508,7 +508,7 @@ class Engine:
 		asked = time.monotonic()
 		if info is not None:
 			# How long this question takes, for whoever keeps how fast the model answers here (claw/pace.py).
-			for key in ("first", "pieces", "seconds"):
+			for key in ("first", "pieces", "seconds", "timings"):
 				info.pop(key, None)
 		if debuglog.detailed():
 			debuglog.detail("engine", (
@@ -535,6 +535,10 @@ class Engine:
 				msg = json.loads(line[5:])
 				if "error" in msg:
 					raise EngineError(str(msg["error"].get("message", msg["error"])))
+				# llama.cpp's own figures for this question (claw/speed.py): a key of the last piece it sends, which has
+				# no choices where usage is asked for (tools/server/server-task.cpp, tag b13030).
+				if info is not None and isinstance(msg.get("timings"), dict):
+					info["timings"] = msg["timings"]
 				if not msg.get("choices"):
 					continue
 				choice = msg["choices"][0]

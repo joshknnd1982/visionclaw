@@ -5,7 +5,9 @@
 """The Ask VisionClaw window (clawui.AskDialog) with the real wxPython and stand-ins for NVDA's gui and ui, and a
 stand-in for asking by voice: the voice button offers the speech model when there is none, begins to listen when
 there is one, stops when pressed again, puts what was heard into the box without sending it, adds it to what is
-there already, and says a problem as it is; and the window without asking by voice has no such button.
+there already, and says a problem as it is; and the window without asking by voice has no such button. The read-only
+box "Tokens per second of the last answer" is there once a request was made, says nothing of the speed while the request
+runs, and is filled in once its answer is complete, also while the window is open (claw/speed.py).
 No microphone is opened and no model is run. Skipped when wxPython is not installed. Nothing is shown on the
 screen.
 
@@ -32,6 +34,8 @@ builtins._ = getattr(builtins, "_", None) or (lambda text: text)
 sys.modules.setdefault("addonHandler", types.SimpleNamespace(initTranslation=lambda: None))
 
 from visionClaw import clawui  # noqa: E402
+from visionClaw.claw import speed as speedWords  # noqa: E402
+from visionClaw.claw import task as taskModule  # noqa: E402
 from visionClaw.claw import voice as voiceWords  # noqa: E402
 
 
@@ -79,6 +83,47 @@ plain.speak()  # nothing happens, and nothing breaks
 plain.request.SetValue("  what is on my screen  ")
 plain._send()
 assert sent == [("what is on my screen", "auto")], sent
+
+# Before any request there is no box of tokens per second.
+fresh = clawui.AskDialog(None, lambda request, reasoning: None)
+assert fresh.speed is None and fresh._speedTimer is None
+fresh._close()
+
+
+def labels(window):
+	return [child.GetLabel() for child in window.GetChildren() if isinstance(child, wx.StaticText)]
+
+
+# A request that still runs: the box is there, read only, and says that the figures come when the answer is complete.
+running = taskModule.Task("what is on my screen")
+running.speeds = [speedWords.measured({"answer": True, "timings": {"predicted_n": 120, "predicted_ms": 3000.0, "predicted_per_second": 40.0}})]
+window = clawui.AskDialog(None, lambda request, reasoning: None, lastTask=running)
+assert "&Tokens per second of the last answer:" in labels(window), labels(window)
+assert window.speed is not None and not window.speed.IsEditable()
+assert window.speed.GetValue() == speedWords.NOT_YET, window.speed.GetValue()
+assert window._speedTimer is not None and window._speedTimer.IsRunning()
+# Still running: nothing changes.
+window._speedCheck()
+assert window.speed.GetValue() == speedWords.NOT_YET
+# Its answer is complete while the window is open: the box is filled in, and the looking stops.
+running.setState(taskModule.DONE, "Finished.")
+window._speedCheck()
+assert window.speed.GetValue().startswith("The answer the model wrote: 120 tokens written at 40.0 tokens per second"), window.speed.GetValue()
+assert window._speedTimer is None
+window._close()
+# A request that has finished: filled in at once, with nothing to look for.
+done = clawui.AskDialog(None, lambda request, reasoning: None, lastTask=running)
+assert done.speed.GetValue() == speedWords.text(running) and done._speedTimer is None
+# The order of the window: the request, the reasoning, the last task, then the tokens per second, then the buttons.
+order = [child for child in done.GetChildren() if isinstance(child, wx.TextCtrl)]
+assert order == [done.request, done.log, done.speed], order
+done._close()
+# Closing the window while the request runs stops the looking.
+running2 = taskModule.Task("x")
+window = clawui.AskDialog(None, lambda request, reasoning: None, lastTask=running2)
+timer = window._speedTimer
+window._close()
+assert not timer.IsRunning()
 
 # With asking by voice: a button with a key of its own, before Send.
 voice = FakeVoice(ready=False)

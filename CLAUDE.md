@@ -4327,6 +4327,9 @@ addon/
                              question may need here, from what a token costs and the memory where the model runs
       gguf.py                a model file's own facts read from the head of its GGUF file (layers, attention heads); the
                              model itself is never read
+      speed.py               how fast the model wrote and read for one request, in tokens per second, as the engine measured
+                             it: each question's figures, and the sentences of the Ask window's box, said only once the
+                             request is finished
       pace.py                how long each model takes on this computer, kept in memory while NVDA runs; the waits of the
                              watchdog, the PowerShell loop and a chain grow from it for a slow model, never shrink
       psalike.py             the closest similar tool or command when one is missing: families of tools with what

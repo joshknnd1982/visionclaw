@@ -48,6 +48,9 @@ TESTS = ("test_speaker.py", "test_busy.py", "test_core.py", "test_one_model.py",
 	# How fast each model really answers on this computer, and the waiting limits plain code makes of it (Phase 9 of
 	# docs/skillschain.md): made-up times, no engine and no model.
 	"test_pace.py",
+	# How fast the model wrote and read for one request, for the Ask window's box of tokens per second (claw/speed.py):
+	# a stand-in llama.cpp server on this computer, the runtime's noting, the sentences, and a whole request.
+	"test_speed.py",
 	"test_tries.py",
 	# One general way of doing things (docs/PLAN-universal.md, U1): the loop that looks, takes one small step, checks and
 	# looks again, on made-up programs; and whole requests where a part no job fits is worked out or planned ahead.

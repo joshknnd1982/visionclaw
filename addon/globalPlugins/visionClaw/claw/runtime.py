@@ -12,7 +12,7 @@ import os
 import threading
 import time
 
-from . import backend, engines as enginesModule, gguf, pace, reading
+from . import backend, engines as enginesModule, gguf, pace, reading, speed
 from .catalog import CODER, VISION, displayName, inputsText
 from . import debuglog
 from ..engine import Engine, EngineError, imageMessages
@@ -522,7 +522,36 @@ class ModelRuntime:
 		if answer is not None:
 			# What this question took, for the model as it runs now: plain code makes its waiting limits from it.
 			self.pace.note(self.paceKey(role), pace.size(messages), info.get("first"), info.get("pieces"), info.get("seconds"))
+			self._noteSpeed(role, info)
 		return answer
+
+	@contextlib.contextmanager
+	def noting(self, speeds):
+		"""What every question this thread puts to a model inside the with block took is added to speeds, a list
+		(task.speeds, claw/speed.py), whoever asks it: the orchestrator's models and a tool that asks the model that sees
+		alike. The orchestrator does this for each request it runs."""
+		before = getattr(self._local, "speeds", None)
+		self._local.speeds = speeds
+		try:
+			yield
+		finally:
+			self._local.speeds = before
+
+	def _noteSpeed(self, role, info):
+		"""Add what one question took to the list this thread is noting into, if any. Never raises."""
+		speeds = getattr(getattr(self, "_local", None), "speeds", None)
+		if speeds is None:
+			return
+		try:
+			entry = self.entry(role)
+			slot = self._slot(role)
+			where = self.backends.get(slot)
+			whereText = (
+				(backend.describe(where) if where is not None else "")
+				+ (", shared with the processor" if where is not None and self.split.get(slot) else ""))
+			speeds.append(speed.measured(info, displayName(entry) if entry else "", whereText))
+		except Exception as e:
+			debuglog.error("runtime", "How fast the model answered could not be kept for the Ask window", e)
 
 	def paceKey(self, role):
 		"""The model of a role as it runs now, for what is kept of its speed (claw/pace.py): its file, which says the

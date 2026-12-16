@@ -8,8 +8,8 @@
 <!-- contents: written by tools/write_help_html.py from the headings of this file; do not change it by hand -->
 <ul>
 <li><a href="#introduction">Introduction</a></li>
-<li><a href="#what-is-new-in-1242">What is new in 1.24.2</a></li>
-<li><a href="#what-was-new-in-1241">What was new in 1.24.1</a></li>
+<li><a href="#what-is-new-in-1250">What is new in 1.25.0</a></li>
+<li><a href="#what-was-new-in-1242">What was new in 1.24.2</a></li>
 <li><a href="#system-requirements">System requirements</a></li>
 <li><a href="#installing-and-starting-visionclaw">Installing and starting VisionClaw</a></li>
 <li><a href="#the-keys-of-visionclaw">The keys of VisionClaw</a></li>
@@ -101,22 +101,20 @@
 <p>VisionClaw is a fork of <a href="https://github.com/athee06/VisionMate">VisionMate</a> by Athiban Vijay. It keeps what VisionMate does: image descriptions, the overlay for windows NVDA cannot read, photo descriptions in chat apps, and names for unlabelled buttons. To run both add-ons at once, see Using VisionClaw together with VisionMate.</p>
 <p><a href="https://github.com/XposeMarket/SmallClaw">SmallClaw</a> by XposeMarket is a Node.js program for the Ollama model server. An NVDA add-on runs inside NVDA's own Python, so SmallClaw cannot be put inside one. VisionClaw has a Python agent core that follows SmallClaw's design: small steps, a second model that advises and checks, handling of loops and failures, knowledge chosen by keywords, and lessons kept between sessions. No SmallClaw code is included. The credits are in the last chapter.</p>
 <!-- news: written by tools/write_help.py from manifest.ini; do not change it by hand -->
-<p>This help is for VisionClaw 1.24.2.</p>
-<h2 id="what-is-new-in-1242">What is new in 1.24.2</h2>
+<p>This help is for VisionClaw 1.25.0.</p>
+<h2 id="what-is-new-in-1250">What is new in 1.25.0</h2>
+<ul>
+<li>The Ask VisionClaw window has a new read-only box, "Tokens per second of the last answer". After a request has finished, press NVDA+Alt+C, then Alt+T, or Tab past the Last task box, and read it line by line with the arrow keys. It says how many tokens the model wrote for the answer, how many tokens per second and in how many seconds; how fast it read your question, and how many tokens it kept from an earlier question and did not read again; how long it took until its first token; for the whole request, how many questions went to the model and their average speed of writing and reading; which model it was and where it ran, such as your graphics card or the processor; and how long the whole request took. The figures are measured by the engine, llama.cpp, itself.</li>
+<li>The box is filled in only once the answer is complete. While a request still runs, it says that the figures come when the answer is complete; if the window is open when the answer completes, the box is filled in then, without a word. There is no box before your first request since NVDA started. Where VisionClaw said what was done in the tools' own words, without a model writing the answer, the box says so and gives the speed of the last thing the model wrote; where no model was asked anything, it says that. Every question counts, also one a tool puts to the model that sees, such as describing the screen.</li>
+<li>Tested with plain Python, the real wxPython and a stand-in for the engine that sends its figures as llama.cpp's server does; the engine that comes with VisionClaw was run once on the processor with a small model and sent them that way. No request has been run with a real model through VisionClaw, and none of it has been run inside NVDA yet.</li>
+</ul>
+<h2 id="what-was-new-in-1242">What was new in 1.24.2</h2>
 <ul>
 <li>Two abliterated versions of Qwen4 35B A3B in Unsloth's dynamic quants are in the models window (NVDA+Alt+M), in the vision list and, from the same files, in the coder list as "used for coding": "Qwen4 35B A3B abliterated by gbuzhf", in UD-Q4_K_XL, about 37 GB to download, and "Qwen4 35B A3B abliterated by Qwara", in Q4_K_M and UD-Q3_K_XL, about 36 and 32 GB. Each is Unsloth's own file with a refusal edit put in, and the rest of the file is Unsloth's unchanged. Choose one, then its quant in the list under it, and press Download. Like every abliterated model, they are never suggested and have not been measured with VisionClaw.</li>
 <li>Gemma 4 31B abliterated now also comes in six dynamic quants, UD-Q2_K_XL to UD-Q8_K_XL, beside Q4_K_M and Q6_K: groxaxo made them from the same abliterated model, huihui-ai's, with Unsloth's own settings. Choose Gemma 4 31B abliterated in the models window, then the quant in the list under it; each of these quants says "this abliterated file is groxaxo's". They share the model's picture file, which is downloaded once.</li>
 <li>Look for newer models also reads the lists of gbuzhf, Qwara and groxaxo, and offers a new abliterated Qwen or Gemma model of theirs in the quants VisionClaw offers, named after its publisher, for example "abliterated by Qwara". Press Look for newer models in the models window and say Yes; the question names who publishes the lists it reads. Other abliterated Gemma models in dynamic quants on Hugging Face are not offered: groxaxo's Gemma 4 26B A4B, because its page states no licence, and others that are fine-tuned, QAT versions or from other publishers.</li>
 <li>A model larger than the graphics card, which VisionClaw shares between the card and the processor, such as Qwen4 35B A3B or Gemma 4 26B A4B on a card of 8 GB, now reads a short question on the processor alone, instead of first copying its part of the model to the card, which took about 3 seconds for every question; a question of 2,048 pieces or more is still read with the card's help. There is nothing to do: it applies by itself, and a model that fits on the card, or runs on the processor alone, starts as before. Measured with Qwen4 35B A3B in UD-Q4_K_XL on a laptop with an 8 GB card: eight of VisionClaw's evaluation sets took 38 percent less time, and as many answers were right (360 and 361 of 383). Not measured on another computer or with another model.</li>
 <li>Tested with plain Python and a stand-in for Hugging Face, and the heads of the real files read on Hugging Face: each Qwen4 file is of the kind the engine that comes with VisionClaw knows, qwen4exp, and groxaxo's Gemma files are gemma4, with the same kind of picture file as the model's other quants. Nothing was downloaded, and none of it has been run inside NVDA yet.</li>
-</ul>
-<h2 id="what-was-new-in-1241">What was new in 1.24.1</h2>
-<ul>
-<li>Models that Look for newer models found before 1.24.0 now get Unsloth's dynamic quants too. Open the models window (NVDA+Alt+M), press Look for newer models and say Yes: VisionClaw reads Unsloth's page of each model it found earlier, and the window says which models now come in Unsloth's dynamic quants. Choose the model, then its quant in the list under it. In 1.24.0 such a model kept only Q4_K_M and Q6_K, because a look skipped every model already in the lists.</li>
-<li>A model found on the Qwen team's own page, which publishes no dynamic quants, such as Qwen3 8B, also gets Unsloth's dynamic quants of the same model the next time you look.</li>
-<li>An abliterated model now says in the list of models that it has no dynamic quants, because Unsloth makes none of abliterated models, and names the model that has them: for example, Qwen3.5 9B abliterated says that Qwen3.5 9B has them.</li>
-<li>The window keeps every model it found whole. In 1.24.0 a long list of found models could lose some quants of the oldest ones.</li>
-<li>Tested with plain Python and a stand-in for Hugging Face, and once against Hugging Face's real lists with a copy of a real list of found models: ten models found before got their six dynamic quants each in one look. Nothing was downloaded, and none of it has been run inside NVDA yet.</li>
 </ul>
 <p>How to use each of these is explained in its own part of this page, further down.</p>
 <!-- /news -->
@@ -416,6 +414,7 @@
 <tr><td>What do you want VisionClaw to do?</td><td>An edit box for your request.</td></tr>
 <tr><td>Reasoning</td><td>How much the models think before they answer: Automatic, Off, Low, Medium or High. Off is fastest and High is slowest and most careful. The choice is kept.</td></tr>
 <tr><td>Last task</td><td>A read-only box with your last request, its steps and its answer. Before your first request it lists examples.</td></tr>
+<tr><td>Tokens per second of the last answer</td><td>A read-only box, Alt+T, that says how fast the model wrote and read for your last request. It is there once you have made a request, and it is filled in only once the answer is complete. See Tokens per second of the last answer.</td></tr>
 <tr><td>Speak your request</td><td>A button, Alt+V, that listens to a request you speak. See Asking by voice.</td></tr>
 </tbody>
 </table>
@@ -423,6 +422,38 @@
 <h3 id="what-you-see-and-hear">What you see and hear</h3>
 <p>VisionClaw announces each step as it starts and plays a sound when the request finishes or fails. To turn off the spoken steps, clear the setting "Say each step while VisionClaw works on a request".</p>
 <p>The answer says what VisionClaw really did and names any part it could not do. It is spoken and kept in the Last task box, and NVDA+Alt+P says it again. While a request runs, VisionClaw keeps a temporary work file in the folder <code>work</code> of its data folder. The file is deleted when the request ends, however it ends.</p>
+<h3 id="tokens-per-second-of-the-last-answer">Tokens per second of the last answer</h3>
+<p>The read-only box "Tokens per second of the last answer" in the Ask VisionClaw window says how fast the model wrote and read for your last request. A token is a piece of a word, the unit a model reads and writes in. The figures are measured by the engine the models run in, llama.cpp, and nothing is sent anywhere.</p>
+<p>To read it:</p>
+<ol>
+<li>After a request has finished, press NVDA+Alt+C.</li>
+<li>Press Alt+T, or press Tab until you are past the Last task box.</li>
+<li>Read the box line by line with the Up and Down Arrow keys.</li>
+</ol>
+<p>The box has one fact on each line:</p>
+<table>
+<thead>
+<tr><th>Line</th><th>What it says</th></tr>
+</thead>
+<tbody>
+<tr><td>The answer the model wrote</td><td>How many tokens the model wrote for the answer, how many tokens per second, and in how many seconds.</td></tr>
+<tr><td>Before that</td><td>How many tokens of your question the model read, how many tokens per second, and how many tokens it kept from an earlier question and did not read again.</td></tr>
+<tr><td>Its first token</td><td>How long after it was asked the model's first token came.</td></tr>
+<tr><td>The whole request</td><td>How many questions went to the model for the whole request, and their average speed of writing and of reading. Only where there was more than one question.</td></tr>
+<tr><td>Model</td><td>Which model it was, with its quant, and where it ran: your graphics card, a graphics chip shared with the processor, or the processor. Where two models were used, a line for each, by its name.</td></tr>
+<tr><td>The whole request took</td><td>How many seconds the request took from start to end.</td></tr>
+</tbody>
+</table>
+<p>The box is filled in only once the answer is complete:</p>
+<ul>
+<li>While a request still runs, the box says that the figures come when the answer is complete. If the window is open when the answer completes, the box is filled in then. Nothing is said when that happens.</li>
+<li>There is no box before your first request since NVDA started.</li>
+<li>Where VisionClaw said what was done in the tools' own words, and no model wrote the answer, the box says so and gives the speed of the last thing the model wrote.</li>
+<li>Where no model was asked anything for the request, the box says so.</li>
+<li>Where you stopped the request, or it did not finish, the box says so first and gives the figures of what the model wrote before that.</li>
+<li>Where the model thought before it answered, the box says that the tokens written include its thinking.</li>
+</ul>
+<p>Every question VisionClaw puts to a model for the request is counted, also one that a tool asks the model that sees, such as describing the screen. The box shows only the last request; the next request replaces it.</p>
 <h3 id="example-requests">Example requests</h3>
 <p>The tables give examples, grouped by kind. The wording is flexible. See How VisionClaw understands your words.</p>
 <h4 id="nvda-settings-and-what-is-inside-nvda">NVDA settings and what is inside NVDA</h4>

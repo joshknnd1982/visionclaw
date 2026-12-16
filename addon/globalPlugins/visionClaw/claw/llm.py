@@ -448,6 +448,9 @@ class LLM:
 	def _ask(self, role, messages, maxTokens, options, context, onText=None, raw=True, thinking=OFF):
 		self.task.check()
 		info = {"beat": self.beat} if self.beat is not None else {}
+		# Whether this question words the answer the user hears, for how fast it was written (claw/speed.py).
+		if getattr(self.task, "wording", False):
+			info["answer"] = True
 		debuglog.detail("model", f"Asking the {role} model, context {context}, at most {maxTokens} tokens.")
 		self.task.now = lambda: self.waiting(role, thinking)
 		try:

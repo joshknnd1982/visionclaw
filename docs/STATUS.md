@@ -8781,3 +8781,32 @@ head (`qwen4exp`: three of every four layers recurrent).
   2026-12-09). **Not measured**: another computer, a desktop's faster link to its card, a card under 8 GB, Gemma or any other
   model shared with the processor, and anything inside NVDA. Tests: `tests/test_processor.py` (`engineEnv`),
   `tests/test_runtime.py` (handed on for a shared model only; the real engine passes it to the program it starts).
+
+## Tokens per second of the last answer (1.25.0, 2026-12-15)
+
+At the owner's word ("add a read-only edit box that shows the tokens per sec information, only after the response is
+completed by the AI model. This should be in the ask visionclaw dialog box"), the Ask VisionClaw window has a read-only box,
+"Tokens per second of the last answer" (Alt+T), after the Last task box (`clawui.AskDialog`, `claw/speed.py`).
+
+- **Where the figures come from**: llama.cpp's own `timings`, which its server sends as a top-level key of the very last
+  piece of a streamed answer (read in `tools/server/server-task.cpp` and `server-common.cpp`, `server_slot_stats::to_json()`,
+  at tag b13030): `cache_n`, `prompt_n`, `prompt_ms`, `prompt_per_second`, `predicted_n`, `predicted_ms`,
+  `predicted_per_second`. `engine.Engine.chat` keeps them in `info["timings"]`, read before the check for choices, because
+  with usage asked for the last piece has none. Run once for real on 2026-12-15, outside NVDA: the engine that comes with
+  VisionClaw (b13030) on the processor alone with Qwen3-ASR 0.6B, one streamed question plain and one with usage: one piece
+  of each carried `timings`, the last, and the second had `cache_n` 13 and `prompt_n` 1. Where an engine sends none,
+  VisionClaw counts the pieces as they came and says so.
+- **Every question of the request counts**: `ModelRuntime.noting(task.speeds)`, set by `Orchestrator.run` for its own
+  thread, has `ModelRuntime.chat` add each question's figures (`speed.measured`), so a tool that asks the model that sees
+  through `runtime.describe` counts too; another thread's questions do not. The question that words the answer is marked
+  (`task.wording` around `llm.text` in `Orchestrator._answer`, `info["answer"]` in `LLM._ask`).
+- **Said by plain code, only once the request is finished** (`speed.text`): the answer's own tokens, tokens per second and
+  seconds; what it read and kept from before; its first token; the whole request's questions with averages weighted by how
+  long each took; the model by its name, with where it ran (a line for each where two models were used, never by their
+  jobs); thinking included; the whole time. While the request runs the box says the figures come when the answer is
+  complete, and a timer of the window (`clawui.SPEED_CHECK_MS`) fills it in, without a word, when it is. No box before the
+  first request.
+- **Tests**: `tests/test_speed.py` (in `run_all.py`): `Engine.chat` against a stand-in llama.cpp server on this computer,
+  `measured`, every sentence, the runtime's noting with a stand-in engine, and a whole request through the orchestrator;
+  `tests/test_ask_window.py`: the box with the real wxPython. **Not run**: a request with a real model through VisionClaw,
+  anything inside NVDA.

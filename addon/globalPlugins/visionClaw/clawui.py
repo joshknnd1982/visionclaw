@@ -14,6 +14,7 @@ import ui
 import wx
 
 from .claw import policy
+from .claw import speed as speedWords
 from .claw import voice as voiceWords
 from .claw import task as taskModule
 
@@ -22,6 +23,9 @@ addonHandler.initTranslation()
 
 # When the Ask window is opened to listen at once, how long NVDA is given to begin saying that it has opened.
 LISTEN_AFTER_MS = 900
+# While the last request still runs, how often the Ask window looks whether its answer is complete, to fill in the box
+# "Tokens per second of the last answer" (claw/speed.py). Nothing is said when it is filled in.
+SPEED_CHECK_MS = 500
 
 # What VisionClaw is busy with (claw/busy.py), set by the plugin: while a question to the user is open, no status
 # update says that VisionClaw is still working.
@@ -251,6 +255,23 @@ class AskDialog(wx.Dialog):
 		)
 		self.log = wx.TextCtrl(self, value=last, size=(560, 220), style=wx.TE_MULTILINE | wx.TE_READONLY)
 		main.Add(self.log, proportion=1, flag=wx.ALL | wx.EXPAND, border=10)
+		# How fast the model wrote and read for the last request, in tokens per second, as the engine measured it: there
+		# once a request was made, and filled in only when its answer is complete (claw/speed.py).
+		self.speed = None
+		self._speedTask, self._speedTimer = lastTask, None
+		if lastTask is not None:
+			main.Add(
+				# Translators: Label of the read-only box in the Ask VisionClaw window that says how fast the model wrote
+				# and read for the last request, in tokens per second. It is filled in once the answer is complete.
+				wx.StaticText(self, label=_("&Tokens per second of the last answer:")),
+				flag=wx.LEFT | wx.RIGHT, border=10)
+			self.speed = wx.TextCtrl(
+				self, value=speedWords.text(lastTask), size=(560, 110), style=wx.TE_MULTILINE | wx.TE_READONLY)
+			main.Add(self.speed, flag=wx.ALL | wx.EXPAND, border=10)
+			if not getattr(lastTask, "finished", True):
+				self._speedTimer = wx.Timer(self)
+				self.Bind(wx.EVT_TIMER, lambda e: self._speedCheck(), self._speedTimer)
+				self._speedTimer.Start(SPEED_CHECK_MS)
 		buttons = wx.BoxSizer(wx.HORIZONTAL)
 		self.voiceBtn = None
 		if voice is not None:
@@ -279,7 +300,23 @@ class AskDialog(wx.Dialog):
 			# that NVDA's own voice is not what the microphone hears.
 			wx.CallLater(LISTEN_AFTER_MS, lambda: self.speak() if self else None)
 
+	def _speedCheck(self):
+		"""While the window is open and the last request runs: once its answer is complete, the box of tokens per second
+		is filled in, without a word, and the looking stops."""
+		if not self or self.speed is None or self._speedTask is None:
+			return
+		if not getattr(self._speedTask, "finished", True):
+			return
+		self._stopSpeedCheck()
+		self.speed.SetValue(speedWords.text(self._speedTask))
+
+	def _stopSpeedCheck(self):
+		if self._speedTimer is not None:
+			self._speedTimer.Stop()
+			self._speedTimer = None
+
 	def _close(self):
+		self._stopSpeedCheck()
 		if self._voice is not None:
 			self._voice.stop()
 		self.Destroy()
