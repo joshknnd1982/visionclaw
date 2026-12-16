@@ -6,8 +6,21 @@ the setting "Gemma 4's own thinking" and what each model takes in, released them
 afternoon; prompts (A) and (B) are theirs, brought up to 1.23.9. Where this file disagrees with `docs/WHERE-WE-ARE.md`,
 that file wins; a session that changes where we are updates both.
 
-There are three prompts, one for each line of work. Josh chooses which session he starts. Brought up to date at
+There are four prompts, one for each line of work. Josh chooses which session he starts. Brought up to date at
 22:30 the same evening, after Gemma 4 was measured: (C) is now what those measurements leave to do.
+
+## The VisionClaw chat, Phase 1 (newest, 2026-12-15)
+
+Recommended: Claude Fable 5.2, thinking effort high (never max).
+
+```
+Read CLAUDE.md, then docs/WHERE-WE-ARE.md, then docs/PLAN-chatbot.md (sections 1 to 5 and Phase 1). Build Phase 1 of the
+chat plan and nothing past it: first the read-only tokens-per-second box in every window where a model answers, then
+the VisionClaw chat window for general conversation, opened with NVDA+Alt+Q, that respects the model I choose and
+polices nothing. Ask me the plan's question O1 first. Write the tests the plan names, run every test, say what was and
+was not run inside NVDA, and do not install anything in my NVDA without asking. When Phase 1 is done, stop, tell me
+what to do next and print the prompt for Phase 2a.
+```
 
 ## (A) The general way, continued
 

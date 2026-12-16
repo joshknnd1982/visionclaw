@@ -31,6 +31,14 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
+## Newest: the VisionClaw chat is planned (2026-12-15, at night)
+
+The owner asked for a general chatbot in VisionClaw, like Claude Cowork, and for a plan first; he then begins a new
+session to build it. **The plan is `docs/PLAN-chatbot.md`; nothing of it is built.** Its section 2 holds his decisions,
+section 6 the phases (the next one is Phase 1), section 7 the proposed ideas. `CLAUDE.md` has a short rule and item 3.79.
+The prompt for the next session is the first one in `next_prompt.md`. The plan, `CLAUDE.md`, this file and
+`next_prompt.md` were committed and pushed at his word. No code was changed.
+
 ## In one paragraph
 
 VisionClaw (NVDA add-on, owner Josh Kennedy, GitHub `joshknnd1982/visionclaw`) is at **version 1.23.9** (released

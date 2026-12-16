@@ -4077,6 +4077,18 @@ keyboard and speech alone.
     gets a case there that fails on the old code. The evaluation scripts give no level, so the routing and answer sets
     cannot show a gain or a loss of the loop: measure it with `tests/live_universal.py`, on a set written before it is
     run, with the smallest and the largest model on the disk.
+- **VisionClaw chat: planned, not built; `docs/PLAN-chatbot.md` is what a session follows** (the owner, 2026-12-15:
+  "We will implement a general chatbot into claude, similar to claude cowork"). Nothing of it is built. His decisions of
+  that day, which are his yes for the two things that change rules above: **pypdf** (BSD) may be bundled to read PDFs,
+  the one exception to "only Python's standard library"; **the chat may search the internet** (the eleventh exception
+  under "Local only", for the chat alone: in the user's own browser, or with the user's own key to a search service; it
+  searches when needed, without a question, says what it searched, can be turned off; never a search engine page fetched
+  by the add-on's code, never a challenge worked around). Also his: a chat is kept only where he says yes at close; the
+  chat may edit existing Office and LibreOffice files, always with a backup; every window where a model answers gets a
+  read-only box of tokens per second; and **"visionclaw chatbot must always respect the model used and the user's
+  autonomy ... no policing. no treating the user like a kid"**: the model the user chose answers, abliterated ones
+  included, and VisionClaw adds no content filter, warning or refusal of its own to a conversation (the plan, 4.6). The
+  questions before something on the computer is changed stay.
 - **Never commit** model files (`*.gguf`, `*.bin`), `dist/`, tokens, or the `SmallClaw/` reference clone.
 
 ## Layout
@@ -4890,6 +4902,9 @@ earlier message printed it; the copy in `docs/skillschain.md`, section 9, is kep
   setting "Gemma 4's own thinking" with four modes; every model says whether it is multimodal and what it takes in,
   checked in the head of its projector file. Tested with plain Python, stand-ins and the files' heads read on Hugging
   Face (`tests/test_gemma.py`); no Gemma model was downloaded or run, and none of it has run inside NVDA.
+- [ ] **3.79 VisionClaw chat.** A general chatbot with documents, pictures, internet search and file work, opened with
+  NVDA+Alt+Q. Planned on 2026-12-15 in `docs/PLAN-chatbot.md` (Phases 1 to 9 there); not built. *Done when:* the plan's
+  phases are ticked and it was tried in NVDA with the owner.
 - [ ] **3.5 Test inside NVDA.** Install the build in NVDA (ask the user first) and walk through
   `docs/TESTPLAN.md`. Fix what breaks. *Done when:* every item in the test plan is ticked by a real run.
 
