@@ -5,7 +5,8 @@ computer. The rule on the engine says: "Never add it, or another engine, without
 owner says yes or no to, phase by phase. Phase M0 needs his yes before anything is downloaded. The owner forked Magnitude
 the same day (`joshknnd1982/magnitude`); the part "The owner's fork" says what the fork is for, and its phases F0 to F6.
 Later that day he asked that every user of VisionClaw be able to choose Magnitude, on any computer, with Magnitude adapting
-to the hardware it finds there; the part "Every computer VisionClaw runs on" says how, with its phases H1 to H6.
+to the hardware it finds there; the part "Every computer VisionClaw runs on" says how, with its phases H1 to H6, and holds
+his answers to O8 to O11.
 
 ## What was asked
 
@@ -121,7 +122,8 @@ and the owner decides after it whether to go on.
   The 9B on the disk is the abliterated one (`docs/PLAN-universal.md`), so M0 also checks an abliterated model (A1); a
   Gemma 4 model and its abliterated twin are added where they are on the disk.
 - **O3. NVIDIA's NVRTC** comes inside the engine (to compile CUDA kernels on the user's computer) under NVIDIA's own
-  licence: read the licence files in the download in M0 and put them to the owner before anything is shipped.
+  licence: read the licence files in the download in M0 and put them to the owner before anything is shipped. Where it
+  may not be passed on, Claude finds another way (O9, answered 2026-12-16).
 - **O4. A choice per model as well?** The combo box switches every model Magnitude can run. If the owner also wants to
   keep some of those models in llama.cpp (for example the 9B in llama.cpp and Qwen4 in Magnitude), each model gets its own
   choice on top of the combo box. Not built unless he asks.
@@ -132,8 +134,9 @@ and the owner decides after it whether to go on.
   description he writes or approves, as their CONTRIBUTING.md asks. If they take it, the fork carries less of its own.
 - **O7. What comes first after F1**: sound for Gemma 4 (F2), video (F3), or Qwen3-VL and the other families Magnitude lacks
   (F4).
-- **O8 to O11** (not needed before M0) belong to the part "Every computer VisionClaw runs on": the floors of what Magnitude
-  runs on, NVIDIA's NVRTC for every user, signing, and testers on other computers.
+- **O8 to O11 were answered on 2026-12-16**, in the part "Every computer VisionClaw runs on": the fork widens the floors and
+  says what to expect; where NVIDIA does not allow passing NVRTC on, Claude finds another way; nothing is paid for, so the
+  releases stay unsigned; other NVDA users may try test builds.
 
 ## Phases
 
@@ -483,8 +486,9 @@ not have will need.
    the other engine, counted as `fitcheck` counts; on a built-in chip the memory is one pool and is counted once.
 6. **Nothing goes online for any of it.** The computer is read on the computer, nothing about it is sent anywhere, and
    the result of VisionClaw's own test (H5) is kept in the user's own log, which the user may send to the owner themself.
-7. **A floor is said, never hidden**: where a computer is below what Magnitude runs on (O8), the combo box says what is
-   missing there.
+7. **The floors are widened, and what to expect is said** (O8, the owner's answer): the fork widens what Magnitude runs on
+   (H4), and on a widened path the user is told what to expect before choosing (H3). Where a computer is below even the
+   widened floor, the combo box says what is missing there; it is never hidden.
 
 **Phases.** H1 to H3 and H5 are VisionClaw's side and are built with M1 to M4, so that no user gets Magnitude before it
 adapts to their computer. H4 is the fork's, after F1. H6 widens F0.
@@ -498,7 +502,9 @@ adapts to their computer. H4 is the fork's, after F1. H6 widens F0.
   a failed start, what worked kept and what failed remembered. Tested with a stand-in engine that fails on a chosen chip.
 - **H3. What the user hears before choosing**: `fitcheck` with Magnitude: where the model would run on this computer, a
   rough speed guess said as one, the wait for the first load's tuning, and the combo box's note for this computer. Measured
-  figures replace the guess only on a computer like the one measured (`fitcheck.MEASURED`), as for llama.cpp.
+  figures replace the guess only on a computer like the one measured (`fitcheck.MEASURED`), as for llama.cpp. On a path the
+  fork widened (O8), what to expect is said before Magnitude is chosen and when it first runs a model: which path this
+  computer gets, the speed guess, the wait before the first word, and that llama.cpp may be faster there.
 - **H4. The fork made to run on more computers**, each change only where reading the code or a report shows a gap, built
   and tested on the owner's computer as far as it can be there:
   - **Windows paths**: VisionClaw's data folder is under the user's own folder, whose name may hold spaces and letters of
@@ -516,7 +522,11 @@ adapts to their computer. H4 is the fork's, after F1. H6 widens F0.
   - **Windows' own protection**: whether an unsigned engine is stopped (Smart App Control, Microsoft Defender, other
     security software) is read on Microsoft Learn on the day, tried on the owner's computer as far as it can be, and said
     in plain words where it happens, as decision D19 says for PowerShell; never worked around (O10).
-  - **The floors themselves** (O8): widened only with the owner's yes.
+  - **The floors themselves** (O8, answered: "the fork should widen it"): a processor path below x86-64-v2 and a Vulkan
+    path below 1.3, each only as wide as the computers NVDA supports need, read first; tested on the owner's computer by
+    forcing the path there, and said not to have been run on a computer that really needs it.
+  - **CUDA without NVRTC** (O9, answered: "claude must find another way"), only where NVIDIA's licence does not allow
+    passing NVRTC on: kernels compiled ahead of time on the owner's computer, else NVIDIA cards through Vulkan.
 - **H5. VisionClaw's own test on every user's computer**: M4's test, made the gate for each computer. Before Magnitude runs
   a model on a computer it starts, answers one small question in VisionClaw's form, describes a small picture where the
   model sees, and is timed against llama.cpp with the same file on the same computer. Where it fails or is slower, that is
@@ -527,36 +537,61 @@ adapts to their computer. H4 is the fork's, after F1. H6 widens F0.
   with Visual Studio's ARM64 build tools, installed only with his yes; read first whether upstream's ARM64 build can be
   made on an x64 computer, and where it cannot, the owner decides. VisionClaw downloads the file for the user's processor,
   as `engines.ARCHES` chooses llama.cpp's. Read in F0 whether the release can be split so that a computer without an NVIDIA
-  card does not download NVRTC. Each release's notes say what was run where: x64 on the owner's computer, ARM64 not run by
-  Claude.
+  card does not download NVRTC, or, where NVIDIA's licence does not allow passing it on (O9), the CUDA kernels made ahead
+  of time. Every release is unsigned and nothing is bought for it (O10). Each release's notes say what was run where: x64
+  on the owner's computer, ARM64 not run by Claude. Test builds go out as pre-releases for other NVDA users to try (O11).
 
-**Questions for the owner** (after M0; they join O1 to O7)
+**The owner's answers** (asked and answered on 2026-12-16; they join O1 to O7)
 
-- **O8. The floors.** Below x86-64-v2 and below Vulkan 1.3, Magnitude does not run as its makers built it (an NVIDIA card
-  below CUDA level 8.0 goes through Vulkan). Should the fork widen a floor where computers that run NVDA fall below it, or
-  should the combo box say so there? The proposal: read first which Windows versions NVDA supports and what they ask of a
-  processor; say the floor; widen it only with his yes, because a new path is a set of kernels of its own.
-- **O9. NVRTC for every user.** O3 is then needed for everyone: where NVIDIA's licence does not allow passing NVRTC on to
-  every VisionClaw user, the choices are a release without CUDA (NVIDIA cards through Vulkan), or NVRTC downloaded from
-  NVIDIA after a question, which is a new source under "Local only" and needs his yes.
-- **O10. Signing.** The fork's releases built on his computer are unsigned (upstream signs only where its Azure signing is
-  turned on, read in its release workflow). A code-signing certificate costs money every year and is his to decide;
-  without one, what Windows does is said to the user where it happens.
-- **O11. Testers.** Other computers are tested by other people. May test builds of the fork, and of VisionClaw with
-  Magnitude, be offered to other NVDA users who want to try them (as pre-releases, never Latest), with a plain request that
-  they send their own VisionClaw log themselves if something fails?
+- **O8. The floors.** Asked: below x86-64-v2 and below Vulkan 1.3 Magnitude does not run as its makers built it (an NVIDIA
+  card below CUDA level 8.0 goes through Vulkan); should the fork widen what Magnitude runs on, or should the combo box just
+  say what is missing? **Answered: "the fork should widen it and tell the user what to expect when running models with
+  magnitude."** So:
+  - **The fork widens the floors** (H4, "The floors"): first read which Windows versions NVDA supports and what they ask of
+    a processor and a graphics chip, so that the widening reaches the computers NVDA users have and no further; then a
+    processor path below x86-64-v2 on x64, and a Vulkan path for chips below Vulkan 1.3, each only as wide as those
+    computers need. Each path is a set of kernels of its own, built into the fork's release and tested on the owner's
+    computer by forcing it there (the processor path runs on his processor too; the Vulkan path is run on his chips with
+    only the older Vulkan's features), and said not to have been run on a computer that really needs it.
+  - **The user is told what to expect** (H3): on a widened path, before Magnitude is chosen and when it first runs a model,
+    plain code says what kind of path this computer gets, a rough speed guess said as one, the wait before the first word,
+    the first load's tuning, and that llama.cpp may be faster there; VisionClaw's own test (H5) then says what it measured.
+  - Where a computer is below even the widened floor, the combo box says what is missing there (rule 7).
+- **O9. NVRTC for every user.** Asked: Magnitude's CUDA support needs NVIDIA's NVRTC; if NVIDIA's licence does not let it be
+  passed on to every user, another way is needed. **Answered: "If nvidia doesn't let us do that, then claude must find
+  another way."** So:
+  - **First, read NVIDIA's licence** for NVRTC in the download (M0, O3) and put what it says to the owner. Where it allows
+    passing NVRTC on, it goes into the fork's release with its licence, and only to computers with an NVIDIA card (H6).
+  - **Where it does not, Claude finds another way**, tried in this order, each measured on the owner's RTX 5060 against
+    NVRTC: the fork's CUDA kernels compiled ahead of time on the owner's computer, for each CUDA level Magnitude supports,
+    so that no compiler from NVIDIA is needed on a user's computer (read first how Seismic compiles and tunes for CUDA, and
+    what tuning on the user's own chip is lost); else NVIDIA cards run through Vulkan, which needs nothing from NVIDIA and
+    is always there. NVRTC downloaded from NVIDIA by VisionClaw after a question would be a new source under "Local only",
+    so it is offered only if the owner says yes to that source.
+- **O10. Signing.** Asked: pay each year for a code-signing certificate, or leave the engine unsigned? **Answered: "no I do
+  not want to pay anything."** So the fork's releases stay unsigned, as VisionClaw's llama.cpp engine is used today, and
+  nothing is bought. What Windows does with an unsigned engine is found out and said in plain words where it happens (H4,
+  "Windows' own protection"), never worked around. A signing service that costs nothing for open-source projects (such as
+  the SignPath Foundation's, to be read on the day) would be an outside service: it is applied for only if the owner says
+  yes to it, never by Claude on his behalf.
+- **O11. Testers.** Asked: may other NVDA users try test builds on their computers? **Answered: "yes."** So test builds of
+  the fork, and of VisionClaw with Magnitude, are published as GitHub pre-releases (tags that never begin with `v`, never
+  marked Latest, as every VisionClaw test build is), each with notes in plain words: that it is a test, what is in it, what
+  ran on which computer, and a plain request that a tester sends their own VisionClaw log themselves if something fails.
+  VisionClaw sends nothing. Where the test builds are announced is the owner's: Claude posts nothing on his behalf.
 
 ## What could stop it
 
 - It does not start on the owner's Windows, or not on his card (its makers have no Windows host).
-- It cannot be made to run well on kinds of computers many users have (a built-in chip below Vulkan 1.3, Windows on ARM);
-  then the combo box says so on those computers, and llama.cpp runs their models.
+- It cannot be made to run well on kinds of computers many users have (a built-in chip below Vulkan 1.3, Windows on ARM),
+  even with the fork's widened paths (O8); then the combo box says so on those computers, and llama.cpp runs their models.
 - It goes online with local models only (rule "Local only"); then it is not offered.
 - It is not faster than llama.cpp b13344 for Qwen4 35B A3B on an 8 GB card, which is the one reason to add it.
 - VisionClaw's forms or answers are worse on it (no DRY, another grammar decoder).
 - It changes too fast: a release almost every day; a pinned version and VisionClaw's own test before use are the answer,
   and the owner may still decide the churn is not worth it.
-- NVRTC's licence does not allow passing it on inside VisionClaw's portable copy.
+- NVRTC's licence does not allow passing it on inside VisionClaw's portable copy; then Claude finds another way (O9), and
+  NVIDIA cards run through Vulkan at the least.
 
 ## Not checked in this audit
 
