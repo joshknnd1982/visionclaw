@@ -65,9 +65,9 @@ and the owner decides after it whether to go on.
 
 ## Rules it must keep (the owner's rules in `CLAUDE.md`, applied to it)
 
-1. **User choice** (rule 5): llama.cpp stays the default for every model. "Engine for this model" is the user's, offered
-   for every model whose architecture Magnitude reads; never forced, never hidden, suggested only after measuring and the
-   owner's yes.
+1. **User choice** (rule 5): the user switches between llama.cpp and Magnitude with a combo box (the owner, 2026-12-16:
+   "user must be able to switch between llamacpp and magnitude with a combo box"; M3 says how it works). llama.cpp is its
+   default; Magnitude is never forced, never hidden, and suggested only after measuring and the owner's yes.
 2. **Local only**: a new exception under "Local only", which only the owner can give. Proposed wording: only when the user
    asks, after a question that names the file, its size and where it is from; only GitHub's releases of
    `magnitudedev/magnitude`; only the file `magnitude-icn-base-windows-<x64|arm64>-msvc.tar.gz` of one release, with the
@@ -104,6 +104,9 @@ and the owner decides after it whether to go on.
   (whole on the card) and the smallest Qwen3.5 on the disk, all already on the computer, so nothing else is downloaded.
 - **O3. NVIDIA's NVRTC** comes inside the engine (to compile CUDA kernels on the user's computer) under NVIDIA's own
   licence: read the licence files in the download in M0 and put them to the owner before anything is shipped.
+- **O4. A choice per model as well?** The combo box switches every model Magnitude can run. If the owner also wants to
+  keep some of those models in llama.cpp (for example the 9B in llama.cpp and Qwen4 in Magnitude), each model gets its own
+  choice on top of the combo box. Not built unless he asks.
 
 ## Phases
 
@@ -163,8 +166,34 @@ from a scratch folder and talks to it.
 
 - A model's facts gain "engines it can run on": llama.cpp for all; Magnitude only where the engine in use, asked about the
   model's file, takes it (its inspection), kept beside the model like `knownArchitecture`, never from memory.
-- In the models window, a third list under a model's quant: "Engine: llama.cpp (Recommended)" or "Magnitude", only where
-  it can run; its label says what M0 measured here, or that it was not measured on this computer.
+- **The combo box that switches the engine** (the owner, 2026-12-16: "user must be able to switch between llamacpp and
+  magnitude with a combo box"). One setting, `engineKind`, with two choices, "llama.cpp" (the default) and "Magnitude":
+  - **Where**: a combo box in VisionClaw's settings panel, next to the graphics choice, made as every combo box there is
+    (`helper.addLabeledControl(label, wx.Choice, choices=...)`, as "Gemma 4's own thinking" is), so NVDA says it as a combo
+    box and the arrow keys change it; the same combo box in the models window, where the models are chosen, both showing
+    the one setting. Its label (proposed: "Engine the models run in:") and its choices go into both help files.
+  - **What each choice says**: "llama.cpp" and "Magnitude", and where Magnitude is not on the computer, "Magnitude (not
+    downloaded yet; choosing it asks to download it)". Where it was measured here (M0, M6), what it measured; else that
+    it was not measured on this computer.
+  - **Choosing Magnitude when it is not on the computer**: when the settings are saved, M4's question to download it is
+    asked. Nothing is downloaded without a yes; with a no, the combo box goes back to llama.cpp, and that is said.
+  - **Models Magnitude cannot run stay in llama.cpp**: Qwen2.5 Coder, Qwen3 14B, Qwen3-VL, Qwen3-Coder and the speech
+    model. When Magnitude is chosen, one sentence names each chosen model that will still run in llama.cpp, and why; the
+    answer to "which models do you use" (`model_info`) and NVDA+Alt+P name the engine of each model.
+  - **When the switch takes effect**: never in the middle of a request. After the request that is running, the models are
+    unloaded from the one engine and loaded in the other; a model's first load in Magnitude says it is tuning itself (M5).
+  - **Where Magnitude cannot start a model**, the user is asked: "Magnitude could not start <model>. Run it in llama.cpp
+    this time?" The setting is not changed by itself (the rule on the engine: a model that does not start is said, never
+    switched by itself); with a no, the request ends with that sentence and the words that switch back.
+  - **In words too**: "switch to Magnitude", "use llama.cpp again" do what the combo box does, read by plain code
+    (`engines.wish`, a sixth job kept as narrow as the five there); the change goes on the list of changes, so "undo that"
+    puts the combo box back.
+  - **Only these two choices** until measuring and the owner's yes allow more: an "Automatic" choice (Magnitude for the
+    models where it measured better here) is added only after M6 and his yes; a choice per model on top of the combo box
+    only if he asks for it (O4).
+  - **Tests**: the settings panel with the real wxPython and stand-ins for NVDA's gui, as `tests/test_skills_window.py`
+    does: the two choices, llama.cpp first and chosen at first, the value saved, the question when Magnitude is not here,
+    the setting put back on a no.
 - `runtime` starts the chosen engine for each job; two models on two engines side by side (`_placeBeside`) with Magnitude's
   memory limits set so that both fit, as `fitcheck` counts them; one model for both jobs runs once, on one engine.
 - `fitcheck` says what Magnitude says of where the model would run (card, memory, SSD) as Magnitude's own estimate.
@@ -177,7 +206,7 @@ engine", "remove the Magnitude engine", a button in the models window), a questi
 is from, its licence and that its makers have not tested it on Windows; the download as a job that can be stopped; tested
 with the user's own model before it is used (one small question in VisionClaw's form, and a picture for a model that sees);
 an older Magnitude deleted once the new one works; a build that fails not used and not offered again; "undo that" and
-"switch back" go to llama.cpp for that model. The daily look is the user's choice and off by default.
+"switch back to llama.cpp" set the combo box back to llama.cpp; removing Magnitude sets it back too, and says so. The daily look is the user's choice and off by default.
 
 ### M5. First load and its tuning, said to the user
 
@@ -196,7 +225,7 @@ request. What is suggested follows only what was measured, with the owner's yes.
 ### M7. Help, notes, rule
 
 Both help files (`README.md`, then `python tools/write_help_html.py`): what the Magnitude engine is, how to get it, the
-setting, what it cannot run, how to remove it, that its makers have not tested it on Windows. `claw/knowledge` notes with a
+combo box that switches between llama.cpp and Magnitude (its label is one `tests/test_help.py` requires), what it cannot run, how to remove it, that its makers have not tested it on Windows. `claw/knowledge` notes with a
 gate. The changelog's points with the words to say. The rule in `CLAUDE.md`, written only after the owner's yes, in his
 words.
 
