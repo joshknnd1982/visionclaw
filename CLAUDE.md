@@ -4093,7 +4093,9 @@ keyboard and speech alone.
   for privacy"**, an exception to "What happened is written to VisionClaw's own log": nothing of a chat is written there,
   by a block around the chat's own work, never by changing the user's Log setting (the plan, 4.7). And **"claude must use
   opus 5.5 to do all this if possible. opus 5.5 at extra effort"**: every session on the chat, and every subagent it
-  starts, uses Claude Opus 5.5 at extra effort, never max.
+  starts, uses Claude Opus 5.5 at extra effort, never max. And on 2026-12-16: once every phase is done, the new source
+  and a newly built add-on are committed, pushed and released on his GitHub, and he is then told in the chat that the
+  whole project is complete (the plan, Phase 9). That is his yes for that release, given in advance.
 - **Never commit** model files (`*.gguf`, `*.bin`), `dist/`, tokens, or the `SmallClaw/` reference clone.
 
 ## Layout
@@ -4909,7 +4911,7 @@ earlier message printed it; the copy in `docs/skillschain.md`, section 9, is kep
   Face (`tests/test_gemma.py`); no Gemma model was downloaded or run, and none of it has run inside NVDA.
 - [ ] **3.79 VisionClaw chat.** A general chatbot with documents, pictures, internet search and file work, opened with
   NVDA+Alt+Q. Planned on 2026-12-15 in `docs/PLAN-chatbot.md` (Phases 1 to 9 there); not built. *Done when:* the plan's
-  phases are ticked and it was tried in NVDA with the owner.
+  phases are ticked, it was tried in NVDA with the owner, it is released, and he was told it is complete.
 - [ ] **3.5 Test inside NVDA.** Install the build in NVDA (ask the user first) and walk through
   `docs/TESTPLAN.md`. Fix what breaks. *Done when:* every item in the test plan is ticked by a real run.
 

@@ -14,7 +14,8 @@ disagree, stop and ask the owner.
 4. Write the test first where the phase says "tests first". Evaluation sets are written before anything is run on them.
 5. A phase is done only when its "Done when" list is true. Then tick it in section 6, write what was tested in
    `docs/STATUS.md`, bring `docs/WHERE-WE-ARE.md` up to date, update `README.md` and the help page, and end with what
-   the owner does next and the next prompt printed whole in the chat.
+   the owner does next and the next prompt printed whole in the chat. After the last phase there is no next prompt:
+   release, then tell him the whole project is complete (Phase 9, D8).
 6. **Use Claude Opus 5.5 at thinking effort extra** (never max) for every session that builds this plan, and for every
    subagent it starts (the owner, 2026-12-15: "claude must use opus 5.5 to do all this if possible"). At the start,
    check which model you are. If you are not Opus 5.5, say so and ask him to switch before you build. If Opus 5.5 cannot
@@ -59,9 +60,15 @@ Added the same day:
 
 > claude must use opus 5.5 to do all this if possible. opus 5.5 at extra effort.
 
+Added on 2026-12-16:
+
+> first: after all phases are done, all new source code plus a new compiled addon must be committed, pushed and
+> released to my github.
+> next: claude must tell me in the chat, that this whole project is now complete.
+
 ## 2. Decisions
 
-### 2.1 Made by the owner (2026-12-15)
+### 2.1 Made by the owner (2026-12-15 and 2026-12-16)
 
 | # | Question | His answer |
 |---|---|---|
@@ -72,6 +79,7 @@ Added the same day:
 | D5 | Does it ask before searching? | **No. It searches when needed** and says what it searched. It can be turned off. |
 | D6 | Are chats written to VisionClaw's log? | **No. Logging is off for every chat and on again once the chat is complete**, for privacy (4.7). |
 | D7 | Which Claude builds this? | **Claude Opus 5.5 at extra effort**, if possible (section 0). |
+| D8 | What happens when every phase is done? | **All new source and a newly built add-on are committed, pushed and released on his GitHub, then Claude tells him in the chat that the whole project is complete** (Phase 9). |
 
 D2 is the one exception to "only Python's standard library". D4 and D5 are a new exception under "Local only" in
 `CLAUDE.md` (the eleventh), for the chat only. D6 is an exception to "What happened is written to VisionClaw's own log".
@@ -302,7 +310,7 @@ smallest and the largest model on the disk and say what was not measured. Help f
 - [ ] Phase 7a: making new files
 - [ ] Phase 7b: editing existing documents
 - [ ] Phase 8a, 8b, 8c: the proposed ideas
-- [ ] Phase 9: measure, walk through inside NVDA, release
+- [ ] Phase 9: measure, walk through inside NVDA, release, and tell him the project is complete
 
 ### Phase 1: the speed box everywhere, and a general chat
 
@@ -575,9 +583,23 @@ Build them in the groups of section 7. Each follows all rules above, with its ow
    before and after (`tests/eval_all.py`), on a frozen copy.
 2. Time the first word and words a second for a long chat with a document, on the card, shared and on the processor.
 3. Write the chat's section of `docs/TESTPLAN.md` and walk through it with the owner, one item at a time.
-4. Release only when he says so, by "Releasing" in `CLAUDE.md`.
+4. **Release (D8).** When items 1 to 3 are done and every other phase in section 6 is ticked, release. He said yes in
+   advance on 2026-12-16, so do not ask again. An idea of Phase 8 that he struck or said no to counts as done. Follow
+   "Releasing" in `CLAUDE.md`, step by step:
+   - raise `version` and write the changelog in `addon/manifest.ini`;
+   - `python tools/write_help.py`, `python tools/write_help_html.py`, `python tools/update_shipped_guides.py`,
+     `python tools/update_engine.py --fetch`;
+   - `python tests/run_all.py`, then `python build.py`, which compiles the new add-on;
+   - commit all of the project's new source that is not committed yet, push, tag `v<version>`, and make a full GitHub
+     release on `joshknnd1982/visionclaw` (pass `--repo`) with `VisionClaw-<version>.nvda-addon` and the fixed-name copy
+     `VisionClaw.nvda-addon`. Its notes have a "New in" part and say what has not been run inside NVDA;
+   - check on GitHub that the release is there, is not a draft, and carries both files.
+5. **Then tell him in the chat that this whole project is now complete**, in plain words, with the version and the link
+   to the release, and anything that was not run inside NVDA. Say it only after item 4 succeeded. If a phase is not
+   done, or a test, the build or the release failed, say what is left and do not say the project is complete.
 
-**Done when:** the measurements are in `docs/STATUS.md` and every test plan item was ticked by a real run.
+**Done when:** the measurements are in `docs/STATUS.md`, every test plan item was ticked by a real run, the release with
+the new add-on is on GitHub, and he was told in the chat that the whole project is complete.
 
 ## 7. Proposed ideas
 

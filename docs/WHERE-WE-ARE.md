@@ -39,6 +39,8 @@ section 6 the phases (the next one is Phase 1), section 7 the proposed ideas. `C
 The prompt for the next session is the first one in `next_prompt.md`. The plan, `CLAUDE.md`, this file and
 `next_prompt.md` were committed and pushed at his word. No code was changed. His two later rules are in them too:
 nothing of a chat is written to VisionClaw's log, and **every session on the chat uses Claude Opus 5.5 at extra effort**.
+Added 2026-12-16: when every phase is done, release the new source and add-on on GitHub, then tell him in the chat that
+the whole project is complete (the plan, Phase 9).
 
 ## In one paragraph
 
