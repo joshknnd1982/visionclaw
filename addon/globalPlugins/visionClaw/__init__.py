@@ -760,6 +760,13 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			worksheet.clean(self.workDir)
 		except Exception as e:
 			debuglog.error("worksheet", "Work sheets left over could not be deleted", e)
+		# The folders of old documents that LibreOffice was turning into the new format when NVDA closed: only VisionClaw's
+		# own, by their prefix (claw/documents/convert.py).
+		try:
+			from .claw.documents import convert as documentConvert
+			documentConvert.clean(self.workDir)
+		except Exception as e:
+			debuglog.error("documents", "Conversions left over could not be deleted", e)
 		# Scratchpads: Markdown files on which VisionClaw and its models write down what they find and learn, and look
 		# it up again: a task the user works on over several requests, what was learned in each program and website, and
 		# the last descriptions (claw/scratchpad.py). In the data folder, so they go with the user into a portable copy.

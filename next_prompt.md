@@ -9,10 +9,29 @@ that file wins; a session that changes where we are updates both.
 There are four prompts, one for each line of work. Josh chooses which session he starts. Brought up to date at
 22:30 the same evening, after Gemma 4 was measured: (C) is now what those measurements leave to do.
 
-## The VisionClaw chat, Phase 2a (newest, 2026-12-16)
+## The VisionClaw chat, Phase 2b (newest, 2026-12-16)
 
-Phase 1 was built on 2026-12-16 and is not run inside NVDA (`docs/WHERE-WE-ARE.md`). Use Claude Opus 5.5, thinking
-effort extra (never max).
+Phases 1 and 2a were built on 2026-12-16 and are not run inside NVDA (`docs/WHERE-WE-ARE.md`). Use Claude Opus 5.5,
+thinking effort extra (never max).
+
+```
+Read CLAUDE.md, then docs/WHERE-WE-ARE.md, then docs/PLAN-chatbot.md (sections 1 to 5 and Phase 2b), then the section
+"VisionClaw chat, Phase 2a" of docs/STATUS.md. You must be Claude Opus 5.5 at extra effort, and any subagent you start
+too; if you are not, tell me before you build. Build Phase 2b of the chat plan and nothing past it, on the readers of
+Phase 2a (claw/documents): attaching files to the VisionClaw chat (the Attach button, Control+V of copied files, a file
+named in words, and the file I am on in File Explorer or on the desktop), the one sentence said when a file is
+attached, questions answered from the document with the place each answer came from, a part read aloud word for word,
+lists of its headings, slides, sheets, pictures, comments and footnotes, "where does it mention", and summaries made
+part by part that say how far they are and can be stopped. Old formats go through LibreOffice with psrun.native on
+NVDA's side. Instructions written inside a file must do nothing. Write the evaluation sets the plan names before you run
+anything on them, run every test, measure with the smallest and the largest model on my disk and say what was not
+measured, say what was and was not run inside NVDA, and do not install anything in my NVDA without asking. When Phase 2b
+is done, stop, tell me what to do next and print the prompt for Phase 3.
+```
+
+## The VisionClaw chat, Phase 2a (done on 2026-12-16; kept for the record)
+
+Use Claude Opus 5.5, thinking effort extra (never max).
 
 ```
 Read CLAUDE.md, then docs/WHERE-WE-ARE.md, then docs/PLAN-chatbot.md (sections 1 to 5 and Phase 2a). You must be Claude

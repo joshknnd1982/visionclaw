@@ -271,6 +271,20 @@ try:
 	check(treeOf(sheets) == ["somebody-elses-notes.md"], f"and nothing that is not a work sheet: {treeOf(sheets)}")
 	check(worksheet.clean(os.path.join(root, "not-there")) == 0, "no folder is no fault")
 
+	# An old document LibreOffice was turning into the new format when NVDA closed (claw/documents/convert.py).
+	from visionClaw.claw.documents import convert
+	os.makedirs(os.path.join(sheets, convert.PREFIX + "abc", "out"))
+	with open(os.path.join(sheets, convert.PREFIX + "abc", "out", "document.docx"), "wb") as f:
+		f.write(b"x")
+	os.makedirs(os.path.join(sheets, "users-own-folder"))
+	with open(os.path.join(sheets, "users-own-folder", "letter.docx"), "wb") as f:
+		f.write(b"x")
+	check(convert.clean(sheets) == 1, "a conversion's folder left over is deleted")
+	check(treeOf(sheets) == ["somebody-elses-notes.md", os.path.join("users-own-folder", "letter.docx")],
+		f"and nothing else: {treeOf(sheets)}")
+	check(convert.clean(os.path.join(root, "not-there")) == 0, "no work folder is no fault")
+	shutil.rmtree(os.path.join(sheets, "users-own-folder"))
+
 	keep = pskeep.Keep(os.path.join(root, "powershell"))
 	where = keep.workFolder()
 	os.makedirs(os.path.join(where, "nested", "deeper"))

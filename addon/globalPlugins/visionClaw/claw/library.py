@@ -6,34 +6,43 @@
 # or a game, a page of notes or a guide, which VisionClaw then looks things up in, with NVDA, the program in
 # front, its window and Windows (claw/lookup.py). This is VisionClaw's retrieval: every source is cut into
 # small passages, plain code finds those that are about the question, and only those are shown to the model
-# that answers. Markdown, plain text, web pages saved as files and Word documents are read; nothing in them is
-# run, and nothing is fetched. A document whose name names the program in front counts as that program's.
-# No NVDA dependencies.
+# that answers. Markdown, plain text and web pages saved as files are read as they always were (that is how the
+# answers were measured); Word, Excel, PowerPoint, LibreOffice's documents, PDF, CSV and code are read by
+# claw/documents, which keeps where each passage is: a page, a slide, a sheet and its cells (docs/PLAN-chatbot.md,
+# Phase 2a). Nothing in them is run, and nothing is fetched. A document whose name names the program in front counts as
+# that program's. No NVDA dependencies.
 
 import html
 import os
 import re
 import threading
-import zipfile
 
-from . import debuglog, lookup
+from . import debuglog, documents, lookup
+from .documents import passages as documentPassages
 from .knowledge import sections as markdownSections
 
-KINDS = (".md", ".markdown", ".txt", ".text", ".html", ".htm", ".docx")
+# The kinds read as they always were, by the library's own code.
+OWN_KINDS = (".md", ".markdown", ".txt", ".text", ".html", ".htm")
+# Every kind the library reads: its own, and those claw/documents reads without another program. The old formats
+# (.doc, .xls, .ppt, .rtf) need LibreOffice, which the library does not start: they are left out.
+KINDS = OWN_KINDS + tuple(kind for kind in documents.LIBRARY_KINDS if kind not in OWN_KINDS)
 MAX_FILES = 300
 MAX_BYTES = 8 * 1024 * 1024
+# A document of another kind may be larger: a manual as a PDF often is.
+DOCUMENT_BYTES = 64 * 1024 * 1024
 # A plain text without headings is cut into sections of about this many characters, at blank lines.
 TEXT_SECTION = 1500
 README = "README.txt"
 _README_TEXT = (
 	"This is VisionClaw's library.\n\n"
 	"Put documents here that VisionClaw should look things up in: the manual of a program or a game, a guide, "
-	"your own notes. VisionClaw reads Markdown (.md), plain text (.txt), web pages saved as files (.html) and Word "
-	"documents (.docx), and uses them when you ask it a question, together with NVDA, the program you are in and "
-	"Windows. Folders inside this folder are read too.\n\n"
+	"your own notes. VisionClaw reads Markdown (.md), plain text (.txt), web pages saved as files (.html), Word (.docx), "
+	"Excel (.xlsx), PowerPoint (.pptx), LibreOffice's documents (.odt, .ods, .odp), PDF, CSV and files of code, and "
+	"uses them when you ask it a question, together with NVDA, the program you are in and Windows. Folders inside "
+	"this folder are read too. Files in the old formats (.doc, .xls, .ppt, .rtf) are not read here: save them in the "
+	"new format first.\n\n"
 	"Nothing in these files is run, and nothing is sent anywhere. To take a document out, delete it or move it "
 	"out of this folder.\n")
-_WORD_NS = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 
 
 def nameOf(path):
@@ -81,40 +90,28 @@ def textSections(text, title):
 	return found
 
 
-def docxSections(path, title):
-	"""A Word document as (title, body), at its headings. Read from the file's own XML; nothing in it is run."""
-	from xml.etree import ElementTree
-	with zipfile.ZipFile(path) as archive:
-		info = archive.getinfo("word/document.xml")
-		if info.file_size > MAX_BYTES * 4:
-			raise ValueError("The document is too large.")
-		root = ElementTree.fromstring(archive.read(info))
-	found, heading, body = [], title, []
-	for paragraph in root.iter(_WORD_NS + "p"):
-		style = paragraph.find(f"{_WORD_NS}pPr/{_WORD_NS}pStyle")
-		name = style.get(_WORD_NS + "val", "") if style is not None else ""
-		text = "".join(node.text or "" for node in paragraph.iter(_WORD_NS + "t")).strip()
-		if not text:
-			continue
-		if re.match(r"(?i)^(heading|title)\s*\d*$", name):
-			if body:
-				found.append((heading, " ".join(body)))
-			heading, body = text, []
-		else:
-			body.append(text)
-	if body:
-		found.append((heading, " ".join(body)))
-	return found
+def documentSections(path, stop=None):
+	"""A document of any kind claw/documents reads, as (title, body) at its pages, slides, sheets and headings. A file
+	that cannot be read raises documents.DocumentError with the sentence the user is told."""
+	doc = documents.read(path, stop=stop)
+	return documentPassages.sections(doc)
+
+
+def docxSections(path, title=""):
+	"""A Word document as (title, body) at its headings, lists, tables, notes and comments (claw/documents)."""
+	return documentSections(path)
 
 
 def read(path):
 	"""A document as (title, body) sections, by its kind."""
 	title = nameOf(path)
 	ending = os.path.splitext(path)[1].lower()
+	if ending not in OWN_KINDS:
+		if os.path.getsize(path) > DOCUMENT_BYTES:
+			raise ValueError(f"It is larger than {DOCUMENT_BYTES // (1024 * 1024)} MB.")
+		return documentSections(path)
 	if os.path.getsize(path) > MAX_BYTES:
 		raise ValueError(f"It is larger than {MAX_BYTES // (1024 * 1024)} MB.")
-	if ending == ".docx":
-		return docxSections(path, title)
 	with open(path, encoding="utf-8", errors="replace") as f:
 		text = f.read()
 	if ending in (".html", ".htm"):
@@ -227,16 +224,16 @@ class Library:
 		if not documents:
 			return (
 				f"VisionClaw's library is empty. It is the folder {self.folder}. Put documents there, such as the "
-				"manual of a program or a game, as Markdown, text, saved web pages or Word documents, and VisionClaw "
-				"looks things up in them when you ask a question.")
+				"manual of a program or a game, as Markdown, text, saved web pages, Word, Excel, PowerPoint, LibreOffice "
+				"or PDF documents, and VisionClaw looks things up in them when you ask a question.")
 		good = [(path, sections) for path, sections, why in documents if not why and sections]
 		bad = [(path, why) for path, _sections, why in documents if why or not _sections]
 		text = (
 			f"VisionClaw's library has {len(good)} {'document' if len(good) == 1 else 'documents'}: "
-			+ ", ".join(nameOf(path) for path, _sections in good[:20]) + ("" if len(good) <= 20 else ", and more") + ".")
+			+ ", ".join(nameOf(path) for path, _sections in good) + ".")
 		if bad:
 			text += " Could not be read: " + "; ".join(
-				f"{nameOf(path)} ({why or 'nothing in it to read'})" for path, why in bad[:5]) + "."
+				f"{nameOf(path)} ({why or 'nothing in it to read'})" for path, why in bad) + "."
 		return text + f" The library is the folder {self.folder}."
 
 

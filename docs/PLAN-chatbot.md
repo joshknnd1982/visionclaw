@@ -303,7 +303,10 @@ smallest and the largest model on the disk and say what was not measured. Help f
 - [x] Phase 1: the speed box everywhere, and a chat window that holds a general conversation (2026-12-16, 1.26.0 in
   the manifest, not released; tested with plain Python, the real wxPython, a scripted model and ten turns with the real
   Qwen4 35B A3B outside NVDA; **not run inside NVDA**; `docs/STATUS.md`, "VisionClaw chat, Phase 1")
-- [ ] Phase 2a: reading documents
+- [x] Phase 2a: reading documents (2026-12-16; every format of Phase 2a read by `claw/documents`, the library using it,
+  pypdf 7.4.0 vendored; tested with plain Python on files the test builds, and the LibreOffice round trip on the owner's
+  computer, 33 of 33; the old formats through LibreOffice only, Word not used; **not run inside NVDA**; `docs/STATUS.md`,
+  "VisionClaw chat, Phase 2a")
 - [ ] Phase 2b: attaching, questions, reading aloud, summaries
 - [ ] Phase 3: pictures, scanned pages, charts, equations
 - [ ] Phase 4: spreadsheets and calculations

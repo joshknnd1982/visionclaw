@@ -54,7 +54,7 @@ TESTS = ("test_speaker.py", "test_busy.py", "test_core.py", "test_one_model.py",
 	# The VisionClaw chat (docs/PLAN-chatbot.md, Phase 1): the box of tokens per second in every window where a model
 	# answers; the chat as plain code with a scripted model, nothing of it in the log; saved chats; the chat window with
 	# the real wxPython.
-	"test_speed_windows.py", "test_chat.py", "test_chatstore.py", "test_chat_window.py",
+	"test_speed_windows.py", "test_chat.py", "test_chatstore.py", "test_chat_window.py", "test_documents.py",
 	"test_tries.py",
 	# One general way of doing things (docs/PLAN-universal.md, U1): the loop that looks, takes one small step, checks and
 	# looks again, on made-up programs; and whole requests where a part no job fits is worked out or planned ahead.

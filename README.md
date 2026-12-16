@@ -3372,7 +3372,30 @@ Press the button What VisionClaw remembers, to forget some or all in VisionClaw'
 
 The library is a folder of your own documents. VisionClaw answers questions from them too, after NVDA, the program, its window and Windows. A document whose name names a program counts for that program.
 
-Put Markdown, text, saved web pages or Word documents into the folder `library` of VisionClaw's data folder. Say "what is in my library" to hear what is there. To open the folder, press the button Open your library of documents in VisionClaw's settings.
+Put your documents into the folder `library` of VisionClaw's data folder. Folders inside it are read too. Say "what is in my library" to hear what is there, and which documents could not be read and why. To open the folder, press the button Open your library of documents in VisionClaw's settings.
+
+VisionClaw reads these kinds of document in the library:
+
+| Kind | Endings |
+|---|---|
+| Text and Markdown | .txt, .text, .log, .md, .markdown |
+| Tables of values | .csv, .tsv |
+| Code and settings files | .py, .js, .json, .xml, .ini, .ps1 and other files of code |
+| Web pages saved as files | .html, .htm, .xhtml |
+| Word | .docx, .docm, .dotx, .dotm |
+| Excel | .xlsx, .xlsm, .xltx, .xltm |
+| PowerPoint | .pptx, .pptm, .ppsx, .ppsm, .potx, .potm |
+| LibreOffice | .odt, .ott, .ods, .ots, .odp, .otp |
+| PDF | .pdf |
+
+A document is read from its own contents: headings, lists, tables, footnotes, comments, speaker notes, the alternative text of pictures, the data of charts and equations. Each part keeps its place, such as a page, a slide, or a sheet and its cells, so that an answer can say where it found something. Nothing in a document is run.
+
+What VisionClaw cannot read in the library, and what to do instead:
+
+- A file in an old format (.doc, .xls, .ppt, .rtf). Open it and save it in the new format (.docx, .xlsx, .pptx).
+- A file locked with a password. Save a copy without the password and put that in the library.
+- A scanned page of a PDF, which is only a picture. VisionClaw says which pages are pictures; reading their text is not built yet.
+- A file larger than 64 MB, or a text file larger than 8 MB.
 
 ## Object names
 

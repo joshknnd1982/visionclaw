@@ -8900,3 +8900,79 @@ answered that it cannot (so nothing was added); "what did I ask you first" right
 19.3 tokens a second written; the first turn 25.1 s with loading, the others 1.2 to 5.1 s. VisionClaw's log at Detailed
 held 2 lines, neither with the chat's words. **Not run**: a small model (none on the disk), a chat long enough for notes
 with a real model, a saved chat opened with a real model, anything inside NVDA, the speech of a real synthesizer.
+
+## VisionClaw chat, Phase 2a of docs/PLAN-chatbot.md: reading documents (2026-12-16, no new version)
+
+Built (no window work; the chat does not attach files until Phase 2b):
+
+- **pypdf 7.4.0**, with the owner's yes of 2026-12-16 ("Yes, 7.4.0"), told the file name, version, size and source first:
+  `pypdf-7.4.0-py3-none-any.whl` from PyPI, 439,721 bytes, SHA-256
+  3a424a03c8eb7fee05a7224b74db97f117b2fadb1627bfdee0cf5b27561492e9, the same as PyPI's own, BSD-3-Clause. Downloaded into
+  the session's scratchpad and written into `claw/vendor/pypdf` with its licence by `python tools/vendor_pypdf.py WHEEL`
+  (61 files, 44 imports made relative, 3 changes marked "Modified for VisionClaw"). pypdf imports `xml.dom` in `xmp.py`,
+  which NVDA's Python does not ship (read in NVDA 2026.3.2's library.zip): the import is guarded, so pypdf loads without it
+  (tried with `xml.dom` taken out of `sys.modules`) and only XMP metadata, which VisionClaw does not read, would fail.
+  `shutil.which("jbig2dec")` is gone from `_configuration.py` and `filters.py`: pypdf never looks for or starts a program.
+  Its logger is quiet (`pdf.library`), so nothing of a document reaches NVDA's log through it. `cryptography`, which pypdf
+  needs for AES, is shipped with NVDA (50.0.2), not with plain Python here: AES was not tried; RC4 was.
+- **The stdlib test checks modules inside a package too** (`tests/test_nvda_stdlib.py`, `tests/nvda_stdlib.json`'s new
+  `submodules`, written by `python tools/write_nvda_stdlib.py 2026.3.2` from the NVDA now on the owner's computer,
+  2026.3.2.58707: the same 358 modules as 2026.3.1, and 276 modules inside Python's packages). An import of a module NVDA
+  does not ship is allowed only inside `try ... except ImportError`. Before, `import xml.dom` passed because `xml` is
+  shipped.
+- **`claw/documents`**: `model.py` (Document, Block of 12 kinds, Address: page with its label, slide, sheet and cells,
+  headings, paragraph, lines; the limits; DocumentError, PasswordNeeded, Stopped), `safezip.py` (sizes, a ratio of 250, a
+  total, no DOCTYPE or ENTITY, an Office file locked with a password told apart from a damaged one), readers for text, log,
+  Markdown (front matter, its marks taken out for the ear), CSV and TSV (separator found), code, JSON and XML (kept exactly,
+  in pieces of 80 lines with their line numbers; broken JSON said), Word (styles by name, so translated style ids; lists
+  from numbering.xml with their numbers and restarts; tables with merged cells; footnotes, endnotes, comments with authors,
+  headers and footers once; pictures by their alternative text; charts with their data; equations as one line; text boxes
+  once, the first choice of mc:AlternateContent; tracked changes read as accepted and hidden text left out, both said),
+  PowerPoint (the show's order, reading order by rows, titles, bullet levels, tables, pictures, charts, SmartArt, notes,
+  comments, hidden slides said), Excel (shared strings, values as their number formats show them, dates in both date
+  systems, rounding as Excel rounds, formulas with shared formulas moved to their cells, merged cells, hidden sheets, rows
+  and columns, named ranges, charts, pictures, text boxes and comments at their cells, read a row at a time), LibreOffice
+  Writer, Impress and Calc (lists numbered by their styles, the Title style, tables of contents left out, frames, embedded
+  formulas and charts, notes, comments, hidden text and tracked changes said, hidden slides, cells with their types and
+  formulas in Excel's form, repeated rows and cells capped at 1,000, a whole sheet of empty ones costing nothing; a file
+  locked with a password said, not asked for), web pages (its title, headings, lists, tables, code, pictures; scripts,
+  hidden parts and decorative pictures left out), and PDF (pypdf page by page: text in paragraphs, outline titles as
+  headings, bullets, page labels, comments, form fields with their values, only the pictures a page draws, a page with
+  under 25 letters and a picture marked as scanned; locked: an empty password tried, else the password asked for, a wrong
+  one said, AES without cryptography said). `markdown.py` writes a document or one place of it as Markdown with a heading
+  for every page, slide and sheet; a sheet is a table whose first column is the row's number. `passages.py` cuts it into
+  passages that never mix two pages, slides, sheets or sections, each with its place; a sheet's rows name their cells,
+  formulas and hidden rows, and a title over a sheet's table is not taken for its headings.
+- **Old formats** (.doc, .dot, .xls, .xlt, .ppt, .pps, .pot, .rtf) through LibreOffice (`documents/convert.py`): found
+  through App Paths, then Program Files; the file copied into `work/vc-convert-<id>` first, LibreOffice given a profile of
+  its own there and started headless by its full path with a list of arguments, by a runner the caller hands in; the
+  folder deleted however the reading ended, and folders left by NVDA closing in the middle swept at start-up
+  (`__init__.py`, next to the work sheets). Without LibreOffice, the sentence says what to do. **Word is not used for
+  this**: it is not on the owner's computer, so it could not be tried.
+- **The library** reads every kind above that needs no other program through these readers (`library.KINDS`), by its
+  pages, slides, sheets and headings, up to 64 MB a document; Markdown, text and saved web pages are read by its own code
+  as before (`OWN_KINDS`), because the answers were measured with it. Its list of documents is said whole (it said "and
+  more" after 20). Its folder's README says the kinds.
+
+Tested: `tests/test_documents.py` (in `run_all.py`) builds every format itself with `tests/docbuild.py` (no binary file in
+git) and checks text, structure, places, Markdown and passages, with the hard cases the plan names (translated style
+ids, date cells in both systems, repeated cells and a sheet's worth of empty ones, a merged title, a zip bomb, entities,
+a damaged file, Office and LibreOffice files locked with a password, a locked PDF with and without its password, a
+scanned page) and more (empty, missing, unknown, too large, limits reached, every reader stopped, a fault inside a reader,
+the converter with a stand-in runner: started rightly, its folder gone after success, failure and stop, nothing written
+beside the user's file, LibreOffice missing, only VisionClaw's own folders swept; the library). Every bad file ends with
+a sentence, never a fault. `tests/test_cleanup.py` sweeps a conversion's folder and nothing else. **The LibreOffice round
+trip** (`python -u tests/live_documents.py`, LibreOffice on the owner's computer, in a folder of its own, deleted after):
+Word to Writer and back, Writer's own document to Word, Excel to Calc and back, Calc's own sheet to Excel, PowerPoint to
+Impress and back, Word and Excel to PDF, and .doc, .rtf, .xls and .ppt read through the converter: **33 of 33 checks
+passed**, each conversion 1 to 4 seconds. It found three faults, corrected the same day: LibreOffice's hidden text
+(a text style with `text:display="none"`) was read, tracked changes in a Writer file were not said, and a PDF's header,
+footer and title were joined into one paragraph (a short line now ends its paragraph).
+
+`tests/test_documents.py` passes under plain Python 3.15 and under Python 3.11 32-bit, the Python of NVDA 2024.1, the
+oldest NVDA VisionClaw runs on (pypdf included).
+
+**Not done or not run**: nothing of it inside NVDA (NVDA 2026.3.2's Python 3.13 did not import it; 3.11 and 3.15 outside
+NVDA did); a PDF locked with AES; a real document of the owner's; Word used for old formats; a PDF's
+tables (they come as lines of text); pictures, scanned pages and charts read from their pictures (Phase 3); attaching a
+file in the chat, questions, reading aloud and summaries (Phase 2b). The chat cannot use any of this yet.

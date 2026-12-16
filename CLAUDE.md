@@ -4077,7 +4077,7 @@ keyboard and speech alone.
     gets a case there that fails on the old code. The evaluation scripts give no level, so the routing and answer sets
     cannot show a gain or a loss of the loop: measure it with `tests/live_universal.py`, on a set written before it is
     run, with the smallest and the largest model on the disk.
-- **VisionClaw chat: Phase 1 built, the rest planned; `docs/PLAN-chatbot.md` is what a session follows** (the owner,
+- **VisionClaw chat: Phases 1 and 2a built, the rest planned; `docs/PLAN-chatbot.md` is what a session follows** (the owner,
   2026-12-15: "We will implement a general chatbot into claude, similar to claude cowork"). Phase 1 was built on
   2026-12-16 (`chatui.py`, `chattools.py`, `speedui.py`, `claw/chat.py`, `chatstore.py`, `mdpage.py`; NVDA+Alt+Q; the
   box of tokens per second in every window where a model answers; `docs/STATUS.md`, "VisionClaw chat, Phase 1"), not
@@ -4085,7 +4085,23 @@ keyboard and speech alone.
   `debuglog.quiet()` (`vclog` writes nothing to NVDA's log inside it, `Board.begin(private=True)` keeps its status
   updates out); never change the user's Log setting for it, and give every new thread of the chat the block. **The
   model chosen in the chat answers it** (`runtime.chatting`), and `prompts.CHATTING` holds no word that restricts a
-  subject (`tests/test_chat.py` fails on one). The rest is not built. His decisions of
+  subject (`tests/test_chat.py` fails on one). Phase 2a, reading documents, was built the same day (`claw/documents/`,
+  `docs/STATUS.md`, "VisionClaw chat, Phase 2a"): text, Markdown, CSV and code, Word, PowerPoint, Excel, LibreOffice's
+  three kinds, web pages and PDF, each read from its own contents into blocks with places (page, slide, sheet and cells,
+  headings, lines), as Markdown and as passages; the old formats and RTF through LibreOffice in a folder of VisionClaw's
+  own (`documents/convert.py`, swept at start-up), Word not used (none on the owner's computer). **A file that cannot be
+  read ends with a sentence** (`model.DocumentError`, `PasswordNeeded` only where the password opens it: a PDF), never a
+  fault; every zip is read with limits (`documents/safezip.py`: sizes, ratio, entities, a compound file); nothing in a
+  file is run. The library reads the new kinds through these readers and its own kinds as it always did
+  (`library.OWN_KINDS`). **pypdf is vendored as `claw/vendor/pypdf`**: pypdf 7.4.0 from PyPI,
+  `pypdf-7.4.0-py3-none-any.whl`, 439,721 bytes, SHA-256
+  3a424a03c8eb7fee05a7224b74db97f117b2fadb1627bfdee0cf5b27561492e9 (checked against PyPI), BSD-3-Clause, the owner's yes
+  of 2026-12-16 for that file. It is written only by `python tools/vendor_pypdf.py WHEEL`, which checks the size and hash,
+  makes every import relative and makes three changes, each marked "Modified for VisionClaw": `xmp.py`'s import of
+  `xml.dom` guarded (NVDA's Python has no `xml.dom`; `tests/test_nvda_stdlib.py` now also checks modules inside a package,
+  from `tests/nvda_stdlib.json`'s `submodules`), and `shutil.which("jbig2dec")` gone from `_configuration.py` and
+  `filters.py`, so that pypdf never looks for or starts a program. Never edit `claw/vendor/pypdf` by hand; a newer pypdf
+  needs the owner's yes for its file, and the tool's size and hash changed with it. The rest is not built. His decisions of
   that day, which are his yes for the two things that change rules above: **pypdf** (BSD) may be bundled to read PDFs,
   the one exception to "only Python's standard library"; **the chat may search the internet** (the eleventh exception
   under "Local only", for the chat alone: in the user's own browser, or with the user's own key to a search service; it
@@ -4388,6 +4404,13 @@ addon/
                              for old turns, the check about the computer, an answer made ready to be spoken
       chatstore.py           saved chats as Markdown files the user owns: save, read back, list, rename, find
       mdpage.py              Markdown to a safe HTML page for browse mode: everything escaped, only its marks written
+      documents/             a document read from its own contents (Phase 2a of docs/PLAN-chatbot.md): model.py (Document,
+                             Block, Address, the limits, the errors), safezip.py (a zip read with limits), text.py (text,
+                             Markdown, CSV, code), docx.py, pptx.py, xlsx.py, odf.py (Writer, Impress, Calc), webpage.py,
+                             pdf.py (with vendor/pypdf), charts.py, mathml.py (equations as one line), convert.py (old
+                             formats through LibreOffice), markdown.py (a document or a part as Markdown), passages.py
+                             (passages with their places; the library's sections)
+      vendor/pypdf/          pypdf 7.4.0, written by tools/vendor_pypdf.py; never edited by hand
       universal.py           one general loop for what no ready-made job fits: look, one small step, check, look
                              again; which thing is the next step, what is asked, what is typed, when a press brought
                              up nothing and the next way, when the task is done; the model's profile
@@ -4569,7 +4592,8 @@ docs/skillschain.md          the plan for PowerShell with the user's final say, 
                              native/, five skills and a note; its design for the wider kinds of helper, which are
                              not built, is docs/skillschain/10b-wider-kinds-of-helper.md.
                              The Phase 0 results are in docs/skillschain/00-phase0-results.md
-tools/                       build helpers; ps_try.py tries the PowerShell flow from a terminal, tools_try.py the
+tools/                       build helpers; vendor_pypdf.py writes claw/vendor/pypdf from pypdf's checked wheel;
+                             ps_try.py tries the PowerShell flow from a terminal, tools_try.py the
                              tools part: what is here, what is closest, the question before a download;
                              build_native.py builds the native helpers from a clean copy and writes their manifest;
                              parity/ holds the TypeScript that runs SmallClaw's own function, for development only
@@ -4927,8 +4951,8 @@ earlier message printed it; the copy in `docs/skillschain.md`, section 9, is kep
   checked in the head of its projector file. Tested with plain Python, stand-ins and the files' heads read on Hugging
   Face (`tests/test_gemma.py`); no Gemma model was downloaded or run, and none of it has run inside NVDA.
 - [ ] **3.79 VisionClaw chat.** A general chatbot with documents, pictures, internet search and file work, opened with
-  NVDA+Alt+Q. Planned on 2026-12-15 in `docs/PLAN-chatbot.md` (Phases 1 to 9 there); Phase 1 built on 2026-12-16, not
-  run inside NVDA; the rest not built. *Done when:* the plan's
+  NVDA+Alt+Q. Planned on 2026-12-15 in `docs/PLAN-chatbot.md` (Phases 1 to 9 there); Phases 1 and 2a built on 2026-12-16,
+  not run inside NVDA; the rest not built. *Done when:* the plan's
   phases are ticked, it was tried in NVDA with the owner, it is released, and he was told it is complete.
 - [ ] **3.5 Test inside NVDA.** Install the build in NVDA (ask the user first) and walk through
   `docs/TESTPLAN.md`. Fix what breaks. *Done when:* every item in the test plan is ticked by a real run.
@@ -5074,6 +5098,12 @@ python tests/test_focus.py               the control the user is on: what the wo
                                          two ways that only look tried one after the other without a question
 python tests/test_whole.py               nothing the user reads or hears is cut, and the request reaches every model
                                          and tool whole; a very long request and result from start to end
+python tests/test_documents.py           every kind of document built in the test and read: text, structure, places,
+                                         Markdown, passages; the hard cases (zip bomb, entities, damaged, locked, too
+                                         large, stopped); old formats with a stand-in for LibreOffice; the library
+python -u tests/live_documents.py        the built files turned by this computer's LibreOffice into the other formats,
+                                         PDF and the old formats, and read again; in a folder of its own, deleted after
+python tools/vendor_pypdf.py WHEEL       writes claw/vendor/pypdf from pypdf 7.4.0's wheel, checked by size and SHA-256
 python tests/test_stream_answers.py      a request's answer said a sentence at a time while a stand-in model writes it,
                                          nothing lost; where it is said whole instead
 python -u tests/live_stream.py MODELS VISIONID CODERID   the real model's answers said in pieces: when the first piece

@@ -2896,7 +2896,32 @@
 <p>Press the button What VisionClaw remembers, to forget some or all in VisionClaw's settings. The window lists the memories with a check box for each, and shows the whole of the selected one. Press Forget checked memories, or Forget all and start over. VisionClaw asks before it deletes. Two more buttons open the selected memory to change it, and open the folder.</p>
 <h2 id="your-library">Your library</h2>
 <p>The library is a folder of your own documents. VisionClaw answers questions from them too, after NVDA, the program, its window and Windows. A document whose name names a program counts for that program.</p>
-<p>Put Markdown, text, saved web pages or Word documents into the folder <code>library</code> of VisionClaw's data folder. Say "what is in my library" to hear what is there. To open the folder, press the button Open your library of documents in VisionClaw's settings.</p>
+<p>Put your documents into the folder <code>library</code> of VisionClaw's data folder. Folders inside it are read too. Say "what is in my library" to hear what is there, and which documents could not be read and why. To open the folder, press the button Open your library of documents in VisionClaw's settings.</p>
+<p>VisionClaw reads these kinds of document in the library:</p>
+<table>
+<thead>
+<tr><th>Kind</th><th>Endings</th></tr>
+</thead>
+<tbody>
+<tr><td>Text and Markdown</td><td>.txt, .text, .log, .md, .markdown</td></tr>
+<tr><td>Tables of values</td><td>.csv, .tsv</td></tr>
+<tr><td>Code and settings files</td><td>.py, .js, .json, .xml, .ini, .ps1 and other files of code</td></tr>
+<tr><td>Web pages saved as files</td><td>.html, .htm, .xhtml</td></tr>
+<tr><td>Word</td><td>.docx, .docm, .dotx, .dotm</td></tr>
+<tr><td>Excel</td><td>.xlsx, .xlsm, .xltx, .xltm</td></tr>
+<tr><td>PowerPoint</td><td>.pptx, .pptm, .ppsx, .ppsm, .potx, .potm</td></tr>
+<tr><td>LibreOffice</td><td>.odt, .ott, .ods, .ots, .odp, .otp</td></tr>
+<tr><td>PDF</td><td>.pdf</td></tr>
+</tbody>
+</table>
+<p>A document is read from its own contents: headings, lists, tables, footnotes, comments, speaker notes, the alternative text of pictures, the data of charts and equations. Each part keeps its place, such as a page, a slide, or a sheet and its cells, so that an answer can say where it found something. Nothing in a document is run.</p>
+<p>What VisionClaw cannot read in the library, and what to do instead:</p>
+<ul>
+<li>A file in an old format (.doc, .xls, .ppt, .rtf). Open it and save it in the new format (.docx, .xlsx, .pptx).</li>
+<li>A file locked with a password. Save a copy without the password and put that in the library.</li>
+<li>A scanned page of a PDF, which is only a picture. VisionClaw says which pages are pictures; reading their text is not built yet.</li>
+<li>A file larger than 64 MB, or a text file larger than 8 MB.</li>
+</ul>
 <h2 id="object-names">Object names</h2>
 <p>Many programs, games and web pages have buttons, pictures and other controls without a name, or with a name that says nothing. NVDA then says only "button" or "graphic", a file name such as icon_close.svg, or the sign of an icon font. VisionClaw can name such an object with the local model that sees.</p>
 <h3 id="turning-object-names-on-and-off">Turning object names on and off</h3>

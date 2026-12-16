@@ -31,7 +31,22 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Newest: Phase 1 of the VisionClaw chat is built (2026-12-16)
+## Newest: Phase 2a of the VisionClaw chat is built: reading documents (2026-12-16)
+
+The session "VisionClaw chat, Phase 2a" (Claude Opus 5.5 at extra effort) built Phase 2a of `docs/PLAN-chatbot.md` and
+nothing past it: `claw/documents` reads text, Markdown, CSV, code, Word, PowerPoint, Excel, LibreOffice's three kinds,
+web pages and PDF from their own contents into Markdown and passages with places (page, slide, sheet and cells,
+headings, lines), and the old formats and RTF through LibreOffice in a folder of VisionClaw's own; the library reads the
+new kinds through it. **pypdf 7.4.0 is vendored** in `claw/vendor/pypdf`, with the owner's yes of that day for that file
+(name, size, SHA-256 and the three changes are in `CLAUDE.md`, in the chat rule). `tests/test_nvda_stdlib.py` now checks
+modules inside a package too (NVDA has no `xml.dom`). Tested with plain Python 3.15 and 3.11 32-bit on files the test
+builds (`tests/test_documents.py`) and with the LibreOffice round trip on the owner's computer (33 of 33,
+`tests/live_documents.py`); `docs/STATUS.md`, "VisionClaw chat, Phase 2a". **The chat cannot attach a file yet: that is
+Phase 2b.** No new version in the manifest (still 1.26.0, not released), no test build, nothing installed in the owner's
+NVDA, **nothing of it run inside NVDA**. Committed and pushed. The next phase is 2b; its prompt is the first one in
+`next_prompt.md`.
+
+## Older: Phase 1 of the VisionClaw chat is built (2026-12-16)
 
 The session "VisionClaw chat, Phase 1" (Claude Opus 5.5 at extra effort) built Phase 1 of `docs/PLAN-chatbot.md` and
 nothing past it: the box "Tokens per second of the last answer" in the description window, the window of saved object
