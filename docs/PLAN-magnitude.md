@@ -136,7 +136,7 @@ and the owner decides after it whether to go on.
   (F4).
 - **O8 to O11 were answered on 2026-12-16**, in the part "Every computer VisionClaw runs on": the fork widens the floors and
   says what to expect; where NVIDIA does not allow passing NVRTC on, Claude finds another way; nothing is paid for, so the
-  releases stay unsigned; other NVDA users may try test builds.
+  releases stay unsigned; other NVDA users may try test builds, which go out as full releases marked Latest.
 
 ## Phases
 
@@ -539,7 +539,8 @@ adapts to their computer. H4 is the fork's, after F1. H6 widens F0.
   as `engines.ARCHES` chooses llama.cpp's. Read in F0 whether the release can be split so that a computer without an NVIDIA
   card does not download NVRTC, or, where NVIDIA's licence does not allow passing it on (O9), the CUDA kernels made ahead
   of time. Every release is unsigned and nothing is bought for it (O10). Each release's notes say what was run where: x64
-  on the owner's computer, ARM64 not run by Claude. Test builds go out as pre-releases for other NVDA users to try (O11).
+  on the owner's computer, ARM64 not run by Claude. Test builds go out as full releases marked Latest, for other NVDA users
+  to try (O11), with their own tags, which VisionClaw never downloads as the engine.
 
 **The owner's answers** (asked and answered on 2026-12-16; they join O1 to O7)
 
@@ -574,11 +575,24 @@ adapts to their computer. H4 is the fork's, after F1. H6 widens F0.
   "Windows' own protection"), never worked around. A signing service that costs nothing for open-source projects (such as
   the SignPath Foundation's, to be read on the day) would be an outside service: it is applied for only if the owner says
   yes to it, never by Claude on his behalf.
-- **O11. Testers.** Asked: may other NVDA users try test builds on their computers? **Answered: "yes."** So test builds of
-  the fork, and of VisionClaw with Magnitude, are published as GitHub pre-releases (tags that never begin with `v`, never
-  marked Latest, as every VisionClaw test build is), each with notes in plain words: that it is a test, what is in it, what
-  ran on which computer, and a plain request that a tester sends their own VisionClaw log themselves if something fails.
-  VisionClaw sends nothing. Where the test builds are announced is the owner's: Claude posts nothing on his behalf.
+- **O11. Testers.** Asked: may other NVDA users try test builds on their computers? **Answered: "yes."** And the same day:
+  **"test builds should go out as full releases, marked latest. this is easier for blind people to download from github
+  that way."** So test builds of the fork, and of VisionClaw with Magnitude, are published as **full GitHub releases,
+  marked Latest** (`gh release create ... --latest`, never `--prerelease`), each with notes in plain words: that it is a
+  test build, what is in it, what ran on which computer, and a plain request that a tester sends their own VisionClaw log
+  themselves if something fails. VisionClaw sends nothing. Where the test builds are announced is the owner's: Claude posts
+  nothing on his behalf. What keeps that safe, read in the code on 2026-12-16:
+  - **VisionClaw's own update check is not changed by it.** `claw/updates.py` reads the whole list of releases, not the one
+    GitHub calls Latest, and offers only a tag of `v` and the version in numbers (`updates._TAG`). A test build's tag never
+    begins with `v` (`test-<date><letter>`), so installed copies are never offered one by themselves; a tester downloads it.
+  - **The download link in the help keeps working.** README.md's install link is
+    `releases/latest/download/VisionClaw.nvda-addon`, so a test build marked Latest also carries the copy named
+    `VisionClaw.nvda-addon` beside `VisionClaw-<version>-test-<date><letter>.nvda-addon`; without it that link would find
+    nothing for everyone. The link then gives the newest build, test builds included.
+  - **The fork's test builds are never taken as the engine to download.** VisionClaw reads the fork's whole list of
+    releases, as it does for llama.cpp, and takes only a release tagged `visionclaw-<upstream version>-<n>` that passed its
+    own checks; a test build of the fork has a tag of its own (`test-<date><letter>`) and is downloaded by a tester by hand.
+  - The next full release marked Latest takes the place of a test build as Latest; nothing else changes.
 
 ## What could stop it
 

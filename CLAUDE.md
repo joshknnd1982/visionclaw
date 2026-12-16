@@ -5627,12 +5627,15 @@ Run `python tests/run_all.py` before every commit. Compile every add-on file wit
 6. **Every change and every test build goes to GitHub.** The owner said on 2026-12-04: "from now on: when you make new
    changes and give me test versions, push all that to my github too." So when a session gives him a test build: run
    `python tests/run_all.py`, commit only that session's own files, push to `origin main`, and publish the build as a
-   **pre-release** (`gh release create test-<date><letter> --repo joshknnd1982/visionclaw --prerelease --latest=false
-   --target <full commit SHA>`), its file named `VisionClaw-<version>-test-<date><letter>.nvda-addon`, its notes saying in
-   plain words that it is no release, what is in it and what ran inside NVDA. A test build keeps the version it was built
-   at, in a scratch copy. Its tag never begins with `v`, so `updates.newest` never offers it to anyone
-   (`updates._TAG`); never mark one Latest. Upload from the scratch copy: on 2026-12-04 files in `dist` were twice found
-   deleted, cause not known.
+   **full release marked Latest** (`gh release create test-<date><letter> --repo joshknnd1982/visionclaw --latest
+   --target <full commit SHA>`, never `--prerelease`). The owner said on 2026-12-16: "test builds should go out as full
+   releases, marked latest. this is easier for blind people to download from github that way." Its files:
+   `VisionClaw-<version>-test-<date><letter>.nvda-addon` and the copy named `VisionClaw.nvda-addon`, because README.md's
+   install link is `releases/latest/download/VisionClaw.nvda-addon` and would find nothing without it. Its notes say in
+   plain words that it is a test build, what is in it and what ran inside NVDA. A test build keeps the version it was
+   built at, in a scratch copy. Its tag never begins with `v`, so `updates.newest`, which reads the whole list and not the
+   Latest one, never offers it to anyone by itself (`updates._TAG`). Upload from the scratch copy: on 2026-12-04 files in
+   `dist` were twice found deleted, cause not known.
 
 ## Credits that must stay
 
