@@ -12,17 +12,29 @@
 # with its file. How many files and how long it may take are said first, and a long job is asked about first.
 # Idea 2, two documents compared (claw/chatcompare.py): what differs is found by plain code, each difference with its place;
 # the model is given only those differences and sums them up, its sentences held against them.
+# Idea 3, a document's accessibility checked and fixed (claw/chataccess.py): what is missing is found by plain code and said,
+# with what VisionClaw cannot fix and what to do instead; the fixes are made with Phase 7b's operations in a new copy, each
+# asked about every time, the original never changed; the model that sees only proposes a picture's alternative text, one
+# picture at a time, said to be "probably" that.
 
+import contextlib
 import os
+import uuid
 
 import addonHandler
 
 from .claw import chat as chatModule
-from .claw import chatcompare, chatdocs, chatfolder, chatsave, prompts, reading
+from .claw import chataccess, chatcompare, chatdocs, chatfolder, chatpics, chatsave, prompts, reading
 from .claw import documents as documentsModule
 from .claw import task as taskModule
-from .claw.catalog import VISION
+from .claw import tools as toolsModule
+from .claw.catalog import PICTURES, VISION, displayName, loadedInputs
 from .claw.documents import convert as convertModule
+from .claw.documents import edit as editModule
+from .claw.documents import media as mediaModule
+from .claw.documents import write as writeModule
+from .claw.llm import LLM, LLMError
+from .claw.runtime import ModelMissing
 from .claw import speed as speedWords
 
 addonHandler.initTranslation()
@@ -380,6 +392,344 @@ class Work:
 		joined = llm.text(VISION, prompts.IDENTITY + "\n" + chatdocs.JOIN_SYSTEM.format(sentences=sentences),
 			chatdocs.joinQuestion(item, done), maxTokens=tokens, exact=True)
 		return chatdocs.checkedSummary(joined, "\n\n".join([one.text for one in parts] + [summary for _place, summary in done]))
+
+
+	# --- Idea 3: a document's accessibility checked and fixed ---
+
+	def checkedNow(self):
+		"""Whether the chat's last turn was an accessibility check, so that "fix them" means its problems."""
+		checked = getattr(self, "lastChecked", None)
+		turns = self.conversation.turns
+		return bool(checked) and bool(turns) and turns[-1] is checked.get("turn")
+
+	def _accessDocument(self, found, earlier, task, say):
+		"""(the attached file, or None; the path of the document a turn about accessibility means), or (None, "") where
+		there is none (said): the one checked just before, for "fix them"; the attached file the words mean; a file the words
+		name, in the user's own folders; else the one attached, asked which where several are."""
+		if earlier and earlier.get("path") and not found.name and (found.item is None or found.item.path == earlier["path"]):
+			path = earlier["path"]
+			return next((item for item in self.files if item.path == path), None), path
+		if found.item is not None:
+			return found.item, found.item.path
+		if found.name:
+			attached = next((item for item in self.files if item.name.lower() == found.name.lower()), None)
+			if attached is not None:
+				return attached, attached.path
+			finder = self.findFile
+			hits = []
+			if finder is not None:
+				try:
+					hits = [hit for hit in finder(found.name, task.cancel) or () if str(hit[0]).lower() == found.name.lower()]
+				except Exception:
+					hits = []
+			if not hits:
+				say(chataccess.NOT_FOUND.format(name=found.name), "the file named was not found")
+				return None, ""
+			if len(hits) == 1:
+				return None, hits[0][3]
+			picked = self._ask(chataccess.SEVERAL.format(name=found.name),
+				[f"{hit[0]}, in {hit[1]}" for hit in hits] + [chataccess.NONE_OF_THEM], task)
+			if picked is None or not 0 <= picked < len(hits):
+				say(chataccess.NOT_CHOSEN, "the user chose no file")
+				return None, ""
+			return None, hits[picked][3]
+		files = [item for item in self.files if getattr(item, "path", "") and os.path.splitext(item.name)[1].lower() in
+			chataccess.CHECKS]
+		if not files:
+			if self.files:
+				say(chataccess.NOT_A_DOCUMENT.format(name=self.files[0].name), "no document is attached")
+			else:
+				say(chataccess.NO_DOCUMENT, "no document is attached")
+			return None, ""
+		if len(files) == 1:
+			return files[0], files[0].path
+		picked = self._ask(chataccess.WHICH_DOCUMENT, [item.name for item in files] + [chataccess.NONE_OF_THEM], task)
+		if picked is None or not 0 <= picked < len(files):
+			say(chataccess.NOT_CHOSEN, "the user chose no document")
+			return None, ""
+		return files[picked], files[picked].path
+
+	def accessStart(self, found, task, message, show, turn):
+		"""A turn about a document's accessibility (claw/chataccess.wish): the check said by plain code, or what the fixes
+		need, an AccessFixing, for accessFix. None where everything was said here: a check, a refusal, nothing to fix."""
+
+		def say(text, note):
+			show(text, asIs=True)
+			turn.forModel = chataccess.notCheckedText(note)
+
+		task.activity = "checking a document's accessibility"
+		earlier = getattr(self, "lastChecked", None) if found.after else None
+		attached, path = self._accessDocument(found, earlier, task, say)
+		if not path:
+			return None
+		name = os.path.basename(path)
+		ending = os.path.splitext(name)[1].lower()
+		if ending not in chataccess.CHECKS:
+			say(chataccess.NOT_A_DOCUMENT.format(name=name), "it is no document")
+			return None
+		try:
+			with open(path, "rb") as handle:
+				data = handle.read()
+		except OSError as e:
+			say(chataccess.UNREADABLE.format(name=name, why=str(e)), "the file could not be read")
+			return None
+		digest = chatsave.digest(data)
+		if earlier and earlier.get("path") == path and earlier.get("digest") != digest:
+			self.lastChecked = None
+			say(chataccess.CHANGED_SINCE.format(name=name), "the document changed since it was checked")
+			return None
+		task.check()
+		if attached is not None and ending not in editModule.EDITABLE and attached.doc is not None:
+			doc = attached.doc
+		else:
+			converter = convertModule.Converter(self._workDir(), self.runner or _officeRunner(self), office=self.office)
+			try:
+				doc = documentsModule.read(path, stop=task.cancel, converter=converter)
+			except documentsModule.PasswordNeeded:
+				say(chataccess.LOCKED_FILE.format(name=name), "the file is locked")
+				return None
+			except documentsModule.Stopped:
+				raise taskModule.Cancelled()
+			except documentsModule.DocumentError as e:
+				say(chataccess.UNREADABLE.format(name=name, why=str(e)), "the file could not be read")
+				return None
+		ed = None
+		if ending in editModule.EDITABLE:
+			try:
+				ed = editModule.readOnly(path, doc, stop=task.cancel)
+			except editModule.Refused:
+				ed = None
+		task.check()
+		subjects = found.only or (tuple(earlier.get("only") or ()) if earlier else ())
+		problems = chataccess.only(chataccess.findings(doc, ed), subjects)
+		if found.kind == chataccess.CHECK:
+			show(chataccess.reportText(name, problems, subjects, ending), asIs=True)
+			turn.forModel = chataccess.forModelText(name, chataccess.CHECK, len(problems))
+			self.lastChecked = {"path": path, "digest": digest, "turn": turn, "only": tuple(subjects), "name": name}
+			return None
+		self.lastChecked = None
+		ready = chataccess.fixes(problems)
+		if not ready:
+			show(chataccess.nothingToFixText(name, problems, ending), asIs=True)
+			turn.forModel = chataccess.notCheckedText("there was nothing it can fix")
+			return None
+		folders = self._ownFolders()
+		if not folders:
+			say(chataccess.NO_FOLDERS, "the user's own folders were not found")
+			return None
+		if self._ownPlace(path, folders):
+			folder, elsewhere = os.path.dirname(path), False
+		else:
+			folder, elsewhere = folders.get("documents") or "", True
+		if not folder or not os.path.isdir(folder):
+			say(chataccess.ONLY_OWN, "the copy has no place in the user's own folders")
+			return None
+		copy = writeModule.freePath(folder, chataccess.copyStem(name), ending)
+		if not self._ownPlace(copy, folders):
+			say(chataccess.ONLY_OWN, "the copy has no place in the user's own folders")
+			return None
+		return AccessFixing(name, path, data, digest, doc, copy, chatsave.placeText(folder, folders), elsewhere, problems, ready,
+			subjects, ending)
+
+	def _accessModel(self, stack, task, record):
+		"""The chat's model, made ready for the pictures' proposals inside stack: (LLM, its entry), or (None, None) where
+		there is none."""
+		runtime = self.plugin.runtime
+		try:
+			stack.enter_context(runtime.chatting(self.entry()))
+			stack.enter_context(runtime.noting(record.speeds))
+			stack.enter_context(self._inUse())
+			chosen = runtime.entry(VISION)
+		except ModelMissing:
+			return None, None
+		if chosen is None:
+			return None, None
+		record.model = displayName(chosen)
+		self.conversation.modelName = displayName(chosen)
+		return LLM(runtime, task), chosen
+
+	def _altProposal(self, fixing, finding, llm, task):
+		"""The alternative text the model that sees proposes for one picture, with the picture alone and what OCR read in it,
+		checked by plain code (chataccess.checkedAlt); "" where it proposed nothing that tells what the picture shows."""
+		block = finding.fix.picture
+		try:
+			image = mediaModule.openImage(mediaModule.pictureBytes(fixing.doc, block), finding.place)
+		except documentsModule.DocumentError:
+			return ""
+		lines = self._ocrLines(image, task)
+		read = chatpics.ocrText(lines).strip() if lines else ""
+		from .engine import EngineError, prepareImage
+		jpeg = prepareImage(image, self.pictureSide)
+		question = chataccess.altQuestion(fixing.name, finding.place, block.address.headings, _near(fixing.doc, block), read)
+		task.check()
+		try:
+			answer = llm.text(VISION, prompts.seeing() + "\n" + chataccess.ALT_SYSTEM, question, maxTokens=chataccess.ALT_TOKENS,
+				image=jpeg, exact=bool(read))
+		except (LLMError, EngineError, ModelMissing):
+			return ""
+		task.check()
+		return chataccess.checkedAlt(answer)
+
+	def _accessCommit(self, fixing, finding, proposal, message, task, backups):
+		"""One fix made in the copy with Phase 7b's operation, through the chat's tool edit_document (checked before it is
+		written, written whole, read back and checked): (True, "") or (False, the sentence why not)."""
+		from .chattools import editTool
+		try:
+			ed = editModule.load(fixing.copy, stop=task.cancel)
+		except editModule.Refused as e:
+			return False, str(e)
+		op = chataccess.operation(finding.fix, chataccess.locate(ed, finding.fix), proposal)
+		if op is None:
+			return False, chataccess.NOT_FOUND_AGAIN.format(place=finding.place[:1].upper() + finding.place[1:])
+		try:
+			change = ed.plan(op)
+		except editModule.Refused as e:
+			return False, str(e)
+		task.check()
+		task.editPlan = {"asked": message, "ed": ed, "change": change, "backups": backups, "work": self._workDir()}
+		try:
+			registry = toolsModule.Registry()
+			registry.add(editTool())
+			worked, said = registry.call(task, "edit_document", {"asked": message, "document": fixing.copy})
+		finally:
+			task.editPlan = None
+		result = toolsModule.lastResult(task)
+		done = result.data.get("done") if result is not None and isinstance(result.data, dict) else None
+		if not worked or done is None:
+			return False, said or chataccess.NOT_FOUND_AGAIN.format(place=finding.place)
+		return True, ""
+
+	def accessFix(self, fixing, task, record, message, show, turn):
+		"""The fixes, each asked about every time, made one at a time in a new copy beside the original (in Documents where
+		the original is not in the user's own folders); the copy made only at the first yes, put on the list of changes
+		for "undo that", and checked again at the end. The original is never changed. Everything said is plain code's but
+		a picture's proposed alternative text, which is the model's and said to be "probably" that."""
+		task.activity = "fixing a document's accessibility"
+		ready = list(fixing.ready)
+		pictures = [one for one in ready if one.fix.op == chataccess.GIVE_ALT]
+		notes = []
+		notProposed = []
+		with contextlib.ExitStack() as stack:
+			llm = chosen = None
+			if pictures:
+				llm, chosen = self._accessModel(stack, task, record)
+				if llm is None or PICTURES not in loadedInputs(chosen):
+					seeing = [displayName(entry) for entry in self._seeing()]
+					notes.append(chataccess.cannotSeeText(pictures, fixing.name, seeing, model=chosen is not None))
+					ready = [one for one in ready if one.fix.op != chataccess.GIVE_ALT]
+			instead = [one for one in fixing.found if one.fix is None]
+			copyName = os.path.basename(fixing.copy)
+			if not ready:
+				show(chataccess.fixedText(copyName, fixing.place, [], [], None, instead, notes=notes), asIs=True)
+				turn.forModel = chataccess.notCheckedText("nothing could be fixed")
+				return
+			question = chataccess.copyQuestion(fixing.name, copyName, fixing.place, len(ready), any(
+				one.fix.op == chataccess.GIVE_ALT for one in ready), fixing.elsewhere)
+			if self._ask(question, [chataccess.COPY_YES, chataccess.COPY_NO], task) != 0:
+				show(chataccess.NOT_CHANGED, asIs=True)
+				turn.forModel = chataccess.notCheckedText("the user said no to the copy")
+				return
+			states = os.path.join(self._workDir(), chataccess.PREFIX + uuid.uuid4().hex[:12])
+			backups = editModule.Backups(states)
+			done, skipped, failed = [], [], []
+			made = stopped = False
+			try:
+				for number, finding in enumerate(ready, 1):
+					task.check()
+					fix = finding.fix
+					proposal, byModel = fix.new, False
+					if fix.op == chataccess.GIVE_ALT:
+						task.activity = f"proposing alternative text for {finding.place}"
+						proposal, byModel = self._altProposal(fixing, finding, llm, task), True
+						if not proposal:
+							notProposed.append(finding)
+							continue
+					task.activity = "fixing a document's accessibility"
+					picked = self._ask(chataccess.fixQuestion(number, len(ready), finding, proposal, byModel),
+						[chataccess.FIX_YES, chataccess.FIX_SKIP, chataccess.FIX_STOP], task)
+					if picked == 1:
+						skipped.append(chataccess.skippedLine(finding))
+						continue
+					if picked != 0:
+						stopped = True
+						break
+					if not made:
+						# The copy is made of the original as it was checked, and only while it still is.
+						try:
+							with open(fixing.path, "rb") as handle:
+								now = handle.read()
+						except OSError:
+							now = b""
+						if chatsave.digest(now) != fixing.digest:
+							show(chataccess.CHANGED_SINCE.format(name=fixing.name), asIs=True)
+							turn.forModel = chataccess.notCheckedText("the document changed while it was being fixed")
+							return
+						try:
+							writeModule.save(fixing.copy, fixing.data)
+						except FileExistsError:
+							fixing.copy = writeModule.freePath(os.path.dirname(fixing.copy), chataccess.copyStem(fixing.name),
+								fixing.ending)
+							copyName = os.path.basename(fixing.copy)
+							writeModule.save(fixing.copy, fixing.data)
+						made = True
+					ok, why = self._accessCommit(fixing, finding, proposal, message, task, backups)
+					if ok:
+						done.append(chataccess.doneLine(finding, proposal))
+					else:
+						failed.append(why)
+			except OSError as e:
+				failed.append(f"The copy could not be made: {e}")
+			finally:
+				import shutil
+				shutil.rmtree(states, ignore_errors=True)
+			left = recorded = None
+			if made:
+				try:
+					with open(fixing.copy, "rb") as handle:
+						final = handle.read()
+				except OSError:
+					final = b""
+				recorded = self._recordSaved(fixing.copy, fixing.ending, fixing.place, message, final)
+				try:
+					again = documentsModule.read(fixing.copy, stop=task.cancel)
+					now = chataccess.only(chataccess.findings(again, editModule.readOnly(fixing.copy, again)), fixing.subjects)
+					left = [one for one in now if one.fix is not None]
+					# What is still to be done by hand is what the copy has now: "no headings" is gone once a line is one.
+					instead = [one for one in now if one.fix is None]
+				except (documentsModule.DocumentError, editModule.Refused):
+					left = None
+			notes.append(chataccess.notProposedText(notProposed, fixing.name))
+			notes.extend(failed)
+			show(chataccess.fixedText(copyName, fixing.place, done, skipped, left, instead, stopped, notes, made=made,
+				undo=bool(recorded)), asIs=True)
+			turn.forModel = chataccess.forModelText(fixing.name, chataccess.FIX, len(done))
+
+
+class AccessFixing:
+	"""What the fixes of a document's accessibility need: its name, path, bytes and SHA-256 as checked, the Document read,
+	the copy's path and place, whether the original is outside the user's own folders, every problem found, those that
+	can be fixed, the kinds asked about, and its ending."""
+
+	def __init__(self, name, path, data, digest, doc, copy, place, elsewhere, found, ready, subjects, ending):
+		self.name, self.path, self.data, self.digest, self.doc = name, path, data, digest, doc
+		self.copy, self.place, self.elsewhere = copy, place, elsewhere
+		self.found, self.ready, self.subjects, self.ending = list(found), list(ready), tuple(subjects or ()), ending
+
+
+def _near(doc, block, chars=300):
+	"""The text of the paragraphs right before and after a picture, for the model that words its alternative text."""
+	blocks = doc.blocks
+	same = [one for one in blocks if one.address.slide == block.address.slide] if block.address.slide is not None else blocks
+	try:
+		at = same.index(block)
+	except ValueError:
+		return ""
+	texts = []
+	for one in (same[at - 1] if at > 0 else None, same[at + 1] if at + 1 < len(same) else None):
+		if one is not None and one.kind in (documentsModule.model.PARAGRAPH, documentsModule.model.HEADING,
+				documentsModule.model.ITEM) and one.text.strip():
+			texts.append(" ".join(one.text.split()))
+	return " ".join(texts)[:chars]
 
 
 class Compared:

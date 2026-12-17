@@ -63,6 +63,8 @@ def helpText():
 		"\"which of these mentions the lease\" to work with every file of a folder, or of the attached files, at once.\n"
 		"Two documents: attach both and say \"what changed between these?\", or say \"compare report v1.docx with report "
 		"v2.docx\". Every difference is said with its place.\n"
+		"Accessibility: say \"is this document accessible?\" to have it checked, then \"fix them\" to have what VisionClaw "
+		"can fix made in a copy, each fix asked about. The original is never changed.\n"
 		"Nothing of a chat is written to VisionClaw's log. When you close the window, you are asked whether to save the "
 		"chat.")
 

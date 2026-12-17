@@ -320,6 +320,9 @@ class Session(chatwork.Work):
 		# is newer than the files attached, so that "which of these" means it.
 		self.folder = None
 		self.folderNewest = False
+		# A document's accessibility (Group 8a, idea 3): the check made last, as {"path", "digest", "turn", "only", "name"},
+		# so that "fix them" right after means its problems (chatwork.checkedNow).
+		self.lastChecked = None
 
 	# --- State ---
 
@@ -606,6 +609,7 @@ class Session(chatwork.Work):
 		change = way.detail if way.kind in (chatdo.EDIT, chatdo.EDIT_UNCLEAR) else None
 		many = way.detail if way.kind == chatdo.FOLDER else None
 		pair = way.detail if way.kind == chatdo.COMPARE else None
+		access = way.detail if way.kind == chatdo.ACCESS else None
 		task = taskModule.Task(message, reasoning=reasoning)
 		# A question about the attached files that plain code answers nothing of: the model is given their passages.
 		task.aboutFiles = way.kind == chatdo.FILE
@@ -616,7 +620,7 @@ class Session(chatwork.Work):
 		self.thread = threading.Thread(
 			target=self._run, args=(
 				task, self.record, message, reasoning, turn, onText, onDone, found, pic, calc, web, act, save, opened, change,
-				many, pair),
+				many, pair, access),
 			name="visionClaw-chat", daemon=True)
 		self.thread.start()
 		return ""
@@ -636,17 +640,17 @@ class Session(chatwork.Work):
 		earlier = self._earlier()
 		return chatdo.route(
 			message, self.files, self._registry(), setting=setting, earlier=earlier, today=today, reading=self._reading(),
-			recentPicture=self.recentPicture, saved=self.savedNow(), lastFolder=self.lastFolder())
+			recentPicture=self.recentPicture, saved=self.savedNow(), lastFolder=self.lastFolder(), checked=self.checkedNow())
 
 	def _run(self, task, record, message, reasoning, turn, onText, onDone, found=None, pic=None, calc=None, web=None, act=None,
-			save=None, opened=None, change=None, many=None, pair=None):
+			save=None, opened=None, change=None, many=None, pair=None, access=None):
 		# Nothing of the chat is written to VisionClaw's log, by this thread (the plan, 4.7).
 		with debuglog.quiet():
 			self._turn(task, record, message, reasoning, turn, onText, onDone, found, pic, calc, web, act, save, opened, change,
-				many, pair)
+				many, pair, access)
 
 	def _turn(self, task, record, message, reasoning, turn, onText, onDone, found=None, pic=None, calc=None, web=None, act=None,
-			save=None, opened=None, change=None, many=None, pair=None):
+			save=None, opened=None, change=None, many=None, pair=None, access=None):
 		plugin = self.plugin
 		board = getattr(plugin, "board", None)
 		job = board.begin(
@@ -707,9 +711,10 @@ class Session(chatwork.Work):
 		end = speedWords.FAILED_STATE
 		state["web"] = False
 		state["acted"] = False
-		manyRead = compared = None
+		manyRead = compared = fixing = None
 		try:
-			need = chatpics.pagesFor(found, self.files) if pic is None else {}
+			# An accessibility check needs no page read from its picture: a page that is only a picture is the finding.
+			need = chatpics.pagesFor(found, self.files) if pic is None and access is None else {}
 			if need:
 				# Scanned pages are read from their pictures first, what the message needs of them (Phase 3).
 				self._readPages(need, task, record)
@@ -720,6 +725,17 @@ class Session(chatwork.Work):
 				end = speedWords.DONE
 			elif opened is not None:
 				self._openTurn(opened, show, turn)
+				state["acted"] = True
+				end = speedWords.DONE
+			elif access is not None and not (fixing := self.accessStart(access, task, message, show, turn)):
+				# A document's accessibility checked (Group 8a, idea 3): what is missing is said by plain code, and so is a
+				# refusal or that nothing can be fixed; no model is asked.
+				state["acted"] = True
+				end = speedWords.DONE
+			elif fixing is not None:
+				# The fixes, each asked about, made in a new copy; the model that sees only proposes a picture's
+				# alternative text, one picture at a time.
+				self.accessFix(fixing, task, record, message, show, turn)
 				state["acted"] = True
 				end = speedWords.DONE
 			elif change is not None:

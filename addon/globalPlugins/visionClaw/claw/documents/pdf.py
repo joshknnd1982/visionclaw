@@ -347,9 +347,28 @@ def read(path, name, stop=None, password=""):
 	if unread:
 		doc.warn(f"{_pages(unread)} could not be read: the file may be damaged there.")
 	doc.info.update({"pages": count, "outline": marks, "scanned": scanned, "labels": labels or None})
+	doc.info.update(_structure(reader, bool(doc.title)))
 	if not doc.title:
 		doc.title = marks[0][1] if marks else name
 	return doc
+
+
+def _structure(reader, titled):
+	"""What a PDF's catalog says of how a screen reader can read it (Group 8a, idea 3 of docs/PLAN-chatbot.md): tagged,
+	where /MarkInfo says /Marked true and there is a /StructTreeRoot (the structure a screen reader reads headings, lists
+	and tables from); language, its /Lang; titled, whether its own facts give a title. Nothing that cannot be read is
+	guessed: a catalog that cannot be read gives None for each."""
+	try:
+		catalog = reader.trailer["/Root"]
+		catalog = catalog.get_object() if hasattr(catalog, "get_object") else catalog
+		marks = catalog.get("/MarkInfo")
+		marks = marks.get_object() if marks is not None and hasattr(marks, "get_object") else marks
+		marked = bool(marks is not None and marks.get("/Marked") in (True, "true", "/true"))
+		tagged = marked and catalog.get("/StructTreeRoot") is not None
+		language = _plain(catalog.get("/Lang")) if catalog.get("/Lang") is not None else ""
+	except Exception:
+		return {"tagged": None, "language": None, "titled": titled}
+	return {"tagged": tagged, "language": language, "titled": titled}
 
 
 def _pages(numbers):

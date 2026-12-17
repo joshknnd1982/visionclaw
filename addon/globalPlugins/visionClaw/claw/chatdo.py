@@ -22,7 +22,7 @@
 
 import re
 
-from . import chatcompare, chatdata, chatdocs, chatedit, chatfolder, chatpics, chatsave, computer, guide, planner, websearch
+from . import chataccess, chatcompare, chatdata, chatdocs, chatedit, chatfolder, chatpics, chatsave, computer, guide, planner, websearch
 
 # Which way a message goes. CALC, PICTURE, FILE and SEARCH are the earlier phases' (claw/chatdata.py, chatpics.py,
 # chatdocs.py, websearch.py); DO and LOOK are handed to the orchestrator; FORM asks the model in one small form; TALK is
@@ -30,10 +30,11 @@ from . import chatcompare, chatdata, chatdocs, chatedit, chatfolder, chatpics, c
 # 7a, claw/chatsave.py): plain code's alone, no model. EDIT changes an attached document, or one the message names, and
 # EDIT_UNCLEAR says what such a request lacks (Phase 7b, claw/chatedit.py). FOLDER is many files at once: a folder's or
 # the attached files' summaries, which of them mention something, or a question answered from all of them (Group 8a,
-# idea 1, claw/chatfolder.py). COMPARE is two documents compared (Group 8a, idea 2, claw/chatcompare.py).
-CALC, PICTURE, FILE, SEARCH, DO, LOOK, FORM, TALK, SAVE, OPENED, EDIT, EDIT_UNCLEAR, FOLDER, COMPARE = (
+# idea 1, claw/chatfolder.py). COMPARE is two documents compared (Group 8a, idea 2, claw/chatcompare.py). ACCESS is a
+# document's accessibility checked, or fixed in a copy (Group 8a, idea 3, claw/chataccess.py).
+CALC, PICTURE, FILE, SEARCH, DO, LOOK, FORM, TALK, SAVE, OPENED, EDIT, EDIT_UNCLEAR, FOLDER, COMPARE, ACCESS = (
 	"calc", "picture", "file", "search", "do", "look", "form", "talk", "save", "open saved", "edit", "edit unclear", "folder",
-	"compare")
+	"compare", "access")
 HANDED = (DO, LOOK)
 
 
@@ -278,7 +279,7 @@ def act(message, registry, files=()):
 
 
 def route(message, files=(), registry=None, setting=None, earlier=(), today=None, reading=False, recentPicture=None,
-		saved=None, lastFolder=None):
+		saved=None, lastFolder=None, checked=False):
 	"""Which way a message of the chat goes. In this order: the last answer saved as a file, or the file just saved opened
 	(Phase 7a; saved: what the chat saved last, where its turn is the last one); a change to a document (Phase 7b); a table or a sum (Phase 4), a picture (Phase 3), what the
 	attached files answer by plain code (Phase 2b); then talk or do (act), where plain code is sure of the job; then a
@@ -291,7 +292,10 @@ def route(message, files=(), registry=None, setting=None, earlier=(), today=None
 	  where it names the computer ("what is the latest version of NVDA"); a question about the computer the model would
 	  otherwise be asked to look up on the internet is found out on the computer instead.
 	- Many files at once (Group 8a, idea 1) right after an edit: a folder, or the attached files, summarized, searched or
-	  asked about together. lastFolder: the folder read last in this chat, which "these" then means."""
+	  asked about together. lastFolder: the folder read last in this chat, which "these" then means.
+	- A document's accessibility checked or fixed (Group 8a, idea 3) right after "open it": before an edit, so that "add the
+	  missing alt text" is a fix; a change that gives its own words in quotes stays an edit. checked: the chat's last turn
+	  was an accessibility check, so that "fix them" means its problems."""
 	files = list(files or ())
 	words = _clean(message)
 	save = chatsave.wish(message)
@@ -299,6 +303,10 @@ def route(message, files=(), registry=None, setting=None, earlier=(), today=None
 		return Way(SAVE, save, why="save the last answer as a file")
 	if saved and chatsave.openWish(message):
 		return Way(OPENED, saved, why="open the file just saved")
+	# A document's accessibility checked, or fixed in a copy (Group 8a, idea 3): only the user's own message starts it.
+	access = chataccess.wish(message, files, checked)
+	if access is not None:
+		return Way(ACCESS, access, why="a document's accessibility")
 	# A change to an attached document, or one the message names (Phase 7b): only the user's own message starts one.
 	change = chatedit.wish(message, files)
 	if change is not None:

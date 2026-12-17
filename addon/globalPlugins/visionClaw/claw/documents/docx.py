@@ -38,6 +38,23 @@ def _on(node, name):
 	return found is not None and found.get(_w("val"), "true").lower() not in ("0", "false", "off")
 
 
+def _firstRowLook(table):
+	"""Whether a table's style options mark its first row as a header row (w:tblLook: w:firstRow, or the older w:val, a
+	number in hexadecimal whose bit 0x0020 is the first row): what Microsoft's own page on accessible Word documents tells
+	a person to set, the Table Design tab's Header Row check box (read on support.microsoft.com on 2026-12-16)."""
+	props = table.find(_w("tblPr"))
+	look = props.find(_w("tblLook")) if props is not None else None
+	if look is None:
+		return False
+	first = look.get(_w("firstRow"))
+	if first is not None:
+		return first.lower() in ("1", "true", "on")
+	try:
+		return bool(int(look.get(_w("val"), "0"), 16) & 0x0020)
+	except ValueError:
+		return False
+
+
 def choice(node):
 	"""What a reader takes of mc:AlternateContent: the first Choice, else the Fallback. Never both: Word writes the same
 	text box or equation in each."""
@@ -433,7 +450,7 @@ class _Reader:
 			row.extend([""] * (widest - len(row)))
 		address = Address(headings=tuple(text for _level, text in self.headings), paragraph=self.number or None)
 		self.doc.add(Block(model.TABLE, f"A table of {len(rows)} rows and {widest} columns", address=address, rows=rows,
-			headerRows=header or 1, headerSaid=bool(header)))
+			headerRows=header or 1, headerSaid=bool(header), headerStyled=_firstRowLook(node)))
 
 	@staticmethod
 	def rowsOf(node):

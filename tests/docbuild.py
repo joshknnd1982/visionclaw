@@ -510,9 +510,10 @@ def _pdfString(text):
 	return "(" + text.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)") + ")"
 
 
-def pdf(path=None, pages=None, outline=True, annots=True, form=True, info="Test document"):
+def pdf(path=None, pages=None, outline=True, annots=True, form=True, info="Test document", tagged=False, lang=None):
 	"""A PDF of text pages (each a list of lines), a scanned page (a page given as None: a picture and no text), an
-	outline, page labels, a comment and a filled form field."""
+	outline, page labels, a comment and a filled form field. tagged: the catalog says it is tagged (/MarkInfo with
+	/Marked true, and a /StructTreeRoot); lang: the catalog's /Lang."""
 	pages = pages if pages is not None else [
 		["Chapter One", "The first page has a short paragraph.", "It ends here."],
 		["Second page text runs on and on", "across two lines of the page.", "• A bulleted point", "• Another point"],
@@ -564,6 +565,11 @@ def pdf(path=None, pages=None, outline=True, annots=True, form=True, info="Test 
 		extra += f" /Outlines {root} 0 R /PageLabels << /Nums [0 << /S /r >> 1 << /S /D >>] >>"
 	if widget:
 		extra += f" /AcroForm << /Fields [{widget} 0 R] >>"
+	if tagged:
+		tree = add("<< /Type /StructTreeRoot >>")
+		extra += f" /MarkInfo << /Marked true >> /StructTreeRoot {tree} 0 R"
+	if lang:
+		extra += f" /Lang {_pdfString(lang)}"
 	objects[catalog - 1] = f"<< /Type /Catalog /Pages {pagesNumber} 0 R{extra} >>"
 	infoNumber = add(f"<< /Title {_pdfString(info)} >>") if info else None
 	out = io.BytesIO()

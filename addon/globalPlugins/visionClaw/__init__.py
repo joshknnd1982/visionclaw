@@ -792,6 +792,12 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			documentRender.clean(self.workDir)
 		except Exception as e:
 			debuglog.error("documents", "Pictures of pages left over could not be deleted", e)
+		# And the copies of a document's states while the chat made its accessibility fixes (claw/chataccess.py).
+		try:
+			from .claw import chataccess
+			chataccess.clean(self.workDir)
+		except Exception as e:
+			debuglog.error("documents", "Accessibility fixes left over could not be deleted", e)
 		# Scratchpads: Markdown files on which VisionClaw and its models write down what they find and learn, and look
 		# it up again: a task the user works on over several requests, what was learned in each program and website, and
 		# the last descriptions (claw/scratchpad.py). In the data folder, so they go with the user into a portable copy.

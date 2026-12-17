@@ -648,6 +648,37 @@ def load(path, stop=None):
 	return ed
 
 
+def readOnly(path, doc=None, stop=None):
+	"""A document opened only to find its places, never to change them (Group 8a, idea 3 of docs/PLAN-chatbot.md: an
+	accessibility check finds the places a fix would be made in): a file that is open in a program, read-only or that holds
+	macros is read too, since nothing is written. Never planned on to write: a change goes through load, which refuses those.
+	doc: the Phase 2a reader's Document of it, where it was read already. Raises Refused where its kind is not one VisionClaw
+	edits or it cannot be read."""
+	from . import read as readDocument
+	name = os.path.basename(path)
+	ending = os.path.splitext(name)[1].lower()
+	if ending not in EDITABLE:
+		raise Refused(said(f"VisionClaw does not change {name}'s kind of file"))
+	try:
+		data = _bytes(path)
+		if doc is None:
+			doc = readDocument(path, stop=stop)
+	except model.Stopped:
+		raise
+	except (OSError, model.DocumentError) as e:
+		raise Refused(said(f"{name} could not be read: {e}")) from e
+	ed = Editable(path, data, doc)
+	try:
+		if ending not in (".txt", ".md", ".csv"):
+			ed.package = rezip.Package(data)
+		ed.engine = _engine(ending)(ed)
+	except (xmlspans.XmlRefused, rezip.ZipRefused) as e:
+		raise Refused(said(f"{name} cannot be read for its places: {e}")) from e
+	ed.units = ed.engine.units
+	_number(ed.units)
+	return ed
+
+
 # --- The check: the reader sees only the asked change ---
 
 def _sig(block):

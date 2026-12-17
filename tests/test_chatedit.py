@@ -153,8 +153,13 @@ _attached = [_Named(name) for name in ("report.docx", "budget.xlsx", "talk.pptx"
 older = _olderMessages()
 check("older chat sets: read", len(older) > 600, len(older))
 # Written in the comparison sets of Group 8a as edits, which a comparison must leave alone.
-_EDITS = {"change 'red' to 'blue' in both files", "replace 'old' with 'new' in a.docx"}
-older = [(setName, text) for setName, text in older if not (setName.startswith("chat-compare") and text in _EDITS)]
+_EDITS = {"change 'red' to 'blue' in both files", "replace 'old' with 'new' in a.docx",
+	# Written in the accessibility sets of Group 8a (idea 3) as edits that give their own words, which a check must leave alone.
+	"add a heading called 'Costs' at the end", "add alt text 'Company logo' to the first picture",
+	"make the line 'Introduction' a heading", "change the title of slide 2 to 'Our plan'", "fix the spelling in paragraph 2",
+	"fix the typo in the second paragraph"}
+older = [(setName, text) for setName, text in older if not ((setName.startswith("chat-compare") or setName.startswith(
+	"chat-access")) and text in _EDITS)]
 for setName, text in older:
 	check(f"older chat sets: not an edit: {setName}: {text!r}", chatedit.wish(text, _attached) is None,
 		chatedit.described(chatedit.wish(text, _attached)))

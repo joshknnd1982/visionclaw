@@ -31,7 +31,29 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Newest: Group 8a of the VisionClaw chat, ideas 1 and 2 are built: a whole folder at once, two documents compared (2026-12-16)
+## Newest: Group 8a of the VisionClaw chat, idea 3 is built: a document's accessibility checked and fixed (2026-12-16)
+
+The session "VisionClaw chat, Group 8a, the rest" (Claude Opus 5.5 at extra effort) was asked for ideas 3 to 7 and built
+idea 3, whole, then stopped as the prompt allowed. Attach a document and type "is this document accessible?", "check if the
+pictures have alt text" or "do all the slides have titles?": plain code finds, with no model and changing nothing, lines
+that look like headings, heading levels skipped, pictures without alternative text, tables without a header row, slides
+without a title or with the same title, a PowerPoint slide read out of order, and a PDF's pages that are only pictures, no
+tags, no language and no title, each with its place and, where VisionClaw cannot fix it, what to do in Word, PowerPoint or
+LibreOffice, in their own words. Then "fix them", "make an accessible copy" or "add the missing alt text": one question
+for the copy ("Report (accessible).docx", beside the original, or in Documents), then each fix asked (Yes, Skip this one,
+Stop here), made with 7b's operations on the copy; the model that sees proposes a picture's alternative text, said to be
+"probably" that; the original and a PDF are never changed; "undo that" moves the copy to the Recycle Bin
+(`claw/chataccess.py`, `chatwork.py`). A fault of 7b's reading was corrected on the way ("add alt text to the pictures that
+don't have any"). Tested with plain Python (tests written first; 0 failed), the wording sets by plain code (50 of 50; held
+out 32 of 33 at its first run, now spent), the real Qwen4 35B A3B outside NVDA (5 of 5 documents at the third run, after
+three faults the first run showed were corrected and the script's judge twice), and every fixed copy opened by LibreOffice
+on the owner's computer; `run_all.py` 138 of 139 (the touch timing check of `test_nvda_stub.py` failed beside the loaded
+model and passed alone). The documents and their fixed copies are in `C:\Users\joshk\VisionMate\tryout\phase8a3` for the
+owner to open. **Nothing of it ran inside NVDA**; still 1.26.0, not released, no test build, nothing installed in the
+owner's NVDA. **Ideas 4 to 7 are not built**: their prompt is the first one in `next_prompt.md`. Idea 5's PDF form needs
+the owner's yes to writing a PDF. Committed and pushed.
+
+## Older: Group 8a of the VisionClaw chat, ideas 1 and 2 are built: a whole folder at once, two documents compared (2026-12-16)
 
 The session "VisionClaw chat, Phase 8a" (Claude Opus 5.5 at extra effort) was asked for all seven ideas of Group 8a and
 built the first two, whole, then stopped as the prompt allowed. **A whole folder at once** ("summarize everything in this

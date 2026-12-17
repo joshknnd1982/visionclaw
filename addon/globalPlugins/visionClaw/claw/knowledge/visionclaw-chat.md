@@ -124,6 +124,16 @@ Attach both and say what changed between these, or say compare report v1.docx wi
 difference itself, with its place (paragraph, heading, list item, slide, cell), the model only sums them up, and the
 words are compared, not how they look. Neither document is changed.
 
+## How do I check whether a document is accessible with the VisionClaw chat
+Attach it and say is this document accessible, check if the pictures have alt text, or do all the slides have titles.
+VisionClaw finds itself, without the model, missing headings, pictures without alternative text, tables without a header
+row, slides without titles and PDFs without tags, each with its place. A check changes nothing.
+
+## How does the VisionClaw chat fix accessibility problems in a document
+Right after a check say fix them, or say make an accessible copy. The fixes go into a new copy, such as Report
+(accessible).docx, each asked about; the original is never changed. The model proposes a picture's alternative text,
+said to be probably that. Undo that moves the copy to the Recycle Bin. A PDF is never changed.
+
 ## Which files does the VisionClaw chat read in a folder
 Word, Excel, PowerPoint, LibreOffice, PDF, text, Markdown, CSV and web page files, at most 40 at a time; pictures and
 other kinds are said and left out, and hidden files and lock files are passed over. Subfolders only when you say so.

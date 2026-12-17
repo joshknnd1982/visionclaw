@@ -658,8 +658,10 @@ def _notes(text, files, ctx):
 
 
 _ALT = r"(?:alt(?:ernative)?[\s-]*text|alt\s+tag|image\s+description|picture\s+description|text\s+description)"
+# A whole word: "the pictures that don't have any" names no one picture (found by the accessibility sets of Group 8a, idea 3,
+# on 2026-12-16: it was read as alternative text "s that don't have any").
 _PICT = (r"(?P<pict>(?:the\s+)?(?:" + _ORD + r"\s+)?" + _PICTURE_WORD + r"(?:\s+\d{1,3})?(?:\s+(?:on|in)\s+(?:slide\s+" + _NUM
-	+ r"|the\s+" + _ORD + r"\s+slide))?)")
+	+ r"|the\s+" + _ORD + r"\s+slide))?)(?!\w)")
 
 
 def _alt(text, files, ctx):

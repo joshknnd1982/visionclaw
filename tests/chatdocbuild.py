@@ -46,10 +46,15 @@ def docx(spec, path):
 			numId = 1 if kind == "bullet" else 2
 			body.append(f'<w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="{numId}"/></w:numPr></w:pPr>{_run(block[1])}</w:p>')
 		elif kind == "table":
+			# ("table", rows, True): its first row is marked as the header row that repeats (w:tblHeader); ("table", rows,
+			# "look"): its first row is a header row by the table's style options (w:tblLook w:firstRow).
+			marked = block[2] if len(block) > 2 else False
 			rows = "".join(
-				"<w:tr>" + "".join(f"<w:tc><w:p>{_run(cell)}</w:p></w:tc>" for cell in row) + "</w:tr>" for row in block[1])
+				"<w:tr>" + ("<w:trPr><w:tblHeader/></w:trPr>" if marked is True and at == 0 else "")
+				+ "".join(f"<w:tc><w:p>{_run(cell)}</w:p></w:tc>" for cell in row) + "</w:tr>" for at, row in enumerate(block[1]))
+			look = '<w:tblPr><w:tblLook w:firstRow="1"/></w:tblPr>' if marked == "look" else ""
 			grid = "".join('<w:gridCol w:w="2000"/>' for _cell in block[1][0])
-			body.append(f"<w:tbl><w:tblGrid>{grid}</w:tblGrid>{rows}</w:tbl>")
+			body.append(f"<w:tbl>{look}<w:tblGrid>{grid}</w:tblGrid>{rows}</w:tbl>")
 		elif kind == "picture":
 			picture += 1
 			alt = _x(block[1])
@@ -134,9 +139,13 @@ def pptx(spec, path):
 	presentationLinks = []
 	authors = []
 	for number, slide in enumerate(slides, 1):
-		tree = _shape(2, "Title 1", [slide["title"]], "title") + _shape(3, "Content 2", slide.get("bullets", []), "body")
+		# "title": None makes a slide with no title box; "titleLast": its title box comes after the body in the file, the
+		# order a screen reader reads the slide in.
+		title = _shape(2, "Title 1", [slide["title"]], "title") if slide.get("title") is not None else ""
+		body = _shape(3, "Content 2", slide.get("bullets", []), "body")
+		tree = body + title if slide.get("titleLast") else title + body
 		links = []
-		if slide.get("picture"):
+		if slide.get("picture") is not None:
 			tree += (f'<p:pic><p:nvPicPr><p:cNvPr id="4" name="Picture 3" descr="{_x(slide["picture"])}"/><p:cNvPicPr/><p:nvPr/>'
 				'</p:nvPicPr><p:blipFill><a:blip r:embed="rIdImage"/></p:blipFill><p:spPr><a:xfrm><a:off x="7000000" y="5500000"/>'
 				'<a:ext cx="100000" cy="100000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>')
@@ -238,10 +247,12 @@ def odt(spec, path):
 			body.append(f'<text:list text:style-name="{style}"><text:list-item><text:p>{_x(block[1])}</text:p></text:list-item></text:list>')
 		elif kind == "table":
 			width = len(block[1][0])
+			# ("table", rows, False): no header rows marked; every row is an ordinary row.
+			headed = block[2] if len(block) > 2 else True
 			rows = "".join("<table:table-row>" + "".join(
 				f'<table:table-cell office:value-type="string"><text:p>{_x(cell)}</text:p></table:table-cell>' for cell in row)
-				+ "</table:table-row>" for row in block[1][1:])
-			head = ("<table:table-header-rows><table:table-row>" + "".join(
+				+ "</table:table-row>" for row in (block[1][1:] if headed else block[1]))
+			head = "" if not headed else ("<table:table-header-rows><table:table-row>" + "".join(
 				f'<table:table-cell office:value-type="string"><text:p>{_x(cell)}</text:p></table:table-cell>' for cell in block[1][0])
 				+ "</table:table-row></table:table-header-rows>")
 			body.append(f'<table:table table:name="Table{len(body)}"><table:table-column table:number-columns-repeated="{width}"/>'

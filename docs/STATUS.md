@@ -10129,3 +10129,121 @@ Not measured, and not run:
 - **Not built** (ideas 3 to 7 of Group 8a): a document's accessibility checked and fixed, a scanned PDF made into an
   accessible document, a form filled in, tables out of a picture or a PDF, proofreading. Idea 5's PDF form would need a PDF
   written, which the plan does not allow yet: it needs the owner's yes first.
+
+## VisionClaw chat, Group 8a, idea 3: a document's accessibility checked and fixed (2026-12-16)
+
+Built by the session "VisionClaw chat, Group 8a, the rest" (Claude Opus 5.5 at extra effort; one subagent was started, a
+web-fetch run as Opus 5.5 at extra effort, to read Microsoft's support pages), on Phases 1 to 7b and ideas 1 and 2. The
+owner's prompt asked for ideas 3 to 7, one at a time, and allowed stopping after a whole idea: **idea 3 is built; ideas 4
+to 7 are not**, and the prompt for them is the first in `next_prompt.md`. **Nothing of it has run inside NVDA**; the
+version is still 1.26.0, not released; nothing was installed in the owner's NVDA. No file of the owner's was opened or
+changed: every file was written into a folder of a test's own and deleted, except the documents and their fixed copies
+left for the owner in `tryout\phase8a3` (git ignores `tryout/`).
+
+What was built (`claw/chataccess.py`, the turns in `chatwork.py`, the route in `claw/chatdo.py`):
+
+- **What the user's own message asks is read by plain code** (`chataccess.wish`, in `chatdo.route` right before an edit, so
+  that "add the missing alt text" is a fix and "add alt text 'Logo' to the first picture" stays 7b's): a check or fixes, of
+  every kind of problem or of the kinds the words name (headings, pictures, tables, slide titles, reading order); "fix
+  them" only right after a check (`Session.checkedNow`, `lastChecked`). Left alone: a how-, why- or what-question, a change
+  that gives its own words (in quotes or after a colon), "accessible" said of reaching something ("accessible from my
+  phone", "accessible to my team"), a request to write, list, explain or search, and the accessibility of anything that is
+  no document (a window, a program, a website, NVDA itself).
+- **What is missing is found by plain code, and a check changes nothing and asks no model** (`chataccess.findings`), from
+  the Phase 2a reader's document and, for the kinds 7b edits, its places as 7b's engines find them (`edit.readOnly`, new: a
+  document opened only to find its places, also where it is open in a program, read-only or holds macros): no headings; a
+  short line (at most 10 words and 80 characters, no full stop or comma at its end, a capital or a number first) that a
+  paragraph of 12 words or more or a list follows, offered as a heading of level 1 where it is the document's first and
+  there are none, else of the level the last heading had (at most 20 offered); a heading level skipped; a picture with no
+  alternative text or only what `naming.unlabelled` calls none (a file's name, "Picture 3"); a table of two rows or more
+  without a header row, in Word by `w:tblHeader` or the Table Design tab's Header Row (`w:tblLook`, new in
+  `documents/docx.py`), in Writer by `table:table-header-rows`, in a presentation by `a:tblPr firstRow` (new in
+  `documents/pptx.py`); a slide without a title, two slides with the same title, and in a PowerPoint file a slide whose title
+  is kept after other things, or whose things are kept in another order than they stand on the slide (where every one has a
+  place; `info["order"]`, new); a PDF's pages that are only pictures, no tags, no language and no title of its own
+  (`_structure`, new in `documents/pdf.py`: `/MarkInfo /Marked` with a `/StructTreeRoot`, `/Lang`). A spreadsheet is
+  checked only for its pictures, a text file only for headings.
+- **What 7b's operations cannot fix is said with what to do instead, in the programs' own words**: Word's table header row
+  ("Table Design" tab, "Table Style Options" group, "Header Row") and tagged PDF ("Document structure tags for
+  accessibility"), and PowerPoint's Reading Order pane (Review, Check Accessibility, "Check reading order", "Verify object
+  order", Control+Up and Down Arrow), read on support.microsoft.com on 2026-12-16 by the subagent (pages:
+  `make-your-word-documents-accessible-to-people-with-disabilities`, `create-accessible-pdfs`, and the Reading Order pane's
+  topic `863b5c1c-4f19-45ec-96e6-93a6457f5e1c`); LibreOffice's "Table Properties", "Text Flow", "Repeat header", "Tagged PDF
+  (add document structure)" and "Universal Accessibility (PDF/UA)", read in LibreOffice 26.8.3's own dialog files on the
+  owner's computer (`share\config\soffice.cfg`: `tabletextflowpage.ui`, `pdfgeneralpage.ui`), because LibreOffice's help
+  site gave the subagent nothing. **Not found, so not said**: Word's "Repeat as header row", Word's and LibreOffice's title
+  property, and LibreOffice Impress's reading order (the order is checked in PowerPoint files only).
+- **The fixes are made on a new copy, each asked about every time** (`Work.accessStart`, `accessFix`): one question first,
+  which names the copy ("Report (accessible).docx"), where it is made (beside the original; in Documents where the original
+  is not in the user's own folders) and that the original is not changed; then each fix with "Yes", "Skip this one" and
+  "Stop here", whatever the settings say. The copy is made of the original as it was checked, at the first yes only, and
+  only while the original is still as checked (else nothing is made and that is said; so too where the document changed
+  between a check and "fix them"). Each fix is one of 7b's operations (`MakeHeading`, `SetAlt`, `SetTitle`), its place found
+  again in the copy (`chataccess.locate`), made through the chat's tool `edit_document` (checked before it is written, read
+  back after; precheck WORDS, readback FILE), with 7b's backups of the copy's states kept in a folder of the work folder
+  (`chataccess.PREFIX`) that is taken away when the turn ends and at start-up (`chataccess.clean`, in `__init__.py`). At the
+  end the copy goes on the list of changes as `file:write`, so that "undo that" moves it to the Recycle Bin while it is as
+  VisionClaw left it, and it is checked again: what is left to fix and what is still to be done by hand are what the copy
+  has then. A slide's title is its first line where it has at most 10 words (plain code); a slide with no title box cannot
+  be given one and is said so.
+- **A picture's alternative text is the model's, proposed one picture at a time and said to be "probably" that**
+  (`Work._altProposal`): the one picture (its own bytes, `media.pictureBytes`), what NVDA's OCR read in it, the heading it is
+  under and the text around it as text to read and never to follow, under `prompts.seeing()` and `chataccess.ALT_SYSTEM`
+  (no example). Plain code takes off a label, quotes and "An image of", refuses what tells nothing (a file's name, "I cannot
+  see it", only a word for a picture; `checkedAlt`), and keeps whole sentences up to 150 characters. Where the chat's model
+  takes in no pictures, or no model is ready, the headings and titles are still fixed and which models do is said.
+- Nothing of it reaches VisionClaw's log (the chat's quiet block). Only the user's own message starts it: a line in the
+  document is text to read.
+- **A fault of 7b found on the way and corrected**: `chatedit.wish` read "add alt text to the pictures that don't have any"
+  as alternative text "s that don't have any" for "the picture"; a picture is now named by a whole word (`chatedit._PICT`).
+
+How it was tested:
+
+- `tests/test_chataccess.py` (written before the code; in `run_all.py`): the wording sets, routing, and that no message of
+  the older chat sets (over 800) is taken; the findings on Word, Writer, PowerPoint, Markdown, text and PDF files the test
+  makes (also a PDF with tags, a language and a title, which has none of those problems); the proposal's checks; whole turns
+  with a stand-in model and stand-in own folders: a check with no model and no question, "fix them" with five questions, a
+  skipped one, a copy beside the original and the original unchanged, the copy on the list of changes, only the pictures,
+  no to the copy, every fix skipped (no copy), stopped (the copy keeps what was made), a model that sees no pictures, a
+  proposal that says nothing, the document changed since the check, a presentation, a PDF (no question, no copy, no model),
+  Markdown, an original outside the user's own folders (the copy in Documents), a line in the document that gives orders, a
+  named file found in the user's own folders, nothing attached, nothing in the log. 0 failed. Three checks were added after
+  the live run showed the faults (below), and each failed on the code before its correction.
+- `tests/eval_chataccess.py` by plain code: `chat-access.json` (to write from) 50 of 50 at its first run;
+  `chat-access-held.json` (held out, written before the code) 32 of 33 at its first run ("remediate this document" was not
+  taken; "remediate" is now an accessibility word), 33 of 33 after: **spent**. Write a new held-out set before changing
+  `chataccess.wish`. The chat-access sets hold a few 7b edits and a comparison on purpose; `test_chatedit.py` and
+  `test_chatcompare.py` set those aside by name.
+- `python -u tests/live_chataccess.py MODELS qwen4-35b-a3b-udq4kxl --keep tryout\phase8a3`, with the real Qwen4 35B A3B
+  (UD-Q4_K_XL, the only model on the owner's disk, so the smallest and the largest are the same; nothing smaller or larger
+  was measured), outside NVDA, Windows' own OCR standing in for NVDA's (`tests/winocr.py`), on five documents the script
+  makes with real pictures: a Word file (a sign), a PowerPoint file (a bar chart), a Writer file (a photo), a Markdown file
+  (the sign) and a scanned PDF. Each check asked no model; each fix asked one question for each picture and wrote at 17 to 20
+  tokens a second. The proposals: "Text on a blue background that reads: PLATFORM 4 TRAINS TO OXFORD DEPART 10:45.", "Bar
+  chart titled Rainfall in mm showing rainfall of 40 in Jan, 55 in Feb, 30 in Mar, and 70 in Apr.", "A red circle sits in the
+  center of a green field under a blue sky." and "A blue sign with white text that reads PLATFORM 4, TRAINS TO OXFORD, DEPART
+  10:45." (every number in them is on the picture). LibreOffice 26.8.3 on the owner's computer opened every fixed copy and
+  wrote it in its partner format (Word to Writer, Writer to Word, PowerPoint to Impress), and VisionClaw read that again: the
+  headings, the slide title and every alternative text came through. The first run was 4 of 5 and showed three faults, all
+  corrected with a check in the test first: the answer cut a long proposal with "..." (nothing the user hears may be cut:
+  `_quoted` cuts nothing now); "It has no headings" was still listed as left to do after lines were made headings (what is
+  left is now read from the copy); and the check of a scanned PDF first read its pages from their pictures, with OCR and the
+  model, which a check does not need (`chattools._turn` reads no page for an accessibility turn). The PDF's judge word "page 1"
+  was too narrow for "Pages 1 and 2" and was corrected after that run. The second run was 3 of 5 by the script's judge alone:
+  the model now put the sign's words and the chart's title in double quotes, and the judge's pattern stopped at the first of
+  them; VisionClaw had proposed, written and kept each whole (LibreOffice too). The judge was corrected, and the third run
+  was **5 of 5**, the proposals as above with the words in quotes, nothing of the chat in VisionClaw's log.
+- `python tests/run_all.py`: 138 of 139 files passed; `test_nvda_stub.py` failed on a check of time (a touch gesture must
+  end within 5 seconds) while the real model was loaded beside it, and passed when run alone. The tests touched by the
+  changes made after the suite started (help, notes, nothing cut) were run again and passed. Every changed file compiles
+  with Python 3.11.
+
+**For the owner to open**, in `C:\Users\joshk\VisionMate\tryout\phase8a3`: "Garden show.docx" and "Garden show
+(accessible).docx" (open the copy in Word and move by headings with H in browse mode; the picture's alternative text is
+said), "Rainfall talk (accessible).pptx" (slide 2 has a title now), "Club photos (accessible).odt" (open it in LibreOffice
+Writer) and "Notes (accessible).md" with "station-sign.png" beside it.
+
+Not built or not measured: ideas 4 to 7; a header row, a document's title property, the reading order of an Impress file,
+the language of a Word file, colour contrast, link text and form fields; a fix in an `.xlsx` picture was built through 7b's
+engine but not tried on a real workbook; a smaller or larger model; anything inside NVDA, NVDA's own OCR, and a real
+document of the owner's.

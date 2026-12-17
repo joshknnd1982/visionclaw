@@ -107,6 +107,28 @@ def shapes(tree, counter=None, shift=None):
 	return found
 
 
+def _label(shape):
+	"""What a shape is called when its place in the reading order is said: its first line of text (the title's marked as
+	the title), "a picture" with its alternative text, "a table", "a chart"; "" for a shape with nothing to read."""
+	node = shape.node
+	name = localName(node.tag)
+	if name == "sp":
+		text = next((line[0] for line in _paragraphs(node.find(_p("txBody"))) if line[0]), "")
+		if not text:
+			return ""
+		text = text if len(text) <= 60 else text[:57].rsplit(" ", 1)[0] + " ..."
+		return f'the title "{text}"' if shape.title else f'"{text}"'
+	if name == "pic":
+		props = node.find(f"{_p('nvPicPr')}/{_p('cNvPr')}")
+		alt = ((props.get("descr") or "") if props is not None else "").strip()
+		return f'the picture "{alt}"' if alt else "a picture"
+	if name == "graphicFrame":
+		data = node.find(f"{_a('graphic')}/{_a('graphicData')}")
+		uri = data.get("uri", "") if data is not None else ""
+		return "a table" if uri.endswith("/table") else "a chart" if uri.endswith("/chart") else "an object"
+	return ""
+
+
 def ordered(found, height):
 	"""Shapes as a person reads the slide: titles first, then from top to bottom, side by side from left to right. A shape
 	whose place comes from its layout keeps its order in the file, after those with a place."""
@@ -173,8 +195,18 @@ class _Slides:
 		tree = root.find(f"{_p('cSld')}/{_p('spTree')}")
 		title = ""
 		if tree is not None:
-			for shape in ordered(shapes(tree), height):
+			found = shapes(tree)
+			read = ordered(found, height)
+			for shape in read:
 				title = self.shape(shape, number, rels, title) or title
+			# The order the slide's things are kept in the file, which is the order a screen reader reads them in, beside
+			# the order a person sees them in (Group 8a, idea 3 of docs/PLAN-chatbot.md: the reading order checked).
+			# placed: every shape with something to read has its place on the slide itself; a placeholder that takes its
+			# place from the layout has none here, so where it stands among the others is not known.
+			kept = [label for label in (_label(shape) for shape in found) if label]
+			seen = [label for label in (_label(shape) for shape in read) if label]
+			placed = all(shape.y is not None for shape in found if _label(shape))
+			self.doc.info.setdefault("order", {})[number] = (kept, seen, placed)
 		self.notes(number, rels)
 		self.comments(number, rels)
 		return title, hidden
@@ -269,8 +301,10 @@ class _Slides:
 		widest = max(len(row) for row in rows)
 		for row in rows:
 			row.extend([""] * (widest - len(row)))
+		props = node.find(_a("tblPr"))
+		marked = props is not None and (props.get("firstRow") or "").lower() in ("1", "true")
 		self.doc.add(Block(model.TABLE, f"A table of {len(rows)} rows and {widest} columns", address=where, rows=rows,
-			headerRows=1))
+			headerRows=1, headerSaid=marked))
 
 	def notes(self, number, rels):
 		target = next((target for kind, target, _ext in rels.values() if target and kind.endswith("/notesSlide")), None)

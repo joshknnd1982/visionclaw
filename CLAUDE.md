@@ -4135,7 +4135,7 @@ keyboard and speech alone.
     gets a case there that fails on the old code. The evaluation scripts give no level, so the routing and answer sets
     cannot show a gain or a loss of the loop: measure it with `tests/live_universal.py`, on a set written before it is
     run, with the smallest and the largest model on the disk.
-- **VisionClaw chat: Phases 1, 2a, 2b, 3, 4, 5, 6, 7a and 7b built, the rest planned; `docs/PLAN-chatbot.md` is what a session follows** (the owner,
+- **VisionClaw chat: Phases 1, 2a, 2b, 3, 4, 5, 6, 7a and 7b and ideas 1 to 3 of Group 8a built, the rest planned; `docs/PLAN-chatbot.md` is what a session follows** (the owner,
   2026-12-15: "We will implement a general chatbot into claude, similar to claude cowork"). Phase 1 was built on
   2026-12-16 (`chatui.py`, `chattools.py`, `speedui.py`, `claw/chat.py`, `chatstore.py`, `mdpage.py`; NVDA+Alt+Q; the
   box of tokens per second in every window where a model answers; `docs/STATUS.md`, "VisionClaw chat, Phase 1"), not
@@ -4359,9 +4359,24 @@ keyboard and speech alone.
   are `SUM_UP_FROM` or more, and each sentence is kept only where its numbers and names stand among them; two documents with
   the same words are said to be so with no model. Measured: `chat-folder-held.json` 35 of 35 and `chat-compare-held.json`
   22 of 22 at their first runs, no rule made from either (write new held-out sets before changing either reading); with the
-  real model in the numbers of `docs/STATUS.md`. Not built: ideas 3 to 7 (accessibility checked and fixed, a scanned PDF
-  made accessible, a form filled in, tables out of a picture or PDF, proofreading); idea 5's PDF form needs a PDF written,
-  which needs the owner's yes.
+  real model in the numbers of `docs/STATUS.md`. **Idea 3 of Group 8a, a document's accessibility checked and fixed, was
+  built the same day** (`claw/chataccess.py`, its turns in `chatwork.py`; `docs/STATUS.md`, "Group 8a, idea 3"), not run
+  inside NVDA. What follows from it: **what a message asks is plain code's** (`chataccess.wish`, in `chatdo.route` right
+  before an edit; "fix them" only right after a check, `Session.checkedNow`; a change that gives its own words stays 7b's);
+  **a check is plain code's alone, changes nothing and asks no model**, and reads no scanned page from its picture
+  (`chataccess.findings`, on the Phase 2a document and 7b's places through `edit.readOnly`, which opens a file only to find
+  its places); **what 7b's operations cannot fix is said with what to do, in the programs' own words**, read on
+  support.microsoft.com and in LibreOffice 26.8.3's own dialog files on 2026-12-16, never from memory; **the fixes are made
+  on a new copy** ("<name> (accessible)<ending>", beside the original, in Documents where the original is not in the user's
+  own folders), **each asked about every time** (Yes, Skip this one, Stop here), the copy made only at the first yes and only
+  while the original is as checked, each fix one of 7b's operations through the tool `edit_document`, the copy then on the
+  list of changes as `file:write` and checked again; **the original is never changed, and a PDF never**; **a picture's
+  alternative text is the model's, one picture at a time under `prompts.seeing()`, said to be "probably" that**, and plain
+  code refuses what tells nothing (`chataccess.checkedAlt`, 150 characters, whole sentences); nothing the user hears is cut
+  (`chataccess._quoted`). Measured: `chat-access.json` 50 of 50, `chat-access-held.json` 32 of 33 at its first run,
+  **spent**; with the real Qwen4 35B A3B 5 of 5 documents at the third run, the copies opened by LibreOffice. Not built:
+  ideas 4 to 7 (a scanned PDF made accessible, a form filled in, tables out of a picture or PDF, proofreading); idea 5's PDF
+  form needs a PDF written, which needs the owner's yes.
   The rest is not built. His decisions of
   that day, which are his yes for the two things that change rules above: **pypdf** (BSD) may be bundled to read PDFs,
   the one exception to "only Python's standard library"; **the chat may search the internet** (the eleventh exception
@@ -4549,7 +4564,10 @@ addon/
     chatwork.py              the chat's turns of Group 8a, working with files (a mixin of chattools.Session): a whole
                              folder at once (the files listed, read one at a time, summarized with progress and stop,
                              searched, asked about), two documents compared (a named one found, the differences said,
-                             the model's summary of them alone); on the chat's worker thread, inside its quiet block
+                             the model's summary of them alone), a document's accessibility checked and fixed (the check
+                             said, the copy and each fix asked about, a picture's alternative text proposed by the model
+                             that sees, the fixes made with 7b's tool, the copy on the list of changes); on the chat's
+                             worker thread, inside its quiet block
     speedui.py               the read-only box "Tokens per second of the last answer" used by every window with a
                              model answer; its timer belongs to no window and stops once the window is gone
     chatweb.py               the chat's searches on NVDA's side (Phase 5): the user's own browser through NVDA's
@@ -4722,6 +4740,10 @@ addon/
       chatcompare.py         two documents compared as plain logic (Group 8a, idea 2): which two and which is compared
                              from, the differences by difflib with their places, the model's question and the check of
                              its summary, every sentence
+      chataccess.py          a document's accessibility as plain logic (Group 8a, idea 3): what the user's own message asks,
+                             what is missing (headings, alternative text, header rows, slide titles, reading order, a PDF's
+                             text, tags, language and title) with what 7b can fix and what to do instead, the place of a
+                             fix found again in the copy, the check of a proposed alternative text, every sentence
       websearch.py           searching the internet from the chat as plain logic (Phase 5): when a message searches, the
                              words sent and what never goes out, the model's two small forms, the result links of a
                              search page, a check for robots, a sign-in or a consent page, the search in a browser,
@@ -5287,8 +5309,8 @@ earlier message printed it; the copy in `docs/skillschain.md`, section 9, is kep
   Face (`tests/test_gemma.py`); no Gemma model was downloaded or run, and none of it has run inside NVDA.
 - [ ] **3.79 VisionClaw chat.** A general chatbot with documents, pictures, internet search and file work, opened with
   NVDA+Alt+Q. Planned on 2026-12-15 in `docs/PLAN-chatbot.md` (Phases 1 to 9 there); Phases 1, 2a, 2b, 3, 4, 5, 6, 7a and 7b
-  built on 2026-12-16 (Phase 5 the browser route only), and ideas 1 and 2 of Group 8a (a whole folder at once, two documents
-  compared), not run inside NVDA; the rest not built. *Done when:* the plan's
+  built on 2026-12-16 (Phase 5 the browser route only), and ideas 1 to 3 of Group 8a (a whole folder at once, two documents
+  compared, a document's accessibility checked and fixed), not run inside NVDA; the rest not built. *Done when:* the plan's
   phases are ticked, it was tried in NVDA with the owner, it is released, and he was told it is complete.
 - [ ] **3.5 Test inside NVDA.** Install the build in NVDA (ask the user first) and walk through
   `docs/TESTPLAN.md`. Fix what breaks. *Done when:* every item in the test plan is ticked by a real run.
@@ -5484,6 +5506,11 @@ python tests/eval_chatcompare.py [chat-compare-held] [-v]   the comparison wordi
 python -u tests/live_chatcompare.py MODELS ID   a real model sums up the differences of five pairs of documents
 python -u tests/live_chatreports.py [--keep FOLDER]   a folder's summaries and a comparison saved through the chat and opened
                                          by this computer's LibreOffice; --keep leaves the reports for a person to open
+python tests/test_chataccess.py          a document's accessibility: the wordings, the findings on every kind the test makes, whole
+                                         check and fix turns with a stand-in model, the copy, the original unchanged, nothing logged
+python tests/eval_chataccess.py [chat-access-held] [-v]   the accessibility wordings by plain code
+python -u tests/live_chataccess.py MODELS ID [--keep FOLDER]   a real model proposes alternative text for real pictures in
+                                         four documents and a scanned PDF is checked; LibreOffice opens each fixed copy
 python tests/test_docedit.py             every operation on every kind, on files the test makes: only the asked change, every
                                          other entry byte for byte, formulas worked out again, refusals, backups, undo
 python tests/test_chatedit.py            editing from the chat: what a message asks, routing, whole edit turns in stand-in own

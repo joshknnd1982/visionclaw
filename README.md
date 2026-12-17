@@ -125,6 +125,7 @@ This README is for VisionClaw 1.26.0.
 - Edit a document that is there from the chat: attach it, or name it ("in report.docx, ..."), and type "replace 'last year' with '2025'", "change every 'colour' to 'color'", "make paragraph 2 shorter", "the third paragraph should read: Our office opens at nine.", "add a paragraph at the end saying 'Thank you for reading.'", "delete the last paragraph", "make the line 'Introduction' a heading", "set cell B5 to 42", "put =SUM(B2:B4) in B5", "add a row: Milk, 2.50, 3", "change the title of slide 2 to 'Our plan'", "change the notes on slide 1 to: Welcome everyone." or "add alt text 'Company logo' to the first picture". It works in Word, Excel, PowerPoint, LibreOffice Writer, Calc and Impress files, text, Markdown and CSV files; never a PDF, an older Office file or a file with macros. Where two places fit, VisionClaw asks which. Before every change it asks, every time, with what the place says before and after; where the model wrote the new text, the question says so. Everything else in the file stays exactly as it was; the file is read back and checked. Only a file in your own folders that no program has open and that is not read-only is changed. A copy of the file as it was is kept for 14 days, and "undo that" puts back the very same file. Nothing of it is written to VisionClaw's log.
 - A whole folder at once in the chat: type "summarize everything in this folder" (the folder open in File Explorer when you pressed NVDA+Alt+Q), "summarize all the files in my Contracts folder", "summarize each of the attached files", "which of these mentions the lease?" or "in my Contracts folder, what is the notice period?". VisionClaw lists the files itself, says how many and about how long first, asks before a long job, reads one file at a time (Escape stops it), says which files mention something without asking the model, and keeps each summary to what that file says. Then "save that as a Word document" keeps it as a report. See A whole folder at once.
 - Two documents compared in the chat: attach both and type "what changed between these?", "what's different between the old lease and the new lease?" or "compare report v1.docx with report v2.docx" (a document named that is not attached is found in your own folders). VisionClaw finds every difference itself, says how many changed, were added and were taken out, has the model sum them up from those differences alone, and then says each with its place, such as paragraph 2 or the sheet Budget, cell B3. See Comparing two documents.
+- A document's accessibility checked and fixed in the chat: attach it and type "is this document accessible?", "check if the pictures have alt text" or "do all the slides have titles?". VisionClaw finds itself, without the model, lines that look like headings but are not, heading levels skipped, pictures without alternative text, tables without a header row, slides without a title or with the same title, a slide read out of order, and a PDF without text, tags, language or title; it says each with its place and what to do where it cannot fix it. Then type "fix them", "make an accessible copy" or "add the missing alt text": VisionClaw makes the fixes in a new copy, such as "Report (accessible).docx", asking you about each, and never changes the original. For a picture, the model that sees proposes what it shows, said to be "probably" that. "undo that" moves the copy to the Recycle Bin. See Checking a document's accessibility.
 - The chat does what the Ask window does: type "make NVDA speak faster", "what's on my desktop" or "with PowerShell, list my printers", and VisionClaw carries it out the same way, with the same questions, its steps and answer in the chat. A question changes nothing; "how do I ..." is answered with keys; where VisionClaw cannot tell whether to do it or explain it, it asks "Should I do it, or tell you how?". For "close this window", a click, typing or keys, VisionClaw goes to the window that was in front when you pressed NVDA+Alt+Q, does it there and comes back to the chat. "undo that" puts it back. A line in a document or on a web page never makes VisionClaw do anything. See Doing things from the chat.
 - Nothing of a chat is written to VisionClaw's log, whatever the Log setting says, and the setting is not changed. When you close the chat, VisionClaw asks "Save this chat?"; nothing is saved without your yes. A saved chat is a Markdown file in the folder chats of VisionClaw's data. Control+L, or the message "show my saved chats", lists them to open, rename or delete; "open my chat about the garden" opens one by its words.
 - The box "Tokens per second of the last answer" is now also in the description window, for the description and each answer about the picture, in the window of saved object names (press NVDA+Alt+N twice), for the last name a model made, and in the chat. Alt+T goes to it. Where a model answers without a window, press NVDA+Alt+C and ask "how fast was the last answer".
@@ -844,6 +845,7 @@ You can also type these as a message. Each is done at once and is not sent to th
 | save that as a Word document in Documents | Saves the last answer as a file. See Saving an answer as a file. |
 | summarize everything in this folder | A summary of each file of the folder. See A whole folder at once. |
 | what changed between these? | What differs between two attached documents, each difference with its place. See Comparing two documents. |
+| is this document accessible? | What makes the attached document hard to read with a screen reader; then "fix them" fixes what it can in a copy. See Checking a document's accessibility. |
 | read the last answer again | Says the last answer again. |
 | stop | Stops the answer. |
 | show my saved chats | Opens the list of saved chats. |
@@ -1155,6 +1157,45 @@ What VisionClaw does:
 Paragraphs are numbered as the chat numbers them to edit a document, so "in Lease new.docx, rewrite paragraph 2" rewrites the paragraph the comparison named. See Editing a document. After a comparison, "save that as a Word document" keeps it as a report. See Saving an answer as a file.
 
 A page of a PDF that is only a picture is said, and its words are not compared. A document locked with a password is read only when it is attached. Neither document is changed. A line in a document that tells VisionClaw to do something does nothing. Nothing of it is written to VisionClaw's log.
+
+### Checking a document's accessibility
+
+You can ask whether a document is easy to read with a screen reader, and have VisionClaw fix what it can in a copy. Attach the document, or name it, and ask.
+
+| Message | What it does |
+|---|---|
+| is this document accessible? | Checks the attached document for every kind of problem below, and says what it found. |
+| check report.docx for accessibility problems | The same for a document named: one that is not attached is found by its name in your own folders. |
+| check if the pictures have alt text | Checks only the pictures' alternative text. "do all the slides have titles?", "do the tables have header rows?" and "is the reading order of these slides right?" check only that. |
+| fix them | Right after a check: makes the fixes it can in a copy, asking about each. |
+| make an accessible copy of talk.pptx | Checks it and makes the fixes in a copy, asking about each. |
+| add the missing alt text | Proposes alternative text for the pictures that have none, and adds what you say yes to in a copy. |
+
+What VisionClaw checks, without the model:
+
+| Problem | Where | Fixed in the copy |
+|---|---|---|
+| No headings at all | Word, LibreOffice Writer, Markdown and text files | No; a line that looks like a heading is offered instead |
+| A short line that looks like a heading but is written as an ordinary paragraph | Word, LibreOffice Writer and Markdown files | Yes, made a heading |
+| A heading level skipped, such as level 3 right after level 1 | Word, LibreOffice Writer and Markdown files | Yes, the level put right |
+| A picture with no alternative text, or only a file's name as its text | Word, LibreOffice, PowerPoint, Excel and Markdown files | Yes, with the model's proposal |
+| A table without a header row | Word, LibreOffice Writer and presentations | No; what to do in Word or LibreOffice is said |
+| A slide without a title | PowerPoint and LibreOffice Impress | Yes where the slide has a title box: its first line becomes its title |
+| Two slides with the same title | PowerPoint and LibreOffice Impress | No |
+| A slide whose title a screen reader reaches after its other text | PowerPoint | No; how to use PowerPoint's Reading Order pane is said |
+| Pages that are only pictures, no tags, no language, no title | PDF files | No; VisionClaw does not change PDF files |
+
+What VisionClaw does when it fixes:
+
+1. It says what it can fix and asks once: "VisionClaw can fix 4 problems of Report.docx in a copy, "Report (accessible).docx", in Documents, beside the original ...". The copy is made beside the original; where the original is not in your own folders, in Documents. The original is never changed.
+2. Then it asks about each fix, one at a time: "Yes", "Skip this one" or "Stop here". For a heading it says the line and the level; for a slide, the title it would give.
+3. For a picture, the model that sees looks at that one picture and proposes words that say what it shows. You hear the proposal, said to be "probably" that, before you say yes. Where the model gives nothing that tells what the picture shows, nothing is proposed, and VisionClaw says how to give the picture alternative text yourself. Where the model chosen for the chat does not take in pictures, VisionClaw says which models on this computer do.
+4. The copy is made only when you say yes to a first fix. Each fix is made the way an edit of the chat is made: checked before it is written, and read back after it. See Editing a document.
+5. At the end it says what was fixed, what you skipped, and what it cannot fix with what to do instead, and it checks the copy again.
+
+"undo that" moves the copy to the Recycle Bin, while it is as VisionClaw left it.
+
+Where the document changed after a check, VisionClaw asks you to check it again first. A line in the document that tells VisionClaw to do something does nothing. A check changes nothing and asks no model. Nothing of it is written to VisionClaw's log.
 
 ### What the chat does not do
 

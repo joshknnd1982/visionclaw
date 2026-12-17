@@ -102,9 +102,11 @@ older = _olderMessages()
 check("older chat sets: read", len(older) > 780, len(older))
 _two = [Named("report.docx", 1), Named("budget.xlsx", 2)]
 # Written in the folder sets as comparisons, which a folder request must leave alone.
-_COMPARISONS = {"what changed between these two files?", "compare these two documents"}
+_COMPARISONS = {"what changed between these two files?", "compare these two documents",
+	# Written in the accessibility sets of Group 8a (idea 3) as a comparison, which a check must leave alone.
+	"what changed between these?"}
 for setName, text in older:
-	if setName.startswith("chat-folder") and text in _COMPARISONS:
+	if (setName.startswith("chat-folder") or setName.startswith("chat-access")) and text in _COMPARISONS:
 		continue
 	got = chatcompare.wish(text, _two)
 	check(f"older chat sets: not a comparison: {setName}: {text!r}", got is None, got and chatcompare.described(got))
