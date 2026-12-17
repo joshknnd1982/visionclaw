@@ -48,9 +48,10 @@ made from it (cut at the longest pause; the user's own words for the model), 7 t
 real Qwen4 35B A3B answered five questions about the MP3's transcript rightly with their times; the saved transcript opened
 in LibreOffice. The recordings and the transcript are in `C:\Users\joshk\VisionMate\tryout\phase8b9` for the owner.
 **Nothing of it ran inside NVDA.** Still 1.26.0, not released, no test build, nothing installed in the owner's NVDA. Next is
-idea 10, more kinds of file (EPUB with "where was I", e-mail files, the list of what is in a zip): where it keeps a
-reader's place in a book between chats is the owner's to decide before it is built (a memory, or a file of its own), since
-it is a lasting store; the prompt is the first one in `next_prompt.md`.
+idea 10, more kinds of file (EPUB with "where was I", e-mail files, the list of what is in a zip). Where it keeps a reader's
+place in a book between chats was asked at the end of the session, and the owner answered "A file of its own" (O7 of
+`docs/PLAN-chatbot.md`, written into CLAUDE.md's list of lasting stores): one file in VisionClaw's data folder with each
+book's place, the day and what tells the book again, never its words. The prompt is the first one in `next_prompt.md`.
 
 ## Older: Group 8b of the VisionClaw chat, idea 8 is built: the web page or document in front, discussed (2026-12-17)
 

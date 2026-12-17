@@ -101,6 +101,7 @@ D2 is the one exception to "only Python's standard library". D4 and D5 are a new
 | O3 | 5 | Which search service or services may be offered for a user's own key? Read their terms first. | **Answered 2026-12-16: "None: browser only".** Asked after the terms were read: Brave, Mojeek and Marginalia were recommended; Yep, Exa and You.com train on searches; Tavily, Perplexity, Kagi, SerpApi and Serper use or resell Google's results or keep what is searched; Google's and Bing's APIs are closed. No service is offered for a key, and the key route is not built; a service needs his yes later. |
 | O4 | 7b | How long are the backups of edited documents kept: 14 days and 200 MB like script backups, or until he deletes them? | **Answered 2026-12-16: "14 days, 200 MB (Recommended)".** Kept in `documents` of VisionClaw's data, the oldest going first; the day is said in the answer. |
 | O5 | 8c | Chat projects (a new store) and a small embedding model (a new download). | Ask only when 8a and 8b are done. |
+| O7 | 8b, idea 10 | Where does "where was I" keep the reader's place in a book between chats: in his memories, or in a file of its own in VisionClaw's data folder? Either is a lasting store. | **Answered 2026-12-17: "A file of its own".** Asked at the end of idea 9 by the session that built ideas 8 and 9. One file of its own in VisionClaw's data folder (so a portable copy carries it): for each book only where the reader was (its place and the day) and what tells the book again (its name, size and a digest), never what the book says; the user hears what it holds and can forget one place or all of them in words; nothing of it in VisionClaw's log; not a memory, so memories stay the user's own words. |
 | O6 | 8a, idea 5 | May idea 5 write a filled-in PDF form as a new copy, with the bundled pypdf? Writing a PDF is a new kind of file written; the plan allowed only reading one. | **Answered 2026-12-16: "Yes, PDF forms too".** Asked at the end of idea 3 by its session. Only for idea 5: a PDF's own form fields filled in, in a new copy beside the original, through the vendored pypdf 7.4.0 (no new library, no download); never over the original, never signed, never a card number or a password. Any other PDF written (idea 4 writes `.docx`, `.odt` or `.md`) still needs his yes. |
 
 ## 3. What was checked on 2026-12-15, and what was not
@@ -688,7 +689,8 @@ any of them. Ideas marked **needs his yes** are not built without it.
    video, with the speech model VisionClaw already has (Qwen3-ASR, on the processor, a piece of about a minute at a time cut
    at a pause; other kinds of sound through the FFmpeg it keeps, only where it is on the computer), then talk about it,
    with the time of each part, and save the transcript as a new file. Say it is a transcript and may be wrong.
-10. **More kinds of file**: EPUB books (with "where was I"), e-mail files (`.eml`), the list of what is in a zip.
+10. **More kinds of file**: EPUB books (with "where was I"), e-mail files (`.eml`), the list of what is in a zip. Where the
+    reader was in a book is kept in a file of its own in VisionClaw's data folder (O7, answered 2026-12-17).
 11. **Translate a document** into a new file, a part at a time, saying a small model's translation needs checking.
 12. **Study mode**: questions or flash cards from a document, one question at a time, checked against the text.
 13. **A folder of photos**: describe each, find "the one with the dog", save captions as a new file or as alternative

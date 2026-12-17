@@ -958,7 +958,10 @@ keyboard and speech alone.
     and those that their own rules name: the layouts of windows learned, PowerShell's history, backups and the scripts
     the user kept, the native helpers built here, the tools downloaded, the corrections of VisionClaw's own code,
     the chats the user said yes to saving (`chats`, `claw/chatstore.py`), the copies of documents as they were before the
-    chat edited them (`documents`, kept 14 days and 200 MB, `claw/documents/edit.py`) and VisionClaw's log. Data that is no text for people to read (`changes.json`, `plans.json`, the settings) is kept as
+    chat edited them (`documents`, kept 14 days and 200 MB, `claw/documents/edit.py`), where the reader was in each book the
+    chat read (the owner's answer to O7 of `docs/PLAN-chatbot.md` on 2026-12-17, "A file of its own": one file of its own in
+    the data folder for "where was I" of Group 8b's idea 10, holding only each book's place, the day and what tells the book
+    again, never its words, read and forgotten by the user in words) and VisionClaw's log. Data that is no text for people to read (`changes.json`, `plans.json`, the settings) is kept as
     it always was. No other Markdown or text file stays. A feature that seems to need another kind of lasting file
     stores a memory instead, or asks the owner; it never adds a new folder of Markdown or text on its own. An
     unfinished download is kept on purpose, so that it can be resumed, and is no text file.
@@ -4501,6 +4504,11 @@ keyboard and speech alone.
   `chat-front-held.json` 38 of 38 at its first run, no rule made from it (write a new held-out set before changing
   `chatfront.wish`); with the real Qwen4 35B A3B on a made-up page and Word document standing for what NVDA reads (the
   numbers in `docs/STATUS.md`).
+  **Idea 10's "where was I" keeps the reader's place in a file of its own** (the owner's answer to O7, asked at the end of
+  idea 9 on 2026-12-17: "A file of its own"): one file in VisionClaw's data folder, so that a portable copy carries it,
+  holding for each book only where the reader was, the day and what tells the book again (its name, size and a digest),
+  never what the book says; the user hears what it holds and forgets one place or all of them in words; nothing of it in
+  VisionClaw's log; never a memory, so that memories stay the user's own words. Not built yet.
   **Idea 9 of Group 8b, recordings transcribed, was built on 2026-12-17** (`claw/chatsound.py`, `transcriber.py`, the turns
   in `chatmore.py`; `docs/STATUS.md`, "Group 8b, idea 9"), not run inside NVDA. What follows from it: **a recording is
   transcribed only with the speech model and FFmpeg already on the computer** (the owner's words of that day: "idea 9 uses

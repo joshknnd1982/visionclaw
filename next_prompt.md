@@ -13,8 +13,8 @@ There are four prompts, one for each line of work. Josh chooses which session he
 
 Ideas 8 (the web page or document in front, discussed) and 9 (recordings transcribed) of Group 8b are built and not run
 inside NVDA (`docs/WHERE-WE-ARE.md`). Next is idea 10, then 11 to 19, one at a time. Idea 10's "where was I" keeps a reader's
-place in a book between chats, which is a lasting store: the session asks Josh first where it is kept, unless he has said
-so. Use Claude Opus 5.5, thinking effort extra (never max).
+place in a book between chats in a file of its own in VisionClaw's data folder: Josh's answer to O7 on 2026-12-17, "A file
+of its own". Use Claude Opus 5.5, thinking effort extra (never max).
 
 ```
 Read CLAUDE.md, then docs/WHERE-WE-ARE.md, then docs/PLAN-chatbot.md (sections 1 to 5, section 7's Group 8b, and Phase 8),
@@ -23,9 +23,9 @@ then the sections "VisionClaw chat, Phase 2b", "VisionClaw chat, Phase 7a", "Vis
 start too; if you are not, tell me before you build. Ideas 8 and 9 of Group 8b are built (chatmore.py, frontreader.py,
 transcriber.py, claw/chatfront.py, claw/chatsound.py, claw/documents/onscreen.py). Go on with Group 8b one idea at a time in
 the plan's order, beginning with idea 10: EPUB books (with "where was I"), e-mail files (.eml) and the list of what is in a
-zip, read by plain code like every other kind (claw/documents, safezip for every zip). Where idea 10 keeps my place in a
-book between chats is mine to decide: if I have not said, ask me before you build that part (a memory, or a file of its
-own in VisionClaw's data folder). Finish each idea whole (tests first, with a set of wordings to write from and a held-out
+zip, read by plain code like every other kind (claw/documents, safezip for every zip). "Where was I" keeps my place in a
+book between chats in a file of its own in VisionClaw's data folder, as I answered to O7 of the plan: only each book's place,
+the day and what tells the book again, never its words, and I can hear what it holds and forget one or all in words. Finish each idea whole (tests first, with a set of wordings to write from and a held-out
 set written before the code; the code; the help in README.md, the changelog point in manifest.ini and the chat's notes; a
 section in docs/STATUS.md) before the next, and stop after a whole idea when the session runs short, saying which idea is
 next. Before an idea needs something the plan or CLAUDE.md does not allow yet (a new kind of file written, a new library,
