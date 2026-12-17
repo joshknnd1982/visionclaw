@@ -7,7 +7,8 @@ pictures, scanned pages, charts and equations claw/chatpics.py, claw/documents/c
 doing things claw/chatdo.py, chattools.py and the plugin's runChatRequest (Phase 6, the same day), and for saving an
 answer as a file claw/chatsave.py, claw/documents/write.py and chattools.py (Phase 7a, the same day), and for editing a
 document claw/chatedit.py, claw/documents/edit.py and chattools.py (Phase 7b, the same day), and for a scan made
-into a document claw/chatscan.py, claw/documents/scan.py and chatwork.py (Group 8a, idea 4, on 2026-12-17).
+into a document claw/chatscan.py, claw/documents/scan.py and chatwork.py (Group 8a, idea 4, on 2026-12-17), and for a
+form filled in claw/chatform.py, claw/documents/forms.py and chatwork.py (Group 8a, idea 5, the same day).
 When the code changes, read it again and bring these up to date; do not write them from memory. Each section is short on purpose: one section is one answer, and it is given to the user word for word by
 the smallest models. Nothing may stand between this comment and the first heading but the title, or it becomes a
 section. -->
@@ -139,6 +140,21 @@ said to be probably that. Undo that moves the copy to the Recycle Bin. A PDF is 
 Attach it and say make this scanned PDF accessible, or turn this scan into a Word document. VisionClaw asks once, reads the
 pages with OCR, puts the words back into headings, lists and tables, and writes a new Word, Writer or Markdown file beside
 the original. It may hold OCR's mistakes. Escape stops it; undo that moves the new file to the Recycle Bin.
+
+## Can the VisionClaw chat fill in a form
+Attach a PDF form or a Word form and say fill in this form, or fill in this form, my email is ann@example.com. VisionClaw
+fills the fields from your message, from what you asked it to remember and from the clock, asks for what is missing, and
+asks before it makes a copy beside the original, such as application (filled in).pdf. Undo that moves the copy to the
+Recycle Bin.
+
+## Does the VisionClaw chat sign a form or type a card number into it
+No. A signature field or a line to sign on is left for you, and a card number, a security code, an expiry date, a
+password or a PIN is never written into a file, also where you give one; VisionClaw says so and leaves that field empty.
+
+## Which forms can the VisionClaw chat fill in
+The fields of a PDF form, and in a Word document its content controls, the older form fields, blanks such as Name:
+followed by a line, and empty table cells next to a label. Not a signed PDF, a locked PDF, an XFA form, a Word document
+with macros or with ActiveX controls, or a form that is only a picture.
 
 ## Which files does the VisionClaw chat read in a folder
 Word, Excel, PowerPoint, LibreOffice, PDF, text, Markdown, CSV and web page files, at most 40 at a time; pictures and

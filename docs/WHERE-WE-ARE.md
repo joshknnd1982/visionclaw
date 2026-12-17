@@ -31,7 +31,28 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Newest: Group 8a of the VisionClaw chat, idea 4 is built: a scan made into an accessible document (2026-12-17)
+## Newest: Group 8a of the VisionClaw chat, idea 5 is built: a form filled in (2026-12-17)
+
+The session "VisionClaw chat, Group 8a, the rest" (Claude Opus 5.5 at extra effort, no subagent) was asked for ideas 5 to 7
+and built idea 5, whole, then stopped as the prompt allowed. Attach a PDF form or a Word form and type "fill in this form",
+"fill in this form, my email is ann@example.com, tick the newsletter box, title Dr", "fill out the application with what
+you remember about me" or "complete the form and put today's date". Plain code reads the form's fields (a PDF's own fields;
+a Word form's content controls, old form fields, blanks and empty cells next to a label) and fills them from the message,
+then from what the user asked VisionClaw to remember (never for someone else's form), and today's date from the clock
+where asked; the model only chooses the field for words that name none, said to be its choice. What is missing is asked for
+(all at once, or one at a time, typed or chosen; Escape stops). One question before the copy, every time, with every value
+and where it came from; a copy "<name> (filled in)" beside the original, never over a file, checked against the original
+(only those fields changed), read back, on the list of changes; "open it", "undo that". Never a signature, a card number, a
+password or a security code; a signed PDF, a locked PDF, an XFA form, a Word form with macros or ActiveX controls refused in
+words (`claw/chatform.py`, `claw/documents/forms.py`, `chatwork.py`). Tested with plain Python (tests written first; 0
+failed), the wording sets by plain code (74 of 74; held out 45 of 48 and 27 of 30 at their first runs, both now spent), and
+the real Qwen4 35B A3B outside NVDA on six forms, three of them made by LibreOffice on the owner's computer (5 of 6 at the
+first run, the miss "fill in the leave request" corrected with tests first; 6 of 6 at the third), every copy opened by
+LibreOffice; `run_all.py` 141 of 141. The forms and their copies are in `C:\Users\joshk\VisionMate\tryout\phase8a5` for the
+owner to open. **Nothing of it ran inside NVDA**; still 1.26.0, not released, no test build, nothing installed in the
+owner's NVDA. **Ideas 6 and 7 are not built**: their prompt is the first one in `next_prompt.md`. Committed and pushed.
+
+## Older: Group 8a of the VisionClaw chat, idea 4 is built: a scan made into an accessible document (2026-12-17)
 
 The session "VisionClaw chat, Group 8a, the rest" (Claude Opus 5.5 at extra effort, no subagent) was asked for ideas 4 to 7
 and built idea 4, whole, then stopped as the prompt allowed. Attach a scanned PDF or a picture of a page and type "make this

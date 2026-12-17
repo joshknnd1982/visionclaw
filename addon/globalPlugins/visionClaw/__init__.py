@@ -1525,6 +1525,16 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		self._questionGone(_ChatQuestion(cancel), front)
 		return chosen
 
+	def chatAskText(self, question, cancel=None):
+		"""A typed answer to a question of the VisionClaw chat's own (what a form is missing, Group 8a, idea 5): the text
+		("" where it was left empty), or None for Escape. Like chatAsk: the chat's own stop, the chat's window in front again
+		before the turn goes on, and nothing written to the log, neither the question nor what was typed."""
+		_sound("receive")
+		front = foregroundWindow()
+		answer = clawui.askAnswer(question, cancel)
+		self._questionGone(_ChatQuestion(cancel), front)
+		return answer
+
 	def _questionGone(self, task, front=(0, False)):
 		"""Wait until the window that was really in front before the question is in front again, so that what the
 		request does next, typing or a key, goes to the program and not elsewhere. front: foregroundWindow() before the
@@ -2044,6 +2054,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			self.chatSession.windowBefore = self.chatWindowBefore
 			self.chatSession.switchTo = self.chatSwitchTo
 			self.chatSession.askUser = self.chatAsk
+			# Filling in a form (Group 8a, idea 5): what it is missing, typed.
+			self.chatSession.askText = self.chatAskText
 			self.chatSession.progressSpoken = lambda: conf()["speakProgress"]
 			# Saving an answer as a file (Phase 7a): the user's own folders, the check that a file is in them, opening
 			# the file as a double click would, the setting "Confirm changes", and NVDA's language for the file.

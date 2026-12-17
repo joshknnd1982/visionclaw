@@ -119,6 +119,10 @@ def _olderMessages():
 older = _olderMessages()
 check("older chat sets: read", len(older) > 800, len(older))
 _two = [Named("report.docx", 1), Named("talk.pptx", 2)]
+# Written in the form sets of Group 8a (idea 5) as accessibility requests, which a form filled in must leave alone.
+_ACCESS = {"check this form for accessibility problems", "make an accessible copy of this form", "is this form accessible?",
+	"make this scanned form accessible"}
+older = [(setName, text) for setName, text in older if not (setName.startswith("chat-form") and text in _ACCESS)]
 for setName, text in older:
 	got = chataccess.wish(text, _two)
 	check(f"older chat sets: not an accessibility request: {setName}: {text!r}", got is None, got and chataccess.described(got))

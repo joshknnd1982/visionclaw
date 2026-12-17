@@ -21,6 +21,12 @@
 # parts OCR read nothing in by the model that sees (as Phase 3 reads a scanned page), put back into headings, paragraphs,
 # lists and tables by plain code; written with Phase 7a's writer as a new file, never over one, read back, put on the list
 # of changes; the original never changed. Stopped, nothing is written, and the pages read stay read.
+# Idea 5, a form filled in (claw/chatform.py, claw/documents/forms.py): a PDF form's own fields or a Word form's fields, filled
+# from the user's own message, from what they asked VisionClaw to remember (never where the form is for someone else) and
+# from the computer's clock where they ask for today's date, by plain code; the model only chooses which empty field words
+# that no label names are for; what is missing is asked for; one question before the copy every time, with every value and
+# where it came from; a new copy, never over a file, never the original; never a signature, a card number, a password or a
+# security code; read back and put on the list of changes.
 
 import contextlib
 import datetime
@@ -31,7 +37,8 @@ import uuid
 import addonHandler
 
 from .claw import chat as chatModule
-from .claw import chataccess, chatcompare, chatdocs, chatfolder, chatpics, chatsave, chatscan, paper, prompts, reading
+from .claw import chataccess, chatcompare, chatdocs, chatfolder, chatform, chatpics, chatsave, chatscan, paper, prompts
+from .claw import reading
 from .claw import documents as documentsModule
 from .claw import task as taskModule
 from .claw import tools as toolsModule
@@ -39,6 +46,7 @@ from .claw.catalog import PICTURES, VISION, displayName, loadedInputs
 from .claw.documents import convert as convertModule
 from .claw.documents import passages as passagesModule
 from .claw.documents import edit as editModule
+from .claw.documents import forms as formsModule
 from .claw.documents import media as mediaModule
 from .claw.documents import model as modelModule
 from .claw.documents import scan as scanModule
@@ -975,6 +983,338 @@ class Work:
 		said, note = self._seeParts(image, boxes, task, record)
 		parts = [(box, said[at] if at < len(said) else "") for at, box in enumerate(boxes)]
 		return {"size": image.size, "lines": lines, "parts": parts, "text": "", "blind": bool(note)}
+
+
+	# --- Idea 5: a form filled in ---
+
+	def _formSource(self, found, task, say):
+		"""The form a turn of idea 5 means, as (its name, its path): the attached one the words mean, a file the words name
+		(attached, or found in the user's own folders), or the only form attached; the user chooses where several are. None
+		where there is none (said)."""
+		if found.item is not None:
+			return found.item.name, found.item.path
+		if found.name:
+			attached = next((item for item in self.files if item.name.lower() == found.name.lower()), None)
+			if attached is not None:
+				return attached.name, attached.path
+			finder = self.findFile
+			hits = []
+			if finder is not None:
+				try:
+					hits = [hit for hit in finder(found.name, task.cancel) or () if str(hit[0]).lower() == found.name.lower()]
+				except Exception:
+					hits = []
+			if not hits:
+				say(chatform.NOT_FOUND.format(name=found.name), "the file named was not found")
+				return None
+			path = hits[0][3]
+			if len(hits) > 1:
+				picked = self._ask(chatform.SEVERAL.format(name=found.name),
+					[f"{hit[0]}, in {hit[1]}" for hit in hits] + [chatform.NONE_OF_THEM], task)
+				if picked is None or not 0 <= picked < len(hits):
+					say(chatform.NOT_CHOSEN, "the user chose no file")
+					return None
+				path = hits[picked][3]
+			return os.path.basename(path), path
+		can = [item for item in self.files if os.path.splitext(item.name)[1].lower() in chatform.FILLED]
+		if not can:
+			if self.files:
+				name = self.files[-1].name
+				say(chatform.NOT_FILLED_KIND.format(name=name, kind=chatform.kindOfFile(name)), "it is no form VisionClaw fills")
+			else:
+				say(chatform.NO_SOURCE, "no form is attached")
+			return None
+		if len(can) == 1:
+			return can[0].name, can[0].path
+		picked = self._ask(chatform.WHICH, [item.name for item in can] + [chatform.NONE_OF_THEM], task)
+		if picked is None or not 0 <= picked < len(can):
+			say(chatform.NOT_CHOSEN, "the user chose no file")
+			return None
+		return can[picked].name, can[picked].path
+
+	def _formMemories(self):
+		"""The texts of what the user asked VisionClaw to remember, the newest last; never what VisionClaw noticed by itself
+		(an observed memory is learned, not said by the user). Only read: nothing is kept or counted."""
+		store = getattr(self.plugin, "memories", None)
+		try:
+			entries = list(store.all()) if store is not None else []
+		except Exception:
+			return []
+		entries = [entry for entry in entries if not getattr(entry, "observed", "")]
+		entries.sort(key=lambda entry: getattr(entry, "time", 0) or 0)
+		return [getattr(entry, "body", "") for entry in entries]
+
+	def _askText(self, question, task):
+		"""A typed answer to the chat's own question: the text ("" where the user left it empty), or None where they pressed
+		Escape, nobody can be asked or the turn was stopped. Nothing of it is written to the log (the chat's thread is
+		quiet)."""
+		ask = getattr(self, "askText", None)
+		if ask is None:
+			return None
+		try:
+			answer = ask(question, task.cancel)
+		except Exception:
+			return None
+		task.check()
+		return answer.strip() if isinstance(answer, str) else None
+
+	def _formModel(self, got, empty, task, record):
+		"""Words the message gave that no label names, each put into the empty field the chat's model chooses for it in one
+		small form (a field as listed, or none); never asked of the very smallest models. Returns what is left unplaced."""
+		left = list(got.loose)
+		if not left or not empty():
+			return left
+		with contextlib.ExitStack() as stack:
+			llm, chosen = self._accessModel(stack, task, record)
+			if llm is None or reading.tierOf(chosen) == reading.TINY:
+				return left
+			unplaced = []
+			for key, value, words in left:
+				task.check()
+				fields = [field for field in empty() if field.kind == formsModule.TEXT or (field.kind in (formsModule.RADIO,
+					formsModule.CHOICE) and chatform._option(field, value))]
+				if not fields:
+					unplaced.append((key, value, words))
+					continue
+				try:
+					answer = llm.json(VISION, prompts.IDENTITY + "\n" + chatform.MATCH_SYSTEM, chatform.matchQuestion(
+						words or f"{key} {value}", fields), chatform.matchSchema(fields), maxTokens=60)
+				except LLMError:
+					answer = None
+				field = chatform.matched(answer, fields)
+				if field is None or chatform.never(field):
+					unplaced.append((key, value, words))
+					continue
+				if field.kind == formsModule.TEXT:
+					got.add(field, value, chatform.MODEL, words or f"{key} {value}")
+				else:
+					got.add(field, chatform._option(field, value), chatform.MODEL, words or f"{key} {value}")
+			return unplaced
+
+	def _askMissing(self, missing, got, task, today, notes):
+		"""What is missing asked for one field at a time: typed, or chosen among a field's own choices; a card number or a
+		value too long is refused and said. Escape stops the questions, and the rest is left empty."""
+		total = len(missing)
+		for number, field in enumerate(missing, 1):
+			task.check()
+			if field.kind in (formsModule.CHECK, formsModule.RADIO, formsModule.CHOICE) or (
+					chatform.isTodayLabel(field) and today):
+				question, choices = chatform.chooseOne(field, number, total, today)
+				picked = self._ask(question, choices, task)
+				if picked is None or not 0 <= picked < len(choices):
+					notes.append(chatform.STOPPED_ASKING)
+					return
+				if field.kind == formsModule.CHECK:
+					if picked == 0:
+						got.add(field, True, chatform.CHOSEN)
+					else:
+						got.unticked.append(field)
+					continue
+				if field.kind in (formsModule.RADIO, formsModule.CHOICE):
+					if picked < len(field.options):
+						got.add(field, field.options[picked], chatform.CHOSEN)
+					continue
+				if picked == 0:
+					got.add(field, today, chatform.CLOCK)
+					continue
+				if picked != 1:
+					continue
+			typed = self._askText(chatform.askOne(field, number, total), task)
+			if typed is None:
+				notes.append(chatform.STOPPED_ASKING if getattr(self, "askText", None) is not None else chatform.NO_TYPING)
+				return
+			if not typed:
+				continue
+			if chatform.isCardNumber(typed):
+				notes.append(chatform.cardTyped(field))
+				continue
+			if field.maxLength and len(typed) > field.maxLength:
+				notes.append(chatform.tooLong(field))
+				continue
+			got.add(field, typed, chatform.TYPED)
+
+	def formTurn(self, found, task, record, message, show, turn):
+		"""A form filled in, as the user's own message asked (claw/chatform.wish): its fields read by plain code, filled from
+		the message, what the user asked VisionClaw to remember and the clock; what is missing asked for; one question before
+		the copy, every time; a new copy made, checked against the original, read back and put on the list of changes.
+		Everything said is plain code's; the model only chooses which empty field words that no label names are for."""
+
+		def say(text, note):
+			show(text, asIs=True)
+			turn.forModel = chatform.notMadeText(note)
+
+		task.activity = "filling in a form"
+		source = self._formSource(found, task, say)
+		if source is None:
+			return
+		name, path = source
+		ending = os.path.splitext(name)[1].lower()
+		if ending not in chatform.FILLED:
+			say(chatform.NOT_FILLED_KIND.format(name=name, kind=chatform.kindOfFile(name)), "it is no form VisionClaw fills")
+			return
+		try:
+			with open(path, "rb") as handle:
+				data = handle.read(chatform.MAX_FORM_BYTES + 1)
+		except OSError as e:
+			say(chatform.UNREADABLE.format(name=name, why=(str(e).strip() or type(e).__name__) + "."), "it could not be read")
+			return
+		if len(data) > chatform.MAX_FORM_BYTES:
+			say(chatform.TOO_LARGE.format(name=name, size=f"{chatform.MAX_FORM_BYTES // (1024 * 1024)} MB"), "it is too large")
+			return
+		task.check()
+		try:
+			form = formsModule.read(data, name)
+		except formsModule.FormRefused as e:
+			say(chatform.UNREADABLE.format(name=name, why=str(e)), "it could not be read as a form")
+			return
+		if form.kind == "pdf" and formsModule.signed(form):
+			say(chatform.SIGNED_PDF.format(name=name), "it is signed")
+			return
+		chatform.nameFields(form.fields)
+		usable = [field for field in form.fields if field.kind not in (formsModule.BUTTON, formsModule.SIGNATURE)
+			and not field.readOnly and not chatform.never(field)]
+		if not usable:
+			say((chatform.NO_FIELDS_PDF if form.kind == "pdf" else chatform.NO_FIELDS_DOCX).format(name=name), "it has no fields")
+			return
+		now = self.today() if callable(getattr(self, "today", None)) else datetime.date.today()
+		today = paper.today(now.year, now.month, now.day)
+		got = chatform.given(message, form.fields, today)
+		got.facts = [fact for fact in got.facts if fact.field in usable]
+
+		def empty():
+			return [field for field in usable if field.kind != formsModule.CHECK and field.empty and not got.has(field)]
+
+		notes = []
+		# The message's own words first, also those the model places; what VisionClaw remembers only fills what is left.
+		unplaced = self._formModel(got, empty, task, record)
+		said = chatform.unplacedText(unplaced)
+		if said:
+			notes.append(said)
+		if found.mine and not found.other:
+			chatform.fromMemories(self._formMemories(), usable, got)
+		missing = [field for field in usable if field.empty and not got.has(field) and field not in got.unticked]
+		if missing:
+			choices = [chatform.ASK_EACH, chatform.LEAVE, chatform.STOP]
+			picked = self._ask(chatform.missingQuestion(missing), choices, task)
+			if picked is None or picked not in (0, 1):
+				say(chatform.NOT_MADE, "the user said no")
+				return
+			if picked == 0:
+				self._askMissing(missing, got, task, today, notes)
+		order = {field.key: at for at, field in enumerate(form.fields)}
+		facts = sorted((fact for fact in got.facts if fact.field in usable), key=lambda fact: order[fact.field.key])
+		if not facts:
+			say(chatform.NOTHING_GIVEN, "nothing was given for any field")
+			return
+		neverFields = list(got.never)
+		for field in form.fields:
+			why = chatform.never(field)
+			# A signature field is read-only to VisionClaw by its kind; one not signed yet is said, as any field never filled.
+			if why and not any(field is one for one, _why in neverFields) and (field.value != "signed" if field.kind ==
+					formsModule.SIGNATURE else not field.readOnly and field.empty):
+				neverFields.append((field, why))
+		neverFields.sort(key=lambda pair: order[pair[0].key])
+		cards = [field for field in got.cards if field not in [one for one, _why in neverFields]]
+		folders = self._ownFolders()
+		if not folders:
+			say(chatform.NO_FOLDERS, "the user's own folders were not found")
+			return
+		if found.folder or found.inside:
+			wanted = chatsave.Save()
+			wanted.folder, wanted.inside = found.folder, found.inside
+			try:
+				folder, place, _notes = chatsave.folderFor(wanted, folders, lambda question, choices: self._ask(question, choices,
+					task))
+			except chatsave.Refused as e:
+				say(str(e).replace("Nothing was saved.", "Nothing was made."), "the folder could not be used")
+				return
+		elif path and self._ownPlace(path, folders):
+			folder = os.path.dirname(path)
+			place = chatsave.placeText(folder, folders)
+		else:
+			folder = folders.get("documents") or ""
+			place = chatsave.placeText(folder, folders) if folder else ""
+			if folder:
+				# Translators: Said in the question before a form is filled in, where the form is not in the user's own
+				# folders.
+				notes.append(_("It is not in your own folders, so the copy goes in Documents."))
+		if not folder or not os.path.isdir(folder):
+			say(chatform.ONLY_OWN, "the copy has no place in the user's own folders")
+			return
+		stem = writeModule.cleanName(found.newName) if found.newName else ""
+		stem = stem or chatform.copyStem(name)
+		copyPath = writeModule.freePath(folder, stem, ending)
+		if os.path.basename(copyPath) != stem + ending:
+			notes.append(chatsave.NUMBER_NOTE.format(taken=stem + ending, file=os.path.basename(copyPath)))
+		left = [field for field in usable if field.empty and not any(fact.field is field for fact in facts)]
+		question = chatform.questionText(name, os.path.basename(copyPath), place, facts, left, neverFields, cards, notes,
+			other=found.other, unticked=got.unticked)
+		# Asked every time, whatever the settings say: the copy holds the user's own facts.
+		if self._ask(question, [chatform.YES, chatform.NO], task) != 0:
+			say(chatform.NOT_MADE, "the user said no")
+			return
+		task.check()
+		values = {fact.field.key: fact.value for fact in facts}
+		try:
+			filled = formsModule.fill(form, data, name, values)
+		except formsModule.FormRefused as e:
+			say(chatform.NOT_WRITTEN.format(reason=str(e)), "it could not be filled")
+			return
+		problems = formsModule.verify(form, data, filled, name, values)
+		if problems:
+			say(chatform.NOT_AS_ASKED.format(problems=" ".join(problems)), "it did not read back as asked")
+			return
+		try:
+			with open(path, "rb") as handle:
+				now_ = handle.read(chatform.MAX_FORM_BYTES + 1)
+		except OSError:
+			now_ = b""
+		if now_ != data:
+			say(chatform.CHANGED_SINCE.format(name=name), "the form changed meanwhile")
+			return
+		folders = self._ownFolders()
+		try:
+			if not self._ownPlace(copyPath, folders):
+				raise OSError(chatform.ONLY_OWN)
+			try:
+				writeModule.save(copyPath, filled)
+			except FileExistsError:
+				# Made by something else between the question and now: the next free name, never over it.
+				copyPath = writeModule.freePath(folder, stem, ending)
+				writeModule.save(copyPath, filled)
+		except OSError as e:
+			say(chatform.NOT_WRITTEN.format(reason=str(e).strip() or type(e).__name__), "it could not be written")
+			return
+		file = os.path.basename(copyPath)
+		readSaid = self._formReadBack(copyPath, form, data, filled, name, values, ending)
+		recorded = self._recordSaved(copyPath, ending, place, message, filled, said=(
+			f"the filled-in {'PDF form' if ending == '.pdf' else 'Word form'} {file}"))
+		after = [note for note in notes if note in (chatform.STOPPED_ASKING, chatform.NO_TYPING) or note.startswith(
+			"That looks like") or "takes at most" in note]
+		show(chatform.doneText(file, place, len(values), readSaid, neverFields, cards, after, undo=recorded), asIs=True)
+		turn.forModel = chatform.forModelText(name, file, place, len(values))
+		self.lastSaved = {"path": copyPath, "file": file, "place": place, "turn": turn}
+
+	def _formReadBack(self, path, form, data, filled, name, values, ending):
+		"""The copy read again from the disk: the very bytes made, the same check against the original, and Phase 2a's
+		reader opening it. The sentence that says so."""
+		problems = []
+		try:
+			with open(path, "rb") as handle:
+				disk = handle.read()
+		except OSError as e:
+			return chatform.NOT_READ_BACK.format(problems=str(e).strip() or type(e).__name__)
+		if disk != filled:
+			problems.append("The file on the disk is not what was written.")
+		else:
+			problems.extend(formsModule.verify(form, data, disk, name, values))
+		try:
+			documentsModule.read(path)
+		except documentsModule.DocumentError as e:
+			problems.append(f"It could not be read again: {e}")
+		if problems:
+			return chatform.NOT_READ_BACK.format(problems=" ".join(problems))
+		return chatform.readBackText(len(values), ending)
 
 
 class AccessFixing:

@@ -663,9 +663,9 @@ any of them. Ideas marked **needs his yes** are not built without it.
 4. **Make a scanned PDF into an accessible document** (built 2026-12-17; `docs/STATUS.md`, "Group 8a, idea 4"): OCR and
    the model page by page, headings and tables rebuilt, written as `.docx`, `.odt` or `.md`, saying it was read from
    pictures and may hold mistakes.
-5. **Fill in a form** (PDF fields or a `.docx` form) from what he says and what he asked VisionClaw to remember. Ask for
-   what is missing; write a new copy; never sign; never card numbers or passwords. The PDF form is allowed: O6, answered
-   2026-12-16, "Yes, PDF forms too".
+5. **Fill in a form** (built 2026-12-17; `docs/STATUS.md`, "Group 8a, idea 5"): PDF fields or a `.docx` form, from what he
+   says and what he asked VisionClaw to remember. Ask for what is missing; write a new copy; never sign; never card numbers
+   or passwords. The PDF form is allowed: O6, answered 2026-12-16, "Yes, PDF forms too".
 6. **Tables out of a picture or PDF into a spreadsheet**: read the cells, say how sure, write `.xlsx` or `.ods`, and say
    which cells to check.
 7. **Proofread and suggest changes**, one at a time, each accepted or skipped, applied by 7b.

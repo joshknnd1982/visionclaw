@@ -1,0 +1,37 @@
+{
+ "about": "Group 8a, idea 5 of docs/PLAN-chatbot.md: a second held-out set for claw/chatform.wish and chatform.given, written after chat-form-held.json was run once (45 of 48) and before the three faults it showed were corrected, by the same hand; never write a rule from its misses. The same fields as chat-form.json.",
+ "items": [
+  {"message": "fill out the PDF for me using what you remember", "files": ["renewal.pdf"], "expect": {"file": "renewal.pdf", "mine": true}},
+  {"message": "please fill in the job application with my info", "files": ["cv.docx", "job application.pdf"], "expect": {"file": "job application.pdf"}},
+  {"message": "complete the attached questionnaire", "files": ["questionnaire.docx"], "expect": {"file": "questionnaire.docx"}},
+  {"message": "fill in the enrolment form for my nephew Max", "files": ["enrolment form.pdf"], "expect": {"file": "enrolment form.pdf", "other": true}},
+  {"message": "fill in this form and name it Sent to council", "files": ["housing.pdf"], "expect": {"file": "housing.pdf", "name": "Sent to council"}},
+  {"message": "fill out booking.pdf and save it to my desktop", "files": [], "expect": {"file": "booking.pdf", "named": true, "folder": "desktop"}},
+  {"message": "fill in the form without using my memories: name Kim Park", "files": ["form.docx"], "expect": {"file": "form.docx", "mine": false}},
+  {"message": "could you fill out the second one", "files": ["a.docx", "b.pdf"], "expect": {"file": "b.pdf"}},
+  {"message": "fill in the application, then keep it in my Jobs folder", "files": ["application.docx"], "expect": {"file": "application.docx", "folder": "Jobs"}},
+  {"message": "fill in my details on the registration PDF", "files": ["registration.pdf"], "expect": {"file": "registration.pdf"}},
+  {"message": "fill in the form with what you know about me", "files": ["dentist.pdf"], "expect": {"file": "dentist.pdf", "mine": true}},
+  {"message": "how long does it take to fill in this form?", "files": ["form.pdf"], "expect": null},
+  {"message": "remember that my email is kim@example.com", "files": ["form.docx"], "expect": null},
+  {"message": "fill in the address bar with bbc.co.uk", "files": [], "expect": null},
+  {"message": "fill in column C with zeros", "files": ["sheet.xlsx"], "expect": null},
+  {"message": "what is this form called?", "files": ["form.pdf"], "expect": null},
+  {"message": "fill out the survey on the screen", "files": [], "expect": null},
+  {"message": "make an accessible copy of this form", "files": ["form.docx"], "expect": null},
+  {"message": "fill the gaps in this essay", "files": ["essay.docx"], "expect": null},
+  {"message": "fill in the login form in the browser", "files": [], "expect": null}
+ ],
+ "facts": [
+  {"message": "fill in this form, I am Kim Park", "form": [{"label": "Given name"}, {"label": "Family name"}], "values": {"Given name": "Kim", "Family name": "Park"}},
+  {"message": "fill in the form: telephone 555 0123; email kim@park.example", "form": [{"label": "Contact number"}, {"label": "Email address"}], "values": {"Contact number": "555 0123", "Email address": "kim@park.example"}},
+  {"message": "fill in the form, my address is 4 Elm Road, Bath and my postcode is BA1 2CD", "form": [{"label": "Home address"}, {"label": "Postcode"}], "values": {"Home address": "4 Elm Road, Bath", "Postcode": "BA1 2CD"}},
+  {"message": "fill in the form, tick the box for email updates", "form": [{"label": "Send me email updates", "kind": "check"}, {"label": "I accept the privacy policy", "kind": "check"}], "values": {}, "ticked": ["Send me email updates"]},
+  {"message": "fill in the form, gender Female", "form": [{"label": "Gender", "kind": "radio", "options": ["Male", "Female", "Other"]}], "values": {"Gender": "Female"}},
+  {"message": "fill in the form, password letmein and username kpark", "form": [{"label": "User name"}, {"label": "Password"}], "values": {"User name": "kpark"}, "never": ["Password"]},
+  {"message": "fill in the form with today's date and my name Kim Park", "form": [{"label": "Date"}, {"label": "Name"}], "values": {"Date": "today", "Name": "Kim Park"}},
+  {"message": "fill in the form, account number 12345678", "form": [{"label": "Bank account number"}], "values": {}, "never": ["Bank account number"]},
+  {"message": "fill in the form, notes: \"allergic to nuts; vegetarian\"", "form": [{"label": "Notes"}], "values": {"Notes": "allergic to nuts; vegetarian"}},
+  {"message": "fill in the form, my job title is Nurse and call the copy Kim form", "form": [{"label": "Job title"}, {"label": "Name"}], "values": {"Job title": "Nurse"}}
+ ]
+}

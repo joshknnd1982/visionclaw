@@ -136,7 +136,10 @@ older = _olderMessages()
 check("older chat sets: read", len(older) > 900, len(older))
 # Idea 3's own "make this PDF accessible", and "make this document accessible" with a PDF or a picture of a page attached,
 # are now made this way (by design: a PDF is never changed, and its accessible copy is a document made from it).
-TAKEN_ON_PURPOSE = {"make this PDF accessible", "make this document accessible"}
+TAKEN_ON_PURPOSE = {"make this PDF accessible", "make this document accessible",
+	# Written in the form sets of Group 8a (idea 5) as a scan or an accessible copy, which a form filled in must leave alone.
+	"turn this scan of the form into a Word document", "make this scanned form accessible",
+	"make an accessible copy of this form"}
 for files in (filesOf(["report.docx", "talk.pptx"]), filesOf(["scan.pdf"]), filesOf(["photo.jpg"])):
 	for setName, text in older:
 		if text in TAKEN_ON_PURPOSE:

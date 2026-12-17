@@ -300,6 +300,9 @@ class Session(chatwork.Work):
 		self.switchTo = None
 		self.comeBack = None
 		self.askUser = None
+		# askText(question, cancel) asks the user to type an answer, and gives it ("" where they left it empty), or None
+		# where they pressed Escape (Group 8a, idea 5: what a form is missing). Set by the plugin; stand-ins in the tests.
+		self.askText = None
 		self.progressSpoken = None
 		self.acting = None
 		# Saving an answer as a file (Phase 7a). userFolders() gives the user's own folders by computer.FOLDERS' keys
@@ -612,6 +615,7 @@ class Session(chatwork.Work):
 		pair = way.detail if way.kind == chatdo.COMPARE else None
 		access = way.detail if way.kind == chatdo.ACCESS else None
 		scanned = way.detail if way.kind == chatdo.SCAN else None
+		filled = way.detail if way.kind == chatdo.FILL else None
 		task = taskModule.Task(message, reasoning=reasoning)
 		# A question about the attached files that plain code answers nothing of: the model is given their passages.
 		task.aboutFiles = way.kind == chatdo.FILE
@@ -622,7 +626,7 @@ class Session(chatwork.Work):
 		self.thread = threading.Thread(
 			target=self._run, args=(
 				task, self.record, message, reasoning, turn, onText, onDone, found, pic, calc, web, act, save, opened, change,
-				many, pair, access, scanned),
+				many, pair, access, scanned, filled),
 			name="visionClaw-chat", daemon=True)
 		self.thread.start()
 		return ""
@@ -646,14 +650,14 @@ class Session(chatwork.Work):
 			checkedPath=(getattr(self, "lastChecked", None) or {}).get("path", "") if self.checkedNow() else "")
 
 	def _run(self, task, record, message, reasoning, turn, onText, onDone, found=None, pic=None, calc=None, web=None, act=None,
-			save=None, opened=None, change=None, many=None, pair=None, access=None, scanned=None):
+			save=None, opened=None, change=None, many=None, pair=None, access=None, scanned=None, filled=None):
 		# Nothing of the chat is written to VisionClaw's log, by this thread (the plan, 4.7).
 		with debuglog.quiet():
 			self._turn(task, record, message, reasoning, turn, onText, onDone, found, pic, calc, web, act, save, opened, change,
-				many, pair, access, scanned)
+				many, pair, access, scanned, filled)
 
 	def _turn(self, task, record, message, reasoning, turn, onText, onDone, found=None, pic=None, calc=None, web=None, act=None,
-			save=None, opened=None, change=None, many=None, pair=None, access=None, scanned=None):
+			save=None, opened=None, change=None, many=None, pair=None, access=None, scanned=None, filled=None):
 		plugin = self.plugin
 		board = getattr(plugin, "board", None)
 		job = board.begin(
@@ -717,7 +721,8 @@ class Session(chatwork.Work):
 		manyRead = compared = fixing = None
 		try:
 			# An accessibility check needs no page read from its picture: a page that is only a picture is the finding.
-			need = chatpics.pagesFor(found, self.files) if pic is None and access is None and scanned is None else {}
+			need = (chatpics.pagesFor(found, self.files) if pic is None and access is None and scanned is None and filled is None
+				else {})
 			if need:
 				# Scanned pages are read from their pictures first, what the message needs of them (Phase 3).
 				self._readPages(need, task, record)
@@ -734,6 +739,12 @@ class Session(chatwork.Work):
 				# A scan made into an accessible document (Group 8a, idea 4): asked first, read page by page, put back
 				# together by plain code and written as a new file; the model only reads what OCR could not.
 				self.scanTurn(scanned, task, record, message, show, turn)
+				state["acted"] = True
+				end = speedWords.DONE
+			elif filled is not None:
+				# A form filled in (Group 8a, idea 5): its fields read and filled by plain code, what is missing asked for, one
+				# question before the copy; the model only chooses which empty field words no label names are for.
+				self.formTurn(filled, task, record, message, show, turn)
 				state["acted"] = True
 				end = speedWords.DONE
 			elif access is not None and not (fixing := self.accessStart(access, task, message, show, turn)):
@@ -998,16 +1009,18 @@ class Session(chatwork.Work):
 		except Exception:
 			return False
 
-	def _recordSaved(self, path, ending, place, message, data):
+	def _recordSaved(self, path, ending, place, message, data, said=None):
 		"""Put the new file on the list of changes, so that "undo that" moves it to the Recycle Bin while it is as it was
 		saved (computertools.undoFile, "file:write"). The request is kept as the stand-in that names the chat, never its
-		words (claw/scrub.request, in the chat's quiet block). Returns whether it was."""
+		words (claw/scrub.request, in the chat's quiet block). said: what the file is, where it is no kind 7a makes (a
+		filled-in form). Returns whether it was."""
 		log = getattr(self.plugin, "changes", None)
 		if log is None:
 			return False
 		try:
 			log.add(
-				"file:write", f"the {writeModule.SAID[ending]} {os.path.basename(path)}", "", path, "not there", place, message,
+				"file:write", said or f"the {writeModule.SAID[ending]} {os.path.basename(path)}", "", path, "not there", place,
+				message,
 				more={"digest": chatsave.digest(data), "size": len(data)})
 			return True
 		except Exception:

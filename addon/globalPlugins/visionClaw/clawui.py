@@ -138,6 +138,19 @@ def askText(question, cancel=None):
 	return _fromWorker(show, cancel) or ""
 
 
+def askAnswer(question, cancel=None):
+	"""Ask the user to type an answer, where leaving it empty and pressing Escape mean different things: the text ("" where
+	it was left empty), or None where they pressed Escape or Cancel (the chat's questions for what a form is missing)."""
+	def show():
+		# Translators: Title of the window in which VisionClaw asks the user a question.
+		dialog = wx.TextEntryDialog(gui.mainFrame, question, _("VisionClaw asks"))
+		try:
+			return dialog.GetValue().strip() if _popup(dialog) == wx.ID_OK else None
+		finally:
+			dialog.Destroy()
+	return _fromWorker(show, cancel)
+
+
 class _KeepDialog(wx.Dialog):
 	"""Asks whether to keep a change, and closes by itself, with the answer no, after some seconds.
 	Used after switching the speech synthesizer or braille display: if the new one gives no output, the user

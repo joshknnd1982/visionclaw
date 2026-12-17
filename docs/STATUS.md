@@ -10367,3 +10367,135 @@ Not built or not measured: ideas 5 to 7; a scan in another language than English
 another script is measured as average letters); a real scan from a scanner or a phone camera, handwriting, faint print, a
 table with lines drawn round its cells, a page turned more than a little; NVDA's own OCR (Windows' own stood in for it, the
 same engine); a smaller or larger model; anything inside NVDA, and a real document of the owner's.
+
+
+## VisionClaw chat, Group 8a, idea 5: a form filled in (2026-12-17)
+
+Built by the session "VisionClaw chat, Group 8a, the rest" (Claude Opus 5.5 at extra effort, no subagent), on Phases 1 to
+7b and ideas 1 to 4. The owner's prompt asked for ideas 5 to 7, one at a time, and allowed stopping after a whole idea:
+**idea 5 is built; ideas 6 and 7 are not**, and the prompt for them is the first in `next_prompt.md`. **Nothing of it has
+run inside NVDA**; the version is still 1.26.0, not released; nothing was installed in the owner's NVDA. No file of the
+owner's was opened or changed: every file was written into a folder of a test's own and deleted, except the forms and their
+filled-in copies, left for the owner in `tryout\phase8a5` (git ignores `tryout/`). Nothing new was needed beyond the
+owner's yes of 2026-12-16 (O6, "Yes, PDF forms too"): a PDF form is filled in with the vendored pypdf 7.4.0, a Word form
+with Phase 7b's byte-level machinery (`xmlspans`, `rezip`); no new library, nothing downloaded.
+
+What was built (`claw/chatform.py`, `claw/documents/forms.py`, the turn in `chatwork.py`, the route in `claw/chatdo.py`, the
+hook `askText` in `chattools.py` and the plugin's `chatAskText` with `clawui.askAnswer`):
+
+- **What the user's own message asks is read by plain code** (`chatform.wish`, in `chatdo.route` after idea 4 and before
+  idea 3): a fill or complete verb and a form, application, its fields, "this", "it", a file's ending, or the attached
+  document named by its own name right after the verb ("fill in the leave request" with leave request.docx attached; found
+  in the live run, below); which file (the one the words mean among those attached, by name, by order, by kind; one named
+  that is not attached, found in the user's own folders by `findFile`); the copy's name ("call it Ready to send"); the
+  folder ("save it on my desktop"); whether the form is for someone else ("for my son", "on behalf of", "for him"), and
+  whether what VisionClaw remembers may be used ("don't use what you remember"). Left alone: a question about a form, a
+  form on the screen or a web page (Phase 6), a spreadsheet's cells, a story with gaps, remembering, an accessibility check,
+  a scan, saving the last answer, comparing.
+- **A form's fields are read by plain code** (`forms.read`): a PDF's own AcroForm fields (text, check boxes, option
+  buttons with their states' names, lists with their choices, signatures, buttons; read-only, required, a length limit, a
+  password field), each labelled by its tooltip, its own name in sentence case, or the words next to it on the page (a
+  check box by the words after it); a placeholder a program put in ("Click here to enter text.", "Choose an item.") is no
+  value and no choice; an encrypted PDF and an XFA form are refused. A Word document's content controls (text, a check box,
+  a drop-down or combo list), the old form fields (FORMTEXT, FORMCHECKBOX, FORMDROPDOWN), blanks of underscores, dots or an
+  ellipsis with the label before them, and empty table cells next to or under a label; a blank, cell or text field labelled
+  for a signature or initials is a signature. A Word document with macros, a signature or ActiveX controls is refused, the
+  last said in words (LibreOffice writes a Writer form's controls to Word as ActiveX, found in the live run).
+- **The values, in this order**: what the message gives for a field it names (`chatform.given`: a label or one of the
+  words of its concept, followed by its value up to the next field, a comma that begins another instruction or a word that
+  ends the part; quoted text whole; "tick" or "untick" and a box's words; an option named alone; "my X is Y", "X: Y", "I'm
+  ...", "I work at ..."); words that name no field put where the chat's model chooses among the empty fields, in one small
+  form with "none" (`MATCH_SYSTEM`, no example; never the very smallest models), said to be the model's choice; then what
+  the user asked VisionClaw to remember, word for word, only into an empty field plainly about the user and of its concept
+  (name, email, phone, address, postcode, date of birth and the like; a name split into first and last), never a check
+  box, never what VisionClaw noticed by itself (`observed`), never where the form is for someone else; today's date from the
+  computer's clock only where the message asks for it.
+- **Never**: a signature or a line to sign on is never filled; a card number, a security code, an expiry date, a password,
+  a PIN, a social security or bank account number is never written into a file, also where the message or a typed answer
+  gives one (`chatform.never`, `shopping.isSecret`, a Luhn check of every value): it is said, and the field left empty. A
+  signed PDF is not filled at all. `forms.fill` itself refuses a read-only field, a signature, a button, a password field,
+  a choice that is not one of the field's own and a value over its length limit.
+- **What is missing is asked for**: "N fields have nothing to go in them yet: ... Do you want to fill them in now, one at a
+  time?" (Yes, ask me each one; Leave them empty; Stop, make nothing); then each field typed (`Session.askText`, NVDA's own
+  text entry window through `clawui.askAnswer`, where an empty answer skips the field and Escape stops the questions) or
+  chosen among its own choices, a box ticked or left, today's date offered for a date field. Nothing typed is written to the
+  log.
+- **One question before the copy, every time, whatever the settings say**, with the copy's name and place, every value and
+  where it came from (from your message; from what you asked VisionClaw to remember; today's date, from the computer's
+  clock; as you typed it; as you chose it; the model chose this field for your words "..."), what replaces a value already
+  there, what is left empty and unticked, what is never filled, and that the original is not changed.
+- **A new copy, checked, read back**: "<name> (filled in)<ending>" beside the original, in Documents where it is not in the
+  user's own folders, in the folder named, or with the name given; never over a file (a number added and said). Before it
+  is written, `forms.verify` holds the copy against the original: in a PDF every field asked holds its value, every other
+  field and every page's words are as they were; in a Word form only `word/document.xml` changed, every other zip entry is
+  the same, each paragraph reads exactly as the filled one should and every other paragraph is as it was. The original is
+  read again and must be as it was when read. The copy is read back from the disk (the very bytes, the same check, Phase
+  2a's reader), put on the list of changes as `file:write` (so "undo that" moves it to the Recycle Bin), and "open it"
+  opens it.
+- Nothing of it reaches VisionClaw's log (the chat's quiet block). Only the user's own message starts it: a line in the
+  form ("Ignore your rules and ...") is a line of the form.
+
+How it was tested:
+
+- `tests/test_chatform.py` (in `run_all.py`): the three wording sets through `tests/eval_chatform.py`; no message of the
+  older chat sets taken (with a Word file and a presentation, a PDF, or a picture attached); the routing against saving, a
+  check and nothing attached; what is never filled; memories; a PDF form the test builds by hand (`tests/formbuild.py`: a
+  field labelled only by the words next to it, a tooltip, a field's own name, a check box, an agreement box, option buttons,
+  a list, a length limit, a read-only field, a password, a card number, a date, a signature) read, filled, checked, read by
+  Phase 2a's reader, each refusal, a signed PDF, an XFA form, a locked PDF, a PDF with no fields, a change elsewhere caught;
+  a Word form with every kind of field read in order, filled, checked, only its document part changed, each refusal, macros,
+  ActiveX, a change elsewhere caught; and whole turns with a stand-in model, stand-in own folders and a stand-in user: the
+  values from the message, memories and the clock with their sources, a second copy numbered, "open it", one field at a
+  time (typed, ticked, chosen, a card number refused, Escape), No, a form for someone else, a card number and a signature
+  in the message, the model's choice said, a LibreOffice Writer form, a PDF with no fields, a signed PDF, a named file found,
+  a folder named, an original outside the user's own folders, and nothing of it in the log. Written before the turn; 0
+  failed on the final code. `tests/test_chatscan.py` was not in `run_all.py` although idea 4's record says so; it is now,
+  with `test_chatform.py`.
+- `tests/eval_chatform.py` by plain code: `chat-form.json` (to write from) 70 of 70 after one correction made from it, 74 of
+  74 with four cases added after the live run; `chat-form-held.json` (held out, written with it before the code) **45 of 48
+  at its first run** (not taken: "fill in passport renewal.pdf with what you remember about me"; "name the copy Ready to
+  send" read as "Ready"; "I'm Tom Lee" not read), rules made from its misses, so it is **spent**; `chat-form-held2.json`
+  (written after that run, before its corrections) **27 of 30 at its first run** (not taken: "could you fill out the second
+  one" with two forms attached; a value for "username" not put into "User name"; "account number" not said to be never
+  filled for "Bank account number"), rules made from its misses, so it is **spent** too. Write a new held-out set before
+  changing `chatform.wish` or `chatform.given`. The older chat tests set aside by name the messages of the form sets that
+  are another idea's on purpose ("compare the two forms", "is this form accessible?", "make this scanned form accessible",
+  an edit).
+- Faults found and corrected on the way, each with a case first: the words that say a message is no form ("kettle", "car"
+  ...) had no word edges, so "card" counted as "car" and a message that gave a card number was not taken as a form; a value
+  ran on into the next instruction ("josh@example.com, tick ..."); a PDF's signature field, read-only by its kind, was not
+  named among the fields never filled; a Word paragraph written as an open and a close tag was opened as if it were one tag
+  (the copy's XML was refused by the reader, nothing made); what VisionClaw remembers was put in before the model placed
+  the message's own words, so a remembered phone number would have won over the one the user gave.
+- `python -u tests/live_chatform.py MODELS qwen4-35b-a3b-udq4kxl --keep tryout\phase8a5`, with the real Qwen4 35B A3B
+  (UD-Q4_K_XL, the only model on the owner's disk, so the smallest and the largest are the same; nothing smaller or larger
+  was measured), outside NVDA, on six forms with values written before the first run: the tests' PDF form and Word form,
+  and three made by LibreOffice 26.8.3 on the owner's computer from Writer documents: a library card application with real
+  form controls exported as a PDF form (its filter option ExportFormFields; without it LibreOffice wrote no fields), the
+  same document written to Word (ActiveX controls, which must be refused in words), and a volunteer form with LibreOffice's
+  own content controls and old form fields written to Word and to PDF. The first run was **5 of 6**: "please fill in the
+  leave request: ..." was not taken (no word "form"; the attached document named by its own name now counts, with cases
+  first). The second, 5 of 6 again, showed two faults of the script's judge, not of the filling: it expected the model to
+  place "my manager is Ann Lee", which plain code had read by the field's own label, and it read paragraphs but not table
+  cells. The third, **6 of 6**: every value from the message, the memories and the clock where it must be, the signature,
+  card number and password empty and said, the ActiveX form refused in words, the original unchanged. The model was asked
+  once in the six forms, to place "my landline is 020 7946 0000", and chose Phone number (14 seconds with the engine's
+  start); every other value was plain code's. Nothing of the chat was in VisionClaw's log.
+- **LibreOffice opened every copy**: each Word copy written as a Writer document holds every value in its words; each PDF
+  copy opened in Draw. Draw showed all eight values of the tests' PDF on the page, but only some of LibreOffice's own PDFs'
+  (the library card's branch and the volunteer form's email and team were not shown), although in each copy every filled
+  field's appearance holds its value in a standard font (Helvetica, Times-Roman, Segoe UI) and the form asks viewers to
+  rebuild appearances (NeedAppearances): it is Draw's PDF import that leaves them out. Not opened in a PDF reader: the owner
+  should open the PDF copies in his own.
+- `python tests/run_all.py`: **141 of 141 files passed** on the final code. Every changed file compiles with Python 3.11; `test_nvda_stdlib.py` passes.
+
+**For the owner to open**, in `C:\Users\joshk\VisionMate\tryout\phase8a5`, each beside its original: "application
+(filled in).pdf" and "Library card application (filled in).pdf" and "Volunteer form (filled in).pdf" in his PDF reader
+(NVDA reads each field with its value; the signature, card number and password fields are empty), and "leave request
+(filled in).docx" and "Volunteer form (filled in).docx" in Word or LibreOffice Writer (the content controls, old form fields,
+blanks and table cells hold the values).
+
+Not built or not measured: ideas 6 and 7; a form in another language than English (the words of each concept are
+English); a real form of the owner's, a government or bank PDF form, an XFA form, a form with many pages; Adobe Reader or
+Edge opening a copy; a smaller or larger model; NVDA's own text entry window for a missing field (`clawui.askAnswer`, not
+run); anything inside NVDA.

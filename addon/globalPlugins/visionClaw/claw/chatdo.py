@@ -22,7 +22,7 @@
 
 import re
 
-from . import chataccess, chatcompare, chatdata, chatdocs, chatedit, chatfolder, chatpics, chatsave, chatscan, computer, guide, planner, websearch
+from . import chataccess, chatcompare, chatdata, chatdocs, chatedit, chatfolder, chatform, chatpics, chatsave, chatscan, computer, guide, planner, websearch
 
 # Which way a message goes. CALC, PICTURE, FILE and SEARCH are the earlier phases' (claw/chatdata.py, chatpics.py,
 # chatdocs.py, websearch.py); DO and LOOK are handed to the orchestrator; FORM asks the model in one small form; TALK is
@@ -32,10 +32,11 @@ from . import chataccess, chatcompare, chatdata, chatdocs, chatedit, chatfolder,
 # the attached files' summaries, which of them mention something, or a question answered from all of them (Group 8a,
 # idea 1, claw/chatfolder.py). COMPARE is two documents compared (Group 8a, idea 2, claw/chatcompare.py). ACCESS is a
 # document's accessibility checked, or fixed in a copy (Group 8a, idea 3, claw/chataccess.py). SCAN is a scanned PDF, a PDF
-# or a picture of a page made into an accessible document (Group 8a, idea 4, claw/chatscan.py).
-CALC, PICTURE, FILE, SEARCH, DO, LOOK, FORM, TALK, SAVE, OPENED, EDIT, EDIT_UNCLEAR, FOLDER, COMPARE, ACCESS, SCAN = (
+# or a picture of a page made into an accessible document (Group 8a, idea 4, claw/chatscan.py). FILL is a form filled in as a
+# new copy (Group 8a, idea 5, claw/chatform.py).
+CALC, PICTURE, FILE, SEARCH, DO, LOOK, FORM, TALK, SAVE, OPENED, EDIT, EDIT_UNCLEAR, FOLDER, COMPARE, ACCESS, SCAN, FILL = (
 	"calc", "picture", "file", "search", "do", "look", "form", "talk", "save", "open saved", "edit", "edit unclear", "folder",
-	"compare", "access", "scan")
+	"compare", "access", "scan", "fill")
 HANDED = (DO, LOOK)
 
 
@@ -299,7 +300,8 @@ def route(message, files=(), registry=None, setting=None, earlier=(), today=None
 	  was an accessibility check, so that "fix them" means its problems; checkedPath: the file it checked.
 	- A scanned PDF, a PDF or a picture of a page made into an accessible document (Group 8a, idea 4) right before that: also
 	  where idea 3's words ask to fix a PDF ("fix them" after its check, "make this PDF accessible"), since a PDF is never
-	  changed and its accessible copy is a document made from it."""
+	  changed and its accessible copy is a document made from it.
+	- A form filled in as a new copy (Group 8a, idea 5) right after that: a PDF form or a Word form, attached or named."""
 	files = list(files or ())
 	words = _clean(message)
 	save = chatsave.wish(message)
@@ -312,6 +314,11 @@ def route(message, files=(), registry=None, setting=None, earlier=(), today=None
 	scan = chatscan.wish(message, files, checkedPath if checked else "")
 	if scan is not None:
 		return Way(SCAN, scan, why="a scan made into a document")
+	# A form filled in as a new copy (Group 8a, idea 5): only the user's own message starts it, and only for a form that is a
+	# file, attached or named.
+	filling = chatform.wish(message, files)
+	if filling is not None:
+		return Way(FILL, filling, why="a form filled in")
 	# A document's accessibility checked, or fixed in a copy (Group 8a, idea 3): only the user's own message starts it.
 	access = chataccess.wish(message, files, checked)
 	if access is not None:
