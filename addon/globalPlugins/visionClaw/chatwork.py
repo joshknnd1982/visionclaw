@@ -33,17 +33,23 @@
 # and columns by idea 4's plain code; every cell read by OCR checked by plain code, and only the doubtful ones read again by the
 # model that sees, one small picture each, plain code deciding what is written; written with Phase 7a's writer as a new file
 # with a sheet of the cells to check, never over one, read back, put on the list of changes; the original never changed.
+# Idea 7, an attached document proofread (claw/chatproof.py): what plain code is sure of found first (Windows' own spell
+# checker, a word written twice, a lone "i", a space before a comma), then the model's proposals of wording, one place at a
+# time, each held against its place by plain code; the suggestions listed, or gone through one at a time, each asked; each
+# accepted one made with Phase 7b's operation in a working copy, checked; at the end the original written once, with one
+# backup and one entry on the list of changes for all of them, or a new copy made where the user asked for one.
 
 import contextlib
 import datetime
 import os
+import shutil
 import time
 import uuid
 
 import addonHandler
 
 from .claw import chat as chatModule
-from .claw import chataccess, chatcompare, chatdocs, chatfolder, chatform, chatpics, chatsave, chatscan, chattables, paper, prompts
+from .claw import chataccess, chatcompare, chatdocs, chatfolder, chatform, chatpics, chatproof, chatsave, chatscan, chattables, paper, prompts
 from .claw import reading
 from .claw import documents as documentsModule
 from .claw import task as taskModule
@@ -55,6 +61,7 @@ from .claw.documents import edit as editModule
 from .claw.documents import forms as formsModule
 from .claw.documents import media as mediaModule
 from .claw.documents import model as modelModule
+from .claw.documents import rezip as rezipModule
 from .claw.documents import scan as scanModule
 from .claw.documents import tables as tablesModule
 from .claw.documents import write as writeModule
@@ -1704,6 +1711,398 @@ class Work:
 		if problems:
 			return chatform.NOT_READ_BACK.format(problems=" ".join(problems))
 		return chatform.readBackText(len(values), ending)
+
+
+	# --- Idea 7: an attached document proofread ---
+
+	def listedNow(self, turn=None):
+		"""Whether the chat's last turn listed a document's suggestions, so that "fix them" means those. turn: the turn being
+		answered, whose own message and answer are already in the conversation; then whether the turn before it listed
+		them."""
+		listed = getattr(self, "lastProofread", None)
+		turns = self.conversation.turns
+		if not listed or not turns:
+			return False
+		if turn is None:
+			return turns[-1] is listed.get("turn")
+		at = next((number for number, one in enumerate(turns) if one is turn), -1)
+		return at >= 2 and turns[at - 2] is listed.get("turn")
+
+	def _proofDocument(self, found, earlier, task, say):
+		"""(the attached file, or None; the path of the document a proofreading turn means), or (None, "") where there is
+		none (said): the one listed just before, for "fix them"; the attached file the words mean; a file the words name, in
+		the user's own folders; else the document attached, asked which where several are."""
+		if earlier and earlier.get("path") and not found.name and (found.item is None or found.item.path == earlier["path"]):
+			path = earlier["path"]
+			return next((item for item in self.files if item.path == path), None), path
+		if found.item is not None:
+			return found.item, found.item.path
+		if found.name:
+			attached = next((item for item in self.files if item.name.lower() == found.name.lower()), None)
+			if attached is not None:
+				return attached, attached.path
+			finder = self.findFile
+			hits = []
+			if finder is not None:
+				try:
+					hits = [hit for hit in finder(found.name, task.cancel) or () if str(hit[0]).lower() == found.name.lower()]
+				except Exception:
+					hits = []
+			if not hits:
+				say(chatproof.NOT_FOUND.format(name=found.name), "the file named was not found")
+				return None, ""
+			if len(hits) == 1:
+				return None, hits[0][3]
+			picked = self._ask(chatproof.SEVERAL.format(name=found.name),
+				[f"{hit[0]}, in {hit[1]}" for hit in hits] + [chatproof.NONE_OF_THEM], task)
+			if picked is None or not 0 <= picked < len(hits):
+				say(chatproof.NOT_CHOSEN, "the user chose no file")
+				return None, ""
+			return None, hits[picked][3]
+		files = [item for item in self.files if getattr(item, "path", "")]
+		if not files:
+			say(chatproof.NO_DOCUMENT, "no document is attached")
+			return None, ""
+		texts = [item for item in files if os.path.splitext(item.name)[1].lower() in chatproof.KINDS]
+		if not texts:
+			return files[0], files[0].path
+		if len(texts) == 1:
+			return texts[0], texts[0].path
+		picked = self._ask(chatproof.WHICH_DOCUMENT, [item.name for item in texts] + [chatproof.NONE_OF_THEM], task)
+		if picked is None or not 0 <= picked < len(texts):
+			say(chatproof.NOT_CHOSEN, "the user chose no document")
+			return None, ""
+		return texts[picked], texts[picked].path
+
+	def proofTurn(self, found, task, record, message, show, turn):
+		"""An attached document proofread (claw/chatproof.py): what plain code is sure of found first (Windows' spell checker,
+		a word written twice, a lone "i", a space before a comma), then, for the grammar, the model's proposals one place at a
+		time, each held against its place; then the list said, or the suggestions gone through one at a time, each asked.
+		Everything said is plain code's but a model's proposal, which is said to be the model's."""
+
+		def say(text, note):
+			show(text, asIs=True)
+			turn.forModel = chatproof.notDoneText(note)
+
+		task.activity = "proofreading a document"
+		# Right after a list, its suggestions are used again where the document and what is checked are the same ("fix them",
+		# "proofread it in a copy"), so that what was listed is what is asked about.
+		earlier = getattr(self, "lastProofread", None) if found.after or self.listedNow(turn) else None
+		self.lastProofread = None
+		attached, path = self._proofDocument(found, earlier, task, say)
+		if not path:
+			return
+		name = os.path.basename(path)
+		ending = os.path.splitext(name)[1].lower()
+		if ending not in chatproof.KINDS:
+			say(chatproof.notProofreadText(name, ending), "it is no kind of document that is proofread")
+			return
+		folders = self._ownFolders()
+		copyPath = place = ""
+		if found.kind == chatproof.FIX:
+			if not folders:
+				say(chatproof.NO_FOLDERS, "the user's own folders were not found")
+				return
+			if found.copy:
+				if self._ownPlace(path, folders):
+					folder = os.path.dirname(path)
+				else:
+					folder = folders.get("documents") or ""
+				if not folder or not os.path.isdir(folder):
+					say(chatproof.ONLY_OWN_COPY, "the copy has no place in the user's own folders")
+					return
+				copyPath = writeModule.freePath(folder, chatproof.copyStem(name), ending)
+				if not self._ownPlace(copyPath, folders):
+					say(chatproof.ONLY_OWN_COPY, "the copy has no place in the user's own folders")
+					return
+				place = chatsave.placeText(folder, folders)
+			else:
+				if not self._ownPlace(path, folders):
+					say(chatproof.ONLY_OWN_ORIGINAL.format(name=name), "the document is not in the user's own folders")
+					return
+				reason = editModule.refusal(path)
+				if reason:
+					say(reason + chatproof.COPY_OFFER, "the document may not be changed now")
+					return
+		task.check()
+		try:
+			original = editModule.readOnly(path, stop=task.cancel)
+		except documentsModule.Stopped:
+			raise taskModule.Cancelled()
+		except editModule.Refused as e:
+			say(chatproof.UNREADABLE.format(name=name, why=str(e).replace(" " + editModule.NOTHING, "")), "it could not be read")
+			return
+		digest = original.digest
+		if earlier and earlier.get("path") == path and earlier.get("digest") != digest:
+			say(chatproof.CHANGED_SINCE.format(name=name), "the document changed since it was proofread")
+			return
+		what = found.what or (earlier.get("what") if earlier else "") or chatproof.ALL
+		if earlier and earlier.get("path") == path and earlier.get("found") is not None and what == earlier.get("what"):
+			result = earlier["found"]
+		else:
+			result = self._proofFind(original, name, what, task, record)
+			if result is None:
+				say(chatproof.NOT_DONE, "the user said no")
+				return
+		if found.kind == chatproof.LIST:
+			show(chatproof.listText(name, result, what), asIs=True)
+			turn.forModel = chatproof.forModelText(name, chatproof.LIST, len(result.suggestions))
+			self.lastProofread = {"path": path, "digest": digest, "turn": turn, "found": result, "what": what, "name": name}
+			return
+		if not result.suggestions:
+			show(chatproof.nothingText(name, result, what), asIs=True)
+			turn.forModel = chatproof.notDoneText("it found nothing to suggest")
+			return
+		self._proofWalk(result, original, path, name, ending, attached, copyPath, place, folders, message, task, show, turn)
+
+	def _proofFind(self, ed, name, what, task, record):
+		"""What plain code finds (chatproof.find, with Windows' spell checker made for this turn and let go after it), then,
+		for the grammar, the model's proposals, one place at a time, each held against its place (chatproof.held), and its
+		choice among Windows' suggestions for a misspelt word. The very smallest models are asked nothing. A long job of the
+		model is asked about first, with the choice of the spelling alone. None where the user said no."""
+		speller = None
+		factory = getattr(self, "speller", None)
+		try:
+			if callable(factory):
+				try:
+					speller = factory()
+				except Exception:
+					speller = None
+			task.activity = "checking the spelling"
+			found = chatproof.find(ed, speller, what)
+			task.check()
+			if what not in (chatproof.GRAMMAR, chatproof.ALL):
+				return found
+			with contextlib.ExitStack() as stack:
+				llm, chosen = self._accessModel(stack, task, record)
+				if llm is None:
+					found.notes.model = chatproof.NO_MODEL
+					return found
+				if reading.tierOf(chosen) == reading.TINY:
+					found.notes.model = chatproof.TOO_SMALL
+					return found
+				places = chatproof.modelUnits(ed)
+				if len(places) > chatproof.MODEL_PLACES:
+					found.notes.left = len(places) - chatproof.MODEL_PLACES
+					places = places[:chatproof.MODEL_PLACES]
+				readRate, writeRate = self._rates()
+				seconds = chatproof.estimate(places, readRate, writeRate)
+				if places and seconds > chatproof.ASK_SECONDS:
+					picked = self._ask(chatproof.longQuestion(name, len(places), seconds, bool(readRate and writeRate)),
+						[chatproof.LONG_YES, chatproof.LONG_SPELLING, chatproof.LONG_NO], task)
+					if picked == 1:
+						found.notes.model = chatproof.SPELLING_CHOSEN
+						found.notes.left = 0
+						places = []
+					elif picked != 0:
+						return None
+				for number, (index, unit) in enumerate(places, 1):
+					task.check()
+					task.activity = f"proposing changes of wording, {number} of {len(places)}"
+					try:
+						answer = llm.json(VISION, prompts.IDENTITY + "\n" + chatproof.PROPOSE_SYSTEM,
+							chatproof.proposeQuestion(name, unit.where(), unit.text), chatproof.proposeSchema(),
+							maxTokens=chatproof.PROPOSE_TOKENS + len(unit.text) // 3)
+					except LLMError:
+						found.notes.failed += 1
+						continue
+					dropped = []
+					kept = chatproof.held(index, unit, answer, speller, found.taken.get(index, ()), dropped)
+					# A proposal of a stretch plain code found already is the same mistake: not said as dropped.
+					found.notes.dropped += dropped.count(chatproof.NOT_HELD)
+					found.add(kept)
+				chosenCount = 0
+				for suggestion in found.suggestions:
+					if suggestion.kind != chatproof.MISSPELT or suggestion.sure or len(suggestion.choices) < 2:
+						continue
+					if chosenCount >= chatproof.MAX_CHOSEN:
+						break
+					task.check()
+					chosenCount += 1
+					task.activity = "choosing among Windows' suggestions"
+					first = suggestion.places[0]
+					unit = ed.units[first.index]
+					start, end = chatproof.sentenceAround(unit.text, first.start, first.end)
+					try:
+						answer = llm.json(VISION, prompts.IDENTITY + "\n" + chatproof.CHOOSE_SYSTEM,
+							chatproof.chooseQuestion(unit.text[start:end], suggestion.word, suggestion.choices),
+							chatproof.chooseSchema(suggestion.choices), maxTokens=20)
+					except LLMError:
+						continue
+					chatproof.chosenFirst(suggestion, chatproof.chosenIndex(answer, suggestion.choices))
+			found.order()
+			return found
+		finally:
+			close = getattr(speller, "close", None)
+			if callable(close):
+				try:
+					close()
+				except Exception:
+					pass
+
+	def _proofCommit(self, ed, change, message, task, states, working):
+		"""One accepted suggestion made in the working copy with Phase 7b's operation, through the chat's tool edit_document
+		(checked before it is written, written whole, read back and checked): (True, "") or (False, the sentence why not)."""
+		from .chattools import editTool
+		task.editPlan = {"asked": message, "ed": ed, "change": change, "backups": states, "work": self._workDir()}
+		try:
+			registry = toolsModule.Registry()
+			registry.add(editTool())
+			worked, said = registry.call(task, "edit_document", {"asked": message, "document": working})
+		finally:
+			task.editPlan = None
+		result = toolsModule.lastResult(task)
+		done = result.data.get("done") if result is not None and isinstance(result.data, dict) else None
+		if not worked or done is None:
+			return False, said or "it could not be made"
+		return True, ""
+
+	def _proofWalk(self, found, original, path, name, ending, attached, copyPath, place, folders, message, task, show, turn):
+		"""The suggestions gone through one at a time, each asked; each accepted one made with Phase 7b's operation in a
+		working copy in the work folder, checked; at the end the changes checked together against the document as it was
+		read, and written once: into the original, with one backup and one entry on the list of changes, so that "undo that"
+		puts all of it back at once; or into a new copy where the user asked for one. Escape writes nothing. The working copy
+		is taken away however the turn ends."""
+		task.activity = "going through the suggestions"
+		suggestions = list(found.suggestions)
+		total = len(suggestions)
+		data = original.data
+		work = os.path.join(self._workDir(), chatproof.PREFIX + uuid.uuid4().hex[:12])
+		working = os.path.join(work, name)
+		done, skipped, failed, left, applied = [], [], [], [], []
+		parts = set()
+		stopped = introduced = False
+		copyName = os.path.basename(copyPath) if copyPath else ""
+		try:
+			os.makedirs(work, exist_ok=True)
+			with open(working, "wb") as handle:
+				handle.write(data)
+			states = editModule.Backups(os.path.join(work, "states"))
+			try:
+				ed = editModule.load(working, stop=task.cancel)
+			except documentsModule.Stopped:
+				raise taskModule.Cancelled()
+			except editModule.Refused as e:
+				# The file cannot be edited at all (macros, a signature): said before anything is asked.
+				show(chatproof.NOT_WRITTEN.format(name=name, why=str(e).replace(" " + editModule.NOTHING, "").strip()),
+					asIs=True)
+				turn.forModel = chatproof.notDoneText("the document cannot be edited")
+				return
+			try:
+				for number, suggestion in enumerate(suggestions, 1):
+					task.check()
+					if ed is None:
+						ed = editModule.load(working, stop=task.cancel)
+					units = chatproof.located(ed, suggestion)
+					if not units:
+						left.append(chatproof.skippedLine(suggestion))
+						continue
+					try:
+						change = ed.plan(editModule.Replace(suggestion.old, suggestion.new, units))
+					except editModule.Refused as e:
+						failed.append(chatproof.failedLine(suggestion, str(e)))
+						continue
+					before, after = chatproof.beforeAfter(units[0].text, suggestion.old, suggestion.new)
+					intro = "" if introduced else chatproof.introText(name, total, copyName, place)
+					introduced = True
+					question = chatproof.questionText(number, total, suggestion, before, after,
+						[unit.where() for unit in units], intro)
+					picked = self._ask(question, chatproof.choicesFor(suggestion), task)
+					answer, choice = chatproof.pickedOf(suggestion, picked)
+					if answer == "skip":
+						skipped.append(chatproof.skippedLine(suggestion))
+						continue
+					if answer == "stop":
+						stopped = True
+						break
+					new = suggestion.choices[choice]
+					if choice:
+						try:
+							change = ed.plan(editModule.Replace(suggestion.old, new, units))
+						except editModule.Refused as e:
+							failed.append(chatproof.failedLine(suggestion, str(e)))
+							continue
+					ok, why = self._proofCommit(ed, change, message, task, states, working)
+					ed = None
+					if ok:
+						done.append(chatproof.doneLine(suggestion, new, len(units)))
+						applied.append((suggestion.old, new))
+						parts.update(change.parts)
+					else:
+						failed.append(chatproof.failedLine(suggestion, why))
+			except taskModule.Cancelled:
+				show(chatproof.escapedText(name, len(done), bool(copyPath)), asIs=True)
+				turn.forModel = chatproof.notDoneText("the user stopped it, and nothing was changed")
+				raise
+			except editModule.Refused as e:
+				failed.append(str(e))
+			written = recorded = False
+			until = ""
+			if done:
+				written, recorded, until, copyPath = self._proofWrite(original, path, name, ending, working, data, applied,
+					parts, copyPath, folders, place, attached, message, failed)
+				copyName = os.path.basename(copyPath) if copyPath else ""
+			notes = chatproof.notesText(found.notes, name)
+			show(chatproof.doneText(name, total, done, skipped, failed, left, stopped, notes, written, copyName, place, until,
+				undo=recorded), asIs=True)
+			turn.forModel = chatproof.forModelText(name, chatproof.FIX, len(done) if written else 0)
+		finally:
+			shutil.rmtree(work, ignore_errors=True)
+
+	def _proofWrite(self, original, path, name, ending, working, data, applied, parts, copyPath, folders, place, attached,
+			message, failed):
+		"""The accepted changes, made in the working copy, checked together against the document as it was read (every other
+		part of the file byte for byte, every changed block the old one with the accepted changes made) and written once.
+		Returns (written, recorded on the list of changes, the day the backup is kept until, the copy's path)."""
+		try:
+			with open(working, "rb") as handle:
+				final = handle.read()
+		except OSError as e:
+			failed.append(chatproof.NOT_WRITTEN.format(name=name, why=str(e)))
+			return False, False, "", copyPath
+		problem = ""
+		if ending not in (".txt", ".md", ".csv"):
+			try:
+				differ = rezipModule.sameExcept(data, final, set(parts))
+			except rezipModule.ZipRefused as e:
+				differ = [str(e)]
+			if differ:
+				problem = f"other parts of the file changed ({', '.join(differ)})"
+		if not problem:
+			try:
+				problem = chatproof.composite(original.doc, documentsModule.read(working), applied)
+			except documentsModule.DocumentError as e:
+				problem = f"the changed file cannot be read ({e})"
+		if problem:
+			failed.append(chatproof.CHECKED_WRONG.format(problem=problem, name=name))
+			return False, False, "", copyPath
+		if copyPath:
+			try:
+				try:
+					writeModule.save(copyPath, final)
+				except FileExistsError:
+					copyPath = writeModule.freePath(os.path.dirname(copyPath), chatproof.copyStem(name), ending)
+					if not self._ownPlace(copyPath, folders):
+						raise OSError(chatproof.ONLY_OWN_COPY)
+					writeModule.save(copyPath, final)
+				with open(copyPath, "rb") as handle:
+					if handle.read() != final:
+						raise OSError("it did not read back as written")
+			except OSError as e:
+				failed.append(chatproof.COPY_NOT_MADE.format(why=str(e).strip() or type(e).__name__))
+				return False, False, "", copyPath
+			recorded = self._recordSaved(copyPath, ending, place, message, final,
+				said=f"the proofread copy {os.path.basename(copyPath)}")
+			return True, recorded, "", copyPath
+		backups = editModule.Backups(os.path.join(self.plugin.dataDir, editModule.BACKUP_FOLDER))
+		try:
+			whole = editModule.commitWhole(path, original.digest, final, backups)
+		except editModule.Refused as e:
+			failed.append(str(e))
+			return False, False, "", copyPath
+		recorded = self._recordEdited(path, original, whole, message)
+		self._readAgain(attached, path)
+		return True, recorded, whole.until, copyPath
 
 
 class AccessFixing:

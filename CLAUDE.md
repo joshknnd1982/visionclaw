@@ -4135,7 +4135,7 @@ keyboard and speech alone.
     gets a case there that fails on the old code. The evaluation scripts give no level, so the routing and answer sets
     cannot show a gain or a loss of the loop: measure it with `tests/live_universal.py`, on a set written before it is
     run, with the smallest and the largest model on the disk.
-- **VisionClaw chat: Phases 1, 2a, 2b, 3, 4, 5, 6, 7a and 7b and ideas 1 to 6 of Group 8a built, the rest planned; `docs/PLAN-chatbot.md` is what a session follows** (the owner,
+- **VisionClaw chat: Phases 1, 2a, 2b, 3, 4, 5, 6, 7a and 7b and Group 8a (ideas 1 to 7) built, the rest planned; `docs/PLAN-chatbot.md` is what a session follows** (the owner,
   2026-12-15: "We will implement a general chatbot into claude, similar to claude cowork"). Phase 1 was built on
   2026-12-16 (`chatui.py`, `chattools.py`, `speedui.py`, `claw/chat.py`, `chatstore.py`, `mdpage.py`; NVDA+Alt+Q; the
   box of tokens per second in every window where a model answers; `docs/STATUS.md`, "VisionClaw chat, Phase 1"), not
@@ -4438,7 +4438,37 @@ keyboard and speech alone.
   cells keep their places (`boxes`). Measured: `chat-tables.json` 60 of 60, `chat-tables-held.json` 32 of 34 at its first
   run, **spent**; with the real Qwen4 35B A3B, Windows' own OCR and LibreOffice 4 of 4 files at the third run, all 92 cells as
   drawn, the two cells spoiled on purpose found by plain code and read right by the model, every spreadsheet opened by
-  LibreOffice; idea 4's live script 3 of 3 after the rebuild's changes. Not built: idea 7 (proofreading). **Idea 5 may
+  LibreOffice; idea 4's live script 3 of 3 after the rebuild's changes. **Idea 7 of Group 8a, a document proofread, was
+  built on 2026-12-17** (`claw/chatproof.py`, `winspell.Proofer`, its turns in `chatwork.py`, `edit.commitWhole`;
+  `docs/STATUS.md`, "Group 8a, idea 7"), not run inside NVDA. What follows from it: **what a message asks is plain code's**
+  (`chatproof.wish`, in `chatdo.route` right after the tables and before saving; "fix them" only right after a list,
+  `Session.listedNow`; one place, "fix the spelling in paragraph 2", stays 7b's); **Windows' own spell checker only reads**
+  (`winspell.Proofer`: Check and Suggest, ISpellingError and CORRECTIVE_ACTION read on Microsoft Learn on 2026-12-17,
+  IEnumString in the SDK's `objidl.h`; every string it hands over freed with CoTaskMemFree; StartIndex and Length are UTF-16
+  units, turned into Python's; never Add, Ignore or AutoCorrect), made in the chat's thread for one turn and let go after it,
+  and a word counts as unknown only where every English spelling Windows has flags it; **plain code finds what it is sure
+  of** (a misspelt word grouped over its places, a word written twice, a lone "i", a space before a comma; names,
+  addresses, numbers and code left alone and the names said; a British spelling whose suggestion is only its American form
+  left alone and said, `chatproof.britishLike`, because on the owner's computer Windows answers British English with the
+  American dictionary; a document most of whose words are unknown is said not to be English, and no spelling is suggested);
+  **a model only proposes wording, one paragraph at a time, and chooses among Windows' words** (`PROPOSE_SYSTEM`, at most
+  three changes in a small form, no example; `CHOOSE_SYSTEM`; never the very smallest models; a long job asked about first,
+  with "Only the spelling"), and **plain code holds every proposal against the paragraph** (`chatproof.held`: its words
+  there, the change small, no number, name or "not" brought in or taken away, no word Windows does not know brought in; a
+  proposal of a stretch plain code took already is the same mistake and is not said as dropped); **every suggestion is
+  asked, one at a time, whatever the settings say** (Before and After as whole sentences; Yes, Skip this one, Stop here, or
+  one of Windows' words; a model's said to be the model's); **each accepted change is Phase 7b's Replace through the tool
+  `edit_document`, in a working copy in the work folder** (`vc-proof-`, taken away in a `finally` and at start-up), widened
+  by plain code until it stands once in its place (`chatproof.widened`: a replacement has no word edges); **at the end the
+  changes are checked together** (every other zip entry byte for byte, `chatproof.composite`) **and the original is written
+  once by `edit.commitWhole`, with one backup and one `file:edit` entry**, so that "undo that" puts all of it back at once;
+  or a new copy "<name> (proofread)" where the user asks (`file:write`), never over a file; Escape writes nothing; a file
+  open in a program, read-only or outside the user's own folders is not changed (a copy is offered), and a file with
+  macros, a PDF, an old format and a spreadsheet are not proofread; nothing of it reaches the log, and nothing is added to
+  Windows' dictionaries. Measured: `chat-proof.json` 58 of 58, `chat-proof-held.json` 36 of 36 at its first run with no
+  rule made from it (write a new held-out set before changing `chatproof.wish`); with the real Qwen4 35B A3B, Windows' own
+  spell checker and LibreOffice 6 of 6 documents at the first run, the model's grammar 6 of 6 planted mistakes, every file
+  opened by LibreOffice and undone to the same bytes. **Group 8a is done.** **Idea 5 may
   write a PDF**: asked "May idea 5 write a filled-in PDF form as a new copy, with the bundled pypdf?", the owner answered on
   2026-12-16 "Yes, PDF forms too" (O6 of the plan). That yes is for a PDF's own form fields filled in, in a new copy beside
   the original, with the vendored pypdf 7.4.0 (`claw/vendor/pypdf`, edited only by `tools/vendor_pypdf.py`; what its writing
@@ -4558,7 +4588,9 @@ addon/
                              after a question, listening started and stopped, the beeps, the tools
     wordtools.py             the user's own words: taught, listed and forgotten in words, kept in understanding.md
     winspell.py              Windows' own spell checker, asked only which words are real words (Check, one word at a
-                             time, out of process); no NVDA imports, so it can be tried with plain Python
+                             time, out of process); and for proofreading (Proofer, Group 8a, idea 7) a text's unknown
+                             words and words written twice with Windows' own suggestions (Check, Suggest), only reading;
+                             no NVDA imports, so it can be tried with plain Python
     spellingtools.py         words typed in a hurry or heard wrongly, on NVDA's side: Windows' spell checker, NVDA's
                              help and the user's skills handed to the grammar; the names of the window in front; the
                              things of the window in front for a request to go somewhere (claw/infront.py)
@@ -4641,8 +4673,11 @@ addon/
                              copy checked, written, read back and on the list of changes), tables put into a spreadsheet
                              (the file found, its PDF text or OCR read with places, the tables checked, the doubtful cells
                              read again by the model that sees from small pictures, written with 7a's writer with a sheet
-                             "Cells to check", read back, on the list of changes); on the chat's worker thread, inside its
-                             quiet block
+                             "Cells to check", read back, on the list of changes), a document proofread (Windows' own
+                             spell checker made for the turn, the model's proposals one paragraph at a time held against
+                             it, the list said, or each suggestion asked and made with 7b's tool in a working copy, then
+                             the original written once with one backup, or a new copy); on the chat's worker thread,
+                             inside its quiet block
     speedui.py               the read-only box "Tokens per second of the last answer" used by every window with a
                              model answer; its timer belongs to no window and stops once the window is gone
     chatweb.py               the chat's searches on NVDA's side (Phase 5): the user's own browser through NVDA's
@@ -4830,6 +4865,12 @@ addon/
                              asks (which picture, PDF or document, the kind, the name, the folder, the pages, which table),
                              the question, the model's small question for one doubtful cell, the cells to check and how
                              sure, every sentence
+      chatproof.py           proofreading as plain logic (Group 8a, idea 7): what the user's own message asks (a list or
+                             fixing, the spelling, the grammar or both, a copy, which document), what Windows' spell
+                             checker and plain code find (misspelt words grouped, a word written twice, a lone "i", a space
+                             before a comma; names, addresses, code and British spellings left alone), the model's small
+                             form for one paragraph and the check of each proposal against it, a change widened until it
+                             stands once in its place, the check of all the changes together, every question and sentence
       websearch.py           searching the internet from the chat as plain logic (Phase 5): when a message searches, the
                              words sent and what never goes out, the model's two small forms, the result links of a
                              search page, a check for robots, a sign-in or a consent page, the search in a browser,
@@ -4848,7 +4889,8 @@ addon/
                              write.py (Phase 7a: ten kinds of file made from blocks and tables with real headings, lists
                              and header rows; a free name; saved without writing over anything; what a read-back differs in),
                              edit.py (Phase 7b: a document that is there changed by a fixed list of operations, its
-                             places, the checks, the backups, writing and undo) with an engine for each kind: editword.py,
+                             places, the checks, the backups, writing and undo; commitWhole, a document written once
+                             after several checked changes, for idea 7) with an engine for each kind: editword.py,
                              editodf.py (Writer and Impress), editslides.py, editsheet.py (Excel), editcalc.py (Calc),
                              edittext.py (text, Markdown, CSV) on editbase.py; xmlspans.py (expat's byte positions of an
                              XML part, and a change made in its bytes alone); rezip.py (a zip written again with every
@@ -5403,9 +5445,9 @@ earlier message printed it; the copy in `docs/skillschain.md`, section 9, is kep
   Face (`tests/test_gemma.py`); no Gemma model was downloaded or run, and none of it has run inside NVDA.
 - [ ] **3.79 VisionClaw chat.** A general chatbot with documents, pictures, internet search and file work, opened with
   NVDA+Alt+Q. Planned on 2026-12-15 in `docs/PLAN-chatbot.md` (Phases 1 to 9 there); Phases 1, 2a, 2b, 3, 4, 5, 6, 7a and 7b
-  built on 2026-12-16 (Phase 5 the browser route only), and ideas 1 to 6 of Group 8a (a whole folder at once, two documents
+  built on 2026-12-16 (Phase 5 the browser route only), and Group 8a, ideas 1 to 7 (a whole folder at once, two documents
   compared, a document's accessibility checked and fixed, a scan made into an accessible document, a form filled in, the
-  tables of a picture, a PDF or a document put into a spreadsheet, the last three on 2026-12-17),
+  tables of a picture, a PDF or a document put into a spreadsheet, a document proofread, the last four on 2026-12-17),
   not run inside NVDA; the rest not built. *Done when:* the plan's
   phases are ticked, it was tried in NVDA with the owner, it is released, and he was told it is complete.
 - [ ] **3.5 Test inside NVDA.** Install the build in NVDA (ask the user first) and walk through
@@ -5610,6 +5652,12 @@ python -u tests/live_chataccess.py MODELS ID [--keep FOLDER]   a real model prop
 python tests/test_chatscan.py            a scan made into a document: the wordings, pages as Windows' OCR read them put back,
                                          bullets measured in a picture, whole turns with stand-in OCR and model, nothing logged
 python tests/eval_chatscan.py [chat-scan-held] [-v]   the scan wordings by plain code
+python tests/test_chatproof.py           proofreading: the wordings, what plain code finds with a stand-in for Windows' spell
+                                         checker, a model's proposals held against the paragraph, whole list and fix turns
+                                         on every kind, one backup and one undo, a copy, refusals, nothing in the log
+python tests/eval_chatproof.py [chat-proof-held] [-v]   the proofreading wordings by plain code
+python -u tests/live_chatproof.py MODELS ID [--keep FOLDER]   six documents proofread with a real model and Windows' own
+                                         spell checker, each fixed one suggestion at a time, opened by LibreOffice, undone
 python -u tests/live_chatscan.py MODELS ID [--keep FOLDER]   three drawn scans made into Word, Writer and Markdown files
                                          with Windows' own OCR and a real model; LibreOffice opens each
 python tests/test_docedit.py             every operation on every kind, on files the test makes: only the asked change, every

@@ -798,6 +798,12 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			chataccess.clean(self.workDir)
 		except Exception as e:
 			debuglog.error("documents", "Accessibility fixes left over could not be deleted", e)
+		# And the working copy of a document while the chat proofread it (claw/chatproof.py).
+		try:
+			from .claw import chatproof
+			chatproof.clean(self.workDir)
+		except Exception as e:
+			debuglog.error("documents", "A proofread left over could not be deleted", e)
 		# Scratchpads: Markdown files on which VisionClaw and its models write down what they find and learn, and look
 		# it up again: a task the user works on over several requests, what was learned in each program and website, and
 		# the last descriptions (claw/scratchpad.py). In the data folder, so they go with the user into a portable copy.
@@ -2068,6 +2074,10 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			# Editing a document (Phase 7b): a file the message names is looked for in the user's own folders.
 			from . import chatfiles
 			self.chatSession.findFile = chatfiles.findNamed
+			# Proofreading a document (Group 8a, idea 7): Windows' own spell checker, made for one turn in the chat's own
+			# thread and let go after it (winspell.Proofer); it only reads.
+			from . import winspell
+			self.chatSession.speller = winspell.Proofer
 		return self.chatSession
 
 	def showChat(self, attach=None, quietSame=True):

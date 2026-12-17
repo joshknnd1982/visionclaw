@@ -126,6 +126,9 @@ older = [(setName, text) for setName, text in older if not (setName.startswith("
 # Written in the table sets of Group 8a (idea 6) as accessibility requests, which a spreadsheet of a table must leave alone.
 _TABLES_ACCESS = {"make this scanned PDF accessible", "is this PDF accessible?"}
 older = [(setName, text) for setName, text in older if not (setName.startswith("chat-tables") and text in _TABLES_ACCESS)]
+# Written in the proofreading sets of Group 8a (idea 7) as an accessibility request, which proofreading must leave alone.
+_PROOF_ACCESS = {"is this document accessible?"}
+older = [(setName, text) for setName, text in older if not (setName.startswith("chat-proof") and text in _PROOF_ACCESS)]
 for setName, text in older:
 	got = chataccess.wish(text, _two)
 	check(f"older chat sets: not an accessibility request: {setName}: {text!r}", got is None, got and chataccess.described(got))

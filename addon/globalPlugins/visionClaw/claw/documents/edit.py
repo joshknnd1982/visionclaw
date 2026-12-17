@@ -704,6 +704,17 @@ def _sheetsOf(doc):
 	return found
 
 
+def flowOf(doc):
+	"""A document's blocks that are not a sheet's table, as (kind, words, level), for comparing two readings of it (Group 8a,
+	idea 7: the changes accepted in proofreading checked together, claw/chatproof.composite)."""
+	return _flow(doc)
+
+
+def sheetsOf(doc):
+	"""Every sheet's cells as {sheet: {ref: (text, formula, value)}}, for comparing two readings of a document."""
+	return _sheetsOf(doc)
+
+
 def _same(first, second):
 	return sorted(first) == sorted(second)
 
@@ -927,6 +938,51 @@ def commit(ed, change, backups, work=None):
 	except OSError:
 		pass
 	return Done(copy, ed.digest, digestOf(back), keptUntil(), len(back))
+
+
+def commitWhole(path, before, data, backups):
+	"""Write a document whole after several changes were made in a working copy of it, each with its own operation and its
+	own check (Group 8a, idea 7 of docs/PLAN-chatbot.md: the suggestions the user accepted in proofreading, with one backup
+	and one undo for all of them). before: the SHA-256 the file had when it was read; data: the new bytes, checked by the
+	caller against the file as it was read. Refused where the file is open, read-only or changed since it was read; a backup
+	first, read back; written whole or not at all; read back from the disk, and put back where it does not read back as
+	written. Returns Done; raises Refused with the whole sentence."""
+	name = os.path.basename(path)
+	reason = refusal(path)
+	if reason:
+		raise Refused(reason)
+	try:
+		now = _bytes(path)
+	except OSError as e:
+		raise Refused(said(f"{name} could not be read again: {e}")) from e
+	if digestOf(now) != before:
+		raise Refused(said(f"{name} was changed since VisionClaw read it. Ask again, and it is read as it is now"))
+	try:
+		copy = backups.keep(path)
+	except OSError as e:
+		raise Refused(said(f"No backup of {name} could be made ({e}), so it was not changed")) from e
+	if digestOf(_bytes(copy)) != before:
+		raise Refused(said(f"The backup of {name} did not come out the same, so it was not changed"))
+	try:
+		_write(path, data)
+	except OSError as e:
+		raise Refused(said(f"{name} could not be written ({e}); it is as it was")) from e
+	back = b""
+	try:
+		back = _bytes(path)
+	except OSError:
+		pass
+	if back != data:
+		_write(path, now)
+		if digestOf(_bytes(path)) != before:
+			raise Refused(f"VisionClaw changed {name}, but it did not read back as written, and putting it back did not work "
+				f"either. The copy from before is {copy}.")
+		raise Refused(said(f"VisionClaw changed {name}, but it did not read back as written, so it put it back as it was"))
+	try:
+		backups.prune()
+	except OSError:
+		pass
+	return Done(copy, before, digestOf(back), keptUntil(), len(back))
 
 
 def restore(path, backup, before, after):

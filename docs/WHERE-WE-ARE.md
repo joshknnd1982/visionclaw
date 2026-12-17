@@ -31,7 +31,30 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Newest: Group 8a of the VisionClaw chat, idea 6 is built: tables put into a spreadsheet (2026-12-17)
+## Newest: Group 8a of the VisionClaw chat is done: idea 7, a document proofread (2026-12-17)
+
+The session "VisionClaw chat, Group 8a, idea 7" (Claude Opus 5.5 at extra effort, no subagent) built idea 7, the last of
+Group 8a. Attach a document and type "check the spelling in this document", "check the spelling and grammar of this
+document" or "is the grammar ok in this essay?" for a list that changes nothing, then "fix them"; or type "proofread this
+document", "fix the typos" or "proofread it in a copy". Windows' own spell checker (`winspell.Proofer`, Check and Suggest,
+read on Microsoft Learn that day) finds the words it does not know and a word written twice, plain code a lone "i" and a
+space before a comma; names, addresses, numbers and code are left alone, and British spellings too (on the owner's
+computer Windows answers British English with the American dictionary, so plain code leaves a word whose suggestion is only
+its American form). The model proposes changes of grammar one paragraph at a time, each held against the paragraph by plain
+code, and chooses among Windows' words for a misspelt one. Each suggestion is asked one at a time with the sentence before
+and after (Yes, Skip this one, Stop here, or one of Windows' words); each accepted one is made with Phase 7b's Replace in a
+working copy, and at the end the changes are checked together and the original written once with one backup, so that "undo
+that" puts all of it back at once, or a new copy "<name> (proofread)" is made (`claw/chatproof.py`, `chatwork.py`,
+`edit.commitWhole`). Tested with plain Python (tests written first; 0 failed), the wording sets by plain code (58 of 58;
+held out 36 of 36 at its first run), and the real Qwen4 35B A3B with Windows' own spell checker and LibreOffice on six
+documents outside NVDA: 6 of 6 at the first run, and again after
+five corrections made from reading it (with tests first), the model's grammar 6 of 6 planted mistakes, every file opened by
+LibreOffice and undone to the same bytes, nothing of the chat in the log. `run_all.py` 143 of 143. Each document as it was and as proofread is in
+`C:\Users\joshk\VisionMate\tryout\phase8a7` for the owner to open. **Nothing of it ran inside NVDA**; still 1.26.0, not
+released, no test build, nothing installed in the owner's NVDA. **Group 8a is done**; next is Group 8b, from idea 8: its
+prompt is the first one in `next_prompt.md`. Committed and pushed.
+
+## Older: Group 8a of the VisionClaw chat, idea 6 is built: tables put into a spreadsheet (2026-12-17)
 
 The session "VisionClaw chat, Group 8a, the rest" (Claude Opus 5.5 at extra effort, no subagent) was asked for ideas 6 and 7
 and built idea 6, whole, then stopped as the prompt allowed. Attach a picture, a PDF or a document and type "put the table
@@ -52,8 +75,7 @@ NVDA with Windows' own OCR and LibreOffice on four files (2 of 4 at the first ru
 third, after corrections with tests first; the two cells spoiled on purpose read right by the model), every spreadsheet
 opened by LibreOffice; idea 4's live script 3 of 3 after the rebuild's changes; `run_all.py` 142 of 142. The files and the
 spreadsheets made of them are in `C:\Users\joshk\VisionMate\tryout\phase8a6` for the owner to open. **Nothing of it ran
-inside NVDA**; still 1.26.0, not released, no test build, nothing installed in the owner's NVDA. **Idea 7 is not built**:
-its prompt is the first one in `next_prompt.md`. Committed and pushed.
+inside NVDA**; still 1.26.0, not released, no test build, nothing installed in the owner's NVDA. Idea 7 was built next (above). Committed and pushed.
 
 ## Older: Group 8a of the VisionClaw chat, idea 5 is built: a form filled in (2026-12-17)
 

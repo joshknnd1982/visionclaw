@@ -164,9 +164,14 @@ _EDITS = {"change 'red' to 'blue' in both files", "replace 'old' with 'new' in a
 	"in report.docx, replace 'draft' with 'final'",
 	# Written in the table sets of Group 8a (idea 6) as edits of a spreadsheet, which tables put into a spreadsheet must leave
 	# alone.
-	"in budget.xlsx set cell B5 to 42", "add a row to costs.xlsx"}
+	"in budget.xlsx set cell B5 to 42", "add a row to costs.xlsx",
+	# Written in the proofreading sets of Group 8a (idea 7) as edits of one place, which proofreading must leave to Phase 7b
+	# (tests/test_chatproof.py checks that they reach 7b through the route).
+	"proofread slide 2", "correct the spelling in the last paragraph", "make the second paragraph more formal",
+	"fix the spelling in paragraph 2", "proofread paragraph 3", "fix the grammar in the heading Budget",
+	"replace 'teh' with 'the' everywhere"}
 older = [(setName, text) for setName, text in older if not (setName.startswith(("chat-compare", "chat-access", "chat-scan",
-	"chat-form", "chat-tables")) and text in _EDITS)]
+	"chat-form", "chat-tables", "chat-proof")) and text in _EDITS)]
 
 
 def _tablesAsked():

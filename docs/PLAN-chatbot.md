@@ -350,7 +350,8 @@ smallest and the largest model on the disk and say what was not measured. Help f
   real Qwen4 35B A3B outside NVDA, the only model on the owner's computer; **no Word, Excel or PowerPoint on his computer,
   not run inside NVDA**; the "Done when" asks the owner to open the files in `tryout\phase7b`; `docs/STATUS.md`,
   "VisionClaw chat, Phase 7b")
-- [ ] Phase 8a, 8b, 8c: the proposed ideas
+- [ ] Phase 8a, 8b, 8c: the proposed ideas (Group 8a, ideas 1 to 7, built 2026-12-16 and 17, not run inside NVDA; Groups
+  8b and 8c not built)
 - [ ] Phase 9: measure, walk through inside NVDA, release, and tell him the project is complete
 
 ### Phase 1: the speed box everywhere, and a general chat
@@ -670,7 +671,10 @@ any of them. Ideas marked **needs his yes** are not built without it.
    cells, say how sure, write `.xlsx` or `.ods`, and say which cells to check. A PDF's own text is read with its places
    (pypdf's layout code), a picture or a scanned page by OCR, a document's own tables as they are; plain code checks every
    cell OCR read, the model that sees reads only the doubtful ones again; a sheet "Cells to check". Also `.csv`.
-7. **Proofread and suggest changes**, one at a time, each accepted or skipped, applied by 7b.
+7. **Proofread and suggest changes** (built 2026-12-17; `docs/STATUS.md`, "Group 8a, idea 7"), one at a time, each
+   accepted or skipped, applied by 7b. Windows' own spell checker (Check and Suggest, read on Microsoft Learn that day)
+   and plain code find what they are sure of; the model proposes wording one paragraph at a time, held against it by plain
+   code; the original written once with one backup and one undo, or a new copy where asked. **Group 8a is done.**
 
 ### Group 8b: more to talk about
 

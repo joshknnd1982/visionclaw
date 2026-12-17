@@ -22,7 +22,7 @@
 
 import re
 
-from . import chataccess, chatcompare, chatdata, chatdocs, chatedit, chatfolder, chatform, chatpics, chatsave, chatscan, chattables, computer, guide, planner, websearch
+from . import chataccess, chatcompare, chatdata, chatdocs, chatedit, chatfolder, chatform, chatpics, chatproof, chatsave, chatscan, chattables, computer, guide, planner, websearch
 
 # Which way a message goes. CALC, PICTURE, FILE and SEARCH are the earlier phases' (claw/chatdata.py, chatpics.py,
 # chatdocs.py, websearch.py); DO and LOOK are handed to the orchestrator; FORM asks the model in one small form; TALK is
@@ -34,10 +34,12 @@ from . import chataccess, chatcompare, chatdata, chatdocs, chatedit, chatfolder,
 # document's accessibility checked, or fixed in a copy (Group 8a, idea 3, claw/chataccess.py). SCAN is a scanned PDF, a PDF
 # or a picture of a page made into an accessible document (Group 8a, idea 4, claw/chatscan.py). FILL is a form filled in as a
 # new copy (Group 8a, idea 5, claw/chatform.py). TABLES is the tables of a picture, a PDF or a document put into a
-# spreadsheet (Group 8a, idea 6, claw/chattables.py).
+# spreadsheet (Group 8a, idea 6, claw/chattables.py). PROOF is an attached document proofread: its suggestions listed, or
+# gone through one at a time, each accepted or skipped (Group 8a, idea 7, claw/chatproof.py).
 CALC, PICTURE, FILE, SEARCH, DO, LOOK, FORM, TALK, SAVE, OPENED, EDIT, EDIT_UNCLEAR, FOLDER, COMPARE, ACCESS, SCAN, FILL, TABLES = (
 	"calc", "picture", "file", "search", "do", "look", "form", "talk", "save", "open saved", "edit", "edit unclear", "folder",
 	"compare", "access", "scan", "fill", "tables")
+PROOF = "proof"
 HANDED = (DO, LOOK)
 
 
@@ -282,7 +284,7 @@ def act(message, registry, files=()):
 
 
 def route(message, files=(), registry=None, setting=None, earlier=(), today=None, reading=False, recentPicture=None,
-		saved=None, lastFolder=None, checked=False, checkedPath=""):
+		saved=None, lastFolder=None, checked=False, checkedPath="", listed=False):
 	"""Which way a message of the chat goes. In this order: the last answer saved as a file, or the file just saved opened
 	(Phase 7a; saved: what the chat saved last, where its turn is the last one); a change to a document (Phase 7b); a table or a sum (Phase 4), a picture (Phase 3), what the
 	attached files answer by plain code (Phase 2b); then talk or do (act), where plain code is sure of the job; then a
@@ -305,7 +307,10 @@ def route(message, files=(), registry=None, setting=None, earlier=(), today=None
 	- A form filled in as a new copy (Group 8a, idea 5) right after that: a PDF form or a Word form, attached or named.
 	- The tables of a picture, a PDF or a document put into a spreadsheet (Group 8a, idea 6) first of all, so that "convert
 	  the scan to an Excel spreadsheet" makes a spreadsheet of its tables and "convert the scan to a Word document" a document;
-	  the chat's last answer saved as a spreadsheet stays Phase 7a's ("save that as a spreadsheet")."""
+	  the chat's last answer saved as a spreadsheet stays Phase 7a's ("save that as a spreadsheet").
+	- An attached document proofread (Group 8a, idea 7) right after that, before saving, so that "proofread it but save the
+	  fixed version as a copy" is proofreading; a change of one place ("fix the spelling in paragraph 2") stays Phase 7b's.
+	  listed: the chat's last turn listed a document's suggestions, so that "fix them" means those."""
 	files = list(files or ())
 	words = _clean(message)
 	# The tables of a picture, a PDF or a document put into a spreadsheet (Group 8a, idea 6): only the user's own message
@@ -314,6 +319,10 @@ def route(message, files=(), registry=None, setting=None, earlier=(), today=None
 	tabled = chattables.wish(message, files)
 	if tabled is not None:
 		return Way(TABLES, tabled, why="tables put into a spreadsheet")
+	# An attached document proofread (Group 8a, idea 7): only the user's own message starts it.
+	proof = chatproof.wish(message, files, listed)
+	if proof is not None:
+		return Way(PROOF, proof, why="a document proofread")
 	save = chatsave.wish(message)
 	if save is not None:
 		return Way(SAVE, save, why="save the last answer as a file")

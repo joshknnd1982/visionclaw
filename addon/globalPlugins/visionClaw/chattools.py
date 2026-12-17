@@ -327,6 +327,12 @@ class Session(chatwork.Work):
 		# A document's accessibility (Group 8a, idea 3): the check made last, as {"path", "digest", "turn", "only", "name"},
 		# so that "fix them" right after means its problems (chatwork.checkedNow).
 		self.lastChecked = None
+		# Proofreading (Group 8a, idea 7). speller() makes Windows' own spell checker for one turn (winspell.Proofer: check
+		# and suggest), let go after it; set by the plugin, a stand-in in the tests, None where there is none. lastProofread:
+		# the list said last, as {"path", "digest", "turn", "found", "what", "name"}, so that "fix them" right after means
+		# its suggestions (chatwork.listedNow).
+		self.speller = None
+		self.lastProofread = None
 
 	# --- State ---
 
@@ -621,6 +627,7 @@ class Session(chatwork.Work):
 		scanned = way.detail if way.kind == chatdo.SCAN else None
 		filled = way.detail if way.kind == chatdo.FILL else None
 		tabled = way.detail if way.kind == chatdo.TABLES else None
+		proof = way.detail if way.kind == chatdo.PROOF else None
 		task = taskModule.Task(message, reasoning=reasoning)
 		# A question about the attached files that plain code answers nothing of: the model is given their passages.
 		task.aboutFiles = way.kind == chatdo.FILE
@@ -631,7 +638,7 @@ class Session(chatwork.Work):
 		self.thread = threading.Thread(
 			target=self._run, args=(
 				task, self.record, message, reasoning, turn, onText, onDone, found, pic, calc, web, act, save, opened, change,
-				many, pair, access, scanned, filled, tabled),
+				many, pair, access, scanned, filled, tabled, proof),
 			name="visionClaw-chat", daemon=True)
 		self.thread.start()
 		return ""
@@ -652,17 +659,20 @@ class Session(chatwork.Work):
 		return chatdo.route(
 			message, self.files, self._registry(), setting=setting, earlier=earlier, today=today, reading=self._reading(),
 			recentPicture=self.recentPicture, saved=self.savedNow(), lastFolder=self.lastFolder(), checked=self.checkedNow(),
-			checkedPath=(getattr(self, "lastChecked", None) or {}).get("path", "") if self.checkedNow() else "")
+			checkedPath=(getattr(self, "lastChecked", None) or {}).get("path", "") if self.checkedNow() else "",
+			listed=self.listedNow())
 
 	def _run(self, task, record, message, reasoning, turn, onText, onDone, found=None, pic=None, calc=None, web=None, act=None,
-			save=None, opened=None, change=None, many=None, pair=None, access=None, scanned=None, filled=None, tabled=None):
+			save=None, opened=None, change=None, many=None, pair=None, access=None, scanned=None, filled=None, tabled=None,
+			proof=None):
 		# Nothing of the chat is written to VisionClaw's log, by this thread (the plan, 4.7).
 		with debuglog.quiet():
 			self._turn(task, record, message, reasoning, turn, onText, onDone, found, pic, calc, web, act, save, opened, change,
-				many, pair, access, scanned, filled, tabled)
+				many, pair, access, scanned, filled, tabled, proof)
 
 	def _turn(self, task, record, message, reasoning, turn, onText, onDone, found=None, pic=None, calc=None, web=None, act=None,
-			save=None, opened=None, change=None, many=None, pair=None, access=None, scanned=None, filled=None, tabled=None):
+			save=None, opened=None, change=None, many=None, pair=None, access=None, scanned=None, filled=None, tabled=None,
+			proof=None):
 		plugin = self.plugin
 		board = getattr(plugin, "board", None)
 		job = board.begin(
@@ -727,7 +737,7 @@ class Session(chatwork.Work):
 		try:
 			# An accessibility check needs no page read from its picture: a page that is only a picture is the finding.
 			need = (chatpics.pagesFor(found, self.files) if pic is None and access is None and scanned is None and filled is None
-				and tabled is None else {})
+				and tabled is None and proof is None else {})
 			if need:
 				# Scanned pages are read from their pictures first, what the message needs of them (Phase 3).
 				self._readPages(need, task, record)
@@ -744,6 +754,12 @@ class Session(chatwork.Work):
 				# A scan made into an accessible document (Group 8a, idea 4): asked first, read page by page, put back
 				# together by plain code and written as a new file; the model only reads what OCR could not.
 				self.scanTurn(scanned, task, record, message, show, turn)
+				state["acted"] = True
+				end = speedWords.DONE
+			elif proof is not None:
+				# An attached document proofread (Group 8a, idea 7): what plain code is sure of first, the model's proposals of
+				# wording held against each paragraph; listed, or gone through one at a time, each asked.
+				self.proofTurn(proof, task, record, message, show, turn)
 				state["acted"] = True
 				end = speedWords.DONE
 			elif tabled is not None:

@@ -8,7 +8,9 @@ doing things claw/chatdo.py, chattools.py and the plugin's runChatRequest (Phase
 answer as a file claw/chatsave.py, claw/documents/write.py and chattools.py (Phase 7a, the same day), and for editing a
 document claw/chatedit.py, claw/documents/edit.py and chattools.py (Phase 7b, the same day), and for a scan made
 into a document claw/chatscan.py, claw/documents/scan.py and chatwork.py (Group 8a, idea 4, on 2026-12-17), and for a
-form filled in claw/chatform.py, claw/documents/forms.py and chatwork.py (Group 8a, idea 5, the same day).
+form filled in claw/chatform.py, claw/documents/forms.py and chatwork.py (Group 8a, idea 5, the same day), and for a
+table put into a spreadsheet claw/chattables.py and claw/documents/tables.py (idea 6, the same day), and for proofreading
+claw/chatproof.py, winspell.py and chatwork.py (idea 7, the same day).
 When the code changes, read it again and bring these up to date; do not write them from memory. Each section is short on purpose: one section is one answer, and it is given to the user word for word by
 the smallest models. Nothing may stand between this comment and the first heading but the title, or it becomes a
 section. -->
@@ -167,6 +169,19 @@ VisionClaw checks every cell OCR read: a letter where a digit belongs, a cell th
 cell, a number with fewer decimals than its column, and a Total row that does not add up. The model reads the doubtful
 cells again from the picture. Each cell to check is said with its name, such as C3, and listed on the sheet Cells to
 check. A table from a PDF's own text or from a document is exact.
+
+## How do I proofread a document with the VisionClaw chat
+Attach the document and say check the spelling in this document for a list that changes nothing, then fix them; or say
+proofread this document, fix the typos, or proofread it in a copy. Each suggestion comes one at a time with the sentence
+before and after, and you choose Yes, Skip this one or Stop here, or one of Windows' words. The document is written once at
+the end with one backup, so undo that puts all of it back at once. Word, Writer, PowerPoint, Impress, text and Markdown
+files; not a PDF, an older Office file or a spreadsheet.
+
+## Which mistakes does the VisionClaw chat find when it proofreads
+Windows' own spell checker finds words it does not know and a word written twice; VisionClaw itself a small i on its own
+and a space before a comma or a full stop; the model proposes changes of grammar one paragraph at a time, and VisionClaw
+keeps only those whose words are in the paragraph and that bring in no name, number or not. Names, addresses, numbers and
+British spellings are left alone and said.
 
 ## Which files does the VisionClaw chat read in a folder
 Word, Excel, PowerPoint, LibreOffice, PDF, text, Markdown, CSV and web page files, at most 40 at a time; pictures and

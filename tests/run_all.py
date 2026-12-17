@@ -85,7 +85,7 @@ TESTS = ("test_speaker.py", "test_busy.py", "test_core.py", "test_one_model.py",
 	"test_docedit.py", "test_chatedit.py", "test_chatfolder.py", "test_chatcompare.py", "test_chataccess.py",
 	# A scan made into an accessible document (Group 8a, idea 4) and a form filled in (idea 5): the wording sets, the
 	# files the tests make, whole turns with stand-ins for the model, OCR and the user; nothing in the log.
-	"test_chatscan.py", "test_chatform.py", "test_chattables.py",
+	"test_chatscan.py", "test_chatform.py", "test_chattables.py", "test_chatproof.py",
 	"test_tries.py",
 	# One general way of doing things (docs/PLAN-universal.md, U1): the loop that looks, takes one small step, checks and
 	# looks again, on made-up programs; and whole requests where a part no job fits is worked out or planned ahead.
