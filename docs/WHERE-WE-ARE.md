@@ -50,8 +50,10 @@ three faults the first run showed were corrected and the script's judge twice), 
 on the owner's computer; `run_all.py` 138 of 139 (the touch timing check of `test_nvda_stub.py` failed beside the loaded
 model and passed alone). The documents and their fixed copies are in `C:\Users\joshk\VisionMate\tryout\phase8a3` for the
 owner to open. **Nothing of it ran inside NVDA**; still 1.26.0, not released, no test build, nothing installed in the
-owner's NVDA. **Ideas 4 to 7 are not built**: their prompt is the first one in `next_prompt.md`. Idea 5's PDF form needs
-the owner's yes to writing a PDF. Committed and pushed.
+owner's NVDA. **Ideas 4 to 7 are not built**: their prompt is the first one in `next_prompt.md`. **Idea 5's PDF form is
+allowed**: asked at the end of this session "May idea 5 write a filled-in PDF form as a new copy, with the bundled pypdf?",
+the owner answered "Yes, PDF forms too" (O6 of `docs/PLAN-chatbot.md`, 2.3): a PDF's own form fields filled in, in a new copy,
+with the vendored pypdf, nothing else of a PDF written. Committed and pushed.
 
 ## Older: Group 8a of the VisionClaw chat, ideas 1 and 2 are built: a whole folder at once, two documents compared (2026-12-16)
 

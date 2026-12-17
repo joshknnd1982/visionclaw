@@ -4375,8 +4375,12 @@ keyboard and speech alone.
   code refuses what tells nothing (`chataccess.checkedAlt`, 150 characters, whole sentences); nothing the user hears is cut
   (`chataccess._quoted`). Measured: `chat-access.json` 50 of 50, `chat-access-held.json` 32 of 33 at its first run,
   **spent**; with the real Qwen4 35B A3B 5 of 5 documents at the third run, the copies opened by LibreOffice. Not built:
-  ideas 4 to 7 (a scanned PDF made accessible, a form filled in, tables out of a picture or PDF, proofreading); idea 5's PDF
-  form needs a PDF written, which needs the owner's yes.
+  ideas 4 to 7 (a scanned PDF made accessible, a form filled in, tables out of a picture or PDF, proofreading). **Idea 5 may
+  write a PDF**: asked "May idea 5 write a filled-in PDF form as a new copy, with the bundled pypdf?", the owner answered on
+  2026-12-16 "Yes, PDF forms too" (O6 of the plan). That yes is for a PDF's own form fields filled in, in a new copy beside
+  the original, with the vendored pypdf 7.4.0 (`claw/vendor/pypdf`, edited only by `tools/vendor_pypdf.py`; what its writing
+  imports must pass `tests/test_nvda_stdlib.py`): never over the original, never signed, never a card number or a password.
+  Any other PDF VisionClaw writes still needs his yes.
   The rest is not built. His decisions of
   that day, which are his yes for the two things that change rules above: **pypdf** (BSD) may be bundled to read PDFs,
   the one exception to "only Python's standard library"; **the chat may search the internet** (the eleventh exception

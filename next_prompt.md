@@ -25,8 +25,8 @@ in chatwork.py, claw/chatfolder.py, claw/chatcompare.py and claw/chataccess.py).
 past it, one idea at a time in the plan's order: a scanned PDF made into an accessible document (OCR and the model page by
 page, headings and tables rebuilt, written as .docx, .odt or .md with 7a, saying it was read from pictures and may hold
 mistakes); filling in a form from what I say and what I asked VisionClaw to remember (asking for what is missing, a new
-copy, never signing, never a card number or a password; a PDF form would mean writing a PDF, which the plan does not allow
-yet, so ask me before building that part unless docs/WHERE-WE-ARE.md says I have answered); tables out of a picture or a PDF
+copy, never signing, never a card number or a password; I said yes to a PDF form too, filled in as a new copy with the
+bundled pypdf: O6 of the plan); tables out of a picture or a PDF
 into a spreadsheet (saying how sure, and which cells to check); and proofreading with suggestions one at a time, each
 accepted or skipped and made with 7b. Before an idea needs something the plan or CLAUDE.md does not allow yet (a new kind
 of file written, such as a PDF, a new library, a download), stop and ask me. Only my own message starts any of it, never a

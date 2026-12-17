@@ -101,6 +101,7 @@ D2 is the one exception to "only Python's standard library". D4 and D5 are a new
 | O3 | 5 | Which search service or services may be offered for a user's own key? Read their terms first. | **Answered 2026-12-16: "None: browser only".** Asked after the terms were read: Brave, Mojeek and Marginalia were recommended; Yep, Exa and You.com train on searches; Tavily, Perplexity, Kagi, SerpApi and Serper use or resell Google's results or keep what is searched; Google's and Bing's APIs are closed. No service is offered for a key, and the key route is not built; a service needs his yes later. |
 | O4 | 7b | How long are the backups of edited documents kept: 14 days and 200 MB like script backups, or until he deletes them? | **Answered 2026-12-16: "14 days, 200 MB (Recommended)".** Kept in `documents` of VisionClaw's data, the oldest going first; the day is said in the answer. |
 | O5 | 8c | Chat projects (a new store) and a small embedding model (a new download). | Ask only when 8a and 8b are done. |
+| O6 | 8a, idea 5 | May idea 5 write a filled-in PDF form as a new copy, with the bundled pypdf? Writing a PDF is a new kind of file written; the plan allowed only reading one. | **Answered 2026-12-16: "Yes, PDF forms too".** Asked at the end of idea 3 by its session. Only for idea 5: a PDF's own form fields filled in, in a new copy beside the original, through the vendored pypdf 7.4.0 (no new library, no download); never over the original, never signed, never a card number or a password. Any other PDF written (idea 4 writes `.docx`, `.odt` or `.md`) still needs his yes. |
 
 ## 3. What was checked on 2026-12-15, and what was not
 
@@ -662,7 +663,8 @@ any of them. Ideas marked **needs his yes** are not built without it.
 4. **Make a scanned PDF into an accessible document**: OCR and the model page by page, headings and tables rebuilt,
    written as `.docx`, `.odt` or `.md`, saying it was read from pictures and may hold mistakes.
 5. **Fill in a form** (PDF fields or a `.docx` form) from what he says and what he asked VisionClaw to remember. Ask for
-   what is missing; write a new copy; never sign; never card numbers or passwords.
+   what is missing; write a new copy; never sign; never card numbers or passwords. The PDF form is allowed: O6, answered
+   2026-12-16, "Yes, PDF forms too".
 6. **Tables out of a picture or PDF into a spreadsheet**: read the cells, say how sure, write `.xlsx` or `.ods`, and say
    which cells to check.
 7. **Proofread and suggest changes**, one at a time, each accepted or skipped, applied by 7b.
