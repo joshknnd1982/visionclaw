@@ -678,10 +678,16 @@ any of them. Ideas marked **needs his yes** are not built without it.
 
 ### Group 8b: more to talk about
 
-8. **The web page or document already open**: "discuss this page" attaches the page in the browser (`webtools.pageText`)
-   or the Writer or Word document in front, read through NVDA.
-9. **Recordings**: transcribe a sound file with the speech model VisionClaw already has (Qwen3-ASR; other kinds of sound
-   through the FFmpeg it can keep), then talk about it. Say it is a transcript and may be wrong.
+8. **The web page or document already open** (built 2026-12-17; `docs/STATUS.md`, "Group 8b, idea 8"): "discuss this
+   page" attaches the page in the browser or the Writer or Word document in front, read through NVDA. What was in front is
+   remembered at NVDA+Alt+Q and read only when the user's message asks, a piece at a time on NVDA's main thread, with
+   NVDA's own fields (`frontreader.py`), made a document by plain code (`claw/documents/onscreen.py`: a page from its main
+   part, never what is typed into a one-line field) and attached like a file with no path (`claw/chatfront.py`); what needs
+   a file (an edit, proofreading, an accessibility check) is refused with a sentence.
+9. **Recordings** (built 2026-12-17; `docs/STATUS.md`, "Group 8b, idea 9"): transcribe a sound file, or the sound of a
+   video, with the speech model VisionClaw already has (Qwen3-ASR, on the processor, a piece of about a minute at a time cut
+   at a pause; other kinds of sound through the FFmpeg it keeps, only where it is on the computer), then talk about it,
+   with the time of each part, and save the transcript as a new file. Say it is a transcript and may be wrong.
 10. **More kinds of file**: EPUB books (with "where was I"), e-mail files (`.eml`), the list of what is in a zip.
 11. **Translate a document** into a new file, a part at a time, saying a small model's translation needs checking.
 12. **Study mode**: questions or flash cards from a document, one question at a time, checked against the text.

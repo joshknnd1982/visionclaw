@@ -1,0 +1,264 @@
+{
+	"about": "Group 8b, idea 9: held out, written on 2026-12-17 at the same time as chat-sound.json and before the code; run once to measure, never to write rules from. The same fields.",
+	"items": [
+		{
+			"message": "transcribe sermon.mp3",
+			"files": [],
+			"expect": {
+				"kind": "transcribe",
+				"file": "sermon.mp3"
+			}
+		},
+		{
+			"message": "could you make a transcript of the file lesson 4.m4a",
+			"files": [],
+			"expect": {
+				"kind": "transcribe",
+				"file": "lesson 4.m4a"
+			}
+		},
+		{
+			"message": "please write out what's said in this audio",
+			"files": [
+				"voicemail.wav"
+			],
+			"expect": {
+				"kind": "transcribe",
+				"file": "voicemail.wav"
+			}
+		},
+		{
+			"message": "transcribe this voicemail",
+			"files": [
+				"voicemail.wav"
+			],
+			"expect": {
+				"kind": "transcribe",
+				"file": "voicemail.wav"
+			}
+		},
+		{
+			"message": "i'd like a transcript of the webinar.mp4 video",
+			"files": [],
+			"expect": {
+				"kind": "transcribe",
+				"file": "webinar.mp4"
+			}
+		},
+		{
+			"message": "transcribe the recording called doctor appointment",
+			"files": [],
+			"expect": {
+				"kind": "transcribe",
+				"file": "doctor appointment"
+			}
+		},
+		{
+			"message": "turn this recording into text",
+			"files": [
+				"memo.m4a"
+			],
+			"expect": {
+				"kind": "transcribe",
+				"file": "memo.m4a"
+			}
+		},
+		{
+			"message": "transcribe the sound of video.mp4",
+			"files": [],
+			"expect": {
+				"kind": "transcribe",
+				"file": "video.mp4"
+			}
+		},
+		{
+			"message": "type up what was said in the interview recording",
+			"files": [
+				"interview.wav"
+			],
+			"expect": {
+				"kind": "transcribe",
+				"file": "interview.wav"
+			}
+		},
+		{
+			"message": "transcribe",
+			"files": [
+				"interview.wav"
+			],
+			"expect": {
+				"kind": "transcribe",
+				"file": "interview.wav"
+			}
+		},
+		{
+			"message": "make a transcript please",
+			"files": [],
+			"expect": {
+				"kind": "transcribe",
+				"file": null
+			}
+		},
+		{
+			"message": "save the transcript as a docx",
+			"files": [
+				"memo.m4a"
+			],
+			"expect": {
+				"kind": "save",
+				"file": "memo.m4a",
+				"ending": ".docx"
+			}
+		},
+		{
+			"message": "save this transcript to a text file named memo text",
+			"files": [
+				"memo.m4a"
+			],
+			"expect": {
+				"kind": "save",
+				"file": "memo.m4a",
+				"ending": ".txt"
+			}
+		},
+		{
+			"message": "export the transcript to Word",
+			"files": [
+				"memo.m4a"
+			],
+			"expect": {
+				"kind": "save",
+				"file": "memo.m4a",
+				"ending": ".docx"
+			}
+		},
+		{
+			"message": "can you put the transcript into a markdown file",
+			"files": [
+				"memo.m4a"
+			],
+			"expect": {
+				"kind": "save",
+				"file": "memo.m4a",
+				"ending": ".md"
+			}
+		},
+		{
+			"message": "save the transcript",
+			"files": [
+				"report.docx"
+			],
+			"expect": {
+				"kind": "save",
+				"file": null
+			}
+		},
+		{
+			"message": "save the transcript of the interview as an odt",
+			"files": [
+				"interview.wav",
+				"notes.docx"
+			],
+			"expect": {
+				"kind": "save",
+				"file": "interview.wav",
+				"ending": ".odt"
+			}
+		},
+		{
+			"message": "read me the transcript",
+			"files": [
+				"memo.m4a"
+			],
+			"expect": {
+				"kind": "ask",
+				"then": "read"
+			}
+		},
+		{
+			"message": "give me a summary of the transcript",
+			"files": [
+				"memo.m4a"
+			],
+			"expect": {
+				"kind": "ask",
+				"then": "summary"
+			}
+		},
+		{
+			"message": "what does the transcript say about the dosage?",
+			"files": [
+				"doctor.mp3"
+			],
+			"expect": {
+				"kind": "ask",
+				"then": "question"
+			}
+		},
+		{
+			"message": "where in the transcript is Tuesday mentioned",
+			"files": [
+				"doctor.mp3"
+			],
+			"expect": {
+				"kind": "ask",
+				"then": "mentions"
+			}
+		},
+		{
+			"message": "what is the difference between a transcript and a caption",
+			"files": [],
+			"expect": null
+		},
+		{
+			"message": "how can I record audio on Windows",
+			"files": [],
+			"expect": null
+		},
+		{
+			"message": "summarize it",
+			"files": [
+				"doctor.mp3"
+			],
+			"expect": null
+		},
+		{
+			"message": "what did the doctor say about exercise?",
+			"files": [
+				"doctor.mp3"
+			],
+			"expect": null
+		},
+		{
+			"message": "save this answer as a text file",
+			"files": [
+				"doctor.mp3"
+			],
+			"expect": null
+		},
+		{
+			"message": "play the voicemail",
+			"files": [
+				"voicemail.wav"
+			],
+			"expect": null
+		},
+		{
+			"message": "transcribe report.docx",
+			"files": [],
+			"expect": null
+		},
+		{
+			"message": "translate the transcript into Spanish",
+			"files": [
+				"doctor.mp3"
+			],
+			"expect": null
+		},
+		{
+			"message": "transcribe this: meet me at noon",
+			"files": [],
+			"expect": null
+		}
+	]
+}

@@ -215,6 +215,14 @@ for fine in (
 		"- **Build:** It is 26100.", "Your synthesizers: They are eSpeak NG and OneCore.", "Note (Alt+N): Then press Enter."):
 	assert llm.factsNotFound(fine, known) == [], (fine, llm.factsNotFound(fine, known))
 # A name in the middle of a clause is still held against what was looked up, also after a list's mark.
+# A plural of a word that is there is no name of its own (found with the real Qwen4 35B A3B in the chat on 2026-12-17); a
+# word that only ends as a plural does is still judged.
+page = ["The Central Library is open on Saturday. Branch: Riverside; Saturday hours: Closed."]
+assert llm.factsNotFound("The Riverside branch is closed on Saturdays.", page) == [], llm.factsNotFound(
+	"The Riverside branch is closed on Saturdays.", page)
+assert llm.factsNotFound("Both Branches close at noon.", page) == []
+assert llm.factsNotFound("It is run by the Ferris family.", page) == ["Ferris"], llm.factsNotFound(
+	"It is run by the Ferris family.", page)
 assert llm.factsNotFound("- **Capital:** the city of Paris.", known) == ["Paris"], llm.factsNotFound(
 	"- **Capital:** the city of Paris.", known)
 

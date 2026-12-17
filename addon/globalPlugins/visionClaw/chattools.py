@@ -69,8 +69,9 @@ import time
 
 import addonHandler
 
-from . import chatwork
+from . import chatmore, chatwork
 from .claw import chat as chatModule
+from .claw import chatfront, chatsound
 from .claw import arithmetic, chatdata, chatdo, chatdocs, chatedit, chatfolder, chatpics, chatsave, chatscan, chatstore, debuglog, prompts, reading, websearch, worksheet
 from .claw import tools as toolsModule
 from .claw import documents as documentsModule
@@ -233,8 +234,9 @@ def modelChoices(models, runtime=None):
 	return choices
 
 
-class Session(chatwork.Work):
-	"""The chat's conversation and its turns (the turns of Group 8a, working with files, are chatwork.Work's). plugin: the
+class Session(chatwork.Work, chatmore.More):
+	"""The chat's conversation and its turns (the turns of Group 8a, working with files, are chatwork.Work's; those of
+	Group 8b, more to talk about, chatmore.More's). plugin: the
 	global plugin (runtime, board, models, orchestrator, skills, speedsKept, clawTask, workDir). speak(text): says something of VisionClaw's. speaker(cancel, onFirst): an object that
 	speaks text a sentence at a time (feed, flush). callAfter: runs a function on NVDA's main thread."""
 
@@ -333,6 +335,11 @@ class Session(chatwork.Work):
 		# its suggestions (chatwork.listedNow).
 		self.speller = None
 		self.lastProofread = None
+		# The web page or document in front (Group 8b, idea 8). front() gives what was in front when the chat was opened, as
+		# frontreader.remember made it, or None; frontReader(front, cancel, whole, progress) reads it through NVDA
+		# (frontreader.read). Set by the plugin; stand-ins in the tests.
+		self.front = None
+		self.frontReader = None
 
 	# --- State ---
 
@@ -456,6 +463,9 @@ class Session(chatwork.Work):
 		if problem:
 			return problem
 		name = os.path.basename(path)
+		if chatsound.isSound(path):
+			# A recording is transcribed by the speech model, and its transcript attached (Group 8b, idea 9).
+			return self.soundAttach(path, task)
 		if chatpics.isPicture(path):
 			try:
 				doc = chatpics.readPicture(path)
@@ -613,6 +623,14 @@ class Session(chatwork.Work):
 		# Which way the message goes, by plain code (claw/chatdo.route): a table or a sum (Phase 4), a picture (Phase 3),
 		# the attached files (Phase 2b), something to do or a question about the computer (Phase 6), the internet (Phase 5).
 		way = self._route(message)
+		# A page or document read through NVDA has no file: changing it, proofreading it, checking its accessibility or
+		# filling it in is refused with what to do instead (Group 8b, idea 8).
+		refused = chatfront.refusal(way, self.files)
+		if refused:
+			way = chatdo.Way(chatdo.FRONT, refused, why="a page read through NVDA has no file")
+		# The page or document in front (Group 8b, idea 8) and a recording (idea 9) are taken the same way: something is
+		# attached, then what more the message asks of it is answered as for an attached file.
+		front = way.detail if way.kind in (chatdo.FRONT, chatdo.SOUND) else None
 		save = way.detail if way.kind == chatdo.SAVE else None
 		opened = way.detail if way.kind == chatdo.OPENED else None
 		calc = way.detail if way.kind == chatdo.CALC else None
@@ -638,7 +656,7 @@ class Session(chatwork.Work):
 		self.thread = threading.Thread(
 			target=self._run, args=(
 				task, self.record, message, reasoning, turn, onText, onDone, found, pic, calc, web, act, save, opened, change,
-				many, pair, access, scanned, filled, tabled, proof),
+				many, pair, access, scanned, filled, tabled, proof, front),
 			name="visionClaw-chat", daemon=True)
 		self.thread.start()
 		return ""
@@ -660,19 +678,19 @@ class Session(chatwork.Work):
 			message, self.files, self._registry(), setting=setting, earlier=earlier, today=today, reading=self._reading(),
 			recentPicture=self.recentPicture, saved=self.savedNow(), lastFolder=self.lastFolder(), checked=self.checkedNow(),
 			checkedPath=(getattr(self, "lastChecked", None) or {}).get("path", "") if self.checkedNow() else "",
-			listed=self.listedNow())
+			listed=self.listedNow(), front=self.frontKind())
 
 	def _run(self, task, record, message, reasoning, turn, onText, onDone, found=None, pic=None, calc=None, web=None, act=None,
 			save=None, opened=None, change=None, many=None, pair=None, access=None, scanned=None, filled=None, tabled=None,
-			proof=None):
+			proof=None, front=None):
 		# Nothing of the chat is written to VisionClaw's log, by this thread (the plan, 4.7).
 		with debuglog.quiet():
 			self._turn(task, record, message, reasoning, turn, onText, onDone, found, pic, calc, web, act, save, opened, change,
-				many, pair, access, scanned, filled, tabled, proof)
+				many, pair, access, scanned, filled, tabled, proof, front)
 
 	def _turn(self, task, record, message, reasoning, turn, onText, onDone, found=None, pic=None, calc=None, web=None, act=None,
 			save=None, opened=None, change=None, many=None, pair=None, access=None, scanned=None, filled=None, tabled=None,
-			proof=None):
+			proof=None, front=None):
 		plugin = self.plugin
 		board = getattr(plugin, "board", None)
 		job = board.begin(
@@ -734,14 +752,41 @@ class Session(chatwork.Work):
 		state["web"] = False
 		state["acted"] = False
 		manyRead = compared = fixing = None
+		frontDone, frontItem, frontQuestion = False, None, None
 		try:
+			if isinstance(front, str):
+				# A change of a page read through NVDA, which has no file: refused with what to do (Group 8b, idea 8).
+				show(front, asIs=True)
+				frontDone = True
+			elif front is not None:
+				# The web page or document in front, read through NVDA and attached (Group 8b, idea 8); then what more the
+				# message asks of it, answered as for an attached file.
+				# A recording transcribed, its transcript saved, or a question about the transcript (Group 8b, idea 9).
+				start = self.soundStart if isinstance(front, chatsound.Wish) else self.frontStart
+				got = start(front, task, message, show, turn)
+				if got is None:
+					frontDone = True
+				else:
+					frontItem, more = got
+					task.aboutFiles = True
+					# The user's own words point at it ("this page", "the transcript"): an answer is held against it and
+					# says where its words came from, whatever other words the question has.
+					task.heldToFiles = True
+					if more is not None:
+						found = more
+					else:
+						frontQuestion = getattr(front, "question", "") or message
 			# An accessibility check needs no page read from its picture: a page that is only a picture is the finding.
 			need = (chatpics.pagesFor(found, self.files) if pic is None and access is None and scanned is None and filled is None
 				and tabled is None and proof is None else {})
 			if need:
 				# Scanned pages are read from their pictures first, what the message needs of them (Phase 3).
 				self._readPages(need, task, record)
-			if save is not None:
+			if frontDone:
+				# Attached only, or nothing attached, said by plain code: no model is asked.
+				state["acted"] = True
+				end = speedWords.DONE
+			elif save is not None:
 				# The last answer saved as a file, by plain code (Phase 7a): no model is asked. What it says is what it did.
 				self._saveTurn(save, task, message, show, turn)
 				state["acted"] = True
@@ -855,6 +900,10 @@ class Session(chatwork.Work):
 					elif web is not None and self._webTurn(
 							web, llm, task, message, reasoning, ceiling, chosen, small, show, turn):
 						state["web"] = True
+					elif frontItem is not None:
+						# A question about the page or document in front, answered from its passages alone.
+						self._answer(llm, task, frontQuestion or message, reasoning, ceiling, chosen, small, show, turn,
+							files=[frontItem])
 					else:
 						self._answer(llm, task, message, reasoning, ceiling, chosen, small, show, turn)
 				end = speedWords.DONE
@@ -933,10 +982,11 @@ class Session(chatwork.Work):
 		except Exception:
 			return "en-US"
 
-	def _saveTurn(self, found, task, message, show, turn):
+	def _saveTurn(self, found, task, message, show, turn, source=None):
 		"""Save the chat's last answer as a new file, as the user's own message asked (claw/chatsave.py): never over a file
 		that is there, only in the user's own folders, asked first, read back, put on the list of changes, offered to be
-		opened. Everything said is plain code's."""
+		opened. Everything said is plain code's. source: what is saved in place of the last answer, as (its blocks, what it
+		is in words, the name it is saved by): a recording's transcript (Group 8b, idea 9)."""
 
 		def say(text, note):
 			show(text, asIs=True)
@@ -946,11 +996,15 @@ class Session(chatwork.Work):
 		if found.unsupported:
 			say(chatsave.cannotText(found.unsupported), f"it cannot make a {found.unsupported} file")
 			return
-		answer = chatsave.source(self.conversation)
-		if answer is None:
-			say(chatsave.NO_ANSWER, "there was no answer to save")
-			return
-		blocks = writeModule.fromMarkdown(answer.text)
+		if source is not None:
+			blocks, sourceWhat, sourceName = source
+			answer = None
+		else:
+			answer = chatsave.source(self.conversation)
+			if answer is None:
+				say(chatsave.NO_ANSWER, "there was no answer to save")
+				return
+			blocks = writeModule.fromMarkdown(answer.text)
 		chosen = chatsave.blocksFor(found, blocks)
 		if not chosen:
 			say(chatsave.NO_TABLE if found.table else chatsave.NOTHING, "the answer had nothing of what was asked for")
@@ -977,13 +1031,14 @@ class Session(chatwork.Work):
 				say(chatsave.NOT_SAVED, "the user chose no kind of file")
 				return
 			ending = kinds[picked]
-		name = chatsave.nameFor(found, blocks, chatsave.askedFor(self.conversation, answer))
+		name = (found.name or sourceName) if source is not None else chatsave.nameFor(
+			found, blocks, chatsave.askedFor(self.conversation, answer))
 		wanted = name + ending
 		path = writeModule.freePath(folder, name, ending)
 		if not self._ownPlace(path, folders):
 			say(chatsave.ONLY_OWN, "the place is not in the user's own folders")
 			return
-		what = chatsave.whatText(found, chosen)
+		what = sourceWhat if source is not None else chatsave.whatText(found, chosen)
 		if self._confirming():
 			question = chatsave.questionText(what, ending, path, place, notes, wanted)
 			if self._ask(question, [chatsave.YES, chatsave.NO], task) != 0:
@@ -1014,7 +1069,7 @@ class Session(chatwork.Work):
 		recorded = self._recordSaved(path, ending, place, message, made.data)
 		said = [chatsave.SAVED.format(what=what, kind=writeModule.kindName(ending), file=file, place=place), readSaid]
 		said.extend(made.said)
-		if answer.state == chatModule.STOPPED:
+		if answer is not None and answer.state == chatModule.STOPPED:
 			said.append(chatsave.STOPPED_NOTE)
 		said.append(chatsave.OPEN_OFFER)
 		if recorded:
@@ -1865,7 +1920,7 @@ class Session(chatwork.Work):
 				files, message, chatModule.filesShare(reading.CHAT_PASSAGES, ceiling, chosen),
 				limit=chatdocs.SMALL_CHOICES if small else None,
 				fallback=chatdocs.refersToFile(message) or bool(getattr(task, "aboutFiles", False)))
-		facts = chatdocs.aboutFiles(message, given)
+		facts = chatdocs.aboutFiles(message, given) or (bool(given) and bool(getattr(task, "heldToFiles", False)))
 		if small and facts:
 			# The very smallest models choose the passage that answers, and its words are said as they are.
 			one = self._chosenPassage(llm, message, given, many)

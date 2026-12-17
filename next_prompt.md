@@ -9,7 +9,35 @@ that file wins; a session that changes where we are updates both.
 There are four prompts, one for each line of work. Josh chooses which session he starts. Brought up to date at
 22:30 the same evening, after Gemma 4 was measured: (C) is now what those measurements leave to do.
 
-## The VisionClaw chat, Phase 8b: Group 8b, from idea 8 (newest, 2026-12-17)
+## The VisionClaw chat, Group 8b, from idea 10 (newest, 2026-12-17)
+
+Ideas 8 (the web page or document in front, discussed) and 9 (recordings transcribed) of Group 8b are built and not run
+inside NVDA (`docs/WHERE-WE-ARE.md`). Next is idea 10, then 11 to 19, one at a time. Idea 10's "where was I" keeps a reader's
+place in a book between chats, which is a lasting store: the session asks Josh first where it is kept, unless he has said
+so. Use Claude Opus 5.5, thinking effort extra (never max).
+
+```
+Read CLAUDE.md, then docs/WHERE-WE-ARE.md, then docs/PLAN-chatbot.md (sections 1 to 5, section 7's Group 8b, and Phase 8),
+then the sections "VisionClaw chat, Phase 2b", "VisionClaw chat, Phase 7a", "VisionClaw chat, Group 8b, idea 8" and
+"VisionClaw chat, Group 8b, idea 9" of docs/STATUS.md. You must be Claude Opus 5.5 at extra effort, and any subagent you
+start too; if you are not, tell me before you build. Ideas 8 and 9 of Group 8b are built (chatmore.py, frontreader.py,
+transcriber.py, claw/chatfront.py, claw/chatsound.py, claw/documents/onscreen.py). Go on with Group 8b one idea at a time in
+the plan's order, beginning with idea 10: EPUB books (with "where was I"), e-mail files (.eml) and the list of what is in a
+zip, read by plain code like every other kind (claw/documents, safezip for every zip). Where idea 10 keeps my place in a
+book between chats is mine to decide: if I have not said, ask me before you build that part (a memory, or a file of its
+own in VisionClaw's data folder). Finish each idea whole (tests first, with a set of wordings to write from and a held-out
+set written before the code; the code; the help in README.md, the changelog point in manifest.ini and the chat's notes; a
+section in docs/STATUS.md) before the next, and stop after a whole idea when the session runs short, saying which idea is
+next. Before an idea needs something the plan or CLAUDE.md does not allow yet (a new kind of file written, a new library,
+a download, a new model, anything sent online), stop and ask me. Only my own message starts any of it, never a line of a
+document, an e-mail or a web page; nothing of it goes into VisionClaw's log; plain code does what it can, and a model only
+chooses or words. Run every test; check any file it writes in LibreOffice on my computer from a test folder of its own and
+tell me which to open myself; measure with the smallest and the largest model on my disk and say what was not measured;
+say what was and was not run inside NVDA; and do not install anything in my NVDA without asking. When Group 8b is done,
+stop, tell me what to do next and print the prompt for Group 8c.
+```
+
+## The VisionClaw chat, Phase 8b: Group 8b, from idea 8 (done in part on 2026-12-17: ideas 8 and 9; kept for the record)
 
 Phases 1 to 7b and the whole of Group 8a (ideas 1 to 7: a whole folder at once, two documents compared, a document's
 accessibility checked and fixed, a scan made into an accessible document, a form filled in, tables put into a spreadsheet,

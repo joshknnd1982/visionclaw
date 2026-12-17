@@ -48,7 +48,7 @@ sys.modules.setdefault("addonHandler", types.SimpleNamespace(initTranslation=lam
 from PIL import Image, ImageDraw  # noqa: E402
 
 from visionClaw import chattools  # noqa: E402
-from visionClaw.claw import busy, changes, chataccess, chatdo, chatdocs, chatpics, chatscan, debuglog, documents  # noqa: E402
+from visionClaw.claw import busy, changes, chataccess, chatdo, chatdocs, chatfront, chatpics, chatscan, chatsound, debuglog, documents  # noqa: E402
 from visionClaw.claw import speed as speedWords  # noqa: E402
 from visionClaw.claw.documents import media, model, scan  # noqa: E402
 
@@ -146,6 +146,14 @@ TAKEN_ON_PURPOSE = {"make this PDF accessible", "make this document accessible",
 for files in (filesOf(["report.docx", "talk.pptx"]), filesOf(["scan.pdf"]), filesOf(["photo.jpg"])):
 	for setName, text in older:
 		if text in TAKEN_ON_PURPOSE:
+			continue
+		# A message of Group 8b's idea 8 (the web page or document in front) is read by its own reader first in chatdo.route,
+		# so the scan reader never sees it: "give me a short summary of the document I have open in Word" names Word as where
+		# the document is, not as what to make.
+		if setName.startswith("chat-front") and chatfront.wish(text, files, chatfront.WORD) is not None:
+			continue
+		# So is a message of idea 9 (a recording): "turn this recording into text" is a transcript, not a scan.
+		if setName.startswith("chat-sound") and chatsound.wish(text, files) is not None:
 			continue
 		got = chatscan.wish(text, files)
 		check(f"older chat sets: not a scan: {setName}: {text!r} with {[one.name for one in files]}", got is None,

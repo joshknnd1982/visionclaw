@@ -4135,7 +4135,7 @@ keyboard and speech alone.
     gets a case there that fails on the old code. The evaluation scripts give no level, so the routing and answer sets
     cannot show a gain or a loss of the loop: measure it with `tests/live_universal.py`, on a set written before it is
     run, with the smallest and the largest model on the disk.
-- **VisionClaw chat: Phases 1, 2a, 2b, 3, 4, 5, 6, 7a and 7b and Group 8a (ideas 1 to 7) built, the rest planned; `docs/PLAN-chatbot.md` is what a session follows** (the owner,
+- **VisionClaw chat: Phases 1, 2a, 2b, 3, 4, 5, 6, 7a and 7b, Group 8a (ideas 1 to 7) and ideas 8 and 9 of Group 8b built, the rest planned; `docs/PLAN-chatbot.md` is what a session follows** (the owner,
   2026-12-15: "We will implement a general chatbot into claude, similar to claude cowork"). Phase 1 was built on
   2026-12-16 (`chatui.py`, `chattools.py`, `speedui.py`, `claw/chat.py`, `chatstore.py`, `mdpage.py`; NVDA+Alt+Q; the
   box of tokens per second in every window where a model answers; `docs/STATUS.md`, "VisionClaw chat, Phase 1"), not
@@ -4474,6 +4474,63 @@ keyboard and speech alone.
   the original, with the vendored pypdf 7.4.0 (`claw/vendor/pypdf`, edited only by `tools/vendor_pypdf.py`; what its writing
   imports must pass `tests/test_nvda_stdlib.py`): never over the original, never signed, never a card number or a password.
   Any other PDF VisionClaw writes still needs his yes.
+  **Idea 8 of Group 8b, the web page or document in front, was built on 2026-12-17** (`claw/chatfront.py`,
+  `claw/documents/onscreen.py`, `frontreader.py`, `chatmore.py`, a mixin of the chat's Session as `chatwork.py` is;
+  `docs/STATUS.md`, "Group 8b, idea 8"), not run inside NVDA. What follows from it: **what was in front is only remembered
+  at NVDA+Alt+Q** (`frontreader.remember`, inside the chat's quiet block: the object, its kind, title, program and a web
+  page's address; nothing of it is read then), **and read through NVDA only where the user's own message asks for it**
+  (`chatfront.wish`, first in `chatdo.route`: "discuss this page", "summarize this article", "what does this page say about
+  ...", "discuss the document I have open in Word"; never a message that works the page, asks about its controls, asks how
+  something is done, or means an attached file by "this document"); **read on NVDA's main thread a piece at a time**
+  (`frontreader.read`: a browse mode document by offsets in pieces of `CHUNK_CHARS`, a Word document and a document NVDA
+  reads as text by paragraphs, a LibreOffice Writer document a paragraph at a time from its first along flowsFrom and
+  flowsTo; NVDA's own getTextWithFields with a format configuration of its own that asks only for headings, tables, lists,
+  pages and landmarks, read in NVDA 2026.3.1's source; at most `MAX_CHARS`, said where cut; stopped by Escape); **made into
+  a document of the chat's own model by plain code** (`onscreen.build`: headings with their levels, paragraphs, list items
+  with their depth, tables with their header rows, a Word document's pages; a web page from its main landmark, else from its
+  first heading of level 1 where enough follows, its menus, banners and links counted and said, all of it where the words
+  say "the whole page"); **what is typed or chosen in a one-line field, a password field or a list to choose from is never
+  read** (only counted and said; a field of several lines is read); **attached like a file with no path**
+  (`chatdocs.Attached("")`, named by its title, said as "the web page ... read through NVDA"), so that every question,
+  part read aloud, list, count, "where does it mention" and summary of Phase 2b works on it, and a Word document's pages are
+  its own (`chatdocs.keepsPages`); a question about the same page is answered from what was read, and "again" reads it
+  again; **what needs a file is refused with a sentence** (`chatfront.refusal`: an edit, proofreading, an accessibility
+  check of what was read through NVDA; save it and attach the file with Control+O); a line of the page starts nothing;
+  nothing of it reaches VisionClaw's log. A Writer document may give NVDA only the paragraphs LibreOffice has laid out
+  (not verified): the sentence then says to attach the saved file. Measured: `chat-front.json` 63 of 63,
+  `chat-front-held.json` 38 of 38 at its first run, no rule made from it (write a new held-out set before changing
+  `chatfront.wish`); with the real Qwen4 35B A3B on a made-up page and Word document standing for what NVDA reads (the
+  numbers in `docs/STATUS.md`).
+  **Idea 9 of Group 8b, recordings transcribed, was built on 2026-12-17** (`claw/chatsound.py`, `transcriber.py`, the turns
+  in `chatmore.py`; `docs/STATUS.md`, "Group 8b, idea 9"), not run inside NVDA. What follows from it: **a recording is
+  transcribed only with the speech model and FFmpeg already on the computer** (the owner's words of that day: "idea 9 uses
+  the speech model and FFmpeg only where they are on my computer already or I ask for them"); where one is missing, a
+  sentence says the words that get it in the Ask window ("get the speech model", "get FFmpeg for video"), and nothing is
+  downloaded; **the speech model is Qwen3-ASR, the model of asking by voice** (`voice.Store`, the setting `speechModel`), in
+  an engine of its own on the processor (`transcriber.CPU_ARGS`, as `voiceinput.Ears`), started once for a recording and
+  stopped in a `finally`; **a recording is given to it a piece at a time** (`chatsound.pieces`: at most `PIECE_SECONDS`
+  (60), cut in the middle of the longest pause after `LEAST_SECONDS` (40), one piece where at most `LAST_SECONDS` (75) is
+  left; a silent piece is not given), measured with Qwen3-ASR 0.6B on 2026-12-17: about 7 to 9 times faster than it plays,
+  a piece of three minutes worked too but each second took longer, and cutting every 30 seconds broke sentences; **a WAVE
+  file of 16 kHz, one channel and 16 bits is read as it is, any other kind through FFmpeg** (`transcriber.Hearer._sound`:
+  by its full path, a list of arguments and no shell, `chatfiles.officeRunner`; one channel at 16 kHz, no picture), **into
+  a folder of the work folder of its own** (`transcriber.PREFIX`, deleted in a `finally`, swept at start-up by
+  `transcriber.clean`), and a WAVE file of another kind by plain code where FFmpeg is not here (`chatsound.toPlain`; NVDA's
+  Python 3.13 has no `audioop`); at most `MAX_SECONDS` (four hours), said where longer; **the transcript is a document of
+  the chat's own model** (`chatsound.build`: a paragraph for each piece heard, each with the second it begins at,
+  `Address.time`, said "at 1:05"; a part of a transcript is a passage of its own, `passages._key`; read aloud with its time,
+  `chatdocs.blockLine`), **always said to be a transcript that may be wrong, most of all names and numbers**
+  (`chatsound.TRANSCRIPT_NOTE`, in the sentence said when it is attached and in a saved file); **what the user's own
+  message asks is read by plain code** (`chatsound.wish`, in `chatdo.route` right after idea 8: transcribe a recording
+  named, found in the user's own folders by its name with or without its ending, or attached, which is then read aloud;
+  save the transcript as a new file with Phase 7a's writer and questions, `chattools._saveTurn(source=)`; a question about
+  "the transcript", read by Phase 2b's reader with the transcript named as the document; never a how-question, a
+  translation, text written after a colon, a file that is no recording, or a question about an attached recording that does
+  not say "transcript", which is Phase 2b's); an answer about the transcript keeps the user's own words for the model and is
+  held against the transcript (`task.heldToFiles`); Escape keeps the part transcribed and says how much; nothing of a
+  recording or its transcript reaches VisionClaw's log. Measured: `chat-sound.json` 50 of 50, `chat-sound-held.json` 29 of 30
+  at its first run, no rule made from it (write a new held-out set before changing `chatsound.wish`); with Qwen3-ASR 0.6B,
+  the real FFmpeg and the real Qwen4 35B A3B on recordings Windows' own voices spoke (the numbers in `docs/STATUS.md`).
   The rest is not built. His decisions of
   that day, which are his yes for the two things that change rules above: **pypdf** (BSD) may be bundled to read PDFs,
   the one exception to "only Python's standard library"; **the chat may search the internet** (the eleventh exception
@@ -4678,6 +4735,16 @@ addon/
                              it, the list said, or each suggestion asked and made with 7b's tool in a working copy, then
                              the original written once with one backup, or a new copy); on the chat's worker thread,
                              inside its quiet block
+    chatmore.py              the chat's turns of Group 8b, more to talk about (a mixin of chattools.Session): the web
+                             page or document in front read through NVDA when the user's own message asks, made a
+                             document, attached like a file and asked about in the same turn
+    transcriber.py           a recording transcribed for the chat (Group 8b, idea 9): turned into sound the speech model
+                             takes (as it is, by FFmpeg where it is here, or by plain code), given to the speech model a
+                             piece at a time in an engine of its own on the processor, stopped however it ends
+    frontreader.py           the web page or document in front, for the chat (Group 8b, idea 8): what is in front
+                             remembered at NVDA+Alt+Q (a page in browse mode, a Word or Writer document, a document NVDA
+                             reads as text), and read when asked, a piece at a time on NVDA's main thread, with only
+                             the fields that tell headings, tables, lists, pages and landmarks; nothing pressed or moved
     speedui.py               the read-only box "Tokens per second of the last answer" used by every window with a
                              model answer; its timer belongs to no window and stops once the window is gone
     chatweb.py               the chat's searches on NVDA's side (Phase 5): the user's own browser through NVDA's
@@ -4871,6 +4938,14 @@ addon/
                              before a comma; names, addresses, code and British spellings left alone), the model's small
                              form for one paragraph and the check of each proposal against it, a change widened until it
                              stands once in its place, the check of all the changes together, every question and sentence
+      chatfront.py           the web page or document in front as plain logic (Group 8b, idea 8): what the user's own
+                             message asks (attach it, the whole page, again, and what more it asks as Phase 2b's reader
+                             reads it), what was in front in words, the mismatch of what is named and what is in front,
+                             the sentence said when it is attached, the refusal of what needs a file, every sentence
+      chatsound.py           recordings in the chat as plain logic (Group 8b, idea 9): which files are recordings, a WAVE
+                             file read into what the speech model takes, the pieces cut at pauses, times in words, the
+                             transcript as a document, its blocks to save, what the user's own message asks, every
+                             sentence
       websearch.py           searching the internet from the chat as plain logic (Phase 5): when a message searches, the
                              words sent and what never goes out, the model's two small forms, the result links of a
                              search page, a check for robots, a sign-in or a consent page, the search in a browser,
@@ -4902,7 +4977,9 @@ addon/
                              6: a PDF's own text read with every word's place through pypdf's layout code, the tables put
                              back by scan.py found with the heading over each, every cell OCR read checked by plain code
                              (a letter for a digit, a number among words, an empty cell, decimals, a Total row), a doubtful
-                             cell's second reading settled)
+                             cell's second reading settled); onscreen.py (Group 8b, idea 8: what NVDA read of a web page
+                             or a document, as its text with fields, made a document with headings, paragraphs, lists,
+                             tables and pages; a page's main part; what is typed into a one-line field never kept)
       vendor/pypdf/          pypdf 7.4.0, written by tools/vendor_pypdf.py; never edited by hand
       universal.py           one general loop for what no ready-made job fits: look, one small step, check, look
                              again; which thing is the next step, what is asked, what is typed, when a press brought
@@ -5448,7 +5525,8 @@ earlier message printed it; the copy in `docs/skillschain.md`, section 9, is kep
   built on 2026-12-16 (Phase 5 the browser route only), and Group 8a, ideas 1 to 7 (a whole folder at once, two documents
   compared, a document's accessibility checked and fixed, a scan made into an accessible document, a form filled in, the
   tables of a picture, a PDF or a document put into a spreadsheet, a document proofread, the last four on 2026-12-17),
-  not run inside NVDA; the rest not built. *Done when:* the plan's
+  and Group 8b's ideas 8 and 9 (the web page or document in front, discussed; a recording transcribed; 2026-12-17), not run
+  inside NVDA; the rest not built. *Done when:* the plan's
   phases are ticked, it was tried in NVDA with the owner, it is released, and he was told it is complete.
 - [ ] **3.5 Test inside NVDA.** Install the build in NVDA (ask the user first) and walk through
   `docs/TESTPLAN.md`. Fix what breaks. *Done when:* every item in the test plan is ticked by a real run.
@@ -5656,6 +5734,18 @@ python tests/test_chatproof.py           proofreading: the wordings, what plain 
                                          checker, a model's proposals held against the paragraph, whole list and fix turns
                                          on every kind, one backup and one undo, a copy, refusals, nothing in the log
 python tests/eval_chatproof.py [chat-proof-held] [-v]   the proofreading wordings by plain code
+python tests/test_chatfront.py           the web page or document in front: the wordings, a page and a Word and Writer document
+                                         made from NVDA's text with fields, the reader with stand-ins for NVDA, whole turns,
+                                         what is typed never read, what needs a file refused, nothing in the log
+python tests/eval_chatfront.py [chat-front-held] [-v]   the wordings of discussing what is in front, by plain code
+python -u tests/live_chatfront.py MODELS ID   a made-up web page and Word document, as NVDA would read them, discussed in
+                                         the chat with a real model; nothing opens and nothing goes online
+python tests/test_chatsound.py           recordings: the wordings, WAVE files read and made 16 kHz, pieces cut at pauses, the
+                                         transcript, the transcriber with stand-ins for the engine and FFmpeg, whole turns
+python tests/eval_chatsound.py [chat-sound-held] [-v]   the wordings about recordings, by plain code
+python -u tests/live_chatsound.py MODELS ID [--keep FOLDER]   recordings Windows' own voices speak, transcribed by the real
+                                         speech model and FFmpeg, asked about with a real chat model, saved and opened by
+                                         LibreOffice
 python -u tests/live_chatproof.py MODELS ID [--keep FOLDER]   six documents proofread with a real model and Windows' own
                                          spell checker, each fixed one suggestion at a time, opened by LibreOffice, undone
 python -u tests/live_chatscan.py MODELS ID [--keep FOLDER]   three drawn scans made into Word, Writer and Markdown files

@@ -78,7 +78,25 @@ class Attached:
 		from . import documents
 		if self.doc.kind == "picture":
 			return "picture"
+		if self.doc.kind == "recording":
+			# A recording's transcript (Group 8b, idea 9).
+			return "recording"
+		front = self.doc.info.get("front") if isinstance(self.doc.info, dict) else None
+		if front:
+			# A web page or a document in front, read through NVDA (Group 8b, idea 8): no file.
+			from . import chatfront
+			return chatfront.kindWords(front)
 		return documents.kindOf(self.path) or "document"
+
+	def kindPhrase(self):
+		"""What it is, with its article: "a Word file", or "a web page read through NVDA" for what was read from the screen
+		(Group 8b, idea 8), which is no file."""
+		kind = self.kindWords()
+		if self.doc.info.get("front") if isinstance(self.doc.info, dict) else False:
+			return f"{_article(kind)} {kind} read through NVDA"
+		if self.doc.kind == "recording":
+			return "the transcript of a recording, made by the speech model, which may be wrong"
+		return f"{_article(kind)} {kind} file"
 
 	def lines(self):
 		"""The file's own lines, for a text, Markdown, CSV or code file, read again from it with the encoding it was read
@@ -513,7 +531,7 @@ def units(doc):
 		return ("slide", len(doc.info["slides"]))
 	if doc.info.get("sheets"):
 		return ("sheet", len(doc.info["sheets"]))
-	if doc.kind == "pdf" and doc.info.get("pages"):
+	if keepsPages(doc):
 		return ("page", int(doc.info["pages"]))
 	return None
 
@@ -627,7 +645,7 @@ def digest(files, chars):
 			if (doc.info.get("ocr") or "").strip():
 				lines.append("The words OCR read in it: " + " ".join(doc.info["ocr"].split()))
 			continue
-		head = f"File {item.number}: {item.name}, {_article(item.kindWords())} {item.kindWords()} file of {sizeText(doc)}"
+		head = f"File {item.number}: {item.name}, {item.kindPhrase()} of {sizeText(doc)}"
 		if doc.title and doc.title != item.name:
 			head += f", titled {doc.title}"
 		what = contents(doc)
@@ -699,6 +717,12 @@ def _sheetByNumber(doc, number):
 	return None
 
 
+def keepsPages(doc):
+	"""Whether a document's pages are its own: a PDF's, and a document read through NVDA from a program that lays it out in
+	pages (Word gives each paragraph's page; Group 8b, idea 8). A Word file keeps no pages of its own."""
+	return bool(doc.info.get("pages")) and doc.kind in ("pdf", "onscreen")
+
+
 def blocksOf(item, part):
 	"""The blocks of a part of a file and its place in words: (blocks, place), or ([], the sentence that says why there are
 	none)."""
@@ -707,7 +731,7 @@ def blocksOf(item, part):
 	if kind == WHOLE:
 		return list(doc.blocks), "the whole of " + item.name
 	if kind == PAGE:
-		total = doc.info.get("pages") if doc.kind == "pdf" else None
+		total = doc.info.get("pages") if keepsPages(doc) else None
 		if not total:
 			saved = doc.info.get("pagesSaved")
 			return [], (f"{item.name} keeps no pages of its own" + (f"; it was {saved} pages when it was saved" if saved else "")
@@ -770,6 +794,10 @@ def blockLine(block):
 	if block.kind == model.HEADING:
 		return block.text
 	if block.kind == model.PARAGRAPH:
+		if block.address is not None and block.address.time is not None:
+			# A part of a recording's transcript, with the time it begins at (Group 8b, idea 9).
+			from . import chatsound
+			return f"{chatsound.timeText(block.address.time)} - {block.text}"
 		return block.text
 	if block.kind == model.SCANNED:
 		if block.extra.get("read"):
@@ -939,9 +967,9 @@ def countAnswer(item, what, many=False):
 	doc = item.doc
 	name = item.name
 	if what == "size":
-		return f"{name} is {_article(item.kindWords())} {item.kindWords()} file of {sizeText(doc)}."
+		return f"{name} is {item.kindPhrase()} of {sizeText(doc)}."
 	if what == PAGES:
-		if doc.kind == "pdf" and doc.info.get("pages"):
+		if keepsPages(doc):
 			return f"{name} has {_count(int(doc.info['pages']), 'page')}."
 		if doc.info.get("pagesSaved"):
 			return (f"{name} keeps no pages of its own; when it was saved it was {_count(doc.info['pagesSaved'], 'page')}. "
@@ -1568,6 +1596,10 @@ def attachProblem(path, files):
 	if path.lower().endswith(PICTURE_ENDINGS):
 		# A picture is read by claw/chatpics.py, which says where it cannot open one.
 		return ""
+	from . import chatsound
+	if chatsound.isSound(path):
+		# A recording is transcribed (Group 8b, idea 9), which says where it cannot be.
+		return ""
 	if os.path.isdir(path):
 		return f"{name} is a folder. Attach the files in it, not the folder."
 	if not documents.kindOf(path):
@@ -1597,7 +1629,8 @@ def toTakeAway(what, files):
 	found = [item for item in files if words and words <= set(_telling(os.path.splitext(item.name)[0]))]
 	if len(found) == 1:
 		return found
-	if len(files) == 1 and not (words - {"file", "document", "attachment", "attached", "it", "this", "that"}):
+	if len(files) == 1 and not (words - {"file", "document", "attachment", "attached", "it", "this", "that", "page", "web",
+			"webpage", "article", "site", "website"}):
 		return list(files)
 	return []
 

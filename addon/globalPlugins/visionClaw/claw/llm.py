@@ -273,6 +273,15 @@ _COUNTED = re.compile(r"\b(?:item|step|number|line|point|part)\s+$", re.IGNORECA
 _CAPITAL_WORD = re.compile(r"[A-Za-z][A-Za-z\u00c0-\u024f'\u2019-]*")
 
 
+def _singular(word):
+	"""A word without the ending of its plural, or "" where it has none: "saturdays" is "saturday", "branches" "branch"."""
+	if len(word) > 4 and word.endswith("es") and word[-3] in "sxzh":
+		return word[:-2]
+	if len(word) > 3 and word.endswith("s") and not word.endswith("ss"):
+		return word[:-1]
+	return ""
+
+
 def factsNotFound(text, sources):
 	"""The numbers and names a model's answer gives that none of the sources has: a number of two digits or more whose
 	digits stand nowhere in them, and a word written with a capital letter in the middle of a sentence that stands
@@ -307,7 +316,9 @@ def factsNotFound(text, sources):
 			if bare != bare[0] + bare[1:].lower():
 				continue
 			parts = [part for part in re.split(r"['\u2019-]", bare.lower()) if part]
-			if all(part in known or part in _ORDINARY_NAMES for part in parts):
+			# A plural of a word that is there is no name of its own: "Saturdays" where the page says "Saturday" (found with
+			# the real Qwen4 35B A3B in the VisionClaw chat on 2026-12-17).
+			if all(part in known or part in _ORDINARY_NAMES or _singular(part) in known for part in parts):
 				continue
 			if word not in missing:
 				missing.append(word)

@@ -11,7 +11,7 @@
 import os
 
 from .claw import documents
-from .claw import chatdocs
+from .claw import chatdocs, chatsound
 
 # At most this many documents found by words are offered to choose from.
 MAX_FOUND = 12
@@ -140,7 +140,7 @@ def findNamed(words, cancel=None):
 	found = []
 	for (name, where, _size, changed, isFolder), hit in zip(shown, hits):
 		path = hit[5]
-		if isFolder or not (documents.kindOf(path) or path.lower().endswith(chatdocs.PICTURE_ENDINGS)):
+		if isFolder or not (documents.kindOf(path) or path.lower().endswith(chatdocs.PICTURE_ENDINGS) or chatsound.isSound(path)):
 			continue
 		found.append((name, where, changed, path))
 		if len(found) >= MAX_FOUND:

@@ -31,7 +31,46 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Newest: Group 8a of the VisionClaw chat is done: idea 7, a document proofread (2026-12-17)
+## Newest: Group 8b of the VisionClaw chat, idea 9 is built: recordings transcribed (2026-12-17)
+
+The same session built idea 9 right after idea 8. Attach a sound file or a video with Control+O, or type "transcribe
+meeting.mp3": the speech model VisionClaw uses for asking by voice (Qwen3-ASR 0.6B) writes down what is said, a piece of
+about a minute at a time cut at a pause, in an engine of its own on the processor (`transcriber.py`); a file that is not a
+WAVE file of 16 kHz goes through the FFmpeg VisionClaw keeps, only where it is on the computer already; the transcript is
+attached with the time of each part (`claw/chatsound.py`, `Address.time`), always said to be a transcript that may be
+wrong; then "read the transcript", "summarize the transcript", "what does the transcript say about the shed?" and "save the
+transcript as a Word document" (Phase 7a's save, `chattools._saveTurn(source=)`). Without the speech model or FFmpeg, the
+words that get them are said and nothing is downloaded. Tested with plain Python (tests written first; 0 failed), the
+wording sets by plain code (50 of 50; held out 29 of 30 at its first run), and for real outside NVDA: Windows' own voices
+spoke three made-up texts, Qwen3-ASR transcribed six recordings (WAVE files of two kinds, an MP3 and a video through the
+real FFmpeg, one of all three cut in pieces) with 54 of 55 spoken facts at the first run and 55 of 55 after two corrections
+made from it (cut at the longest pause; the user's own words for the model), 7 to 9 times faster than they play, and the
+real Qwen4 35B A3B answered five questions about the MP3's transcript rightly with their times; the saved transcript opened
+in LibreOffice. The recordings and the transcript are in `C:\Users\joshk\VisionMate\tryout\phase8b9` for the owner.
+**Nothing of it ran inside NVDA.** Still 1.26.0, not released, no test build, nothing installed in the owner's NVDA. Next is
+idea 10, more kinds of file (EPUB with "where was I", e-mail files, the list of what is in a zip): where it keeps a
+reader's place in a book between chats is the owner's to decide before it is built (a memory, or a file of its own), since
+it is a lasting store; the prompt is the first one in `next_prompt.md`.
+
+## Older: Group 8b of the VisionClaw chat, idea 8 is built: the web page or document in front, discussed (2026-12-17)
+
+The session "VisionClaw chat, Group 8b" (Claude Opus 5.5 at extra effort, no subagent) built idea 8, the first of Group 8b.
+Go to a web page, or a Word or LibreOffice Writer document, press NVDA+Alt+Q and type "discuss this page", "summarize this
+article", "what does this page say about returns?" or "discuss the document I have open in Word": what was in front when
+the chat was opened is read through NVDA a piece at a time on NVDA's main thread (`frontreader.py`), made a document by
+plain code (`claw/documents/onscreen.py`: a page from its main part, its menus and banners counted and said; never what is
+typed into a one-line field) and attached like a file with no path (`claw/chatfront.py`, `chatmore.py`), so that every
+question, summary, part read aloud and list of Phase 2b works on it; "discuss the whole page" and "discuss this page again"
+too; an edit, proofreading or an accessibility check of it is refused with a sentence that says to save it and attach the
+file. Tested with plain Python (tests written first; 0 failed), the wording sets by plain code (63 of 63; held out 38 of 38
+at its first run), and the real Qwen4 35B A3B on a made-up page and Word document standing for what NVDA reads: 11 of 13 at
+the first run, 13 of 13 after two corrections made from it (a Word document read through NVDA keeps its pages; a plural of
+a word that is there is no made-up name, in `llm.factsNotFound`). **Nothing of it ran inside NVDA**: whether a real browser,
+Word and Writer give NVDA's fields as its source says, and whether Writer's text reaches paragraphs off the screen, is the
+first thing to try there. Still 1.26.0, not released, no test build, nothing installed in the owner's NVDA. Committed and
+pushed with idea 9.
+
+## Older: Group 8a of the VisionClaw chat is done: idea 7, a document proofread (2026-12-17)
 
 The session "VisionClaw chat, Group 8a, idea 7" (Claude Opus 5.5 at extra effort, no subagent) built idea 7, the last of
 Group 8a. Attach a document and type "check the spelling in this document", "check the spelling and grammar of this

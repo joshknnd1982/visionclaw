@@ -183,7 +183,9 @@ def titleOf(doc, address):
 
 
 def _key(address):
-	return (address.unit(), address.headings if address.slide is None else ())
+	# A part of a transcript is a passage of its own, so that what an answer quotes is said with its own time (Group 8b,
+	# idea 9); every other document has no time and is grouped as it always was.
+	return (address.unit(), address.headings if address.slide is None else (), address.time)
 
 
 def passages(doc, chars=PASSAGE_CHARS, headingLines=True):

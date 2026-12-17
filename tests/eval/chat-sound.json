@@ -1,0 +1,412 @@
+{
+	"about": "Group 8b, idea 9 of docs/PLAN-chatbot.md: recordings transcribed in the VisionClaw chat. Wordings to write the rules from (chatsound.wish), written on 2026-12-17 before the code. files: the files attached; expect: null where the message is not idea 9's, else its kind (transcribe: a recording named or attached is transcribed; save: the transcript is saved as a new file, ending where the words name the kind; ask: a question about the transcript, then as Phase 2b's reader reads it), the recording meant (file, or null where none is attached or named).",
+	"items": [
+		{
+			"message": "transcribe meeting.mp3",
+			"files": [],
+			"expect": {
+				"kind": "transcribe",
+				"file": "meeting.mp3"
+			}
+		},
+		{
+			"message": "transcribe the recording meeting.mp3",
+			"files": [],
+			"expect": {
+				"kind": "transcribe",
+				"file": "meeting.mp3"
+			}
+		},
+		{
+			"message": "can you transcribe interview.m4a for me",
+			"files": [],
+			"expect": {
+				"kind": "transcribe",
+				"file": "interview.m4a"
+			}
+		},
+		{
+			"message": "make a transcript of lecture 3.wav",
+			"files": [],
+			"expect": {
+				"kind": "transcribe",
+				"file": "lecture 3.wav"
+			}
+		},
+		{
+			"message": "write down what is said in voice memo.m4a",
+			"files": [],
+			"expect": {
+				"kind": "transcribe",
+				"file": "voice memo.m4a"
+			}
+		},
+		{
+			"message": "transcribe it",
+			"files": [
+				"meeting.mp3"
+			],
+			"expect": {
+				"kind": "transcribe",
+				"file": "meeting.mp3"
+			}
+		},
+		{
+			"message": "transcribe this recording",
+			"files": [
+				"meeting.mp3"
+			],
+			"expect": {
+				"kind": "transcribe",
+				"file": "meeting.mp3"
+			}
+		},
+		{
+			"message": "type out what they say in the recording",
+			"files": [
+				"meeting.mp3"
+			],
+			"expect": {
+				"kind": "transcribe",
+				"file": "meeting.mp3"
+			}
+		},
+		{
+			"message": "transcribe the video zoom call.mp4",
+			"files": [],
+			"expect": {
+				"kind": "transcribe",
+				"file": "zoom call.mp4"
+			}
+		},
+		{
+			"message": "give me a transcript of podcast.ogg",
+			"files": [],
+			"expect": {
+				"kind": "transcribe",
+				"file": "podcast.ogg"
+			}
+		},
+		{
+			"message": "please transcribe the audio file called standup.wav",
+			"files": [],
+			"expect": {
+				"kind": "transcribe",
+				"file": "standup.wav"
+			}
+		},
+		{
+			"message": "transcribe the voice message",
+			"files": [
+				"voicemail.wav",
+				"notes.docx"
+			],
+			"expect": {
+				"kind": "transcribe",
+				"file": "voicemail.wav"
+			}
+		},
+		{
+			"message": "i need a transcript of this audio",
+			"files": [
+				"call.flac"
+			],
+			"expect": {
+				"kind": "transcribe",
+				"file": "call.flac"
+			}
+		},
+		{
+			"message": "transcribe a recording for me",
+			"files": [],
+			"expect": {
+				"kind": "transcribe",
+				"file": null
+			}
+		},
+		{
+			"message": "transcribe the meeting recording",
+			"files": [
+				"meeting.mp3",
+				"agenda.docx"
+			],
+			"expect": {
+				"kind": "transcribe",
+				"file": "meeting.mp3"
+			}
+		},
+		{
+			"message": "can you write down everything said in it",
+			"files": [
+				"call.wav"
+			],
+			"expect": {
+				"kind": "transcribe",
+				"file": "call.wav"
+			}
+		},
+		{
+			"message": "transcribe the recording on my desktop called board meeting",
+			"files": [],
+			"expect": {
+				"kind": "transcribe",
+				"file": "board meeting"
+			}
+		},
+		{
+			"message": "save the transcript",
+			"files": [
+				"meeting.mp3"
+			],
+			"expect": {
+				"kind": "save",
+				"file": "meeting.mp3"
+			}
+		},
+		{
+			"message": "save the transcript as a Word document",
+			"files": [
+				"meeting.mp3"
+			],
+			"expect": {
+				"kind": "save",
+				"file": "meeting.mp3",
+				"ending": ".docx"
+			}
+		},
+		{
+			"message": "save the transcript to my desktop as a text file",
+			"files": [
+				"meeting.mp3"
+			],
+			"expect": {
+				"kind": "save",
+				"file": "meeting.mp3",
+				"ending": ".txt"
+			}
+		},
+		{
+			"message": "put the transcript in a Word document called meeting notes",
+			"files": [
+				"meeting.mp3"
+			],
+			"expect": {
+				"kind": "save",
+				"file": "meeting.mp3",
+				"ending": ".docx"
+			}
+		},
+		{
+			"message": "export the transcript as markdown",
+			"files": [
+				"interview.m4a"
+			],
+			"expect": {
+				"kind": "save",
+				"file": "interview.m4a",
+				"ending": ".md"
+			}
+		},
+		{
+			"message": "save the transcript of meeting.mp3 as a text file",
+			"files": [
+				"meeting.mp3",
+				"interview.m4a"
+			],
+			"expect": {
+				"kind": "save",
+				"file": "meeting.mp3",
+				"ending": ".txt"
+			}
+		},
+		{
+			"message": "make the transcript into an odt file",
+			"files": [
+				"meeting.mp3"
+			],
+			"expect": {
+				"kind": "save",
+				"file": "meeting.mp3",
+				"ending": ".odt"
+			}
+		},
+		{
+			"message": "save the transcript in my Documents folder",
+			"files": [
+				"call.wav"
+			],
+			"expect": {
+				"kind": "save",
+				"file": "call.wav"
+			}
+		},
+		{
+			"message": "save the transcript",
+			"files": [],
+			"expect": {
+				"kind": "save",
+				"file": null
+			}
+		},
+		{
+			"message": "read the transcript",
+			"files": [
+				"meeting.mp3"
+			],
+			"expect": {
+				"kind": "ask",
+				"then": "read"
+			}
+		},
+		{
+			"message": "summarize the transcript",
+			"files": [
+				"meeting.mp3"
+			],
+			"expect": {
+				"kind": "ask",
+				"then": "summary"
+			}
+		},
+		{
+			"message": "where does the transcript mention the budget",
+			"files": [
+				"meeting.mp3"
+			],
+			"expect": {
+				"kind": "ask",
+				"then": "mentions"
+			}
+		},
+		{
+			"message": "what does the transcript say about the shed?",
+			"files": [
+				"meeting.mp3"
+			],
+			"expect": {
+				"kind": "ask",
+				"then": "question"
+			}
+		},
+		{
+			"message": "what is a transcript",
+			"files": [],
+			"expect": null
+		},
+		{
+			"message": "how do I transcribe audio with NVDA",
+			"files": [],
+			"expect": null
+		},
+		{
+			"message": "summarize the recording",
+			"files": [
+				"meeting.mp3"
+			],
+			"expect": null
+		},
+		{
+			"message": "what did they say about the budget?",
+			"files": [
+				"meeting.mp3"
+			],
+			"expect": null
+		},
+		{
+			"message": "save that as a Word document",
+			"files": [
+				"meeting.mp3"
+			],
+			"expect": null
+		},
+		{
+			"message": "transcribe this: hello there, how are you",
+			"files": [],
+			"expect": null
+		},
+		{
+			"message": "record a voice memo",
+			"files": [],
+			"expect": null
+		},
+		{
+			"message": "play meeting.mp3",
+			"files": [],
+			"expect": null
+		},
+		{
+			"message": "save the chat",
+			"files": [],
+			"expect": null
+		},
+		{
+			"message": "translate the recording into French",
+			"files": [
+				"meeting.mp3"
+			],
+			"expect": null
+		},
+		{
+			"message": "turn up the volume of the recording",
+			"files": [
+				"meeting.mp3"
+			],
+			"expect": null
+		},
+		{
+			"message": "transcribe page 3 of report.pdf",
+			"files": [],
+			"expect": null
+		},
+		{
+			"message": "how long is the recording",
+			"files": [
+				"meeting.mp3"
+			],
+			"expect": null
+		},
+		{
+			"message": "summarize this transcript",
+			"files": [
+				"report.docx"
+			],
+			"expect": null
+		},
+		{
+			"message": "transcribe the minutes",
+			"files": [
+				"minutes.docx"
+			],
+			"expect": null
+		},
+		{
+			"message": "write a transcript of our conversation",
+			"files": [],
+			"expect": null
+		},
+		{
+			"message": "dictate a message",
+			"files": [],
+			"expect": null
+		},
+		{
+			"message": "what is the weather like today",
+			"files": [],
+			"expect": null
+		},
+		{
+			"message": "save the summary as a Word document",
+			"files": [
+				"meeting.mp3"
+			],
+			"expect": null
+		},
+		{
+			"message": "read page 2",
+			"files": [
+				"meeting.mp3"
+			],
+			"expect": null
+		}
+	]
+}

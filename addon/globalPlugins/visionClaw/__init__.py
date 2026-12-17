@@ -36,7 +36,7 @@ from speech import extensions as speechExtensions
 
 from . import autodescribe, clawui, controlkeys, curtain, dialogs, explorer, followup, hardware, helpers, imaging, labels, localmedia, mousetools, nvdatools, ocr, sounds, updater, viewers, winzapp
 from . import asktools, memorytools, nametools, ownvoice, padtools, scratchtools, touchinput, voiceui
-from . import chatfiles, chattools, chatui
+from . import chatfiles, chattools, chatui, frontreader
 from . import engineupdate
 from .claw import busy, catalog, direct, drivers, guides, learn, offers, planning, policy, portable, prompts, training, understand, worksheet
 from .claw import fitcheck, modelpick, naming, scratchpad, sentences, verify, windowlearn
@@ -804,6 +804,12 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			chatproof.clean(self.workDir)
 		except Exception as e:
 			debuglog.error("documents", "A proofread left over could not be deleted", e)
+		# And the sound a recording was turned into for the speech model (transcriber.py, Group 8b, idea 9).
+		try:
+			from . import transcriber
+			transcriber.clean(self.workDir)
+		except Exception as e:
+			debuglog.error("documents", "A recording's sound left over could not be deleted", e)
 		# Scratchpads: Markdown files on which VisionClaw and its models write down what they find and learn, and look
 		# it up again: a task the user works on over several requests, what was learned in each program and website, and
 		# the last descriptions (claw/scratchpad.py). In the data folder, so they go with the user into a portable copy.
@@ -831,6 +837,9 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		# The window that was in front when the chat was last opened or brought to the front with its key, not one of NVDA's
 		# or VisionClaw's own: where a request about "this window" made in the chat is done (Phase 6).
 		self._chatWindowBefore = None
+		# The web page or document the user was in when the chat was opened (Group 8b, idea 8): only its object, kept so that
+		# "discuss this page" can read it through NVDA; nothing of it is read before the user asks.
+		self._chatFront = None
 		# The corrections of VisionClaw's own code the user said yes to, put in place again (diagnosetools.py). Before the
 		# tools are made, so that a corrected function is the one they use.
 		from . import diagnosetools
@@ -1981,6 +1990,13 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			except Exception:
 				pass
 			self._chatWindowBefore = {"hwnd": int(hwnd), "title": title, "app": verify.programOf(app, inner), "own": False}
+			# The web page or document the user is in, for "discuss this page" (Group 8b, idea 8): remembered, not read.
+			self._chatFront = None
+			with debuglog.quiet():
+				try:
+					self._chatFront = frontreader.remember()
+				except Exception:
+					self._chatFront = None
 			# The folder a File Explorer window shows, for "summarize everything in this folder" (Group 8a, idea 1).
 			if explorer.isExplorer(app):
 				with debuglog.quiet():
@@ -1989,6 +2005,10 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 					self._chatWindowBefore["folder"] = folder
 		except Exception:
 			pass
+
+	def chatFrontNow(self):
+		"""The web page or document the user was in when the chat was opened (frontreader.remember), or None."""
+		return self._chatFront
 
 	def chatWindowBefore(self):
 		"""The window that was in front when the chat was opened, or None where it is gone."""
@@ -2062,6 +2082,16 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			self.chatSession.askUser = self.chatAsk
 			# Filling in a form (Group 8a, idea 5): what it is missing, typed.
 			self.chatSession.askText = self.chatAskText
+			# The web page or document in front (Group 8b, idea 8): what was in front when the chat was opened, read through
+			# NVDA only when the user's own message asks for it.
+			self.chatSession.front = self.chatFrontNow
+			self.chatSession.frontReader = frontreader.read
+			# A recording transcribed (Group 8b, idea 9): the speech model VisionClaw has for asking by voice, in an engine of
+			# its own on the processor, and FFmpeg only where it is here already; nothing is downloaded for it.
+			from . import chatfiles, transcriber
+			self.chatSession.hearer = transcriber.Hearer(
+				lambda: self.engineDir, self.voice.store, lambda: conf()["speechModel"], self.engines.ffmpegDir,
+				lambda: self.workDir, runner=chatfiles.officeRunner)
 			self.chatSession.progressSpoken = lambda: conf()["speakProgress"]
 			# Saving an answer as a file (Phase 7a): the user's own folders, the check that a file is in them, opening
 			# the file as a double click would, the setting "Confirm changes", and NVDA's language for the file.

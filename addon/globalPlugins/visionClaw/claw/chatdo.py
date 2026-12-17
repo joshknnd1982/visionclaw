@@ -22,7 +22,7 @@
 
 import re
 
-from . import chataccess, chatcompare, chatdata, chatdocs, chatedit, chatfolder, chatform, chatpics, chatproof, chatsave, chatscan, chattables, computer, guide, planner, websearch
+from . import chataccess, chatcompare, chatdata, chatdocs, chatedit, chatfolder, chatform, chatfront, chatpics, chatproof, chatsave, chatscan, chatsound, chattables, computer, guide, planner, websearch
 
 # Which way a message goes. CALC, PICTURE, FILE and SEARCH are the earlier phases' (claw/chatdata.py, chatpics.py,
 # chatdocs.py, websearch.py); DO and LOOK are handed to the orchestrator; FORM asks the model in one small form; TALK is
@@ -40,6 +40,13 @@ CALC, PICTURE, FILE, SEARCH, DO, LOOK, FORM, TALK, SAVE, OPENED, EDIT, EDIT_UNCL
 	"calc", "picture", "file", "search", "do", "look", "form", "talk", "save", "open saved", "edit", "edit unclear", "folder",
 	"compare", "access", "scan", "fill", "tables")
 PROOF = "proof"
+# FRONT attaches the web page or document that was in front when the chat was opened, read through NVDA, and answers what
+# more the message asks of it (Group 8b, idea 8, claw/chatfront.py); its detail is a chatfront.Wish, or the sentence that
+# refuses a change of such a page, which has no file (chatfront.refusal).
+FRONT = "front"
+# A recording transcribed, its transcript saved, or a question about "the transcript" (Group 8b, idea 9,
+# claw/chatsound.py); its detail is a chatsound.Wish.
+SOUND = "sound"
 HANDED = (DO, LOOK)
 
 
@@ -284,7 +291,7 @@ def act(message, registry, files=()):
 
 
 def route(message, files=(), registry=None, setting=None, earlier=(), today=None, reading=False, recentPicture=None,
-		saved=None, lastFolder=None, checked=False, checkedPath="", listed=False):
+		saved=None, lastFolder=None, checked=False, checkedPath="", listed=False, front=chatfront.PAGE):
 	"""Which way a message of the chat goes. In this order: the last answer saved as a file, or the file just saved opened
 	(Phase 7a; saved: what the chat saved last, where its turn is the last one); a change to a document (Phase 7b); a table or a sum (Phase 4), a picture (Phase 3), what the
 	attached files answer by plain code (Phase 2b); then talk or do (act), where plain code is sure of the job; then a
@@ -310,9 +317,21 @@ def route(message, files=(), registry=None, setting=None, earlier=(), today=None
 	  the chat's last answer saved as a spreadsheet stays Phase 7a's ("save that as a spreadsheet").
 	- An attached document proofread (Group 8a, idea 7) right after that, before saving, so that "proofread it but save the
 	  fixed version as a copy" is proofreading; a change of one place ("fix the spelling in paragraph 2") stays Phase 7b's.
-	  listed: the chat's last turn listed a document's suggestions, so that "fix them" means those."""
+	  listed: the chat's last turn listed a document's suggestions, so that "fix them" means those.
+	- The web page or document in front attached and discussed (Group 8b, idea 8) first of all: its words point at what is
+	  in front ("this page", "the article I'm reading", "the document I have open in Word") with a verb of discussing,
+	  attaching, summarizing or asking, and never work the page. front: what was in front when the chat was opened
+	  (chatfront.PAGE, WORD, WRITER, TEXT, or None)."""
 	files = list(files or ())
 	words = _clean(message)
+	# The web page or document in front (Group 8b, idea 8): only the user's own message starts it.
+	ahead = chatfront.wish(message, files, front)
+	if ahead is not None:
+		return Way(FRONT, ahead, why="the page or document in front")
+	# A recording (Group 8b, idea 9): only the user's own message starts it.
+	heard = chatsound.wish(message, files)
+	if heard is not None:
+		return Way(SOUND, heard, why="a recording or its transcript")
 	# The tables of a picture, a PDF or a document put into a spreadsheet (Group 8a, idea 6): only the user's own message
 	# starts it. Before saving, so that "turn the tables in the PDF into a spreadsheet and put it in my Downloads folder" is
 	# the PDF's tables; chattables.wish leaves the chat's last answer saved as a spreadsheet to Phase 7a.

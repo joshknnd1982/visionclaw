@@ -102,12 +102,13 @@ class Address:
 	"""Where a block is. page, slide: counted from 1. sheet: a sheet's name, cells: "A1:D9" or "B7". headings: the
 	headings above it, the outermost first. paragraph: its number among the document's paragraphs. lines: (first,
 	last) lines of a text file. seen: how its words were read from a picture of the page (Phase 3 of docs/PLAN-chatbot.md),
-	as the place says it ("read from the picture of the page"), or None for words the file holds as text."""
+	as the place says it ("read from the picture of the page"), or None for words the file holds as text. time: the second of
+	a recording its words begin at, in a transcript (Group 8b, idea 9)."""
 
-	__slots__ = ("page", "slide", "sheet", "cells", "headings", "paragraph", "lines", "label", "seen")
+	__slots__ = ("page", "slide", "sheet", "cells", "headings", "paragraph", "lines", "label", "seen", "time")
 
 	def __init__(self, page=None, slide=None, sheet=None, cells=None, headings=(), paragraph=None, lines=None,
-			label=None, seen=None):
+			label=None, seen=None, time=None):
 		self.page = page
 		self.slide = slide
 		self.sheet = sheet
@@ -118,6 +119,7 @@ class Address:
 		# A page's own label where it has one (a PDF's "iv" or "A-3").
 		self.label = label
 		self.seen = seen
+		self.time = time
 
 	def unit(self):
 		"""The page, slide or sheet it is on, as (kind, number or name), or None."""
@@ -143,6 +145,13 @@ class Address:
 				first, _sep, last = self.cells.partition(":")
 				sheet += f", cells {first} to {last}" if last and last != first else f", cell {first}"
 			parts.append(sheet)
+		if self.time is not None and not parts:
+			# A part of a transcript: where in the recording it begins, as a clock shows it (1:05, 1:02:05).
+			seconds = int(max(0, self.time))
+			hours, rest = divmod(seconds, 3600)
+			minutes, seconds = divmod(rest, 60)
+			parts.append("at " + (f"{hours}:{minutes:02d}:{seconds:02d}" if hours else f"{minutes}:{seconds:02d}"))
+			return ", ".join(parts)
 		if self.headings and self.slide is None:
 			parts.append(f"under the heading {self.headings[-1]}")
 		if self.paragraph is not None and not parts:

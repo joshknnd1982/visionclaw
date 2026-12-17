@@ -231,8 +231,10 @@ try:
 	check("too many", chatdocs.attachProblem(report.path, four * 2).startswith("At most 8 files"))
 	# A picture is no longer refused before it is read (Phase 3): claw/chatpics.py reads it, or says why it cannot.
 	check("picture", chatdocs.attachProblem(os.path.join(folder, "beach.jpg"), four) == "")
-	check("unknown kind", chatdocs.attachProblem(os.path.join(folder, "song.mp3"), four).startswith(
-		"VisionClaw does not read files of the kind .mp3"))
+	# A recording is no longer refused before it is read (Group 8b, idea 9): it is transcribed, or why not is said.
+	check("recording", chatdocs.attachProblem(os.path.join(folder, "song.mp3"), four) == "")
+	check("unknown kind", chatdocs.attachProblem(os.path.join(folder, "setup.exe"), four).startswith(
+		"VisionClaw does not read files of the kind .exe"))
 	check("folder", chatdocs.attachProblem(folder, []).endswith("Attach the files in it, not the folder."))
 	check("take away named", chatdocs.toTakeAway("the lentil soup", four) == [recipe])
 	check("take away all", chatdocs.toTakeAway("all", four) == four)

@@ -10,7 +10,9 @@ document claw/chatedit.py, claw/documents/edit.py and chattools.py (Phase 7b, th
 into a document claw/chatscan.py, claw/documents/scan.py and chatwork.py (Group 8a, idea 4, on 2026-12-17), and for a
 form filled in claw/chatform.py, claw/documents/forms.py and chatwork.py (Group 8a, idea 5, the same day), and for a
 table put into a spreadsheet claw/chattables.py and claw/documents/tables.py (idea 6, the same day), and for proofreading
-claw/chatproof.py, winspell.py and chatwork.py (idea 7, the same day).
+claw/chatproof.py, winspell.py and chatwork.py (idea 7, the same day), and for the web page or document in front
+claw/chatfront.py, claw/documents/onscreen.py, frontreader.py and chatmore.py (Group 8b, idea 8, the same day), and for
+recordings claw/chatsound.py, transcriber.py and chatmore.py (idea 9, the same day).
 When the code changes, read it again and bring these up to date; do not write them from memory. Each section is short on purpose: one section is one answer, and it is given to the user word for word by
 the smallest models. Nothing may stand between this comment and the first heading but the title, or it becomes a
 section. -->
@@ -169,6 +171,20 @@ VisionClaw checks every cell OCR read: a letter where a digit belongs, a cell th
 cell, a number with fewer decimals than its column, and a Total row that does not add up. The model reads the doubtful
 cells again from the picture. Each cell to check is said with its name, such as C3, and listed on the sheet Cells to
 check. A table from a PDF's own text or from a document is exact.
+
+## How do I discuss the web page or the document I have open in the VisionClaw chat
+Go to the page or the Word or Writer document, press NVDA+Alt+Q, and say discuss this page, or summarize this page, or
+what does this article say about the price. VisionClaw reads it through NVDA and attaches it like a file: from the page's
+main part, its menus and banners left out, unless you say discuss the whole page; what is typed into a page's one-line
+fields is never read. Say discuss this page again after it changed. It has no file, so to edit or proofread it, save it and
+attach the file with Control+O.
+
+## How do I transcribe a recording or the sound of a video in the VisionClaw chat
+Attach the recording with Control+O, or say transcribe and its name, such as transcribe meeting.mp3. The speech model on
+this computer writes down what is said, a minute at a time, and the transcript is attached with the time of each part;
+then say read the transcript, summarize the transcript, what does the transcript say about the budget, or save the
+transcript as a Word document. A transcript may be wrong, most of all names and numbers. A file that is not a WAVE file
+needs FFmpeg, and the speech model is needed too: say get the speech model or get FFmpeg for video in the Ask window.
 
 ## How do I proofread a document with the VisionClaw chat
 Attach the document and say check the spelling in this document for a list that changes nothing, then fix them; or say

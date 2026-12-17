@@ -82,10 +82,14 @@ def fileItem(item):
 
 
 def wildcard():
-	"""The kinds the Attach files window offers: every document VisionClaw reads, then all files."""
+	"""The kinds the Attach files window offers: every document VisionClaw reads, the recordings it transcribes (Group 8b,
+	idea 9), then all files."""
+	from .claw import chatsound
 	patterns = ";".join("*" + ending for ending in documents.KINDS)
+	sounds = chatsound.wildcardPart()
 	# Translators: The kinds of file offered in the window that attaches files to the VisionClaw chat.
-	return _("Documents ({patterns})|{patterns}|All files (*.*)|*.*").format(patterns=patterns)
+	return _("Documents and recordings ({patterns})|{patterns}|Recordings ({sounds})|{sounds}|All files (*.*)|*.*").format(
+		patterns=patterns + ";" + sounds, sounds=sounds)
 
 
 def _chooseFiles(parent):
