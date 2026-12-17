@@ -708,8 +708,13 @@ any of them. Ideas marked **needs his yes** are not built without it.
     one small form whether an answer in other words means the same, said as the model's; numbers, keys, names and the
     document's own words judged by plain code; kept in the chat's memory only, saved only where the user says so, with Phase
     7a's writer as a new file, never over a file.
-13. **A folder of photos**: describe each, find "the one with the dog", save captions as a new file or as alternative
-    text. Asked on 2026-12-17 whether VisionClaw may write a caption into the photo file itself (the description Windows
+13. **A folder of photos** (built 2026-12-17; `docs/STATUS.md`, "Group 8b, idea 13"): describe each, find "the one with
+    the dog", save captions as a new file or as alternative text. What the user's own message asks is read by plain code
+    (`claw/chatphotos.py`, in `chatdo.route` right after a book, an e-mail or a zip); the photos listed by plain code (the
+    kinds VisionClaw opens, at most 40), described one at a time by the chat's model with the words OCR read in each and when
+    it was taken from its own facts, never who a person is or where it was taken; a photo found among the captions by plain
+    code first (words that mean the same), and only where it finds none by the model choosing among the captions, said as its
+    choice; the captions kept in the chat's memory and saved only where the user says so. Asked on 2026-12-17 whether VisionClaw may write a caption into the photo file itself (the description Windows
     shows in its Properties), the owner answered **"No, captions file only"**: the captions are saved only as a new file with
     Phase 7a's writer, and no photo file is ever changed; a picture inside a document gets its alternative text as idea 3
     does it.

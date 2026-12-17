@@ -132,6 +132,9 @@ _HOW = re.compile(
 _OTHER_JOB = re.compile(
 	r"^\W*(?:please\s+)?(?:(?:can|could|would|will)\s+you\s+(?:please\s+)?)?(?:read|summari[sz]e|describe|check|compare|"
 	r"tell\s+me|list|count|translate|explain|search|find)\b", re.IGNORECASE)
+# Captions or descriptions of photos (Group 8b, idea 13, claw/chatphotos.py): never a scan made into a document.
+_CAPTIONS = re.compile(r"\bcaptions?\b|\bcaption\s+(?:these|the|them|my|all)\b|\b(?:photo|picture|image)\s+descriptions?\b",
+	re.IGNORECASE)
 _PAGES = re.compile(
 	r"\b(?:only\s+|just\s+)?pages?\s+(?P<first>\d{1,4})(?:\s*(?:to|through|thru|until|till|-|–|and)\s*(?P<last>\d{1,4}))?\b"
 	r"|\bthe\s+first\s+(?P<count>\d{1,4}|two|three|four|five|six|seven|eight|nine|ten)\s+pages\b", re.IGNORECASE)
@@ -281,7 +284,7 @@ def wish(message, files=(), checkedPath=""):
 		_where(words, found)
 		found.pages = _pages(words)
 		return found
-	if _HOW.search(words) or _OTHER_JOB.search(words) or _TWO.search(words):
+	if _HOW.search(words) or _OTHER_JOB.search(words) or _TWO.search(words) or _CAPTIONS.search(words):
 		return None
 	if not _VERB.search(words):
 		return None

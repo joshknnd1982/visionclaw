@@ -68,6 +68,8 @@ def helpText():
 		"Studying: say \"quiz me on this document\" or \"make flash cards from it\"; the questions are asked one at a time, "
 		"and each answer is checked against the document. Say \"skip\", \"give me a hint\" or \"stop the quiz\". "
 		"Nothing is kept unless you say \"save the questions\".\n"
+		"Photos: say \"describe the photos in my Holiday folder\" or \"describe these pictures\"; then \"find the one "
+		"with the dog\" or \"save the captions as a Word document\". No photo file is ever changed.\n"
 		"Nothing of a chat is written to VisionClaw's log. When you close the window, you are asked whether to save the "
 		"chat.")
 

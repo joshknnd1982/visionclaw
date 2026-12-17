@@ -31,7 +31,28 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Newest: Group 8b of the VisionClaw chat, idea 12 is built: study mode (2026-12-17)
+## Newest: Group 8b of the VisionClaw chat, idea 13 is built: a folder of photos (2026-12-17)
+
+The session that built ideas 8 to 12 built idea 13 next, after asking the owner first whether a caption may be written into
+a photo file itself: he answered "No, captions file only", so **no photo file is ever changed**. Type "describe the photos in
+my Holiday folder" (or "describe the photos in this folder", "describe my photos", "describe these pictures", "... including
+subfolders"): plain code lists the photos (the kinds VisionClaw opens, at most 40; a HEIC file said and left out), says how
+long and asks first where it is long, and the chat's model describes each one at a time, with the words NVDA's OCR read in it
+and when it was taken from its own facts; never who a person is or where it was taken (`claw/chatphotos.py`, the turn in
+`chatmore.py`, `Session.photos`). Then "find the one with the dog": plain code looks in the captions, the OCR words and the
+file names, with words that mean the same, and the model chooses among the captions only where plain code finds none, said
+as its choice. "Save the captions as a Word document" saves a table through Phase 7a's writer as a new file; asked to put the
+captions into the photos, VisionClaw says it never changes a photo and saves a file. Tested with plain Python (tests written
+first; 0 failed), the wording sets by plain code (54 of 54; held out 32 of 32 at its first run, but seen on the screen before
+it, so spent), and the real Qwen4 35B A3B outside NVDA on two of Windows' own pictures and four drawn ones: 8 of 8 captions
+with the words written first; at the first run 7 of 8 searches ("sunset" also found a drawn house with a sun, because "sun"
+and "sunset" were one group; now apart), at the second the right photo for 8 of 8. Idea 4's scan reading was found taking
+"save the photo captions to a text file" and now leaves captions alone. The photos and the saved captions are in
+`C:\Users\joshk\VisionMate\tryout\phase8b13` for the owner to open. **Nothing of it ran inside NVDA.** Still 1.26.0, not
+released, no test build, nothing installed in the owner's NVDA. Next is idea 14, sending an answer to a program; the prompt is
+the first one in `next_prompt.md`.
+
+## Older: Group 8b of the VisionClaw chat, idea 12 is built: study mode (2026-12-17)
 
 The session that built ideas 8 to 11 built idea 12 next, at the owner's prompt. Attach a document and type "quiz me on this
 document" (or "make flash cards from the PDF", "ask me 5 questions about chapter 2", "quiz me on osmosis", "write ten
@@ -50,7 +71,7 @@ taken as numbers), corrected; then every question it worded held, plain code jud
 judged 3 of 5 answers in other words as written and the other 2 partly right, with fair reasons. Both saved files opened in
 LibreOffice. The documents and the saved questions are in `C:\Users\joshk\VisionMate\tryout\phase8b12` for the owner to
 open. **Nothing of it ran inside NVDA.** Still 1.26.0, not released, no test build, nothing installed in the owner's NVDA.
-Next is idea 13, a folder of photos; the prompt is the first one in `next_prompt.md`.
+Next was idea 13, a folder of photos, now built (above).
 
 ## Older: Group 8b of the VisionClaw chat, idea 11 is built: a document translated into a new file (2026-12-17)
 

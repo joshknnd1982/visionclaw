@@ -124,7 +124,10 @@ older = _olderMessages()
 check("older chat sets: read", len(older) > 700, len(older))
 # Written in the scan sets of Group 8a (idea 4) as a folder request, which a scan made into a document must leave alone.
 _FOLDER_REQUESTS = {"summarize every file in this folder"}
-older = [(setName, text) for setName, text in older if not (setName.startswith("chat-scan") and text in _FOLDER_REQUESTS)]
+# Written in the photo sets of Group 8b (idea 13) as folder requests, which a folder of photos must leave to idea 1.
+_FOLDER_REQUESTS |= {"summarize all the files in my Contracts folder", "summarize everything in this folder"}
+older = [(setName, text) for setName, text in older if not (setName.startswith(("chat-scan", "chat-photos")) and
+	text in _FOLDER_REQUESTS)]
 _one = [Named("report.docx", 1)]
 for setName, text in older:
 	got = chatfolder.wish(text, _one, folder=False)

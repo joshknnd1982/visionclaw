@@ -249,3 +249,14 @@ Afterwards say quiz me on the ones I missed, or save the questions as a Word doc
 A number, also said in words, a key as people say it, a name and the document's own words are checked by VisionClaw
 itself. Only an answer in other words is put to the model, which says whether it means the same, said as the model's.
 Each answer is followed by what the document says and where. Say count it as right where you think it was judged wrongly.
+
+## How do I describe a folder of photos in the VisionClaw chat
+Say describe the photos in my Holiday folder, describe the photos in this folder (the folder you were in in File Explorer
+when you opened the chat), describe my photos, or describe these pictures for the pictures you attached. The model chosen for
+the chat describes each photo, one at a time, with the words OCR read in it and when it was taken. Escape stops and keeps
+what was described.
+
+## How do I find a photo by what it shows in the VisionClaw chat
+After the photos were described, say find the one with the dog, or which photo has a cake in it. VisionClaw looks in the
+captions itself, also with words that mean the same, and asks the model only where it finds none, saying so. It never finds
+a person by who they are. Say save the captions as a Word document to keep them: no photo file is ever changed.

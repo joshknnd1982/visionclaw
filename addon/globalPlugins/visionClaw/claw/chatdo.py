@@ -22,7 +22,7 @@
 
 import re
 
-from . import chataccess, chatcompare, chatdata, chatdocs, chatedit, chatfolder, chatform, chatfront, chatkinds, chatpics, chatproof, chatsave, chatscan, chatsound, chatstudy, chattables, chattranslate, computer, guide, planner, websearch
+from . import chataccess, chatcompare, chatdata, chatdocs, chatedit, chatfolder, chatform, chatfront, chatkinds, chatphotos, chatpics, chatproof, chatsave, chatscan, chatsound, chatstudy, chattables, chattranslate, computer, guide, planner, websearch
 
 # Which way a message goes. CALC, PICTURE, FILE and SEARCH are the earlier phases' (claw/chatdata.py, chatpics.py,
 # chatdocs.py, websearch.py); DO and LOOK are handed to the orchestrator; FORM asks the model in one small form; TALK is
@@ -57,6 +57,9 @@ TRANSLATE = "translate"
 # checked against its own words; while a question waits, the user's answer and the study's own words. Its detail is a
 # chatstudy.Wish.
 STUDY = "study"
+# A folder of photos (Group 8b, idea 13, claw/chatphotos.py): the photos of a folder or the attached pictures described, a
+# photo found by what it shows, the captions saved. Its detail is a chatphotos.Wish.
+PHOTOS = "photos"
 HANDED = (DO, LOOK)
 
 
@@ -302,7 +305,7 @@ def act(message, registry, files=()):
 
 def route(message, files=(), registry=None, setting=None, earlier=(), today=None, reading=False, recentPicture=None,
 		saved=None, lastFolder=None, checked=False, checkedPath="", listed=False, front=chatfront.PAGE, places=(), justAttached=False,
-		study=None):
+		study=None, photos=False):
 	"""Which way a message of the chat goes. In this order: the last answer saved as a file, or the file just saved opened
 	(Phase 7a; saved: what the chat saved last, where its turn is the last one); a change to a document (Phase 7b); a table or a sum (Phase 4), a picture (Phase 3), what the
 	attached files answer by plain code (Phase 2b); then talk or do (act), where plain code is sure of the job; then a
@@ -342,7 +345,9 @@ def route(message, files=(), registry=None, setting=None, earlier=(), today=None
 	- Study mode (Group 8b, idea 12): while a question of a quiz waits (study: the chat's study, chatstudy.Study), every message
 	  is the user's answer, or one of the study's own words, before any other way; a question to the chat is the chat's, and
 	  the quiz waits. A request to study a document comes first too, also one about the page in front, which the study's turn
-	  reads through NVDA; after a quiz ended, saving its questions comes before Phase 7a's saving of the last answer."""
+	  reads through NVDA; after a quiz ended, saving its questions comes before Phase 7a's saving of the last answer.
+	- A folder of photos (Group 8b, idea 13) right after a book, an e-mail or a zip: the photos described, a photo found, the
+	  captions saved (photos: photos were described in this chat), before a picture of Phase 3 and a folder of idea 1."""
 	files = list(files or ())
 	words = _clean(message)
 	# Study mode (Group 8b, idea 12): while a question waits, the user's answer comes first of all; a request to study a
@@ -367,6 +372,10 @@ def route(message, files=(), registry=None, setting=None, earlier=(), today=None
 	kinds = chatkinds.wish(message, files, reading, places)
 	if kinds is not None:
 		return Way(KINDS, kinds, why="a book, an e-mail or a zip")
+	# A folder of photos (Group 8b, idea 13): only the user's own message starts it.
+	pictured = chatphotos.wish(message, files, photos)
+	if pictured is not None:
+		return Way(PHOTOS, pictured, why="a folder of photos")
 	# The tables of a picture, a PDF or a document put into a spreadsheet (Group 8a, idea 6): only the user's own message
 	# starts it. Before saving, so that "turn the tables in the PDF into a spreadsheet and put it in my Downloads folder" is
 	# the PDF's tables; chattables.wish leaves the chat's last answer saved as a spreadsheet to Phase 7a.

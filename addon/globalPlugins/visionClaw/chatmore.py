@@ -18,10 +18,11 @@ import datetime
 import os
 import re
 
-from .claw import bookplaces, chatdata, chatdocs, chatfolder, chatfront, chatkinds, chatsave, chatscan, chatsound
+from .claw import bookplaces, chatdata, chatdocs, chatfolder, chatfront, chatkinds, chatphotos, chatpics, chatsave, chatscan, chatsound
 from .claw import chatstudy, chattranslate, paper, prompts, reading
 from .claw import task as taskModule
-from .claw.catalog import VISION, displayName
+from .claw import documents as documentsModule
+from .claw.catalog import PICTURES, VISION, displayName, loadedInputs
 from .claw.documents import chapters as chaptersModule
 from .claw.documents import model as modelModule
 from .claw.documents import onscreen
@@ -29,7 +30,186 @@ from .claw.documents import write as writeModule
 from .claw.llm import LLMError
 
 
-class More:
+class _PhotosTurn:
+	"""Group 8b, idea 13: a folder of photos. A mixin of the chat's Session, beside More (see photosTurn)."""
+
+	def photosTurn(self, found, task, record, message, show, turn):
+		"""A folder of photos, as the user's own message asked (claw/chatphotos.wish): the photos of a folder, or the attached
+		pictures, described by the model that sees one at a time; a photo found among the captions by plain code first, and
+		only where plain code finds none by the model choosing among the captions, said as its choice; the captions saved only
+		where the user says so, as a new file with Phase 7a's writer. No photo file is ever changed (the owner's answer of
+		2026-12-17)."""
+
+		def say(text):
+			show(text, asIs=True)
+
+		task.activity = "photos"
+		if found.kind == chatphotos.SAVE:
+			if self.photos is None:
+				say(chatphotos.NOT_DESCRIBED)
+				return
+			if found.alt:
+				say(chatphotos.NEVER_IN_PHOTOS + "\n")
+			self._photosSave(found.save, self.photos, task, message, show, turn)
+			return
+		read = None
+		if found.where == chatphotos.LAST or (found.kind == chatphotos.FIND and not found.where):
+			if self.photos is None:
+				say(chatphotos.NO_FOLDER if found.kind == chatphotos.FIND else chatphotos.NOT_DESCRIBED)
+				return
+			read = self.photos
+			if found.kind == chatphotos.DESCRIBE:
+				entries = [(photo.name, photo.path, None) for photo in read.photos]
+				read = self._photosDescribe(read.subject, read.path, entries, read.listing, task, record, show, True)
+				if read is None:
+					return
+		else:
+			listed = self._photosListed(found, task, say)
+			if listed is None:
+				return
+			subject, path, entries, listing = listed
+			read = self._photosDescribe(subject, path, entries, listing, task, record, show,
+				found.kind == chatphotos.DESCRIBE)
+			if read is None:
+				return
+		if found.kind == chatphotos.FIND:
+			self._photosFind(found, read, task, record, show)
+		elif found.save is not None:
+			if found.alt:
+				say("\n" + chatphotos.NEVER_IN_PHOTOS)
+			show("\n")
+			self._photosSave(found.save, read, task, message, show, turn)
+
+	def _photosListed(self, found, task, say):
+		"""(what they are called, the folder or "", [(name, path, the attached item or None)], the Listing) of the photos a
+		message means, or None where there are none (said)."""
+		if found.where == chatphotos.ATTACHED:
+			pictures = [item for item in self.files if getattr(item.doc, "kind", "") == chatpics.PICTURE]
+			if not pictures:
+				say(chatphotos.NO_PICTURES)
+				return None
+			listing = chatphotos.Listing()
+			listing.photos = [item.path for item in pictures]
+			return chatphotos.ATTACHED_SUBJECT, "", [(item.name, item.path, item) for item in pictures], listing
+		path = self._folderPath(found.folderWish(), task, say)
+		if not path:
+			return None
+		subject = chatfolder.subjectText(found.where, path, self._ownFolders())
+		subject = subject[:1].lower() + subject[1:]
+		task.activity = "listing the photos of a folder"
+		listing = chatphotos.listPhotos(path, found.deep, stop=task.cancel)
+		task.check()
+		if not listing.photos:
+			said = [chatphotos.NO_PHOTOS.format(subject=subject[:1].upper() + subject[1:])]
+			if listing.skipped:
+				said.append("Left out, a kind of picture VisionClaw cannot open: " + chatfolder._joined(
+					[name for name, _why in listing.skipped[:chatfolder.NAMED_SKIPS]]) + ".")
+			say(" ".join(said))
+			return None
+		entries = [(file[len(path) + 1:] if file.startswith(path + os.sep) else os.path.basename(file), file, None)
+			for file in listing.photos]
+		return subject, path, entries, listing
+
+	def _photosDescribe(self, subject, path, entries, listing, task, record, show, showEach):
+		"""Each photo described by the chat's model, one at a time, with progress; the user asked first where it is long.
+		Kept in the chat's memory (self.photos) and returned as a chatphotos.PhotoRead; None where nothing was described
+		(said). Escape keeps what was described and says how many."""
+		from .chattools import noModel
+		with contextlib.ExitStack() as stack:
+			llm, chosen = self._accessModel(stack, task, record)
+			if llm is None:
+				show(noModel(), asIs=True)
+				return None
+			if PICTURES not in loadedInputs(chosen):
+				show(chatpics.cannotSee(chosen, self._seeing()), asIs=True)
+				return None
+			readRate, writeRate = self._rates()
+			seconds = chatphotos.estimate(len(entries), readRate, writeRate)
+			start = chatphotos.startText(subject, listing, seconds, measured=bool(readRate and writeRate), count=len(entries))
+			if seconds > chatphotos.ASK_SECONDS:
+				if self._ask(chatphotos.askText(start), [chatphotos.YES, chatphotos.NO], task) != 0:
+					show(chatphotos.NOT_DONE, asIs=True)
+					return None
+			task.check()
+			if showEach:
+				show(f"# {chatphotos.headingText(subject)}\n\n")
+			show(start + "\n", asIs=True)
+			photos, total = [], len(entries)
+			try:
+				for number, (name, file, item) in enumerate(entries, 1):
+					task.check()
+					task.activity = chatphotos.progressText(number, total, name)
+					photo = self._describePhoto(name, file, item, llm, task)
+					photos.append(photo)
+					if showEach:
+						show(f"\n## {name}\n\n")
+						show(chatphotos.photoText(photo) + "\n", asIs=True)
+			except taskModule.Cancelled:
+				if photos:
+					self.photos = chatphotos.PhotoRead(subject, path, photos, listing, whole=False)
+				said = chatphotos.doneText(self.photos, len(photos), total)
+				show("\n" + said + "\n", asIs=True)
+				self.speak(said)
+				raise
+		read = chatphotos.PhotoRead(subject, path, photos, listing)
+		self.photos = read
+		if showEach:
+			show("\n" + chatphotos.doneText(read, total, total) + "\n", asIs=True)
+		return read
+
+	def _describePhoto(self, name, path, item, llm, task):
+		"""One photo described: its caption by the model that sees, with the words OCR read in it; when it was taken from its
+		own facts."""
+		from .engine import EngineError, prepareImage
+		try:
+			doc = item.doc if item is not None else chatpics.readPicture(path, name=name)
+			image = chatpics.imageOf(chatdocs.Attached(path, doc, 0))
+		except documentsModule.DocumentError as e:
+			return chatphotos.Photo(name, path, problem=chatphotos.UNREADABLE_PHOTO.format(why=str(e)))
+		taken = doc.info.get("taken", "") if isinstance(doc.info, dict) else ""
+		lines = self._ocrLines(image, task)
+		read = chatpics.ocrText(lines).strip() if lines else ""
+		jpeg = prepareImage(image, self.pictureSide)
+		task.check()
+		try:
+			answer = llm.text(VISION, prompts.seeing() + "\n" + chatphotos.CAPTION_SYSTEM, chatphotos.captionQuestion(read),
+				maxTokens=chatphotos.CAPTION_TOKENS, image=jpeg, exact=bool(read))
+		except (LLMError, EngineError):
+			answer = ""
+		return chatphotos.Photo(name, path, chatphotos.checkedCaption(answer), taken, read)
+
+	def _photosFind(self, found, read, task, record, show):
+		"""A photo found among the captions: by plain code first; where it finds none, the chat's model chooses among the
+		captions in one small form, said as its choice; never the very smallest models, and never who a person is."""
+		indices = chatphotos.matches(read.photos, found.words)
+		byModel = False
+		if not indices and not chatphotos.aboutWho(found.words) and read.photos:
+			with contextlib.ExitStack() as stack:
+				llm, chosen = self._accessModel(stack, task, record)
+				if llm is not None and reading.tierOf(chosen) != reading.TINY:
+					task.check()
+					try:
+						answer = llm.json(VISION, prompts.IDENTITY + "\n" + chatphotos.CHOOSE_SYSTEM, chatphotos.chooseQuestion(
+							read.photos, found.words), chatphotos.chooseSchema(len(read.photos)), maxTokens=chatphotos.CHOOSE_TOKENS)
+					except LLMError:
+						answer = {}
+					indices = [index for index in chatphotos.chosen(answer, len(read.photos)) if not read.photos[index].problem]
+					byModel = bool(indices)
+		show(chatphotos.findText(read, found.words, indices, byModel), asIs=True)
+
+	def _photosSave(self, save, read, task, message, show, turn):
+		"""The captions saved with Phase 7a's turn as a new file: a table with its header row, asked first, never over a file,
+		read back, on the list of changes. No photo is changed."""
+		try:
+			day = self.today() if callable(self.today) else self.today
+			today = f"{day:%B} {day.day}, {day.year}" if day else ""
+		except Exception:
+			today = ""
+		self._saveTurn(save, task, message, show, turn, source=(chatphotos.saveBlocks(read, today), chatphotos.saveWhat(read),
+			chatphotos.saveName(read)))
+
+
+class More(_PhotosTurn):
 	"""Group 8b's turns. The session gives: files, conversation, reading, folderNewest, recentPicture; front() gives what was
 	in front when the chat was opened, as frontreader.remember made it, or None; frontReader(front, cancel, whole, progress)
 	reads it (frontreader.read). Stand-ins in the tests."""
@@ -1049,3 +1229,4 @@ class _StudyModel:
 	def tiny(self):
 		_llm, entry = self.get()
 		return entry is not None and reading.tierOf(entry) == reading.TINY
+
