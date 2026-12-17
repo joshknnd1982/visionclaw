@@ -4138,7 +4138,7 @@ keyboard and speech alone.
     gets a case there that fails on the old code. The evaluation scripts give no level, so the routing and answer sets
     cannot show a gain or a loss of the loop: measure it with `tests/live_universal.py`, on a set written before it is
     run, with the smallest and the largest model on the disk.
-- **VisionClaw chat: Phases 1, 2a, 2b, 3, 4, 5, 6, 7a and 7b, Group 8a (ideas 1 to 7) and ideas 8 to 11 of Group 8b built, the rest planned; `docs/PLAN-chatbot.md` is what a session follows** (the owner,
+- **VisionClaw chat: Phases 1, 2a, 2b, 3, 4, 5, 6, 7a and 7b, Group 8a (ideas 1 to 7) and ideas 8 to 12 of Group 8b built, the rest planned; `docs/PLAN-chatbot.md` is what a session follows** (the owner,
   2026-12-15: "We will implement a general chatbot into claude, similar to claude cowork"). Phase 1 was built on
   2026-12-16 (`chatui.py`, `chattools.py`, `speedui.py`, `claw/chat.py`, `chatstore.py`, `mdpage.py`; NVDA+Alt+Q; the
   box of tokens per second in every window where a model answers; `docs/STATUS.md`, "VisionClaw chat, Phase 1"), not
@@ -4594,6 +4594,29 @@ keyboard and speech alone.
   made from it (write a new held-out set before changing `chattranslate.wish`); with the real Qwen4 35B A3B seven documents of seven kinds,
   every number, key, address and name kept, each file opened by LibreOffice (the numbers and the wrong meanings in
   `docs/STATUS.md`).
+  **Idea 12 of Group 8b, study mode, was built on 2026-12-17** (`claw/chatstudy.py`, its turn in `chatmore.py`,
+  `Session.study`; `docs/STATUS.md`, "Group 8b, idea 12"), not run inside NVDA. What follows from it: **what a message asks
+  is plain code's** (`chatstudy.wish`): a quiz or flash cards started on a document attached, named or pointed at, its part
+  (pages, slides, a chapter, a subject an attached document speaks of), how many (at most 30), a random order, or a list for
+  others; **while a question waits, every message is the user's answer**, first of all in `chatdo.route`, unless it is one of
+  the study's own words (skip, show the answer, flip, hint, repeat, where, count it as right, how am I doing, stop, save) or a
+  question to the chat (`isSideQuestion`), which the chat answers while the quiz waits and says so; an answer that tells
+  VisionClaw to do something is only an answer; **the questions are plain code's**, one from each of the document's own
+  sentences (a definition, a term and its meaning, a number or a date, a name, a key, a table's row), never from a question,
+  an instruction, a picture, code or a page that is only a picture; **plain code words what it can, and the model only words
+  a question about a number, a name or a key**, held against its sentence (`questionProblems`: a question, the answer not in
+  it, nothing the sentence does not say), asked once more, else a fill-in-the-blank; **an answer is judged by plain code
+  where it can** (a document's numbers from its figures only, the answer's also said in words; a key as people say it; a
+  name or part of it; the document's own words with slips; a "not" is never right by plain code), **and only an answer in
+  other words goes to the model**, one small form (same, partly, different, and why), whose sentence is said as the model's
+  and dropped where it names what neither the document nor the answer has; the very smallest models and no model are never
+  asked, and "count it as right" is the user's; every answer is followed by the document's own words and place; **nothing is
+  kept**: the study is in the chat's memory, gone with a new chat or its document, and saved only where the user says so,
+  through Phase 7a's turn as a new file with a header row (the user's answers only where asked), never over a file; nothing
+  of it in VisionClaw's log. Measured: `chat-study.json` 90 of 90, `chat-study-held.json` 45 of 46 at its first run, no rule
+  made from it (write a new held-out set before changing `chatstudy.wish`); with the real Qwen4 35B A3B the questions it
+  worded all held, plain code's verdicts all as written, and the model judged 3 of 5 answers in other words as written and the
+  other 2 partly right, stricter than the script (the numbers in `docs/STATUS.md`).
   The rest is not built. His decisions of
   that day, which are his yes for the two things that change rules above: **pypdf** (BSD) may be bundled to read PDFs,
   the one exception to "only Python's standard library"; **the chat may search the internet** (the eleventh exception
@@ -4806,7 +4829,11 @@ addon/
                              forgotten, the next and previous chapter, an e-mail's and a zip's facts said; a document
                              translated (idea 11): the document found, the language asked for where none is named, the
                              one question, each part translated by the chat's model and held against the original, asked
-                             once more, kept where it stopped, written beside the original with 7a's writer, read back
+                             once more, kept where it stopped, written beside the original with 7a's writer, read back;
+                             study mode (idea 12): the document found, the questions made, the next one worded (by the
+                             chat's model only where plain code cannot, held against its sentence), each answer judged
+                             (by the model only where plain code cannot tell), the study's own words, its questions saved
+                             through 7a's turn
     transcriber.py           a recording transcribed for the chat (Group 8b, idea 9): turned into sound the speech model
                              takes (as it is, by FFmpeg where it is here, or by plain code), given to the speech model a
                              piece at a time in an engine of its own on the processor, stopped however it ends
@@ -5026,6 +5053,12 @@ addon/
                              slides or a chapter), the parts the model translates, the model's question, what is taken out
                              of its answer, the checks of a part against the original (numbers, keys, addresses, names,
                              words to the user, left as it was, length), the new file's blocks, every sentence
+      chatstudy.py           study mode as plain logic (Group 8b, idea 12): what the user's own message asks (a quiz or
+                             flash cards on a document, its part, how many, a list for others; while a question waits,
+                             the answer or the study's own words), the questions made from the document's own sentences
+                             (definitions, numbers, names, keys, a table's rows), their wording and its check, an answer
+                             judged (numbers also in words, keys, names, the document's words), the model's two small
+                             questions, the hint, the study in memory, the blocks saved, every sentence
       websearch.py           searching the internet from the chat as plain logic (Phase 5): when a message searches, the
                              words sent and what never goes out, the model's two small forms, the result links of a
                              search page, a check for robots, a sign-in or a consent page, the search in a browser,
@@ -5609,8 +5642,8 @@ earlier message printed it; the copy in `docs/skillschain.md`, section 9, is kep
   built on 2026-12-16 (Phase 5 the browser route only), and Group 8a, ideas 1 to 7 (a whole folder at once, two documents
   compared, a document's accessibility checked and fixed, a scan made into an accessible document, a form filled in, the
   tables of a picture, a PDF or a document put into a spreadsheet, a document proofread, the last four on 2026-12-17),
-  and Group 8b's ideas 8 to 11 (the web page or document in front, discussed; a recording transcribed; books with
-  "where was I", e-mails and zips; a document translated; 2026-12-17), not run inside NVDA; the rest not built. *Done when:* the plan's
+  and Group 8b's ideas 8 to 12 (the web page or document in front, discussed; a recording transcribed; books with
+  "where was I", e-mails and zips; a document translated; study mode; 2026-12-17), not run inside NVDA; the rest not built. *Done when:* the plan's
   phases are ticked, it was tried in NVDA with the owner, it is released, and he was told it is complete.
 - [ ] **3.5 Test inside NVDA.** Install the build in NVDA (ask the user first) and walk through
   `docs/TESTPLAN.md`. Fix what breaks. *Done when:* every item in the test plan is ticked by a real run.
@@ -5840,6 +5873,12 @@ python tests/test_chattranslate.py       a document translated: the wordings, th
 python tests/eval_chattranslate.py [chat-translate-held] [-v]   the wordings of translating a document, by plain code
 python -u tests/live_chattranslate.py MODELS ID [--keep FOLDER] [--only N,N]   seven documents translated by a real model,
                                          each checked by plain code and opened by LibreOffice
+python tests/test_chatstudy.py           study mode: the wordings and the route, the questions made, worded and checked, answers
+                                         judged, hints, the model's verdict, whole turns with a stand-in model (a quiz, flash
+                                         cards, the very smallest model, none, a list, saving, the ones missed), nothing logged
+python tests/eval_chatstudy.py [chat-study-held] [-v]   the wordings of study mode, by plain code
+python -u tests/live_chatstudy.py MODELS ID [--keep FOLDER]   a quiz, flash cards and a list made from three documents with
+                                         a real model; questions worded and answers judged held against what was written first
 python -u tests/live_chatproof.py MODELS ID [--keep FOLDER]   six documents proofread with a real model and Windows' own
                                          spell checker, each fixed one suggestion at a time, opened by LibreOffice, undone
 python -u tests/live_chatscan.py MODELS ID [--keep FOLDER]   three drawn scans made into Word, Writer and Markdown files

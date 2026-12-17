@@ -65,6 +65,9 @@ def helpText():
 		"v2.docx\". Every difference is said with its place.\n"
 		"Accessibility: say \"is this document accessible?\" to have it checked, then \"fix them\" to have what VisionClaw "
 		"can fix made in a copy, each fix asked about. The original is never changed.\n"
+		"Studying: say \"quiz me on this document\" or \"make flash cards from it\"; the questions are asked one at a time, "
+		"and each answer is checked against the document. Say \"skip\", \"give me a hint\" or \"stop the quiz\". "
+		"Nothing is kept unless you say \"save the questions\".\n"
 		"Nothing of a chat is written to VisionClaw's log. When you close the window, you are asked whether to save the "
 		"chat.")
 

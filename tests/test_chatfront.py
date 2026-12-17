@@ -38,6 +38,7 @@ sys.modules.setdefault("addonHandler", types.SimpleNamespace(initTranslation=lam
 
 from visionClaw import chattools  # noqa: E402
 from visionClaw.claw import busy, changes, chatdo, chatdocs, chatfront, debuglog  # noqa: E402
+from visionClaw.claw import chatstudy  # noqa: E402
 from visionClaw.claw import speed as speedWords  # noqa: E402
 from visionClaw.claw.documents import model, onscreen  # noqa: E402
 
@@ -168,7 +169,12 @@ check("older chat sets: read", len(older) > 1000, len(older))
 for setName, text, attached in older:
 	# The older sets name their files where a message is about one; a message of them is never idea 8's, with what they
 	# attached, and with a file attached where they attached none (a page is not what such a message means).
-	got = chatfront.wish(text, namedFiles(attached or ["report.docx"]), chatfront.PAGE)
+	files = namedFiles(attached or ["report.docx"])
+	studied = chatstudy.wish(text, files)
+	if studied is not None and not studied.front:
+		# Study mode's (Group 8b, idea 12): the route asks it before idea 8 where a document is attached or named.
+		continue
+	got = chatfront.wish(text, files, chatfront.PAGE)
 	check(f"older chat sets: not idea 8: {setName}: {text!r}", got is None, got and chatfront.described(got))
 
 # A message with nothing attached that a file of the older phases would answer stays theirs where it names a file.

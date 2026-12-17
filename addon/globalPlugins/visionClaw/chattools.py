@@ -71,7 +71,7 @@ import addonHandler
 
 from . import chatmore, chatwork
 from .claw import chat as chatModule
-from .claw import chatfront, chatkinds, chatsound
+from .claw import chatfront, chatkinds, chatsound, chatstudy
 from .claw import arithmetic, chatdata, chatdo, chatdocs, chatedit, chatfolder, chatpics, chatsave, chatscan, chatstore, debuglog, prompts, reading, websearch, worksheet
 from .claw import tools as toolsModule
 from .claw import documents as documentsModule
@@ -340,6 +340,9 @@ class Session(chatwork.Work, chatmore.More):
 		# (frontreader.read). Set by the plugin; stand-ins in the tests.
 		self.front = None
 		self.frontReader = None
+		# Study mode (Group 8b, idea 12): the study of this chat (chatstudy.Study), its questions and how each went, in memory
+		# only and never written anywhere; gone with a new chat and when its document is taken away.
+		self.study = None
 
 	# --- State ---
 
@@ -386,6 +389,7 @@ class Session(chatwork.Work, chatmore.More):
 		self.recentPicture, self.lastEquation, self._pages = None, None, []
 		self.webFound = None
 		self.folder, self.folderNewest = None, False
+		self.study = None
 
 	def _reading(self):
 		reading = self.reading
@@ -601,6 +605,9 @@ class Session(chatwork.Work, chatmore.More):
 		self.conversation.files = len(self.files)
 		if self.reading is not None and self.reading.item in taken:
 			self.reading = None
+		if self.study is not None and self.study.item in taken:
+			# The study of a document taken away ends with it (Group 8b, idea 12).
+			self.study = None
 		return chatdocs.takenAwayText(taken, files)
 
 	def whereAnswer(self):
@@ -650,6 +657,7 @@ class Session(chatwork.Work, chatmore.More):
 		tabled = way.detail if way.kind == chatdo.TABLES else None
 		proof = way.detail if way.kind == chatdo.PROOF else None
 		translated = way.detail if way.kind == chatdo.TRANSLATE else None
+		studied = way.detail if way.kind == chatdo.STUDY else None
 		task = taskModule.Task(message, reasoning=reasoning)
 		# A question about the attached files that plain code answers nothing of: the model is given their passages.
 		task.aboutFiles = way.kind == chatdo.FILE
@@ -660,7 +668,7 @@ class Session(chatwork.Work, chatmore.More):
 		self.thread = threading.Thread(
 			target=self._run, args=(
 				task, self.record, message, reasoning, turn, onText, onDone, found, pic, calc, web, act, save, opened, change,
-				many, pair, access, scanned, filled, tabled, proof, front, translated),
+				many, pair, access, scanned, filled, tabled, proof, front, translated, studied),
 			name="visionClaw-chat", daemon=True)
 		self.thread.start()
 		return ""
@@ -682,19 +690,20 @@ class Session(chatwork.Work, chatmore.More):
 			message, self.files, self._registry(), setting=setting, earlier=earlier, today=today, reading=self._reading(),
 			recentPicture=self.recentPicture, saved=self.savedNow(), lastFolder=self.lastFolder(), checked=self.checkedNow(),
 			checkedPath=(getattr(self, "lastChecked", None) or {}).get("path", "") if self.checkedNow() else "",
-			listed=self.listedNow(), front=self.frontKind(), places=self.placeNames(), justAttached=self.justAttached())
+			listed=self.listedNow(), front=self.frontKind(), places=self.placeNames(), justAttached=self.justAttached(),
+			study=self.study)
 
 	def _run(self, task, record, message, reasoning, turn, onText, onDone, found=None, pic=None, calc=None, web=None, act=None,
 			save=None, opened=None, change=None, many=None, pair=None, access=None, scanned=None, filled=None, tabled=None,
-			proof=None, front=None, translated=None):
+			proof=None, front=None, translated=None, studied=None):
 		# Nothing of the chat is written to VisionClaw's log, by this thread (the plan, 4.7).
 		with debuglog.quiet():
 			self._turn(task, record, message, reasoning, turn, onText, onDone, found, pic, calc, web, act, save, opened, change,
-				many, pair, access, scanned, filled, tabled, proof, front, translated)
+				many, pair, access, scanned, filled, tabled, proof, front, translated, studied)
 
 	def _turn(self, task, record, message, reasoning, turn, onText, onDone, found=None, pic=None, calc=None, web=None, act=None,
 			save=None, opened=None, change=None, many=None, pair=None, access=None, scanned=None, filled=None, tabled=None,
-			proof=None, front=None, translated=None):
+			proof=None, front=None, translated=None, studied=None):
 		plugin = self.plugin
 		board = getattr(plugin, "board", None)
 		job = board.begin(
@@ -784,12 +793,18 @@ class Session(chatwork.Work, chatmore.More):
 						frontQuestion = getattr(front, "question", "") or message
 			# An accessibility check needs no page read from its picture: a page that is only a picture is the finding.
 			need = (chatpics.pagesFor(found, self.files) if pic is None and access is None and scanned is None and filled is None
-				and tabled is None and proof is None and translated is None else {})
+				and tabled is None and proof is None and translated is None and studied is None else {})
 			if need:
 				# Scanned pages are read from their pictures first, what the message needs of them (Phase 3).
 				self._readPages(need, task, record)
 			if frontDone:
 				# Attached only, or nothing attached, said by plain code: no model is asked.
+				state["acted"] = True
+				end = speedWords.DONE
+			elif studied is not None:
+				# Study mode (Group 8b, idea 12): questions made from a document by plain code, one at a time, each answer
+				# checked against its own words; the model only words a question or says whether an answer means the same.
+				self.studyTurn(studied, task, record, message, show, turn)
 				state["acted"] = True
 				end = speedWords.DONE
 			elif save is not None:
@@ -927,6 +942,10 @@ class Session(chatwork.Work, chatmore.More):
 				checked = chatModule.NOTHING_CHANGED
 			if checked:
 				turn.added = "\n".join(line for line in (turn.added, checked) if line)
+			study = self.study
+			if studied is None and study is not None and study.asking():
+				# Something else was answered while a question of the quiz waits: the quiz waits, and says so.
+				turn.added = "\n".join(line for line in (turn.added, chatstudy.waitingText(study)) if line)
 			turn.state = chatModule.DONE if turn.text.strip() else chatModule.FAILED
 			rest = spoken.finish()
 			if rest:

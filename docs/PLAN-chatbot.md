@@ -700,9 +700,19 @@ any of them. Ideas marked **needs his yes** are not built without it.
     names), asked once more where it does not hold, the original's words kept where the model wrote none; written with Phase
     7a's writer beside the original, never over a file, marked in the language translated into with VisionClaw's note and
     the parts to check in the user's own (`write.py`'s per-block `lang`); the original never changed.
-12. **Study mode**: questions or flash cards from a document, one question at a time, checked against the text.
+12. **Study mode** (built 2026-12-17; `docs/STATUS.md`, "Group 8b, idea 12"): questions or flash cards from a document,
+    one question at a time, checked against the text: what the user's own message asks read by plain code
+    (`claw/chatstudy.py`, first in `chatdo.route` while a question waits); the questions made by plain code from the
+    document's own sentences (definitions, numbers, names, keys, a table's rows), one for a sentence; the chat's model only
+    words a question plain code cannot (held against the sentence, asked once more, else a fill-in-the-blank) and says in
+    one small form whether an answer in other words means the same, said as the model's; numbers, keys, names and the
+    document's own words judged by plain code; kept in the chat's memory only, saved only where the user says so, with Phase
+    7a's writer as a new file, never over a file.
 13. **A folder of photos**: describe each, find "the one with the dog", save captions as a new file or as alternative
-    text.
+    text. Asked on 2026-12-17 whether VisionClaw may write a caption into the photo file itself (the description Windows
+    shows in its Properties), the owner answered **"No, captions file only"**: the captions are saved only as a new file with
+    Phase 7a's writer, and no photo file is ever changed; a picture inside a document gets its alternative text as idea 3
+    does it.
 14. **Send an answer to a program**: "put that in my email" types it into the program that was in front, after a
     question, checked as `type_text` is.
 15. **From the other windows**: a button "Continue in chat" in the description window (with the picture) and in the Ask

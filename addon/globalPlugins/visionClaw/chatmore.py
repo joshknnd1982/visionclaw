@@ -16,9 +16,10 @@
 import contextlib
 import datetime
 import os
+import re
 
 from .claw import bookplaces, chatdata, chatdocs, chatfolder, chatfront, chatkinds, chatsave, chatscan, chatsound
-from .claw import chattranslate, paper, prompts, reading
+from .claw import chatstudy, chattranslate, paper, prompts, reading
 from .claw import task as taskModule
 from .claw.catalog import VISION, displayName
 from .claw.documents import chapters as chaptersModule
@@ -764,3 +765,287 @@ class More:
 			left=left, notes=after, undo=recorded), asIs=True)
 		turn.forModel = chattranslate.forModelText(item.name, target, file, place)
 		self.lastSaved = {"path": path, "file": file, "place": place, "turn": turn}
+
+	# --- Study mode (Group 8b, idea 12) ---
+
+	def studyTurn(self, found, task, record, message, show, turn):
+		"""Study mode, as the user's own message asked (claw/chatstudy.wish): questions or flash cards made from a document by
+		plain code and asked one at a time; each answer checked against the document's own words by plain code where it can,
+		and only where it cannot by the chat's model, whose sentence is said as the model's; the model also words a question
+		plain code cannot word. Nothing is kept unless the user says to save it, and then as a new file with Phase 7a's writer.
+		The words the turn says go back to the model as they were said."""
+
+		def say(text):
+			show(text, asIs=True)
+
+		task.activity = "study mode"
+		with contextlib.ExitStack() as stack:
+			model = _StudyModel(self, stack, task, record)
+			kind = found.kind
+			if kind in (chatstudy.START, chatstudy.LIST):
+				self._studyStart(found, task, model, say, message, show, turn)
+				return
+			study = self.study
+			if study is None:
+				say(chatstudy.NO_STUDY)
+				return
+			if kind == chatstudy.SAVE:
+				self._studySave(found, study, task, message, show, turn)
+				if study.asking():
+					turn.added = chatstudy.waitingText(study)
+				return
+			if kind == chatstudy.SCORE:
+				said = chatstudy.scoreText(study)
+				say(said + ("\n\n" + chatstudy.askText(study) if study.asking() else ""))
+				return
+			if kind in (chatstudy.MISSED, chatstudy.AGAIN):
+				which = study.missed() if kind == chatstudy.MISSED else list(range(len(study.cards)))
+				if not which:
+					say(chatstudy.NOTHING_MISSED)
+					return
+				study.again(which)
+				self._studyWord(study, study.current(), model, task)
+				say(chatstudy.roundText(study, study.item.name))
+				return
+			if kind == chatstudy.COUNT:
+				last = study.lastCard()
+				if last is None:
+					say(chatstudy.NOT_ASKING if not study.asking() else chatstudy.askText(study))
+					return
+				last.result = chatstudy.RIGHT
+				say(chatstudy.countedText(study))
+				return
+			if kind == chatstudy.WHERE:
+				say(chatstudy.whereText(study))
+				return
+			if not study.asking():
+				say(chatstudy.NOT_ASKING)
+				return
+			card = study.current()
+			if kind == chatstudy.STOP:
+				study.stop()
+				say(chatstudy.endText(study))
+				return
+			if kind == chatstudy.REPEAT:
+				say(chatstudy.askText(study))
+				return
+			if kind == chatstudy.HINT:
+				card.hinted = True
+				say(chatstudy.hintText(card, study.mode) + "\n\n" + chatstudy.askText(study))
+				return
+			if kind in (chatstudy.SKIP, chatstudy.REVEAL):
+				skipped = kind == chatstudy.SKIP
+				study.answered(chatstudy.SKIPPED if skipped else chatstudy.SHOWN)
+				said = chatstudy.revealText(card, study.mode, skipped=skipped)
+			else:
+				said = self._studyJudge(study, card, found.answer, model, task)
+			say(said + "\n\n" + self._studyNext(study, model, task))
+
+	def _studyNext(self, study, model, task):
+		"""The next question, worded, or what is said when the round ended."""
+		if study.asking():
+			self._studyWord(study, study.current(), model, task)
+			return chatstudy.askText(study)
+		return chatstudy.endText(study)
+
+	def _studyJudge(self, study, card, given, model, task):
+		"""The user's answer checked against the document's own words: by plain code where it can tell, else by the chat's
+		model in one small form, whose sentence is said as the model's; the very smallest models are never asked. The card is
+		then done. Returns what is said."""
+		verdict, _how = chatstudy.judge(card, given, study.mode)
+		why, byModel = "", False
+		if verdict == chatstudy.UNSURE:
+			llm, entry = model.get()
+			if llm is not None and not model.tiny():
+				task.check()
+				question = chatstudy.questionOf(card, study.mode)
+				try:
+					answer = llm.json(VISION, prompts.IDENTITY + "\n" + chatstudy.JUDGE_SYSTEM, chatstudy.judgeQuestion(
+						card, given, question, study.mode), chatstudy.judgeSchema(), maxTokens=chatstudy.JUDGE_TOKENS)
+				except LLMError:
+					answer = {}
+				verdict, why = chatstudy.modelVerdict(answer, card, given, question, study.mode)
+				byModel = verdict != chatstudy.UNSURE
+		study.answered(verdict, given, why, byModel)
+		return chatstudy.verdictText(card, verdict, why, byModel, study.mode)
+
+	def _studyWord(self, study, card, model, task):
+		"""A card's question, worded once: by plain code where it can (a definition, a table's row), else by the chat's model,
+		held against the sentence by plain code and asked once more where it does not hold, else plain code's
+		fill-in-the-blank. A flash card with a definition shows its term."""
+		if card is None or card.question:
+			return
+		if study.mode == chatstudy.CARDS and card.kind == chatstudy.DEFINITION:
+			card.question, card.worded = card.term, "plain"
+			return
+		plain = chatstudy.plainQuestion(card)
+		if plain:
+			card.question, card.worded = plain, "plain"
+			return
+		llm, entry = model.get()
+		if llm is not None and not model.tiny():
+			system = prompts.IDENTITY + "\n" + chatstudy.WORD_SYSTEM
+			question = chatstudy.wordQuestion(card)
+			for attempt in range(2):
+				task.check()
+				try:
+					written = llm.text(VISION, system, question, maxTokens=chatstudy.QUESTION_TOKENS, exact=True)
+				except LLMError:
+					break
+				cleaned = chatstudy.cleanQuestion(written)
+				problems = chatstudy.questionProblems(cleaned, card)
+				if not problems:
+					# "again": worded after the model was asked once more.
+					card.question, card.worded = cleaned, "model" if attempt == 0 else "again"
+					return
+				question = chatstudy.againQuestion(card, problems)
+		card.question, card.worded = chatstudy.cloze(card), "blank"
+
+	def _studySource(self, found, task, say):
+		"""The document a study is made from: the attached one the words mean, a file the words name (attached, or found in
+		the user's own folders and read), or the only one attached that can be studied; the user chooses where several are.
+		None where there is none (said)."""
+		if found.item is not None:
+			return found.item
+		if found.name:
+			attached = next((item for item in self.files if item.name.lower() == found.name.lower()), None)
+			if attached is not None:
+				return attached
+			if chatsound.isSound(found.name):
+				say(chattranslate.RECORDING_FIRST.format(name=found.name).replace("translated", "studied"))
+				return None
+			finder = getattr(self, "findFile", None)
+			hits = []
+			if finder is not None:
+				try:
+					hits = [hit for hit in finder(found.name, task.cancel) or () if str(hit[0]).lower() == found.name.lower()]
+				except Exception:
+					hits = []
+			if not hits:
+				say(chatstudy.NOT_FOUND.format(name=found.name))
+				return None
+			path = hits[0][3]
+			if len(hits) > 1:
+				picked = self._ask(chatstudy.SEVERAL.format(name=found.name),
+					[f"{hit[0]}, in {hit[1]}" for hit in hits] + [chatstudy.NONE_OF_THEM], task)
+				if picked is None or not 0 <= picked < len(hits):
+					say(chatstudy.NOT_CHOSEN)
+					return None
+				path = hits[picked][3]
+			name = os.path.basename(path)
+			if not chatstudy.studyable(name):
+				say(chatstudy.NOT_STUDYABLE.format(name=name))
+				return None
+			task.activity = f"reading {name}"
+			item, why = self._readFolderFile(path, task)
+			if item is None:
+				say((chatstudy.LOCKED if why == chatfolder.LOCKED else chatstudy.UNREADABLE).format(name=name, why=why))
+			return item
+		can = [item for item in self.files if chatstudy.studyable(item)]
+		if not can:
+			if self.files:
+				say(chatstudy.NOT_STUDYABLE.format(name=self.files[-1].name))
+			else:
+				say(chatstudy.NO_SOURCE)
+			return None
+		if len(can) == 1:
+			return can[0]
+		picked = self._ask(chatstudy.WHICH, [item.name for item in can] + [chatstudy.NONE_OF_THEM], task)
+		if picked is None or not 0 <= picked < len(can):
+			say(chatstudy.NOT_CHOSEN)
+			return None
+		return can[picked]
+
+	def _studyStart(self, found, task, model, say, message="", show=None, turn=None):
+		"""A study begun: the document found (with nothing attached that can be studied, the page or document in front, read
+		through NVDA as idea 8 reads it), its part, the questions made by plain code; the first question asked, or, for others,
+		every question listed with its answer and place."""
+		if found.many:
+			say(chatstudy.ONE_AT_A_TIME)
+			return
+		attached = any(chatstudy.studyable(one) for one in self.files)
+		if found.item is None and not found.name and (found.front or not attached) and self.frontNow() and show is not None:
+			item = self._studyFront(message, task, show, turn)
+		else:
+			item = self._studySource(found, task, say)
+		if item is None:
+			return
+		task.check()
+		doc = item.doc
+		name = item.name
+		part, why = chatstudy.partOf(doc, found.pages, found.slides, found.chapter)
+		if why:
+			say(f'{why} No questions were made from "{name}".')
+			return
+		seed = int(datetime.datetime.now().timestamp()) if found.order == chatstudy.MIXED else 0
+		cards, notes = chatstudy.make(doc, mode=found.mode or chatstudy.QUIZ, count=found.count, part=part, about=found.about,
+			order=found.order, seed=seed)
+		partText = chatstudy.partWords(name, found.pages, found.slides, found.chapter, found.about)
+		if not cards:
+			if found.about:
+				say(chatstudy.NOTHING_ABOUT.format(about=found.about, name=name))
+			else:
+				say(chatstudy.NOTHING_TO_ASK.format(name=name, part=partText))
+			return
+		listOnly = found.kind == chatstudy.LIST
+		llm, entry = model.get()
+		if entry is None:
+			notes.append(chatstudy.NO_MODEL_NOTE)
+		elif model.tiny():
+			notes.append(chatstudy.TINY_NOTE)
+		study = chatstudy.Study(item, found.mode or chatstudy.QUIZ, cards, notes, partText, listOnly=listOnly)
+		self.study = study
+		if listOnly:
+			for card in cards:
+				task.check()
+				self._studyWord(study, card, model, task)
+			say(chatstudy.listText(study, name))
+			return
+		self._studyWord(study, study.current(), model, task)
+		say(chatstudy.startText(study, name, notes))
+
+	def _studyFront(self, message, task, show, turn):
+		"""The page or document that was in front when the chat was opened, read through NVDA and attached by idea 8's own
+		turn; None where nothing was read (said by that turn)."""
+		low = message.lower()
+		names = (chatfront.NAMES_WORD if re.search(r"\bword\b", low) else chatfront.NAMES_WRITER if re.search(r"\bwriter\b", low)
+			else chatfront.NAMES_WEB if re.search(r"\b(?:web\s*page|website|site|article)\b", low) else chatfront.NAMES_PAGE)
+		before = [id(one) for one in self.files]
+		self.frontStart(chatfront.Wish(chatfront.ATTACH, names=names, message=message), task, message, show, turn)
+		return next((one for one in reversed(self.files) if chatfront.isFront(one) and id(one) not in before), None)
+
+	def _studySave(self, found, study, task, message, show, turn):
+		"""The study's questions saved as a new file with Phase 7a's turn: never over a file, asked first, read back, on the
+		list of changes. With the user's answers only where the words say so."""
+		for card in study.cards:
+			if not card.question and not (study.mode == chatstudy.CARDS and card.kind == chatstudy.DEFINITION):
+				card.question = chatstudy.plainQuestion(card) or chatstudy.cloze(card)
+		name = study.item.name
+		try:
+			day = self.today() if callable(self.today) else self.today
+			today = f"{day:%B} {day.day}, {day.year}" if day else ""
+		except Exception:
+			today = ""
+		blocks = chatstudy.saveBlocks(study, name, today, found.results)
+		self._saveTurn(found.save, task, message, show, turn, source=(blocks, chatstudy.saveWhat(study, name, found.results),
+			chatstudy.saveName(study, name)))
+
+
+class _StudyModel:
+	"""The chat's model for a study turn, made ready the first time it is needed and only then: (LLM, its entry), or (None,
+	None) where there is none."""
+
+	def __init__(self, session, stack, task, record):
+		self.session, self.stack, self.task, self.record = session, stack, task, record
+		self.tried = False
+		self.llm = self.entry = None
+
+	def get(self):
+		if not self.tried:
+			self.tried = True
+			self.llm, self.entry = self.session._accessModel(self.stack, self.task, self.record)
+		return self.llm, self.entry
+
+	def tiny(self):
+		_llm, entry = self.get()
+		return entry is not None and reading.tierOf(entry) == reading.TINY

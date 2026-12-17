@@ -31,7 +31,28 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Newest: Group 8b of the VisionClaw chat, idea 11 is built: a document translated into a new file (2026-12-17)
+## Newest: Group 8b of the VisionClaw chat, idea 12 is built: study mode (2026-12-17)
+
+The session that built ideas 8 to 11 built idea 12 next, at the owner's prompt. Attach a document and type "quiz me on this
+document" (or "make flash cards from the PDF", "ask me 5 questions about chapter 2", "quiz me on osmosis", "write ten
+questions about this document for my students"): plain code makes the questions from the document's own sentences
+(definitions, numbers, names, keys, a table's rows) and asks them one at a time (`claw/chatstudy.py`, the turn in
+`chatmore.py`, `Session.study`). While a question waits, whatever is typed is the answer, unless it is one of the study's own
+words (skip, I don't know, flip, give me a hint, say the question again, where is that, count it as right, how am I doing, stop
+the quiz, save the questions) or a question to the chat, which is answered while the quiz waits. Plain code words the
+questions it can and judges numbers (also said in words), keys, names and the document's own words; the chat's model only
+words a question about a number, a name or a key (held against its sentence) and says whether an answer in other words means
+the same, said as the model's. After the quiz: "quiz me on the ones I missed", "save the questions as a Word document" (with
+"and my answers" too), through Phase 7a's writer as a new file. Nothing is kept unless saved. Tested with plain Python (tests
+written first; 0 failed), the wording sets by plain code (90 of 90; held out 45 of 46 at its first run, no rule made from
+it), and the real Qwen4 35B A3B outside NVDA: its first run found a fault of plain code (a definition's words "one" and "two"
+taken as numbers), corrected; then every question it worded held, plain code judged every answer as written, and the model
+judged 3 of 5 answers in other words as written and the other 2 partly right, with fair reasons. Both saved files opened in
+LibreOffice. The documents and the saved questions are in `C:\Users\joshk\VisionMate\tryout\phase8b12` for the owner to
+open. **Nothing of it ran inside NVDA.** Still 1.26.0, not released, no test build, nothing installed in the owner's NVDA.
+Next is idea 13, a folder of photos; the prompt is the first one in `next_prompt.md`.
+
+## Older: Group 8b of the VisionClaw chat, idea 11 is built: a document translated into a new file (2026-12-17)
 
 The session that built ideas 8, 9 and 10 built idea 11 next, at the owner's prompt. Attach a document and type "translate
 this document into Spanish" (or "translate it into French" right after attaching it, "make a German version of the report",
@@ -49,8 +70,8 @@ kinds, 7 of 7 by plain code's judging once the script's own Markdown check read 
 kept, each office file opened by LibreOffice; reading them found wrong meanings the checks do not catch ("printer" as the
 machine in French, a made-up Italian word, German mixing "Sie" and "du"), which the note warns about. The originals and their
 translations are in `C:\Users\joshk\VisionMate\tryout\phase8b11` for the owner to open. **Nothing of it ran inside NVDA.**
-Still 1.26.0, not released, no test build, nothing installed in the owner's NVDA. Next is idea 12, study mode; the prompt is
-the first one in `next_prompt.md`.
+Still 1.26.0, not released, no test build, nothing installed in the owner's NVDA. Next was idea 12, study mode, now built
+(above).
 
 ## Older: Group 8b of the VisionClaw chat, idea 10 is built: books, e-mails and zip files (2026-12-17)
 

@@ -130,7 +130,10 @@ def _olderMessages():
 older = _olderMessages()
 check("older chat sets: read", len(older) > 1000, len(older))
 # Written in the older sets as translations that their own ideas must leave alone: they are this idea's.
-_OURS = {"translate this form into French", "translate the transcript into Spanish", "translate the recording into French"}
+# The study set's "translate this document into Spanish" is an answer while a question of a quiz waits (Group 8b, idea 12),
+# which the route sends to the quiz first; without a quiz it is a translation, this idea's.
+_OURS = {"translate this form into French", "translate the transcript into Spanish", "translate the recording into French",
+	"translate this document into Spanish"}
 _two = [Named("report.docx", 1), Named("talk.pptx", 2), Named("meeting.mp3", 3)]
 for setName, text in older:
 	if text in _OURS:

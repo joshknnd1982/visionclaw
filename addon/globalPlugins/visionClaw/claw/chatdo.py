@@ -22,7 +22,7 @@
 
 import re
 
-from . import chataccess, chatcompare, chatdata, chatdocs, chatedit, chatfolder, chatform, chatfront, chatkinds, chatpics, chatproof, chatsave, chatscan, chatsound, chattables, chattranslate, computer, guide, planner, websearch
+from . import chataccess, chatcompare, chatdata, chatdocs, chatedit, chatfolder, chatform, chatfront, chatkinds, chatpics, chatproof, chatsave, chatscan, chatsound, chatstudy, chattables, chattranslate, computer, guide, planner, websearch
 
 # Which way a message goes. CALC, PICTURE, FILE and SEARCH are the earlier phases' (claw/chatdata.py, chatpics.py,
 # chatdocs.py, websearch.py); DO and LOOK are handed to the orchestrator; FORM asks the model in one small form; TALK is
@@ -53,6 +53,10 @@ SOUND = "sound"
 KINDS = "kinds"
 # A document translated into a new file (Group 8b, idea 11).
 TRANSLATE = "translate"
+# Study mode (Group 8b, idea 12, claw/chatstudy.py): questions or flash cards made from a document, one at a time, each answer
+# checked against its own words; while a question waits, the user's answer and the study's own words. Its detail is a
+# chatstudy.Wish.
+STUDY = "study"
 HANDED = (DO, LOOK)
 
 
@@ -297,7 +301,8 @@ def act(message, registry, files=()):
 
 
 def route(message, files=(), registry=None, setting=None, earlier=(), today=None, reading=False, recentPicture=None,
-		saved=None, lastFolder=None, checked=False, checkedPath="", listed=False, front=chatfront.PAGE, places=(), justAttached=False):
+		saved=None, lastFolder=None, checked=False, checkedPath="", listed=False, front=chatfront.PAGE, places=(), justAttached=False,
+		study=None):
 	"""Which way a message of the chat goes. In this order: the last answer saved as a file, or the file just saved opened
 	(Phase 7a; saved: what the chat saved last, where its turn is the last one); a change to a document (Phase 7b); a table or a sum (Phase 4), a picture (Phase 3), what the
 	attached files answer by plain code (Phase 2b); then talk or do (act), where plain code is sure of the job; then a
@@ -333,9 +338,19 @@ def route(message, files=(), registry=None, setting=None, earlier=(), today=None
 	- A document translated into a new file (Group 8b, idea 11) right after the page in front, before a recording, so that
 	  "translate the transcript into Spanish" is a translation and "translate the letter into Spanish and save it as a text
 	  file" is too; one place rewritten in another language stays Phase 7b's. justAttached: the message comes right after a
-	  file was attached, so that "translate it into Spanish" means that file."""
+	  file was attached, so that "translate it into Spanish" means that file.
+	- Study mode (Group 8b, idea 12): while a question of a quiz waits (study: the chat's study, chatstudy.Study), every message
+	  is the user's answer, or one of the study's own words, before any other way; a question to the chat is the chat's, and
+	  the quiz waits. A request to study a document comes first too, also one about the page in front, which the study's turn
+	  reads through NVDA; after a quiz ended, saving its questions comes before Phase 7a's saving of the last answer."""
 	files = list(files or ())
 	words = _clean(message)
+	# Study mode (Group 8b, idea 12): while a question waits, the user's answer comes first of all; a request to study a
+	# document too, also the page in front, which the study's turn reads through NVDA as idea 8 does. Only the user's own
+	# message starts it.
+	studied = chatstudy.wish(message, files, study, justAttached)
+	if studied is not None:
+		return Way(STUDY, studied, why="study mode")
 	# The web page or document in front (Group 8b, idea 8): only the user's own message starts it.
 	ahead = chatfront.wish(message, files, front)
 	if ahead is not None:

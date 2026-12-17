@@ -238,3 +238,14 @@ against the original; where they do not hold, the model is asked once more, and 
 of the new file under Parts to check. A part the model did not translate keeps the original's words. The checks do not
 find a wrong meaning: a translation by a model needs checking before you rely on it. Pictures, notes and comments are left
 out, and one language is translated at a time.
+
+## How do I study a document with flash cards or a quiz in the VisionClaw chat
+Attach the document and say quiz me on this document, make flash cards from the PDF, ask me 5 questions about chapter 2
+or quiz me on osmosis. The questions are made from the document's own sentences and asked one at a time; type the answer
+in your own words, or say skip, give me a hint, I don't know, say the question again, how am I doing or stop the quiz.
+Afterwards say quiz me on the ones I missed, or save the questions as a Word document; nothing is kept unless you save it.
+
+## How does the VisionClaw chat check an answer in study mode
+A number, also said in words, a key as people say it, a name and the document's own words are checked by VisionClaw
+itself. Only an answer in other words is put to the model, which says whether it means the same, said as the model's.
+Each answer is followed by what the document says and where. Say count it as right where you think it was judged wrongly.
