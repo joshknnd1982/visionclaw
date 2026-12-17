@@ -4135,7 +4135,7 @@ keyboard and speech alone.
     gets a case there that fails on the old code. The evaluation scripts give no level, so the routing and answer sets
     cannot show a gain or a loss of the loop: measure it with `tests/live_universal.py`, on a set written before it is
     run, with the smallest and the largest model on the disk.
-- **VisionClaw chat: Phases 1, 2a, 2b, 3, 4, 5, 6, 7a and 7b and ideas 1 to 3 of Group 8a built, the rest planned; `docs/PLAN-chatbot.md` is what a session follows** (the owner,
+- **VisionClaw chat: Phases 1, 2a, 2b, 3, 4, 5, 6, 7a and 7b and ideas 1 to 4 of Group 8a built, the rest planned; `docs/PLAN-chatbot.md` is what a session follows** (the owner,
   2026-12-15: "We will implement a general chatbot into claude, similar to claude cowork"). Phase 1 was built on
   2026-12-16 (`chatui.py`, `chattools.py`, `speedui.py`, `claw/chat.py`, `chatstore.py`, `mdpage.py`; NVDA+Alt+Q; the
   box of tokens per second in every window where a model answers; `docs/STATUS.md`, "VisionClaw chat, Phase 1"), not
@@ -4374,8 +4374,27 @@ keyboard and speech alone.
   alternative text is the model's, one picture at a time under `prompts.seeing()`, said to be "probably" that**, and plain
   code refuses what tells nothing (`chataccess.checkedAlt`, 150 characters, whole sentences); nothing the user hears is cut
   (`chataccess._quoted`). Measured: `chat-access.json` 50 of 50, `chat-access-held.json` 32 of 33 at its first run,
-  **spent**; with the real Qwen4 35B A3B 5 of 5 documents at the third run, the copies opened by LibreOffice. Not built:
-  ideas 4 to 7 (a scanned PDF made accessible, a form filled in, tables out of a picture or PDF, proofreading). **Idea 5 may
+  **spent**; with the real Qwen4 35B A3B 5 of 5 documents at the third run, the copies opened by LibreOffice. **Idea 4 of
+  Group 8a, a scan made into an accessible document, was built on 2026-12-17** (`claw/chatscan.py`, `claw/documents/scan.py`,
+  its turn in `chatwork.py`; `docs/STATUS.md`, "Group 8a, idea 4"), not run inside NVDA. What follows from it: **what a
+  message asks is plain code's** (`chatscan.wish`, in `chatdo.route` before idea 3; fixing a PDF after its check is idea 4's,
+  `chatscan.fromAccess`, and the check offers it); **one question first, every time**, with the kind, the new file's name,
+  where it goes and how many pages and about how long; **the pages are read as Phase 3 reads a scanned page** (NVDA's OCR
+  with every word's place, the parts OCR read nothing in by the model that sees, said to be the model's; where OCR cannot be
+  used, the model reads the whole page), and what a page's reading found is kept with the attached file
+  (`block.extra["scan"]`), so a page is read once; **plain code puts the words back together** (`scan.rebuild`: headings
+  and their levels by the size of the letters, measured by each letter's usual width in a proportional font,
+  `_LETTER_WIDTHS`; paragraphs joined, also across pages; lists, with a bullet OCR missed measured in the picture,
+  `scan.markBullets`, against the line's own ink because Windows' OCR gives a crooked page's places straightened; tables
+  from words in columns, their first row the header row; two columns in order; page numbers and repeated lines left out);
+  **written with 7a's writer as a new file, never over one, read back, on the list of changes as `file:write`**, its first
+  paragraph saying it was read from pictures by OCR and may hold mistakes; the original never changed; stopped, nothing is
+  written. Measured: `chat-scan.json` 53 of 53, `chat-scan-held.json` 33 of 34 at its first run (now run, so write a new
+  held-out set before changing `chatscan.wish`); with the real Qwen4 35B A3B and Windows' own OCR 2 of 3 drawn scans at the
+  first run and 3 of 3 after two corrections, the files opened by LibreOffice. **Never write a heading of VisionClaw's notes
+  that pairs an everyday word in a way a slip would be read as** (found that day: "How do I make a ..." taught the spell
+  corrector "I make a", and "how do I bake a cake" became "make a cake"; `test_spelling.py` caught it). Not built: ideas 5
+  to 7 (a form filled in, tables out of a picture or PDF, proofreading). **Idea 5 may
   write a PDF**: asked "May idea 5 write a filled-in PDF form as a new copy, with the bundled pypdf?", the owner answered on
   2026-12-16 "Yes, PDF forms too" (O6 of the plan). That yes is for a PDF's own form fields filled in, in a new copy beside
   the original, with the vendored pypdf 7.4.0 (`claw/vendor/pypdf`, edited only by `tools/vendor_pypdf.py`; what its writing
@@ -4570,8 +4589,10 @@ addon/
                              searched, asked about), two documents compared (a named one found, the differences said,
                              the model's summary of them alone), a document's accessibility checked and fixed (the check
                              said, the copy and each fix asked about, a picture's alternative text proposed by the model
-                             that sees, the fixes made with 7b's tool, the copy on the list of changes); on the chat's
-                             worker thread, inside its quiet block
+                             that sees, the fixes made with 7b's tool, the copy on the list of changes), a scan made into
+                             an accessible document (the question, the pages read with OCR and the model, put back by
+                             documents/scan.py, written with 7a's writer, read back, on the list of changes); on the
+                             chat's worker thread, inside its quiet block
     speedui.py               the read-only box "Tokens per second of the last answer" used by every window with a
                              model answer; its timer belongs to no window and stops once the window is gone
     chatweb.py               the chat's searches on NVDA's side (Phase 5): the user's own browser through NVDA's
@@ -4748,6 +4769,9 @@ addon/
                              what is missing (headings, alternative text, header rows, slide titles, reading order, a PDF's
                              text, tags, language and title) with what 7b can fix and what to do instead, the place of a
                              fix found again in the copy, the check of a proposed alternative text, every sentence
+      chatscan.py            a scan made into an accessible document as plain logic (Group 8a, idea 4): what the user's
+                             own message asks (which scan, PDF or picture of a page, the kind, the name, the folder, the
+                             pages), the question and its choices, the document's first paragraph, every sentence
       websearch.py           searching the internet from the chat as plain logic (Phase 5): when a message searches, the
                              words sent and what never goes out, the model's two small forms, the result links of a
                              search page, a check for robots, a sign-in or a consent page, the search in a browser,
@@ -4770,7 +4794,9 @@ addon/
                              editodf.py (Writer and Impress), editslides.py, editsheet.py (Excel), editcalc.py (Calc),
                              edittext.py (text, Markdown, CSV) on editbase.py; xmlspans.py (expat's byte positions of an
                              XML part, and a change made in its bytes alone); rezip.py (a zip written again with every
-                             other entry copied as it was packed)
+                             other entry copied as it was packed); scan.py (Group 8a, idea 4: OCR's words with their
+                             places put back into headings, paragraphs, lists and tables by plain code, a page's bullets
+                             OCR missed measured in its picture)
       vendor/pypdf/          pypdf 7.4.0, written by tools/vendor_pypdf.py; never edited by hand
       universal.py           one general loop for what no ready-made job fits: look, one small step, check, look
                              again; which thing is the next step, what is asked, what is typed, when a press brought
@@ -5313,8 +5339,9 @@ earlier message printed it; the copy in `docs/skillschain.md`, section 9, is kep
   Face (`tests/test_gemma.py`); no Gemma model was downloaded or run, and none of it has run inside NVDA.
 - [ ] **3.79 VisionClaw chat.** A general chatbot with documents, pictures, internet search and file work, opened with
   NVDA+Alt+Q. Planned on 2026-12-15 in `docs/PLAN-chatbot.md` (Phases 1 to 9 there); Phases 1, 2a, 2b, 3, 4, 5, 6, 7a and 7b
-  built on 2026-12-16 (Phase 5 the browser route only), and ideas 1 to 3 of Group 8a (a whole folder at once, two documents
-  compared, a document's accessibility checked and fixed), not run inside NVDA; the rest not built. *Done when:* the plan's
+  built on 2026-12-16 (Phase 5 the browser route only), and ideas 1 to 4 of Group 8a (a whole folder at once, two documents
+  compared, a document's accessibility checked and fixed, a scan made into an accessible document, the last on 2026-12-17),
+  not run inside NVDA; the rest not built. *Done when:* the plan's
   phases are ticked, it was tried in NVDA with the owner, it is released, and he was told it is complete.
 - [ ] **3.5 Test inside NVDA.** Install the build in NVDA (ask the user first) and walk through
   `docs/TESTPLAN.md`. Fix what breaks. *Done when:* every item in the test plan is ticked by a real run.
@@ -5515,6 +5542,11 @@ python tests/test_chataccess.py          a document's accessibility: the wording
 python tests/eval_chataccess.py [chat-access-held] [-v]   the accessibility wordings by plain code
 python -u tests/live_chataccess.py MODELS ID [--keep FOLDER]   a real model proposes alternative text for real pictures in
                                          four documents and a scanned PDF is checked; LibreOffice opens each fixed copy
+python tests/test_chatscan.py            a scan made into a document: the wordings, pages as Windows' OCR read them put back,
+                                         bullets measured in a picture, whole turns with stand-in OCR and model, nothing logged
+python tests/eval_chatscan.py [chat-scan-held] [-v]   the scan wordings by plain code
+python -u tests/live_chatscan.py MODELS ID [--keep FOLDER]   three drawn scans made into Word, Writer and Markdown files
+                                         with Windows' own OCR and a real model; LibreOffice opens each
 python tests/test_docedit.py             every operation on every kind, on files the test makes: only the asked change, every
                                          other entry byte for byte, formulas worked out again, refusals, backups, undo
 python tests/test_chatedit.py            editing from the chat: what a message asks, routing, whole edit turns in stand-in own

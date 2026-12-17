@@ -16,22 +16,32 @@
 # with what VisionClaw cannot fix and what to do instead; the fixes are made with Phase 7b's operations in a new copy, each
 # asked about every time, the original never changed; the model that sees only proposes a picture's alternative text, one
 # picture at a time, said to be "probably" that.
+# Idea 4, a scanned PDF made into an accessible document (claw/chatscan.py, claw/documents/scan.py): one question first (the
+# kind, the file, where it goes, how many pages and about how long); the pages that are pictures read by NVDA's OCR, the
+# parts OCR read nothing in by the model that sees (as Phase 3 reads a scanned page), put back into headings, paragraphs,
+# lists and tables by plain code; written with Phase 7a's writer as a new file, never over one, read back, put on the list
+# of changes; the original never changed. Stopped, nothing is written, and the pages read stay read.
 
 import contextlib
+import datetime
 import os
+import time
 import uuid
 
 import addonHandler
 
 from .claw import chat as chatModule
-from .claw import chataccess, chatcompare, chatdocs, chatfolder, chatpics, chatsave, prompts, reading
+from .claw import chataccess, chatcompare, chatdocs, chatfolder, chatpics, chatsave, chatscan, paper, prompts, reading
 from .claw import documents as documentsModule
 from .claw import task as taskModule
 from .claw import tools as toolsModule
 from .claw.catalog import PICTURES, VISION, displayName, loadedInputs
 from .claw.documents import convert as convertModule
+from .claw.documents import passages as passagesModule
 from .claw.documents import edit as editModule
 from .claw.documents import media as mediaModule
+from .claw.documents import model as modelModule
+from .claw.documents import scan as scanModule
 from .claw.documents import write as writeModule
 from .claw.llm import LLM, LLMError
 from .claw.runtime import ModelMissing
@@ -503,7 +513,11 @@ class Work:
 		subjects = found.only or (tuple(earlier.get("only") or ()) if earlier else ())
 		problems = chataccess.only(chataccess.findings(doc, ed), subjects)
 		if found.kind == chataccess.CHECK:
-			show(chataccess.reportText(name, problems, subjects, ending), asIs=True)
+			report = chataccess.reportText(name, problems, subjects, ending)
+			if ending == ".pdf":
+				# A PDF is never changed: an accessible document can be made of it instead (Group 8a, idea 4).
+				report += "\n" + chatscan.SCAN_OFFER
+			show(report, asIs=True)
 			turn.forModel = chataccess.forModelText(name, chataccess.CHECK, len(problems))
 			self.lastChecked = {"path": path, "digest": digest, "turn": turn, "only": tuple(subjects), "name": name}
 			return None
@@ -705,6 +719,264 @@ class Work:
 			turn.forModel = chataccess.forModelText(fixing.name, chataccess.FIX, len(done))
 
 
+	# --- Idea 4: a scanned PDF made into an accessible document ---
+
+	def _scanItem(self, path, task, say):
+		"""A file the message names or the chat checked, read as an attached one is (not attached): a chatdocs.Attached, or
+		None where it cannot be read (said)."""
+		name = os.path.basename(path)
+		if chatpics.isPicture(path):
+			try:
+				doc = chatpics.readPicture(path)
+			except documentsModule.DocumentError as e:
+				say(chatscan.UNREADABLE.format(name=name, why=str(e)), "the file could not be read")
+				return None
+			return chatdocs.Attached(path, doc, 0)
+		item, why = self._readFolderFile(path, task)
+		if item is None:
+			say((chatscan.LOCKED if why == chatfolder.LOCKED else chatscan.UNREADABLE).format(name=name, why=why),
+				"the file could not be read")
+			return None
+		return item
+
+	def _scanSource(self, found, task, say):
+		"""The scan, PDF or picture of a page a turn of idea 4 means: the attached one the words mean, the one the chat
+		checked just before, a file the words name (found in the user's own folders), or the only one attached; the user
+		chooses where several are. None where there is none (said)."""
+		if found.item is not None:
+			return found.item
+		if found.checkedPath:
+			attached = next((item for item in self.files if item.path == found.checkedPath), None)
+			return attached if attached is not None else self._scanItem(found.checkedPath, task, say)
+		if found.name:
+			attached = next((item for item in self.files if item.name.lower() == found.name.lower()), None)
+			if attached is not None:
+				return attached
+			finder = self.findFile
+			hits = []
+			if finder is not None:
+				try:
+					hits = [hit for hit in finder(found.name, task.cancel) or () if str(hit[0]).lower() == found.name.lower()]
+				except Exception:
+					hits = []
+			if not hits:
+				say(chatscan.NOT_FOUND.format(name=found.name), "the file named was not found")
+				return None
+			path = hits[0][3]
+			if len(hits) > 1:
+				picked = self._ask(chatscan.SEVERAL.format(name=found.name),
+					[f"{hit[0]}, in {hit[1]}" for hit in hits] + [chatscan.NONE_OF_THEM], task)
+				if picked is None or not 0 <= picked < len(hits):
+					say(chatscan.NOT_CHOSEN, "the user chose no file")
+					return None
+				path = hits[picked][3]
+			if not chatscan.convertible(path):
+				say(chatscan.NOT_CONVERTIBLE.format(name=os.path.basename(path)), "it is no scan")
+				return None
+			task.activity = f"reading {found.name}"
+			return self._scanItem(path, task, say)
+		can = [item for item in self.files if chatscan.convertible(item.name)]
+		if not can:
+			if self.files:
+				say(chatscan.NOT_CONVERTIBLE.format(name=self.files[-1].name), "no scan is attached")
+			else:
+				say(chatscan.NO_SOURCE, "no scan is attached")
+			return None
+		if len(can) == 1:
+			return can[0]
+		picked = self._ask(chatscan.WHICH, [item.name for item in can] + [chatscan.NONE_OF_THEM], task)
+		if picked is None or not 0 <= picked < len(can):
+			say(chatscan.NOT_CHOSEN, "the user chose no file")
+			return None
+		return can[picked]
+
+	def scanTurn(self, found, task, record, message, show, turn):
+		"""A scan, a PDF or a picture of a page made into an accessible document, as the user's own message asked
+		(claw/chatscan.wish): asked about first, read page by page, put back together by plain code, written as a new file,
+		read back and put on the list of changes. Everything said is plain code's; the model only reads what OCR could not."""
+
+		def say(text, note):
+			show(text, asIs=True)
+			turn.forModel = chatscan.notMadeText(note)
+
+		task.activity = "making a scan into a document"
+		if found.unsupported:
+			say(chatscan.cannotText(found.unsupported), f"it cannot make a {found.unsupported} file")
+			return
+		item = self._scanSource(found, task, say)
+		if item is None:
+			return
+		task.check()
+		picture = item.doc.kind == chatpics.PICTURE
+		total = 1 if picture else int(item.doc.info.get("pages") or 0)
+		if not picture and not total:
+			say(chatscan.NOTHING_IN_IT.format(name=item.name), "it has no pages")
+			return
+		first, last = found.pages or (1, total)
+		if not picture and (first > total or last > total):
+			say(chatscan.NO_PAGES.format(name=item.name, count=chatscan.pagesWords(total)), "those pages are not there")
+			return
+		numbers = [1] if picture else list(range(first, last + 1))
+		scannedPages = set() if picture else set(item.doc.info.get("scanned") or ())
+		scanned = [number for number in numbers if number in scannedPages]
+		texts = [number for number in numbers if number not in scannedPages] if not picture else []
+		folders = self._ownFolders()
+		if not folders:
+			say(chatscan.NO_FOLDERS, "the user's own folders were not found")
+			return
+		notes = []
+		if found.folder or found.inside:
+			wanted = chatsave.Save()
+			wanted.folder, wanted.inside = found.folder, found.inside
+			try:
+				folder, place, _notes = chatsave.folderFor(wanted, folders, lambda question, choices: self._ask(question, choices,
+					task))
+			except chatsave.Refused as e:
+				say(str(e).replace("Nothing was saved.", "Nothing was made."), "the folder could not be used")
+				return
+		elif item.path and self._ownPlace(item.path, folders):
+			folder = os.path.dirname(item.path)
+			place = chatsave.placeText(folder, folders)
+		else:
+			folder = folders.get("documents") or ""
+			place = chatsave.placeText(folder, folders) if folder else ""
+			if folder:
+				# Translators: Said in the question before a scan is made into a document, where the scan is not in the user's
+				# own folders.
+				notes.append(_("It is not in your own folders, so the new file goes in Documents."))
+		if not folder or not os.path.isdir(folder):
+			say(chatscan.ONLY_OWN, "the new file has no place in the user's own folders")
+			return
+		stem = writeModule.cleanName(found.newName) if found.newName else chatscan.copyStem(item.name)
+		stem = stem or chatscan.copyStem(item.name)
+		ending = found.ending
+		if ending:
+			path = writeModule.freePath(folder, stem, ending)
+			if os.path.basename(path) != stem + ending:
+				notes.append(chatsave.NUMBER_NOTE.format(taken=stem + ending, file=os.path.basename(path)))
+			shown = os.path.basename(path)
+		else:
+			path, shown = "", stem
+		unread = [number for number in scanned if not self._keptScan(item, number)]
+		seconds = len(unread) * self._pageSeconds() if not picture else self._pageSeconds()
+		question = chatscan.questionText(item.name, shown, place, ending, len(scanned), len(texts), seconds, notes,
+			picture=picture)
+		choices = chatscan.choicesFor(ending)
+		picked = self._ask(question, choices, task)
+		if picked is None or not 0 <= picked < len(choices) - 1:
+			say(chatscan.NOT_MADE, "the user said no")
+			return
+		if not ending:
+			ending = chatscan.OFFERED[picked]
+			path = writeModule.freePath(folder, stem, ending)
+		task.check()
+		done = [0]
+		try:
+			pages = self._scanPages(item, [1] if picture else scanned, task, record, done, picture)
+		except taskModule.Cancelled:
+			stopped = chatscan.stoppedText(done[0], len(scanned) or 1, kept=item in self.files)
+			show(stopped, asIs=True)
+			self.speak(stopped)
+			turn.forModel = chatscan.notMadeText("the user stopped it")
+			raise
+		finally:
+			if not picture:
+				item.pieces = passagesModule.passages(item.doc)
+		textBlocks = {}
+		for number in texts:
+			textBlocks[number] = [block for block in item.doc.blocks if block.address.page == number and block.kind in
+				_TEXT_KINDS and (block.kind != modelModule.PICTURE or block.text.strip())]
+		rebuilt = scanModule.rebuild(pages, textBlocks)
+		today = datetime.date.today() if not callable(getattr(self, "today", None)) else self.today()
+		note = chatscan.noteText(item.name, paper.today(today.year, today.month, today.day), bool(scanned) or picture, picture)
+		blocks = [modelModule.Block(modelModule.PARAGRAPH, note)] + rebuilt.blocks
+		title = writeModule.titleOf(writeModule.tidy(rebuilt.blocks), os.path.splitext(item.name)[0])
+		task.check()
+		try:
+			made = writeModule.build(ending, blocks, title=title, language=self._languageNow())
+		except writeModule.NothingToWrite:
+			say(chatscan.NOTHING_IN_IT.format(name=item.name), "nothing could be read in it")
+			return
+		folders = self._ownFolders()
+		try:
+			if not self._ownPlace(path, folders):
+				raise OSError(chatscan.ONLY_OWN)
+			try:
+				writeModule.save(path, made.data)
+			except FileExistsError:
+				# Made by something else between the question and now: the next free name, never over it.
+				path = writeModule.freePath(folder, stem, ending)
+				writeModule.save(path, made.data)
+		except OSError as e:
+			reason = str(e).strip() or type(e).__name__
+			say(chatscan.NOT_WRITTEN.format(reason=reason), "it could not be written")
+			return
+		file = os.path.basename(path)
+		same, readSaid = chatsave.readBack(path, ending, blocks, title, made)
+		recorded = self._recordSaved(path, ending, place, message, made.data)
+		counts = chatsave.counts(ending, blocks, made)
+		show(chatscan.doneText(file, place, ending, item.name, numbers, counts, readSaid, rebuilt, picture=picture,
+			scanned=len(scanned), blind=any(page.blind for page in pages), undo=recorded, notes=made.said, total=total), asIs=True)
+		turn.forModel = chatscan.forModelText(item.name, file, place)
+		self.lastSaved = {"path": path, "file": file, "place": place, "turn": turn}
+
+	def _keptScan(self, item, number):
+		"""What was read of a scanned page before, kept with the attached file: {"size", "lines", "parts", "text", "blind"},
+		or None."""
+		if item.doc.kind == chatpics.PICTURE:
+			return item.doc.info.get("scan")
+		block = next((one for one in item.doc.of(modelModule.SCANNED) if one.address.page == number), None)
+		return block.extra.get("scan") if block is not None else None
+
+	def _scanPages(self, item, numbers, task, record, done, picture=False):
+		"""The pages made pictures and read: OCR's words with their places, and the model's words for what OCR read nothing
+		in; kept with the attached file, so that a page is read once. [scan.Page]."""
+		pages = []
+		for count, number in enumerate(numbers, 1):
+			task.check()
+			kept = self._keptScan(item, number)
+			if kept is None:
+				task.activity = (f"reading {item.name} with OCR" if picture else f"reading page {number} of {item.name} from its "
+					f"picture, {count} of {len(numbers)}")
+				started = time.monotonic()
+				try:
+					image = chatpics.imageOf(item) if picture else self._pageImage(item, number, task)
+				except documentsModule.DocumentError as e:
+					if not picture:
+						chatpics.pageRead(item.doc, number, str(e))
+					pages.append(scanModule.Page(number, (1000, 1414), []))
+					done[0] = count
+					continue
+				kept = self._readScan(image, task, record)
+				if picture:
+					item.doc.info["scan"] = kept
+				else:
+					block = chatpics.pageRead(item.doc, number, chatpics.seenText(
+						chatpics.ocrText(kept["lines"]) if kept["lines"] is not None else kept["text"],
+						[said for _box, said in kept["parts"]]))
+					if block is not None:
+						block.extra["scan"] = kept
+					self._pageTimes = (self._pageTimes + [time.monotonic() - started])[-10:]
+			pages.append(scanModule.Page(number, kept["size"], kept["lines"], kept["parts"], kept["text"], kept["blind"]))
+			done[0] = count
+		return pages
+
+	def _readScan(self, image, task, record):
+		"""One page's picture read: NVDA's OCR's words with their places, and the parts with ink it read nothing in read by
+		the model that sees, each said to be the model's; where OCR cannot be used, the model reads the whole page."""
+		lines = self._ocrLines(image, task)
+		if lines is None:
+			said, note = self._seeParts(image, [(0, 0, image.size[0], image.size[1])], task, record,
+				question=chatscan.WHOLE_QUESTION, tokens=chatscan.WHOLE_TOKENS)
+			return {"size": image.size, "lines": None, "parts": [], "text": said[0] if said else "", "blind": bool(note)}
+		# Bullets OCR read nothing of are measured in the picture, so that a list stays a list.
+		scanModule.markBullets(image, lines)
+		boxes = chatpics.missed(image, lines)
+		said, note = self._seeParts(image, boxes, task, record)
+		parts = [(box, said[at] if at < len(said) else "") for at, box in enumerate(boxes)]
+		return {"size": image.size, "lines": lines, "parts": parts, "text": "", "blind": bool(note)}
+
+
 class AccessFixing:
 	"""What the fixes of a document's accessibility need: its name, path, bytes and SHA-256 as checked, the Document read,
 	the copy's path and place, whether the original is outside the user's own folders, every problem found, those that
@@ -730,6 +1002,11 @@ def _near(doc, block, chars=300):
 				documentsModule.model.ITEM) and one.text.strip():
 			texts.append(" ".join(one.text.split()))
 	return " ".join(texts)[:chars]
+
+
+# What of a page whose text the file holds goes into a document made of a partly scanned PDF.
+_TEXT_KINDS = (modelModule.HEADING, modelModule.PARAGRAPH, modelModule.ITEM, modelModule.TABLE, modelModule.PICTURE,
+	modelModule.MATH, modelModule.CODE)
 
 
 class Compared:

@@ -85,7 +85,9 @@ for case in cases:
 		check(f"{case['message']!r}: {key}", got.get(key) == value, (key, got.get(key), value))
 	way = chatdo.route(case["message"], [Named(name, at + 1) for at, name in enumerate(case["files"])], None,
 		checked=case.get("after", False))
-	check(f"route: {case['message']!r}", way.kind == chatdo.ACCESS, way.kind)
+	# Fixing a PDF makes an accessible document of it since Group 8a's idea 4 (tests/test_chatscan.py).
+	pdfFix = got.get("kind") == chataccess.FIX and str(got.get("file", "")).lower().endswith(".pdf")
+	check(f"route: {case['message']!r}", way.kind == (chatdo.SCAN if pdfFix else chatdo.ACCESS), way.kind)
 
 check("route: an edit with its own text stays an edit", chatdo.route("add alt text 'Logo' to the first picture",
 	[Named("a.docx", 1)], None).kind == chatdo.EDIT)
@@ -99,7 +101,9 @@ def _olderMessages():
 	found = []
 	folder = os.path.join(HERE, "eval")
 	for name in sorted(os.listdir(folder)):
-		if not name.startswith("chat-") or name.startswith("chat-access") or not name.endswith(".json"):
+		# Idea 4's sets are about making a scan or a PDF accessible: their words are idea 3's too, and chatdo.route sends them
+		# to idea 4 by design (tests/test_chatscan.py checks that, with the route).
+		if not name.startswith("chat-") or name.startswith(("chat-access", "chat-scan")) or not name.endswith(".json"):
 			continue
 		with open(os.path.join(folder, name), encoding="utf-8") as handle:
 			data = json.load(handle)
@@ -512,18 +516,27 @@ try:
 	check("pptx: a slide with no title box said", "slide 3" in text, text)
 	clearCopies()
 
-	# A PDF: never changed; what to do instead said; no copy, no question.
+	# A PDF: never changed. Since Group 8a's idea 4, fixing one makes an accessible document of it (tests/test_chatscan.py),
+	# asked about first; here the user gives no answer, so nothing is read or made.
 	session, record, pending = chatOn([scan])
 	before = digest(scan)
 	refused, answer = turn(session, "make this PDF accessible")
 	text = textOf(answer)
-	check("pdf: no question", not record["asked"], record["asked"])
+	check("pdf: idea 4's question asked first", len(record["asked"]) == 1 and "The original is not changed." in record["asked"][0][0],
+		record["asked"])
 	# Found with the real model on 2026-12-16: the scanned pages were read from their pictures, by OCR and the model, before
 	# the check, which needs none of it.
 	check("pdf: no model asked", not session.plugin.runtime.asked, session.plugin.runtime.asked)
 	check("pdf: not changed, and no copy", digest(scan) == before and not copies(), copies())
-	check("pdf: says it does not change a PDF, and what to do", "PDF" in text and "Tagged PDF (add document structure)" in text,
-		text)
+	check("pdf: nothing made said", "nothing was made" in text, text)
+	# A check of a PDF says what to do in the program, and offers the accessible document.
+	session, record, pending = chatOn([scan])
+	refused, answer = turn(session, "is this PDF accessible?")
+	text = textOf(answer)
+	check("pdf: the check says what to do", "PDF" in text and "Tagged PDF (add document structure)" in text, text)
+	check("pdf: the check offers an accessible document", "make an accessible copy" in text and not record["asked"], text)
+	check("pdf: the check asks no model", not session.plugin.runtime.asked, session.plugin.runtime.asked)
+	check("pdf: checked, not changed", digest(scan) == before and not copies(), copies())
 
 	# Markdown: the level and the picture fixed in a copy.
 	session, record, pending = chatOn([notesPath], answers=[0, 0, 0])

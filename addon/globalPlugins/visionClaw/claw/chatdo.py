@@ -22,7 +22,7 @@
 
 import re
 
-from . import chataccess, chatcompare, chatdata, chatdocs, chatedit, chatfolder, chatpics, chatsave, computer, guide, planner, websearch
+from . import chataccess, chatcompare, chatdata, chatdocs, chatedit, chatfolder, chatpics, chatsave, chatscan, computer, guide, planner, websearch
 
 # Which way a message goes. CALC, PICTURE, FILE and SEARCH are the earlier phases' (claw/chatdata.py, chatpics.py,
 # chatdocs.py, websearch.py); DO and LOOK are handed to the orchestrator; FORM asks the model in one small form; TALK is
@@ -31,10 +31,11 @@ from . import chataccess, chatcompare, chatdata, chatdocs, chatedit, chatfolder,
 # EDIT_UNCLEAR says what such a request lacks (Phase 7b, claw/chatedit.py). FOLDER is many files at once: a folder's or
 # the attached files' summaries, which of them mention something, or a question answered from all of them (Group 8a,
 # idea 1, claw/chatfolder.py). COMPARE is two documents compared (Group 8a, idea 2, claw/chatcompare.py). ACCESS is a
-# document's accessibility checked, or fixed in a copy (Group 8a, idea 3, claw/chataccess.py).
-CALC, PICTURE, FILE, SEARCH, DO, LOOK, FORM, TALK, SAVE, OPENED, EDIT, EDIT_UNCLEAR, FOLDER, COMPARE, ACCESS = (
+# document's accessibility checked, or fixed in a copy (Group 8a, idea 3, claw/chataccess.py). SCAN is a scanned PDF, a PDF
+# or a picture of a page made into an accessible document (Group 8a, idea 4, claw/chatscan.py).
+CALC, PICTURE, FILE, SEARCH, DO, LOOK, FORM, TALK, SAVE, OPENED, EDIT, EDIT_UNCLEAR, FOLDER, COMPARE, ACCESS, SCAN = (
 	"calc", "picture", "file", "search", "do", "look", "form", "talk", "save", "open saved", "edit", "edit unclear", "folder",
-	"compare", "access")
+	"compare", "access", "scan")
 HANDED = (DO, LOOK)
 
 
@@ -279,7 +280,7 @@ def act(message, registry, files=()):
 
 
 def route(message, files=(), registry=None, setting=None, earlier=(), today=None, reading=False, recentPicture=None,
-		saved=None, lastFolder=None, checked=False):
+		saved=None, lastFolder=None, checked=False, checkedPath=""):
 	"""Which way a message of the chat goes. In this order: the last answer saved as a file, or the file just saved opened
 	(Phase 7a; saved: what the chat saved last, where its turn is the last one); a change to a document (Phase 7b); a table or a sum (Phase 4), a picture (Phase 3), what the
 	attached files answer by plain code (Phase 2b); then talk or do (act), where plain code is sure of the job; then a
@@ -295,7 +296,10 @@ def route(message, files=(), registry=None, setting=None, earlier=(), today=None
 	  asked about together. lastFolder: the folder read last in this chat, which "these" then means.
 	- A document's accessibility checked or fixed (Group 8a, idea 3) right after "open it": before an edit, so that "add the
 	  missing alt text" is a fix; a change that gives its own words in quotes stays an edit. checked: the chat's last turn
-	  was an accessibility check, so that "fix them" means its problems."""
+	  was an accessibility check, so that "fix them" means its problems; checkedPath: the file it checked.
+	- A scanned PDF, a PDF or a picture of a page made into an accessible document (Group 8a, idea 4) right before that: also
+	  where idea 3's words ask to fix a PDF ("fix them" after its check, "make this PDF accessible"), since a PDF is never
+	  changed and its accessible copy is a document made from it."""
 	files = list(files or ())
 	words = _clean(message)
 	save = chatsave.wish(message)
@@ -303,9 +307,17 @@ def route(message, files=(), registry=None, setting=None, earlier=(), today=None
 		return Way(SAVE, save, why="save the last answer as a file")
 	if saved and chatsave.openWish(message):
 		return Way(OPENED, saved, why="open the file just saved")
+	# A scanned PDF, a PDF or a picture of a page made into an accessible document (Group 8a, idea 4): only the user's own
+	# message starts it.
+	scan = chatscan.wish(message, files, checkedPath if checked else "")
+	if scan is not None:
+		return Way(SCAN, scan, why="a scan made into a document")
 	# A document's accessibility checked, or fixed in a copy (Group 8a, idea 3): only the user's own message starts it.
 	access = chataccess.wish(message, files, checked)
 	if access is not None:
+		scan = chatscan.fromAccess(access, files, checkedPath if checked else "")
+		if scan is not None:
+			return Way(SCAN, scan, why="a PDF's accessible copy, made as a document")
 		return Way(ACCESS, access, why="a document's accessibility")
 	# A change to an attached document, or one the message names (Phase 7b): only the user's own message starts one.
 	change = chatedit.wish(message, files)

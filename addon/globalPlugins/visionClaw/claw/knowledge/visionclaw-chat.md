@@ -6,7 +6,8 @@ pictures, scanned pages, charts and equations claw/chatpics.py, claw/documents/c
 (Phase 4, the same day), and for searching the internet claw/websearch.py and chatweb.py (Phase 5, the same day), and for
 doing things claw/chatdo.py, chattools.py and the plugin's runChatRequest (Phase 6, the same day), and for saving an
 answer as a file claw/chatsave.py, claw/documents/write.py and chattools.py (Phase 7a, the same day), and for editing a
-document claw/chatedit.py, claw/documents/edit.py and chattools.py (Phase 7b, the same day).
+document claw/chatedit.py, claw/documents/edit.py and chattools.py (Phase 7b, the same day), and for a scan made
+into a document claw/chatscan.py, claw/documents/scan.py and chatwork.py (Group 8a, idea 4, on 2026-12-17).
 When the code changes, read it again and bring these up to date; do not write them from memory. Each section is short on purpose: one section is one answer, and it is given to the user word for word by
 the smallest models. Nothing may stand between this comment and the first heading but the title, or it becomes a
 section. -->
@@ -133,6 +134,11 @@ row, slides without titles and PDFs without tags, each with its place. A check c
 Right after a check say fix them, or say make an accessible copy. The fixes go into a new copy, such as Report
 (accessible).docx, each asked about; the original is never changed. The model proposes a picture's alternative text,
 said to be probably that. Undo that moves the copy to the Recycle Bin. A PDF is never changed.
+
+## Can the VisionClaw chat turn a scanned PDF or a picture of a page into an accessible document
+Attach it and say make this scanned PDF accessible, or turn this scan into a Word document. VisionClaw asks once, reads the
+pages with OCR, puts the words back into headings, lists and tables, and writes a new Word, Writer or Markdown file beside
+the original. It may hold OCR's mistakes. Escape stops it; undo that moves the new file to the Recycle Bin.
 
 ## Which files does the VisionClaw chat read in a folder
 Word, Excel, PowerPoint, LibreOffice, PDF, text, Markdown, CSV and web page files, at most 40 at a time; pictures and

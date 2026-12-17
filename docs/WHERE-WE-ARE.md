@@ -31,7 +31,29 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Newest: Group 8a of the VisionClaw chat, idea 3 is built: a document's accessibility checked and fixed (2026-12-16)
+## Newest: Group 8a of the VisionClaw chat, idea 4 is built: a scan made into an accessible document (2026-12-17)
+
+The session "VisionClaw chat, Group 8a, the rest" (Claude Opus 5.5 at extra effort, no subagent) was asked for ideas 4 to 7
+and built idea 4, whole, then stopped as the prompt allowed. Attach a scanned PDF or a picture of a page and type "make this
+scanned PDF accessible", "turn this scan into a Word document", "convert this picture of a letter into a Markdown file" or
+"make pages 2 to 4 of this scan into a Word document"; after an accessibility check of a PDF, "fix them" does it too. One
+question first (the kind, the new file's name, where it goes, how many pages and about how long); then NVDA's OCR reads each
+page with every word's place, the model that sees reads what OCR could not (a drawing, a logo), and plain code puts the
+words back into headings with levels, paragraphs (also across pages), lists (bullets OCR missed are measured in the
+picture), tables with a header row and two columns in order, leaving out page numbers and lines repeated on every page; a
+new Word, Writer or Markdown file is written with Phase 7a's writer beside the original (or in Documents), never over a
+file, read back, put on the list of changes ("undo that"), and "open it" opens it; the original is never changed; Escape
+stops it and nothing is made (`claw/chatscan.py`, `claw/documents/scan.py`, `chatwork.py`). Tested with plain Python (tests
+written first; 0 failed), the wording sets by plain code (53 of 53; held out 33 of 34 at its first run, the one miss going
+to saving, which also says no RTF is made; the set is run, so write a new held-out set before changing `chatscan.wish`), and
+the real Qwen4 35B A3B outside NVDA with Windows' own OCR on three scans the script draws (2 of 3 at the first run; the two
+faults it showed, bullets OCR read none of and a heading a level too low, were corrected with tests first; then 3 of 3,
+twice), every Word and Writer file opened by LibreOffice on the owner's computer; `run_all.py` 139 of 139. The scans and the documents made of them
+are in `C:\Users\joshk\VisionMate\tryout\phase8a4` for the owner to open. **Nothing of it ran inside NVDA**; still
+1.26.0, not released, no test build, nothing installed in the owner's NVDA. **Ideas 5 to 7 are not built**: their prompt is
+the first one in `next_prompt.md`. Committed and pushed.
+
+## Older: Group 8a of the VisionClaw chat, idea 3 is built: a document's accessibility checked and fixed (2026-12-16)
 
 The session "VisionClaw chat, Group 8a, the rest" (Claude Opus 5.5 at extra effort) was asked for ideas 3 to 7 and built
 idea 3, whole, then stopped as the prompt allowed. Attach a document and type "is this document accessible?", "check if the

@@ -660,8 +660,9 @@ any of them. Ideas marked **needs his yes** are not built without it.
 3. **Check a document's accessibility and fix it** (built 2026-12-16; `docs/STATUS.md`, "Group 8a, idea 3"): headings,
    alternative text, table header rows, reading order, a PDF with no text. Plain code finds; the model that sees proposes
    alternative text, marked "probably"; fixes by 7b on a copy.
-4. **Make a scanned PDF into an accessible document**: OCR and the model page by page, headings and tables rebuilt,
-   written as `.docx`, `.odt` or `.md`, saying it was read from pictures and may hold mistakes.
+4. **Make a scanned PDF into an accessible document** (built 2026-12-17; `docs/STATUS.md`, "Group 8a, idea 4"): OCR and
+   the model page by page, headings and tables rebuilt, written as `.docx`, `.odt` or `.md`, saying it was read from
+   pictures and may hold mistakes.
 5. **Fill in a form** (PDF fields or a `.docx` form) from what he says and what he asked VisionClaw to remember. Ask for
    what is missing; write a new copy; never sign; never card numbers or passwords. The PDF form is allowed: O6, answered
    2026-12-16, "Yes, PDF forms too".

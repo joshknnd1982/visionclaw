@@ -48,7 +48,9 @@ def main():
 			others[0] += ok
 		else:
 			asked[1] += 1
-			if found is None or way.kind != chatdo.ACCESS:
+			# Fixing a PDF makes an accessible document of it since Group 8a's idea 4: the route sends it there by design.
+			pdf = way.kind == chatdo.SCAN and expect.get("kind") == "fix" and str(expect.get("file", "")).lower().endswith(".pdf")
+			if found is None or (way.kind != chatdo.ACCESS and not pdf):
 				ok, why = False, f"not taken (route {way.kind})"
 			else:
 				got = chataccess.described(found)

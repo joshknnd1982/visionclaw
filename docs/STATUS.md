@@ -10247,3 +10247,123 @@ Not built or not measured: ideas 4 to 7; a header row, a document's title proper
 the language of a Word file, colour contrast, link text and form fields; a fix in an `.xlsx` picture was built through 7b's
 engine but not tried on a real workbook; a smaller or larger model; anything inside NVDA, NVDA's own OCR, and a real
 document of the owner's.
+
+## VisionClaw chat, Group 8a, idea 4: a scan made into an accessible document (2026-12-17)
+
+Built by the session "VisionClaw chat, Group 8a, the rest" (Claude Opus 5.5 at extra effort, no subagent), on Phases 1 to
+7b and ideas 1 to 3. The owner's prompt asked for ideas 4 to 7, one at a time, and allowed stopping after a whole idea:
+**idea 4 is built; ideas 5 to 7 are not**, and the prompt for them is the first in `next_prompt.md`. **Nothing of it has
+run inside NVDA**; the version is still 1.26.0, not released; nothing was installed in the owner's NVDA. No file of the
+owner's was opened or changed: every file was written into a folder of a test's own and deleted, except the scans and the
+documents made of them, left for the owner in `tryout\phase8a4` (git ignores `tryout/`). Nothing new was allowed or
+needed: idea 4 writes `.docx`, `.odt` and `.md` (and `.html` or `.txt` where the message names one) with Phase 7a's
+writer, no PDF; no new library; nothing downloaded.
+
+What was built (`claw/chatscan.py`, `claw/documents/scan.py`, the turn in `chatwork.py`, the route in `claw/chatdo.py`):
+
+- **What the user's own message asks is read by plain code** (`chatscan.wish`, in `chatdo.route` after saving and "open
+  it" and before idea 3, so that "make this scanned PDF accessible" is idea 4's and "make this document accessible" with a
+  Word file stays idea 3's): a scan, a PDF or a picture of a page made into a document; which file (the one the words
+  mean among those attached, one named that is not attached, found in the user's own folders by `findFile`, the one the
+  chat checked just before, or the only one that can be made into a document); the kind (Word, LibreOffice Writer,
+  Markdown, a web page, text; a PDF, RTF, an older Office file, a spreadsheet or a presentation is said to be no kind it
+  makes); a name ("called Tax letter"); a folder ("on the desktop", "in my Taxes folder"); pages ("pages 2 to 4", "page
+  2"). After an accessibility check of a PDF (idea 3), "fix them" and "make an accessible copy" are idea 4's
+  (`chatscan.fromAccess`), and the check's answer offers it (`chatscan.SCAN_OFFER`). Left alone: a question ("what does
+  this scan say?", "is this PDF accessible?"), saving the chat's last answer ("save that as a Word document", 7a's), a
+  document that is no scan ("turn this into an odt" with a Word file), a program ("make the PDF reader accessible"), and
+  a spreadsheet out of a scan (idea 6's).
+- **One question first, every time** (`chatscan.questionText`, `choicesFor`): the kind (or "Which kind of file?" with
+  "Yes, as a Word document", "Yes, as a LibreOffice Writer document", "Yes, as a Markdown file", "No"), the new file's
+  name ("Letter (accessible)", or the name said, with a number added where one is there and said so), where it goes
+  (beside the original; in Documents where the original is not in the user's own folders), how many pages are read from
+  their pictures and about how long (from how fast pages were read here, `_pageSeconds`), that OCR may make mistakes and
+  that the original is not changed. Nothing is read before the yes.
+- **The pages are read as Phase 3 reads a scanned page** (`Work._scanPages`, `_readScan`): the picture the PDF stores for
+  the page (`media.pageImage`), else Windows' renderer; NVDA's OCR with every word's place; the parts with ink that OCR read
+  nothing in (`chatpics.missed`) read by the model that sees, under `prompts.seeing()`, each said to be the model's; where
+  OCR cannot be used, the model reads the whole page (`chatscan.WHOLE_QUESTION`, no example). What a page's reading found
+  is kept with the attached file (`block.extra["scan"]`), also by a question asked before (`chattools._readPages`), so a
+  page is read once. Escape stops it: nothing is written, and the pages read stay read.
+- **Plain code puts the words back together** (`scan.rebuild`, no model): pages measured 1000 units across; a crooked page
+  straightened by the slope of its lines; OCR's lines cut where a gap is wide, so that a table's columns and a page's two
+  columns are told apart; a line's size from each word's width over the widths its letters have in a common proportional
+  font (`_LETTER_WIDTHS`, Helvetica's, which Arial shares); a short line at least 1.3 times the running text's size is a
+  heading, its level by its size over the whole document; lines of one paragraph joined (also across a page, and a word
+  broken with a hyphen put together again), a new paragraph after a larger gap, a short line or an indent; a bullet or a
+  number begins a list item, also a bullet OCR missed after one it read; words in columns over three rows or more a table,
+  its first row the header row; a page in two columns read one column after the other; page numbers and a line at the top
+  or foot of most pages left out and said; a page whose text is in the PDF taken as the file has it.
+- **A bullet OCR read nothing of is measured in the picture** (`scan.markBullets`): the only ink within 2.5 heights left of
+  a line's first word, one small, roughly round mark in the line's middle, with a space after it and nothing next to it.
+  The line is found where its ink is: on a crooked page Windows' OCR gives its places straightened, half a line away from
+  the ink (found in the live run, below).
+- **Written with Phase 7a's writer as a new file** (`write.build`, `write.save`, never over a file), with real headings,
+  lists and table header rows; its first paragraph says it was made by VisionClaw on that day from pictures of pages, that
+  the words were read by OCR and may hold mistakes and that names, numbers and amounts should be checked against the
+  original; a part the model described says so where it is. Read back with the Phase 2a reader before it is said to be
+  made (`chatsave.readBack`); put on the list of changes as `file:write`, so that "undo that" moves it to the Recycle Bin;
+  then "open it" opens it. The answer says what it holds, that it was read by OCR and may hold mistakes, which parts the
+  model read or could not read, that the page numbers and repeated lines were left out, and that the first row of each
+  table was taken as its header row (`chatscan.doneText`). The original is never changed.
+- Nothing of it reaches VisionClaw's log (the chat's quiet block). Only the user's own message starts it: a line in the
+  scan is put in the document as words.
+
+How it was tested:
+
+- `tests/test_chatscan.py` (written before the code; in `run_all.py`): the wording set and routing; no message of the older
+  chat sets (over 900) taken, with a Word file, a scan or a picture attached, but for "make this PDF accessible" and "make
+  this document accessible" with a PDF or picture, which are idea 4's by design; a page as Windows' own OCR read it on the
+  owner's computer on 2026-12-17 (a title, three headings, paragraphs with a broken word, a list with two bullets OCR
+  missed, a numbered list, a table OCR gave one column at a time, the page's number) put back as drawn; two columns; a short
+  line ending a paragraph; a three-page letter (a line at the top of every page and "Page N of 3" left out, a paragraph run
+  on to the next page joined, heading levels over the whole document); a drawing described by the model; no OCR; a page
+  nobody could read; a PDF of text pages and pictures; bullet dots measured in a drawn picture, nothing marked where there
+  is none or where ink runs on from other words; headings of one size one level, from OCR's exact boxes of the live run's
+  letter (this check fails on the letter-count measure). Whole turns with a stand-in OCR and model and stand-in own
+  folders: the question with its choices, a Word copy beside the original with its headings, list and table, the model's
+  words for the drawing and an order in the scan kept as words, one model question, the file on the list of changes,
+  "open it", Markdown with no new OCR, a name and a folder said and a number added, No, stopped, no OCR, a model that sees
+  no pictures, an original outside the user's own folders, a picture of a page, one page, pages that are not there, a
+  PDF asked for, a PDF's check offering the copy and "fix them" making it, nothing attached, a named file found, nothing in
+  the log; and, added after the code, a folder named by its name ("in my Taxes folder") and one that is not there. 0 failed.
+- `tests/test_chataccess.py` and `eval_chataccess.py` were changed where idea 3 now hands a PDF to idea 4: fixing a PDF
+  asks idea 4's question first (no answer, so nothing read or made), and a PDF's check offers the accessible document;
+  idea 4's sets are left out of idea 3's older-sets check. Both pass, 50 of 50. `test_chatedit.py` and
+  `test_chatfolder.py` set aside by name the one edit and the one folder request `chat-scan.json` holds on purpose.
+- **A heading of the chat's notes taught the spell corrector a wrong pair**: the new section of
+  `claw/knowledge/visionclaw-chat.md` was first headed "How do I make a scanned PDF ...", and "How do I bake a cake?" was
+  then read as "make a cake" (`test_spelling.py` caught it: VisionClaw's own notes are words the corrector knows, and their
+  pairs are terms). The heading now begins "Can the VisionClaw chat turn ...", and the test passes.
+- `tests/eval_chatscan.py` by plain code: `chat-scan.json` (to write from) 53 of 53; `chat-scan-held.json` (held out,
+  written before the code) **33 of 34 at its first run**, the miss "convert this to an RTF file" with a scan attached, which
+  goes to 7a's saving and is told there that VisionClaw makes no RTF file, so nothing is lost; no rule was made from it,
+  but the set was run: write a new held-out set before changing `chatscan.wish`.
+- `python -u tests/live_chatscan.py MODELS qwen4-35b-a3b-udq4kxl --keep tryout\phase8a4`, with the real Qwen4 35B A3B
+  (UD-Q4_K_XL, the only model on the owner's disk, so the smallest and the largest are the same; nothing smaller or larger
+  was measured), outside NVDA, Windows' own OCR standing in for NVDA's (`tests/winocr.py`), on three scans the script draws,
+  none of them the page the layout was written from: a two-page letter from a housing office as a scanned PDF (a drawn
+  logo, a title, four headings, a paragraph across lines and one across the pages, a list, a table of payments, "Page 1 of
+  2"), a flyer photographed 1.2 degrees crooked (a PNG picture), and a newsletter page in two columns, made into Word,
+  Writer and Markdown files. The first run was **2 of 3**: the flyer's three list items came out as paragraphs, because
+  Windows' OCR read none of its bullets (the dots are measured in the picture now, `markBullets`, with a test first), and
+  the letter's "Help with your rent" came out a level lower than the other headings of its size, which the judge did not
+  look at (the size is measured by the letters' usual widths now, with a test that fails on the old measure). After those,
+  **3 of 3**, and after the judge was made to look at heading levels too, 3 of 3 again: every heading, list item, table cell and paragraph the drawings hold, the page numbers gone, the two columns
+  in order, the logo described by the model ("There are no words in this image. It shows a simple line drawing of a house
+  ...") and said to be the model's; the letter took about 30 seconds (two pages, one question to the model at 16 to 18
+  tokens a second), the flyer and the newsletter under a second each. LibreOffice 26.8.3 on the owner's computer opened the
+  Word and Writer files and wrote each in its partner format, and VisionClaw read that again: the headings, list and table
+  came through. Nothing of the chat was in VisionClaw's log.
+- `python tests/run_all.py`: **139 of 139 files passed** on the final code (the folder test of `test_chatscan.py` was
+  added while it ran, and that file was run again alone and passed). Every changed file compiles with Python 3.11.
+
+**For the owner to open**, in `C:\Users\joshk\VisionMate\tryout\phase8a4`: "Rent letter.pdf" and "Rent letter
+(accessible).docx" (in Word or LibreOffice Writer, move by headings with H in browse mode, and by tables with T; the list and
+the table are real ones), "Fair flyer.png" and "Fair flyer (accessible).odt" (in LibreOffice Writer), and "Library
+news.pdf" and "Library news (accessible).md" (in any text editor; it is Markdown).
+
+Not built or not measured: ideas 5 to 7; a scan in another language than English (the letter widths are of Latin letters;
+another script is measured as average letters); a real scan from a scanner or a phone camera, handwriting, faint print, a
+table with lines drawn round its cells, a page turned more than a little; NVDA's own OCR (Windows' own stood in for it, the
+same engine); a smaller or larger model; anything inside NVDA, and a real document of the owner's.

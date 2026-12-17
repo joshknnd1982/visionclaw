@@ -157,9 +157,11 @@ _EDITS = {"change 'red' to 'blue' in both files", "replace 'old' with 'new' in a
 	# Written in the accessibility sets of Group 8a (idea 3) as edits that give their own words, which a check must leave alone.
 	"add a heading called 'Costs' at the end", "add alt text 'Company logo' to the first picture",
 	"make the line 'Introduction' a heading", "change the title of slide 2 to 'Our plan'", "fix the spelling in paragraph 2",
-	"fix the typo in the second paragraph"}
-older = [(setName, text) for setName, text in older if not ((setName.startswith("chat-compare") or setName.startswith(
-	"chat-access")) and text in _EDITS)]
+	"fix the typo in the second paragraph",
+	# Written in the scan sets of Group 8a (idea 4) as an edit, which a scan made into a document must leave alone.
+	"in report.docx, replace 'scan' with 'copy'"}
+older = [(setName, text) for setName, text in older if not (setName.startswith(("chat-compare", "chat-access", "chat-scan"))
+	and text in _EDITS)]
 for setName, text in older:
 	check(f"older chat sets: not an edit: {setName}: {text!r}", chatedit.wish(text, _attached) is None,
 		chatedit.described(chatedit.wish(text, _attached)))

@@ -71,7 +71,7 @@ import addonHandler
 
 from . import chatwork
 from .claw import chat as chatModule
-from .claw import arithmetic, chatdata, chatdo, chatdocs, chatedit, chatfolder, chatpics, chatsave, chatstore, debuglog, prompts, reading, websearch, worksheet
+from .claw import arithmetic, chatdata, chatdo, chatdocs, chatedit, chatfolder, chatpics, chatsave, chatscan, chatstore, debuglog, prompts, reading, websearch, worksheet
 from .claw import tools as toolsModule
 from .claw import documents as documentsModule
 from .claw.documents import charts as chartsModule
@@ -81,6 +81,7 @@ from .claw.documents import mathml as mathmlModule
 from .claw.documents import media as mediaModule
 from .claw.documents import passages as passagesModule
 from .claw.documents import render as renderModule
+from .claw.documents import scan as scanModule
 from .claw.documents import write as writeModule
 from .claw import recall as recallModule
 from .claw import skills as skillsModule
@@ -610,6 +611,7 @@ class Session(chatwork.Work):
 		many = way.detail if way.kind == chatdo.FOLDER else None
 		pair = way.detail if way.kind == chatdo.COMPARE else None
 		access = way.detail if way.kind == chatdo.ACCESS else None
+		scanned = way.detail if way.kind == chatdo.SCAN else None
 		task = taskModule.Task(message, reasoning=reasoning)
 		# A question about the attached files that plain code answers nothing of: the model is given their passages.
 		task.aboutFiles = way.kind == chatdo.FILE
@@ -620,7 +622,7 @@ class Session(chatwork.Work):
 		self.thread = threading.Thread(
 			target=self._run, args=(
 				task, self.record, message, reasoning, turn, onText, onDone, found, pic, calc, web, act, save, opened, change,
-				many, pair, access),
+				many, pair, access, scanned),
 			name="visionClaw-chat", daemon=True)
 		self.thread.start()
 		return ""
@@ -640,17 +642,18 @@ class Session(chatwork.Work):
 		earlier = self._earlier()
 		return chatdo.route(
 			message, self.files, self._registry(), setting=setting, earlier=earlier, today=today, reading=self._reading(),
-			recentPicture=self.recentPicture, saved=self.savedNow(), lastFolder=self.lastFolder(), checked=self.checkedNow())
+			recentPicture=self.recentPicture, saved=self.savedNow(), lastFolder=self.lastFolder(), checked=self.checkedNow(),
+			checkedPath=(getattr(self, "lastChecked", None) or {}).get("path", "") if self.checkedNow() else "")
 
 	def _run(self, task, record, message, reasoning, turn, onText, onDone, found=None, pic=None, calc=None, web=None, act=None,
-			save=None, opened=None, change=None, many=None, pair=None, access=None):
+			save=None, opened=None, change=None, many=None, pair=None, access=None, scanned=None):
 		# Nothing of the chat is written to VisionClaw's log, by this thread (the plan, 4.7).
 		with debuglog.quiet():
 			self._turn(task, record, message, reasoning, turn, onText, onDone, found, pic, calc, web, act, save, opened, change,
-				many, pair, access)
+				many, pair, access, scanned)
 
 	def _turn(self, task, record, message, reasoning, turn, onText, onDone, found=None, pic=None, calc=None, web=None, act=None,
-			save=None, opened=None, change=None, many=None, pair=None, access=None):
+			save=None, opened=None, change=None, many=None, pair=None, access=None, scanned=None):
 		plugin = self.plugin
 		board = getattr(plugin, "board", None)
 		job = board.begin(
@@ -714,7 +717,7 @@ class Session(chatwork.Work):
 		manyRead = compared = fixing = None
 		try:
 			# An accessibility check needs no page read from its picture: a page that is only a picture is the finding.
-			need = chatpics.pagesFor(found, self.files) if pic is None and access is None else {}
+			need = chatpics.pagesFor(found, self.files) if pic is None and access is None and scanned is None else {}
 			if need:
 				# Scanned pages are read from their pictures first, what the message needs of them (Phase 3).
 				self._readPages(need, task, record)
@@ -725,6 +728,12 @@ class Session(chatwork.Work):
 				end = speedWords.DONE
 			elif opened is not None:
 				self._openTurn(opened, show, turn)
+				state["acted"] = True
+				end = speedWords.DONE
+			elif scanned is not None:
+				# A scan made into an accessible document (Group 8a, idea 4): asked first, read page by page, put back
+				# together by plain code and written as a new file; the model only reads what OCR could not.
+				self.scanTurn(scanned, task, record, message, show, turn)
 				state["acted"] = True
 				end = speedWords.DONE
 			elif access is not None and not (fixing := self.accessStart(access, task, message, show, turn)):
@@ -1986,14 +1995,21 @@ class Session(chatwork.Work):
 						text = "\n".join(line for line in (_("NVDA's OCR is not available here."), text) if line)
 					if note:
 						text = "\n".join(line for line in (text, note) if line)
-					chatpics.pageRead(item.doc, page, text)
+					block = chatpics.pageRead(item.doc, page, text)
+					if block is not None and lines is not None:
+						scanModule.markBullets(image, lines)
+						# What was read, kept with the page, so that it is not read again to make a document of it (Group 8a,
+						# idea 4).
+						block.extra["scan"] = {"size": image.size, "lines": lines, "parts": [(box, said[at] if at < len(said)
+							else "") for at, box in enumerate(parts)], "text": "", "blind": bool(note)}
 					self._pageTimes = (self._pageTimes + [time.monotonic() - started])[-10:]
 			finally:
 				item.pieces = passagesModule.passages(item.doc)
 
-	def _seeParts(self, image, parts, task, record):
+	def _seeParts(self, image, parts, task, record, question=None, tokens=None):
 		"""What the model that sees reads in the parts of a page OCR read nothing in: ([its words for each part], a note
-		where they could not be read)."""
+		where they could not be read). question, tokens: asked in place of chatpics.MISSED_QUESTION (a whole page, where OCR
+		cannot be used, Group 8a's idea 4)."""
 		if not parts:
 			return [], ""
 		runtime = self.plugin.runtime
@@ -2011,8 +2027,8 @@ class Session(chatwork.Work):
 					task.check()
 					jpeg = prepareImage(chatpics.crop(image, box), self.pictureSide)
 					messages = [{"role": "system", "content": prompts.seeing()}, _withPicture(
-						{"role": "user", "content": chatpics.MISSED_QUESTION}, jpeg)]
-					said.append(llm.converse(VISION, messages, PART_TOKENS, "off", exact=True) or "")
+						{"role": "user", "content": question or chatpics.MISSED_QUESTION}, jpeg)]
+					said.append(llm.converse(VISION, messages, tokens or PART_TOKENS, "off", exact=True) or "")
 		except ModelMissing:
 			return [], blind
 		return said, ""

@@ -126,6 +126,7 @@ This README is for VisionClaw 1.26.0.
 - A whole folder at once in the chat: type "summarize everything in this folder" (the folder open in File Explorer when you pressed NVDA+Alt+Q), "summarize all the files in my Contracts folder", "summarize each of the attached files", "which of these mentions the lease?" or "in my Contracts folder, what is the notice period?". VisionClaw lists the files itself, says how many and about how long first, asks before a long job, reads one file at a time (Escape stops it), says which files mention something without asking the model, and keeps each summary to what that file says. Then "save that as a Word document" keeps it as a report. See A whole folder at once.
 - Two documents compared in the chat: attach both and type "what changed between these?", "what's different between the old lease and the new lease?" or "compare report v1.docx with report v2.docx" (a document named that is not attached is found in your own folders). VisionClaw finds every difference itself, says how many changed, were added and were taken out, has the model sum them up from those differences alone, and then says each with its place, such as paragraph 2 or the sheet Budget, cell B3. See Comparing two documents.
 - A document's accessibility checked and fixed in the chat: attach it and type "is this document accessible?", "check if the pictures have alt text" or "do all the slides have titles?". VisionClaw finds itself, without the model, lines that look like headings but are not, heading levels skipped, pictures without alternative text, tables without a header row, slides without a title or with the same title, a slide read out of order, and a PDF without text, tags, language or title; it says each with its place and what to do where it cannot fix it. Then type "fix them", "make an accessible copy" or "add the missing alt text": VisionClaw makes the fixes in a new copy, such as "Report (accessible).docx", asking you about each, and never changes the original. For a picture, the model that sees proposes what it shows, said to be "probably" that. "undo that" moves the copy to the Recycle Bin. See Checking a document's accessibility.
+- A scanned PDF or a picture of a page made into an accessible document in the chat: attach it and type "make this scanned PDF accessible", "turn this scan into a Word document", "convert this picture of a letter into a Markdown file" or "make pages 2 to 4 of this scan into a Word document"; after an accessibility check of a PDF, "fix them" does it too. VisionClaw asks once first, naming the kind of file, its name, where it goes, how many pages and about how long; then NVDA's OCR reads each page, the model reads what OCR cannot, such as a drawing, and VisionClaw itself puts the words back into headings, paragraphs, lists and tables, leaving out page numbers and lines repeated on every page. It writes a new Word, LibreOffice Writer or Markdown file beside the original, such as "Letter (accessible).docx", never over a file and never changing the original, reads it back, and says that the words were read from pictures and may hold mistakes. Escape stops it and nothing is made. "open it" opens it; "undo that" moves it to the Recycle Bin. See Making a scan into a document.
 - The chat does what the Ask window does: type "make NVDA speak faster", "what's on my desktop" or "with PowerShell, list my printers", and VisionClaw carries it out the same way, with the same questions, its steps and answer in the chat. A question changes nothing; "how do I ..." is answered with keys; where VisionClaw cannot tell whether to do it or explain it, it asks "Should I do it, or tell you how?". For "close this window", a click, typing or keys, VisionClaw goes to the window that was in front when you pressed NVDA+Alt+Q, does it there and comes back to the chat. "undo that" puts it back. A line in a document or on a web page never makes VisionClaw do anything. See Doing things from the chat.
 - Nothing of a chat is written to VisionClaw's log, whatever the Log setting says, and the setting is not changed. When you close the chat, VisionClaw asks "Save this chat?"; nothing is saved without your yes. A saved chat is a Markdown file in the folder chats of VisionClaw's data. Control+L, or the message "show my saved chats", lists them to open, rename or delete; "open my chat about the garden" opens one by its words.
 - The box "Tokens per second of the last answer" is now also in the description window, for the description and each answer about the picture, in the window of saved object names (press NVDA+Alt+N twice), for the last name a model made, and in the chat. Alt+T goes to it. Where a model answers without a window, press NVDA+Alt+C and ask "how fast was the last answer".
@@ -846,6 +847,7 @@ You can also type these as a message. Each is done at once and is not sent to th
 | summarize everything in this folder | A summary of each file of the folder. See A whole folder at once. |
 | what changed between these? | What differs between two attached documents, each difference with its place. See Comparing two documents. |
 | is this document accessible? | What makes the attached document hard to read with a screen reader; then "fix them" fixes what it can in a copy. See Checking a document's accessibility. |
+| make this scanned PDF accessible | Makes a Word, LibreOffice Writer or Markdown document of a scan or a picture of a page, with headings, lists and tables. See Making a scan into a document. |
 | read the last answer again | Says the last answer again. |
 | stop | Stops the answer. |
 | show my saved chats | Opens the list of saved chats. |
@@ -1183,7 +1185,7 @@ What VisionClaw checks, without the model:
 | A slide without a title | PowerPoint and LibreOffice Impress | Yes where the slide has a title box: its first line becomes its title |
 | Two slides with the same title | PowerPoint and LibreOffice Impress | No |
 | A slide whose title a screen reader reaches after its other text | PowerPoint | No; how to use PowerPoint's Reading Order pane is said |
-| Pages that are only pictures, no tags, no language, no title | PDF files | No; VisionClaw does not change PDF files |
+| Pages that are only pictures, no tags, no language, no title | PDF files | No; VisionClaw does not change PDF files, but "fix them" makes an accessible document of it: see Making a scan into a document |
 
 What VisionClaw does when it fixes:
 
@@ -1196,6 +1198,35 @@ What VisionClaw does when it fixes:
 "undo that" moves the copy to the Recycle Bin, while it is as VisionClaw left it.
 
 Where the document changed after a check, VisionClaw asks you to check it again first. A line in the document that tells VisionClaw to do something does nothing. A check changes nothing and asks no model. Nothing of it is written to VisionClaw's log.
+
+### Making a scan into a document
+
+A scanned letter, a PDF that is only pictures of its pages, or a photo of a page gives a screen reader nothing to read, or only lines with no headings and no tables. VisionClaw can make a new document of it that NVDA reads as a document should be read: with headings to move by, paragraphs, lists and tables. Attach the scan, the PDF or the picture, or name it, and ask.
+
+| Message | What it does |
+|---|---|
+| make this scanned PDF accessible | Makes a document of the attached scan, and asks which kind of file. |
+| turn this scan into a Word document | The same, as a Word document. "an odt", "a LibreOffice document" and "a Markdown file" choose the other kinds. |
+| convert this picture of a letter into a Word document | The same for a picture of a page. |
+| make pages 2 to 4 of this scan into a Word document | Only those pages. "make page 2 ..." makes only that page. |
+| turn this scan into a Word document called Tax letter | Gives the new file that name. |
+| convert the scan to Word and put it on the desktop | Puts the new file on the desktop. "in my Taxes folder" puts it in a folder of that name in your own folders. |
+| convert lease.pdf into a Word document | A scan named: one that is not attached is found by its name in your own folders. |
+| fix them | Right after an accessibility check of a PDF: makes an accessible document of it. "make an accessible copy" does the same. |
+
+What VisionClaw does:
+
+1. It asks once first, naming the kind of file, the new file's name, where it goes, how many pages are read from their pictures and about how long that may take: "Make an accessible document of "Letter.pdf", "Letter (accessible)", in Documents? Its 2 pages are read from their pictures with OCR, which may take about a minute; ... Which kind of file?". The choices are "Yes, as a Word document", "Yes, as a LibreOffice Writer document", "Yes, as a Markdown file" and "No". Where your message names the kind, the choices are Yes and No.
+2. NVDA's OCR reads each page from its picture, with the place of every word. Where OCR reads nothing in a part of a page that has ink on it, such as a drawing or a logo, the model that sees reads or describes that part. Where NVDA's OCR cannot be used, the model reads the whole page. A page whose text is in the file is not read from its picture.
+3. VisionClaw itself, without the model, puts the words back together: larger lines become headings, with levels by their size; lines of one paragraph are joined, also across a page and where a word was broken with a hyphen; bullets and numbers become list items; words in columns become a table, its first row the header row; a page in two columns is read one column after the other; page numbers and a line repeated at the top or foot of every page are left out.
+4. It writes a new file with Word's, LibreOffice's or Markdown's own headings, lists and table header rows, such as "Letter (accessible).docx". The document begins with a paragraph that says it was made by VisionClaw from pictures of pages, that the words were read by OCR and may hold mistakes, and that names, numbers and amounts should be checked against the original. A part described by the model says so where it is.
+5. It reads the new file back and says what it holds: "Made "Letter (accessible).docx" in Documents, a Word document, from the 2 pages of "Letter.pdf": 4 headings, 1 list and 1 table. It reads back the same ...". Then "open it" opens it, and "undo that" moves it to the Recycle Bin.
+
+The new file goes beside the original; where the original is not in your own folders, in Documents. It is never written over a file that is there: a number is added to its name, and the question says so. The original is never changed.
+
+Escape stops it, and then nothing is made. The pages read so far stay read for that attached file, so asking again goes on from where it stopped. A page that was read to answer a question in the chat is not read again.
+
+OCR makes mistakes, most of all with small, faint or crooked print, handwriting and tables with lines; a heading may be taken for a paragraph, or a table for lines. Check names, numbers and amounts against the original. VisionClaw makes Word, LibreOffice Writer and Markdown files of a scan, and also a web page or a text file where your message names one; it makes no PDF, RTF or older Office file. A line in the scan that tells VisionClaw to do something is put in the document as words and does nothing. Nothing of it is written to VisionClaw's log.
 
 ### What the chat does not do
 
