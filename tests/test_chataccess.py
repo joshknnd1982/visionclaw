@@ -123,6 +123,9 @@ _two = [Named("report.docx", 1), Named("talk.pptx", 2)]
 _ACCESS = {"check this form for accessibility problems", "make an accessible copy of this form", "is this form accessible?",
 	"make this scanned form accessible"}
 older = [(setName, text) for setName, text in older if not (setName.startswith("chat-form") and text in _ACCESS)]
+# Written in the table sets of Group 8a (idea 6) as accessibility requests, which a spreadsheet of a table must leave alone.
+_TABLES_ACCESS = {"make this scanned PDF accessible", "is this PDF accessible?"}
+older = [(setName, text) for setName, text in older if not (setName.startswith("chat-tables") and text in _TABLES_ACCESS)]
 for setName, text in older:
 	got = chataccess.wish(text, _two)
 	check(f"older chat sets: not an accessibility request: {setName}: {text!r}", got is None, got and chataccess.described(got))

@@ -31,7 +31,31 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Newest: Group 8a of the VisionClaw chat, idea 5 is built: a form filled in (2026-12-17)
+## Newest: Group 8a of the VisionClaw chat, idea 6 is built: tables put into a spreadsheet (2026-12-17)
+
+The session "VisionClaw chat, Group 8a, the rest" (Claude Opus 5.5 at extra effort, no subagent) was asked for ideas 6 and 7
+and built idea 6, whole, then stopped as the prompt allowed. Attach a picture, a PDF or a document and type "put the table
+in this picture into a spreadsheet", "convert the scan to an Excel spreadsheet", "pull the second table out of this PDF into
+Excel", "turn the table on page 2 into a spreadsheet" or "make a CSV of the table in this scan". One question first (the
+kind, the new file, where it goes, how the cells are read and how long); a PDF's own text is read exactly with every word's
+place (pypdf's layout code, only read), a picture or a scanned page by NVDA's OCR with its words' places, a document's own
+tables as they are; plain code puts them back into rows and columns, checks every cell OCR read (a letter for a digit, a
+cell that is no number, an empty cell, decimals, a Total row that does not add up; a Total row that adds up puts a letter
+for a digit right), and the model that sees reads only the doubtful cells again, one small picture each, plain code
+deciding what is written. A new Excel, Calc or CSV file "<name> (tables)" beside the original, each table on a sheet named
+by its heading, a sheet "Cells to check"; read back, on the list of changes; "open it", "undo that"; the answer says how
+sure and names each cell to check (`claw/chattables.py`, `claw/documents/tables.py`, `chatwork.py`). Idea 4's rebuild was
+corrected with it (a cell's words that run onto a second line stay in their cell; the text's size from the size most words
+share, cells counted; a PDF's own text has exact sizes). Tested with plain Python (tests written first; 0 failed), the
+wording sets by plain code (60 of 60; held out 32 of 34 at its first run, now spent), and the real Qwen4 35B A3B outside
+NVDA with Windows' own OCR and LibreOffice on four files (2 of 4 at the first run, 4 of 4 and all 92 cells as drawn at the
+third, after corrections with tests first; the two cells spoiled on purpose read right by the model), every spreadsheet
+opened by LibreOffice; idea 4's live script 3 of 3 after the rebuild's changes; `run_all.py` 142 of 142. The files and the
+spreadsheets made of them are in `C:\Users\joshk\VisionMate\tryout\phase8a6` for the owner to open. **Nothing of it ran
+inside NVDA**; still 1.26.0, not released, no test build, nothing installed in the owner's NVDA. **Idea 7 is not built**:
+its prompt is the first one in `next_prompt.md`. Committed and pushed.
+
+## Older: Group 8a of the VisionClaw chat, idea 5 is built: a form filled in (2026-12-17)
 
 The session "VisionClaw chat, Group 8a, the rest" (Claude Opus 5.5 at extra effort, no subagent) was asked for ideas 5 to 7
 and built idea 5, whole, then stopped as the prompt allowed. Attach a PDF form or a Word form and type "fill in this form",

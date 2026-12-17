@@ -488,7 +488,8 @@ class Session(chatwork.Work):
 		item = chatdocs.Attached(path, doc, len(self.files) + 1)
 		task.activity = f"reading the text in {item.name}"
 		try:
-			lines = self._ocrLines(chatpics.imageOf(item), task)
+			image = chatpics.imageOf(item)
+			lines = self._ocrLines(image, task)
 		except documentsModule.DocumentError as e:
 			return str(e)
 		if lines is None:
@@ -496,6 +497,9 @@ class Session(chatwork.Work):
 			doc.info["noOcr"] = _("NVDA's OCR is not available here, so the words in it were not read.")
 		else:
 			doc.info["ocr"] = chatpics.ocrText(lines)
+			# The words with their places, kept so that the picture's tables can be put into a spreadsheet without reading it
+			# again (Group 8a, idea 6).
+			doc.info["ocrLines"] = {"size": image.size, "lines": lines}
 		self.files.append(item)
 		self.conversation.files = len(self.files)
 		self.folderNewest = False
@@ -616,6 +620,7 @@ class Session(chatwork.Work):
 		access = way.detail if way.kind == chatdo.ACCESS else None
 		scanned = way.detail if way.kind == chatdo.SCAN else None
 		filled = way.detail if way.kind == chatdo.FILL else None
+		tabled = way.detail if way.kind == chatdo.TABLES else None
 		task = taskModule.Task(message, reasoning=reasoning)
 		# A question about the attached files that plain code answers nothing of: the model is given their passages.
 		task.aboutFiles = way.kind == chatdo.FILE
@@ -626,7 +631,7 @@ class Session(chatwork.Work):
 		self.thread = threading.Thread(
 			target=self._run, args=(
 				task, self.record, message, reasoning, turn, onText, onDone, found, pic, calc, web, act, save, opened, change,
-				many, pair, access, scanned, filled),
+				many, pair, access, scanned, filled, tabled),
 			name="visionClaw-chat", daemon=True)
 		self.thread.start()
 		return ""
@@ -650,14 +655,14 @@ class Session(chatwork.Work):
 			checkedPath=(getattr(self, "lastChecked", None) or {}).get("path", "") if self.checkedNow() else "")
 
 	def _run(self, task, record, message, reasoning, turn, onText, onDone, found=None, pic=None, calc=None, web=None, act=None,
-			save=None, opened=None, change=None, many=None, pair=None, access=None, scanned=None, filled=None):
+			save=None, opened=None, change=None, many=None, pair=None, access=None, scanned=None, filled=None, tabled=None):
 		# Nothing of the chat is written to VisionClaw's log, by this thread (the plan, 4.7).
 		with debuglog.quiet():
 			self._turn(task, record, message, reasoning, turn, onText, onDone, found, pic, calc, web, act, save, opened, change,
-				many, pair, access, scanned, filled)
+				many, pair, access, scanned, filled, tabled)
 
 	def _turn(self, task, record, message, reasoning, turn, onText, onDone, found=None, pic=None, calc=None, web=None, act=None,
-			save=None, opened=None, change=None, many=None, pair=None, access=None, scanned=None, filled=None):
+			save=None, opened=None, change=None, many=None, pair=None, access=None, scanned=None, filled=None, tabled=None):
 		plugin = self.plugin
 		board = getattr(plugin, "board", None)
 		job = board.begin(
@@ -722,7 +727,7 @@ class Session(chatwork.Work):
 		try:
 			# An accessibility check needs no page read from its picture: a page that is only a picture is the finding.
 			need = (chatpics.pagesFor(found, self.files) if pic is None and access is None and scanned is None and filled is None
-				else {})
+				and tabled is None else {})
 			if need:
 				# Scanned pages are read from their pictures first, what the message needs of them (Phase 3).
 				self._readPages(need, task, record)
@@ -739,6 +744,12 @@ class Session(chatwork.Work):
 				# A scan made into an accessible document (Group 8a, idea 4): asked first, read page by page, put back
 				# together by plain code and written as a new file; the model only reads what OCR could not.
 				self.scanTurn(scanned, task, record, message, show, turn)
+				state["acted"] = True
+				end = speedWords.DONE
+			elif tabled is not None:
+				# The tables of a picture, a PDF or a document put into a spreadsheet (Group 8a, idea 6): read by plain code
+				# with their places, checked cell by cell; the model only reads a doubtful cell again from its picture.
+				self.tablesTurn(tabled, task, record, message, show, turn)
 				state["acted"] = True
 				end = speedWords.DONE
 			elif filled is not None:

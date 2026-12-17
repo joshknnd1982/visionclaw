@@ -27,6 +27,12 @@
 # that no label names are for; what is missing is asked for; one question before the copy every time, with every value and
 # where it came from; a new copy, never over a file, never the original; never a signature, a card number, a password or a
 # security code; read back and put on the list of changes.
+# Idea 6, the tables of a picture, a PDF or a document put into a spreadsheet (claw/chattables.py, claw/documents/tables.py):
+# one question first (the kind, the file, where it goes, how the cells are read and about how long); a PDF's own text read with
+# its places, a page or a picture read by OCR with its words' places, a document's own tables as they are; put back into rows
+# and columns by idea 4's plain code; every cell read by OCR checked by plain code, and only the doubtful ones read again by the
+# model that sees, one small picture each, plain code deciding what is written; written with Phase 7a's writer as a new file
+# with a sheet of the cells to check, never over one, read back, put on the list of changes; the original never changed.
 
 import contextlib
 import datetime
@@ -37,7 +43,7 @@ import uuid
 import addonHandler
 
 from .claw import chat as chatModule
-from .claw import chataccess, chatcompare, chatdocs, chatfolder, chatform, chatpics, chatsave, chatscan, paper, prompts
+from .claw import chataccess, chatcompare, chatdocs, chatfolder, chatform, chatpics, chatsave, chatscan, chattables, paper, prompts
 from .claw import reading
 from .claw import documents as documentsModule
 from .claw import task as taskModule
@@ -50,6 +56,7 @@ from .claw.documents import forms as formsModule
 from .claw.documents import media as mediaModule
 from .claw.documents import model as modelModule
 from .claw.documents import scan as scanModule
+from .claw.documents import tables as tablesModule
 from .claw.documents import write as writeModule
 from .claw.llm import LLM, LLMError
 from .claw.runtime import ModelMissing
@@ -984,6 +991,388 @@ class Work:
 		parts = [(box, said[at] if at < len(said) else "") for at, box in enumerate(boxes)]
 		return {"size": image.size, "lines": lines, "parts": parts, "text": "", "blind": bool(note)}
 
+
+	# --- Idea 6: the tables of a picture, a PDF or a document put into a spreadsheet ---
+
+	def _tablesSource(self, found, task, say):
+		"""The picture, PDF or document whose tables a turn of idea 6 means: the attached one the words mean, a file the words
+		name (found in the user's own folders), the only one of the kind the words name; the user chooses where several are.
+		None where there is none (said)."""
+		if found.item is not None:
+			return found.item
+		if found.name:
+			attached = next((item for item in self.files if item.name.lower() == found.name.lower()), None)
+			if attached is not None:
+				return attached
+			finder = self.findFile
+			hits = []
+			if finder is not None:
+				try:
+					hits = [hit for hit in finder(found.name, task.cancel) or () if str(hit[0]).lower() == found.name.lower()]
+				except Exception:
+					hits = []
+			if not hits:
+				say(chattables.NOT_FOUND.format(name=found.name), "the file named was not found")
+				return None
+			path = hits[0][3]
+			if len(hits) > 1:
+				picked = self._ask(chattables.SEVERAL.format(name=found.name),
+					[f"{hit[0]}, in {hit[1]}" for hit in hits] + [chattables.NONE_OF_THEM], task)
+				if picked is None or not 0 <= picked < len(hits):
+					say(chattables.NOT_CHOSEN, "the user chose no file")
+					return None
+				path = hits[picked][3]
+			if chattables.isSheet(path):
+				say(chattables.IS_SHEET.format(name=os.path.basename(path)), "it is a spreadsheet already")
+				return None
+			if not chattables.source(path):
+				say(chattables.NOT_SOURCE.format(name=os.path.basename(path)), "it has no tables to read")
+				return None
+			task.activity = f"reading {found.name}"
+			return self._scanItem(path, task, say)
+		can = [item for item in self.files if chattables.ofKind(item.name, found.of)]
+		if not can:
+			if self.files and not found.of:
+				last = self.files[-1].name
+				say((chattables.IS_SHEET if chattables.isSheet(last) else chattables.NOT_SOURCE).format(name=last),
+					"no file with tables is attached")
+			else:
+				say(chattables.NO_SOURCE, "no file with tables is attached")
+			return None
+		if len(can) == 1:
+			return can[0]
+		picked = self._ask(chattables.WHICH, [item.name for item in can] + [chattables.NONE_OF_THEM], task)
+		if picked is None or not 0 <= picked < len(can):
+			say(chattables.NOT_CHOSEN, "the user chose no file")
+			return None
+		return can[picked]
+
+	def _keptLines(self, item, number, picture):
+		"""The words OCR read on a page or a picture with their places, kept from an earlier turn: (size, lines), or None."""
+		if picture:
+			kept = item.doc.info.get("ocrLines")
+			if kept:
+				return kept["size"], kept["lines"]
+		kept = self._keptScan(item, number)
+		if kept and kept.get("lines") is not None:
+			return kept["size"], kept["lines"]
+		if not picture:
+			block = next((one for one in item.doc.of(modelModule.SCANNED) if one.address.page == number), None)
+			if block is not None and block.extra.get("ocrLines"):
+				return block.extra["ocrLines"]["size"], block.extra["ocrLines"]["lines"]
+		return None
+
+	def _tablePages(self, item, numbers, task, done, picture=False):
+		"""The pages read by OCR with their words' places, for their tables: [scan.Page], or None where OCR cannot be used
+		here. Only OCR reads them: the model reads only the doubtful cells, later. What was read is kept with the attached
+		file, so that a page is read once."""
+		pages = []
+		for count, number in enumerate(numbers, 1):
+			task.check()
+			kept = self._keptLines(item, number, picture)
+			if kept is None:
+				task.activity = (f"reading {item.name} with OCR" if picture else f"reading page {number} of {item.name} with "
+					f"OCR, {count} of {len(numbers)}")
+				started = time.monotonic()
+				try:
+					image = chatpics.imageOf(item) if picture else self._pageImage(item, number, task)
+				except documentsModule.DocumentError:
+					pages.append(scanModule.Page(number, (1000, 1414), []))
+					done[0] = count
+					continue
+				lines = self._ocrLines(image, task)
+				if lines is None:
+					return None
+				kept = (image.size, lines)
+				if picture:
+					item.doc.info["ocrLines"] = {"size": image.size, "lines": lines}
+				else:
+					block = next((one for one in item.doc.of(modelModule.SCANNED) if one.address.page == number), None)
+					if block is not None:
+						block.extra["ocrLines"] = {"size": image.size, "lines": lines}
+					self._pageTimes = (self._pageTimes + [time.monotonic() - started])[-10:]
+			pages.append(scanModule.Page(number, kept[0], kept[1]))
+			done[0] = count
+		return pages
+
+	def _textTables(self, item, numbers, task):
+		"""The tables of the PDF's pages that hold their text, read from the text with its places: ([tables.Found], [the
+		numbers of the pages whose text's places could not be read, read with OCR instead]). A locked PDF's password is asked
+		once, used for these pages and kept nowhere."""
+		pages, failed, password = [], [], ""
+		for number in numbers:
+			task.check()
+			task.activity = f"reading page {number} of {item.name}"
+			try:
+				page = tablesModule.pdfPage(item.path, number, password)
+			except documentsModule.PasswordNeeded:
+				if password:
+					page = None
+				else:
+					password = self._password(item.name, task) or ""
+					try:
+						page = tablesModule.pdfPage(item.path, number, password) if password else None
+					except documentsModule.PasswordNeeded:
+						page = None
+			if page is None:
+				failed.append(number)
+			else:
+				pages.append(page)
+		password = None
+		found = tablesModule.fromRebuilt(scanModule.rebuild(pages), {page.number: tablesModule.TEXT for page in pages}) \
+			if pages else []
+		return found, failed
+
+	def _cellImage(self, item, table, task, picture):
+		"""The picture a table read by OCR is in: the picture file, or its page's picture."""
+		if picture:
+			return chatpics.imageOf(item)
+		return self._pageImage(item, table.page, task)
+
+	def _readCells(self, item, chosen, task, record, picture):
+		"""The doubtful cells read again by the model that sees, one small picture each, at most chattables.MAX_READ; what is
+		written is plain code's (tables.settle). Returns (blind: the chat's model takes in no pictures, small: it is one of the
+		very smallest and is not asked, how many were read, how many were not)."""
+		doubtful = [(table, doubt) for table in chosen if table.source == tablesModule.OCR and table.boxes
+			for doubt in table.doubts]
+		if not doubtful:
+			return False, False, 0, 0
+		from .chattools import _withPicture
+		from .engine import EngineError, prepareImage
+		runtime = self.plugin.runtime
+		blind = small = False
+		read = 0
+		try:
+			with runtime.chatting(self.entry()), runtime.noting(record.speeds), self._inUse():
+				chosenEntry = runtime.entry(VISION)
+				if chosenEntry is None or PICTURES not in loadedInputs(chosenEntry):
+					blind = True
+				elif reading.tierOf(chosenEntry) == reading.TINY:
+					small = True
+				else:
+					record.model = displayName(chosenEntry)
+					llm = LLM(runtime, task)
+					images = {}
+					for table, doubt in doubtful[:chattables.MAX_READ]:
+						task.check()
+						task.activity = f"reading cell {tablesModule.cellName(doubt.row, doubt.col)} again from the picture"
+						try:
+							box = table.boxes[doubt.row][doubt.col]
+						except (IndexError, TypeError):
+							box = None
+						if not box:
+							continue
+						if table.page not in images:
+							try:
+								images[table.page] = self._cellImage(item, table, task, picture)
+							except documentsModule.DocumentError:
+								images[table.page] = None
+						image = images[table.page]
+						if image is None:
+							continue
+						cell = chatpics.crop(image, box, margin=8)
+						if 0 < cell.size[1] < chattables.CELL_HEIGHT:
+							scale = min(4, -(-chattables.CELL_HEIGHT // cell.size[1]))
+							cell = cell.resize((cell.size[0] * scale, cell.size[1] * scale))
+						jpeg = prepareImage(cell, self.pictureSide)
+						messages = [{"role": "system", "content": prompts.seeing()}, _withPicture(
+							{"role": "user", "content": chattables.cellQuestion(table, doubt.row, doubt.col)}, jpeg)]
+						try:
+							answer = llm.converse(VISION, messages, chattables.CELL_TOKENS, "off", exact=True) or ""
+						except (LLMError, EngineError):
+							continue
+						read += 1
+						left = tablesModule.settle(table, doubt, answer)
+						table.doubts = [one for one in table.doubts if one is not doubt] + ([left] if left is not None else [])
+						table.doubts.sort(key=lambda one: (one.row, one.col))
+		except ModelMissing:
+			blind = True
+		return blind, small, read, len(doubtful) - read
+
+	def tablesTurn(self, found, task, record, message, show, turn):
+		"""The tables of a picture, a PDF or a document put into a spreadsheet, as the user's own message asked
+		(claw/chattables.wish): read with their places (a PDF's own text, or OCR), checked cell by cell by plain code, the
+		doubtful cells read again by the model that sees, asked about first, written as a new file with a sheet of the cells
+		to check, read back and put on the list of changes. Everything said is plain code's."""
+
+		def say(text, note):
+			show(text, asIs=True)
+			turn.forModel = chattables.notMadeText(note)
+
+		task.activity = "putting tables into a spreadsheet"
+		if found.unsupported:
+			say(chattables.cannotText(found.unsupported), f"it cannot make a {found.unsupported} file")
+			return
+		item = self._tablesSource(found, task, say)
+		if item is None:
+			return
+		task.check()
+		picture = item.doc.kind == chatpics.PICTURE
+		isPdf = item.name.lower().endswith(".pdf")
+		exact, ocrPages, textPages = [], [], []
+		if picture:
+			ocrPages = [1]
+		elif isPdf:
+			total = int(item.doc.info.get("pages") or 0)
+			if not total:
+				say(chattables.noTableText(item.name), "it has no pages")
+				return
+			first, last = found.pages or (1, total)
+			if first > total or last > total:
+				say(chattables.NO_PAGES.format(name=item.name, count=chattables.pagesWords(total)), "those pages are not there")
+				return
+			numbers = list(range(first, last + 1))
+			scannedPages = set(item.doc.info.get("scanned") or ())
+			textPages = [number for number in numbers if number not in scannedPages]
+			exact, failed = self._textTables(item, textPages, task)
+			textPages = [number for number in textPages if number not in failed]
+			ocrPages = sorted([number for number in numbers if number in scannedPages] + failed)
+		else:
+			exact = tablesModule.fromDocument(item.doc)
+		if not ocrPages:
+			if not exact:
+				say(chattables.noTableText(item.name, found.pages if isPdf else None), "it has no table")
+				return
+			if found.table is not None and not -1 == found.table and found.table > len(exact):
+				say(chattables.noSuchTableText(item.name, len(exact), found.table), "that table is not there")
+				return
+		folders = self._ownFolders()
+		if not folders:
+			say(chattables.NO_FOLDERS, "the user's own folders were not found")
+			return
+		notes = []
+		if found.folder or found.inside:
+			wanted = chatsave.Save()
+			wanted.folder, wanted.inside = found.folder, found.inside
+			try:
+				folder, place, _notes = chatsave.folderFor(wanted, folders, lambda question, choices: self._ask(question, choices,
+					task))
+			except chatsave.Refused as e:
+				say(str(e).replace("Nothing was saved.", "Nothing was made."), "the folder could not be used")
+				return
+		elif item.path and self._ownPlace(item.path, folders):
+			folder = os.path.dirname(item.path)
+			place = chatsave.placeText(folder, folders)
+		else:
+			folder = folders.get("documents") or ""
+			place = chatsave.placeText(folder, folders) if folder else ""
+			if folder:
+				notes.append(chattables.OUTSIDE_NOTE)
+		if not folder or not os.path.isdir(folder):
+			say(chattables.ONLY_OWN, "the new file has no place in the user's own folders")
+			return
+		stem = writeModule.cleanName(found.newName) if found.newName else chattables.copyStem(item.name)
+		stem = stem or chattables.copyStem(item.name)
+		ending = found.ending
+		if ending:
+			path = writeModule.freePath(folder, stem, ending)
+			if os.path.basename(path) != stem + ending:
+				notes.append(chatsave.NUMBER_NOTE.format(taken=stem + ending, file=os.path.basename(path)))
+			shown = os.path.basename(path)
+		else:
+			path, shown = "", stem
+		unread = [number for number in ocrPages if self._keptLines(item, number, picture) is None]
+		seconds = len(unread) * self._pageSeconds()
+		count = len(exact) if not ocrPages or exact else 0
+		question = chattables.questionText(item.name, shown, place, ending, count, bool(exact), 0 if picture else len(ocrPages),
+			len(textPages), seconds, notes, picture=picture, kind="pdf" if isPdf else "document", which=found.table,
+			pages=found.pages if isPdf else None)
+		choices = chattables.choicesFor(ending)
+		picked = self._ask(question, choices, task)
+		if picked is None or not 0 <= picked < len(choices) - 1:
+			say(chattables.NOT_MADE, "the user said no")
+			return
+		if not ending:
+			ending = chattables.OFFERED[picked]
+			path = writeModule.freePath(folder, stem, ending)
+		task.check()
+		read = list(exact)
+		if ocrPages:
+			done = [0]
+			try:
+				pages = self._tablePages(item, ocrPages, task, done, picture)
+			except taskModule.Cancelled:
+				stopped = chattables.stoppedText(done[0], len(ocrPages))
+				show(stopped, asIs=True)
+				self.speak(stopped)
+				turn.forModel = chattables.notMadeText("the user stopped it")
+				raise
+			if pages is None:
+				say(chattables.NO_OCR.format(what=chattables.whatText("pdf" if isPdf else "", picture)), "OCR cannot be used")
+				return
+			read = sorted(read + tablesModule.fromRebuilt(scanModule.rebuild(pages), {number: tablesModule.OCR for number in
+				ocrPages}), key=lambda table: table.page)
+		if not read:
+			say(chattables.noTableText(item.name, found.pages if isPdf else None, ocr=bool(ocrPages)), "no table was found")
+			return
+		if found.table is not None:
+			if found.table == -1:
+				read = read[-1:]
+			elif found.table > len(read):
+				say(chattables.noSuchTableText(item.name, len(read), found.table), "that table is not there")
+				return
+			else:
+				read = [read[found.table - 1]]
+		agreed = []
+		for table in read:
+			doubts, sure = tablesModule.check(table)
+			table.doubts = doubts
+			agreed.extend(name for name in sure if name not in agreed)
+		task.check()
+		blind, small, readAgain, notRead = self._readCells(item, read, task, record, picture)
+		task.check()
+		title = os.path.splitext(item.name)[0]
+		blocks = []
+		for index, table in enumerate(read, 1):
+			heading = table.heading or (f"Table {index}" if len(read) > 1 else title)
+			blocks.append(modelModule.Block(modelModule.HEADING, heading, level=1))
+			blocks.append(modelModule.Block(modelModule.TABLE, "", rows=[list(row) for row in table.rows], headerRows=1))
+		sheets, _said = writeModule.sheetsOf(blocks, title)
+		for table, sheet in zip(read, sheets):
+			table.sheet = sheet[0]
+		offsets = {}
+		if ending == ".csv":
+			before = 0
+			for index, table in enumerate(read):
+				offsets[index] = before
+				before += len(table.rows) + 1
+		cells = chattables.checkedCells(read, offsets if ending == ".csv" else None)
+		checkSheet = ""
+		if cells and ending != ".csv":
+			blocks.append(modelModule.Block(modelModule.HEADING, chattables.CHECK_SHEET, level=1))
+			blocks.append(modelModule.Block(modelModule.TABLE, "", rows=chattables.checkRows(cells), headerRows=1))
+			checkSheet = writeModule.sheetsOf(blocks, title)[0][-1][0]
+		task.check()
+		try:
+			made = writeModule.build(ending, blocks, title=title, language=self._languageNow())
+		except writeModule.NothingToWrite:
+			say(chattables.noTableText(item.name), "nothing could be written")
+			return
+		folders = self._ownFolders()
+		try:
+			if not self._ownPlace(path, folders):
+				raise OSError(chattables.ONLY_OWN)
+			try:
+				writeModule.save(path, made.data)
+			except FileExistsError:
+				# Made by something else between the question and now: the next free name, never over it.
+				path = writeModule.freePath(folder, stem, ending)
+				writeModule.save(path, made.data)
+		except OSError as e:
+			reason = str(e).strip() or type(e).__name__
+			say(chattables.NOT_WRITTEN.format(reason=reason), "it could not be written")
+			return
+		file = os.path.basename(path)
+		same, readSaid = chatsave.readBack(path, ending, blocks, title, made)
+		recorded = self._recordSaved(path, ending, place, message, made.data)
+		sure = chattables.sureText(read, cells, agreed, ending, blind=blind, small=small, read=readAgain, unread=notRead,
+			checkSheet=checkSheet)
+		what = chattables.whatText("pdf" if isPdf else "", picture)
+		kept = [line for line in made.said if line.startswith("Only the first")]
+		show(chattables.doneText(file, place, ending, item.name, what, read, readSaid, sure, notes=kept, undo=recorded),
+			asIs=True)
+		turn.forModel = chattables.forModelText(item.name, file, place)
+		self.lastSaved = {"path": path, "file": file, "place": place, "turn": turn}
 
 	# --- Idea 5: a form filled in ---
 

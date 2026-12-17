@@ -4135,7 +4135,7 @@ keyboard and speech alone.
     gets a case there that fails on the old code. The evaluation scripts give no level, so the routing and answer sets
     cannot show a gain or a loss of the loop: measure it with `tests/live_universal.py`, on a set written before it is
     run, with the smallest and the largest model on the disk.
-- **VisionClaw chat: Phases 1, 2a, 2b, 3, 4, 5, 6, 7a and 7b and ideas 1 to 5 of Group 8a built, the rest planned; `docs/PLAN-chatbot.md` is what a session follows** (the owner,
+- **VisionClaw chat: Phases 1, 2a, 2b, 3, 4, 5, 6, 7a and 7b and ideas 1 to 6 of Group 8a built, the rest planned; `docs/PLAN-chatbot.md` is what a session follows** (the owner,
   2026-12-15: "We will implement a general chatbot into claude, similar to claude cowork"). Phase 1 was built on
   2026-12-16 (`chatui.py`, `chattools.py`, `speedui.py`, `claw/chat.py`, `chatstore.py`, `mdpage.py`; NVDA+Alt+Q; the
   box of tokens per second in every window where a model answers; `docs/STATUS.md`, "VisionClaw chat, Phase 1"), not
@@ -4415,8 +4415,30 @@ keyboard and speech alone.
   every other paragraph as it was), the original read again first, the copy read back from the disk, on the list of
   changes as `file:write`; nothing of it in the log. Measured: `chat-form.json` 74 of 74, `chat-form-held.json` 45 of 48 and
   `chat-form-held2.json` 27 of 30 at their first runs, both **spent**; with the real Qwen4 35B A3B 6 of 6 forms at the third
-  run (three made by LibreOffice on the owner's computer), every copy opened by LibreOffice. Not built: ideas 6 and 7 (tables
-  out of a picture or PDF, proofreading). **Idea 5 may
+  run (three made by LibreOffice on the owner's computer), every copy opened by LibreOffice. **Idea 6 of Group 8a, the tables
+  of a picture, a PDF or a document put into a spreadsheet, was built on 2026-12-17** (`claw/chattables.py`,
+  `claw/documents/tables.py`, its turn in `chatwork.py`; `docs/STATUS.md`, "Group 8a, idea 6"), not run inside NVDA. What
+  follows from it: **what a message asks is plain code's** (`chattables.wish`, first in `chatdo.route`, before saving; the
+  chat's last answer saved as a spreadsheet stays 7a's, and a message that names a picture, a PDF, a scan or a document is
+  about its tables); **a PDF's own text is read with every word's place** (`tables.pdfPage`, the vendored pypdf's layout code,
+  only read), a picture or a page that is a picture by NVDA's OCR with its words' places (the model reads no part of it), a
+  document's own tables as they are, all put back into rows and columns by idea 4's plain code; **how sure is plain code's**
+  (`tables.check`, for OCR only: a letter for a digit, a cell that is no number among numbers, an empty cell, decimals, a
+  Total row that does not add up; a Total row that adds up confirms its column and puts a letter for a digit right, said);
+  **the model that sees reads only the doubtful cells again**, one small picture each, at most 12, OCR's reading not given,
+  and **plain code decides what is written** (`tables.settle`: put right where both agree or OCR read nothing, both said
+  where they differ); never the very smallest models, never a model that takes in no pictures (the cells are then listed);
+  one question first (the kind, the file, where, how the cells are read, how long); written with 7a's writer as a new file
+  "<name> (tables)" beside the original, never over a file, each table on a sheet named by its heading with its header row,
+  and a sheet "Cells to check" (a CSV names them in the answer); read back, on the list of changes as `file:write`; every
+  cell put right or doubtful said with its name, its place and why; nothing of it in the log. **Idea 4's rebuild changed
+  with it** (`claw/documents/scan.py`): a cell's words that run onto a second line stay in their cell (a line under a row
+  with nothing in the first column and no number); the running text's size is the size most words share, cells' words
+  counted (`BODY_SPREAD`); a PDF's own text has exact sizes (`Page.exact`, `HEADING_RATIO_EXACT`, `SIZE_STEP`); a table's
+  cells keep their places (`boxes`). Measured: `chat-tables.json` 60 of 60, `chat-tables-held.json` 32 of 34 at its first
+  run, **spent**; with the real Qwen4 35B A3B, Windows' own OCR and LibreOffice 4 of 4 files at the third run, all 92 cells as
+  drawn, the two cells spoiled on purpose found by plain code and read right by the model, every spreadsheet opened by
+  LibreOffice; idea 4's live script 3 of 3 after the rebuild's changes. Not built: idea 7 (proofreading). **Idea 5 may
   write a PDF**: asked "May idea 5 write a filled-in PDF form as a new copy, with the bundled pypdf?", the owner answered on
   2026-12-16 "Yes, PDF forms too" (O6 of the plan). That yes is for a PDF's own form fields filled in, in a new copy beside
   the original, with the vendored pypdf 7.4.0 (`claw/vendor/pypdf`, edited only by `tools/vendor_pypdf.py`; what its writing
@@ -4616,8 +4638,11 @@ addon/
                              documents/scan.py, written with 7a's writer, read back, on the list of changes), a form
                              filled in (the form found, its fields read, the values from the message, the model's
                              choice of a field, memories and the clock, what is missing asked for, the question, the
-                             copy checked, written, read back and on the list of changes); on the chat's worker thread,
-                             inside its quiet block
+                             copy checked, written, read back and on the list of changes), tables put into a spreadsheet
+                             (the file found, its PDF text or OCR read with places, the tables checked, the doubtful cells
+                             read again by the model that sees from small pictures, written with 7a's writer with a sheet
+                             "Cells to check", read back, on the list of changes); on the chat's worker thread, inside its
+                             quiet block
     speedui.py               the read-only box "Tokens per second of the last answer" used by every window with a
                              model answer; its timer belongs to no window and stops once the window is gone
     chatweb.py               the chat's searches on NVDA's side (Phase 5): the user's own browser through NVDA's
@@ -4801,6 +4826,10 @@ addon/
                              form, the copy's name and folder, for someone else), the values it gives for the fields,
                              what VisionClaw remembers, what is never filled, the model's small form for words that name
                              no field, every question and sentence
+      chattables.py          tables put into a spreadsheet as plain logic (Group 8a, idea 6): what the user's own message
+                             asks (which picture, PDF or document, the kind, the name, the folder, the pages, which table),
+                             the question, the model's small question for one doubtful cell, the cells to check and how
+                             sure, every sentence
       websearch.py           searching the internet from the chat as plain logic (Phase 5): when a message searches, the
                              words sent and what never goes out, the model's two small forms, the result links of a
                              search page, a check for robots, a sign-in or a consent page, the search in a browser,
@@ -4827,7 +4856,11 @@ addon/
                              places put back into headings, paragraphs, lists and tables by plain code, a page's bullets
                              OCR missed measured in its picture); forms.py (Group 8a, idea 5: a PDF's own fields and a
                              Word form's fields read with their labels, kinds and choices; a copy filled with pypdf or in
-                             the Word part's bytes alone; the copy held against the original)
+                             the Word part's bytes alone; the copy held against the original); tables.py (Group 8a, idea
+                             6: a PDF's own text read with every word's place through pypdf's layout code, the tables put
+                             back by scan.py found with the heading over each, every cell OCR read checked by plain code
+                             (a letter for a digit, a number among words, an empty cell, decimals, a Total row), a doubtful
+                             cell's second reading settled)
       vendor/pypdf/          pypdf 7.4.0, written by tools/vendor_pypdf.py; never edited by hand
       universal.py           one general loop for what no ready-made job fits: look, one small step, check, look
                              again; which thing is the next step, what is asked, what is typed, when a press brought
@@ -5370,9 +5403,9 @@ earlier message printed it; the copy in `docs/skillschain.md`, section 9, is kep
   Face (`tests/test_gemma.py`); no Gemma model was downloaded or run, and none of it has run inside NVDA.
 - [ ] **3.79 VisionClaw chat.** A general chatbot with documents, pictures, internet search and file work, opened with
   NVDA+Alt+Q. Planned on 2026-12-15 in `docs/PLAN-chatbot.md` (Phases 1 to 9 there); Phases 1, 2a, 2b, 3, 4, 5, 6, 7a and 7b
-  built on 2026-12-16 (Phase 5 the browser route only), and ideas 1 to 4 of Group 8a (a whole folder at once, two documents
+  built on 2026-12-16 (Phase 5 the browser route only), and ideas 1 to 6 of Group 8a (a whole folder at once, two documents
   compared, a document's accessibility checked and fixed, a scan made into an accessible document, a form filled in, the
-  last two on 2026-12-17),
+  tables of a picture, a PDF or a document put into a spreadsheet, the last three on 2026-12-17),
   not run inside NVDA; the rest not built. *Done when:* the plan's
   phases are ticked, it was tried in NVDA with the owner, it is released, and he was told it is complete.
 - [ ] **3.5 Test inside NVDA.** Install the build in NVDA (ask the user first) and walk through

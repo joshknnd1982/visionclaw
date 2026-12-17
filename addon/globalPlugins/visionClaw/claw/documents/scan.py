@@ -34,6 +34,14 @@ from .model import ITEM, HEADING, PARAGRAPH, TABLE, Address, Block
 WIDTH = 1000.0
 # A line whose letters are at least this much larger than the running text's is a heading (where it is short).
 HEADING_RATIO = 1.3
+# The same for a page whose words were read from a PDF's own text (Page.exact), whose sizes are the file's own and not
+# measured from a picture: LibreOffice's Heading 2 and 3 are 1.15 to 1.25 times its body text (read in a PDF LibreOffice
+# 26.8.3 made on the owner's computer on 2026-12-17).
+HEADING_RATIO_EXACT = 1.12
+# On such a page, a line whose letters differ from the line before by more than this begins a new block.
+SIZE_STEP = 1.15
+# Words whose letters are within this of the smallest of a group are one size of letters (claw/documents/scan._bodySize).
+BODY_SPREAD = 1.12
 # A heading has at most this many words.
 HEADING_WORDS = 12
 # Heading sizes more than this far apart are different levels; at most MAX_LEVELS levels.
@@ -58,6 +66,8 @@ EDGE = 0.09
 TEXT_COLUMN_WORDS = 5
 # Rows of a table follow one another at most this many times the usual pitch apart.
 TABLE_PITCH = 2.6
+# A line of a cell's words that ran on follows the row it belongs to at most this many times the usual pitch apart.
+CONTINUED_PITCH = 1.3
 # A line repeated at the top or foot of at least this share of the pages (and of two pages at least) is left out.
 REPEATED_SHARE = 0.5
 
@@ -75,10 +85,12 @@ class Page:
 	the model read on the whole page, a paragraph to a line or with empty lines between. blind: the parts were not read
 	because the model chosen takes in no pictures."""
 
-	__slots__ = ("number", "size", "lines", "parts", "text", "blind")
+	__slots__ = ("number", "size", "lines", "parts", "text", "blind", "exact")
 
-	def __init__(self, number, size, lines=None, parts=(), text="", blind=False):
+	def __init__(self, number, size, lines=None, parts=(), text="", blind=False, exact=False):
 		self.number = number
+		# The words are a PDF's own text with their places (claw/documents/tables.pdfPage), not OCR's: their sizes are exact.
+		self.exact = bool(exact)
 		self.size = tuple(size or (WIDTH, WIDTH))
 		self.lines = lines
 		self.parts = list(parts or ())
@@ -435,17 +447,34 @@ def _top(row):
 	return min(part.top for part in row)
 
 
+_NUMBERISH = re.compile(r"^[-+(]?[$£€]?\d[\d,.:/\s]*%?\)?$")
+
+
+def _continues(row, run, rows, pitch):
+	"""Whether a row goes on with the cells of the row before it, a cell's words that ran onto a second line ("Card
+	payment," then "Corner Shop"): right under it, none of its parts in the first column, and none a number."""
+	before = rows[run[-1]]
+	if _top(row) - _top(before) > CONTINUED_PITCH * pitch:
+		return False
+	firstRight = min(rows[at][0].right for at in run)
+	return all(part.left > firstRight and not _NUMBERISH.match(part.text) for part in row)
+
+
 def _runs(rows, pitch):
-	"""Runs of rows of two parts or more, one right after another: (first row's index, last row's index)."""
+	"""Runs of rows of two parts or more, one right after another: (first row's index, last row's index). A row of fewer
+	parts right under a row of the run that goes on with its cells (_continues) is in the run too."""
 	found, run = [], []
 	for at, row in enumerate(rows):
 		if len(row) >= 2 and run and _top(row) - _top(rows[run[-1]]) <= TABLE_PITCH * pitch:
 			run.append(at)
 			continue
-		if len(run) >= 2:
+		if run and len(run) >= 1 and len(row) < 2 and _continues(row, run, rows, pitch):
+			run.append(at)
+			continue
+		if sum(1 for one in run if len(rows[one]) >= 2) >= 2:
 			found.append((run[0], run[-1]))
 		run = [at] if len(row) >= 2 else []
-	if len(run) >= 2:
+	if sum(1 for one in run if len(rows[one]) >= 2) >= 2:
 		found.append((run[0], run[-1]))
 	return found
 
@@ -453,12 +482,17 @@ def _runs(rows, pitch):
 # --- One page ---
 
 class _Piece:
-	"""What a page is made of before it is a block: a line, a table, the model's words for a part, a note."""
+	"""What a page is made of before it is a block: a line, a table, the model's words for a part, a note. boxes: for a
+	table, where each of its cells is in the page's picture, (left, top, right, bottom) in its pixels, an empty cell where
+	its column and its row cross (idea 6 shows the model one cell of a table)."""
 
-	__slots__ = ("kind", "top", "line", "rows", "text", "byModel")
+	__slots__ = ("kind", "top", "line", "rows", "text", "byModel", "boxes", "sizes")
 
-	def __init__(self, kind, top, line=None, rows=None, text="", byModel=False):
+	def __init__(self, kind, top, line=None, rows=None, text="", byModel=False, boxes=None, sizes=()):
 		self.kind, self.top, self.line, self.rows, self.text, self.byModel = kind, top, line, rows, text, byModel
+		self.boxes = boxes
+		# For a table: (the size of the letters, how many words) of each of its cells' parts.
+		self.sizes = list(sizes)
 
 
 LINE, CELLS, SEEN, UNREAD_PART = "line", "cells", "seen", "unread part"
@@ -518,14 +552,40 @@ def _pieces(page):
 						pieces.append(_Piece(LINE, _top(run[0]) + column * 0.001 + at * 0.0001, line=_Line(part.words,
 							column + 1, breakBefore=at == 0, columnRight=columns[column][1])))
 			else:
-				cells = []
+				cells, boxes, filled = [], [], []
 				for row in run:
 					shown = [""] * len(columns)
+					boxed = [None] * len(columns)
 					for part in row:
 						at = _columnOf(part, columns)
 						shown[at] = (shown[at] + " " + part.text).strip()
+						box = (part.left, part.top, part.right, part.bottom)
+						boxed[at] = box if boxed[at] is None else (min(boxed[at][0], box[0]), min(boxed[at][1], box[1]),
+							max(boxed[at][2], box[2]), max(boxed[at][3], box[3]))
+					# A cell's words that ran onto this line go on with the row above: its first column is empty, it holds no
+					# number, and the row above has words in each of its columns.
+					if cells and not shown[0] and all(not text or (not _NUMBERISH.match(text) and cells[-1][at] and not
+							_NUMBERISH.match(cells[-1][at])) for at, text in enumerate(shown)):
+						for at, text in enumerate(shown):
+							if text:
+								cells[-1][at] = cells[-1][at] + " " + text
+								box = boxed[at]
+								prior = filled[-1][at]
+								filled[-1][at] = box if prior is None else (min(prior[0], box[0]), min(prior[1], box[1]),
+									max(prior[2], box[2]), max(prior[3], box[3]))
+						continue
 					cells.append(shown)
-				pieces.append(_Piece(CELLS, min(part.top for part in run[0]), rows=cells))
+					filled.append(boxed)
+				for boxed in filled:
+					top = min(box[1] for box in boxed if box is not None)
+					bottom = max(box[3] for box in boxed if box is not None)
+					# An empty cell takes its column's width and its row's height.
+					boxed = [box if box is not None else (columns[at][0], top, columns[at][1], bottom) for at, box in
+						enumerate(boxed)]
+					# Back in the picture's pixels.
+					boxes.append([tuple(round(value / scale, 1) for value in box) for box in boxed])
+				pieces.append(_Piece(CELLS, min(part.top for part in run[0]), rows=cells, boxes=boxes, sizes=[(_size(part.words),
+					len(part.words)) for row in run for part in row]))
 			for at in range(first, last + 1):
 				taken[at] = True
 		for at, row in enumerate(rows):
@@ -559,12 +619,31 @@ def _shape(text):
 
 # --- The whole document ---
 
-def _bodySize(lines):
-	"""The width of a letter of the running text: lines of four words or more."""
-	sizes = [line.size for line in lines if len(line.words) >= 4]
+def _bodySize(lines, cellSizes=()):
+	"""The width of a letter of the running text: of the words of lines of four words or more, and of the words in the
+	tables' cells, which are written in the running text's letters; each line and each cell counts as often as it has words,
+	so that a title repeated on every page of a price list does not outweigh its tables (found with Windows' own OCR on a
+	drawn price list of two pages on 2026-12-17). cellSizes: (size, words) of each part of a cell."""
+	sizes = []
+	for line in lines:
+		if len(line.words) >= 4:
+			sizes.extend([line.size] * len(line.words))
+	for size, words in cellSizes:
+		sizes.extend([size] * max(1, int(words)))
 	if not sizes:
 		sizes = [line.size for line in lines]
-	return _median(sizes, 1.0)
+	if not sizes:
+		return 1.0
+	# The size most words share: sizes within BODY_SPREAD of the smallest of a group are one group; the group with the most
+	# words is the running text, the smaller on a tie (headings are larger than the text).
+	groups = []
+	for size in sorted(sizes):
+		if groups and size <= groups[-1][0] * BODY_SPREAD:
+			groups[-1].append(size)
+		else:
+			groups.append([size])
+	most = max(len(group) for group in groups)
+	return _median(next(group for group in groups if len(group) == most), 1.0)
 
 
 def _marker(line):
@@ -610,7 +689,10 @@ def rebuild(pages, textBlocks=None):
 				shapes.setdefault((piece.line.edge, _shape(piece.line.text)), set()).add(number)
 	scanned = [number for number, (_page, pieces, _height) in read.items() if pieces is not None]
 	repeated = {key for key, seen in shapes.items() if len(seen) >= 2 and len(seen) >= REPEATED_SHARE * len(scanned)}
-	body = _bodySize([line for line in allLines if not line.edge])
+	cellSizes = [size for _page, pieces, _height in read.values() if pieces for piece in pieces if piece.kind == CELLS
+		for size in piece.sizes]
+	body = _bodySize([line for line in allLines if not line.edge], cellSizes)
+	exactPages = {number for number, (page, pieces, _height) in read.items() if pieces is not None and page.exact}
 	# Where the running text's lines end: lines of a single column, not headings and not items.
 	rights = sorted(line.right for line in allLines if not line.edge and line.column == 0 and line.size < HEADING_RATIO * body
 		and len(line.words) >= 4 and _marker(line)[0] is False)
@@ -663,7 +745,7 @@ def rebuild(pages, textBlocks=None):
 					continue
 				out.append(("line", number, line))
 			elif piece.kind == CELLS:
-				out.append(("table", number, piece.rows))
+				out.append(("table", number, piece.rows, piece.boxes))
 			elif piece.kind == SEEN:
 				out.append(("seen", number, piece.text))
 			else:
@@ -700,7 +782,7 @@ def rebuild(pages, textBlocks=None):
 			done.tables += 1
 			rows = entry[2]
 			blocks.append(Block(TABLE, f"A table of {len(rows)} rows", address=Address(page=entry[1]), rows=rows,
-				headerRows=1))
+				headerRows=1, boxes=entry[3] if len(entry) > 3 else None))
 			continue
 		if kind == "seen":
 			close()
@@ -716,7 +798,8 @@ def rebuild(pages, textBlocks=None):
 		text = line.text
 		if line.breakBefore:
 			close()
-		if line.size >= HEADING_RATIO * body and len(line.words) <= HEADING_WORDS and not re.search(r"[.,;]$", text):
+		ratio = HEADING_RATIO_EXACT if number in exactPages else HEADING_RATIO
+		if line.size >= ratio * body and len(line.words) <= HEADING_WORDS and not re.search(r"[.,;]$", text):
 			close()
 			heading = Block(HEADING, text, level=1, address=Address(page=number))
 			heading.extra["size"] = line.size
@@ -735,7 +818,9 @@ def rebuild(pages, textBlocks=None):
 		if current is not None:
 			what, block, last, textLeft = current
 			gap = line.top - last.top
-			sameColumn = line.column == last.column
+			# On a page of a PDF's own text, letters of another size begin another block.
+			differs = number in exactPages and max(line.size, last.size) > SIZE_STEP * max(0.01, min(line.size, last.size))
+			sameColumn = line.column == last.column and not differs
 			newPage = block.address.page != number
 			short = last.right < (last.left if what == "paragraph" else textLeft) + SHORT_LINE * (columnRight - (
 				last.left if what == "paragraph" else textLeft))
@@ -743,7 +828,7 @@ def rebuild(pages, textBlocks=None):
 			if newPage:
 				# Joined only where the paragraph did not end and the next page's first line goes on in small letters.
 				runsOn = (what == "paragraph" and not _SENTENCE_END.search(block.text) and text[:1].islower()
-					and abs(line.left - docLeft) <= tolerance)
+					and abs(line.left - docLeft) <= tolerance and not differs)
 				if runsOn:
 					block.text = _joined(block.text, text)
 					current = (what, block, line, textLeft)

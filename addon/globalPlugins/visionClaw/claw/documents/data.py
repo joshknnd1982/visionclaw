@@ -368,6 +368,11 @@ def _isTotal(row):
 	return bool(first) and _TOTAL.match(first) is not None
 
 
+def isTotalLabel(text):
+	"""Whether a row's label says that it holds the file's own totals ("Total", "Grand total", "Sum")."""
+	return bool(text) and _TOTAL.match(str(text)) is not None
+
+
 def fromBlock(block, number=1, docKind=""):
 	"""A Table from a table block of a document (claw/documents/model.Block), or None where it has no row of headings and
 	no rows of data."""

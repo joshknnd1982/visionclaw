@@ -156,6 +156,18 @@ The fields of a PDF form, and in a Word document its content controls, the older
 followed by a line, and empty table cells next to a label. Not a signed PDF, a locked PDF, an XFA form, a Word document
 with macros or with ActiveX controls, or a form that is only a picture.
 
+## Can the VisionClaw chat put a table from a picture or a PDF into a spreadsheet
+Attach the picture, the PDF or the document and say put the table in this picture into a spreadsheet, or convert the scan
+to an Excel spreadsheet. VisionClaw asks once, reads a PDF's own text or reads the pictures with OCR, and writes an Excel
+workbook, a LibreOffice Calc spreadsheet or a CSV file beside the original, each table on a sheet of its own. Undo that
+moves it to the Recycle Bin.
+
+## Which cells of a table read with OCR should I check
+VisionClaw checks every cell OCR read: a letter where a digit belongs, a cell that is no number among numbers, an empty
+cell, a number with fewer decimals than its column, and a Total row that does not add up. The model reads the doubtful
+cells again from the picture. Each cell to check is said with its name, such as C3, and listed on the sheet Cells to
+check. A table from a PDF's own text or from a document is exact.
+
 ## Which files does the VisionClaw chat read in a folder
 Word, Excel, PowerPoint, LibreOffice, PDF, text, Markdown, CSV and web page files, at most 40 at a time; pictures and
 other kinds are said and left out, and hidden files and lock files are passed over. Subfolders only when you say so.

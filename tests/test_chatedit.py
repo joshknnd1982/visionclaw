@@ -161,9 +161,27 @@ _EDITS = {"change 'red' to 'blue' in both files", "replace 'old' with 'new' in a
 	# Written in the scan sets of Group 8a (idea 4) as an edit, which a scan made into a document must leave alone.
 	"in report.docx, replace 'scan' with 'copy'",
 	# Written in the form sets of Group 8a (idea 5) as an edit, which a form filled in must leave alone.
-	"in report.docx, replace 'draft' with 'final'"}
+	"in report.docx, replace 'draft' with 'final'",
+	# Written in the table sets of Group 8a (idea 6) as edits of a spreadsheet, which tables put into a spreadsheet must leave
+	# alone.
+	"in budget.xlsx set cell B5 to 42", "add a row to costs.xlsx"}
 older = [(setName, text) for setName, text in older if not (setName.startswith(("chat-compare", "chat-access", "chat-scan",
-	"chat-form")) and text in _EDITS)]
+	"chat-form", "chat-tables")) and text in _EDITS)]
+
+
+def _tablesAsked():
+	"""The messages of the table sets of Group 8a (idea 6) that ask for a spreadsheet of a table: chatdo.route sends them to
+	idea 6 before an edit, by design (tests/test_chattables.py checks that, with the route)."""
+	asked = set()
+	folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), "eval")
+	for name in ("chat-tables.json", "chat-tables-held.json"):
+		with open(os.path.join(folder, name), encoding="utf-8") as handle:
+			asked |= {item["message"] for item in json.load(handle)["items"] if item["expect"] is not None}
+	return asked
+
+
+_TABLES = _tablesAsked()
+older = [(setName, text) for setName, text in older if not (setName.startswith("chat-tables") and text in _TABLES)]
 for setName, text in older:
 	check(f"older chat sets: not an edit: {setName}: {text!r}", chatedit.wish(text, _attached) is None,
 		chatedit.described(chatedit.wish(text, _attached)))

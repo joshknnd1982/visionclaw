@@ -22,7 +22,7 @@
 
 import re
 
-from . import chataccess, chatcompare, chatdata, chatdocs, chatedit, chatfolder, chatform, chatpics, chatsave, chatscan, computer, guide, planner, websearch
+from . import chataccess, chatcompare, chatdata, chatdocs, chatedit, chatfolder, chatform, chatpics, chatsave, chatscan, chattables, computer, guide, planner, websearch
 
 # Which way a message goes. CALC, PICTURE, FILE and SEARCH are the earlier phases' (claw/chatdata.py, chatpics.py,
 # chatdocs.py, websearch.py); DO and LOOK are handed to the orchestrator; FORM asks the model in one small form; TALK is
@@ -33,10 +33,11 @@ from . import chataccess, chatcompare, chatdata, chatdocs, chatedit, chatfolder,
 # idea 1, claw/chatfolder.py). COMPARE is two documents compared (Group 8a, idea 2, claw/chatcompare.py). ACCESS is a
 # document's accessibility checked, or fixed in a copy (Group 8a, idea 3, claw/chataccess.py). SCAN is a scanned PDF, a PDF
 # or a picture of a page made into an accessible document (Group 8a, idea 4, claw/chatscan.py). FILL is a form filled in as a
-# new copy (Group 8a, idea 5, claw/chatform.py).
-CALC, PICTURE, FILE, SEARCH, DO, LOOK, FORM, TALK, SAVE, OPENED, EDIT, EDIT_UNCLEAR, FOLDER, COMPARE, ACCESS, SCAN, FILL = (
+# new copy (Group 8a, idea 5, claw/chatform.py). TABLES is the tables of a picture, a PDF or a document put into a
+# spreadsheet (Group 8a, idea 6, claw/chattables.py).
+CALC, PICTURE, FILE, SEARCH, DO, LOOK, FORM, TALK, SAVE, OPENED, EDIT, EDIT_UNCLEAR, FOLDER, COMPARE, ACCESS, SCAN, FILL, TABLES = (
 	"calc", "picture", "file", "search", "do", "look", "form", "talk", "save", "open saved", "edit", "edit unclear", "folder",
-	"compare", "access", "scan", "fill")
+	"compare", "access", "scan", "fill", "tables")
 HANDED = (DO, LOOK)
 
 
@@ -301,9 +302,18 @@ def route(message, files=(), registry=None, setting=None, earlier=(), today=None
 	- A scanned PDF, a PDF or a picture of a page made into an accessible document (Group 8a, idea 4) right before that: also
 	  where idea 3's words ask to fix a PDF ("fix them" after its check, "make this PDF accessible"), since a PDF is never
 	  changed and its accessible copy is a document made from it.
-	- A form filled in as a new copy (Group 8a, idea 5) right after that: a PDF form or a Word form, attached or named."""
+	- A form filled in as a new copy (Group 8a, idea 5) right after that: a PDF form or a Word form, attached or named.
+	- The tables of a picture, a PDF or a document put into a spreadsheet (Group 8a, idea 6) first of all, so that "convert
+	  the scan to an Excel spreadsheet" makes a spreadsheet of its tables and "convert the scan to a Word document" a document;
+	  the chat's last answer saved as a spreadsheet stays Phase 7a's ("save that as a spreadsheet")."""
 	files = list(files or ())
 	words = _clean(message)
+	# The tables of a picture, a PDF or a document put into a spreadsheet (Group 8a, idea 6): only the user's own message
+	# starts it. Before saving, so that "turn the tables in the PDF into a spreadsheet and put it in my Downloads folder" is
+	# the PDF's tables; chattables.wish leaves the chat's last answer saved as a spreadsheet to Phase 7a.
+	tabled = chattables.wish(message, files)
+	if tabled is not None:
+		return Way(TABLES, tabled, why="tables put into a spreadsheet")
 	save = chatsave.wish(message)
 	if save is not None:
 		return Way(SAVE, save, why="save the last answer as a file")

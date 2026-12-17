@@ -139,7 +139,10 @@ check("older chat sets: read", len(older) > 900, len(older))
 TAKEN_ON_PURPOSE = {"make this PDF accessible", "make this document accessible",
 	# Written in the form sets of Group 8a (idea 5) as a scan or an accessible copy, which a form filled in must leave alone.
 	"turn this scan of the form into a Word document", "make this scanned form accessible",
-	"make an accessible copy of this form"}
+	"make an accessible copy of this form",
+	# Written in the table sets of Group 8a (idea 6) as a scan made into a document, which a spreadsheet of its tables must
+	# leave alone.
+	"make this scan into a Word document", "make this scanned PDF accessible", "turn this scan into a Markdown file"}
 for files in (filesOf(["report.docx", "talk.pptx"]), filesOf(["scan.pdf"]), filesOf(["photo.jpg"])):
 	for setName, text in older:
 		if text in TAKEN_ON_PURPOSE:

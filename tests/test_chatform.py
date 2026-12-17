@@ -106,6 +106,8 @@ def _olderMessages():
 
 older = _olderMessages()
 check("older chat sets: read", len(older) > 900, len(older))
+# Written in the table sets of Group 8a (idea 6) as a form filled in, which a spreadsheet of a table must leave alone.
+older = [(setName, text) for setName, text in older if not (setName.startswith("chat-tables") and text == "fill in this form")]
 for files in (filesOf(["report.docx", "talk.pptx"]), filesOf(["form.pdf"]), filesOf(["photo.jpg"])):
 	for setName, text in older:
 		got = chatform.wish(text, files)

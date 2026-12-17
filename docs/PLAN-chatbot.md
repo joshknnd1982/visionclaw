@@ -666,8 +666,10 @@ any of them. Ideas marked **needs his yes** are not built without it.
 5. **Fill in a form** (built 2026-12-17; `docs/STATUS.md`, "Group 8a, idea 5"): PDF fields or a `.docx` form, from what he
    says and what he asked VisionClaw to remember. Ask for what is missing; write a new copy; never sign; never card numbers
    or passwords. The PDF form is allowed: O6, answered 2026-12-16, "Yes, PDF forms too".
-6. **Tables out of a picture or PDF into a spreadsheet**: read the cells, say how sure, write `.xlsx` or `.ods`, and say
-   which cells to check.
+6. **Tables out of a picture or PDF into a spreadsheet** (built 2026-12-17; `docs/STATUS.md`, "Group 8a, idea 6"): read the
+   cells, say how sure, write `.xlsx` or `.ods`, and say which cells to check. A PDF's own text is read with its places
+   (pypdf's layout code), a picture or a scanned page by OCR, a document's own tables as they are; plain code checks every
+   cell OCR read, the model that sees reads only the doubtful ones again; a sheet "Cells to check". Also `.csv`.
 7. **Proofread and suggest changes**, one at a time, each accepted or skipped, applied by 7b.
 
 ### Group 8b: more to talk about
