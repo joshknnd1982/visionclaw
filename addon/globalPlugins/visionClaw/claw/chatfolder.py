@@ -364,7 +364,9 @@ def listFiles(folder, deep=False, stop=None):
 				name = entry.name if parent == folder else os.path.relpath(entry.path, folder)
 				if _isPicture(entry.name):
 					found.skipped.append((name, PICTURE))
-				elif not documents.kindOf(entry.name):
+				elif not documents.kindOf(entry.name) or os.path.splitext(entry.name)[1].lower() == ".zip":
+					# A zip's list is read only when it is attached by itself (Group 8b, idea 10): in a folder it is said and
+					# left out, as it was.
 					found.skipped.append((name, UNKNOWN))
 				elif size == 0:
 					found.skipped.append((name, EMPTY))

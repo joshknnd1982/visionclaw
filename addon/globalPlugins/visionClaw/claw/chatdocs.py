@@ -25,6 +25,7 @@ import re
 
 from . import llm as llmModule
 from . import mmr, planning
+from .documents import chapters as chaptersModule
 from .documents import markdown as mdModule
 from .documents import model, passages as passagesModule
 from .memory import wordList
@@ -33,8 +34,9 @@ from .memory import wordList
 
 READ, NEXT, LIST, COUNT, MENTIONS, SUMMARY, WHERE, ATTACH, DETACH, NO_FILE, ASK = (
 	"read", "next", "list", "count", "mentions", "summary", "where", "attach", "detach", "no file", "ask")
-# What a part of a file is.
-WHOLE, PAGE, SLIDE, SHEET, HEADING, MATCH = "whole", "page", "slide", "sheet", "heading", "match"
+# What a part of a file is. CHAPTER is a chapter by its number (Group 8b, idea 10): an EPUB book's from its table of
+# contents, any other document's from its headings (claw/documents/chapters.py).
+WHOLE, PAGE, SLIDE, SHEET, HEADING, MATCH, CHAPTER = "whole", "page", "slide", "sheet", "heading", "match", "chapter"
 # The lists plain code can give.
 HEADINGS, SLIDES, SHEETS, PICTURES, COMMENTS, FOOTNOTES, NOTES, CHARTS, TABLES, EQUATIONS, FIELDS, PAGES = (
 	"headings", "slides", "sheets", "pictures", "comments", "footnotes", "notes", "charts", "tables", "equations", "fields",
@@ -96,6 +98,9 @@ class Attached:
 			return f"{_article(kind)} {kind} read through NVDA"
 		if self.doc.kind == "recording":
 			return "the transcript of a recording, made by the speech model, which may be wrong"
+		if self.doc.kind in ("epub", "email"):
+			# "an EPUB book", "an e-mail" (Group 8b, idea 10).
+			return f"{_article(kind)} {kind}"
 		return f"{_article(kind)} {kind} file"
 
 	def lines(self):
@@ -266,6 +271,11 @@ _DETACH = re.compile(
 _CHAT_ITSELF = re.compile(
 	r"^(?:our|this|the)\s+(?:conversation|chat|talk|discussion)$|^(?:that|what\s+you\s+(?:said|wrote)|your\s+(?:last\s+)?answer|"
 	r"the\s+last\s+answer|what\s+we\s+(?:said|talked\s+about))$", re.IGNORECASE)
+# Words for a file of the kinds of Group 8b's idea 10, which count as the whole file only where one of that kind is
+# attached: with none, "read my email" may be about the user's e-mail program, not a file.
+_KIND_NOUNS = r"e-?mail|mail|message|ebook|e-book|novel|zip|zip\s+file|archive"
+_KIND_OF_NOUN = {"email": ("email",), "mail": ("email",), "message": ("email",), "ebook": ("epub",), "novel": ("epub",),
+	"zip": ("zip",), "zipfile": ("zip",), "archive": ("zip",)}
 # Words that name a document, with no file attached: "summarize this document" then says that none is.
 _NAMES_DOC = re.compile(rf"\b(?:{_DOC_NOUNS}|page\s+{_NUMBER}|slide|sheet|attached|footnotes?|headings?|comments?)\b",
 	re.IGNORECASE)
@@ -315,6 +325,16 @@ def partOf(words, files):
 	found = re.match(rf"^(?:the\s+)?(?P<n>{_ORDINAL})\s+(?:sheet|worksheet|tab)$", low)
 	if found:
 		return (SHEET, numberOf(found.group("n")))
+	# A chapter by its number: "chapter 3", "chapter three", "the third chapter", "the last chapter" (Group 8b, idea 10).
+	found = (re.match(rf"^(?:the\s+)?chapter\s+(?:number\s+)?(?P<n>{_NUMBER})$", low)
+		or re.match(rf"^(?:the\s+)?(?P<n>{_ORDINAL})\s+chapter$", low) or re.match(rf"^chapter\s+(?P<n>{_ORDINAL})$", low))
+	if found:
+		return (CHAPTER, numberOf(found.group("n")))
+	# A file of a kind no word above names, by the word for its kind: "read the email", "summarize the book", "read the zip".
+	found = re.match(rf"^(?:the|this|my|that)\s+(?:whole\s+|entire\s+|full\s+)?(?P<kind>{_KIND_NOUNS})$", low)
+	if found and any(item.doc.kind in _KIND_OF_NOUN.get(found.group("kind").replace("-", "").replace(" ", ""), ()) for item
+			in files):
+		return (WHOLE, None)
 	found = (re.match(r"^(?:the\s+)?(?:sheet|worksheet|tab)\s+(?:called\s+|named\s+)?(?P<name>.+)$", words, re.IGNORECASE)
 		or re.match(r"^(?:the\s+)?(?P<name>.+?)\s+(?:sheet|worksheet|tab)$", words, re.IGNORECASE))
 	if found:
@@ -489,6 +509,8 @@ def _hasPart(item, place):
 		return bool(doc.info.get("slides"))
 	if kind == PAGE:
 		return bool(doc.info.get("pages"))
+	if kind == CHAPTER:
+		return chaptersModule.byNumber(doc, value) is not None
 	if kind == MATCH:
 		return bool(headingNamed(doc, value) or sheetNamed(doc, value) or slideNamed(doc, value))
 	return True
@@ -559,7 +581,23 @@ def sizeText(doc):
 		return _count(doc.info["rows"], "row")
 	if doc.kind == "code" and doc.info.get("lines"):
 		return _count(doc.info["lines"], "line")
+	if doc.kind == "zip":
+		# What is in a zip, which is never unpacked (Group 8b, idea 10).
+		return (_count(doc.info.get("files", 0), "file") + " in " + _count(doc.info.get("folders", 0), "folder"))
+	if doc.kind == "epub":
+		count = chapterCount(doc)
+		return (f"{_count(count, 'chapter')} and " if count else "") + f"about {_count(wordCount(doc), 'word')}"
 	return f"about {_count(wordCount(doc), 'word')}"
+
+
+def chapterCount(doc):
+	"""How many chapters a book has: those whose titles name a number, else the entries of its table of contents that are
+	not its front matter."""
+	found = chaptersModule.entries(doc)
+	numbered = [entry for entry in found if chaptersModule.numberIn(entry.title) is not None]
+	if numbered:
+		return len(numbered)
+	return len([entry for entry in found if not chaptersModule.isFront(entry.title)])
 
 
 def contents(doc):
@@ -609,6 +647,10 @@ def attachedText(item):
 	if doc.kind == "picture":
 		from . import chatpics
 		return chatpics.attachedText(item)
+	if doc.kind in ("epub", "email", "zip"):
+		# A book, an e-mail or a zip (Group 8b, idea 10).
+		from . import chatkinds
+		return chatkinds.attachedText(item)
 	kind = item.kindWords()
 	what = contents(doc)
 	sentence = f"Attached {item.name}, {_article(kind)} {kind} file of {sizeText(doc)}"
@@ -648,6 +690,10 @@ def digest(files, chars):
 		head = f"File {item.number}: {item.name}, {item.kindPhrase()} of {sizeText(doc)}"
 		if doc.title and doc.title != item.name:
 			head += f", titled {doc.title}"
+		if doc.kind == "epub" and doc.info.get("authors"):
+			head += " by " + _joined(doc.info["authors"])
+		if doc.kind == "email" and doc.info.get("from"):
+			head += f", from {doc.info['from']}"
 		what = contents(doc)
 		lines.append(head + (f", with {_joined(what)}." if what else "."))
 		if doc.info.get("slides"):
@@ -757,6 +803,15 @@ def blocksOf(item, part):
 		if not name:
 			return [], f"{item.name} has no sheet called {value}. Its sheets are: " + "; ".join(sheet for sheet, *_rest in sheets) + "."
 		return mdModule.select(doc, sheet=name), f"the sheet {name}"
+	if kind == CHAPTER:
+		entry = chaptersModule.byNumber(doc, value)
+		if entry is None:
+			titles = [one.title for one in chaptersModule.entries(doc)]
+			said = "its last chapter" if value == -1 else f"chapter {value}"
+			return [], (f"{item.name} has no {said} that VisionClaw can find." + (
+				" Its chapters are: " + "; ".join(titles) + "." if titles else " It has no chapters or headings."))
+		start, end = chaptersModule.rangeOf(doc, entry)
+		return list(doc.blocks[start:end]), f"{entry.title}"
 	if kind in (HEADING, MATCH):
 		block = headingNamed(doc, value)
 		if block is None:
@@ -829,9 +884,13 @@ def pieces(text, chars=READ_CHARS):
 
 
 class Reading:
-	"""A part being read aloud in pieces: the file, the place, the pieces, which comes next."""
+	"""A part being read aloud in pieces: the file, the place, the pieces, which comes next. starts: for each piece, where it
+	begins among the document's blocks, as (the block's index, the character of its line), or None where its words are not
+	the blocks' own (a page read from its picture); end: the index of the block after the part's last. They say where the
+	reader is in a book (Group 8b, idea 10, positionOf). title: the head said before a piece, where it is not the place
+	with the file's name."""
 
-	def __init__(self, item, place, parts, blocks=()):
+	def __init__(self, item, place, parts, blocks=(), starts=None, end=None):
 		self.item = item
 		self.place = place
 		self.parts = parts
@@ -839,9 +898,67 @@ class Reading:
 		self.blocks = list(blocks)
 		# How the part's words were read where not from the file's text: "read from the picture of the page by OCR".
 		self.seen = ""
+		self.starts = starts
+		self.end = end
+		self.title = ""
 
 	def done(self):
 		return self.at >= len(self.parts)
+
+
+def piecesAt(item, blocks, chars=READ_CHARS, firstChar=0):
+	"""(the pieces of the blocks' text, exactly as pieces(readText(blocks)) cuts them, and where each piece begins among the
+	document's blocks as (the block's index, the character of its line), and the index of the block after the last).
+	firstChar: the first block's line is read from that character on (a book read on from where the reader left off)."""
+	from . import lookup
+	index = {id(block): at for at, block in enumerate(item.doc.blocks)}
+	lines = []
+	for count, block in enumerate(blocks):
+		line = blockLine(block)
+		at = index.get(id(block), -1)
+		cut = firstChar if count == 0 and firstChar else 0
+		if cut:
+			line = line[cut:]
+		if not line.strip():
+			continue
+		offset = cut
+		for sub in line.split("\n"):
+			lines.append((sub, at, offset))
+			offset += len(sub) + 1
+	found, starts, piece = [], [], []
+	for sub, at, offset in lines:
+		parts = [sub] if len(sub) <= chars else lookup.chunks(sub, chars)
+		cursor = 0
+		for part in parts:
+			position = sub.find(part[:24], cursor) if part else cursor
+			if position < 0:
+				position = cursor
+			cursor = position + len(part)
+			if piece and sum(len(one) + 1 for one in piece) + len(part) > chars:
+				found.append("\n".join(piece))
+				piece = []
+			if not piece:
+				starts.append((at, offset + position))
+			piece.append(part)
+	if piece:
+		found.append("\n".join(piece))
+	indices = [index[id(block)] for block in blocks if id(block) in index]
+	end = max(indices) + 1 if indices else None
+	if not found:
+		return [""], [(indices[0] if indices else 0, firstChar)], end
+	return found, starts, end
+
+
+def positionOf(reading):
+	"""Where the reader is in a part read aloud: where its next piece begins, as (the block's index, the character of its
+	line); where every piece was read, the block after the part, character 0. None where that is not known."""
+	if reading is None or reading.starts is None or len(reading.starts) != len(reading.parts):
+		return None
+	if not reading.done():
+		return reading.starts[reading.at]
+	if reading.end is None:
+		return None
+	return (reading.end, 0)
 
 
 def readAnswer(item, part, many=False):
@@ -859,8 +976,15 @@ def readAnswer(item, part, many=False):
 		text = said[0].text
 	if not text.strip():
 		return f"{place[:1].upper()}{place[1:]} of {item.name} has no text.", None, blocks
-	reading = Reading(item, place, pieces(text), blocks)
+	if seen:
+		reading = Reading(item, place, pieces(text), blocks)
+	else:
+		parts, starts, end = piecesAt(item, blocks)
+		reading = Reading(item, place, parts, blocks, starts, end)
 	reading.seen = seen
+	if part and part[0] == CHAPTER:
+		# "Chapter 2. The Storm, in voyage.epub": the chapter's own title, not "of" the file.
+		reading.title = f"{place}, in {item.name}"
 	return nextAnswer(reading, many), reading, blocks
 
 
@@ -871,6 +995,8 @@ def nextAnswer(reading, many=False):
 	text = reading.parts[reading.at]
 	reading.at += 1
 	head = reading.place if reading.place.startswith("the whole of") else f"{reading.place} of {reading.item.name}"
+	if getattr(reading, "title", ""):
+		head = reading.title
 	head = head[:1].upper() + head[1:]
 	if getattr(reading, "seen", ""):
 		head += f", {reading.seen}"
@@ -889,6 +1015,18 @@ def listAnswer(item, what, many=False):
 	tables, equations or form fields, each with its place."""
 	doc = item.doc
 	name = item.name
+	if what == HEADINGS and chaptersModule.listed(doc):
+		# A book's chapters, from its own table of contents (Group 8b, idea 10).
+		toc = chaptersModule.listed(doc)
+		levels = sorted({entry.level for entry in toc})
+		numbered = [entry for entry in toc if chaptersModule.numberIn(entry.title) is not None]
+		if chaptersModule.source(doc) == chaptersModule.LINES:
+			# A book that marks no headings: its chapters are the lines that begin them.
+			head = f"{name} marks no headings, so its {_count(len(toc), 'chapter')} are the lines that begin them"
+		else:
+			head = f"{name} has {_count(len(toc), 'entry', 'entries')} in its table of contents" + (
+				f", {len(numbered)} of them numbered chapters" if numbered and len(numbered) != len(toc) else "")
+		return head + ":\n" + "\n".join(("  " * levels.index(entry.level)) + entry.title for entry in toc)
 	if what == HEADINGS:
 		heads = [block for block in doc.blocks if block.kind == model.HEADING and block.get("role") != "title"]
 		if not heads:
@@ -1224,6 +1362,20 @@ def refersToFile(message):
 	return bool(_REFERS.search(_clean(message)))
 
 
+_KIND_POINT = re.compile(rf"\b(?:the|this|that|my|attached)\s+(?P<kind>{_KIND_NOUNS})\b", re.IGNORECASE)
+
+
+def pointsAtKind(message, files):
+	"""Whether a message points at an attached book, e-mail or zip by its kind ("the email", "this novel", "the zip"),
+	where a file of that kind is attached (Group 8b, idea 10). Found on 2026-12-17 with the real Qwen4 35B A3B: "what
+	does the email ask me to do?" was taken for talk, and the model was given none of the e-mail."""
+	kinds = {getattr(getattr(item, "doc", None), "kind", "") for item in files or ()}
+	for found in _KIND_POINT.finditer(_clean(message)):
+		if kinds & set(_KIND_OF_NOUN.get(found.group("kind").lower().replace("-", "").replace(" ", ""), ())):
+			return True
+	return False
+
+
 # Words of a question that say what kind of question it is, or point at the file, never what it is about.
 _ASKING = frozenset(wordList(
 	"what whats who whom whose when where which why how is are was were do does did can could should will would has have "
@@ -1240,7 +1392,7 @@ def aboutFiles(message, given):
 	holding the answer against the guide put a passage of the guide in its place."""
 	if not given or not asksFacts(message):
 		return False
-	if refersToFile(message):
+	if refersToFile(message) or pointsAtKind(message, {id(one.item): one.item for one in given}.values()):
 		return True
 	words = [word for word in dict.fromkeys(wordList(message)) if word not in _ASKING and word not in _POINTING]
 	if not words:
@@ -1396,6 +1548,9 @@ def datesNotFound(text, sources):
 
 # How every note of VisionClaw's own begins, which stands in the conversation for a turn plain code answered.
 NOTE_START = "(VisionClaw "
+# The ways a copied note begins: "(VisionClaw read ...)", and "(VisionClaw: ...)", as Qwen4 35B A3B wrote it on 2026-12-17
+# after a turn plain code answered (tests/live_chatkinds.py).
+NOTE_STARTS = (NOTE_START, "(VisionClaw:")
 NO_OWN_ANSWER = "The model wrote no answer of its own, only a note of what VisionClaw did before. Ask again in other words."
 
 
@@ -1430,9 +1585,9 @@ class NoteGuard:
 		self._held += str(text or "")
 		while True:
 			lead = self._held.lstrip()
-			if not lead or NOTE_START.startswith(lead):
+			if not lead or any(start.startswith(lead) for start in NOTE_STARTS):
 				return ""
-			if not lead.startswith(NOTE_START):
+			if not lead.startswith(NOTE_STARTS):
 				self._deciding = False
 				out, self._held = self._held, ""
 				return out
@@ -1446,7 +1601,7 @@ class NoteGuard:
 		"""What is still held: nothing where it was a note that did not close."""
 		lead = self._held.lstrip()
 		self._held = ""
-		if self._deciding and lead.startswith(NOTE_START):
+		if self._deciding and lead.startswith(NOTE_STARTS):
 			self.copied = True
 			return ""
 		return lead if self._deciding else ""

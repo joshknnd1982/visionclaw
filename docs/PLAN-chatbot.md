@@ -689,8 +689,10 @@ any of them. Ideas marked **needs his yes** are not built without it.
    video, with the speech model VisionClaw already has (Qwen3-ASR, on the processor, a piece of about a minute at a time cut
    at a pause; other kinds of sound through the FFmpeg it keeps, only where it is on the computer), then talk about it,
    with the time of each part, and save the transcript as a new file. Say it is a transcript and may be wrong.
-10. **More kinds of file**: EPUB books (with "where was I"), e-mail files (`.eml`), the list of what is in a zip. Where the
-    reader was in a book is kept in a file of its own in VisionClaw's data folder (O7, answered 2026-12-17).
+10. **More kinds of file** (built 2026-12-17; `docs/STATUS.md`, "Group 8b, idea 10"): EPUB books (with "where was I"),
+    e-mail files (`.eml`), the list of what is in a zip, read by plain code (`claw/documents/epub.py`, `mail.py`,
+    `ziplist.py`, `chapters.py`; `claw/chatkinds.py`). Where the reader was in a book is kept in a file of its own in
+    VisionClaw's data folder (O7, answered 2026-12-17; `claw/bookplaces.py`, `bookplaces.json`).
 11. **Translate a document** into a new file, a part at a time, saying a small model's translation needs checking.
 12. **Study mode**: questions or flash cards from a document, one question at a time, checked against the text.
 13. **A folder of photos**: describe each, find "the one with the dog", save captions as a new file or as alternative

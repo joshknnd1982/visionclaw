@@ -277,7 +277,7 @@ def aboutAttached(words, files):
 	files = list(files or ())
 	if not files:
 		return False
-	if _POINTS_AT_FILE.search(words) or chatdocs.namedFile(words, files) is not None:
+	if _POINTS_AT_FILE.search(words) or chatdocs.namedFile(words, files) is not None or chatdocs.pointsAtKind(words, files):
 		return True
 	telling = [word for word in dict.fromkeys(wordList(words)) if word not in chatdocs._ASKING]
 	if not telling:
@@ -489,7 +489,7 @@ def pointsAtFiles(message, files):
 	"""Whether the message points at the attached files ("this trip", "my letter", a file by its name)."""
 	words = _clean(message)
 	return bool(files) and bool(_POINTS_AT_FILE.search(words) or chatdocs.refersToFile(words)
-		or chatdocs.namedFile(words, files) is not None)
+		or chatdocs.namedFile(words, files) is not None or chatdocs.pointsAtKind(words, files))
 
 
 def fileNames(message, files):

@@ -154,7 +154,9 @@ def blockText(block):
 	if kind == model.NOTE:
 		role = block.get("role", "")
 		said = {"footnote": f"Footnote {block.get('number', '')}", "endnote": f"Endnote {block.get('number', '')}",
-			"notes": "Speaker notes", "header": "Header", "footer": "Footer", "textbox": "Text box"}.get(role, "Note")
+			"notes": "Speaker notes", "header": "Header", "footer": "Footer", "textbox": "Text box",
+			# An e-mail's lines quoted from the message it answers, and its signature (Group 8b, idea 10).
+			"quoted": "Quoted", "signature": "Signature"}.get(role, "Note")
 		return f"{said.strip()}{at}: {block.text}"
 	if kind == model.COMMENT:
 		author = block.get("author")

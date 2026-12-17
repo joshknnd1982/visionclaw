@@ -4138,7 +4138,7 @@ keyboard and speech alone.
     gets a case there that fails on the old code. The evaluation scripts give no level, so the routing and answer sets
     cannot show a gain or a loss of the loop: measure it with `tests/live_universal.py`, on a set written before it is
     run, with the smallest and the largest model on the disk.
-- **VisionClaw chat: Phases 1, 2a, 2b, 3, 4, 5, 6, 7a and 7b, Group 8a (ideas 1 to 7) and ideas 8 and 9 of Group 8b built, the rest planned; `docs/PLAN-chatbot.md` is what a session follows** (the owner,
+- **VisionClaw chat: Phases 1, 2a, 2b, 3, 4, 5, 6, 7a and 7b, Group 8a (ideas 1 to 7) and ideas 8, 9 and 10 of Group 8b built, the rest planned; `docs/PLAN-chatbot.md` is what a session follows** (the owner,
   2026-12-15: "We will implement a general chatbot into claude, similar to claude cowork"). Phase 1 was built on
   2026-12-16 (`chatui.py`, `chattools.py`, `speedui.py`, `claw/chat.py`, `chatstore.py`, `mdpage.py`; NVDA+Alt+Q; the
   box of tokens per second in every window where a model answers; `docs/STATUS.md`, "VisionClaw chat, Phase 1"), not
@@ -4508,7 +4508,31 @@ keyboard and speech alone.
   idea 9 on 2026-12-17: "A file of its own"): one file in VisionClaw's data folder, so that a portable copy carries it,
   holding for each book only where the reader was, the day and what tells the book again (its name, size and a digest),
   never what the book says; the user hears what it holds and forgets one place or all of them in words; nothing of it in
-  VisionClaw's log; never a memory, so that memories stay the user's own words. Not built yet.
+  VisionClaw's log; never a memory, so that memories stay the user's own words. Built with idea 10 (`claw/bookplaces.py`,
+  `bookplaces.json`: the block's number, a character in it, the number of blocks, the day, the file's name, size and
+  SHA-256; newest first, at most 200; a damaged file read as empty).
+  **Idea 10 of Group 8b, books, e-mails and zip files, was built on 2026-12-17** (`claw/documents/epub.py`, `mail.py`,
+  `ziplist.py`, `chapters.py`, `claw/bookplaces.py`, `claw/chatkinds.py`, the turns in `chatmore.py`; `docs/STATUS.md`,
+  "Group 8b, idea 10"), not run inside NVDA. What follows from it: **they are read by plain code like every other kind**, every
+  zip through `safezip` with its limits (an EPUB's parts with `Archive.xmlPlain`: a plain DOCTYPE allowed, an entity or an
+  internal subset refused); **a book locked with DRM is not read**, and a part leading outside the book is refused; **a zip is
+  never unpacked**: only its central directory is read, and "unzip it" says how (Extract All); **an e-mail's attachment is
+  listed, never opened**, a picture it would fetch is never fetched, and nothing is sent, answered or forwarded from the chat;
+  **a book's chapters are its own table of contents where it has two entries or more, else its headings, else the short
+  lines that begin with "Chapter" or "Part" and a number** (`chapters.entries`: LibreOffice 26.8.3's EPUB export marks no
+  headings, read on the owner's computer that day); "chapter 3" is the one whose title names 3, else the third after the front
+  matter; **the reader's place is kept by itself after every piece of a book read aloud** (`Session.keepPlace`), and found again
+  by the book's SHA-256 (a copy under another name is the same book; a book that changed is said to have, and nothing is read
+  from the old place); forgetting all of them is asked first; **what a message asks of them is plain code's**
+  (`chatkinds.wish`, in `chatdo.route` right after idea 9), "it" and "this" meaning a book, an e-mail or a zip only where every
+  attached file is of that kind, and a kind's noun ("the email") pointing at a file of that kind (`chatdocs.pointsAtKind`);
+  every answer of `chatkinds` is plain code's, and a question about what a book or an e-mail says goes to the model with its
+  passages as for any document; **a fact plain code read goes back to the model as it was said, never wrapped as a note**, and
+  the note guard also catches "(VisionClaw:" (found with the real Qwen4 35B A3B: it copied the notes the new turns left);
+  a zip in a folder summary is said and left out, as before; nothing of a book, an e-mail or a zip reaches VisionClaw's log.
+  Measured: `chat-kinds.json` 74 of 74, `chat-kinds-held.json` 45 of 45 at its first run, no rule made from it (write a new
+  held-out set before changing `chatkinds.wish`); with the real Qwen4 35B A3B, a book made by LibreOffice, an e-mail and a
+  zip made by Windows, 21 of 21 at the second run after three corrections (the numbers in `docs/STATUS.md`).
   **Idea 9 of Group 8b, recordings transcribed, was built on 2026-12-17** (`claw/chatsound.py`, `transcriber.py`, the turns
   in `chatmore.py`; `docs/STATUS.md`, "Group 8b, idea 9"), not run inside NVDA. What follows from it: **a recording is
   transcribed only with the speech model and FFmpeg already on the computer** (the owner's words of that day: "idea 9 uses
@@ -4745,7 +4769,10 @@ addon/
                              inside its quiet block
     chatmore.py              the chat's turns of Group 8b, more to talk about (a mixin of chattools.Session): the web
                              page or document in front read through NVDA when the user's own message asks, made a
-                             document, attached like a file and asked about in the same turn
+                             document, attached like a file and asked about in the same turn; a recording transcribed;
+                             books, e-mails and zips (idea 10): the reader's place kept after every piece of a book, said
+                             when it is attached, read on from, a book named found and attached, the places listed and
+                             forgotten, the next and previous chapter, an e-mail's and a zip's facts said
     transcriber.py           a recording transcribed for the chat (Group 8b, idea 9): turned into sound the speech model
                              takes (as it is, by FFmpeg where it is here, or by plain code), given to the speech model a
                              piece at a time in an engine of its own on the processor, stopped however it ends
@@ -4954,6 +4981,12 @@ addon/
                              file read into what the speech model takes, the pieces cut at pauses, times in words, the
                              transcript as a document, its blocks to save, what the user's own message asks, every
                              sentence
+      chatkinds.py           books, e-mails and zips in the chat as plain logic (Group 8b, idea 10): what the user's own
+                             message asks of them (where was I, read on, the places kept, forgetting, the next chapter,
+                             who wrote it; an e-mail's lines and attachments; a zip's list, count, kinds, names, largest),
+                             the sentence said when one is attached, a book read on from a place, every sentence
+      bookplaces.py          where the reader was in each book, the file of its own in VisionClaw's data folder (O7): only
+                             the place, the day and the book's name, size and SHA-256; found again, kept, forgotten
       websearch.py           searching the internet from the chat as plain logic (Phase 5): when a message searches, the
                              words sent and what never goes out, the model's two small forms, the result links of a
                              search page, a check for robots, a sign-in or a consent page, the search in a browser,
@@ -4987,7 +5020,11 @@ addon/
                              (a letter for a digit, a number among words, an empty cell, decimals, a Total row), a doubtful
                              cell's second reading settled); onscreen.py (Group 8b, idea 8: what NVDA read of a web page
                              or a document, as its text with fields, made a document with headings, paragraphs, lists,
-                             tables and pages; a page's main part; what is typed into a one-line field never kept)
+                             tables and pages; a page's main part; what is typed into a one-line field never kept);
+                             epub.py, mail.py, ziplist.py (Group 8b, idea 10: an EPUB book with its table of contents, DRM
+                             refused; an e-mail's lines, text, forwarded message and attachments listed; a zip's list,
+                             nothing unpacked); chapters.py (a book's chapters from its contents, headings or the lines
+                             that begin them, a chapter by its number, the units a book is read on in)
       vendor/pypdf/          pypdf 7.4.0, written by tools/vendor_pypdf.py; never edited by hand
       universal.py           one general loop for what no ready-made job fits: look, one small step, check, look
                              again; which thing is the next step, what is asked, what is typed, when a press brought
@@ -5533,8 +5570,8 @@ earlier message printed it; the copy in `docs/skillschain.md`, section 9, is kep
   built on 2026-12-16 (Phase 5 the browser route only), and Group 8a, ideas 1 to 7 (a whole folder at once, two documents
   compared, a document's accessibility checked and fixed, a scan made into an accessible document, a form filled in, the
   tables of a picture, a PDF or a document put into a spreadsheet, a document proofread, the last four on 2026-12-17),
-  and Group 8b's ideas 8 and 9 (the web page or document in front, discussed; a recording transcribed; 2026-12-17), not run
-  inside NVDA; the rest not built. *Done when:* the plan's
+  and Group 8b's ideas 8, 9 and 10 (the web page or document in front, discussed; a recording transcribed; books with
+  "where was I", e-mails and zips; 2026-12-17), not run inside NVDA; the rest not built. *Done when:* the plan's
   phases are ticked, it was tried in NVDA with the owner, it is released, and he was told it is complete.
 - [ ] **3.5 Test inside NVDA.** Install the build in NVDA (ask the user first) and walk through
   `docs/TESTPLAN.md`. Fix what breaks. *Done when:* every item in the test plan is ticked by a real run.
@@ -5754,6 +5791,11 @@ python tests/eval_chatsound.py [chat-sound-held] [-v]   the wordings about recor
 python -u tests/live_chatsound.py MODELS ID [--keep FOLDER]   recordings Windows' own voices speak, transcribed by the real
                                          speech model and FFmpeg, asked about with a real chat model, saved and opened by
                                          LibreOffice
+python tests/test_chatkinds.py           books, e-mails and zips: EPUB 2 and 3, chapters, refusals, e-mails of every shape, zips,
+                                         the file of places, whole turns with "where was I" across chats, nothing in the log
+python tests/eval_chatkinds.py [chat-kinds-held] [-v]   the wordings about books, e-mails and zips, by plain code
+python -u tests/live_chatkinds.py MODELS ID [--keep FOLDER]   a book LibreOffice exports, an e-mail and a zip Windows makes,
+                                         asked about through the chat with a real model; the file of places checked
 python -u tests/live_chatproof.py MODELS ID [--keep FOLDER]   six documents proofread with a real model and Windows' own
                                          spell checker, each fixed one suggestion at a time, opened by LibreOffice, undone
 python -u tests/live_chatscan.py MODELS ID [--keep FOLDER]   three drawn scans made into Word, Writer and Markdown files

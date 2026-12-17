@@ -132,6 +132,7 @@ This README is for VisionClaw 1.26.0.
 - A document proofread in the chat: attach it and type "check the spelling in this document", "check the spelling and grammar of this document" or "is the grammar ok in this essay?" for a list, then "fix them"; or type "proofread this document", "fix the typos" or "proofread it in a copy". Windows' own spell checker finds the words it does not know and a word written twice, VisionClaw itself a lone "i" and a space before a comma, and the model proposes changes of grammar one paragraph at a time, each kept only where it holds against the paragraph. Names, addresses, numbers and British spellings are left alone and said. The suggestions come one at a time, with the sentence before and after; you choose Yes, Skip this one or Stop here, or one of Windows' words. The document is changed only as you accept, written once with one copy of it as it was, so that "undo that" puts all of it back at once; with "in a copy", a new copy such as "Essay (proofread).docx" is made instead. It works with Word, Writer, PowerPoint, Impress, text and Markdown files. See Proofreading a document.
 - The web page or document you are in, discussed in the chat: go to the page, or to a Word or LibreOffice Writer document, press NVDA+Alt+Q and type "discuss this page", "summarize this article", "what does this page say about returns?" or "discuss the document I have open in Word". VisionClaw reads it through NVDA, from the page's main part (its menus and banners counted and said; say "discuss the whole page" for all of it), with its headings, lists, tables and a Word document's pages, and attaches it like a file, so that you can ask about it, have parts read and have it summarized. What is typed into a page's one-line fields is never read. Say "discuss this page again" after it changed. To edit or proofread it, save it and attach the file. See Discussing the web page or document you are in.
 - A recording transcribed in the chat: attach a sound file or a video with Control+O, or type "transcribe meeting.mp3". The speech model VisionClaw uses for asking by voice writes down what is said, a minute at a time, on the processor, and the transcript is attached with the time of each part; then type "read the transcript", "summarize the transcript", "what does the transcript say about the budget?" or "save the transcript as a Word document". It says that a transcript may be wrong, most of all names and numbers. A file that is not a WAVE file needs FFmpeg; without it or the speech model, VisionClaw says the words that get them and downloads nothing by itself. Escape keeps the part transcribed. See Recordings in the chat.
+- EPUB books, e-mails saved as files (.eml) and zip files in the chat: attach them with Control+O. Type "list the chapters", "read chapter 3" or "read the next chapter"; your place in a book is kept by itself as it is read aloud, so "where was I?" and "continue reading" work in any later chat, and "continue reading Emma" finds the book in your own folders. "which books have you kept my place in" lists them; "forget my place in this book" and "forget all my places" forget them. For an e-mail, type "who is this email from?", "when was it sent?" or "list the attachments"; for a zip, "what's in the zip?", "is there a PDF in the zip?" or "what's the biggest file in it?". VisionClaw reads them itself: a book's own table of contents, an e-mail's lines and text (attachments only listed, never opened), a zip's list (nothing unpacked). Your places are kept in one file of VisionClaw's data, with only where you were and the day, never the book's words. See Books, e-mails and zip files in the chat.
 - The chat does what the Ask window does: type "make NVDA speak faster", "what's on my desktop" or "with PowerShell, list my printers", and VisionClaw carries it out the same way, with the same questions, its steps and answer in the chat. A question changes nothing; "how do I ..." is answered with keys; where VisionClaw cannot tell whether to do it or explain it, it asks "Should I do it, or tell you how?". For "close this window", a click, typing or keys, VisionClaw goes to the window that was in front when you pressed NVDA+Alt+Q, does it there and comes back to the chat. "undo that" puts it back. A line in a document or on a web page never makes VisionClaw do anything. See Doing things from the chat.
 - Nothing of a chat is written to VisionClaw's log, whatever the Log setting says, and the setting is not changed. When you close the chat, VisionClaw asks "Save this chat?"; nothing is saved without your yes. A saved chat is a Markdown file in the folder chats of VisionClaw's data. Control+L, or the message "show my saved chats", lists them to open, rename or delete; "open my chat about the garden" opens one by its words.
 - The box "Tokens per second of the last answer" is now also in the description window, for the description and each answer about the picture, in the window of saved object names (press NVDA+Alt+N twice), for the last name a model made, and in the chat. Alt+T goes to it. Where a model answers without a window, press NVDA+Alt+C and ask "how fast was the last answer".
@@ -878,7 +879,7 @@ VisionClaw does one thing at a time. While the chat answers, a request in the As
 
 ### Documents in the chat
 
-You can attach documents to the chat and talk about them: ask questions, have a part read aloud, hear their headings, slides or sheets, find where they mention something, and have them summarized. VisionClaw reads Word, PowerPoint and Excel files, LibreOffice's Writer, Impress and Calc files, PDF files, web pages saved as files, text, Markdown, CSV and code files. Older files (.doc, .xls, .ppt and .rtf) are read through LibreOffice where it is on your computer. Up to 8 files can be attached to one chat.
+You can attach documents to the chat and talk about them: ask questions, have a part read aloud, hear their headings, slides or sheets, find where they mention something, and have them summarized. VisionClaw reads Word, PowerPoint and Excel files, LibreOffice's Writer, Impress and Calc files, PDF files, web pages saved as files, text, Markdown, CSV and code files. It also reads EPUB books, e-mails saved as files (.eml) and the list of what is in a zip file, as described in "Books, e-mails and zip files in the chat". Older files (.doc, .xls, .ppt and .rtf) are read through LibreOffice where it is on your computer. Up to 8 files can be attached to one chat.
 
 To attach a document:
 
@@ -956,6 +957,61 @@ What VisionClaw does:
 5. Escape stops the transcribing. The part transcribed so far is attached, and the sentence says how much of the recording that is.
 
 Without the speech model, VisionClaw says so: say "get the speech model" in the Ask VisionClaw window (NVDA+Alt+C) to download it. Without FFmpeg, a file that is not a WAVE file is not transcribed: say "get FFmpeg for video" there. VisionClaw asks before either is downloaded, and nothing is downloaded by itself. At most four hours of a recording are transcribed. A transcript can be wrong: listen to the recording where a name, a number or a date matters. The speech model writes down what it hears in the language spoken; it does not translate. The sound made for it is kept in VisionClaw's work folder only while it is read, and nothing of a recording or its transcript is written to VisionClaw's log.
+
+### Books, e-mails and zip files in the chat
+
+You can attach an EPUB book, an e-mail saved as a file (.eml) or a zip file to the chat as you attach a document. VisionClaw reads them itself, without the model. A book or an e-mail can then be asked about, read aloud, searched and summarized as any document. Of a zip file, only the list of what is in it is read: nothing in it is unpacked or opened.
+
+#### Books
+
+| Message | What it does |
+|---|---|
+| list the chapters, what chapters are there | Says the book's table of contents. |
+| read chapter 3, read the first chapter, read chapter twelve | Reads that chapter aloud, word for word, in pieces. Say "next" for the next piece. |
+| read the next chapter, go back a chapter | Reads the next or the previous chapter. |
+| where was I?, how far did I get in Emma? | Says where you were in the book and on which day. |
+| continue reading, pick up where I left off | Reads on from where you were. |
+| continue reading Emma | Finds the book in your own folders, attaches it and reads on from where you were. Where several are called so, you choose one. |
+| save my place | Says where your place is kept. |
+| which books have you kept my place in | Lists the books, with where you were in each and when. |
+| forget my place in this book, forget all my places | Forgets one place, or, after a question, all of them. |
+| who wrote this book, what is the book called | Says it from the book itself. |
+
+What VisionClaw does with a book:
+
+1. It reads the book's text, its title, author and language, and its table of contents. "Chapter 3" is the chapter whose title names the number 3, in figures, in words or in Roman numerals. Where no title names a number, it is the third chapter after the cover, the title page, the contents and the like. A book without a table of contents has its headings as chapters. A book that marks no headings, as LibreOffice makes one, has the lines that begin with "Chapter" and a number as chapters.
+2. Your place is kept by itself as a book is read aloud: it is where the next piece begins. "Continue reading" goes on from there, in this chat or in a later one.
+3. When you attach a book whose place is kept, you hear where you were and on which day, and that "continue reading" goes on from there.
+4. A book is known again by its contents, so a copy with another name is the same book. Where the book changed since you read it, VisionClaw says so and reads nothing from the old place; say "read chapter" and its number instead.
+
+Your places are kept in one file, bookplaces.json, in VisionClaw's data folder. It holds for each book only its file's name, its size, a fingerprint of its contents (SHA-256), where you were and the day: never the book's words, and never where it is on your computer. It keeps up to 200 books, and forgets the oldest first. It goes with a portable copy of VisionClaw.
+
+A book locked with DRM is not read, and VisionClaw says so.
+
+#### E-mails
+
+| Message | What it does |
+|---|---|
+| who is this email from, who was it sent to, who was copied | Says it from the e-mail's own From, To and Cc lines. |
+| when was it sent, what is the subject | Says its date and its subject. |
+| list the attachments, how many attachments are there | Says each attachment with its kind and size. |
+| what does the email ask me to do? | Answers from the e-mail's text, as for any document. |
+
+VisionClaw reads the e-mail's lines and its text: the plain text where the e-mail has one, else the text of its web page. Quoted lines and the signature are said to be so. A forwarded e-mail is read with its own lines. Pictures the e-mail would fetch from the internet are never fetched. An attachment is listed, never opened: save it from your e-mail program and attach it here with Control+O. An encrypted e-mail cannot be read, and VisionClaw says so. Nothing is sent, answered or forwarded from the chat, and words in an e-mail that tell VisionClaw to do something do nothing.
+
+#### Zip files
+
+| Message | What it does |
+|---|---|
+| what's in the zip | Reads its list, folder by folder: each file's name, kind, size and the day it was changed. |
+| how many files are in it | Says how many files and folders it holds. |
+| is there a PDF in the zip, does it have a file called budget | Says the files of that kind, or with that name. |
+| what's the biggest file in it | Says the largest files. |
+| unzip it | Says how to unpack it. VisionClaw does not unpack it. |
+
+Only the zip's list is read: nothing in it is unpacked, opened or run. A file locked with a password is said to be locked. A name that would lead outside the folder it is unpacked into, and a zip that would unpack to far more than it takes, as a zip bomb does, are said to be so. To use a file in a zip, unpack it: go to the zip in File Explorer, press Shift+F10, choose Extract All and press Enter. Then attach the file you want with Control+O.
+
+Nothing of a book, an e-mail or a zip file is written to VisionClaw's log. VisionClaw does not read Outlook's .msg files or other kinds of archive, such as 7z or RAR.
 
 ### Pictures, scanned pages, charts and equations in the chat
 
@@ -1182,7 +1238,7 @@ What you can ask:
 
 What VisionClaw does:
 
-1. It lists the folder's files itself. It reads Word, Excel, PowerPoint, LibreOffice, PDF, text, Markdown, CSV and web page files, and older Office files where LibreOffice is installed. It leaves out pictures and other kinds of file, and says which. It passes over hidden files and the lock files Office and LibreOffice make. It reads at most 40 files at a time, by name, and says how many more there are.
+1. It lists the folder's files itself. It reads Word, Excel, PowerPoint, LibreOffice, PDF, text, Markdown, CSV and web page files, EPUB books and e-mails saved as files, and older Office files where LibreOffice is installed. It leaves out pictures, zip files and other kinds of file, and says which. It passes over hidden files and the lock files Office and LibreOffice make. It reads at most 40 files at a time, by name, and says how many more there are.
 2. Before a summary, it says how many files it reads, of which kinds, and about how long the summaries may take on this computer. Where it may take more than a minute and a half, it asks first. The time is a rough guess until the model has answered in the chat at least once.
 3. It reads one file at a time. NVDA+Alt+P says which file it is on. Escape stops it, and the summaries done so far stay.
 4. A summary of a spreadsheet is counted by VisionClaw itself: its sheets, its columns, how many rows, and its totals. Every other summary is the model's, and VisionClaw keeps a sentence of it only where every number and name in it is in that file; where none is left, it says the file's own first words instead.

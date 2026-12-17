@@ -5,13 +5,14 @@
 # VisionClaw - documents read from their own contents into blocks with places (claw/documents/model.py), for the
 # VisionClaw chat and the user's library (docs/PLAN-chatbot.md, Phase 2a): text, Markdown, CSV and code; Word, PowerPoint
 # and Excel; LibreOffice's text documents, presentations and spreadsheets; web pages; PDF with pypdf; and the old Office
-# formats and RTF through LibreOffice where it is installed. A file that cannot be read ends with a sentence the user is
-# told (model.DocumentError), never with a fault. Read in a worker thread, never on NVDA's main thread; every reader
+# formats and RTF through LibreOffice where it is installed; and, since Group 8b's idea 10, EPUB books, e-mails saved as
+# files (.eml) and the list of what is in a zip, which is never unpacked. A file that cannot be read ends with a sentence the
+# user is told (model.DocumentError), never with a fault. Read in a worker thread, never on NVDA's main thread; every reader
 # can be stopped. No NVDA imports.
 
 import os
 
-from . import convert, docx, model, odf, pdf, pptx, text, webpage, xlsx
+from . import convert, docx, epub, mail, model, odf, pdf, pptx, text, webpage, xlsx, ziplist
 from .model import DocumentError, PasswordNeeded, Stopped  # noqa: F401
 
 # What each ending is, as the user hears it, and which reader reads it.
@@ -29,14 +30,18 @@ for _endings, _said, _reader in (
 	(odf.SHEET_KINDS, "LibreOffice Calc", odf.read),
 	(webpage.KINDS, "web page", webpage.read),
 	(pdf.KINDS, "PDF", None),
+	(epub.KINDS, "EPUB book", epub.read),
+	(mail.KINDS, "e-mail", mail.read),
+	(ziplist.KINDS, "zip", ziplist.read),
 ):
 	for _ending in _endings:
 		_READERS.append((_ending, _said, _reader))
 READERS = {ending: (said, reader) for ending, said, reader in _READERS}
 OLD = tuple(convert.OLD)
 KINDS = tuple(READERS) + OLD
-# The kinds the library reads by itself: everything that needs no other program.
-LIBRARY_KINDS = tuple(READERS)
+# The kinds the library reads by itself: everything that needs no other program, but a zip, whose list of names is no
+# knowledge to look things up in.
+LIBRARY_KINDS = tuple(ending for ending in READERS if ending not in ziplist.KINDS)
 
 
 def kindOf(path):

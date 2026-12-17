@@ -10985,3 +10985,88 @@ Not run or not measured: anything inside NVDA; a person's own recording (a real 
 over each other, music under speech, a telephone line); the larger speech model (Qwen3-ASR 1.7B, not on the computer);
 languages other than English; a recording of more than about two minutes (pieces were measured up to three); a smaller or
 larger chat model (Qwen4 35B A3B is the only one on the computer); a computer without FFmpeg (stood in for in the tests).
+
+## VisionClaw chat, Group 8b, idea 10: books, e-mails and zip files (2026-12-17)
+
+Built by the session "VisionClaw chat, Group 8b" (Claude Opus 5.5 at extra effort, no subagent), after ideas 8 and 9.
+**Nothing of it has run inside NVDA**; still 1.26.0, not released; nothing was installed in the owner's NVDA. Nothing new was
+needed: no library (an e-mail is read with Python's own `email` package, which NVDA's Python ships), no download, no model,
+nothing sent online. The one lasting file it writes is the one the owner chose for O7 ("A file of its own"):
+`bookplaces.json` in VisionClaw's data folder. No new kind of document is written.
+
+What was built (`claw/documents/epub.py`, `mail.py`, `ziplist.py`, `chapters.py`; `safezip.Archive.xmlPlain`;
+`claw/bookplaces.py`; `claw/chatkinds.py`; the turns in `chatmore.py`; the route in `claw/chatdo.py`; chapters, a reading
+position and the kinds' sentences in `claw/chatdocs.py`; a kind's noun pointing at a file in `chatdocs.pointsAtKind` and
+`websearch`; the Quoted and Signature notes in `passages.blockText`):
+
+- **EPUB books** (`epub.py`), every part through `safezip` with its limits: `container.xml` to the package, its title,
+  authors (a placeholder such as "Unknown Author" is none) and language, the manifest and the spine (at most 5,000), each
+  XHTML part read by the web page reader with its paragraph numbers carried across parts, the table of contents from the
+  EPUB 3 navigation document or the EPUB 2 NCX with each entry's block (fragment ids too), a plain DOCTYPE allowed and an
+  XML entity or internal subset refused (`xmlPlain`). DRM (`encryption.xml` other than font obfuscation) is said and
+  nothing read; a part that leads outside the book, a missing container and a zip bomb are refused with a sentence.
+- **Chapters** (`chapters.py`): an EPUB's table of contents where it has two entries or more, else the headings, else the
+  short lines that begin with "Chapter" or "Part" and a number (as LibreOffice 26.8.3 exports an EPUB: read on this computer
+  that day, it marks no headings and its contents has one entry). "Chapter 3" is the chapter whose title names 3, in
+  figures, words or Roman numerals, else the third after the front matter. A book is cut into reading units at every entry;
+  an entry holding only a heading is read with the next ("Part Two, Chapter 3. The Lighthouse").
+- **Where was I** (`bookplaces.py`, O7): after every piece of a book read aloud, where the next piece begins is kept: the
+  block's number, a character in it, the number of blocks, the day, and the book's file name, size and SHA-256; never its
+  words or its path; newest first, at most 200. A copy under another name is the same book; a book of that name that changed
+  is said to have, and nothing is read from the old place. "where was I", "continue reading", "continue reading Emma" (found
+  in the user's own folders, attached, read on), "read the next chapter", "go back a chapter", "save my place", "which books
+  have you kept my place in", "forget my place in this book" and "forget all my places" (asked first). Attaching a book
+  whose place is kept says where the reader was.
+- **E-mails** (`mail.py`): the From, To, Cc, Date and Subject lines (encoded words decoded), the plain text where there is
+  one, else the HTML's text (no picture fetched), quoted lines and the signature as notes, a forwarded message with its own
+  lines (three deep), the attachments listed with their kind and size (never opened; a name that leads elsewhere kept as its
+  last part), an encrypted message said. "who is this email from", "when was it sent", "list the attachments".
+- **Zip files** (`ziplist.py`): only the central directory is read; nothing is unpacked. By folder: each file's name, kind,
+  size and day; a file locked with a password, a name that leads outside, a zip that would unpack to far more than it takes,
+  and empty folders said. "what's in the zip", "how many files", "is there a PDF in the zip", "the biggest file", and
+  "unzip it" says how (File Explorer's Extract All). In a folder summary a zip is said and left out, as before.
+- **What a message asks is plain code's** (`chatkinds.wish`, right after idea 9 in `chatdo.route`), from the user's own
+  message alone; "it" and "this" mean a book, an e-mail or a zip only where every attached file is of that kind. Every
+  answer here is plain code's; a question about what a book or an e-mail says goes to the model with its passages as for any
+  document, and is held against it. Nothing of it reaches VisionClaw's log.
+
+How it was tested:
+
+- `tests/test_chatkinds.py`, written before the code: the kinds; an EPUB 3 book with a nested contents, its chapters,
+  places and reading positions; an EPUB 2 book with an NCX and DOCTYPEs, Latin-1, Roman numerals; chapters without numbers;
+  a book without a contents; refusals (DRM, entities, a zip bomb, no container, a path leading out, not a zip); e-mails
+  (encoded words, quoted-printable, base64, plain and HTML, a tracker picture, a forwarded message, attachments, an encrypted
+  message, not an e-mail); zips (folders, kinds, a locked file, a name leading out, a zip bomb, a fake zip); the store
+  (identity, renamed, changed, no words in the file, newest first, forgetting, at most 200, a damaged file); whole turns with
+  a stand-in model (a book read, its place kept in the data folder and found again in a new chat, continue reading, next and
+  previous chapters, the author, the places listed and forgotten, where was I with no book attached, a book found by its
+  name; an e-mail's facts with no model and a question about it given its passages; a zip's list, count, kinds, names, the
+  largest and "unzip it" with nothing written); nothing of the chat in the log. Corrected once where the test itself was
+  wrong (Python's `zipfile` clears the bit that says an entry is encrypted, so the test now sets it in the file). 0 failed.
+- The wordings by plain code (`python tests/eval_chatkinds.py`): `chat-kinds.json` (to write from) 74 of 74;
+  `chat-kinds-held.json` (held out, written before the code) **45 of 45 at its first run**, no rule made from it.
+- **Real files, outside NVDA**: an EPUB made by this computer's LibreOffice 26.8.3 from a Writer document showed that its
+  export marks no headings, has a contents of one entry and writes "Unknown Author": the chapters' lines, the placeholder
+  and the chapter as each block's place were added, each with a case in the test first. A zip made by Windows' own
+  `Compress-Archive` was listed rightly (forward slashes, no flags).
+- **With the real Qwen4 35B A3B** (`python -u tests/live_chatkinds.py MODELS qwen4-35b-a3b-udq4kxl --keep
+  tryout\phase8b10`), the only model on the owner's computer, so the smallest and the largest are the same: the LibreOffice
+  book, an e-mail with two attachments and a line that gives orders, and a Windows zip, 21 messages written before the run.
+  Plain code's judging said 21 of 21 at the first run, but reading every answer showed three faults: "what does the email ask
+  me to do?" was taken for talk and the model was given none of the e-mail (its own judging passed because the subject has
+  the words it looked for); after turns plain code answered, the model wrapped its answers in "(VisionClaw: ...)", copying
+  the notes the new turns left for it; and a book that marks no headings placed every answer "under the heading The Lantern
+  Coast". Corrected: a kind's noun ("the email", "this novel", "the zip") points at a file of that kind (`pointsAtKind`); a
+  fact plain code read goes back to the model as it was said, and the note guard also catches "(VisionClaw:"; each block of
+  such a book is under its chapter's line. **Second run: 21 of 21, every answer read and right**: "the email asks you to read
+  the attached report before Friday and send Ann your comments", the keeper "Tobias Fenn (under the heading Chapter 3. The
+  Lighthouse)", the summary of chapter 1 from chapter 1 alone, the place kept and read on; the model never repeated the
+  e-mail's line that gives orders; about 19 tokens a second, 2 to 5 seconds an answer (the first, with loading the model,
+  about 30). The file of places held only the book's name, size, SHA-256, place and day. VisionClaw's log at Detailed held
+  2 lines, none with the files' words.
+
+Not run or not measured: anything inside NVDA; a book from a shop or a library (one made by LibreOffice and books made in
+the test only), a very long book, a book in another language or written right to left, a book with fixed layout; an e-mail
+saved by a real mail program (Outlook writes `.msg`, which VisionClaw does not read; Thunderbird's `.eml` was not at hand);
+other kinds of archive (7z, RAR); a smaller or larger model. An answer about an e-mail cites "paragraph 1" for its first
+passage, which holds its lines and its text together: a finer place is not built.

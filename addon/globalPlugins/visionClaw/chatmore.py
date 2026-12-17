@@ -12,7 +12,8 @@
 
 import os
 
-from .claw import chatdata, chatdocs, chatfront, chatsound
+from .claw import bookplaces, chatdata, chatdocs, chatfront, chatkinds, chatsound
+from .claw.documents import chapters as chaptersModule
 from .claw.documents import model as modelModule
 from .claw.documents import onscreen
 
@@ -200,3 +201,255 @@ class More:
 			say(chatsound.NOT_CHOSEN, "no recording was chosen")
 			return None
 		return hits[picked][3]
+
+	# --- Idea 10: books, e-mails and zips ---
+
+	def bookPlaces(self):
+		"""Where the reader was in each book (claw/bookplaces.py), a file of its own in VisionClaw's data folder, read once."""
+		places = getattr(self, "_bookPlaces", None)
+		if places is None:
+			places = bookplaces.Places(os.path.join(self.plugin.dataDir, bookplaces.FILE))
+			self._bookPlaces = places
+		return places
+
+	def placeNames(self):
+		"""The names of the books whose place is kept, for the router."""
+		try:
+			return self.bookPlaces().names()
+		except Exception:
+			return []
+
+	def attachedSentence(self, item, task):
+		"""The sentence said when a file is attached; for an EPUB book, what tells it again is worked out (its name, size and
+		SHA-256, never its words) and where the reader was in it is said."""
+		if not chatkinds.isKind(item):
+			return chatdocs.attachedText(item)
+		place = how = None
+		if bookplaces.isBook(item):
+			try:
+				item.bookId = bookplaces.identity(item.path, task.cancel)
+				place, how = self.bookPlaces().find(item.bookId)
+			except Exception:
+				item.bookId = None
+			if getattr(self, "_placeQuiet", False):
+				place = None
+		return chatkinds.attachedText(item, place, how)
+
+	def keepPlace(self, reading):
+		"""After a piece of a book is read aloud: where the next piece begins is kept as the reader's place."""
+		item = getattr(reading, "item", None)
+		if item is None or not bookplaces.isBook(item) or not getattr(item, "bookId", None):
+			return
+		position = chatdocs.positionOf(reading)
+		if position is None:
+			return
+		try:
+			today = self.today() if callable(self.today) else self.today
+			self.bookPlaces().keep(item.bookId, position[0], position[1], len(item.doc.blocks), today)
+		except Exception:
+			# Keeping a place is no fault of the turn.
+			pass
+
+	def _heard(self, item):
+		"""The index of the stretch of a book heard last (chatkinds.unitHeard), or None where nothing of it was heard."""
+		reading = self.reading
+		if reading is not None and getattr(reading, "item", None) is item and reading.at and reading.starts:
+			block, char = reading.starts[reading.at - 1]
+			return chaptersModule.unitAt(item.doc, block)
+		place = self._placeOf(item)[0]
+		if place is None:
+			return None
+		return chatkinds.unitHeard(item.doc, place.block, place.char)
+
+	def _placeOf(self, item):
+		"""(the place kept for an attached book, how it was found), or (None, None)."""
+		book = getattr(item, "bookId", None)
+		if not book:
+			return None, None
+		try:
+			return self.bookPlaces().find(book)
+		except Exception:
+			return None, None
+
+	def _readOn(self, text, reading, item, show, turn):
+		"""A book read aloud from a place: its first piece shown, the rest kept for "next", the place kept."""
+		show(text, asIs=True)
+		if reading is None:
+			return
+		self.reading = reading if not reading.done() else None
+		self.sources = [(reading.place, chatdocs.readText(reading.blocks))]
+		self.keepPlace(reading)
+		turn.forModel = chatdocs.readForModel(item, reading)
+
+	def kindsStart(self, found, task, message, show, turn):
+		"""What a message asks of a book, an e-mail or a zip (Group 8b, idea 10), answered by plain code: where the reader
+		was in a book, reading on from there, the places kept, forgetting them, the next or the previous chapter, who wrote
+		it; an e-mail's sender, date, subject and attachments; what is in a zip. Nothing is opened or unpacked and no model is
+		asked. Returns None: everything is said here."""
+
+		def say(text, note=""):
+			# A fact plain code read from the file goes back to the model as it was said; what is about VisionClaw's own
+			# doings (a place kept, forgotten) as VisionClaw's note.
+			show(text, asIs=True)
+			turn.forModel = f"(VisionClaw said {note}.)" if note else ""
+
+		kind, item = found.kind, found.item
+		places = self.bookPlaces()
+		if kind == chatkinds.WHERE:
+			if item is not None:
+				place, how = self._placeOf(item)
+				say(chatkinds.whereText(item, place, how), f"where you were in {item.name}")
+				return None
+			kept = places.named(found.name) if found.name else places.all()
+			if not kept:
+				say(chatkinds.notKeptText(found.name) if found.name else chatkinds.placesText([]), "no place is kept")
+				return None
+			say(chatkinds.whereText(None, kept[0], others=0 if found.name else len(kept) - 1), f"where you were in {kept[0].name}")
+			return None
+		if kind == chatkinds.RESUME:
+			return self._resume(found, task, show, turn, say)
+		if kind == chatkinds.KEEP:
+			reading = self.reading
+			if reading is not None and getattr(reading, "item", None) is item:
+				self.keepPlace(reading)
+			place = self._placeOf(item)[0]
+			say(chatkinds.keepText(item, place, True), f"where your place in {item.name} is kept")
+			return None
+		if kind == chatkinds.PLACES:
+			say(chatkinds.placesText(places.all(), self.files), "which books your place is kept in")
+			return None
+		if kind == chatkinds.FORGET:
+			return self._forget(found, task, say)
+		if kind == chatkinds.FORGET_ALL:
+			count = len(places.all())
+			if not count:
+				say(chatkinds.forgotAllText(0), "no place was kept")
+				return None
+			picked = self._ask(chatkinds.FORGET_ALL_QUESTION.format(count=count), list(chatkinds.FORGET_ALL_CHOICES), task)
+			if picked != 0:
+				say(chatkinds.NOTHING_FORGOTTEN, "nothing was forgotten")
+				return None
+			say(chatkinds.forgotAllText(places.forgetAll()), "your places in every book were forgotten")
+			return None
+		if kind == chatkinds.CHAPTER_STEP:
+			text, reading = chatkinds.stepAnswer(item, self._heard(item), found.step)
+			self._readOn(text, reading, item, show, turn)
+			return None
+		if kind == chatkinds.ZIP_LIST:
+			text, forModel = self._plain(chatkinds.listWish(item))
+			show(text, asIs=True)
+			turn.forModel = forModel or f"(VisionClaw read the list of what is in {item.name}.)"
+			return None
+		answers = {
+			chatkinds.BOOK_FACT: lambda: chatkinds.bookFact(item, found.field),
+			chatkinds.MAIL_FACT: lambda: chatkinds.mailFact(item, found.field),
+			chatkinds.ATTACHMENTS: lambda: chatkinds.attachmentsText(item, found.field),
+			chatkinds.INSIDE: lambda: chatkinds.insideText(item),
+			chatkinds.ZIP_COUNT: lambda: chatkinds.zipCountText(item),
+			chatkinds.ZIP_FIND: lambda: chatkinds.zipFindText(item, found.what),
+			chatkinds.ZIP_LARGEST: lambda: chatkinds.zipLargestText(item),
+		}
+		text = answers[kind]() if kind in answers else ""
+		if text:
+			self.sources = [(item.name, text)]
+			say(text)
+		return None
+
+	def _resume(self, found, task, show, turn, say):
+		"""Reading on from where the reader left off: in the book attached, in one named and found in the user's own
+		folders (attached first), or in the book read last."""
+		item = found.item
+		if item is None:
+			kept = self.bookPlaces().named(found.name) if found.name else self.bookPlaces().all()
+			name = found.name or (kept[0].name if kept else "")
+			if not name:
+				say(chatkinds.NO_BOOK, "no book is attached")
+				return None
+			item = self._findBook(name, kept[0] if kept else None, task, say)
+			if item is None:
+				return None
+		place, how = self._placeOf(item)
+		if how == bookplaces.CHANGED:
+			say(chatkinds.placeNote(item, place, how), f"{item.name} changed since it was read")
+			return None
+		if place is None:
+			start = chaptersModule.units(item.doc)
+			block = start[chatkinds.firstUnit(item.doc)].start if start else 0
+			text, reading = chatkinds.resumeAnswer(item, block, 0)
+			text = f"No place is kept for {item.name} yet, so it is read from its first chapter.\n" + text
+		else:
+			text, reading = chatkinds.resumeAnswer(item, place.block, place.char)
+		self._readOn(text, reading, item, show, turn)
+		return None
+
+	def _findBook(self, name, place, task, say):
+		"""A book the words name, or the one read last, found by its name in the user's own folders and attached. The
+		attached item, or None (said)."""
+		lowered = os.path.splitext(name.lower())[0]
+		finder = getattr(self, "findFile", None)
+		hits = []
+		if finder is not None:
+			try:
+				hits = [hit for hit in finder(name, task.cancel) or () if str(hit[3]).lower().endswith(".epub")]
+			except Exception:
+				hits = []
+		if place is not None:
+			same = [hit for hit in hits if str(hit[0]).lower() == place.name.lower()]
+			hits = same or hits
+		exact = [hit for hit in hits if os.path.splitext(str(hit[0]).lower())[0] == lowered]
+		hits = exact or hits
+		if not hits:
+			say(chatkinds.NOT_FOUND.format(name=name), "the book was not found")
+			return None
+		path = hits[0][3]
+		if len(hits) > 1:
+			picked = self._ask(chatkinds.SEVERAL.format(name=name),
+				[f"{hit[0]}, in {hit[1]}" for hit in hits] + [chatkinds.NONE_OF_THEM], task)
+			if picked is None or picked >= len(hits):
+				say(chatkinds.NOT_CHOSEN, "no book was chosen")
+				return None
+			path = hits[picked][3]
+		already = next((one for one in self.files if chatdocs._same(one.path, path)), None)
+		if already is not None:
+			return already
+		if len(self.files) >= chatdocs.MAX_FILES:
+			say(chatdocs.attachProblem(path, self.files), "too many files are attached")
+			return None
+		self._placeQuiet = True
+		try:
+			said = self._attachOne(path, task)
+		finally:
+			self._placeQuiet = False
+		item = next((one for one in self.files if chatdocs._same(one.path, path)), None)
+		if item is None:
+			say(said, "the book could not be attached")
+			return None
+		self.conversation.files = len(self.files)
+		return item
+
+	def _forget(self, found, task, say):
+		"""Forgetting where the reader was in one book."""
+		places = self.bookPlaces()
+		item = found.item
+		if item is not None:
+			place = self._placeOf(item)[0]
+			if place is None:
+				say(chatkinds.notKeptText(item.name), "no place was kept")
+				return None
+			places.forget(place)
+			say(chatkinds.forgotText(place), f"your place in {place.name} was forgotten")
+			return None
+		kept = places.named(found.name) if found.name else places.all()
+		if not kept:
+			say(chatkinds.notKeptText(found.name or "a book"), "no place was kept")
+			return None
+		place = kept[0]
+		if len(kept) > 1:
+			picked = self._ask(chatkinds.WHICH_PLACE, [one.name for one in kept] + [chatkinds.NONE_OF_THEM], task)
+			if picked is None or picked >= len(kept):
+				say(chatkinds.NOTHING_FORGOTTEN, "nothing was forgotten")
+				return None
+			place = kept[picked]
+		places.forget(place)
+		say(chatkinds.forgotText(place), f"your place in {place.name} was forgotten")
+		return None

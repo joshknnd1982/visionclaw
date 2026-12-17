@@ -18,6 +18,10 @@ from .model import MAX_ENTRIES, MAX_ENTRY_BYTES, MAX_RATIO, MAX_TOTAL_BYTES, Doc
 
 _PIECE = 1024 * 1024
 _DECLARES = re.compile(rb"<!\s*(DOCTYPE|ENTITY)", re.IGNORECASE)
+# A DOCTYPE that only names its kind and where its rules are kept, with no declarations of its own; and what declares.
+_PLAIN_DOCTYPE = re.compile(rb"<!\s*DOCTYPE[^>\[]*>", re.IGNORECASE)
+_ENTITY = re.compile(rb"<!\s*ENTITY", re.IGNORECASE)
+_SUBSET = re.compile(rb"<!\s*DOCTYPE[^>]*\[", re.IGNORECASE)
 RELS = "http://schemas.openxmlformats.org/package/2006/relationships"
 # The first bytes of a compound file (an old Office file, or a new one locked with a password).
 COMPOUND = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
@@ -126,6 +130,25 @@ class Archive:
 	def xml(self, part):
 		"""A part parsed as XML."""
 		data = self.xmlBytes(part)
+		try:
+			return ElementTree.fromstring(data)
+		except ElementTree.ParseError as e:
+			raise DocumentError(f"{self.name} has a part that is not whole: it may be damaged.") from e
+
+	def xmlPlain(self, part):
+		"""A part parsed as XML where it may begin with a DOCTYPE that only names its kind, as an EPUB's table of contents
+		(NCX) and an EPUB 2 book's files do (Group 8b, idea 10 of docs/PLAN-chatbot.md). Such a DOCTYPE is taken out
+		before the parser sees it, so nothing it names is ever fetched or read; one with declarations of its own (an
+		ENTITY, or an internal subset in square brackets) is refused, as in xmlBytes."""
+		data = self.read(part)
+		probe = data
+		if data[:2] in (b"\xff\xfe", b"\xfe\xff"):
+			probe = data.decode("utf-16", errors="replace").encode("utf-8")
+			data = probe
+		if _ENTITY.search(probe) or _SUBSET.search(probe):
+			raise DocumentError(f"{self.name} has XML that declares its own entities, which no {self.kind} file needs, so that "
+				"part was not read.")
+		data = _PLAIN_DOCTYPE.sub(b"", probe, count=1)
 		try:
 			return ElementTree.fromstring(data)
 		except ElementTree.ParseError as e:

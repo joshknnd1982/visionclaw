@@ -31,7 +31,29 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Newest: Group 8b of the VisionClaw chat, idea 9 is built: recordings transcribed (2026-12-17)
+## Newest: Group 8b of the VisionClaw chat, idea 10 is built: books, e-mails and zip files (2026-12-17)
+
+The session that built ideas 8 and 9 built idea 10 next, at the owner's prompt. Attach an EPUB book, an e-mail saved as a
+file (.eml) or a zip file with Control+O: they are read by plain code like every other kind (`claw/documents/epub.py`,
+`mail.py`, `ziplist.py`, every zip through `safezip`). A book: "list the chapters", "read chapter 3", "read the next
+chapter", "go back a chapter", "who wrote this book"; its chapters are its own table of contents, else its headings, else
+the lines that begin with "Chapter" and a number (`chapters.py`; LibreOffice 26.8.3 exports an EPUB that way). "Where was
+I" (O7, "A file of its own"): after every piece read aloud the place is kept in `bookplaces.json` in VisionClaw's data
+folder (`claw/bookplaces.py`: the place, the day, the book's name, size and SHA-256, never its words), so "where was I" and
+"continue reading" work in any later chat, "continue reading Emma" finds the book in the user's own folders, and "which
+books have you kept my place in", "forget my place in this book" and "forget all my places" (asked first) work in words. An
+e-mail: "who is this email from", "when was it sent", "list the attachments" (listed, never opened). A zip: "what's in the
+zip", "how many files", "is there a PDF in the zip", "the biggest file" (nothing unpacked; "unzip it" says how). Tested with
+plain Python (tests written first; 0 failed), the wording sets by plain code (74 of 74; held out 45 of 45 at its first run),
+a book LibreOffice exported and a zip Windows made, and the real Qwen4 35B A3B outside NVDA: 21 of 21 messages at the second
+run, after three corrections made from reading the first (a question about "the email" was taken for talk; the model copied
+the new turns' notes as "(VisionClaw: ...)"; a book without headings placed every answer under its title). The book, the
+e-mail and the zip are in `C:\Users\joshk\VisionMate\tryout\phase8b10` for the owner to try; idea 10 writes no office file
+(its one file is `bookplaces.json`), so there is nothing to open in LibreOffice. **Nothing of it ran inside NVDA.** Still
+1.26.0, not released, no test build, nothing installed in the owner's NVDA. Next is idea 11, a document translated into a new
+file, a part at a time; the prompt is the first one in `next_prompt.md`.
+
+## Older: Group 8b of the VisionClaw chat, idea 9 is built: recordings transcribed (2026-12-17)
 
 The same session built idea 9 right after idea 8. Attach a sound file or a video with Control+O, or type "transcribe
 meeting.mp3": the speech model VisionClaw uses for asking by voice (Qwen3-ASR 0.6B) writes down what is said, a piece of

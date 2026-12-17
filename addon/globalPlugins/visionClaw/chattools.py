@@ -71,7 +71,7 @@ import addonHandler
 
 from . import chatmore, chatwork
 from .claw import chat as chatModule
-from .claw import chatfront, chatsound
+from .claw import chatfront, chatkinds, chatsound
 from .claw import arithmetic, chatdata, chatdo, chatdocs, chatedit, chatfolder, chatpics, chatsave, chatscan, chatstore, debuglog, prompts, reading, websearch, worksheet
 from .claw import tools as toolsModule
 from .claw import documents as documentsModule
@@ -497,7 +497,8 @@ class Session(chatwork.Work, chatmore.More):
 		self.files.append(item)
 		self.conversation.files = len(self.files)
 		self.folderNewest = False
-		return chatdocs.attachedText(item)
+		# A book says where the reader was in it; an e-mail and a zip say what they are (Group 8b, idea 10).
+		return self.attachedSentence(item, task)
 
 	def _attached(self, path, doc, task):
 		"""A picture attached: the words OCR reads in it are read now, so that a question can be held against them."""
@@ -630,7 +631,7 @@ class Session(chatwork.Work, chatmore.More):
 			way = chatdo.Way(chatdo.FRONT, refused, why="a page read through NVDA has no file")
 		# The page or document in front (Group 8b, idea 8) and a recording (idea 9) are taken the same way: something is
 		# attached, then what more the message asks of it is answered as for an attached file.
-		front = way.detail if way.kind in (chatdo.FRONT, chatdo.SOUND) else None
+		front = way.detail if way.kind in (chatdo.FRONT, chatdo.SOUND, chatdo.KINDS) else None
 		save = way.detail if way.kind == chatdo.SAVE else None
 		opened = way.detail if way.kind == chatdo.OPENED else None
 		calc = way.detail if way.kind == chatdo.CALC else None
@@ -678,7 +679,7 @@ class Session(chatwork.Work, chatmore.More):
 			message, self.files, self._registry(), setting=setting, earlier=earlier, today=today, reading=self._reading(),
 			recentPicture=self.recentPicture, saved=self.savedNow(), lastFolder=self.lastFolder(), checked=self.checkedNow(),
 			checkedPath=(getattr(self, "lastChecked", None) or {}).get("path", "") if self.checkedNow() else "",
-			listed=self.listedNow(), front=self.frontKind())
+			listed=self.listedNow(), front=self.frontKind(), places=self.placeNames())
 
 	def _run(self, task, record, message, reasoning, turn, onText, onDone, found=None, pic=None, calc=None, web=None, act=None,
 			save=None, opened=None, change=None, many=None, pair=None, access=None, scanned=None, filled=None, tabled=None,
@@ -762,7 +763,9 @@ class Session(chatwork.Work, chatmore.More):
 				# The web page or document in front, read through NVDA and attached (Group 8b, idea 8); then what more the
 				# message asks of it, answered as for an attached file.
 				# A recording transcribed, its transcript saved, or a question about the transcript (Group 8b, idea 9).
-				start = self.soundStart if isinstance(front, chatsound.Wish) else self.frontStart
+				# A book, an e-mail or a zip (Group 8b, idea 10): everything said by plain code.
+				start = (self.soundStart if isinstance(front, chatsound.Wish) else self.kindsStart
+					if isinstance(front, chatkinds.Wish) else self.frontStart)
 				got = start(front, task, message, show, turn)
 				if got is None:
 					frontDone = True
@@ -1786,11 +1789,14 @@ class Session(chatwork.Work, chatmore.More):
 			self.sources = [(reading.place, reading.parts[reading.at - 1])] if reading.at else self.sources
 			if reading.done():
 				self.reading = None
+			# In a book, where the next piece begins is kept as the reader's place (Group 8b, idea 10).
+			self.keepPlace(reading)
 			return text, chatdocs.readForModel(reading.item, reading)
 		if kind == chatdocs.READ:
 			text, reading, _blocks = chatdocs.readAnswer(item, found.part, many)
 			self.reading = reading if reading is not None and not reading.done() else None
 			if reading is not None:
+				self.keepPlace(reading)
 				self.sources = [(reading.place, chatdocs.readText(reading.blocks))]
 				return text, chatdocs.readForModel(item, reading)
 			return text, ""
