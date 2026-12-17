@@ -31,7 +31,28 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Newest: Group 8b of the VisionClaw chat, idea 10 is built: books, e-mails and zip files (2026-12-17)
+## Newest: Group 8b of the VisionClaw chat, idea 11 is built: a document translated into a new file (2026-12-17)
+
+The session that built ideas 8, 9 and 10 built idea 11 next, at the owner's prompt. Attach a document and type "translate
+this document into Spanish" (or "translate it into French" right after attaching it, "make a German version of the report",
+"translate pages 2 to 4 of the PDF into English", "translate report.docx into Italian as a text file"): VisionClaw asks once,
+naming the new file ("Report (Spanish).docx"), where it goes and about how long; the chat's model translates it a part at a
+time (each heading, paragraph, item, cell and sheet's name alone); plain code holds every part's numbers (whatever marks a
+language writes), keys, addresses, file names and names against the original, asks the model once more where they do not
+hold, and keeps the original's words where it wrote no translation (`claw/chattranslate.py`, the turn in `chatmore.py`). The
+new file is written with Phase 7a's writer beside the original, never over a file, in the language translated into, with
+VisionClaw's note at its top and the parts to check at its end in the user's own language (the writer now keeps a block's own
+language); the original is never changed; Escape writes nothing and asking again goes on from where it stopped. No language
+named is asked for, typed. Tested with plain Python (tests written first; 0 failed), the wording sets by plain code (69 of 69;
+held out 35 of 36 at its first run, no rule made from it), and the real Qwen4 35B A3B outside NVDA: seven documents of seven
+kinds, 7 of 7 by plain code's judging once the script's own Markdown check read the file, every number, key, address and name
+kept, each office file opened by LibreOffice; reading them found wrong meanings the checks do not catch ("printer" as the
+machine in French, a made-up Italian word, German mixing "Sie" and "du"), which the note warns about. The originals and their
+translations are in `C:\Users\joshk\VisionMate\tryout\phase8b11` for the owner to open. **Nothing of it ran inside NVDA.**
+Still 1.26.0, not released, no test build, nothing installed in the owner's NVDA. Next is idea 12, study mode; the prompt is
+the first one in `next_prompt.md`.
+
+## Older: Group 8b of the VisionClaw chat, idea 10 is built: books, e-mails and zip files (2026-12-17)
 
 The session that built ideas 8 and 9 built idea 10 next, at the owner's prompt. Attach an EPUB book, an e-mail saved as a
 file (.eml) or a zip file with Control+O: they are read by plain code like every other kind (`claw/documents/epub.py`,
@@ -50,8 +71,7 @@ run, after three corrections made from reading the first (a question about "the 
 the new turns' notes as "(VisionClaw: ...)"; a book without headings placed every answer under its title). The book, the
 e-mail and the zip are in `C:\Users\joshk\VisionMate\tryout\phase8b10` for the owner to try; idea 10 writes no office file
 (its one file is `bookplaces.json`), so there is nothing to open in LibreOffice. **Nothing of it ran inside NVDA.** Still
-1.26.0, not released, no test build, nothing installed in the owner's NVDA. Next is idea 11, a document translated into a new
-file, a part at a time; the prompt is the first one in `next_prompt.md`.
+1.26.0, not released, no test build, nothing installed in the owner's NVDA. Idea 11 was built next (above).
 
 ## Older: Group 8b of the VisionClaw chat, idea 9 is built: recordings transcribed (2026-12-17)
 

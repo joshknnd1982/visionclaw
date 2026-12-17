@@ -444,6 +444,8 @@ class Session(chatwork.Work, chatmore.More):
 			self.recentPicture = None
 			if text:
 				turn = self.conversation.add(chatModule.VISIONCLAW, text)
+				# "Translate it into Spanish" right after this means the file just attached (Group 8b, idea 11).
+				self.lastAttach = turn
 				self.speak(text)
 			task.setState(taskModule.DONE, "Attached.")
 		except Exception as e:
@@ -647,6 +649,7 @@ class Session(chatwork.Work, chatmore.More):
 		filled = way.detail if way.kind == chatdo.FILL else None
 		tabled = way.detail if way.kind == chatdo.TABLES else None
 		proof = way.detail if way.kind == chatdo.PROOF else None
+		translated = way.detail if way.kind == chatdo.TRANSLATE else None
 		task = taskModule.Task(message, reasoning=reasoning)
 		# A question about the attached files that plain code answers nothing of: the model is given their passages.
 		task.aboutFiles = way.kind == chatdo.FILE
@@ -657,7 +660,7 @@ class Session(chatwork.Work, chatmore.More):
 		self.thread = threading.Thread(
 			target=self._run, args=(
 				task, self.record, message, reasoning, turn, onText, onDone, found, pic, calc, web, act, save, opened, change,
-				many, pair, access, scanned, filled, tabled, proof, front),
+				many, pair, access, scanned, filled, tabled, proof, front, translated),
 			name="visionClaw-chat", daemon=True)
 		self.thread.start()
 		return ""
@@ -679,19 +682,19 @@ class Session(chatwork.Work, chatmore.More):
 			message, self.files, self._registry(), setting=setting, earlier=earlier, today=today, reading=self._reading(),
 			recentPicture=self.recentPicture, saved=self.savedNow(), lastFolder=self.lastFolder(), checked=self.checkedNow(),
 			checkedPath=(getattr(self, "lastChecked", None) or {}).get("path", "") if self.checkedNow() else "",
-			listed=self.listedNow(), front=self.frontKind(), places=self.placeNames())
+			listed=self.listedNow(), front=self.frontKind(), places=self.placeNames(), justAttached=self.justAttached())
 
 	def _run(self, task, record, message, reasoning, turn, onText, onDone, found=None, pic=None, calc=None, web=None, act=None,
 			save=None, opened=None, change=None, many=None, pair=None, access=None, scanned=None, filled=None, tabled=None,
-			proof=None, front=None):
+			proof=None, front=None, translated=None):
 		# Nothing of the chat is written to VisionClaw's log, by this thread (the plan, 4.7).
 		with debuglog.quiet():
 			self._turn(task, record, message, reasoning, turn, onText, onDone, found, pic, calc, web, act, save, opened, change,
-				many, pair, access, scanned, filled, tabled, proof, front)
+				many, pair, access, scanned, filled, tabled, proof, front, translated)
 
 	def _turn(self, task, record, message, reasoning, turn, onText, onDone, found=None, pic=None, calc=None, web=None, act=None,
 			save=None, opened=None, change=None, many=None, pair=None, access=None, scanned=None, filled=None, tabled=None,
-			proof=None, front=None):
+			proof=None, front=None, translated=None):
 		plugin = self.plugin
 		board = getattr(plugin, "board", None)
 		job = board.begin(
@@ -781,7 +784,7 @@ class Session(chatwork.Work, chatmore.More):
 						frontQuestion = getattr(front, "question", "") or message
 			# An accessibility check needs no page read from its picture: a page that is only a picture is the finding.
 			need = (chatpics.pagesFor(found, self.files) if pic is None and access is None and scanned is None and filled is None
-				and tabled is None and proof is None else {})
+				and tabled is None and proof is None and translated is None else {})
 			if need:
 				# Scanned pages are read from their pictures first, what the message needs of them (Phase 3).
 				self._readPages(need, task, record)
@@ -796,6 +799,12 @@ class Session(chatwork.Work, chatmore.More):
 				end = speedWords.DONE
 			elif opened is not None:
 				self._openTurn(opened, show, turn)
+				state["acted"] = True
+				end = speedWords.DONE
+			elif translated is not None:
+				# A document translated into a new file (Group 8b, idea 11): asked first, translated a part at a time by the
+				# chat's model, every part held against the original by plain code, written beside it, never over a file.
+				self.translateTurn(translated, task, record, message, show, turn)
 				state["acted"] = True
 				end = speedWords.DONE
 			elif scanned is not None:
@@ -961,6 +970,13 @@ class Session(chatwork.Work, chatmore.More):
 				onDone(turn)
 
 	# --- Saving an answer as a file (Phase 7a) ---
+
+	def justAttached(self):
+		"""Whether the conversation's last turn is the one that said a file was attached, so that "it" in the next message
+		means that file (Group 8b, idea 11)."""
+		attached = getattr(self, "lastAttach", None)
+		turns = self.conversation.turns
+		return attached is not None and bool(turns) and turns[-1] is attached
 
 	def savedNow(self):
 		"""What the chat saved last, where its turn is the last turn of the conversation (so "open it" right after means

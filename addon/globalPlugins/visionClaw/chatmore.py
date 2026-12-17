@@ -9,13 +9,23 @@
 # every question, summary, part read aloud and list of Phase 2b works on it; what more the message asks is then answered in
 # the same turn. Everything here runs on the chat's worker thread, inside its quiet block: nothing of it reaches
 # VisionClaw's log.
+#
+# Idea 11: a document translated into a new file (claw/chattranslate.py), a part at a time by the chat's model, every part
+# held against the original by plain code, written with Phase 7a's writer beside the original and never over a file.
 
+import contextlib
+import datetime
 import os
 
-from .claw import bookplaces, chatdata, chatdocs, chatfront, chatkinds, chatsound
+from .claw import bookplaces, chatdata, chatdocs, chatfolder, chatfront, chatkinds, chatsave, chatscan, chatsound
+from .claw import chattranslate, paper, prompts, reading
+from .claw import task as taskModule
+from .claw.catalog import VISION, displayName
 from .claw.documents import chapters as chaptersModule
 from .claw.documents import model as modelModule
 from .claw.documents import onscreen
+from .claw.documents import write as writeModule
+from .claw.llm import LLMError
 
 
 class More:
@@ -453,3 +463,304 @@ class More:
 		places.forget(place)
 		say(chatkinds.forgotText(place), f"your place in {place.name} was forgotten")
 		return None
+
+	# --- Idea 11: a document translated into a new file ---
+
+	def _translateSource(self, found, task, say):
+		"""The document a translation means: the attached one the words mean, a file the words name (attached, or found in the
+		user's own folders and read), or the only one attached that can be translated; the user chooses where several are.
+		None where there is none (said)."""
+		if found.item is not None:
+			return found.item
+		if found.name:
+			attached = next((item for item in self.files if item.name.lower() == found.name.lower()), None)
+			if attached is not None:
+				return attached
+			if chatsound.isSound(found.name):
+				say(chattranslate.RECORDING_FIRST.format(name=found.name), "the recording is not transcribed yet")
+				return None
+			finder = getattr(self, "findFile", None)
+			hits = []
+			if finder is not None:
+				try:
+					hits = [hit for hit in finder(found.name, task.cancel) or () if str(hit[0]).lower() == found.name.lower()]
+				except Exception:
+					hits = []
+			if not hits:
+				say(chattranslate.NOT_FOUND.format(name=found.name), "the file named was not found")
+				return None
+			path = hits[0][3]
+			if len(hits) > 1:
+				picked = self._ask(chattranslate.SEVERAL.format(name=found.name),
+					[f"{hit[0]}, in {hit[1]}" for hit in hits] + [chattranslate.NONE_OF_THEM], task)
+				if picked is None or not 0 <= picked < len(hits):
+					say(chattranslate.NOT_CHOSEN, "the user chose no file")
+					return None
+				path = hits[picked][3]
+			name = os.path.basename(path)
+			if not chattranslate.translatable(name):
+				say(chattranslate.NOT_TRANSLATABLE.format(name=name), "it is no document")
+				return None
+			task.activity = f"reading {name}"
+			item, why = self._readFolderFile(path, task)
+			if item is None:
+				say((chattranslate.LOCKED if why == chatfolder.LOCKED else chattranslate.UNREADABLE).format(name=name, why=why),
+					"the file could not be read")
+			return item
+		can = [item for item in self.files if chattranslate.translatable(item)]
+		if not can:
+			if self.files:
+				say(chattranslate.NOT_TRANSLATABLE.format(name=self.files[-1].name), "no document is attached")
+			else:
+				say(chattranslate.NO_SOURCE, "no document is attached")
+			return None
+		if len(can) == 1:
+			return can[0]
+		picked = self._ask(chattranslate.WHICH, [item.name for item in can] + [chattranslate.NONE_OF_THEM], task)
+		if picked is None or not 0 <= picked < len(can):
+			say(chattranslate.NOT_CHOSEN, "the user chose no file")
+			return None
+		return can[picked]
+
+	def _translateLanguage(self, found, item, task, say):
+		"""The language translated into: the one the words name, else typed in answer to a question. None where none (said)."""
+		if found.to is not None:
+			return found.to
+		typed = self._askText(chattranslate.ASK_LANGUAGE.format(name=item.name), task)
+		if typed is None or not typed.strip():
+			say(chattranslate.NO_LANGUAGE, "no language was given")
+			return None
+		target = chattranslate.languageOf(typed) or chattranslate.languageIn(typed)
+		if target is None:
+			say(chattranslate.UNKNOWN_LANGUAGE.format(typed=" ".join(typed.split())), "the language typed is not known")
+		return target
+
+	def _translateWhich(self, found, doc, item, notes, say):
+		"""(pages, slides, chapter range) of the document translated, as the words ask; None where they ask for what is not
+		there (said). What cannot be told (pages of a document that has none) is said among notes and the whole translated."""
+		pages = slides = chapter = None
+		if found.pages:
+			total = int(doc.info.get("pages") or 0) if isinstance(doc.info, dict) else 0
+			if not total or not any(block.address.page for block in doc.blocks):
+				notes.append(chattranslate.NO_PAGES_KNOWN)
+			elif found.pages[0] > total or found.pages[1] > total:
+				say(chattranslate.NO_PAGES.format(name=item.name, count=chatscan.pagesWords(total)), "those pages are not there")
+				return None
+			else:
+				pages = found.pages
+		if found.slides:
+			total = len(doc.info.get("slides") or ()) if isinstance(doc.info, dict) else 0
+			if total and (found.slides[0] > total or found.slides[1] > total):
+				count = "1 slide" if total == 1 else f"{total} slides"
+				say(chattranslate.NO_SLIDES.format(name=item.name, count=count), "those slides are not there")
+				return None
+			slides = found.slides if total else None
+		if found.chapter:
+			entry = chaptersModule.byNumber(doc, found.chapter)
+			if entry is None:
+				say(chattranslate.NO_CHAPTER.format(number=found.chapter, name=item.name), "that chapter is not there")
+				return None
+			chapter = chaptersModule.rangeOf(doc, entry)
+		return pages, slides, chapter
+
+	def _translatePart(self, llm, system, part, target, source, common, task):
+		"""One part translated by the model and held against the original by plain code (chattranslate.problems); asked once
+		more where it does not hold, naming what was wrong. (the translation, its problems); a part the model did not translate
+		keeps the original's words."""
+
+		def ask(question):
+			try:
+				answer = llm.text(VISION, system, question, maxTokens=chattranslate.tokensFor(part.text), exact=True)
+			except LLMError:
+				answer = ""
+			cleaned = chattranslate.cleanTranslation(answer, part.text, target)
+			return cleaned, chattranslate.problems(part.text, cleaned, target, source, common, part.kind)
+
+		translated, found = ask(chattranslate.question(part, target))
+		if found:
+			task.check()
+			again, foundAgain = ask(chattranslate.againQuestion(part, target, found))
+			if not chattranslate.unusable(foundAgain) and (chattranslate.unusable(found) or
+					chattranslate.better(foundAgain, found)):
+				translated, found = again, foundAgain
+		if chattranslate.unusable(found):
+			return part.text, [(chattranslate.KEPT, [])]
+		return translated, found
+
+	def translateTurn(self, found, task, record, message, show, turn):
+		"""A document translated into a new file, as the user's own message asked (claw/chattranslate.wish): asked about first,
+		translated a part at a time by the chat's model, each part held against the original by plain code, written with Phase
+		7a's writer beside the original and never over a file, read back and put on the list of changes. The original is never
+		changed. Everything said is plain code's; the model only translates."""
+
+		def say(text, note):
+			show(text, asIs=True)
+			turn.forModel = chattranslate.notMadeText(note)
+
+		task.activity = "translating a document"
+		if found.unsupported:
+			say(chattranslate.cannotText(found.unsupported), f"it cannot make a {found.unsupported} file")
+			return
+		item = self._translateSource(found, task, say)
+		if item is None:
+			return
+		task.check()
+		target = self._translateLanguage(found, item, task, say)
+		if target is None:
+			return
+		doc = item.doc
+		notes = []
+		which = self._translateWhich(found, doc, item, notes, say)
+		if which is None:
+			return
+		pages, slides, chapter = which
+		chosenPart = chattranslate.whichText(pages, slides, found.chapter if chapter else None)
+		source = found.source or chattranslate.documentLanguage(doc)
+		if chattranslate.same(source, target):
+			notes.append(chattranslate.SAME_LANGUAGE.format(language=source.name))
+		plan = chattranslate.plan(doc, pages, slides, chapter)
+		if not plan.count():
+			say(chattranslate.NOTHING_IN_IT.format(name=item.name), "it has no words to translate")
+			return
+		if plan.count() > chattranslate.MAX_PARTS:
+			say(chattranslate.TOO_MANY.format(name=item.name, count=plan.count(), most=chattranslate.MAX_PARTS,
+				language=target.name), "it has too many parts")
+			return
+		folders = self._ownFolders()
+		if not folders:
+			say(chattranslate.NO_FOLDERS, "the user's own folders were not found")
+			return
+		if found.folder or found.inside:
+			wanted = chatsave.Save()
+			wanted.folder, wanted.inside = found.folder, found.inside
+			try:
+				folder, place, _notes = chatsave.folderFor(wanted, folders, lambda question, choices: self._ask(question, choices,
+					task))
+			except chatsave.Refused as e:
+				say(str(e).replace("Nothing was saved.", "Nothing was translated."), "the folder could not be used")
+				return
+		elif item.path and self._ownPlace(item.path, folders):
+			folder = os.path.dirname(item.path)
+			place = chatsave.placeText(folder, folders)
+		else:
+			folder = folders.get("documents") or ""
+			place = chatsave.placeText(folder, folders) if folder else ""
+			if folder:
+				notes.append(chattranslate.NOT_OWN)
+		if not folder or not os.path.isdir(folder):
+			say(chattranslate.ONLY_OWN, "the new file has no place in the user's own folders")
+			return
+		stem = writeModule.cleanName(found.newName) if found.newName else ""
+		stem = stem or chattranslate.stem(item.name, target)
+		ending = found.ending or chattranslate.defaultEnding(item.name)
+		if ending:
+			path = writeModule.freePath(folder, stem, ending)
+			if os.path.basename(path) != stem + ending:
+				notes.append(chatsave.NUMBER_NOTE.format(taken=stem + ending, file=os.path.basename(path)))
+			shown = os.path.basename(path)
+		else:
+			path, shown = "", stem
+		if chosenPart:
+			notes.append(f"Only {chosenPart} {'is' if chosenPart.split()[0] in ('page', 'slide', 'chapter') else 'are'} translated.")
+		left = chattranslate.leftText(plan.left)
+		if left:
+			notes.append(f"Left out: {left}.")
+		if plan.formulas:
+			notes.append(chattranslate.FORMULAS)
+		for other in found.also:
+			notes.append(f"You named {other.name} too: VisionClaw translates into one language at a time, so ask again for "
+				f"{other.name} once this one is made.")
+		cache = getattr(item, "translations", None)
+		if not isinstance(cache, dict):
+			cache = {}
+			try:
+				item.translations = cache
+			except AttributeError:
+				pass
+		kept = cache.setdefault((target.tag, source.tag if source is not None else ""), {})
+		with contextlib.ExitStack() as stack:
+			llm, chosen = self._accessModel(stack, task, record)
+			if llm is None:
+				say(chattranslate.NO_MODEL, "no model is ready")
+				return
+			modelName = displayName(chosen)
+			if reading.tierOf(chosen) == reading.TINY:
+				notes.append(chattranslate.TINY)
+			todo = [part for part in plan.parts if part.text not in kept]
+			readRate, writeRate = self._rates()
+			seconds = chattranslate.estimate(todo, readRate, writeRate)
+			if len(todo) < plan.count():
+				notes.append(f"{plan.count() - len(todo)} of its parts were translated before, when it stopped, and are not "
+					"asked again.")
+			question = chattranslate.questionText(item.name, target, source, shown, place, ending, plan.count(), seconds, notes)
+			choices = chattranslate.choicesFor(ending)
+			picked = self._ask(question, choices, task)
+			if picked is None or not 0 <= picked < len(choices) - 1:
+				say(chattranslate.NOT_MADE, "the user said no")
+				return
+			if not ending:
+				ending = chattranslate.OFFERED[picked]
+				path = writeModule.freePath(folder, stem, ending)
+			task.check()
+			system = prompts.IDENTITY + "\n" + chattranslate.system(target, source if not chattranslate.same(source, target)
+				else None)
+			common = chattranslate.commonWords(doc)
+			done, total, now = {}, len(plan.parts), [0]
+			try:
+				for number, part in enumerate(plan.parts, 1):
+					if part.text in kept:
+						done[part.text] = kept[part.text]
+						continue
+					task.check()
+					task.activity = f"translating part {number} of {total}"
+					got = self._translatePart(llm, system, part, target, source, common, task)
+					kept[part.text] = done[part.text] = got
+					now[0] += 1
+			except taskModule.Cancelled:
+				stopped = chattranslate.stoppedText(len([one for one in plan.parts if one.text in kept]), total,
+					kept=item in self.files)
+				show(stopped, asIs=True)
+				self.speak(stopped)
+				turn.forModel = chattranslate.notMadeText("the user stopped it")
+				raise
+		checks = []
+		for part in plan.parts:
+			translated, problems = done.get(part.text, (part.text, []))
+			if problems:
+				checks.append(chattranslate.Check(part.where, chattranslate.startOf(translated), problems))
+		today = datetime.date.today() if not callable(getattr(self, "today", None)) else self.today()
+		note = chattranslate.noteText(item.name, target, source, modelName, paper.today(today.year, today.month, today.day),
+			chosenPart)
+		blocks = chattranslate.blocksFor(doc, plan, done, ending, note, checks, writeModule.language(self._languageNow()))
+		title = writeModule.titleOf(writeModule.tidy(chattranslate.bodyBlocks(doc, plan.chosen, done)), stem)
+		task.check()
+		try:
+			made = writeModule.build(ending, blocks, title=title, language=target.tag)
+		except writeModule.NothingToWrite:
+			say(chattranslate.NOTHING_IN_IT.format(name=item.name), "nothing could be written")
+			return
+		folders = self._ownFolders()
+		try:
+			if not self._ownPlace(path, folders):
+				raise OSError(chattranslate.ONLY_OWN)
+			try:
+				writeModule.save(path, made.data)
+			except FileExistsError:
+				# Made by something else between the question and now: the next free name, never over it.
+				path = writeModule.freePath(folder, stem, ending)
+				writeModule.save(path, made.data)
+		except OSError as e:
+			reason = str(e).strip() or type(e).__name__
+			say(chattranslate.NOT_WRITTEN.format(reason=reason), "it could not be written")
+			return
+		file = os.path.basename(path)
+		same, readSaid = chatsave.readBack(path, ending, blocks, title, made)
+		recorded = self._recordSaved(path, ending, place, message, made.data)
+		counts = chatsave.counts(ending, blocks, made)
+		after = list(made.said or ())
+		if ending == ".csv":
+			after.append(chattranslate.CSV_NOTE)
+		show(chattranslate.doneText(file, place, ending, item.name, target, counts, readSaid, plan.count(), checks, modelName,
+			left=left, notes=after, undo=recorded), asIs=True)
+		turn.forModel = chattranslate.forModelText(item.name, target, file, place)
+		self.lastSaved = {"path": path, "file": file, "place": place, "turn": turn}

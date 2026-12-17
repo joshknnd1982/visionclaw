@@ -129,6 +129,9 @@ older = [(setName, text) for setName, text in older if not (setName.startswith("
 # Written in the proofreading sets of Group 8a (idea 7) as an accessibility request, which proofreading must leave alone.
 _PROOF_ACCESS = {"is this document accessible?"}
 older = [(setName, text) for setName, text in older if not (setName.startswith("chat-proof") and text in _PROOF_ACCESS)]
+# Written in the translation sets of Group 8b (idea 11) as an accessibility request, which a translation must leave alone.
+_TRANSLATE_ACCESS = {"make this document accessible"}
+older = [(setName, text) for setName, text in older if not (setName.startswith("chat-translate") and text in _TRANSLATE_ACCESS)]
 for setName, text in older:
 	got = chataccess.wish(text, _two)
 	check(f"older chat sets: not an accessibility request: {setName}: {text!r}", got is None, got and chataccess.described(got))

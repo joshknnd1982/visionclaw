@@ -187,6 +187,10 @@ def _tablesAsked():
 
 _TABLES = _tablesAsked()
 older = [(setName, text) for setName, text in older if not (setName.startswith("chat-tables") and text in _TABLES)]
+# Written in the translation sets of Group 8b (idea 11) as one place rewritten in another language, which a translation into a
+# new file must leave alone: they are Phase 7b's (tests/test_chattranslate.py checks the route).
+_TRANSLATE_EDITS = {"rewrite paragraph 2 in French", "rewrite the first paragraph in Spanish"}
+older = [(setName, text) for setName, text in older if not (setName.startswith("chat-translate") and text in _TRANSLATE_EDITS)]
 for setName, text in older:
 	check(f"older chat sets: not an edit: {setName}: {text!r}", chatedit.wish(text, _attached) is None,
 		chatedit.described(chatedit.wish(text, _attached)))

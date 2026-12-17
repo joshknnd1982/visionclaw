@@ -14,7 +14,8 @@ claw/chatproof.py, winspell.py and chatwork.py (idea 7, the same day), and for t
 claw/chatfront.py, claw/documents/onscreen.py, frontreader.py and chatmore.py (Group 8b, idea 8, the same day), and for
 recordings claw/chatsound.py, transcriber.py and chatmore.py (idea 9, the same day), and for books, e-mails and zip files
 claw/chatkinds.py, claw/bookplaces.py, claw/documents/epub.py, mail.py, ziplist.py and chapters.py and chatmore.py (idea
-10, the same day).
+10, the same day), and for translating a document claw/chattranslate.py, claw/documents/write.py and chatmore.py
+(idea 11, the same day).
 When the code changes, read it again and bring these up to date; do not write them from memory. Each section is short on purpose: one section is one answer, and it is given to the user word for word by
 the smallest models. Nothing may stand between this comment and the first heading but the title, or it becomes a
 section. -->
@@ -223,3 +224,17 @@ Yes. Attach an e-mail saved as a file, ending in eml, and say who is this email 
 attachments, or ask what it says. Attachments are listed, never opened: save one from your e-mail program and attach it.
 Attach a zip file and say what's in the zip, how many files are in it, is there a PDF in the zip, or what's the biggest
 file in it. Nothing in a zip is unpacked; to unpack it, use Extract All in File Explorer.
+
+## How do I translate a document into another language with the VisionClaw chat
+Attach the document and say translate this document into Spanish, or translate it into French right after attaching it;
+or say translate report.docx into German, translate pages 2 to 4 of the PDF into English, or translate it as a text file
+called Lettera. VisionClaw asks once, then the model translates it a part at a time, and a new file such as Report
+(Spanish).docx is written beside the original, never over a file; the original is never changed. Say open it to
+open it, and undo that to move it to the Recycle Bin.
+
+## What does the VisionClaw chat check in a translation
+Each part's numbers, keys such as Control+S, web and mail addresses, file names and names of people and places are held
+against the original; where they do not hold, the model is asked once more, and what is still wrong is listed at the end
+of the new file under Parts to check. A part the model did not translate keeps the original's words. The checks do not
+find a wrong meaning: a translation by a model needs checking before you rely on it. Pictures, notes and comments are left
+out, and one language is translated at a time.

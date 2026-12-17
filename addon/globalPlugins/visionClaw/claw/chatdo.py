@@ -22,7 +22,7 @@
 
 import re
 
-from . import chataccess, chatcompare, chatdata, chatdocs, chatedit, chatfolder, chatform, chatfront, chatkinds, chatpics, chatproof, chatsave, chatscan, chatsound, chattables, computer, guide, planner, websearch
+from . import chataccess, chatcompare, chatdata, chatdocs, chatedit, chatfolder, chatform, chatfront, chatkinds, chatpics, chatproof, chatsave, chatscan, chatsound, chattables, chattranslate, computer, guide, planner, websearch
 
 # Which way a message goes. CALC, PICTURE, FILE and SEARCH are the earlier phases' (claw/chatdata.py, chatpics.py,
 # chatdocs.py, websearch.py); DO and LOOK are handed to the orchestrator; FORM asks the model in one small form; TALK is
@@ -51,6 +51,8 @@ SOUND = "sound"
 # kept, the next chapter, who wrote it; an e-mail's sender, date, subject and attachments; what is in a zip. Its detail is a
 # chatkinds.Wish; everything it says is plain code's.
 KINDS = "kinds"
+# A document translated into a new file (Group 8b, idea 11).
+TRANSLATE = "translate"
 HANDED = (DO, LOOK)
 
 
@@ -295,7 +297,7 @@ def act(message, registry, files=()):
 
 
 def route(message, files=(), registry=None, setting=None, earlier=(), today=None, reading=False, recentPicture=None,
-		saved=None, lastFolder=None, checked=False, checkedPath="", listed=False, front=chatfront.PAGE, places=()):
+		saved=None, lastFolder=None, checked=False, checkedPath="", listed=False, front=chatfront.PAGE, places=(), justAttached=False):
 	"""Which way a message of the chat goes. In this order: the last answer saved as a file, or the file just saved opened
 	(Phase 7a; saved: what the chat saved last, where its turn is the last one); a change to a document (Phase 7b); a table or a sum (Phase 4), a picture (Phase 3), what the
 	attached files answer by plain code (Phase 2b); then talk or do (act), where plain code is sure of the job; then a
@@ -327,13 +329,21 @@ def route(message, files=(), registry=None, setting=None, earlier=(), today=None
 	  attaching, summarizing or asking, and never work the page. front: what was in front when the chat was opened
 	  (chatfront.PAGE, WORD, WRITER, TEXT, or None).
 	- A book, an e-mail or a zip (Group 8b, idea 10) right after a recording: where the reader was in a book, reading on,
-	  the next chapter, an e-mail's facts, what is in a zip. places: the names of the books whose place is kept."""
+	  the next chapter, an e-mail's facts, what is in a zip. places: the names of the books whose place is kept.
+	- A document translated into a new file (Group 8b, idea 11) right after the page in front, before a recording, so that
+	  "translate the transcript into Spanish" is a translation and "translate the letter into Spanish and save it as a text
+	  file" is too; one place rewritten in another language stays Phase 7b's. justAttached: the message comes right after a
+	  file was attached, so that "translate it into Spanish" means that file."""
 	files = list(files or ())
 	words = _clean(message)
 	# The web page or document in front (Group 8b, idea 8): only the user's own message starts it.
 	ahead = chatfront.wish(message, files, front)
 	if ahead is not None:
 		return Way(FRONT, ahead, why="the page or document in front")
+	# A document translated into a new file (Group 8b, idea 11): only the user's own message starts it.
+	translated = chattranslate.wish(message, files, justAttached)
+	if translated is not None:
+		return Way(TRANSLATE, translated, why="a document translated into a new file")
 	# A recording (Group 8b, idea 9): only the user's own message starts it.
 	heard = chatsound.wish(message, files)
 	if heard is not None:

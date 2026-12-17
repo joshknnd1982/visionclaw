@@ -126,6 +126,9 @@ check("older chat sets: read", len(older) > 900, len(older))
 # they are this idea's.
 _TABLES_PROOF = {"proofread this document", "check my essay for spelling mistakes"}
 older = [(setName, text) for setName, text in older if not (setName.startswith("chat-tables") and text in _TABLES_PROOF)]
+# Written in the translation sets of Group 8b (idea 11) as proofreading, which a translation must leave alone.
+_TRANSLATE_PROOF = {"proofread my Spanish letter"}
+older = [(setName, text) for setName, text in older if not (setName.startswith("chat-translate") and text in _TRANSLATE_PROOF)]
 _two = [Named("report.docx", 1), Named("talk.pptx", 2)]
 for setName, text in older:
 	got = chatproof.wish(text, _two)

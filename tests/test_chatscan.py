@@ -142,7 +142,10 @@ TAKEN_ON_PURPOSE = {"make this PDF accessible", "make this document accessible",
 	"make an accessible copy of this form",
 	# Written in the table sets of Group 8a (idea 6) as a scan made into a document, which a spreadsheet of its tables must
 	# leave alone.
-	"make this scan into a Word document", "make this scanned PDF accessible", "turn this scan into a Markdown file"}
+	"make this scan into a Word document", "make this scanned PDF accessible", "turn this scan into a Markdown file",
+	# Written in the translation sets of Group 8b (idea 11) as a scan made into a document, or a PDF asked for (said not to be
+	# made), which a translation must leave alone.
+	"turn this scan into a Word document", "convert the document to a PDF"}
 for files in (filesOf(["report.docx", "talk.pptx"]), filesOf(["scan.pdf"]), filesOf(["photo.jpg"])):
 	for setName, text in older:
 		if text in TAKEN_ON_PURPOSE:

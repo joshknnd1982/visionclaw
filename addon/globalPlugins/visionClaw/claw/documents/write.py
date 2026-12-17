@@ -97,42 +97,15 @@ def tidy(blocks):
 	"""The blocks as they are written: control characters out, empty ones gone, a picture as its description, an
 	equation as its line, a table's rows of the same width with its empty rows and trailing empty columns gone; heading
 	levels from 1, each at most one deeper than the one before; a list item's level at most one deeper than the item before
-	it. New blocks: the ones given are not changed."""
+	it. A block's own language (the extra "lang", as the note of a translation in the user's language) is kept. New blocks:
+	the ones given are not changed."""
 	found = []
 	for block in blocks or ():
-		kind = block.kind
-		if kind == model.TABLE:
-			rows = [[_words(cell) for cell in row] for row in (block.rows or ())]
-			rows = [row for row in rows if any(row)]
-			if not rows:
-				continue
-			width = max(len(row) for row in rows)
-			while width > 1 and not any(len(row) >= width and row[width - 1] for row in rows):
-				width -= 1
-			rows = [(row + [""] * width)[:width] for row in rows]
-			found.append(Block(model.TABLE, f"A table of {len(rows)} rows and {width} columns", rows=rows, headerRows=1))
-			continue
-		if kind == model.CODE:
-			lines = [line.rstrip() for line in clean(block.text).replace("\r\n", "\n").replace("\r", "\n").split("\n")]
-			while lines and not lines[-1]:
-				lines.pop()
-			while lines and not lines[0]:
-				lines.pop(0)
-			if lines:
-				found.append(Block(model.CODE, "\n".join(lines), language=block.get("language") or ""))
-			continue
-		text = "\n".join(" ".join(line.split()) for line in clean(block.text).split("\n")).strip()
-		text = "\n".join(line for line in text.split("\n") if line)
-		if not text:
-			continue
-		if kind == model.HEADING:
-			found.append(Block(model.HEADING, " ".join(text.split()), level=max(1, block.level or 1)))
-		elif kind == model.ITEM:
-			found.append(Block(model.ITEM, text, level=max(1, block.level or 1), marker=block.get("marker")))
-		elif kind == model.PICTURE:
-			found.append(Block(model.PARAGRAPH, f"Picture: {text}"))
-		else:
-			found.append(Block(model.PARAGRAPH, text, quote=block.get("quote") or None))
+		before = len(found)
+		_tidyOne(block, found)
+		lang = block.get("lang")
+		if lang and len(found) > before:
+			found[-1].extra["lang"] = lang
 	levels = [block.level for block in found if block.kind == model.HEADING]
 	if levels:
 		top, before = min(levels), 0
@@ -148,6 +121,43 @@ def tidy(blocks):
 		else:
 			before = 0
 	return found
+
+
+def _tidyOne(block, found):
+	"""One block as it is written, added to found; nothing where it is empty."""
+	kind = block.kind
+	if kind == model.TABLE:
+		rows = [[_words(cell) for cell in row] for row in (block.rows or ())]
+		rows = [row for row in rows if any(row)]
+		if not rows:
+			return
+		width = max(len(row) for row in rows)
+		while width > 1 and not any(len(row) >= width and row[width - 1] for row in rows):
+			width -= 1
+		rows = [(row + [""] * width)[:width] for row in rows]
+		found.append(Block(model.TABLE, f"A table of {len(rows)} rows and {width} columns", rows=rows, headerRows=1))
+		return
+	if kind == model.CODE:
+		lines = [line.rstrip() for line in clean(block.text).replace("\r\n", "\n").replace("\r", "\n").split("\n")]
+		while lines and not lines[-1]:
+			lines.pop()
+		while lines and not lines[0]:
+			lines.pop(0)
+		if lines:
+			found.append(Block(model.CODE, "\n".join(lines), language=block.get("language") or ""))
+		return
+	text = "\n".join(" ".join(line.split()) for line in clean(block.text).split("\n")).strip()
+	text = "\n".join(line for line in text.split("\n") if line)
+	if not text:
+		return
+	if kind == model.HEADING:
+		found.append(Block(model.HEADING, " ".join(text.split()), level=max(1, block.level or 1)))
+	elif kind == model.ITEM:
+		found.append(Block(model.ITEM, text, level=max(1, block.level or 1), marker=block.get("marker")))
+	elif kind == model.PICTURE:
+		found.append(Block(model.PARAGRAPH, f"Picture: {text}"))
+	else:
+		found.append(Block(model.PARAGRAPH, text, quote=block.get("quote") or None))
 
 
 def titleOf(blocks, fallback=""):
@@ -356,6 +366,12 @@ def _htmlText(text):
 	return "<br>\n".join(_x(line) for line in text.split("\n"))
 
 
+def _langAttribute(block):
+	"""A block's own language as an attribute, or ""."""
+	lang = block.get("lang")
+	return f' lang="{language(lang)}"' if lang else ""
+
+
 def _html(blocks, title, lang):
 	body = []
 	for part in _runs(blocks):
@@ -364,12 +380,12 @@ def _html(blocks, title, lang):
 				part[1],
 				lambda level, numbered, start: ("<ol" + (f' start="{start}"' if start != 1 else "") + ">\n") if numbered else "<ul>\n",
 				lambda numbered: "</ol>\n" if numbered else "</ul>\n",
-				lambda block: f"<li>{_htmlText(block.text)}\n",
+				lambda block: f"<li{_langAttribute(block)}>{_htmlText(block.text)}\n",
 				lambda: "</li>\n"))
 			continue
 		block = part
 		if block.kind == model.HEADING:
-			body.append(f"<h{block.level}>{_x(block.text)}</h{block.level}>\n")
+			body.append(f"<h{block.level}{_langAttribute(block)}>{_x(block.text)}</h{block.level}>\n")
 		elif block.kind == model.TABLE:
 			rows = block.rows
 			body.append("<table>\n<thead>\n<tr>" + "".join(f'<th scope="col">{_x(cell)}</th>' for cell in rows[0]) + "</tr>\n</thead>\n")
@@ -378,9 +394,9 @@ def _html(blocks, title, lang):
 		elif block.kind == model.CODE:
 			body.append(f"<pre><code>{_x(block.text)}</code></pre>\n")
 		elif block.get("quote"):
-			body.append(f"<blockquote><p>{_htmlText(block.text)}</p></blockquote>\n")
+			body.append(f"<blockquote><p{_langAttribute(block)}>{_htmlText(block.text)}</p></blockquote>\n")
 		else:
-			body.append(f"<p>{_htmlText(block.text)}</p>\n")
+			body.append(f"<p{_langAttribute(block)}>{_htmlText(block.text)}</p>\n")
 	page = (f'<!DOCTYPE html>\n<html lang="{language(lang)}">\n<head>\n<meta charset="utf-8">\n'
 		'<meta name="viewport" content="width=device-width, initial-scale=1">\n<meta name="generator" content="VisionClaw">\n'
 		f"<title>{_x(title)}</title>\n</head>\n<body>\n<main>\n{''.join(body)}</main>\n</body>\n</html>\n")
@@ -464,11 +480,11 @@ W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 _WNS = f'xmlns:w="{W}" xmlns:r="{RELS}"'
 
 
-def _wRuns(text, bold=False, mono=False):
+def _wRuns(text, bold=False, mono=False, lang=""):
 	props = ""
-	if bold or mono:
+	if bold or mono or lang:
 		props = "<w:rPr>" + ('<w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:cs="Consolas"/>' if mono else "") + (
-			"<w:b/><w:bCs/>" if bold else "") + "</w:rPr>"
+			"<w:b/><w:bCs/>" if bold else "") + (f'<w:lang w:val="{language(lang)}"/>' if lang else "") + "</w:rPr>"
 	parts = []
 	for at, line in enumerate(text.split("\n")):
 		if at:
@@ -481,9 +497,9 @@ def _wRuns(text, bold=False, mono=False):
 	return "".join(parts)
 
 
-def _wPara(text, style="", extra="", bold=False, mono=False):
+def _wPara(text, style="", extra="", bold=False, mono=False, lang=""):
 	props = (f'<w:pStyle w:val="{style}"/>' if style else "") + extra
-	return f"<w:p>{'<w:pPr>' + props + '</w:pPr>' if props else ''}{_wRuns(text, bold, mono)}</w:p>"
+	return f"<w:p>{'<w:pPr>' + props + '</w:pPr>' if props else ''}{_wRuns(text, bold, mono, lang)}</w:p>"
 
 
 def _docxStyles(lang):
@@ -560,11 +576,11 @@ def _docx(blocks, title, lang):
 			numId = len(lists)
 			for item in part[1]:
 				body.append(_wPara(item.text, "ListParagraph",
-					f'<w:numPr><w:ilvl w:val="{item.level - 1}"/><w:numId w:val="{numId}"/></w:numPr>'))
+					f'<w:numPr><w:ilvl w:val="{item.level - 1}"/><w:numId w:val="{numId}"/></w:numPr>', lang=item.get("lang") or ""))
 			continue
 		block = part
 		if block.kind == model.HEADING:
-			body.append(_wPara(block.text, f"Heading{block.level}"))
+			body.append(_wPara(block.text, f"Heading{block.level}", lang=block.get("lang") or ""))
 		elif block.kind == model.TABLE:
 			columns = len(block.rows[0])
 			each = max(400, textWidth // max(1, columns))
@@ -581,9 +597,9 @@ def _docx(blocks, title, lang):
 			for line in block.text.split("\n"):
 				body.append(_wPara(line, "Code"))
 		elif block.get("quote"):
-			body.append(_wPara(block.text, "Quote"))
+			body.append(_wPara(block.text, "Quote", lang=block.get("lang") or ""))
 		else:
-			body.append(_wPara(block.text))
+			body.append(_wPara(block.text, lang=block.get("lang") or ""))
 	if not body or body[-1].startswith("<w:tbl>"):
 		# Word ends a document with a paragraph, also after a table.
 		body.append("<w:p/>")
@@ -671,12 +687,17 @@ def _odfListStyle(name, items):
 
 
 def _odfList(name, items, paragraphStyle=""):
-	style = f' text:style-name="{paragraphStyle}"' if paragraphStyle else ""
+	"""A list. paragraphStyle: the name of its paragraphs' style, or a function of an item that gives it."""
+
+	def style(block):
+		named = paragraphStyle(block) if callable(paragraphStyle) else paragraphStyle
+		return f' text:style-name="{named}"' if named else ""
+
 	made = _nested(
 		items,
 		lambda level, numbered, start: f'<text:list text:style-name="{name}">' if level == 1 else "<text:list>",
 		lambda numbered: "</text:list>",
-		lambda block: f"<text:list-item><text:p{style}>{_odfText(block.text)}</text:p>",
+		lambda block: f"<text:list-item><text:p{style(block)}>{_odfText(block.text)}</text:p>",
 		lambda: "</text:list-item>")
 	return made
 
@@ -753,16 +774,29 @@ def _odtStyles(lang):
 def _odt(blocks, title, lang):
 	automatic, body, lists = [], [], 0
 	tables = 0
+	styled = {}
+
+	def own(parent, block):
+		"""The paragraph style of a block: parent, or an automatic style based on it with the block's own language."""
+		blockLang = block.get("lang")
+		if not blockLang:
+			return parent
+		key = (parent, language(blockLang))
+		if key not in styled:
+			styled[key] = f"PLang{len(styled) + 1}"
+			automatic.append(f'<style:style style:name="{styled[key]}" style:family="paragraph" style:parent-style-name="{parent}">'
+				f"<style:text-properties {_odfLanguage(blockLang)}/></style:style>")
+		return styled[key]
 	for part in _runs(blocks):
 		if isinstance(part, tuple):
 			lists += 1
 			name = f"L{lists}"
 			automatic.append(_odfListStyle(name, part[1]))
-			body.append(_odfList(name, part[1], "List_20_Paragraph"))
+			body.append(_odfList(name, part[1], lambda item: own("List_20_Paragraph", item)))
 			continue
 		block = part
 		if block.kind == model.HEADING:
-			body.append(f'<text:h text:style-name="Heading_20_{block.level}" text:outline-level="{block.level}">'
+			body.append(f'<text:h text:style-name="{own(f"Heading_20_{block.level}", block)}" text:outline-level="{block.level}">'
 				f"{_odfText(block.text)}</text:h>")
 		elif block.kind == model.TABLE:
 			tables += 1
@@ -783,9 +817,9 @@ def _odt(blocks, title, lang):
 		elif block.kind == model.CODE:
 			body.extend(f'<text:p text:style-name="Preformatted_20_Text">{_odfText(line)}</text:p>' for line in block.text.split("\n"))
 		elif block.get("quote"):
-			body.append(f'<text:p text:style-name="Quotations">{_odfText(block.text)}</text:p>')
+			body.append(f'<text:p text:style-name="{own("Quotations", block)}">{_odfText(block.text)}</text:p>')
 		else:
-			body.append(f'<text:p text:style-name="Text_20_body">{_odfText(block.text)}</text:p>')
+			body.append(f'<text:p text:style-name="{own("Text_20_body", block)}">{_odfText(block.text)}</text:p>')
 	content = (_XML + f'<office:document-content {_ODF_NS} office:version="{ODF_VERSION}">'
 		f"<office:automatic-styles>{''.join(automatic)}</office:automatic-styles><office:body><office:text>"
 		f"{''.join(body)}</office:text></office:body></office:document-content>")

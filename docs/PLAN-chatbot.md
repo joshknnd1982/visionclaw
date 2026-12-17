@@ -693,7 +693,13 @@ any of them. Ideas marked **needs his yes** are not built without it.
     e-mail files (`.eml`), the list of what is in a zip, read by plain code (`claw/documents/epub.py`, `mail.py`,
     `ziplist.py`, `chapters.py`; `claw/chatkinds.py`). Where the reader was in a book is kept in a file of its own in
     VisionClaw's data folder (O7, answered 2026-12-17; `claw/bookplaces.py`, `bookplaces.json`).
-11. **Translate a document** into a new file, a part at a time, saying a small model's translation needs checking.
+11. **Translate a document** (built 2026-12-17; `docs/STATUS.md`, "Group 8b, idea 11") into a new file, a part at a time,
+    saying a small model's translation needs checking: what the user's own message asks read by plain code
+    (`claw/chattranslate.py`), each heading, paragraph, item, cell and sheet's name translated alone by the chat's model and
+    held against the original by plain code (numbers whatever marks a language writes, keys, addresses and file names,
+    names), asked once more where it does not hold, the original's words kept where the model wrote none; written with Phase
+    7a's writer beside the original, never over a file, marked in the language translated into with VisionClaw's note and
+    the parts to check in the user's own (`write.py`'s per-block `lang`); the original never changed.
 12. **Study mode**: questions or flash cards from a document, one question at a time, checked against the text.
 13. **A folder of photos**: describe each, find "the one with the dog", save captions as a new file or as alternative
     text.

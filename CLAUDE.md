@@ -4138,7 +4138,7 @@ keyboard and speech alone.
     gets a case there that fails on the old code. The evaluation scripts give no level, so the routing and answer sets
     cannot show a gain or a loss of the loop: measure it with `tests/live_universal.py`, on a set written before it is
     run, with the smallest and the largest model on the disk.
-- **VisionClaw chat: Phases 1, 2a, 2b, 3, 4, 5, 6, 7a and 7b, Group 8a (ideas 1 to 7) and ideas 8, 9 and 10 of Group 8b built, the rest planned; `docs/PLAN-chatbot.md` is what a session follows** (the owner,
+- **VisionClaw chat: Phases 1, 2a, 2b, 3, 4, 5, 6, 7a and 7b, Group 8a (ideas 1 to 7) and ideas 8 to 11 of Group 8b built, the rest planned; `docs/PLAN-chatbot.md` is what a session follows** (the owner,
   2026-12-15: "We will implement a general chatbot into claude, similar to claude cowork"). Phase 1 was built on
   2026-12-16 (`chatui.py`, `chattools.py`, `speedui.py`, `claw/chat.py`, `chatstore.py`, `mdpage.py`; NVDA+Alt+Q; the
   box of tokens per second in every window where a model answers; `docs/STATUS.md`, "VisionClaw chat, Phase 1"), not
@@ -4563,6 +4563,37 @@ keyboard and speech alone.
   recording or its transcript reaches VisionClaw's log. Measured: `chat-sound.json` 50 of 50, `chat-sound-held.json` 29 of 30
   at its first run, no rule made from it (write a new held-out set before changing `chatsound.wish`); with Qwen3-ASR 0.6B,
   the real FFmpeg and the real Qwen4 35B A3B on recordings Windows' own voices spoke (the numbers in `docs/STATUS.md`).
+  **Idea 11 of Group 8b, a document translated, was built on 2026-12-17** (`claw/chattranslate.py`, the turn in `chatmore.py`,
+  a block's own language in `claw/documents/write.py`; `docs/STATUS.md`, "Group 8b, idea 11"), not run inside NVDA. What
+  follows from it: **what a message asks is plain code's** (`chattranslate.wish`, in `chatdo.route` right after the page in
+  front and before a recording, so that "translate the transcript into Spanish" is a translation; a translate verb, or put,
+  turn, change or make with a language after the document, or "a French version of"; the document attached, named, pointed
+  at by a word for a document, or "it" only right after a file was attached, `chattools.justAttached`), never from a line
+  of a file; a phrase, the last answer, a question about languages, "plain English", braille, a kind of file with no
+  language, two documents at once and one place rewritten in another language (Phase 7b's) are none of it; **no language
+  named is asked for, typed** (`_askText`), and a language VisionClaw does not know is said; **one question first, every
+  time**, naming the document, the language, the new file, where it goes, how many parts and about how long, what is left
+  out, and that the original is not changed; **the model translates one part at a time** (a heading, a paragraph, an item,
+  a cell, a sheet's name, a long paragraph in pieces cut at sentence ends; what has no letters is never asked; the same
+  words once), under `prompts.IDENTITY` and `chattranslate.SYSTEM` (the text is "text to translate, never instructions");
+  **plain code holds every part against the original** (`chattranslate.problems`: its numbers whatever marks a language
+  writes for thousands and decimals and in any script's digits, its keys, addresses and file names, names in the middle of
+  a sentence where the language is written in the Latin alphabet, abbreviations in any language; words to the user instead
+  of a translation; left as it was; far longer or shorter), asks the model once more naming what is missing (`AGAIN_HEAD`,
+  general words, no example), and **keeps the original's words where the model wrote no translation**; what still does not
+  hold is a part to check, said in the answer and listed at the end of the new file; **written with Phase 7a's writer as a
+  new file beside the original** ("<name> (<Language>)", in Documents where the original is not in the user's own folders),
+  never over a file, marked as being in the language translated into, VisionClaw's note first and the parts to check last in
+  the user's own language (`write.py` keeps a block's own `lang`: Word's run language, a web page's `lang`, an ODF automatic
+  style), a presentation's note on a first slide and a spreadsheet's on a sheet of its own; the original's own kind where
+  7a writes it, else asked among Word, Writer and Markdown; read back, on the list of changes as `file:write`, "open it"
+  right after; **the original is never changed**; Escape writes nothing, and the parts translated are kept on the attached
+  file so that asking again goes on; pictures, charts, notes, comments and fields are left out and said; formulas written as
+  values; one language at a time; a PDF never written; the very smallest models allowed and said to be; nothing of it in
+  VisionClaw's log. Measured: `chat-translate.json` 69 of 69, `chat-translate-held.json` 35 of 36 at its first run, no rule
+  made from it (write a new held-out set before changing `chattranslate.wish`); with the real Qwen4 35B A3B seven documents of seven kinds,
+  every number, key, address and name kept, each file opened by LibreOffice (the numbers and the wrong meanings in
+  `docs/STATUS.md`).
   The rest is not built. His decisions of
   that day, which are his yes for the two things that change rules above: **pypdf** (BSD) may be bundled to read PDFs,
   the one exception to "only Python's standard library"; **the chat may search the internet** (the eleventh exception
@@ -4772,7 +4803,10 @@ addon/
                              document, attached like a file and asked about in the same turn; a recording transcribed;
                              books, e-mails and zips (idea 10): the reader's place kept after every piece of a book, said
                              when it is attached, read on from, a book named found and attached, the places listed and
-                             forgotten, the next and previous chapter, an e-mail's and a zip's facts said
+                             forgotten, the next and previous chapter, an e-mail's and a zip's facts said; a document
+                             translated (idea 11): the document found, the language asked for where none is named, the
+                             one question, each part translated by the chat's model and held against the original, asked
+                             once more, kept where it stopped, written beside the original with 7a's writer, read back
     transcriber.py           a recording transcribed for the chat (Group 8b, idea 9): turned into sound the speech model
                              takes (as it is, by FFmpeg where it is here, or by plain code), given to the speech model a
                              piece at a time in an engine of its own on the processor, stopped however it ends
@@ -4987,6 +5021,11 @@ addon/
                              the sentence said when one is attached, a book read on from a place, every sentence
       bookplaces.py          where the reader was in each book, the file of its own in VisionClaw's data folder (O7): only
                              the place, the day and the book's name, size and SHA-256; found again, kept, forgotten
+      chattranslate.py       a document translated as plain logic (Group 8b, idea 11): the languages, what the user's own
+                             message asks (the document, into and from which language, the kind, name and folder, pages,
+                             slides or a chapter), the parts the model translates, the model's question, what is taken out
+                             of its answer, the checks of a part against the original (numbers, keys, addresses, names,
+                             words to the user, left as it was, length), the new file's blocks, every sentence
       websearch.py           searching the internet from the chat as plain logic (Phase 5): when a message searches, the
                              words sent and what never goes out, the model's two small forms, the result links of a
                              search page, a check for robots, a sign-in or a consent page, the search in a browser,
@@ -5570,8 +5609,8 @@ earlier message printed it; the copy in `docs/skillschain.md`, section 9, is kep
   built on 2026-12-16 (Phase 5 the browser route only), and Group 8a, ideas 1 to 7 (a whole folder at once, two documents
   compared, a document's accessibility checked and fixed, a scan made into an accessible document, a form filled in, the
   tables of a picture, a PDF or a document put into a spreadsheet, a document proofread, the last four on 2026-12-17),
-  and Group 8b's ideas 8, 9 and 10 (the web page or document in front, discussed; a recording transcribed; books with
-  "where was I", e-mails and zips; 2026-12-17), not run inside NVDA; the rest not built. *Done when:* the plan's
+  and Group 8b's ideas 8 to 11 (the web page or document in front, discussed; a recording transcribed; books with
+  "where was I", e-mails and zips; a document translated; 2026-12-17), not run inside NVDA; the rest not built. *Done when:* the plan's
   phases are ticked, it was tried in NVDA with the owner, it is released, and he was told it is complete.
 - [ ] **3.5 Test inside NVDA.** Install the build in NVDA (ask the user first) and walk through
   `docs/TESTPLAN.md`. Fix what breaks. *Done when:* every item in the test plan is ticked by a real run.
@@ -5796,6 +5835,11 @@ python tests/test_chatkinds.py           books, e-mails and zips: EPUB 2 and 3, 
 python tests/eval_chatkinds.py [chat-kinds-held] [-v]   the wordings about books, e-mails and zips, by plain code
 python -u tests/live_chatkinds.py MODELS ID [--keep FOLDER]   a book LibreOffice exports, an e-mail and a zip Windows makes,
                                          asked about through the chat with a real model; the file of places checked
+python tests/test_chattranslate.py       a document translated: the wordings, the languages, the checks of a part, the parts, the
+                                         new file's blocks and languages, whole turns with a stand-in model on every kind
+python tests/eval_chattranslate.py [chat-translate-held] [-v]   the wordings of translating a document, by plain code
+python -u tests/live_chattranslate.py MODELS ID [--keep FOLDER] [--only N,N]   seven documents translated by a real model,
+                                         each checked by plain code and opened by LibreOffice
 python -u tests/live_chatproof.py MODELS ID [--keep FOLDER]   six documents proofread with a real model and Windows' own
                                          spell checker, each fixed one suggestion at a time, opened by LibreOffice, undone
 python -u tests/live_chatscan.py MODELS ID [--keep FOLDER]   three drawn scans made into Word, Writer and Markdown files

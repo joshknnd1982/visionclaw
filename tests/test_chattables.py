@@ -130,7 +130,10 @@ def _olderMessages():
 older = _olderMessages()
 check("older chat sets: read", len(older) > 900, len(older))
 # Written in idea 4's sets as requests idea 4 must leave alone because they ask for a spreadsheet: idea 6's by design.
-TAKEN_ON_PURPOSE = {"convert the scan to an Excel spreadsheet", "save the scan's tables as a spreadsheet"}
+TAKEN_ON_PURPOSE = {"convert the scan to an Excel spreadsheet", "save the scan's tables as a spreadsheet",
+	# Written in the translation sets of Group 8b (idea 11) as a table put into a spreadsheet, which a translation must leave
+	# alone: idea 6's.
+	"put the table from the report into a spreadsheet"}
 for files in (filesOf(["report.docx", "talk.pptx"]), filesOf(["scan.pdf"]), filesOf(["photo.jpg"])):
 	for setName, text in older:
 		if text in TAKEN_ON_PURPOSE:
