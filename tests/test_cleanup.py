@@ -59,7 +59,9 @@ STORE_FOLDERS = {
 	"memories", "scratchpads", "notes", "access", "learned", "skills", "chains", "library", "guides", "training", "help",
 	"layouts", "powershell", "native", "tools", "ownfixes",
 	# Saved chats, kept only where the user said yes (docs/PLAN-chatbot.md, D1).
-	"chats"}
+	"chats",
+	# The documents as they were before the chat edited them, kept 14 days and 200 MB (the owner's answer to O4, 2026-12-16).
+	"documents"}
 
 
 def strays(root):

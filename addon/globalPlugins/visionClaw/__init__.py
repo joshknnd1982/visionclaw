@@ -2041,6 +2041,9 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			self.chatSession.openFile = computertools.shellOpen
 			self.chatSession.confirmChanges = lambda: conf()["confirmChanges"]
 			self.chatSession.language = languageHandler.getLanguage
+			# Editing a document (Phase 7b): a file the message names is looked for in the user's own folders.
+			from . import chatfiles
+			self.chatSession.findFile = chatfiles.findNamed
 		return self.chatSession
 
 	def showChat(self, attach=None, quietSame=True):

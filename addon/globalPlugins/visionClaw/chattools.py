@@ -52,6 +52,15 @@
 # added, and said), read back with Phase 2a's reader before it is said to be saved, put on the list of changes so that
 # "undo that" moves it to the Recycle Bin, and offered to be opened ("open it"). No model is asked; nothing of it is
 # written to VisionClaw's log.
+# Editing a document that is there (Phase 7b): plain code reads from the user's own message alone which change of the fixed
+# list is asked (claw/chatedit.py), never from a line of a document or a web page; it finds the place from the words and
+# the document's own places, and asks which where two fit; every change is said as "Before: ... After: ..." and asked
+# about every time, whatever "Confirm changes" says. Where the words do not give a paragraph's new text, the chat's model
+# writes it and the question says so. The file is changed by claw/documents/edit.py through the tool edit_document, which
+# keeps the rest of the file byte for byte, makes a backup first, writes it whole, reads it back and checks that only the
+# asked change is there; only a file in the user's own folders that no program holds open and that is not read-only. The
+# change goes on the list of changes, so that "undo that" puts back the very same bytes. Nothing of it is written to
+# VisionClaw's log.
 
 import datetime
 import os
@@ -61,10 +70,12 @@ import time
 import addonHandler
 
 from .claw import chat as chatModule
-from .claw import arithmetic, chatdata, chatdo, chatdocs, chatpics, chatsave, chatstore, debuglog, prompts, reading, websearch, worksheet
+from .claw import arithmetic, chatdata, chatdo, chatdocs, chatedit, chatpics, chatsave, chatstore, debuglog, prompts, reading, websearch, worksheet
+from .claw import tools as toolsModule
 from .claw import documents as documentsModule
 from .claw.documents import charts as chartsModule
 from .claw.documents import convert as convertModule
+from .claw.documents import edit as editModule
 from .claw.documents import mathml as mathmlModule
 from .claw.documents import media as mediaModule
 from .claw.documents import passages as passagesModule
@@ -149,6 +160,32 @@ def busyRequest():
 def busyChat():
 	# Translators: Said when a chat message is sent while the chat is still answering.
 	return _("The chat is still answering. Press Escape or the Stop button to stop it.")
+
+
+def _editDocument(task, asked, document):
+	"""The tool edit_document: makes the change the chat's edit turn planned from the user's own words and the user said
+	yes to (task.editPlan), through claw/documents/edit.commit, which makes a backup first, writes the file whole, reads it
+	back and checks that only the asked change is there."""
+	plan = getattr(task, "editPlan", None)
+	if not plan or plan.get("asked") != asked or plan["ed"].path != document:
+		# Only a change read from the user's own message, which the user said yes to, is made (precheck WORDS).
+		raise toolsModule.ToolError(chatedit.NOT_CHANGED)
+	try:
+		done = editModule.commit(plan["ed"], plan["change"], plan["backups"], plan["work"])
+	except editModule.Refused as e:
+		raise toolsModule.ToolError(str(e))
+	return toolsModule.Result(chatedit.READ_BACK, {"done": done})
+
+
+def editTool():
+	"""The chat's tool that changes a document (Phase 7b). Checked before by plain code that read the change from the
+	user's own words (WORDS: claw/chatedit.wish, and the plan held against the message); looked at again by its own code,
+	which reads the file back from the disk and checks it (FILE: claw/documents/edit.commit)."""
+	return toolsModule.Tool(
+		"edit_document", "change a document attached to the VisionClaw chat, as the user's own message asks", _editDocument,
+		{"asked": {"type": "string", "description": "the user's own message", "auto": True},
+			"document": {"type": "string", "description": "the document's path"}},
+		changes=True, title="Changing a document", precheck=toolsModule.WORDS, readback=toolsModule.FILE)
 
 
 def settingsLabel(name=""):
@@ -275,6 +312,9 @@ class Session:
 		self.confirmChanges = None
 		self.language = None
 		self.lastSaved = None
+		# Editing a document (Phase 7b). findFile(words, cancel) gives the files of the user's own folders a name names, as
+		# [(name, folder, changed, path)] (chatfiles.findNamed); set by the plugin, None in the tests (only attached files).
+		self.findFile = None
 
 	# --- State ---
 
@@ -555,6 +595,7 @@ class Session:
 		found = way.detail if way.kind == chatdo.FILE else None
 		web = way.detail if way.kind == chatdo.SEARCH else None
 		act = way if way.kind in (chatdo.DO, chatdo.LOOK, chatdo.FORM) else None
+		change = way.detail if way.kind in (chatdo.EDIT, chatdo.EDIT_UNCLEAR) else None
 		task = taskModule.Task(message, reasoning=reasoning)
 		# A question about the attached files that plain code answers nothing of: the model is given their passages.
 		task.aboutFiles = way.kind == chatdo.FILE
@@ -563,7 +604,8 @@ class Session:
 		self.conversation.add(chatModule.YOU, message)
 		turn = self.conversation.add(chatModule.VISIONCLAW, "", chatModule.WRITING)
 		self.thread = threading.Thread(
-			target=self._run, args=(task, self.record, message, reasoning, turn, onText, onDone, found, pic, calc, web, act, save, opened),
+			target=self._run, args=(
+				task, self.record, message, reasoning, turn, onText, onDone, found, pic, calc, web, act, save, opened, change),
 			name="visionClaw-chat", daemon=True)
 		self.thread.start()
 		return ""
@@ -586,13 +628,13 @@ class Session:
 			recentPicture=self.recentPicture, saved=self.savedNow())
 
 	def _run(self, task, record, message, reasoning, turn, onText, onDone, found=None, pic=None, calc=None, web=None, act=None,
-			save=None, opened=None):
+			save=None, opened=None, change=None):
 		# Nothing of the chat is written to VisionClaw's log, by this thread (the plan, 4.7).
 		with debuglog.quiet():
-			self._turn(task, record, message, reasoning, turn, onText, onDone, found, pic, calc, web, act, save, opened)
+			self._turn(task, record, message, reasoning, turn, onText, onDone, found, pic, calc, web, act, save, opened, change)
 
 	def _turn(self, task, record, message, reasoning, turn, onText, onDone, found=None, pic=None, calc=None, web=None, act=None,
-			save=None, opened=None):
+			save=None, opened=None, change=None):
 		plugin = self.plugin
 		board = getattr(plugin, "board", None)
 		job = board.begin(
@@ -665,6 +707,12 @@ class Session:
 				end = speedWords.DONE
 			elif opened is not None:
 				self._openTurn(opened, show, turn)
+				state["acted"] = True
+				end = speedWords.DONE
+			elif change is not None:
+				# A document changed as the user's own message asked (Phase 7b): plain code finds the place and asks, and the
+				# model writes only a paragraph's new text where the words do not give it.
+				self._editTurn(change, task, record, message, reasoning, show, turn)
 				state["acted"] = True
 				end = speedWords.DONE
 			elif pic is not None and self._plainPicture(pic, task, record, message, show, turn):
@@ -923,6 +971,331 @@ class Session:
 			show(chatsave.NOT_OPENED.format(file=file, reason=str(e).strip() or type(e).__name__), asIs=True)
 			return
 		show(chatsave.OPENING.format(file=file), asIs=True)
+
+	# --- Editing a document that is there (Phase 7b) ---
+
+	def _editTurn(self, found, task, record, message, reasoning, show, turn):
+		"""Change an attached document, or one the user's message names, as the message asks (claw/chatedit.py): the place
+		found by plain code (asked which where two fit), "Before: ... After: ..." asked every time, the change made through
+		the tool edit_document (a backup first, written whole, read back and checked), put on the list of changes for "undo
+		that", and the attached file read again. Everything said is plain code's."""
+
+		def say(text, note):
+			show(text, asIs=True)
+			turn.forModel = chatedit.notChangedText(note)
+
+		task.activity = "changing a document"
+		if found.op == chatedit.UNSUPPORTED:
+			say(chatedit.unsupportedText(found), "that is not one of the changes it makes")
+			return
+		if found.op == chatedit.UNCLEAR:
+			say(chatedit.unclearText(found), "the request did not say all a change needs")
+			return
+		attached, path = self._editFile(found, task, say)
+		if not path:
+			return
+		get = self.userFolders
+		try:
+			folders = dict(get() or {}) if callable(get) else {}
+		except Exception:
+			folders = {}
+		if not folders:
+			say(chatedit.NO_FOLDERS, "the user's own folders were not found")
+			return
+		if not self._ownPlace(path, folders):
+			say(chatedit.ONLY_OWN, "the file is not in the user's own folders")
+			return
+		try:
+			ed = editModule.load(path, stop=task.cancel)
+		except editModule.Refused as e:
+			say(str(e), "the file may not be changed")
+			return
+		task.check()
+		try:
+			planned = self._editPlan(found, ed, task, record, message, reasoning, say)
+		except editModule.Refused as e:
+			say(str(e), "the change could not be made")
+			return
+		if planned is None:
+			return
+		change, wrote = planned
+		question = chatedit.questionText(ed.name, change, wrote, len(change.shown))
+		# Asked every time, whatever "Confirm changes" says (the owner's rule for Phase 7b).
+		if self._ask(question, [chatedit.YES, chatedit.NO], task) != 0:
+			say(chatedit.NOT_CHANGED, "the user said no")
+			return
+		task.check()
+		backups = editModule.Backups(os.path.join(self.plugin.dataDir, editModule.BACKUP_FOLDER))
+		task.editPlan = {"asked": message, "ed": ed, "change": change, "backups": backups, "work": self._workDir()}
+		try:
+			registry = toolsModule.Registry()
+			registry.add(editTool())
+			worked, said = registry.call(task, "edit_document", {"asked": message, "document": path})
+		finally:
+			task.editPlan = None
+		result = toolsModule.lastResult(task)
+		done = result.data.get("done") if result is not None and isinstance(result.data, dict) else None
+		if not worked or done is None:
+			say(said or chatedit.NOT_CHANGED, "the change could not be made")
+			return
+		recorded = self._recordEdited(path, ed, done, message)
+		show(chatedit.doneText(ed.name, change, done, undo=recorded), asIs=True)
+		turn.forModel = chatedit.forModelText(ed.name, change)
+		self._readAgain(attached, path)
+
+	def _editFile(self, found, task, say):
+		"""(the attached file, or None; the path of the document to change, or "") for an edit: a file the words name,
+		among the attached ones or in the user's own folders; else the attached document that fits, asked which where
+		several do."""
+		attached, choices = chatedit.fileFor(found, self.files)
+		if attached is not None:
+			return attached, attached.path
+		if found.file:
+			finder = self.findFile
+			hits = []
+			if finder is not None:
+				try:
+					hits = [hit for hit in finder(found.file, task.cancel) or () if str(hit[0]).lower() == found.file.lower()]
+				except Exception:
+					hits = []
+			if not hits:
+				say(chatedit.NOT_ATTACHED.format(name=found.file), "the file named was not found")
+				return None, ""
+			if len(hits) == 1:
+				return None, hits[0][3]
+			picked = self._ask(chatedit.SEVERAL_NAMED.format(name=found.file),
+				[f"{hit[0]}, in {hit[1]}" for hit in hits] + [chatedit.NONE_OF_THEM], task)
+			if picked is None or not 0 <= picked < len(hits):
+				say(chatedit.NOT_CHANGED, "the user chose no file")
+				return None, ""
+			return None, hits[picked][3]
+		if not choices:
+			needed = chatedit.kindNeeded(found)
+			if needed:
+				say(chatedit.NO_KIND.format(kind=needed), f"no {needed} is attached")
+			else:
+				say(chatedit.NO_FILE, "no document that can be edited is attached")
+			return None, ""
+		picked = self._ask(chatedit.WHICH_FILE, [item.name for item in choices] + [chatedit.NONE_OF_THEM], task)
+		if picked is None or not 0 <= picked < len(choices):
+			say(chatedit.NOT_CHANGED, "the user chose no document")
+			return None, ""
+		return choices[picked], choices[picked].path
+
+	def _which(self, units, question, task, say, old="", allowed=False):
+		"""The units a change is made in, where several fit: the user is asked which, with "All of them" where allowed.
+		None where the user chose none."""
+		if len(units) <= 1:
+			return list(units)
+		choices = chatedit.whichChoices(units, old)
+		if allowed:
+			choices.append(chatedit.ALL_OF_THEM)
+		choices.append(chatedit.NONE_OF_THEM)
+		picked = self._ask(question, choices, task)
+		if picked is not None and 0 <= picked < len(units):
+			return [units[picked]]
+		if allowed and picked == len(units):
+			return list(units)
+		say(chatedit.NOT_CHANGED, "the user chose no place")
+		return None
+
+	def _editPlan(self, found, ed, task, record, message, reasoning, say):
+		"""The change the message asks, planned on the document: (edit.Change, whether the model wrote its text), or None
+		where it is not made (and said). Raises edit.Refused with the sentence where the document refuses it."""
+		file = ed.name
+		op = found.op
+		wrote = False
+		if op == chatedit.REPLACE:
+			slide = found.target.number if found.target is not None and found.target.kind == "slide" else None
+			if found.target is not None and found.target.kind != "slide":
+				inside, why = chatedit.unitsFor(found, ed)
+				if why:
+					say(why, "the place was not found")
+					return None
+				finder = editModule.pattern(found.old)
+				units = [unit for unit in inside if finder is not None and finder.search(unit.text)]
+			else:
+				units = ed.matching(found.old, slide=slide, sheet=found.sheet or None)
+			units = [unit for unit in units if not unit.locked] or units
+			if not units:
+				say(chatedit.NOT_FOUND.format(old=found.old, file=file), "the words are not in the file")
+				return None
+			if not found.all:
+				units = self._which(units, chatedit.WHICH_PLACE.format(old=found.old, count=len(units), file=file), task, say,
+					found.old, allowed=True)
+				if units is None:
+					return None
+			return ed.plan(editModule.Replace(found.old, found.new, units)), False
+		if op in (chatedit.CELL, chatedit.ROW):
+			if op == chatedit.CELL:
+				return ed.plan(editModule.SetCell(found.sheet or None, found.ref, found.new)), False
+			return ed.plan(editModule.AddRow(found.sheet or None, found.values)), False
+		if op in (chatedit.TITLE, chatedit.NOTES):
+			count = ed.slides()
+			number = count if found.target.number == -1 else found.target.number
+			if not count or not number or number > count:
+				say(chatedit.NO_SUCH.format(file=file, what=f"slide {found.target.number}") + " " + chatedit.NOTHING,
+					"there is no such slide")
+				return None
+			made = editModule.SetTitle(number, found.new) if op == chatedit.TITLE else editModule.SetNotes(number, found.new)
+			return ed.plan(made), False
+		if op == chatedit.ADD:
+			return self._addPlan(found, ed, task, say)
+		if op == chatedit.ALT:
+			if found.target is not None and found.target.kind == "slide":
+				units = ed.pictures(slide=found.target.number)
+				why = "" if units else f"Slide {found.target.number} of {file} has no picture. Nothing was changed."
+			else:
+				units, why = chatedit.unitsFor(found, ed)
+			if why:
+				say(why, "the picture was not found")
+				return None
+			units = self._which(units, chatedit.WHICH_ONE.format(count=len(units), file=file), task, say)
+			if units is None:
+				return None
+			return ed.plan(editModule.SetAlt(units[0], found.new)), False
+		units, why = chatedit.unitsFor(found, ed)
+		if why or not units:
+			say(why or chatedit.NOT_CHANGED, "the place was not found")
+			return None
+		units = self._which(units, chatedit.WHICH_ONE.format(count=len(units), file=file), task, say)
+		if units is None:
+			return None
+		unit = units[0]
+		if op == chatedit.DELETE:
+			return ed.plan(editModule.Delete(unit)), False
+		if op == chatedit.HEADING:
+			return ed.plan(editModule.MakeHeading(unit, found.level)), False
+		if op == chatedit.APPEND:
+			return ed.plan(editModule.Append(unit, found.new)), False
+		new, note = found.new, ""
+		if not new:
+			# The words do not give the new text: the chat's model writes it, and the question says so.
+			new, note = self._rewriteText(found, ed, unit, task, record, message, reasoning)
+			wrote = True
+			if not new:
+				say(note or chatedit.NO_MODEL_TEXT, "the model wrote no new text")
+				return None
+		if editModule.words(new) == editModule.words(unit.text):
+			say(chatedit.SAME_TEXT, "the new text was the same as the old")
+			return None
+		change = ed.plan(editModule.Rewrite(unit, new))
+		change.modelWrote = wrote
+		change.modelNote = note if wrote else ""
+		return change, wrote
+
+	def _addPlan(self, found, ed, task, say):
+		kinds = {chatedit.PARAGRAPH: editModule.PARAGRAPH, chatedit.HEADING_KIND: editModule.HEADING, chatedit.ITEM: editModule.ITEM}
+		kind = kinds.get(found.kind, editModule.PARAGRAPH)
+		file = ed.name
+		after = before = None
+		at = None
+		if found.target is not None and found.position in (chatedit.AFTER, chatedit.BEFORE, chatedit.UNDER):
+			target = found.target
+			if target.kind == chatedit.HEADING_KIND and target.under:
+				target = chatedit.Target(chatedit.HEADING_KIND, target.number, target.name)
+			lookup = chatedit.Edit(chatedit.ADD)
+			lookup.target = target
+			units, why = chatedit.unitsFor(lookup, ed)
+			if why:
+				say(why, "the place was not found")
+				return None
+			units = self._which(units, chatedit.WHICH_ONE.format(count=len(units), file=file), task, say)
+			if units is None:
+				return None
+			anchor = units[0]
+			if found.position == chatedit.UNDER and anchor.kind == editModule.HEADING:
+				inside = ed.section(anchor)
+				after = inside[-1] if inside else anchor
+			elif found.position == chatedit.BEFORE:
+				before = anchor
+			else:
+				after = anchor
+		elif kind == editModule.ITEM and found.position not in (chatedit.START, chatedit.END):
+			runs = chatedit.lists(ed)
+			if not runs:
+				say(chatedit.NO_SUCH.format(file=file, what="list") + " " + chatedit.NOTHING, "the file has no list")
+				return None
+			if len(runs) > 1:
+				picked = self._ask(chatedit.WHICH_LIST.format(file=file, count=len(runs)),
+					[chatedit.LIST_CHOICE.format(first=run[0].text) for run in runs] + [chatedit.NONE_OF_THEM], task)
+				if picked is None or not 0 <= picked < len(runs):
+					say(chatedit.NOT_CHANGED, "the user chose no list")
+					return None
+				run = runs[picked]
+			else:
+				run = runs[0]
+			after = run[-1]
+		else:
+			at = editModule.START if found.position == chatedit.START else editModule.END
+		return ed.plan(editModule.Add(kind, found.new, found.level, after=after, before=before, at=at)), False
+
+	def _rewriteText(self, found, ed, unit, task, record, message, reasoning):
+		"""(a paragraph's new text, a sentence for the question or the user) written by the model chosen for the chat where
+		the user's words do not give it: one question with the paragraph and how the user wants it, under VisionClaw's
+		instructions for it; what the model says about its text is taken off by plain code (chatedit.cleanRewrite). Where
+		the text is words to the user instead (chatedit.talksInstead) or has a number neither the paragraph nor the message
+		has (madeUpNumbers), the model is asked once more; still words to the user: no text, and the sentence says why;
+		still a new number: the text, and the question says which number to check."""
+		entry = self.entry()
+		runtime = self.plugin.runtime
+		task.activity = "writing the new text of the paragraph"
+		question = chatedit.rewriteQuestion(message, ed.name, unit.where(), unit.text, found.how)
+		with runtime.chatting(entry), runtime.noting(record.speeds), self._inUse():
+			chosen = runtime.entry(VISION)
+			if chosen is None:
+				raise ModelMissing(VISION)
+			record.model = displayName(chosen)
+			self.conversation.modelName = displayName(chosen)
+			llm = LLM(runtime, task)
+
+			def ask(text):
+				# exact: a rewrite copies the paragraph's names and numbers, and the engine's setting against repeating
+				# counts the words of the question too: with it on, Qwen4 35B A3B wrote "1,25 dollars" for "1,250 dollars"
+				# (2026-12-16), as CLAUDE.md records for answers that copy what was looked up.
+				return chatedit.cleanRewrite(llm.text(
+					VISION, prompts.IDENTITY + "\n" + chatedit.REWRITE_SYSTEM, text,
+					maxTokens=chatedit.REWRITE_TOKENS + len(unit.text) // 2, reasoning=_thinking(reasoning), exact=True))
+
+			new = ask(question)
+			talks = chatedit.talksInstead(unit.text, new)
+			made = chatedit.madeUpNumbers(unit.text, new, message)
+			if new and (talks or made):
+				task.check()
+				again = ask(question + "\n\n" + chatedit.REWRITE_AGAIN)
+				talksAgain = chatedit.talksInstead(unit.text, again)
+				madeAgain = chatedit.madeUpNumbers(unit.text, again, message)
+				if again and not talksAgain and (talks or len(madeAgain) < len(made)):
+					new, talks, made = again, talksAgain, madeAgain
+		if talks:
+			return "", chatedit.MODEL_TALKED
+		return new, chatedit.numbersNote(made)
+
+	def _recordEdited(self, path, ed, done, message):
+		"""Put the change on the list of changes, so that "undo that" puts back the very same bytes while the file is as
+		VisionClaw left it (computertools.undoFile, "file:edit"). The request is kept as the stand-in that names the chat,
+		never its words, and nothing of the document's words is kept. Returns whether it was."""
+		log = getattr(self.plugin, "changes", None)
+		if log is None:
+			return False
+		try:
+			log.add(
+				"file:edit", f"the document {ed.name}", done.backup, path, "as it was before VisionClaw changed it",
+				"changed by VisionClaw", message, more={"before": done.before, "after": done.after, "until": done.until})
+			return True
+		except Exception:
+			return False
+
+	def _readAgain(self, attached, path):
+		"""The attached file read again after it was changed, so that later questions are about what it says now."""
+		if attached is None:
+			return
+		try:
+			doc = documentsModule.read(path)
+		except Exception:
+			return
+		fresh = chatdocs.Attached(path, doc, attached.number)
+		self.files = [fresh if item is attached else item for item in self.files]
 
 	# --- Doing things from the chat (Phase 6) ---
 

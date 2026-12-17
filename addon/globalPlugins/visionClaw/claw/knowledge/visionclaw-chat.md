@@ -5,7 +5,8 @@ pictures, scanned pages, charts and equations claw/chatpics.py, claw/documents/c
 (Phase 3, the same day), and for spreadsheets and sums claw/chatdata.py, claw/arithmetic.py and claw/documents/data.py
 (Phase 4, the same day), and for searching the internet claw/websearch.py and chatweb.py (Phase 5, the same day), and for
 doing things claw/chatdo.py, chattools.py and the plugin's runChatRequest (Phase 6, the same day), and for saving an
-answer as a file claw/chatsave.py, claw/documents/write.py and chattools.py (Phase 7a, the same day).
+answer as a file claw/chatsave.py, claw/documents/write.py and chattools.py (Phase 7a, the same day), and for editing a
+document claw/chatedit.py, claw/documents/edit.py and chattools.py (Phase 7b, the same day).
 When the code changes, read it again and bring these up to date; do not write them from memory. Each section is short on purpose: one section is one answer, and it is given to the user word for word by
 the smallest models. Nothing may stand between this comment and the first heading but the title, or it becomes a
 section. -->
@@ -101,3 +102,14 @@ back. Then open it opens it, and undo that moves it to the Recycle Bin.
 ## Which kinds of file can the VisionClaw chat make
 Word, LibreOffice Writer, text, Markdown, web page, Excel, LibreOffice Calc, CSV, PowerPoint and LibreOffice Impress
 files, with real headings, lists and table header rows. A spreadsheet holds the answer's tables. It cannot make a PDF.
+
+## How do I edit or change a document with the VisionClaw chat
+Attach it, or name it, and say what to change: replace 'last year' with '2025', make paragraph 2 shorter, delete the
+last paragraph, add a paragraph at the end saying 'Thank you', make the line 'Introduction' a heading, set cell B5 to 42,
+add a row, change the title of slide 2, or add alt text to the first picture. VisionClaw asks first, every time, with
+what the place says before and after.
+
+## Which documents can the VisionClaw chat edit, and can I undo an edit
+Word, Excel, PowerPoint, LibreOffice Writer, Calc and Impress files, text, Markdown and CSV files in your own folders,
+not open in another program and not read-only; never a PDF, an older Office file or a file with macros. A copy of the
+file as it was is kept for 14 days, and undo that puts back the very same file.

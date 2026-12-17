@@ -7335,10 +7335,44 @@ worked, result = registry.call(taskModule.Task("undo that"), "undo_change", {"wh
 assert worked and result == "Moved the Word document Garden plan.docx to the Recycle Bin." and recycled == [savedFile], result
 assert questions == ["Move the Word document Garden plan.docx to the Recycle Bin? It can be brought back from there."], questions
 assert not there("documents", "Garden plan.docx")
+# A document the VisionClaw chat changed (Phase 7b, "file:edit"): put back from its backup, the very same bytes, only while
+# it is as VisionClaw left it, and always asked about, whatever the settings say.
+from visionClaw.claw.documents import edit as editForUndo  # noqa: E402
+editedFile = os.path.join(ownFolders["documents"], "notes.txt")
+editBackup = os.path.join(instance.dataDir, "documents", "20261216-120000-001", "notes.txt")
+os.makedirs(os.path.dirname(editBackup), exist_ok=True)
+with open(editBackup, "wb") as f:
+	f.write(b"Costs rose last year.\n")
+with open(editedFile, "wb") as f:
+	f.write(b"Costs rose in 2025.\n")
+instance.changes.add(
+	"file:edit", "the document notes.txt", editBackup, editedFile, "as it was before VisionClaw changed it",
+	"changed by VisionClaw", "a request made in the VisionClaw chat",
+	more={"before": editForUndo.digestOf(b"Costs rose last year.\n"), "after": editForUndo.digestOf(b"Costs rose in 2025.\n")})
+with open(editedFile, "ab") as f:
+	f.write(b"The user's own line.\n")
+del questions[:]
+worked, result = registry.call(taskModule.Task("undo that"), "undo_change", {"what": "undo that"})
+assert worked and "was changed after VisionClaw edited it, so nothing was put back" in result, result
+assert questions == ["Put the document notes.txt back as it was before VisionClaw changed it?"], questions
+with open(editedFile, "rb") as f:
+	assert f.read().endswith(b"The user's own line.\n")
+with open(editedFile, "wb") as f:
+	f.write(b"Costs rose in 2025.\n")
+del questions[:]
+worked, result = registry.call(taskModule.Task("undo that"), "undo_change", {"what": "undo that"})
+assert worked and result == "notes.txt is as it was before VisionClaw changed it: the very same bytes.", result
+with open(editedFile, "rb") as f:
+	assert f.read() == b"Costs rose last year.\n"
+assert questions == ["Put the document notes.txt back as it was before VisionClaw changed it?"], questions
+os.remove(editedFile)
 # The chat's session is given what saving needs: the user's own folders, the plugin's check, opening, the setting.
 chatSessionForSave = instance.chatSessionNow()
 assert chatSessionForSave.insideOwnCheck is computertools.insideOwn and chatSessionForSave.openFile is computertools.shellOpen
 assert chatSessionForSave.confirmChanges() is False and callable(chatSessionForSave.userFolders) and callable(chatSessionForSave.language)
+# And what editing needs: a file a message names is looked for in the user's own folders.
+import visionClaw.chatfiles as chatfilesForEdit  # noqa: E402
+assert chatSessionForSave.findFile is chatfilesForEdit.findNamed
 computertools.userFolders, computertools.searchFiles = realUserFolders, fakeSearch
 computertools.userFolders = lambda: ownFolders
 instance.clawAsk = lambda question, choices: questions.append(question) or 0

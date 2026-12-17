@@ -31,7 +31,36 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Newest: Phase 7a of the VisionClaw chat is built: making new files (2026-12-16)
+## Newest: Phase 7b of the VisionClaw chat is built: editing a document that is there (2026-12-16)
+
+The session "VisionClaw chat, Phase 7b" (Claude Opus 5.5 at extra effort) asked the owner O4 first, and he answered "14 days,
+200 MB (Recommended)"; then it built Phase 7b of `docs/PLAN-chatbot.md` and nothing past it: the chat edits a document that
+is there, attached or named in the message ("in report.docx, replace 'last year' with '2025'", "make paragraph 2 shorter",
+"delete the last paragraph", "make the line 'Introduction' a heading", "set cell B5 to 42", "change the title of slide 2 to
+'Our plan'", "add alt text 'Company logo' to the first picture"), in `.docx .xlsx .pptx .odt .ods .odp .txt .md .csv`,
+never a PDF, an old format or a file with macros. Plain code reads the operation, the place and the file from the user's own
+message (`claw/chatedit.py`), asks which where two places fit, and asks before every change, every time, with "Before: ...
+After: ..."; a model writes only the new text of a rewrite, and plain code holds it against the paragraph (words to the user
+instead of a paragraph, or a number the paragraph did not have, are asked once more, then refused or named in the question).
+The rest of the file stays byte for byte (`claw/documents/edit.py` and its engines, `xmlspans.py` with expat's byte
+positions, `rezip.py` copying every other zip entry as packed); a file open in a program, read-only, changed since it was
+read or outside the user's own folders is refused; a backup first (14 days, 200 MB, in `documents` of VisionClaw's data),
+the file written whole, read back and checked; a changed formula worked out again on opening; "undo that" gives back the
+very same bytes, only while the file is as VisionClaw left it; the tool `edit_document` declares `precheck=WORDS` and
+`readback=FILE`; nothing of it reaches VisionClaw's log. Tested with plain Python (tests written first), stand-in own
+folders, two held-out sets of wordings by plain code (24 of 36 and 33 of 38 at their first runs, both spent), every
+operation on files LibreOffice 26.8.3 wrote on the owner's computer (548 checks, 0 failed in the last run, after three
+faults it showed were corrected), and the real Qwen4 35B A3B outside NVDA, the only model on the owner's computer: 11 of 11
+at the last run, after it showed that a paragraph holding an instruction was answered with a refusal and that the engine's
+setting against repeating changed "1,250" into "1,25" (both now held by plain code; the rewrite asked with that setting off).
+**Nothing of it ran inside NVDA**, no Word, Excel or PowerPoint is on the owner's computer, no new version (still 1.26.0,
+not released), no test build, nothing installed in the owner's NVDA. The owner's part of the plan's "Done when": open the
+"after" files in `C:\Users\joshk\VisionMate\tryout\phase7b` with LibreOffice (and Word, Excel and PowerPoint where he
+has them), each beside its "before" file, and say whether only the asked changes are there and the file opens cleanly; and
+try it on copies of his own files. Committed and pushed. The next phase is 8a (Group 8a of the plan's ideas: working with
+files); its prompt is the first one in `next_prompt.md`.
+
+## Older: Phase 7a of the VisionClaw chat is built: making new files (2026-12-16)
 
 The session "VisionClaw chat, Phase 7a" (Claude Opus 5.5 at extra effort) built Phase 7a of `docs/PLAN-chatbot.md` and
 nothing past it: the chat's last answer is saved as a new file where the user's own message asks for it ("save that as a

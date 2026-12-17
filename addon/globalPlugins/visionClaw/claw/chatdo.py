@@ -22,14 +22,15 @@
 
 import re
 
-from . import chatdata, chatdocs, chatpics, chatsave, computer, guide, planner, websearch
+from . import chatdata, chatdocs, chatedit, chatpics, chatsave, computer, guide, planner, websearch
 
 # Which way a message goes. CALC, PICTURE, FILE and SEARCH are the earlier phases' (claw/chatdata.py, chatpics.py,
 # chatdocs.py, websearch.py); DO and LOOK are handed to the orchestrator; FORM asks the model in one small form; TALK is
 # answered by the chat's own model. SAVE saves the last answer as a new file and OPENED opens the file just saved (Phase
-# 7a, claw/chatsave.py): plain code's alone, no model.
-CALC, PICTURE, FILE, SEARCH, DO, LOOK, FORM, TALK, SAVE, OPENED = (
-	"calc", "picture", "file", "search", "do", "look", "form", "talk", "save", "open saved")
+# 7a, claw/chatsave.py): plain code's alone, no model. EDIT changes an attached document, or one the message names, and
+# EDIT_UNCLEAR says what such a request lacks (Phase 7b, claw/chatedit.py).
+CALC, PICTURE, FILE, SEARCH, DO, LOOK, FORM, TALK, SAVE, OPENED, EDIT, EDIT_UNCLEAR = (
+	"calc", "picture", "file", "search", "do", "look", "form", "talk", "save", "open saved", "edit", "edit unclear")
 HANDED = (DO, LOOK)
 
 
@@ -276,7 +277,7 @@ def act(message, registry, files=()):
 def route(message, files=(), registry=None, setting=None, earlier=(), today=None, reading=False, recentPicture=None,
 		saved=None):
 	"""Which way a message of the chat goes. In this order: the last answer saved as a file, or the file just saved opened
-	(Phase 7a; saved: what the chat saved last, where its turn is the last one); a table or a sum (Phase 4), a picture (Phase 3), what the
+	(Phase 7a; saved: what the chat saved last, where its turn is the last one); a change to a document (Phase 7b); a table or a sum (Phase 4), a picture (Phase 3), what the
 	attached files answer by plain code (Phase 2b); then talk or do (act), where plain code is sure of the job; then a
 	question about the attached files, which the model answers from their passages; then the internet (Phase 5, only where
 	setting is given), which a question about the computer never goes to by itself; then talk or do.
@@ -293,6 +294,12 @@ def route(message, files=(), registry=None, setting=None, earlier=(), today=None
 		return Way(SAVE, save, why="save the last answer as a file")
 	if saved and chatsave.openWish(message):
 		return Way(OPENED, saved, why="open the file just saved")
+	# A change to an attached document, or one the message names (Phase 7b): only the user's own message starts one.
+	change = chatedit.wish(message, files)
+	if change is not None:
+		if change.op == chatedit.UNCLEAR:
+			return Way(EDIT_UNCLEAR, change, why="an edit that does not say all it needs")
+		return Way(EDIT, change, why="edit a document")
 	calc = chatdata.wish(message, files, reading)
 	if calc is not None:
 		return Way(CALC, calc, why="a table or a sum")

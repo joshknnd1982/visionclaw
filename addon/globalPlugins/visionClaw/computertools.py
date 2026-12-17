@@ -736,7 +736,8 @@ def _putBackCheck(what, new, old, shown):
 def undoFile(plugin, change, confirm, mustAgree=None):
 	"""Put back what VisionClaw did to a file: a rename or a move is turned round, something it made is removed again if
 	it is still empty, and a file the VisionClaw chat saved (Phase 7a, "file:write") is moved to the Recycle Bin while it
-	is as it was saved, after a question that is always asked (mustAgree). Returns the sentence for the user."""
+	is as it was saved, after a question that is always asked (mustAgree), and a document the chat changed (Phase 7b,
+	"file:edit") is put back from its backup, the very same bytes. Returns the sentence for the user."""
 	kind = str(change["setting"]).split(":", 1)[1]
 	old, new = change["old"], change["new"]
 	what = change["label"]
@@ -764,6 +765,19 @@ def undoFile(plugin, change, confirm, mustAgree=None):
 			raise ToolError(f"{What} was to be moved to the Recycle Bin, but when its folder was looked at again it was still there.")
 		plugin.changes.markUndone(change)
 		return f"Moved {what} to the Recycle Bin."
+	if kind == "edit":
+		# A document the VisionClaw chat changed (Phase 7b): the copy from before put back, the very same bytes, only while
+		# the file is as VisionClaw left it and the copy is as it was kept (claw/documents/edit.restore), after a question
+		# that is always asked. Where the user changed it since, it is left, and that is said.
+		from .claw.documents import edit as editModule
+		# Translators: Asked before VisionClaw puts back a document the chat changed. {what} is the document.
+		(mustAgree or confirm)(_("Put {what} back as it was before VisionClaw changed it?").format(what=what))
+		try:
+			said = editModule.restore(new, old, change.get("before", ""), change.get("after", ""))
+		except editModule.Refused as e:
+			return str(e)
+		plugin.changes.markUndone(change)
+		return said
 	if kind == "make":
 		full = bool(os.listdir(new)) if os.path.isdir(new) else os.path.getsize(new) > 0
 		if full:

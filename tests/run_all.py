@@ -79,6 +79,10 @@ TESTS = ("test_speaker.py", "test_busy.py", "test_core.py", "test_one_model.py",
 	# code, asked, written only in the user's own folders and never over a file, read back, offered to be opened; folders of
 	# the test's own, nothing in the log.
 	"test_write.py", "test_chatsave.py",
+	# Editing a document that is there from the chat (Phase 7b): every operation on every kind of file the tests make, the
+	# rest of the file byte for byte (entry by entry), a refusal for each case, the backup, undo with the very same bytes;
+	# the user's words read by plain code, Before and After asked every time, nothing in the log.
+	"test_docedit.py", "test_chatedit.py",
 	"test_tries.py",
 	# One general way of doing things (docs/PLAN-universal.md, U1): the loop that looks, takes one small step, checks and
 	# looks again, on made-up programs; and whole requests where a part no job fits is worked out or planned ahead.

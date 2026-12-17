@@ -957,7 +957,8 @@ keyboard and speech alone.
     access notes, learned lines, skills and chains, the library, the guides and training material, and the help files;
     and those that their own rules name: the layouts of windows learned, PowerShell's history, backups and the scripts
     the user kept, the native helpers built here, the tools downloaded, the corrections of VisionClaw's own code,
-    the chats the user said yes to saving (`chats`, `claw/chatstore.py`) and VisionClaw's log. Data that is no text for people to read (`changes.json`, `plans.json`, the settings) is kept as
+    the chats the user said yes to saving (`chats`, `claw/chatstore.py`), the copies of documents as they were before the
+    chat edited them (`documents`, kept 14 days and 200 MB, `claw/documents/edit.py`) and VisionClaw's log. Data that is no text for people to read (`changes.json`, `plans.json`, the settings) is kept as
     it always was. No other Markdown or text file stays. A feature that seems to need another kind of lasting file
     stores a memory instead, or asks the owner; it never adds a new folder of Markdown or text on its own. An
     unfinished download is kept on purpose, so that it can be resumed, and is no text file.
@@ -4134,7 +4135,7 @@ keyboard and speech alone.
     gets a case there that fails on the old code. The evaluation scripts give no level, so the routing and answer sets
     cannot show a gain or a loss of the loop: measure it with `tests/live_universal.py`, on a set written before it is
     run, with the smallest and the largest model on the disk.
-- **VisionClaw chat: Phases 1, 2a, 2b, 3, 4, 5, 6 and 7a built, the rest planned; `docs/PLAN-chatbot.md` is what a session follows** (the owner,
+- **VisionClaw chat: Phases 1, 2a, 2b, 3, 4, 5, 6, 7a and 7b built, the rest planned; `docs/PLAN-chatbot.md` is what a session follows** (the owner,
   2026-12-15: "We will implement a general chatbot into claude, similar to claude cowork"). Phase 1 was built on
   2026-12-16 (`chatui.py`, `chattools.py`, `speedui.py`, `claw/chat.py`, `chatstore.py`, `mdpage.py`; NVDA+Alt+Q; the
   box of tokens per second in every window where a model answers; `docs/STATUS.md`, "VisionClaw chat, Phase 1"), not
@@ -4296,7 +4297,51 @@ keyboard and speech alone.
   kind read back the same and opened by LibreOffice on the owner's computer into its partner format and read back the same
   (`tests/live_write.py`); `tests/eval/chat-save-held.json` 23 of 30 and 20 of 20 at its first run, **spent** (rules were
   made from its misses), `chat-save-held2.json` 24 of 25 and 15 of 15 at its first run; with the real model in the numbers
-  of `docs/STATUS.md`. Not built: a message that asks for an answer and to save it at once. The rest is not built. His decisions of
+  of `docs/STATUS.md`. Not built: a message that asks for an answer and to save it at once. **Phase 7b, editing a document
+  that is there, was built the same day** (`claw/chatedit.py`, `claw/documents/edit.py` with an engine for each kind in
+  `editword.py`, `editodf.py`, `editslides.py`, `editsheet.py`, `editcalc.py`, `edittext.py` on `editbase.py`, and
+  `xmlspans.py`, `rezip.py`; the edit turn in `chattools.py`; `docs/STATUS.md`, "VisionClaw chat, Phase 7b"), not run
+  inside NVDA. The owner's answer to O4: **"14 days, 200 MB (Recommended)"**: the file as it was is kept in `documents` of
+  VisionClaw's data, 14 days and 200 MB at most, the oldest going first (`edit.Backups`, pruned as PowerShell's backups
+  are). What follows from it: **an edit starts only from the user's own message** (`chatedit.wish`, in `chatdo.route`
+  right after saving and "open it", read from the message alone, never from a file, a page or an answer); **the
+  operations are a fixed list** (words replaced in one place or all, a paragraph rewritten or words added at its end, a
+  paragraph, heading or list item added or deleted, a line made a real heading, a cell's value or formula, a row added, a
+  slide's title, text or speaker notes, a picture's alternative text), and anything else (how text looks, moving, sorting,
+  a new slide, column or table, tracked changes, footnotes, comments) is said to be none of them; **plain code finds the
+  place** among the document's own places (`edit.Unit`, each with the place the user hears) from the user's words, and
+  where two fit the user is asked which, with what each says ("All of them" for a replacement); **a model writes only the
+  new text of a rewrite** where the words do not give it ("make it shorter", "fix the spelling"), under
+  `prompts.IDENTITY` and `chatedit.REWRITE_SYSTEM`, cleaned by plain code (`cleanRewrite`); **where it writes to the user
+  instead of a paragraph (`talksInstead`) or brings in a number neither the paragraph nor the message has
+  (`madeUpNumbers`), it is asked once more** (`REWRITE_AGAIN`, general words, no example); still writing to the user, nothing
+  is changed and that is said (`MODEL_TALKED`); a number still new is named in the question (`NUMBERS_NOTE`) and the user
+  decides (found with the real Qwen4 35B A3B: a paragraph holding an instruction was answered with a refusal, and "simplify"
+  turned 1,250 dollars into 1,200 twice); **every change is said as "Before: ... After: ..." and asked about every time,
+  whatever the settings say**, and where the model wrote the text the question says so; **only `.docx .xlsx .pptx .odt
+  .ods .odp .txt .md .csv`** (`edit.EDITABLE`): a PDF, an old format, RTF, a file that can hold macros (by its ending, or
+  a macro part inside) or a signed file is refused with a sentence; **a file open in a program (a lock file of LibreOffice
+  or Office, or Windows refusing to open it for writing), read-only, larger than `edit.MAX_EDIT_BYTES`, changed since it
+  was read, or not in the user's own folders is refused**; **the rest of the file stays byte for byte**: a changed XML
+  part is changed only in the bytes of what changes, found with expat's byte positions (`xmlspans.py`), never written out
+  again with ElementTree; every other zip entry is copied as it was packed (`rezip.py`); a text file keeps its encoding,
+  byte order mark and line ends; **before anything is written** the new bytes are read by the Phase 2a reader and held
+  against the old ones, and anything changed besides what was asked stops it (`edit.check`, `compare`); then the backup,
+  the file written whole or not at all (`safewrite`), read back from the disk, checked again, and put back where that
+  fails; **a changed formula's stored value, and those of the formulas that read the changed cell, are taken out** and
+  the program asked to work them out on opening (Excel's `fullCalcOnLoad`; Calc works out a formula with no stored
+  value), and the answer says so ("may use it" where a formula's cells cannot be read); a CSV takes no formula; **the
+  tool `edit_document` runs through `tools.Registry`** with `precheck=WORDS` (`task.editPlan` names the user's own message
+  and the file) and `readback=FILE`; **"undo that"** (`file:edit` entries, `computertools.undoFile`, `edit.restore`) puts
+  the backup back only while the file is as VisionClaw left it and the backup as kept (the SHA-256 of both), after a
+  question always asked, and checks that the very same bytes are back; nothing of it reaches VisionClaw's log, and the
+  list of changes keeps "a request made in the VisionClaw chat" in place of the words. Measured:
+  `tests/eval/chat-edit.json` (to write from) 63 of 63 by plain code; `chat-edit-held.json` 24 of 36 at its first run
+  and `chat-edit-held2.json` 33 of 38 at its first run, **both spent**; every operation on files LibreOffice 26.8.3 wrote
+  on the owner's computer, entry by entry, opened again by it and undone to the same bytes; with the real model in the
+  numbers of `docs/STATUS.md`. Not built: a change to how text looks, moving or sorting, a new slide, column or table,
+  tracked changes, a rewrite of a paragraph with a link, footnote, comment or field in it (only its words replaced).
+  The rest is not built. His decisions of
   that day, which are his yes for the two things that change rules above: **pypdf** (BSD) may be bundled to read PDFs,
   the one exception to "only Python's standard library"; **the chat may search the internet** (the eleventh exception
   under "Local only", for the chat alone: in the user's own browser, or with the user's own key to a search service; it
@@ -4471,7 +4516,11 @@ addon/
                              orchestrator through the plugin's runChatRequest, the window that was in front gone to and
                              come back from, the steps spoken by VisionClaw's own voice and shown, the answer said;
                              saving (Phase 7a): the last answer written as a new file after a question, read back, put
-                             on the list of changes, opened with "open it"
+                             on the list of changes, opened with "open it"; editing (Phase 7b): the file found, the
+                             place asked about where two fit, a rewrite asked of the model and held against the
+                             paragraph, "Before: ... After: ..." asked every time, the tool edit_document run through
+                             the registry (a backup, written, read back, checked), put on the list of changes as
+                             file:edit, the attached file read again
     chatfiles.py             files for the chat on NVDA's side: the files copied to the clipboard, a picture copied to
                              it, a file named in words in the user's own folders, the file the user is on in File
                              Explorer or on the desktop, LibreOffice run through psrun.native for an old format, NVDA's
@@ -4639,6 +4688,10 @@ addon/
       chatsave.py            saving the chat's answer as a new file as plain logic (Phase 7a): what the user's own message
                              asks (the kind, the name, the folder), which answer and which part of it, the folder found
                              in the user's own folders, the question, the read-back, every sentence; no NVDA imports
+      chatedit.py            editing a document that is there as plain logic (Phase 7b): which operation the user's own
+                             message asks, on which place (a paragraph by its number, a heading, a list item, quoted
+                             words, a cell, a row, a slide, a picture), with which new text, in which file; the question
+                             with Before and After; what a rewrite the model wrote is held against; every sentence
       websearch.py           searching the internet from the chat as plain logic (Phase 5): when a message searches, the
                              words sent and what never goes out, the model's two small forms, the result links of a
                              search page, a check for robots, a sign-in or a consent page, the search in a browser,
@@ -4655,7 +4708,13 @@ addon/
                              kinds of column, the file's own totals, count, sum, average, median, smallest, largest,
                              filter, group, sort, top, difference, percent change, a ratio, a lookup, how a value is shown),
                              write.py (Phase 7a: ten kinds of file made from blocks and tables with real headings, lists
-                             and header rows; a free name; saved without writing over anything; what a read-back differs in)
+                             and header rows; a free name; saved without writing over anything; what a read-back differs in),
+                             edit.py (Phase 7b: a document that is there changed by a fixed list of operations, its
+                             places, the checks, the backups, writing and undo) with an engine for each kind: editword.py,
+                             editodf.py (Writer and Impress), editslides.py, editsheet.py (Excel), editcalc.py (Calc),
+                             edittext.py (text, Markdown, CSV) on editbase.py; xmlspans.py (expat's byte positions of an
+                             XML part, and a change made in its bytes alone); rezip.py (a zip written again with every
+                             other entry copied as it was packed)
       vendor/pypdf/          pypdf 7.4.0, written by tools/vendor_pypdf.py; never edited by hand
       universal.py           one general loop for what no ready-made job fits: look, one small step, check, look
                              again; which thing is the next step, what is asked, what is typed, when a press brought
@@ -5197,7 +5256,7 @@ earlier message printed it; the copy in `docs/skillschain.md`, section 9, is kep
   checked in the head of its projector file. Tested with plain Python, stand-ins and the files' heads read on Hugging
   Face (`tests/test_gemma.py`); no Gemma model was downloaded or run, and none of it has run inside NVDA.
 - [ ] **3.79 VisionClaw chat.** A general chatbot with documents, pictures, internet search and file work, opened with
-  NVDA+Alt+Q. Planned on 2026-12-15 in `docs/PLAN-chatbot.md` (Phases 1 to 9 there); Phases 1, 2a, 2b, 3, 4, 5, 6 and 7a
+  NVDA+Alt+Q. Planned on 2026-12-15 in `docs/PLAN-chatbot.md` (Phases 1 to 9 there); Phases 1, 2a, 2b, 3, 4, 5, 6, 7a and 7b
   built on 2026-12-16 (Phase 5 the browser route only), not run inside NVDA; the rest not built. *Done when:* the plan's
   phases are ticked, it was tried in NVDA with the owner, it is released, and he was told it is complete.
 - [ ] **3.5 Test inside NVDA.** Install the build in NVDA (ask the user first) and walk through
@@ -5384,6 +5443,16 @@ python -u tests/live_write.py [--keep FOLDER]   every kind made and opened by th
 python tests/eval_chatsave.py [chat-save-held2] [-v]   the save wordings by plain code: the kind, name and folder read
 python -u tests/live_chatsave.py MODELS ID [--office] [--keep FOLDER]   a real model answers in the chat and each answer is
                                          saved as asked and in every kind, read back, and with --office opened by LibreOffice
+python tests/test_docedit.py             every operation on every kind, on files the test makes: only the asked change, every
+                                         other entry byte for byte, formulas worked out again, refusals, backups, undo
+python tests/test_chatedit.py            editing from the chat: what a message asks, routing, whole edit turns in stand-in own
+                                         folders, which place, the question, a model's rewrite held against the paragraph,
+                                         refusals, undo, nothing in the log
+python tests/eval_chatedit.py [chat-edit-held2] [-v]   the edit wordings by plain code: operation, place, text and file
+python -u tests/live_docedit.py [--keep FOLDER]   every operation on files LibreOffice writes, compared entry by entry,
+                                         opened by LibreOffice again, a formula worked out, undone to the same bytes; --keep
+                                         leaves a before and an after of each kind for a person to open
+python -u tests/live_chatedit.py MODELS ID   a real model rewrites paragraphs through the chat; plain code judges each
 python tools/vendor_pypdf.py WHEEL       writes claw/vendor/pypdf from pypdf 7.4.0's wheel, checked by size and SHA-256
 python tests/test_stream_answers.py      a request's answer said a sentence at a time while a stand-in model writes it,
                                          nothing lost; where it is said whole instead

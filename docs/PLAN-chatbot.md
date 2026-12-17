@@ -99,7 +99,7 @@ D2 is the one exception to "only Python's standard library". D4 and D5 are a new
 |---|---|---|---|
 | O2 | 3 | May VisionClaw's fixed reading program turn PDF pages into pictures without asking each time? | Yes: he attached the file, and the program only reads it. |
 | O3 | 5 | Which search service or services may be offered for a user's own key? Read their terms first. | **Answered 2026-12-16: "None: browser only".** Asked after the terms were read: Brave, Mojeek and Marginalia were recommended; Yep, Exa and You.com train on searches; Tavily, Perplexity, Kagi, SerpApi and Serper use or resell Google's results or keep what is searched; Google's and Bing's APIs are closed. No service is offered for a key, and the key route is not built; a service needs his yes later. |
-| O4 | 7b | How long are the backups of edited documents kept: 14 days and 200 MB like script backups, or until he deletes them? | 14 days, said in the answer. |
+| O4 | 7b | How long are the backups of edited documents kept: 14 days and 200 MB like script backups, or until he deletes them? | **Answered 2026-12-16: "14 days, 200 MB (Recommended)".** Kept in `documents` of VisionClaw's data, the oldest going first; the day is said in the answer. |
 | O5 | 8c | Chat projects (a new store) and a small embedding model (a new download). | Ask only when 8a and 8b are done. |
 
 ## 3. What was checked on 2026-12-15, and what was not
@@ -339,7 +339,16 @@ smallest and the largest model on the disk and say what was not measured. Help f
   of 25 and 15 of 15); the real Qwen4 35B A3B outside NVDA, the only model on the owner's computer; **no Word, Excel or
   PowerPoint on his computer, not run inside NVDA**; the "Done when" asks the owner to open the files in `tryout\phase7a`;
   `docs/STATUS.md`, "VisionClaw chat, Phase 7a")
-- [ ] Phase 7b: editing existing documents
+- [x] Phase 7b: editing existing documents (built 2026-12-16 by the session "VisionClaw chat, Phase 7b", Claude Opus 5.5 at
+  extra effort, no subagent: `claw/chatedit.py`, `claw/documents/edit.py` and its engines, `xmlspans.py`, `rezip.py`, the
+  edit turn in `chattools.py`; O4 answered "14 days, 200 MB"; the fixed operations on the nine kinds, the place found by
+  plain code and asked about where two fit, "Before: ... After: ..." asked every time, every other entry byte for byte, a
+  backup, safewrite, read back and checked, undo to the same bytes, `precheck=WORDS` and `readback=FILE`; tests written
+  first; every operation on files LibreOffice 26.8.3 wrote, compared entry by entry and opened by it again; the wordings
+  by plain code (`chat-edit-held.json` 24 of 36 and `chat-edit-held2.json` 33 of 38 at their first runs, both spent); the
+  real Qwen4 35B A3B outside NVDA, the only model on the owner's computer; **no Word, Excel or PowerPoint on his computer,
+  not run inside NVDA**; the "Done when" asks the owner to open the files in `tryout\phase7b`; `docs/STATUS.md`,
+  "VisionClaw chat, Phase 7b")
 - [ ] Phase 8a, 8b, 8c: the proposed ideas
 - [ ] Phase 9: measure, walk through inside NVDA, release, and tell him the project is complete
 
