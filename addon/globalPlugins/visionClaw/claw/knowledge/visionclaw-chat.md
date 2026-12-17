@@ -113,3 +113,17 @@ what the place says before and after.
 Word, Excel, PowerPoint, LibreOffice Writer, Calc and Impress files, text, Markdown and CSV files in your own folders,
 not open in another program and not read-only; never a PDF, an older Office file or a file with macros. A copy of the
 file as it was is kept for 14 days, and undo that puts back the very same file.
+
+## How do I summarize or search every file in a folder with the VisionClaw chat
+Say summarize everything in this folder (the folder open in File Explorer when you opened the chat), summarize all the
+files in my Contracts folder, or which of these mentions the lease. VisionClaw says how many files and how long first,
+reads one file at a time, and Escape stops it. Then save that as a Word document keeps it as a report.
+
+## How do I compare two documents and see what changed with the VisionClaw chat
+Attach both and say what changed between these, or say compare report v1.docx with report v2.docx. VisionClaw finds every
+difference itself, with its place (paragraph, heading, list item, slide, cell), the model only sums them up, and the
+words are compared, not how they look. Neither document is changed.
+
+## Which files does the VisionClaw chat read in a folder
+Word, Excel, PowerPoint, LibreOffice, PDF, text, Markdown, CSV and web page files, at most 40 at a time; pictures and
+other kinds are said and left out, and hidden files and lock files are passed over. Subfolders only when you say so.

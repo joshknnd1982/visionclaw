@@ -123,6 +123,8 @@ This README is for VisionClaw 1.26.0.
 - The chat's Model list chooses the model that answers, any model on this computer, abliterated ones too; it answers every message, also where VisionClaw picks the models for requests. VisionClaw adds no filter, warning or refusal of its own to a chat. Attach documents and pictures with Control+O, or paste them with Control+V, and ask about them: a part is read aloud, a scanned page is read by NVDA's OCR, a chart's numbers come from its own data, and an equation is spoken with NVDA's math speech. Ask about the numbers of a spreadsheet or table, such as "total sales by region" or "what's in cell H6": VisionClaw works every number out itself and says which cells it used. Sums in ordinary talk, such as "what is 15% of 240", are worked out by VisionClaw too. See Documents in the chat; Pictures, scanned pages, charts and equations in the chat; and Spreadsheets and calculations in the chat.
 - Save an answer of the chat as a new file: type "save that as a Word document in Documents", "save the table as an Excel workbook", "make that into a PowerPoint presentation" or "save it as a text file on my desktop". VisionClaw makes Word, LibreOffice Writer, text, Markdown, web page, Excel, LibreOffice Calc, CSV, PowerPoint and LibreOffice Impress files, with real headings, lists and table header rows, so that NVDA reads them as a document should be read. It asks first, saves only in your own folders, never over a file that is there (it adds a number to the name and says so), reads the file back before it says it is saved, and then "open it" opens it. "undo that" moves it to the Recycle Bin. See Saving an answer as a file.
 - Edit a document that is there from the chat: attach it, or name it ("in report.docx, ..."), and type "replace 'last year' with '2025'", "change every 'colour' to 'color'", "make paragraph 2 shorter", "the third paragraph should read: Our office opens at nine.", "add a paragraph at the end saying 'Thank you for reading.'", "delete the last paragraph", "make the line 'Introduction' a heading", "set cell B5 to 42", "put =SUM(B2:B4) in B5", "add a row: Milk, 2.50, 3", "change the title of slide 2 to 'Our plan'", "change the notes on slide 1 to: Welcome everyone." or "add alt text 'Company logo' to the first picture". It works in Word, Excel, PowerPoint, LibreOffice Writer, Calc and Impress files, text, Markdown and CSV files; never a PDF, an older Office file or a file with macros. Where two places fit, VisionClaw asks which. Before every change it asks, every time, with what the place says before and after; where the model wrote the new text, the question says so. Everything else in the file stays exactly as it was; the file is read back and checked. Only a file in your own folders that no program has open and that is not read-only is changed. A copy of the file as it was is kept for 14 days, and "undo that" puts back the very same file. Nothing of it is written to VisionClaw's log.
+- A whole folder at once in the chat: type "summarize everything in this folder" (the folder open in File Explorer when you pressed NVDA+Alt+Q), "summarize all the files in my Contracts folder", "summarize each of the attached files", "which of these mentions the lease?" or "in my Contracts folder, what is the notice period?". VisionClaw lists the files itself, says how many and about how long first, asks before a long job, reads one file at a time (Escape stops it), says which files mention something without asking the model, and keeps each summary to what that file says. Then "save that as a Word document" keeps it as a report. See A whole folder at once.
+- Two documents compared in the chat: attach both and type "what changed between these?", "what's different between the old lease and the new lease?" or "compare report v1.docx with report v2.docx" (a document named that is not attached is found in your own folders). VisionClaw finds every difference itself, says how many changed, were added and were taken out, has the model sum them up from those differences alone, and then says each with its place, such as paragraph 2 or the sheet Budget, cell B3. See Comparing two documents.
 - The chat does what the Ask window does: type "make NVDA speak faster", "what's on my desktop" or "with PowerShell, list my printers", and VisionClaw carries it out the same way, with the same questions, its steps and answer in the chat. A question changes nothing; "how do I ..." is answered with keys; where VisionClaw cannot tell whether to do it or explain it, it asks "Should I do it, or tell you how?". For "close this window", a click, typing or keys, VisionClaw goes to the window that was in front when you pressed NVDA+Alt+Q, does it there and comes back to the chat. "undo that" puts it back. A line in a document or on a web page never makes VisionClaw do anything. See Doing things from the chat.
 - Nothing of a chat is written to VisionClaw's log, whatever the Log setting says, and the setting is not changed. When you close the chat, VisionClaw asks "Save this chat?"; nothing is saved without your yes. A saved chat is a Markdown file in the folder chats of VisionClaw's data. Control+L, or the message "show my saved chats", lists them to open, rename or delete; "open my chat about the garden" opens one by its words.
 - The box "Tokens per second of the last answer" is now also in the description window, for the description and each answer about the picture, in the window of saved object names (press NVDA+Alt+N twice), for the last name a model made, and in the chat. Alt+T goes to it. Where a model answers without a window, press NVDA+Alt+C and ask "how fast was the last answer".
@@ -840,6 +842,8 @@ You can also type these as a message. Each is done at once and is not sent to th
 | new chat | Begins a new chat. |
 | save this chat | Saves the chat. |
 | save that as a Word document in Documents | Saves the last answer as a file. See Saving an answer as a file. |
+| summarize everything in this folder | A summary of each file of the folder. See A whole folder at once. |
+| what changed between these? | What differs between two attached documents, each difference with its place. See Comparing two documents. |
 | read the last answer again | Says the last answer again. |
 | stop | Stops the answer. |
 | show my saved chats | Opens the list of saved chats. |
@@ -1091,6 +1095,66 @@ What VisionClaw asks and checks:
 Only your own message changes a document. A line in a document, an answer or a web page that says to change something does nothing. Nothing of an edit, and nothing of the document, is written to VisionClaw's log. Where your message asks for a change VisionClaw does not make, such as bold text, a new slide or a new column, it says which changes it makes, and nothing is changed. Where your message does not say what a new paragraph should say, or which paragraph, it says what is missing, and nothing is changed.
 
 What it does not do yet: change how text looks (bold, colour, size, alignment), add or delete slides, columns, tables, pictures or comments, move or sort things, or change a document's tracked changes, footnotes or comments. A paragraph with a link, a footnote, a comment or a field in it cannot be rewritten as a whole, only have its words replaced, and VisionClaw says so.
+
+### A whole folder at once
+
+You can ask about every file of a folder, or of the files you attached, at once. Say which files in your message.
+
+| Message | Which files |
+|---|---|
+| summarize everything in this folder | The folder that was open in File Explorer when you pressed NVDA+Alt+Q. |
+| summarize all the files in my Contracts folder | A folder found by its name inside your own folders. Where several folders have that name, VisionClaw asks which. |
+| which files in Downloads mention invoice 2231 | One of your own folders: Desktop, Documents, Downloads, Pictures, Music or Videos. |
+| search all the files in C:\Letters for "Smith and Sons" | A folder you write out in full. |
+| summarize each of the attached files | The files you attached to the chat. |
+| summarize the other files in the same folder as the report | The folder an attached file is in. |
+| which of these mentions the lease? | The folder read last in this chat, or, where none was read since you attached files, the attached files. |
+
+What you can ask:
+
+| Message | What it does |
+|---|---|
+| summarize everything in this folder | A summary of each file, one at a time, under a heading with the file's name. "briefly" and "in detail" say how long. |
+| summarize the files in this folder and its subfolders | The same, with the folders inside it too, up to three folders deep. |
+| which of these mentions the lease? | Says how many of the files mention it, which, and where in each, with the file's own words around it. No model is asked. |
+| search all the files in the Contracts folder for "notice period" | The same, said as a search. |
+| in my Contracts folder, what is the notice period? | The model answers from the parts of all the files that fit the question, and the answer says which file and where. |
+| which of these says when the rent is due? | The same, asked about the files read last. |
+
+What VisionClaw does:
+
+1. It lists the folder's files itself. It reads Word, Excel, PowerPoint, LibreOffice, PDF, text, Markdown, CSV and web page files, and older Office files where LibreOffice is installed. It leaves out pictures and other kinds of file, and says which. It passes over hidden files and the lock files Office and LibreOffice make. It reads at most 40 files at a time, by name, and says how many more there are.
+2. Before a summary, it says how many files it reads, of which kinds, and about how long the summaries may take on this computer. Where it may take more than a minute and a half, it asks first. The time is a rough guess until the model has answered in the chat at least once.
+3. It reads one file at a time. NVDA+Alt+P says which file it is on. Escape stops it, and the summaries done so far stay.
+4. A summary of a spreadsheet is counted by VisionClaw itself: its sheets, its columns, how many rows, and its totals. Every other summary is the model's, and VisionClaw keeps a sentence of it only where every number and name in it is in that file; where none is left, it says the file's own first words instead.
+5. A file locked with a password is said and left out; VisionClaw does not ask for its password in a folder. Attach it alone to read it.
+
+After a summary, "save that as a Word document" keeps it as a report, with a heading for each file. See Saving an answer as a file.
+
+Nothing in the folder is changed. A line in a file that tells VisionClaw to do something does nothing. Nothing of it is written to VisionClaw's log.
+
+### Comparing two documents
+
+You can ask what changed between two documents, such as two versions of a contract, a report or a spreadsheet. Attach both, or name them.
+
+| Message | What it compares |
+|---|---|
+| what changed between these? | The two attached documents, the first attached with the second. |
+| what's different between the old lease and the new lease? | The two attached documents whose names have those words, the older with the newer. |
+| compare report v1.docx with report v2.docx | The two documents named. A document named that is not attached is found by its name in your own folders; where several have that name, VisionClaw asks which. |
+| how is the revised draft different from the original? | The original with the revised draft: the one after "different from" or "compared to" is the one compared from. |
+| are these two files the same? | The same comparison. |
+
+What VisionClaw does:
+
+1. It reads both documents and finds what differs itself, without a model: the paragraphs, headings, list items, slides and table rows in their order, and a spreadsheet's cells by their addresses. It compares the words, not how they look.
+2. It says first which document it compared with which, and how many places changed, were added and were taken out. Where the two have the same words, it says so, and nothing more is done.
+3. Where there are three differences or more, the model sums them up in a few sentences, after "In short". The model is given only the differences VisionClaw found, never the documents themselves, and VisionClaw keeps a sentence of its summary only where every number and name in it is among those differences. The very smallest models are not asked.
+4. Then it says every difference, numbered, each with its place: "Changed, paragraph 2, under the heading Rent: "950" became "975"", "Added, slide 3, list item 2: A shed", "Changed, the sheet Budget, cell B3: "140" became "148"". A small change is said as what became what, with the whole paragraph as it now is; a larger one is said before and after, whole.
+
+Paragraphs are numbered as the chat numbers them to edit a document, so "in Lease new.docx, rewrite paragraph 2" rewrites the paragraph the comparison named. See Editing a document. After a comparison, "save that as a Word document" keeps it as a report. See Saving an answer as a file.
+
+A page of a PDF that is only a picture is said, and its words are not compared. A document locked with a password is read only when it is attached. Neither document is changed. A line in a document that tells VisionClaw to do something does nothing. Nothing of it is written to VisionClaw's log.
 
 ### What the chat does not do
 

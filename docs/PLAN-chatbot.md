@@ -649,10 +649,12 @@ any of them. Ideas marked **needs his yes** are not built without it.
 
 ### Group 8a: working with files, like Cowork
 
-1. **A whole folder at once** ("summarize everything in this folder", "which of these mentions the lease?"). Take the
+1. **A whole folder at once** (built 2026-12-16; `docs/STATUS.md`, "Group 8a, ideas 1 and 2") ("summarize everything
+   in this folder", "which of these mentions the lease?"). Take the
    file list by plain code, say how many and how long it may take, do one file at a time with progress and stop, search
    all with the same passages, save a report as a new file (7a).
-2. **Compare two documents** ("what changed between these?"). Plain-code difference of paragraphs and cells (`difflib`);
+2. **Compare two documents** (built 2026-12-16; the same section) ("what changed between these?"). Plain-code
+   difference of paragraphs and cells (`difflib`);
    say added, removed and changed with their places; the model sums up only those.
 3. **Check a document's accessibility and fix it**: headings, alternative text, table header rows, reading order, a PDF
    with no text. Plain code finds; the model that sees proposes alternative text, marked "probably"; fixes by 7b on a

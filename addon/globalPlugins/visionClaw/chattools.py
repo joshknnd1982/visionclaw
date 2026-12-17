@@ -69,8 +69,9 @@ import time
 
 import addonHandler
 
+from . import chatwork
 from .claw import chat as chatModule
-from .claw import arithmetic, chatdata, chatdo, chatdocs, chatedit, chatpics, chatsave, chatstore, debuglog, prompts, reading, websearch, worksheet
+from .claw import arithmetic, chatdata, chatdo, chatdocs, chatedit, chatfolder, chatpics, chatsave, chatstore, debuglog, prompts, reading, websearch, worksheet
 from .claw import tools as toolsModule
 from .claw import documents as documentsModule
 from .claw.documents import charts as chartsModule
@@ -231,9 +232,9 @@ def modelChoices(models, runtime=None):
 	return choices
 
 
-class Session:
-	"""The chat's conversation and its turns. plugin: the global plugin (runtime, board, models, orchestrator, skills,
-	speedsKept, clawTask, workDir). speak(text): says something of VisionClaw's. speaker(cancel, onFirst): an object that
+class Session(chatwork.Work):
+	"""The chat's conversation and its turns (the turns of Group 8a, working with files, are chatwork.Work's). plugin: the
+	global plugin (runtime, board, models, orchestrator, skills, speedsKept, clawTask, workDir). speak(text): says something of VisionClaw's. speaker(cancel, onFirst): an object that
 	speaks text a sentence at a time (feed, flush). callAfter: runs a function on NVDA's main thread."""
 
 	def __init__(self, plugin, speak, speaker, callAfter, model=SETTINGS):
@@ -315,6 +316,10 @@ class Session:
 		# Editing a document (Phase 7b). findFile(words, cancel) gives the files of the user's own folders a name names, as
 		# [(name, folder, changed, path)] (chatfiles.findNamed); set by the plugin, None in the tests (only attached files).
 		self.findFile = None
+		# A whole folder at once (Group 8a, idea 1): the folder read last in this chat (chatwork.FolderRead), and whether it
+		# is newer than the files attached, so that "which of these" means it.
+		self.folder = None
+		self.folderNewest = False
 
 	# --- State ---
 
@@ -360,6 +365,7 @@ class Session:
 		self.files, self.reading, self.sources = [], None, []
 		self.recentPicture, self.lastEquation, self._pages = None, None, []
 		self.webFound = None
+		self.folder, self.folderNewest = None, False
 
 	def _reading(self):
 		reading = self.reading
@@ -467,6 +473,7 @@ class Session:
 		chatdata.tablesOf([item])
 		self.files.append(item)
 		self.conversation.files = len(self.files)
+		self.folderNewest = False
 		return chatdocs.attachedText(item)
 
 	def _attached(self, path, doc, task):
@@ -484,6 +491,7 @@ class Session:
 			doc.info["ocr"] = chatpics.ocrText(lines)
 		self.files.append(item)
 		self.conversation.files = len(self.files)
+		self.folderNewest = False
 		return chatdocs.attachedText(item)
 
 	def attachImage(self, image, onDone=None):
@@ -596,6 +604,8 @@ class Session:
 		web = way.detail if way.kind == chatdo.SEARCH else None
 		act = way if way.kind in (chatdo.DO, chatdo.LOOK, chatdo.FORM) else None
 		change = way.detail if way.kind in (chatdo.EDIT, chatdo.EDIT_UNCLEAR) else None
+		many = way.detail if way.kind == chatdo.FOLDER else None
+		pair = way.detail if way.kind == chatdo.COMPARE else None
 		task = taskModule.Task(message, reasoning=reasoning)
 		# A question about the attached files that plain code answers nothing of: the model is given their passages.
 		task.aboutFiles = way.kind == chatdo.FILE
@@ -605,7 +615,8 @@ class Session:
 		turn = self.conversation.add(chatModule.VISIONCLAW, "", chatModule.WRITING)
 		self.thread = threading.Thread(
 			target=self._run, args=(
-				task, self.record, message, reasoning, turn, onText, onDone, found, pic, calc, web, act, save, opened, change),
+				task, self.record, message, reasoning, turn, onText, onDone, found, pic, calc, web, act, save, opened, change,
+				many, pair),
 			name="visionClaw-chat", daemon=True)
 		self.thread.start()
 		return ""
@@ -625,16 +636,17 @@ class Session:
 		earlier = self._earlier()
 		return chatdo.route(
 			message, self.files, self._registry(), setting=setting, earlier=earlier, today=today, reading=self._reading(),
-			recentPicture=self.recentPicture, saved=self.savedNow())
+			recentPicture=self.recentPicture, saved=self.savedNow(), lastFolder=self.lastFolder())
 
 	def _run(self, task, record, message, reasoning, turn, onText, onDone, found=None, pic=None, calc=None, web=None, act=None,
-			save=None, opened=None, change=None):
+			save=None, opened=None, change=None, many=None, pair=None):
 		# Nothing of the chat is written to VisionClaw's log, by this thread (the plan, 4.7).
 		with debuglog.quiet():
-			self._turn(task, record, message, reasoning, turn, onText, onDone, found, pic, calc, web, act, save, opened, change)
+			self._turn(task, record, message, reasoning, turn, onText, onDone, found, pic, calc, web, act, save, opened, change,
+				many, pair)
 
 	def _turn(self, task, record, message, reasoning, turn, onText, onDone, found=None, pic=None, calc=None, web=None, act=None,
-			save=None, opened=None, change=None):
+			save=None, opened=None, change=None, many=None, pair=None):
 		plugin = self.plugin
 		board = getattr(plugin, "board", None)
 		job = board.begin(
@@ -695,6 +707,7 @@ class Session:
 		end = speedWords.FAILED_STATE
 		state["web"] = False
 		state["acted"] = False
+		manyRead = compared = None
 		try:
 			need = chatpics.pagesFor(found, self.files) if pic is None else {}
 			if need:
@@ -713,6 +726,16 @@ class Session:
 				# A document changed as the user's own message asked (Phase 7b): plain code finds the place and asks, and the
 				# model writes only a paragraph's new text where the words do not give it.
 				self._editTurn(change, task, record, message, reasoning, show, turn)
+				state["acted"] = True
+				end = speedWords.DONE
+			elif many is not None and not (manyRead := self.folderStart(many, task, record, message, show, turn)):
+				# Many files at once (Group 8a, idea 1): which of them mention something is said by plain code, and what
+				# cannot be done is said; nothing more needs a model.
+				state["acted"] = True
+				end = speedWords.DONE
+			elif pair is not None and not (compared := self.compareStart(pair, task, show, turn)):
+				# Two documents compared (Group 8a, idea 2): one document, the same words, or a few differences are said by
+				# plain code; nothing more needs a model.
 				state["acted"] = True
 				end = speedWords.DONE
 			elif pic is not None and self._plainPicture(pic, task, record, message, show, turn):
@@ -744,9 +767,20 @@ class Session:
 					llm = LLM(runtime, task)
 					ceiling = llm.ceiling(VISION)
 					small = reading.tierOf(chosen) == reading.TINY
-					if act is None or act.kind == chatdo.FORM:
+					if (act is None or act.kind == chatdo.FORM) and manyRead is None and compared is None:
 						self._noteOld(llm, ceiling, chosen, small)
-					if act is not None:
+					if compared is not None:
+						# The differences plain code found, summed up by the model from them alone, then each said.
+						self.compareSummary(compared, llm, task, small, show, turn)
+						state["acted"] = True
+					elif manyRead is not None and many.kind == chatfolder.QUESTION:
+						# A question answered from the passages of all the files, each with its file.
+						task.aboutFiles = True
+						self._answer(llm, task, message, reasoning, ceiling, chosen, small, show, turn, files=manyRead.items)
+					elif manyRead is not None:
+						self.folderSummaries(manyRead, many, llm, task, chosen, ceiling, show, turn)
+						state["acted"] = True
+					elif act is not None:
 						state["acted"] = self._doTurn(
 							act, llm, task, record, message, reasoning, ceiling, chosen, small, show, sayOnly, turn)
 					elif pic is not None:
@@ -1750,12 +1784,14 @@ class Session:
 
 	# --- A question to the model, with the attached files ---
 
-	def _answer(self, llm, task, message, reasoning, ceiling, chosen, small, show, turn):
+	def _answer(self, llm, task, message, reasoning, ceiling, chosen, small, show, turn, files=None):
 		"""The model answers the whole conversation; with files attached it reads their digests and the passages that fit
 		the message, numbered, and plain code turns each number into its place as the answer comes. An answer to a question
 		about a file is held against the file a sentence at a time (chatdocs.Grounded); where it names a number or a name
-		the file does not have, the file's own words are said instead."""
-		files, many = self.files, len(self.files) > 1
+		the file does not have, the file's own words are said instead. files: the files the answer is read from; the attached
+		ones where None (a folder's files, for a question about all of them: Group 8a, idea 1)."""
+		files = self.files if files is None else files
+		many = len(files) > 1
 		extra = chatModule.extraText(self._remembered(message, small), "" if small else self._skillLines(message))
 		digest, given = "", []
 		if files:
@@ -2434,6 +2470,7 @@ class Session:
 		self.files, self.reading, self.sources = [], None, []
 		self.recentPicture, self.lastEquation, self._pages = None, None, []
 		self.webFound = None
+		self.folder, self.folderNewest = None, False
 		return self.conversation
 
 

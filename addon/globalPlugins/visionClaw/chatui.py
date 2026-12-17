@@ -59,6 +59,10 @@ def helpText():
 		"site, and \"open source 2\" opens a page again. VisionClaw's settings say whether the chat searches by itself.\n"
 		"Files: say \"save that as a Word document in Documents\", \"save the table as an Excel workbook\" or \"make that "
 		"into a PowerPoint presentation\" to save the last answer as a new file; then \"open it\" opens it.\n"
+		"Folders: say \"summarize everything in this folder\", \"summarize all the files in my Contracts folder\" or "
+		"\"which of these mentions the lease\" to work with every file of a folder, or of the attached files, at once.\n"
+		"Two documents: attach both and say \"what changed between these?\", or say \"compare report v1.docx with report "
+		"v2.docx\". Every difference is said with its place.\n"
 		"Nothing of a chat is written to VisionClaw's log. When you close the window, you are asked whether to save the "
 		"chat.")
 

@@ -152,6 +152,9 @@ def _olderMessages():
 _attached = [_Named(name) for name in ("report.docx", "budget.xlsx", "talk.pptx", "notes.txt", "plan.odt", "data.csv")]
 older = _olderMessages()
 check("older chat sets: read", len(older) > 600, len(older))
+# Written in the comparison sets of Group 8a as edits, which a comparison must leave alone.
+_EDITS = {"change 'red' to 'blue' in both files", "replace 'old' with 'new' in a.docx"}
+older = [(setName, text) for setName, text in older if not (setName.startswith("chat-compare") and text in _EDITS)]
 for setName, text in older:
 	check(f"older chat sets: not an edit: {setName}: {text!r}", chatedit.wish(text, _attached) is None,
 		chatedit.described(chatedit.wish(text, _attached)))

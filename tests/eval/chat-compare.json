@@ -1,0 +1,308 @@
+{
+  "about": "Group 8a, idea 2 of docs/PLAN-chatbot.md (comparing two documents): what plain code reads of a message that asks what differs between two documents (claw/chatcompare.wish), written before the code, to write the rules from. Each item: the message, the files attached (in the order attached), and what must be read (null: no comparison). kind: compare, or needtwo where fewer than two documents are attached and none is named; first and second: the document compared from and the one compared to; named: a file named in the message that is not attached.",
+  "items": [
+    {
+      "message": "what changed between these?",
+      "files": [
+        "a.docx",
+        "b.docx"
+      ],
+      "expect": {
+        "kind": "compare",
+        "first": "a.docx",
+        "second": "b.docx"
+      }
+    },
+    {
+      "message": "compare these two documents",
+      "files": [
+        "a.docx",
+        "b.docx"
+      ],
+      "expect": {
+        "kind": "compare",
+        "first": "a.docx",
+        "second": "b.docx"
+      }
+    },
+    {
+      "message": "compare report v1.docx and report v2.docx",
+      "files": [
+        "report v2.docx",
+        "report v1.docx"
+      ],
+      "expect": {
+        "kind": "compare",
+        "first": "report v1.docx",
+        "second": "report v2.docx"
+      }
+    },
+    {
+      "message": "what's different between the old lease and the new lease?",
+      "files": [
+        "lease new.docx",
+        "lease old.docx"
+      ],
+      "expect": {
+        "kind": "compare",
+        "first": "lease old.docx",
+        "second": "lease new.docx"
+      }
+    },
+    {
+      "message": "what are the differences between the two files?",
+      "files": [
+        "one.odt",
+        "two.odt"
+      ],
+      "expect": {
+        "kind": "compare",
+        "first": "one.odt",
+        "second": "two.odt"
+      }
+    },
+    {
+      "message": "how does the second file differ from the first?",
+      "files": [
+        "a.docx",
+        "b.docx"
+      ],
+      "expect": {
+        "kind": "compare",
+        "first": "a.docx",
+        "second": "b.docx"
+      }
+    },
+    {
+      "message": "diff these files",
+      "files": [
+        "a.txt",
+        "b.txt"
+      ],
+      "expect": {
+        "kind": "compare",
+        "first": "a.txt",
+        "second": "b.txt"
+      }
+    },
+    {
+      "message": "compare budget 2024.xlsx with budget 2025.xlsx",
+      "files": [
+        "budget 2024.xlsx",
+        "budget 2025.xlsx"
+      ],
+      "expect": {
+        "kind": "compare",
+        "first": "budget 2024.xlsx",
+        "second": "budget 2025.xlsx"
+      }
+    },
+    {
+      "message": "has anything changed between the draft and the final version?",
+      "files": [
+        "final.docx",
+        "draft.docx"
+      ],
+      "expect": {
+        "kind": "compare",
+        "first": "draft.docx",
+        "second": "final.docx"
+      }
+    },
+    {
+      "message": "compare them",
+      "files": [
+        "a.docx",
+        "b.docx"
+      ],
+      "expect": {
+        "kind": "compare",
+        "first": "a.docx",
+        "second": "b.docx"
+      }
+    },
+    {
+      "message": "what did they change in the new contract compared to the old one?",
+      "files": [
+        "contract old.pdf",
+        "contract new.pdf"
+      ],
+      "expect": {
+        "kind": "compare",
+        "first": "contract old.pdf",
+        "second": "contract new.pdf"
+      }
+    },
+    {
+      "message": "show me the differences between the slide decks",
+      "files": [
+        "talk a.pptx",
+        "talk b.pptx"
+      ],
+      "expect": {
+        "kind": "compare",
+        "first": "talk a.pptx",
+        "second": "talk b.pptx"
+      }
+    },
+    {
+      "message": "compare the two spreadsheets",
+      "files": [
+        "q1.xlsx",
+        "q2.xlsx"
+      ],
+      "expect": {
+        "kind": "compare",
+        "first": "q1.xlsx",
+        "second": "q2.xlsx"
+      }
+    },
+    {
+      "message": "are these two files the same?",
+      "files": [
+        "a.md",
+        "b.md"
+      ],
+      "expect": {
+        "kind": "compare",
+        "first": "a.md",
+        "second": "b.md"
+      }
+    },
+    {
+      "message": "what's changed in the second version compared with the first?",
+      "files": [
+        "plan.docx",
+        "plan 2.docx"
+      ],
+      "expect": {
+        "kind": "compare",
+        "first": "plan.docx",
+        "second": "plan 2.docx"
+      }
+    },
+    {
+      "message": "please compare the files",
+      "files": [
+        "a.docx",
+        "b.docx"
+      ],
+      "expect": {
+        "kind": "compare",
+        "first": "a.docx",
+        "second": "b.docx"
+      }
+    },
+    {
+      "message": "compare notes.txt with notes old.txt",
+      "files": [
+        "notes.txt"
+      ],
+      "expect": {
+        "kind": "compare",
+        "first": "notes.txt",
+        "named": "notes old.txt"
+      }
+    },
+    {
+      "message": "compare these two documents",
+      "files": [
+        "a.docx"
+      ],
+      "expect": {
+        "kind": "needtwo"
+      }
+    },
+    {
+      "message": "what changed between the two versions?",
+      "files": [],
+      "expect": {
+        "kind": "needtwo"
+      }
+    },
+    {
+      "message": "compare a laptop and a desktop",
+      "files": [],
+      "expect": null
+    },
+    {
+      "message": "what changed in the news today?",
+      "files": [],
+      "expect": null
+    },
+    {
+      "message": "what's the difference between affect and effect?",
+      "files": [
+        "a.docx",
+        "b.docx"
+      ],
+      "expect": null
+    },
+    {
+      "message": "summarize these two documents",
+      "files": [
+        "a.docx",
+        "b.docx"
+      ],
+      "expect": null
+    },
+    {
+      "message": "which of these mentions the lease?",
+      "files": [
+        "a.docx",
+        "b.docx"
+      ],
+      "expect": null
+    },
+    {
+      "message": "compare prices of the iPhone 17 and the Pixel 10",
+      "files": [],
+      "expect": null
+    },
+    {
+      "message": "what changed in Windows 11?",
+      "files": [],
+      "expect": null
+    },
+    {
+      "message": "save the comparison as a Word document",
+      "files": [
+        "a.docx",
+        "b.docx"
+      ],
+      "expect": null
+    },
+    {
+      "message": "replace 'old' with 'new' in a.docx",
+      "files": [
+        "a.docx",
+        "b.docx"
+      ],
+      "expect": null
+    },
+    {
+      "message": "what is the difference in price between them?",
+      "files": [
+        "a.docx",
+        "b.docx"
+      ],
+      "expect": null
+    },
+    {
+      "message": "which one is longer?",
+      "files": [
+        "a.docx",
+        "b.docx"
+      ],
+      "expect": null
+    },
+    {
+      "message": "compare the rent in the lease with the costs sheet",
+      "files": [
+        "lease.docx",
+        "costs.xlsx"
+      ],
+      "expect": null
+    }
+  ]
+}

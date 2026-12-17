@@ -63,6 +63,31 @@ def focusedFile(hwnd, itemName):
 	return found[0] if len(found) == 1 else None
 
 
+def folderOf(hwnd):
+	"""The folder shown in the Explorer window hwnd, or None (a tab that is no folder of files, such as Home). Read
+	through Windows' own Shell objects, as Microsoft Learn names them (read on 2026-12-16): the window's Document is a
+	ShellFolderView, whose Folder property is a Folder object, whose Self is its FolderItem, whose Path is its full path."""
+	try:
+		windows = _windows()
+		for i in range(windows.Count):
+			window = windows.Item(i)
+			if window is None:
+				continue
+			try:
+				if int(window.HWND) != hwnd:
+					continue
+				path = window.Document.Folder.Self.Path
+				if path and os.path.isdir(path):
+					return path
+			except Exception:
+				continue  # a tab that is not a folder, or one that is closing
+	except Exception:
+		global _shell
+		_shell = None
+		return None
+	return None
+
+
 def _desktopFolders():
 	home = os.path.expanduser("~")
 	public = os.path.join(os.environ.get("PUBLIC", r"C:\Users\Public"), "Desktop")

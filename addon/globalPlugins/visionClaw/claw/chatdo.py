@@ -22,15 +22,18 @@
 
 import re
 
-from . import chatdata, chatdocs, chatedit, chatpics, chatsave, computer, guide, planner, websearch
+from . import chatcompare, chatdata, chatdocs, chatedit, chatfolder, chatpics, chatsave, computer, guide, planner, websearch
 
 # Which way a message goes. CALC, PICTURE, FILE and SEARCH are the earlier phases' (claw/chatdata.py, chatpics.py,
 # chatdocs.py, websearch.py); DO and LOOK are handed to the orchestrator; FORM asks the model in one small form; TALK is
 # answered by the chat's own model. SAVE saves the last answer as a new file and OPENED opens the file just saved (Phase
 # 7a, claw/chatsave.py): plain code's alone, no model. EDIT changes an attached document, or one the message names, and
-# EDIT_UNCLEAR says what such a request lacks (Phase 7b, claw/chatedit.py).
-CALC, PICTURE, FILE, SEARCH, DO, LOOK, FORM, TALK, SAVE, OPENED, EDIT, EDIT_UNCLEAR = (
-	"calc", "picture", "file", "search", "do", "look", "form", "talk", "save", "open saved", "edit", "edit unclear")
+# EDIT_UNCLEAR says what such a request lacks (Phase 7b, claw/chatedit.py). FOLDER is many files at once: a folder's or
+# the attached files' summaries, which of them mention something, or a question answered from all of them (Group 8a,
+# idea 1, claw/chatfolder.py). COMPARE is two documents compared (Group 8a, idea 2, claw/chatcompare.py).
+CALC, PICTURE, FILE, SEARCH, DO, LOOK, FORM, TALK, SAVE, OPENED, EDIT, EDIT_UNCLEAR, FOLDER, COMPARE = (
+	"calc", "picture", "file", "search", "do", "look", "form", "talk", "save", "open saved", "edit", "edit unclear", "folder",
+	"compare")
 HANDED = (DO, LOOK)
 
 
@@ -275,7 +278,7 @@ def act(message, registry, files=()):
 
 
 def route(message, files=(), registry=None, setting=None, earlier=(), today=None, reading=False, recentPicture=None,
-		saved=None):
+		saved=None, lastFolder=None):
 	"""Which way a message of the chat goes. In this order: the last answer saved as a file, or the file just saved opened
 	(Phase 7a; saved: what the chat saved last, where its turn is the last one); a change to a document (Phase 7b); a table or a sum (Phase 4), a picture (Phase 3), what the
 	attached files answer by plain code (Phase 2b); then talk or do (act), where plain code is sure of the job; then a
@@ -286,7 +289,9 @@ def route(message, files=(), registry=None, setting=None, earlier=(), today=None
 	  "read the first line" reads the file, not the screen.
 	- The user's words that say to search the internet always search; a question that needs what changes searches, also
 	  where it names the computer ("what is the latest version of NVDA"); a question about the computer the model would
-	  otherwise be asked to look up on the internet is found out on the computer instead."""
+	  otherwise be asked to look up on the internet is found out on the computer instead.
+	- Many files at once (Group 8a, idea 1) right after an edit: a folder, or the attached files, summarized, searched or
+	  asked about together. lastFolder: the folder read last in this chat, which "these" then means."""
 	files = list(files or ())
 	words = _clean(message)
 	save = chatsave.wish(message)
@@ -300,6 +305,12 @@ def route(message, files=(), registry=None, setting=None, earlier=(), today=None
 		if change.op == chatedit.UNCLEAR:
 			return Way(EDIT_UNCLEAR, change, why="an edit that does not say all it needs")
 		return Way(EDIT, change, why="edit a document")
+	many = chatfolder.wish(message, files, lastFolder)
+	if many is not None:
+		return Way(FOLDER, many, why="many files at once")
+	pair = chatcompare.wish(message, files)
+	if pair is not None:
+		return Way(COMPARE, pair, why="two documents compared")
 	calc = chatdata.wish(message, files, reading)
 	if calc is not None:
 		return Way(CALC, calc, why="a table or a sum")

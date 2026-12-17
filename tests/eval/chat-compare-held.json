@@ -1,0 +1,27 @@
+{
+  "about": "Group 8a, idea 2 of docs/PLAN-chatbot.md (comparing two documents): held out. Written before claw/chatcompare.wish existed and before chat-compare.json was run, by the same hand; run once to measure, never to write rules from. The fields are those of chat-compare.json.",
+  "items": [
+    {"message": "what's the difference between these two?", "files": ["a.docx", "b.docx"], "expect": {"kind": "compare", "first": "a.docx", "second": "b.docx"}},
+    {"message": "tell me what changed from the first document to the second", "files": ["a.odt", "b.odt"], "expect": {"kind": "compare", "first": "a.odt", "second": "b.odt"}},
+    {"message": "compare minutes march.docx to minutes april.docx", "files": ["minutes april.docx", "minutes march.docx"], "expect": {"kind": "compare", "first": "minutes march.docx", "second": "minutes april.docx"}},
+    {"message": "what was added or removed in the newer version?", "files": ["policy old.docx", "policy new.docx"], "expect": {"kind": "compare", "first": "policy old.docx", "second": "policy new.docx"}},
+    {"message": "spot the differences between the two attachments", "files": ["x.pdf", "y.pdf"], "expect": {"kind": "compare", "first": "x.pdf", "second": "y.pdf"}},
+    {"message": "do these two documents say the same thing?", "files": ["a.txt", "b.txt"], "expect": {"kind": "compare", "first": "a.txt", "second": "b.txt"}},
+    {"message": "compare both files for me", "files": ["a.md", "b.md"], "expect": {"kind": "compare", "first": "a.md", "second": "b.md"}},
+    {"message": "how is the revised draft different from the original?", "files": ["original.docx", "revised draft.docx"], "expect": {"kind": "compare", "first": "original.docx", "second": "revised draft.docx"}},
+    {"message": "what changed in the 2026 sheet compared to the 2025 one?", "files": ["sales 2026.xlsx", "sales 2025.xlsx"], "expect": {"kind": "compare", "first": "sales 2025.xlsx", "second": "sales 2026.xlsx"}},
+    {"message": "check what's different between them", "files": ["a.pptx", "b.pptx"], "expect": {"kind": "compare", "first": "a.pptx", "second": "b.pptx"}},
+    {"message": "compare the documents I attached", "files": ["a.docx", "b.docx"], "expect": {"kind": "compare", "first": "a.docx", "second": "b.docx"}},
+    {"message": "are there any differences between them?", "files": ["a.docx", "b.docx"], "expect": {"kind": "compare", "first": "a.docx", "second": "b.docx"}},
+    {"message": "compare the two files", "files": [], "expect": {"kind": "needtwo"}},
+    {"message": "what's different between these documents?", "files": ["only.docx"], "expect": {"kind": "needtwo"}},
+    {"message": "compare cats and dogs as pets", "files": [], "expect": null},
+    {"message": "what's the difference between a PDF and a Word file?", "files": [], "expect": null},
+    {"message": "what changed in NVDA 2026.3?", "files": [], "expect": null},
+    {"message": "summarize the changes in the news this week", "files": [], "expect": null},
+    {"message": "which of them is newer?", "files": ["a.docx", "b.docx"], "expect": null},
+    {"message": "change 'red' to 'blue' in both files", "files": ["a.docx", "b.docx"], "expect": null},
+    {"message": "what's the difference in the totals between the two sheets?", "files": ["a.xlsx", "b.xlsx"], "expect": null},
+    {"message": "summarize them all", "files": ["a.docx", "b.docx"], "expect": null}
+  ]
+}

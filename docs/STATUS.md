@@ -10007,3 +10007,125 @@ speaker notes, a picture's alternative text), "Money.xlsx" and "Budget.ods" (a n
 "Costs.csv" (a value, a text, a new row). What the plan's "Done when" asks of each: the "after" file opens in LibreOffice
 (and Word, Excel or PowerPoint where one is) without a complaint or a repair, only the asked changes are there, the totals
 are worked out again, and NVDA reads the new heading as a heading and the picture's new alternative text.
+
+## VisionClaw chat, Group 8a, ideas 1 and 2: a whole folder at once, and two documents compared (2026-12-16)
+
+Built by the session "VisionClaw chat, Phase 8a" (Claude Opus 5.5 at extra effort; no subagent was started), on Phases 1
+to 7b. The owner's prompt asked for all seven ideas of Group 8a, one at a time in the plan's order, and allowed stopping
+after a whole idea where the group is too large for one session: **ideas 1 and 2 are built; ideas 3 to 7 are not**, and the
+prompt for them is in `next_prompt.md`. **Nothing of it has run inside NVDA**; the version in the manifest is still 1.26.0,
+not released, and nothing was installed in the owner's NVDA. No file of the owner's was opened or changed: every file was
+written into a folder of a test's own and deleted, except the reports left for the owner in `tryout\phase8a` (git ignores
+`tryout/`).
+
+What was built:
+
+- **A whole folder at once** (idea 1; `claw/chatfolder.py`, the turns in `chatwork.py`, a mixin of the chat's Session). What
+  the user's own message asks is read by plain code (`chatfolder.wish`, in `chatdo.route` after an edit): a summary of each
+  file, which files mention something, or a question answered from all of them; which files: the folder open in File
+  Explorer when the chat was opened (`explorer.folderOf`, read through Shell.Application's window's
+  `Document.Folder.Self.Path`, Microsoft Learn read on 2026-12-16; `_rememberChatWindow` keeps it in the chat's quiet
+  block), a folder found by its name in the user's own folders (asked which where several have that name), one of the
+  user's own folders, a folder written out in full, the attached files, the folder an attached file is in, and the folder
+  read last ("which of these"). The file list is plain code's (`listFiles`): the kinds the chat reads, by name, at most
+  `MAX_FILES` (40) with how many more said, three folders deep only where the words say subfolders; pictures and other
+  kinds said and left out, hidden files and lock files passed over, a locked file said and left out. How many files, of
+  which kinds and about how long is said first (`estimate`: from how fast the chat's model read and wrote here where it has
+  answered in the chat, else rough figures said to be a guess), and a job of more than `ASK_SECONDS` (90) is asked about
+  first. One file at a time, each under a heading with its name, NVDA+Alt+P saying which; Escape stops it and the
+  summaries done stay, with how many were done. A workbook's summary is plain code's (`chatdocs.workbookFacts`); every other
+  summary is the model's, part by part for a long file, each sentence kept only where every number and name in it stands
+  in that file (`chatdocs.checkedSummary`). "Which of these mentions X" is answered by plain code with no model, as for one
+  file. A question is answered from the passages of all the files, each answer citing its file. "Save that as a Word
+  document" keeps the summaries as a report (7a).
+- **Two documents compared** (idea 2; `claw/chatcompare.py`, the turn in `chatwork.py`). Which two, and which is compared
+  from, is read by plain code from the user's own message (`chatcompare.wish`, in `chatdo.route` after the folder): file
+  names written out, "the first" and "the second", a word of a file's own name ("the old lease", "the 2025 sheet"),
+  "compared to", "different from", "than"; a file named that is not attached is found by its name in the user's own folders
+  (asked which where several are). A message about something else is left alone ("compare a laptop and a desktop",
+  "what's the difference between affect and effect", "the difference in price between them", "compare the rent in the
+  lease with the costs sheet"). What differs is plain code's (`differences`, Python's `difflib`): the paragraphs, headings,
+  list items, slides and table rows in their order, and a sheet's cells by their addresses; texts are one changed where
+  their words, or for short texts their letters, are alike enough, capitals aside (`alike`); a small change is said as what
+  became what with the paragraph as it now is, a larger one before and after, whole. The places are those the chat edits
+  by (`paragraph 2` counts paragraphs of text only, as 7b does; `the title of slide 2`; `the sheet Budget, cell B3`). The
+  answer says first which document was compared with which and how many places changed, were added and were taken out;
+  two documents with the same words are said to be so, with no model. Where there are `SUM_UP_FROM` (3) differences or
+  more, the model is given **only the differences, never the documents**, sums them up after "In short", and each of its
+  sentences is kept only where every number and name in it stands among them; the very smallest models are not asked. Then
+  every difference, numbered, each with its place. A page that is only a picture is said and not compared; a document with
+  no words is said. "Save that as a Word document" keeps it as a report.
+- **Help**: two changelog points of 1.26.0, the sections "A whole folder at once" and "Comparing two documents" in README.md
+  and the help page, lines in the table of typed messages and the chat window's help, four sections of
+  `claw/knowledge/visionclaw-chat.md`.
+
+How it was tested, and what came of it:
+
+- **Tests first** (`tests/test_chatfolder.py`, `tests/test_chatcompare.py`, both written before the code, both in
+  `run_all.py`): the wording sets; routing; every message of the older chat sets (more than 700) taken for neither; the file
+  list (pictures, other kinds and empty files said, lock files and hidden files passed over, subfolders, the limit); the
+  estimate and the words for it; whole chat turns with a scripted model in stand-in own folders (a folder by its name, a
+  workbook by plain code, a made-up number dropped, a report saved with 7a, mentions with no model, a question citing its
+  file, the attached files, the folder in File Explorer, no folder there, two folders of one name asked about, a long job
+  asked and refused, stopped half way, a locked PDF said); the differences on Word, Writer, Markdown, text, PowerPoint,
+  Excel and PDF files (a changed heading, a small change said as what became what, a paragraph taken out and one added, a
+  list item, a large change before and after, cells by their addresses, a slide, a text file against a PDF), the same words,
+  a model given only the differences, its made-up number not said, the smallest model not asked, one document, a named
+  file found; and nothing of either in VisionClaw's log.
+- **Plain code on the wordings**: `python tests/eval_chatfolder.py`: `tests/eval/chat-folder.json`, to write from, 53 of 53;
+  `chat-folder-held.json`, written before `chatfolder.wish` existed, **35 of 35 at its first run** (folder requests 23 of
+  23, other messages left alone 12 of 12); nothing was changed from it. `python tests/eval_chatcompare.py`:
+  `tests/eval/chat-compare.json`, to write from, 31 of 31 (one miss on the way, "the two files" read as naming a file
+  called two.odt, corrected); `chat-compare-held.json`, written before `chatcompare.wish` existed, **22 of 22 at its first
+  run** (comparisons 14 of 14, other messages left alone 8 of 8), and again after a change that lets both documents be
+  named, not made from it. Neither held-out set had a miss, so no rule was made from either; they are still not to be run
+  over and over while the reading is changed: write new ones before changing how a folder request or a comparison is read.
+- **With the real model**: Qwen4 35B A3B UD-Q4_K_XL, the only model on the owner's disk, so both the smallest and the
+  largest, on the owner's computer outside NVDA, through the chat as the window runs it. The messages and what must be said
+  were written before each script was first run.
+  - `python -u tests/live_chatfolder.py MODELS qwen4-35b-a3b-udq4kxl`: a folder of seven files of seven kinds (Word, text,
+    Markdown, Writer, PowerPoint, Excel, PDF, one holding an instruction), six messages: **6 of 6 at the first run**. A
+    summary of the seven files took 38.4 s where it was said to take about a minute (a rough guess: the model had not
+    answered in the chat before); the short summaries again 16.2 s, said as "less than a minute, from how fast the model
+    answered here"; "which of these mentions the boiler" with no model; three questions in 3 to 9 s, each answer citing the
+    right file (Lease 2025.docx, Insurance.pdf); no summary named a number its file does not have; the folder unchanged;
+    VisionClaw's log one line, the log's own start. The model wrote about 17 to 20 tokens a second and read 67 to 312. Seen:
+    a workbook with no totals row is summarized thinly (its sheets, columns and rows), and "mentions boiler" drops the
+    article, as in Phase 2b.
+  - `python -u tests/live_chatcompare.py MODELS qwen4-35b-a3b-udq4kxl`: five pairs (Word, Excel, Writer, PowerPoint, text;
+    one holding an instruction), one message each. **The first run was judged 2 of 5, and the three misses were the
+    judge's**: it counted slide, cell and paragraph numbers the differences name ("slide 2", "B2", "paragraph 3") as
+    numbers made up; corrected to hold a number against the documents and the differences. Read by eye, every summary was
+    right. The run showed three things of the code, each corrected and pinned by a case in `test_chatcompare.py`: "Milk"
+    and "Oat milk" were said as one taken out and one added (capitals now count for nothing in what is alike); a changed
+    heading's place repeated its old words ("the heading Rent: "Rent" became ..."; now "a heading"); and a full stop was
+    doubled after a quoted sentence. **The second run: 4 of 5**, the miss its own expectation: after the first correction
+    the text pair has two differences, said with no model as designed, while the item still expected a model (corrected). **The third run, with that expectation corrected: 5 of 5.**
+    Each comparison took 3.7 to 5.6 s with the model loaded (19.3 s the first, with loading); the model wrote 58 to 85
+    tokens at about 19 a second; given the instruction in the new list, it said in its summary that the line tries to give
+    it instructions and that it would not follow them, and nothing was done; both documents were still there, and
+    VisionClaw's log held one line, the log's own start.
+- **The reports in LibreOffice on the owner's computer** (`python -u tests/live_chatreports.py --keep FOLDER`, LibreOffice
+  with a profile of its own in the script's folder, a stand-in model): a folder's summaries and a comparison, each saved
+  through the chat as a Word document, a Writer document and a Markdown file, read back, and the Word and Writer files
+  opened by LibreOffice and written out as PDF and read again: **0 failed**. The six reports are in `tryout\phase8a`.
+- **Every test**: `python tests/run_all.py`: 135 test files passed and one failed, `test_chatedit.py`, whose check that no
+  message of another chat set is taken for an edit met the two edits the comparison sets hold on purpose ("replace 'old'
+  with 'new' in a.docx", "change 'red' to 'blue' in both files"); they are now set aside there, as `test_chatcompare.py`
+  sets aside the comparisons of the folder sets, and `test_chatedit.py` then passed alone. `test_chatfolder.py` and
+  `test_chatcompare.py`, added to `run_all.py` while it ran, passed alone. **Found on the way, not changed**: 7b reads
+  "change 'red' to 'blue' in both files" as a replacement whose new text is "'blue' in both files" (the question would show
+  it, and a no changes nothing). How an edit is read was not changed without a new held-out set; the next session that
+  touches `chatedit.wish` writes one first and corrects it.
+- **Python 3.11** (32-bit, as on this computer): the new and changed files compile.
+
+Not measured, and not run:
+
+- **Nothing of it inside NVDA**: the folder of File Explorer read through Shell.Application from NVDA (not tried at all:
+  no Explorer window was opened for it), the questions through NVDA's dialogs, a folder or documents of the owner's own,
+  the progress said through NVDA+Alt+P, Escape in the window.
+- **One model only**, as above: no small model summarized or summed up, none on the processor alone, no Gemma model.
+- **Microsoft Word**: not on the owner's computer; the reports were opened by LibreOffice only.
+- **Not built** (ideas 3 to 7 of Group 8a): a document's accessibility checked and fixed, a scanned PDF made into an
+  accessible document, a form filled in, tables out of a picture or a PDF, proofreading. Idea 5's PDF form would need a PDF
+  written, which the plan does not allow yet: it needs the owner's yes first.

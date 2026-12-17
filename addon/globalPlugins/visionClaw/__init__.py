@@ -1959,6 +1959,12 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			except Exception:
 				pass
 			self._chatWindowBefore = {"hwnd": int(hwnd), "title": title, "app": verify.programOf(app, inner), "own": False}
+			# The folder a File Explorer window shows, for "summarize everything in this folder" (Group 8a, idea 1).
+			if explorer.isExplorer(app):
+				with debuglog.quiet():
+					folder = explorer.folderOf(int(hwnd))
+				if folder:
+					self._chatWindowBefore["folder"] = folder
 		except Exception:
 			pass
 

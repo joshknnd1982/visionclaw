@@ -31,7 +31,31 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Newest: Phase 7b of the VisionClaw chat is built: editing a document that is there (2026-12-16)
+## Newest: Group 8a of the VisionClaw chat, ideas 1 and 2 are built: a whole folder at once, two documents compared (2026-12-16)
+
+The session "VisionClaw chat, Phase 8a" (Claude Opus 5.5 at extra effort) was asked for all seven ideas of Group 8a and
+built the first two, whole, then stopped as the prompt allowed. **A whole folder at once** ("summarize everything in this
+folder", "summarize all the files in my Contracts folder", "summarize each of the attached files", "which of these
+mentions the lease?", "in my Contracts folder, what is the notice period?"): the folder open in File Explorer when the chat
+was opened, a folder found by its name in the user's own folders, one written out, the attached files or the folder read
+last; the file list by plain code (at most 40, pictures and other kinds said, lock and hidden files passed over); how many
+and about how long said first, a long job asked about; one file at a time with NVDA+Alt+P and Escape; a workbook counted by
+plain code, every other summary held against its own file; mentions with no model; a question answered from all the files,
+each answer citing its file; a report saved with 7a (`claw/chatfolder.py`, `chatwork.py`, `explorer.folderOf`). **Two
+documents compared** ("what changed between these?", "compare report v1.docx with report v2.docx", "how is the revised
+draft different from the original?"): which two and which is compared from read by plain code, a named file found in the
+user's own folders; the differences by `difflib` with their places (the paragraphs numbered as 7b edits them, a sheet's
+cells by address); the model given only the differences and summing them up after "In short", each sentence held against
+them; two documents with the same words said with no model (`claw/chatcompare.py`). Tested with plain Python (tests written
+first), the wording sets by plain code (held out: 35 of 35 and 22 of 22 at their first runs, no rule made from either), the
+real Qwen4 35B A3B outside NVDA (the folder 6 of 6 at the first run; the comparison 5 of 5 at the third run, after the
+script's own judge and three small things the first run showed were corrected), and the reports saved as Word, Writer and
+Markdown files and opened by LibreOffice on the owner's computer (0 failed; the six are in
+`C:\Users\joshk\VisionMate\tryout\phase8a`). **Nothing of it ran inside NVDA**; the folder of File Explorer was never
+read for real; no new version (still 1.26.0, not released), no test build, nothing installed in the owner's NVDA. **Ideas 3
+to 7 are not built**: their prompt is the first one in `next_prompt.md`. Committed and pushed.
+
+## Older: Phase 7b of the VisionClaw chat is built: editing a document that is there (2026-12-16)
 
 The session "VisionClaw chat, Phase 7b" (Claude Opus 5.5 at extra effort) asked the owner O4 first, and he answered "14 days,
 200 MB (Recommended)"; then it built Phase 7b of `docs/PLAN-chatbot.md` and nothing past it: the chat edits a document that

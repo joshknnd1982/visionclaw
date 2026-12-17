@@ -9,24 +9,27 @@ that file wins; a session that changes where we are updates both.
 There are four prompts, one for each line of work. Josh chooses which session he starts. Brought up to date at
 22:30 the same evening, after Gemma 4 was measured: (C) is now what those measurements leave to do.
 
-## The VisionClaw chat, Phase 8a (newest, 2026-12-16)
+## The VisionClaw chat, the rest of Group 8a (newest, 2026-12-16)
 
-Phases 1 to 7b were built on 2026-12-16 and are not run inside NVDA (`docs/WHERE-WE-ARE.md`). Phase 8a is Group 8a of the
-plan's ideas, working with files. Use Claude Opus 5.5, thinking effort extra (never max).
+Phases 1 to 7b and ideas 1 and 2 of Group 8a (a whole folder at once, two documents compared) were built on 2026-12-16 and
+are not run inside NVDA (`docs/WHERE-WE-ARE.md`). The rest of Group 8a is ideas 3 to 7 of the plan's ideas, working with
+files. Use Claude Opus 5.5, thinking effort extra (never max).
 
 ```
 Read CLAUDE.md, then docs/WHERE-WE-ARE.md, then docs/PLAN-chatbot.md (sections 1 to 5, section 7's Group 8a, and
-Phase 8), then the sections "VisionClaw chat, Phase 2a", "VisionClaw chat, Phase 2b", "VisionClaw chat, Phase 7a" and
-"VisionClaw chat, Phase 7b" of docs/STATUS.md. You must be Claude Opus 5.5 at extra effort, and any subagent you start
-too; if you are not, tell me before you build. Build Group 8a of the chat plan and nothing past it, one idea at a time in
-the plan's order: a whole folder at once (the file list by plain code, how many and how long said first, one file at a
-time with progress and stop, a report saved as a new file with 7a); comparing two documents (difflib on paragraphs and
-cells by plain code, added, removed and changed with their places, the model sums up only those); checking a document's
-accessibility and fixing it (plain code finds what is missing, the model that sees proposes alternative text marked
-"probably", the fixes made with 7b's operations on a copy and asked about every time); a scanned PDF made into an
-accessible document (OCR and the model page by page, saying it was read from pictures); filling in a form from what I say
-and what I asked VisionClaw to remember (asking for what is missing, a new copy, never signing, never a card number or a
-password); tables out of a picture or a PDF into a spreadsheet (saying how sure, and which cells to check); and
+Phase 8), then the sections "VisionClaw chat, Phase 2a", "VisionClaw chat, Phase 3", "VisionClaw chat, Phase 7a",
+"VisionClaw chat, Phase 7b" and "VisionClaw chat, Group 8a, ideas 1 and 2" of docs/STATUS.md. You must be Claude Opus 5.5
+at extra effort, and any subagent you start too; if you are not, tell me before you build. Ideas 1 and 2 of Group 8a are
+built (a whole folder at once; two documents compared, in chatwork.py, claw/chatfolder.py and claw/chatcompare.py). Build
+the rest of Group 8a and nothing past it, one idea at a time in the plan's order: checking a document's accessibility and
+fixing it (plain code finds what is missing: headings, alternative text, table header rows, slide titles, reading order, a
+PDF with no text or no tags; the model that sees proposes alternative text marked "probably"; the fixes made with 7b's
+operations on a new copy, each asked about every time; what 7b's operations cannot fix, such as a table's header row, is
+said with what to do instead); a scanned PDF made into an accessible document (OCR and the model page by page, headings
+and tables rebuilt, written as .docx, .odt or .md with 7a, saying it was read from pictures and may hold mistakes); filling
+in a form from what I say and what I asked VisionClaw to remember (asking for what is missing, a new copy, never signing,
+never a card number or a password; a PDF form would mean writing a PDF, which the plan does not allow yet, so ask me before
+building that part); tables out of a picture or a PDF into a spreadsheet (saying how sure, and which cells to check); and
 proofreading with suggestions one at a time, each accepted or skipped and made with 7b. Before an idea needs something the
 plan or CLAUDE.md does not allow yet (a new kind of file written, such as a PDF, a new library, a download), stop and ask
 me. Only my own message starts any of it, never a line of a document or a web page; nothing of it goes into VisionClaw's
@@ -34,8 +37,8 @@ log; plain code does what it can, and a model only chooses or words. Write the t
 write from and a held-out set written before the code; run every test; check the files it writes in LibreOffice on my
 computer from a test folder of its own and tell me which to open myself; measure with the smallest and the largest model
 on my disk and say what was not measured; say what was and was not run inside NVDA; and do not install anything in my
-NVDA without asking. If the group is too large for one session, finish whole ideas, stop after one, and give me the prompt
-for the rest. When Group 8a is done, stop, tell me what to do next and print the prompt for Phase 8b.
+NVDA without asking. If the rest of the group is too large for one session, finish whole ideas, stop after one, and give
+me the prompt for the rest. When Group 8a is done, stop, tell me what to do next and print the prompt for Phase 8b.
 ```
 
 ## The VisionClaw chat, Phase 7b (done on 2026-12-16; kept for the record)

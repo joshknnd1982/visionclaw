@@ -4341,6 +4341,27 @@ keyboard and speech alone.
   on the owner's computer, entry by entry, opened again by it and undone to the same bytes; with the real model in the
   numbers of `docs/STATUS.md`. Not built: a change to how text looks, moving or sorting, a new slide, column or table,
   tracked changes, a rewrite of a paragraph with a link, footnote, comment or field in it (only its words replaced).
+  **Group 8a, ideas 1 and 2, were built the same day** (`chatwork.py`, a mixin of the chat's Session, `claw/chatfolder.py`,
+  `claw/chatcompare.py`; `docs/STATUS.md`, "VisionClaw chat, Group 8a, ideas 1 and 2"), not run inside NVDA. **A whole
+  folder at once**: what the user's own message asks of many files (`chatfolder.wish`, in `chatdo.route` after an edit:
+  summaries, which mention something, a question answered from all of them; the folder in File Explorer when the chat was
+  opened, read by `explorer.folderOf` inside the chat's quiet block, a folder found by its name in the user's own folders and
+  asked which where several, one written out, the attached files, the folder read last) is plain code's; the file list is
+  plain code's (`listFiles`: at most `MAX_FILES`, pictures and other kinds said, lock and hidden files passed over,
+  subfolders only when said); how many and about how long is said first, from how fast the chat's model answered here or
+  a rough guess said to be one, and a job of more than `ASK_SECONDS` is asked about; one file at a time, with progress and
+  Escape keeping what was done; a workbook counted by plain code and every other summary held against its own file
+  (`chatdocs.checkedSummary`); "which of these mentions X" with no model. **Two documents compared**: which two, and which
+  is compared from, is plain code's (`chatcompare.wish`, in `chatdo.route` after the folder; a named file not attached found
+  in the user's own folders); the differences are plain code's (`difflib` on paragraphs, headings, items, slides, table
+  rows and a sheet's cells, `alike` by words or, for short texts, letters, capitals aside), each with the place the chat
+  edits by; **the model is given only the differences, never the documents**, sums them up after "In short" where there
+  are `SUM_UP_FROM` or more, and each sentence is kept only where its numbers and names stand among them; two documents with
+  the same words are said to be so with no model. Measured: `chat-folder-held.json` 35 of 35 and `chat-compare-held.json`
+  22 of 22 at their first runs, no rule made from either (write new held-out sets before changing either reading); with the
+  real model in the numbers of `docs/STATUS.md`. Not built: ideas 3 to 7 (accessibility checked and fixed, a scanned PDF
+  made accessible, a form filled in, tables out of a picture or PDF, proofreading); idea 5's PDF form needs a PDF written,
+  which needs the owner's yes.
   The rest is not built. His decisions of
   that day, which are his yes for the two things that change rules above: **pypdf** (BSD) may be bundled to read PDFs,
   the one exception to "only Python's standard library"; **the chat may search the internet** (the eleventh exception
@@ -4525,6 +4546,10 @@ addon/
                              it, a file named in words in the user's own folders, the file the user is on in File
                              Explorer or on the desktop, LibreOffice run through psrun.native for an old format, NVDA's
                              OCR on a picture, Windows' PDF renderer run through psrun.program, NVDA's math speech
+    chatwork.py              the chat's turns of Group 8a, working with files (a mixin of chattools.Session): a whole
+                             folder at once (the files listed, read one at a time, summarized with progress and stop,
+                             searched, asked about), two documents compared (a named one found, the differences said,
+                             the model's summary of them alone); on the chat's worker thread, inside its quiet block
     speedui.py               the read-only box "Tokens per second of the last answer" used by every window with a
                              model answer; its timer belongs to no window and stops once the window is gone
     chatweb.py               the chat's searches on NVDA's side (Phase 5): the user's own browser through NVDA's
@@ -4692,6 +4717,11 @@ addon/
                              message asks, on which place (a paragraph by its number, a heading, a list item, quoted
                              words, a cell, a row, a slide, a picture), with which new text, in which file; the question
                              with Before and After; what a rewrite the model wrote is held against; every sentence
+      chatfolder.py          a whole folder at once as plain logic (Group 8a, idea 1): what the user's own message asks
+                             of many files and which files, the file list, how long it may take, every sentence
+      chatcompare.py         two documents compared as plain logic (Group 8a, idea 2): which two and which is compared
+                             from, the differences by difflib with their places, the model's question and the check of
+                             its summary, every sentence
       websearch.py           searching the internet from the chat as plain logic (Phase 5): when a message searches, the
                              words sent and what never goes out, the model's two small forms, the result links of a
                              search page, a check for robots, a sign-in or a consent page, the search in a browser,
@@ -5257,7 +5287,8 @@ earlier message printed it; the copy in `docs/skillschain.md`, section 9, is kep
   Face (`tests/test_gemma.py`); no Gemma model was downloaded or run, and none of it has run inside NVDA.
 - [ ] **3.79 VisionClaw chat.** A general chatbot with documents, pictures, internet search and file work, opened with
   NVDA+Alt+Q. Planned on 2026-12-15 in `docs/PLAN-chatbot.md` (Phases 1 to 9 there); Phases 1, 2a, 2b, 3, 4, 5, 6, 7a and 7b
-  built on 2026-12-16 (Phase 5 the browser route only), not run inside NVDA; the rest not built. *Done when:* the plan's
+  built on 2026-12-16 (Phase 5 the browser route only), and ideas 1 and 2 of Group 8a (a whole folder at once, two documents
+  compared), not run inside NVDA; the rest not built. *Done when:* the plan's
   phases are ticked, it was tried in NVDA with the owner, it is released, and he was told it is complete.
 - [ ] **3.5 Test inside NVDA.** Install the build in NVDA (ask the user first) and walk through
   `docs/TESTPLAN.md`. Fix what breaks. *Done when:* every item in the test plan is ticked by a real run.
@@ -5443,6 +5474,16 @@ python -u tests/live_write.py [--keep FOLDER]   every kind made and opened by th
 python tests/eval_chatsave.py [chat-save-held2] [-v]   the save wordings by plain code: the kind, name and folder read
 python -u tests/live_chatsave.py MODELS ID [--office] [--keep FOLDER]   a real model answers in the chat and each answer is
                                          saved as asked and in every kind, read back, and with --office opened by LibreOffice
+python tests/test_chatfolder.py          a whole folder at once: the wordings, the file list, the estimate, whole turns in stand-in
+                                         own folders with a scripted model, stopping, nothing in the log
+python tests/eval_chatfolder.py [chat-folder-held] [-v]   the folder wordings by plain code
+python -u tests/live_chatfolder.py MODELS ID   a real model summarizes, searches and answers across a folder of seven kinds
+python tests/test_chatcompare.py         two documents compared: the wordings, the differences on every kind, whole turns with a
+                                         scripted model, the model given only the differences, nothing in the log
+python tests/eval_chatcompare.py [chat-compare-held] [-v]   the comparison wordings by plain code
+python -u tests/live_chatcompare.py MODELS ID   a real model sums up the differences of five pairs of documents
+python -u tests/live_chatreports.py [--keep FOLDER]   a folder's summaries and a comparison saved through the chat and opened
+                                         by this computer's LibreOffice; --keep leaves the reports for a person to open
 python tests/test_docedit.py             every operation on every kind, on files the test makes: only the asked change, every
                                          other entry byte for byte, formulas worked out again, refusals, backups, undo
 python tests/test_chatedit.py            editing from the chat: what a message asks, routing, whole edit turns in stand-in own
