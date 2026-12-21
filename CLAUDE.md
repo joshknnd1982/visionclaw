@@ -4138,7 +4138,7 @@ keyboard and speech alone.
     gets a case there that fails on the old code. The evaluation scripts give no level, so the routing and answer sets
     cannot show a gain or a loss of the loop: measure it with `tests/live_universal.py`, on a set written before it is
     run, with the smallest and the largest model on the disk.
-- **VisionClaw chat: Phases 1, 2a, 2b, 3, 4, 5, 6, 7a and 7b, Group 8a (ideas 1 to 7) and ideas 8 to 16 of Group 8b built, the rest planned; `docs/PLAN-chatbot.md` is what a session follows** (the owner,
+- **VisionClaw chat: Phases 1, 2a, 2b, 3, 4, 5, 6, 7a and 7b, Group 8a (ideas 1 to 7) and ideas 8 to 17 of Group 8b built, the rest planned; `docs/PLAN-chatbot.md` is what a session follows** (the owner,
   2026-12-15: "We will implement a general chatbot into claude, similar to claude cowork"). Phase 1 was built on
   2026-12-16 (`chatui.py`, `chattools.py`, `speedui.py`, `claw/chat.py`, `chatstore.py`, `mdpage.py`; NVDA+Alt+Q; the
   box of tokens per second in every window where a model answers; `docs/STATUS.md`, "VisionClaw chat, Phase 1"), not
@@ -4688,6 +4688,20 @@ keyboard and speech alone.
   of the chat that is about a file gets an example in `chathints`, with its way, where it fits. Measured: `chat-hint.json` 42 of
   42, `chat-hint-held.json` 25 of 25 at its first run, no rule made from it (write a new held-out set before changing
   `chathints.wish`); with the real Qwen4 35B A3B 22 of 22 answers to the examples of seven kinds of file.
+  **Idea 17 of Group 8b, "are you sure?", was built on 2026-12-21** (`claw/chatsure.py`, the class `_SureTurn` in
+  `chatmore.py`, `Session.basis` and `_keepBasis` in `chattools.py`, `chatdo.SURE`, first of all in the route; `docs/STATUS.md`,
+  "Group 8b, idea 17"), not run inside NVDA. What follows from it: **every answer of the chat keeps what it was taken from**
+  (`task.basis`, a `chatsure.Basis`: files, pages, a picture, plain code's work, the model's knowledge, a report), in memory only;
+  **a new way of the chat sets it**, else its answer is said to be VisionClaw's own report (`_keepBasis`). **The answer is looked
+  up a sentence at a time in every line of the source, plain code first** (`chatsure.look`: the same words in the same order and
+  no "not" more or less, or a number, date, name or key that is not there), and **only a sentence in other words goes to the
+  model, in one small form** (never the very smallest models; at most `MAX_ASKED`, `MAX_SEEN` for a picture); **whatever was
+  decided, the source's own words are said**, so that the user judges. The form asks "true" or "false", never "different": with
+  that word Qwen4 35B A3B called 12 of 31 true sentences wrong. A sentence that says something is not there is held the other
+  way round (`chatsure.absent`). An answer from what the model knows is never called checked. Nothing goes online: pages are
+  looked up as they were read. Measured: `chat-sure.json` 70 of 70, `chat-sure-held.json` 40 of 40 at its first run, no rule
+  made from it; 61 true and false sentences with the real Qwen4 35B A3B, the held-out 30 of 30 at its first run and spent since
+  (write new held-out sets before changing `chatsure.wish`, `look` or the form); whole conversations 12 of 12.
   The rest is not built. His decisions of
   that day, which are his yes for the two things that change rules above: **pypdf** (BSD) may be bundled to read PDFs,
   the one exception to "only Python's standard library"; **the chat may search the internet** (the eleventh exception
@@ -5149,6 +5163,9 @@ addon/
       chathints.py           what can be asked about an attached file as plain logic (Group 8b, idea 16): the examples for
                              each kind of file from what is in it, each with the way it is meant for, the one sentence after
                              attaching, the whole list, the words that ask for it or turn it off and on
+      chatsure.py            "are you sure?" as plain logic (Group 8b, idea 17): what the last answer was taken from, its
+                             sentences, what plain code finds of each in the source's lines, the model's small form for one
+                             in other words, a picture asked again, the report with the source's own words
       websearch.py           searching the internet from the chat as plain logic (Phase 5): when a message searches, the
                              words sent and what never goes out, the model's two small forms, the result links of a
                              search page, a check for robots, a sign-in or a consent page, the search in a browser,
@@ -5732,9 +5749,9 @@ earlier message printed it; the copy in `docs/skillschain.md`, section 9, is kep
   built on 2026-12-16 (Phase 5 the browser route only), and Group 8a, ideas 1 to 7 (a whole folder at once, two documents
   compared, a document's accessibility checked and fixed, a scan made into an accessible document, a form filled in, the
   tables of a picture, a PDF or a document put into a spreadsheet, a document proofread, the last four on 2026-12-17),
-  and Group 8b's ideas 8 to 16 (the web page or document in front, discussed; a recording transcribed; books with
+  and Group 8b's ideas 8 to 17 (the web page or document in front, discussed; a recording transcribed; books with
   "where was I", e-mails and zips; a document translated; study mode; a folder of photos; the chat's answer sent to a
-  program; 2026-12-17; "Continue in chat" in the other windows and what can be asked about an attached file, 2026-12-21), not run inside NVDA; the rest not built. *Done when:* the plan's
+  program; 2026-12-17; "Continue in chat" in the other windows, what can be asked about an attached file and "are you sure?", 2026-12-21), not run inside NVDA; the rest not built. *Done when:* the plan's
   phases are ticked, it was tried in NVDA with the owner, it is released, and he was told it is complete.
 - [ ] **3.5 Test inside NVDA.** Install the build in NVDA (ask the user first) and walk through
   `docs/TESTPLAN.md`. Fix what breaks. *Done when:* every item in the test plan is ticked by a real run.
@@ -5991,6 +6008,12 @@ python tests/test_chathints.py           what can be asked about an attached fil
                                          the chat's route, the words, whole turns, the setting, nothing logged
 python tests/eval_chathints.py [chat-hint-held] [-v]   the words that ask for the suggestions or turn them off, by plain code
 python -u tests/live_chathints.py MODELS ID   files of seven kinds attached and every example sent to a real model
+python tests/test_chatsure.py            "are you sure?": the words, an answer's sentences, what plain code finds, the forms, the
+                                         report, whole turns for every kind of source with a stand-in model, nothing logged
+python tests/eval_chatsure.py [chat-sure-held | sure-claims | sure-claims-held] [-v]   the words, or true and false sentences
+                                         as plain code alone judges them
+python -u tests/live_chatsure.py MODELS ID claims [held] | chat   a real model compares true and false sentences with their
+                                         documents, or whole conversations with answers the script spoiled
 python -u tests/live_chatsend.py MODELS ID   a real model's answers sent to stand-in windows; what type_text is handed
                                          held against each answer; nothing is typed
 python -u tests/live_chatproof.py MODELS ID [--keep FOLDER]   six documents proofread with a real model and Windows' own

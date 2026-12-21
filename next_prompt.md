@@ -9,22 +9,22 @@ that file wins; a session that changes where we are updates both.
 There are four prompts, one for each line of work. Josh chooses which session he starts. Brought up to date at
 22:30 the same evening, after Gemma 4 was measured: (C) is now what those measurements leave to do.
 
-## The VisionClaw chat, Group 8b, from idea 17 (newest, 2026-12-21)
+## The VisionClaw chat, Group 8b, from idea 18 (newest, 2026-12-21)
 
 Ideas 8 (the web page or document in front), 9 (recordings), 10 (books with "where was I", e-mails and zip files), 11 (a
 document translated into a new file), 12 (study mode), 13 (a folder of photos), 14 (the chat's answer sent to a program),
-15 ("Continue in chat" in the other windows) and 16 (what can be asked about an attached file) of Group 8b are built and not
-run inside NVDA (`docs/WHERE-WE-ARE.md`). Next is idea 17, "are you sure?", then 18 and 19, one at a time. Use Claude Opus 5.5, thinking effort extra (never max).
+15 ("Continue in chat" in the other windows), 16 (what can be asked about an attached file) and 17 ("are you sure?") of Group
+8b are built and not run inside NVDA (`docs/WHERE-WE-ARE.md`). Next is idea 18, a chat exported, then 19, a private chat. Use Claude Opus 5.5, thinking effort extra (never max).
 
 ```
 Read CLAUDE.md, then docs/WHERE-WE-ARE.md, then docs/PLAN-chatbot.md (sections 1 to 5, section 7's Group 8b, and Phase 8),
-then the sections "VisionClaw chat, Phase 1", "VisionClaw chat, Phase 2b", "VisionClaw chat, Phase 5" and
-"VisionClaw chat, Group 8b, idea 16" of docs/STATUS.md. You must be Claude Opus 5.5 at extra effort, and any subagent you
-start too; if you are not, tell me before you build. Ideas 8 to 16 of Group 8b are built (chatmore.py, frontreader.py,
+then the sections "VisionClaw chat, Phase 1", "VisionClaw chat, Phase 7a", "VisionClaw chat, Group 8b, idea 16" and
+"VisionClaw chat, Group 8b, idea 17" of docs/STATUS.md. You must be Claude Opus 5.5 at extra effort, and any subagent you
+start too; if you are not, tell me before you build. Ideas 8 to 17 of Group 8b are built (chatmore.py, frontreader.py,
 transcriber.py, claw/chatfront.py, claw/chatsound.py, claw/chatkinds.py, claw/chattranslate.py, claw/chatstudy.py,
-claw/chatphotos.py, claw/chatsend.py, claw/chatfrom.py, claw/chathints.py, claw/bookplaces.py,
-claw/documents/onscreen.py, epub.py, mail.py, ziplist.py and chapters.py). Go on with Group 8b one idea at a time in the plan's order, beginning with idea 17:
-"are you sure?" looks the last answer up again in its sources and says which parts of it are supported.
+claw/chatphotos.py, claw/chatsend.py, claw/chatfrom.py, claw/chathints.py, claw/chatsure.py, claw/bookplaces.py,
+claw/documents/onscreen.py, epub.py, mail.py, ziplist.py and chapters.py). Go on with Group 8b one idea at a time in the plan's order, beginning with idea 18:
+the whole chat exported as a Word document, a LibreOffice Writer document or a web page, with Phase 7a's writer.
 Finish each idea whole (tests first, with a set of wordings to write from and a held-out set written before the code where
 the idea reads words; the code; the help in README.md, the changelog point in manifest.ini and the chat's notes; a section in
 docs/STATUS.md; every new test file added to tests/run_all.py) before the next, and stop after a whole idea when the session

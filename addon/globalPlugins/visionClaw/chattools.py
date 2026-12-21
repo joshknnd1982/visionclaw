@@ -71,7 +71,7 @@ import addonHandler
 
 from . import chatmore, chatwork
 from .claw import chat as chatModule
-from .claw import chatfront, chatfrom, chathints, chatkinds, chatphotos, chatsend, chatsound, chatstudy
+from .claw import chatfront, chatfrom, chathints, chatkinds, chatphotos, chatsend, chatsound, chatstudy, chatsure
 from .claw import arithmetic, chatdata, chatdo, chatdocs, chatedit, chatfolder, chatpics, chatsave, chatscan, chatstore, debuglog, prompts, reading, websearch, worksheet
 from .claw import tools as toolsModule
 from .claw import documents as documentsModule
@@ -357,6 +357,8 @@ class Session(chatwork.Work, chatmore.More):
 		self.suggesting = None
 		self.setSuggesting = None
 		self.hinted = set()
+		# What the last answer was taken from (chatsure.Basis), for "are you sure?" (Group 8b, idea 17); None before the first.
+		self.basis = None
 
 	# --- State ---
 
@@ -407,6 +409,7 @@ class Session(chatwork.Work, chatmore.More):
 		self.photos = None
 		self.carriedFrom = []
 		self.hinted = set()
+		self.basis = None
 
 	def _reading(self):
 		reading = self.reading
@@ -686,6 +689,7 @@ class Session(chatwork.Work, chatmore.More):
 				said = ""
 				try:
 					said = chatfrom.text(carried, self._carryPicture(carried, task))
+					self._carryBasis(carried)
 					if head is not None:
 						head.text = said
 					task.setState(taskModule.DONE, "Attached.")
@@ -702,6 +706,17 @@ class Session(chatwork.Work, chatmore.More):
 		self.thread = threading.Thread(target=run, name="visionClaw-chat-carry", daemon=True)
 		self.thread.start()
 		return ""
+
+	def _carryBasis(self, carried):
+		"""What the last answer that went on here was taken from (Group 8b, idea 17): the described picture, or a request
+		VisionClaw carried out."""
+		if not carried.turns:
+			return
+		turn, asked = self.conversation.turns[-1], carried.turns[-1][0]
+		if carried.kind == chatfrom.DESCRIPTION and self.recentPicture is not None:
+			self.basis = self.pictureBasis(turn, asked, self.recentPicture)
+		else:
+			self.basis = self.toldBasis(turn, asked, chatsure.DONE_TEXT)
 
 	def _carryPicture(self, carried, task):
 		"""Attach the picture that was described; the sentence said of it, or why it is not attached; "" without one. It is
@@ -822,6 +837,7 @@ class Session(chatwork.Work, chatmore.More):
 		pictured = way.detail if way.kind == chatdo.PHOTOS else None
 		sent = way.detail if way.kind == chatdo.SEND else None
 		hinting = way.detail if way.kind == chatdo.HINT else None
+		sure = way.detail if way.kind == chatdo.SURE else None
 		task = taskModule.Task(message, reasoning=reasoning)
 		# A question about the attached files that plain code answers nothing of: the model is given their passages.
 		task.aboutFiles = way.kind == chatdo.FILE
@@ -832,7 +848,8 @@ class Session(chatwork.Work, chatmore.More):
 		self.thread = threading.Thread(
 			target=self._run, args=(
 				task, self.record, message, reasoning, turn, onText, onDone, found, pic, calc, web, act, save, opened, change,
-				many, pair, access, scanned, filled, tabled, proof, front, translated, studied, pictured, sent, hinting),
+				many, pair, access, scanned, filled, tabled, proof, front, translated, studied, pictured, sent, hinting,
+				sure),
 			name="visionClaw-chat", daemon=True)
 		self.thread.start()
 		return ""
@@ -855,19 +872,22 @@ class Session(chatwork.Work, chatmore.More):
 			recentPicture=self.recentPicture, saved=self.savedNow(), lastFolder=self.lastFolder(), checked=self.checkedNow(),
 			checkedPath=(getattr(self, "lastChecked", None) or {}).get("path", "") if self.checkedNow() else "",
 			listed=self.listedNow(), front=self.frontKind(), places=self.placeNames(), justAttached=self.justAttached(),
-			study=self.study, photos=self.photos is not None)
+			study=self.study, photos=self.photos is not None, basis=self.basis)
 
 	def _run(self, task, record, message, reasoning, turn, onText, onDone, found=None, pic=None, calc=None, web=None, act=None,
 			save=None, opened=None, change=None, many=None, pair=None, access=None, scanned=None, filled=None, tabled=None,
-			proof=None, front=None, translated=None, studied=None, pictured=None, sent=None, hinting=None):
+			proof=None, front=None, translated=None, studied=None, pictured=None, sent=None, hinting=None,
+			sure=None):
 		# Nothing of the chat is written to VisionClaw's log, by this thread (the plan, 4.7).
 		with debuglog.quiet():
 			self._turn(task, record, message, reasoning, turn, onText, onDone, found, pic, calc, web, act, save, opened, change,
-				many, pair, access, scanned, filled, tabled, proof, front, translated, studied, pictured, sent, hinting)
+				many, pair, access, scanned, filled, tabled, proof, front, translated, studied, pictured, sent, hinting,
+				sure)
 
 	def _turn(self, task, record, message, reasoning, turn, onText, onDone, found=None, pic=None, calc=None, web=None, act=None,
 			save=None, opened=None, change=None, many=None, pair=None, access=None, scanned=None, filled=None, tabled=None,
-			proof=None, front=None, translated=None, studied=None, pictured=None, sent=None, hinting=None):
+			proof=None, front=None, translated=None, studied=None, pictured=None, sent=None, hinting=None,
+			sure=None):
 		plugin = self.plugin
 		board = getattr(plugin, "board", None)
 		job = board.begin(
@@ -958,7 +978,7 @@ class Session(chatwork.Work, chatmore.More):
 			# An accessibility check needs no page read from its picture: a page that is only a picture is the finding.
 			need = (chatpics.pagesFor(found, self.files) if pic is None and access is None and scanned is None and filled is None
 				and tabled is None and proof is None and translated is None and studied is None and pictured is None
-				and sent is None else {})
+				and sent is None and sure is None else {})
 			if need:
 				# Scanned pages are read from their pictures first, what the message needs of them (Phase 3).
 				self._readPages(need, task, record)
@@ -972,8 +992,15 @@ class Session(chatwork.Work, chatmore.More):
 				self.studyTurn(studied, task, record, message, show, turn)
 				state["acted"] = True
 				end = speedWords.DONE
+			elif sure is not None:
+				# The last answer looked up again in what it was taken from (Group 8b, idea 17).
+				self.sureTurn(sure, task, record, show, turn)
+				state["acted"] = True
+				end = speedWords.DONE
 			elif hinting is not None:
 				self._hintTurn(hinting, show, turn)
+				state["acted"] = True
+				end = speedWords.DONE
 			elif sent is not None:
 				# The chat's answer sent to a program (Group 8b, idea 14): typed into the program that was in front by
 				# VisionClaw's own type_text, with its checks, its question and its read-back; then back in the chat.
@@ -1063,6 +1090,14 @@ class Session(chatwork.Work, chatmore.More):
 				text, forModel = self._plain(found)
 				turn.forModel = forModel
 				show(text, asIs=True)
+				if found.kind in (chatdocs.READ, chatdocs.NEXT):
+					task.basis = self.plainBasis(turn, message, found.file.name if found.file is not None else "")
+				elif found.kind in (chatdocs.LIST, chatdocs.COUNT, chatdocs.MENTIONS):
+					task.basis = self.plainBasis(
+						turn, message, found.file.name if found.file is not None else "", again=lambda: self._plain(found)[0])
+				else:
+					# No answer of its own ("show me where", a file taken away): the answer before it stands.
+					task.basis = self.basis or self.toldBasis(turn, message, chatsure.DONE_TEXT)
 				end = speedWords.DONE
 			elif web is not None and web.reason == websearch.OFF:
 				# The user said to search, and the setting is Never: said by plain code, nothing is searched.
@@ -1092,6 +1127,7 @@ class Session(chatwork.Work, chatmore.More):
 						task.aboutFiles = True
 						self._answer(llm, task, message, reasoning, ceiling, chosen, small, show, turn, files=manyRead.items)
 					elif manyRead is not None:
+						task.basis = self.fileBasis(turn, "", manyRead.items)
 						self.folderSummaries(manyRead, many, llm, task, chosen, ceiling, show, turn)
 						state["acted"] = True
 					elif act is not None:
@@ -1164,8 +1200,27 @@ class Session(chatwork.Work, chatmore.More):
 			if kept is not None and record.speeds:
 				kept.keep(record)
 			self.conversation.saved = False
+			if sure is None and hinting is None and not frontDone and turn.text.strip():
+				self._keepBasis(task, turn, message, state["acted"] and not state["web"], studied, pictured, pair)
 			if onDone is not None:
 				onDone(turn)
+
+	def _keepBasis(self, task, turn, message, acted, studied, pictured, pair):
+		"""What this answer was taken from, for "are you sure?" (Group 8b, idea 17): what the turn itself said (task.basis), else
+		VisionClaw's own report of what it did, or the model's own words."""
+		basis = getattr(task, "basis", None)
+		if basis is None:
+			if studied is not None:
+				basis = self.toldBasis(turn, message, chatsure.STUDY_TEXT)
+			elif pictured is not None:
+				basis = self.toldBasis(turn, message, chatsure.PHOTOS_TEXT)
+			elif pair is not None:
+				basis = self.toldBasis(turn, message, chatsure.COMPARED_TEXT)
+			elif acted:
+				basis = self.toldBasis(turn, message, chatsure.DONE_TEXT)
+			else:
+				basis = chatsure.Basis(chatsure.OWN, turn, message)
+		self.basis = basis
 
 	# --- Saving an answer as a file (Phase 7a) ---
 
@@ -1924,6 +1979,7 @@ class Session(chatwork.Work, chatmore.More):
 			# The very smallest models choose the passage that answers, and its words are said as they are.
 			one = self._chosenPassage(llm, message, given, True)
 			show(websearch.quotedText(one), asIs=True)
+			task.basis = self.plainBasis(turn, message, one.item.site)
 			turn.added = websearch.sourcesText(found, [one])
 			turn.forModel = websearch.forModelText(found, f"(VisionClaw read the words of {one.item.site} to the user.)")
 			self.sources = [websearch.sourceOf(one)]
@@ -1937,6 +1993,7 @@ class Session(chatwork.Work, chatmore.More):
 			+ [page.title for page in found.pages])
 		guard = chatdocs.NoteGuard()
 		came = {"any": False}
+		task.basis = self.webBasis(turn, message, found)
 		# The model's own words as it wrote them: the passages it named, also in a sentence that is held back.
 		raw = []
 
@@ -1963,6 +2020,7 @@ class Session(chatwork.Work, chatmore.More):
 				turn.added = text
 			else:
 				show(text, asIs=True)
+				task.basis = self.plainBasis(turn, message, best.item.site if best is not None else "")
 			self.sources = [websearch.sourceOf(best)] if best is not None else []
 		elif cited.used:
 			self.sources = [websearch.sourceOf(one) for one in cited.used]
@@ -2036,10 +2094,13 @@ class Session(chatwork.Work, chatmore.More):
 
 	def _plainData(self, calc, show, turn):
 		"""What plain code worked out, said as it is: the answer with the cells it used, or the sum."""
-		text, forModel = chatdata.plainAnswer(calc, len(self.files) > 1)
+		many = len(self.files) > 1
+		text, forModel = chatdata.plainAnswer(calc, many)
 		turn.forModel = forModel
 		show(text, asIs=True)
 		self.sources = [(calc.item.name, text)] if calc.item is not None else []
+		self.task.basis = self.plainBasis(turn, self.task.request, calc.item.name if calc.item is not None else "",
+			again=lambda: chatdata.plainAnswer(calc, many)[0])
 
 	def _modelData(self, calc, llm, task, reasoning, chosen, small, show, turn):
 		"""A table question or a word problem plain code could not read whole: the model fills in one small form, whose
@@ -2067,8 +2128,10 @@ class Session(chatwork.Work, chatmore.More):
 			self._plainData(calc, show, turn)
 			return True
 		if calc.kind == chatdata.FORMULA:
-			text, forModel = chatdata.plainAnswer(calc, len(self.files) > 1)
+			many = len(self.files) > 1
+			text, forModel = chatdata.plainAnswer(calc, many)
 			show(text, asIs=True)
+			task.basis = self.plainBasis(turn, calc.message, calc.item.name, again=lambda: chatdata.plainAnswer(calc, many)[0])
 			self.sources = [(calc.item.name, text)]
 			turn.forModel = forModel
 			if small or not chatdata.hasFormula(calc):
@@ -2145,6 +2208,7 @@ class Session(chatwork.Work, chatmore.More):
 			# The very smallest models choose the passage that answers, and its words are said as they are.
 			one = self._chosenPassage(llm, message, given, many)
 			show(chatdocs.quotedAnswer(one, many), asIs=True)
+			task.basis = self.plainBasis(turn, message, one.item.name)
 			turn.forModel = f"(VisionClaw read {chatdocs.sourceOf(one)[0]} of the attached file to the user, word for word.)"
 			self.sources = [chatdocs.sourceOf(one)]
 			return
@@ -2178,6 +2242,8 @@ class Session(chatwork.Work, chatmore.More):
 				piece(answer)
 			return state["guard"].finish()
 
+		if facts or (given and chatdocs.refersToFile(message)):
+			task.basis = self.fileBasis(turn, message, files)
 		task.wording = True
 		held = ask(messages)
 		if state["guard"].copied and not held.strip() and not turn.text.strip():
@@ -2201,9 +2267,11 @@ class Session(chatwork.Work, chatmore.More):
 			else:
 				# Nothing of the model's answer could be said: the file's own words are the answer.
 				show(text, asIs=True)
+				task.basis = self.plainBasis(turn, message, best.item.name if best is not None else "")
 			self.sources = [chatdocs.sourceOf(best)] if best is not None else []
 		elif cited is not None and cited.used:
 			self.sources = [chatdocs.sourceOf(one) for one in cited.used]
+			task.basis = self.fileBasis(turn, message, files)
 		elif facts:
 			line, best = chatdocs.sourcesLine(turn.text, given, many)
 			if line:
@@ -2393,15 +2461,19 @@ class Session(chatwork.Work, chatmore.More):
 			show(noPictureText(), asIs=True)
 			return True
 		if kind in (chatpics.TAKEN, chatpics.PLACE):
-			text = chatpics.takenAnswer(target.item) if kind == chatpics.TAKEN else chatpics.placeAnswer(target.item)
+			answer = chatpics.takenAnswer if kind == chatpics.TAKEN else chatpics.placeAnswer
+			text = answer(target.item)
 			show(text, asIs=True)
+			task.basis = self.plainBasis(turn, message, target.item.name, again=lambda: answer(target.item))
 			turn.forModel = f"(VisionClaw said, from the photo's own facts: {text})"
 			return True
 		if kind == chatpics.CHART:
 			self._chartAnswer(pic, message, show, turn)
+			task.basis = self.plainBasis(turn, message, pic.item.name if pic.item is not None else "")
 			return True
 		if kind in (chatpics.EQUATION, chatpics.EQUATION_PAGE) and pic.item is not None:
 			self._fileEquation(pic, show, turn)
+			task.basis = self.plainBasis(turn, message, pic.item.name)
 			return True
 		if kind == chatpics.EQUATION_PAGE and self.lastEquation is not None and (
 				target is None or self.lastEquation[3] is target.item):
@@ -2409,6 +2481,7 @@ class Session(chatwork.Work, chatmore.More):
 			return True
 		if kind == chatpics.TEXT:
 			self._textAnswer(target, task, record, message, show, turn)
+			task.basis = self.toldBasis(turn, message, chatsure.OCR_TEXT)
 			return True
 		if kind == chatpics.ASK and target is not None and target.block is None and target.page is None \
 				and target.item.doc.kind != chatpics.PICTURE:
@@ -2531,6 +2604,7 @@ class Session(chatwork.Work, chatmore.More):
 		except documentsModule.DocumentError:
 			read = ""
 		jpeg = prepareImage(image, self.pictureSide)
+		task.basis = self.pictureBasis(turn, message, target)
 		if pic.chart:
 			self._chartParts(target, jpeg, read, llm, task, show, turn)
 		else:
@@ -2667,12 +2741,16 @@ class Session(chatwork.Work, chatmore.More):
 			turn.added = "\n".join(line for line in (turn.added, f"Summarized from the sheets of {item.name}.") if line)
 			turn.forModel = ""
 			self.sources = [(item.name, "\n".join(facts))]
+			if small or counted:
+				task.basis = self.plainBasis(turn, task.request, item.name,
+					again=lambda: "\n".join(chatdata.summaryFacts(item) or chatdocs.workbookFacts(item.doc)))
 			return
 		parts, place = chatdocs.summaryParts(item, part, chars)
 		if not parts:
 			show(place, asIs=True)
 			return
 		sheet = worksheet.Sheet(None, found.what or item.name)
+		task.basis = self.fileBasis(turn, "", [item])
 		done = []
 		try:
 			for number, one in enumerate(parts, 1):
@@ -2818,6 +2896,10 @@ class Session(chatwork.Work, chatmore.More):
 		self.recentPicture, self.lastEquation, self._pages = None, None, []
 		self.webFound = None
 		self.folder, self.folderNewest = None, False
+		# A quiz, photos and suggestions belong to the chat that was open before.
+		self.study, self.photos, self.carriedFrom, self.hinted = None, None, [], set()
+		self.basis = self.toldBasis(None, "", chatsure.GONE_TEXT) if any(
+			turn.role == chatModule.VISIONCLAW for turn in self.conversation.turns) else None
 		return self.conversation
 
 

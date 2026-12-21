@@ -11595,3 +11595,53 @@ How it was tested:
 - `python tests/run_all.py`: all tests passed.
 - **Not measured or not run**: inside NVDA (how the longer sentence sounds right after attaching is the first thing to try); a
   smaller model (none on the disk; the sentence itself needs none); a recording and a book in the live run.
+
+## VisionClaw chat, Group 8b, idea 17: "are you sure?" (2026-12-21)
+
+Built by the session "VisionClaw chat, Group 8b" (Claude Opus 5.5 at extra effort, no subagent), after idea 16. **Nothing of
+it has run inside NVDA**; still 1.26.0, not released; nothing was installed in the owner's NVDA. Nothing new was needed: no
+new kind of file, library, download or model, and nothing goes online.
+
+What was built (`claw/chatsure.py`; the class `_SureTurn` in `chatmore.py`; `Session.basis`, `_keepBasis`, `_carryBasis` in
+`chattools.py`; the way `chatdo.SURE`):
+
+- **What the last answer was taken from is kept with it** (`chatsure.Basis`, in the chat's memory only): the attached files, the
+  pages a search read, the picture, plain code's own work, the model's knowledge, or a report of what VisionClaw did.
+- **"Are you sure?"** cuts the answer into its sentences and looks for each in every line of the source, not only in the
+  passages the model had. **Plain code decides where it can**: a line says it in nearly the same words, in nearly the same
+  order and with no "not" more or less; or the sentence names a number, a date, a name or a key the source does not have (a
+  number written in words counts as there; days of the week and times of day are left to the model). **Only a sentence in other
+  words goes to the model**, in one small form (true, only partly true, false, the lines do not tell; and which line tells it),
+  at most 12 for an answer; never to the very smallest models.
+- **The report** says "Yes", "Not all of it" or "No" first, then every sentence that is not there with the source's own closest
+  words and their place, then those that are there; "show me where" shows the lines.
+- **A picture** is looked at again, one question for each sentence (at most 6), with the words OCR read; a sentence that says
+  something is not shown is asked the other way round. **A total, a count, a list, a sum** is worked out again by plain code.
+  **An answer from what the model knows** is said to have nothing here to check it against, with the words that search the web.
+- **While a quiz waits**, "are you sure?" is not taken for the answer. After a saved chat is opened, VisionClaw says that it no
+  longer has what the answers were taken from.
+- Also corrected: opening a saved chat did not end a quiz, a folder of photos or a carried request of the chat before it, so the
+  next message in the opened chat would have been taken for an answer to the old quiz.
+
+How it was tested:
+
+- `tests/test_chatsure.py`, written before the turn's code: the words; no message of another chat set taken; the parts of an
+  answer; what plain code finds; the forms; every sentence of the report; whole turns with a stand-in model for each kind of
+  source, the very smallest model, a quiz, an opened chat, stopping; nothing in the log. 0 failed.
+- The wordings by plain code (`python tests/eval_chatsure.py`): `chat-sure.json` (to write from) 70 of 70;
+  `chat-sure-held.json` (held out, written before the code) **40 of 40 at its first run**, no rule made from it.
+- **61 true and false sentences about four documents**, written before the code (`sure-claims.json` to write from,
+  `sure-claims-held.json` held out), with the real Qwen4 35B A3B (`python -u tests/live_chatsure.py MODELS ID claims [held]`):
+  the first wording of the form ("the lines say something different") made the model call 12 true sentences wrong, 19 of 31;
+  asked "true" or "false" 31 of 31; **the held-out 30 of 30 at its first run**. Afterwards two rules were loosened (days of the
+  week, and sentences that share no word with the source, go to the model); 31 of 31 and 30 of 30 again, so the held-out set is
+  spent for those. No sentence that is not there was ever said to be there. 2.3 to 2.6 seconds for each sentence put to it.
+- Whole conversations with the real model (`... chat`): 12 of 12 as wanted at the first run and at the second. Reading the first
+  showed three faults, all corrected: a bold label kept as part of a sentence, the document's title not read as a line, and "The
+  picture does not show any people" said not to be in the picture. Qwen4 35B A3B is the only model on the owner's computer, so
+  the smallest and the largest are the same.
+- `python tests/run_all.py`: every test passed but `test_chatproof.py`, which holds every message of the other chat sets against
+  proofreading: four of this idea's "leave alone" wordings, such as "check it for typos", are proofreading and are now recorded there;
+  it passes since.
+- **Not measured or not run**: inside NVDA; a smaller model's judgement (none on the disk); an answer from a real web search; a
+  long document with many sentences; a scanned page or a recording as the source.

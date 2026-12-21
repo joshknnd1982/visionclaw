@@ -1,0 +1,141 @@
+{
+	"about": "Group 8b, idea 17 of docs/PLAN-chatbot.md: parts of an answer held against the document they were taken from. Written before the code, to write from. expect: yes, the document says it, also in other words; part, only part of it is there; no, it is not there; against, the document says otherwise.",
+	"documents": [
+		{
+			"name": "Lease.md",
+			"text": "# Lease for the flat at 12 Mill Lane\n\n## Rent\n\nThe rent is 850 dollars a month. It is due on the first day of each month. After the fifth day a late fee of 25 dollars is added.\n\n## Notice\n\nEither side may end this lease by giving 30 days of notice in writing. An e-mail is enough.\n\n## Pets\n\nOne small dog is allowed. Cats are not allowed, because the landlord is allergic to them.\n\n## Repairs\n\nSmall repairs are paid by the tenant. The landlord pays for the roof, the heating and the plumbing.\n",
+			"claims": [
+				{
+					"claim": "The rent is 850 dollars a month.",
+					"expect": "yes"
+				},
+				{
+					"claim": "Rent has to be paid on the first of every month.",
+					"expect": "yes"
+				},
+				{
+					"claim": "The late fee is 25 dollars.",
+					"expect": "yes"
+				},
+				{
+					"claim": "The late fee is 50 dollars.",
+					"expect": "against"
+				},
+				{
+					"claim": "You have to give 30 days of notice.",
+					"expect": "yes"
+				},
+				{
+					"claim": "You have to give 60 days of notice.",
+					"expect": "against"
+				},
+				{
+					"claim": "Notice by e-mail is accepted.",
+					"expect": "yes"
+				},
+				{
+					"claim": "Notice must be sent by registered mail.",
+					"expect": "against"
+				},
+				{
+					"claim": "Cats are allowed.",
+					"expect": "against"
+				},
+				{
+					"claim": "You may keep a small dog but no cats.",
+					"expect": "yes"
+				},
+				{
+					"claim": "You may keep a small dog and a parrot.",
+					"expect": "part"
+				},
+				{
+					"claim": "The landlord has an allergy to cats.",
+					"expect": "yes"
+				},
+				{
+					"claim": "The tenant is allergic to cats.",
+					"expect": "against"
+				},
+				{
+					"claim": "The landlord pays when the heating breaks.",
+					"expect": "yes"
+				},
+				{
+					"claim": "The tenant pays for the roof.",
+					"expect": "against"
+				},
+				{
+					"claim": "The landlord's name is Mr. Harris.",
+					"expect": "no"
+				},
+				{
+					"claim": "Smoking is not allowed in the flat.",
+					"expect": "no"
+				},
+				{
+					"claim": "The rent goes up by 3 percent each year.",
+					"expect": "no"
+				},
+				{
+					"claim": "Rent is due on the first, and a parking space is included.",
+					"expect": "part"
+				}
+			]
+		},
+		{
+			"name": "Trip.txt",
+			"text": "Our trip to Norway\n\nWe flew from Boston to Oslo on Friday, June 5, and stayed two nights near the harbour. On Sunday we took the train to Bergen. The ride took seven hours and we saw snow on the mountains in the middle of summer.\n\nIn Bergen it rained every day, but the fish market was open. Maria bought a wool sweater for 140 dollars. Tom lost his umbrella on the ferry.\n\nWe flew home on June 14 and were tired but happy.\n",
+			"claims": [
+				{
+					"claim": "They flew from Boston to Oslo.",
+					"expect": "yes"
+				},
+				{
+					"claim": "They flew from Oslo to Boston on June 5.",
+					"expect": "against"
+				},
+				{
+					"claim": "The train ride to Bergen lasted seven hours.",
+					"expect": "yes"
+				},
+				{
+					"claim": "The train ride lasted nine hours.",
+					"expect": "against"
+				},
+				{
+					"claim": "It was raining the whole time in Bergen.",
+					"expect": "yes"
+				},
+				{
+					"claim": "Maria lost her umbrella.",
+					"expect": "against"
+				},
+				{
+					"claim": "Tom's umbrella was left on the ferry.",
+					"expect": "yes"
+				},
+				{
+					"claim": "Maria paid 140 dollars for a sweater.",
+					"expect": "yes"
+				},
+				{
+					"claim": "They came home on June 14.",
+					"expect": "yes"
+				},
+				{
+					"claim": "They visited Stockholm.",
+					"expect": "no"
+				},
+				{
+					"claim": "The hotel in Oslo had a sauna.",
+					"expect": "no"
+				},
+				{
+					"claim": "They saw snow in summer and a whale.",
+					"expect": "part"
+				}
+			]
+		}
+	]
+}

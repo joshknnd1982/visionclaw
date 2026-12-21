@@ -129,6 +129,9 @@ older = [(setName, text) for setName, text in older if not (setName.startswith("
 # Written in the translation sets of Group 8b (idea 11) as proofreading, which a translation must leave alone.
 _TRANSLATE_PROOF = {"proofread my Spanish letter"}
 older = [(setName, text) for setName, text in older if not (setName.startswith("chat-translate") and text in _TRANSLATE_PROOF)]
+# Written in the sets of "are you sure?" (Group 8b, idea 17) as proofreading, which a double-check must leave alone.
+_SURE_PROOF = {"check the grammar of my essay", "check the spelling in this document", "double-check the spelling", "check it for typos"}
+older = [(setName, text) for setName, text in older if not (setName.startswith("chat-sure") and text in _SURE_PROOF)]
 _two = [Named("report.docx", 1), Named("talk.pptx", 2)]
 # An e-mail the user is writing in another program is no attached document (found by the send sets of Group 8b, idea 14).
 check("not proofreading: the email being written", chatproof.wish("proofread the email I'm writing", _two) is None)

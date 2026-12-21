@@ -1,0 +1,205 @@
+{
+	"about": "Group 8b, idea 17: held out, written before the code and run once after it. The same fields as chat-sure.json.",
+	"items": [
+		{
+			"message": "really sure?",
+			"basis": "file",
+			"expect": true
+		},
+		{
+			"message": "Are you positive?",
+			"basis": "file",
+			"expect": true
+		},
+		{
+			"message": "are you sure of that?",
+			"basis": "web",
+			"expect": true
+		},
+		{
+			"message": "r u sure?",
+			"basis": "file",
+			"expect": true
+		},
+		{
+			"message": "is this correct?",
+			"basis": "file",
+			"expect": true
+		},
+		{
+			"message": "is that accurate?",
+			"basis": "web",
+			"expect": true
+		},
+		{
+			"message": "is your answer right?",
+			"basis": "own",
+			"expect": true
+		},
+		{
+			"message": "was that right?",
+			"basis": "file",
+			"expect": true
+		},
+		{
+			"message": "could you double check this?",
+			"basis": "file",
+			"expect": true
+		},
+		{
+			"message": "double check your last answer",
+			"basis": "picture",
+			"expect": true
+		},
+		{
+			"message": "check that answer again",
+			"basis": "file",
+			"expect": true
+		},
+		{
+			"message": "check it again",
+			"basis": "file",
+			"expect": true
+		},
+		{
+			"message": "please verify",
+			"basis": "file",
+			"expect": true
+		},
+		{
+			"message": "can you confirm that?",
+			"basis": "web",
+			"expect": true
+		},
+		{
+			"message": "did you invent that?",
+			"basis": "own",
+			"expect": true
+		},
+		{
+			"message": "is that made up?",
+			"basis": "file",
+			"expect": true
+		},
+		{
+			"message": "is that actually in the document?",
+			"basis": "file",
+			"expect": true
+		},
+		{
+			"message": "does the lease really say that?",
+			"basis": "file",
+			"expect": true
+		},
+		{
+			"message": "what part of that is actually in the file?",
+			"basis": "file",
+			"expect": true
+		},
+		{
+			"message": "how certain are you?",
+			"basis": "own",
+			"expect": true
+		},
+		{
+			"message": "are you sure about the 30 days?",
+			"basis": "file",
+			"expect": true
+		},
+		{
+			"message": "are you sure dogs are allowed?",
+			"basis": "file",
+			"expect": true
+		},
+		{
+			"message": "please verify",
+			"basis": "none",
+			"expect": false
+		},
+		{
+			"message": "are you sure you're a computer program?",
+			"basis": "own",
+			"expect": false
+		},
+		{
+			"message": "am I sure?",
+			"basis": "own",
+			"expect": false
+		},
+		{
+			"message": "check it out",
+			"basis": "own",
+			"expect": false
+		},
+		{
+			"message": "is that your name?",
+			"basis": "own",
+			"expect": false
+		},
+		{
+			"message": "is this right for my sister?",
+			"basis": "own",
+			"expect": false
+		},
+		{
+			"message": "confirm my appointment",
+			"basis": "own",
+			"expect": false
+		},
+		{
+			"message": "check the grammar of my essay",
+			"basis": "file",
+			"expect": false
+		},
+		{
+			"message": "double-check the page numbers and fix them",
+			"basis": "file",
+			"expect": false
+		},
+		{
+			"message": "is it correct to say \"different than\"?",
+			"basis": "own",
+			"expect": false
+		},
+		{
+			"message": "are you sure we need milk?",
+			"basis": "own",
+			"expect": false
+		},
+		{
+			"message": "how do I make sure a file is safe?",
+			"basis": "own",
+			"expect": false
+		},
+		{
+			"message": "explain that again",
+			"basis": "file",
+			"expect": false
+		},
+		{
+			"message": "say that again",
+			"basis": "file",
+			"expect": false
+		},
+		{
+			"message": "what else does it say?",
+			"basis": "file",
+			"expect": false
+		},
+		{
+			"message": "that's right",
+			"basis": "file",
+			"expect": false
+		},
+		{
+			"message": "find it again",
+			"basis": "file",
+			"expect": false
+		},
+		{
+			"message": "does the document say that cats are allowed?",
+			"basis": "file",
+			"expect": false
+		}
+	]
+}

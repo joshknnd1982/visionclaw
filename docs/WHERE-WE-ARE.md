@@ -31,7 +31,19 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Newest: Group 8b of the VisionClaw chat, idea 16 is built: what you can ask about an attached file (2026-12-21)
+## Newest: Group 8b of the VisionClaw chat, idea 17 is built: "are you sure?" (2026-12-21)
+
+The same session built idea 17 after idea 16. "Are you sure?", "is that right?" or "double-check that" after an answer of the
+chat looks each sentence of it up again in the file, the pages or the picture it was taken from, and says which are there and
+which are not, with the source's own words (`claw/chatsure.py`, the class `_SureTurn` in `chatmore.py`, `Session.basis`). Plain
+code decides where it can; the model compares only a sentence in other words. A total or a count is worked out again; an answer
+from what the model knows is said to have nothing to check it against. Tested with plain Python (tests written first; 0
+failed), the wording sets (70 of 70; held out 40 of 40 at its first run), and the real Qwen4 35B A3B outside NVDA (61 true and
+false sentences, the held-out 30 of 30 at its first run; whole conversations 12 of 12). **Nothing of it ran inside NVDA.** Still
+1.26.0, not released, no test build, nothing installed in the owner's NVDA. Next is idea 18, a chat exported as a Word or Writer
+document or a web page; the prompt is the first one in `next_prompt.md`.
+
+## Older: Group 8b of the VisionClaw chat, idea 16 is built: what you can ask about an attached file (2026-12-21)
 
 The same session built idea 16 after idea 15. After a file is attached to the chat, one sentence gives three examples that fit
 what is in it ("what is the total of Amount?", "what does it say about Refunds?", "fill in this form"), once for each kind of

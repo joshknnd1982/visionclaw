@@ -19,7 +19,8 @@ import os
 import re
 
 from .claw import bookplaces, chatdata, chatdocs, chatfolder, chatfront, chatkinds, chatphotos, chatpics, chatsave, chatscan, chatsound
-from .claw import chatdo, chatsend, chatstudy, chattranslate, paper, prompts, reading
+from .claw import chat as chatModule
+from .claw import chatdo, chatsend, chatstudy, chatsure, chattranslate, paper, prompts, reading, websearch
 from .claw import task as taskModule
 from .claw import documents as documentsModule
 from .claw.catalog import PICTURES, VISION, displayName, loadedInputs
@@ -305,7 +306,158 @@ class _SendTurn:
 		turn.forModel = chatsend.forModelText(name, found.which)
 
 
-class More(_PhotosTurn, _SendTurn):
+class _SureTurn:
+	"""Group 8b, idea 17: "are you sure?". A mixin of the chat's Session, beside More. self.basis is what the last answer was
+	taken from (chatsure.Basis), kept in memory with the chat and gone with it."""
+
+	def fileBasis(self, turn, question, files):
+		"""An answer taken from attached files: every passage of them, each with its place."""
+		files = list(files)
+		many = len(files) > 1
+		name = files[0].name if len(files) == 1 else chatdocs._joined([item.name for item in files]) if len(files) <= 3 \
+			else f"the {len(files)} files"
+		def sources():
+			found = []
+			for item in files:
+				# A heading or a title that says something ("Lease for the flat at 12 Mill Lane") is read too.
+				found += [chatsure.Source("in a heading" + (f" of {item.name}" if many else ""), text) for text in dict.fromkeys(
+					" ".join(block.text.split()) for block in item.doc.of(modelModule.HEADING)) if len(chatsure.telling(text)) >= 3]
+				found += [chatsure.Source(chatdocs.placeWords(item, piece.address, many), piece.text) for piece in item.pieces]
+			return found
+
+		return chatsure.Basis(chatsure.FILES, turn, question, name, sources=sources)
+
+	def webBasis(self, turn, question, found):
+		"""An answer taken from the pages a search read: their text as it was read."""
+		return chatsure.Basis(chatsure.WEB, turn, question, "the pages read for it", sources=lambda: [
+			chatsure.Source(page.site, piece.text) for page in found.pages for piece in websearch.pieces(page)])
+
+	def plainBasis(self, turn, question, name="", again=None):
+		"""An answer plain code gave: worked out again, or read as it stands."""
+		return chatsure.Basis(chatsure.PLAIN, turn, question, name, again=again)
+
+	def toldBasis(self, turn, question, text):
+		return chatsure.Basis(chatsure.TOLD, turn, question, text)
+
+	def pictureBasis(self, turn, question, target):
+		return chatsure.Basis(chatsure.PICTURE, turn, question, chatpics.where(target), target=target)
+
+	def sureTurn(self, found, task, record, show, turn):
+		"""The last answer looked up again in what it was taken from (claw/chatsure.py): its parts one at a time, by plain code
+		where it can tell, else by the chat's model in one small form for each; then what was found, with the source's own
+		words. Nothing is changed, and nothing goes online: pages of the web are looked up as they were read. Escape says what
+		was found so far."""
+		basis = found.basis
+		task.activity = "looking the answer up again"
+
+		def say(text):
+			show(text, asIs=True)
+			turn.forModel = chatsure.forModelText(text)
+
+		if basis.kind == chatsure.TOLD:
+			say(basis.name)
+		elif basis.kind == chatsure.OWN:
+			say(chatsure.ownText(basis))
+		elif basis.kind == chatsure.PLAIN:
+			say(chatsure.plainText(basis, basis.again() if basis.again is not None else None))
+		elif basis.kind == chatsure.PICTURE:
+			self._surePicture(basis, task, record, say)
+		else:
+			self._sureSources(basis, task, record, say)
+
+	def _sureParts(self, basis, parts, asks, ask, most, task, say):
+		"""Each part of parts that asks(part) says is for the model, put to it by ask(number in parts); at most most of them,
+		the others taken away and counted; then the report. parts is changed."""
+		waiting = [number for number, part in enumerate(parts) if asks(part)]
+		left = set(waiting[most:])
+		done = set(range(len(parts))) - set(waiting)
+		try:
+			for at, number in enumerate(waiting[:most], 1):
+				task.check()
+				task.activity = chatsure.stateText(at, min(len(waiting), most))
+				parts[number] = ask(number)
+				task.check()
+				done.add(number)
+		except taskModule.Cancelled:
+			kept = [part for number, part in enumerate(parts) if number in done]
+			say(chatsure.report(basis, kept, stopped=True))
+			raise
+		kept = [part for number, part in enumerate(parts) if number not in left]
+		say(chatsure.report(basis, kept, left=len(left)))
+		return kept
+
+	def _sureSources(self, basis, task, record, say):
+		"""An answer taken from files or pages."""
+		sources = basis.sources()
+		every = chatsure.lines(sources)
+		texts = chatsure.claims(basis.text())
+		parts = [chatsure.look(text, sources, every) for text in texts]
+		kept = parts
+		if any(part.verdict == chatsure.NEAR for part in parts):
+			with contextlib.ExitStack() as stack:
+				llm, chosen = self._accessModel(stack, task, record)
+				if llm is None or reading.tierOf(chosen) == reading.TINY:
+					# The very smallest models are not asked: the closest words are said, and the user judges.
+					say(chatsure.report(basis, parts))
+				else:
+					chars = chatModule.filesShare(reading.CHAT_PASSAGES, llm.ceiling(VISION), chosen)
+
+					def ask(number):
+						shown = chatsure.linesFor(texts[number], every, chars)
+						if not shown:
+							# No line of a long source shares a word with it.
+							return chatsure.Part(texts[number], chatsure.NO)
+						try:
+							answer = llm.json(VISION, prompts.IDENTITY + "\n" + chatsure.SYSTEM, chatsure.question(
+								texts[number], shown, basis.question, texts[number - 1] if number else ""), chatsure.schema(shown),
+								maxTokens=chatsure.TOKENS)
+						except LLMError:
+							answer = None
+						return chatsure.withModel(parts[number], answer, shown)
+
+					kept = self._sureParts(
+						basis, parts, lambda part: part.verdict == chatsure.NEAR, ask, chatsure.MAX_ASKED, task, say)
+		else:
+			say(chatsure.report(basis, parts))
+		self.sources = chatsure.evidence(kept)
+
+	def _surePicture(self, basis, task, record, say):
+		"""An answer about a picture: the picture is looked at again for each part, with the words OCR read in it."""
+		from .chattools import noModel
+		from .engine import prepareImage
+		texts = chatsure.claims(basis.text())
+		parts = [chatsure.Part(text) for text in texts]
+		if not parts:
+			say(chatsure.report(basis, parts))
+			return
+		with contextlib.ExitStack() as stack:
+			llm, chosen = self._accessModel(stack, task, record)
+			if llm is None:
+				say(noModel())
+				return
+			if PICTURES not in loadedInputs(chosen):
+				say(chatpics.cannotSee(chosen, self._seeing()))
+				return
+			try:
+				jpeg = prepareImage(self._targetImage(basis.target, task), self.pictureSide)
+				read = self._readIn(basis.target, task, record) or ""
+			except documentsModule.DocumentError as e:
+				say(str(e))
+				return
+
+			def ask(number):
+				try:
+					answer = llm.json(VISION, prompts.IDENTITY + "\n" + chatsure.PICTURE_SYSTEM, chatsure.pictureQuestion(
+						texts[number], read, texts[number - 1] if number else ""), chatsure.PICTURE_SCHEMA,
+						maxTokens=chatsure.TOKENS, image=jpeg)
+				except LLMError:
+					answer = None
+				return chatsure.withPicture(parts[number], answer)
+
+			self._sureParts(basis, parts, lambda part: True, ask, chatsure.MAX_SEEN, task, say)
+
+
+class More(_PhotosTurn, _SendTurn, _SureTurn):
 	"""Group 8b's turns. The session gives: files, conversation, reading, folderNewest, recentPicture; front() gives what was
 	in front when the chat was opened, as frontreader.remember made it, or None; frontReader(front, cancel, whole, progress)
 	reads it (frontreader.read). Stand-ins in the tests."""

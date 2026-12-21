@@ -65,6 +65,8 @@ PHOTOS = "photos"
 SEND = "send"
 # What can be asked about an attached file, and the sentence after attaching turned off or on (Group 8b, idea 16).
 HINT = "hint"
+# The last answer looked up again in what it was taken from (Group 8b, idea 17, claw/chatsure.py): "are you sure?".
+SURE = "sure"
 HANDED = (DO, LOOK)
 
 
@@ -310,7 +312,7 @@ def act(message, registry, files=()):
 
 def route(message, files=(), registry=None, setting=None, earlier=(), today=None, reading=False, recentPicture=None,
 		saved=None, lastFolder=None, checked=False, checkedPath="", listed=False, front=chatfront.PAGE, places=(), justAttached=False,
-		study=None, photos=False):
+		study=None, photos=False, basis=None):
 	"""Which way a message of the chat goes. In this order: the last answer saved as a file, or the file just saved opened
 	(Phase 7a; saved: what the chat saved last, where its turn is the last one); a change to a document (Phase 7b); a table or a sum (Phase 4), a picture (Phase 3), what the
 	attached files answer by plain code (Phase 2b); then talk or do (act), where plain code is sure of the job; then a
@@ -347,6 +349,8 @@ def route(message, files=(), registry=None, setting=None, earlier=(), today=None
 	  "translate the transcript into Spanish" is a translation and "translate the letter into Spanish and save it as a text
 	  file" is too; one place rewritten in another language stays Phase 7b's. justAttached: the message comes right after a
 	  file was attached, so that "translate it into Spanish" means that file.
+	- The last answer looked up again (Group 8b, idea 17) first of all, also while a quiz waits: "are you sure?" is no answer
+	  to a question. basis: what the last answer was taken from (chatsure.Basis), or None where there is no answer yet.
 	- Study mode (Group 8b, idea 12): while a question of a quiz waits (study: the chat's study, chatstudy.Study), every message
 	  is the user's answer, or one of the study's own words, before any other way; a question to the chat is the chat's, and
 	  the quiz waits. A request to study a document comes first too, also one about the page in front, which the study's turn
@@ -358,6 +362,10 @@ def route(message, files=(), registry=None, setting=None, earlier=(), today=None
 	# Study mode (Group 8b, idea 12): while a question waits, the user's answer comes first of all; a request to study a
 	# document too, also the page in front, which the study's turn reads through NVDA as idea 8 does. Only the user's own
 	# message starts it.
+	from . import chatsure
+	sure = chatsure.wish(message, basis)
+	if sure is not None:
+		return Way(SURE, sure, why="the last answer looked up again")
 	studied = chatstudy.wish(message, files, study, justAttached)
 	if studied is not None:
 		return Way(STUDY, studied, why="study mode")

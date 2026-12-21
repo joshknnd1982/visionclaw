@@ -732,7 +732,9 @@ any of them. Ideas marked **needs his yes** are not built without it.
     what can be asked, three examples made by plain code from what is in the file (`claw/chathints.py`), each of which works as
     typed; "what can I ask about this file?" says all of them. The setting "After a file is attached to the VisionClaw chat, say
     what you can ask about it", or "stop the suggestions", turns it off.
-17. **Double-check**: "are you sure?" looks the answer up again in its sources and says which parts are supported.
+17. **Double-check** (built 2026-12-21; `docs/STATUS.md`, "Group 8b, idea 17"): "are you sure?" looks the answer up again in
+    its sources, a sentence at a time, and says which parts are there, with the source's own words (`claw/chatsure.py`). Plain
+    code decides where it can, and the model compares only a sentence in other words, in one small form.
 18. **Export a chat** as `.docx`, `.odt` or a web page.
 19. **A private chat**: one switch so that saving is never offered at close and nothing is left on this computer
     afterwards. (Logging is already off for every chat, D6.)

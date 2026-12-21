@@ -84,6 +84,11 @@ After you attach a file, one sentence says three things you can ask, once for ea
 about this file?" says all of them. "Stop the suggestions" turns the sentence off, and "turn the suggestions back on" turns it
 on; so does its setting in the VisionClaw category of NVDA's settings.
 
+## Can the VisionClaw chat check whether its answer is right
+Type "are you sure?", "is that right?" or "double-check that". The last answer is looked up again, a sentence at a time, in
+the file, page or picture it was taken from: you hear which parts are there and which are not, with the file's own words.
+An answer from what the model knows has nothing to be checked against, and VisionClaw says so.
+
 ## How do I ask about a picture or a photo in the VisionClaw chat
 Attach the picture with Control+O, or copy a picture and press Control+V in the Message box. Then ask, such as: what is
 in this photo, or read me the sign. The model that sees answers about that one picture; the words in it are read by

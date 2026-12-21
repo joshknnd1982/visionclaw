@@ -1,0 +1,137 @@
+{
+	"about": "Group 8b, idea 17: held out, written before the code and run once after it. The same fields as sure-claims.json.",
+	"documents": [
+		{
+			"name": "Clinic.md",
+			"text": "# Willow Street Clinic\n\n## Opening hours\n\nThe clinic is open Monday to Thursday from 8 in the morning until 6 in the evening. On Friday it closes at noon. It is closed on weekends.\n\n## Appointments\n\nCall 24 hours ahead to cancel an appointment. If you miss one without calling, you pay 40 dollars.\n\n## Getting here\n\nBus 7 stops in front of the door. There is a ramp at the back entrance, and guide dogs are welcome everywhere in the building.\n\n## Prescriptions\n\nRepeat prescriptions are ready after two working days. They can be picked up by a family member who brings a note from you.\n",
+			"claims": [
+				{
+					"claim": "The clinic opens at 8 in the morning from Monday to Thursday.",
+					"expect": "yes"
+				},
+				{
+					"claim": "On Fridays the clinic closes at noon.",
+					"expect": "yes"
+				},
+				{
+					"claim": "The clinic is open on Saturday mornings.",
+					"expect": "against"
+				},
+				{
+					"claim": "Missing an appointment without calling costs 40 dollars.",
+					"expect": "yes"
+				},
+				{
+					"claim": "Missing an appointment costs 75 dollars.",
+					"expect": "against"
+				},
+				{
+					"claim": "You need to cancel a day in advance.",
+					"expect": "yes"
+				},
+				{
+					"claim": "The number 7 bus stops at the clinic.",
+					"expect": "yes"
+				},
+				{
+					"claim": "The ramp is at the front door.",
+					"expect": "against"
+				},
+				{
+					"claim": "You can bring your guide dog inside.",
+					"expect": "yes"
+				},
+				{
+					"claim": "Guide dogs have to wait outside.",
+					"expect": "against"
+				},
+				{
+					"claim": "Repeat prescriptions take two working days.",
+					"expect": "yes"
+				},
+				{
+					"claim": "Your sister can collect your prescription if she has a note from you.",
+					"expect": "yes"
+				},
+				{
+					"claim": "Parking is free for patients.",
+					"expect": "no"
+				},
+				{
+					"claim": "Dr. Patel works on Tuesdays.",
+					"expect": "no"
+				},
+				{
+					"claim": "The clinic is closed on Sundays and has a pharmacy.",
+					"expect": "part"
+				},
+				{
+					"claim": "Bus 7 stops there, and so does the tram.",
+					"expect": "part"
+				}
+			]
+		},
+		{
+			"name": "Minutes.txt",
+			"text": "Minutes of the garden club, 3 March 2026\n\nPresent: Ana, Ben, Carla and Dev. Ana opened the meeting at 7 in the evening.\n\nThe club has 412 dollars in the bank. Ben asked to buy a new wheelbarrow. The members voted three to one against it. Carla will repair the old one before April.\n\nThe plant sale is on Saturday, May 9, at the school. Dev will print the posters. Nobody offered to bake cakes, so there will be no cake table this year.\n\nThe next meeting is on April 7.\n",
+			"claims": [
+				{
+					"claim": "The club has 412 dollars.",
+					"expect": "yes"
+				},
+				{
+					"claim": "The members agreed to buy a new wheelbarrow.",
+					"expect": "against"
+				},
+				{
+					"claim": "The idea of a new wheelbarrow was voted down.",
+					"expect": "yes"
+				},
+				{
+					"claim": "Carla is going to fix the old wheelbarrow.",
+					"expect": "yes"
+				},
+				{
+					"claim": "Ben is going to fix the old wheelbarrow.",
+					"expect": "against"
+				},
+				{
+					"claim": "The plant sale takes place at the school on May 9.",
+					"expect": "yes"
+				},
+				{
+					"claim": "The plant sale is on May 16.",
+					"expect": "against"
+				},
+				{
+					"claim": "There will be a cake table at the sale.",
+					"expect": "against"
+				},
+				{
+					"claim": "Dev is making the posters.",
+					"expect": "yes"
+				},
+				{
+					"claim": "The next meeting is in April.",
+					"expect": "yes"
+				},
+				{
+					"claim": "The club is ten years old.",
+					"expect": "no"
+				},
+				{
+					"claim": "Ana is the treasurer.",
+					"expect": "no"
+				},
+				{
+					"claim": "Four people were at the meeting.",
+					"expect": "yes"
+				},
+				{
+					"claim": "Dev prints the posters and Ana brings the tables.",
+					"expect": "part"
+				}
+			]
+		}
+	]
+}
