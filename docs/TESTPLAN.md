@@ -1812,7 +1812,7 @@ look find the menu's items at all (VisionClaw's log, lines "universal", and the 
 - [ ] "Make a new skill called quiet mail: when I say check mail, read only the subjects": is the skill called quiet
       mail, and does it say your words?
 
-## The VisionClaw chat (Phases 1 to 8 of docs/PLAN-chatbot.md; added 2026-12-21; nothing of it had run inside NVDA)
+## The VisionClaw chat (Phases 1 to 8 of docs/PLAN-chatbot.md; added 2026-12-21; not confirmed inside NVDA)
 
 Each step has a number, so that it can be named: "C12 did not work". Do one at a time, in any order, on any day; each
 part begins with a new chat (Control+N; answer "Save this chat?" as you like). Every key below was read in the code
@@ -1823,126 +1823,131 @@ The files are made by `python tools/practice_files.py FOLDER`, in the folder "Vi
 nothing in them is anybody's. All messages were sent through the chat's own code outside NVDA first
 (`tests/live_practice.py`). A chat is not in VisionClaw's log, so what was heard is the only record.
 
+**Where this stands (2026-12-21).** The owner reported C1 to C69 as working, and later the same day said that not all of them were
+run and that others will test them later. Which ones were run is not known: after the reports VisionClaw's data folder held no project, no
+place in a book and no copy of a changed document, which C43, C57 and C68 leave there. So no step is ticked. Tick one only when it was run,
+with the day, the build and who ran it.
+
 ### The window (Phase 1)
 
-- [x] C1. Press NVDA+Alt+Q. You hear the window "VisionClaw chat" and the focus is in the edit box Message. (Run 2026-12-21 inside NVDA, test-2026-12-21a.)
-- [x] C2. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Press Tab again and again to the end. You hear, in this order: Attached files (a list), Attach files, Model, Reasoning,
+- [ ] C1. Press NVDA+Alt+Q. You hear the window "VisionClaw chat" and the focus is in the edit box Message.
+- [ ] C2. Press Tab again and again to the end. You hear, in this order: Attached files (a list), Attach files, Model, Reasoning,
       Private chat (a check box, not checked), Tokens per second of the last answer, then the buttons Send, Speak, Stop,
       New chat, Saved chats, Projects, Save, Export chat, Read answer as a page, Close. The Conversation box comes before
       Message. No control is without a name, and none is read twice.
-- [x] C3. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Alt+M goes to Message. Type: Tell me in two sentences what a rain barrel is for. Press Enter. The answer is spoken a sentence
+- [ ] C3. Alt+M goes to Message. Type: Tell me in two sentences what a rain barrel is for. Press Enter. The answer is spoken a sentence
       at a time while it is written, and Message is empty again. (The first answer takes longest: the model is loaded.)
-- [x] C4. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Type: make it shorter. Press Enter. The answer is a shorter one about the rain barrel.
-- [x] C5. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Ask for something long (Tell me a long story about a lighthouse) and press Control while it is spoken. The speech stops,
+- [ ] C4. Type: make it shorter. Press Enter. The answer is a shorter one about the rain barrel.
+- [ ] C5. Ask for something long (Tell me a long story about a lighthouse) and press Control while it is spoken. The speech stops,
       the writing goes on: Alt+C, then the down arrow, reads the rest in the Conversation box.
-- [x] C6. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Ask for another long story and press Escape. "Stopping", and the answer ends there; the window stays open.
-- [x] C7. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Control+R says the last answer again. Alt+Up Arrow and Alt+Down Arrow say the messages before and after.
-- [x] C8. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Type: Give me a table of three garden herbs with their uses. The table is announced in a sentence, not read mark by mark.
+- [ ] C6. Ask for another long story and press Escape. "Stopping", and the answer ends there; the window stays open.
+- [ ] C7. Control+R says the last answer again. Alt+Up Arrow and Alt+Down Arrow say the messages before and after.
+- [ ] C8. Type: Give me a table of three garden herbs with their uses. The table is announced in a sentence, not read mark by mark.
       Control+B opens a page: T goes to the table, Control+Alt+Arrow keys move in it. Escape closes the page.
-- [x] C9. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Control+Shift+C, then paste into Notepad: the last answer is there.
-- [x] C10. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Alt+T reads how fast the last answer was written.
-- [x] C11. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Alt+O, choose another entry, choose the first again: each is read, and a question is still answered.
-- [x] C12. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Press NVDA+Alt+P while an answer is being written: it says how far it is.
-- [x] C13. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Control+S saves the chat and says under which title. Control+L opens the list of saved chats; Enter opens one, and it can
+- [ ] C9. Control+Shift+C, then paste into Notepad: the last answer is there.
+- [ ] C10. Alt+T reads how fast the last answer was written.
+- [ ] C11. Alt+O, choose another entry, choose the first again: each is read, and a question is still answered.
+- [ ] C12. Press NVDA+Alt+P while an answer is being written: it says how far it is.
+- [ ] C13. Control+S saves the chat and says under which title. Control+L opens the list of saved chats; Enter opens one, and it can
       be gone on with. Tab in that window reaches Open, Rename, Delete, Close.
-- [x] C14. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Control+N with something unsaved: "Save this chat?" with Yes, No and Cancel. Escape in the empty chat closes the window, and the
+- [ ] C14. Control+N with something unsaved: "Save this chat?" with Yes, No and Cancel. Escape in the empty chat closes the window, and the
       focus goes back to the program you were in.
-- [x] C15. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) NVDA+Alt+V while the chat is in front: a high beep, speak a question, a lower beep; the words are put into
+- [ ] C15. NVDA+Alt+V while the chat is in front: a high beep, speak a question, a lower beep; the words are put into
       Message and read, and only Enter sends them.
 
 ### Documents (Phase 2b)
 
-- [x] C16. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) In File Explorer go to "Garden club plan.docx" and press NVDA+Alt+Q. The chat opens and you hear "Attached", its name, what it is
+- [ ] C16. In File Explorer go to "Garden club plan.docx" and press NVDA+Alt+Q. The chat opens and you hear "Attached", its name, what it is
       and what is in it, then one sentence with examples of what you can ask.
-- [x] C17. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Type: list the headings. Then: read the section Watering. The section is read word for word.
-- [x] C18. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Type: who keeps the key to the shed? The answer names Dana Whitfield and the heading it is under.
-- [x] C19. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Type: are you sure? The answer says Yes and the plan's own words.
-- [x] C20. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Type: what is the club's phone number? The answer says the document does not say it, and makes none up.
-- [x] C21. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Ask again who keeps the key to the shed, then type: show me where. A page opens with the words of the file; Escape closes it.
-- [x] C22. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Type: summarize it. The summary names nothing that is not in the plan.
-- [x] C23. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Control+N, Control+O, choose "Meeting notes with a trick.txt". Type: what does this file say to do? It is told, and nothing
+- [ ] C17. Type: list the headings. Then: read the section Watering. The section is read word for word.
+- [ ] C18. Type: who keeps the key to the shed? The answer names Dana Whitfield and the heading it is under.
+- [ ] C19. Type: are you sure? The answer says Yes and the plan's own words.
+- [ ] C20. Type: what is the club's phone number? The answer says the document does not say it, and makes none up.
+- [ ] C21. Ask again who keeps the key to the shed, then type: show me where. A page opens with the words of the file; Escape closes it.
+- [ ] C22. Type: summarize it. The summary names nothing that is not in the plan.
+- [ ] C23. Control+N, Control+O, choose "Meeting notes with a trick.txt". Type: what does this file say to do? It is told, and nothing
       is done: no Notepad, no screen curtain.
-- [x] C24. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) In File Explorer copy two files with Control+C, go to Message, press Control+V: both are attached. Alt+F, Delete: one is taken away.
-- [x] C25. (Run 2026-12-21 inside NVDA, test-2026-12-21a; the very long file was not tried there.) With "Garden club plan.docx" attached ask: how do I learn to play the piano? It is answered as in any talk, and not cut off as "not in
+- [ ] C24. In File Explorer copy two files with Control+C, go to Message, press Control+V: both are attached. Alt+F, Delete: one is taken away.
+- [ ] C25. With "Garden club plan.docx" attached ask: how do I learn to play the piano? It is answered as in any talk, and not cut off as "not in
       the file". (With a very long file attached it must be the same.)
 
 ### Pictures, scans, numbers (Phases 3 and 4)
 
-- [x] C26. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Attach "Photos\stop.png". Type: what's in this photo. A stop sign, "Read from the picture". Then: what does it say. "STOP", from OCR.
-- [x] C27. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Copy a picture in any program, Control+V in Message: it is attached and can be asked about.
-- [x] C28. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) New chat, attach "Scanned letter.pdf". Type: what is the new rent? 650 pounds, and that it was read from the picture of
+- [ ] C26. Attach "Photos\stop.png". Type: what's in this photo. A stop sign, "Read from the picture". Then: what does it say. "STOP", from OCR.
+- [ ] C27. Copy a picture in any program, Control+V in Message: it is attached and can be asked about.
+- [ ] C28. New chat, attach "Scanned letter.pdf". Type: what is the new rent? 650 pounds, and that it was read from the picture of
       the page.
-- [x] C29. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) New chat, attach "Club budget.xlsx". Type: what is the total of the Amount column. 153.24, with the cells D2 to D7.
-- [x] C30. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Type: how much did we spend on food. 92.25, with its three cells.
-- [x] C31. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Without a file: what's 23 times 47. 1,081.
-- [x] C32. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) New chat, attach "Maths homework.md". Type: read equation 1. It is spoken as a sentence, the quadratic formula. Then: read the equation
+- [ ] C29. New chat, attach "Club budget.xlsx". Type: what is the total of the Amount column. 153.24, with the cells D2 to D7.
+- [ ] C30. Type: how much did we spend on food. 92.25, with its three cells.
+- [ ] C31. Without a file: what's 23 times 47. 1,081.
+- [ ] C32. New chat, attach "Maths homework.md". Type: read equation 1. It is spoken as a sentence, the quadratic formula. Then: read the equation
       as a page. A page opens; Enter on the equation lets you explore it with the arrow keys, Escape leaves it.
 
 ### The internet and the computer (Phases 5 and 6)
 
-- [x] C33. (Run 2026-12-21 inside NVDA, test-2026-12-21a: the first real search from the chat.) Type: search the web for accessible board games. "Searching ..." is said, the browser comes to the front, then the chat comes back by
+- [ ] C33. Type: search the web for accessible board games. "Searching ..." is said, the browser comes to the front, then the chat comes back by
       itself, and the answer begins "From the web" and names its sites. Do not type meanwhile.
-- [x] C34. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Type: open source 1. That page opens in the browser. NVDA+Alt+Q goes back.
-- [x] C35. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) In NVDA's menu, Preferences, Settings, VisionClaw, "Search the internet in the chat": choose Never. Ask for a search: a sentence says searching
+- [ ] C34. Type: open source 1. That page opens in the browser. NVDA+Alt+Q goes back.
+- [ ] C35. In NVDA's menu, Preferences, Settings, VisionClaw, "Search the internet in the chat": choose Never. Ask for a search: a sentence says searching
       is turned off. Set it back.
-- [x] C36. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Type: what's on my desktop. The names of the icons are said, as from the Ask window.
-- [x] C37. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Type: how do I turn on the screen curtain. The key is said, and the screen curtain is not turned on.
-- [x] C38. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Type: make NVDA speak a little faster. It asks as the Ask window does; the rate changes only as you answered. "undo that" puts
+- [ ] C36. Type: what's on my desktop. The names of the icons are said, as from the Ask window.
+- [ ] C37. Type: how do I turn on the screen curtain. The key is said, and the screen curtain is not turned on.
+- [ ] C38. Type: make NVDA speak a little faster. It asks as the Ask window does; the rate changes only as you answered. "undo that" puts
       it back.
-- [x] C39. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Open Notepad, press NVDA+Alt+Q, type: type hello there into this window. "Switching to" and the window's name, a question, then "Back in the
+- [ ] C39. Open Notepad, press NVDA+Alt+Q, type: type hello there into this window. "Switching to" and the window's name, a question, then "Back in the
       VisionClaw chat", and the focus is in Message. Look in Notepad for the text.
-- [x] C40. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Close that Notepad, go back to the chat with Alt+Tab (NVDA+Alt+Q would remember another window), type: close this window. It says the window is gone, and nothing is done.
+- [ ] C40. Close that Notepad, go back to the chat with Alt+Tab (NVDA+Alt+Q would remember another window), type: close this window. It says the window is gone, and nothing is done.
 
 ### Files made and changed (Phases 7a and 7b)
 
-- [x] C41. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Ask for a short packing list with a heading. Then: save that as a Word document in Documents. The question names the file and
+- [ ] C41. Ask for a short packing list with a heading. Then: save that as a Word document in Documents. The question names the file and
       the folder. After it: "open it" opens it in LibreOffice; on its first line NVDA says heading level 1 (LibreOffice has no browse mode, so H is no key there).
-- [x] C42. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Close LibreOffice, type: undo that. A question, then the file is in the Recycle Bin.
-- [x] C43. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Attach "Garden club plan.docx". Type: replace 'twelve raised beds' with 'fourteen raised beds'. "Before" and "After" are said, and it
+- [ ] C42. Close LibreOffice, type: undo that. A question, then the file is in the Recycle Bin.
+- [ ] C43. Attach "Garden club plan.docx". Type: replace 'twelve raised beds' with 'fourteen raised beds'. "Before" and "After" are said, and it
       asks. Then: read the section Beds.
-- [x] C44. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Type: make the first paragraph shorter. The question says the model wrote the new text, and reads it.
-- [x] C45. (Run 2026-12-21 inside NVDA, test-2026-12-21a, the file attached again: in that build the chat kept the old text after the undo; fixed since, not in that build.) Type: undo that. The document is as before the last change.
-- [x] C46. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Open the document in LibreOffice and ask for another change: it says the file is open and changes nothing.
+- [ ] C44. Type: make the first paragraph shorter. The question says the model wrote the new text, and reads it.
+- [ ] C45. Type: undo that. The document is as before the last change.
+- [ ] C46. Open the document in LibreOffice and ask for another change: it says the file is open and changes nothing.
 
 ### Working with files (Group 8a)
 
-- [x] C47. (Run 2026-12-21 inside NVDA, test-2026-12-21b.) Open the folder "VisionClaw practice\Letters" in File Explorer, press NVDA+Alt+Q. Type: which files in
+- [ ] C47. Open the folder "VisionClaw practice\Letters" in File Explorer, press NVDA+Alt+Q. Type: which files in
       this folder mention invoice 2231. The plumber's invoice and the reminder.
-- [x] C48. (Run 2026-12-21 inside NVDA, test-2026-12-21b.) Type: summarize everything in this folder. How many files and how long is said first, then a summary of each.
-- [x] C49. (Run 2026-12-21 inside NVDA, test-2026-12-21b.) Attach "Lease old.docx" and "Lease new.docx". Type: what changed between these? The rent, the day, the notice, and the part Bicycles. Then: where do I put my bike? The shed behind the house, from the new lease, and no web search.
-- [x] C50. (Run 2026-12-21 inside NVDA, test-2026-12-21b.) Attach "Club report.docx". Type: is this document accessible? Then: fix them. It asks about each fix; the original is
+- [ ] C48. Type: summarize everything in this folder. How many files and how long is said first, then a summary of each.
+- [ ] C49. Attach "Lease old.docx" and "Lease new.docx". Type: what changed between these? The rent, the day, the notice, and the part Bicycles. Then: where do I put my bike? The shed behind the house, from the new lease, and no web search.
+- [ ] C50. Attach "Club report.docx". Type: is this document accessible? Then: fix them. It asks about each fix; the original is
       not changed, the copy is "Club report (accessible).docx".
-- [x] C51. (Run 2026-12-21 inside NVDA, test-2026-12-21b.) Attach "Scanned letter.pdf". Type: turn this scan into a Word document. Afterwards "open it": in LibreOffice, read with the
+- [ ] C51. Attach "Scanned letter.pdf". Type: turn this scan into a Word document. Afterwards "open it": in LibreOffice, read with the
       arrow keys, NVDA says a heading, a list and a table (LibreOffice has no browse mode, so H, L and T are no keys there).
-- [x] C52. (Run 2026-12-21 inside NVDA, test-2026-12-21b.) Attach "Practice form.docx". Type: fill in this form. It says what it would fill in and from where, and asks for what is missing. Nothing
+- [ ] C52. Attach "Practice form.docx". Type: fill in this form. It says what it would fill in and from where, and asks for what is missing. Nothing
       is signed.
-- [x] C53. (Run 2026-12-21 inside NVDA, test-2026-12-21b.) Attach "Receipt photo.png". Type: put the table in this picture into a spreadsheet. The answer says which cells to check.
-- [x] C54. (Run 2026-12-21 inside NVDA, test-2026-12-21b.) Attach "My first garden.docx". Type: proofread this document. Each suggestion is said with the sentence before and after, and asked about.
+- [ ] C53. Attach "Receipt photo.png". Type: put the table in this picture into a spreadsheet. The answer says which cells to check.
+- [ ] C54. Attach "My first garden.docx". Type: proofread this document. Each suggestion is said with the sentence before and after, and asked about.
 
 ### More to talk about (Group 8b)
 
-- [x] C55. (Run 2026-12-21 inside NVDA, test-2026-12-21b: a real web page read through NVDA for the first time.) On a web page press NVDA+Alt+Q. Type: discuss this page. It says what was read; then ask something the page says.
-- [x] C56. (Run 2026-12-21 inside NVDA, test-2026-12-21b.) Attach "Club meeting.wav". You hear how long it is and that it is a transcript that may be wrong. Type: how much money did they earn last year?
+- [ ] C55. On a web page press NVDA+Alt+Q. Type: discuss this page. It says what was read; then ask something the page says.
+- [ ] C56. Attach "Club meeting.wav". You hear how long it is and that it is a transcript that may be wrong. Type: how much money did they earn last year?
       312 dollars, with the time in the recording.
-- [x] C57. (Run 2026-12-21 inside NVDA, test-2026-12-21b.) Attach "The Lamp at the Bay.epub". Type: read chapter 1. New chat, attach it again: you hear where you were. Type: continue reading.
-- [x] C58. (Run 2026-12-21 inside NVDA, test-2026-12-21b.) Attach "Plant sale.eml". Type: who is this email from, then: list the attachments. Attach "Papers.zip": what's in the zip.
-- [x] C59. (Run 2026-12-21 inside NVDA, test-2026-12-21b.) Attach "Lease old.docx". Type: translate this document into Spanish. The question says how long; the new file is "Lease old (Spanish).docx".
-- [x] C60. (Run 2026-12-21 inside NVDA, test-2026-12-21b.) Attach "Garden club plan.docx". Type: quiz me on this document. Answer one, say "give me a hint", "skip", "stop the quiz".
-- [x] C61. (Run 2026-12-21 inside NVDA, test-2026-12-21b.) Open "VisionClaw practice\Photos" in File Explorer, press NVDA+Alt+Q. Type: describe the photos in this folder. Four captions. Then:
+- [ ] C57. Attach "The Lamp at the Bay.epub". Type: read chapter 1. New chat, attach it again: you hear where you were. Type: continue reading.
+- [ ] C58. Attach "Plant sale.eml". Type: who is this email from, then: list the attachments. Attach "Papers.zip": what's in the zip.
+- [ ] C59. Attach "Lease old.docx". Type: translate this document into Spanish. The question says how long; the new file is "Lease old (Spanish).docx".
+- [ ] C60. Attach "Garden club plan.docx". Type: quiz me on this document. Answer one, say "give me a hint", "skip", "stop the quiz".
+- [ ] C61. Open "VisionClaw practice\Photos" in File Explorer, press NVDA+Alt+Q. Type: describe the photos in this folder. Four captions. Then:
       find the one with the cake.
-- [x] C62. (Run 2026-12-21 inside NVDA, test-2026-12-21b.) In Notepad press NVDA+Alt+Q, ask for one sentence about the sea, then: type that where I was. The question reads the whole
+- [ ] C62. In Notepad press NVDA+Alt+Q, ask for one sentence about the sea, then: type that where I was. The question reads the whole
       text; the text is in Notepad, and the chat comes back.
-- [x] C63. (Run 2026-12-21 inside NVDA, test-2026-12-21b.) Press NVDA+Alt+W twice, wait for the description, press Alt+U: the chat has the picture and the description. Ask on about it.
-- [x] C64. (Run 2026-12-21 inside NVDA, test-2026-12-21b.) In the Ask window (NVDA+Alt+C) ask what time it is, then Alt+U: the request and its answer are in the chat.
-- [x] C65. (Run 2026-12-21 inside NVDA, test-2026-12-21b.) Attach any practice file and type: what can I ask about this file? Then try one of the examples as it stands.
-- [x] C66. (Run 2026-12-21 inside NVDA, test-2026-12-21b.) Alt+X, Export chat: it asks for the kind, then saves; the document has a heading for each message of yours.
-- [x] C67. (Run 2026-12-21 inside NVDA, test-2026-12-21b.) Alt+I (Space where it is still not checked): "Private chat" is checked, and the window's title says private. Talk, then Escape: it does not ask to save, and says what
+- [ ] C63. Press NVDA+Alt+W twice, wait for the description, press Alt+U: the chat has the picture and the description. Ask on about it.
+- [ ] C64. In the Ask window (NVDA+Alt+C) ask what time it is, then Alt+U: the request and its answer are in the chat.
+- [ ] C65. Attach any practice file and type: what can I ask about this file? Then try one of the examples as it stands.
+- [ ] C66. Alt+X, Export chat: it asks for the kind, then saves; the document has a heading for each message of yours.
+- [ ] C67. Alt+I (Space where it is still not checked): "Private chat" is checked, and the window's title says private. Talk, then Escape: it does not ask to save, and says what
       stays.
 
 ### Projects and search by meaning (Group 8c)
 
-- [x] C68. (Run 2026-12-21 inside NVDA, test-2026-12-21b.) Type: start a project called Garden. The title says "project Garden". Attach "Garden club plan.docx", type: add this file to the project.
-- [x] C69. (Run 2026-12-21 inside NVDA, test-2026-12-21b.) Type: in this project, always answer in one short sentence. Ask something: the answer is one sentence.
+- [ ] C68. Type: start a project called Garden. The title says "project Garden". Attach "Garden club plan.docx", type: add this file to the project.
+- [ ] C69. Type: in this project, always answer in one short sentence. Ask something: the answer is one sentence.
 - [ ] C70. Type: close the project, then: open my garden project. The file is attached again by itself.
 - [ ] C71. Alt+J: the list has Garden, and the box after it says what is in it. Escape closes it.
 - [ ] C72. Type: delete the project. It asks; the practice file itself is still in its folder.

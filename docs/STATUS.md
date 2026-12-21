@@ -11906,3 +11906,16 @@ key (in browse mode Enter on an equation does the same), NVDA+Alt+C of the comme
 NVDA+Alt+J of two commands of NVDA's automatic braille scrolling. All four are older than the chat.
 
 **The walk through** is the part "The VisionClaw chat" of `docs/TESTPLAN.md`, 76 steps (C1 to C76). None is ticked.
+On 2026-12-21 the owner reported C1 to C69 as working, on `test-2026-12-21a` and then `test-2026-12-21b`, and said afterwards that not all
+of them were run and that others will test them later. Which were run is not known. VisionClaw's data folder held no project, no place in a
+book and no copy of a changed document afterwards, which C43, C57 and C68 leave there. So the ticks were taken back; the commits of that
+day named "Walk through: ... run inside NVDA" are to be read so. **Nothing of the chat is confirmed inside NVDA.**
+
+**Found and fixed that day**: with files attached, the model was loaded a second time partway through (`runtime.withRoom`); and the chat went
+on with the old text of an attached document after "undo that" or a change made in another program (`Session._readChanged`,
+`Attached.changedSince`; `tests/test_chatedit.py` fails on the old code). Both are in `test-2026-12-21b` (from `72daa38`), a full release
+marked Latest; its files in the owner's NVDA were compared with the build and were the same.
+
+**Prepared for the release of 1.26.0**: the help, the NVDA Developer Guide as of that day, and llama.cpp build 13581 in place of 13030. The new
+engine was started once with Qwen4 35B A3B UD-Q4_K_XL (`tests/live_speed.py`, outside NVDA): text, a form and a picture answered, 15.6 words
+a second. The routing and answer sets were not run again on it.
