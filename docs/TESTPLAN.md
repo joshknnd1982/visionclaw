@@ -1875,7 +1875,7 @@ nothing in them is anybody's. All messages were sent through the chat's own code
 - [x] C29. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) New chat, attach "Club budget.xlsx". Type: what is the total of the Amount column. 153.24, with the cells D2 to D7.
 - [x] C30. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Type: how much did we spend on food. 92.25, with its three cells.
 - [x] C31. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Without a file: what's 23 times 47. 1,081.
-- [ ] C32. New chat, attach "Maths homework.md". Type: read equation 1. It is spoken as a sentence, the quadratic formula. Then: read the equation
+- [x] C32. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) New chat, attach "Maths homework.md". Type: read equation 1. It is spoken as a sentence, the quadratic formula. Then: read the equation
       as a page. A page opens; Enter on the equation lets you explore it with the arrow keys, Escape leaves it.
 
 ### The internet and the computer (Phases 5 and 6)
