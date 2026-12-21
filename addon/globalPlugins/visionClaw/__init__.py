@@ -38,7 +38,7 @@ from . import autodescribe, clawui, controlkeys, curtain, dialogs, explorer, fol
 from . import asktools, memorytools, nametools, ownvoice, padtools, scratchtools, touchinput, voiceui
 from . import chatfiles, chattools, chatui, frontreader
 from . import engineupdate
-from .claw import busy, catalog, chatfrom, direct, drivers, guides, learn, offers, planning, policy, portable, prompts, training, understand, worksheet
+from .claw import busy, catalog, chatfrom, direct, drivers, guides, learn, meaning, offers, planning, policy, portable, prompts, training, understand, worksheet
 from .claw import fitcheck, modelpick, naming, scratchpad, sentences, verify, windowlearn
 from .claw import speed as speedWords
 from .claw.changes import ChangeLog
@@ -777,6 +777,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		# The work sheets of requests, deleted when each request ends; any left over from a request that NVDA closed
 		# in the middle of are deleted now (claw/worksheet.py).
 		self.workDir = os.path.join(DATA_DIR, worksheet.FOLDER)
+		self.meaningDir = os.path.join(DATA_DIR, "meaning")
 		try:
 			worksheet.clean(self.workDir)
 		except Exception as e:
@@ -1075,6 +1076,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			"training": training.here(self.trainingDir),
 			"speech": self.voice.ready(),
 			"tools": self._toolsHere(),
+			"meaning": meaning.Store(self.meaningDir).installed(meaning.MODEL),
 			"engine": self.engines.using() if getattr(self, "engines", None) is not None else None,
 			"ffmpeg": bool(self.engines.ffmpegs()) if getattr(self, "engines", None) is not None else False,
 			"layout": self._layoutKnown(),
@@ -2152,6 +2154,9 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 				lambda: self.engineDir, self.voice.store, lambda: conf()["speechModel"], self.engines.ffmpegDir,
 				lambda: self.workDir, runner=chatfiles.officeRunner)
 			self.chatSession.progressSpoken = lambda: conf()["speakProgress"]
+			# Search by meaning in the attached files (Group 8c, idea 21): its small model, only where the user had it downloaded.
+			from . import meaningfinder
+			self.chatSession.finder = meaningfinder.Finder(lambda: self.engineDir, meaning.Store(self.meaningDir))
 			# Saving an answer as a file (Phase 7a): the user's own folders, the check that a file is in them, opening
 			# the file as a double click would, the setting "Confirm changes", and NVDA's language for the file.
 			from . import computertools

@@ -69,7 +69,7 @@ import time
 
 import addonHandler
 
-from . import chatmore, chatproject, chatwork
+from . import chatmore, chatproject, chatwork, meaningfinder
 from .claw import chat as chatModule
 from .claw import chatfront, chatfrom, chathints, chatkinds, chatphotos, chatprivate, chatsend, chatsound, chatstudy, chatsure
 from .claw import arithmetic, chatdata, chatdo, chatdocs, chatedit, chatfolder, chatpics, chatsave, chatscan, chatstore, debuglog, prompts, reading, websearch, worksheet
@@ -236,7 +236,7 @@ def modelChoices(models, runtime=None):
 	return choices
 
 
-class Session(chatwork.Work, chatmore.More, chatproject.Projects):
+class Session(chatwork.Work, chatmore.More, chatproject.Projects, meaningfinder.Meaning):
 	"""The chat's conversation and its turns (the turns of Group 8a, working with files, are chatwork.Work's; those of
 	Group 8b, more to talk about, chatmore.More's; projects, Group 8c, chatproject.Projects'). plugin: the
 	global plugin (runtime, board, models, orchestrator, skills, speedsKept, clawTask, workDir). speak(text): says something of VisionClaw's. speaker(cancel, onFirst): an object that
@@ -489,6 +489,7 @@ class Session(chatwork.Work, chatmore.More, chatproject.Projects):
 			if board is not None:
 				board.end(job, said=False)
 			self.conversation.files = len(self.files)
+			self.meaningSoon()
 			if onDone is not None:
 				onDone(turn)
 
@@ -593,6 +594,7 @@ class Session(chatwork.Work, chatmore.More, chatproject.Projects):
 					self.speak(failedText(f"{type(e).__name__}: {e}"))
 				finally:
 					self.conversation.files = len(self.files)
+					self.meaningSoon()
 					if onDone is not None:
 						onDone(turn)
 
@@ -704,6 +706,7 @@ class Session(chatwork.Work, chatmore.More, chatproject.Projects):
 					said = failedText(f"{type(e).__name__}: {e}")
 				finally:
 					self.conversation.files = len(self.files)
+					self.meaningSoon()
 					if onDone is not None:
 						onDone(head)
 				if said and not task.cancel.wait(max(0.0, after - (time.monotonic() - started))) and self.task is task:
@@ -1218,6 +1221,7 @@ class Session(chatwork.Work, chatmore.More, chatproject.Projects):
 			self.conversation.saved = False
 			if sure is None and hinting is None and not frontDone and turn.text.strip():
 				self._keepBasis(task, turn, message, state["acted"] and not state["web"], studied, pictured, pair)
+			self.meaningSoon()
 			if onDone is not None:
 				onDone(turn)
 
@@ -2223,7 +2227,8 @@ class Session(chatwork.Work, chatmore.More, chatproject.Projects):
 			given = chatdocs.relevant(
 				files, message, chatModule.filesShare(reading.CHAT_PASSAGES, ceiling, chosen),
 				limit=chatdocs.SMALL_CHOICES if small else None,
-				fallback=chatdocs.refersToFile(message) or bool(getattr(task, "aboutFiles", False)))
+				fallback=chatdocs.refersToFile(message) or bool(getattr(task, "aboutFiles", False)),
+				near=self.nearnessOf(message, files, task))
 		facts = chatdocs.aboutFiles(message, given) or (bool(given) and bool(getattr(task, "heldToFiles", False)))
 		if small and facts:
 			# The very smallest models choose the passage that answers, and its words are said as they are.

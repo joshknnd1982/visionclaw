@@ -351,9 +351,8 @@ smallest and the largest model on the disk and say what was not measured. Help f
   real Qwen4 35B A3B outside NVDA, the only model on the owner's computer; **no Word, Excel or PowerPoint on his computer,
   not run inside NVDA**; the "Done when" asks the owner to open the files in `tryout\phase7b`; `docs/STATUS.md`,
   "VisionClaw chat, Phase 7b")
-- [ ] Phase 8a, 8b, 8c: the proposed ideas (Group 8a, ideas 1 to 7, built 2026-12-16 and 17; Group 8b, ideas 8 to 19, built
-  2026-12-17 and 21; Group 8c, idea 20, projects, built 2026-12-21; none run inside NVDA; idea 21, search by meaning, is being
-  measured, by the owner's answer to O5)
+- [x] Phase 8a, 8b, 8c: the proposed ideas (Group 8a, ideas 1 to 7, built 2026-12-16 and 17; Group 8b, ideas 8 to 19, built
+  2026-12-17 and 21; Group 8c, ideas 20 and 21, built 2026-12-21; none run inside NVDA)
 - [ ] Phase 9: measure, walk through inside NVDA, release, and tell him the project is complete
 
 ### Phase 1: the speed box everywhere, and a general chat
@@ -745,8 +744,8 @@ any of them. Ideas marked **needs his yes** are not built without it.
 
 20. **Projects**, like Cowork's: a named folder of files, standing instructions and its chats. His yes on
     2026-12-21; **built the same day** (`claw/chatprojects.py`; `docs/STATUS.md`, "Group 8c, idea 20").
-21. **Search by meaning** with a small embedding model beside BM25. **Needs his yes** (a new kind of model and download,
-    from a publisher allowed for it). Build only if measuring shows BM25 misses answers that it finds.
+21. **Search by meaning** with a small embedding model beside BM25. His answer on 2026-12-21: "B, download and measure";
+    it found more, so it was **built the same day** (`claw/meaning.py`, `meaningfinder.py`; `docs/STATUS.md`, "Group 8c, idea 21").
 
 **Done when (each idea):** tests first, then the feature, the help text, and a line in `docs/STATUS.md` saying how it was
 tested.

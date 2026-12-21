@@ -88,7 +88,10 @@ VIDEO_FLAG = "--video-ffmpeg-dir"
 NO_WARMUP = "--no-warmup"
 # Every option an engine's record keeps (engine.json, "flags"): those VisionClaw needs, and those it gives only to an
 # engine whose help names them.
-OPTIONAL = (VIDEO_FLAG, NO_WARMUP)
+# For the search by meaning in the chat (meaningfinder.py): tried with the engine in use, and where an engine does not know
+# them, the chat searches by words. Read in the help of b13030 on 2026-12-21.
+EMBEDDING_FLAGS = ("--embedding", "--pooling")
+OPTIONAL = (VIDEO_FLAG, NO_WARMUP) + EMBEDDING_FLAGS
 RECORDED = FLAGS + OPTIONAL
 
 _TAG = re.compile(r"^b(\d{1,7})$")

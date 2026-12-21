@@ -1,0 +1,170 @@
+{
+ "about": "The set to write from for idea 21 of docs/PLAN-chatbot.md (Group 8c), search by meaning, written on 2026-12-21 before its code. The documents are those of chat-meaning-held.json, whose questions were measured on first and are used for tuning from now on. 'items': questions that name a thing in the document's own words, a name, a number or a code, which a search by meaning must not lose. 'none': messages that have nothing to do with any of the documents, for which no passage of them should be handed to the model.",
+ "documents": "chat-meaning-held",
+ "items": [
+  {
+   "id": "e1",
+   "doc": "lease",
+   "ask": "what is the caretaker's number, Mr Okafor?",
+   "answer": "555-0119"
+  },
+  {
+   "id": "e2",
+   "doc": "lease",
+   "ask": "what does the agreement say about space number 12?",
+   "answer": "One space, number 12"
+  },
+  {
+   "id": "e3",
+   "doc": "lease",
+   "ask": "who is Dana Whitfield?",
+   "answer": "Dana Whitfield, the tenant"
+  },
+  {
+   "id": "e4",
+   "doc": "lease",
+   "ask": "what do tokens cost?",
+   "answer": "Tokens cost 2 dollars"
+  },
+  {
+   "id": "e5",
+   "doc": "lease",
+   "ask": "contents policy",
+   "answer": "take out a contents policy"
+  },
+  {
+   "id": "e6",
+   "doc": "lease",
+   "ask": "standing order",
+   "answer": "payable in advance by standing order"
+  },
+  {
+   "id": "e7",
+   "doc": "staff",
+   "ask": "who is Priya Nair and what do I ask her for?",
+   "answer": "Requests are made to Priya Nair"
+  },
+  {
+   "id": "e8",
+   "doc": "staff",
+   "ask": "what happens on the 25th?",
+   "answer": "transferred on the 25th"
+  },
+  {
+   "id": "e9",
+   "doc": "staff",
+   "ask": "how long do I have to hand in receipts?",
+   "answer": "Receipts are submitted within thirty days"
+  },
+  {
+   "id": "e10",
+   "doc": "staff",
+   "ask": "what is the 35 percent for?",
+   "answer": "35 percent below the shelf price"
+  },
+  {
+   "id": "e11",
+   "doc": "staff",
+   "ask": "the accident book",
+   "answer": "accident book behind the till"
+  },
+  {
+   "id": "e12",
+   "doc": "staff",
+   "ask": "where is the fountain mentioned?",
+   "answer": "gathers beside the fountain"
+  },
+  {
+   "id": "e13",
+   "doc": "washer",
+   "ask": "what does E2 mean?",
+   "answer": "E2 means that the water does not drain"
+  },
+  {
+   "id": "e14",
+   "doc": "washer",
+   "ask": "E4",
+   "answer": "E4 means that the motor has overheated"
+  },
+  {
+   "id": "e15",
+   "doc": "washer",
+   "ask": "what is the Eco option?",
+   "answer": "The Eco option lowers"
+  },
+  {
+   "id": "e16",
+   "doc": "washer",
+   "ask": "what do three short tones mean?",
+   "answer": "Three short tones announce the end"
+  },
+  {
+   "id": "e17",
+   "doc": "washer",
+   "ask": "transport bolts",
+   "answer": "Remove the four transport bolts"
+  },
+  {
+   "id": "e18",
+   "doc": "washer",
+   "ask": "service centre number",
+   "answer": "The service centre answers on 555-0150"
+  },
+  {
+   "id": "e19",
+   "doc": "dog",
+   "ask": "what does it say about saddle soap?",
+   "answer": "saddle soap once a month"
+  },
+  {
+   "id": "e20",
+   "doc": "dog",
+   "ask": "180 grams of what?",
+   "answer": "Give 180 grams"
+  },
+  {
+   "id": "e21",
+   "doc": "dog",
+   "ask": "when are vaccinations due?",
+   "answer": "vaccinations in October"
+  },
+  {
+   "id": "e22",
+   "doc": "dog",
+   "ask": "cotton bud",
+   "answer": "never a cotton bud"
+  }
+ ],
+ "none": [
+  "tell me a joke",
+  "what is the capital of Peru?",
+  "who wrote Moby Dick?",
+  "hello",
+  "thank you",
+  "how are you today?",
+  "write me a poem about autumn",
+  "what is seventeen times twenty three?",
+  "explain photosynthesis to me",
+  "how do I bake sourdough bread?",
+  "what does NVDA+T do?",
+  "who won the world cup in 1998?",
+  "translate good morning into Italian",
+  "what is a black hole?",
+  "I feel a bit sad today",
+  "recommend a good science fiction novel",
+  "what's the difference between a cello and a viola?",
+  "how far away is the moon?",
+  "tell me about the Roman empire",
+  "what is the meaning of the word ubiquitous?",
+  "can you help me write a birthday message for my sister?",
+  "how do vaccines work?",
+  "what is inflation?",
+  "name three rivers in Asia",
+  "why is the sky blue?",
+  "who was Ada Lovelace?",
+  "how do I learn to play the piano?",
+  "let's play twenty questions",
+  "what's a good name for a parrot?",
+  "how does a jet engine work?"
+ ]
+}

@@ -282,8 +282,8 @@ assert "It is not on this computer yet. Say: get the free NVDA training material
 for said in ("JAWS", "American Foundation for the Blind", "Hadley", "learn about this program", "check for updates"):
 	assert said in told, said
 # Short enough to be listened to: 1,400 characters until 2026-11-23, when the line for a newer engine and FFmpeg
-# (claw/engines.py) made it about 1,500.
-assert len(told) < 1550 and "Both are on this computer" in offers.overview({"devGuide": True, "addonGuide": True, "training": True})
+# (claw/engines.py) made it about 1,500; with the line for search by meaning (2026-12-21) about 1,570.
+assert len(told) < 1650 and "Both are on this computer" in offers.overview({"devGuide": True, "addonGuide": True, "training": True})
 # Every sentence the user is told to say is sent where it says.
 for words, recipe in (
 		(offers.ASK_OVERVIEW, "downloads_info"), (offers.ASK_GUIDES, "update_guides"), (offers.ASK_TRAINING, "update_training"),

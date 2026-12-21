@@ -156,7 +156,12 @@ _READER_WORDS = re.compile(
 	rf"|\bworks?\s+(?:well\s+)?with\s+(?:a\s+|my\s+|the\s+)?screen[\s-]?readers?\b"
 	rf"|\b{_SCREEN_READER}(?:\s+users?)?\s+(?:be\s+able\s+to|could|can|will|would)\s+(?:read|use|handle|find|follow)\b"
 	rf"|\b{_SCREEN_READER}\s+(?:have|has|having)\s+(?:any\s+)?(?:trouble|problems?|difficulty|issues?)\b"
-	rf"|\bfor\s+(?:a\s+)?screen[\s-]?readers?\b|\bblind\s+(?:people|users?|readers?)\b",
+	rf"|\bfor\s+(?:a\s+)?screen[\s-]?readers?\b"
+	# Blind people named beside reading or using it; "is anything being done for blind people?" is a question about what the
+	# document says (found on 2026-12-21).
+	r"|\b(?:read\w*|us(?:e|es|ed|able)|works?|suitable|fit|fine|ok(?:ay)?|good|easy|hard|friendly|trouble|problems?)\b[^.?!]{0,40}"
+	r"\bblind\s+(?:people|users?|readers?|persons?)\b"
+	r"|\bblind\s+(?:people|users?|readers?|persons?)\b[^.?!]{0,30}\b(?:read|use|manage|cope|trouble|problems?)\b",
 	re.IGNORECASE)
 _ALT = r"(?:alt(?:ernative)?[\s-]*text|alt[\s-]*tags?|image\s+descriptions?|picture\s+descriptions?|descriptions?)"
 _PICTURE_WORD = r"(?:pictures?|images?|photos?|graphics?|figures?)"

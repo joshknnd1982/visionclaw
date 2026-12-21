@@ -85,6 +85,11 @@ def stem(word):
 
 # Words that begin questions: a column named by one of them ("What") is meant only where it is written with a capital.
 _QUESTION_WORDS = frozenset(("what", "which", "who", "whom", "whose", "how", "when", "where", "why"))
+# Little words that are columns' names in a table of reference ("For", "To"), and in every sentence.
+_FUNCTION_WORDS = frozenset(("for", "to", "by", "in", "on", "at", "of", "with", "from", "as", "and", "or", "is", "it", "i", "a", "the", "you",
+	"me", "can", "do", "does", "all", "any", "one", "this", "that"))
+# Words that begin an instruction and are columns' names as well.
+_ASKS_WITH = frozenset(("name", "list", "count", "order", "rank", "show"))
 _PERIODS = {"monthly": "month", "yearly": "year", "annually": "year", "annual": "year", "weekly": "week", "daily": "day",
 	"hourly": "hour", "quarterly": "quarter"}
 
@@ -142,11 +147,15 @@ def _columnMentions(words, table):
 	found = []
 	for column in table.columns:
 		stems = _telling(column.name)
-		lone = len(stems) == 1 and column.name.strip().lower() in _QUESTION_WORDS
+		low = column.name.strip().lower()
+		lone = len(stems) == 1 and (low in _QUESTION_WORDS or low in _FUNCTION_WORDS)
 		for first, last in words.runs(stems):
 			if lone and not words.found[first][0][:1].isupper() or lone and first == 0:
 				# A column named by a word every question has ("What", "Who", "No") is meant only where the message
 				# writes it as a name, with a capital inside the sentence.
+				continue
+			if first == 0 and low in _ASKS_WITH and len(words.raw) > 1:
+				# "Name three rivers": what is to be done, not the column Name.
 				continue
 			found.append(Mention(column, first, last, 3))
 	named = {mention.thing for mention in found}
@@ -156,6 +165,9 @@ def _columnMentions(words, table):
 			continue
 		stems = _telling(column.name)
 		if len(stems) < 2:
+			continue
+		if not any(word.lower() not in _SMALL for word in _TOKEN.findall(column.name)):
+			# "What it does": no word of it tells it apart, so "what" alone names nothing.
 			continue
 		for one in stems:
 			if one.isdigit() or len(one) < 3:
@@ -212,9 +224,16 @@ def measureOp(message, column):
 	return None
 
 
+# What stands before the letter I where it is a letter and not the person who writes.
+_BEFORE_I = frozenset(("key", "letter", "an", "row", "grade", "type", "class", "group", "section", "zone", "level", "and", "or"))
+
+
 def _valueMentions(words, table):
 	"""The texts of the table's cells the message names: (Mention of the text, the column). A text of one letter counts
-	only where the message writes it as a capital letter on its own, not at its start ("got an A")."""
+	only where the message writes it as a capital letter on its own, not at its start ("got an A"); "I" only where a word
+	before it says that it is a letter. A text of four words or more of which one alone tells it apart ("The start of a file") is not
+	named by that one word. Both found on 2026-12-21: beside VisionClaw's README, "do I have to carry everything myself?" was
+	answered with the row of the key I."""
 	found = []
 	seen = set()
 	# The texts of the rows that hold the file's own totals ("Total") are no values to match: "total" asks for a sum.
@@ -232,6 +251,10 @@ def _valueMentions(words, table):
 					raw = words.raw[first]
 					if raw != value.text.strip().upper() or not raw.isupper() or words.found[first][1] == 0:
 						continue
+					if raw == "I" and words.raw[first - 1].lower() not in _BEFORE_I:
+						continue
+				elif len(stems) == 1 and len(value.text.split()) >= 4:
+					continue
 				elif len(stems) == 1 and stems[0] in _SMALL:
 					continue
 				found.append((Mention(value.text, first, last, last - first + 1), column))

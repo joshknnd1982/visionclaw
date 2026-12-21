@@ -1,0 +1,1948 @@
+{
+ "about": "The held-out questions for idea 21 of docs/PLAN-chatbot.md (Group 8c), written on 2026-12-21 before any code for search by meaning existed and before anything was run on them, to count how often the search the VisionClaw chat has (chatdocs.relevant: BM25 over the words of each passage) misses the passage that answers. Eight documents the test makes, and questions in a blind person's casual words, as someone asks who has not read the document. 'answer' is a phrase that stands in one paragraph only: the passage that holds it is the one that answers. Scored by tests/eval_meaning.py; no model is asked. Never write a rule, a group of words or a prompt from this set's misses.",
+ "documents": {
+  "lease": {
+   "file": "Flat 4 tenancy agreement.docx",
+   "title": "Tenancy agreement for Flat 4",
+   "blocks": [
+    [
+     "h",
+     1,
+     "Parties"
+    ],
+    [
+     "p",
+     "This agreement is made between Harcourt Lettings, the landlord, and Dana Whitfield, the tenant. It concerns Flat 4 on the first floor of 27 Mill Lane. The agreement replaces every earlier promise made by letter, telephone or e-mail."
+    ],
+    [
+     "h",
+     1,
+     "Term"
+    ],
+    [
+     "p",
+     "The tenancy begins on 1 March 2027 and runs for a fixed term of twelve months. After the fixed term it continues from month to month until either party ends it in writing."
+    ],
+    [
+     "h",
+     1,
+     "Rent"
+    ],
+    [
+     "p",
+     "The rent is 850 dollars per calendar month, payable in advance by standing order on the first day of each month. A payment that arrives more than seven days late incurs a charge of 25 dollars."
+    ],
+    [
+     "h",
+     1,
+     "Deposit"
+    ],
+    [
+     "p",
+     "The tenant pays a deposit of 1,000 dollars before moving in. The deposit is held in a protected account and is returned within ten days of departure, less the cost of any damage beyond fair wear and tear."
+    ],
+    [
+     "h",
+     1,
+     "Utilities"
+    ],
+    [
+     "p",
+     "Water and refuse collection are included. The tenant arranges and pays for electricity, gas and the internet connection, and gives the landlord the meter readings on arrival and on departure."
+    ],
+    [
+     "h",
+     1,
+     "Animals"
+    ],
+    [
+     "p",
+     "No animals may be kept at the premises without written consent. Assistance animals are exempt from this clause, and no additional sum is asked for them."
+    ],
+    [
+     "h",
+     1,
+     "Noise"
+    ],
+    [
+     "p",
+     "Between 11 at night and 7 in the morning, music, televisions and household appliances must not be audible in the neighbouring flats."
+    ],
+    [
+     "h",
+     1,
+     "Alterations"
+    ],
+    [
+     "p",
+     "The tenant shall not paint walls, drill holes or replace fittings without prior approval. Shelves already mounted may be used up to a load of 15 kilograms each."
+    ],
+    [
+     "h",
+     1,
+     "Repairs"
+    ],
+    [
+     "p",
+     "Defects are reported to the caretaker, Mr Okafor, on 555-0119. Urgent matters, such as a burst pipe or the loss of heating, are attended to within 24 hours. Other matters are attended to within fourteen days."
+    ],
+    [
+     "h",
+     1,
+     "Entry"
+    ],
+    [
+     "p",
+     "The landlord may inspect the premises twice a year, giving at least 48 hours' notice. In an emergency the landlord may enter without notice."
+    ],
+    [
+     "h",
+     1,
+     "Insurance"
+    ],
+    [
+     "p",
+     "The building is insured by the landlord. The tenant's own belongings are not covered, and the tenant is advised to take out a contents policy."
+    ],
+    [
+     "h",
+     1,
+     "Subletting"
+    ],
+    [
+     "p",
+     "The tenant may not sublet the whole or any part of the premises. Guests may stay for up to fourteen consecutive nights."
+    ],
+    [
+     "h",
+     1,
+     "Shared areas"
+    ],
+    [
+     "p",
+     "Bicycles and pushchairs are stored in the room beneath the stairs, never in the hallway. The hallway must remain clear, because it is the escape route in a fire."
+    ],
+    [
+     "h",
+     1,
+     "Laundry room"
+    ],
+    [
+     "p",
+     "The machines in the basement operate from 8 to 20. Tokens cost 2 dollars and are sold by the caretaker."
+    ],
+    [
+     "h",
+     1,
+     "Parking"
+    ],
+    [
+     "p",
+     "One space, number 12, is allocated to the flat. Vehicles left in another space may be towed away at their owner's expense."
+    ],
+    [
+     "h",
+     1,
+     "Smoking"
+    ],
+    [
+     "p",
+     "Smoking is prohibited inside the building and within five metres of its entrances."
+    ],
+    [
+     "h",
+     1,
+     "Ending the agreement"
+    ],
+    [
+     "p",
+     "After the fixed term the tenant gives one month's notice and the landlord two. A tenant who leaves during the fixed term remains liable for the rent until a new occupant is found."
+    ],
+    [
+     "h",
+     1,
+     "Keys"
+    ],
+    [
+     "p",
+     "Two sets of keys are handed over. A lost key is replaced for 40 dollars, because the lock is changed at the same time."
+    ]
+   ]
+  },
+  "staff": {
+   "file": "Staff handbook.docx",
+   "title": "Staff handbook",
+   "blocks": [
+    [
+     "h",
+     1,
+     "Welcome"
+    ],
+    [
+     "p",
+     "Brightwater Books has three shops and an online store, with 46 employees altogether. This handbook applies to every employee from the first day."
+    ],
+    [
+     "h",
+     1,
+     "Working hours"
+    ],
+    [
+     "p",
+     "A full week is 37 and a half hours. Shifts are published on the staff board three weeks beforehand. Colleagues may swap shifts if the supervisor agrees."
+    ],
+    [
+     "h",
+     1,
+     "Breaks"
+    ],
+    [
+     "p",
+     "An employee who works more than six hours is entitled to a rest of thirty minutes, unpaid, and to two paid pauses of ten minutes."
+    ],
+    [
+     "h",
+     1,
+     "Annual leave"
+    ],
+    [
+     "p",
+     "Everyone receives 25 days of leave a year besides public holidays. Requests go to the supervisor at least four weeks ahead. Up to five unused days may be carried into the next year."
+    ],
+    [
+     "h",
+     1,
+     "Sickness"
+    ],
+    [
+     "p",
+     "Anyone who is unwell telephones the supervisor before 9 on the first day of absence. A doctor's certificate is required from the eighth day. Full salary continues for six weeks."
+    ],
+    [
+     "h",
+     1,
+     "Pay"
+    ],
+    [
+     "p",
+     "Salaries are transferred on the 25th of each month. Overtime is paid at one and a half times the usual rate and must be approved beforehand."
+    ],
+    [
+     "h",
+     1,
+     "Expenses"
+    ],
+    [
+     "p",
+     "Travel between shops is reimbursed at 40 cents a kilometre. Receipts are submitted within thirty days, otherwise the claim lapses."
+    ],
+    [
+     "h",
+     1,
+     "Parental leave"
+    ],
+    [
+     "p",
+     "A new parent may take up to a year away and return to the same position. The first eighteen weeks are paid at 90 percent of salary."
+    ],
+    [
+     "h",
+     1,
+     "Staff discount"
+    ],
+    [
+     "p",
+     "Employees buy books at 35 percent below the shelf price for their own use, never for resale."
+    ],
+    [
+     "h",
+     1,
+     "Clothing"
+    ],
+    [
+     "p",
+     "Employees choose their own clothes, provided that they are clean and carry the name badge. Closed shoes are compulsory in the stockroom."
+    ],
+    [
+     "h",
+     1,
+     "Telephones"
+    ],
+    [
+     "p",
+     "Private calls and messages wait until a pause. In an emergency, relatives can reach any employee through the shop's own number."
+    ],
+    [
+     "h",
+     1,
+     "Accessibility"
+    ],
+    [
+     "p",
+     "Brightwater provides screen readers, braille displays, adapted desks and any other aid an employee requires. Requests are made to Priya Nair and are answered within a week."
+    ],
+    [
+     "h",
+     1,
+     "Fire"
+    ],
+    [
+     "p",
+     "When the alarm sounds, everybody leaves by the nearest exit and gathers beside the fountain. Nobody returns until the fire service allows it."
+    ],
+    [
+     "h",
+     1,
+     "Accidents"
+    ],
+    [
+     "p",
+     "Every injury, however slight, is written in the accident book behind the till. The first aider on duty is named on the staff board."
+    ],
+    [
+     "h",
+     1,
+     "Handling cash"
+    ],
+    [
+     "p",
+     "The till is counted by two people at closing. A difference of more than ten dollars is reported to the manager the same evening."
+    ],
+    [
+     "h",
+     1,
+     "Customers with complaints"
+    ],
+    [
+     "p",
+     "Listen first, apologise, and offer an exchange or a refund within 28 days of purchase. If the customer remains dissatisfied, call the manager."
+    ],
+    [
+     "h",
+     1,
+     "Bullying"
+    ],
+    [
+     "p",
+     "Harassment of any kind is not tolerated. A victim or witness can speak confidentially to Priya Nair, who must act within two working days."
+    ],
+    [
+     "h",
+     1,
+     "Training"
+    ],
+    [
+     "p",
+     "Every employee may attend two courses a year at the company's cost. Those who resign within six months of a course repay half of it."
+    ],
+    [
+     "h",
+     1,
+     "Leaving"
+    ],
+    [
+     "p",
+     "An employee who resigns works a further four weeks. The badge, the keys and any equipment are handed in on the last day."
+    ]
+   ]
+  },
+  "washer": {
+   "file": "Washing machine manual.docx",
+   "title": "Aquaria 700 washing machine",
+   "blocks": [
+    [
+     "h",
+     1,
+     "Before first use"
+    ],
+    [
+     "p",
+     "Remove the four transport bolts from the back with the spanner supplied, and keep them for a future move. Run an empty cotton cycle at 60 degrees to clean the drum."
+    ],
+    [
+     "h",
+     1,
+     "Installation"
+    ],
+    [
+     "p",
+     "Place the appliance on a firm, level floor. Turn the feet until it no longer rocks, then tighten the lock nuts. An appliance that is not level vibrates and wanders during the spin."
+    ],
+    [
+     "h",
+     1,
+     "Water supply"
+    ],
+    [
+     "p",
+     "Connect the hose to a cold tap with a pressure between 1 and 10 bar. Hand-tighten it, then give a quarter turn with pliers. Replace the hose every five years."
+    ],
+    [
+     "h",
+     1,
+     "Control panel"
+    ],
+    [
+     "p",
+     "The rotary dial selects the programme and clicks once for each position. The top position is Off. Clockwise from there follow Cotton, Synthetics, Delicates, Wool, Quick and Rinse."
+    ],
+    [
+     "h",
+     1,
+     "Sounds"
+    ],
+    [
+     "p",
+     "One long tone confirms that a cycle has started. Three short tones announce the end. A rapid series of tones signals a fault. To silence the tones, hold Start for five seconds."
+    ],
+    [
+     "h",
+     1,
+     "Loading"
+    ],
+    [
+     "p",
+     "The drum holds 7 kilograms of cotton, 3 of synthetics or 2 of wool. An overfilled drum leaves garments dirty and creased."
+    ],
+    [
+     "h",
+     1,
+     "Detergent"
+    ],
+    [
+     "p",
+     "The drawer has three compartments. The left one takes powder for the main wash, the middle one softener, and the right one powder for the prewash."
+    ],
+    [
+     "h",
+     1,
+     "Quick programme"
+    ],
+    [
+     "p",
+     "The Quick programme takes 30 minutes at 30 degrees. It suits lightly soiled items up to 2 kilograms."
+    ],
+    [
+     "h",
+     1,
+     "Energy"
+    ],
+    [
+     "p",
+     "The Eco option lowers the temperature and lengthens the cycle by about an hour. It uses roughly 40 percent less electricity."
+    ],
+    [
+     "h",
+     1,
+     "Delay"
+    ],
+    [
+     "p",
+     "The Delay button postpones the start by 3, 6 or 9 hours, which is useful where electricity is cheaper at night."
+    ],
+    [
+     "h",
+     1,
+     "Child lock"
+    ],
+    [
+     "p",
+     "Hold Delay and Start together for three seconds. The panel then ignores every button until the same two are held again."
+    ],
+    [
+     "h",
+     1,
+     "Adding a garment"
+    ],
+    [
+     "p",
+     "Press Start within the first fifteen minutes to interrupt the cycle. The door unlocks after about a minute, provided that the water level is low."
+    ],
+    [
+     "h",
+     1,
+     "Cleaning the filter"
+    ],
+    [
+     "p",
+     "The filter is behind the flap at the bottom right. Place a shallow dish beneath it, unscrew it slowly, let the water run out, and remove coins, hair and lint. Do this every two months."
+    ],
+    [
+     "h",
+     1,
+     "Odours"
+    ],
+    [
+     "p",
+     "Leave the door ajar between washes so that the drum can dry. Once a month, run an empty cycle at 90 degrees with a cup of vinegar."
+    ],
+    [
+     "h",
+     1,
+     "Door will not open"
+    ],
+    [
+     "p",
+     "Wait two minutes after the end of the cycle. If it is still locked, switch the appliance off, drain it through the filter, and pull the emergency cord behind the flap."
+    ],
+    [
+     "h",
+     1,
+     "Water on the floor"
+    ],
+    [
+     "p",
+     "Check that the drawer is closed, that the hose is tight and that the rubber seal of the door is clean. If the leak continues, close the tap and call the service centre."
+    ],
+    [
+     "h",
+     1,
+     "Fault codes"
+    ],
+    [
+     "p",
+     "E1 means that no water enters. E2 means that the water does not drain. E3 means that the door is not closed. E4 means that the motor has overheated; wait for an hour."
+    ],
+    [
+     "h",
+     1,
+     "Guarantee"
+    ],
+    [
+     "p",
+     "The manufacturer repairs defects free of charge for two years from the date of purchase, and the motor for ten. Keep the receipt. The service centre answers on 555-0150 on weekdays."
+    ]
+   ]
+  },
+  "dog": {
+   "file": "Caring for your guide dog.docx",
+   "title": "Caring for your guide dog",
+   "blocks": [
+    [
+     "h",
+     1,
+     "The first fortnight"
+    ],
+    [
+     "p",
+     "Keep to short, familiar routes and introduce no new places. The dog is learning your pace and your voice. Relatives should not feed it or call it during this period."
+    ],
+    [
+     "h",
+     1,
+     "Feeding"
+    ],
+    [
+     "p",
+     "Give 180 grams of the dry food twice a day, at 7 and at 18. Do not alter the brand abruptly; mix the old and the new over ten days. Table scraps upset the digestion."
+    ],
+    [
+     "h",
+     1,
+     "Water"
+    ],
+    [
+     "p",
+     "Fresh water stands ready at all times indoors. On outings, carry a folding bowl and offer it every two hours, more often in the heat."
+    ],
+    [
+     "h",
+     1,
+     "Relieving"
+    ],
+    [
+     "p",
+     "Take the dog out on waking, after meals and before bed. Use the same phrase on the same patch of ground, and carry bags to clear up."
+    ],
+    [
+     "h",
+     1,
+     "Grooming"
+    ],
+    [
+     "p",
+     "Brush the coat daily for ten minutes, from the neck towards the tail. It removes loose hair and lets your fingers find lumps, ticks or sore places early."
+    ],
+    [
+     "h",
+     1,
+     "Ears and teeth"
+    ],
+    [
+     "p",
+     "Wipe the ears weekly with a damp cloth, never a cotton bud. Brush the teeth three times a week with paste made for dogs; paste for people is poisonous to them."
+    ],
+    [
+     "h",
+     1,
+     "Paws"
+    ],
+    [
+     "p",
+     "After walks on salted roads, rinse the feet in lukewarm water. On hot pavements, test the surface with the back of your hand: if you cannot hold it there for five seconds, it burns."
+    ],
+    [
+     "h",
+     1,
+     "The harness"
+    ],
+    [
+     "p",
+     "The harness signals work. Put it on only for guiding, and take it off for rest and play. Wipe the leather with saddle soap once a month and check the stitching."
+    ],
+    [
+     "h",
+     1,
+     "Commands"
+    ],
+    [
+     "p",
+     "Speak each command once, calmly. Forward, left, right, find the door and steady are the ones used most. Praise at once when the dog obeys."
+    ],
+    [
+     "h",
+     1,
+     "Distractions"
+    ],
+    [
+     "p",
+     "Strangers may ask to stroke the dog. You may decline politely; a working dog that is petted loses its concentration."
+    ],
+    [
+     "h",
+     1,
+     "Traffic"
+    ],
+    [
+     "p",
+     "The dog does not read traffic lights. You judge by listening when it is safe to cross, and the dog refuses if a vehicle approaches."
+    ],
+    [
+     "h",
+     1,
+     "Travelling by aeroplane"
+    ],
+    [
+     "p",
+     "Notify the airline 48 hours ahead. The dog lies at your feet, free of charge. Withhold food for six hours before departure, but not water."
+    ],
+    [
+     "h",
+     1,
+     "Restaurants and taxis"
+    ],
+    [
+     "p",
+     "The law admits a guide dog to restaurants, shops, hospitals and taxis. A driver who refuses may be fined; note the time and the company and tell the school."
+    ],
+    [
+     "h",
+     1,
+     "Vet"
+    ],
+    [
+     "p",
+     "An examination is due every six months, and vaccinations in October. The school pays the bills if the vet is on its list. In an emergency, go to the closest practice and inform the school later."
+    ],
+    [
+     "h",
+     1,
+     "Signs of illness"
+    ],
+    [
+     "p",
+     "Refusing food for a day, vomiting repeatedly, limping or drinking unusually much are reasons to telephone the vet the same day."
+    ],
+    [
+     "h",
+     1,
+     "Play"
+    ],
+    [
+     "p",
+     "An hour of free running each day, in a fenced place, keeps the dog content. Balls must be too large to swallow."
+    ],
+    [
+     "h",
+     1,
+     "Leaving it alone"
+    ],
+    [
+     "p",
+     "A guide dog may stay by itself for up to four hours. Leave a radio playing softly."
+    ],
+    [
+     "h",
+     1,
+     "Retirement"
+    ],
+    [
+     "p",
+     "Most guide dogs stop working at about ten years of age. You may keep yours as a pet, or the school finds it a home. The waiting time for a successor is around eight months."
+    ]
+   ]
+  },
+  "centre": {
+   "file": "Riverside centre guide.docx",
+   "title": "Riverside centre members' guide",
+   "blocks": [
+    [
+     "h",
+     1,
+     "Opening times"
+    ],
+    [
+     "p",
+     "The centre is open from 9 to 21 on weekdays and from 10 to 16 on Saturdays. It is closed on Sundays and during the last week of December."
+    ],
+    [
+     "h",
+     1,
+     "Finding us"
+    ],
+    [
+     "p",
+     "Leave the number 14 bus at Canal Street. The entrance is forty paces ahead on the right, marked by textured paving and a door chime. From the railway station it is a walk of ten minutes."
+    ],
+    [
+     "h",
+     1,
+     "Membership"
+    ],
+    [
+     "p",
+     "Membership costs 60 dollars a year, or 35 for pensioners and students. It is renewed every January. Volunteers belong free of charge."
+    ],
+    [
+     "h",
+     1,
+     "Swimming pool"
+    ],
+    [
+     "p",
+     "The pool is 25 metres long and heated to 28 degrees. A lane with a raised rope is reserved for blind swimmers on Tuesday and Thursday evenings. A lifeguard taps your shoulder with a padded pole before the wall."
+    ],
+    [
+     "h",
+     1,
+     "Gymnasium"
+    ],
+    [
+     "p",
+     "The treadmills and bicycles have raised markings. An instructor introduces new members to the equipment; reserve an appointment at the desk."
+    ],
+    [
+     "h",
+     1,
+     "Yoga"
+    ],
+    [
+     "p",
+     "Yoga is taught on Wednesdays at 18:30 in the upstairs hall. The teacher describes every posture in words. Mats are provided."
+    ],
+    [
+     "h",
+     1,
+     "Choir"
+    ],
+    [
+     "p",
+     "The choir rehearses on Monday evenings and needs tenors and basses. Nobody has to audition. Scores are available in braille and large print."
+    ],
+    [
+     "h",
+     1,
+     "Chess club"
+    ],
+    [
+     "p",
+     "The chess club gathers on Fridays at 17. Boards with pegged pieces and marked squares are available. Beginners are taught by Mr Lindqvist."
+    ],
+    [
+     "h",
+     1,
+     "Cookery"
+    ],
+    [
+     "p",
+     "The cookery course runs for eight weeks from September. It covers knife skills, judging heat by sound, and labelling jars. Ingredients are included in the fee of 90 dollars."
+    ],
+    [
+     "h",
+     1,
+     "Library corner"
+    ],
+    [
+     "p",
+     "The library corner lends audiobooks and players for three weeks. Up to four titles may be borrowed at once. Nobody is fined for lateness."
+    ],
+    [
+     "h",
+     1,
+     "Computer help"
+    ],
+    [
+     "p",
+     "Volunteers help with computers and telephones on Thursday mornings, without an appointment. Bring your own device and its charger."
+    ],
+    [
+     "h",
+     1,
+     "Transport"
+    ],
+    [
+     "p",
+     "The centre's minibus collects members who live within eight kilometres. Ring before noon on the previous day. A return journey costs 3 dollars."
+    ],
+    [
+     "h",
+     1,
+     "Cafe"
+    ],
+    [
+     "p",
+     "The cafe serves soup, sandwiches and cakes until 15. The menu is read aloud at the counter, and vegetarian and gluten-free dishes are always offered."
+    ],
+    [
+     "h",
+     1,
+     "Children"
+    ],
+    [
+     "p",
+     "Children under twelve must be accompanied by an adult. A supervised playroom is open on Saturday mornings."
+    ],
+    [
+     "h",
+     1,
+     "Hiring a room"
+    ],
+    [
+     "p",
+     "Members hire the small hall for 15 dollars an hour and the large hall for 40, piano included. Outside organisations pay double."
+    ],
+    [
+     "h",
+     1,
+     "Lost property"
+    ],
+    [
+     "p",
+     "Items found are held at the desk for six weeks and then given to charity."
+    ],
+    [
+     "h",
+     1,
+     "Cancelled classes"
+    ],
+    [
+     "p",
+     "If a class cannot take place, participants receive a text message by 14 the same day, and the fee is credited to them."
+    ],
+    [
+     "h",
+     1,
+     "Annual gathering"
+    ],
+    [
+     "p",
+     "Members elect the committee each April. Anyone may stand, and proposals are submitted in writing by the end of February."
+    ]
+   ]
+  },
+  "recorder": {
+   "file": "Field recorder guide.docx",
+   "title": "Sonora P2 pocket recorder",
+   "blocks": [
+    [
+     "h",
+     1,
+     "Switching on"
+    ],
+    [
+     "p",
+     "Slide the switch on the left edge towards the microphones and release it. The recorder vibrates once and says Ready. Sliding it the other way locks every button."
+    ],
+    [
+     "h",
+     1,
+     "Batteries"
+    ],
+    [
+     "p",
+     "Two AA cells last for about eighteen hours of recording. When two hours remain, a voice warns you. The cells can be exchanged while the recorder runs from a USB cable."
+    ],
+    [
+     "h",
+     1,
+     "Memory card"
+    ],
+    [
+     "p",
+     "Cards of up to 512 gigabytes fit the slot beneath the rubber cover. Push the card until it clicks, contacts downwards. A new card is formatted in the menu under Card."
+    ],
+    [
+     "h",
+     1,
+     "Recording"
+    ],
+    [
+     "p",
+     "Press the large round button once to arm the microphones and hear the level, and again to begin. The red lamp is accompanied by a vibration every ten seconds, so that you know it is running."
+    ],
+    [
+     "h",
+     1,
+     "Loudness while recording"
+    ],
+    [
+     "p",
+     "Turn the wheel on the right to set the level. A tick in the headphones warns you when the sound is close to distorting. The Auto setting adjusts the level by itself but makes quiet passages hiss."
+    ],
+    [
+     "h",
+     1,
+     "File format"
+    ],
+    [
+     "p",
+     "Choose WAV for music and MP3 for speech. An hour of WAV occupies about 1 gigabyte, an hour of MP3 about 60 megabytes."
+    ],
+    [
+     "h",
+     1,
+     "Markers"
+    ],
+    [
+     "p",
+     "Press Mark during a recording to drop a marker. While listening, the arrow keys jump from marker to marker."
+    ],
+    [
+     "h",
+     1,
+     "Playing back"
+    ],
+    [
+     "p",
+     "Press Play to hear the newest file. The wheel changes the volume. Hold the right arrow to move forwards quickly, and the pitch stays natural."
+    ],
+    [
+     "h",
+     1,
+     "Speed of playback"
+    ],
+    [
+     "p",
+     "Under Play in the menu, the tempo can be set from half to three times the original without altering the pitch."
+    ],
+    [
+     "h",
+     1,
+     "Spoken menus"
+    ],
+    [
+     "p",
+     "Every menu item is announced. The voice and its rate are chosen under System, Speech. To turn the voice off, hold Menu for four seconds."
+    ],
+    [
+     "h",
+     1,
+     "Folders"
+    ],
+    [
+     "p",
+     "There are five folders, A to E. New recordings go to the folder that was chosen last. A file is moved with Menu, File, Move."
+    ],
+    [
+     "h",
+     1,
+     "Erasing"
+    ],
+    [
+     "p",
+     "Hold Erase while a file is selected. The recorder says its name and asks for a second press. An erased file cannot be brought back."
+    ],
+    [
+     "h",
+     1,
+     "External microphone"
+    ],
+    [
+     "p",
+     "The 3.5 millimetre socket on the top supplies power to small microphones. The internal ones are disconnected as soon as a plug is inserted."
+    ],
+    [
+     "h",
+     1,
+     "Wind"
+    ],
+    [
+     "p",
+     "Outdoors, slip the foam cover over the microphones and turn on Low Cut in the menu. It removes rumble below 80 hertz."
+    ],
+    [
+     "h",
+     1,
+     "Connecting to a computer"
+    ],
+    [
+     "p",
+     "Join the recorder and the computer with the USB cable and answer Storage when it asks. It then appears as a drive, and files are copied like any others."
+    ],
+    [
+     "h",
+     1,
+     "Timer"
+    ],
+    [
+     "p",
+     "Under Clock, up to eight recordings can be scheduled. The recorder must be on standby with a full battery."
+    ],
+    [
+     "h",
+     1,
+     "Resetting"
+    ],
+    [
+     "p",
+     "If it stops responding, take out the cells for a minute. To restore the original settings, hold Menu and Play while switching on. Recordings are kept."
+    ],
+    [
+     "h",
+     1,
+     "Repairs"
+    ],
+    [
+     "p",
+     "Do not open the case. Send the device to Sonora Service in Leeds with a note that describes the problem. Repairs take three weeks on average."
+    ]
+   ]
+  },
+  "story": {
+   "file": "The clockmaker of Varn.docx",
+   "title": "The clockmaker of Varn",
+   "blocks": [
+    [
+     "h",
+     1,
+     "The shop by the harbour"
+    ],
+    [
+     "p",
+     "Ilse Brandt had mended clocks in Varn since her father drowned. Her shop stood between the chandler and the smokehouse, and sailors said they could find it in fog by the ticking alone."
+    ],
+    [
+     "h",
+     1,
+     "The stranger"
+    ],
+    [
+     "p",
+     "On the last evening of October a man in a grey coat set a wrapped parcel on the counter. He would not give his name. He asked only whether she could make a thing run backwards."
+    ],
+    [
+     "h",
+     1,
+     "The watch"
+    ],
+    [
+     "p",
+     "Inside lay a silver watch with thirteen hours on its face. Its hands were still. On the back someone had scratched the words Return me before the ice."
+    ],
+    [
+     "h",
+     1,
+     "What the baker heard"
+    ],
+    [
+     "p",
+     "Old Tomas, who rose at three to light his ovens, swore that from that night on the shop was silent. Not a single clock was ticking when he passed."
+    ],
+    [
+     "h",
+     1,
+     "The missing brother"
+    ],
+    [
+     "p",
+     "Ilse had not spoken of Henrik for twenty years. He had rowed out to the lighthouse with a lantern and a loaf, and only the boat had come home."
+    ],
+    [
+     "h",
+     1,
+     "The lighthouse"
+    ],
+    [
+     "p",
+     "She paid a fisherman two coins to take her across. The lamp had been dark since spring, and the door was swollen with salt. On the stairs she counted a hundred and twelve steps with her palm against the wall."
+    ],
+    [
+     "h",
+     1,
+     "The room at the top"
+    ],
+    [
+     "p",
+     "There was a bed, a kettle still warm, and a shelf of clocks, every one stopped at twenty past four. Beneath the shelf lay a boy's cap she had knitted herself."
+    ],
+    [
+     "h",
+     1,
+     "The bargain"
+    ],
+    [
+     "p",
+     "The man in grey was seated by the window. He said that time could be lent but never given. If she repaired the watch, Henrik would have the years back, and she would lose as many."
+    ],
+    [
+     "h",
+     1,
+     "The repair"
+    ],
+    [
+     "p",
+     "She worked until dawn with a hair for a spring and a fishhook for a lever. When the thirteenth hour struck, frost crept over the glass."
+    ],
+    [
+     "h",
+     1,
+     "The return"
+    ],
+    [
+     "p",
+     "Henrik walked up the harbour steps at noon, eleven years old and hungry. He asked why everybody was staring, and who the grey-haired woman was that held his hand."
+    ],
+    [
+     "h",
+     1,
+     "The winter after"
+    ],
+    [
+     "p",
+     "The harbour froze in December. Ilse taught the boy to file a cog and to listen for a tired spring. Her fingers had begun to tremble, and she no longer took in small watches."
+    ],
+    [
+     "h",
+     1,
+     "The letter"
+    ],
+    [
+     "p",
+     "In March a letter came without a stamp. It held a key and a single line: The debt is paid by the one who was forgiven. She read it twice and burned it in the stove."
+    ],
+    [
+     "h",
+     1,
+     "The last clock"
+    ],
+    [
+     "p",
+     "Before she died she built a clock for the town hall with no hands at all. It rings each hour in a different voice, so that nobody in Varn needs to see it to know the time."
+    ],
+    [
+     "h",
+     1,
+     "Henrik's sign"
+    ],
+    [
+     "p",
+     "The shop is still there. Above the door hangs a board carved deep enough to read with the fingertips: Brandt and Brother, we mend what stopped."
+    ]
+   ]
+  },
+  "heating": {
+   "file": "Heating and boiler notes.docx",
+   "title": "Heating and hot water at home",
+   "blocks": [
+    [
+     "h",
+     1,
+     "How the system works"
+    ],
+    [
+     "p",
+     "The boiler in the cellar warms water, which a pump pushes through nine radiators. A tank in the attic keeps 150 litres for the taps and the shower."
+    ],
+    [
+     "h",
+     1,
+     "The thermostat"
+    ],
+    [
+     "p",
+     "The thermostat hangs in the hallway beside the coat hooks. Each click of its dial is half a degree. The notch at the top stands for 20 degrees."
+    ],
+    [
+     "h",
+     1,
+     "Daily programme"
+    ],
+    [
+     "p",
+     "The boiler starts at 6 in the morning and rests from 22 until then. At the weekend it starts at 8. The programme is altered with the telephone app called WarmHome."
+    ],
+    [
+     "h",
+     1,
+     "Holidays"
+    ],
+    [
+     "p",
+     "When the house stands empty, choose Frost Guard in the app. It holds the rooms at 7 degrees, so that the pipes do not freeze."
+    ],
+    [
+     "h",
+     1,
+     "Cold radiators"
+    ],
+    [
+     "p",
+     "If a radiator is cold at the top, air is trapped inside. Open the small valve at its end with the square key until the hissing stops and water appears, then close it."
+    ],
+    [
+     "h",
+     1,
+     "Pressure"
+    ],
+    [
+     "p",
+     "The gauge on the boiler should read between 1 and 2 bar. Below 1, open the filling tap slowly until it rises. The talking gauge on the shelf says the value when its button is pressed."
+    ],
+    [
+     "h",
+     1,
+     "No hot water"
+    ],
+    [
+     "p",
+     "Listen for the click of the pump. If the boiler is silent, press Reset once and wait five minutes. Do not press it more than three times."
+    ],
+    [
+     "h",
+     1,
+     "Smell of gas"
+    ],
+    [
+     "p",
+     "Touch no switch, open the windows, go outside and ring 555-0911. Close the yellow lever beside the meter if you can reach it safely."
+    ],
+    [
+     "h",
+     1,
+     "Carbon monoxide"
+    ],
+    [
+     "p",
+     "The detector on the landing screams if the air becomes dangerous. Headaches and drowsiness are early signs. Its battery is renewed each autumn."
+    ],
+    [
+     "h",
+     1,
+     "Servicing"
+    ],
+    [
+     "p",
+     "A technician from Hartmann examines the boiler every September. The visit costs 95 dollars and lasts about an hour. The previous one was in September 2026."
+    ],
+    [
+     "h",
+     1,
+     "Bills"
+    ],
+    [
+     "p",
+     "Gas is paid quarterly. The winter quarter came to 410 dollars, the summer quarter to 90. Lowering the rooms by a single degree saves about six percent."
+    ],
+    [
+     "h",
+     1,
+     "The attic tank"
+    ],
+    [
+     "p",
+     "Once a year, drain ten litres from the tank to flush out sediment. Wear gloves, because the water leaves at 60 degrees."
+    ],
+    [
+     "h",
+     1,
+     "The wood stove"
+    ],
+    [
+     "p",
+     "Burn only dry logs, stored for two years at least. Open the lower slide to light it and close it halfway once the fire roars. Never leave ash in a plastic bucket."
+    ],
+    [
+     "h",
+     1,
+     "The chimney"
+    ],
+    [
+     "p",
+     "The sweep comes in May. Keep the floor in front of the stove covered, and move the chairs beforehand."
+    ],
+    [
+     "h",
+     1,
+     "Spare parts"
+    ],
+    [
+     "p",
+     "Fuses, the square key and two washers are kept in the biscuit tin on the cellar shelf. The labels are in braille."
+    ],
+    [
+     "h",
+     1,
+     "Who to ring"
+    ],
+    [
+     "p",
+     "Hartmann answers on 555-0163, day and night. For the pipes in the kitchen and bathroom, call the plumber, Mrs Adeyemi, on 555-0171."
+    ]
+   ]
+  }
+ },
+ "items": [
+  {
+   "id": "q1",
+   "doc": "lease",
+   "ask": "can I have a cat in the flat?",
+   "answer": "No animals may be kept"
+  },
+  {
+   "id": "q2",
+   "doc": "lease",
+   "ask": "how much do I pay every month?",
+   "answer": "850 dollars per calendar month"
+  },
+  {
+   "id": "q3",
+   "doc": "lease",
+   "ask": "what happens if I pay late?",
+   "answer": "incurs a charge of 25 dollars"
+  },
+  {
+   "id": "q4",
+   "doc": "lease",
+   "ask": "when do I get my deposit back?",
+   "answer": "within ten days of departure"
+  },
+  {
+   "id": "q5",
+   "doc": "lease",
+   "ask": "who do I call if something breaks?",
+   "answer": "Mr Okafor, on 555-0119"
+  },
+  {
+   "id": "q6",
+   "doc": "lease",
+   "ask": "can the landlord just walk in whenever he wants?",
+   "answer": "at least 48 hours' notice"
+  },
+  {
+   "id": "q7",
+   "doc": "lease",
+   "ask": "where do I put my bike?",
+   "answer": "room beneath the stairs"
+  },
+  {
+   "id": "q8",
+   "doc": "lease",
+   "ask": "am I allowed to hang pictures on the wall?",
+   "answer": "drill holes"
+  },
+  {
+   "id": "q9",
+   "doc": "lease",
+   "ask": "how much is it to wash clothes there?",
+   "answer": "Tokens cost 2 dollars"
+  },
+  {
+   "id": "q10",
+   "doc": "lease",
+   "ask": "can my sister stay with me for a month?",
+   "answer": "fourteen consecutive nights"
+  },
+  {
+   "id": "q11",
+   "doc": "lease",
+   "ask": "I want to move out early, what does that cost me?",
+   "answer": "remains liable for the rent"
+  },
+  {
+   "id": "q12",
+   "doc": "lease",
+   "ask": "do I have to be quiet at night?",
+   "answer": "must not be audible"
+  },
+  {
+   "id": "q13",
+   "doc": "lease",
+   "ask": "is internet included?",
+   "answer": "electricity, gas and the internet"
+  },
+  {
+   "id": "q14",
+   "doc": "lease",
+   "ask": "what if I lose my key?",
+   "answer": "replaced for 40 dollars"
+  },
+  {
+   "id": "q15",
+   "doc": "staff",
+   "ask": "how many vacation days do I get?",
+   "answer": "25 days of leave"
+  },
+  {
+   "id": "q16",
+   "doc": "staff",
+   "ask": "I'm sick, what do I have to do?",
+   "answer": "telephones the supervisor before 9"
+  },
+  {
+   "id": "q17",
+   "doc": "staff",
+   "ask": "when do I get my paycheck?",
+   "answer": "on the 25th of each month"
+  },
+  {
+   "id": "q18",
+   "doc": "staff",
+   "ask": "how long is lunch?",
+   "answer": "a rest of thirty minutes"
+  },
+  {
+   "id": "q19",
+   "doc": "staff",
+   "ask": "can I check my phone at work?",
+   "answer": "Private calls and messages"
+  },
+  {
+   "id": "q20",
+   "doc": "staff",
+   "ask": "will they get me a braille display?",
+   "answer": "braille displays, adapted desks"
+  },
+  {
+   "id": "q21",
+   "doc": "staff",
+   "ask": "what should I do if my boss picks on me?",
+   "answer": "speak confidentially to Priya Nair"
+  },
+  {
+   "id": "q22",
+   "doc": "staff",
+   "ask": "where do we all meet when there's a fire?",
+   "answer": "beside the fountain"
+  },
+  {
+   "id": "q23",
+   "doc": "staff",
+   "ask": "how do I quit?",
+   "answer": "works a further four weeks"
+  },
+  {
+   "id": "q24",
+   "doc": "staff",
+   "ask": "do I get books cheaper?",
+   "answer": "35 percent below"
+  },
+  {
+   "id": "q25",
+   "doc": "staff",
+   "ask": "is there a dress code?",
+   "answer": "carry the name badge"
+  },
+  {
+   "id": "q26",
+   "doc": "staff",
+   "ask": "my wife is having a baby, how much time off can I take?",
+   "answer": "up to a year away"
+  },
+  {
+   "id": "q27",
+   "doc": "staff",
+   "ask": "do they pay for gas when I drive to another store?",
+   "answer": "40 cents a kilometre"
+  },
+  {
+   "id": "q28",
+   "doc": "staff",
+   "ask": "I cut my finger, do I have to report that?",
+   "answer": "accident book behind the till"
+  },
+  {
+   "id": "q29",
+   "doc": "washer",
+   "ask": "how do I turn off the beeping?",
+   "answer": "hold Start for five seconds"
+  },
+  {
+   "id": "q30",
+   "doc": "washer",
+   "ask": "it stinks, what can I do?",
+   "answer": "a cup of vinegar"
+  },
+  {
+   "id": "q31",
+   "doc": "washer",
+   "ask": "how do I keep the kids from messing with the buttons?",
+   "answer": "Hold Delay and Start together"
+  },
+  {
+   "id": "q32",
+   "doc": "washer",
+   "ask": "I forgot a sock, can I still put it in?",
+   "answer": "within the first fifteen minutes"
+  },
+  {
+   "id": "q33",
+   "doc": "washer",
+   "ask": "where does the soap go?",
+   "answer": "The left one takes powder for the main wash"
+  },
+  {
+   "id": "q34",
+   "doc": "washer",
+   "ask": "whats the fastest setting?",
+   "answer": "takes 30 minutes at 30 degrees"
+  },
+  {
+   "id": "q35",
+   "doc": "washer",
+   "ask": "it says E2, what's wrong?",
+   "answer": "the water does not drain"
+  },
+  {
+   "id": "q36",
+   "doc": "washer",
+   "ask": "there's a puddle under it",
+   "answer": "rubber seal of the door"
+  },
+  {
+   "id": "q37",
+   "doc": "washer",
+   "ask": "the machine shakes and walks across the room",
+   "answer": "tighten the lock nuts"
+  },
+  {
+   "id": "q38",
+   "doc": "washer",
+   "ask": "how much laundry can I stuff in there?",
+   "answer": "7 kilograms of cotton"
+  },
+  {
+   "id": "q39",
+   "doc": "washer",
+   "ask": "how do I know what the dial is on without seeing it?",
+   "answer": "clicks once for each position"
+  },
+  {
+   "id": "q40",
+   "doc": "washer",
+   "ask": "its stuck and I can't get my clothes out",
+   "answer": "pull the emergency cord"
+  },
+  {
+   "id": "q41",
+   "doc": "washer",
+   "ask": "how long is the warranty?",
+   "answer": "two years from the date of purchase"
+  },
+  {
+   "id": "q42",
+   "doc": "washer",
+   "ask": "how do I unclog it?",
+   "answer": "behind the flap at the bottom right"
+  },
+  {
+   "id": "q43",
+   "doc": "washer",
+   "ask": "can I make it run later when power is cheap?",
+   "answer": "postpones the start"
+  },
+  {
+   "id": "q44",
+   "doc": "dog",
+   "ask": "how much should I feed him?",
+   "answer": "180 grams of the dry food"
+  },
+  {
+   "id": "q45",
+   "doc": "dog",
+   "ask": "how often does she need to go to the bathroom?",
+   "answer": "on waking, after meals"
+  },
+  {
+   "id": "q46",
+   "doc": "dog",
+   "ask": "what do I say when people want to pet my dog?",
+   "answer": "You may decline politely"
+  },
+  {
+   "id": "q47",
+   "doc": "dog",
+   "ask": "an uber driver wouldn't let us in, what now?",
+   "answer": "A driver who refuses may be fined"
+  },
+  {
+   "id": "q48",
+   "doc": "dog",
+   "ask": "is it ok to go to work and leave the dog home all day?",
+   "answer": "up to four hours"
+  },
+  {
+   "id": "q49",
+   "doc": "dog",
+   "ask": "how do I know if he's sick?",
+   "answer": "Refusing food for a day"
+  },
+  {
+   "id": "q50",
+   "doc": "dog",
+   "ask": "is the sidewalk too hot for her feet?",
+   "answer": "if you cannot hold it there for five seconds"
+  },
+  {
+   "id": "q51",
+   "doc": "dog",
+   "ask": "can I use my own toothpaste on him?",
+   "answer": "poisonous to them"
+  },
+  {
+   "id": "q52",
+   "doc": "dog",
+   "ask": "who pays when we go to the doctor?",
+   "answer": "The school pays the bills"
+  },
+  {
+   "id": "q53",
+   "doc": "dog",
+   "ask": "how does he know when the light is green?",
+   "answer": "You judge by listening"
+  },
+  {
+   "id": "q54",
+   "doc": "dog",
+   "ask": "what do I need to do before we fly?",
+   "answer": "Notify the airline 48 hours ahead"
+  },
+  {
+   "id": "q55",
+   "doc": "dog",
+   "ask": "how old do they get before they have to stop?",
+   "answer": "about ten years of age"
+  },
+  {
+   "id": "q56",
+   "doc": "dog",
+   "ask": "how long till I get a new dog?",
+   "answer": "around eight months"
+  },
+  {
+   "id": "q57",
+   "doc": "centre",
+   "ask": "how much does it cost to join?",
+   "answer": "60 dollars a year"
+  },
+  {
+   "id": "q58",
+   "doc": "centre",
+   "ask": "can I swim there if I'm blind?",
+   "answer": "A lane with a raised rope"
+  },
+  {
+   "id": "q59",
+   "doc": "centre",
+   "ask": "which bus do I take?",
+   "answer": "number 14 bus"
+  },
+  {
+   "id": "q60",
+   "doc": "centre",
+   "ask": "do I need to try out to sing?",
+   "answer": "Nobody has to audition"
+  },
+  {
+   "id": "q61",
+   "doc": "centre",
+   "ask": "can somebody pick me up from home?",
+   "answer": "minibus collects members"
+  },
+  {
+   "id": "q62",
+   "doc": "centre",
+   "ask": "I left my cane there last week",
+   "answer": "held at the desk for six weeks"
+  },
+  {
+   "id": "q63",
+   "doc": "centre",
+   "ask": "is there anyone who can help me with my iphone?",
+   "answer": "Thursday mornings"
+  },
+  {
+   "id": "q64",
+   "doc": "centre",
+   "ask": "what if I bring books back late?",
+   "answer": "Nobody is fined for lateness"
+  },
+  {
+   "id": "q65",
+   "doc": "centre",
+   "ask": "are they open on weekends?",
+   "answer": "from 10 to 16 on Saturdays"
+  },
+  {
+   "id": "q66",
+   "doc": "centre",
+   "ask": "I want to throw a birthday party there, what's the price?",
+   "answer": "15 dollars an hour"
+  },
+  {
+   "id": "q67",
+   "doc": "centre",
+   "ask": "how do I learn to play chess?",
+   "answer": "Mr Lindqvist"
+  },
+  {
+   "id": "q68",
+   "doc": "centre",
+   "ask": "can I eat there if I don't eat meat?",
+   "answer": "vegetarian and gluten-free"
+  },
+  {
+   "id": "q69",
+   "doc": "centre",
+   "ask": "how will I find out if the class is off?",
+   "answer": "receive a text message"
+  },
+  {
+   "id": "q70",
+   "doc": "centre",
+   "ask": "do the exercise machines have anything I can feel?",
+   "answer": "raised markings"
+  },
+  {
+   "id": "q71",
+   "doc": "recorder",
+   "ask": "how do I delete something?",
+   "answer": "Hold Erase while a file is selected"
+  },
+  {
+   "id": "q72",
+   "doc": "recorder",
+   "ask": "how do I get my recordings onto my pc?",
+   "answer": "answer Storage"
+  },
+  {
+   "id": "q73",
+   "doc": "recorder",
+   "ask": "how long does the battery last?",
+   "answer": "about eighteen hours"
+  },
+  {
+   "id": "q74",
+   "doc": "recorder",
+   "ask": "how do I make it talk slower?",
+   "answer": "voice and its rate"
+  },
+  {
+   "id": "q75",
+   "doc": "recorder",
+   "ask": "it froze up, what do I do?",
+   "answer": "take out the cells for a minute"
+  },
+  {
+   "id": "q76",
+   "doc": "recorder",
+   "ask": "how do I know it's actually recording?",
+   "answer": "vibration every ten seconds"
+  },
+  {
+   "id": "q77",
+   "doc": "recorder",
+   "ask": "can I plug in my own mic?",
+   "answer": "3.5 millimetre socket"
+  },
+  {
+   "id": "q78",
+   "doc": "recorder",
+   "ask": "its too windy, everything rumbles",
+   "answer": "slip the foam cover"
+  },
+  {
+   "id": "q79",
+   "doc": "recorder",
+   "ask": "how do I bookmark a spot?",
+   "answer": "drop a marker"
+  },
+  {
+   "id": "q80",
+   "doc": "recorder",
+   "ask": "how do I listen to a lecture at double speed?",
+   "answer": "half to three times the original"
+  },
+  {
+   "id": "q81",
+   "doc": "recorder",
+   "ask": "my recordings come out all distorted",
+   "answer": "close to distorting"
+  },
+  {
+   "id": "q82",
+   "doc": "recorder",
+   "ask": "none of the buttons do anything",
+   "answer": "locks every button"
+  },
+  {
+   "id": "q83",
+   "doc": "recorder",
+   "ask": "which format is best for taping my band?",
+   "answer": "Choose WAV for music"
+  },
+  {
+   "id": "q84",
+   "doc": "recorder",
+   "ask": "can it record a radio show while I'm out?",
+   "answer": "up to eight recordings can be scheduled"
+  },
+  {
+   "id": "q85",
+   "doc": "story",
+   "ask": "who is the main character?",
+   "answer": "Ilse Brandt had mended clocks"
+  },
+  {
+   "id": "q86",
+   "doc": "story",
+   "ask": "what happened to her brother?",
+   "answer": "He had rowed out to the lighthouse"
+  },
+  {
+   "id": "q87",
+   "doc": "story",
+   "ask": "what was weird about the watch?",
+   "answer": "thirteen hours on its face"
+  },
+  {
+   "id": "q88",
+   "doc": "story",
+   "ask": "how old was he when he came back?",
+   "answer": "eleven years old and hungry"
+  },
+  {
+   "id": "q89",
+   "doc": "story",
+   "ask": "what did she have to give up?",
+   "answer": "she would lose as many"
+  },
+  {
+   "id": "q90",
+   "doc": "story",
+   "ask": "how does it end?",
+   "answer": "we mend what stopped"
+  },
+  {
+   "id": "q91",
+   "doc": "story",
+   "ask": "why can't you see the time on the town hall clock?",
+   "answer": "no hands at all"
+  },
+  {
+   "id": "q92",
+   "doc": "story",
+   "ask": "what did the mail say?",
+   "answer": "The debt is paid"
+  },
+  {
+   "id": "q93",
+   "doc": "story",
+   "ask": "how many stairs did she climb?",
+   "answer": "a hundred and twelve steps"
+  },
+  {
+   "id": "q94",
+   "doc": "story",
+   "ask": "who noticed that the clocks had gone quiet?",
+   "answer": "Old Tomas"
+  },
+  {
+   "id": "q95",
+   "doc": "heating",
+   "ask": "my bedroom is freezing and the heater is only warm at the bottom",
+   "answer": "air is trapped inside"
+  },
+  {
+   "id": "q96",
+   "doc": "heating",
+   "ask": "there's no warm water for my shower",
+   "answer": "press Reset once"
+  },
+  {
+   "id": "q97",
+   "doc": "heating",
+   "ask": "I smell gas what do I do",
+   "answer": "ring 555-0911"
+  },
+  {
+   "id": "q98",
+   "doc": "heating",
+   "ask": "what temperature should I set when we go on vacation?",
+   "answer": "choose Frost Guard"
+  },
+  {
+   "id": "q99",
+   "doc": "heating",
+   "ask": "how do I make it warmer?",
+   "answer": "Each click of its dial"
+  },
+  {
+   "id": "q100",
+   "doc": "heating",
+   "ask": "when is somebody coming to check the furnace?",
+   "answer": "examines the boiler every September"
+  },
+  {
+   "id": "q101",
+   "doc": "heating",
+   "ask": "how can I save money on heating?",
+   "answer": "saves about six percent"
+  },
+  {
+   "id": "q102",
+   "doc": "heating",
+   "ask": "the sink is leaking, who do I call?",
+   "answer": "Mrs Adeyemi"
+  },
+  {
+   "id": "q103",
+   "doc": "heating",
+   "ask": "where's the thing to open the radiator?",
+   "answer": "biscuit tin"
+  },
+  {
+   "id": "q104",
+   "doc": "heating",
+   "ask": "how do I start a fire?",
+   "answer": "Open the lower slide"
+  },
+  {
+   "id": "q105",
+   "doc": "heating",
+   "ask": "what is that loud alarm upstairs?",
+   "answer": "The detector on the landing"
+  },
+  {
+   "id": "q106",
+   "doc": "heating",
+   "ask": "when does the heat come on in the morning?",
+   "answer": "starts at 6 in the morning"
+  },
+  {
+   "id": "q107",
+   "doc": "heating",
+   "ask": "how do I know if the pressure is ok?",
+   "answer": "between 1 and 2 bar"
+  }
+ ]
+}

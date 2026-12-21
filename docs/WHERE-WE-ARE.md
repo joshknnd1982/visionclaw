@@ -31,7 +31,15 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Newest: Group 8c of the VisionClaw chat, idea 20 is built: projects (2026-12-21)
+## Newest: Group 8c of the VisionClaw chat is done, with idea 21, search by meaning (2026-12-21)
+
+The embedding model found more than the way without a download, so it was built by the owner's word (`claw/meaning.py`,
+`meaningfinder.py`): "get search by meaning" in the chat downloads Qwen3-Embedding 0.6B (610 MB) after a question; questions about attached
+files then find passages in other words too, on the processor. Tested with plain Python, the real wxPython and the real models outside
+NVDA; **not run inside NVDA**, not released. The model is not on the owner's computer for VisionClaw yet: the copy measured with was in
+the session's own temporary folder. `docs/STATUS.md`, "Group 8c, idea 21". **Next: Phase 9 of `docs/PLAN-chatbot.md`**, effort high.
+
+## Older: Group 8c of the VisionClaw chat, idea 20 is built: projects (2026-12-21)
 
 O5 was answered: idea 20 "Yes, build it (Recommended)", idea 21 "B, download and measure" (the embedding model is downloaded, measured,
 and built only if it finds more than the chat's own model naming other words; else deleted). The owner also said: high effort from now on,

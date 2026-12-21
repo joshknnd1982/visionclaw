@@ -23,7 +23,7 @@ import wx
 
 from . import chattools, chatweb, projectsui, speedui
 from .claw import chat as chatModule
-from .claw import chatdocs, chatexport, chatprivate, debuglog, documents, mdpage, policy, websearch
+from .claw import chatdocs, chatexport, chatprivate, debuglog, documents, mdpage, meaning, policy, websearch
 from .claw import speed as speedWords
 
 addonHandler.initTranslation()
@@ -77,6 +77,8 @@ def helpText():
 		"Projects: say \"start a project called Garden\", \"add this file to the project\" and \"in this project, always "
 		"answer briefly\"; \"open my garden project\" brings back its files, its instructions and its chats. Alt+J opens the "
 		"window of projects.\n"
+		"To find the part of a long file that answers you also where the file uses other words, type \"get search by meaning\": "
+		"VisionClaw asks before it downloads a small model.\n"
 		"Nothing of a chat is written to VisionClaw's log. When you close the window, you are asked whether to save the "
 		"chat.")
 
@@ -444,6 +446,12 @@ class ChatDialog(projectsui.Desk, wx.Dialog):
 			self.message.Clear()
 			self._project(project)
 			return
+		sought = meaning.wish(text)
+		if sought is not None and self.session.finder is not None:
+			# Search by meaning got, deleted or asked about (Group 8c, idea 21).
+			self.message.Clear()
+			self._meaning(sought)
+			return
 		number = websearch.openWish(text)
 		if number is not None:
 			self.message.Clear()
@@ -537,6 +545,55 @@ class ChatDialog(projectsui.Desk, wx.Dialog):
 			# Translators: Said when Stop is pressed in the VisionClaw chat and no answer is being written.
 			self._say(_("No answer is being written."))
 		return False
+
+	# --- Search by meaning: its model downloaded, deleted, asked about (Group 8c, idea 21) ---
+
+	@_quietly
+	def _meaning(self, kind):
+		finder = self.session.finder
+		store = finder.store
+		if finder.downloading():
+			if kind == meaning.REMOVE:
+				finder.stopDownload()
+			else:
+				self._say(meaning.DOWNLOADING)
+			return
+		if kind == meaning.INFO or kind == meaning.GET and finder.ready():
+			self._say(meaning.infoText(finder.ready(), store.bytesOnDisk(meaning.MODEL)))
+			return
+		# Translators: Title of the questions about the model for search by meaning in the VisionClaw chat.
+		title = _("Search by meaning")
+		if kind == meaning.GET:
+			if not self._projectAsk(self, meaning.question(store.missingBytes(meaning.MODEL)), title):
+				self._say(meaning.NO)
+				return
+			# Translators: Said when a download was started from the VisionClaw chat. The chat goes on meanwhile.
+			self._say(_("Downloading. You can go on in the chat; type \"delete search by meaning\" to stop it."))
+
+			def percent(number):
+				# Translators: Said while the model for search by meaning is downloaded. {percent} is how far it is.
+				wx.CallAfter(self._say, _("Search by meaning: {percent} percent").format(percent=number))
+			self._background(lambda: finder.download(percent), self._meaningHere)
+			return
+		if not store.stored():
+			self._say(meaning.NOTHING)
+			return
+		if not self._projectAsk(self, meaning.removeQuestion(store.bytesOnDisk(meaning.MODEL)), title):
+			# Translators: Said when the user does not want the model for search by meaning deleted.
+			self._say(_("All right, it stays."))
+			return
+		try:
+			store.remove(meaning.MODEL)
+		except OSError as e:
+			# Translators: Said when the model for search by meaning could not be deleted. {error} is why.
+			self._say(_("It could not be deleted: {error}").format(error=e))
+			return
+		self._say(meaning.NOT_GONE if store.stored() else meaning.DELETED)
+
+	def _meaningHere(self, said):
+		"""Main thread: the download ended."""
+		self._say(str(said))
+		self.session.meaningSoon()
 
 	# --- Attaching files ---
 

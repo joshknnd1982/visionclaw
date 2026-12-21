@@ -45,6 +45,11 @@ Press Alt+I in the chat for the check box Private chat, or type make this a priv
 never offered to be saved, and when it ends the list of its changes, the copies for undo that and your place in a book go
 with it. Files you save, settings you change and your browser's history stay.
 
+## What is search by meaning in the VisionClaw chat
+It finds the part of an attached file that answers you also where the file uses other words. Type get search by meaning in
+the chat; VisionClaw asks before it downloads a small model of 610 MB. It then works by itself. Type delete search by
+meaning to remove it.
+
 ## What is a project in the VisionClaw chat
 A project keeps your files, your instructions for every answer and your saved chats together. Type start a project called
 Garden, then add this file to the project, and in this project, always answer briefly. Alt+J in the chat opens the window

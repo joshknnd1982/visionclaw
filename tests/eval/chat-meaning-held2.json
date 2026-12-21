@@ -1,0 +1,789 @@
+{
+ "about": "The held-out questions for the code of idea 21 of docs/PLAN-chatbot.md (Group 8c), search by meaning, written on 2026-12-21 before any of that code: four new documents, questions in casual words and some with a name or a code of the document, and in 'none' messages that have nothing to do with the documents. 'answer' is a phrase that stands in one paragraph only. Never write a rule from this set's misses.",
+ "documents": {
+  "allot": {
+   "file": "Allotment society handbook.docx",
+   "title": "Hillside allotment society",
+   "blocks": [
+    [
+     "h",
+     1,
+     "Plots"
+    ],
+    [
+     "p",
+     "Hillside has 64 plots of 125 square metres. Newcomers begin with a half plot and may take on the other half once a season has shown that the ground is being worked."
+    ],
+    [
+     "h",
+     1,
+     "Fees"
+    ],
+    [
+     "p",
+     "Each plot costs 48 dollars a year, due by the last day of January. Pensioners and those on benefits pay half."
+    ],
+    [
+     "h",
+     1,
+     "Waiting list"
+    ],
+    [
+     "p",
+     "Applicants are taken in the order in which they wrote. At present about fourteen months pass between writing and receiving the gate code."
+    ],
+    [
+     "h",
+     1,
+     "Watering"
+    ],
+    [
+     "p",
+     "Hosepipes are forbidden from June to August. Cans may be filled at the seven troughs, which are topped up every evening."
+    ],
+    [
+     "h",
+     1,
+     "Bonfires"
+    ],
+    [
+     "p",
+     "Dry matter may be burnt from November to February, after dusk and never when the wind blows towards the houses."
+    ],
+    [
+     "h",
+     1,
+     "Sheds"
+    ],
+    [
+     "p",
+     "A shed may measure up to 2 by 3 metres and must be painted green or left as bare timber. It is set upon slabs, not concrete."
+    ],
+    [
+     "h",
+     1,
+     "Hens and bees"
+    ],
+    [
+     "p",
+     "Up to six hens are welcome, cockerels are not. Hives stand in the north corner and need the written agreement of the neighbours."
+    ],
+    [
+     "h",
+     1,
+     "Neglect"
+    ],
+    [
+     "p",
+     "Where a plot lies untended for eight weeks, the committee sends a letter. If nothing has changed after another four weeks, the plot passes to the next applicant."
+    ],
+    [
+     "h",
+     1,
+     "Compost"
+    ],
+    [
+     "p",
+     "Leaves are delivered free by the council in November and tipped by the gate. Horse manure arrives on the first Saturday of the month, 3 dollars a barrow."
+    ],
+    [
+     "h",
+     1,
+     "Paths"
+    ],
+    [
+     "p",
+     "Holders keep the path to the left of their plot cut short, so that members who use a cane or a wheelchair can pass."
+    ],
+    [
+     "h",
+     1,
+     "Thefts"
+    ],
+    [
+     "p",
+     "The gate is locked behind you at all times. Losses are reported to the secretary, Mrs Delacroix, and to the police, quoting reference HA-2207."
+    ],
+    [
+     "h",
+     1,
+     "Show"
+    ],
+    [
+     "p",
+     "The summer show takes place on the second Sunday in August. The heaviest marrow wins the Pemberton cup."
+    ]
+   ]
+  },
+  "trip": {
+   "file": "Coastal walking holiday.docx",
+   "title": "Seven days on the coast path",
+   "blocks": [
+    [
+     "h",
+     1,
+     "Getting there"
+    ],
+    [
+     "p",
+     "The nearest station is Porthwen. A minibus with the name of the company on its side waits outside until half past four."
+    ],
+    [
+     "h",
+     1,
+     "Rooms"
+    ],
+    [
+     "p",
+     "Everyone sleeps in a room of their own with a private bathroom. Four of the six inns have no lift."
+    ],
+    [
+     "h",
+     1,
+     "What to bring"
+    ],
+    [
+     "p",
+     "Pack boots that are already broken in, a waterproof jacket, a hat, and a rucksack of about 25 litres. Poles can be hired from the guide."
+    ],
+    [
+     "h",
+     1,
+     "Luggage"
+    ],
+    [
+     "p",
+     "Suitcases are collected at nine and taken on by van to the next inn. Each may weigh no more than 18 kilograms."
+    ],
+    [
+     "h",
+     1,
+     "Pace"
+    ],
+    [
+     "p",
+     "The group covers 11 to 16 kilometres a day with a halt every hour. The steepest climb, 210 metres, comes on day four."
+    ],
+    [
+     "h",
+     1,
+     "Meals"
+    ],
+    [
+     "p",
+     "Breakfast and a packed lunch are included. In the evening people pay for themselves; expect 20 to 30 dollars."
+    ],
+    [
+     "h",
+     1,
+     "Diets"
+    ],
+    [
+     "p",
+     "Vegetarian, gluten-free and other wishes are passed to the inns if the office hears of them ten days beforehand."
+    ],
+    [
+     "h",
+     1,
+     "Walkers who are blind"
+    ],
+    [
+     "p",
+     "A sighted companion walks beside each blind guest and describes the views. Tactile maps of every stage are lent out on the first evening."
+    ],
+    [
+     "h",
+     1,
+     "Bad weather"
+    ],
+    [
+     "p",
+     "If a storm closes the cliffs, the group takes the inland lane or visits the lifeboat museum."
+    ],
+    [
+     "h",
+     1,
+     "Cancelling"
+    ],
+    [
+     "p",
+     "Until 30 days before departure the deposit alone is lost. Later than that, the full price is owed, unless a doctor confirms that you are ill."
+    ],
+    [
+     "h",
+     1,
+     "The guide"
+    ],
+    [
+     "p",
+     "Your guide is Marek Lindqvist, who has led this walk since 2009 and holds a first aid certificate."
+    ],
+    [
+     "h",
+     1,
+     "Booking"
+    ],
+    [
+     "p",
+     "Quote CW-7 when you telephone the office on 555-0163."
+    ]
+   ]
+  },
+  "amp": {
+   "file": "Amplifier quick guide.docx",
+   "title": "Corvane A40 amplifier",
+   "blocks": [
+    [
+     "h",
+     1,
+     "Switching on"
+    ],
+    [
+     "p",
+     "Press the large button at the left end of the front. A click after four seconds tells you that the loudspeakers are connected."
+    ],
+    [
+     "h",
+     1,
+     "Loudness"
+    ],
+    [
+     "p",
+     "The big wheel on the right has 40 notches. For safety the amplifier always wakes at notch 12, wherever it was left."
+    ],
+    [
+     "h",
+     1,
+     "Choosing a source"
+    ],
+    [
+     "p",
+     "Each press of the button with the raised dot moves on by one: record player, disc, radio, computer, wireless. A voice names the one you reach."
+    ],
+    [
+     "h",
+     1,
+     "Wireless"
+    ],
+    [
+     "p",
+     "Hold the raised dot for three seconds until the voice says pairing, then choose Corvane on your phone. It remembers eight devices."
+    ],
+    [
+     "h",
+     1,
+     "Tone"
+    ],
+    [
+     "p",
+     "The two small wheels alter bass and treble. Both have a notch in the middle that can be felt, where the sound is unaltered."
+    ],
+    [
+     "h",
+     1,
+     "Headphones"
+    ],
+    [
+     "p",
+     "The socket is beside the large button. Plugging something in silences the loudspeakers."
+    ],
+    [
+     "h",
+     1,
+     "Heat"
+    ],
+    [
+     "p",
+     "Leave a hand's width free above the case. If it grows too warm, it goes quiet until it has cooled, which takes about ten minutes."
+    ],
+    [
+     "h",
+     1,
+     "Humming"
+    ],
+    [
+     "p",
+     "A low hum usually means that the thin green wire of the record player is loose. Fasten it to the screw marked by a ridge."
+    ],
+    [
+     "h",
+     1,
+     "The voice"
+    ],
+    [
+     "p",
+     "To hear the announcements in another language, or not at all, hold both small wheels in while switching on, and turn the big wheel."
+    ],
+    [
+     "h",
+     1,
+     "Resetting"
+    ],
+    [
+     "p",
+     "Keep the large button pressed for fifteen seconds. Every pairing and setting is erased."
+    ],
+    [
+     "h",
+     1,
+     "Fuse"
+    ],
+    [
+     "p",
+     "The fuse is of type T3.15A and sits in a drawer beneath the mains socket."
+    ],
+    [
+     "h",
+     1,
+     "Service"
+    ],
+    [
+     "p",
+     "Corvane mends the amplifier for five years without payment, but not if the case has been opened."
+    ]
+   ]
+  },
+  "minutes": {
+   "file": "Residents meeting.docx",
+   "title": "Residents' association, meeting of 9 October",
+   "blocks": [
+    [
+     "h",
+     1,
+     "Present"
+    ],
+    [
+     "p",
+     "Eleven residents came, and Tobias Grant took the chair. Apologies were received from the Hendersons."
+    ],
+    [
+     "h",
+     1,
+     "Lift"
+    ],
+    [
+     "p",
+     "The lift has stood still three times since the summer. The board will ask two other firms for offers and decide in November."
+    ],
+    [
+     "h",
+     1,
+     "Roof"
+    ],
+    [
+     "p",
+     "Water came through on the top floor in September. The tiles over staircase B are to be replaced before the frost, for 6,400 dollars."
+    ],
+    [
+     "h",
+     1,
+     "Bins"
+    ],
+    [
+     "p",
+     "From next month paper is fetched on Wednesdays instead of Mondays. Glass must be taken to the container by the church."
+    ],
+    [
+     "h",
+     1,
+     "Garden"
+    ],
+    [
+     "p",
+     "Volunteers meet on 25 October at ten to plant bulbs. Gloves and soup are provided."
+    ],
+    [
+     "h",
+     1,
+     "Doorbells"
+    ],
+    [
+     "p",
+     "The new bell panel will have raised numbers and speak the name that is pressed, as Ms Aziz had asked."
+    ],
+    [
+     "h",
+     1,
+     "Noise"
+    ],
+    [
+     "p",
+     "Flat 7 has been reminded that the drums may be played until eight in the evening only."
+    ],
+    [
+     "h",
+     1,
+     "Money"
+    ],
+    [
+     "p",
+     "The account held 21,300 dollars at the end of September. The monthly contribution goes up by four dollars from January."
+    ],
+    [
+     "h",
+     1,
+     "Bicycle cellar"
+    ],
+    [
+     "p",
+     "Bicycles without a name tag will be given to charity after 1 December."
+    ],
+    [
+     "h",
+     1,
+     "Cleaning"
+    ],
+    [
+     "p",
+     "The stairs are now washed every fortnight, since the firm raised its price."
+    ],
+    [
+     "h",
+     1,
+     "Heating"
+    ],
+    [
+     "p",
+     "The boiler was serviced under contract RB-118. The engineer advises a new pump within two years."
+    ],
+    [
+     "h",
+     1,
+     "Next meeting"
+    ],
+    [
+     "p",
+     "The association gathers again on 12 November at seven in the laundry room."
+    ]
+   ]
+  }
+ },
+ "items": [
+  {
+   "id": "h1",
+   "doc": "allot",
+   "ask": "how big is the bit of land I'd get?",
+   "answer": "64 plots of 125 square metres"
+  },
+  {
+   "id": "h2",
+   "doc": "allot",
+   "ask": "I'm retired, is it cheaper for me?",
+   "answer": "Pensioners and those on benefits pay half"
+  },
+  {
+   "id": "h3",
+   "doc": "allot",
+   "ask": "how long until I can have one?",
+   "answer": "about fourteen months pass"
+  },
+  {
+   "id": "h4",
+   "doc": "allot",
+   "ask": "can I use a sprinkler in July?",
+   "answer": "Hosepipes are forbidden"
+  },
+  {
+   "id": "h5",
+   "doc": "allot",
+   "ask": "may I keep chickens?",
+   "answer": "Up to six hens"
+  },
+  {
+   "id": "h6",
+   "doc": "allot",
+   "ask": "what if I'm ill and can't look after it for two months?",
+   "answer": "lies untended for eight weeks"
+  },
+  {
+   "id": "h7",
+   "doc": "allot",
+   "ask": "where do I get fertiliser?",
+   "answer": "Horse manure arrives"
+  },
+  {
+   "id": "h8",
+   "doc": "allot",
+   "ask": "someone stole my tools, who do I tell?",
+   "answer": "Losses are reported to the secretary"
+  },
+  {
+   "id": "h9",
+   "doc": "allot",
+   "ask": "can I put up a little hut?",
+   "answer": "A shed may measure"
+  },
+  {
+   "id": "h10",
+   "doc": "allot",
+   "ask": "is there a competition?",
+   "answer": "The heaviest marrow"
+  },
+  {
+   "id": "h11",
+   "doc": "allot",
+   "ask": "can I set fire to my weeds?",
+   "answer": "Dry matter may be burnt"
+  },
+  {
+   "id": "h12",
+   "doc": "allot",
+   "ask": "what is HA-2207?",
+   "answer": "quoting reference HA-2207"
+  },
+  {
+   "id": "h13",
+   "doc": "allot",
+   "ask": "who is Mrs Delacroix?",
+   "answer": "the secretary, Mrs Delacroix"
+  },
+  {
+   "id": "h14",
+   "doc": "trip",
+   "ask": "who picks me up from the train?",
+   "answer": "A minibus with the name"
+  },
+  {
+   "id": "h15",
+   "doc": "trip",
+   "ask": "do I have to share with a stranger?",
+   "answer": "a room of their own"
+  },
+  {
+   "id": "h16",
+   "doc": "trip",
+   "ask": "which shoes should I wear?",
+   "answer": "boots that are already broken in"
+  },
+  {
+   "id": "h17",
+   "doc": "trip",
+   "ask": "do I have to carry everything myself?",
+   "answer": "Suitcases are collected at nine"
+  },
+  {
+   "id": "h18",
+   "doc": "trip",
+   "ask": "how hard is it, are there big hills?",
+   "answer": "The steepest climb"
+  },
+  {
+   "id": "h19",
+   "doc": "trip",
+   "ask": "I can't eat wheat, is that a problem?",
+   "answer": "gluten-free"
+  },
+  {
+   "id": "h20",
+   "doc": "trip",
+   "ask": "is there help for somebody who can't see?",
+   "answer": "A sighted companion"
+  },
+  {
+   "id": "h21",
+   "doc": "trip",
+   "ask": "what if it pours with rain and blows?",
+   "answer": "If a storm closes the cliffs"
+  },
+  {
+   "id": "h22",
+   "doc": "trip",
+   "ask": "can I get my money back if I don't go?",
+   "answer": "the deposit alone is lost"
+  },
+  {
+   "id": "h23",
+   "doc": "trip",
+   "ask": "is dinner in the price?",
+   "answer": "people pay for themselves"
+  },
+  {
+   "id": "h24",
+   "doc": "trip",
+   "ask": "who is leading us?",
+   "answer": "Marek Lindqvist"
+  },
+  {
+   "id": "h25",
+   "doc": "trip",
+   "ask": "CW-7",
+   "answer": "Quote CW-7"
+  },
+  {
+   "id": "h26",
+   "doc": "amp",
+   "ask": "how do I turn it up?",
+   "answer": "The big wheel on the right"
+  },
+  {
+   "id": "h27",
+   "doc": "amp",
+   "ask": "how do I connect my mobile?",
+   "answer": "says pairing"
+  },
+  {
+   "id": "h28",
+   "doc": "amp",
+   "ask": "how do I play vinyl?",
+   "answer": "record player, disc, radio"
+  },
+  {
+   "id": "h29",
+   "doc": "amp",
+   "ask": "can I listen without disturbing anyone?",
+   "answer": "silences the loudspeakers"
+  },
+  {
+   "id": "h30",
+   "doc": "amp",
+   "ask": "it stopped playing and feels hot",
+   "answer": "If it grows too warm"
+  },
+  {
+   "id": "h31",
+   "doc": "amp",
+   "ask": "there's a buzzing noise",
+   "answer": "A low hum usually means"
+  },
+  {
+   "id": "h32",
+   "doc": "amp",
+   "ask": "make it stop talking to me",
+   "answer": "To hear the announcements in another language"
+  },
+  {
+   "id": "h33",
+   "doc": "amp",
+   "ask": "I want to wipe everything and start again",
+   "answer": "Every pairing and setting is erased"
+  },
+  {
+   "id": "h34",
+   "doc": "amp",
+   "ask": "what does the warranty cover?",
+   "answer": "mends the amplifier for five years"
+  },
+  {
+   "id": "h35",
+   "doc": "amp",
+   "ask": "more bass please, how?",
+   "answer": "The two small wheels"
+  },
+  {
+   "id": "h36",
+   "doc": "amp",
+   "ask": "T3.15A",
+   "answer": "type T3.15A"
+  },
+  {
+   "id": "h37",
+   "doc": "amp",
+   "ask": "how do I know it's on?",
+   "answer": "A click after four seconds"
+  },
+  {
+   "id": "h38",
+   "doc": "minutes",
+   "ask": "is the elevator being fixed?",
+   "answer": "The lift has stood still"
+  },
+  {
+   "id": "h39",
+   "doc": "minutes",
+   "ask": "which day do they take the newspapers?",
+   "answer": "paper is fetched on Wednesdays"
+  },
+  {
+   "id": "h40",
+   "doc": "minutes",
+   "ask": "is something leaking?",
+   "answer": "Water came through"
+  },
+  {
+   "id": "h41",
+   "doc": "minutes",
+   "ask": "can the neighbour make music at night?",
+   "answer": "the drums may be played"
+  },
+  {
+   "id": "h42",
+   "doc": "minutes",
+   "ask": "will it cost me more next year?",
+   "answer": "goes up by four dollars"
+  },
+  {
+   "id": "h43",
+   "doc": "minutes",
+   "ask": "what about my old bike?",
+   "answer": "without a name tag"
+  },
+  {
+   "id": "h44",
+   "doc": "minutes",
+   "ask": "is anything being done for blind people?",
+   "answer": "The new bell panel"
+  },
+  {
+   "id": "h45",
+   "doc": "minutes",
+   "ask": "when do we meet again?",
+   "answer": "gathers again on 12 November"
+  },
+  {
+   "id": "h46",
+   "doc": "minutes",
+   "ask": "how often do they mop?",
+   "answer": "washed every fortnight"
+  },
+  {
+   "id": "h47",
+   "doc": "minutes",
+   "ask": "what is RB-118?",
+   "answer": "contract RB-118"
+  },
+  {
+   "id": "h48",
+   "doc": "minutes",
+   "ask": "what did Tobias Grant do?",
+   "answer": "Tobias Grant took the chair"
+  },
+  {
+   "id": "h49",
+   "doc": "minutes",
+   "ask": "how much is in the bank?",
+   "answer": "The account held 21,300"
+  }
+ ],
+ "none": [
+  "what's the tallest mountain on earth?",
+  "make up a story about a dragon",
+  "good evening",
+  "who painted the Mona Lisa?",
+  "what is the square root of 144?",
+  "how do submarines work?",
+  "teach me three words of Finnish",
+  "what should I cook tonight?",
+  "tell me something interesting",
+  "who was the first person in space?",
+  "what does the word serendipity mean?",
+  "how do I get better at chess?",
+  "write a haiku about snow",
+  "are you a real person?",
+  "what is quantum computing?",
+  "how do magnets work?",
+  "I'm bored",
+  "which planet is the biggest?",
+  "what is a mortgage?",
+  "how do I say thank you in Japanese?",
+  "can cats see in the dark?",
+  "when did the second world war end?",
+  "give me a riddle",
+  "what's the plot of Hamlet?",
+  "why do we dream?",
+  "how do I write a good cover letter?",
+  "what is the speed of light?",
+  "is a tomato a fruit?",
+  "who invented the telephone?",
+  "what key do I press to hear the title of a window?"
+ ]
+}

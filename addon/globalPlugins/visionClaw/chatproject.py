@@ -160,6 +160,7 @@ class Projects:
 					if board is not None:
 						board.end(job, said=False)
 					self.conversation.files = len(self.files)
+					self.meaningSoon()
 					if onDone is not None:
 						onDone(said)
 

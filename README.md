@@ -136,6 +136,7 @@ This README is for VisionClaw 1.26.0.
 - A document translated in the chat: attach it and type "translate this document into Spanish", "translate it into French" right after attaching it, "make a German version of the report", "translate pages 2 to 4 of the PDF into English" or "translate report.docx into Italian as a text file". VisionClaw asks once, naming the new file, such as "Report (Spanish).docx", where it goes and about how long it may take; the model translates it a part at a time, and VisionClaw holds the numbers, keys, addresses and names of every part against the original, asks the model again where they do not hold, and keeps the original's words where it wrote no translation. The new file is written beside the original, never over a file, with headings, lists and tables kept, a note at its top that it needs checking and the parts to check listed at its end; the original is never changed. Word, Writer, PowerPoint, Impress, Excel, Calc, text, Markdown and web page files are written in their own kind; a PDF, a book or an e-mail as the kind you choose. "open it" opens it; "undo that" moves it to the Recycle Bin. See Translating a document.
 - A private chat: turn on the check box "Private chat (nothing of it is kept)" in the VisionClaw chat, Alt+I, or type "make this a private chat" or "start a private chat". VisionClaw then never offers to save the chat, and when it ends, the list of what it changed, the copies for "undo that", the history of its PowerShell scripts and your place in a book are gone from VisionClaw's folders. "undo that" works until the private chat ends. What you ask for yourself stays, such as a file you save or a setting you change, and VisionClaw says so. Before VisionClaw searches the web by itself in a private chat, it asks, because your browser keeps the pages in its history. "is this chat private?" says what holds, and "make this an ordinary chat" turns it off.
 - Projects in the chat: type "start a project called Garden", "add this file to the project" and "in this project, always answer in two sentences", or press Alt+J in the chat for the window of projects. "open my garden project" brings back its files, your instructions and the chats you saved in it, and "close the project" leaves it. Your files stay where they are: VisionClaw keeps only their places, never a copy. "delete the project" moves it to the Recycle Bin after a question, and your files are not touched.
+- Search by meaning in the chat's attached files: type "get search by meaning", and after a question VisionClaw downloads a small model, 610 MB, that finds the part of a file that answers you also where the file uses other words, as when you ask "can I have a cat?" and it says "no animals may be kept". It works by itself from then on, on the processor of your computer. "is search by meaning on?" says how it stands, and "delete search by meaning" removes it. Without it, a short file is now given to the model whole when your question shares no word with it.
 - A question about a very long document, such as a book of several hundred pages, or about eight attached files, is answered sooner: finding the passages took more than a minute and a half for a document of 450,000 characters and now takes under a second.
 - The whole chat as a document: press Alt+X in the VisionClaw chat, the new Export chat button, or type "save this chat as a Word document", "export this chat as a web page on my desktop" or "turn this conversation into a Writer document called Garden talk". The document holds the whole chat: its title, a heading for each of your messages, and each answer under its question with its own headings, lists and tables. VisionClaw asks first, never writes over a file and reads it back; then "open it" opens it and "undo that" moves it to the Recycle Bin. "save this chat" alone still keeps the chat in VisionClaw, to go on with later. With a file attached, "make a table of them" is now answered with a table and no longer refused as an edit of the file.
 - Checking an answer of the chat: type "are you sure?", "is that right?" or "double-check that" after an answer. VisionClaw looks each sentence of it up again in the attached file, the web pages or the picture it was taken from, and says which parts are there and which are not, with the file's own words, so that you can judge. A total or a count is worked out again. An answer from what the model knows has nothing to be checked against: you hear so, with the words that search the web for it.
@@ -302,7 +303,7 @@ The copy holds the lessons and guides that VisionClaw downloaded for your own re
 
 ### Where VisionClaw keeps its files
 
-VisionClaw keeps everything in the folder `data` inside its own add-on folder. In an installed NVDA this is `%APPDATA%\nvda\addons\visionClaw\data`. The folder holds the models, the guides, the training material, notes, memories, skills, your library, the chats you saved, the logs, and whatever else you have VisionClaw download or keep. Its size is whatever you have put there.
+VisionClaw keeps everything in the folder `data` inside its own add-on folder. In an installed NVDA this is `%APPDATA%\nvda\addons\visionClaw\data`. The folder holds the models, the guides, the training material, notes, memories, skills, your library, the chats you saved, your projects, the logs, and whatever else you have VisionClaw download or keep. Its size is whatever you have put there.
 
 - When VisionClaw is updated, this folder moves into the newer version by itself.
 - When VisionClaw is removed, the folder is kept in `%APPDATA%\nvda\visionClaw`, and a later install takes it in again.
@@ -864,6 +865,7 @@ You can also type these as a message. Each is done at once and is not sent to th
 |---|---|
 | new chat | Begins a new chat. |
 | save this chat | Saves the chat. |
+| get search by meaning | Downloads a small model, after a question, that finds what answers you in attached files also where they use other words. See Search by meaning. |
 | start a project called Garden | Makes a project; "open my garden project" brings it back, and "close the project" leaves it. See Projects. |
 | make this a private chat | Makes the chat private; "start a private chat" begins a new one, and "is this chat private?" says what holds. See A private chat. |
 | export this chat | Saves the whole chat as a Word document, a LibreOffice Writer document or a web page. See Saving the whole chat as a document. |
@@ -1662,6 +1664,24 @@ What is in the document:
 The kinds are a Word document, a LibreOffice Writer document and a web page; a text file or a Markdown file is made where you name it. A chat cannot be saved as a spreadsheet, a presentation or a PDF.
 
 VisionClaw asks and checks the same as for an answer: it asks first where "Confirm changes" is on, saves only in your own folders, never writes over a file that is there, reads the file back, and says so. "open it" opens the document, and "undo that" moves it to the Recycle Bin. No model is asked. "save this chat" with no kind of document keeps the chat in VisionClaw instead, as described above.
+
+### Search by meaning
+
+For a question about a long file, or about several files, the model is given the parts of them that fit your question. VisionClaw finds these parts by the words of your question. A file often uses other words: you ask "can I have a cat?", and the agreement says "no animals may be kept". Search by meaning finds such parts too. It needs a small model, which is not part of the add-on.
+
+| Message | What it does |
+|---|---|
+| get search by meaning | Asks whether to download the model, 610 MB, and then downloads it while you go on in the chat. |
+| is search by meaning on? | Says whether it is, and what it does. |
+| delete search by meaning | Asks, and then deletes the model. During the download it stops the download; what arrived is kept, and asking again goes on from there. |
+
+With the model on your computer there is nothing more to do: VisionClaw uses it for every question about attached files. What to know:
+
+- The model is Qwen3-Embedding 0.6B by the Qwen team (Apache 2.0), from their page on Hugging Face. It answers nothing and writes nothing; it only finds parts of your files.
+- It runs on the processor and takes memory only while it works. The chat's own model stays on the graphics card.
+- An attached file is read once for it, in the background, while the chat is not answering. That takes a few seconds for a file of some pages and a few minutes for a long book, depending on your processor. Until then, questions about a long file go by their words.
+- What it works out about your files is kept in memory while they are attached, and never written to a file or sent anywhere.
+- Without it the chat works as described above. If it cannot be used, the chat searches by words and goes on.
 
 ### Projects
 
@@ -4398,6 +4418,7 @@ VisionClaw does not collect any information.
 VisionClaw's own code connects to the internet only for the things in this list. None of them happens by itself, except the two looks that you can turn on in the settings. Nothing is sent but the request.
 
 - Models: VisionClaw downloads the models you choose from Hugging Face, and the speech model after a question.
+- The model for search by meaning in the chat, 610 MB, from the Qwen team's page on Hugging Face, when you type "get search by meaning" and say yes. See Search by meaning.
 - Newer models: when you press "Look for newer models" and say yes, VisionClaw reads the list of models from its own page on GitHub, and Hugging Face's own lists of models to find new Qwen models.
 - Developer guides: when you ask for the latest developer guides and say yes, VisionClaw downloads the two guides from NV Access and GitHub.
 - Learning about a program: when you ask VisionClaw to learn about a program and say yes, it reads about that program on Wikipedia, Wikidata and the program's own website. It sends the program's name and nothing about you.

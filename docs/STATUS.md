@@ -11780,3 +11780,65 @@ How it was tested:
   followed, and the project opened again in a second session with its saved chat. The question that asked for tips was answered "the
   files do not say" in that run; that is the second fault above, corrected afterwards by plain code and not run again with the model.
 - **Not measured**: any other model; a small one may follow instructions less well.
+
+## VisionClaw chat, Group 8c, idea 21: search by meaning (2026-12-21)
+
+Built by the same session after idea 20. **Group 8c is done with it.** **Nothing of it has run inside NVDA**; still 1.26.0, not
+released; nothing was installed in the owner's NVDA. O5 for idea 21: "B, download and measure": the model's 639 MB downloaded at
+once, tested on the same questions as the way without a download (A: the chat's own model names other words), built only if it finds more.
+
+**What was measured first** (107 questions in casual words over eight documents, `tests/eval/chat-meaning-held.json`, written before
+anything ran; a context of 16,384; how many of 107 the passage that answers was **not** handed to the model for):
+
+| Files attached | The chat's search until today | A: Qwen4 35B A3B names other words | B: Qwen3-Embedding 0.6B alone |
+|---|---|---|---|
+| The one document | 22 | 0 | 0 |
+| The one document, 3 passages (a very small model) | 53 | 11 | 8 |
+| All eight | 49 | 7 | 0 |
+| All eight, 3 passages | 66 | 18 | 14 |
+| All eight and a long one (470,000 characters) | 53 | 12 | 10 |
+| The same, 3 passages | 75 | 26 | 27 |
+
+A took 5.0 seconds a question (middle; 26 at most), B 0.03 on the graphics card and 0.07 on the processor. B found more in four of the
+five settings that tell them apart and one passage fewer in the fifth, so it was built. (`tests/eval_meaning.py`,
+`tests/live_meaning.py`, `tests/live_embedding.py`.) The two together missed fewest (0, 7, 0, 13, 8, 17) and would cost those 5 seconds;
+not built.
+
+What was built (`claw/meaning.py`, the plain logic and the pinned model; `meaningfinder.py`, the engine and the session's side;
+`chatdocs.relevant(near=)`):
+
+- **Qwen3-Embedding 0.6B in Q8_0**, from the Qwen team's own page (`Qwen/Qwen3-Embedding-0.6B-GGUF`, revision 370f27d7, Apache 2.0),
+  pinned with its size and SHA-256, downloaded only when the user types "get search by meaning" in the chat and says yes. "is search by
+  meaning on?", "delete search by meaning". Kept in `meaning` of VisionClaw's data; no part of the catalog or `models.json`.
+- **On the processor**, in an engine of its own below normal priority, started for one job and stopped again. The attached files are
+  read once, on a thread that waits while the chat answers; a short one inside the turn where it is asked about at once.
+- **With the words, not in place of them**: alone it lost questions that name a code or a name (`tests/eval/chat-meaning.json`, 5 of 22
+  with three passages beside a long file); the nearness plus a tenth of the words' own score loses none of the 22 and finds as many of the others.
+- The numbers are kept in memory with the file, never written, never sent. Where anything fails, the chat searches by words.
+
+Also corrected, for everyone, with or without the model:
+
+- A short file (6,000 characters in all) is given whole for a question that shares no word with it; until today it was not given at all.
+- A question that does not point at the files is told to be answered from what the model knows where the passages are not about it.
+- Beside a file full of tables, general questions were taken for table questions ("what is ..." for a column "What it does").
+- "do I have to carry everything myself?" beside a table with a key I was answered with that row; "is anything being done for blind
+  people?" was taken for a wish to check a document's accessibility.
+
+How it was tested:
+
+- `tests/test_meaning.py` with a stand-in for the model, its engine and the internet, and the window with the real wxPython: 0 failed.
+- **Held out** (`tests/eval/chat-meaning-held2.json`, four other documents, 49 questions, 30 messages about something else, written before
+  this code), first run, missed by words and as built: the one document 3 and 3; with three passages 30 and 4; all four 11 and 0; with three
+  passages 38 and 6; with the long one beside them 38 and 9. The first line's 3 led to a correction (the short file is given whole also
+  with the model), so **the set is spent**; so is `chat-meaning-held.json`.
+- **Through the chat with the real Qwen4 35B A3B and the real embedding model** (`tests/live_meaning_chat.py`, outside NVDA): 13
+  questions of that set with VisionClaw's README beside the four documents: the passage that answers was given for **9 of 13, without it for
+  2 of 13**, and the answers followed it. Reading 495,000 characters took 190 seconds on the owner's processor (AMD Ryzen 7 260).
+  Two of the four misses went to the tables of the README ("do I have to carry everything myself?"), which is corrected since.
+- **General questions beside the same files** (with the search on, one run each): "why do we dream?", a joke and "who wrote Moby Dick?" were
+  answered. "what is a black hole?" and "give me three tips for a job interview" were taken for questions about the README's tables:
+  corrected in `chatdata.py` and pinned in `tests/test_chatdata.py`, not run again with the model. **Left as it is**: "how do I learn to
+  play the piano?" and "how do I bake sourdough bread?" were answered from the model's knowledge and then cut off as not in the files,
+  because half of their words stand somewhere in the passages of so long a file (`chatdocs.aboutFiles`).
+- `tests/live_chatdocs.py` on the development set after the change of wording: every answer read, none wrong.
+- **Not measured**: another processor, a graphics card for it (the chat's model has it), files in another language, a very small chat model.

@@ -23,7 +23,7 @@ import json
 import os
 import re
 
-from . import lookup, training
+from . import lookup, meaning, training
 
 GUIDES, TRAINING, OVERVIEW = "guides", "training", "overview"
 # Not a download: that VisionClaw can do a thing itself, through a command on this computer, where a question asked
@@ -100,6 +100,8 @@ def overview(have):
 		"A newer version of VisionClaw. Say: check for updates.",
 		"Newer AI models: in the models window, the button Look for newer models.",
 		f"A speech model, so that you can speak your requests. {speechLine} Say: {ASK_VOICE}.",
+		"A model of 610 MB that finds answers in files attached to the chat, NVDA+Alt+Q, by their meaning. "
+		+ ("It is on this computer." if have.get("meaning") else f"Type it there: {meaning.ASK}."),
 		"Command-line tools such as grep, as Microsoft Coreutils for Windows. " + (
 			"They are on this computer." if have.get("tools")
 			else "They are not on this computer; VisionClaw's own tools search and count without them.")

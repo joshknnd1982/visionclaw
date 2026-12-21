@@ -319,6 +319,18 @@ try:
 	asking = chatdocs.Attached(*(lambda p: (p, documents.read(p)))(databuild.build(
 		{"file": "Trip.docx", "title": "Trip", "blocks": [["table", [["What", "Euros"], ["Train", "60"], ["Hotel", "240"]]]]}, folder)))
 	check("a column called What", taken("what is the capital of Portugal?", [asking]) is None)
+	# A guide with tables of keys and options attached (2026-12-21): the person who writes is no key I, one everyday word names no
+	# row of a sentence, and "What it does" or "For" is no column a general question asks for.
+	path = os.path.join(folder, "guide.md")
+	with open(path, "w", encoding="utf-8") as handle:
+		handle.write("# Keys\n\n| Choice | What it does |\n|---|---|\n| I | Turns the wheel up |\n| The start of a file | Reads its first lines |\n\n"
+			"# Where\n\n| For | Where |\n|---|---|\n| NVDA | NVDA menu, Help |\n")
+	guide = chatdocs.Attached(path, documents.read(path))
+	for message in ("do I have to carry everything myself?", "I want to wipe everything and start again", "what is a black hole?",
+			"what is the capital of Peru?", "give me three tips for a job interview"):
+		check("a guide's tables", taken(message, [guide]) is None, (message, taken(message, [guide])))
+	mentions = [mention.thing for mention, _column in chatdata._valueMentions(chatdata._Words("what does the key I do?"), chatdata.tablesOf([guide])[0][1])]
+	check("the key I", mentions == ["I"], mentions)
 	check("a column called What, named", taken("how much is the Hotel?", [asking]).query.column.name == "Euros")
 
 	# --- The model's forms ---

@@ -4736,7 +4736,17 @@ keyboard and speech alone.
   answers and start nothing, and what they name is a source for the check that nothing is made up (`projectWords`): a new kind of
   worded answer in the chat takes its system prompt from these. At most 20 files at once (`Session.fileLimit`). Measured:
   `chat-project.json` 73 of 73, `chat-project-held.json` 40 of 44 and `chat-project-held2.json` 34 of 38 at their first runs, both
-  **spent**; with the real Qwen4 35B A3B the instructions followed 18 of 18 times. His decisions of
+  **spent**; with the real Qwen4 35B A3B the instructions followed 18 of 18 times.
+  **Idea 21 of Group 8c, search by meaning, was built on 2026-12-21** (`claw/meaning.py`, `meaningfinder.py`; O5: "B, download and
+  measure", built because it found more than the way without a download; `docs/STATUS.md`, "Group 8c, idea 21"), not run inside NVDA.
+  What follows from it, **a twelfth exception under "Local only"**: Qwen3-Embedding 0.6B in Q8_0, from the Qwen team's own page on Hugging
+  Face, pinned to a revision with its size and SHA-256 (`meaning.MODEL`), is downloaded only when the user types "get search by meaning" in
+  the chat, after a question that names it, its size and its source; it is no part of the catalog or `models.json`, and never another
+  embedding model or publisher without his yes. It runs on the processor in an engine of its own, only while it reads; the numbers it makes
+  of the user's files stay in memory (`item.near`), never on the disk or in the log. **It is added to the words' own search, never put in its
+  place** (`meaning.together`: alone it loses a code or a name), and where it fails or is not here the chat searches by words. Measured:
+  held out, of 49 questions beside four documents 11 missed by words and none as built, with a long file beside them 38 and 9; both
+  held-out sets are **spent**: write a new one before changing `meaning.WORDS`, `LEAST` or `relevant`. **Group 8c is done.** His decisions of
   that day, which are his yes for the two things that change rules above: **pypdf** (BSD) may be bundled to read PDFs,
   the one exception to "only Python's standard library"; **the chat may search the internet** (the eleventh exception
   under "Local only", for the chat alone: in the user's own browser, or with the user's own key to a search service; it
@@ -4970,6 +4980,9 @@ addon/
                              a file or folder named in words found, its list and instructions changed at the user's word
     projectsui.py            projects in the chat's window: what a message asks of them carried out with the questions first, and
                              the window of projects (Alt+J); no message of a file ever reaches it
+    meaningfinder.py         search by meaning in the chat's attached files (Group 8c, idea 21): the embedding model in an engine of its
+                             own on the processor, its download, the files read on a thread that waits while the chat answers,
+                             the nearness of each passage for a question
     speedui.py               the read-only box "Tokens per second of the last answer" used by every window with a
                              model answer; its timer belongs to no window and stops once the window is gone
     chatweb.py               the chat's searches on NVDA's side (Phase 5): the user's own browser through NVDA's
@@ -5211,6 +5224,8 @@ addon/
                              writes and forget it when it ends, the sweep when NVDA starts, every sentence
       chatprojects.py        projects of the chat as plain logic (Group 8c, idea 20): what the user's own message asks, the
                              project's Markdown file written and read, its files listed, what the model is told, every sentence
+      meaning.py             search by meaning as plain logic (Group 8c, idea 21): the one model, pinned, and its store, how its
+                             nearness and the words' own search are put together, what the words ask, every sentence
       websearch.py           searching the internet from the chat as plain logic (Phase 5): when a message searches, the
                              words sent and what never goes out, the model's two small forms, the result links of a
                              search page, a check for robots, a sign-in or a consent page, the search in a browser,
@@ -6070,6 +6085,10 @@ python tests/test_chatprivate.py         a private chat: the words, every store,
 python tests/eval_chatprivate.py [chat-private-held] [-v]   the words about a private chat, by plain code
 python -u tests/live_chatprivate.py MODELS ID   the same talk with a real model, private and ordinary; what each leaves
 python tests/test_chatprojects.py        projects: the words, the file, whole turns with a scripted model, the user's files unchanged
+python tests/test_meaning.py             search by meaning with a stand-in model: passages chosen, whole turns, download, deletion
+python tests/eval_meaning.py [-v]        how often the words' own search misses the passage that answers
+python -u tests/live_embedding.py MODEL.gguf [--cpu]   the embedding model on the same questions, alone and with the words
+python -u tests/live_meaning_chat.py MODELS ID MEANING [--general]   both real models through the chat, with it and without it
 python tests/test_projects_window.py     projects in the chat's window and the window of projects, with the real wxPython
 python tests/eval_chatprojects.py [SET] [-v]   the words about projects, by plain code
 python -u tests/live_chatprojects.py MODELS ID   a real model follows a project's instructions, in it and outside it
