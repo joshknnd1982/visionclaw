@@ -1880,7 +1880,7 @@ nothing in them is anybody's. All messages were sent through the chat's own code
 
 ### The internet and the computer (Phases 5 and 6)
 
-- [ ] C33. Type: search the web for accessible board games. "Searching ..." is said, the browser comes to the front, then the chat comes back by
+- [x] C33. (Run 2026-12-21 inside NVDA, test-2026-12-21a: the first real search from the chat.) Type: search the web for accessible board games. "Searching ..." is said, the browser comes to the front, then the chat comes back by
       itself, and the answer begins "From the web" and names its sites. Do not type meanwhile.
 - [ ] C34. Type: open source 1. That page opens in the browser. NVDA+Alt+Q goes back.
 - [ ] C35. In NVDA's menu, Preferences, Settings, VisionClaw, "Search the internet in the chat": choose Never. Ask for a search: a sentence says searching
