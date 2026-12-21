@@ -1839,7 +1839,7 @@ nothing in them is anybody's. All messages were sent through the chat's own code
 - [x] C7. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Control+R says the last answer again. Alt+Up Arrow and Alt+Down Arrow say the messages before and after.
 - [x] C8. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Type: Give me a table of three garden herbs with their uses. The table is announced in a sentence, not read mark by mark.
       Control+B opens a page: T goes to the table, Control+Alt+Arrow keys move in it. Escape closes the page.
-- [ ] C9. Control+Shift+C, then paste into Notepad: the last answer is there.
+- [x] C9. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Control+Shift+C, then paste into Notepad: the last answer is there.
 - [ ] C10. Alt+T reads how fast the last answer was written.
 - [ ] C11. Alt+O, choose another entry, choose the first again: each is read, and a question is still answered.
 - [ ] C12. Press NVDA+Alt+P while an answer is being written: it says how far it is.
