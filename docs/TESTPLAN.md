@@ -1855,7 +1855,7 @@ nothing in them is anybody's. All messages were sent through the chat's own code
 - [x] C16. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) In File Explorer go to "Garden club plan.docx" and press NVDA+Alt+Q. The chat opens and you hear "Attached", its name, what it is
       and what is in it, then one sentence with examples of what you can ask.
 - [x] C17. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Type: list the headings. Then: read the section Watering. The section is read word for word.
-- [ ] C18. Type: who keeps the key to the shed? The answer names Dana Whitfield and the heading it is under.
+- [x] C18. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Type: who keeps the key to the shed? The answer names Dana Whitfield and the heading it is under.
 - [ ] C19. Type: are you sure? The answer says Yes and the plan's own words.
 - [ ] C20. Type: what is the club's phone number? The answer says the document does not say it, and makes none up.
 - [ ] C21. Type: show me where. A page opens with the words of the file; Escape closes it.
