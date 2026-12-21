@@ -1936,7 +1936,7 @@ nothing in them is anybody's. All messages were sent through the chat's own code
 - [x] C64. (Run 2026-12-21 inside NVDA, test-2026-12-21b.) In the Ask window (NVDA+Alt+C) ask what time it is, then Alt+U: the request and its answer are in the chat.
 - [x] C65. (Run 2026-12-21 inside NVDA, test-2026-12-21b.) Attach any practice file and type: what can I ask about this file? Then try one of the examples as it stands.
 - [x] C66. (Run 2026-12-21 inside NVDA, test-2026-12-21b.) Alt+X, Export chat: it asks for the kind, then saves; the document has a heading for each message of yours.
-- [ ] C67. Alt+I, Space: "Private chat" is checked, and the window's title says private. Talk, then Escape: it does not ask to save, and says what
+- [x] C67. (Run 2026-12-21 inside NVDA, test-2026-12-21b.) Alt+I (Space where it is still not checked): "Private chat" is checked, and the window's title says private. Talk, then Escape: it does not ask to save, and says what
       stays.
 
 ### Projects and search by meaning (Group 8c)
