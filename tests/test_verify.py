@@ -110,6 +110,11 @@ assert "focus mode" in verify.checked(web) and "browse mode" in verify.checked(a
 empty = {"value": "", "line": "", "protected": False, "readable": True}
 assert not readback.holdsTyped("hello there", empty) and readback.holdsTyped("hello there", dict(empty, line="hello there"))
 assert readback.holdsTyped("hello there", dict(empty, value="Dear Sam, hello there"))
+# Text of several lines (the chat's answer typed into a program, Group 8b, idea 14): where NVDA reads only the line at the
+# caret, that line is the last one typed.
+assert readback.holdsTyped("Dear Sam,\nThank you.\nJosh", dict(empty, line="Josh"))
+assert not readback.holdsTyped("Dear Sam,\nThank you.\nJosh", dict(empty, line="Dear Sam,"))
+assert readback.holdsTyped("Dear Sam,\nThank you.", dict(empty, value="Dear Sam,\r\nThank you."))
 assert readback.nothingArrived(empty, dict(empty)), "NVDA read the line before and after, and nothing changed"
 assert not readback.nothingArrived(empty, dict(empty, line="hello")), "something changed: it may have arrived in part"
 assert not readback.nothingArrived(dict(empty, readable=False), dict(empty, readable=False)), "NVDA could not tell"

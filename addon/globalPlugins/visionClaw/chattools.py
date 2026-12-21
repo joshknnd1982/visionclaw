@@ -71,7 +71,7 @@ import addonHandler
 
 from . import chatmore, chatwork
 from .claw import chat as chatModule
-from .claw import chatfront, chatkinds, chatphotos, chatsound, chatstudy
+from .claw import chatfront, chatkinds, chatphotos, chatsend, chatsound, chatstudy
 from .claw import arithmetic, chatdata, chatdo, chatdocs, chatedit, chatfolder, chatpics, chatsave, chatscan, chatstore, debuglog, prompts, reading, websearch, worksheet
 from .claw import tools as toolsModule
 from .claw import documents as documentsModule
@@ -663,6 +663,7 @@ class Session(chatwork.Work, chatmore.More):
 		translated = way.detail if way.kind == chatdo.TRANSLATE else None
 		studied = way.detail if way.kind == chatdo.STUDY else None
 		pictured = way.detail if way.kind == chatdo.PHOTOS else None
+		sent = way.detail if way.kind == chatdo.SEND else None
 		task = taskModule.Task(message, reasoning=reasoning)
 		# A question about the attached files that plain code answers nothing of: the model is given their passages.
 		task.aboutFiles = way.kind == chatdo.FILE
@@ -673,7 +674,7 @@ class Session(chatwork.Work, chatmore.More):
 		self.thread = threading.Thread(
 			target=self._run, args=(
 				task, self.record, message, reasoning, turn, onText, onDone, found, pic, calc, web, act, save, opened, change,
-				many, pair, access, scanned, filled, tabled, proof, front, translated, studied, pictured),
+				many, pair, access, scanned, filled, tabled, proof, front, translated, studied, pictured, sent),
 			name="visionClaw-chat", daemon=True)
 		self.thread.start()
 		return ""
@@ -700,15 +701,15 @@ class Session(chatwork.Work, chatmore.More):
 
 	def _run(self, task, record, message, reasoning, turn, onText, onDone, found=None, pic=None, calc=None, web=None, act=None,
 			save=None, opened=None, change=None, many=None, pair=None, access=None, scanned=None, filled=None, tabled=None,
-			proof=None, front=None, translated=None, studied=None, pictured=None):
+			proof=None, front=None, translated=None, studied=None, pictured=None, sent=None):
 		# Nothing of the chat is written to VisionClaw's log, by this thread (the plan, 4.7).
 		with debuglog.quiet():
 			self._turn(task, record, message, reasoning, turn, onText, onDone, found, pic, calc, web, act, save, opened, change,
-				many, pair, access, scanned, filled, tabled, proof, front, translated, studied, pictured)
+				many, pair, access, scanned, filled, tabled, proof, front, translated, studied, pictured, sent)
 
 	def _turn(self, task, record, message, reasoning, turn, onText, onDone, found=None, pic=None, calc=None, web=None, act=None,
 			save=None, opened=None, change=None, many=None, pair=None, access=None, scanned=None, filled=None, tabled=None,
-			proof=None, front=None, translated=None, studied=None, pictured=None):
+			proof=None, front=None, translated=None, studied=None, pictured=None, sent=None):
 		plugin = self.plugin
 		board = getattr(plugin, "board", None)
 		job = board.begin(
@@ -798,7 +799,8 @@ class Session(chatwork.Work, chatmore.More):
 						frontQuestion = getattr(front, "question", "") or message
 			# An accessibility check needs no page read from its picture: a page that is only a picture is the finding.
 			need = (chatpics.pagesFor(found, self.files) if pic is None and access is None and scanned is None and filled is None
-				and tabled is None and proof is None and translated is None and studied is None and pictured is None else {})
+				and tabled is None and proof is None and translated is None and studied is None and pictured is None
+				and sent is None else {})
 			if need:
 				# Scanned pages are read from their pictures first, what the message needs of them (Phase 3).
 				self._readPages(need, task, record)
@@ -810,6 +812,12 @@ class Session(chatwork.Work, chatmore.More):
 				# Study mode (Group 8b, idea 12): questions made from a document by plain code, one at a time, each answer
 				# checked against its own words; the model only words a question or says whether an answer means the same.
 				self.studyTurn(studied, task, record, message, show, turn)
+				state["acted"] = True
+				end = speedWords.DONE
+			elif sent is not None:
+				# The chat's answer sent to a program (Group 8b, idea 14): typed into the program that was in front by
+				# VisionClaw's own type_text, with its checks, its question and its read-back; then back in the chat.
+				self.sendTurn(sent, task, record, message, show, turn)
 				state["acted"] = True
 				end = speedWords.DONE
 			elif pictured is not None:

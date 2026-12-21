@@ -191,6 +191,9 @@ older = [(setName, text) for setName, text in older if not (setName.startswith("
 # new file must leave alone: they are Phase 7b's (tests/test_chattranslate.py checks the route).
 _TRANSLATE_EDITS = {"rewrite paragraph 2 in French", "rewrite the first paragraph in Spanish"}
 older = [(setName, text) for setName, text in older if not (setName.startswith("chat-translate") and text in _TRANSLATE_EDITS)]
+# Written in the send sets of Group 8b (idea 14) as none of sending an answer: it is this idea's.
+older = [(setName, text) for setName, text in older if not (setName.startswith("chat-send") and text ==
+	"add a paragraph about pricing to report.docx")]
 for setName, text in older:
 	check(f"older chat sets: not an edit: {setName}: {text!r}", chatedit.wish(text, _attached) is None,
 		chatedit.described(chatedit.wish(text, _attached)))

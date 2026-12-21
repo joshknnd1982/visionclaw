@@ -22,7 +22,7 @@
 
 import re
 
-from . import chataccess, chatcompare, chatdata, chatdocs, chatedit, chatfolder, chatform, chatfront, chatkinds, chatphotos, chatpics, chatproof, chatsave, chatscan, chatsound, chatstudy, chattables, chattranslate, computer, guide, planner, websearch
+from . import chataccess, chatcompare, chatdata, chatdocs, chatedit, chatfolder, chatform, chatfront, chatkinds, chatphotos, chatpics, chatproof, chatsave, chatscan, chatsend, chatsound, chatstudy, chattables, chattranslate, computer, guide, planner, websearch
 
 # Which way a message goes. CALC, PICTURE, FILE and SEARCH are the earlier phases' (claw/chatdata.py, chatpics.py,
 # chatdocs.py, websearch.py); DO and LOOK are handed to the orchestrator; FORM asks the model in one small form; TALK is
@@ -60,6 +60,9 @@ STUDY = "study"
 # A folder of photos (Group 8b, idea 13, claw/chatphotos.py): the photos of a folder or the attached pictures described, a
 # photo found by what it shows, the captions saved. Its detail is a chatphotos.Wish.
 PHOTOS = "photos"
+# The chat's answer sent to a program (Group 8b, idea 14, claw/chatsend.py): typed into the program that was in front when
+# the chat was opened, by VisionClaw's own type_text. Its detail is a chatsend.Wish.
+SEND = "send"
 HANDED = (DO, LOOK)
 
 
@@ -356,6 +359,10 @@ def route(message, files=(), registry=None, setting=None, earlier=(), today=None
 	studied = chatstudy.wish(message, files, study, justAttached)
 	if studied is not None:
 		return Way(STUDY, studied, why="study mode")
+	# The chat's answer typed into the program that was in front (Group 8b, idea 14): only the user's own message starts it.
+	sent = chatsend.wish(message)
+	if sent is not None:
+		return Way(SEND, sent, why="the answer sent to a program")
 	# The web page or document in front (Group 8b, idea 8): only the user's own message starts it.
 	ahead = chatfront.wish(message, files, front)
 	if ahead is not None:

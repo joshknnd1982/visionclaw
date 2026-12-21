@@ -230,6 +230,13 @@ def _copyOf(words):
 	return bool(_COPY.search(_COPY_EDIT.sub(" ", words)))
 
 
+# An e-mail or a message the user is writing in another program is no attached document (found on 2026-12-17 by the
+# wordings of Group 8b, idea 14: "proofread the email I'm writing" was taken for the attached document).
+_WRITING_ELSEWHERE = re.compile(
+	r"\b(?:e-?mail|message|reply|post|comment)\s+(?:that\s+)?i(?:'m|\s+am|\s+was)\s+(?:writing|typing|working\s+on)\b",
+	re.IGNORECASE)
+
+
 def wish(message, files=(), listed=False):
 	"""What the user's own message asks of an attached document's proofreading, or None. listed: the chat's last turn was a
 	list of a document's suggestions, so that "fix them" means those. A change of one place, a question how something is
@@ -252,7 +259,7 @@ def wish(message, files=(), listed=False):
 		return None
 	if _ACCESS.search(words) or _SETTING.search(words) and not proof:
 		return None
-	if _ONE_PLACE.search(words):
+	if _ONE_PLACE.search(words) or _WRITING_ELSEWHERE.search(words):
 		return None
 	quoted = [text for text in (one or two for one, two in _QUOTED.findall(words)) if not re.search(
 		r"\.(?:docx|odt|pptx|odp|txt|md|pdf|doc|rtf|xlsx|ods|csv)$", text.strip(), re.IGNORECASE)]

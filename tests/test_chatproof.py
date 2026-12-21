@@ -130,6 +130,8 @@ older = [(setName, text) for setName, text in older if not (setName.startswith("
 _TRANSLATE_PROOF = {"proofread my Spanish letter"}
 older = [(setName, text) for setName, text in older if not (setName.startswith("chat-translate") and text in _TRANSLATE_PROOF)]
 _two = [Named("report.docx", 1), Named("talk.pptx", 2)]
+# An e-mail the user is writing in another program is no attached document (found by the send sets of Group 8b, idea 14).
+check("not proofreading: the email being written", chatproof.wish("proofread the email I'm writing", _two) is None)
 for setName, text in older:
 	got = chatproof.wish(text, _two)
 	check(f"older chat sets: not proofreading: {setName}: {text!r}", got is None, got and chatproof.described(got))

@@ -9953,6 +9953,19 @@ assert worked and len(vfWorkAsked) == 1 and "hello there" in vfWorkAsked[0], (re
 vfWorkTask.workGrant, vfWorkTask.confirmAlways = True, True
 worked, result = registry.call(vfWorkTask, "type_text", {"text": "hello there", "asked": ""})
 assert worked and len(vfWorkAsked) == 2, (result, vfWorkAsked)
+# The chat's answer typed into the program that was in front (Group 8b, idea 14 of docs/PLAN-chatbot.md): the chat says
+# where the text is from (task.typedLead), the question begins with it and is asked whatever the settings say, as for any
+# text that is not the user's own words; inside such a task the usual question is not asked besides.
+vfLeadTask = taskModule.Task("put that in my email")
+vfLeadTask.typedLead = "The text to type is the chat's last answer, not your own words."
+instance.clawTask = vfLeadTask
+conf["visionClaw"]["confirmChanges"] = False
+del vfWorkAsked[:]
+worked, result = registry.call(vfLeadTask, "type_text", {"text": "Dear Sam,\nThank you for the invitation.", "asked": "put that in my email"})
+assert worked and len(vfWorkAsked) == 1 and vfWorkAsked[0].startswith("The text to type is the chat's last answer") and (
+	"Thank you for the invitation." in vfWorkAsked[0]), (result, vfWorkAsked)
+assert vfTyped[-1] == "Dear Sam,\nThank you for the invitation.", vfTyped
+conf["visionClaw"]["confirmChanges"] = True
 instance.clawAsk, instance.clawTask = vfRealAsk, vfRealTask
 del vfTyped[1:]
 # Typing into a field of the page the words name, from browse mode (docs/PLAN-small-steps.md, S5; the owner, 2026-12-04,

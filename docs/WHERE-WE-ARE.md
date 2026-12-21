@@ -31,7 +31,25 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Newest: Group 8b of the VisionClaw chat, idea 13 is built: a folder of photos (2026-12-17)
+## Newest: Group 8b of the VisionClaw chat, idea 14 is built: the chat's answer sent to a program (2026-12-17)
+
+The same session built idea 14 after idea 13. Go to the place where the text should go, press NVDA+Alt+Q, ask for the
+answer, then say "put that in my email", "type that where I was", "paste your answer into Word", "put the first paragraph in
+my email" or "put your previous answer in Notepad" (`claw/chatsend.py`, the turn in `chatmore.py`). Plain code makes the
+answer plain text (Markdown's marks out, every word kept), checks that a program the message names is the one that was in
+front, switches to it, and VisionClaw's own `type_text` types it through the orchestrator's tools, with its checks and its
+read-back; its question, asked every time, begins "The text to type is the chat's last answer, not your own words." and
+says the whole text; then back in the chat. It never presses Send. Tested with plain Python (tests written first; 0 failed),
+the stand-in NVDA test, the wording sets by plain code (54 of 54; held out 30 of 30 at its first run, no rule made from it),
+and the real Qwen4 35B A3B outside NVDA with stand-in windows (**nothing typed into the computer**): its first run found two
+faults (VisionClaw's own "Typed ..." turn counted as the last answer; a bold title taken for the first paragraph), both
+corrected; the third run 5 of 5. **Also found: `tests/run_all.py` lists tests by name and did not run `test_chatstudy.py` or
+`test_chatphotos.py`**; all three new test files are in it now, and what they found was corrected (two wordings recorded,
+and idea 7 no longer proofreads the attached document for "proofread the email I'm writing"). **Nothing of it ran inside
+NVDA.** Still 1.26.0, not released, no test build, nothing installed in the owner's NVDA. Next is idea 15, "Continue in chat"
+buttons in the description and Ask windows; the prompt is the first one in `next_prompt.md`.
+
+## Older: Group 8b of the VisionClaw chat, idea 13 is built: a folder of photos (2026-12-17)
 
 The session that built ideas 8 to 12 built idea 13 next, after asking the owner first whether a caption may be written into
 a photo file itself: he answered "No, captions file only", so **no photo file is ever changed**. Type "describe the photos in
@@ -49,8 +67,8 @@ with the words written first; at the first run 7 of 8 searches ("sunset" also fo
 and "sunset" were one group; now apart), at the second the right photo for 8 of 8. Idea 4's scan reading was found taking
 "save the photo captions to a text file" and now leaves captions alone. The photos and the saved captions are in
 `C:\Users\joshk\VisionMate\tryout\phase8b13` for the owner to open. **Nothing of it ran inside NVDA.** Still 1.26.0, not
-released, no test build, nothing installed in the owner's NVDA. Next is idea 14, sending an answer to a program; the prompt is
-the first one in `next_prompt.md`.
+released, no test build, nothing installed in the owner's NVDA. Next was idea 14, sending an answer to a program, now built
+(above). Its `tests/test_chatphotos.py` was not in `tests/run_all.py` until idea 14.
 
 ## Older: Group 8b of the VisionClaw chat, idea 12 is built: study mode (2026-12-17)
 

@@ -4138,7 +4138,7 @@ keyboard and speech alone.
     gets a case there that fails on the old code. The evaluation scripts give no level, so the routing and answer sets
     cannot show a gain or a loss of the loop: measure it with `tests/live_universal.py`, on a set written before it is
     run, with the smallest and the largest model on the disk.
-- **VisionClaw chat: Phases 1, 2a, 2b, 3, 4, 5, 6, 7a and 7b, Group 8a (ideas 1 to 7) and ideas 8 to 13 of Group 8b built, the rest planned; `docs/PLAN-chatbot.md` is what a session follows** (the owner,
+- **VisionClaw chat: Phases 1, 2a, 2b, 3, 4, 5, 6, 7a and 7b, Group 8a (ideas 1 to 7) and ideas 8 to 14 of Group 8b built, the rest planned; `docs/PLAN-chatbot.md` is what a session follows** (the owner,
   2026-12-15: "We will implement a general chatbot into claude, similar to claude cowork"). Phase 1 was built on
   2026-12-16 (`chatui.py`, `chattools.py`, `speedui.py`, `claw/chat.py`, `chatstore.py`, `mdpage.py`; NVDA+Alt+Q; the
   box of tokens per second in every window where a model answers; `docs/STATUS.md`, "VisionClaw chat, Phase 1"), not
@@ -4640,6 +4640,24 @@ keyboard and speech alone.
   `chat-photos-held.json` 32 of 32 at its first run (seen on the screen before it, so spent: write a new held-out set before
   changing `chatphotos.wish`); with the real Qwen4 35B A3B 8 of 8 captions with the words written first and the right photo for
   8 of 8 searches at the second run, after "sun" and "sunset" were kept apart (the numbers in `docs/STATUS.md`).
+  **Idea 14 of Group 8b, the chat's answer sent to a program, was built on 2026-12-17** (`claw/chatsend.py`, its turn in
+  `chatmore.py`; `docs/STATUS.md`, "Group 8b, idea 14"), not run inside NVDA, and **no test types into the real computer**.
+  What follows from it: **what a message asks is plain code's** (`chatsend.wish`, in `chatdo.route` right after study mode):
+  the whole message has the shape put / type / paste ... the answer ... into a program named, an e-mail, a document or where
+  the user was; a new file (Phase 7a), copying, sending to a person, words the message gives and every question are none of
+  it; **the text is the chat's answer made plain by plain code** (`plainText`, `partOf`: Markdown's marks out, every word kept,
+  a short wholly bold line a heading), the last answer or the one before it, never a turn of this idea's own (`isSendTurn`);
+  **the program is the window that was in front when the chat was opened**, checked against what the message names
+  (`fits`), and nothing is typed where it does not fit; Phase 6's "Switching to" and back, however it ends; **the typing is
+  VisionClaw's own `type_text`, run through the orchestrator's tools**, so its checks before the step, its question and its
+  read-back apply, with `task.typedLead` saying where the text is from, which `nvdatools.typedNote` makes the start of its
+  question, asked whatever the settings say, with the whole text; one question, never a second of the chat's own; at most
+  `MAX_CHARS`, never cut; VisionClaw never presses Send; "undo that" cannot take typing back, Control+Z in the program can.
+  `readback.holdsTyped` reads text of several lines by its last line where NVDA reads only the line at the caret. Measured:
+  `chat-send.json` 54 of 54, `chat-send-held.json` 30 of 30 at its first run, no rule made from it; with the real Qwen4 35B
+  A3B 5 of 5 texts handed on as wanted at the third run, after two faults its first run found (a typing turn taken for the
+  last answer; a bold title taken for the first paragraph). **`tests/run_all.py` lists its tests by name: a new test file is
+  added there in the same change** (`test_chatstudy.py` and `test_chatphotos.py` were left out until idea 14).
   The rest is not built. His decisions of
   that day, which are his yes for the two things that change rules above: **pypdf** (BSD) may be bundled to read PDFs,
   the one exception to "only Python's standard library"; **the chat may search the internet** (the eleventh exception
@@ -4859,7 +4877,9 @@ addon/
                              through 7a's turn; a folder of photos (idea 13): the photos listed, asked about where it is
                              long, each described by the chat's model with the words OCR read in it, a photo found among
                              the captions by plain code first and by the model choosing only where it finds none, the
-                             captions saved through 7a's turn; no photo file is ever changed
+                             captions saved through 7a's turn; no photo file is ever changed; the chat's answer sent to
+                             a program (idea 14): the answer made plain, the program checked, gone to, typed by type_text
+                             through the orchestrator's tools with where the text is from, and back
     transcriber.py           a recording transcribed for the chat (Group 8b, idea 9): turned into sound the speech model
                              takes (as it is, by FFmpeg where it is here, or by plain code), given to the speech model a
                              piece at a time in an engine of its own on the processor, stopped however it ends
@@ -5090,6 +5110,9 @@ addon/
                              captions saved), the photos listed, a caption checked, the words that mean the same, a photo
                              found among the captions, the model's small form for choosing, the blocks saved, every
                              sentence; no photo file is ever changed
+      chatsend.py            the chat's answer sent to a program as plain logic (Group 8b, idea 14): what the user's own
+                             message asks (which answer, which part, where), the answer made plain, which program fits,
+                             where the text is from for type_text's question, every sentence
       websearch.py           searching the internet from the chat as plain logic (Phase 5): when a message searches, the
                              words sent and what never goes out, the model's two small forms, the result links of a
                              search page, a check for robots, a sign-in or a consent page, the search in a browser,
@@ -5674,7 +5697,8 @@ earlier message printed it; the copy in `docs/skillschain.md`, section 9, is kep
   compared, a document's accessibility checked and fixed, a scan made into an accessible document, a form filled in, the
   tables of a picture, a PDF or a document put into a spreadsheet, a document proofread, the last four on 2026-12-17),
   and Group 8b's ideas 8 to 12 (the web page or document in front, discussed; a recording transcribed; books with
-  "where was I", e-mails and zips; a document translated; study mode; a folder of photos; 2026-12-17), not run inside NVDA; the rest not built. *Done when:* the plan's
+  "where was I", e-mails and zips; a document translated; study mode; a folder of photos; the chat's answer sent to a
+  program; 2026-12-17), not run inside NVDA; the rest not built. *Done when:* the plan's
   phases are ticked, it was tried in NVDA with the owner, it is released, and he was told it is complete.
 - [ ] **3.5 Test inside NVDA.** Install the build in NVDA (ask the user first) and walk through
   `docs/TESTPLAN.md`. Fix what breaks. *Done when:* every item in the test plan is ticked by a real run.
@@ -5917,6 +5941,12 @@ python tests/test_chatphotos.py          a folder of photos: the wordings and th
 python tests/eval_chatphotos.py [chat-photos-held] [-v]   the wordings about a folder of photos, by plain code
 python -u tests/live_chatphotos.py MODELS ID [--keep FOLDER]   photos drawn by the script and two of Windows' own described
                                          by a real model, found, saved and opened by LibreOffice; no photo changed
+python tests/test_chatsend.py            the chat's answer sent to a program: the wordings and the route, Markdown made plain,
+                                         parts, which answer, which program fits, whole turns with a stand-in for the tools;
+                                         nothing is typed into the real computer
+python tests/eval_chatsend.py [chat-send-held] [-v]   the wordings of sending an answer to a program, by plain code
+python -u tests/live_chatsend.py MODELS ID   a real model's answers sent to stand-in windows; what type_text is handed
+                                         held against each answer; nothing is typed
 python -u tests/live_chatproof.py MODELS ID [--keep FOLDER]   six documents proofread with a real model and Windows' own
                                          spell checker, each fixed one suggestion at a time, opened by LibreOffice, undone
 python -u tests/live_chatscan.py MODELS ID [--keep FOLDER]   three drawn scans made into Word, Writer and Markdown files

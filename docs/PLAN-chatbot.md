@@ -718,8 +718,11 @@ any of them. Ideas marked **needs his yes** are not built without it.
     shows in its Properties), the owner answered **"No, captions file only"**: the captions are saved only as a new file with
     Phase 7a's writer, and no photo file is ever changed; a picture inside a document gets its alternative text as idea 3
     does it.
-14. **Send an answer to a program**: "put that in my email" types it into the program that was in front, after a
-    question, checked as `type_text` is.
+14. **Send an answer to a program** (built 2026-12-17; `docs/STATUS.md`, "Group 8b, idea 14"): "put that in my email"
+    types it into the program that was in front, after a question, checked as `type_text` is. What the user's own message
+    asks is read by plain code (`claw/chatsend.py`, in `chatdo.route` right after study mode); the answer made plain by
+    plain code; the program checked against what the message names; the typing is VisionClaw's own `type_text` through the
+    orchestrator's tools, whose question, asked every time, says the text is the chat's answer; then back in the chat.
 15. **From the other windows**: a button "Continue in chat" in the description window (with the picture) and in the Ask
     window.
 16. **Follow-up suggestions**: after attaching, one sentence on what can be asked. A setting turns it off.

@@ -2605,7 +2605,11 @@ def build(plugin):
 		"""Checked before the step: the text to be typed is a field a model fills in, so it is held against the user's own
 		words: the request as it was understood, as it was said, and the part this step is for where the task has none. In
 		them: "". Not in them: a model wrote it, and the sentence that says so, for a question that is asked whatever the
-		settings say (typeAsk). Never refused: the user may have asked for text to be written."""
+		settings say (typeAsk). Never refused: the user may have asked for text to be written. Where the caller says where the
+		text is from (task.typedLead: the VisionClaw chat's answer, Group 8b, idea 14), that sentence is the note."""
+		lead = str(getattr(task, "typedLead", "") or "").strip()
+		if lead:
+			return lead
 		if verify.typedSaid(saidBy(task) or words or "", typed):
 			return ""
 		debuglog.log("verify", "The text to type is not in the user's own words: it is asked about, whatever the settings say.")

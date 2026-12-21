@@ -260,3 +260,9 @@ what was described.
 After the photos were described, say find the one with the dog, or which photo has a cake in it. VisionClaw looks in the
 captions itself, also with words that mean the same, and asks the model only where it finds none, saying so. It never finds
 a person by who they are. Say save the captions as a Word document to keep them: no photo file is ever changed.
+
+## How do I put the VisionClaw chat's answer into my email or a document
+Go to the place where the text should go, press NVDA+Alt+Q, ask for the answer, then say put that in my email, type that
+where I was, or paste your answer into Word. VisionClaw goes to that program and types the answer as plain text, after a
+question that is asked every time, then comes back to the chat. Say put the first paragraph in my email for a part. It
+never presses Send, and Control+Z in that program takes the typing back.

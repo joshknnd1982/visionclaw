@@ -120,9 +120,15 @@ def openedText(before, after):
 
 
 def holdsTyped(typed, after):
-	"""Whether the control in focus holds the typed text, in its value or in the line at the caret."""
+	"""Whether the control in focus holds the typed text, in its value or in the line at the caret. Text of several lines:
+	where NVDA reads only the line at the caret, that line holds the last line typed."""
 	wanted = _words(typed)
-	return bool(after) and bool(wanted) and (wanted in _words(after.get("value")) or wanted in _words(after.get("line")))
+	if not after or not wanted:
+		return False
+	if wanted in _words(after.get("value")) or wanted in _words(after.get("line")):
+		return True
+	lines = [line for line in str(typed).splitlines() if line.strip()]
+	return len(lines) > 1 and _words(lines[-1]) in _words(after.get("line"))
 
 
 def nothingArrived(before, after):

@@ -145,6 +145,9 @@ def _olderMessages():
 
 older = _olderMessages()
 check("older chat sets: read", len(older) > 1000, len(older))
+# Written in the photo sets of Group 8b (idea 13) as requests that are none of a folder of photos: they are this idea's.
+_PHOTOS_STUDY = {"make flash cards from this document", "quiz me on this document"}
+older = [(setName, text) for setName, text in older if not (setName.startswith("chat-photos") and text in _PHOTOS_STUDY)]
 _two = [Named("report.docx", 1), Named("talk.pptx", 2)]
 for setName, text in older:
 	got = chatstudy.wish(text, _two)

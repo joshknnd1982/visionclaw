@@ -11398,3 +11398,90 @@ How it was tested:
   Explorer); a smaller model (none on the disk), and the very smallest only with the stand-in; real photos of people, of pets
   and of documents, and photos from a phone (HEIC is not opened at all); a folder of forty photos and how long it takes; NVDA's
   own OCR (Windows' own OCR stood in for it, as for Phase 3); Word and Excel themselves (none on the computer).
+
+## VisionClaw chat, Group 8b, idea 14: the chat's answer sent to a program (2026-12-17)
+
+Built by the session "VisionClaw chat, Group 8b" (Claude Opus 5.5 at extra effort, no subagent), after idea 13. **Nothing of
+it has run inside NVDA**; still 1.26.0, not released; nothing was installed in the owner's NVDA; **nothing was typed into the
+owner's computer by any test**. Nothing new was needed: the typing is VisionClaw's own `type_text`, and Phase 6 already goes to
+the window that was in front when the chat was opened and comes back.
+
+What was built (`claw/chatsend.py`; the turn `sendTurn` in `chatmore.py`, a mixin `_SendTurn` of the chat's Session; the way
+`chatdo.SEND` in `claw/chatdo.py`, right after study mode, before the page in front; `nvdatools.typedNote` reads
+`task.typedLead`; `readback.holdsTyped` for text of several lines):
+
+- **What a message asks is plain code's** (`chatsend.wish`): the whole message must have the shape "put / type / paste /
+  insert / enter / write / add / drop / stick" + the answer ("that", "it", "your answer", "the summary", "what you just
+  said", "the list", "the first paragraph", "your previous answer") + where ("my email", "my reply", "the message I'm
+  writing", Word, Notepad, WordPad, LibreOffice Writer, Outlook, Thunderbird, "my document", "the document I was in", "where
+  I was", "where my cursor was", "the field I was in", "the edit box"). "Save that as a Word document" and "put that in a Word
+  document" (a new file, Phase 7a), "copy that", "send that to John", "type hello into Notepad" (words the message gives:
+  Phase 6), "put that in simpler words" and every question are none of it.
+- **The text is the answer made plain by plain code** (`blocksOf`, `plainText`, `partOf`): headings, bold, italics, code,
+  quotes and rules taken out; a link typed as its words and its address in brackets; a table's rows as their cells joined by
+  commas; list items kept with "-" or their numbers; every word kept; a short line that is wholly bold is a heading, so that
+  "the first paragraph" is never a title. A part: a paragraph by its number or the last, or the list; where it is not there,
+  that is said and nothing is typed. **Which answer**: the chat's last answer, or the one before it; a turn of this idea's own
+  ("Typed ...", or why nothing was typed) is never an answer (`isSendTurn`, marked by what the model is told it was).
+- **The program**: the window that was in front when the chat was opened (as Phase 6 remembers it); none, or VisionClaw's or
+  NVDA's own, ends with `chatdo.NO_WINDOW`. Where the message names a program, plain code checks it against that window
+  (`fits`: Word is `winword`, Notepad `notepad`, an e-mail a mail program, a browser or a title with mail, message, inbox,
+  compose or reply); where it does not fit, nothing is typed and the sentence names the program that was in front and what to
+  do. "Switching to" and its name, the window brought to the front, and "Back in the VisionClaw chat" however it ended, each
+  shown and spoken by VisionClaw's own voice.
+- **The typing is VisionClaw's own `type_text`, run through the orchestrator's tools** (`registry.call`), with the user's
+  message as what was asked and a task of its own (from the chat, stopped with the chat, the one the questions see): so its
+  check before the step (the place read from NVDA: never a button or a read-only field, not a web page in browse mode, the
+  window and the control checked again after the question), its question and its read-back apply. **The chat tells it where
+  the text is from** (`task.typedLead`: "The text to type is the chat's last answer, not your own words."), and
+  `nvdatools.typedNote` makes that the start of its question, which is then asked whatever the settings say, with the whole
+  text, as for any text a model wrote. One question; no second one of the chat's own.
+- At most `MAX_CHARS` (6,000) characters in one go; a longer answer is said to be long, with "save that as a Word document"
+  and a part as what to do. Nothing is cut. The answer says what was typed, where, how many words and lines, what the
+  read-back found, and that Control+Z in that program undoes typing in most programs; "undo that" cannot take typing back.
+  Nothing is ever sent: VisionClaw never presses Send.
+- **Text of several lines read back**: where NVDA reads only the line at the caret, that line holds the last line typed
+  (`readback.holdsTyped`); before, a text of several lines could not be confirmed there.
+- Only the user's own message starts it; nothing of it reaches VisionClaw's log.
+
+How it was tested:
+
+- `tests/test_chatsend.py`, written before the code: the wordings and the route, the older chat sets not taken; Markdown
+  made plain (every word kept, no mark left, paragraphs and lines kept); parts; which answer; which program fits; whole turns
+  with a stand-in for the orchestrator's tools (never the real computer): typed through `type_text` once, the plain text, the
+  user's message, the lead, the task, the window gone to and come back from, what is said and spoken, a part, the list into
+  mail on the web, the answer before the last, no answer, no program, VisionClaw's own window, too long, a window that cannot
+  be brought forward, the user saying no, `type_text` refusing (browse mode), no tools, the answer left as it was, nothing in
+  the log. One change to the test after the code was written, where the test was wrong: `partOf` takes the answer's
+  Markdown, not its plain text, since a heading can only be told from a paragraph by its marks. Cases added after the code
+  for what the real model showed (below) and for a turn that typed nothing. 0 failed.
+- `tests/test_nvda_stub.py`: `type_text` with the chat's lead asks once, beginning with it, also with "Confirm changes" off,
+  and types the text of two lines whole. `tests/test_verify.py`: the read-back of text of several lines.
+- The wordings by plain code (`python tests/eval_chatsend.py`): `chat-send.json` (to write from) 54 of 54;
+  `chat-send-held.json` (held out, written before the code) **30 of 30 at its first run of the reader**, no rule made from it.
+  (The script's first run compared with the wrong route by a copying slip and scored nothing of the reader; it was corrected
+  and run again.)
+- **With the real Qwen4 35B A3B** (`python -u tests/live_chatsend.py MODELS qwen4-35b-a3b-udq4kxl`), the only model on the
+  owner's computer, so the smallest and the largest are the same: it wrote a reply to an e-mail, a bulleted list with a
+  sentence before it, a table with a bold heading, and a letter with a bold heading, and each was sent on ("put that in my
+  email", "type the list into Notepad", "put that where I was", "put the first paragraph where I was", "put your previous
+  answer in Word") to stand-in windows of the right kind, nothing typed. **The first run found two faults**: VisionClaw's own
+  "Typed ..." turn counted as the chat's last answer, so "your previous answer" typed the letter again; and the letter's bold
+  title "**Request for Heating Repair**" was taken for its first paragraph, which the script's own check missed because it
+  read the paragraphs with the same code (the check now reads the answer itself). Both were corrected; the third run: **5 of
+  5** texts handed on as wanted (no Markdown mark left, every word kept, the first paragraph "Dear Landlord,", the list only its
+  items), the question's lead right each time, nothing of the chat in VisionClaw's log. Answers took 3 to 28 seconds each.
+- **`tests/run_all.py` did not list `test_chatstudy.py` (idea 12) or `test_chatphotos.py` (idea 13)**, found while this idea
+  was built: they had been run alone, so "every test passed" in ideas 12 and 13 did not include them, and `test_chatstudy.py`
+  had failed since idea 13 on two of the photo sets' wordings that are study mode's ("quiz me on this document", "make flash
+  cards from this document"). All three new test files are in `run_all.py` now. The older chat tests that read every wording
+  set found wordings of the send sets that belong to their ideas ("discuss this page", "put my name in the form", "add a
+  paragraph about pricing to report.docx"), recorded there, and one fault of idea 7's reading: **"proofread the email I'm
+  writing" was taken for proofreading the attached document**; an e-mail or message the user is writing is now left alone
+  (`chatproof._WRITING_ELSEWHERE`), and its two sets score as before (58 of 58, 36 of 36). `python tests/run_all.py` then
+  passed whole.
+- **Not measured or not run**: inside NVDA, typing into a real program at all (the tests never type into the real computer):
+  whether Windows gives the focus back to the field where it was, how a line break typed as a character lands in Outlook,
+  Word, Notepad and a browser's mail, how long typing 6,000 characters takes, and the read-back in a real e-mail body; the
+  question's dialog over the program; a smaller model (none on the disk); Word, Outlook and Thunderbird themselves (none on
+  the computer).

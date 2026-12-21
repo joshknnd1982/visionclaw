@@ -70,6 +70,8 @@ def helpText():
 		"Nothing is kept unless you say \"save the questions\".\n"
 		"Photos: say \"describe the photos in my Holiday folder\" or \"describe these pictures\"; then \"find the one "
 		"with the dog\" or \"save the captions as a Word document\". No photo file is ever changed.\n"
+		"Sending an answer: open the chat where the text should go, then say \"put that in my email\" or \"type that "
+		"where I was\"; you are asked before anything is typed.\n"
 		"Nothing of a chat is written to VisionClaw's log. When you close the window, you are asked whether to save the "
 		"chat.")
 

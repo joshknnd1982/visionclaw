@@ -166,6 +166,7 @@ def _olderMessages():
 
 older = _olderMessages()
 check("older chat sets: read", len(older) > 1000, len(older))
+_SEND_FRONT = {"discuss this page"}
 for setName, text, attached in older:
 	# The older sets name their files where a message is about one; a message of them is never idea 8's, with what they
 	# attached, and with a file attached where they attached none (a page is not what such a message means).
@@ -173,6 +174,9 @@ for setName, text, attached in older:
 	studied = chatstudy.wish(text, files)
 	if studied is not None and not studied.front:
 		# Study mode's (Group 8b, idea 12): the route asks it before idea 8 where a document is attached or named.
+		continue
+	if setName.startswith("chat-send") and text in _SEND_FRONT:
+		# Written in the send sets of Group 8b (idea 14) as none of sending an answer: it is this idea's.
 		continue
 	got = chatfront.wish(text, files, chatfront.PAGE)
 	check(f"older chat sets: not idea 8: {setName}: {text!r}", got is None, got and chatfront.described(got))

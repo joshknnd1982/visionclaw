@@ -19,7 +19,7 @@ import os
 import re
 
 from .claw import bookplaces, chatdata, chatdocs, chatfolder, chatfront, chatkinds, chatphotos, chatpics, chatsave, chatscan, chatsound
-from .claw import chatstudy, chattranslate, paper, prompts, reading
+from .claw import chatdo, chatsend, chatstudy, chattranslate, paper, prompts, reading
 from .claw import task as taskModule
 from .claw import documents as documentsModule
 from .claw.catalog import PICTURES, VISION, displayName, loadedInputs
@@ -209,7 +209,103 @@ class _PhotosTurn:
 			chatphotos.saveName(read)))
 
 
-class More(_PhotosTurn):
+class _SendTurn:
+	"""Group 8b, idea 14: the chat's answer sent to a program. A mixin of the chat's Session, beside More (see sendTurn)."""
+
+	def sendTurn(self, found, task, record, message, show, turn):
+		"""The chat's answer typed into the program that was in front when the chat was opened, as the user's own message
+		asked (claw/chatsend.wish): the answer made plain by plain code, the program checked against what the message names,
+		gone to, and the text typed by VisionClaw's own type_text, run through the orchestrator's tools, so that its checks
+		before the step, its question (asked whatever the settings say, beginning with where the text is from) and its
+		read-back apply; then back in the chat, however it ended. Nothing of it is written to VisionClaw's log."""
+
+		def say(text):
+			show(text, asIs=True)
+
+		task.activity = "typing the answer into a program"
+		# Every turn of this idea is marked as one, so that what it says is never taken for an answer to type.
+		turn.forModel = chatsend.nothingText("it was asked to type an answer into a program")
+		answer = chatsend.answerOf(self.conversation.turns, found.which, current=turn)
+		if not answer:
+			earlier = found.which == chatsend.BEFORE and chatsend.answerOf(self.conversation.turns, chatsend.LAST, current=turn)
+			say(chatsend.NO_EARLIER if earlier else chatsend.NO_ANSWER)
+			return
+		text, why = chatsend.partOf(answer, found.part, found.number)
+		if not text:
+			say(why or chatsend.NO_ANSWER)
+			return
+		if len(text) > chatsend.MAX_CHARS:
+			say(chatsend.tooLongText(text))
+			return
+		window = self._window()
+		if window is None or window.get("own"):
+			say(chatdo.NO_WINDOW)
+			turn.forModel = chatsend.nothingText("no program was in front when the chat opened")
+			return
+		mismatch = chatsend.fits(found.target, window)
+		if mismatch:
+			say(mismatch)
+			return
+		registry = self._registry()
+		if registry is None:
+			say(chatsend.CANNOT_TYPE)
+			return
+		name = chatdo.windowName(window)
+
+		def tell(line):
+			# Shown, and spoken by VisionClaw's own voice: going to a window and back is no part of the answer.
+			say(line + "\n")
+			try:
+				self.speak(line)
+			except Exception:
+				pass
+
+		tell(chatdo.SWITCHING.format(name=name))
+		try:
+			there = bool(self.switchTo(window, task.cancel)) if self.switchTo is not None else False
+		except Exception:
+			there = False
+		task.check()
+		if not there:
+			say(chatdo.GONE.format(name=name))
+			turn.forModel = chatsend.nothingText(f"the window {name} could not be brought to the front")
+			return
+		job = taskModule.Task(message)
+		# One stop for both: Escape in the chat, NVDA+Alt+X and Stop stop the typing too.
+		job.cancel = task.cancel
+		job.fromChat = True
+		# Where the text is from: type_text's question begins with it, and is asked whatever the settings say.
+		job.typedLead = chatsend.leadText(found.which)
+		job.statusJob = getattr(self, "_job", None)
+		plugin = self.plugin
+		was = getattr(plugin, "clawTask", None)
+		plugin.clawTask = job
+		self.acting = job
+		worked, said = False, ""
+		try:
+			worked, said = registry.call(job, "type_text", {"text": text, "asked": message})
+		finally:
+			self.acting = None
+			plugin.clawTask = was
+			try:
+				back = bool(self.comeBack()) if self.comeBack is not None else False
+			except Exception:
+				back = False
+			tell(chatdo.BACK if back else chatdo.NOT_BACK)
+		task.check()
+		if chatsend.saidNo(said):
+			say(chatsend.NOT_TYPED)
+			turn.forModel = chatsend.nothingText("the user said no to the question before typing")
+			return
+		if not worked or not str(said or "").startswith("Typed:"):
+			say(str(said or "").strip() or "Nothing was typed.")
+			turn.forModel = chatsend.nothingText(f"typing into {name} did not work")
+			return
+		say(chatsend.doneText(name, text, said, found))
+		turn.forModel = chatsend.forModelText(name, found.which)
+
+
+class More(_PhotosTurn, _SendTurn):
 	"""Group 8b's turns. The session gives: files, conversation, reading, folderNewest, recentPicture; front() gives what was
 	in front when the chat was opened, as frontreader.remember made it, or None; frontReader(front, cancel, whole, progress)
 	reads it (frontreader.read). Stand-ins in the tests."""
