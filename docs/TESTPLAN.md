@@ -1906,7 +1906,7 @@ nothing in them is anybody's. All messages were sent through the chat's own code
 
 ### Working with files (Group 8a)
 
-- [ ] C47. Open the folder "VisionClaw practice\Letters" in File Explorer, press NVDA+Alt+Q. Type: which files in
+- [x] C47. (Run 2026-12-21 inside NVDA, test-2026-12-21b.) Open the folder "VisionClaw practice\Letters" in File Explorer, press NVDA+Alt+Q. Type: which files in
       this folder mention invoice 2231. The plumber's invoice and the reminder.
 - [ ] C48. Type: summarize everything in this folder. How many files and how long is said first, then a summary of each.
 - [ ] C49. Attach "Lease old.docx" and "Lease new.docx". Type: what changed between these? The rent, the day, the notice, and the part Bicycles. Then: where do I put my bike? The shed behind the house, from the new lease, and no web search.
