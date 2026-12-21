@@ -1852,7 +1852,7 @@ nothing in them is anybody's. All messages were sent through the chat's own code
 
 ### Documents (Phase 2b)
 
-- [ ] C16. In File Explorer go to "Garden club plan.docx" and press NVDA+Alt+Q. The chat opens and you hear "Attached", its name, what it is
+- [x] C16. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) In File Explorer go to "Garden club plan.docx" and press NVDA+Alt+Q. The chat opens and you hear "Attached", its name, what it is
       and what is in it, then one sentence with examples of what you can ask.
 - [ ] C17. Type: list the headings. Then: read the section Watering. The section is read word for word.
 - [ ] C18. Type: who keeps the key to the shed? The answer names Dana Whitfield and the heading it is under.
