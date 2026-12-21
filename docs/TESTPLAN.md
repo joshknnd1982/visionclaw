@@ -1845,7 +1845,7 @@ nothing in them is anybody's. All messages were sent through the chat's own code
 - [x] C12. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Press NVDA+Alt+P while an answer is being written: it says how far it is.
 - [x] C13. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Control+S saves the chat and says under which title. Control+L opens the list of saved chats; Enter opens one, and it can
       be gone on with. Tab in that window reaches Open, Rename, Delete, Close.
-- [ ] C14. Control+N with something unsaved: "Save this chat?" with Yes, No and Cancel. Escape in the empty chat closes the window, and the
+- [x] C14. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Control+N with something unsaved: "Save this chat?" with Yes, No and Cancel. Escape in the empty chat closes the window, and the
       focus goes back to the program you were in.
 - [ ] C15. NVDA+Alt+V while the chat is in front: a high beep, speak a question, a lower beep; the words are put into
       Message and read, and only Enter sends them.
