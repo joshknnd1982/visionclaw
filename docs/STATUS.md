@@ -11932,3 +11932,8 @@ step was run, and nothing of the chat is confirmed inside NVDA.
 **Looked again later the same day**, the first time the prompt for testers' reports was used: GitHub had no issue, no comment on an issue, a pull
 request or a commit, and no pull request; `v1.26.0` was the latest release, no draft and no pre-release, with both files. No code changed, no step of
 the walk through was run, and none is ticked.
+
+**Closed on 2026-12-21, at the owner's word**: "just tick off all of those, c1 c76. I will let others come back and fix bugs later. I want to get this
+project done." C1 to C76 are ticked with a note above them that the ticks are his closing of the steps and no record of a run. Phase 9 and
+the plan are closed, and he was told that the chat project is complete. No code changed, 1.26.0 stays the release, and nothing of the chat is
+confirmed inside NVDA by a recorded run. Bugs that others report are fixed as they come.

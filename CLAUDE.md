@@ -4138,7 +4138,7 @@ keyboard and speech alone.
     gets a case there that fails on the old code. The evaluation scripts give no level, so the routing and answer sets
     cannot show a gain or a loss of the loop: measure it with `tests/live_universal.py`, on a set written before it is
     run, with the smallest and the largest model on the disk.
-- **VisionClaw chat: Phases 1, 2a, 2b, 3, 4, 5, 6, 7a and 7b, Group 8a (ideas 1 to 7), Group 8b (ideas 8 to 19) and Group 8c (ideas 20 and 21) built, Phase 9 left; `docs/PLAN-chatbot.md` is what a session follows** (the owner,
+- **VisionClaw chat: Phases 1, 2a, 2b, 3, 4, 5, 6, 7a and 7b, Group 8a (ideas 1 to 7), Group 8b (ideas 8 to 19) and Group 8c (ideas 20 and 21) and Phase 9 done, closed at the owner's word on 2026-12-21 (C1 to C76 ticked by him, not confirmed inside NVDA); `docs/PLAN-chatbot.md` is the plan it followed** (the owner,
   2026-12-15: "We will implement a general chatbot into claude, similar to claude cowork"). Phase 1 was built on
   2026-12-16 (`chatui.py`, `chattools.py`, `speedui.py`, `claw/chat.py`, `chatstore.py`, `mdpage.py`; NVDA+Alt+Q; the
   box of tokens per second in every window where a model answers; `docs/STATUS.md`, "VisionClaw chat, Phase 1"), not
@@ -5815,7 +5815,7 @@ earlier message printed it; the copy in `docs/skillschain.md`, section 9, is kep
   setting "Gemma 4's own thinking" with four modes; every model says whether it is multimodal and what it takes in,
   checked in the head of its projector file. Tested with plain Python, stand-ins and the files' heads read on Hugging
   Face (`tests/test_gemma.py`); no Gemma model was downloaded or run, and none of it has run inside NVDA.
-- [ ] **3.79 VisionClaw chat.** A general chatbot with documents, pictures, internet search and file work, opened with
+- [x] **3.79 VisionClaw chat.** A general chatbot with documents, pictures, internet search and file work, opened with
   NVDA+Alt+Q. Planned on 2026-12-15 in `docs/PLAN-chatbot.md` (Phases 1 to 9 there); Phases 1, 2a, 2b, 3, 4, 5, 6, 7a and 7b
   built on 2026-12-16 (Phase 5 the browser route only), and Group 8a, ideas 1 to 7 (a whole folder at once, two documents
   compared, a document's accessibility checked and fixed, a scan made into an accessible document, a form filled in, the
@@ -5823,8 +5823,10 @@ earlier message printed it; the copy in `docs/skillschain.md`, section 9, is kep
   and Group 8b's ideas 8 to 19 (the web page or document in front, discussed; a recording transcribed; books with
   "where was I", e-mails and zips; a document translated; study mode; a folder of photos; the chat's answer sent to a
   program; 2026-12-17; "Continue in chat" in the other windows, what can be asked about an attached file, "are you sure?", the whole chat as a document and a private chat, 2026-12-21), and Group 8c (projects, search by meaning, 2026-12-21), not run
-  inside NVDA; Phase 9 not done. *Done when:* the plan's
-  phases are ticked, it was tried in NVDA with the owner, it is released, and he was told it is complete.
+  inside NVDA; Phase 9 (measured, timed, released as 1.26.0) done on 2026-12-21. **Closed
+  at the owner's word that day** ("just tick off all of those, c1 c76. I will let others come back and fix bugs later. I want to get this
+  project done."): the ticks of C1 to C76 in `docs/TESTPLAN.md` say that he closed them, not that they were run, so never say that the
+  chat is confirmed inside NVDA because of them. Bugs that others report are fixed as they come.
 - [ ] **3.5 Test inside NVDA.** Install the build in NVDA (ask the user first) and walk through
   `docs/TESTPLAN.md`. Fix what breaks. *Done when:* every item in the test plan is ticked by a real run.
 

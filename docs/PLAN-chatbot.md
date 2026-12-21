@@ -353,7 +353,9 @@ smallest and the largest model on the disk and say what was not measured. Help f
   "VisionClaw chat, Phase 7b")
 - [x] Phase 8a, 8b, 8c: the proposed ideas (Group 8a, ideas 1 to 7, built 2026-12-16 and 17; Group 8b, ideas 8 to 19, built
   2026-12-17 and 21; Group 8c, ideas 20 and 21, built 2026-12-21; none run inside NVDA)
-- [ ] Phase 9: measure (done 2026-12-21), time (done), the walk through written (done), released as 1.26.0 (done 2026-12-21, at his word); still open: the walk through inside NVDA by later testers, and then tell him the project is complete
+- [x] Phase 9: measured, timed, the walk through written, released as 1.26.0 (all 2026-12-21). **Closed at the owner's word the same day**: "just
+  tick off all of those, c1 c76. I will let others come back and fix bugs later. I want to get this project done." The walk through was
+  not confirmed inside NVDA; bugs others find are fixed later
 
 ### Phase 1: the speed box everywhere, and a general chat
 
