@@ -1910,10 +1910,10 @@ nothing in them is anybody's. All messages were sent through the chat's own code
       this folder mention invoice 2231. The plumber's invoice and the reminder.
 - [x] C48. (Run 2026-12-21 inside NVDA, test-2026-12-21b.) Type: summarize everything in this folder. How many files and how long is said first, then a summary of each.
 - [x] C49. (Run 2026-12-21 inside NVDA, test-2026-12-21b.) Attach "Lease old.docx" and "Lease new.docx". Type: what changed between these? The rent, the day, the notice, and the part Bicycles. Then: where do I put my bike? The shed behind the house, from the new lease, and no web search.
-- [ ] C50. Attach "Club report.docx". Type: is this document accessible? Then: fix them. It asks about each fix; the original is
+- [x] C50. (Run 2026-12-21 inside NVDA, test-2026-12-21b.) Attach "Club report.docx". Type: is this document accessible? Then: fix them. It asks about each fix; the original is
       not changed, the copy is "Club report (accessible).docx".
-- [ ] C51. Attach "Scanned letter.pdf". Type: turn this scan into a Word document. Afterwards "open it": H, L and T find headings, a list and
-      a table.
+- [ ] C51. Attach "Scanned letter.pdf". Type: turn this scan into a Word document. Afterwards "open it": in LibreOffice, read with the
+      arrow keys, NVDA says a heading, a list and a table (LibreOffice has no browse mode, so H, L and T are no keys there).
 - [ ] C52. Attach "Practice form.docx". Type: fill in this form. It says what it would fill in and from where, and asks for what is missing. Nothing
       is signed.
 - [ ] C53. Attach "Receipt photo.png". Type: put the table in this picture into a spreadsheet. The answer says which cells to check.
