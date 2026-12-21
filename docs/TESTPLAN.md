@@ -1825,8 +1825,8 @@ nothing in them is anybody's. All messages were sent through the chat's own code
 
 ### The window (Phase 1)
 
-- [ ] C1. Press NVDA+Alt+Q. You hear the window "VisionClaw chat" and the focus is in the edit box Message.
-- [ ] C2. Press Tab again and again to the end. You hear, in this order: Attached files (a list), Attach files, Model, Reasoning,
+- [x] C1. Press NVDA+Alt+Q. You hear the window "VisionClaw chat" and the focus is in the edit box Message. (Run 2026-12-21 inside NVDA, test-2026-12-21a.)
+- [x] C2. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Press Tab again and again to the end. You hear, in this order: Attached files (a list), Attach files, Model, Reasoning,
       Private chat (a check box, not checked), Tokens per second of the last answer, then the buttons Send, Speak, Stop,
       New chat, Saved chats, Projects, Save, Export chat, Read answer as a page, Close. The Conversation box comes before
       Message. No control is without a name, and none is read twice.
