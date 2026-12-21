@@ -1889,9 +1889,9 @@ nothing in them is anybody's. All messages were sent through the chat's own code
 - [x] C37. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Type: how do I turn on the screen curtain. The key is said, and the screen curtain is not turned on.
 - [x] C38. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Type: make NVDA speak a little faster. It asks as the Ask window does; the rate changes only as you answered. "undo that" puts
       it back.
-- [ ] C39. Open Notepad, press NVDA+Alt+Q, type: type hello there into this window. "Switching to" and the window's name, a question, then "Back in the
+- [x] C39. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Open Notepad, press NVDA+Alt+Q, type: type hello there into this window. "Switching to" and the window's name, a question, then "Back in the
       VisionClaw chat", and the focus is in Message. Look in Notepad for the text.
-- [ ] C40. Close that Notepad, go back to the chat, type: close this window. It says the window is gone, and nothing is done.
+- [ ] C40. Close that Notepad, go back to the chat with Alt+Tab (NVDA+Alt+Q would remember another window), type: close this window. It says the window is gone, and nothing is done.
 
 ### Files made and changed (Phases 7a and 7b)
 
