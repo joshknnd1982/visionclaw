@@ -604,6 +604,16 @@ try:
 		check("a question about the long file is held against it", isAbout(question, [longItem]), question)
 	check("the words are read again after the passages changed", longItem.wordSets[0] is longItem.pieces)
 	longItem.pieces = longItem.pieces[:150]
+	# How much of a long file the model reads follows how fast it reads here: on a processor alone the first word came after 50
+	# seconds and more (measured on 2026-12-21).
+	paced = {}
+	for rate in (None, 30.0):
+		slow, slowRuntime, _speakers, _said = makeSession(EVERYDAY, script, folder)
+		slowRuntime.readingRate = lambda role, rate=rate: rate
+		slow.files.append(chatdocs.Attached(longPath, documents.read(longPath)))
+		turn(slow, "what does the handbook say about how long to keep the best start of a good time?")
+		paced[rate] = len(slowRuntime.calls[-1][0][-1]["content"])
+	check("a model that reads slowly is given less", paced[30.0] < 0.7 * paced[None], paced)
 	check("the changed file no longer has it", not isAbout("how do I lower the lathe guard?", [longItem]))
 
 	# Nothing of any of it in VisionClaw's log.

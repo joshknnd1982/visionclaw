@@ -589,6 +589,20 @@ class ModelRuntime:
 		except Exception:
 			return ""
 
+	def readingRate(self, role):
+		"""Seconds the model of a role takes here to read 1000 characters of a question (claw/pace.py), for how much of the
+		attached files the chat gives it (reading.pacedPassages). Not timed yet: the guess for a processor alone where it runs
+		there or the user chose it, else None. Never raises."""
+		try:
+			known = self.pace.reading(self.paceKey(role))
+			if known is not None:
+				return known
+			where = self.backends.get(self._slot(role)) if self.loaded(role) else None
+			kind = where.kind if where is not None else self._settings().get("backend", backend.AUTO)
+			return reading.CHAT_PROCESSOR_READS if kind == backend.CPU else None
+		except Exception:
+			return None
+
 	def describe(self, jpegBytes, prompt, maxTokens, onText=None, cancel=None, options=None, system=None):
 		"""One image and a prompt, to the vision model. system: what it is told first (claw/prompts.py), or None."""
 		return self.chat(VISION, imageMessages(jpegBytes, prompt, system), maxTokens, onText, cancel, options)

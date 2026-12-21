@@ -73,6 +73,27 @@ def chatShare(kind, room, unused=()):
 	return room * percent // 100
 
 
+# How long the passages of the attached files may take a model to read before an answer to a question about them can begin, and
+# how much of them it is given however slowly it reads. Measured on 2026-12-21 with a long chat beside VisionClaw's own user
+# guide, on the owner's computer: a question's passages were read in 2 s by Qwen3.5 4B whole on the graphics card, 8 s by
+# Qwen4 35B A3B shared with the processor, and on the processor alone in 28 s and 52 s. Of 312 questions, each beside its own
+# document and beside that and the guide, the passage that answers was given for 216 with 17,000 characters of passages, for
+# 212 with 9,000 and for 209 with 6,000 (tests/eval_meaning.py).
+CHAT_READ_SECONDS = 15.0
+CHAT_LEAST_PASSAGES = 6000
+# Seconds a processor alone takes for 1000 characters, where the model was not timed yet: between the two measured.
+CHAT_PROCESSOR_READS = 2.5
+
+
+def pacedPassages(chars, rate):
+	"""How many characters of passages a model is given: chars, or what it reads in CHAT_READ_SECONDS where it reads slowly,
+	never fewer than CHAT_LEAST_PASSAGES (or chars, where that is less). rate: the seconds it takes here for 1000 characters
+	(claw/pace.py), or None where that is not known."""
+	if not rate or rate <= 0:
+		return chars
+	return min(chars, max(CHAT_LEAST_PASSAGES, int(CHAT_READ_SECONDS * 1000.0 / rate)))
+
+
 # The kinds of model, from the catalog's facts (tierOf).
 TINY, SMALL, EVERYDAY, LARGE = "tiny", "small", "everyday", "large"
 LEAD, CODER = "lead", "code"

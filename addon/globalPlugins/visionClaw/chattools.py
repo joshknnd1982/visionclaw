@@ -2250,7 +2250,8 @@ class Session(chatwork.Work, chatmore.More, chatproject.Projects, meaningfinder.
 					task.basis = self.fileBasis(turn, message, files)
 			else:
 				given = chatdocs.relevant(
-					files, message, chatModule.filesShare(reading.CHAT_PASSAGES, ceiling, chosen),
+					files, message, reading.pacedPassages(
+						chatModule.filesShare(reading.CHAT_PASSAGES, ceiling, chosen), self._readingRate()),
 					limit=chatdocs.SMALL_CHOICES if small else None,
 					fallback=chatdocs.refersToFile(message) or bool(getattr(task, "aboutFiles", False)),
 					near=self.nearnessOf(message, files, task))
@@ -2328,6 +2329,13 @@ class Session(chatwork.Work, chatmore.More, chatproject.Projects, meaningfinder.
 			if line:
 				turn.added = line
 				self.sources = [chatdocs.sourceOf(best)]
+
+	def _readingRate(self):
+		"""Seconds the chat's model takes here to read 1000 characters, or None where that is not known."""
+		try:
+			return self.plugin.runtime.readingRate(VISION)
+		except Exception:
+			return None
 
 	def _reshapes(self, message, turn):
 		"""Whether a message only asks for the last answer in another shape: there is an answer the model has in the

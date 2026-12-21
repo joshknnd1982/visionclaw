@@ -11,7 +11,7 @@ import threading
 import time
 
 import harness  # noqa: F401
-from visionClaw.claw import pace, psloop, runtime, skillchain, stall
+from visionClaw.claw import backend, pace, psloop, reading, runtime, skillchain, stall
 from visionClaw.claw import task as taskModule
 from visionClaw.claw.catalog import CODER, VISION
 from visionClaw.claw.llm import LLM
@@ -141,6 +141,24 @@ def testRuntime():
 	check(rt.chat(VISION, question, 50, cancel=stopped) is None and len(rt.pace._samples(key)) == before, "a stopped question says nothing")
 
 
+def testChatReads():
+	"""How much of the attached files the chat gives a model follows how fast it reads here (Phase 9 of docs/PLAN-chatbot.md)."""
+	check(reading.pacedPassages(17000, None) == 17000, "not timed yet: as before")
+	check(reading.pacedPassages(17000, 0.6) == 17000, "a model that reads fast gets all of it")
+	check(reading.pacedPassages(17000, 1.9) == int(15000 / 1.9), "a slow one what it reads in the time")
+	check(reading.pacedPassages(17000, 30.0) == reading.CHAT_LEAST_PASSAGES, "never fewer than the least")
+	check(reading.pacedPassages(4000, 30.0) == 4000, "never more than there was room for")
+	rt = makeRuntime(Engine(0.05, 4, 0.01))
+	rt._settings = lambda: {"backend": backend.AUTO}
+	check(rt.readingRate(VISION) is None, "not timed, and not the processor alone")
+	rt.chat(VISION, [{"role": "user", "content": "u" * 1000}], 50)
+	check(rt.readingRate(VISION) == rt.pace.reading(rt.paceKey(VISION)), "timed")
+	fresh = makeRuntime(Engine(0.05, 4, 0.01))
+	fresh.loaded = lambda role: False
+	fresh._settings = lambda: {"backend": backend.CPU}
+	check(fresh.readingRate(VISION) == reading.CHAT_PROCESSOR_READS, "the user chose the processor alone")
+
+
 def testWatchdog():
 	"""The silence before the first piece is as long as the model needs to read, and no longer: a slow model that is
 	still reading is not ended, a model that sends nothing at all still is, and between pieces the guard's own time
@@ -243,6 +261,7 @@ def main():
 	testPace()
 	testSilence()
 	testRuntime()
+	testChatReads()
 	testWatchdog()
 	testBudgets()
 	print("OK")
