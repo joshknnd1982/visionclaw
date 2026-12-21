@@ -12,12 +12,14 @@ There are four prompts, one for each line of work. Josh chooses which session he
 ## A bridge between VisionClaw and Goose Desktop: the plan's questions, then phase G1 (newest, 2026-12-21, about 15:50)
 
 Written on 2026-12-21 by the session that wrote `docs/PLAN-goose.md` and built nothing. The plan's questions Q1 to Q16
-are not answered yet. Use Claude Fable 5.2, thinking effort high (never max). This is its own line of work beside the
-Janas plan below; Josh chooses which session he starts.
+are not answered yet. **Use Claude Opus 5.6, thinking effort high (never max)**: Josh said on 2026-12-21, of the Goose
+plan, "I think opus 5.6 should be used for all this, at high." This is its own line of work beside the Janas plan
+below; Josh chooses which session he starts.
 
 ```
-Read CLAUDE.md, then the newest part of docs/WHERE-WE-ARE.md, then docs/PLAN-goose.md whole. You must be Claude Fable 5.2
-at high effort; if you are not, tell me before you begin. Nothing of that plan is built, and Goose is not on my computer.
+Read CLAUDE.md, then the newest part of docs/WHERE-WE-ARE.md, then docs/PLAN-goose.md whole. You must be Claude Opus 5.6
+at high effort, and any subagent you start too; if you are not, tell me before you begin. Nothing of that plan is built,
+and Goose is not on my computer.
 (1) Phase G0: ask me the plan's questions Q1 to Q16, one at a time, each with what you recommend and why in one or two
 plain sentences. Write each answer into the plan in my own words, in a part "The owner's answers". If I say yes to Q2,
 write the thirteenth exception under "Local only" into CLAUDE.md in the wording I agreed to. Change no code.
@@ -35,8 +37,9 @@ goes on, and whether Goose stays installed or is removed.
 Never modify NVDA; install nothing in my NVDA; tests never type into my real computer; post nothing to another project's
 page without my yes for that very post; commit only your own files, because another session may be working in this
 folder; run every test before each commit (python tests/run_all.py -j 8). At the end bring docs/WHERE-WE-ARE.md,
-docs/STATUS.md, next_prompt.md and the plan up to date, commit and push, tell me what to do next, and print the next
-prompt whole in the chat with a Claude model and an effort that is not max.
+docs/STATUS.md and the plan up to date, write the next prompt into next_prompt.md as its first section (it must always
+be there, in case a session is deleted), commit and push, tell me what to do next, and print the same prompt whole in
+the chat, for Claude Opus 5.6 at high effort.
 ```
 
 ## Qwen 4 on any computer: measuring Janas-LLM, phase J0 (2026-12-21)

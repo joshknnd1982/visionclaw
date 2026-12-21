@@ -50,6 +50,11 @@ an answer, and many controls have no name; none of it was run under NVDA. **The 
 answered.** **Next: phase G0, his answers; then G1, the first time anything of Goose runs (the audit under NVDA with
 him, and whether a model on his disk can do this work at all).** The prompt is the first one in `next_prompt.md`. This
 is its own line of work beside the Janas plan below; which of the two comes first is the owner's to say.
+**The owner chose the model for it the same day: "I think opus 5.6 should be used for all this, at high."** So every
+session on the Goose plan, and every subagent it starts, is Claude Opus 5.6 at high effort, never max; the Goose prompt
+in `next_prompt.md` says so. He also said: "and ensure the prompts are always in next_prompt.md in case sessions get
+deleted." That is now a rule in `CLAUDE.md` ("The prompt is also written into `next_prompt.md`, every time"): every
+session writes its next prompt into that file as its first section, as well as printing it in the chat.
 
 ## Older: a plan for Qwen 4 on any computer, with Janas-LLM and LookAtMyQuant's builds (2026-12-21, afternoon)
 

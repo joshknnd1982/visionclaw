@@ -5538,6 +5538,13 @@ finished: then the next step is what is left of it.
 to the copy in a file: "give me the prompt in the chat. always give me the next prompt in the chat for multiphase
 projects like this." So never send him to a file for it, and print it again in full where it changed after an
 earlier message printed it; the copy in `docs/skillschain.md`, section 9, is kept the same as the one in the chat.
+**The prompt is also written into `next_prompt.md`, every time.** He said on 2026-12-21: "and ensure the prompts are
+always in next_prompt.md in case sessions get deleted." So a session that prints a next prompt in the chat writes the
+same prompt, whole, into `next_prompt.md` in the same turn, as that file's first section, with its line of work, the
+day, and the Claude model and the effort to use; where the prompt changes later in the session, the file is changed with
+it; and the file is committed and pushed with the session's other files, so that the prompt is on GitHub too. A prompt
+that was used stays in the file, marked as used. The chat still gets the prompt whole: the file is the copy that
+outlives a session, never a reason to send him to it.
 
 ### Phase 1 — Fork and foundation
 - [x] **1.1 Fork.** Rename the package to `visionClaw`, keep upstream credit and licence, new manifest, new
@@ -5858,7 +5865,9 @@ earlier message printed it; the copy in `docs/skillschain.md`, section 9, is kep
   permission question itself in plain words; VisionClaw's looking tools offered to Goose; the desktop app made workable;
   project folders with git), and the install and setup through winget. **Its questions Q1 to Q16 are not answered**: until
   they are, no rule above is changed by it, and the thirteenth exception under "Local only" that it needs is written here
-  only in the owner's words. *Done when:* the plan's phases G0 to G10 are done and it was tried in NVDA with the owner.
+  only in the owner's words. **Every session on this plan, and every subagent it starts, uses Claude Opus 5.6 at high
+  effort, never max** (the owner, 2026-12-21: "I think opus 5.6 should be used for all this, at high."). *Done when:* the
+  plan's phases G0 to G10 are done and it was tried in NVDA with the owner.
 - [ ] **3.5 Test inside NVDA.** Install the build in NVDA (ask the user first) and walk through
   `docs/TESTPLAN.md`. Fix what breaks. *Done when:* every item in the test plan is ticked by a real run.
 

@@ -697,6 +697,14 @@ itself), Q4 (which models Goose may use), Q5 (PowerShell or Git Bash as Goose's 
 After his answers comes G1, which is the first time anything of Goose runs, and which says whether a model on his
 computer can do this work at all. The prompt for that session is the first one in `next_prompt.md`.
 
+**Which Claude model does the work.** The owner, 2026-12-21, after reading this plan's summary: "I think opus 5.6 should
+be used for all this, at high." So every session on this plan, and every helper session it starts, uses Claude Opus 5.6
+at high thinking effort, never max. The session that wrote the plan was Claude Fable 5.2.
+
+**Where the next prompt is kept.** The owner, the same day: "and ensure the prompts are always in next_prompt.md in
+case sessions get deleted." So every session on this plan writes its next prompt into `next_prompt.md`, as that file's
+first section, before it prints the same prompt in the chat, and commits and pushes the file.
+
 ## Appendix: where the audit's findings are, for phase G2
 
 Kept here because the copy of the source they were read in is not kept. All paths are under `ui/desktop/src` of the
