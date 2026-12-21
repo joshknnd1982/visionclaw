@@ -1837,7 +1837,7 @@ nothing in them is anybody's. All messages were sent through the chat's own code
       the writing goes on: Alt+C, then the down arrow, reads the rest in the Conversation box.
 - [x] C6. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Ask for another long story and press Escape. "Stopping", and the answer ends there; the window stays open.
 - [x] C7. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Control+R says the last answer again. Alt+Up Arrow and Alt+Down Arrow say the messages before and after.
-- [ ] C8. Type: Give me a table of three garden herbs with their uses. The table is announced in a sentence, not read mark by mark.
+- [x] C8. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Type: Give me a table of three garden herbs with their uses. The table is announced in a sentence, not read mark by mark.
       Control+B opens a page: T goes to the table, Control+Alt+Arrow keys move in it. Escape closes the page.
 - [ ] C9. Control+Shift+C, then paste into Notepad: the last answer is there.
 - [ ] C10. Alt+T reads how fast the last answer was written.
