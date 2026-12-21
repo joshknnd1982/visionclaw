@@ -103,6 +103,30 @@ assert "The coder model runs on AMD Radeon 780M Graphics (built-in graphics chip
 world.runtime.ensure(VISION)
 world.runtime.ensure(CODER)
 assert world.runtime.engines[VISION].starts == ["Vulkan0"] and world.runtime.engines[CODER].starts == ["Vulkan1"]
+# With files attached the chat's model is started with all its context at once, and then never started again for more: before,
+# it was loaded a second time at the second question and read everything again (measured on 2026-12-21).
+world = World([DEDICATED, BUILT_IN], SMALL_VISION, SMALL_CODER)
+vision = world.runtime.engines[VISION]
+with world.runtime.withRoom():
+	world.runtime.ensure(VISION, 4096)
+	assert vision.context == world.runtime.contextCeiling(VISION) == 16384, vision.context
+	world.runtime.ensure(VISION, 8192)
+	world.runtime.ensure(VISION, 16384)
+assert len(vision.starts) == 1, vision.starts
+# A model that runs with enough context is left alone; one that needs more gets all of it.
+world = World([DEDICATED, BUILT_IN], SMALL_VISION, SMALL_CODER)
+vision = world.runtime.engines[VISION]
+world.runtime.ensure(VISION, 4096)
+assert vision.context == 4096, vision.context
+with world.runtime.withRoom():
+	world.runtime.ensure(VISION, 4096)
+	assert len(vision.starts) == 1
+	world.runtime.ensure(VISION, 8192)
+assert vision.context == 16384 and len(vision.starts) == 2, (vision.context, vision.starts)
+with world.runtime.withRoom(False):
+	world.runtime.ensure(VISION, 4096)
+assert len(vision.starts) == 2
+
 # A model that needs a larger context is restarted where it is, not moved.
 world.runtime.ensure(VISION, 16384)
 assert world.where()[VISION] == "Vulkan0" and world.runtime.engines[VISION].context == 16384

@@ -62,6 +62,7 @@
 # change goes on the list of changes, so that "undo that" puts back the very same bytes. Nothing of it is written to
 # VisionClaw's log.
 
+import contextlib
 import datetime
 import os
 import threading
@@ -1127,7 +1128,7 @@ class Session(chatwork.Work, chatmore.More, chatproject.Projects, meaningfinder.
 			else:
 				entry = self.entry()
 				runtime = plugin.runtime
-				with runtime.chatting(entry), runtime.noting(record.speeds), self._inUse():
+				with runtime.chatting(entry), self._room(runtime), runtime.noting(record.speeds), self._inUse():
 					chosen = runtime.entry(VISION)
 					if chosen is None:
 						raise ModelMissing(VISION)
@@ -1699,7 +1700,7 @@ class Session(chatwork.Work, chatmore.More, chatproject.Projects, meaningfinder.
 		runtime = self.plugin.runtime
 		task.activity = "writing the new text of the paragraph"
 		question = chatedit.rewriteQuestion(message, ed.name, unit.where(), unit.text, found.how)
-		with runtime.chatting(entry), runtime.noting(record.speeds), self._inUse():
+		with runtime.chatting(entry), self._room(runtime), runtime.noting(record.speeds), self._inUse():
 			chosen = runtime.entry(VISION)
 			if chosen is None:
 				raise ModelMissing(VISION)
@@ -2330,6 +2331,11 @@ class Session(chatwork.Work, chatmore.More, chatproject.Projects, meaningfinder.
 				turn.added = line
 				self.sources = [chatdocs.sourceOf(best)]
 
+	def _room(self, runtime):
+		"""With files attached, a model that is started gets all its context at once (runtime.withRoom)."""
+		give = getattr(runtime, "withRoom", None)
+		return give(bool(self.files)) if give is not None else contextlib.nullcontext()
+
 	def _readingRate(self):
 		"""Seconds the chat's model takes here to read 1000 characters, or None where that is not known."""
 		try:
@@ -2904,7 +2910,6 @@ class Session(chatwork.Work, chatmore.More, chatproject.Projects, meaningfinder.
 	def _inUse(self):
 		inUse = getattr(self.plugin, "_inUse", None)
 		if inUse is None:
-			import contextlib
 			return contextlib.nullcontext()
 		return inUse()
 

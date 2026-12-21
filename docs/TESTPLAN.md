@@ -1819,7 +1819,7 @@ part begins with a new chat (Control+N; answer "Save this chat?" as you like). E
 on 2026-12-21. Where a step ends in a question, the question itself is part of the step: listen to it, and answer as
 you would for a file of your own.
 
-The files are made by `python tools/practice_files.py FOLDER`, in the folder "VisionClaw practice" in Documents. They are made up;
+The files are made by `python tools/practice_files.py FOLDER`, in the folder "VisionClaw practice" in Documents (made there on 2026-12-21, with the owner's yes). They are made up;
 nothing in them is anybody's. All messages were sent through the chat's own code outside NVDA first
 (`tests/live_practice.py`). A chat is not in VisionClaw's log, so what was heard is the only record.
 

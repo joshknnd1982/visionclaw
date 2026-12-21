@@ -11842,3 +11842,67 @@ How it was tested:
   because half of their words stand somewhere in the passages of so long a file (`chatdocs.aboutFiles`).
 - `tests/live_chatdocs.py` on the development set after the change of wording: every answer read, none wrong.
 - **Not measured**: another processor, a graphics card for it (the chat's model has it), files in another language, a very small chat model.
+
+## VisionClaw chat, Phase 9: measured, timed, and tried before the walk through (2026-12-21)
+
+Phase 9 of `docs/PLAN-chatbot.md`, items 1 and 2 and the writing of item 3. **Nothing of the chat has been tried
+inside NVDA yet.** With the owner's yes, the test build `test-2026-12-21a` (from `ba57d5a`) was published, installed in his NVDA by himself
+the same day, and the practice files made in his Documents. 1.26.0 is not released.
+
+**Item 1, the chat's own sets by plain code** (every set, on the code of this day): all right but the misses known from the
+phases (chat-do 59 of 60, its two held-out sets 33 of 38 and 34 of 37, chat-docs-held 37 of 38, and one miss each in the held-out sets
+of saving, scans, recordings, study and translating).
+
+**Item 1, every routing and answer set before the chat (`b21ee48`) and now**, on frozen copies, 1,467 requests in 31 sets. Only Qwen4
+35B A3B UD-Q4_K_XL was on the owner's disk; asked, he said yes to Qwen3.5 4B Q4_K_M (3.4 GB) for measuring only, in a temporary
+folder. Both runs used one store of the model's answers, so that the very same question got the very same answer and only what the
+code changed was asked again.
+- Qwen4 35B A3B: 1,381 right before and 1,381 now; none better, none worse, not one request changed.
+- Qwen3.5 4B: 1,367 right before and 1,367 now; none better, none worse, not one request changed. The model was deleted after the
+  measuring.
+
+**The two weak points.**
+- A general question beside a very long file ("how do I learn to play the piano?") was cut off as not in the file. `chatdocs.aboutFiles`
+  now asks of a file of 100 passages or more that one passage has most of what the question asks, its rare words counting most.
+  `tests/eval_chatabout.py`, both sets written before the change: general questions left to the model 7 to 23 of 25, held out 11 to 26 of
+  28 at its first run; the questions the file answers are still held against it as before (15 of 15).
+- Attaching is not slow: VisionClaw's guide of 80,000 words (1,070 passages) 0.02 s, as a PDF of 202 pages 4.4 s. The wait is the
+  model reading.
+
+**Item 2, a long chat with that guide attached** (`tests/live_chatlong.py`; the first spoken sentence of a question about the guide, after
+the first one; tokens read and written a second; the owner's computer, RTX 5060 Laptop 8 GB, Ryzen 7 260):
+
+| Model and place, before the two changes below | First question | Next questions | Read | Wrote |
+|---|---|---|---|---|
+| Qwen3.5 4B, whole on the card | 11 s with loading | 3 s | 2,070 | 71 |
+| Qwen4 35B A3B, shared | 32 s with loading | 9 to 10 s | 390 to 560 | 18 to 20 |
+| Qwen3.5 4B, processor alone | 51 s | 30 s | 150 | 13 |
+| Qwen4 35B A3B, processor alone | 110 s | 54 to 60 s | 80 | 13 |
+
+Two things came of it. "Make that last answer shorter" read the files again for nothing (7.5 s); it no longer does (0.6 s on the
+card, 2.9 s on the processor; `chatdocs.reshapesAnswer`). And how much of a file a model is given now follows how fast it reads here
+(`reading.pacedPassages`, `runtime.readingRate`): at most what it reads in 15 s, never under 6,000 characters. Of 312 questions the
+passage that answers was given for 216 with all the room, 212 with half of it and 209 with 6,000 characters. With files attached the model is also started with all its context at once
+(`runtime.withRoom`): started smaller, it was loaded again at the second question and read everything anew. On the processor alone, with
+both: Qwen3.5 4B 31 s, then 18 to 20 s; Qwen4 35B A3B 77 s, then 20 to 27 s. This last change (`withRoom`) is **not in
+`test-2026-12-21a`**.
+
+**A dry run of the walk through** (`tests/live_practice.py`, the test plan's own words on the files of `tools/practice_files.py`, with the
+real Qwen4 and stand-in tools) found these, each corrected with a test that fails on the old code:
+- "Who keeps the key to the shed?" was taken for a keyboard's key and answered in Notepad. An everyday word is the file's where a
+  passage has what is asked (`chatdocs.answeredBy`).
+- **"Where do I put my bike?" beside a lease was a question for the internet.** Of 156 questions in other words than their file's,
+  72 went there and the model would have looked 34 up. Now the model is asked in one small form whether the answer is in the attached
+  files (`chatdo.unsureWhere`, `whereQuestion`; only the files' names and headings are told, to the local model): 71 of 79 rightly in
+  the file, and all 53 general questions somewhere else (`tests/live_chatwhere.py`). Qwen3.5 4B: 71 of 78, and 53 of 53.
+- "Write a short packing list ..." was typed into the window in front. A text the chat is asked to write is written in the chat, unless a
+  place on the computer is named.
+- "What is the club's phone number?" was answered with table rows that name the club.
+- "What is the new rent?" beside a scan not read yet went to the internet; its pages are read first.
+- `websearch.noBrowserText` did not exist: a search after the chat window closed ended in a fault.
+
+**For the owner to decide**, found while checking the keys and not changed: VisionClaw's NVDA+Alt+M takes the place of NVDA's math
+key (in browse mode Enter on an equation does the same), NVDA+Alt+C of the comment report in Word and Excel, and NVDA+Alt+K and
+NVDA+Alt+J of two commands of NVDA's automatic braille scrolling. All four are older than the chat.
+
+**The walk through** is the part "The VisionClaw chat" of `docs/TESTPLAN.md`, 76 steps (C1 to C76). None is ticked.

@@ -11,8 +11,8 @@ There are four prompts, one for each line of work. Josh chooses which session he
 
 ## The VisionClaw chat, Phase 9, the walk through and the release (newest, 2026-12-21)
 
-Items 1 and 2 of Phase 9 are done and item 3 is written. What is left needs Josh: a test build in his NVDA, the walk through, and the
-release. Use Claude Opus 5.5, thinking effort high (never max).
+Items 1 and 2 of Phase 9 are done and item 3 is written. What is left needs Josh: the walk through on the test build
+in his NVDA, and the release. Use Claude Opus 5.5, thinking effort high (never max).
 
 ```
 Read CLAUDE.md, then the newest part of docs/WHERE-WE-ARE.md, Phase 9 of docs/PLAN-chatbot.md, the section "VisionClaw chat, Phase
@@ -20,8 +20,8 @@ Read CLAUDE.md, then the newest part of docs/WHERE-WE-ARE.md, Phase 9 of docs/PL
 Opus 5.5 at high effort; if you are not, tell me before you begin. Items 1 and 2 of Phase 9 (measuring and timing) are done, and the
 walk through is written, steps C1 to C76; none is ticked unless the file says so. Go on in this order and stop after a whole item
 when the session runs short, saying which is next.
-(1) If the chat is not in my NVDA yet, ask me whether to make a test build, publish it and install it in my NVDA, and whether to
-make the practice files, with python tools/practice_files.py and the folder "VisionClaw practice" in my Documents. Do nothing of it without my yes.
+(1) The test build test-2026-12-21a is in my NVDA and the practice files are in Documents\VisionClaw practice. If fixes were pushed
+since the newest test build, ask me whether to publish and install a newer one. Do nothing of it without my yes.
 (2) Walk me through C1 to C76 one item at a time: tell me the keys and what I should hear, check each key in the code before you tell
 me, never tell me in advance to answer yes to a question, and read VisionClaw's own log only when I ask you to, since a chat is not in
 it. Fix what breaks, each fix with a test that fails on the old code. An item is ticked only by a real run. I can stop and go on

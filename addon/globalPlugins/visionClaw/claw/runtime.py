@@ -147,6 +147,19 @@ class ModelRuntime:
 		finally:
 			self._local.over, self._local.chat = before
 
+	@contextlib.contextmanager
+	def withRoom(self, wide=True):
+		"""A model this thread starts, or starts again with more context, inside the with block gets all the context this
+		computer holds for it at once: a chat with files attached, whose questions soon need it. Started smaller, it was
+		loaded a second time at the second question and read everything again (measured on 2026-12-21 with Qwen3.5 4B on
+		the processor alone: 5,507 tokens, where 2,500 of them were new). A model that runs with enough is left alone."""
+		before = getattr(self._local, "wide", False)
+		self._local.wide = bool(wide)
+		try:
+			yield
+		finally:
+			self._local.wide = before
+
 	def inChat(self):
 		"""Whether this thread uses the model the user chose in the chat (chatting)."""
 		return bool(getattr(self._local, "chat", False)) and getattr(self._local, "over", None) is not None
@@ -243,6 +256,10 @@ class ModelRuntime:
 				want = max(want, engine.context)  # the context only grows while the engine runs
 				if engine.context == want:
 					return engine
+			if getattr(self._local, "wide", False):
+				room = self.contextCeiling(role)
+				if room:
+					want = max(want, min(room, entry["maxContext"]))
 			# Restarting would cut off an answer that is being written.
 			with self._idle:
 				while self._busy[slot]:
