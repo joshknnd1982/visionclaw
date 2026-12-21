@@ -1841,7 +1841,7 @@ nothing in them is anybody's. All messages were sent through the chat's own code
       Control+B opens a page: T goes to the table, Control+Alt+Arrow keys move in it. Escape closes the page.
 - [x] C9. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Control+Shift+C, then paste into Notepad: the last answer is there.
 - [x] C10. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Alt+T reads how fast the last answer was written.
-- [ ] C11. Alt+O, choose another entry, choose the first again: each is read, and a question is still answered.
+- [x] C11. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Alt+O, choose another entry, choose the first again: each is read, and a question is still answered.
 - [ ] C12. Press NVDA+Alt+P while an answer is being written: it says how far it is.
 - [ ] C13. Control+S saves the chat and says under which title. Control+L opens the list of saved chats; Enter opens one, and it can
       be gone on with. Tab in that window reaches Open, Rename, Delete, Close.
