@@ -1856,7 +1856,7 @@ nothing in them is anybody's. All messages were sent through the chat's own code
       and what is in it, then one sentence with examples of what you can ask.
 - [x] C17. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Type: list the headings. Then: read the section Watering. The section is read word for word.
 - [x] C18. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Type: who keeps the key to the shed? The answer names Dana Whitfield and the heading it is under.
-- [ ] C19. Type: are you sure? The answer says Yes and the plan's own words.
+- [x] C19. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Type: are you sure? The answer says Yes and the plan's own words.
 - [ ] C20. Type: what is the club's phone number? The answer says the document does not say it, and makes none up.
 - [ ] C21. Type: show me where. A page opens with the words of the file; Escape closes it.
 - [ ] C22. Type: summarize it. The summary names nothing that is not in the plan.
