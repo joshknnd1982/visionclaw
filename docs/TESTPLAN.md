@@ -1830,7 +1830,7 @@ nothing in them is anybody's. All messages were sent through the chat's own code
       Private chat (a check box, not checked), Tokens per second of the last answer, then the buttons Send, Speak, Stop,
       New chat, Saved chats, Projects, Save, Export chat, Read answer as a page, Close. The Conversation box comes before
       Message. No control is without a name, and none is read twice.
-- [ ] C3. Alt+M goes to Message. Type: Tell me in two sentences what a rain barrel is for. Press Enter. The answer is spoken a sentence
+- [x] C3. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Alt+M goes to Message. Type: Tell me in two sentences what a rain barrel is for. Press Enter. The answer is spoken a sentence
       at a time while it is written, and Message is empty again. (The first answer takes longest: the model is loaded.)
 - [ ] C4. Type: make it shorter. Press Enter. The answer is a shorter one about the rain barrel.
 - [ ] C5. Ask for something long (Tell me a long story about a lighthouse) and press Control while it is spoken. The speech stops,
