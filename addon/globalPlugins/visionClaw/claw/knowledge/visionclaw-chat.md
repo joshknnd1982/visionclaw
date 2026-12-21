@@ -79,6 +79,11 @@ Ask any question; the answer says where in the file it came from. Say read page 
 headings, how many slides, where does it mention a word, or summarize it. Say next for the next piece of a long part,
 and show me where to see the words an answer came from.
 
+## Can the VisionClaw chat suggest questions, and how do I stop the suggestions
+After you attach a file, one sentence says three things you can ask, once for each kind of file in a chat. "What can I ask
+about this file?" says all of them. "Stop the suggestions" turns the sentence off, and "turn the suggestions back on" turns it
+on; so does its setting in the VisionClaw category of NVDA's settings.
+
 ## How do I ask about a picture or a photo in the VisionClaw chat
 Attach the picture with Control+O, or copy a picture and press Control+V in the Message box. Then ask, such as: what is
 in this photo, or read me the sign. The model that sees answers about that one picture; the words in it are read by

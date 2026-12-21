@@ -381,6 +381,9 @@ class VisionClawPanel(gui.settingsDialogs.SettingsPanel):
 		self.chatAttachFocused = checkbox(
 			# Translators: Checkbox in settings: opening the VisionClaw chat while on a document attaches it.
 			_("Opening the VisionClaw chat on a document in File Explorer or on the desktop attaches it"), "chatAttachFocused")
+		self.chatSuggest = checkbox(
+			# Translators: A check box in settings: one sentence of examples after a file is attached to the VisionClaw chat.
+			_("After a file is attached to the VisionClaw chat, say what you can ask about it"), "chatSuggest")
 
 	def _openSkillsFolder(self):
 		"""Opens the folder of the user's own skills in File Explorer. Each skill is a folder with SKILL.md in it."""
@@ -461,6 +464,7 @@ class VisionClawPanel(gui.settingsDialogs.SettingsPanel):
 		c["learnMode"] = windowlearn.SETTING[max(0, self.learnMode.GetSelection())]
 		c["offerHelp"] = self.offerHelp.GetValue()
 		c["chatAttachFocused"] = self.chatAttachFocused.GetValue()
+		c["chatSuggest"] = self.chatSuggest.GetValue()
 		c["ownVoice"] = self.ownVoice.GetValue()
 		c["readAhead"] = self.readAhead.GetValue()
 		c["iconLabeler"] = self.iconLabeler.GetValue()

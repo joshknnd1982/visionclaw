@@ -31,7 +31,18 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Newest: Group 8b of the VisionClaw chat, idea 15 is built: "Continue in chat" in the other windows (2026-12-21)
+## Newest: Group 8b of the VisionClaw chat, idea 16 is built: what you can ask about an attached file (2026-12-21)
+
+The same session built idea 16 after idea 15. After a file is attached to the chat, one sentence gives three examples that fit
+what is in it ("what is the total of Amount?", "what does it say about Refunds?", "fill in this form"), once for each kind of
+file in a chat; "what can I ask about this file?" says all of them; "stop the suggestions" and a setting turn the sentence off
+(`claw/chathints.py`, no model asked). A test types every example for every kind of file through the chat's own route. Tested
+with plain Python (tests written first; 0 failed), the stand-in NVDA test, the wording sets by plain code (42 of 42; held out 25
+of 25 at its first run, no rule made from it), and the real Qwen4 35B A3B outside NVDA (22 of 22 answers to the examples).
+**Nothing of it ran inside NVDA.** Still 1.26.0, not released, no test build, nothing installed in the owner's NVDA. Next is idea
+17, "are you sure?"; the prompt is the first one in `next_prompt.md`.
+
+## Older: Group 8b of the VisionClaw chat, idea 15 is built: "Continue in chat" in the other windows (2026-12-21)
 
 The same session built idea 15 after idea 14. In the description window and in the Ask VisionClaw window there is a button,
 "Continue in chat" (Alt+U), and typing or saying "continue in the chat" there does the same (`claw/chatfrom.py`,

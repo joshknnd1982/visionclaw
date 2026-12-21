@@ -71,7 +71,7 @@ import addonHandler
 
 from . import chatmore, chatwork
 from .claw import chat as chatModule
-from .claw import chatfront, chatfrom, chatkinds, chatphotos, chatsend, chatsound, chatstudy
+from .claw import chatfront, chatfrom, chathints, chatkinds, chatphotos, chatsend, chatsound, chatstudy
 from .claw import arithmetic, chatdata, chatdo, chatdocs, chatedit, chatfolder, chatpics, chatsave, chatscan, chatstore, debuglog, prompts, reading, websearch, worksheet
 from .claw import tools as toolsModule
 from .claw import documents as documentsModule
@@ -351,6 +351,12 @@ class Session(chatwork.Work, chatmore.More):
 		# Requests of the Ask window that went on in this chat (Group 8b, idea 15), each with the turn that begins it, so that
 		# the same one is not carried twice.
 		self.carriedFrom = []
+		# What can be asked about a file, said in one sentence after attaching (Group 8b, idea 16): suggesting() gives the
+		# setting, setSuggesting(value) changes it and gives what it is now, read back. Set by the plugin; None in the tests of
+		# the earlier phases, where nothing is suggested. hinted: the kinds of file it was said for in this chat.
+		self.suggesting = None
+		self.setSuggesting = None
+		self.hinted = set()
 
 	# --- State ---
 
@@ -400,6 +406,7 @@ class Session(chatwork.Work, chatmore.More):
 		self.study = None
 		self.photos = None
 		self.carriedFrom = []
+		self.hinted = set()
 
 	def _reading(self):
 		reading = self.reading
@@ -444,7 +451,7 @@ class Session(chatwork.Work, chatmore.More):
 		job = board.begin(
 			# Translators: What VisionClaw is doing, as a status update says it: "Still attaching a file to the chat".
 			_("attaching a file to the chat"), task.statusText, cancel=task.cancel, private=True) if board is not None else None
-		said, turn = [], None
+		said, turn, had = [], None, list(self.files)
 		try:
 			for path in paths:
 				if task.cancel.is_set():
@@ -454,6 +461,9 @@ class Session(chatwork.Work, chatmore.More):
 				task.activity = f"reading {os.path.basename(path)}"
 				said.append(self._attachOne(path, task))
 			text = "\n".join(line for line in said if line)
+			if not task.cancel.is_set():
+				hint = self._hintAfter([item for item in self.files if item not in had])
+				text += f"\n{hint}" if hint else ""
 			# "The picture" now means the one just attached, not the one asked about before.
 			self.recentPicture = None
 			if text:
@@ -559,7 +569,10 @@ class Session(chatwork.Work, chatmore.More):
 				try:
 					try:
 						doc = chatpics.readPicture(name, image=image.convert("RGB"), name=name)
+						had = list(self.files)
 						said = self._attached(name, doc, task)
+						hint = self._hintAfter([item for item in self.files if item not in had])
+						said += f"\n{hint}" if hint else ""
 						self.recentPicture = None
 					except documentsModule.DocumentError as e:
 						said = str(e)
@@ -577,6 +590,50 @@ class Session(chatwork.Work, chatmore.More):
 		self.thread = threading.Thread(target=run, name="visionClaw-chat-attach", daemon=True)
 		self.thread.start()
 		return ""
+
+	# --- What can be asked about a file (docs/PLAN-chatbot.md, Group 8b, idea 16) ---
+
+	def _suggests(self):
+		"""Whether the sentence after attaching is on (the setting); False where the setting cannot be read."""
+		try:
+			return bool(self.suggesting()) if callable(self.suggesting) else False
+		except Exception:
+			return False
+
+	def _hintAfter(self, items):
+		"""The one sentence on what can be asked about the files just attached, once for a kind of file in a chat; "" where
+		it was said, is turned off, or nothing was attached. Never a fault of the attaching."""
+		if not items or not self._suggests():
+			return ""
+		try:
+			kind = chathints.kindOf(items[-1])
+			if kind in self.hinted:
+				return ""
+			said = chathints.sentence(items, self.files)
+		except Exception:
+			return ""
+		self.hinted.add(kind)
+		return said
+
+	def _hintTurn(self, found, show, turn):
+		"""What can be asked about the attached file, all of it; or the sentence after attaching turned off or on, as the
+		user's own message asked, and the setting read back. No model is asked."""
+		if found.kind == chathints.ASK:
+			said = chathints.listing(self.files) if self.files else chathints.NO_FILE
+		else:
+			want, now = found.kind == chathints.ON, self._suggests()
+			if self.setSuggesting is None:
+				said = chathints.NOT_SET
+			elif now == want:
+				said = chathints.ON_ALREADY if want else chathints.OFF_ALREADY
+			else:
+				try:
+					took = self.setSuggesting(want) == want
+				except Exception:
+					took = False
+				said = (chathints.ON_NOW if want else chathints.OFF_NOW) if took else chathints.NOT_SET
+		show(said, asIs=True)
+		turn.forModel = chathints.forModelText(said)
 
 	def _freeName(self, name):
 		"""The name for a picture that has no file, with a number after it where another attached one has it already."""
@@ -764,6 +821,7 @@ class Session(chatwork.Work, chatmore.More):
 		studied = way.detail if way.kind == chatdo.STUDY else None
 		pictured = way.detail if way.kind == chatdo.PHOTOS else None
 		sent = way.detail if way.kind == chatdo.SEND else None
+		hinting = way.detail if way.kind == chatdo.HINT else None
 		task = taskModule.Task(message, reasoning=reasoning)
 		# A question about the attached files that plain code answers nothing of: the model is given their passages.
 		task.aboutFiles = way.kind == chatdo.FILE
@@ -774,7 +832,7 @@ class Session(chatwork.Work, chatmore.More):
 		self.thread = threading.Thread(
 			target=self._run, args=(
 				task, self.record, message, reasoning, turn, onText, onDone, found, pic, calc, web, act, save, opened, change,
-				many, pair, access, scanned, filled, tabled, proof, front, translated, studied, pictured, sent),
+				many, pair, access, scanned, filled, tabled, proof, front, translated, studied, pictured, sent, hinting),
 			name="visionClaw-chat", daemon=True)
 		self.thread.start()
 		return ""
@@ -801,15 +859,15 @@ class Session(chatwork.Work, chatmore.More):
 
 	def _run(self, task, record, message, reasoning, turn, onText, onDone, found=None, pic=None, calc=None, web=None, act=None,
 			save=None, opened=None, change=None, many=None, pair=None, access=None, scanned=None, filled=None, tabled=None,
-			proof=None, front=None, translated=None, studied=None, pictured=None, sent=None):
+			proof=None, front=None, translated=None, studied=None, pictured=None, sent=None, hinting=None):
 		# Nothing of the chat is written to VisionClaw's log, by this thread (the plan, 4.7).
 		with debuglog.quiet():
 			self._turn(task, record, message, reasoning, turn, onText, onDone, found, pic, calc, web, act, save, opened, change,
-				many, pair, access, scanned, filled, tabled, proof, front, translated, studied, pictured, sent)
+				many, pair, access, scanned, filled, tabled, proof, front, translated, studied, pictured, sent, hinting)
 
 	def _turn(self, task, record, message, reasoning, turn, onText, onDone, found=None, pic=None, calc=None, web=None, act=None,
 			save=None, opened=None, change=None, many=None, pair=None, access=None, scanned=None, filled=None, tabled=None,
-			proof=None, front=None, translated=None, studied=None, pictured=None, sent=None):
+			proof=None, front=None, translated=None, studied=None, pictured=None, sent=None, hinting=None):
 		plugin = self.plugin
 		board = getattr(plugin, "board", None)
 		job = board.begin(
@@ -914,6 +972,8 @@ class Session(chatwork.Work, chatmore.More):
 				self.studyTurn(studied, task, record, message, show, turn)
 				state["acted"] = True
 				end = speedWords.DONE
+			elif hinting is not None:
+				self._hintTurn(hinting, show, turn)
 			elif sent is not None:
 				# The chat's answer sent to a program (Group 8b, idea 14): typed into the program that was in front by
 				# VisionClaw's own type_text, with its checks, its question and its read-back; then back in the chat.

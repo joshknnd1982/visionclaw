@@ -1,0 +1,30 @@
+{
+	"about": "The held-out set for idea 16 (see chat-hint.json), written on 2026-12-21 with it, before the code and before anything was run on it. Never write a rule from its misses.",
+	"items": [
+		{"message": "what could I ask you about this?", "files": "doc", "expect": "ask"},
+		{"message": "tell me what I can do with this file", "files": "sheet", "expect": "ask"},
+		{"message": "any ideas what I could ask about this photo?", "files": "picture", "expect": "ask"},
+		{"message": "what else can I do with this document", "files": "doc", "expect": "ask"},
+		{"message": "what sort of questions can I ask about it?", "files": "doc", "expect": "ask"},
+		{"message": "help me think of questions to ask about this file", "files": "doc", "expect": "ask"},
+		{"message": "what are you able to do with this spreadsheet?", "files": "sheet", "expect": "ask"},
+		{"message": "what can you tell me about this file", "files": "doc", "expect": null},
+		{"message": "please turn the suggestions off", "files": "doc", "expect": "off"},
+		{"message": "stop making suggestions", "files": "doc", "expect": "off"},
+		{"message": "I don't want suggestions after I attach something", "files": "none", "expect": "off"},
+		{"message": "quit suggesting questions", "files": "sheet", "expect": "off"},
+		{"message": "switch the suggestions on again", "files": "none", "expect": "on"},
+		{"message": "I want the suggestions back", "files": "none", "expect": "on"},
+		{"message": "what can I plant in October", "files": "doc", "expect": null},
+		{"message": "what should I do with my old phone", "files": "none", "expect": null},
+		{"message": "what can they do if I pay late", "files": "doc", "expect": null},
+		{"message": "suggest a synonym for quick", "files": "doc", "expect": null},
+		{"message": "does the letter suggest a date", "files": "doc", "expect": null},
+		{"message": "what options does the contract give me", "files": "doc", "expect": null},
+		{"message": "turn off speech", "files": "none", "expect": null},
+		{"message": "stop reading", "files": "doc", "expect": null},
+		{"message": "give me ideas for a birthday present", "files": "none", "expect": null},
+		{"message": "what can I do in Paris", "files": "none", "expect": null},
+		{"message": "tell me what to ask for at the bank", "files": "doc", "expect": null}
+	]
+}

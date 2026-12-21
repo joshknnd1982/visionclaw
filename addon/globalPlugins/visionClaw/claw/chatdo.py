@@ -63,6 +63,8 @@ PHOTOS = "photos"
 # The chat's answer sent to a program (Group 8b, idea 14, claw/chatsend.py): typed into the program that was in front when
 # the chat was opened, by VisionClaw's own type_text. Its detail is a chatsend.Wish.
 SEND = "send"
+# What can be asked about an attached file, and the sentence after attaching turned off or on (Group 8b, idea 16).
+HINT = "hint"
 HANDED = (DO, LOOK)
 
 
@@ -363,6 +365,11 @@ def route(message, files=(), registry=None, setting=None, earlier=(), today=None
 	sent = chatsend.wish(message)
 	if sent is not None:
 		return Way(SEND, sent, why="the answer sent to a program")
+	# What can be asked about an attached file (Group 8b, idea 16): the whole message asks exactly that.
+	from . import chathints
+	hint = chathints.wish(message, files)
+	if hint is not None:
+		return Way(HINT, hint, why="what can be asked about a file")
 	# The web page or document in front (Group 8b, idea 8): only the user's own message starts it.
 	ahead = chatfront.wish(message, files, front)
 	if ahead is not None:

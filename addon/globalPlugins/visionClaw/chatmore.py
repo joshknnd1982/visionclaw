@@ -390,6 +390,10 @@ class More(_PhotosTurn, _SendTurn):
 		self.recentPicture = None
 		show(chatfront.attachedText(item, again=existing is not None) + "\n", asIs=True)
 		if found.kind == chatfront.ATTACH:
+			# What can be asked about it (idea 16), where the message asked nothing more of it.
+			hint = self._hintAfter([item])
+			if hint:
+				show(hint + "\n", asIs=True)
 			return None
 		return item, chatfront.then(found, item)
 

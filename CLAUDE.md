@@ -4138,7 +4138,7 @@ keyboard and speech alone.
     gets a case there that fails on the old code. The evaluation scripts give no level, so the routing and answer sets
     cannot show a gain or a loss of the loop: measure it with `tests/live_universal.py`, on a set written before it is
     run, with the smallest and the largest model on the disk.
-- **VisionClaw chat: Phases 1, 2a, 2b, 3, 4, 5, 6, 7a and 7b, Group 8a (ideas 1 to 7) and ideas 8 to 15 of Group 8b built, the rest planned; `docs/PLAN-chatbot.md` is what a session follows** (the owner,
+- **VisionClaw chat: Phases 1, 2a, 2b, 3, 4, 5, 6, 7a and 7b, Group 8a (ideas 1 to 7) and ideas 8 to 16 of Group 8b built, the rest planned; `docs/PLAN-chatbot.md` is what a session follows** (the owner,
   2026-12-15: "We will implement a general chatbot into claude, similar to claude cowork"). Phase 1 was built on
   2026-12-16 (`chatui.py`, `chattools.py`, `speedui.py`, `claw/chat.py`, `chatstore.py`, `mdpage.py`; NVDA+Alt+Q; the
   box of tokens per second in every window where a model answers; `docs/STATUS.md`, "VisionClaw chat, Phase 1"), not
@@ -4676,6 +4676,18 @@ keyboard and speech alone.
   picture only. The conversation's own thread is in the chat's quiet block; the description and the request were logged by
   their own windows as before. Measured: `chat-from.json` 58 of 58, `chat-from-held.json` 31 of 31 at its first run, no rule
   made from it (write a new held-out set before changing `chatfrom.wish`); with the real Qwen4 35B A3B 12 of 12 answers as written before.
+  **Idea 16 of Group 8b, what can be asked about an attached file, was built on 2026-12-21** (`claw/chathints.py`,
+  `Session._hintAfter` and `_hintTurn` in `chattools.py`, `chatdo.HINT`, the setting `chatSuggest`; `docs/STATUS.md`, "Group
+  8b, idea 16"), not run inside NVDA. What follows from it: **after attaching, one sentence with at most three examples, once
+  for a kind of file in a chat**, plain code's from what is in the file, no model asked; **every example is typed by the test
+  through `chatdo.route` and must reach the way it is meant for** (`tests/test_chathints.py`: seven of the first ones led
+  nowhere), so a new kind of file, or a changed reader, keeps its examples true; **a file's own words are said in one only where
+  they are short and plain** (`chathints._plainName`: never a long line, a mark, a secret or an instruction); what the attach
+  sentence said already is no example. "What can I ask about this file?" says all of them; "stop the suggestions" and "turn the
+  suggestions back on" change the setting, read back before it is said. Never let an example start anything by itself. A new way
+  of the chat that is about a file gets an example in `chathints`, with its way, where it fits. Measured: `chat-hint.json` 42 of
+  42, `chat-hint-held.json` 25 of 25 at its first run, no rule made from it (write a new held-out set before changing
+  `chathints.wish`); with the real Qwen4 35B A3B 22 of 22 answers to the examples of seven kinds of file.
   The rest is not built. His decisions of
   that day, which are his yes for the two things that change rules above: **pypdf** (BSD) may be bundled to read PDFs,
   the one exception to "only Python's standard library"; **the chat may search the internet** (the eleventh exception
@@ -5134,6 +5146,9 @@ addon/
       chatfrom.py            going on in the chat from another window as plain logic (Group 8b, idea 15): the words that
                              mean the button "Continue in chat", what is carried (a description's or a request's turns, the
                              picture, what was typed), the sentence that says what is there now
+      chathints.py           what can be asked about an attached file as plain logic (Group 8b, idea 16): the examples for
+                             each kind of file from what is in it, each with the way it is meant for, the one sentence after
+                             attaching, the whole list, the words that ask for it or turn it off and on
       websearch.py           searching the internet from the chat as plain logic (Phase 5): when a message searches, the
                              words sent and what never goes out, the model's two small forms, the result links of a
                              search page, a check for robots, a sign-in or a consent page, the search in a browser,
@@ -5717,9 +5732,9 @@ earlier message printed it; the copy in `docs/skillschain.md`, section 9, is kep
   built on 2026-12-16 (Phase 5 the browser route only), and Group 8a, ideas 1 to 7 (a whole folder at once, two documents
   compared, a document's accessibility checked and fixed, a scan made into an accessible document, a form filled in, the
   tables of a picture, a PDF or a document put into a spreadsheet, a document proofread, the last four on 2026-12-17),
-  and Group 8b's ideas 8 to 15 (the web page or document in front, discussed; a recording transcribed; books with
+  and Group 8b's ideas 8 to 16 (the web page or document in front, discussed; a recording transcribed; books with
   "where was I", e-mails and zips; a document translated; study mode; a folder of photos; the chat's answer sent to a
-  program; 2026-12-17; "Continue in chat" in the other windows, 2026-12-21), not run inside NVDA; the rest not built. *Done when:* the plan's
+  program; 2026-12-17; "Continue in chat" in the other windows and what can be asked about an attached file, 2026-12-21), not run inside NVDA; the rest not built. *Done when:* the plan's
   phases are ticked, it was tried in NVDA with the owner, it is released, and he was told it is complete.
 - [ ] **3.5 Test inside NVDA.** Install the build in NVDA (ask the user first) and walk through
   `docs/TESTPLAN.md`. Fix what breaks. *Done when:* every item in the test plan is ticked by a real run.
@@ -5972,6 +5987,10 @@ python tests/test_chatfrom.py            going on in the chat from the descripti
 python tests/eval_chatfrom.py [chat-from-held] [-v]   the words that mean the button, by plain code
 python -u tests/live_chatfrom.py MODELS ID   a real model describes two drawn pictures as the description window does and is
                                          asked about them in the chat after going on there, and about a carried request
+python tests/test_chathints.py           what can be asked about an attached file: every example for every kind of file typed through
+                                         the chat's route, the words, whole turns, the setting, nothing logged
+python tests/eval_chathints.py [chat-hint-held] [-v]   the words that ask for the suggestions or turn them off, by plain code
+python -u tests/live_chathints.py MODELS ID   files of seven kinds attached and every example sent to a real model
 python -u tests/live_chatsend.py MODELS ID   a real model's answers sent to stand-in windows; what type_text is handed
                                          held against each answer; nothing is typed
 python -u tests/live_chatproof.py MODELS ID [--keep FOLDER]   six documents proofread with a real model and Windows' own

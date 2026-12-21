@@ -11550,3 +11550,48 @@ How it was tested:
 - **Not measured or not run**: inside NVDA, where the focus moving from one window to the other, what NVDA says when the chat
   opens, whether the sentence comes after it (1.2 seconds, a first number), and remembering the page in front at NVDA+Alt+C
   are the first things to try; a smaller model (none on the disk); a photo of a real person or place.
+
+## VisionClaw chat, Group 8b, idea 16: what you can ask about an attached file (2026-12-21)
+
+Built by the session "VisionClaw chat, Group 8b" (Claude Opus 5.5 at extra effort, no subagent), after idea 15. **Nothing of
+it has run inside NVDA**; still 1.26.0, not released; nothing was installed in the owner's NVDA. Nothing new was needed: no
+new kind of file, library, download or model.
+
+What was built (`claw/chathints.py`; `Session._hintAfter`, `_hintTurn`, `_suggests` in `chattools.py`; the way
+`chatdo.HINT`; the setting `chatSuggest`; `_setChatSuggest` in the plugin):
+
+- **After a file is attached, one more sentence says three things that can be asked about it**, and that "what can I ask?"
+  says more. It comes once for each kind of file in a chat, and again in a new chat; also after a pasted picture and after
+  "discuss this page" where the message asked nothing else; not after "Continue in chat".
+- **The examples are plain code's, from what is in the file**; no model is asked. A spreadsheet's or CSV's own column of
+  numbers ("what is the total of Amount?"), a document's own heading ("what does it say about Refunds?"), "fill in this form"
+  for a PDF form, the words OCR read in a picture, a scan made into a document, "what changed between these?" where two
+  documents are attached. What the attach sentence said already (who sent an e-mail, how many files a zip holds) is no example.
+- **Each example is words the user can type as they stand, and each reaches the way it is meant for**: the test types every
+  suggestion for 18 files of every kind through the chat's own route. The first run of that test found seven suggestions that
+  led nowhere ("read the first paragraph", "who or what is in the background?", "how many rows are there?" and others); they were
+  replaced by wordings that work.
+- **A file's own words are said only where they are short and plain** (`_plainName`: at most 32 characters and 4 words, letters,
+  nothing that looks like a secret, no everyday heading such as Introduction; never a heading that shares a word with a
+  table's column, since that question goes to the table).
+- **"What can I ask about this file?"** says everything that can be asked, one to a line, each with what it does. **"Stop the
+  suggestions"** and **"turn the suggestions back on"** change the setting "After a file is attached to the VisionClaw chat, say
+  what you can ask about it" (on at first), which is read back before it is said to be changed.
+- Read by plain code (`chathints.wish`): the whole message must ask for exactly that; "what can I do with it?" only where a file
+  is attached or named. The model is told such a turn as VisionClaw's note.
+
+How it was tested:
+
+- `tests/test_chathints.py`, written before the code (files the test makes, a scripted model): every kind's examples through
+  the route, headings that are not said (an instruction, a password, marks), two documents, the wordings, no message of
+  another chat set and no known or older evaluation request taken, whole turns (once for a kind, a new chat, the setting off, on
+  and one that did not take), nothing in the log. 0 failed. The stand-in NVDA test has the setting's part.
+- The wordings by plain code (`python tests/eval_chathints.py`): `chat-hint.json` (to write from) 42 of 42;
+  `chat-hint-held.json` (held out, written before the code) **25 of 25 at its first run**, no rule made from it.
+- **With the real Qwen4 35B A3B** (`python -u tests/live_chathints.py MODELS qwen4-35b-a3b-udq4kxl`), the only model on the
+  owner's computer, so the smallest and the largest are the same: a file of seven kinds attached, every example of the
+  sentence sent as the user would. **22 of 22 answers as wanted** at the first run; 22 of 22 again after the examples for
+  e-mails and zips were changed. Those of plain code came at once; the model's took 3 to 20 seconds, the first with loading.
+- `python tests/run_all.py`: all tests passed.
+- **Not measured or not run**: inside NVDA (how the longer sentence sounds right after attaching is the first thing to try); a
+  smaller model (none on the disk; the sentence itself needs none); a recording and a book in the live run.

@@ -210,6 +210,8 @@ confspec = {
 	"chatModel": 'string(default="")',
 	# Opening the VisionClaw chat while on a document in File Explorer or on the desktop attaches it (Phase 2b).
 	"chatAttachFocused": "boolean(default=True)",
+	# After a file is attached to the VisionClaw chat, one sentence says what can be asked about it (Group 8b, idea 16).
+	"chatSuggest": "boolean(default=True)",
 	# When the VisionClaw chat searches the internet (docs/PLAN-chatbot.md, Phase 5; the eleventh exception under "Local
 	# only" in CLAUDE.md): when it needs to (the owner's decision D5: no question before, and what was searched is said),
 	# only when the user says to search, never.
@@ -2118,6 +2120,10 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			# Searching the internet (Phase 5): the settings are read at every message, so a change takes effect at once.
 			self.chatSession.searchSetting = lambda: conf()["chatSearch"]
 			self.chatSession.searchEngine = lambda: conf()["searchEngine"]
+			# What can be asked about a file, after attaching it (Group 8b, idea 16): the setting, and how the user's own words
+			# in the chat change it, read back.
+			self.chatSession.suggesting = lambda: conf()["chatSuggest"]
+			self.chatSession.setSuggesting = self._setChatSuggest
 			# Doing things from the chat (Phase 6): the window to do them in, the question to the user, whether the steps
 			# are spoken. The window brings the chat back to the front (chatui).
 			self.chatSession.windowBefore = self.chatWindowBefore
@@ -2152,6 +2158,13 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			from . import winspell
 			self.chatSession.speller = winspell.Proofer
 		return self.chatSession
+
+	def _setChatSuggest(self, value):
+		"""The setting "After a file is attached to the VisionClaw chat, say what you can ask about it", changed at the user's
+		own words in the chat, on NVDA's main thread; what it is now."""
+		from . import chatweb
+		chatweb.onMain(lambda: conf().__setitem__("chatSuggest", bool(value)))
+		return bool(conf()["chatSuggest"])
 
 	def showChat(self, attach=None, quietSame=True):
 		"""The VisionClaw chat window: one only; opened again, it comes to the front. attach: a file to attach to it, said

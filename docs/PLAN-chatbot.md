@@ -728,7 +728,10 @@ any of them. Ideas marked **needs his yes** are not built without it.
     the chat that is open (`claw/chatfrom.py`, `Session.carry`): the picture, its description and the questions asked about
     it with their answers, or the last request and its answer; the words "continue in the chat", typed in either window, mean
     the button; what was typed and not sent waits in the Message box.
-16. **Follow-up suggestions**: after attaching, one sentence on what can be asked. A setting turns it off.
+16. **Follow-up suggestions** (built 2026-12-21; `docs/STATUS.md`, "Group 8b, idea 16"): after attaching, one sentence on
+    what can be asked, three examples made by plain code from what is in the file (`claw/chathints.py`), each of which works as
+    typed; "what can I ask about this file?" says all of them. The setting "After a file is attached to the VisionClaw chat, say
+    what you can ask about it", or "stop the suggestions", turns it off.
 17. **Double-check**: "are you sure?" looks the answer up again in its sources and says which parts are supported.
 18. **Export a chat** as `.docx`, `.odt` or a web page.
 19. **A private chat**: one switch so that saving is never offered at close and nothing is left on this computer

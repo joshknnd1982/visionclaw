@@ -7408,6 +7408,11 @@ realUiMessage = plugin.ui.message
 plugin.ui.message = spokenForChat.append
 realClawTask, instance.clawTask = instance.clawTask, None
 plugin.foregroundWindow = lambda: (4711, False)
+# What can be asked about a file, said after attaching (idea 16): the setting, read by the chat and changed from its words.
+assert chatSessionForSave.suggesting() is True and plugin.conf()["chatSuggest"] is True
+assert chatSessionForSave.setSuggesting(False) is False and plugin.conf()["chatSuggest"] is False
+assert chatSessionForSave.suggesting() is False
+assert chatSessionForSave.setSuggesting(True) is True and plugin.conf()["chatSuggest"] is True
 frontForChat = instance._frontNow()
 assert frontForChat is not None and frontForChat[0]["hwnd"] == 4711 and frontForChat[0]["own"] is False, frontForChat
 plugin.foregroundWindow = lambda: (4712, True)
