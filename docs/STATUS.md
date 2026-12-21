@@ -11919,3 +11919,7 @@ marked Latest; its files in the owner's NVDA were compared with the build and we
 **Prepared for the release of 1.26.0**: the help, the NVDA Developer Guide as of that day, and llama.cpp build 13581 in place of 13030. The new
 engine was started once with Qwen4 35B A3B UD-Q4_K_XL (`tests/live_speed.py`, outside NVDA): text, a form and a picture answered, 15.6 words
 a second. The routing and answer sets were not run again on it.
+
+**1.26.0 was released on 2026-12-21** (tag `v1.26.0` on `926a743`, a full release marked Latest, both files, the download the same as the
+file built and tested), at the owner's word that day, with the walk through still open; its notes say that the chat is not confirmed inside
+NVDA. VisionClaw's own update check, given GitHub's list, offers it to 1.25.0. The whole project is not called complete: C1 to C76 are open.

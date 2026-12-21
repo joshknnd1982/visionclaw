@@ -31,7 +31,7 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Newest: Phase 9 of the VisionClaw chat, items 1 and 2 done, item 3 written, waiting for the owner (2026-12-21)
+## Newest: Phase 9 of the VisionClaw chat, 1.26.0 released, the walk through inside NVDA open (2026-12-21)
 
 Measured, before the chat and now, with the only model on the owner's disk (Qwen4 35B A3B) and, with his yes, Qwen3.5 4B in a temporary
 folder: nothing got worse. Timed on the card, shared and on the processor alone. A dry run of the walk through with the real Qwen4 found
@@ -39,8 +39,8 @@ six faults, all corrected with tests ("Phase 9" at the end of `docs/STATUS.md`).
 VisionClaw chat", C1 to C76, with practice files made by `python tools/practice_files.py`. **None of it is ticked and nothing of the chat
 is confirmed inside NVDA**: on 2026-12-21 the owner reported C1 to C69 as working, then said that not all were run and that others will
 test them later. The test build `test-2026-12-21b` is published and installed in his NVDA, and the practice files are in
-Documents\VisionClaw practice. 1.26.0 is prepared (help, guides, llama.cpp build 13581, tried with Qwen4 outside NVDA) and not released.
-**Next: the release, once the owner says so with the walk through still open; then faults the later testers report.** The prompt is the first one in `next_prompt.md`.
+Documents\VisionClaw practice. **1.26.0 is released** (2026-12-21, at his word, with llama.cpp build 13581).
+**Next: what the later testers report, fixed and ticked in C1 to C76; only then is the project complete.** The prompt is the first one in `next_prompt.md`.
 
 ## Older: Group 8c of the VisionClaw chat is done, with idea 21, search by meaning (2026-12-21)
 
