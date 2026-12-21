@@ -1895,7 +1895,7 @@ nothing in them is anybody's. All messages were sent through the chat's own code
 
 ### Files made and changed (Phases 7a and 7b)
 
-- [ ] C41. Ask for a short packing list with a heading. Then: save that as a Word document in Documents. The question names the file and
+- [x] C41. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Ask for a short packing list with a heading. Then: save that as a Word document in Documents. The question names the file and
       the folder. After it: "open it" opens it in LibreOffice; on its first line NVDA says heading level 1 (LibreOffice has no browse mode, so H is no key there).
 - [ ] C42. Close LibreOffice, type: undo that. A question, then the file is in the Recycle Bin.
 - [ ] C43. Attach "Garden club plan.docx". Type: replace 'twelve raised beds' with 'fourteen raised beds'. "Before" and "After" are said, and it
