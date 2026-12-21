@@ -108,6 +108,8 @@ _PLAIN = (
 PICTURE_SIDE = 768
 # How long after another window went on in the chat its one sentence is said, so that NVDA has said the chat window first.
 CARRY_SAY_SECONDS = 1.2
+# An attached document that changed is read again before a message is sent, on NVDA's main thread, up to this many bytes.
+READ_AGAIN_BYTES = 2 * 1024 * 1024
 # The room for the model's words about a part of a page OCR read nothing in.
 PART_TOKENS = 220
 # How many pictures of pages are kept in memory while a chat is open, so that a question about a page does not make it again.
@@ -816,6 +818,11 @@ class Session(chatwork.Work, chatmore.More, chatproject.Projects, meaningfinder.
 		request = getattr(self.plugin, "clawTask", None)
 		if request is not None and not request.finished:
 			return busyRequest()
+		# A document changed since it was attached, in another program or by "undo that", is read again before the message.
+		again = self._readChanged(READ_AGAIN_BYTES)
+		if again:
+			# Translators: Said in the VisionClaw chat when an attached file was changed on the computer. {names}: the files.
+			self.speak(_("Read again, because it changed: {names}.").format(names=", ".join(again)))
 		# Which way the message goes, by plain code (claw/chatdo.route): a table or a sum (Phase 4), a picture (Phase 3),
 		# the attached files (Phase 2b), something to do or a question about the computer (Phase 6), the internet (Phase 5).
 		way = self._route(message)
@@ -1756,6 +1763,24 @@ class Session(chatwork.Work, chatmore.More, chatproject.Projects, meaningfinder.
 		fresh = chatdocs.Attached(path, doc, attached.number)
 		self.files = [fresh if item is attached else item for item in self.files]
 
+	def _readChanged(self, most=None):
+		"""The attached documents whose file changed since it was read, read again; their names. Found on 2026-12-21, right
+		before step C45 of the walk through: after "undo that" the chat went on with the text of the change that was undone.
+		most: files larger than that many bytes are left for later (a message is sent on NVDA's main thread). Only the
+		kinds VisionClaw can change, which are read at once; a file that cannot be read now stays as it was, and is tried
+		again with the next message."""
+		names = []
+		for item in list(self.files):
+			if os.path.splitext(item.path or "")[1].lower() not in editModule.EDITABLE or not item.changedSince():
+				continue
+			if most is not None and (chatdocs.stampOf(item.path) or (0, 0))[0] > most:
+				continue
+			before = self.files
+			self._readAgain(item, item.path)
+			if self.files is not before:
+				names.append(item.name)
+		return names
+
 	# --- Doing things from the chat (Phase 6) ---
 
 	def _doTurn(self, way, llm, task, record, message, reasoning, ceiling, chosen, small, show, sayOnly, turn):
@@ -1899,6 +1924,8 @@ class Session(chatwork.Work, chatmore.More, chatproject.Projects, meaningfinder.
 				self.plugin.orchestrator.run(job)
 		finally:
 			self.acting = None
+			# What the request changed ("undo that") may be an attached document.
+			self._readChanged()
 			if switched:
 				try:
 					back = bool(self.comeBack()) if self.comeBack is not None else False

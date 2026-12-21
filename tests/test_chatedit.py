@@ -361,6 +361,24 @@ try:
 		answer and answer.forModel)
 	said = edit.restore(path, entries[-1]["old"], entries[-1]["before"], entries[-1]["after"])
 	check("undo: the same bytes again", bytesOf(path) == original, said)
+	# After it the chat goes on with the document as it is now (found on 2026-12-21 before step C45 of the walk through).
+	refused, answer = turn(session, "read it aloud")
+	check("undo: the document read as it is now", answer is not None and "2025" not in answer.text and "last year" in answer.text,
+		answer and answer.text)
+	check("undo: said that it was read again", any("Read again, because it changed: report.docx." in one for one in record["spoken"]),
+		record["spoken"])
+	before = len(record["spoken"])
+	refused, answer = turn(session, "read it aloud")
+	check("read again once", not any("Read again" in one for one in record["spoken"][before:]), record["spoken"][before:])
+	# A request handed over from the chat ("undo that") reads what it changed again by itself.
+	session, record = chatOn([path])
+	os.utime(path, ns=(1, 1))
+	check("changed since it was attached", session.files[0].changedSince())
+	check("read again after a request", session._readChanged() == ["report.docx"] and not session.files[0].changedSince())
+	os.remove(path)
+	check("a file that is gone stays as it was read", session._readChanged() == [] and session.files[0].doc.blocks)
+	with open(path, "wb") as handle:
+		handle.write(original)
 
 	# All of them: the choice after the places.
 	session, record = chatOn([path], answers=[2, 0])

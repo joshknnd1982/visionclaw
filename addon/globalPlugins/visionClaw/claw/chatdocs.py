@@ -66,6 +66,15 @@ WHOLE_SENTENCES = {SHORT: 3, NORMAL: 8, DETAILED: 16}
 PICTURE_ENDINGS = (".png", ".jpg", ".jpeg", ".bmp", ".gif", ".webp", ".tif", ".tiff", ".heic", ".heif", ".avif")
 
 
+def stampOf(path):
+	"""What tells whether a file is still as it was read: its size and when it was changed; None where there is no file."""
+	try:
+		facts = os.stat(path)
+		return facts.st_size, facts.st_mtime_ns
+	except (OSError, TypeError, ValueError):
+		return None
+
+
 class Attached:
 	"""A file attached to the chat: its path, the document read from it (claw/documents), its passages, and its number
 	among the files attached (from 1)."""
@@ -77,6 +86,13 @@ class Attached:
 		self.number = number
 		self.pieces = passagesModule.passages(doc)
 		self._lines = None
+		self.stamp = stampOf(path)
+
+	def changedSince(self):
+		"""Whether the file on the disk is another one than was read: its size or its day of change differ. False for what is
+		no file, and for one that is not there now."""
+		now = stampOf(self.path)
+		return now is not None and self.stamp is not None and now != self.stamp
 
 	def kindWords(self):
 		from . import documents

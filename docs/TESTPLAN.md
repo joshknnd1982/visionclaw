@@ -1901,7 +1901,7 @@ nothing in them is anybody's. All messages were sent through the chat's own code
 - [x] C43. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Attach "Garden club plan.docx". Type: replace 'twelve raised beds' with 'fourteen raised beds'. "Before" and "After" are said, and it
       asks. Then: read the section Beds.
 - [x] C44. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Type: make the first paragraph shorter. The question says the model wrote the new text, and reads it.
-- [ ] C45. Type: undo that. The document is as before the last change.
+- [x] C45. (Run 2026-12-21 inside NVDA, test-2026-12-21a, the file attached again: in that build the chat kept the old text after the undo; fixed since, not in that build.) Type: undo that. The document is as before the last change.
 - [ ] C46. Open the document in LibreOffice and ask for another change: it says the file is open and changes nothing.
 
 ### Working with files (Group 8a)
