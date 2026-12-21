@@ -1930,7 +1930,7 @@ nothing in them is anybody's. All messages were sent through the chat's own code
 - [x] C60. (Run 2026-12-21 inside NVDA, test-2026-12-21b.) Attach "Garden club plan.docx". Type: quiz me on this document. Answer one, say "give me a hint", "skip", "stop the quiz".
 - [x] C61. (Run 2026-12-21 inside NVDA, test-2026-12-21b.) Open "VisionClaw practice\Photos" in File Explorer, press NVDA+Alt+Q. Type: describe the photos in this folder. Four captions. Then:
       find the one with the cake.
-- [ ] C62. In Notepad press NVDA+Alt+Q, ask for one sentence about the sea, then: type that where I was. The question reads the whole
+- [x] C62. (Run 2026-12-21 inside NVDA, test-2026-12-21b.) In Notepad press NVDA+Alt+Q, ask for one sentence about the sea, then: type that where I was. The question reads the whole
       text; the text is in Notepad, and the chat comes back.
 - [ ] C63. Press NVDA+Alt+W twice, wait for the description, press Alt+U: the chat has the picture and the description. Ask on about it.
 - [ ] C64. In the Ask window (NVDA+Alt+C) ask what time it is, then Alt+U: the request and its answer are in the chat.
