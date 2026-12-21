@@ -1941,7 +1941,7 @@ nothing in them is anybody's. All messages were sent through the chat's own code
 
 ### Projects and search by meaning (Group 8c)
 
-- [ ] C68. Type: start a project called Garden. The title says "project Garden". Attach "Garden club plan.docx", type: add this file to the project.
+- [x] C68. (Run 2026-12-21 inside NVDA, test-2026-12-21b.) Type: start a project called Garden. The title says "project Garden". Attach "Garden club plan.docx", type: add this file to the project.
 - [ ] C69. Type: in this project, always answer in one short sentence. Ask something: the answer is one sentence.
 - [ ] C70. Type: close the project, then: open my garden project. The file is attached again by itself.
 - [ ] C71. Alt+J: the list has Garden, and the box after it says what is in it. Escape closes it.
