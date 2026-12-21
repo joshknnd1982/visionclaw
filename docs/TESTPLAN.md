@@ -1898,7 +1898,7 @@ nothing in them is anybody's. All messages were sent through the chat's own code
 - [x] C41. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Ask for a short packing list with a heading. Then: save that as a Word document in Documents. The question names the file and
       the folder. After it: "open it" opens it in LibreOffice; on its first line NVDA says heading level 1 (LibreOffice has no browse mode, so H is no key there).
 - [x] C42. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Close LibreOffice, type: undo that. A question, then the file is in the Recycle Bin.
-- [ ] C43. Attach "Garden club plan.docx". Type: replace 'twelve raised beds' with 'fourteen raised beds'. "Before" and "After" are said, and it
+- [x] C43. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Attach "Garden club plan.docx". Type: replace 'twelve raised beds' with 'fourteen raised beds'. "Before" and "After" are said, and it
       asks. Then: read the section Beds.
 - [ ] C44. Type: make the first paragraph shorter. The question says the model wrote the new text, and reads it.
 - [ ] C45. Type: undo that. The document is as before the last change.
