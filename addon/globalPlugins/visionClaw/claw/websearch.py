@@ -809,6 +809,10 @@ def noResultsText(query, engine):
 	return f"{_engineName(engine)} showed no results VisionClaw could read for: {query}."
 
 
+def noBrowserText():
+	return "The web can only be searched while the VisionClaw chat window is open, so nothing was searched. Open it and ask again."
+
+
 def noQueryText():
 	return "Say what to search the web for."
 

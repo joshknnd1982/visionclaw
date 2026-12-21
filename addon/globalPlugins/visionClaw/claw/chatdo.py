@@ -23,6 +23,7 @@
 import re
 
 from . import chataccess, chatcompare, chatdata, chatdocs, chatedit, chatfolder, chatform, chatfront, chatkinds, chatphotos, chatpics, chatproof, chatsave, chatscan, chatsend, chatsound, chatstudy, chattables, chattranslate, computer, guide, planner, websearch
+from .documents.model import HEADING
 
 # Which way a message goes. CALC, PICTURE, FILE and SEARCH are the earlier phases' (claw/chatdata.py, chatpics.py,
 # chatdocs.py, websearch.py); DO and LOOK are handed to the orchestrator; FORM asks the model in one small form; TALK is
@@ -126,6 +127,18 @@ _WRITING = re.compile(
 	r"\b(?:story|stories|poem|poems|haiku|limerick|essay|song|lyrics|joke|jokes|riddle|role[- ]?play|pretend|imagine|"
 	r"fairy\s+tale|novel|fiction|let'?s\s+(?:play|talk|chat)|game\s+where|a\s+letter\s+to|write\s+(?:me\s+)?a\s+letter|"
 	r"help\s+me\s+write)\b", re.IGNORECASE)
+# A text the chat is asked to write: "write a short packing list", "draft an email to my landlord", "write me a recipe". Not where
+# the words say a place on the computer to put it, and not what VisionClaw makes itself (an add-on, a script, a skill). Found on
+# 2026-12-21 in the dry run of the walk through the chat: "Write a short packing list for a weekend at the coast, with a
+# heading." was typed into Notepad, the window in front before the chat.
+_WRITE_A_TEXT = re.compile(
+	r"^\W*(?:(?:please|ok(?:ay)?|now|so|and|hey|hi|hello)[,\s]+)*(?:(?:can|could|would|will)\s+you\s+(?:please\s+)?|please\s+)?"
+	r"(?:write|draft|compose)\s+(?:out\s+|down\s+|up\s+)?(?:(?:for\s+)?(?:me|us)\s+)?(?:a|an|some|another|one|two|three|four|five|\d+)\s+"
+	r"(?!(?:[\w-]+\s+){0,3}(?:add-?on|addon|script|skill|macro|chain|hot\s*key|shortcut|text\s+file|file|folder)s?\b)", re.IGNORECASE)
+_WRITE_WHERE = re.compile(
+	r"\b(?:in|into|to|on)\s+(?:notepad|word|writer|wordpad|excel|outlook|google\s+docs|the\s+(?:document|window|field|box|edit\s+\w+|"
+	r"program|message|browser|page|cell|form|editor|clipboard|screen|desktop)|(?:this|that|my)\s+(?:document|window|field|box|program|"
+	r"page|cell|form|editor|desktop|clipboard|message)|here|there)\b", re.IGNORECASE)
 # What may be done in the user's own words to start writing on the computer: then it is no writing for the chat.
 _TYPED = re.compile(r"^\W*(?:please\s+)?(?:type|paste|enter|fill\s+in|put)\b", re.IGNORECASE)
 
@@ -151,6 +164,11 @@ _COMPUTER = re.compile(
 	r"mouse|touch\s*pad|track\s*pad|monitor|display\s+settings|resolution|e-?mail\s+program|"
 	r"you\s+(?:change|changed|do|did|just\s+do|learn|learned|remember)|what\s+can\s+you\s+do|your\s+(?:version|model|models|settings?))\b",
 	re.IGNORECASE)
+# Words that can hardly mean anything but the computer, also beside an attached file that has them.
+_ONLY_COMPUTER = re.compile(
+	r"\b(?:nvda|screen\s*reader|visionclaw|jaws|narrator|windows|my\s+(?:computer|pc|laptop|desktop|screen|keyboard|speech|clipboard)|"
+	r"taskbar|start\s+menu|system\s+tray|notification\s+area|recycle\s+bin|clipboard|file\s+explorer|browse\s+mode|focus\s+mode|"
+	r"screen\s+curtain|object\s+navigation|powershell|where\s+am\s+i|control\+|ctrl\+|alt\+|shift\+)", re.IGNORECASE)
 # A question that asks the chat itself for an opinion or a taste is talk, whatever it names.
 _OPINION = re.compile(
 	r"\b(?:what\s+do\s+you\s+think|do\s+you\s+(?:like|prefer|love|enjoy)|your\s+(?:opinion|favou?rite|view)|"
@@ -255,7 +273,7 @@ def act(message, registry, files=()):
 	if not words or registry is None:
 		return Way(TALK, why="empty" if not words else "no tools")
 	question = isQuestion(words)
-	if _WRITING.search(words) and not _TYPED.match(words):
+	if _WRITING.search(words) and not _TYPED.match(words) or _WRITE_A_TEXT.match(words) and not _WRITE_WHERE.search(words):
 		return Way(TALK, question=question, why="writing")
 	if _OPINION.search(words):
 		return Way(TALK, question=question, why="an opinion")
@@ -467,7 +485,12 @@ def route(message, files=(), registry=None, setting=None, earlier=(), today=None
 	# Where the message points at an attached file ("what does my file say to do?"), the words that point at it are no
 	# words of the computer: the file is the one attached (found on 2026-12-16 with the real model, which read the screen).
 	besides = _FILE_WORDS.sub(" ", words) if files and websearch.pointsAtFiles(message, files) else words
-	if files and (way.kind in (DO, LOOK, FORM) and not way.sure and not (_COMPUTER.search(besides) or _HERE.search(besides))
+	# A word of everyday life that also names something of the computer ("the key to the shed", "the volume of the tank", "who
+	# is on the edge of the photo") is the file's where a passage of it has what the question asks; words that can only mean
+	# the computer stay the computer's.
+	everyday = (way.kind in (LOOK, FORM) and way.question and not way.sure and not _ONLY_COMPUTER.search(besides)
+		and not _HERE.search(besides) and chatdocs.answeredBy(besides, files))
+	if files and (everyday or way.kind in (DO, LOOK, FORM) and not way.sure and not (_COMPUTER.search(besides) or _HERE.search(besides))
 			or way.kind == TALK and websearch.aboutAttached(words, files)):
 		return Way(FILE, why="a question about the attached files")
 	if setting is not None:
@@ -511,6 +534,61 @@ def formWay(answer):
 	"""The model's answer as DO, TALK or UNSURE; anything else is UNSURE, so that the user is asked."""
 	way = str((answer or {}).get("way", "") if isinstance(answer, dict) else answer or "").strip().lower()
 	return {ANSWER: TALK, DO_IT: DO}.get(way, UNSURE)
+
+
+# --- Where an answer is to be looked for, with files attached ---
+
+# A question in other words than an attached file's ("where do I put my bike?" beside a lease that says where bicycles are
+# kept) is no question about the file to plain code: it was a question for the internet or for the computer. Counted on
+# 2026-12-21 with the questions of tests/eval/chat-meaning-held.json and chat-meaning-held2.json: 72 of 146 beside their one
+# file went to the internet's reading, 5 to the computer's. So where the user did not say where to look, the model is told
+# what is attached and says it in one small form.
+IN_FILES, ON_COMPUTER, ELSEWHERE = "in the attached files", "on this computer", "somewhere else"
+MOST_HEADINGS = 12
+WHERE_SYSTEM = (
+	"The user has attached files to a chat and asks a question. Decide where its answer is to be looked for. In the attached "
+	"files, where the question could be about what they are about, also where it uses other words than they do. Somewhere "
+	"else, where it is a question that has nothing to do with the files.")
+WHERE_COMPUTER = " On this computer, where it asks about the user's own computer, its programs or its settings."
+
+
+def unsureWhere(message, web=None, act=None):
+	"""Whether the model is to say where an answer is looked for, where files are attached: a question the chat would search
+	the internet for by itself, or one plain code took for the computer by a word that is everyday too ("what if I lose my
+	key?"). Never where the user said to search, where plain code is sure of a job, or for words that can only mean the
+	computer."""
+	if web is not None:
+		return web.reason in (websearch.WORLD, websearch.CHANGES)
+	return act is not None and act.kind == LOOK and act.question and not act.sure and not (
+		_ONLY_COMPUTER.search(_clean(message)) or _HERE.search(_clean(message)))
+
+
+def whereSystem(computer=False):
+	return WHERE_SYSTEM + (WHERE_COMPUTER if computer else "")
+
+
+def whereQuestion(message, files):
+	"""The question to the model: the names of the attached files with their first headings, and the user's question."""
+	lines = []
+	for item in files or ():
+		headings = [_clean(block.text) for block in item.doc.blocks if block.kind == HEADING and _clean(block.text)]
+		lines.append(f"- {item.name}" + (": " + "; ".join(headings[:MOST_HEADINGS]) if headings else ""))
+	return ("The attached files:\n" + "\n".join(lines) + f"\n\nThe user's question: {_clean(message)}\n\n"
+		"Where is its answer to be looked for?")
+
+
+def whereSchema(computer=False):
+	choices = [IN_FILES] + ([ON_COMPUTER] if computer else []) + [ELSEWHERE]
+	return {"type": "object", "properties": {"where": {"type": "string", "enum": choices}}, "required": ["where"],
+		"additionalProperties": False}
+
+
+def whereIs(answer):
+	"""The model's choice, or "" where it gave none. Measured with Qwen4 35B A3B on 2026-12-21: offered "from what I know" and
+	"on the internet" here too, it chose the internet for each of 53 general questions; so whether a question that is not
+	about the files is looked up is asked as it always was (claw/websearch.LOOK_SYSTEM)."""
+	found = str((answer or {}).get("where", "") if isinstance(answer, dict) else "").strip()
+	return found if found in (IN_FILES, ON_COMPUTER, ELSEWHERE) else ""
 
 
 # --- Telling the user how to ask, where neither plain code nor the model is sure ---

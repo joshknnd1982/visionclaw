@@ -331,6 +331,15 @@ try:
 		check("a guide's tables", taken(message, [guide]) is None, (message, taken(message, [guide])))
 	mentions = [mention.thing for mention, _column in chatdata._valueMentions(chatdata._Words("what does the key I do?"), chatdata.tablesOf([guide])[0][1])]
 	check("the key I", mentions == ["I"], mentions)
+	# One thing the table has no column for is asked of the whole document, whatever text of a cell it shares ("what is the club's
+	# phone number?" was answered with the rows the club paid for, 2026-12-21).
+	club = chatdocs.Attached(*(lambda p: (p, documents.read(p)))(databuild.build(
+		{"file": "Club.docx", "title": "Club", "blocks": [["table", [["Item", "Paid by", "Cost"], ["Hose", "The club", "$20"],
+		["Rain barrel", "The club", "$64"], ["Seeds", "Ann Lee", "$12"]]]]}, folder)))
+	for message in ("what is the club's phone number?", "who is the club's treasurer?"):
+		check(f"one thing the table has not: {message!r}", taken(message, [club]) is None, taken(message, [club]))
+	check("what the club paid for", taken("what did the club pay for?", [club]).query.op == data.LIST)
+	check("the hose's price", taken("how much was the hose?", [club]).query.op == data.LOOKUP)
 	check("a column called What, named", taken("how much is the Hotel?", [asking]).query.column.name == "Euros")
 
 	# --- The model's forms ---

@@ -558,6 +558,28 @@ try:
 	gate.set()
 	session.thread.join(10)
 
+	# "Make that last answer shorter" needs nothing of the files (Phase 9, 2026-12-21); after a file was attached, or after a
+	# part read aloud, whose words the model does not have, it does.
+	for message, wanted in (("make it shorter", True), ("thank you, now make that last answer shorter", True), ("in plain words", True),
+			("say that again in simpler words", True), ("thanks, that was helpful", True), ("turn that into a table", True),
+			("make paragraph 2 shorter", False), ("write a thank you email for me", False), ("make the lease shorter", False),
+			("thanks, and what about pets?", False), ("summarize it in one sentence", False), ("a table of the costs", False)):
+		check("reshapes the last answer", chatdocs.reshapesAnswer(message) == wanted, message)
+	session, runtime, speakers, said = makeSession(EVERYDAY, script, folder)
+	attach(session, [garden.path])
+	refused, done, shown = turn(session, "make it shorter")
+	check("right after attaching, it is the file", chatdocs.CONTEXT_HEAD in asked[-1][1], asked[-1][1][:200])
+	for item in session.files:
+		item.tables = []
+	refused, done, shown = turn(session, "how much does the rain barrel cost?")
+	kind = session.basis.kind
+	refused, done, shown = turn(session, "make that last answer shorter")
+	check("no passages for another shape of the answer", chatdocs.CONTEXT_HEAD not in asked[-1][1], asked[-1][1][:200])
+	check("still an answer from the file", kind == session.basis.kind == "files", session.basis)
+	refused, done, shown = turn(session, "read the section Costs")
+	refused, done, shown = turn(session, "make it shorter")
+	check("a part read aloud is given again", chatdocs.CONTEXT_HEAD in asked[-1][1], asked[-1][1][:200])
+
 	# A question beside a very long file, which has every everyday word somewhere (Phase 9, 2026-12-21).
 	longPath = os.path.join(folder, "Workshop handbook.md")
 	everyday = ("learn", "play", "change", "car", "start", "best", "way", "long", "keep", "ask", "good", "time")

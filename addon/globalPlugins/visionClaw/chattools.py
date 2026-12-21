@@ -993,6 +993,10 @@ class Session(chatwork.Work, chatmore.More, chatproject.Projects, meaningfinder.
 			if need:
 				# Scanned pages are read from their pictures first, what the message needs of them (Phase 3).
 				self._readPages(need, task, record)
+				if (web is not None and web.reason in (websearch.WORLD, websearch.CHANGES)
+						and websearch.aboutAttached(message, self.files)):
+					# "What is the new rent?" beside a scanned letter: only now is there a text to hold the question against.
+					web, task.aboutFiles = None, True
 			if frontDone:
 				# Attached only, or nothing attached, said by plain code: no model is asked.
 				state["acted"] = True
@@ -1132,6 +1136,14 @@ class Session(chatwork.Work, chatmore.More, chatproject.Projects, meaningfinder.
 					llm = LLM(runtime, task)
 					ceiling = llm.ceiling(VISION)
 					small = reading.tierOf(chosen) == reading.TINY
+					if self.files and not small and chatdo.unsureWhere(message, web, act):
+						# With files attached, a question in other words than theirs may still be about them.
+						where = self._whereToLook(llm, task, message, act)
+						if where == chatdo.IN_FILES:
+							web, act, task.aboutFiles = None, None, True
+						elif where == chatdo.ELSEWHERE:
+							# A question for the internet goes on as without files; one plain code took for the computer is talk.
+							act = None
 					if (act is None or act.kind == chatdo.FORM) and manyRead is None and compared is None:
 						self._noteOld(llm, ceiling, chosen, small)
 					if compared is not None:
@@ -1924,6 +1936,14 @@ class Session(chatwork.Work, chatmore.More, chatproject.Projects, meaningfinder.
 		"""The user's own earlier messages in this chat, oldest first: what a search may take its words from."""
 		return [turn.text for turn in self.conversation.turns if turn.role == chatModule.YOU and turn.text.strip()]
 
+	def _whereToLook(self, llm, task, message, act):
+		"""Where the model says an answer is to be looked for, with files attached (claw/chatdo.unsureWhere): one small form;
+		"" where it gave none, and then the message goes the way plain code read."""
+		task.activity = "deciding where to look"
+		computer = act is not None
+		return chatdo.whereIs(self._form(
+			llm, chatdo.whereSystem(computer), chatdo.whereQuestion(message, self.files), chatdo.whereSchema(computer), False))
+
 	def _webTurn(self, web, llm, task, message, reasoning, ceiling, chosen, small, show, turn):
 		"""A turn that searches the internet. Returns False where the model is to answer from what it knows instead (a
 		question about the world it says it can answer, or whose small form failed); else True: the turn is answered from
@@ -2224,11 +2244,16 @@ class Session(chatwork.Work, chatmore.More, chatproject.Projects, meaningfinder.
 		digest, given = "", []
 		if files:
 			digest = chatdocs.digest(files, chatModule.filesShare(reading.CHAT_DIGESTS, ceiling, chosen))
-			given = chatdocs.relevant(
-				files, message, chatModule.filesShare(reading.CHAT_PASSAGES, ceiling, chosen),
-				limit=chatdocs.SMALL_CHOICES if small else None,
-				fallback=chatdocs.refersToFile(message) or bool(getattr(task, "aboutFiles", False)),
-				near=self.nearnessOf(message, files, task))
+			if self._reshapes(message, turn):
+				# "Make that last answer shorter": the answer is in the conversation, and the files need not be read again.
+				if self.basis is not None and self.basis.kind == chatsure.FILES:
+					task.basis = self.fileBasis(turn, message, files)
+			else:
+				given = chatdocs.relevant(
+					files, message, chatModule.filesShare(reading.CHAT_PASSAGES, ceiling, chosen),
+					limit=chatdocs.SMALL_CHOICES if small else None,
+					fallback=chatdocs.refersToFile(message) or bool(getattr(task, "aboutFiles", False)),
+					near=self.nearnessOf(message, files, task))
 		facts = chatdocs.aboutFiles(message, given) or (bool(given) and bool(getattr(task, "heldToFiles", False)))
 		if small and facts:
 			# The very smallest models choose the passage that answers, and its words are said as they are.
@@ -2303,6 +2328,15 @@ class Session(chatwork.Work, chatmore.More, chatproject.Projects, meaningfinder.
 			if line:
 				turn.added = line
 				self.sources = [chatdocs.sourceOf(best)]
+
+	def _reshapes(self, message, turn):
+		"""Whether a message only asks for the last answer in another shape: there is an answer the model has in the
+		conversation as it was said (a part read aloud it has not), and no file was attached since (then "it" is the file)."""
+		if not chatdocs.reshapesAnswer(message):
+			return False
+		before = [one for one in self.conversation.turns if one is not turn]
+		answers = [one for one in before if one.role == chatModule.VISIONCLAW and one.text.strip()]
+		return bool(answers) and answers[-1] is not getattr(self, "lastAttach", None) and answers[-1].sentText() == answers[-1].text
 
 	def _chosenPassage(self, llm, message, given, many):
 		"""The passage a very small model chooses for a question, in one small form; the first where it cannot answer."""

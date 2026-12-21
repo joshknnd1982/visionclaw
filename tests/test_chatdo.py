@@ -82,6 +82,17 @@ for message, expect in (
 	way = chatdo.act(message, registry)
 	check(f"act {message!r}", way.kind == expect, f"{way.kind} ({way.recipe}; {way.why})")
 
+# A text the chat is asked to write is written in the chat, not typed into the window that was in front (found on 2026-12-21 in
+# the dry run of the walk through the chat: a packing list was typed into Notepad); with a place on the computer it is typed.
+for message in (
+		"Write a short packing list for a weekend at the coast, with a heading.", "write a recipe for soup",
+		"can you draft an email to my boss saying I'm ill?", "write me two sentences about Rome", "write down a list of birds"):
+	way = chatdo.act(message, registry)
+	check(f"writes in the chat: {message!r}", way.kind == chatdo.TALK, f"{way.kind} ({way.recipe}; {way.why})")
+for message in ("write hello in notepad", "write a note in notepad", "write a sentence into the document", "write an add-on that beeps"):
+	way = chatdo.act(message, registry)
+	check(f"not the chat's: {message!r}", way.kind == chatdo.DO, f"{way.kind} ({way.recipe}; {way.why})")
+
 check("question", chatdo.isQuestion("is my wifi on?") and chatdo.isQuestion("what's on my desktop"))
 check("a polite request is no question", not chatdo.isQuestion("can you open notepad?")
 	and not chatdo.isQuestion("could you please turn the volume down?"))
@@ -128,6 +139,27 @@ try:
 			"what does the attached file ask me to do?"):
 		check(f"route: a file pointed at: {message!r}", chatdo.route(message, files, registry).kind == chatdo.FILE,
 			chatdo.route(message, files, registry))
+	# A word of everyday life that also names something of the computer is the file's where a passage of it has what the question
+	# asks: "who keeps the key to the shed?" was taken for a keyboard's key and answered in Notepad (the dry run of 2026-12-21).
+	plan = os.path.join(folder, "Garden club plan.txt")
+	with open(plan, "w", encoding="utf-8") as handle:
+		handle.write("Garden club plan.\n\nDana Whitfield keeps the key to the tool shed.\n\nThe volume of the rain barrel is 200 litres.\n")
+	planned = [chatdocs.Attached(plan, documents.read(plan), 1)]
+	for message in ("who keeps the key to the shed?", "what is the volume of the rain barrel?"):
+		check(f"route: an everyday word, the file's: {message!r}", chatdo.route(message, planned, registry, setting="auto").kind
+			== chatdo.FILE, chatdo.route(message, planned, registry, setting="auto"))
+	for message in ("which key reads the title in NVDA?", "what is the volume of my computer?", "is my microphone muted?"):
+		check(f"route: still the computer's: {message!r}", chatdo.route(message, planned, registry, setting="auto").kind
+			== chatdo.LOOK, chatdo.route(message, planned, registry, setting="auto"))
+	# Where no passage has it, the model is asked where to look; never for words that can only mean the computer.
+	lost = chatdo.route("what if I lose my key?", files, registry, setting="auto")
+	check("where: asked for an everyday word", lost.kind == chatdo.LOOK and chatdo.unsureWhere("what if I lose my key?", None, lost), lost)
+	named = chatdo.route("which key reads the title in NVDA?", files, registry, setting="auto")
+	check("where: not asked for NVDA", not chatdo.unsureWhere("which key reads the title in NVDA?", None, named), named)
+	asked = chatdo.whereQuestion("what if I lose my key?", files)
+	check("where: the files named, their text not given", "- Lease.txt" in asked and "recycle bin" not in asked, asked)
+	check("where: the computer only where it could be", chatdo.ON_COMPUTER in str(chatdo.whereSchema(True))
+		and chatdo.ON_COMPUTER not in str(chatdo.whereSchema()) and chatdo.whereIs({"where": "nowhere"}) == "")
 	check("route: a file's job is still done", chatdo.route("delete the file report.txt", files, registry).kind == chatdo.DO)
 	check("route: no file attached, a file job", chatdo.route("what does my file say to do?", [], registry).kind != chatdo.FILE)
 	check("route: a sum", chatdo.route("what's 2 plus 2?", [], registry).kind == chatdo.CALC)

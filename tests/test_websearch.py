@@ -38,7 +38,7 @@ sys.modules.setdefault("addonHandler", types.SimpleNamespace(initTranslation=lam
 
 import browserstandin  # noqa: E402
 from visionClaw import chattools  # noqa: E402
-from visionClaw.claw import busy, chat, chatdocs, debuglog, documents, web, websearch  # noqa: E402
+from visionClaw.claw import busy, chat, chatdo, chatdocs, chatpics, debuglog, documents, web, websearch  # noqa: E402
 from visionClaw.claw import runtime as runtimeModule  # noqa: E402
 from visionClaw.claw import speed as speedWords  # noqa: E402
 from visionClaw.claw.catalog import VISION  # noqa: E402
@@ -349,6 +349,7 @@ def formOf(options):
 class Script:
 	def __init__(self):
 		self.way = websearch.LOOK_UP
+		self.where = chatdo.IN_FILES
 		self.proposed = ""
 		self.answer = "Rain this morning, then cloudy, with a high near 41 degrees [1]."
 		self.asked = []
@@ -358,6 +359,8 @@ class Script:
 		self.asked.append(fields)
 		if fields == ["way"]:
 			return json.dumps({"way": self.way})
+		if fields == ["where"]:
+			return json.dumps({"where": self.where})
 		if fields == ["words"]:
 			return json.dumps({"words": self.proposed})
 		if fields == ["passage"]:
@@ -491,6 +494,58 @@ try:
 		word in opened for word in ("carter", "diabetes", "john", "1961")), filed.browser.opened)
 	check("asked for words", ["words"] in leaning.asked, leaning.asked)
 	check("said the file's text is not sent", websearch.FILE_NOT_SENT.strip() in answered.text, answered.text[:400])
+
+	# A question in other words than the attached file's is the file's where the model says so, and nothing is searched (found on
+	# 2026-12-21: "where do I put my bike?" beside a lease was a question for the internet).
+	leasePath = os.path.join(folder, "Lease.txt")
+	with open(leasePath, "w", encoding="utf-8") as handle:
+		handle.write("Lease of Flat 3.\n\nBicycles are kept in the shed behind the house.\n\nThe rent is 975 dollars a month.\n")
+	beside = Script()
+	beside.answer = "In the shed behind the house [2]."
+	leased, lRuntime, _s, _said = makeSession(EVERYDAY, beside, folder, browserstandin.weatherWeb())
+	leased.files.append(chatdocs.Attached(leasePath, documents.read(leasePath), 1))
+	for question in ("where do I put my ride?", "what's the price if I leave today?"):
+		beside.asked.clear()
+		_refused, answered = turn(leased, question)
+		check(f"beside a file: {question!r}", not leased.browser.opened and beside.asked[:1] == [["where"]]
+			and ["way"] not in beside.asked and "shed behind the house" in answered.text, (beside.asked, answered.text))
+		sent = lRuntime.calls[-1][0][-1]["content"]
+		check(f"beside a file, given its words: {question!r}", "Bicycles are kept" in sent, sent[-500:])
+	# Somewhere else: what the chat did before, the small form for a question about the world, and a search.
+	beside.where, beside.way = chatdo.ELSEWHERE, websearch.FROM_KNOWN
+	beside.asked.clear()
+	_refused, answered = turn(leased, "who wrote Hamlet?")
+	check("elsewhere: asked as before", beside.asked[:2] == [["where"], ["way"]] and not leased.browser.opened, beside.asked)
+	beside.asked.clear()
+	_refused, answered = turn(leased, "what's the weather in Boston today?")
+	check("elsewhere: searched", leased.browser.opened and ["way"] not in beside.asked, beside.asked)
+	# The user's own words to search are never asked about.
+	beside.asked.clear()
+	_refused, answered = turn(leased, "search the web for today's weather in Boston")
+	check("said to search: not asked where", ["where"] not in beside.asked, beside.asked)
+	# A page that is only a picture has no text until it is read: then the question is held against it, and no model is asked
+	# where to look ("what is the new rent?" beside a scanned letter went to the internet, 2026-12-21).
+	page = documents.model.Block(documents.model.SCANNED, "Page 1 is a picture of a page.", address=documents.model.Address(page=1))
+	letter = os.path.join(folder, "Scanned letter.pdf")
+	leased.files[:] = [chatdocs.Attached(letter, documents.model.Document(letter, "pdf", "Scanned letter", [page], info={"pages": 1}), 1)]
+
+	def readPages(need, task, record):
+		for item, pages in need.items():
+			chatpics.pageRead(item.doc, 1, "From the first of June the new rent will be 990 dollars a month.")
+			item.pieces = documents.passages.passages(item.doc)
+
+	leased._readPages = readPages
+	leased.browser = browserstandin.weatherWeb()
+	beside.answer = "The new rent is 990 dollars a month [1]."
+	beside.asked.clear()
+	_refused, answered = turn(leased, "what is the new rent?")
+	check("a scanned page read first", not leased.browser.opened and beside.asked == [None] and "990 dollars" in answered.text,
+		(beside.asked, answered.text))
+	# No browser (the chat window is closed): said, never a fault.
+	leased.files.clear()
+	leased.browser = None
+	_refused, answered = turn(leased, "search the web for today's weather in Boston")
+	check("no browser said", answered.text == websearch.noBrowserText(), answered.text)
 
 	# The very smallest model: chooses a passage, whose words are said as they are.
 	tinyScript = Script()

@@ -1411,6 +1411,29 @@ _ASKING = frozenset(wordList(
 _POINTING = frozenset(wordList(_DOC_NOUNS.replace("|", " ").replace("\\s+", " ")))
 
 
+# A message that only asks for the last answer in another shape, or thanks for it: the answer is in the conversation, and
+# nothing of the files is needed for it.
+_LEAD_IN = r"(?:(?:please|thanks?|thank\s+you|ok(?:ay)?|great|good|nice|perfect|now|and|then|just|so|can\s+you|could\s+you|would\s+you)[\s,.!]+)*"
+_LAST_ANSWER = (r"(?:it|that|this|(?:that|this|your|the|my)\s+(?:(?:last|previous)\s+)?(?:answer|reply|one|explanation|summary|list|table)|"
+	r"(?:that|your|the)\s+last\s+(?:answer|reply|one))")
+_SHAPE = (r"(?:(?:a\s+(?:bit|little|lot)|much|even|way|somewhat)\s+)?(?:shorter|simpler|plainer|clearer|easier(?:\s+to\s+\w+)?|briefer|"
+	r"(?:more|less)\s+(?:formal|casual|friendly|polite|simple|brief)|friendlier|"
+	r"(?:in|into|to)\s+(?:simple|simpler|plain|plainer|easier|fewer|other|different|a\s+few|your\s+own)\s+(?:words|english)|"
+	r"(?:in|into|to|as)\s+(?:just\s+)?(?:one|two|three|a|\d)\s+(?:short\s+)?(?:sentences?|lines?|words?|list|bullet\s+list|table|paragraph))")
+_ANSWER_AGAIN = re.compile(
+	rf"^\W*{_LEAD_IN}(?:(?:(?:make|say|put|write|rewrite|give\s+me|turn|keep|explain|rephrase|reword)\s+)?(?:{_LAST_ANSWER}\s+)?"
+	rf"(?:again\s+)?{_SHAPE}|shorten\s+{_LAST_ANSWER}|(?:thanks?|thank\s+you)(?:\s+(?:so|very)\s+much|\s+a\s+lot)?|"
+	rf"(?:thanks?|thank\s+you)[\s,.!]+(?:that|it)(?:\s+was|\s+is|'s|s)\s+(?:\w+\s+)?\w+)\W*(?:please|thanks?|thank\s+you)?\W*$", re.IGNORECASE)
+
+
+def reshapesAnswer(message):
+	"""Whether a message only asks for the last answer in another shape ("make that last answer shorter", "in plain words",
+	"as a list") or thanks for it. Found on 2026-12-21, timing a long chat: beside VisionClaw's own user guide the model was
+	given 4,000 pieces of the guide to read again for "make that last answer shorter", seven seconds on the graphics card
+	shared with the processor and more than that on the processor alone."""
+	return bool(_ANSWER_AGAIN.match(_clean(message)))
+
+
 def aboutFiles(message, given):
 	"""Whether a question is about the attached files, so that its answer is held against them and says where it came
 	from: it points at them ("the file", "it", "this document"), or at least half of its telling words stand in the
@@ -1451,17 +1474,31 @@ TOGETHER = 0.6
 _HOW_TO_WRITE = re.compile(r"^\W*how\s+(?:do|can|would|should)\s+(?:i|you|we)\s+write\b", re.IGNORECASE)
 
 
+def tellingWords(message):
+	"""The words of a message that say what it is about, as they are written: none that ask, point or join."""
+	return [word for word in re.findall(r"\w+", _clean(message)) for stemmed in wordList(word)[:1]
+		if stemmed not in _ASKING and stemmed not in _POINTING]
+
+
+def answeredBy(message, files):
+	"""Whether one passage of an attached file has most of what a question asks about, its rare words counting most:
+	"who keeps the key to the shed?" beside a plan that says who does. For a word that also names something of the
+	computer (a key, a mouse, the volume), which is then the file's (claw/chatdo.route)."""
+	words = [word for word in dict.fromkeys(wordList(message)) if word not in _ASKING and word not in _POINTING]
+	return len(words) >= 2 and any(item.pieces and _togetherIn(words, item, alone=False) for item in files or ())
+
+
 def _byItsName(message, item):
 	"""Whether a question points at a file by a word of its own name: "the handbook" beside "Workshop handbook.md"."""
 	named = set(wordList(os.path.splitext(item.name)[0]))
 	return any(named & set(wordList(found)) for found in re.findall(r"\b(?:the|this|my)\s+(\w+)", _clean(message).lower()))
 
 
-def _togetherIn(words, item):
+def _togetherIn(words, item, alone=True):
 	"""Whether one passage of a long file has most of what a question asks about: its words weighed by how few of the
 	file's passages have them, a word the file has nowhere weighing most. Found on 2026-12-21: beside VisionClaw's own
 	user guide 18 of 25 everyday questions ("how do I learn to play the piano?") were taken for questions about the
-	guide, answered by the model from what it knows, and cut off as not in the file."""
+	guide, answered by the model from what it knows, and cut off as not in the file. alone: one word may be enough."""
 	kept = getattr(item, "wordSets", None)
 	if kept is None or kept[0] is not item.pieces or len(kept[1]) != len(item.pieces):
 		kept = item.wordSets = (item.pieces, [frozenset(wordList(f"{piece.title}\n{piece.text}")) for piece in item.pieces])
@@ -1471,8 +1508,11 @@ def _togetherIn(words, item):
 		math.log((len(sets) + 1) / (sum(1 for one in sets if word in one) + 0.5)) for word in words}
 	whole = sum(weights.values())
 	if whole <= 0:
-		return True
-	return max(sum(weights[word] for word in words if word in one) for one in sets) >= TOGETHER * whole
+		return alone
+	best = max(sets, key=lambda one: sum(weights[word] for word in words if word in one))
+	if not alone and sum(1 for word in words if word in best) < 2:
+		return False
+	return sum(weights[word] for word in words if word in best) >= TOGETHER * whole
 
 
 # --- The place a passage's number stands for, put in while the answer comes ---

@@ -482,7 +482,25 @@ def _tableWish(message, tables, files):
 	if not columns and not values and not _pointsAtData(message, files, item, table, op):
 		# A question that names nothing of the table ("tell me a joke", "what's the best way to learn French?") is talk.
 		return None
-	return _read(message, words, item, table, columns, values, op, cue)
+	found = _read(message, words, item, table, columns, values, op, cue)
+	if found is not None and not columns and _asksOtherThing(message, item, values, found):
+		return None
+	return found
+
+
+_ONE_THING = re.compile(r"^\W*(?:what|who|when|where)(?:'s|’s|\s+(?:is|are|was|were))\b", re.IGNORECASE)
+
+
+def _asksOtherThing(message, item, values, found):
+	"""Whether a question asks for one thing the table has no column for, and only shares a text with its cells: "what is
+	the club's phone number?" beside a table with "The club" under Paid by was answered with the rows the club paid for
+	(found on 2026-12-21, in the dry run of the walk through the chat). It is a question for the whole document."""
+	if found.query is None or found.query.op != data.LIST or not _ONE_THING.match(message) or _DATA_WORDS.search(message):
+		return False
+	known = {stem(word.lower()) for mention, _column in values for word in _TOKEN.findall(str(mention.thing))}
+	known |= {stem(word.lower()) for word in _TOKEN.findall(getattr(item, "name", "") or "")} | _ROW_NOUNS
+	asked = {stem(word.lower()) for word in chatdocs.tellingWords(message)}
+	return bool(asked - known)
 
 
 _DATA_WORDS = re.compile(r"\b(?:column|columns|rows?|table|tables|sheet|spreadsheet|workbook|data|entries|records|all\s+(?:of\s+)?"
