@@ -1932,7 +1932,7 @@ nothing in them is anybody's. All messages were sent through the chat's own code
       find the one with the cake.
 - [x] C62. (Run 2026-12-21 inside NVDA, test-2026-12-21b.) In Notepad press NVDA+Alt+Q, ask for one sentence about the sea, then: type that where I was. The question reads the whole
       text; the text is in Notepad, and the chat comes back.
-- [ ] C63. Press NVDA+Alt+W twice, wait for the description, press Alt+U: the chat has the picture and the description. Ask on about it.
+- [x] C63. (Run 2026-12-21 inside NVDA, test-2026-12-21b.) Press NVDA+Alt+W twice, wait for the description, press Alt+U: the chat has the picture and the description. Ask on about it.
 - [ ] C64. In the Ask window (NVDA+Alt+C) ask what time it is, then Alt+U: the request and its answer are in the chat.
 - [ ] C65. Attach any practice file and type: what can I ask about this file? Then try one of the examples as it stands.
 - [ ] C66. Alt+X, Export chat: it asks for the kind, then saves; the document has a heading for each message of yours.
