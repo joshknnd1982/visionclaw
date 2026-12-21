@@ -1891,12 +1891,12 @@ nothing in them is anybody's. All messages were sent through the chat's own code
       it back.
 - [x] C39. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Open Notepad, press NVDA+Alt+Q, type: type hello there into this window. "Switching to" and the window's name, a question, then "Back in the
       VisionClaw chat", and the focus is in Message. Look in Notepad for the text.
-- [ ] C40. Close that Notepad, go back to the chat with Alt+Tab (NVDA+Alt+Q would remember another window), type: close this window. It says the window is gone, and nothing is done.
+- [x] C40. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Close that Notepad, go back to the chat with Alt+Tab (NVDA+Alt+Q would remember another window), type: close this window. It says the window is gone, and nothing is done.
 
 ### Files made and changed (Phases 7a and 7b)
 
 - [ ] C41. Ask for a short packing list with a heading. Then: save that as a Word document in Documents. The question names the file and
-      the folder. After it: "open it" opens it in LibreOffice; H goes to its heading.
+      the folder. After it: "open it" opens it in LibreOffice; on its first line NVDA says heading level 1 (LibreOffice has no browse mode, so H is no key there).
 - [ ] C42. Close LibreOffice, type: undo that. A question, then the file is in the Recycle Bin.
 - [ ] C43. Attach "Garden club plan.docx". Type: replace 'twelve raised beds' with 'fourteen raised beds'. "Before" and "After" are said, and it
       asks. Then: read the section Beds.
