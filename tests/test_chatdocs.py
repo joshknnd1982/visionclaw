@@ -558,6 +558,32 @@ try:
 	gate.set()
 	session.thread.join(10)
 
+	# A question beside a very long file, which has every everyday word somewhere (Phase 9, 2026-12-21).
+	longPath = os.path.join(folder, "Workshop handbook.md")
+	everyday = ("learn", "play", "change", "car", "start", "best", "way", "long", "keep", "ask", "good", "time")
+	with open(longPath, "w", encoding="utf-8") as f:
+		f.write("# Workshop handbook\n\n")
+		for number in range(180):
+			f.write(f"## Part {number}\n\nStation {number} is where you {everyday[number % 12]} the tray and "
+				f"{everyday[(number * 5 + 1) % 12]} what is in it before shift {number % 7}.\n\n")
+		f.write("## Lathe guard\n\nLower the lathe guard with the red lever before the spindle turns.\n\n")
+		f.write("## App module\n\nAn app module is written as a file named after the program.\n\n")
+	longItem = chatdocs.Attached(longPath, documents.read(longPath))
+	check("the long file is long", len(longItem.pieces) >= chatdocs.LONG_PIECES, len(longItem.pieces))
+
+	def isAbout(question, files):
+		return chatdocs.aboutFiles(question, chatdocs.relevant(files, question, 6000, fallback=chatdocs.refersToFile(question)))
+	for question in ("how do I learn to play the piano?", "what is the best way to learn Spanish?",
+			"how do I change a tyre on a car?", "how do I start running?",
+			"how do I write a good thank you note?"):
+		check("a general question beside a long file is the model's", not isAbout(question, [longItem]), question)
+	for question in ("how do I lower the lathe guard?", "what is the lathe guard for?", "how do I write an app module?",
+			"what does the handbook say about pianos?"):
+		check("a question about the long file is held against it", isAbout(question, [longItem]), question)
+	check("the words are read again after the passages changed", longItem.wordSets[0] is longItem.pieces)
+	longItem.pieces = longItem.pieces[:150]
+	check("the changed file no longer has it", not isAbout("how do I lower the lathe guard?", [longItem]))
+
 	# Nothing of any of it in VisionClaw's log.
 	debuglog.log("test", "AFTER-THE-CHAT")
 	logText = open(debuglog.path(), encoding="utf-8").read()

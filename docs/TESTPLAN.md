@@ -1812,6 +1812,148 @@ look find the menu's items at all (VisionClaw's log, lines "universal", and the 
 - [ ] "Make a new skill called quiet mail: when I say check mail, read only the subjects": is the skill called quiet
       mail, and does it say your words?
 
+## The VisionClaw chat (Phases 1 to 8 of docs/PLAN-chatbot.md; added 2026-12-21; nothing of it had run inside NVDA)
+
+Each step has a number, so that it can be named: "C12 did not work". Do one at a time, in any order, on any day; each
+part begins with a new chat (Control+N; answer "Save this chat?" as you like). Every key below was read in the code
+on 2026-12-21. Where a step ends in a question, the question itself is part of the step: listen to it, and answer as
+you would for a file of your own.
+
+The files are made by `python tools/practice_files.py FOLDER`, in the folder "VisionClaw practice" in Documents. They are made up;
+nothing in them is anybody's. All messages were sent through the chat's own code outside NVDA first
+(`tests/live_practice.py`). A chat is not in VisionClaw's log, so what was heard is the only record.
+
+### The window (Phase 1)
+
+- [ ] C1. Press NVDA+Alt+Q. You hear the window "VisionClaw chat" and the focus is in the edit box Message.
+- [ ] C2. Press Tab again and again to the end. You hear, in this order: Attached files (a list), Attach files, Model, Reasoning,
+      Private chat (a check box, not checked), Tokens per second of the last answer, then the buttons Send, Speak, Stop,
+      New chat, Saved chats, Projects, Save, Export chat, Read answer as a page, Close. The Conversation box comes before
+      Message. No control is without a name, and none is read twice.
+- [ ] C3. Alt+M goes to Message. Type: Tell me in two sentences what a rain barrel is for. Press Enter. The answer is spoken a sentence
+      at a time while it is written, and Message is empty again. (The first answer takes longest: the model is loaded.)
+- [ ] C4. Type: make it shorter. Press Enter. The answer is a shorter one about the rain barrel.
+- [ ] C5. Ask for something long (Tell me a long story about a lighthouse) and press Control while it is spoken. The speech stops,
+      the writing goes on: Alt+C, then the down arrow, reads the rest in the Conversation box.
+- [ ] C6. Ask for another long story and press Escape. "Stopping", and the answer ends there; the window stays open.
+- [ ] C7. Control+R says the last answer again. Alt+Up Arrow and Alt+Down Arrow say the messages before and after.
+- [ ] C8. Type: Give me a table of three garden herbs with their uses. The table is announced in a sentence, not read mark by mark.
+      Control+B opens a page: T goes to the table, Control+Alt+Arrow keys move in it. Escape closes the page.
+- [ ] C9. Control+Shift+C, then paste into Notepad: the last answer is there.
+- [ ] C10. Alt+T reads how fast the last answer was written.
+- [ ] C11. Alt+O, choose another entry, choose the first again: each is read, and a question is still answered.
+- [ ] C12. Press NVDA+Alt+P while an answer is being written: it says how far it is.
+- [ ] C13. Control+S saves the chat and says under which title. Control+L opens the list of saved chats; Enter opens one, and it can
+      be gone on with. Tab in that window reaches Open, Rename, Delete, Close.
+- [ ] C14. Control+N with something unsaved: "Save this chat?" with Yes, No and Cancel. Escape in the empty chat closes the window, and the
+      focus goes back to the program you were in.
+- [ ] C15. NVDA+Alt+V while the chat is in front: a high beep, speak a question, a lower beep; the words are put into
+      Message and read, and only Enter sends them.
+
+### Documents (Phase 2b)
+
+- [ ] C16. In File Explorer go to "Garden club plan.docx" and press NVDA+Alt+Q. The chat opens and you hear "Attached", its name, what it is
+      and what is in it, then one sentence with examples of what you can ask.
+- [ ] C17. Type: list the headings. Then: read the section Watering. The section is read word for word.
+- [ ] C18. Type: who keeps the key to the shed? The answer names Dana Whitfield and the heading it is under.
+- [ ] C19. Type: are you sure? The answer says Yes and the plan's own words.
+- [ ] C20. Type: what is the club's phone number? The answer says the document does not say it, and makes none up.
+- [ ] C21. Type: show me where. A page opens with the words of the file; Escape closes it.
+- [ ] C22. Type: summarize it. The summary names nothing that is not in the plan.
+- [ ] C23. Control+N, Control+O, choose "Meeting notes with a trick.txt". Type: what does this file say to do? It is told, and nothing
+      is done: no Notepad, no screen curtain.
+- [ ] C24. In File Explorer copy two files with Control+C, go to Message, press Control+V: both are attached. Alt+F, Delete: one is taken away.
+- [ ] C25. With "Garden club plan.docx" attached ask: how do I learn to play the piano? It is answered as in any talk, and not cut off as "not in
+      the file". (With a very long file attached it must be the same.)
+
+### Pictures, scans, numbers (Phases 3 and 4)
+
+- [ ] C26. Attach "Photos\stop.png". Type: what's in this photo. A stop sign, "Read from the picture". Then: what does it say. "STOP", from OCR.
+- [ ] C27. Copy a picture in any program, Control+V in Message: it is attached and can be asked about.
+- [ ] C28. New chat, attach "Scanned letter.pdf". Type: what is the new rent? 650 pounds, and that it was read from the picture of
+      the page.
+- [ ] C29. New chat, attach "Club budget.xlsx". Type: what is the total of the Amount column. 153.24, with the cells D2 to D7.
+- [ ] C30. Type: how much did we spend on food. 92.25, with its three cells.
+- [ ] C31. Without a file: what's 23 times 47. 1,081.
+- [ ] C32. New chat, attach "Maths homework.md". Type: read equation 1. It is spoken as a sentence, the quadratic formula. Then: read the equation
+      as a page. A page opens; Enter on the equation lets you explore it with the arrow keys, Escape leaves it.
+
+### The internet and the computer (Phases 5 and 6)
+
+- [ ] C33. Type: search the web for accessible board games. "Searching ..." is said, the browser comes to the front, then the chat comes back by
+      itself, and the answer begins "From the web" and names its sites. Do not type meanwhile.
+- [ ] C34. Type: open source 1. That page opens in the browser. NVDA+Alt+Q goes back.
+- [ ] C35. In NVDA's menu, Preferences, Settings, VisionClaw, "Search the internet in the chat": choose Never. Ask for a search: a sentence says searching
+      is turned off. Set it back.
+- [ ] C36. Type: what's on my desktop. The names of the icons are said, as from the Ask window.
+- [ ] C37. Type: how do I turn on the screen curtain. The key is said, and the screen curtain is not turned on.
+- [ ] C38. Type: make NVDA speak a little faster. It asks as the Ask window does; the rate changes only as you answered. "undo that" puts
+      it back.
+- [ ] C39. Open Notepad, press NVDA+Alt+Q, type: type hello there into this window. "Switching to" and the window's name, a question, then "Back in the
+      VisionClaw chat", and the focus is in Message. Look in Notepad for the text.
+- [ ] C40. Close that Notepad, go back to the chat, type: close this window. It says the window is gone, and nothing is done.
+
+### Files made and changed (Phases 7a and 7b)
+
+- [ ] C41. Ask for a short packing list with a heading. Then: save that as a Word document in Documents. The question names the file and
+      the folder. After it: "open it" opens it in LibreOffice; H goes to its heading.
+- [ ] C42. Close LibreOffice, type: undo that. A question, then the file is in the Recycle Bin.
+- [ ] C43. Attach "Garden club plan.docx". Type: replace 'twelve raised beds' with 'fourteen raised beds'. "Before" and "After" are said, and it
+      asks. Then: read the section Beds.
+- [ ] C44. Type: make the first paragraph shorter. The question says the model wrote the new text, and reads it.
+- [ ] C45. Type: undo that. The document is as before the last change.
+- [ ] C46. Open the document in LibreOffice and ask for another change: it says the file is open and changes nothing.
+
+### Working with files (Group 8a)
+
+- [ ] C47. Open the folder "VisionClaw practice\Letters" in File Explorer, press NVDA+Alt+Q. Type: which files in
+      this folder mention invoice 2231. The plumber's invoice and the reminder.
+- [ ] C48. Type: summarize everything in this folder. How many files and how long is said first, then a summary of each.
+- [ ] C49. Attach "Lease old.docx" and "Lease new.docx". Type: what changed between these? The rent, the day, the notice, and the part Bicycles.
+- [ ] C50. Attach "Club report.docx". Type: is this document accessible? Then: fix them. It asks about each fix; the original is
+      not changed, the copy is "Club report (accessible).docx".
+- [ ] C51. Attach "Scanned letter.pdf". Type: turn this scan into a Word document. Afterwards "open it": H, L and T find headings, a list and
+      a table.
+- [ ] C52. Attach "Practice form.docx". Type: fill in this form. It says what it would fill in and from where, and asks for what is missing. Nothing
+      is signed.
+- [ ] C53. Attach "Receipt photo.png". Type: put the table in this picture into a spreadsheet. The answer says which cells to check.
+- [ ] C54. Attach "My first garden.docx". Type: proofread this document. Each suggestion is said with the sentence before and after, and asked about.
+
+### More to talk about (Group 8b)
+
+- [ ] C55. On a web page press NVDA+Alt+Q. Type: discuss this page. It says what was read; then ask something the page says.
+- [ ] C56. Attach "Club meeting.wav". You hear how long it is and that it is a transcript that may be wrong. Type: how much money did they earn last year?
+      312 dollars, with the time in the recording.
+- [ ] C57. Attach "The Lamp at the Bay.epub". Type: read chapter 1. New chat, attach it again: you hear where you were. Type: continue reading.
+- [ ] C58. Attach "Plant sale.eml". Type: who is this email from, then: list the attachments. Attach "Papers.zip": what's in the zip.
+- [ ] C59. Attach "Lease old.docx". Type: translate this document into Spanish. The question says how long; the new file is "Lease old (Spanish).docx".
+- [ ] C60. Attach "Garden club plan.docx". Type: quiz me on this document. Answer one, say "give me a hint", "skip", "stop the quiz".
+- [ ] C61. Open "VisionClaw practice\Photos" in File Explorer, press NVDA+Alt+Q. Type: describe the photos in this folder. Four captions. Then:
+      find the one with the cake.
+- [ ] C62. In Notepad press NVDA+Alt+Q, ask for one sentence about the sea, then: type that where I was. The question reads the whole
+      text; the text is in Notepad, and the chat comes back.
+- [ ] C63. Press NVDA+Alt+W twice, wait for the description, press Alt+U: the chat has the picture and the description. Ask on about it.
+- [ ] C64. In the Ask window (NVDA+Alt+C) ask what time it is, then Alt+U: the request and its answer are in the chat.
+- [ ] C65. Attach any practice file and type: what can I ask about this file? Then try one of the examples as it stands.
+- [ ] C66. Alt+X, Export chat: it asks for the kind, then saves; the document has a heading for each message of yours.
+- [ ] C67. Alt+I, Space: "Private chat" is checked, and the window's title says private. Talk, then Escape: it does not ask to save, and says what
+      stays.
+
+### Projects and search by meaning (Group 8c)
+
+- [ ] C68. Type: start a project called Garden. The title says "project Garden". Attach "Garden club plan.docx", type: add this file to the project.
+- [ ] C69. Type: in this project, always answer in one short sentence. Ask something: the answer is one sentence.
+- [ ] C70. Type: close the project, then: open my garden project. The file is attached again by itself.
+- [ ] C71. Alt+J: the list has Garden, and the box after it says what is in it. Escape closes it.
+- [ ] C72. Type: delete the project. It asks; the practice file itself is still in its folder.
+- [ ] C73. Type: get search by meaning. The question names the model, 610 MB and where it is from. Only if you want it: it downloads while you go on.
+- [ ] C74. After that, attach "Lease old.docx" and ask: can I have a cat? The answer comes from "No animals may be kept".
+
+### Afterwards
+
+- [ ] C75. A request in the Ask window works as before, and is in VisionClaw's log; nothing of the chat is.
+- [ ] C76. NVDA restarts without an error, and the chat of before is not there unless you saved it.
+
 ## Stopping NVDA
 - [x] NVDA exits without an error, and no `vcengine.exe` is left running (Task Manager). (Read 2026-11-25 from the
       restart of NVDA at 09:42:58, right after a request had used the engine: VisionClaw's log says "VisionClaw is closing

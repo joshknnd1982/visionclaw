@@ -20,6 +20,7 @@
 #   text goes to a model only as passages to read.
 # Nothing of a chat is written to VisionClaw's log (the plan, 4.7): this module writes nothing anywhere. No NVDA imports.
 
+import math
 import os
 import re
 
@@ -1416,18 +1417,62 @@ def aboutFiles(message, given):
 	passages it was given or in the files' names. A question that only shares a word with a file ("how do I save a file
 	in Word?" beside a guide to gardening) is the model's to answer from what it knows. Measured on 2026-12-16 with Qwen4
 	35B A3B on the development set: given a guide to gardening, it answered that question from what it knows, and
-	holding the answer against the guide put a passage of the guide in its place."""
-	if not given or not asksFacts(message):
+	holding the answer against the guide put a passage of the guide in its place. For a long file its words must stand
+	together in one passage (_togetherIn)."""
+	if not given:
 		return False
-	if refersToFile(message) or pointsAtKind(message, {id(one.item): one.item for one in given}.values()):
+	items = list({id(one.item): one.item for one in given}.values())
+	facts = asksFacts(message)
+	long = [item for item in items if len(item.pieces) >= LONG_PIECES]
+	if not facts and not (long and _HOW_TO_WRITE.match(_clean(message))):
+		return False
+	if facts and (refersToFile(message) or pointsAtKind(message, items)):
 		return True
 	words = [word for word in dict.fromkeys(wordList(message)) if word not in _ASKING and word not in _POINTING]
 	if not words:
+		return facts
+	if any(_byItsName(message, item) or _togetherIn(words, item) for item in long):
 		return True
+	short = [one for one in given if one.item not in long]
+	if not facts or not short:
+		return False
 	have = set()
-	for one in given:
+	for one in short:
 		have.update(wordList(f"{one.piece.title}\n{one.piece.text}\n{one.item.name}"))
 	return 2 * sum(1 for word in words if word in have) >= len(words)
+
+
+# A file of this many passages or more has nearly every everyday word somewhere, so that half the words of a question
+# stand in its passages whatever it is about.
+LONG_PIECES = 100
+# How much of a question, its rare words counting most, one passage of a long file must have for the question to be about it.
+TOGETHER = 0.6
+# "How do I write an app module?" asks how something is done; "write" alone says that something is to be written.
+_HOW_TO_WRITE = re.compile(r"^\W*how\s+(?:do|can|would|should)\s+(?:i|you|we)\s+write\b", re.IGNORECASE)
+
+
+def _byItsName(message, item):
+	"""Whether a question points at a file by a word of its own name: "the handbook" beside "Workshop handbook.md"."""
+	named = set(wordList(os.path.splitext(item.name)[0]))
+	return any(named & set(wordList(found)) for found in re.findall(r"\b(?:the|this|my)\s+(\w+)", _clean(message).lower()))
+
+
+def _togetherIn(words, item):
+	"""Whether one passage of a long file has most of what a question asks about: its words weighed by how few of the
+	file's passages have them, a word the file has nowhere weighing most. Found on 2026-12-21: beside VisionClaw's own
+	user guide 18 of 25 everyday questions ("how do I learn to play the piano?") were taken for questions about the
+	guide, answered by the model from what it knows, and cut off as not in the file."""
+	kept = getattr(item, "wordSets", None)
+	if kept is None or kept[0] is not item.pieces or len(kept[1]) != len(item.pieces):
+		kept = item.wordSets = (item.pieces, [frozenset(wordList(f"{piece.title}\n{piece.text}")) for piece in item.pieces])
+	sets = kept[1]
+	named = set(wordList(item.name))
+	weights = {word: 0.0 if word in named else
+		math.log((len(sets) + 1) / (sum(1 for one in sets if word in one) + 0.5)) for word in words}
+	whole = sum(weights.values())
+	if whole <= 0:
+		return True
+	return max(sum(weights[word] for word in words if word in one) for one in sets) >= TOGETHER * whole
 
 
 # --- The place a passage's number stands for, put in while the answer comes ---

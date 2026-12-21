@@ -1,0 +1,127 @@
+{
+ "about": "Whether a question typed beside a very long attached file is about that file (chatdocs.aboutFiles), Phase 9 of docs/PLAN-chatbot.md. general: questions that have nothing to do with the file, whose answer must be the model's own; file: questions the file answers, whose answer is held against it. file 'guide' is README.md, the user guide of VisionClaw; 'dev' the NVDA Developer Guide that comes with the add-on. Held out: spent once a rule is made from its misses. Written on 2026-12-21 before the rule was changed.",
+ "general": [
+  "how do I grow tomatoes on a balcony?",
+  "what is the tallest building in the world?",
+  "how do I make friends in a new town?",
+  "why is the sky blue?",
+  "how do I fold a fitted sheet?",
+  "what should I pack for a week at the beach?",
+  "how do I train for a marathon?",
+  "what is the plot of Hamlet?",
+  "how do I clean a cast iron pan?",
+  "how much water should I drink every day?",
+  "what makes thunder so loud?",
+  "how do I play chess?",
+  "how do I write a wedding speech?",
+  "what is a good present for my mother?",
+  "how do I set up a tent on my own?",
+  "who painted the Mona Lisa?",
+  "how do I get rid of ants in the kitchen?",
+  "how do I hold a guitar?",
+  "why do leaves change in autumn?",
+  "how do I quit smoking?",
+  "what is inflation?",
+  "how do I cut an onion without crying?",
+  "what language do people speak in Brazil?",
+  "how do I sew on a button?",
+  "how do I read music?",
+  "how do I open a jar that is stuck?",
+  "what does a heart attack feel like?",
+  "how do I save money for a holiday?"
+ ],
+ "file": [
+  [
+   "guide",
+   "how do I hear what is in the system tray?"
+  ],
+  [
+   "guide",
+   "how do I choose a smaller model?"
+  ],
+  [
+   "guide",
+   "what does the inspection of a web page look for?"
+  ],
+  [
+   "guide",
+   "how do I make a skill?"
+  ],
+  [
+   "guide",
+   "how do I hear which version I have?"
+  ],
+  [
+   "guide",
+   "how do I drag something with the keyboard?"
+  ],
+  [
+   "guide",
+   "what is sent to the internet?"
+  ],
+  [
+   "guide",
+   "how do I fix a website for good?"
+  ],
+  [
+   "guide",
+   "can it read a calendar that takes no keys?"
+  ],
+  [
+   "guide",
+   "how do I update the engine?"
+  ],
+  [
+   "guide",
+   "how do I change a setting only in one program?"
+  ],
+  [
+   "guide",
+   "how do I forget a memory?"
+  ],
+  [
+   "guide",
+   "what does a private chat keep?"
+  ],
+  [
+   "guide",
+   "how do I get a file transcribed?"
+  ],
+  [
+   "guide",
+   "how do I start a quiz?"
+  ],
+  [
+   "dev",
+   "how do I write a braille display driver?"
+  ],
+  [
+   "dev",
+   "what is a global plugin?"
+  ],
+  [
+   "dev",
+   "how do I translate an add-on?"
+  ],
+  [
+   "dev",
+   "what is a script decorator for?"
+  ],
+  [
+   "dev",
+   "how do I package an add-on?"
+  ],
+  [
+   "dev",
+   "which settings does a synth driver have?"
+  ],
+  [
+   "dev",
+   "how does a tree interceptor work?"
+  ],
+  [
+   "dev",
+   "how do I run something when an add-on is installed?"
+  ]
+ ]
+}

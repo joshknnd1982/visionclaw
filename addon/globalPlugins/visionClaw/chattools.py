@@ -2240,7 +2240,7 @@ class Session(chatwork.Work, chatmore.More, chatproject.Projects, meaningfinder.
 			return
 		# Passage numbers are asked for only in an answer to a question: a poem or a letter is not cut by places.
 		passages = chatdocs.questionExtra(
-			given, many, cite=bool(given) and chatdocs.asksFacts(message), only=facts or chatdocs.refersToFile(message))
+			given, many, cite=bool(given) and (facts or chatdocs.asksFacts(message)), only=facts or chatdocs.refersToFile(message))
 		extra = "\n\n".join(part for part in (extra, passages) if part)
 		messages = chatModule.messages(
 			self.conversation, self.chatting(), message, extra, ceiling, chosen, digest=digest)

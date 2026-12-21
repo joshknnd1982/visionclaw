@@ -2889,14 +2889,26 @@ stopping = taskModule.Task("test")
 stopping.items = window
 pictures = [plainShot] * 4
 clear()
-threading.Timer(0.3, stopping.stop).start()
-began = time.time()
+
+
+def stopOnceDown():
+	# Not after a fixed time: on a busy computer the finger was not down yet by then (found on 2026-12-21).
+	waited = time.time()
+	while not touches and time.time() - waited < 30:
+		time.sleep(0.01)
+	time.sleep(0.3)
+	stopping.began = time.time()
+	stopping.stop()
+
+
+stopping.began = time.time()
+threading.Thread(target=stopOnceDown, daemon=True).start()
 try:
 	registry.call(stopping, "touch_gesture", {"asked": "touch and hold the File icon for 20 seconds"})
 	raise AssertionError("a stopped request must not go on")
 except taskModule.Cancelled:
 	pass
-assert time.time() - began < 5 and touches[0][1] == FINGERS_DOWN and touches[-1][1] == FINGERS_UP, touches[-1]
+assert time.time() - stopping.began < 5 and touches[0][1] == FINGERS_DOWN and touches[-1][1] == FINGERS_UP, touches[-1]
 # On a computer with a touch screen NVDA takes every touch for itself. Its own touch handling is put aside for
 # the gesture with NVDA's own function and put back afterwards; this is always asked about, whatever the settings say.
 paused = []

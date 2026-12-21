@@ -1,0 +1,124 @@
+{
+ "about": "Whether a question typed beside a very long attached file is about that file (chatdocs.aboutFiles), Phase 9 of docs/PLAN-chatbot.md. general: questions that have nothing to do with the file, whose answer must be the model's own; file: questions the file answers, whose answer is held against it. file 'guide' is README.md, the user guide of VisionClaw; 'dev' the NVDA Developer Guide that comes with the add-on. The set to write from. Written on 2026-12-21 before the rule was changed.",
+ "general": [
+  "how do I learn to play the piano?",
+  "how do I bake sourdough bread?",
+  "how do I change a tyre on a car?",
+  "what should I say in a job interview?",
+  "how do I keep my dog calm during fireworks?",
+  "what is the best way to learn Spanish?",
+  "how do I write a good thank you note?",
+  "why does bread go stale?",
+  "how do I get a stain out of a white shirt?",
+  "how long do I boil an egg?",
+  "what is the difference between a crocodile and an alligator?",
+  "how do I start running when I am out of shape?",
+  "why do cats purr?",
+  "how do I tie a tie?",
+  "what do I need to open a bank account?",
+  "how do I read a bedtime story so that a child stays awake?",
+  "how does a microwave heat food?",
+  "what are some good names for a cat?",
+  "how do I ask my boss for more money?",
+  "when did the second world war end?",
+  "how do I remove a tick from a dog?",
+  "what can I cook with rice and beans?",
+  "how do I stop a door from squeaking?",
+  "who was the first person on the moon?",
+  "how do I pick a good watermelon?"
+ ],
+ "file": [
+  [
+   "guide",
+   "how do I stop a request that is taking too long?"
+  ],
+  [
+   "guide",
+   "which key describes the window?"
+  ],
+  [
+   "guide",
+   "how do I turn off the status updates?"
+  ],
+  [
+   "guide",
+   "what does pointer mode do?"
+  ],
+  [
+   "guide",
+   "how do I remove a model from my computer?"
+  ],
+  [
+   "guide",
+   "how do I ask by voice?"
+  ],
+  [
+   "guide",
+   "what happens when I empty the Recycle Bin?"
+  ],
+  [
+   "guide",
+   "how do I give a program its own hotkey?"
+  ],
+  [
+   "guide",
+   "where are my memories kept?"
+  ],
+  [
+   "guide",
+   "how do I undo a setting?"
+  ],
+  [
+   "guide",
+   "can I use a game controller?"
+  ],
+  [
+   "guide",
+   "how do I make a portable copy?"
+  ],
+  [
+   "guide",
+   "which graphics option should I choose?"
+  ],
+  [
+   "guide",
+   "how do I name an unlabelled button?"
+  ],
+  [
+   "guide",
+   "what is a scratchpad?"
+  ],
+  [
+   "dev",
+   "how do I write an app module?"
+  ],
+  [
+   "dev",
+   "what is an overlay class?"
+  ],
+  [
+   "dev",
+   "how do I bind a gesture to a script?"
+  ],
+  [
+   "dev",
+   "what does nextHandler do?"
+  ],
+  [
+   "dev",
+   "which events can an object have?"
+  ],
+  [
+   "dev",
+   "how do I write a synthesizer driver?"
+  ],
+  [
+   "dev",
+   "where does the manifest go?"
+  ],
+  [
+   "dev",
+   "how do I open the python console?"
+  ]
+ ]
+}
