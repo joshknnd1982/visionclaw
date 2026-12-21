@@ -723,8 +723,11 @@ any of them. Ideas marked **needs his yes** are not built without it.
     asks is read by plain code (`claw/chatsend.py`, in `chatdo.route` right after study mode); the answer made plain by
     plain code; the program checked against what the message names; the typing is VisionClaw's own `type_text` through the
     orchestrator's tools, whose question, asked every time, says the text is the chat's answer; then back in the chat.
-15. **From the other windows**: a button "Continue in chat" in the description window (with the picture) and in the Ask
-    window.
+15. **From the other windows** (built 2026-12-21; `docs/STATUS.md`, "Group 8b, idea 15"): a button "Continue in chat"
+    (Alt+U) in the description window (with the picture) and in the Ask window. What that window shows is put at the end of
+    the chat that is open (`claw/chatfrom.py`, `Session.carry`): the picture, its description and the questions asked about
+    it with their answers, or the last request and its answer; the words "continue in the chat", typed in either window, mean
+    the button; what was typed and not sent waits in the Message box.
 16. **Follow-up suggestions**: after attaching, one sentence on what can be asked. A setting turns it off.
 17. **Double-check**: "are you sure?" looks the answer up again in its sources and says which parts are supported.
 18. **Export a chat** as `.docx`, `.odt` or a web page.

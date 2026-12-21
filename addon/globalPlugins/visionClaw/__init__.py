@@ -38,7 +38,7 @@ from . import autodescribe, clawui, controlkeys, curtain, dialogs, explorer, fol
 from . import asktools, memorytools, nametools, ownvoice, padtools, scratchtools, touchinput, voiceui
 from . import chatfiles, chattools, chatui, frontreader
 from . import engineupdate
-from .claw import busy, catalog, direct, drivers, guides, learn, offers, planning, policy, portable, prompts, training, understand, worksheet
+from .claw import busy, catalog, chatfrom, direct, drivers, guides, learn, offers, planning, policy, portable, prompts, training, understand, worksheet
 from .claw import fitcheck, modelpick, naming, scratchpad, sentences, verify, windowlearn
 from .claw import speed as speedWords
 from .claw.changes import ChangeLog
@@ -1918,9 +1918,12 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		# The names of where the user is may be said in the request: the program, the window's title, the focused control,
 		# a few controls and the words the user taught VisionClaw. The speech model is told them (voice.namesHere).
 		names = voiceui.namesHere(self)
+		# Where the user is, for a request the chat may do there after "Continue in chat" (Group 8b, idea 15), and the last
+		# request as this window shows it.
+		front, last = self._frontNow(), self.clawTask
 		self._askDialog = clawui.AskDialog(
-			gui.mainFrame, self.startClawTask, self.clawTask, conf()["reasoning"], voice=self.voice, listenNow=listenNow,
-			names=names)
+			gui.mainFrame, self.startClawTask, last, conf()["reasoning"], voice=self.voice, listenNow=listenNow,
+			names=names, onContinue=lambda typed: self.continueInChat(chatfrom.fromTask(last, typed), front))
 		dialogs.show(self._askDialog)
 
 	@script(
@@ -1977,10 +1980,20 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 	def _rememberChatWindow(self):
 		"""Remember the window in front, where it is no window of NVDA's or VisionClaw's own: its handle, title and program.
 		On NVDA's main thread, at the chat's key. Never a fault, and nothing of it is written to the log: it is the chat's."""
+		self._takeFront(self._frontNow())
+
+	def _takeFront(self, front):
+		"""From now on the chat's "this window" and "this page" are front (_frontNow); None leaves them as they were."""
+		if front:
+			self._chatWindowBefore, self._chatFront = front
+
+	def _frontNow(self):
+		"""(the window in front, the web page or document the user is in) as the chat remembers them, or None where a window
+		of NVDA's or VisionClaw's own is in front. On NVDA's main thread; nothing of a page is read."""
 		try:
 			hwnd, ours = foregroundWindow()
 			if not hwnd or ours:
-				return
+				return None
 			foreground = api.getForegroundObject()
 			title = getattr(foreground, "name", "") or ""
 			app = inner = ""
@@ -1989,22 +2002,52 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 				inner = api.getFocusObject().appModule.appName or ""
 			except Exception:
 				pass
-			self._chatWindowBefore = {"hwnd": int(hwnd), "title": title, "app": verify.programOf(app, inner), "own": False}
+			window = {"hwnd": int(hwnd), "title": title, "app": verify.programOf(app, inner), "own": False}
 			# The web page or document the user is in, for "discuss this page" (Group 8b, idea 8): remembered, not read.
-			self._chatFront = None
+			page = None
 			with debuglog.quiet():
 				try:
-					self._chatFront = frontreader.remember()
+					page = frontreader.remember()
 				except Exception:
-					self._chatFront = None
+					page = None
 			# The folder a File Explorer window shows, for "summarize everything in this folder" (Group 8a, idea 1).
 			if explorer.isExplorer(app):
 				with debuglog.quiet():
 					folder = explorer.folderOf(int(hwnd))
 				if folder:
-					self._chatWindowBefore["folder"] = folder
+					window["folder"] = folder
+			return window, page
 		except Exception:
-			pass
+			return None
+
+	def continueInChat(self, carried, front=None):
+		"""Go on in the VisionClaw chat with what another window shows (claw/chatfrom.Carried; Group 8b, idea 15): the chat is
+		opened, or brought to the front, and given it. front: where the user was when that window opened (_frontNow), so that
+		"this page" and "this window" mean that place in the chat too. Returns whether it went on; where not, why is said and
+		nothing is opened or added."""
+		refused = self.chatSessionNow().mayCarry()
+		if refused:
+			ui.message(refused)
+			return False
+		self._takeFront(front)
+		self.showChat()
+		return bool(self._chatDialog and self._chatDialog.carry(carried))
+
+	def _continueDescription(self, conversation, typed, dialog):
+		"""The description window's "Continue in chat": the described picture, the description and every question asked about
+		it with its answer go on in the chat, and the window closes."""
+		if dialog.asking:
+			# Translators: Said when the user goes on in the chat while a question about a picture is still being answered.
+			ui.message(_("Please wait until the answer is finished, or stop it with NVDA+Alt+X."))
+			return
+		if not conversation["ended"]:
+			# Translators: Reported when a question is asked before the description has finished.
+			ui.message(_("Please wait until the description is finished."))
+			return
+		carried = chatfrom.fromDescription(
+			conversation["what"], conversation["text"], conversation["asked"], conversation["image"], conversation["path"], typed)
+		if self.continueInChat(carried, conversation["front"]):
+			dialog.Destroy()
 
 	def chatFrontNow(self):
 		"""The web page or document the user was in when the chat was opened (frontreader.remember), or None."""
@@ -2301,10 +2344,11 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		if self._speakingCancel is not None:
 			self._speakingCancel.set()
 
-	def _describe(self, image, mode, cacheKey=None, context=(), screen=False, onDone=None, what=""):
+	def _describe(self, image, mode, cacheKey=None, context=(), screen=False, onDone=None, what="", path=""):
 		"""Describe a picture in the background. screen means it shows part of the screen, so OCR helps.
 		onDone(text) is called with the result of an icon description, and onDone(text, mode) with any other.
-		what: what is described, as a status update names it ("the screen"); "" for a picture."""
+		what: what is described, as a status update names it ("the screen"); "" for a picture. path: the picture's own file,
+		where a picture file is described, for going on about it in the chat."""
 		self._cancel.set()
 		# Background work gives way at once.
 		self._backgroundCancel.set()
@@ -2317,15 +2361,17 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		# Pressing twice: use the first press's picture, so the engine's work on it is reused even if the screen
 		# changed a little, like a blinking cursor.
 		if mode == QUICK:
-			self._lastQuick = (now, image, screen)
+			self._lastQuick = (now, image, screen, path)
 		elif mode == DETAILED and self._lastQuick and now - self._lastQuick[0] < REUSE_PICTURE_SECONDS:
-			image, screen = self._lastQuick[1], self._lastQuick[2]
+			image, screen, path = self._lastQuick[1:]
 		if mode != QUICK:
 			self._lastQuick = None
 		if mode not in (AUTO, ICON):
 			sounds.play("detailed" if mode == DETAILED else "quick")
+		# Where the user is, for "Continue in chat" in the description window; NVDA is asked only on its own thread.
+		front = self._frontNow() if mode == DETAILED and wx.IsMainThread() else None
 		threading.Thread(
-			target=self._worker, args=(image, mode, cancel, cacheKey, context, screen, onDone, what),
+			target=self._worker, args=(image, mode, cancel, cacheKey, context, screen, onDone, what, path, front),
 			name="visionClaw-describe", daemon=True,
 		).start()
 
@@ -2341,7 +2387,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 				self._busy -= 1
 				self._lastUse = time.monotonic()
 
-	def _worker(self, image, mode, cancel, cacheKey=None, context=(), screen=False, onDone=None, what=""):
+	def _worker(self, image, mode, cancel, cacheKey=None, context=(), screen=False, onDone=None, what="", path="", front=None):
 		# A description the user asked for is on the board: a status update says how far it is when it takes long,
 		# and NVDA+Alt+X stops it. Automatic descriptions and icon names stay quiet.
 		job = None
@@ -2353,7 +2399,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 				self._seeing(_("The {model} is looking at the picture.")), cancel=cancel)
 		try:
 			with self._inUse():
-				self._describeNow(image, mode, cancel, cacheKey, context, screen, onDone, job, what)
+				self._describeNow(image, mode, cancel, cacheKey, context, screen, onDone, job, what, path, front)
 		finally:
 			self.board.end(job)
 			self._lastRequest = time.monotonic()
@@ -2370,7 +2416,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			return doing.format(model=name)
 		return now
 
-	def _describeNow(self, image, mode, cancel, cacheKey, context, screen=False, onDone=None, job=None, what=""):
+	def _describeNow(self, image, mode, cancel, cacheKey, context, screen=False, onDone=None, job=None, what="", path="",
+			front=None):
 		c = conf()
 		detailed = mode == DETAILED
 		quiet = mode in (AUTO, ICON)
@@ -2417,14 +2464,18 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		# Translators: Spoken before an automatic description of an image without a label.
 		speaker = None if detailed or mode == ICON else SentenceSpeaker(
 			cancel, prefix=_("Image: ") if mode == AUTO else "", onFirst=started, whole=_whole())
-		conversation = {"start": None, "history": []}
+		# start and history are what the model is given with a question; the rest is for going on in the chat: whether the
+		# description has ended, its text, every question with its answer, the picture and where the user was.
+		conversation = {
+			"start": None, "history": [], "ended": False, "text": "", "asked": [], "image": image, "path": path,
+			"what": what or _("the picture"), "front": front}
 		# How fast the model wrote it: in the description window's box of tokens per second, and for "how fast was the
 		# last answer" (claw/speed.py). A description the user asked for, or one VisionClaw made by itself.
 		record = speedWords.Record(
 			speedWords.ICON if mode == ICON else speedWords.AUTOMATIC if mode == AUTO else speedWords.DESCRIPTION)
 		window = dialogs.StreamingResult(
 			onOpened=started, onAsk=lambda question, dialog: self._askFollowUp(conversation, question, dialog),
-			record=record,
+			record=record, onContinue=lambda typed, dialog: self._continueDescription(conversation, typed, dialog),
 		) if detailed else None
 
 		def onText(delta):
@@ -2439,7 +2490,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		if mode == AUTO:
 			# An automatic description is given up as soon as the user goes on reading, even before it is spoken.
 			self._speakingCancel = cancel
-		state = speedWords.FAILED_STATE
+		state, text = speedWords.FAILED_STATE, None
 		try:
 			jpeg = prepareImage(image, size)
 			for attempt in range(2):
@@ -2469,6 +2520,9 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			if self._speakingCancel is cancel:
 				self._speakingCancel = None
 			self.speedsKept.keep(record.done(speedWords.STOPPED_STATE if cancel.is_set() else state))
+			# Finished, stopped or failed: from now on the picture can go on in the chat, with its description where there is one.
+			conversation["text"] = _clean_paragraphs(text or "") if not cancel.is_set() else ""
+			conversation["ended"] = True
 		if text is None or cancel.is_set():
 			return
 		if cacheKey and text:
@@ -2591,6 +2645,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			speaker.flush()
 			answer = _clean(answer)
 			conversation["history"] = (conversation["history"] + [(question, answer)])[-FOLLOWUP_HISTORY:]
+			conversation.setdefault("asked", []).append((question, answer))
 			scratchtools.answeredOn(self, question, answer)
 		wx.CallAfter(dialog.addAnswer, question, answer)
 
@@ -3222,7 +3277,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		if image is None:
 			return False
 		# Translators: What is described, as a status update says it: "Still describing the screen".
-		self._describe(image, mode, cacheKey=key, context=[("file name", os.path.basename(path))], what=_("the picture file"))
+		self._describe(image, mode, cacheKey=key, context=[("file name", os.path.basename(path))], what=_("the picture file"),
+			path=path)
 		return True
 
 	def _explorerImage(self, obj):

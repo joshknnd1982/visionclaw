@@ -14,7 +14,7 @@ import ui
 import wx
 
 from . import speedui
-from .claw import policy
+from .claw import chatfrom, policy
 from .claw import voice as voiceWords
 from .claw import task as taskModule
 
@@ -192,6 +192,11 @@ def confirmKeep(question, seconds, cancel=None):
 	return bool(_fromWorker(show, cancel))
 
 
+def continueLabel():
+	# Translators: Button of the Ask VisionClaw window and of the description window that goes on in the VisionClaw chat.
+	return _("Contin&ue in chat")
+
+
 def progressText(task):
 	"""Where a task is, in a sentence."""
 	state, step, steps, activity, seconds = task.progress()
@@ -230,12 +235,16 @@ class AskDialog(wx.Dialog):
 	"""Where the user types a request. Enter sends it and closes the window, so the program the request is
 	about has the focus again while VisionClaw works. onSend(request, reasoning) starts the task."""
 
-	def __init__(self, parent, onSend, lastTask=None, reasoning=policy.AUTO, voice=None, listenNow=False, names=()):
+	def __init__(self, parent, onSend, lastTask=None, reasoning=policy.AUTO, voice=None, listenNow=False, names=(),
+			onContinue=None):
 		"""voice: asking by voice (voiceui.Voice), or None for a window without it. listenNow: begin to listen as
-		soon as the window is there. names: names that may be said, such as the program in front."""
+		soon as the window is there. names: names that may be said, such as the program in front. onContinue(typed): goes on
+		in the VisionClaw chat with the last request and what is typed here, and gives whether it did (Group 8b, idea 15 of
+		docs/PLAN-chatbot.md); None for a window without the button."""
 		# Translators: Title of the window for asking VisionClaw to do something.
 		super().__init__(parent, title=_("Ask VisionClaw"))
 		self._onSend = onSend
+		self._onContinue = onContinue
 		self._voice, self._names = voice, tuple(names or ())
 		main = wx.BoxSizer(wx.VERTICAL)
 		# Translators: Label of the box where the user types a request.
@@ -285,9 +294,13 @@ class AskDialog(wx.Dialog):
 			buttons.Add(self.voiceBtn, flag=wx.RIGHT, border=10)
 		# Translators: Button that sends the request to VisionClaw.
 		sendBtn = wx.Button(self, label=_("&Send"))
+		buttons.Add(sendBtn)
+		if onContinue is not None:
+			continueBtn = wx.Button(self, label=continueLabel())
+			continueBtn.Bind(wx.EVT_BUTTON, lambda e: self.continueInChat())
+			buttons.Add(continueBtn, flag=wx.LEFT, border=10)
 		# Translators: Button that closes the Ask VisionClaw window.
 		closeBtn = wx.Button(self, wx.ID_CLOSE, label=_("&Close"))
-		buttons.Add(sendBtn)
 		buttons.Add(closeBtn, flag=wx.LEFT, border=10)
 		main.Add(buttons, flag=wx.ALL | wx.ALIGN_RIGHT, border=10)
 		self.SetSizerAndFit(main)
@@ -328,9 +341,21 @@ class AskDialog(wx.Dialog):
 		request = self.request.GetValue().strip()
 		if not request:
 			return
+		if self._onContinue is not None and chatfrom.wish(request):
+			# "Continue this in the chat", typed or spoken here, means the button.
+			self.continueInChat("")
+			return
 		reasoning = policy.REASONING_CHOICES[max(0, self.reasoning.GetSelection())]
 		self._close()
 		self._onSend(request, reasoning)
+
+	def continueInChat(self, typed=None):
+		"""Go on in the VisionClaw chat with the last request and its answer; what is typed in the box, and not sent, goes
+		along. The window closes only where it went on."""
+		if self._onContinue is None:
+			return
+		if self._onContinue(self.request.GetValue().strip() if typed is None else typed):
+			self._close()
 
 	# --- Asking by voice ---
 

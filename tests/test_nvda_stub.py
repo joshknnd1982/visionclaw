@@ -7373,6 +7373,109 @@ assert chatSessionForSave.confirmChanges() is False and callable(chatSessionForS
 # And what editing needs: a file a message names is looked for in the user's own folders.
 import visionClaw.chatfiles as chatfilesForEdit  # noqa: E402
 assert chatSessionForSave.findFile is chatfilesForEdit.findNamed
+# Going on in the chat from the description window and the Ask window (Group 8b, idea 15): the chat's window is a stand-in
+# that keeps what it is given; where the user was when the other window opened is what "this window" means in the chat from
+# then on; refused while a request runs, with nothing opened; the description window closes only where it went on.
+from PIL import Image as ImageForChat  # noqa: E402
+from visionClaw.claw import chatfrom as chatfromModule  # noqa: E402
+
+carriedNow, chatRaised, spokenForChat = [], [], []
+
+
+class ChatForCarry:
+	message = types.SimpleNamespace(SetFocus=lambda: None)
+
+	def Raise(self):
+		chatRaised.append(True)
+
+	def carry(self, carried):
+		carriedNow.append(carried)
+		return True
+
+
+class DescriptionForCarry:
+	asking = False
+	destroyed = False
+
+	def Destroy(self):
+		self.destroyed = True
+
+
+realChatDialog, instance._chatDialog = instance._chatDialog, ChatForCarry()
+realForegroundWindow = plugin.foregroundWindow
+realChatWindow = instance._chatWindowBefore, instance._chatFront
+realUiMessage = plugin.ui.message
+plugin.ui.message = spokenForChat.append
+realClawTask, instance.clawTask = instance.clawTask, None
+plugin.foregroundWindow = lambda: (4711, False)
+frontForChat = instance._frontNow()
+assert frontForChat is not None and frontForChat[0]["hwnd"] == 4711 and frontForChat[0]["own"] is False, frontForChat
+plugin.foregroundWindow = lambda: (4712, True)
+assert instance._frontNow() is None  # VisionClaw's own window is no place of the user's
+instance._chatWindowBefore = {"hwnd": 1, "title": "older", "app": "", "own": False}
+requestForChat = taskModule.Task("make nvda speak faster")
+requestForChat.answer = "The rate is now 60."
+requestForChat.setState(taskModule.DONE, "Finished.")
+assert instance.continueInChat(chatfromModule.fromTask(requestForChat, "and the voice"), frontForChat) is True
+assert carriedNow[-1].turns[0][0] == "make nvda speak faster" and carriedNow[-1].typed == "and the voice" and chatRaised == [True]
+assert instance._chatWindowBefore["hwnd"] == 4711
+assert instance.continueInChat(chatfromModule.fromTask(requestForChat), None) is True and instance._chatWindowBefore["hwnd"] == 4711
+instance.clawTask = taskModule.Task("still running")
+assert instance.continueInChat(chatfromModule.fromTask(requestForChat), None) is False and len(carriedNow) == 2
+assert "still working on a request" in spokenForChat[-1], spokenForChat
+instance.clawTask = None
+# The description window, from the description itself: a stand-in for the engine writes it, and the window's button gives the
+# picture, the description, the questions with their answers and what is typed.
+streamedForChat = []
+
+
+class StreamedForCarry:
+	def __init__(self, onOpened, onAsk=None, record=None, onContinue=None):
+		self.onContinue, self.final = onContinue, None
+		streamedForChat.append(self)
+
+	def feed(self, delta):
+		pass
+
+	def finish(self, text):
+		self.final = text
+
+
+realStreamed, plugin.dialogs.StreamingResult = plugin.dialogs.StreamingResult, StreamedForCarry
+realEnsure, realEngineForCarry = instance._ensureEngine, instance._engine
+instance._ensureEngine = lambda: None
+instance._engine = types.SimpleNamespace(usingGpu=False, running=True,
+	describe=lambda jpeg, prompt, maxTokens, onText=None, cancel=None, system=None: "A **dog** on a lawn.")
+realOcrForCarry, plugin.ocr.recognize = plugin.ocr.recognize, lambda image: []
+pictureForCarry = ImageForChat.new("RGB", (400, 300), (200, 210, 220))
+plugin.foregroundWindow = lambda: (4713, False)
+frontForPicture = instance._frontNow()
+instance._describeNow(pictureForCarry, plugin.DETAILED, threading.Event(), None, (), onDone=None, what="the photo",
+	path="C:\\Pictures\\Dog.jpg", front=frontForPicture)
+assert streamedForChat and streamedForChat[-1].final == "A dog on a lawn.", streamedForChat and streamedForChat[-1].final
+windowForCarry = DescriptionForCarry()
+streamedForChat[-1].onContinue("what breed is it", windowForCarry)
+carriedPicture = carriedNow[-1]
+assert carriedPicture.kind == chatfromModule.DESCRIPTION and carriedPicture.typed == "what breed is it"
+assert carriedPicture.turns == [("Describe the photo.", "A dog on a lawn.", "")], carriedPicture.turns
+assert carriedPicture.path == "C:\\Pictures\\Dog.jpg" and carriedPicture.image is not None and windowForCarry.destroyed
+assert instance._chatWindowBefore["hwnd"] == 4713
+# A question about the picture still being answered: nothing goes on, and the window stays.
+windowForCarry, waitedCount = DescriptionForCarry(), len(carriedNow)
+windowForCarry.asking = True
+streamedForChat[-1].onContinue("", windowForCarry)
+assert not windowForCarry.destroyed and len(carriedNow) == waitedCount and "answer is finished" in spokenForChat[-1]
+# Stopped before it was finished: the picture goes on without a description.
+stoppedDescription = threading.Event()
+stoppedDescription.set()
+instance._describeNow(pictureForCarry, plugin.DETAILED, stoppedDescription, None, (), what="the photo")
+streamedForChat[-1].onContinue("", DescriptionForCarry())
+assert carriedNow[-1].turns == [] and carriedNow[-1].image is not None and carriedNow[-1].path == ""
+plugin.dialogs.StreamingResult, plugin.ocr.recognize = realStreamed, realOcrForCarry
+instance._ensureEngine, instance._engine = realEnsure, realEngineForCarry
+plugin.foregroundWindow, plugin.ui.message = realForegroundWindow, realUiMessage
+instance._chatDialog, instance.clawTask = realChatDialog, realClawTask
+instance._chatWindowBefore, instance._chatFront = realChatWindow
 computertools.userFolders, computertools.searchFiles = realUserFolders, fakeSearch
 computertools.userFolders = lambda: ownFolders
 instance.clawAsk = lambda question, choices: questions.append(question) or 0

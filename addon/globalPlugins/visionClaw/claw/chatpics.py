@@ -520,9 +520,34 @@ def wish(text, files=(), recent=None, reading=None):
 	pointed = bool(_PICTURE.search(words) or _points(words) or _CHART.search(words) or target.block is not None
 		or target.page is not None)
 	shared = _shares(words, _readOf(target)) or _shares(words, getattr(recent, "said", "") if target.same(recent) else "")
-	if (pointed or shared) and _asks(words):
+	if (pointed or shared or _aboutDescribed(words, target, recent)) and _asks(words):
 		return Wish(ASK, target, chart=wholeChart(words))
 	return None
+
+
+# Words that ask for what is seen: colours, places in a picture, what people in it do.
+_SIGHT = re.compile(
+	r"\b(?:colou?rs?|colou?red|background|foreground|"
+	r"on\s+the\s+(?:far\s+)?(?:left|right)|(?:at|near)\s+the\s+(?:top|bottom|front|back|edge)|"
+	r"in\s+the\s+(?:middle|cent(?:er|re)|corner|distance|front|back)|(?:you|i)\s+see|visible|"
+	r"any(?:one|body)|smiling|wearing|standing|sitting|holding|facing|looking\s+(?:at|away))\b", re.IGNORECASE)
+_HOW_TO = re.compile(
+	r"^\W*(?:how\s+(?:do|can|should|would|could)\s+(?:i|you|we|one)\b|(?:what(?:'s|\s+is)|tell\s+me)\s+the\s+best\s+way\b)", re.IGNORECASE)
+_DEFINITE = re.compile(r"\b(?:the|this|that|these|those)\s+((?:[a-z]+\s+){0,2}[a-z]+)", re.IGNORECASE)
+
+
+def _aboutDescribed(words, target, recent):
+	"""Whether a question is about a picture that went on here from the description window (Group 8b, idea 15), where every
+	question was about it: it asks for what is seen ("what colour is the door?", "what's on the left?"), or it names with
+	"the" something that was said of the picture there ("what is in the sky?"). Only while that picture is the one asked
+	about last; "how do I paint the roof?" asks how something is done."""
+	described = target.item.doc.info.get("described") if target.block is None and target.page is None else None
+	if described is None or recent is None or recent.item is not target.item or _HOW_TO.search(words):
+		return False
+	if _SIGHT.search(words):
+		return True
+	said = set(_words(described))
+	return any(word in said for found in _DEFINITE.findall(words) for word in _words(found))
 
 
 _CAMERA_WORDS = frozenset((
@@ -585,7 +610,9 @@ def head(target, ocr=False, by="the model"):
 	if target.block is not None:
 		alt = (target.block.text or "").strip()
 		return f"Read from picture {target.index} of {item.name}" + (f" ({alt})" if alt else "") + f" {how}:"
-	return f"Read from the picture {item.name} {how}:"
+	# A picture without a file is named by words of its own: "the picture you copied".
+	named = item.name if item.name.lower().startswith("the picture") else f"the picture {item.name}"
+	return f"Read from {named} {how}:"
 
 
 def timeText(item, pages, seconds):

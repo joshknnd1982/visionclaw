@@ -388,6 +388,33 @@ try:
 	voice.started[1]("tell me a joke", "")
 	check("voice words in the box", window.message.GetValue() == "tell me a joke" and len(runtime.asked) == before)
 
+	# Going on here from the description window (Group 8b, idea 15): what it showed is at the end of the conversation, the
+	# reading position where it begins, the picture attached, and what was typed there in the Message box, not sent.
+	from PIL import Image as Pictures
+	from visionClaw.claw import chatfrom
+	asked_ = len(runtime.asked)
+	before = window.conversation.GetValue()
+	window.message.SetValue("tell me")
+	session.ocr = lambda image, cancel=None: []
+	carried = chatfrom.fromDescription("the photo", "A quiet harbour.", [("Is there a boat?", "Two boats.")],
+		image=Pictures.new("RGB", (320, 200), "white"), typed="how many people")
+	check("carried on", window.carry(carried) is True)
+	check("conversation has it", pump(lambda: not session.busy() and "The picture is attached, 320 by 200 pixels"
+		in window.conversation.GetValue()), window.conversation.GetValue()[-400:])
+	shown = window.conversation.GetValue()
+	check("after what was there", shown.startswith(before) and shown.endswith(
+		"You: Describe the photo.\n\nVisionClaw: A quiet harbour.\n\nYou: Is there a boat?\n\nVisionClaw: Two boats."), shown[-400:])
+	rest = window.conversation.GetRange(window.conversation.GetInsertionPoint(), window.conversation.GetLastPosition())
+	check("reading position at the new part", rest.startswith("VisionClaw: Continued from the description window."), rest[:120])
+	check("typed words wait", window.message.GetValue() == "tell me how many people" and len(runtime.asked) == asked_,
+		window.message.GetValue())
+	check("picture in the list", pump(lambda: "the picture you had described" in window.filesList.GetStrings()[-1]),
+		window.filesList.GetStrings())
+	session.thread.join(10)
+	check("said once", len([line for line in said if line.startswith("Continued from the description window.")]) == 1, said[-3:])
+	session.detach(session.files[:])
+	window._showFiles()
+
 	# A request of the Ask window running: the chat waits.
 	plugin.clawTask = types.SimpleNamespace(finished=False)
 	window.message.SetValue("hello")

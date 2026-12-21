@@ -82,6 +82,9 @@ def _olderMessages():
 
 older = _olderMessages()
 check("older chat sets: read", len(older) > 1000, len(older))
+# Written in the set for going on in the chat (idea 15) as words that are none of that: with a book attached they are this
+# idea's.
+older = [one for one in older if not (one[0].startswith("chat-from") and one[1] == "continue reading")]
 for setName, text, attached in older:
 	# A message of the older sets is never idea 10's, with what they attached and with a book attached beside it.
 	for names in (list(attached) or ["report.docx"], list(attached) + ["novel.epub"]):

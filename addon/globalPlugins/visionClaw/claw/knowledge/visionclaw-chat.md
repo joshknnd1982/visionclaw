@@ -266,3 +266,8 @@ Go to the place where the text should go, press NVDA+Alt+Q, ask for the answer, 
 where I was, or paste your answer into Word. VisionClaw goes to that program and types the answer as plain text, after a
 question that is asked every time, then comes back to the chat. Say put the first paragraph in my email for a part. It
 never presses Send, and Control+Z in that program takes the typing back.
+
+## How do I continue in the VisionClaw chat from a description or from the Ask window
+In the description window (a describe command pressed twice) or in the Ask VisionClaw window, press Alt+U, Continue in chat.
+The described picture, its description and your questions about it, or your last request and its answer, are then in the chat,
+and you ask on in the Message box.

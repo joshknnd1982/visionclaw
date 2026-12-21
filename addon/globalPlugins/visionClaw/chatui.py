@@ -538,6 +538,29 @@ class ChatDialog(wx.Dialog):
 			self._showFiles()
 
 	@_quietly
+	def carry(self, carried):
+		"""Go on here with what the description window or the Ask window showed (Group 8b, idea 15): its turns at the end of
+		the conversation, the reading position at where they begin, the picture attached, and what was typed there in the
+		Message box, sent only by the user. Returns whether it went on."""
+		before = chatModule.conversationText(self.session.conversation)
+		refused = self.session.carry(carried, self._attached)
+		if refused:
+			self._say(refused)
+			return False
+		if carried.typed:
+			typed = self.message.GetValue().strip()
+			self.message.SetValue(f"{typed} {carried.typed}" if typed else carried.typed)
+			self.message.SetInsertionPointEnd()
+		if not self.session.conversation.empty():
+			# Where the new part begins, as the box itself counts its places.
+			self.conversation.SetValue(before + "\n\n" if before else "")
+			start = self.conversation.GetLastPosition()
+			self._show()
+			self.conversation.SetInsertionPoint(start)
+		self.message.SetFocus()
+		return True
+
+	@_quietly
 	def pasteFiles(self):
 		"""Control+V in the Message box: files copied in File Explorer are attached; a picture copied from a program is
 		attached as it is, kept in memory only; anything else is pasted as usual (returns False)."""

@@ -16,7 +16,7 @@ import wx
 from .vclog import log
 
 from . import checklist, net, sounds, speedui
-from .claw import advice, catalog, fitcheck, hardcase
+from .claw import advice, catalog, chatfrom, fitcheck, hardcase
 
 addonHandler.initTranslation()
 
@@ -1092,13 +1092,16 @@ class ResultDialog(wx.Dialog):
 	"""Shows a description so it can be read line by line, copied and closed.
 	With onAsk, it also has a box for questions about the image: onAsk(question, dialog).
 	record: how fast the model wrote the description (claw/speed.Record), shown in the read-only box "Tokens per second
-	of the last answer" once it is complete; then the same for each answer to a question about the picture (watchSpeed)."""
+	of the last answer" once it is complete; then the same for each answer to a question about the picture (watchSpeed).
+	onContinue(typed, dialog): goes on in the VisionClaw chat with the picture, the description and the questions, and closes
+	this window where it did (Group 8b, idea 15 of docs/PLAN-chatbot.md); None for a window without the button."""
 
-	def __init__(self, parent, text, onAsk=None, record=None):
+	def __init__(self, parent, text, onAsk=None, record=None, onContinue=None):
 		# Translators: Title of the window showing a detailed description.
 		super().__init__(parent, title=_("VisionClaw description"))
 		self._text = text
 		self._onAsk = onAsk
+		self._onContinue = onContinue
 		self.asking = False
 		main = wx.BoxSizer(wx.VERTICAL)
 		self.textCtrl = wx.TextCtrl(self, value=text, size=(600, 320), style=wx.TE_MULTILINE | wx.TE_READONLY)
@@ -1121,9 +1124,14 @@ class ResultDialog(wx.Dialog):
 		buttons = wx.BoxSizer(wx.HORIZONTAL)
 		# Translators: Button that copies the description to the clipboard.
 		copyBtn = wx.Button(self, label=_("&Copy"))
+		buttons.Add(copyBtn)
+		if onContinue is not None:
+			from .clawui import continueLabel
+			continueBtn = wx.Button(self, label=continueLabel())
+			continueBtn.Bind(wx.EVT_BUTTON, lambda e: self.continueInChat())
+			buttons.Add(continueBtn, flag=wx.LEFT, border=10)
 		# Translators: Button that closes the description window.
 		closeBtn = wx.Button(self, wx.ID_CLOSE, label=_("C&lose"))
-		buttons.Add(copyBtn)
 		buttons.Add(closeBtn, flag=wx.LEFT, border=10)
 		main.Add(buttons, flag=wx.ALL | wx.ALIGN_RIGHT, border=10)
 		self.SetSizerAndFit(main)
@@ -1137,11 +1145,22 @@ class ResultDialog(wx.Dialog):
 
 	def ask(self):
 		question = self.question.GetValue().strip() if self.question else ""
+		if question and self._onContinue is not None and chatfrom.wish(question):
+			# "Let's talk about this in the chat", typed here, means the button.
+			self.continueInChat("")
+			return
 		if not question or self.asking or self._onAsk is None:
 			return
 		self.question.Clear()
 		self.asking = True
 		self._onAsk(question, self)
+
+	def continueInChat(self, typed=None):
+		"""Go on in the VisionClaw chat; what is typed in the question box, and not asked, goes along."""
+		if self._onContinue is not None:
+			if typed is None:
+				typed = self.question.GetValue().strip() if self.question else ""
+			self._onContinue(typed, self)
 
 	def watchSpeed(self, record):
 		"""The box of tokens per second shows this answer from now on, filled in once it is complete."""
@@ -1173,13 +1192,14 @@ class StreamingResult:
 
 	_FIRST = re.compile(r"[.!?。！？]\s")
 
-	def __init__(self, onOpened, onAsk=None, record=None):
+	def __init__(self, onOpened, onAsk=None, record=None, onContinue=None):
 		self._text = ""
 		self._shown = 0
 		self._requested = False
 		self._dialog = None
 		self._onOpened = onOpened
 		self._onAsk = onAsk
+		self._onContinue = onContinue
 		# How fast the model wrote the description (claw/speed.Record), for the window's box of tokens per second.
 		self._record = record
 
@@ -1196,7 +1216,8 @@ class StreamingResult:
 		wx.CallAfter(self._finish, finalText)
 
 	def _open(self):
-		self._dialog = ResultDialog(gui.mainFrame, _streamClean(self._text), self._onAsk, self._record)
+		self._dialog = ResultDialog(
+			gui.mainFrame, _streamClean(self._text), self._onAsk, self._record, self._onContinue)
 		self._shown = len(self._text)
 		show(self._dialog)
 		self._onOpened()

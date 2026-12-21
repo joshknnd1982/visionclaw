@@ -31,7 +31,20 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Newest: Group 8b of the VisionClaw chat, idea 14 is built: the chat's answer sent to a program (2026-12-17)
+## Newest: Group 8b of the VisionClaw chat, idea 15 is built: "Continue in chat" in the other windows (2026-12-21)
+
+The same session built idea 15 after idea 14. In the description window and in the Ask VisionClaw window there is a button,
+"Continue in chat" (Alt+U), and typing or saying "continue in the chat" there does the same (`claw/chatfrom.py`,
+`Session.carry` in `chattools.py`, `continueInChat` in the plugin). The chat opens with what that window shows at the end of
+it: the picture, its description and every question asked about it with the answers, or the last request and its answer. What
+was typed and not sent waits in the Message box. Nothing goes on while something is still being written. Tested with plain
+Python (tests written first; 0 failed), the real wxPython, the stand-in NVDA test, the wording sets by plain code (58 of 58;
+held out 31 of 31 at its first run, no rule made from it), and the real Qwen4 35B A3B outside NVDA (12 of 12 at the second
+run, after the first showed that "what is in the sky?" was answered without the picture). **Nothing of it ran inside NVDA.**
+Still 1.26.0, not released, no test build, nothing installed in the owner's NVDA. Next is idea 16, follow-up suggestions after
+attaching a file; the prompt is the first one in `next_prompt.md`.
+
+## Older: Group 8b of the VisionClaw chat, idea 14 is built: the chat's answer sent to a program (2026-12-17)
 
 The same session built idea 14 after idea 13. Go to the place where the text should go, press NVDA+Alt+Q, ask for the
 answer, then say "put that in my email", "type that where I was", "paste your answer into Word", "put the first paragraph in

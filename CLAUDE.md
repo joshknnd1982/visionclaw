@@ -4138,7 +4138,7 @@ keyboard and speech alone.
     gets a case there that fails on the old code. The evaluation scripts give no level, so the routing and answer sets
     cannot show a gain or a loss of the loop: measure it with `tests/live_universal.py`, on a set written before it is
     run, with the smallest and the largest model on the disk.
-- **VisionClaw chat: Phases 1, 2a, 2b, 3, 4, 5, 6, 7a and 7b, Group 8a (ideas 1 to 7) and ideas 8 to 14 of Group 8b built, the rest planned; `docs/PLAN-chatbot.md` is what a session follows** (the owner,
+- **VisionClaw chat: Phases 1, 2a, 2b, 3, 4, 5, 6, 7a and 7b, Group 8a (ideas 1 to 7) and ideas 8 to 15 of Group 8b built, the rest planned; `docs/PLAN-chatbot.md` is what a session follows** (the owner,
   2026-12-15: "We will implement a general chatbot into claude, similar to claude cowork"). Phase 1 was built on
   2026-12-16 (`chatui.py`, `chattools.py`, `speedui.py`, `claw/chat.py`, `chatstore.py`, `mdpage.py`; NVDA+Alt+Q; the
   box of tokens per second in every window where a model answers; `docs/STATUS.md`, "VisionClaw chat, Phase 1"), not
@@ -4658,6 +4658,24 @@ keyboard and speech alone.
   A3B 5 of 5 texts handed on as wanted at the third run, after two faults its first run found (a typing turn taken for the
   last answer; a bold title taken for the first paragraph). **`tests/run_all.py` lists its tests by name: a new test file is
   added there in the same change** (`test_chatstudy.py` and `test_chatphotos.py` were left out until idea 14).
+  **Idea 15 of Group 8b, "Continue in chat", was built on 2026-12-21** (`claw/chatfrom.py`, `Session.carry` in `chattools.py`,
+  `ChatDialog.carry`, the button Alt+U in `dialogs.ResultDialog` and `clawui.AskDialog`, the plugin's `continueInChat`;
+  `docs/STATUS.md`, "Group 8b, idea 15"), not run inside NVDA. What follows from it: **what goes on in the chat is what that
+  window shows, and nothing else**: the described picture (kept in memory only; where a picture file was described, that
+  file is attached), the description and every question asked about it with its answer; or the last request and its answer.
+  It is put at the end of the chat that is open, never in place of it; the same request is not carried twice into one chat,
+  and a request made in the chat itself is there already; **a request VisionClaw carried out is told to the model as
+  VisionClaw's note** (`chatdo.forModelText`), never as words of its own. **The words that mean the button are plain code's**
+  (`chatfrom.wish`, read by both windows before anything is sent; the whole message must ask for exactly that, "the chat"
+  alone not where another program's chat could be meant: "open the chat", "send this to the chat"). What was typed and not
+  sent goes into the Message box and is sent only by the user. **Nothing is opened or added while a description, an answer or
+  a request is still being written** (`Session.mayCarry`), and that window closes only where it went on. **Where the user was
+  when that window opened is the chat's "this window" and "this page" from then on** (`_frontNow`, `_takeFront`: remembered at
+  the key press, nothing of a page read). A question after going on is about the picture as in the description window
+  (`chatpics._aboutDescribed`: it asks for what is seen, or names with "the" something that was said of it), for such a
+  picture only. The conversation's own thread is in the chat's quiet block; the description and the request were logged by
+  their own windows as before. Measured: `chat-from.json` 58 of 58, `chat-from-held.json` 31 of 31 at its first run, no rule
+  made from it (write a new held-out set before changing `chatfrom.wish`); with the real Qwen4 35B A3B 12 of 12 answers as written before.
   The rest is not built. His decisions of
   that day, which are his yes for the two things that change rules above: **pypdf** (BSD) may be bundled to read PDFs,
   the one exception to "only Python's standard library"; **the chat may search the internet** (the eleventh exception
@@ -5113,6 +5131,9 @@ addon/
       chatsend.py            the chat's answer sent to a program as plain logic (Group 8b, idea 14): what the user's own
                              message asks (which answer, which part, where), the answer made plain, which program fits,
                              where the text is from for type_text's question, every sentence
+      chatfrom.py            going on in the chat from another window as plain logic (Group 8b, idea 15): the words that
+                             mean the button "Continue in chat", what is carried (a description's or a request's turns, the
+                             picture, what was typed), the sentence that says what is there now
       websearch.py           searching the internet from the chat as plain logic (Phase 5): when a message searches, the
                              words sent and what never goes out, the model's two small forms, the result links of a
                              search page, a check for robots, a sign-in or a consent page, the search in a browser,
@@ -5696,9 +5717,9 @@ earlier message printed it; the copy in `docs/skillschain.md`, section 9, is kep
   built on 2026-12-16 (Phase 5 the browser route only), and Group 8a, ideas 1 to 7 (a whole folder at once, two documents
   compared, a document's accessibility checked and fixed, a scan made into an accessible document, a form filled in, the
   tables of a picture, a PDF or a document put into a spreadsheet, a document proofread, the last four on 2026-12-17),
-  and Group 8b's ideas 8 to 12 (the web page or document in front, discussed; a recording transcribed; books with
+  and Group 8b's ideas 8 to 15 (the web page or document in front, discussed; a recording transcribed; books with
   "where was I", e-mails and zips; a document translated; study mode; a folder of photos; the chat's answer sent to a
-  program; 2026-12-17), not run inside NVDA; the rest not built. *Done when:* the plan's
+  program; 2026-12-17; "Continue in chat" in the other windows, 2026-12-21), not run inside NVDA; the rest not built. *Done when:* the plan's
   phases are ticked, it was tried in NVDA with the owner, it is released, and he was told it is complete.
 - [ ] **3.5 Test inside NVDA.** Install the build in NVDA (ask the user first) and walk through
   `docs/TESTPLAN.md`. Fix what breaks. *Done when:* every item in the test plan is ticked by a real run.
@@ -5945,6 +5966,12 @@ python tests/test_chatsend.py            the chat's answer sent to a program: th
                                          parts, which answer, which program fits, whole turns with a stand-in for the tools;
                                          nothing is typed into the real computer
 python tests/eval_chatsend.py [chat-send-held] [-v]   the wordings of sending an answer to a program, by plain code
+python tests/test_chatfrom.py            going on in the chat from the description window and the Ask window: the words, what
+                                         is carried, whole turns with a stand-in model, the picture in memory only, the two
+                                         windows with the real wxPython, refused while something is written, nothing logged
+python tests/eval_chatfrom.py [chat-from-held] [-v]   the words that mean the button, by plain code
+python -u tests/live_chatfrom.py MODELS ID   a real model describes two drawn pictures as the description window does and is
+                                         asked about them in the chat after going on there, and about a carried request
 python -u tests/live_chatsend.py MODELS ID   a real model's answers sent to stand-in windows; what type_text is handed
                                          held against each answer; nothing is typed
 python -u tests/live_chatproof.py MODELS ID [--keep FOLDER]   six documents proofread with a real model and Windows' own

@@ -71,7 +71,7 @@ import addonHandler
 
 from . import chatmore, chatwork
 from .claw import chat as chatModule
-from .claw import chatfront, chatkinds, chatphotos, chatsend, chatsound, chatstudy
+from .claw import chatfront, chatfrom, chatkinds, chatphotos, chatsend, chatsound, chatstudy
 from .claw import arithmetic, chatdata, chatdo, chatdocs, chatedit, chatfolder, chatpics, chatsave, chatscan, chatstore, debuglog, prompts, reading, websearch, worksheet
 from .claw import tools as toolsModule
 from .claw import documents as documentsModule
@@ -105,6 +105,8 @@ _PLAIN = (
 
 # The longest side of a picture given to the model that sees, in pixels; and of a part of a page OCR missed.
 PICTURE_SIDE = 768
+# How long after another window went on in the chat its one sentence is said, so that NVDA has said the chat window first.
+CARRY_SAY_SECONDS = 1.2
 # The room for the model's words about a part of a page OCR read nothing in.
 PART_TOKENS = 220
 # How many pictures of pages are kept in memory while a chat is open, so that a question about a page does not make it again.
@@ -346,6 +348,9 @@ class Session(chatwork.Work, chatmore.More):
 		# A folder of photos (Group 8b, idea 13): the photos described in this chat (chatphotos.PhotoRead), their captions,
 		# in memory only; gone with a new chat. No photo file is ever changed.
 		self.photos = None
+		# Requests of the Ask window that went on in this chat (Group 8b, idea 15), each with the turn that begins it, so that
+		# the same one is not carried twice.
+		self.carriedFrom = []
 
 	# --- State ---
 
@@ -394,6 +399,7 @@ class Session(chatwork.Work, chatmore.More):
 		self.folder, self.folderNewest = None, False
 		self.study = None
 		self.photos = None
+		self.carriedFrom = []
 
 	def _reading(self):
 		reading = self.reading
@@ -543,13 +549,7 @@ class Session(chatwork.Work, chatmore.More):
 		if len(self.files) >= chatdocs.MAX_FILES:
 			return chatdocs.attachProblem("copied.png", self.files)
 		# Translators: The name of a picture copied to the clipboard and attached to the VisionClaw chat.
-		name = _("the picture you copied")
-		taken = {item.name for item in self.files}
-		number = 2
-		while name in taken:
-			# Translators: The name of the second, third ... picture copied to the clipboard and attached to the chat.
-			name = _("the picture you copied {number}").format(number=number)
-			number += 1
+		name = self._freeName(_("the picture you copied"))
 		task = taskModule.Task("attach", reasoning="off")
 		self.task = task
 
@@ -577,6 +577,106 @@ class Session(chatwork.Work, chatmore.More):
 		self.thread = threading.Thread(target=run, name="visionClaw-chat-attach", daemon=True)
 		self.thread.start()
 		return ""
+
+	def _freeName(self, name):
+		"""The name for a picture that has no file, with a number after it where another attached one has it already."""
+		taken = {item.name for item in self.files}
+		found, number = name, 2
+		while found in taken:
+			found, number = f"{name} {number}", number + 1
+		return found
+
+	# --- Going on from another window (docs/PLAN-chatbot.md, Group 8b, idea 15) ---
+
+	def mayCarry(self):
+		"""The sentence that says why nothing can go on in the chat now, or ""."""
+		if self.busy():
+			return busyChat()
+		request = getattr(self.plugin, "clawTask", None)
+		if request is not None and not request.finished:
+			return busyRequest()
+		return ""
+
+	def carry(self, carried, onDone=None, after=CARRY_SAY_SECONDS):
+		"""Go on in the chat with what the description window or the Ask window shows (claw/chatfrom.Carried): its turns are
+		put at the end of the conversation at once, then the described picture is attached on a worker thread, and one
+		sentence says what is here now, after seconds from the start, so that NVDA has said the window. The picture is kept in
+		memory only, unless a picture file was described: then that file is attached. Returns "" when it started, else the
+		sentence that says why not, with nothing added."""
+		refused = self.mayCarry()
+		if refused:
+			return refused
+		started = time.monotonic()
+		conversation = self.conversation
+		if carried.key is not None and any(
+				key is carried.key and any(turn is one for one in conversation.turns) for key, turn in self.carriedFrom):
+			# In this chat already: it is opened, and nothing is added.
+			carried = chatfrom.Carried(carried.kind, typed=carried.typed)
+		head = None
+		if carried.turns or carried.image is not None or carried.path:
+			head = conversation.add(chatModule.VISIONCLAW, chatfrom.text(carried))
+			for asked, answer, forModel in carried.turns:
+				conversation.add(chatModule.YOU, asked)
+				conversation.add(chatModule.VISIONCLAW, answer, forModel=forModel)
+			if carried.key is not None:
+				self.carriedFrom.append((carried.key, head))
+		task = taskModule.Task("attach", reasoning="off")
+		self.task = task
+
+		def run():
+			# Nothing of the chat is written to VisionClaw's log, by this thread (the plan, 4.7).
+			with debuglog.quiet():
+				said = ""
+				try:
+					said = chatfrom.text(carried, self._carryPicture(carried, task))
+					if head is not None:
+						head.text = said
+					task.setState(taskModule.DONE, "Attached.")
+				except Exception as e:
+					task.setState(taskModule.FAILED, str(e))
+					said = failedText(f"{type(e).__name__}: {e}")
+				finally:
+					self.conversation.files = len(self.files)
+					if onDone is not None:
+						onDone(head)
+				if said and not task.cancel.wait(max(0.0, after - (time.monotonic() - started))) and self.task is task:
+					self.speak(said)
+
+		self.thread = threading.Thread(target=run, name="visionClaw-chat-carry", daemon=True)
+		self.thread.start()
+		return ""
+
+	def _carryPicture(self, carried, task):
+		"""Attach the picture that was described; the sentence said of it, or why it is not attached; "" without one. It is
+		the picture asked about last, so that a question asked next is about it, as in the description window."""
+		item = None
+		if carried.path and chatpics.isPicture(carried.path):
+			item = next((one for one in self.files if chatdocs._same(one.path, carried.path)), None)
+			if item is None and not chatdocs.attachProblem(carried.path, self.files):
+				item = self._carryAttach(carried.path, None, None, task)
+		if item is None and carried.image is not None:
+			# Translators: The name of the picture of the description window, attached to the VisionClaw chat.
+			name = self._freeName(_("the picture you had described"))
+			if len(self.files) >= chatdocs.MAX_FILES:
+				return chatdocs.attachProblem(_("the picture"), self.files)
+			item = self._carryAttach(name, carried.image, name, task)
+		if item is None:
+			# Translators: Said when the picture of the description window could not be attached to the VisionClaw chat.
+			return _("The picture could not be attached.") if carried.image is not None or carried.path else ""
+		# What was said of it there: a question that names something of it is about the picture (chatpics._aboutDescribed).
+		item.doc.info["described"] = " ".join(f"{asked} {answer}" for asked, answer, _note in carried.turns)
+		self.recentPicture = chatpics.Target(item)
+		return chatfrom.pictureSentence(item.doc)
+
+	def _carryAttach(self, path, image, name, task):
+		"""One picture attached, from its file or from memory; the attached item, or None where it cannot be read."""
+		before = len(self.files)
+		try:
+			doc = chatpics.readPicture(path, image=image.convert("RGB") if image is not None else None, name=name)
+			self._attached(path, doc, task)
+		except documentsModule.DocumentError:
+			return None
+		return self.files[-1] if len(self.files) > before else None
 
 	def _password(self, name, task):
 		"""The password of a locked file, asked in a password field on NVDA's main thread; None where none is given. It is

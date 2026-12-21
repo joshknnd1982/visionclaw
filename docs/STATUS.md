@@ -11485,3 +11485,68 @@ How it was tested:
   Word, Notepad and a browser's mail, how long typing 6,000 characters takes, and the read-back in a real e-mail body; the
   question's dialog over the program; a smaller model (none on the disk); Word, Outlook and Thunderbird themselves (none on
   the computer).
+
+## VisionClaw chat, Group 8b, idea 15: going on in the chat from the other windows (2026-12-21)
+
+Built by the session "VisionClaw chat, Group 8b" (Claude Opus 5.5 at extra effort, no subagent), after idea 14. **Nothing of
+it has run inside NVDA**; still 1.26.0, not released; nothing was installed in the owner's NVDA. Nothing new was needed: no
+new kind of file, library, download or model.
+
+What was built (`claw/chatfrom.py`; `Session.carry`, `mayCarry`, `_carryPicture` in `chattools.py`; `ChatDialog.carry` in
+`chatui.py`; the button in `dialogs.ResultDialog` and `clawui.AskDialog`; `continueInChat`, `_continueDescription`,
+`_frontNow` and `_takeFront` in the plugin):
+
+- **A button, "Continue in chat" (Alt+U), in the description window and in the Ask VisionClaw window.** It opens the chat, or
+  brings it to the front, with what that window shows: from the description window the picture, attached to the chat, the
+  description and every question asked about it with its answer (all of them, not only the last three the description window
+  gives its model); from the Ask window the last request and its answer. A request that was stopped or failed says so.
+- **The words mean the button too** (`chatfrom.wish`, plain code): "continue in the chat", "let's talk about this in the
+  chat", "take this to the chat", "chat about this picture", "open the VisionClaw chat", typed or spoken into either window's
+  box. The whole message must ask for exactly that; a how-question, "carry on", "open the chat" and "send this to the chat"
+  (another program's chat may be meant) and a request with more in it go their usual way.
+- **It is put at the end of the chat that is open**, never in place of it, with the Conversation box's reading position where
+  the new part begins; one sentence says what is there now, after NVDA has said the window. The same request is not carried
+  twice into one chat; a request made in the chat itself is there already.
+- **The picture is kept in memory only**, as one copied to the clipboard is; where a picture file was described, that file is
+  attached, so that "when was it taken?" works. Where 10 files are attached already, its description still goes on and why
+  the picture did not is said.
+- **What was typed and not sent** goes into the chat's Message box and is sent only by the user.
+- **Refused, with nothing opened or added**, while the description or an answer about the picture is still being written, while
+  a request runs and while the chat answers; the window closes only where it went on.
+- **Where the user was** when the description or the Ask window opened is what "this window" and "discuss this page" mean in
+  the chat from then on: remembered at the key press as the chat's own key does (Phase 6, idea 8), nothing of a page read.
+- **A question after it is about the picture, as in the description window** (`chatpics._aboutDescribed`): it asks for what is
+  seen ("what colour is the door?", "what's on the left?", "is anyone smiling?"), or names with "the" something that was said
+  of the picture ("what is in the sky?"); not "how do I paint the roof?". Only for a picture that went on like this; one
+  attached in the chat is asked about as before.
+- **A request VisionClaw carried out is told to the model as VisionClaw's note** (`chatdo.forModelText`); a description and
+  its answers are a model's words and stay that.
+- Also corrected: the first line of an answer about a picture without a file said "the picture" twice ("Read from the picture
+  the picture you copied"); the help's introduction of the chat still said that the chat does nothing on the computer.
+- Nothing of what the chat does with it reaches VisionClaw's log; the description and the request themselves were logged by
+  their own windows, as before.
+
+How it was tested:
+
+- `tests/test_chatfrom.py`, written before the code: the words; no known request, no request of an older evaluation set and
+  no message of another chat set taken for it; what is carried; whole turns with a stand-in for the model and for OCR (order,
+  picture sent with the next question, the last answer is the description, a second picture, a picture file, a file that is
+  gone, no room, a picture whose description never finished, a request, twice, a new chat, refused with nothing added); both
+  windows with the real wxPython (the button's place and key, typed words handed on, the words that mean it, closed only where
+  it went on); nothing in the log and no picture file written. Two checks were corrected after the code was written, where the
+  test was wrong (a picture without a file has its name as its path, as one from the clipboard has; how a closed window is
+  told). 0 failed. `tests/test_chat_window.py`: the chat window's part, the reading position and the Message box.
+  `tests/test_nvda_stub.py`: the plugin's part, from a description made with a stand-in engine to the chat, and refusals.
+- The wordings by plain code (`python tests/eval_chatfrom.py`): `chat-from.json` (to write from) 58 of 58;
+  `chat-from-held.json` (held out, written before the code) **31 of 31 at its first run**, no rule made from it.
+- **With the real Qwen4 35B A3B** (`python -u tests/live_chatfrom.py MODELS qwen4-35b-a3b-udq4kxl`), the only model on the
+  owner's computer, so the smallest and the largest are the same: two drawn pictures (a house, a stop sign) described with
+  the description window's own instructions and one question each, then asked about in the chat, and a carried request asked
+  about ("what was it before?"). First run 10 of 10 answers as written before it, but "what is in the sky?" was answered from
+  the description alone, without the picture; that led to `_aboutDescribed`, and two questions were added for it. Second run
+  **12 of 12**, every question about a picture answered from the picture. Answers took 0 to 10 seconds each. Nothing of the chat was in VisionClaw's log.
+- `tests/eval/chat-pics.json` and `chat-pics-held.json` score as before (46 of 46 and 30 of 30).
+- `python tests/run_all.py`: every test passed but one, `test_chatkinds.py`, which met "continue reading" in the new set: a book's, where a book is attached. That wording is recorded there and the test passes.
+- **Not measured or not run**: inside NVDA, where the focus moving from one window to the other, what NVDA says when the chat
+  opens, whether the sentence comes after it (1.2 seconds, a first number), and remembering the page in front at NVDA+Alt+C
+  are the first things to try; a smaller model (none on the disk); a photo of a real person or place.
