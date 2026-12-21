@@ -1872,7 +1872,7 @@ nothing in them is anybody's. All messages were sent through the chat's own code
 - [x] C27. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Copy a picture in any program, Control+V in Message: it is attached and can be asked about.
 - [x] C28. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) New chat, attach "Scanned letter.pdf". Type: what is the new rent? 650 pounds, and that it was read from the picture of
       the page.
-- [ ] C29. New chat, attach "Club budget.xlsx". Type: what is the total of the Amount column. 153.24, with the cells D2 to D7.
+- [x] C29. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) New chat, attach "Club budget.xlsx". Type: what is the total of the Amount column. 153.24, with the cells D2 to D7.
 - [ ] C30. Type: how much did we spend on food. 92.25, with its three cells.
 - [ ] C31. Without a file: what's 23 times 47. 1,081.
 - [ ] C32. New chat, attach "Maths homework.md". Type: read equation 1. It is spoken as a sentence, the quadratic formula. Then: read the equation
