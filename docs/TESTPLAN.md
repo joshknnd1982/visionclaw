@@ -1925,7 +1925,7 @@ nothing in them is anybody's. All messages were sent through the chat's own code
 - [x] C56. (Run 2026-12-21 inside NVDA, test-2026-12-21b.) Attach "Club meeting.wav". You hear how long it is and that it is a transcript that may be wrong. Type: how much money did they earn last year?
       312 dollars, with the time in the recording.
 - [x] C57. (Run 2026-12-21 inside NVDA, test-2026-12-21b.) Attach "The Lamp at the Bay.epub". Type: read chapter 1. New chat, attach it again: you hear where you were. Type: continue reading.
-- [ ] C58. Attach "Plant sale.eml". Type: who is this email from, then: list the attachments. Attach "Papers.zip": what's in the zip.
+- [x] C58. (Run 2026-12-21 inside NVDA, test-2026-12-21b.) Attach "Plant sale.eml". Type: who is this email from, then: list the attachments. Attach "Papers.zip": what's in the zip.
 - [ ] C59. Attach "Lease old.docx". Type: translate this document into Spanish. The question says how long; the new file is "Lease old (Spanish).docx".
 - [ ] C60. Attach "Garden club plan.docx". Type: quiz me on this document. Answer one, say "give me a hint", "skip", "stop the quiz".
 - [ ] C61. Open "VisionClaw practice\Photos" in File Explorer, press NVDA+Alt+Q. Type: describe the photos in this folder. Four captions. Then:
