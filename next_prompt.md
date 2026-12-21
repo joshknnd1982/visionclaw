@@ -9,7 +9,43 @@ that file wins; a session that changes where we are updates both.
 There are four prompts, one for each line of work. Josh chooses which session he starts. Brought up to date at
 22:30 the same evening, after Gemma 4 was measured: (C) is now what those measurements leave to do.
 
-## The VisionClaw chat, Group 8c (newest, 2026-12-21)
+## The VisionClaw chat, Phase 9 (newest, 2026-12-21)
+
+Group 8c is done: projects and search by meaning are built, committed and pushed, and not run inside NVDA. Phase 9 is the last:
+measuring, the walk through inside NVDA with Josh, and the release. Use Claude Opus 5.5, thinking effort high (Josh, 2026-12-21; never
+max).
+
+```
+Read CLAUDE.md, then docs/WHERE-WE-ARE.md, then docs/PLAN-chatbot.md (sections 1 to 6 and Phase 9 in full), then the
+sections "VisionClaw chat, Phase 1", "Phase 2b", "Phase 6", "Group 8b, idea 19", "Group 8c, idea 20" and "Group 8c, idea 21"
+of docs/STATUS.md, and "Releasing" in CLAUDE.md. You must be Claude Opus 5.5 at high effort, and any subagent you start too;
+if you are not, tell me before you begin. Every phase of the VisionClaw chat up to Group 8c is built, committed and pushed
+(version 1.26.0, not released), and nothing of the chat has run inside NVDA. Do Phase 9, in its own order, and stop after a
+whole item when the session runs short, saying which is next.
+(1) Measure: every evaluation set of the chat by plain code; then, on a frozen copy of the code, every routing and answer set
+with the smallest and the largest model on my disk, before the chat (the last commit before its Phase 1) and now, with
+tests/eval_all.py, and say request by request what changed. If only one chat model is on my disk, say so; download nothing
+without my yes. Correct by plain code what got worse, each with a test that fails on the old code. Two weak points to look at
+first: a general question ("how do I learn to play the piano?") beside a very long attached file is cut off as "not in the
+file" (chatdocs.aboutFiles), and how long attaching and a first answer take with a long file.
+(2) Time the first word and the words a second in a long chat with a document, on the graphics card, shared with the
+processor, and on the processor alone.
+(3) Write the chat's part of docs/TESTPLAN.md, every feature of the chat from Phase 1 to Group 8c with projects and search by
+meaning, in small steps I can do with the keyboard and speech. Then ask me whether to make a test build and install it in my
+NVDA; only after my yes, publish it as CLAUDE.md says and install it. Walk me through the list one item at a time: tell me the
+keys and what I should hear, check each key in the code before you tell me, never tell me in advance to answer yes to a
+question, and read VisionClaw's own log only when I ask you to, since a chat is not in it. Fix what breaks, each fix with a
+test that fails on the old code. An item is ticked only by a real run. I can stop and go on another day.
+(4) When items 1 to 3 are done, release as Phase 9 and "Releasing" say, step by step; I said yes to that on 2026-12-16. Check on
+GitHub that the release is there, is no draft, and carries both files.
+(5) Only then tell me in the chat that the whole project is complete, with the version, the link, and anything that was not run
+inside NVDA. If something is not done or failed, say what is left instead.
+Never modify NVDA; tests never type into my real computer; commit only your own files; run every test before each commit
+(python tests/run_all.py -j 8). At the end of the session bring docs/WHERE-WE-ARE.md, docs/STATUS.md and next_prompt.md up to
+date, tell me what to do next, and print the next prompt whole in the chat.
+```
+
+## The VisionClaw chat, Group 8c (done 2026-12-21; kept for the record)
 
 Group 8b, ideas 8 to 19, is built and not run inside NVDA (`docs/WHERE-WE-ARE.md`). Next is Group 8c, two ideas that need Josh's
 yes before anything is built: projects, and search by meaning. The session asks him first. After Group 8c comes Phase 9:
