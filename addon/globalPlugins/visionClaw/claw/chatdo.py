@@ -67,6 +67,8 @@ SEND = "send"
 HINT = "hint"
 # The last answer looked up again in what it was taken from (Group 8b, idea 17, claw/chatsure.py): "are you sure?".
 SURE = "sure"
+# The whole chat saved as a document (Group 8b, idea 18, claw/chatexport.py). Its detail is a chatsave.Save.
+EXPORT = "export"
 HANDED = (DO, LOOK)
 
 
@@ -373,6 +375,11 @@ def route(message, files=(), registry=None, setting=None, earlier=(), today=None
 	sent = chatsend.wish(message)
 	if sent is not None:
 		return Way(SEND, sent, why="the answer sent to a program")
+	# The whole chat saved as a document (Group 8b, idea 18): only the user's own message starts it.
+	from . import chatexport
+	whole = chatexport.wish(message)
+	if whole is not None:
+		return Way(EXPORT, whole, why="the whole chat saved as a document")
 	# What can be asked about an attached file (Group 8b, idea 16): the whole message asks exactly that.
 	from . import chathints
 	hint = chathints.wish(message, files)

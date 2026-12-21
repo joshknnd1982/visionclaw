@@ -735,7 +735,8 @@ any of them. Ideas marked **needs his yes** are not built without it.
 17. **Double-check** (built 2026-12-21; `docs/STATUS.md`, "Group 8b, idea 17"): "are you sure?" looks the answer up again in
     its sources, a sentence at a time, and says which parts are there, with the source's own words (`claw/chatsure.py`). Plain
     code decides where it can, and the model compares only a sentence in other words, in one small form.
-18. **Export a chat** as `.docx`, `.odt` or a web page.
+18. **Export a chat** (built 2026-12-21; `docs/STATUS.md`, "Group 8b, idea 18") as `.docx`, `.odt` or a web page
+    (`claw/chatexport.py`), with a heading for each message of the user's, written by Phase 7a's writer and turn.
 19. **A private chat**: one switch so that saving is never offered at close and nothing is left on this computer
     afterwards. (Logging is already off for every chat, D6.)
 

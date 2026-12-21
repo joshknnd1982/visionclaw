@@ -1,0 +1,254 @@
+{
+	"about": "Group 8b, idea 18 of docs/PLAN-chatbot.md: the whole chat saved as a document (a Word document, a LibreOffice Writer document or a web page). Written before the code, to write from. expect: kind (the file's ending), choices (VisionClaw asks which kind), folder, name, unsupported (a kind it cannot make, said); null where the message asks for something else.",
+	"items": [
+		{
+			"message": "export this chat",
+			"expect": {
+				"choices": true
+			}
+		},
+		{
+			"message": "export the chat",
+			"expect": {
+				"choices": true
+			}
+		},
+		{
+			"message": "Export this conversation, please",
+			"expect": {
+				"choices": true
+			}
+		},
+		{
+			"message": "can you export our chat?",
+			"expect": {
+				"choices": true
+			}
+		},
+		{
+			"message": "save this chat as a Word document",
+			"expect": {
+				"kind": ".docx"
+			}
+		},
+		{
+			"message": "export this chat as a Word document",
+			"expect": {
+				"kind": ".docx"
+			}
+		},
+		{
+			"message": "export this chat to Word",
+			"expect": {
+				"kind": ".docx"
+			}
+		},
+		{
+			"message": "save the whole chat as a Writer document",
+			"expect": {
+				"kind": ".odt"
+			}
+		},
+		{
+			"message": "export the chat as a LibreOffice document",
+			"expect": {
+				"kind": ".odt"
+			}
+		},
+		{
+			"message": "save this conversation as a web page",
+			"expect": {
+				"kind": ".html"
+			}
+		},
+		{
+			"message": "export our conversation as html",
+			"expect": {
+				"kind": ".html"
+			}
+		},
+		{
+			"message": "save the whole conversation as a Word document on my desktop",
+			"expect": {
+				"kind": ".docx",
+				"folder": "desktop"
+			}
+		},
+		{
+			"message": "export this chat as a web page to my Downloads folder",
+			"expect": {
+				"kind": ".html",
+				"folder": "downloads"
+			}
+		},
+		{
+			"message": "make a Word document of this chat",
+			"expect": {
+				"kind": ".docx"
+			}
+		},
+		{
+			"message": "make a web page of our conversation",
+			"expect": {
+				"kind": ".html"
+			}
+		},
+		{
+			"message": "turn this chat into a Word document",
+			"expect": {
+				"kind": ".docx"
+			}
+		},
+		{
+			"message": "turn this whole conversation into a Writer document called Lease talk",
+			"expect": {
+				"kind": ".odt",
+				"name": "Lease talk"
+			}
+		},
+		{
+			"message": "save this chat as a Word document called \"Garden plans\" in Documents",
+			"expect": {
+				"kind": ".docx",
+				"folder": "documents",
+				"name": "Garden plans"
+			}
+		},
+		{
+			"message": "export the entire chat as a docx",
+			"expect": {
+				"kind": ".docx"
+			}
+		},
+		{
+			"message": "save our chat as an odt file",
+			"expect": {
+				"kind": ".odt"
+			}
+		},
+		{
+			"message": "save everything we said as a Word document",
+			"expect": {
+				"kind": ".docx"
+			}
+		},
+		{
+			"message": "export everything we've talked about as a web page",
+			"expect": {
+				"kind": ".html"
+			}
+		},
+		{
+			"message": "could you write this chat to a Word file",
+			"expect": {
+				"kind": ".docx"
+			}
+		},
+		{
+			"message": "save this chat as a text file",
+			"expect": {
+				"kind": ".txt"
+			}
+		},
+		{
+			"message": "save this chat as a pdf",
+			"expect": {
+				"unsupported": "PDF"
+			}
+		},
+		{
+			"message": "export this chat as a spreadsheet",
+			"expect": {
+				"choices": true
+			}
+		},
+		{
+			"message": "save this chat",
+			"expect": null
+		},
+		{
+			"message": "save the chat",
+			"expect": null
+		},
+		{
+			"message": "save that as a Word document",
+			"expect": null
+		},
+		{
+			"message": "save the last answer as a web page",
+			"expect": null
+		},
+		{
+			"message": "export the list as a Word document",
+			"expect": null
+		},
+		{
+			"message": "how do I export a chat?",
+			"expect": null
+		},
+		{
+			"message": "open my chat about the garden",
+			"expect": null
+		},
+		{
+			"message": "new chat",
+			"expect": null
+		},
+		{
+			"message": "export this document as a web page",
+			"expect": null
+		},
+		{
+			"message": "this chat is fun",
+			"expect": null
+		},
+		{
+			"message": "what did we say in this chat?",
+			"expect": null
+		},
+		{
+			"message": "summarize this chat",
+			"expect": null
+		},
+		{
+			"message": "save the document",
+			"expect": null
+		},
+		{
+			"message": "write a story about a chat",
+			"expect": null
+		},
+		{
+			"message": "email this chat to Bob",
+			"expect": null
+		},
+		{
+			"message": "copy this chat",
+			"expect": null
+		},
+		{
+			"message": "delete this chat",
+			"expect": null
+		},
+		{
+			"message": "export my contacts",
+			"expect": null
+		},
+		{
+			"message": "translate this chat into Spanish",
+			"expect": null
+		},
+		{
+			"message": "make a Word document of that",
+			"expect": null
+		},
+		{
+			"message": "export this chat and email it to Bob",
+			"expect": null
+		},
+		{
+			"message": "show me the whole chat",
+			"expect": null
+		}
+	]
+}

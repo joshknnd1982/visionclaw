@@ -58,7 +58,10 @@ DEFAULT_NAME = "VisionClaw answer"
 
 # What the model is told a turn of saving or opening was, in later turns; every one begins with one of these, so that the
 # next "save that" passes over it (source).
-_NOTES = ("(VisionClaw saved", "(VisionClaw did not save", "(VisionClaw opened", "(VisionClaw did not open")
+# The notes of turns that only speak of the chat's answers: "are you sure?" (idea 17) and what can be asked (idea 16). Right
+# after one, "save that" and "put that in my email" mean the answer before it.
+ABOUT = ("(VisionClaw looked its last answer up again", "(VisionClaw said, about what can be asked")
+_NOTES = ("(VisionClaw saved", "(VisionClaw did not save", "(VisionClaw opened", "(VisionClaw did not open") + ABOUT
 
 
 def forModelText(what, kind, file, place):

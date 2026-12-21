@@ -81,6 +81,13 @@ def wishOf(message, names):
 	return chatedit.wish(message, [Named(name, at + 1) for at, name in enumerate(names)])
 
 
+# A table or chart asked of the chat's answer is no edit; one put into the document is (found with the real model, 2026-12-21).
+for words in ("Make a table of them with a column for when to plant each.", "make a table of the costs in this document"):
+	check(f"no edit: {words!r}", wishOf(words, ["report.docx"]) is None, wishOf(words, ["report.docx"]))
+for words in ("insert a table", "add a table to the document", "make a table in the document"):
+	found = wishOf(words, ["report.docx"])
+	check(f"an edit it cannot make: {words!r}", found is not None and found.op == chatedit.UNSUPPORTED, found)
+
 with open(os.path.join(HERE, "eval", "chat-edit.json"), encoding="utf-8") as handle:
 	cases = json.load(handle)["items"]
 for case in cases:

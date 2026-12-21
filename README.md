@@ -134,6 +134,7 @@ This README is for VisionClaw 1.26.0.
 - A recording transcribed in the chat: attach a sound file or a video with Control+O, or type "transcribe meeting.mp3". The speech model VisionClaw uses for asking by voice writes down what is said, a minute at a time, on the processor, and the transcript is attached with the time of each part; then type "read the transcript", "summarize the transcript", "what does the transcript say about the budget?" or "save the transcript as a Word document". It says that a transcript may be wrong, most of all names and numbers. A file that is not a WAVE file needs FFmpeg; without it or the speech model, VisionClaw says the words that get them and downloads nothing by itself. Escape keeps the part transcribed. See Recordings in the chat.
 - EPUB books, e-mails saved as files (.eml) and zip files in the chat: attach them with Control+O. Type "list the chapters", "read chapter 3" or "read the next chapter"; your place in a book is kept by itself as it is read aloud, so "where was I?" and "continue reading" work in any later chat, and "continue reading Emma" finds the book in your own folders. "which books have you kept my place in" lists them; "forget my place in this book" and "forget all my places" forget them. For an e-mail, type "who is this email from?", "when was it sent?" or "list the attachments"; for a zip, "what's in the zip?", "is there a PDF in the zip?" or "what's the biggest file in it?". VisionClaw reads them itself: a book's own table of contents, an e-mail's lines and text (attachments only listed, never opened), a zip's list (nothing unpacked). Your places are kept in one file of VisionClaw's data, with only where you were and the day, never the book's words. See Books, e-mails and zip files in the chat.
 - A document translated in the chat: attach it and type "translate this document into Spanish", "translate it into French" right after attaching it, "make a German version of the report", "translate pages 2 to 4 of the PDF into English" or "translate report.docx into Italian as a text file". VisionClaw asks once, naming the new file, such as "Report (Spanish).docx", where it goes and about how long it may take; the model translates it a part at a time, and VisionClaw holds the numbers, keys, addresses and names of every part against the original, asks the model again where they do not hold, and keeps the original's words where it wrote no translation. The new file is written beside the original, never over a file, with headings, lists and tables kept, a note at its top that it needs checking and the parts to check listed at its end; the original is never changed. Word, Writer, PowerPoint, Impress, Excel, Calc, text, Markdown and web page files are written in their own kind; a PDF, a book or an e-mail as the kind you choose. "open it" opens it; "undo that" moves it to the Recycle Bin. See Translating a document.
+- The whole chat as a document: press Alt+X in the VisionClaw chat, the new Export chat button, or type "save this chat as a Word document", "export this chat as a web page on my desktop" or "turn this conversation into a Writer document called Garden talk". The document holds the whole chat: its title, a heading for each of your messages, and each answer under its question with its own headings, lists and tables. VisionClaw asks first, never writes over a file and reads it back; then "open it" opens it and "undo that" moves it to the Recycle Bin. "save this chat" alone still keeps the chat in VisionClaw, to go on with later. With a file attached, "make a table of them" is now answered with a table and no longer refused as an edit of the file.
 - Checking an answer of the chat: type "are you sure?", "is that right?" or "double-check that" after an answer. VisionClaw looks each sentence of it up again in the attached file, the web pages or the picture it was taken from, and says which parts are there and which are not, with the file's own words, so that you can judge. A total or a count is worked out again. An answer from what the model knows has nothing to be checked against: you hear so, with the words that search the web for it.
 - What you can ask about a file: after you attach a file to the chat, one sentence gives three examples that fit it, such as "what is the total of Amount?" for a spreadsheet or "fill in this form" for a form. Type "what can I ask about this file?" to hear all of them. "Stop the suggestions" turns the sentence off and "turn the suggestions back on" turns it on again; the setting is "After a file is attached to the VisionClaw chat, say what you can ask about it".
 - Continue in chat: the description window and the Ask VisionClaw window have a new button, Alt+U. Press a describe command twice, such as NVDA+Alt+W, then Alt+U, and the VisionClaw chat opens with the picture attached, its description and every question you asked about it; ask on, for example "what colour is the roof?" or "read me the words in the picture". In the Ask window (NVDA+Alt+C), Alt+U takes your last request and its answer into the chat. Typing "continue in the chat" in either window does the same, and what you typed and did not send is waiting in the chat's Message box. It is added to the end of the chat that is open, and the picture is kept in memory only. See Going on in the chat from another window.
@@ -828,7 +829,7 @@ The chat needs a model. With no model on the computer, it says so; press NVDA+Al
 | Reasoning | A list, Alt+R, of how much the model thinks before it answers: Automatic, Off, Low, Medium or High. Automatic answers without the model's own thinking. The setting for Gemma 4's own thinking still applies to a Gemma 4 model. |
 | Tokens per second of the last answer | A read-only box, Alt+T, that says how fast the model wrote and read the last answer, once it is complete. See Tokens per second of the last answer. |
 
-The buttons are Send, Speak (Alt+V), Stop, New chat, Saved chats, Save, Read answer as a page, and Close. Each does what its name says. Speak listens to a message you speak, as asking by voice does; without the speech model, it offers to get it first.
+The buttons are Send, Speak (Alt+V), Stop, New chat, Saved chats, Save, Export chat (Alt+X), Read answer as a page, and Close. Each does what its name says. Save keeps the chat in VisionClaw, to open and go on with later; Export chat makes a document of it. Speak listens to a message you speak, as asking by voice does; without the speech model, it offers to get it first.
 
 ### Keys in the chat
 
@@ -858,6 +859,7 @@ You can also type these as a message. Each is done at once and is not sent to th
 |---|---|
 | new chat | Begins a new chat. |
 | save this chat | Saves the chat. |
+| export this chat | Saves the whole chat as a Word document, a LibreOffice Writer document or a web page. See Saving the whole chat as a document. |
 | save that as a Word document in Documents | Saves the last answer as a file. See Saving an answer as a file. |
 | summarize everything in this folder | A summary of each file of the folder. See A whole folder at once. |
 | what changed between these? | What differs between two attached documents, each difference with its place. See Comparing two documents. |
@@ -1631,6 +1633,28 @@ The Saved chats button, or Control+L, opens the list of saved chats, the newest 
 | Rename | Gives the chosen chat another title. Its file is renamed too. |
 | Delete | After a question, moves the chosen chat's file to the Recycle Bin, from where it can be brought back. The Delete key does the same. |
 | Close | Closes the list. |
+
+### Saving the whole chat as a document
+
+You can save everything that was said in a chat as one document, to read, print or give to someone. Press the Export chat button, Alt+X, or type it as a message:
+
+| Message | What it does |
+|---|---|
+| export this chat | Asks which kind of document, then saves the whole chat in your Documents folder. The Export chat button does the same. |
+| save this chat as a Word document | Saves the whole chat as a Word document. |
+| export this chat as a web page on my desktop | Saves it as a web page, on your desktop. |
+| turn this conversation into a Writer document called Garden talk | Saves it as a LibreOffice Writer document with the name you give. |
+
+What is in the document:
+
+- The chat's title is the heading of level 1. Under it is the day the document was made and the model that answered.
+- Each message of yours begins a part of its own, under a heading of level 2 that begins with "You:". In a web page, press 2 to go from question to question. In Word, press NVDA+Space first, which turns on NVDA's browse mode there, and then 2. A long message has its first words as the heading, and the whole message under it.
+- Each answer follows its question and begins with "VisionClaw:". The answer's own headings are of level 3 and below, its lists are real lists, and a table's first row is its header row.
+- What VisionClaw said about a file, a search or something it did is in the document too. An attached file is named, and is not copied into it. An answer you stopped is said to be stopped. Anything in an answer that looks like a secret, such as a password, is written as [hidden]; your own words are as you wrote them.
+
+The kinds are a Word document, a LibreOffice Writer document and a web page; a text file or a Markdown file is made where you name it. A chat cannot be saved as a spreadsheet, a presentation or a PDF.
+
+VisionClaw asks and checks the same as for an answer: it asks first where "Confirm changes" is on, saves only in your own folders, never writes over a file that is there, reads the file back, and says so. "open it" opens the document, and "undo that" moves it to the Recycle Bin. No model is asked. "save this chat" with no kind of document keeps the chat in VisionClaw instead, as described above.
 
 ### Your privacy in the chat
 

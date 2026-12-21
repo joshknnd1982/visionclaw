@@ -167,6 +167,9 @@ def _olderMessages():
 older = _olderMessages()
 check("older chat sets: read", len(older) > 1000, len(older))
 _SEND_FRONT = {"discuss this page"}
+# Written in the set of the whole chat saved as a document (idea 18) as none of that: with no file attached it is about the
+# document in front, as before.
+older = [one for one in older if not (one[0].startswith("chat-export") and one[1] == "export this document as a web page")]
 for setName, text, attached in older:
 	# The older sets name their files where a message is about one; a message of them is never idea 8's, with what they
 	# attached, and with a file attached where they attached none (a page is not what such a message means).

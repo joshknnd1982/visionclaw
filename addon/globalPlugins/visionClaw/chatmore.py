@@ -20,7 +20,7 @@ import re
 
 from .claw import bookplaces, chatdata, chatdocs, chatfolder, chatfront, chatkinds, chatphotos, chatpics, chatsave, chatscan, chatsound
 from .claw import chat as chatModule
-from .claw import chatdo, chatsend, chatstudy, chatsure, chattranslate, paper, prompts, reading, websearch
+from .claw import chatdo, chatexport, chatsend, chatstudy, chatsure, chattranslate, paper, prompts, reading, websearch
 from .claw import task as taskModule
 from .claw import documents as documentsModule
 from .claw.catalog import PICTURES, VISION, displayName, loadedInputs
@@ -457,7 +457,29 @@ class _SureTurn:
 			self._sureParts(basis, parts, lambda part: True, ask, chatsure.MAX_SEEN, task, say)
 
 
-class More(_PhotosTurn, _SendTurn, _SureTurn):
+class _ExportTurn:
+	"""Group 8b, idea 18: the whole chat saved as a document. A mixin of the chat's Session, beside More."""
+
+	def exportTurn(self, found, task, message, show, turn):
+		"""The whole chat, without this request, as a new document (claw/chatexport.py), through Phase 7a's turn: the user
+		asked first, never over a file, read back, on the list of changes. No model is asked."""
+		conversation = self.conversation
+		turns = [one for one in conversation.turns if one is not turn]
+		if turns and turns[-1].role == chatModule.YOU:
+			turns = turns[:-1]
+		today = datetime.date.today()
+		title = chatexport.titleOf(conversation)
+		blocks = chatexport.blocks(turns, title, paper.today(today.year, today.month, today.day),
+			getattr(conversation, "modelName", "") or "")
+		if not blocks:
+			show(chatexport.NOTHING, asIs=True)
+			turn.forModel = chatsave.notSavedText("there was nothing in the chat to save")
+			return
+		self._saveTurn(found, task, message, show, turn,
+			source=(blocks, chatexport.whatText(turns), writeModule.cleanName(title) or "VisionClaw chat"))
+
+
+class More(_PhotosTurn, _SendTurn, _SureTurn, _ExportTurn):
 	"""Group 8b's turns. The session gives: files, conversation, reading, folderNewest, recentPicture; front() gives what was
 	in front when the chat was opened, as frontreader.remember made it, or None; frontReader(front, cancel, whole, progress)
 	reads it (frontreader.read). Stand-ins in the tests."""

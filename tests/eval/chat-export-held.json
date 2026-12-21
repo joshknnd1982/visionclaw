@@ -1,0 +1,136 @@
+{
+	"about": "Group 8b, idea 18: held out, written before the code and run once after it. The same fields as chat-export.json.",
+	"items": [
+		{
+			"message": "please export this chat to a Word document",
+			"expect": {
+				"kind": ".docx"
+			}
+		},
+		{
+			"message": "export the whole thread",
+			"expect": null
+		},
+		{
+			"message": "save our whole conversation as a web page",
+			"expect": {
+				"kind": ".html"
+			}
+		},
+		{
+			"message": "I'd like this chat as a Word document",
+			"expect": {
+				"kind": ".docx"
+			}
+		},
+		{
+			"message": "give me this conversation as a Word file",
+			"expect": {
+				"kind": ".docx"
+			}
+		},
+		{
+			"message": "export this conversation to LibreOffice Writer",
+			"expect": {
+				"kind": ".odt"
+			}
+		},
+		{
+			"message": "put this whole chat in a Word document",
+			"expect": {
+				"kind": ".docx"
+			}
+		},
+		{
+			"message": "make an odt of this chat",
+			"expect": {
+				"kind": ".odt"
+			}
+		},
+		{
+			"message": "convert this chat to html",
+			"expect": {
+				"kind": ".html"
+			}
+		},
+		{
+			"message": "export the chat to my documents folder as a web page",
+			"expect": {
+				"kind": ".html",
+				"folder": "documents"
+			}
+		},
+		{
+			"message": "save the full chat as a docx on the desktop",
+			"expect": {
+				"kind": ".docx",
+				"folder": "desktop"
+			}
+		},
+		{
+			"message": "export all of this chat",
+			"expect": {
+				"choices": true
+			}
+		},
+		{
+			"message": "save this entire conversation to a file",
+			"expect": {
+				"choices": true
+			}
+		},
+		{
+			"message": "save the chat as a PowerPoint",
+			"expect": {
+				"choices": true
+			}
+		},
+		{
+			"message": "write our conversation into a Word document named Trip notes",
+			"expect": {
+				"kind": ".docx",
+				"name": "Trip notes"
+			}
+		},
+		{
+			"message": "save my work",
+			"expect": null
+		},
+		{
+			"message": "save chat",
+			"expect": null
+		},
+		{
+			"message": "can chats be exported?",
+			"expect": null
+		},
+		{
+			"message": "save this answer as a Word document",
+			"expect": null
+		},
+		{
+			"message": "export the table to Excel",
+			"expect": null
+		},
+		{
+			"message": "start a chat about Word documents",
+			"expect": null
+		},
+		{
+			"message": "what is a chat export",
+			"expect": null
+		},
+		{
+			"message": "open the chat in Word",
+			"expect": null
+		},
+		{
+			"message": "close this chat",
+			"expect": null
+		},
+		{
+			"message": "save this chat as a favourite",
+			"expect": null
+		}
+	]
+}

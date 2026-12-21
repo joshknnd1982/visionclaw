@@ -838,6 +838,7 @@ class Session(chatwork.Work, chatmore.More):
 		sent = way.detail if way.kind == chatdo.SEND else None
 		hinting = way.detail if way.kind == chatdo.HINT else None
 		sure = way.detail if way.kind == chatdo.SURE else None
+		whole = way.detail if way.kind == chatdo.EXPORT else None
 		task = taskModule.Task(message, reasoning=reasoning)
 		# A question about the attached files that plain code answers nothing of: the model is given their passages.
 		task.aboutFiles = way.kind == chatdo.FILE
@@ -849,7 +850,7 @@ class Session(chatwork.Work, chatmore.More):
 			target=self._run, args=(
 				task, self.record, message, reasoning, turn, onText, onDone, found, pic, calc, web, act, save, opened, change,
 				many, pair, access, scanned, filled, tabled, proof, front, translated, studied, pictured, sent, hinting,
-				sure),
+				sure, whole),
 			name="visionClaw-chat", daemon=True)
 		self.thread.start()
 		return ""
@@ -877,17 +878,17 @@ class Session(chatwork.Work, chatmore.More):
 	def _run(self, task, record, message, reasoning, turn, onText, onDone, found=None, pic=None, calc=None, web=None, act=None,
 			save=None, opened=None, change=None, many=None, pair=None, access=None, scanned=None, filled=None, tabled=None,
 			proof=None, front=None, translated=None, studied=None, pictured=None, sent=None, hinting=None,
-			sure=None):
+			sure=None, whole=None):
 		# Nothing of the chat is written to VisionClaw's log, by this thread (the plan, 4.7).
 		with debuglog.quiet():
 			self._turn(task, record, message, reasoning, turn, onText, onDone, found, pic, calc, web, act, save, opened, change,
 				many, pair, access, scanned, filled, tabled, proof, front, translated, studied, pictured, sent, hinting,
-				sure)
+				sure, whole)
 
 	def _turn(self, task, record, message, reasoning, turn, onText, onDone, found=None, pic=None, calc=None, web=None, act=None,
 			save=None, opened=None, change=None, many=None, pair=None, access=None, scanned=None, filled=None, tabled=None,
 			proof=None, front=None, translated=None, studied=None, pictured=None, sent=None, hinting=None,
-			sure=None):
+			sure=None, whole=None):
 		plugin = self.plugin
 		board = getattr(plugin, "board", None)
 		job = board.begin(
@@ -978,7 +979,7 @@ class Session(chatwork.Work, chatmore.More):
 			# An accessibility check needs no page read from its picture: a page that is only a picture is the finding.
 			need = (chatpics.pagesFor(found, self.files) if pic is None and access is None and scanned is None and filled is None
 				and tabled is None and proof is None and translated is None and studied is None and pictured is None
-				and sent is None and sure is None else {})
+				and sent is None and sure is None and whole is None else {})
 			if need:
 				# Scanned pages are read from their pictures first, what the message needs of them (Phase 3).
 				self._readPages(need, task, record)
@@ -990,6 +991,11 @@ class Session(chatwork.Work, chatmore.More):
 				# Study mode (Group 8b, idea 12): questions made from a document by plain code, one at a time, each answer
 				# checked against its own words; the model only words a question or says whether an answer means the same.
 				self.studyTurn(studied, task, record, message, show, turn)
+				state["acted"] = True
+				end = speedWords.DONE
+			elif whole is not None:
+				# The whole chat saved as a document (Group 8b, idea 18), by plain code: no model is asked.
+				self.exportTurn(whole, task, message, show, turn)
 				state["acted"] = True
 				end = speedWords.DONE
 			elif sure is not None:

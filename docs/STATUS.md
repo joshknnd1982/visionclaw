@@ -11645,3 +11645,44 @@ How it was tested:
   it passes since.
 - **Not measured or not run**: inside NVDA; a smaller model's judgement (none on the disk); an answer from a real web search; a
   long document with many sentences; a scanned page or a recording as the source.
+
+## VisionClaw chat, Group 8b, idea 18: the whole chat saved as a document (2026-12-21)
+
+Built by the session "VisionClaw chat, Group 8b" (Claude Opus 5.5 at extra effort, no subagent), after idea 17. **Nothing of
+it has run inside NVDA**; still 1.26.0, not released; nothing was installed in the owner's NVDA. Nothing new was needed: the
+kinds of file are Phase 7a's, and there is no new library, download or model.
+
+What was built (`claw/chatexport.py`; the class `_ExportTurn` in `chatmore.py`; the way `chatdo.EXPORT`; the button Export
+chat, Alt+X, in `chatui.py`):
+
+- **"Save this chat as a Word document"**, "export this chat", "turn this conversation into a Writer document called Garden
+  talk": the whole chat as a Word document, a LibreOffice Writer document or a web page, and a text or Markdown file where one is
+  named. Where no kind is named, or one a chat cannot be (a spreadsheet, slides), the user chooses among the three. "Save this
+  chat" alone stays the chat's own saving. The button sends "export this chat" and leaves what is typed in the Message box.
+- **The document is made to be read by its headings**: the title is heading 1; each message of the user's begins a part under a
+  heading of level 2, "You: ...", a long one with its first words there and whole below; the answer follows as "VisionClaw: ...",
+  its own headings from level 3 on, its lists and tables real ones. What plain code said, a stopped answer, the day and the model
+  are in it; an attached file is named, not copied; what looks like a secret in VisionClaw's words is `[hidden]`; the request to
+  export is not in it.
+- **Everything else is Phase 7a's turn** (`_saveTurn(source=...)`): asked first, only in the user's own folders, never over a
+  file, read back, "open it", "undo that". No model is asked.
+- Also corrected: "save that" or "put that in my email" right after "are you sure?" or after the list of what can be asked would
+  have taken that report for the answer (`chatsave.ABOUT`); and, found with the real model, "make a table of them" with a file
+  attached was refused as an edit of the file (`chatedit._ANSWER_TABLE`): it is answered now, and "add a table to the document"
+  is still said to be an edit VisionClaw cannot make.
+
+How it was tested:
+
+- `tests/test_chatexport.py`, written before the turn's code: the words; no message of another set taken (two of Phase 7a's sets,
+  which meant the chat itself, are this idea's); the document's parts; every kind written and read back; whole turns with the
+  kind asked, a no, a PDF, an empty chat, a chat opened again, never over a file, the list of changes; nothing in the log. The
+  button in `tests/test_chat_window.py`, with the real wxPython. 0 failed.
+- The wordings by plain code (`python tests/eval_chatexport.py`): `chat-export.json` (to write from) 48 of 48;
+  `chat-export-held.json` (held out, written before the code) **25 of 25 at its first run**, no rule made from it.
+- With the real Qwen4 35B A3B (`python -u tests/live_chatexport.py MODELS ID [--keep FOLDER]`): a talk of four messages with a
+  list, a table and an answer about an attached file, saved as all three kinds, each opened by LibreOffice 26.8.3 and written out
+  as its partner format and as PDF, all read again: every question's heading and every word of the answers there, 0 failed in both
+  runs. The three documents are in `tryout/phase8b18` for a person to open.
+- `python tests/run_all.py`: all 153 test files passed.
+- **Not measured or not run**: inside NVDA; how the documents read in Word (it is not on the computer) or with NVDA in LibreOffice
+  or a browser; a very long chat.

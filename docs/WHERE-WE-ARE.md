@@ -31,7 +31,18 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Newest: Group 8b of the VisionClaw chat, idea 17 is built: "are you sure?" (2026-12-21)
+## Newest: Group 8b of the VisionClaw chat, idea 18 is built: the whole chat saved as a document (2026-12-21)
+
+The same session built idea 18 after idea 17. The new Export chat button of the chat, Alt+X, or "save this chat as a Word
+document", "export this chat as a web page" saves the whole chat as a Word document, a LibreOffice Writer document or a web page
+(`claw/chatexport.py`, the class `_ExportTurn` in `chatmore.py`), with a heading for each message of the user's and the answer
+under it, through Phase 7a's turn (asked first, own folders, never over a file, read back, undone). Tested with plain Python
+(tests written first; 0 failed), the wording sets (48 of 48; held out 25 of 25 at its first run), and a talk with the real Qwen4
+35B A3B outside NVDA whose three documents LibreOffice opened. **Nothing of it ran inside NVDA.** Still 1.26.0, not released, no
+test build, nothing installed in the owner's NVDA. Next is idea 19, a private chat; the prompt is the first one in
+`next_prompt.md`.
+
+## Older: Group 8b of the VisionClaw chat, idea 17 is built: "are you sure?" (2026-12-21)
 
 The same session built idea 17 after idea 16. "Are you sure?", "is that right?" or "double-check that" after an answer of the
 chat looks each sentence of it up again in the file, the pages or the picture it was taken from, and says which are there and

@@ -118,6 +118,11 @@ Type save that as a Word document in Documents, or save the table as an Excel wo
 presentation. VisionClaw asks first, saves only in your own folders, never over a file that is there, and reads the file
 back. Then open it opens it, and undo that moves it to the Recycle Bin.
 
+## How do I export the whole chat as a document
+Press Alt+X in the chat, or type save this chat as a Word document, or export this chat as a web page. It holds the whole
+chat, with a heading for each message of yours. VisionClaw asks first and never writes over a file. Save this chat alone
+keeps the chat in VisionClaw.
+
 ## Which kinds of file can the VisionClaw chat make
 Word, LibreOffice Writer, text, Markdown, web page, Excel, LibreOffice Calc, CSV, PowerPoint and LibreOffice Impress
 files, with real headings, lists and table header rows. A spreadsheet holds the answer's tables. It cannot make a PDF.

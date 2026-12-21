@@ -23,7 +23,7 @@ import wx
 
 from . import chattools, chatweb, speedui
 from .claw import chat as chatModule
-from .claw import chatdocs, debuglog, documents, mdpage, policy, websearch
+from .claw import chatdocs, chatexport, debuglog, documents, mdpage, policy, websearch
 from .claw import speed as speedWords
 
 addonHandler.initTranslation()
@@ -332,10 +332,12 @@ class ChatDialog(wx.Dialog):
 		self.newBtn = wx.Button(self, label=_("&New chat"))
 		self.savedBtn = wx.Button(self, label=_("Save&d chats"))
 		self.saveBtn = wx.Button(self, label=_("S&ave"))
+		# Translators: Button of the VisionClaw chat that saves the whole chat as a Word document, a Writer document or a web page.
+		self.exportBtn = wx.Button(self, label=_("E&xport chat"))
 		self.pageBtn = wx.Button(self, label=_("Read answer as a pa&ge"))
 		self.closeBtn = wx.Button(self, wx.ID_CLOSE, label=_("C&lose"))
-		for button in (self.sendBtn, self.voiceBtn, self.stopBtn, self.newBtn, self.savedBtn, self.saveBtn, self.pageBtn,
-				self.closeBtn):
+		for button in (self.sendBtn, self.voiceBtn, self.stopBtn, self.newBtn, self.savedBtn, self.saveBtn, self.exportBtn,
+				self.pageBtn, self.closeBtn):
 			if button is not None:
 				buttons.Add(button, flag=wx.RIGHT, border=6)
 		main.Add(buttons, flag=wx.ALL, border=10)
@@ -349,6 +351,7 @@ class ChatDialog(wx.Dialog):
 		self.newBtn.Bind(wx.EVT_BUTTON, lambda e: self.newChat())
 		self.savedBtn.Bind(wx.EVT_BUTTON, lambda e: self.showSaved())
 		self.saveBtn.Bind(wx.EVT_BUTTON, lambda e: self.save())
+		self.exportBtn.Bind(wx.EVT_BUTTON, lambda e: self.export())
 		self.pageBtn.Bind(wx.EVT_BUTTON, lambda e: self.readAsPage())
 		self.closeBtn.Bind(wx.EVT_BUTTON, lambda e: self.close())
 		self.model.Bind(wx.EVT_CHOICE, lambda e: self._modelChanged())
@@ -428,15 +431,25 @@ class ChatDialog(wx.Dialog):
 			self.message.Clear()
 			self.showWhere()
 			return
+		if self._start(text):
+			self.message.Clear()
+
+	def export(self):
+		"""The Export button: the same as typing "export this chat" (claw/chatexport.py). What is typed in the Message box
+		stays there."""
+		self._start(chatexport.WORDS)
+
+	def _start(self, text):
+		"""Send a message to the session; False where it was refused, which is said."""
 		reasoning = policy.REASONING_CHOICES[max(0, self.reasoning.GetSelection())]
 		refused = self.session.send(text, reasoning, self._piece, self._done)
 		if refused:
 			self._say(refused)
-			return
-		self.message.Clear()
+			return False
 		self._at = None
 		self.speedBox.watch(self.session.record)
 		self._show()
+		return True
 
 	def _piece(self, delta):
 		"""Worker thread: a piece of the answer, as the model wrote it, added to the Conversation box."""

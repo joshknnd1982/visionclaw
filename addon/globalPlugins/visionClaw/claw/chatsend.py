@@ -20,7 +20,7 @@
 import re
 
 from . import chat as chatModule
-from . import chatdo
+from . import chatdo, chatsave
 
 ALL, PARAGRAPH, LIST = "all", "paragraph", "list"
 LAST, BEFORE = "last", "before"
@@ -241,8 +241,9 @@ NOTE = "(VisionClaw typed"
 
 
 def isSendTurn(turn):
-	"""Whether a turn is one of this idea's own: what it says about typing is never itself an answer to type."""
-	return str(getattr(turn, "forModel", "") or "").startswith(NOTE)
+	"""Whether a turn is one of this idea's own, or one that only speaks of the chat's answers (chatsave.ABOUT: "are you
+	sure?", what can be asked): what it says is never itself an answer to type."""
+	return str(getattr(turn, "forModel", "") or "").startswith((NOTE,) + chatsave.ABOUT)
 
 
 def answerOf(turns, which=LAST, current=None):

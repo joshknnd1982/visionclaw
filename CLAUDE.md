@@ -4138,7 +4138,7 @@ keyboard and speech alone.
     gets a case there that fails on the old code. The evaluation scripts give no level, so the routing and answer sets
     cannot show a gain or a loss of the loop: measure it with `tests/live_universal.py`, on a set written before it is
     run, with the smallest and the largest model on the disk.
-- **VisionClaw chat: Phases 1, 2a, 2b, 3, 4, 5, 6, 7a and 7b, Group 8a (ideas 1 to 7) and ideas 8 to 17 of Group 8b built, the rest planned; `docs/PLAN-chatbot.md` is what a session follows** (the owner,
+- **VisionClaw chat: Phases 1, 2a, 2b, 3, 4, 5, 6, 7a and 7b, Group 8a (ideas 1 to 7) and ideas 8 to 18 of Group 8b built, the rest planned; `docs/PLAN-chatbot.md` is what a session follows** (the owner,
   2026-12-15: "We will implement a general chatbot into claude, similar to claude cowork"). Phase 1 was built on
   2026-12-16 (`chatui.py`, `chattools.py`, `speedui.py`, `claw/chat.py`, `chatstore.py`, `mdpage.py`; NVDA+Alt+Q; the
   box of tokens per second in every window where a model answers; `docs/STATUS.md`, "VisionClaw chat, Phase 1"), not
@@ -4702,6 +4702,18 @@ keyboard and speech alone.
   looked up as they were read. Measured: `chat-sure.json` 70 of 70, `chat-sure-held.json` 40 of 40 at its first run, no rule
   made from it; 61 true and false sentences with the real Qwen4 35B A3B, the held-out 30 of 30 at its first run and spent since
   (write new held-out sets before changing `chatsure.wish`, `look` or the form); whole conversations 12 of 12.
+  **Idea 18 of Group 8b, the whole chat saved as a document, was built on 2026-12-21** (`claw/chatexport.py`, the class
+  `_ExportTurn` in `chatmore.py`, `chatdo.EXPORT`, the button Export chat, Alt+X; `docs/STATUS.md`, "Group 8b, idea 18"), not
+  run inside NVDA. What follows from it: **what a message asks is plain code's** (`chatexport.wish`, with Phase 7a's reading of
+  kinds, names and folders; "save this chat" alone stays the chat's own saving, `chat.wish`); a Word document, a Writer document
+  or a web page, a text or Markdown file where named, never another kind; **the document is read by its headings** (level 1 the
+  title, level 2 each message of the user's, an answer's own from level 3 on), nothing left out but the request itself, and
+  **Phase 7a's turn does the rest** (`_saveTurn(source=...)`). A turn that only speaks of the chat's answers begins its note
+  with one of `chatsave.ABOUT`, so that "save that" and "put that in my email" pass over it: a new way of that kind adds its
+  note there. **"Make a table of them" with a file attached is a question for the answer**, no edit of the file
+  (`chatedit._ANSWER_TABLE`). Measured: `chat-export.json` 48 of 48, `chat-export-held.json` 25 of 25 at its first run, no rule
+  made from it (write a new held-out set before changing `chatexport.wish`); with the real Qwen4 35B A3B a talk saved as all three
+  kinds and opened by LibreOffice, every question and every word of the answers there.
   The rest is not built. His decisions of
   that day, which are his yes for the two things that change rules above: **pypdf** (BSD) may be bundled to read PDFs,
   the one exception to "only Python's standard library"; **the chat may search the internet** (the eleventh exception
@@ -5166,6 +5178,8 @@ addon/
       chatsure.py            "are you sure?" as plain logic (Group 8b, idea 17): what the last answer was taken from, its
                              sentences, what plain code finds of each in the source's lines, the model's small form for one
                              in other words, a picture asked again, the report with the source's own words
+      chatexport.py          the whole chat saved as a document as plain logic (Group 8b, idea 18): what the user's own message
+                             asks, the chat as headings, paragraphs, lists and tables for Phase 7a's writer
       websearch.py           searching the internet from the chat as plain logic (Phase 5): when a message searches, the
                              words sent and what never goes out, the model's two small forms, the result links of a
                              search page, a check for robots, a sign-in or a consent page, the search in a browser,
@@ -5749,9 +5763,10 @@ earlier message printed it; the copy in `docs/skillschain.md`, section 9, is kep
   built on 2026-12-16 (Phase 5 the browser route only), and Group 8a, ideas 1 to 7 (a whole folder at once, two documents
   compared, a document's accessibility checked and fixed, a scan made into an accessible document, a form filled in, the
   tables of a picture, a PDF or a document put into a spreadsheet, a document proofread, the last four on 2026-12-17),
-  and Group 8b's ideas 8 to 17 (the web page or document in front, discussed; a recording transcribed; books with
+  and Group 8b's ideas 8 to 18 (the web page or document in front, discussed; a recording transcribed; books with
   "where was I", e-mails and zips; a document translated; study mode; a folder of photos; the chat's answer sent to a
-  program; 2026-12-17; "Continue in chat" in the other windows, what can be asked about an attached file and "are you sure?", 2026-12-21), not run inside NVDA; the rest not built. *Done when:* the plan's
+  program; 2026-12-17; "Continue in chat" in the other windows, what can be asked about an attached file, "are you sure?" and the whole chat as a document, 2026-12-21), not run
+  inside NVDA; the rest not built. *Done when:* the plan's
   phases are ticked, it was tried in NVDA with the owner, it is released, and he was told it is complete.
 - [ ] **3.5 Test inside NVDA.** Install the build in NVDA (ask the user first) and walk through
   `docs/TESTPLAN.md`. Fix what breaks. *Done when:* every item in the test plan is ticked by a real run.
@@ -6014,6 +6029,11 @@ python tests/eval_chatsure.py [chat-sure-held | sure-claims | sure-claims-held] 
                                          as plain code alone judges them
 python -u tests/live_chatsure.py MODELS ID claims [held] | chat   a real model compares true and false sentences with their
                                          documents, or whole conversations with answers the script spoiled
+python tests/test_chatexport.py          the whole chat saved as a document: the words, the document's parts, every kind written and
+                                         read back, whole turns, the list of changes, nothing logged
+python tests/eval_chatexport.py [chat-export-held] [-v]   the words that ask for it, by plain code
+python -u tests/live_chatexport.py MODELS ID [--keep FOLDER]   a talk with a real model saved as Word, Writer and a web page,
+                                         each opened by LibreOffice
 python -u tests/live_chatsend.py MODELS ID   a real model's answers sent to stand-in windows; what type_text is handed
                                          held against each answer; nothing is typed
 python -u tests/live_chatproof.py MODELS ID [--keep FOLDER]   six documents proofread with a real model and Windows' own

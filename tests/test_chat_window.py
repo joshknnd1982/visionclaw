@@ -233,8 +233,8 @@ try:
 	check("read only", not window.conversation.IsEditable() and not window.speedBox.box.IsEditable() and window.message.IsEditable())
 	buttons = [child.GetLabel() for child in window.GetChildren() if isinstance(child, wx.Button)]
 	check("buttons", buttons == [
-		"Attac&h files...", "&Send", "Speak (&V)", "Sto&p", "&New chat", "Save&d chats", "S&ave", "Read answer as a pa&ge",
-		"C&lose"], buttons)
+		"Attac&h files...", "&Send", "Speak (&V)", "Sto&p", "&New chat", "Save&d chats", "S&ave", "E&xport chat",
+		"Read answer as a pa&ge", "C&lose"], buttons)
 	check("help shown", window.conversation.GetValue() == chatui.helpText())
 	check("title", window.GetTitle() == "VisionClaw chat")
 	models_ = [window.model.GetString(at) for at in range(window.model.GetCount())]
@@ -461,6 +461,12 @@ try:
 	window.message.SetValue("show me where")
 	window.send()
 	check("where page", pages and "where the answer came from" in pages[-1][1] and "Rain barrel" in pages[-1][0], pages[-1:])
+	# The Export chat button (Group 8b, idea 18) is the same as typing "export this chat"; what is typed stays typed.
+	window.message.SetValue("half a message")
+	window.exportBtn.GetEventHandler().ProcessEvent(wx.CommandEvent(wx.EVT_BUTTON.typeId, window.exportBtn.GetId()))
+	check("export asked", pump(lambda: not session.busy() and any(turn.text == "export this chat" for turn in session.conversation.turns)),
+		[turn.text for turn in session.conversation.turns[-2:]])
+	check("export leaves what is typed", window.message.GetValue() == "half a message", window.message.GetValue())
 	# The internet (Phase 5): the window gives the session the user's own browser, which brings this window back to the
 	# front, and "open source 2" opens a page the last search read again in the browser; nothing else is opened.
 	from visionClaw import chatweb

@@ -1139,7 +1139,16 @@ _NOT_LISTED = (
 )
 
 
+# "Make a table of them", "create a chart of the costs in this document": a table or chart asked of the chat's answer. Only one
+# that is to stand somewhere in the document ("create a table after paragraph 2") is an edit. Found with the real Qwen4 35B
+# A3B on 2026-12-21: with a file attached, "make a table of them" was refused as an edit of the file.
+_ANSWER_TABLE = re.compile(r"^(?:make|create)\s+(?:a\s+|an\s+|another\s+|the\s+)?(?:new\s+)?(?:\w+\s+)?(?:table|chart|graph)s?\b"
+	r"(?!\s+(?:in|into|on|at|to|after|before|under|below|above|of\s+contents)\b)", re.IGNORECASE)
+
+
 def _unsupported(text, files, ctx):
+	if _ANSWER_TABLE.match(text) and ctx.target is None and not ctx.position:
+		return None
 	looks = re.match(r"^(?:make|turn|set|change)\s+(?:the\s+|all\s+(?:of\s+)?the\s+|my\s+)?(?:text|font|writing|letters|words|document|"
 		r"page|pages|headings?|titles?|paragraphs?|lines?|list)\s+(?P<how>.+)$", text, re.IGNORECASE)
 	if looks and _FORMATTING.match(looks.group("how")) and (files or ctx.file):

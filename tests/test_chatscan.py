@@ -140,6 +140,8 @@ TAKEN_ON_PURPOSE = {"make this PDF accessible", "make this document accessible",
 	# Written in the form sets of Group 8a (idea 5) as a scan or an accessible copy, which a form filled in must leave alone.
 	"turn this scan of the form into a Word document", "make this scanned form accessible",
 	"make an accessible copy of this form",
+	# The whole chat saved as a document (Group 8b, idea 18), which the route asks for before a scan.
+	"turn this whole conversation into a Writer document called Lease talk",
 	# Written in the table sets of Group 8a (idea 6) as a scan made into a document, which a spreadsheet of its tables must
 	# leave alone.
 	"make this scan into a Word document", "make this scanned PDF accessible", "turn this scan into a Markdown file",
