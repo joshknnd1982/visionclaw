@@ -178,7 +178,7 @@ def now():
 WHAT = (
 	"Nothing of a private chat is kept: VisionClaw does not offer to save it, and when it ends, the list of what it changed, the "
 	"copies for \"undo that\" and your place in a book go with it. What you ask for stays: a file you save, a document you "
-	"edit, a setting you change, something you ask VisionClaw to remember. Your browser, Windows and other programs keep their "
+	"edit, a setting or a project you change, something you ask VisionClaw to remember. Your browser, Windows and other programs keep their "
 	"own records, such as the browser's history after a search.")
 ON_TEXT = "This is a private chat now. " + WHAT
 ALREADY_ON = "This is a private chat already. " + WHAT

@@ -69,16 +69,22 @@ def order(scores, texts, limit=None, weight=None, floor=None):
 	said = [words(text) for text in texts[:count]]
 	left = sorted(range(count), key=lambda at: (-fits[at], at))
 	chosen = []
+	# Which items repeat one taken before them: held only against the item just taken, so that a long document's thousand
+	# passages are compared pair by pair once. Compared anew with every item taken, as until 2026-12-21, one question
+	# about a document of 450,000 characters took more than 100 seconds here before any model was asked.
+	repeated = [False] * count
 	while left and len(chosen) < limit:
 		pick, top = None, None
 		for at in left:
-			repeat = any(repeats(said[at], said[taken], floor) for taken in chosen)
-			value = fits[at] - (weight if repeat else 0.0)
+			value = fits[at] - (weight if repeated[at] else 0.0)
 			# Strictly better only: among equals the one that came first in the order of the scores stays first.
 			if top is None or value > top + 1e-12:
 				pick, top = at, value
 		chosen.append(pick)
 		left.remove(pick)
+		for at in left:
+			if not repeated[at] and repeats(said[at], said[pick], floor):
+				repeated[at] = True
 	return chosen
 
 

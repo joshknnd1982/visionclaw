@@ -957,7 +957,7 @@ keyboard and speech alone.
     access notes, learned lines, skills and chains, the library, the guides and training material, and the help files;
     and those that their own rules name: the layouts of windows learned, PowerShell's history, backups and the scripts
     the user kept, the native helpers built here, the tools downloaded, the corrections of VisionClaw's own code,
-    the chats the user said yes to saving (`chats`, `claw/chatstore.py`), the copies of documents as they were before the
+    the chats the user said yes to saving (`chats`, `claw/chatstore.py`), the chat's projects (`projects`, `claw/chatprojects.py`), the copies of documents as they were before the
     chat edited them (`documents`, kept 14 days and 200 MB, `claw/documents/edit.py`), where the reader was in each book the
     chat read (the owner's answer to O7 of `docs/PLAN-chatbot.md` on 2026-12-17, "A file of its own": one file of its own in
     the data folder for "where was I" of Group 8b's idea 10, holding only each book's place, the day and what tells the book
@@ -4726,7 +4726,17 @@ keyboard and speech alone.
   `Pads.learn` (but for the user's own line), `Pads.describe` and `Memory.add` refuse inside `debuglog.quiet()`. Measured:
   `chat-private.json` 64 of 64, `chat-private-held.json` 30 of 30 at its first run, no rule made from it (write a new held-out set
   before changing `chatprivate.wish`). **Group 8b is done.**
-  Group 8c is not built and needs his yes first (O5). His decisions of
+  **Idea 20 of Group 8c, projects, was built on 2026-12-21** (`claw/chatprojects.py`, `chatproject.py`, `projectsui.py`, the button
+  Projects, Alt+J; O5: "Yes, build it (Recommended)"; `docs/STATUS.md`, "Group 8c, idea 20"), not run inside NVDA. What follows from
+  it: **a project is one Markdown file the user owns** (`projects/<name>/project.md` in VisionClaw's data: its name, his instructions in
+  his own words, the places of his files and folders) and the chats he saves in it; **his files are never copied, changed or deleted**;
+  **nothing is written by itself** (an attached file is in the project only at his word, and which project was open is not kept);
+  what a message asks is plain code's (`chatprojects.wish`), never from a line of a file; deleting is always asked and goes to the
+  Recycle Bin; **the instructions go with every answer the model words in the project's chat** (`Session.chatting`, `withProject`), word
+  answers and start nothing, and what they name is a source for the check that nothing is made up (`projectWords`): a new kind of
+  worded answer in the chat takes its system prompt from these. At most 20 files at once (`Session.fileLimit`). Measured:
+  `chat-project.json` 73 of 73, `chat-project-held.json` 40 of 44 and `chat-project-held2.json` 34 of 38 at their first runs, both
+  **spent**; with the real Qwen4 35B A3B the instructions followed 18 of 18 times. His decisions of
   that day, which are his yes for the two things that change rules above: **pypdf** (BSD) may be bundled to read PDFs,
   the one exception to "only Python's standard library"; **the chat may search the internet** (the eleventh exception
   under "Local only", for the chat alone: in the user's own browser, or with the user's own key to a search service; it
@@ -4955,6 +4965,11 @@ addon/
                              remembered at NVDA+Alt+Q (a page in browse mode, a Word or Writer document, a document NVDA
                              reads as text), and read when asked, a piece at a time on NVDA's main thread, with only
                              the fields that tell headings, tables, lists, pages and landmarks; nothing pressed or moved
+    chatproject.py           projects in the chat (Group 8c, idea 20), the session's side: the open project, its instructions with
+                             every worded answer, its files attached on a worker thread and read again only where changed,
+                             a file or folder named in words found, its list and instructions changed at the user's word
+    projectsui.py            projects in the chat's window: what a message asks of them carried out with the questions first, and
+                             the window of projects (Alt+J); no message of a file ever reaches it
     speedui.py               the read-only box "Tokens per second of the last answer" used by every window with a
                              model answer; its timer belongs to no window and stops once the window is gone
     chatweb.py               the chat's searches on NVDA's side (Phase 5): the user's own browser through NVDA's
@@ -5194,6 +5209,8 @@ addon/
                              asks, the chat as headings, paragraphs, lists and tables for Phase 7a's writer
       chatprivate.py         a private chat as plain logic (Group 8b, idea 19): the words, the stores that hold back what it
                              writes and forget it when it ends, the sweep when NVDA starts, every sentence
+      chatprojects.py        projects of the chat as plain logic (Group 8c, idea 20): what the user's own message asks, the
+                             project's Markdown file written and read, its files listed, what the model is told, every sentence
       websearch.py           searching the internet from the chat as plain logic (Phase 5): when a message searches, the
                              words sent and what never goes out, the model's two small forms, the result links of a
                              search page, a check for robots, a sign-in or a consent page, the search in a browser,
@@ -5872,7 +5889,7 @@ pushed or released until 7.10 is done (the owner, 2026-11-20; see the rule above
 ## Testing
 
 ```
-python tests/run_all.py                  every plain-Python test (no model needed)
+python tests/run_all.py [-j 8]           every plain-Python test (no model needed); -j 8 runs eight at a time
 python tests/test_lookup.py              questions against every NVDA command and the notes; plain Python
 python tests/test_skills.py              every built-in skill checked; choosing, the user's skills, a skill's plan
 python tests/test_skills_window.py       the skills window with the real wxPython and stand-ins for NVDA's gui
@@ -6052,6 +6069,10 @@ python tests/test_chatprivate.py         a private chat: the words, every store,
                                          work, NVDA closed in the middle; every file read for the chat's words afterwards
 python tests/eval_chatprivate.py [chat-private-held] [-v]   the words about a private chat, by plain code
 python -u tests/live_chatprivate.py MODELS ID   the same talk with a real model, private and ordinary; what each leaves
+python tests/test_chatprojects.py        projects: the words, the file, whole turns with a scripted model, the user's files unchanged
+python tests/test_projects_window.py     projects in the chat's window and the window of projects, with the real wxPython
+python tests/eval_chatprojects.py [SET] [-v]   the words about projects, by plain code
+python -u tests/live_chatprojects.py MODELS ID   a real model follows a project's instructions, in it and outside it
 python -u tests/live_chatsend.py MODELS ID   a real model's answers sent to stand-in windows; what type_text is handed
                                          held against each answer; nothing is typed
 python -u tests/live_chatproof.py MODELS ID [--keep FOLDER]   six documents proofread with a real model and Windows' own

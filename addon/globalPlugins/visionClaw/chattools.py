@@ -69,7 +69,7 @@ import time
 
 import addonHandler
 
-from . import chatmore, chatwork
+from . import chatmore, chatproject, chatwork
 from .claw import chat as chatModule
 from .claw import chatfront, chatfrom, chathints, chatkinds, chatphotos, chatprivate, chatsend, chatsound, chatstudy, chatsure
 from .claw import arithmetic, chatdata, chatdo, chatdocs, chatedit, chatfolder, chatpics, chatsave, chatscan, chatstore, debuglog, prompts, reading, websearch, worksheet
@@ -236,9 +236,9 @@ def modelChoices(models, runtime=None):
 	return choices
 
 
-class Session(chatwork.Work, chatmore.More):
+class Session(chatwork.Work, chatmore.More, chatproject.Projects):
 	"""The chat's conversation and its turns (the turns of Group 8a, working with files, are chatwork.Work's; those of
-	Group 8b, more to talk about, chatmore.More's). plugin: the
+	Group 8b, more to talk about, chatmore.More's; projects, Group 8c, chatproject.Projects'). plugin: the
 	global plugin (runtime, board, models, orchestrator, skills, speedsKept, clawTask, workDir). speak(text): says something of VisionClaw's. speaker(cancel, onFirst): an object that
 	speaks text a sentence at a time (feed, flush). callAfter: runs a function on NVDA's main thread."""
 
@@ -494,7 +494,7 @@ class Session(chatwork.Work, chatmore.More):
 
 	def _attachOne(self, path, task):
 		"""Read one file and attach it: the sentence said for it."""
-		problem = chatdocs.attachProblem(path, self.files)
+		problem = chatdocs.attachProblem(path, self.files, self.fileLimit())
 		if problem:
 			return problem
 		name = os.path.basename(path)
@@ -565,8 +565,8 @@ class Session(chatwork.Work, chatmore.More):
 		request = getattr(self.plugin, "clawTask", None)
 		if request is not None and not request.finished:
 			return busyRequest()
-		if len(self.files) >= chatdocs.MAX_FILES:
-			return chatdocs.attachProblem("copied.png", self.files)
+		if len(self.files) >= self.fileLimit():
+			return chatdocs.attachProblem("copied.png", self.files, self.fileLimit())
 		# Translators: The name of a picture copied to the clipboard and attached to the VisionClaw chat.
 		name = self._freeName(_("the picture you copied"))
 		task = taskModule.Task("attach", reasoning="off")
@@ -730,13 +730,13 @@ class Session(chatwork.Work, chatmore.More):
 		item = None
 		if carried.path and chatpics.isPicture(carried.path):
 			item = next((one for one in self.files if chatdocs._same(one.path, carried.path)), None)
-			if item is None and not chatdocs.attachProblem(carried.path, self.files):
+			if item is None and not chatdocs.attachProblem(carried.path, self.files, self.fileLimit()):
 				item = self._carryAttach(carried.path, None, None, task)
 		if item is None and carried.image is not None:
 			# Translators: The name of the picture of the description window, attached to the VisionClaw chat.
 			name = self._freeName(_("the picture you had described"))
-			if len(self.files) >= chatdocs.MAX_FILES:
-				return chatdocs.attachProblem(_("the picture"), self.files)
+			if len(self.files) >= self.fileLimit():
+				return chatdocs.attachProblem(_("the picture"), self.files, self.fileLimit())
 			item = self._carryAttach(name, carried.image, name, task)
 		if item is None:
 			# Translators: Said when the picture of the description window could not be attached to the VisionClaw chat.
@@ -2007,11 +2007,11 @@ class Session(chatwork.Work, chatmore.More):
 			return
 		extra = chatModule.extraText(self._remembered(message, small), self._skillLines(message))
 		extra = "\n\n".join(part for part in (extra, websearch.questionExtra(given)) if part)
-		messages = chatModule.messages(self.conversation, prompts.chatting(), message, extra, ceiling, chosen)
+		messages = chatModule.messages(self.conversation, self.chatting(), message, extra, ceiling, chosen)
 		cited = chatdocs.Cited(given, True)
 		grounded = websearch.Grounded(
 			[message, found.query] + [one.piece.text for one in given] + [page.site for page in found.pages]
-			+ [page.title for page in found.pages])
+			+ [page.title for page in found.pages] + self.projectWords())
 		guard = chatdocs.NoteGuard()
 		came = {"any": False}
 		task.basis = self.webBasis(turn, message, found)
@@ -2159,7 +2159,7 @@ class Session(chatwork.Work, chatmore.More):
 				return True
 			show("\n", asIs=True)
 			before = turn.text
-			self._worded(llm, prompts.chatting(), chatdata.explainQuestion(calc), chatdata.EXPLAIN_TOKENS, reasoning,
+			self._worded(llm, self.chatting(), chatdata.explainQuestion(calc), chatdata.EXPLAIN_TOKENS, reasoning,
 				chatdata.explainSources(calc), show, turn, task=task, stopped=chatdata.explainStopped)
 			explained = turn.text[len(before):].strip()
 			if explained:
@@ -2238,12 +2238,12 @@ class Session(chatwork.Work, chatmore.More):
 			given, many, cite=bool(given) and chatdocs.asksFacts(message), only=facts or chatdocs.refersToFile(message))
 		extra = "\n\n".join(part for part in (extra, passages) if part)
 		messages = chatModule.messages(
-			self.conversation, prompts.chatting(), message, extra, ceiling, chosen, digest=digest)
+			self.conversation, self.chatting(), message, extra, ceiling, chosen, digest=digest)
 		cited = chatdocs.Cited(given, many) if given else None
 		grounded = None
 		if facts:
 			grounded = chatdocs.Grounded(
-				[message, digest] + [one.piece.text for one in given] + [one.item.name for one in given])
+				[message, digest] + [one.piece.text for one in given] + [one.item.name for one in given] + self.projectWords())
 		state = {"came": False, "guard": chatdocs.NoteGuard()}
 
 		def onward(text):
@@ -2272,7 +2272,7 @@ class Session(chatwork.Work, chatmore.More):
 			# answered (chatdocs.NoteGuard).
 			state["guard"] = chatdocs.NoteGuard()
 			held = ask(chatModule.messages(
-				self.conversation, prompts.chatting(), message, extra, ceiling, chosen, digest=digest, plain=False))
+				self.conversation, self.chatting(), message, extra, ceiling, chosen, digest=digest, plain=False))
 		task.wording = False
 		onward(held)
 		rest = grounded.finish() if grounded is not None else ""
@@ -2632,7 +2632,7 @@ class Session(chatwork.Work, chatmore.More):
 			question = chatpics.question(message, target, read)
 
 			def messagesFor(plain):
-				messages = chatModule.messages(self.conversation, prompts.seeing(), question, "", ceiling, chosen, plain=plain)
+				messages = chatModule.messages(self.conversation, self.withProject(prompts.seeing()), question, "", ceiling, chosen, plain=plain)
 				messages[-1] = _withPicture(messages[-1], jpeg)
 				return messages
 
@@ -2691,7 +2691,7 @@ class Session(chatwork.Work, chatmore.More):
 		"""An equation explained by the model, given as LaTeX and as one line."""
 		question = chatpics.explainQuestion(message, latex, line)
 		self._guarded(llm, lambda plain: chatModule.messages(
-			self.conversation, prompts.chatting(), question, "", ceiling, chosen, plain=plain), reasoning, show, turn, True)
+			self.conversation, self.chatting(), question, "", ceiling, chosen, plain=plain), reasoning, show, turn, True)
 
 	def _guarded(self, llm, messagesFor, reasoning, show, turn, exact, head=None):
 		"""The model's answer shown as it comes, one of VisionClaw's own notes copied from the conversation never shown or
@@ -2786,8 +2786,8 @@ class Session(chatwork.Work, chatmore.More):
 						_("Part {number} of {total}.").format(number=number, total=len(parts)))
 				if len(parts) == 1:
 					# One part: its summary is the answer, written and spoken as it comes.
-					self._worded(llm, prompts.IDENTITY + "\n" + chatdocs.PART_SYSTEM.format(
-						sentences=chatdocs.WHOLE_SENTENCES[length]), chatdocs.partQuestion(item, one, length),
+					self._worded(llm, self.withProject(prompts.IDENTITY + "\n" + chatdocs.PART_SYSTEM.format(
+						sentences=chatdocs.WHOLE_SENTENCES[length])), chatdocs.partQuestion(item, one, length),
 						chatdocs.SUMMARY_TOKENS[length], reasoning, [one.text, one.place, item.name, item.doc.title], show, turn,
 						task=task)
 					done.append((one.place, turn.text))
@@ -2802,7 +2802,8 @@ class Session(chatwork.Work, chatmore.More):
 				task.check()
 				task.activity = f"putting the summaries of {item.name} together"
 				self._worded(
-					llm, prompts.IDENTITY + "\n" + chatdocs.JOIN_SYSTEM.format(sentences=chatdocs.WHOLE_SENTENCES[length]),
+					llm, self.withProject(prompts.IDENTITY + "\n" + chatdocs.JOIN_SYSTEM.format(
+						sentences=chatdocs.WHOLE_SENTENCES[length])),
 					chatdocs.joinQuestion(item, done), chatdocs.SUMMARY_TOKENS[length], reasoning,
 					[summary for _place, summary in done] + [one.text for one in parts] + [item.name, item.doc.title], show,
 					turn, parts=done, task=task)
@@ -2820,7 +2821,7 @@ class Session(chatwork.Work, chatmore.More):
 	def _worded(self, llm, system, question, tokens, reasoning, sources, show, turn, parts=None, task=None, stopped=None):
 		"""A summary written and spoken as it comes, held against its sources a sentence at a time; where it names a number
 		or a name they do not have, the rest is left out and, for a summary of parts, each part's own summary is said."""
-		grounded = chatdocs.Grounded(sources)
+		grounded = chatdocs.Grounded(list(sources) + self.projectWords())
 		state = {"came": False}
 
 		def piece(delta):

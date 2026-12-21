@@ -21,7 +21,7 @@ import threading
 import addonHandler
 import wx
 
-from . import chattools, chatweb, speedui
+from . import chattools, chatweb, projectsui, speedui
 from .claw import chat as chatModule
 from .claw import chatdocs, chatexport, chatprivate, debuglog, documents, mdpage, policy, websearch
 from .claw import speed as speedWords
@@ -74,6 +74,9 @@ def helpText():
 		"with the dog\" or \"save the captions as a Word document\". No photo file is ever changed.\n"
 		"Sending an answer: open the chat where the text should go, then say \"put that in my email\" or \"type that "
 		"where I was\"; you are asked before anything is typed.\n"
+		"Projects: say \"start a project called Garden\", \"add this file to the project\" and \"in this project, always "
+		"answer briefly\"; \"open my garden project\" brings back its files, its instructions and its chats. Alt+J opens the "
+		"window of projects.\n"
 		"Nothing of a chat is written to VisionClaw's log. When you close the window, you are asked whether to save the "
 		"chat.")
 
@@ -248,22 +251,27 @@ def _askKeep(parent):
 	return gui.messageBox(chatprivate.KEEP_QUESTION, _("VisionClaw chat"), wx.YES_NO | wx.NO_DEFAULT | wx.ICON_QUESTION, parent) == wx.YES
 
 
-class ChatDialog(wx.Dialog):
+class ChatDialog(projectsui.Desk, wx.Dialog):
 	"""The VisionClaw chat. session: chattools.Session. voice: asking by voice (voiceui.Voice), or None. names: names of
 	where the user is, for the speech model. onModel(modelId): the Model list was changed. onClosed(): the window is gone.
 	The rest are stand-ins in the tests: message(text) says something, askSave(parent) gives "yes", "no" or "cancel",
 	openPage(html, title), copy(text), recycle(path), chooseFiles(parent) the paths chosen to attach, clipFiles() the
 	files copied, clipPicture() whether a picture is copied, findFiles(words, cancel) the documents named in words,
 	chooseOne(parent, question, labels) a choice among them, askPassword(parent, name), background(work, then), browser the
-	user's browser as a search reads it (chatweb.NvdaBrowser), openAddress(url) a page opened again in it."""
+	user's browser as a search reads it (chatweb.NvdaBrowser), openAddress(url) a page opened again in it, projectAsk(parent,
+	question, title) and projectText(parent, question, value, lines) the questions of projects (projectsui.Desk), chooseFolder(
+	parent) a folder chosen for one."""
 
 	def __init__(self, parent, session, voice=None, names=(), reasoning=policy.AUTO, onModel=None, onClosed=None,
 			message=None, askSave=None, askKeep=None, openPage=None, copy=None, recycle=None, chooseFiles=None, clipFiles=None,
 			clipPicture=None, findFiles=None, chooseOne=None, askPassword=None, background=None, browser=None,
-			openAddress=None):
+			openAddress=None, projectAsk=None, projectText=None, chooseFolder=None):
 		# Translators: Title of the VisionClaw chat window.
 		super().__init__(parent, title=_("VisionClaw chat"), style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
 		self.session = session
+		self._projectAsk = projectAsk or _yesNo
+		self._projectText = projectText or _projectText
+		self._chooseFolder = chooseFolder or _chooseFolder
 		self._voice, self._names = voice, tuple(names or ())
 		self._onModel, self._onClosed = onModel, onClosed
 		self._say = message or _message
@@ -345,12 +353,14 @@ class ChatDialog(wx.Dialog):
 		self.stopBtn = wx.Button(self, label=_("Sto&p"))
 		self.newBtn = wx.Button(self, label=_("&New chat"))
 		self.savedBtn = wx.Button(self, label=_("Save&d chats"))
+		# Translators: Button of the VisionClaw chat that opens the window of projects (Group 8c, idea 20).
+		self.projectsBtn = wx.Button(self, label=_("Pro&jects"))
 		self.saveBtn = wx.Button(self, label=_("S&ave"))
 		# Translators: Button of the VisionClaw chat that saves the whole chat as a Word document, a Writer document or a web page.
 		self.exportBtn = wx.Button(self, label=_("E&xport chat"))
 		self.pageBtn = wx.Button(self, label=_("Read answer as a pa&ge"))
 		self.closeBtn = wx.Button(self, wx.ID_CLOSE, label=_("C&lose"))
-		for button in (self.sendBtn, self.voiceBtn, self.stopBtn, self.newBtn, self.savedBtn, self.saveBtn, self.exportBtn,
+		for button in (self.sendBtn, self.voiceBtn, self.stopBtn, self.newBtn, self.savedBtn, self.projectsBtn, self.saveBtn, self.exportBtn,
 				self.pageBtn, self.closeBtn):
 			if button is not None:
 				buttons.Add(button, flag=wx.RIGHT, border=6)
@@ -364,6 +374,7 @@ class ChatDialog(wx.Dialog):
 		self.stopBtn.Bind(wx.EVT_BUTTON, lambda e: self.stop())
 		self.newBtn.Bind(wx.EVT_BUTTON, lambda e: self.newChat())
 		self.savedBtn.Bind(wx.EVT_BUTTON, lambda e: self.showSaved())
+		self.projectsBtn.Bind(wx.EVT_BUTTON, lambda e: self.showProjects())
 		self.privateBox.Bind(wx.EVT_CHECKBOX, lambda e: self.setPrivate(self.privateBox.GetValue()))
 		self.saveBtn.Bind(wx.EVT_BUTTON, lambda e: self.save())
 		self.exportBtn.Bind(wx.EVT_BUTTON, lambda e: self.export())
@@ -372,9 +383,10 @@ class ChatDialog(wx.Dialog):
 		self.model.Bind(wx.EVT_CHOICE, lambda e: self._modelChanged())
 		self.Bind(wx.EVT_CLOSE, self._onClose)
 		self.Bind(wx.EVT_CHAR_HOOK, self._onKey)
-		if not session.conversation.empty():
+		if not session.conversation.empty() or session.project is not None:
 			self._show()
 		self._showFiles()
+		self.SetTitle(self._title())
 		self.message.SetFocus()
 
 	# --- Keys ---
@@ -425,6 +437,12 @@ class ChatDialog(wx.Dialog):
 		if kind != chatModule.TALK:
 			self.message.Clear()
 			self._command(kind, detail)
+			return
+		project = self._projectWish(text)
+		if project is not None:
+			# A project made, opened, changed or asked about (Group 8c, idea 20): only the user's own message does it.
+			self.message.Clear()
+			self._project(project)
 			return
 		number = websearch.openWish(text)
 		if number is not None:
@@ -504,7 +522,8 @@ class ChatDialog(wx.Dialog):
 	def _show(self):
 		"""The whole conversation in the box, with the reading position kept where it was."""
 		at = self.conversation.GetInsertionPoint()
-		text = chatModule.conversationText(self.session.conversation) or helpText()
+		text = chatModule.conversationText(self.session.conversation) or "\n\n".join(
+			part for part in (self.session.projectSaid, helpText()) if part)
 		self.conversation.SetValue(text)
 		self.conversation.SetInsertionPoint(min(at, self.conversation.GetLastPosition()))
 
@@ -718,8 +737,7 @@ class ChatDialog(wx.Dialog):
 		text = self.session.setPrivate(on)
 		if self.privateBox.GetValue() != self.session.private:
 			self.privateBox.SetValue(self.session.private)
-		# Translators: The title of the VisionClaw chat's window while the chat is private.
-		self.SetTitle(_("VisionClaw chat, private") if self.session.private else _("VisionClaw chat"))
+		self.SetTitle(self._title())
 		self._say(said or text)
 
 	def _mayLeave(self):
@@ -744,13 +762,19 @@ class ChatDialog(wx.Dialog):
 			return False
 		stood = self.session.newChat()
 		self._at = None
-		self.conversation.SetValue(helpText())
+		self._show()
 		self._showFiles()
+		self._sameProject()
 		self.message.SetFocus()
 		if not quiet:
 			# Translators: Said when a new chat is begun in the VisionClaw chat.
 			self._say(_("New chat.") if not self.session.private else chatprivate.goneText(stood))
 		return True
+
+	def _sameProject(self):
+		"""Another chat of the open project: its files are attached again; only what could not be read is said."""
+		if self.session.projectNow() is not None and self.session.project.files:
+			self.session.attachProject(self._projectDone, quiet=True)
 
 	@_quietly
 	def save(self):
@@ -769,6 +793,10 @@ class ChatDialog(wx.Dialog):
 			# Translators: Said when a chat could not be saved. {error} is the reason.
 			self._say(_("The chat could not be saved: {error}").format(error=e))
 			return False
+		if self.session.project is not None:
+			# Translators: Said when a chat of a project was saved. {title} is its title, {project} the project.
+			self._say(_("Saved as {title}, in the project {project}.").format(title=conversation.title, project=self.session.project.name))
+			return True
 		# Translators: Said when the VisionClaw chat was saved. {title} is its title, {name} its file's name.
 		self._say(_("Saved as {title}, in the file {name} of VisionClaw's chats folder.").format(
 			title=conversation.title, name=os.path.basename(path)))
@@ -862,6 +890,7 @@ class ChatDialog(wx.Dialog):
 		self._at = None
 		self._show()
 		self._showFiles()
+		self._sameProject()
 		self.message.SetFocus()
 		# Translators: Said when a saved chat was opened in the VisionClaw chat. {title} is its title, {count} how many
 		# messages it holds.
@@ -960,6 +989,9 @@ class ChatDialog(wx.Dialog):
 				pass
 		if self._savedDialog:
 			self._savedDialog.Destroy()
+		if self._projectsDialog:
+			self._projectsDialog.Destroy()
+			self._projectsDialog = None
 		if self._onClosed is not None:
 			self._onClosed()
 		self.Destroy()
@@ -1104,6 +1136,29 @@ class SavedChatsDialog(wx.Dialog):
 def _yesNo(parent, question, title):
 	import gui
 	return gui.messageBox(question, title, wx.YES_NO | wx.NO_DEFAULT | wx.ICON_QUESTION, parent) == wx.YES
+
+
+def _projectText(parent, question, value, lines):
+	"""A name or a project's instructions typed by the user, or None where the window was cancelled. lines: a box of several
+	lines."""
+	style = wx.OK | wx.CANCEL | (wx.TE_MULTILINE if lines else 0)
+	# Translators: Title of the windows that ask for a project's name or its instructions.
+	dialog = wx.TextEntryDialog(parent, question, _("VisionClaw project"), value, style=style)
+	try:
+		return dialog.GetValue().strip() if dialog.ShowModal() == wx.ID_OK else None
+	finally:
+		dialog.Destroy()
+
+
+def _chooseFolder(parent):
+	"""A folder chosen in Windows' own window, or ""."""
+	start = os.path.join(os.path.expanduser("~"), "Documents")
+	# Translators: Title of the window that chooses a folder for a project of the VisionClaw chat.
+	dialog = wx.DirDialog(parent, _("Choose a folder for the project"), start if os.path.isdir(start) else "", wx.DD_DIR_MUST_EXIST)
+	try:
+		return dialog.GetPath() if dialog.ShowModal() == wx.ID_OK else ""
+	finally:
+		dialog.Destroy()
 
 
 def _textEntry(parent, question, value):

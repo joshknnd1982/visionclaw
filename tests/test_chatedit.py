@@ -176,9 +176,11 @@ _EDITS = {"change 'red' to 'blue' in both files", "replace 'old' with 'new' in a
 	# (tests/test_chatproof.py checks that they reach 7b through the route).
 	"proofread slide 2", "correct the spelling in the last paragraph", "make the second paragraph more formal",
 	"fix the spelling in paragraph 2", "proofread paragraph 3", "fix the grammar in the heading Budget",
-	"replace 'teh' with 'the' everywhere"}
+	"replace 'teh' with 'the' everywhere",
+	# Written in the project sets of Group 8c (idea 20) as edits that no project may take.
+	"add a paragraph about the project to the document", "delete paragraph 2"}
 older = [(setName, text) for setName, text in older if not (setName.startswith(("chat-compare", "chat-access", "chat-scan",
-	"chat-form", "chat-tables", "chat-proof")) and text in _EDITS)]
+	"chat-form", "chat-tables", "chat-proof", "chat-project")) and text in _EDITS)]
 
 
 def _tablesAsked():

@@ -15,6 +15,7 @@ import os
 import py_compile
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -89,7 +90,7 @@ TESTS = ("test_speaker.py", "test_busy.py", "test_core.py", "test_one_model.py",
 	# Study mode (Group 8b, idea 12), a folder of photos (idea 13) and the chat's answer sent to a program (idea 14). Not
 	# in this list until 2026-12-17, while idea 14 was built: test_chatstudy.py and test_chatphotos.py had been run alone.
 	"test_chatstudy.py", "test_chatphotos.py", "test_chatsend.py", "test_chatfrom.py", "test_chathints.py", "test_chatsure.py",
-	"test_chatexport.py", "test_chatprivate.py",
+	"test_chatexport.py", "test_chatprivate.py", "test_chatprojects.py", "test_projects_window.py",
 	"test_tries.py",
 	# One general way of doing things (docs/PLAN-universal.md, U1): the loop that looks, takes one small step, checks and
 	# looks again, on made-up programs; and whole requests where a part no job fits is worked out or planned ahead.
@@ -152,8 +153,12 @@ def main():
 		except py_compile.PyCompileError as e:
 			failed.append(os.path.relpath(path, ROOT))
 			print(e.msg)
-	for name in TESTS:
-		result = subprocess.run([sys.executable, os.path.join(HERE, name)], cwd=HERE, capture_output=True, text=True)
+	# -j 4: four tests at a time, each in a process of its own; the results are said in the same order.
+	workers = int(sys.argv[sys.argv.index("-j") + 1]) if "-j" in sys.argv else 1
+
+	def one(name):
+		return subprocess.run([sys.executable, os.path.join(HERE, name)], cwd=HERE, capture_output=True, text=True)
+	for name, result in zip(TESTS, ThreadPoolExecutor(workers).map(one, TESTS)):
 		ok = result.returncode == 0 and result.stdout.strip().endswith("OK")
 		print(f"{'passed' if ok else 'FAILED'}  {name}")
 		if not ok:

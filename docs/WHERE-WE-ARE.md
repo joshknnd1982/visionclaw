@@ -31,7 +31,15 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Newest: Group 8b of the VisionClaw chat is done, with idea 19, a private chat (2026-12-21)
+## Newest: Group 8c of the VisionClaw chat, idea 20 is built: projects (2026-12-21)
+
+O5 was answered: idea 20 "Yes, build it (Recommended)", idea 21 "B, download and measure" (the embedding model is downloaded, measured,
+and built only if it finds more than the chat's own model naming other words; else deleted). The owner also said: high effort from now on,
+extra only if needed. Projects are built (`claw/chatprojects.py`, `chatproject.py`, `projectsui.py`; "start a project called Garden",
+Alt+J): a text file with his instructions and the places of his files, and the chats he saves in it. Tested with plain Python, the
+real wxPython and the real Qwen4 35B A3B outside NVDA; **not run inside NVDA**, not released. `docs/STATUS.md`, "Group 8c, idea 20".
+
+## Older: Group 8b of the VisionClaw chat is done, with idea 19, a private chat (2026-12-21)
 
 The same session built idea 19 after idea 18, the last of Group 8b. The check box "Private chat (nothing of it is kept)", Alt+I, or
 "make this a private chat": the chat is never offered to be saved, and when it ends the list of its changes, the copies for "undo

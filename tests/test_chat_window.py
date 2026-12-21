@@ -233,7 +233,7 @@ try:
 	check("read only", not window.conversation.IsEditable() and not window.speedBox.box.IsEditable() and window.message.IsEditable())
 	buttons = [child.GetLabel() for child in window.GetChildren() if isinstance(child, wx.Button)]
 	check("buttons", buttons == [
-		"Attac&h files...", "&Send", "Speak (&V)", "Sto&p", "&New chat", "Save&d chats", "S&ave", "E&xport chat",
+		"Attac&h files...", "&Send", "Speak (&V)", "Sto&p", "&New chat", "Save&d chats", "Pro&jects", "S&ave", "E&xport chat",
 		"Read answer as a pa&ge", "C&lose"], buttons)
 	check("help shown", window.conversation.GetValue() == chatui.helpText())
 	check("title", window.GetTitle() == "VisionClaw chat")

@@ -1292,14 +1292,18 @@ def relevant(files, question, chars, limit=None, fallback=True):
 		chosen = everything
 	else:
 		scores = scores or planning.bm25(question, [f"{piece.title}\n{piece.text}" for _item, piece in everything])
+		places = {id(item): _placeAsked(question, item) for item in files}
 		for at, (item, piece) in enumerate(everything):
-			place = _placeAsked(question, item)
+			place = places[id(item)]
 			if place and _inPlace(piece, place):
 				scores[at] += 100.0
 		if max(scores, default=0) <= 0:
 			order = sorted(range(len(everything)), key=lambda at: (everything[at][1].number, at))
 		else:
-			order = [at for at in mmr.order(scores, [piece.text for _item, piece in everything]) if scores[at] > 0]
+			# Only the passages that share a word are put in order: a long document has a thousand that do not.
+			fitting = [at for at in range(len(everything)) if scores[at] > 0]
+			order = [fitting[at] for at in mmr.order(
+				[scores[at] for at in fitting], [everything[at][1].text for at in fitting])]
 		chosen, used = [], 0
 		for at in order:
 			item, piece = everything[at]
@@ -1345,7 +1349,9 @@ _QUESTION = re.compile(
 _NOT_FACTS = re.compile(
 	r"\b(?:write|rewrite|re-write|draft|compose|translate|imagine|pretend|invent|poem|story|song|joke|essay|letter|"
 	r"opinion|think|feel|suggest|recommend|advice|ideas?|explain\s+(?:it|this|that)\s+(?:simply|to\s+me|like)|in\s+your\s+own\s+words|"
-	r"make\s+up|brainstorm)\b", re.IGNORECASE)
+	r"make\s+up|brainstorm|"
+	# "Give me three tips for ..." asks for ideas, also beside a file on the subject (found on 2026-12-21, in a project).
+	r"give\s+me\s+(?:(?:some|any|a\s+few|a\s+couple\s+of|more|\w+)\s+)?(?:tips|hints)\s+(?:for|on|about|to))\b", re.IGNORECASE)
 
 
 def asksFacts(message):
@@ -1738,15 +1744,16 @@ def _same(first, second):
 	return os.path.normcase(os.path.abspath(first)) == os.path.normcase(os.path.abspath(second))
 
 
-def attachProblem(path, files):
+def attachProblem(path, files, limit=None):
 	"""Why a file is not attached, before it is read, or "": already attached, too many files, a folder, or a kind
-	VisionClaw does not read."""
+	VisionClaw does not read. limit: the most files, where it is not MAX_FILES (a project's chat reads more)."""
+	limit = MAX_FILES if limit is None else limit
 	from . import documents
 	name = os.path.basename(path)
 	if any(_same(item.path, path) for item in files):
 		return f"{name} is attached already."
-	if len(files) >= MAX_FILES:
-		return (f"At most {MAX_FILES} files can be attached to one chat, so {name} was not attached. Take one away first: "
+	if len(files) >= limit:
+		return (f"At most {limit} files can be attached to one chat, so {name} was not attached. Take one away first: "
 			"select it in the list of attached files and press Delete.")
 	if path.lower().endswith(PICTURE_ENDINGS):
 		# A picture is read by claw/chatpics.py, which says where it cannot open one.

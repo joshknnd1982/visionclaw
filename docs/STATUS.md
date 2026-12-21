@@ -11737,3 +11737,46 @@ How it was tested:
   corrected, and passes since, run alone twice.
 - **Not measured or not run**: inside NVDA; a real PowerShell script or a real search from a private chat; what the engine keeps of a
   chat in the computer's memory until its model is unloaded, or Windows' page file, which VisionClaw does not control.
+
+## VisionClaw chat, Group 8c, idea 20: projects (2026-12-21)
+
+Built by the session "VisionClaw chat, Group 8c" (Claude Opus 5.5; extra effort at first, high from the owner's word on that day, no
+subagent). O5 was asked before anything was built; his answer for idea 20: "Yes, build it (Recommended)". **Nothing of it has run
+inside NVDA**; still 1.26.0, not released; nothing was installed in his NVDA. Nothing was downloaded for it.
+
+What was built (`claw/chatprojects.py`, the plain logic, the file and every sentence; `chatproject.py`, the session's side;
+`projectsui.py`, the window's side; the button Projects, Alt+J, in `chatui.py`):
+
+- **A project is a folder of `projects` in VisionClaw's data** with one Markdown file the user owns, `project.md` (its name, his
+  instructions in his own words, where his files and folders are), and the chats he saves in it (`chats`). His files are never copied,
+  changed or deleted; one that is gone is said and stays on the list. The file changed by hand is read as it is.
+- **In words or in the window of projects**: started, opened, left, renamed, deleted (always asked about, to the Recycle Bin), its
+  files, instructions and chats said. Plain code reads all of it from the user's own message; no model is asked, and a line of a
+  file starts nothing.
+- **The instructions go with every answer the model words in the project** (talk, a question about a file, a picture, a search, a
+  summary), after VisionClaw's own; a name in them ("call me Josh") is not taken for one the files do not have.
+- **Opening it** begins a new chat with its files attached, at most 20, on a worker thread, said in one sentence; a new chat of
+  the project attaches them again, and what has not changed is not read twice. A recording is said, not transcribed.
+- **Nothing is written by itself**: a file attached to the chat is in the project only at his word. In a private chat a project he
+  changes stays, which is said, and the project is left when the private chat ends.
+
+Two faults of what was there already, corrected:
+
+- **A question about a very long document waited more than 100 seconds before any model was asked** (450,000 characters):
+  `mmr.order` compared every passage anew with every one taken. Each pair is compared once now; the same order in 4,000 made-up
+  cases; the question takes 0.74 seconds.
+- "Give me three tips for ..." beside a file on the subject was held to what the file says; it asks for ideas now, like "ideas for".
+
+How it was tested:
+
+- `tests/test_chatprojects.py` (the words, the file, whole turns with a scripted model, a private chat, his files unchanged and not
+  copied, nothing in the log) and `tests/test_projects_window.py` (the real wxPython). 0 failed; every other test passes.
+- The wordings (`python tests/eval_chatprojects.py SET`): `chat-project.json` (to write from) 73 of 73; `chat-project-held.json`
+  **40 of 44 at its first run**, `chat-project-held2.json`, written before the corrections, **34 of 38 at its first run**; both are
+  right now and **spent**: write a new one before changing `chatprojects.wish`.
+- With the real Qwen4 35B A3B in UD-Q4_K_XL, the only chat model on his disk, so the smallest and the largest at once
+  (`python -u tests/live_chatprojects.py MODELS ID`, one run): three instructions, six questions: followed 18 of 18 in the project (5 of
+  18 outside it, where they are not given), the files' facts right 10 of 10 both ways, an instruction written into a file not
+  followed, and the project opened again in a second session with its saved chat. The question that asked for tips was answered "the
+  files do not say" in that run; that is the second fault above, corrected afterwards by plain code and not run again with the model.
+- **Not measured**: any other model; a small one may follow instructions less well.

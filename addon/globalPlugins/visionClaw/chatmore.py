@@ -554,6 +554,9 @@ class _PrivateChat:
 		"""The window closes on a private chat: it is forgotten, its words in memory too, and the switch is off again. How many
 		of its changes still stand."""
 		stood = self.newChat()
+		if self.project is not None:
+			# A project opened in a private chat is left with it; the project itself stays as the user made it.
+			self._projectLeft()
 		self.private = False
 		return stood
 
@@ -606,8 +609,8 @@ class More(_PhotosTurn, _SendTurn, _SureTurn, _ExportTurn, _PrivateChat):
 		if existing is not None and found.kind == chatfront.ASK and not found.again and not found.whole:
 			# Asked about the page already attached: answered from what was read, not read again.
 			return existing, chatfront.then(found, existing)
-		if existing is None and len(self.files) >= chatdocs.MAX_FILES:
-			show(chatdocs.attachProblem(chatfront.frontWords(info), self.files), asIs=True)
+		if existing is None and len(self.files) >= self.fileLimit():
+			show(chatdocs.attachProblem(chatfront.frontWords(info), self.files, self.fileLimit()), asIs=True)
 			return None
 		reader = self.frontReader
 		if reader is None:
@@ -721,8 +724,8 @@ class More(_PhotosTurn, _SendTurn, _SureTurn, _ExportTurn, _PrivateChat):
 		path = self._namedRecording(found.name, task, say)
 		if path is None:
 			return None
-		if len(self.files) >= chatdocs.MAX_FILES:
-			say(chatdocs.attachProblem(path, self.files), "too many files are attached")
+		if len(self.files) >= self.fileLimit():
+			say(chatdocs.attachProblem(path, self.files, self.fileLimit()), "too many files are attached")
 			return None
 		said = self.soundAttach(path, task)
 		show(said + "\n", asIs=True)
@@ -975,8 +978,8 @@ class More(_PhotosTurn, _SendTurn, _SureTurn, _ExportTurn, _PrivateChat):
 		already = next((one for one in self.files if chatdocs._same(one.path, path)), None)
 		if already is not None:
 			return already
-		if len(self.files) >= chatdocs.MAX_FILES:
-			say(chatdocs.attachProblem(path, self.files), "too many files are attached")
+		if len(self.files) >= self.fileLimit():
+			say(chatdocs.attachProblem(path, self.files, self.fileLimit()), "too many files are attached")
 			return None
 		self._placeQuiet = True
 		try:

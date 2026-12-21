@@ -1,0 +1,410 @@
+{
+ "about": "Group 8c, idea 20 of docs/PLAN-chatbot.md: a second held-out set of words about projects, written on 2026-12-21 after chat-project-held.json was run (40 of 44, spent) and before the rules were corrected from its misses. Never write a rule from this set. The form is chat-project.json's.",
+ "items": [
+  {
+   "message": "make me a new project named House sale",
+   "expect": {
+    "kind": "new",
+    "name": "House sale"
+   }
+  },
+  {
+   "message": "start another project and name it Guitar lessons",
+   "expect": {
+    "kind": "new",
+    "name": "Guitar lessons"
+   }
+  },
+  {
+   "message": "begin a project for the church newsletter",
+   "expect": {
+    "kind": "new",
+    "name": "the church newsletter"
+   }
+  },
+  {
+   "message": "open house sale project",
+   "expect": {
+    "kind": "open",
+    "name": "House sale"
+   },
+   "names": [
+    "House sale",
+    "Guitar lessons",
+    "Church newsletter"
+   ]
+  },
+  {
+   "message": "open the project guitar lessons please",
+   "expect": {
+    "kind": "open",
+    "name": "Guitar lessons"
+   },
+   "names": [
+    "House sale",
+    "Guitar lessons",
+    "Church newsletter"
+   ]
+  },
+  {
+   "message": "continue my newsletter project",
+   "expect": {
+    "kind": "open",
+    "name": "Church newsletter"
+   },
+   "names": [
+    "House sale",
+    "Guitar lessons",
+    "Church newsletter"
+   ]
+  },
+  {
+   "message": "resume the guitar lessons project",
+   "expect": {
+    "kind": "open",
+    "name": "Guitar lessons"
+   },
+   "names": [
+    "House sale",
+    "Guitar lessons",
+    "Church newsletter"
+   ]
+  },
+  {
+   "message": "please close this project now",
+   "expect": {
+    "kind": "close"
+   },
+   "names": [
+    "House sale",
+    "Guitar lessons",
+    "Church newsletter"
+   ],
+   "open": "House sale"
+  },
+  {
+   "message": "are there any projects",
+   "expect": {
+    "kind": "list"
+   },
+   "names": [
+    "House sale",
+    "Guitar lessons",
+    "Church newsletter"
+   ]
+  },
+  {
+   "message": "tell me my projects",
+   "expect": {
+    "kind": "list"
+   },
+   "names": [
+    "House sale",
+    "Guitar lessons",
+    "Church newsletter"
+   ]
+  },
+  {
+   "message": "is any project open?",
+   "expect": {
+    "kind": "which"
+   },
+   "names": [
+    "House sale",
+    "Guitar lessons",
+    "Church newsletter"
+   ]
+  },
+  {
+   "message": "what is a project for?",
+   "expect": {
+    "kind": "about"
+   }
+  },
+  {
+   "message": "for this project, don't use bullet points",
+   "expect": {
+    "kind": "add instructions",
+    "name": "",
+    "what": "don't use bullet points"
+   },
+   "names": [
+    "House sale",
+    "Guitar lessons",
+    "Church newsletter"
+   ],
+   "open": "House sale"
+  },
+  {
+   "message": "in my guitar lessons project, always explain chords without pictures",
+   "expect": {
+    "kind": "add instructions",
+    "name": "Guitar lessons",
+    "what": "always explain chords without pictures"
+   },
+   "names": [
+    "House sale",
+    "Guitar lessons",
+    "Church newsletter"
+   ]
+  },
+  {
+   "message": "this project's instructions: every answer ends with the next step",
+   "expect": {
+    "kind": "set instructions",
+    "name": "",
+    "what": "every answer ends with the next step"
+   },
+   "names": [
+    "House sale",
+    "Guitar lessons",
+    "Church newsletter"
+   ],
+   "open": "House sale"
+  },
+  {
+   "message": "replace the instructions for this project with: be formal",
+   "expect": {
+    "kind": "set instructions",
+    "name": "",
+    "what": "be formal"
+   },
+   "names": [
+    "House sale",
+    "Guitar lessons",
+    "Church newsletter"
+   ],
+   "open": "House sale"
+  },
+  {
+   "message": "tell me the instructions of the house sale project",
+   "expect": {
+    "kind": "read instructions",
+    "name": "House sale"
+   },
+   "names": [
+    "House sale",
+    "Guitar lessons",
+    "Church newsletter"
+   ]
+  },
+  {
+   "message": "forget the project instructions",
+   "expect": {
+    "kind": "clear instructions",
+    "name": ""
+   },
+   "names": [
+    "House sale",
+    "Guitar lessons",
+    "Church newsletter"
+   ],
+   "open": "House sale"
+  },
+  {
+   "message": "add these documents to the house sale project",
+   "expect": {
+    "kind": "add files",
+    "name": "House sale",
+    "what": ""
+   },
+   "names": [
+    "House sale",
+    "Guitar lessons",
+    "Church newsletter"
+   ]
+  },
+  {
+   "message": "add my Scores folder to guitar lessons project",
+   "expect": {
+    "kind": "add files",
+    "name": "Guitar lessons",
+    "what": "my Scores folder"
+   },
+   "names": [
+    "House sale",
+    "Guitar lessons",
+    "Church newsletter"
+   ]
+  },
+  {
+   "message": "put survey.pdf into the project",
+   "expect": {
+    "kind": "add files",
+    "name": "",
+    "what": "survey.pdf"
+   },
+   "names": [
+    "House sale",
+    "Guitar lessons",
+    "Church newsletter"
+   ],
+   "open": "House sale"
+  },
+  {
+   "message": "include everything in the Photos folder in this project",
+   "expect": {
+    "kind": "add files",
+    "name": "",
+    "what": "the Photos folder"
+   },
+   "names": [
+    "House sale",
+    "Guitar lessons",
+    "Church newsletter"
+   ],
+   "open": "House sale"
+  },
+  {
+   "message": "remove survey.pdf from this project",
+   "expect": {
+    "kind": "remove files",
+    "name": "",
+    "what": "survey.pdf"
+   },
+   "names": [
+    "House sale",
+    "Guitar lessons",
+    "Church newsletter"
+   ],
+   "open": "House sale"
+  },
+  {
+   "message": "what files does the church newsletter project have?",
+   "expect": {
+    "kind": "files",
+    "name": "Church newsletter"
+   },
+   "names": [
+    "House sale",
+    "Guitar lessons",
+    "Church newsletter"
+   ]
+  },
+  {
+   "message": "what is in this project?",
+   "expect": {
+    "kind": "files",
+    "name": ""
+   },
+   "names": [
+    "House sale",
+    "Guitar lessons",
+    "Church newsletter"
+   ],
+   "open": "House sale"
+  },
+  {
+   "message": "what chats are in the project",
+   "expect": {
+    "kind": "chats",
+    "name": ""
+   },
+   "names": [
+    "House sale",
+    "Guitar lessons",
+    "Church newsletter"
+   ],
+   "open": "House sale"
+  },
+  {
+   "message": "rename the house sale project to Moving",
+   "expect": {
+    "kind": "rename",
+    "name": "House sale",
+    "what": "Moving"
+   },
+   "names": [
+    "House sale",
+    "Guitar lessons",
+    "Church newsletter"
+   ]
+  },
+  {
+   "message": "erase the guitar lessons project",
+   "expect": {
+    "kind": "delete",
+    "name": "Guitar lessons"
+   },
+   "names": [
+    "House sale",
+    "Guitar lessons",
+    "Church newsletter"
+   ]
+  },
+  {
+   "message": "open the project folder",
+   "expect": null,
+   "names": [
+    "House sale",
+    "Guitar lessons",
+    "Church newsletter"
+   ]
+  },
+  {
+   "message": "what does the project cost in total?",
+   "expect": null,
+   "names": [
+    "House sale",
+    "Guitar lessons",
+    "Church newsletter"
+   ],
+   "open": "House sale"
+  },
+  {
+   "message": "make a list of project ideas",
+   "expect": null
+  },
+  {
+   "message": "call the project manager",
+   "expect": null,
+   "names": [
+    "House sale",
+    "Guitar lessons",
+    "Church newsletter"
+   ]
+  },
+  {
+   "message": "delete the project notes file",
+   "expect": null,
+   "names": [
+    "House sale",
+    "Guitar lessons",
+    "Church newsletter"
+   ],
+   "open": "House sale"
+  },
+  {
+   "message": "add a deadline to the project",
+   "expect": null,
+   "names": [
+    "House sale",
+    "Guitar lessons",
+    "Church newsletter"
+   ],
+   "open": "House sale"
+  },
+  {
+   "message": "my project is due on Friday",
+   "expect": null
+  },
+  {
+   "message": "in this project, the kitchen comes first, right?",
+   "expect": null,
+   "names": [
+    "House sale",
+    "Guitar lessons",
+    "Church newsletter"
+   ],
+   "open": "House sale"
+  },
+  {
+   "message": "create a presentation about our project",
+   "expect": null
+  },
+  {
+   "message": "how do I start a project at home without spending money?",
+   "expect": null
+  }
+ ]
+}

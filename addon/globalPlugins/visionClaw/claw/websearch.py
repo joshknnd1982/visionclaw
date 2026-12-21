@@ -1043,7 +1043,10 @@ def passages(found, question, chars, limit=None):
 	if max(scores, default=0) <= 0:
 		return []
 	limit = MAX_PASSAGES if limit is None else min(limit, MAX_PASSAGES)
-	order = [at for at in mmr.order(scores, [piece.text for _page, piece in everything]) if scores[at] > 0]
+	# Only the passages that share a word are put in order: a long document has a thousand that do not.
+	fitting = [at for at in range(len(everything)) if scores[at] > 0]
+	order = [fitting[at] for at in mmr.order(
+		[scores[at] for at in fitting], [everything[at][1].text for at in fitting])]
 	chosen, used = [], 0
 	for at in order:
 		page, piece = everything[at]

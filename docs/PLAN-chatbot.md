@@ -16,7 +16,7 @@ disagree, stop and ask the owner.
    `docs/STATUS.md`, bring `docs/WHERE-WE-ARE.md` up to date, update `README.md` and the help page, and end with what
    the owner does next and the next prompt printed whole in the chat. After the last phase there is no next prompt:
    release, then tell him the whole project is complete (Phase 9, D8).
-6. **Use Claude Opus 5.5 at thinking effort extra** (never max) for every session that builds this plan, and for every
+6. **Use Claude Opus 5.5 at thinking effort high** (extra until 2026-12-21; never max; D7) for every session that builds this plan, and for every
    subagent it starts (the owner, 2026-12-15: "claude must use opus 5.5 to do all this if possible"). At the start,
    check which model you are. If you are not Opus 5.5, say so and ask him to switch before you build. If Opus 5.5 cannot
    be used, say so and ask which model to use.
@@ -78,7 +78,7 @@ Added on 2026-12-16:
 | D4 | How does it search the internet? | **The user's own browser, plus the user's own key** for a search service if he adds one. |
 | D5 | Does it ask before searching? | **No. It searches when needed** and says what it searched. It can be turned off. |
 | D6 | Are chats written to VisionClaw's log? | **No. Logging is off for every chat and on again once the chat is complete**, for privacy (4.7). |
-| D7 | Which Claude builds this? | **Claude Opus 5.5 at extra effort**, if possible (section 0). |
+| D7 | Which Claude builds this? | **Claude Opus 5.5 at extra effort**, if possible (section 0). **Changed 2026-12-21: Claude Opus 5.5 at effort high**: "we will use high effort from now on since it seems to be working and is saving my token usage even more. I'll switch to xhigh only if needed." |
 | D8 | What happens when every phase is done? | **All new source and a newly built add-on are committed, pushed and released on his GitHub, then Claude tells him in the chat that the whole project is complete** (Phase 9). |
 | O2 | May VisionClaw's fixed reading program turn PDF pages into pictures without asking each time? (asked 2026-12-16, at the start of Phase 3) | **"Yes, no question (Recommended)".** Windows' own PDF renderer, run by a fixed program that only reads the file, writes the page pictures only into VisionClaw's own work folder and deletes them; a page that is one stored picture is taken straight from the file. |
 
@@ -100,7 +100,7 @@ D2 is the one exception to "only Python's standard library". D4 and D5 are a new
 | O2 | 3 | May VisionClaw's fixed reading program turn PDF pages into pictures without asking each time? | Yes: he attached the file, and the program only reads it. |
 | O3 | 5 | Which search service or services may be offered for a user's own key? Read their terms first. | **Answered 2026-12-16: "None: browser only".** Asked after the terms were read: Brave, Mojeek and Marginalia were recommended; Yep, Exa and You.com train on searches; Tavily, Perplexity, Kagi, SerpApi and Serper use or resell Google's results or keep what is searched; Google's and Bing's APIs are closed. No service is offered for a key, and the key route is not built; a service needs his yes later. |
 | O4 | 7b | How long are the backups of edited documents kept: 14 days and 200 MB like script backups, or until he deletes them? | **Answered 2026-12-16: "14 days, 200 MB (Recommended)".** Kept in `documents` of VisionClaw's data, the oldest going first; the day is said in the answer. |
-| O5 | 8c | Chat projects (a new store) and a small embedding model (a new download). | Ask only when 8a and 8b are done. |
+| O5 | 8c | Chat projects (a new store) and a small embedding model (a new download). | **Answered 2026-12-21, idea 20: "Yes, build it (Recommended)"**: a project is one text file (its name, his standing instructions, where its files are) and the chats he says yes to saving, in the folder `projects` of VisionClaw's data; his files stay where they are and are not copied; nothing is downloaded; deleting a project moves its folder to the Recycle Bin after a question and never touches his files. **Idea 21: "B, download and measure"**: Qwen3-Embedding 0.6B (`Qwen/Qwen3-Embedding-0.6B-GGUF`, the Qwen team, Apache 2.0, Q8_0, 639,150,592 bytes) may be downloaded and measured on the same held-out questions; it is built only if it finds more than the way without a download (the chat's own model names other search words), else it is deleted and he is told. |
 | O7 | 8b, idea 10 | Where does "where was I" keep the reader's place in a book between chats: in his memories, or in a file of its own in VisionClaw's data folder? Either is a lasting store. | **Answered 2026-12-17: "A file of its own".** Asked at the end of idea 9 by the session that built ideas 8 and 9. One file of its own in VisionClaw's data folder (so a portable copy carries it): for each book only where the reader was (its place and the day) and what tells the book again (its name, size and a digest), never what the book says; the user hears what it holds and can forget one place or all of them in words; nothing of it in VisionClaw's log; not a memory, so memories stay the user's own words. |
 | O6 | 8a, idea 5 | May idea 5 write a filled-in PDF form as a new copy, with the bundled pypdf? Writing a PDF is a new kind of file written; the plan allowed only reading one. | **Answered 2026-12-16: "Yes, PDF forms too".** Asked at the end of idea 3 by its session. Only for idea 5: a PDF's own form fields filled in, in a new copy beside the original, through the vendored pypdf 7.4.0 (no new library, no download); never over the original, never signed, never a card number or a password. Any other PDF written (idea 4 writes `.docx`, `.odt` or `.md`) still needs his yes. |
 
@@ -352,7 +352,8 @@ smallest and the largest model on the disk and say what was not measured. Help f
   not run inside NVDA**; the "Done when" asks the owner to open the files in `tryout\phase7b`; `docs/STATUS.md`,
   "VisionClaw chat, Phase 7b")
 - [ ] Phase 8a, 8b, 8c: the proposed ideas (Group 8a, ideas 1 to 7, built 2026-12-16 and 17; Group 8b, ideas 8 to 19, built
-  2026-12-17 and 21; neither run inside NVDA; Group 8c, ideas 20 and 21, needs the owner's yes first, question O5)
+  2026-12-17 and 21; Group 8c, idea 20, projects, built 2026-12-21; none run inside NVDA; idea 21, search by meaning, is being
+  measured, by the owner's answer to O5)
 - [ ] Phase 9: measure, walk through inside NVDA, release, and tell him the project is complete
 
 ### Phase 1: the speed box everywhere, and a general chat
@@ -742,8 +743,8 @@ any of them. Ideas marked **needs his yes** are not built without it.
 
 ### Group 8c: need his yes
 
-20. **Projects**, like Cowork's: a named folder of files, standing instructions and its chats. **Needs his yes** (a new
-    kind of saved file).
+20. **Projects**, like Cowork's: a named folder of files, standing instructions and its chats. His yes on
+    2026-12-21; **built the same day** (`claw/chatprojects.py`; `docs/STATUS.md`, "Group 8c, idea 20").
 21. **Search by meaning** with a small embedding model beside BM25. **Needs his yes** (a new kind of model and download,
     from a publisher allowed for it). Build only if measuring shows BM25 misses answers that it finds.
 

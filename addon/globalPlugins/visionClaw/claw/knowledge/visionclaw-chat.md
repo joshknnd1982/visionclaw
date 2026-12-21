@@ -45,6 +45,16 @@ Press Alt+I in the chat for the check box Private chat, or type make this a priv
 never offered to be saved, and when it ends the list of its changes, the copies for undo that and your place in a book go
 with it. Files you save, settings you change and your browser's history stay.
 
+## What is a project in the VisionClaw chat
+A project keeps your files, your instructions for every answer and your saved chats together. Type start a project called
+Garden, then add this file to the project, and in this project, always answer briefly. Alt+J in the chat opens the window
+of projects. Your files stay where they are.
+
+## How do I open or leave a project in the VisionClaw chat
+Type "open my garden project": a new chat begins with its files attached and your instructions. Control+L then lists its
+saved chats. Type "close the project" to leave it, and "delete the project" to move it to the Recycle Bin after a
+question; your files are not touched.
+
 ## How do I open, rename or delete a saved chat
 Press Control+L in the chat, or type "show my saved chats". In the list, Enter opens the chosen chat, Rename gives it
 another title, and Delete moves its file to the Recycle Bin after a question. Typing "open my chat about the garden"

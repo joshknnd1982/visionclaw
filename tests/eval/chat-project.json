@@ -1,0 +1,775 @@
+{
+ "about": "Group 8c, idea 20 of docs/PLAN-chatbot.md: projects. Written on 2026-12-21, before the code, to write from. expect null: none of it. kind: new, open, close, list, which (which project is open), about (what a project is), add instructions, set instructions, read instructions, clear instructions, add files, remove files, files, chats, rename, delete. name: the project named, '' for the one that is open (or, for new, where no name is given), compared without case; what: the words after it (the instructions, the file or folder named with '' for the attached ones, the new name). names: the projects there are; open: the one that is open.",
+ "items": [
+  {
+   "message": "start a project called Garden",
+   "expect": {
+    "kind": "new",
+    "name": "Garden"
+   }
+  },
+  {
+   "message": "make a new project for my book club",
+   "expect": {
+    "kind": "new",
+    "name": "book club"
+   }
+  },
+  {
+   "message": "create a project named Mill Lane flat",
+   "expect": {
+    "kind": "new",
+    "name": "Mill Lane flat"
+   }
+  },
+  {
+   "message": "new project: Tax 2027",
+   "expect": {
+    "kind": "new",
+    "name": "Tax 2027"
+   }
+  },
+  {
+   "message": "can you make me a project called recipes?",
+   "expect": {
+    "kind": "new",
+    "name": "recipes"
+   }
+  },
+  {
+   "message": "new project",
+   "expect": {
+    "kind": "new",
+    "name": ""
+   }
+  },
+  {
+   "message": "I want to start a new project",
+   "expect": {
+    "kind": "new",
+    "name": ""
+   }
+  },
+  {
+   "message": "open my garden project",
+   "expect": {
+    "kind": "open",
+    "name": "Garden"
+   },
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ]
+  },
+  {
+   "message": "open the project Garden",
+   "expect": {
+    "kind": "open",
+    "name": "Garden"
+   },
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ]
+  },
+  {
+   "message": "switch to the book club project",
+   "expect": {
+    "kind": "open",
+    "name": "Book club"
+   },
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ]
+  },
+  {
+   "message": "go to project mill lane flat please",
+   "expect": {
+    "kind": "open",
+    "name": "Mill Lane flat"
+   },
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ]
+  },
+  {
+   "message": "go back to my book club project",
+   "expect": {
+    "kind": "open",
+    "name": "Book club"
+   },
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ]
+  },
+  {
+   "message": "open the holiday project",
+   "expect": {
+    "kind": "open",
+    "name": "holiday"
+   },
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ]
+  },
+  {
+   "message": "open the project called holiday",
+   "expect": {
+    "kind": "open",
+    "name": "holiday"
+   },
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ]
+  },
+  {
+   "message": "close the project",
+   "expect": {
+    "kind": "close"
+   },
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ],
+   "open": "Garden"
+  },
+  {
+   "message": "leave this project",
+   "expect": {
+    "kind": "close"
+   },
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ],
+   "open": "Garden"
+  },
+  {
+   "message": "close my garden project",
+   "expect": {
+    "kind": "close",
+    "name": "Garden"
+   },
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ],
+   "open": "Garden"
+  },
+  {
+   "message": "what projects do I have?",
+   "expect": {
+    "kind": "list"
+   },
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ]
+  },
+  {
+   "message": "list my projects",
+   "expect": {
+    "kind": "list"
+   }
+  },
+  {
+   "message": "show me my projects",
+   "expect": {
+    "kind": "list"
+   },
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ]
+  },
+  {
+   "message": "which project is open?",
+   "expect": {
+    "kind": "which"
+   },
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ]
+  },
+  {
+   "message": "what project am I in?",
+   "expect": {
+    "kind": "which"
+   },
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ],
+   "open": "Garden"
+  },
+  {
+   "message": "what is a project?",
+   "expect": {
+    "kind": "about"
+   }
+  },
+  {
+   "message": "how do projects work",
+   "expect": {
+    "kind": "about"
+   }
+  },
+  {
+   "message": "in this project, always answer in short sentences",
+   "expect": {
+    "kind": "add instructions",
+    "name": "",
+    "what": "always answer in short sentences"
+   },
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ],
+   "open": "Garden"
+  },
+  {
+   "message": "for this project, call me Josh and keep it brief",
+   "expect": {
+    "kind": "add instructions",
+    "name": "",
+    "what": "call me Josh and keep it brief"
+   },
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ],
+   "open": "Garden"
+  },
+  {
+   "message": "add to the project instructions: give temperatures in Fahrenheit",
+   "expect": {
+    "kind": "add instructions",
+    "name": "",
+    "what": "give temperatures in Fahrenheit"
+   },
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ],
+   "open": "Garden"
+  },
+  {
+   "message": "the instructions for this project are: you help me plan my vegetable garden. Use plain words.",
+   "expect": {
+    "kind": "set instructions",
+    "name": "",
+    "what": "you help me plan my vegetable garden. Use plain words."
+   },
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ],
+   "open": "Garden"
+  },
+  {
+   "message": "change the project instructions to: answer in Spanish",
+   "expect": {
+    "kind": "set instructions",
+    "name": "",
+    "what": "answer in Spanish"
+   },
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ],
+   "open": "Garden"
+  },
+  {
+   "message": "set the instructions of my book club project to: no spoilers",
+   "expect": {
+    "kind": "set instructions",
+    "name": "Book club",
+    "what": "no spoilers"
+   },
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ]
+  },
+  {
+   "message": "what are the instructions for this project?",
+   "expect": {
+    "kind": "read instructions",
+    "name": ""
+   },
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ],
+   "open": "Garden"
+  },
+  {
+   "message": "read me the project instructions",
+   "expect": {
+    "kind": "read instructions",
+    "name": ""
+   },
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ],
+   "open": "Garden"
+  },
+  {
+   "message": "delete the project instructions",
+   "expect": {
+    "kind": "clear instructions",
+    "name": ""
+   },
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ],
+   "open": "Garden"
+  },
+  {
+   "message": "remove the instructions from this project",
+   "expect": {
+    "kind": "clear instructions",
+    "name": ""
+   },
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ],
+   "open": "Garden"
+  },
+  {
+   "message": "add this file to the project",
+   "expect": {
+    "kind": "add files",
+    "name": "",
+    "what": ""
+   },
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ],
+   "open": "Garden"
+  },
+  {
+   "message": "add these files to my garden project",
+   "expect": {
+    "kind": "add files",
+    "name": "Garden",
+    "what": ""
+   },
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ]
+  },
+  {
+   "message": "put the attached files in the book club project",
+   "expect": {
+    "kind": "add files",
+    "name": "Book club",
+    "what": ""
+   },
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ]
+  },
+  {
+   "message": "add lease.docx to the project",
+   "expect": {
+    "kind": "add files",
+    "name": "",
+    "what": "lease.docx"
+   },
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ],
+   "open": "Mill Lane flat"
+  },
+  {
+   "message": "add my Contracts folder to the project",
+   "expect": {
+    "kind": "add files",
+    "name": "",
+    "what": "my Contracts folder"
+   },
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ],
+   "open": "Mill Lane flat"
+  },
+  {
+   "message": "add the seed list to my garden project",
+   "expect": {
+    "kind": "add files",
+    "name": "Garden",
+    "what": "the seed list"
+   },
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ]
+  },
+  {
+   "message": "take lease.docx out of the project",
+   "expect": {
+    "kind": "remove files",
+    "name": "",
+    "what": "lease.docx"
+   },
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ],
+   "open": "Mill Lane flat"
+  },
+  {
+   "message": "remove the seed list from the garden project",
+   "expect": {
+    "kind": "remove files",
+    "name": "Garden",
+    "what": "the seed list"
+   },
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ]
+  },
+  {
+   "message": "remove this file from the project",
+   "expect": {
+    "kind": "remove files",
+    "name": "",
+    "what": ""
+   },
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ],
+   "open": "Garden"
+  },
+  {
+   "message": "what files are in this project?",
+   "expect": {
+    "kind": "files",
+    "name": ""
+   },
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ],
+   "open": "Garden"
+  },
+  {
+   "message": "list the files of my book club project",
+   "expect": {
+    "kind": "files",
+    "name": "Book club"
+   },
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ]
+  },
+  {
+   "message": "what's in the project?",
+   "expect": {
+    "kind": "files",
+    "name": ""
+   },
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ],
+   "open": "Garden"
+  },
+  {
+   "message": "show me the chats in this project",
+   "expect": {
+    "kind": "chats",
+    "name": ""
+   },
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ],
+   "open": "Garden"
+  },
+  {
+   "message": "which chats are in my garden project?",
+   "expect": {
+    "kind": "chats",
+    "name": "Garden"
+   },
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ]
+  },
+  {
+   "message": "rename this project to Vegetable garden",
+   "expect": {
+    "kind": "rename",
+    "name": "",
+    "what": "Vegetable garden"
+   },
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ],
+   "open": "Garden"
+  },
+  {
+   "message": "rename the garden project to Yard work",
+   "expect": {
+    "kind": "rename",
+    "name": "Garden",
+    "what": "Yard work"
+   },
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ]
+  },
+  {
+   "message": "delete the garden project",
+   "expect": {
+    "kind": "delete",
+    "name": "Garden"
+   },
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ]
+  },
+  {
+   "message": "delete this project",
+   "expect": {
+    "kind": "delete",
+    "name": ""
+   },
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ],
+   "open": "Garden"
+  },
+  {
+   "message": "delete my project called Book club",
+   "expect": {
+    "kind": "delete",
+    "name": "Book club"
+   },
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ]
+  },
+  {
+   "message": "help me with my science project",
+   "expect": null
+  },
+  {
+   "message": "write a project plan for a new kitchen",
+   "expect": null
+  },
+  {
+   "message": "open my project proposal",
+   "expect": null,
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ]
+  },
+  {
+   "message": "what is a good project for a rainy weekend?",
+   "expect": null
+  },
+  {
+   "message": "summarize the project report",
+   "expect": null,
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ],
+   "open": "Garden"
+  },
+  {
+   "message": "how long will the project take?",
+   "expect": null,
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ],
+   "open": "Garden"
+  },
+  {
+   "message": "when does the garden project start?",
+   "expect": null,
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ]
+  },
+  {
+   "message": "tell me about the Manhattan Project",
+   "expect": null,
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ]
+  },
+  {
+   "message": "is the project on schedule?",
+   "expect": null,
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ],
+   "open": "Garden"
+  },
+  {
+   "message": "add a paragraph about the project to the document",
+   "expect": null,
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ],
+   "open": "Garden"
+  },
+  {
+   "message": "delete paragraph 2",
+   "expect": null
+  },
+  {
+   "message": "who is in charge of this project?",
+   "expect": null,
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ],
+   "open": "Garden"
+  },
+  {
+   "message": "I started a new project at work today",
+   "expect": null
+  },
+  {
+   "message": "my book club project is going well",
+   "expect": null,
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ]
+  },
+  {
+   "message": "give me ideas for a project called Rainbow",
+   "expect": null
+  },
+  {
+   "message": "write me a story about a project called Apollo",
+   "expect": null
+  },
+  {
+   "message": "what does the lease say about the renovation project?",
+   "expect": null,
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ]
+  },
+  {
+   "message": "open lease.docx in Word",
+   "expect": null,
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ],
+   "open": "Garden"
+  },
+  {
+   "message": "save this chat",
+   "expect": null,
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ],
+   "open": "Garden"
+  },
+  {
+   "message": "what are the risks of this project?",
+   "expect": null,
+   "names": [
+    "Garden",
+    "Book club",
+    "Mill Lane flat"
+   ],
+   "open": "Garden"
+  }
+ ]
+}

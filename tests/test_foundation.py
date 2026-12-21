@@ -428,6 +428,23 @@ MAP = "The map is opened with the M key."
 assert mmr.order([3.0, 2.9, 2.0, 1.5], [SAVE, SAVE_AGAIN, LOAD, MAP], 2) == [0, 2]
 assert mmr.order([3.0, 2.9, 2.0, 1.5], [SAVE, SAVE_AGAIN, LOAD, MAP]) == [0, 2, 3, 1]
 assert mmr.order([3.0, 2.9, 2.0, 1.5], [SAVE, SAVE_AGAIN, LOAD, MAP], 3) == [0, 2, 3]
+# A long document's passages: each pair of lines is compared once, never anew for every line taken (until 2026-12-21 a
+# question about a document of 450,000 characters compared them hundreds of millions of times).
+_many = [f"passage {at} says that thing {at % 40} is kept in room {at % 7}" for at in range(200)]
+_compared, _repeats = [0], mmr.repeats
+
+
+def _counted(*args):
+	_compared[0] += 1
+	return _repeats(*args)
+
+
+mmr.repeats = _counted
+try:
+	_long = mmr.order([200.0 - at for at in range(200)], _many)
+finally:
+	mmr.repeats = _repeats
+assert sorted(_long) == list(range(200)) and _compared[0] <= 200 * 199 // 2, _compared[0]
 # Lines that only share words keep the order of their scores, whatever the scores are.
 assert mmr.order([3.0, 2.9, 2.0, 1.5], [SAVE, "The Save button has the key Control+S.", LOAD, MAP]) == [0, 1, 2, 3]
 assert mmr.order([1.0, 5.0, 3.0], ["a b c", "d e f", "g h i"]) == [1, 2, 0]
