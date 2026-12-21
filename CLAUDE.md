@@ -4138,7 +4138,7 @@ keyboard and speech alone.
     gets a case there that fails on the old code. The evaluation scripts give no level, so the routing and answer sets
     cannot show a gain or a loss of the loop: measure it with `tests/live_universal.py`, on a set written before it is
     run, with the smallest and the largest model on the disk.
-- **VisionClaw chat: Phases 1, 2a, 2b, 3, 4, 5, 6, 7a and 7b, Group 8a (ideas 1 to 7) and Group 8b (ideas 8 to 19) built, the rest planned; `docs/PLAN-chatbot.md` is what a session follows** (the owner,
+- **VisionClaw chat: Phases 1, 2a, 2b, 3, 4, 5, 6, 7a and 7b, Group 8a (ideas 1 to 7), Group 8b (ideas 8 to 19) and Group 8c (ideas 20 and 21) built, Phase 9 left; `docs/PLAN-chatbot.md` is what a session follows** (the owner,
   2026-12-15: "We will implement a general chatbot into claude, similar to claude cowork"). Phase 1 was built on
   2026-12-16 (`chatui.py`, `chattools.py`, `speedui.py`, `claw/chat.py`, `chatstore.py`, `mdpage.py`; NVDA+Alt+Q; the
   box of tokens per second in every window where a model answers; `docs/STATUS.md`, "VisionClaw chat, Phase 1"), not
@@ -5811,8 +5811,8 @@ earlier message printed it; the copy in `docs/skillschain.md`, section 9, is kep
   tables of a picture, a PDF or a document put into a spreadsheet, a document proofread, the last four on 2026-12-17),
   and Group 8b's ideas 8 to 19 (the web page or document in front, discussed; a recording transcribed; books with
   "where was I", e-mails and zips; a document translated; study mode; a folder of photos; the chat's answer sent to a
-  program; 2026-12-17; "Continue in chat" in the other windows, what can be asked about an attached file, "are you sure?", the whole chat as a document and a private chat, 2026-12-21), not run
-  inside NVDA; Group 8c and Phase 9 not built. *Done when:* the plan's
+  program; 2026-12-17; "Continue in chat" in the other windows, what can be asked about an attached file, "are you sure?", the whole chat as a document and a private chat, 2026-12-21), and Group 8c (projects, search by meaning, 2026-12-21), not run
+  inside NVDA; Phase 9 not done. *Done when:* the plan's
   phases are ticked, it was tried in NVDA with the owner, it is released, and he was told it is complete.
 - [ ] **3.5 Test inside NVDA.** Install the build in NVDA (ask the user first) and walk through
   `docs/TESTPLAN.md`. Fix what breaks. *Done when:* every item in the test plan is ticked by a real run.
