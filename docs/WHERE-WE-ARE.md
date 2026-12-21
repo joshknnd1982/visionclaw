@@ -31,7 +31,16 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Newest: Group 8c of the VisionClaw chat is done, with idea 21, search by meaning (2026-12-21)
+## Newest: Phase 9 of the VisionClaw chat, items 1 and 2 done, item 3 written, waiting for the owner (2026-12-21)
+
+Measured, before the chat and now, with the only model on the owner's disk (Qwen4 35B A3B) and, with his yes, Qwen3.5 4B in a temporary
+folder: nothing got worse. Timed on the card, shared and on the processor alone. A dry run of the walk through with the real Qwen4 found
+six faults, all corrected with tests ("Phase 9" at the end of `docs/STATUS.md`). The walk through is written: `docs/TESTPLAN.md`, "The
+VisionClaw chat", C1 to C76, with practice files made by `python tools/practice_files.py`. **None of it is ticked and nothing of the chat
+has run inside NVDA.** His NVDA has 1.25.0; the repository is 1.26.0, committed, pushed, not released. **Next: his yes to a test build,
+the walk through one item at a time, then the release (his yes of 2026-12-16 stands).** The prompt is the first one in `next_prompt.md`.
+
+## Older: Group 8c of the VisionClaw chat is done, with idea 21, search by meaning (2026-12-21)
 
 The embedding model found more than the way without a download, so it was built by the owner's word (`claw/meaning.py`,
 `meaningfinder.py`): "get search by meaning" in the chat downloads Qwen3-Embedding 0.6B (610 MB) after a question; questions about attached

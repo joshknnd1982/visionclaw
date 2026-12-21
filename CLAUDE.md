@@ -4746,7 +4746,18 @@ keyboard and speech alone.
   of the user's files stay in memory (`item.near`), never on the disk or in the log. **It is added to the words' own search, never put in its
   place** (`meaning.together`: alone it loses a code or a name), and where it fails or is not here the chat searches by words. Measured:
   held out, of 49 questions beside four documents 11 missed by words and none as built, with a long file beside them 38 and 9; both
-  held-out sets are **spent**: write a new one before changing `meaning.WORDS`, `LEAST` or `relevant`. **Group 8c is done.** His decisions of
+  held-out sets are **spent**: write a new one before changing `meaning.WORDS`, `LEAST` or `relevant`. **Group 8c is done.**
+  **Phase 9, measuring and a dry run, 2026-12-21** (`docs/STATUS.md`, "VisionClaw chat, Phase 9"), not run inside NVDA. What follows
+  from it: **with files attached, a question the chat would search the internet for by itself, or that plain code took for the computer
+  by an everyday word, is first put to the model in one small form** (`chatdo.unsureWhere`, `whereQuestion`: in the attached files, on this
+  computer, somewhere else; never for the very smallest models, never where the user said to search): 72 of 156 questions in other words
+  than their file's had gone to the internet's reading; the form offers no "on the internet", because Qwen4 35B A3B then chose it for
+  every general question; measure a change with `tests/live_chatwhere.py`. An everyday word ("key", "volume") is the file's where one passage
+  has what is asked (`chatdocs.answeredBy`), and in a file of `chatdocs.LONG_PIECES` passages or more one passage must have most of a
+  question (`_togetherIn`). **A text the chat is asked to write is written in the chat** unless a place on the computer is named
+  (`chatdo._WRITE_A_TEXT`). **How much of the files a model is given follows how fast it reads here** (`reading.pacedPassages`). **Before a
+  walk through, its own words are tried with the real model** (`tests/live_practice.py` with `tools/practice_files.py`): that found six faults
+  no wording set had. His decisions of
   that day, which are his yes for the two things that change rules above: **pypdf** (BSD) may be bundled to read PDFs,
   the one exception to "only Python's standard library"; **the chat may search the internet** (the eleventh exception
   under "Local only", for the chat alone: in the user's own browser, or with the user's own key to a search service; it
@@ -6108,6 +6119,14 @@ python -u tests/live_docedit.py [--keep FOLDER]   every operation on files Libre
                                          opened by LibreOffice again, a formula worked out, undone to the same bytes; --keep
                                          leaves a before and an after of each kind for a person to open
 python -u tests/live_chatedit.py MODELS ID   a real model rewrites paragraphs through the chat; plain code judges each
+python tests/eval_chatabout.py [chat-about-held] [-v]   general questions and the file's own beside a very long file, by plain code
+python -u tests/live_chatwhere.py MODELS ID   a real model says whether a question in other words than its file's is about the file
+python -u tests/live_chatlong.py MODELS ID [auto|vulkan|cpu]   the first word and the speed in a long chat with a long document; run
+                                         it alone
+python -u tests/live_practice.py MODELS ID [GROUPS]   the walk through's own words on its practice files, with a real model and
+                                         stand-in tools; read every answer
+python tools/practice_files.py FOLDER    makes the practice files of the walk through in a folder; in the owner's Documents never
+                                         without the owner's yes on their computer
 python tools/vendor_pypdf.py WHEEL       writes claw/vendor/pypdf from pypdf 7.4.0's wheel, checked by size and SHA-256
 python tests/test_stream_answers.py      a request's answer said a sentence at a time while a stand-in model writes it,
                                          nothing lost; where it is said whole instead

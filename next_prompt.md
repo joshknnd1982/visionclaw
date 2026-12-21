@@ -9,7 +9,33 @@ that file wins; a session that changes where we are updates both.
 There are four prompts, one for each line of work. Josh chooses which session he starts. Brought up to date at
 22:30 the same evening, after Gemma 4 was measured: (C) is now what those measurements leave to do.
 
-## The VisionClaw chat, Phase 9 (newest, 2026-12-21)
+## The VisionClaw chat, Phase 9, the walk through and the release (newest, 2026-12-21)
+
+Items 1 and 2 of Phase 9 are done and item 3 is written. What is left needs Josh: a test build in his NVDA, the walk through, and the
+release. Use Claude Opus 5.5, thinking effort high (never max).
+
+```
+Read CLAUDE.md, then the newest part of docs/WHERE-WE-ARE.md, Phase 9 of docs/PLAN-chatbot.md, the section "VisionClaw chat, Phase
+9" at the end of docs/STATUS.md, the part "The VisionClaw chat" of docs/TESTPLAN.md, and "Releasing" in CLAUDE.md. You must be Claude
+Opus 5.5 at high effort; if you are not, tell me before you begin. Items 1 and 2 of Phase 9 (measuring and timing) are done, and the
+walk through is written, steps C1 to C76; none is ticked unless the file says so. Go on in this order and stop after a whole item
+when the session runs short, saying which is next.
+(1) If the chat is not in my NVDA yet, ask me whether to make a test build, publish it and install it in my NVDA, and whether to
+make the practice files, with python tools/practice_files.py and the folder "VisionClaw practice" in my Documents. Do nothing of it without my yes.
+(2) Walk me through C1 to C76 one item at a time: tell me the keys and what I should hear, check each key in the code before you tell
+me, never tell me in advance to answer yes to a question, and read VisionClaw's own log only when I ask you to, since a chat is not in
+it. Fix what breaks, each fix with a test that fails on the old code. An item is ticked only by a real run. I can stop and go on
+another day.
+(3) When the walk through is done, release as Phase 9 and "Releasing" say, step by step; I said yes to that on 2026-12-16. Check on
+GitHub that the release is there, is no draft, and carries both files.
+(4) Only then tell me in the chat that the whole project is complete, with the version, the link, and anything that was not run
+inside NVDA. If something is not done or failed, say what is left instead.
+Never modify NVDA; tests never type into my real computer; commit only your own files; run every test before each commit
+(python tests/run_all.py -j 8). At the end of the session bring docs/WHERE-WE-ARE.md, docs/STATUS.md and next_prompt.md up to
+date, tell me what to do next, and print the next prompt whole in the chat.
+```
+
+## The VisionClaw chat, Phase 9, the first prompt (used 2026-12-21; kept for the record)
 
 Group 8c is done: projects and search by meaning are built, committed and pushed, and not run inside NVDA. Phase 9 is the last:
 measuring, the walk through inside NVDA with Josh, and the release. Use Claude Opus 5.5, thinking effort high (Josh, 2026-12-21; never
