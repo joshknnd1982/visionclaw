@@ -1928,7 +1928,7 @@ nothing in them is anybody's. All messages were sent through the chat's own code
 - [x] C58. (Run 2026-12-21 inside NVDA, test-2026-12-21b.) Attach "Plant sale.eml". Type: who is this email from, then: list the attachments. Attach "Papers.zip": what's in the zip.
 - [x] C59. (Run 2026-12-21 inside NVDA, test-2026-12-21b.) Attach "Lease old.docx". Type: translate this document into Spanish. The question says how long; the new file is "Lease old (Spanish).docx".
 - [x] C60. (Run 2026-12-21 inside NVDA, test-2026-12-21b.) Attach "Garden club plan.docx". Type: quiz me on this document. Answer one, say "give me a hint", "skip", "stop the quiz".
-- [ ] C61. Open "VisionClaw practice\Photos" in File Explorer, press NVDA+Alt+Q. Type: describe the photos in this folder. Four captions. Then:
+- [x] C61. (Run 2026-12-21 inside NVDA, test-2026-12-21b.) Open "VisionClaw practice\Photos" in File Explorer, press NVDA+Alt+Q. Type: describe the photos in this folder. Four captions. Then:
       find the one with the cake.
 - [ ] C62. In Notepad press NVDA+Alt+Q, ask for one sentence about the sea, then: type that where I was. The question reads the whole
       text; the text is in Notepad, and the chat comes back.
