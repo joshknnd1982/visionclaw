@@ -1833,7 +1833,7 @@ nothing in them is anybody's. All messages were sent through the chat's own code
 - [x] C3. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Alt+M goes to Message. Type: Tell me in two sentences what a rain barrel is for. Press Enter. The answer is spoken a sentence
       at a time while it is written, and Message is empty again. (The first answer takes longest: the model is loaded.)
 - [x] C4. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Type: make it shorter. Press Enter. The answer is a shorter one about the rain barrel.
-- [ ] C5. Ask for something long (Tell me a long story about a lighthouse) and press Control while it is spoken. The speech stops,
+- [x] C5. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Ask for something long (Tell me a long story about a lighthouse) and press Control while it is spoken. The speech stops,
       the writing goes on: Alt+C, then the down arrow, reads the rest in the Conversation box.
 - [ ] C6. Ask for another long story and press Escape. "Stopping", and the answer ends there; the window stays open.
 - [ ] C7. Control+R says the last answer again. Alt+Up Arrow and Alt+Down Arrow say the messages before and after.
