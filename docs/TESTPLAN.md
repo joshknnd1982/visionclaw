@@ -1922,7 +1922,7 @@ nothing in them is anybody's. All messages were sent through the chat's own code
 ### More to talk about (Group 8b)
 
 - [x] C55. (Run 2026-12-21 inside NVDA, test-2026-12-21b: a real web page read through NVDA for the first time.) On a web page press NVDA+Alt+Q. Type: discuss this page. It says what was read; then ask something the page says.
-- [ ] C56. Attach "Club meeting.wav". You hear how long it is and that it is a transcript that may be wrong. Type: how much money did they earn last year?
+- [x] C56. (Run 2026-12-21 inside NVDA, test-2026-12-21b.) Attach "Club meeting.wav". You hear how long it is and that it is a transcript that may be wrong. Type: how much money did they earn last year?
       312 dollars, with the time in the recording.
 - [ ] C57. Attach "The Lamp at the Bay.epub". Type: read chapter 1. New chat, attach it again: you hear where you were. Type: continue reading.
 - [ ] C58. Attach "Plant sale.eml". Type: who is this email from, then: list the attachments. Attach "Papers.zip": what's in the zip.
