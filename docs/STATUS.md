@@ -11923,3 +11923,8 @@ a second. The routing and answer sets were not run again on it.
 **1.26.0 was released on 2026-12-21** (tag `v1.26.0` on `926a743`, a full release marked Latest, both files, the download the same as the
 file built and tested), at the owner's word that day, with the walk through still open; its notes say that the chat is not confirmed inside
 NVDA. VisionClaw's own update check, given GitHub's list, offers it to 1.25.0. The whole project is not called complete: C1 to C76 are open.
+
+**Later the same day** the owner decided: "publish as is, full release, other users can test and make pull requests later"; the walk through is
+skipped for now. Checked then: GitHub gives `v1.26.0` as the latest release, no draft and no pre-release, with both files, and the file
+behind README's install link has the SHA-256 of the build (a3878191...). No issue, comment or pull request was there. No code changed, no
+step was run, and nothing of the chat is confirmed inside NVDA.

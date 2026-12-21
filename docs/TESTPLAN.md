@@ -1826,7 +1826,8 @@ nothing in them is anybody's. All messages were sent through the chat's own code
 **Where this stands (2026-12-21).** The owner reported C1 to C69 as working, and later the same day said that not all of them were
 run and that others will test them later. Which ones were run is not known: after the reports VisionClaw's data folder held no project, no
 place in a book and no copy of a changed document, which C43, C57 and C68 leave there. So no step is ticked. Tick one only when it was run,
-with the day, the build and who ran it.
+with the day, the build and who ran it. That evening the owner left the steps to other users of 1.26.0, who report on the issues page or
+send a pull request.
 
 ### The window (Phase 1)
 

@@ -31,7 +31,16 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Newest: Phase 9 of the VisionClaw chat, 1.26.0 released, the walk through inside NVDA open (2026-12-21)
+## Newest: 1.26.0 stays as released; other users test the chat (2026-12-21, evening)
+
+The owner said: "publish as is, full release, other users can test and make pull requests later", and that C1 to C76 are skipped for now. The release
+was there already: `v1.26.0`, full, Latest, both files; downloaded again through README's install link, it is the file that was built. GitHub
+had no issue, comment or pull request. **No step of the walk through was run in this session, none is ticked, and no code changed.** His NVDA has
+`test-2026-12-21b`, whose code is that of 1.26.0 (only the engine, the developer guide and the help page are newer in the release).
+**Next: reports and pull requests, when they come.** The project is not complete until C1 to C76 were really run and what they find
+is released. The prompt is the first one in `next_prompt.md`.
+
+## Older: Phase 9 of the VisionClaw chat, 1.26.0 released, the walk through inside NVDA open (2026-12-21)
 
 Measured, before the chat and now, with the only model on the owner's disk (Qwen4 35B A3B) and, with his yes, Qwen3.5 4B in a temporary
 folder: nothing got worse. Timed on the card, shared and on the processor alone. A dry run of the walk through with the real Qwen4 found
@@ -40,7 +49,7 @@ VisionClaw chat", C1 to C76, with practice files made by `python tools/practice_
 is confirmed inside NVDA**: on 2026-12-21 the owner reported C1 to C69 as working, then said that not all were run and that others will
 test them later. The test build `test-2026-12-21b` is published and installed in his NVDA, and the practice files are in
 Documents\VisionClaw practice. **1.26.0 is released** (2026-12-21, at his word, with llama.cpp build 13581).
-**Next: what the later testers report, fixed and ticked in C1 to C76; only then is the project complete.** The prompt is the first one in `next_prompt.md`.
+What comes next is in the part above.
 
 ## Older: Group 8c of the VisionClaw chat is done, with idea 21, search by meaning (2026-12-21)
 
