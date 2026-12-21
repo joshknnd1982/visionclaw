@@ -45,13 +45,14 @@ the chat, for Claude Opus 5.6 at high effort.
 ## Qwen 4 on any computer: measuring Janas-LLM, phase J0 (2026-12-21)
 
 Written on 2026-12-21 by the session that wrote `docs/PLAN-janas-lookatmyquant.md`, asked Josh its questions JQ1 to JQ9 and
-built nothing. His answers are in the plan. Use Claude Fable 5.2, thinking effort high (never max). This prompt starts the
-plan's first phase; the one below it is for reports about the chat.
+built nothing. His answers are in the plan. Use Claude Opus 5.6, thinking effort high (never max): Josh said that day, "I
+think opus 5.6 at high should be used for all this." This prompt starts the plan's first phase; the one below it is for
+reports about the chat.
 
 ```
 Read CLAUDE.md, then the newest part of docs/WHERE-WE-ARE.md, then docs/PLAN-janas-lookatmyquant.md whole, with its part
-"The owner's answers". You must be Claude Fable 5.2 at high effort; if you are not, tell me before you begin. This session
-does phase J0 of that plan and nothing past its decision gate.
+"The owner's answers". You must be Claude Opus 5.6 at high effort, and any subagent you start too; if you are not, tell me
+before you begin. This session does phase J0 of that plan and nothing past its decision gate.
 (1) Read the sources again today first, because both projects publish several times a week: the newest release of
 prabanta-dev/janas with its Windows read-me, and the files of prabanta-dev/Qwen4-35B-A3B-LookAtMyQuant-JNS with their
 sizes and SHA-256s. Tell me which release you will download and its size before you download it.
@@ -66,8 +67,9 @@ offered. Delete the engine from the scratch folder when the measuring is done.
 Never modify NVDA; change nothing in the add-on in this session except the new script tests/live_janas.py; install nothing
 in my NVDA; tests never type into my real computer; commit only your own files, because another session may be working in
 this folder; run every test before each commit (python tests/run_all.py -j 8). At the end bring docs/WHERE-WE-ARE.md,
-docs/STATUS.md, next_prompt.md and the plan up to date, commit and push, tell me what to do next, and print the next
-prompt whole in the chat with a Claude model and an effort that is not max.
+docs/STATUS.md and the plan up to date, write the next prompt into next_prompt.md as its first section (it must always be
+there, in case a session is deleted), commit and push, tell me what to do next, and print the same prompt whole in the
+chat, for Claude Opus 5.6 at high effort.
 ```
 
 ## The VisionClaw chat is closed: fixing what others report (2026-12-21)

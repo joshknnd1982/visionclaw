@@ -78,7 +78,9 @@ LookAtMyQuant's two converted builds may be offered and the 1-bit build may not;
 and not measured; a small model that sees runs beside Qwen 4 in Janas; a calibration is asked about first; an Automatic
 choice of engine is built and llama.cpp stays the default; this plan comes before Magnitude's. Still nothing is built,
 downloaded or run. **Next: phase J0 (measure Janas on his computer from a terminal, outside NVDA), and nothing past its
-decision gate.** The prompt is the first one in `next_prompt.md`.
+decision gate.** The prompt is the one headed "Qwen 4 on any computer" in `next_prompt.md` (the second one there since the
+Goose plan's was put before it). **The owner then said: "I think opus 5.6 at high should be used for all this."** So every
+session on the Janas plan is Claude Opus 5.6 at high effort, never max, and any subagent it starts too; the prompt says so.
 
 ## Older: the VisionClaw chat project is closed (2026-12-21)
 

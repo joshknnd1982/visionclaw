@@ -334,6 +334,11 @@ what an answer covers, it asks him, and never widens one.
 written into `CLAUDE.md` only when J1 and J4 are built, after he has said at J0's decision gate that the plan goes on. His
 yes to JQ1 and JQ2 is for a developer session's two downloads to measure, and for nothing else.
 
+**Which Claude model does this work.** The owner, 2026-12-21, after the answers above: "I think opus 5.6 at high should be
+used for all this." So every session that carries out this plan, J0 to J10, is Claude Opus 5.6 at high thinking effort,
+never max, and so is any subagent it starts (this plan's reading of "all this"). A session that is another model says so
+before it begins. The prompt in `next_prompt.md` names it.
+
 ## What the user meets
 
 Everything here is plain code's, said through NVDA, worked with the keyboard.
@@ -575,7 +580,8 @@ its maker's.
 
 ## What the next session does first
 
-1. Read `CLAUDE.md`, the newest part of `docs/WHERE-WE-ARE.md`, and this plan, with "The owner's answers".
+1. Read `CLAUDE.md`, the newest part of `docs/WHERE-WE-ARE.md`, and this plan, with "The owner's answers". It is Claude
+   Opus 5.6 at high effort, as he asked; where it is not, it tells him before it begins.
 2. Read the sources again on that day: the newest release of `prabanta-dev/janas` and its `dist/README-windows.md`, and the
    files of `prabanta-dev/Qwen4-35B-A3B-LookAtMyQuant-JNS` with their sizes and SHA-256s.
 3. Phase J0, as his answers to JQ1 and JQ2 allow, and nothing past its decision gate: tell him which release is

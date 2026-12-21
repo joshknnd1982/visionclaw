@@ -5851,7 +5851,9 @@ outlives a session, never a reason to send him to it.
   Hugging Face) are written here only when J1 and J4 are built, after he said at that gate that the plan goes on: until
   then no rule above is changed by it, and the rule "Never add it, or another engine, without the owner's yes" stands. It
   shares one piece of work with `docs/PLAN-magnitude.md` (one way to talk to any engine, one combo box), which is built
-  here. *Done when:* the plan's phases J0 to J10 are done and it was tried in NVDA with the owner.
+  here. **Every session on this plan, and every subagent it starts, uses Claude Opus 5.6 at high effort, never max** (the
+  owner, 2026-12-21: "I think opus 5.6 at high should be used for all this"). *Done when:* the plan's phases J0 to J10
+  are done and it was tried in NVDA with the owner.
 - [ ] **3.81 A bridge between VisionClaw and Goose Desktop.** Planned on 2026-12-21 in `docs/PLAN-goose.md`, at the
   owner's word ("claude must make a bridge, between visionclaw and goose desktop", "visionclaw must take care of
   installation and setup for the user, assume the user is an agentic vibe coder who cannot read code and who cannot write
