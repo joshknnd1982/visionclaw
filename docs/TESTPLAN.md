@@ -1921,7 +1921,7 @@ nothing in them is anybody's. All messages were sent through the chat's own code
 
 ### More to talk about (Group 8b)
 
-- [ ] C55. On a web page press NVDA+Alt+Q. Type: discuss this page. It says what was read; then ask something the page says.
+- [x] C55. (Run 2026-12-21 inside NVDA, test-2026-12-21b: a real web page read through NVDA for the first time.) On a web page press NVDA+Alt+Q. Type: discuss this page. It says what was read; then ask something the page says.
 - [ ] C56. Attach "Club meeting.wav". You hear how long it is and that it is a transcript that may be wrong. Type: how much money did they earn last year?
       312 dollars, with the time in the recording.
 - [ ] C57. Attach "The Lamp at the Bay.epub". Type: read chapter 1. New chat, attach it again: you hear where you were. Type: continue reading.
