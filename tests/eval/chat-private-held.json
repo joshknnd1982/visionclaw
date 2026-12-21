@@ -1,0 +1,125 @@
+{
+	"about": "Group 8b, idea 19 of docs/PLAN-chatbot.md: a private chat. Written before the code; held out, run once after it. expect: on (this chat is made private), new (a new chat, private), off (it is an ordinary chat again), ask (whether it is private, or what a private chat is), null (none of it).",
+	"items": [
+		{
+			"message": "could you make this conversation private",
+			"expect": "on"
+		},
+		{
+			"message": "put this chat in private mode",
+			"expect": "on"
+		},
+		{
+			"message": "I'd like this conversation to be private",
+			"expect": "on"
+		},
+		{
+			"message": "do not keep this chat",
+			"expect": "on"
+		},
+		{
+			"message": "don't keep this conversation",
+			"expect": "on"
+		},
+		{
+			"message": "switch on private chat",
+			"expect": "on"
+		},
+		{
+			"message": "go into private mode",
+			"expect": "on"
+		},
+		{
+			"message": "please don't save this conversation",
+			"expect": "on"
+		},
+		{
+			"message": "start a new private conversation",
+			"expect": "new"
+		},
+		{
+			"message": "I want a new private chat",
+			"expect": "new"
+		},
+		{
+			"message": "switch off private chat",
+			"expect": "off"
+		},
+		{
+			"message": "leave private mode",
+			"expect": "off"
+		},
+		{
+			"message": "make this chat ordinary again",
+			"expect": "off"
+		},
+		{
+			"message": "this doesn't need to be private any more",
+			"expect": "off"
+		},
+		{
+			"message": "is this conversation private?",
+			"expect": "ask"
+		},
+		{
+			"message": "is private chat on?",
+			"expect": "ask"
+		},
+		{
+			"message": "what is kept of this chat?",
+			"expect": "ask"
+		},
+		{
+			"message": "are you saving this chat?",
+			"expect": "ask"
+		},
+		{
+			"message": "is Signal more private than WhatsApp?",
+			"expect": null
+		},
+		{
+			"message": "make my profile private",
+			"expect": null
+		},
+		{
+			"message": "private jets, are they worth it?",
+			"expect": null
+		},
+		{
+			"message": "don't keep me waiting",
+			"expect": null
+		},
+		{
+			"message": "start a chat about privacy",
+			"expect": null
+		},
+		{
+			"message": "what is a private key?",
+			"expect": null
+		},
+		{
+			"message": "keep going",
+			"expect": null
+		},
+		{
+			"message": "save this conversation",
+			"expect": null
+		},
+		{
+			"message": "how do I make a document private",
+			"expect": null
+		},
+		{
+			"message": "new conversation",
+			"expect": null
+		},
+		{
+			"message": "turn on the screen curtain",
+			"expect": null
+		},
+		{
+			"message": "is this true?",
+			"expect": null
+		}
+	]
+}

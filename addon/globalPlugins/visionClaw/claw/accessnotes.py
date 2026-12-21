@@ -29,6 +29,8 @@ import json
 import os
 import re
 
+from . import debuglog
+
 FOLDER = "access"
 MAX_LINES = 120
 MAX_FOR_MODELS = 4
@@ -124,7 +126,8 @@ class AccessNotes:
 
 	def _write(self, scope, found):
 		path = self.path(scope)
-		if not path:
+		if not path or debuglog.isPrivate():
+			# Not from a private chat (claw/chatprivate.py): what was found is told, and not kept.
 			return False
 		what = f"website {scope['site']}" if scope.get("site") else f"program {scope.get('app', '')}"
 		lines = [f"# What VisionClaw found in the {what}", "", HEAD.format(what=what.split(" ")[0]), ""]

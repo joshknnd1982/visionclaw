@@ -8954,8 +8954,12 @@ justNow = time.strftime("%H:%M:%S", time.localtime(time.time() - 30)) + ".000"
 with open(nvdaLogPath, "a", encoding="utf-8") as f:
 	f.write(entryText("INFO", justNow, "Loaded synthDriver espeak", "synthDriverHandler.setSynth"))
 said = onLog("what just happened in nvda")
-assert said == ("What NVDA wrote to its log in the 2 minutes before you asked, in order:\nAt "
-	f"{justNow[:8]}: NVDA loaded the speech synthesizer espeak."), said
+assert said.startswith("What NVDA wrote to its log in the 2 minutes before you asked, in order:\nAt ") and said.endswith(
+	f"At {justNow[:8]}: NVDA loaded the speech synthesizer espeak."), said
+# The made-up log's other entries have fixed times of the morning, up to 09:20: only when the test runs at that time of day are
+# they among the last two minutes (found on 2026-12-21, at 09:09).
+if not "08:50" <= time.strftime("%H:%M") <= "09:25":
+	assert said.count("\n") == 1, said
 # For other parts of VisionClaw: a mark at the end of the log, and the readable entries written after it.
 position = nvdalogtools.mark()
 assert position["path"] == nvdaLogPath and position["offset"] == os.path.getsize(nvdaLogPath)

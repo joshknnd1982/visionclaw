@@ -13,6 +13,8 @@
 # has to read code to say yes or no.
 # No NVDA dependencies.
 
+from . import chatprivate as _private
+from . import debuglog
 from . import psrules as R
 
 # The answers to the question. The first is always there; the others only where they fit.
@@ -91,7 +93,7 @@ def backups(report, days):
 		return ""
 	return (
 		f"Before it runs, VisionClaw keeps a copy of {_count(len(report.backups), 'file', 'files')} that would be "
-		f"changed, for {days} days, so that it can be put back.")
+		f"changed, {f'until {_private.UNTIL}' if debuglog.isPrivate() else f'for {days} days'}, so that it can be put back.")
 
 
 def timing(report, seconds):

@@ -1007,7 +1007,10 @@ class Pads:
 			return pad
 
 	def record(self, request, outcome, program=""):
-		"""What was done with a request while a task scratchpad is open: written into its "Done so far" by plain code."""
+		"""What was done with a request while a task scratchpad is open: written into its "Done so far" by plain code. Not
+		for a private chat (claw/chatprivate.py)."""
+		if debuglog.isPrivate():
+			return None
 		with self._lock:
 			pad = self.active()
 			if pad is None:
@@ -1029,7 +1032,11 @@ class Pads:
 			return self._read(path, LEARNING) or Pad(LEARNING, program, path=path, clock=self._clock)
 
 	def learn(self, program, text, by, source=""):
-		"""A line written on a program's learning scratchpad. Returns the Note, or None without a program."""
+		"""A line written on a program's learning scratchpad. Returns the Note, or None without a program. From the VisionClaw
+		chat (debuglog.quiet) only a line the user asks for: what a request of the chat did is not learned (docs/PLAN-chatbot.md,
+		4.7), also where a tool writes the line itself (found on 2026-12-21, reading what a chat leaves behind)."""
+		if by != BY_YOU and debuglog.isQuiet():
+			return None
 		pad = self.learning(program)
 		if pad is None:
 			return None
@@ -1064,7 +1071,8 @@ class Pads:
 	def describe(self, what, text, program=""):
 		"""A description, written first; the oldest go when there are more than MAX_DESCRIPTIONS."""
 		text = " ".join(str(text or "").split())
-		if not text:
+		if not text or debuglog.isQuiet():
+			# Not from the VisionClaw chat, for the same reason as learn().
 			return
 		with self._lock:
 			pad = self.descriptions()

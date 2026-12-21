@@ -71,7 +71,7 @@ import addonHandler
 
 from . import chatmore, chatwork
 from .claw import chat as chatModule
-from .claw import chatfront, chatfrom, chathints, chatkinds, chatphotos, chatsend, chatsound, chatstudy, chatsure
+from .claw import chatfront, chatfrom, chathints, chatkinds, chatphotos, chatprivate, chatsend, chatsound, chatstudy, chatsure
 from .claw import arithmetic, chatdata, chatdo, chatdocs, chatedit, chatfolder, chatpics, chatsave, chatscan, chatstore, debuglog, prompts, reading, websearch, worksheet
 from .claw import tools as toolsModule
 from .claw import documents as documentsModule
@@ -248,6 +248,8 @@ class Session(chatwork.Work, chatmore.More):
 		self.speaker = speaker
 		self.callAfter = callAfter
 		self.conversation = chatModule.Conversation(model)
+		# When the chat began, for a private one (Group 8b, idea 19, chatmore._PrivateChat).
+		self._begin()
 		self.store = chatstore.Store(os.path.join(plugin.dataDir, chatstore.FOLDER))
 		self.task = None
 		self.record = None
@@ -398,7 +400,10 @@ class Session(chatwork.Work, chatmore.More):
 		return None
 
 	def newChat(self):
-		"""A new chat: the attached files go with the old one; nothing of them is changed on the computer."""
+		"""A new chat: the attached files go with the old one; nothing of them is changed on the computer. A private chat is
+		forgotten (Group 8b, idea 19): returned is how many of its changes still stand, else 0."""
+		stood = self.forgetPrivate() if self.private else 0
+		self._begin()
 		model = self.conversation.model
 		self.conversation = chatModule.Conversation(model)
 		self.files, self.reading, self.sources = [], None, []
@@ -410,6 +415,7 @@ class Session(chatwork.Work, chatmore.More):
 		self.carriedFrom = []
 		self.hinted = set()
 		self.basis = None
+		return stood
 
 	def _reading(self):
 		reading = self.reading
@@ -445,7 +451,7 @@ class Session(chatwork.Work, chatmore.More):
 
 	def _attachRun(self, task, paths, onDone):
 		# Nothing of the chat is written to VisionClaw's log, by this thread (the plan, 4.7).
-		with debuglog.quiet():
+		with self._quiet():
 			self._attachAll(task, paths, onDone)
 
 	def _attachAll(self, task, paths, onDone):
@@ -567,7 +573,7 @@ class Session(chatwork.Work, chatmore.More):
 		self.task = task
 
 		def run():
-			with debuglog.quiet():
+			with self._quiet():
 				turn = None
 				try:
 					try:
@@ -685,7 +691,7 @@ class Session(chatwork.Work, chatmore.More):
 
 		def run():
 			# Nothing of the chat is written to VisionClaw's log, by this thread (the plan, 4.7).
-			with debuglog.quiet():
+			with self._quiet():
 				said = ""
 				try:
 					said = chatfrom.text(carried, self._carryPicture(carried, task))
@@ -880,7 +886,7 @@ class Session(chatwork.Work, chatmore.More):
 			proof=None, front=None, translated=None, studied=None, pictured=None, sent=None, hinting=None,
 			sure=None, whole=None):
 		# Nothing of the chat is written to VisionClaw's log, by this thread (the plan, 4.7).
-		with debuglog.quiet():
+		with self._quiet():
 			self._turn(task, record, message, reasoning, turn, onText, onDone, found, pic, calc, web, act, save, opened, change,
 				many, pair, access, scanned, filled, tabled, proof, front, translated, studied, pictured, sent, hinting,
 				sure, whole)
@@ -949,6 +955,7 @@ class Session(chatwork.Work, chatmore.More):
 		end = speedWords.FAILED_STATE
 		state["web"] = False
 		state["acted"] = False
+		changesMade = getattr(getattr(plugin, "changes", None), "made", 0)
 		manyRead = compared = fixing = None
 		frontDone, frontItem, frontQuestion = False, None, None
 		try:
@@ -1163,6 +1170,9 @@ class Session(chatwork.Work, chatmore.More):
 				checked = chatModule.NOTHING_CHANGED
 			if checked:
 				turn.added = "\n".join(line for line in (turn.added, checked) if line)
+			if debuglog.isPrivate() and getattr(getattr(plugin, "changes", None), "made", 0) != changesMade:
+				# Something was changed from a private chat (Group 8b, idea 19): what stays, and until when it can be undone.
+				turn.added = "\n".join(line for line in (turn.added, chatprivate.STAYS) if line)
 			study = self.study
 			if studied is None and study is not None and study.asking():
 				# Something else was answered while a question of the quiz waits: the quiz waits, and says so.
@@ -1946,8 +1956,13 @@ class Session(chatwork.Work, chatmore.More):
 			show(websearch.noBrowserText(), asIs=True)
 			return True
 		engine = self._engine()
+		if not self.askSearch(web, query, engine, task):
+			# A private chat, and the user would rather not: the model answers from what it knows.
+			return False
 		searching = websearch.searchingText(
 			query, leftOut=web.leftOut, aboutFile=web.leans and websearch.pointsAtFiles(message, self.files))
+		if self.private:
+			searching += chatprivate.HISTORY_NOTE
 		# Shown in the conversation, and spoken by VisionClaw's own voice, not by the answer's speaker: the browser taking
 		# the focus silences NVDA's speech, and that must not silence the answer that comes once the chat is back.
 		show(searching + "\n", asIs=True, said="")
@@ -2896,7 +2911,11 @@ class Session(chatwork.Work, chatmore.More):
 	def open(self, path):
 		"""Open a saved chat; the files attached to the chat before go with it (a saved chat keeps no files)."""
 		model = self.conversation.model
-		self.conversation = self.store.load(path)
+		loaded = self.store.load(path)
+		if self.private:
+			self.forgetPrivate()
+		self._begin()
+		self.conversation = loaded
 		self.conversation.model = model
 		self.files, self.reading, self.sources = [], None, []
 		self.recentPicture, self.lastEquation, self._pages = None, None, []

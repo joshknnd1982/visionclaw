@@ -17,10 +17,12 @@ import contextlib
 import datetime
 import os
 import re
+import threading
 
 from .claw import bookplaces, chatdata, chatdocs, chatfolder, chatfront, chatkinds, chatphotos, chatpics, chatsave, chatscan, chatsound
 from .claw import chat as chatModule
-from .claw import chatdo, chatexport, chatsend, chatstudy, chatsure, chattranslate, paper, prompts, reading, websearch
+from .claw import chatdo, chatexport, chatprivate, chatsend, chatstudy, chatsure, chattranslate, paper, prompts, reading, websearch
+from .claw import debuglog
 from .claw import task as taskModule
 from .claw import documents as documentsModule
 from .claw.catalog import PICTURES, VISION, displayName, loadedInputs
@@ -479,7 +481,91 @@ class _ExportTurn:
 			source=(blocks, chatexport.whatText(turns), writeModule.cleanName(title) or "VisionClaw chat"))
 
 
-class More(_PhotosTurn, _SendTurn, _SureTurn, _ExportTurn):
+class _PrivateChat:
+	"""Group 8b, idea 19: a private chat (claw/chatprivate.py). One switch: the chat is never offered to be saved, and what
+	VisionClaw wrote down about it goes when it ends. A mixin of the chat's Session, beside More."""
+
+	# Whether the chat is private; the switch stays on for the next chat of the window, and is off once the window is closed.
+	private = False
+	# The places a private chat keeps in memory (bookplaces.Private), and, for an ordinary one made private later, each book's
+	# place as it was before the chat: {sha256: (the book, its former place or None)}.
+	_privatePlaces = None
+
+	def _quiet(self):
+		"""What every thread of the chat enters: nothing goes into VisionClaw's log, and a private chat's traces are held back."""
+		return debuglog.quiet(private=self.private)
+
+	def _privateStores(self):
+		return chatprivate.Stores(self.plugin.dataDir, getattr(self.plugin, "changes", None))
+
+	def _begin(self):
+		"""A chat begins: what it writes down from now on is its own."""
+		self.began, self._placed, self._privatePlaces = chatprivate.now(), {}, None
+
+	def setPrivate(self, on):
+		"""The switch: the sentence to say."""
+		saved = self.conversation.path is not None
+		if bool(on) == self.private:
+			return chatprivate.onText(saved, already=True) if on else chatprivate.ALREADY_OFF
+		stores = self._privateStores()
+		if on:
+			self.private = True
+			stores.hold(self.began)
+			for book, former in self._placed.values():
+				self.bookPlaces(kept=True).putBack(book, former)
+			self._placed = {}
+			thread = self.thread
+			if thread is not None and thread.is_alive():
+				# An answer that was begun before: what it writes down until it ends is held back once it has.
+				def later(began=self.began):
+					thread.join(600)
+					if self.private and self.began == began:
+						stores.hold(began)
+				threading.Thread(target=later, name="visionClaw-chat-private", daemon=True).start()
+			return chatprivate.onText(saved)
+		places = self._privatePlaces
+		self.private, self._privatePlaces = False, None
+		stores.release()
+		if places is not None:
+			kept = self.bookPlaces()
+			for one in places.places:
+				# As it was before this chat, for the chat made private once more.
+				former = kept.of(one.data())
+				if former is not one:
+					self._placed.setdefault(one.sha256, (one.data(), former))
+			kept.places = list(places.places)
+			try:
+				kept._write()
+			except OSError:
+				pass
+		return chatprivate.OFF_TEXT
+
+	def forgetPrivate(self):
+		"""The private chat ends: what was held back goes, now and once more when its last thread has ended. How many of its
+		changes still stand on the computer."""
+		def request():
+			# The last request, kept in memory for NVDA+Alt+P and "Continue in chat", is the chat's own.
+			task = getattr(self.plugin, "clawTask", None)
+			if task is not None and getattr(task, "fromChat", False) and task.finished:
+				self.plugin.clawTask = None
+		return chatprivate.forgetAfter(self._privateStores(), self.thread, self.began, more=request)
+
+	def leavePrivate(self):
+		"""The window closes on a private chat: it is forgotten, its words in memory too, and the switch is off again. How many
+		of its changes still stand."""
+		stood = self.newChat()
+		self.private = False
+		return stood
+
+	def askSearch(self, web, query, engine, task):
+		"""In a private chat, a search the user's own words did not ask for is asked about first: whether to search."""
+		if not self.private or web.reason == websearch.SAID:
+			return True
+		return self._ask(chatprivate.searchQuestion(query, websearch.engineName(engine)), [chatprivate.SEARCH, chatprivate.NO_SEARCH],
+			task) == 0
+
+
+class More(_PhotosTurn, _SendTurn, _SureTurn, _ExportTurn, _PrivateChat):
 	"""Group 8b's turns. The session gives: files, conversation, reading, folderNewest, recentPicture; front() gives what was
 	in front when the chat was opened, as frontreader.remember made it, or None; frontReader(front, cancel, whole, progress)
 	reads it (frontreader.read). Stand-ins in the tests."""
@@ -669,13 +755,18 @@ class More(_PhotosTurn, _SendTurn, _SureTurn, _ExportTurn):
 
 	# --- Idea 10: books, e-mails and zips ---
 
-	def bookPlaces(self):
-		"""Where the reader was in each book (claw/bookplaces.py), a file of its own in VisionClaw's data folder, read once."""
+	def bookPlaces(self, kept=False):
+		"""Where the reader was in each book (claw/bookplaces.py), a file of its own in VisionClaw's data folder, read once. In a
+		private chat (idea 19), its own places are in memory only; kept: the file's, whatever the chat is."""
 		places = getattr(self, "_bookPlaces", None)
 		if places is None:
 			places = bookplaces.Places(os.path.join(self.plugin.dataDir, bookplaces.FILE))
 			self._bookPlaces = places
-		return places
+		if not self.private or kept:
+			return places
+		if self._privatePlaces is None:
+			self._privatePlaces = bookplaces.Private(places)
+		return self._privatePlaces
 
 	def placeNames(self):
 		"""The names of the books whose place is kept, for the router."""
@@ -700,8 +791,9 @@ class More(_PhotosTurn, _SendTurn, _SureTurn, _ExportTurn):
 				place = None
 		return chatkinds.attachedText(item, place, how)
 
-	def keepPlace(self, reading):
-		"""After a piece of a book is read aloud: where the next piece begins is kept as the reader's place."""
+	def keepPlace(self, reading, asked=False):
+		"""After a piece of a book is read aloud: where the next piece begins is kept as the reader's place. asked: the user's
+		own message asks for it, so it is kept in a private chat too."""
 		item = getattr(reading, "item", None)
 		if item is None or not bookplaces.isBook(item) or not getattr(item, "bookId", None):
 			return
@@ -710,7 +802,13 @@ class More(_PhotosTurn, _SendTurn, _SureTurn, _ExportTurn):
 			return
 		try:
 			today = self.today() if callable(self.today) else self.today
-			self.bookPlaces().keep(item.bookId, position[0], position[1], len(item.doc.blocks), today)
+			if asked and self.private:
+				self.bookPlaces(kept=True).keep(item.bookId, position[0], position[1], len(item.doc.blocks), today)
+			places = self.bookPlaces()
+			if not self.private and not asked:
+				# As it was before this chat, for the chat made private later.
+				self._placed.setdefault(item.bookId["sha256"], (item.bookId, places.of(item.bookId)))
+			places.keep(item.bookId, position[0], position[1], len(item.doc.blocks), today)
 		except Exception:
 			# Keeping a place is no fault of the turn.
 			pass
@@ -776,7 +874,7 @@ class More(_PhotosTurn, _SendTurn, _SureTurn, _ExportTurn):
 		if kind == chatkinds.KEEP:
 			reading = self.reading
 			if reading is not None and getattr(reading, "item", None) is item:
-				self.keepPlace(reading)
+				self.keepPlace(reading, asked=True)
 			place = self._placeOf(item)[0]
 			say(chatkinds.keepText(item, place, True), f"where your place in {item.name} is kept")
 			return None

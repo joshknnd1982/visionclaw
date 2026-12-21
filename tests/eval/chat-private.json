@@ -1,0 +1,261 @@
+{
+	"about": "Group 8b, idea 19 of docs/PLAN-chatbot.md: a private chat. Written before the code, to write from. expect: on (this chat is made private), new (a new chat, private), off (it is an ordinary chat again), ask (whether it is private, or what a private chat is), null (none of it).",
+	"items": [
+		{
+			"message": "make this a private chat",
+			"expect": "on"
+		},
+		{
+			"message": "make this chat private",
+			"expect": "on"
+		},
+		{
+			"message": "Make this private",
+			"expect": "on"
+		},
+		{
+			"message": "private chat",
+			"expect": "on"
+		},
+		{
+			"message": "turn on private chat",
+			"expect": "on"
+		},
+		{
+			"message": "turn private chat on",
+			"expect": "on"
+		},
+		{
+			"message": "switch to a private chat",
+			"expect": "on"
+		},
+		{
+			"message": "I want this chat to be private",
+			"expect": "on"
+		},
+		{
+			"message": "keep this chat private",
+			"expect": "on"
+		},
+		{
+			"message": "don't keep anything of this chat",
+			"expect": "on"
+		},
+		{
+			"message": "don't save this chat",
+			"expect": "on"
+		},
+		{
+			"message": "keep nothing of this chat",
+			"expect": "on"
+		},
+		{
+			"message": "private mode on",
+			"expect": "on"
+		},
+		{
+			"message": "please make our chat private",
+			"expect": "on"
+		},
+		{
+			"message": "can you make this chat private?",
+			"expect": "on"
+		},
+		{
+			"message": "this chat should be private",
+			"expect": "on"
+		},
+		{
+			"message": "nothing of this chat should be kept",
+			"expect": "on"
+		},
+		{
+			"message": "forget this chat when I close it",
+			"expect": "on"
+		},
+		{
+			"message": "new private chat",
+			"expect": "new"
+		},
+		{
+			"message": "start a private chat",
+			"expect": "new"
+		},
+		{
+			"message": "start a new private chat",
+			"expect": "new"
+		},
+		{
+			"message": "begin a private chat",
+			"expect": "new"
+		},
+		{
+			"message": "open a new private chat, please",
+			"expect": "new"
+		},
+		{
+			"message": "turn off private chat",
+			"expect": "off"
+		},
+		{
+			"message": "turn private chat off",
+			"expect": "off"
+		},
+		{
+			"message": "make this an ordinary chat",
+			"expect": "off"
+		},
+		{
+			"message": "make this a normal chat again",
+			"expect": "off"
+		},
+		{
+			"message": "private mode off",
+			"expect": "off"
+		},
+		{
+			"message": "this chat need not be private any more",
+			"expect": "off"
+		},
+		{
+			"message": "stop being private",
+			"expect": "off"
+		},
+		{
+			"message": "you can keep this chat after all",
+			"expect": "off"
+		},
+		{
+			"message": "is this chat private?",
+			"expect": "ask"
+		},
+		{
+			"message": "is this a private chat?",
+			"expect": "ask"
+		},
+		{
+			"message": "am I in a private chat?",
+			"expect": "ask"
+		},
+		{
+			"message": "what is a private chat?",
+			"expect": "ask"
+		},
+		{
+			"message": "what does private chat do?",
+			"expect": "ask"
+		},
+		{
+			"message": "what do you keep of this chat?",
+			"expect": "ask"
+		},
+		{
+			"message": "is this chat being saved?",
+			"expect": "ask"
+		},
+		{
+			"message": "save this chat",
+			"expect": null
+		},
+		{
+			"message": "new chat",
+			"expect": null
+		},
+		{
+			"message": "is my data private?",
+			"expect": null
+		},
+		{
+			"message": "how do I open a private window in Firefox?",
+			"expect": null
+		},
+		{
+			"message": "open a private window",
+			"expect": null
+		},
+		{
+			"message": "write a private letter to my doctor",
+			"expect": null
+		},
+		{
+			"message": "what does private mean?",
+			"expect": null
+		},
+		{
+			"message": "are WhatsApp chats private?",
+			"expect": null
+		},
+		{
+			"message": "make this document private",
+			"expect": null
+		},
+		{
+			"message": "keep this short",
+			"expect": null
+		},
+		{
+			"message": "keep it private from Bob",
+			"expect": null
+		},
+		{
+			"message": "don't save that",
+			"expect": null
+		},
+		{
+			"message": "don't save the document",
+			"expect": null
+		},
+		{
+			"message": "tell me about private schools",
+			"expect": null
+		},
+		{
+			"message": "delete this chat",
+			"expect": null
+		},
+		{
+			"message": "is it private property?",
+			"expect": null
+		},
+		{
+			"message": "remember that my garden is private",
+			"expect": null
+		},
+		{
+			"message": "forget that",
+			"expect": null
+		},
+		{
+			"message": "turn on dark mode",
+			"expect": null
+		},
+		{
+			"message": "turn off speech",
+			"expect": null
+		},
+		{
+			"message": "make this shorter",
+			"expect": null
+		},
+		{
+			"message": "write a story about a private chat",
+			"expect": null
+		},
+		{
+			"message": "how private is Gmail?",
+			"expect": null
+		},
+		{
+			"message": "what do you know about me?",
+			"expect": null
+		},
+		{
+			"message": "close this chat",
+			"expect": null
+		},
+		{
+			"message": "private chat with Ann on Teams, how do I start one?",
+			"expect": null
+		}
+	]
+}

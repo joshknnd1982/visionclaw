@@ -348,8 +348,8 @@ class Outcomes:
 		return self._counts
 
 	def keep(self, model, good):
-		"""Count one request with a model: well (good) or not."""
-		if not model:
+		"""Count one request with a model: well (good) or not. None from a private chat (claw/chatprivate.py)."""
+		if not model or debuglog.isPrivate():
 			return
 		with self._lock:
 			counts = self._load()

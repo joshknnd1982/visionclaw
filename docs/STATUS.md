@@ -11683,6 +11683,57 @@ How it was tested:
   list, a table and an answer about an attached file, saved as all three kinds, each opened by LibreOffice 26.8.3 and written out
   as its partner format and as PDF, all read again: every question's heading and every word of the answers there, 0 failed in both
   runs. The three documents are in `tryout/phase8b18` for a person to open.
-- `python tests/run_all.py`: all 153 test files passed.
+- `python tests/run_all.py`: all 154 test files passed.
 - **Not measured or not run**: inside NVDA; how the documents read in Word (it is not on the computer) or with NVDA in LibreOffice
   or a browser; a very long chat.
+
+## VisionClaw chat, Group 8b, idea 19: a private chat (2026-12-21)
+
+Built by the session "VisionClaw chat, Group 8b" (Claude Opus 5.5 at extra effort, no subagent), after idea 18. **Group 8b is
+done with it.** **Nothing of it has run inside NVDA**; still 1.26.0, not released; nothing was installed in the owner's NVDA.
+Nothing new was needed: no new kind of file, library, download or model.
+
+What was built (`claw/chatprivate.py`; the class `_PrivateChat` in `chatmore.py`; the check box "Private chat (nothing of it is
+kept)", Alt+I, in `chatui.py`; the message kind `chat.PRIVATE`; `debuglog.quiet(private=)`, `isPrivate`):
+
+- **One switch**, by the check box or in words ("make this a private chat", "start a private chat", "is this chat private?",
+  "make this an ordinary chat"), also in the middle of a chat. The window's title says it is on.
+- **What a chat leaves on the disk was read in the code, store by store**, and is held back while the chat's threads are inside
+  `debuglog.quiet(private=True)`: the list of changes is in memory only; the copies for "undo that" (documents and PowerShell)
+  carry a mark (`pskeep.PRIVATE`); PowerShell's history, access notes, layouts, ways that worked, counts and the task scratchpad's
+  list of what was done are not written; a book's place is in memory only.
+- **When it ends** (the window closed, a new chat, a saved chat opened, NVDA closing) the marked copies and the entries go, the
+  conversation and the last request are forgotten in memory, and what stays on the computer is said; once more when the chat's
+  last thread has ended, where it was still at work; and at the next start where NVDA closed in the middle (`chatprivate.clean`).
+- **"undo that" works until then**, and the answers say so in place of the day a copy is kept until.
+- **What the user asks for stays**: a file, an edit, a setting, a memory. Save asks first. A chat made private later takes back what
+  it wrote before; made ordinary again, what was held is kept.
+- **A search VisionClaw would make by itself is asked about first**, because the browser keeps the pages in its history; with a no
+  the model answers from what it knows. A search the user asks for is made, and that sentence is said.
+- **Also corrected, for every chat**: a request made in the chat could still put a line on a program's learning scratchpad, a
+  description on the descriptions scratchpad, or a lesson of the PowerShell loop into `lessons.json`, some with the chat's own words,
+  where a tool wrote it itself. The plan (4.7) says that nothing of a chat is learned; it is refused in the stores now
+  (`Pads.learn`, `describe`, `Memory.add`), and only a line the user asks for is written.
+
+How it was tested:
+
+- `tests/test_chatprivate.py`, written with the code: the words; the block carried to another thread; an ordinary chat as before; a
+  private one with a change, a file saved, a chat saved before, made private later and ordinary again, a thread still at work,
+  NVDA closed in the middle; PowerShell's store, the scratchpads, the book places, the writers above; every file of the data
+  folder read for the chat's words afterwards; nothing in the log. The check box, the words and closing without a question in
+  `tests/test_chat_window.py`, with the real wxPython. 0 failed.
+- The wordings by plain code (`python tests/eval_chatprivate.py`): `chat-private.json` (to write from) 64 of 64;
+  `chat-private-held.json` (held out, written before the code) **30 of 30 at its first run**, no rule made from it.
+- With the real Qwen4 35B A3B (`python -u tests/live_chatprivate.py MODELS ID`): the same talk of four messages, with a document
+  the model shortened a paragraph of, held once as a private chat and once as an ordinary one. After the private one no file of the
+  data folder held a word of it, the engine's own log and VisionClaw's at Detailed included; after the ordinary one the document's
+  copy did, so the search finds what is there. The same in a second run on the finished code. (Asked "what did I ask you first?" four times in
+  all, the model once named the second question. Not looked into.)
+- Reading the code over afterwards found two gaps, each shown by a case that failed first: an answer already running when the chat was
+  made private and then closed left its entry in the list of changes, and a chat made private a second time left a book's place.
+- `tests/test_nvda_stub.py` failed on this morning's runs for a reason of its own: its made-up NVDA log has entries at fixed times up to
+  09:20, so between 09:00 and 09:22 they really are among "the last two minutes". The check holds at any time of day now.
+- `python tests/run_all.py`: 154 of 155 test files passed; `test_nvda_stub.py` failed on that clock check, in the version before it was
+  corrected, and passes since, run alone twice.
+- **Not measured or not run**: inside NVDA; a real PowerShell script or a real search from a private chat; what the engine keeps of a
+  chat in the computer's memory until its model is unloaded, or Windows' page file, which VisionClaw does not control.

@@ -10,7 +10,7 @@ import os
 import re
 import threading
 import time
-from . import safewrite
+from . import debuglog, safewrite
 
 MAX_LESSONS = 300
 MAX_CHARS = 400
@@ -77,7 +77,10 @@ class Memory:
 			pass
 
 	def add(self, text, topic=""):
-		"""Keep a lesson. One that says nearly the same as an old lesson replaces it."""
+		"""Keep a lesson. One that says nearly the same as an old lesson replaces it. None from the VisionClaw chat
+		(debuglog.quiet): nothing of a chat is learned (docs/PLAN-chatbot.md, 4.7); the loop that runs PowerShell kept one."""
+		if debuglog.isQuiet():
+			return False
 		text = " ".join(str(text or "").split())[:MAX_CHARS]
 		if len(text) < 8:
 			return False

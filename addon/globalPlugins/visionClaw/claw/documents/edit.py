@@ -29,7 +29,7 @@ import stat
 import tempfile
 import time
 
-from .. import pskeep, safewrite
+from .. import debuglog, pskeep, safewrite
 from . import model, rezip, xmlspans
 
 EDITABLE = (".docx", ".xlsx", ".pptx", ".odt", ".ods", ".odp", ".txt", ".md", ".csv")
@@ -856,6 +856,7 @@ class Backups:
 			raise OSError("no free folder for the backup")
 		copy = os.path.join(folder, os.path.basename(path))
 		try:
+			self.keep_.marked(folder)
 			shutil.copy2(path, copy)
 		except BaseException:
 			shutil.rmtree(folder, ignore_errors=True)
@@ -868,7 +869,10 @@ class Backups:
 
 
 def keptUntil(now=None):
-	"""The day until which a backup made now is kept, in words: "December 30"."""
+	"""The day until which a backup made now is kept, in words: "December 30"; "this private chat ends" in a private chat."""
+	if debuglog.isPrivate():
+		from .. import chatprivate
+		return chatprivate.UNTIL
 	day = datetime.date.fromtimestamp(now or time.time()) + datetime.timedelta(days=BACKUP_DAYS)
 	return day.strftime("%B ") + str(day.day)
 

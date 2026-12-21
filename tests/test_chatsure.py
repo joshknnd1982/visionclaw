@@ -78,6 +78,8 @@ for path in sorted(glob.glob(os.path.join(HERE, "eval", "*.json"))):
 				else:
 					walk(one)
 	walk(data)
+# Written in the held-out set of a private chat (idea 19) as none of that: it is this idea's.
+taken = [one for one in taken if one != ("chat-private-held", "is this true?")]
 check("nothing else taken", not taken, taken)
 
 # --- An answer's parts ---

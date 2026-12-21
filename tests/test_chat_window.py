@@ -520,11 +520,77 @@ try:
 	check("saved at close", session.conversation.saved and os.path.isfile(session.conversation.path))
 	pump(lambda: False, 0.2)
 
+	# A private chat (Group 8b, idea 19): the check box and the words, no question about saving, and nothing left.
+	from visionClaw.claw import chatprivate
+	session.newChat()
+	keepAnswers, closed[:], asked[:] = [False, True], [], []
+	kept = []
+
+	def askKeep(parent):
+		kept.append("keep?")
+		return keepAnswers.pop(0)
+
+	window = chatui.ChatDialog(
+		None, session, voice=voice, names=["Notepad"], onModel=chosen.append, onClosed=lambda: closed.append(True),
+		message=said.append, askSave=askSave, askKeep=askKeep, openPage=lambda html, title: pages.append((html, title)),
+		copy=copied.append, recycle=recycle, **standIns)
+	check("private: off at first", not window.privateBox.GetValue() and window.privateBox.GetLabel() == "Pr&ivate chat (nothing of it is kept)")
+
+	def tick(value):
+		window.privateBox.SetValue(value)
+		event = wx.CommandEvent(wx.EVT_CHECKBOX.typeId, window.privateBox.GetId())
+		window.privateBox.GetEventHandler().ProcessEvent(event)
+
+	tick(True)
+	check("private: on, said", session.private and said[-1] == chatprivate.ON_TEXT, said[-1])
+	check("private: the title", window.GetTitle() == "VisionClaw chat, private", window.GetTitle())
+	window.message.SetValue("is this chat private?")
+	window.send()
+	check("private: asked about", said[-1] == chatprivate.ALREADY_ON and session.conversation.empty(), said[-1])
+	window.message.SetValue("Tell me about axolotls")
+	window.send()
+	pump(lambda: not session.busy())
+	key(window, ord("S"), control=True)
+	check("private: save asks", kept == ["keep?"] and said[-1] == chatprivate.NOT_KEPT and session.conversation.path is None, said[-1])
+	window.message.SetValue("make this an ordinary chat")
+	window.send()
+	check("private: off in words", not session.private and not window.privateBox.GetValue() and said[-1] == chatprivate.OFF_TEXT
+		and window.GetTitle() == "VisionClaw chat", said[-1])
+	answers[:] = ["cancel"]
+	window.message.SetValue("start a private chat")
+	window.send()
+	check("private: the ordinary chat is asked about first", asked == ["save?"] and not session.private and
+		not session.conversation.empty())
+	answers[:] = ["no"]
+	window.message.SetValue("start a private chat")
+	window.send()
+	check("private: a new one", session.private and window.privateBox.GetValue() and session.conversation.empty()
+		and said[-1].startswith(chatprivate.NEW_TEXT), said[-1])
+	window.message.SetValue("Tell me about axolotls")
+	window.send()
+	pump(lambda: not session.busy())
+	key(window, ord("N"), control=True)
+	check("private: a new one without a question", len(asked) == 2 and session.private and session.conversation.empty()
+		and said[-1] == chatprivate.GONE_NEW, (asked, said[-1]))
+	window.message.SetValue("Tell me about axolotls again")
+	window.send()
+	pump(lambda: not session.busy())
+	# wx's timers need a running event loop, which a test has not: what is said later is written down here.
+	later, callLater = [], wx.CallLater
+	wx.CallLater = lambda ms, fn, *args: later.append((ms, fn, args))
+	try:
+		check("private: closes without a question", window.close() is True and closed == [True] and len(asked) == 2, asked)
+	finally:
+		wx.CallLater = callLater
+	check("private: forgotten", session.conversation.empty() and not session.private)
+	check("private: said after closing", [(ms, args) for ms, _fn, args in later] == [(chatui.CLOSED_MS, (chatprivate.CLOSED,))], later)
+	check("private: no file", not any("axolotl" in name.lower() for _p, _f, names in os.walk(folder) for name in names))
+
 	# Nothing of the chat in VisionClaw's log.
 	debuglog.log("test", "AFTER-THE-WINDOW")
 	logText = open(debuglog.path(), encoding="utf-8").read()
 	for word in ("Hello there", "garden", "joke", "count", "Greetings", "volcanoes", "Rain barrel", "tax return",
-			"secret"):
+			"secret", "axolotl"):
 		check("not in the log", word.lower() not in logText.lower(), word)
 	check("log works", "AFTER-THE-WINDOW" in logText)
 finally:

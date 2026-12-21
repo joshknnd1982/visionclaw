@@ -127,6 +127,9 @@ class Places:
 			self.places = []
 
 	def _write(self):
+		if self.path is None:
+			# A private chat's places (chatmore.bookPlaces): in memory only.
+			return
 		folder = os.path.dirname(self.path)
 		if folder:
 			os.makedirs(folder, exist_ok=True)
@@ -174,6 +177,17 @@ class Places:
 		self._write()
 		return place
 
+	def of(self, book):
+		"""The place that keep() would take the place of: the same file's, or one of the same name; or None."""
+		return next((one for one in self.places if one.sha256 == book["sha256"] or one.name.lower() == book["name"].lower()), None)
+
+	def putBack(self, book, former):
+		"""A book's place as it was before a chat that became private: former, or none."""
+		self.places = [one for one in self.places if one.sha256 != book["sha256"] and one.name.lower() != book["name"].lower()]
+		if former is not None:
+			self.places.insert(0, former)
+		self._write()
+
 	def forget(self, place):
 		"""Forget one place. Whether it was kept."""
 		before = len(self.places)
@@ -188,6 +202,23 @@ class Places:
 		count = len(self.places)
 		self.places = []
 		self._write()
+		return count
+
+
+class Private(Places):
+	"""The places as a private chat sees them (claw/chatprivate.py): the kept ones, and its own in memory only. Forgetting is
+	at the user's own word, so it is done in the file too."""
+
+	def __init__(self, real):
+		self.path, self.real, self.places = None, real, list(real.places)
+
+	def forget(self, place):
+		gone = Places.forget(self, place)
+		return self.real.forget(place) or gone
+
+	def forgetAll(self):
+		count = Places.forgetAll(self)
+		self.real.forgetAll()
 		return count
 
 

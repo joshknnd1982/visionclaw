@@ -24,7 +24,7 @@ import shutil
 import threading
 import time
 
-from . import scrub
+from . import debuglog, scrub
 from . import safewrite
 
 FOLDER = "powershell"
@@ -39,6 +39,9 @@ BACKUP_RUN_BYTES = 50 * 1024 * 1024
 # How many scripts the user may keep by name.
 MAX_KEPT = 200
 
+# The mark in a backup folder of a private chat (claw/chatprivate.py): such a folder is deleted when the chat ends, or when
+# NVDA starts again after it closed in the middle.
+PRIVATE = "private-chat"
 _RUN = re.compile(r"^\d{8}-\d{6}-\d{2}$")
 _NAME = re.compile(r"[^a-z0-9]+")
 
@@ -141,6 +144,9 @@ class Keep:
 		fault of the run). asked: the request, whole. script: as it ran, whole. words: what it does in plain
 		words. answer: what the user chose. facts: how it ended, as the runner gives it. output: what it wrote.
 		changed: what it changed, one sentence each. notes: anything else to say, such as a second try."""
+		if debuglog.isPrivate():
+			# A private chat leaves no history (claw/chatprivate.py).
+			return ""
 		output = str(output or "")
 		# A request made in the VisionClaw chat is kept as a stand-in that names the chat, never its words (scrub.request).
 		asked = scrub.request(asked)
@@ -263,6 +269,7 @@ class Keep:
 			if used + size > mostBytes:
 				raise TooBig(path, size)
 			os.makedirs(folder, exist_ok=True)
+			self.marked(folder)
 			copy = os.path.join(folder, f"{index:03d}-{os.path.basename(path)}")
 			shutil.copy2(path, copy)
 			made[path] = copy
@@ -280,9 +287,69 @@ class Keep:
 		away again, and for what stood in the way of a file that is put back. Returns where it went."""
 		folder = os.path.join(self.backups, run)
 		os.makedirs(folder, exist_ok=True)
+		self.marked(folder)
 		target = os.path.join(folder, f"aside-{int(time.time() * 1000) % 100000000}-{os.path.basename(path)}")
 		shutil.move(path, target)
 		return target
+
+	# --- A private chat (claw/chatprivate.py) ---
+
+	def marked(self, folder):
+		"""A backup folder made for a private chat gets its mark, before anything is copied into it."""
+		if debuglog.isPrivate():
+			self._mark(folder)
+
+	def _mark(self, folder):
+		with open(os.path.join(folder, PRIVATE), "w", encoding="utf-8") as f:
+			f.write("Made for a private chat; deleted when it ends.\n")
+
+	def markPrivate(self, path):
+		"""The backup folder a copy is in gets the mark; whether the path was a copy of this store."""
+		root, path = os.path.normcase(os.path.abspath(self.backups)), os.path.abspath(path)
+		folder = path if os.path.isdir(path) else os.path.dirname(path)
+		if os.path.normcase(os.path.dirname(folder)) != root or not os.path.isdir(folder):
+			return False
+		try:
+			self._mark(folder)
+			return True
+		except OSError:
+			return False
+
+	def holdRuns(self, since, until=None):
+		"""The runs a chat made since then, up to `until`: their history goes, and their copies are marked."""
+		first = time.strftime("%Y%m%d-%H%M%S", time.localtime(since))
+		last = time.strftime("%Y%m%d-%H%M%S", time.localtime(until)) if until is not None else ""
+		for run, _path in self.runs():
+			if run < first:
+				break
+			if last and run[:len(last)] > last:
+				continue
+			if self.facts(run)["asked"] == scrub.CHAT_REQUEST:
+				self.forget([run])
+				self.markPrivate(os.path.join(self.backups, run))
+
+	def _privateFolders(self):
+		try:
+			return [os.path.join(self.backups, name) for name in os.listdir(self.backups)
+				if os.path.isfile(os.path.join(self.backups, name, PRIVATE))]
+		except OSError:
+			return []
+
+	def releasePrivate(self):
+		"""The chat is an ordinary one again: the copies are kept as any."""
+		for folder in self._privateFolders():
+			try:
+				os.remove(os.path.join(folder, PRIVATE))
+			except OSError:
+				pass
+
+	def forgetPrivate(self):
+		"""Delete every copy made for a private chat. How many folders went."""
+		gone = 0
+		for folder in self._privateFolders():
+			shutil.rmtree(folder, ignore_errors=True)
+			gone += not os.path.exists(folder)
+		return gone
 
 	def pruneBackups(self, days=BACKUP_DAYS, mostBytes=BACKUP_BYTES, now=None):
 		"""Take away backup folders that are older than the days, and the oldest beyond the size. Returns

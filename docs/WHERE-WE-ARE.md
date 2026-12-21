@@ -31,7 +31,19 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Newest: Group 8b of the VisionClaw chat, idea 18 is built: the whole chat saved as a document (2026-12-21)
+## Newest: Group 8b of the VisionClaw chat is done, with idea 19, a private chat (2026-12-21)
+
+The same session built idea 19 after idea 18, the last of Group 8b. The check box "Private chat (nothing of it is kept)", Alt+I, or
+"make this a private chat": the chat is never offered to be saved, and when it ends the list of its changes, the copies for "undo
+that", PowerShell's history and the place in a book are gone from VisionClaw's folders (`claw/chatprivate.py`, the class
+`_PrivateChat` in `chatmore.py`, `debuglog.quiet(private=)`). Tested with plain Python (0 failed), the wording sets (64 of 64; held
+out 30 of 30 at its first run), and the same talk held private and ordinary with the real Qwen4 35B A3B outside NVDA, every file of
+the data folder read afterwards. **Nothing of Group 8b ran inside NVDA.** Still 1.26.0, not released, no test build, nothing installed
+in the owner's NVDA. Next is **Group 8c**, which needs the owner's yes first (question O5: projects, and search by meaning with a
+small embedding model); the prompt is the first one in `next_prompt.md`. After it, Phase 9: measuring, the walk through inside NVDA
+with the owner, the release.
+
+## Older: Group 8b of the VisionClaw chat, idea 18 is built: the whole chat saved as a document (2026-12-21)
 
 The same session built idea 18 after idea 17. The new Export chat button of the chat, Alt+X, or "save this chat as a Word
 document", "export this chat as a web page" saves the whole chat as a Word document, a LibreOffice Writer document or a web page

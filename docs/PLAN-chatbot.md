@@ -351,8 +351,8 @@ smallest and the largest model on the disk and say what was not measured. Help f
   real Qwen4 35B A3B outside NVDA, the only model on the owner's computer; **no Word, Excel or PowerPoint on his computer,
   not run inside NVDA**; the "Done when" asks the owner to open the files in `tryout\phase7b`; `docs/STATUS.md`,
   "VisionClaw chat, Phase 7b")
-- [ ] Phase 8a, 8b, 8c: the proposed ideas (Group 8a, ideas 1 to 7, built 2026-12-16 and 17, not run inside NVDA; Groups
-  8b and 8c not built)
+- [ ] Phase 8a, 8b, 8c: the proposed ideas (Group 8a, ideas 1 to 7, built 2026-12-16 and 17; Group 8b, ideas 8 to 19, built
+  2026-12-17 and 21; neither run inside NVDA; Group 8c, ideas 20 and 21, needs the owner's yes first, question O5)
 - [ ] Phase 9: measure, walk through inside NVDA, release, and tell him the project is complete
 
 ### Phase 1: the speed box everywhere, and a general chat
@@ -737,8 +737,8 @@ any of them. Ideas marked **needs his yes** are not built without it.
     code decides where it can, and the model compares only a sentence in other words, in one small form.
 18. **Export a chat** (built 2026-12-21; `docs/STATUS.md`, "Group 8b, idea 18") as `.docx`, `.odt` or a web page
     (`claw/chatexport.py`), with a heading for each message of the user's, written by Phase 7a's writer and turn.
-19. **A private chat**: one switch so that saving is never offered at close and nothing is left on this computer
-    afterwards. (Logging is already off for every chat, D6.)
+19. **A private chat** (built 2026-12-21; `docs/STATUS.md`, "Group 8b, idea 19"): one switch so that saving is never offered at
+    close and nothing is left on this computer afterwards (`claw/chatprivate.py`). (Logging is already off for every chat, D6.)
 
 ### Group 8c: need his yes
 

@@ -40,6 +40,11 @@ Nothing of a chat is written to VisionClaw's log. When you close the chat, Visio
 is saved without your yes. A saved chat is a Markdown file in the folder chats of VisionClaw's data. NVDA's own log
 records speech only where its logging level is set to input and output, or debug.
 
+## How do I have a private chat
+Press Alt+I in the chat for the check box Private chat, or type make this a private chat, or start a private chat. It is
+never offered to be saved, and when it ends the list of its changes, the copies for undo that and your place in a book go
+with it. Files you save, settings you change and your browser's history stay.
+
 ## How do I open, rename or delete a saved chat
 Press Control+L in the chat, or type "show my saved chats". In the list, Enter opens the chosen chat, Rename gives it
 another title, and Delete moves its file to the Recycle Bin after a question. Typing "open my chat about the garden"

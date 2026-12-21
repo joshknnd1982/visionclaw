@@ -812,6 +812,13 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			transcriber.clean(self.workDir)
 		except Exception as e:
 			debuglog.error("documents", "A recording's sound left over could not be deleted", e)
+		# And the copies of files kept for "undo that" in a private chat that NVDA closed in the middle of
+		# (claw/chatprivate.py, Group 8b, idea 19): only the folders that carry its mark.
+		try:
+			from .claw import chatprivate
+			chatprivate.clean(DATA_DIR)
+		except Exception as e:
+			debuglog.error("documents", "What a private chat left could not be deleted", e)
 		# Scratchpads: Markdown files on which VisionClaw and its models write down what they find and learn, and look
 		# it up again: a task the user works on over several requests, what was learned in each program and website, and
 		# the last descriptions (claw/scratchpad.py). In the data folder, so they go with the user into a portable copy.
@@ -1185,6 +1192,9 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			self.clawTask.stop()
 		if self.chatSession is not None:
 			self.chatSession.stop()
+			if self.chatSession.private:
+				# NVDA closes with a private chat open: it is forgotten as when its window closes (claw/chatprivate.py).
+				self.chatSession.leavePrivate()
 		if getattr(self, "_debugTask", None) is not None:
 			self._debugTask.stop()
 		self.controller.stop()

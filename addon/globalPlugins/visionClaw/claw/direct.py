@@ -17,7 +17,7 @@ import re
 import threading
 import time
 
-from . import pointer
+from . import debuglog, pointer
 from . import safewrite
 
 # How the mouse is moved in a program: Windows' own pointer is put somewhere, as everywhere else; the program
@@ -282,7 +282,9 @@ class AppWays:
 		return self._data.get(app or "", {}).get(key, default)
 
 	def set(self, app, key, value):
-		if not app:
+		"""Keep what was found out about a program. From a private chat (claw/chatprivate.py) only what the user says of a
+		game's mouse, never a way VisionClaw found by itself."""
+		if not app or (debuglog.isPrivate() and key != "mouse"):
 			return
 		with self._lock:
 			if value is None:

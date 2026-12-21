@@ -142,6 +142,9 @@ def privateReason(plugin, task):
 	reason = getattr(task, "private", "") or ""
 	if reason:
 		return reason
+	if debuglog.isPrivate():
+		# Asked from a private chat (claw/chatprivate.py): nothing is kept about a window either.
+		return "a private chat"
 	try:
 		never = getattr(getattr(plugin, "curator", None), "never", None)
 		return learnrules.privateReason(onMain(learnedtools.placeNow, plugin), never) or ""

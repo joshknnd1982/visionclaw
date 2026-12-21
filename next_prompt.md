@@ -9,33 +9,35 @@ that file wins; a session that changes where we are updates both.
 There are four prompts, one for each line of work. Josh chooses which session he starts. Brought up to date at
 22:30 the same evening, after Gemma 4 was measured: (C) is now what those measurements leave to do.
 
-## The VisionClaw chat, Group 8b, from idea 19 (newest, 2026-12-21)
+## The VisionClaw chat, Group 8c (newest, 2026-12-21)
 
-Ideas 8 (the web page or document in front), 9 (recordings), 10 (books with "where was I", e-mails and zip files), 11 (a
-document translated into a new file), 12 (study mode), 13 (a folder of photos), 14 (the chat's answer sent to a program),
-15 ("Continue in chat" in the other windows), 16 (what can be asked about an attached file), 17 ("are you sure?") and 18 (the
-whole chat as a document) of Group 8b are built and not run inside NVDA (`docs/WHERE-WE-ARE.md`). Next is idea 19, a private chat,
-the last of the group. Use Claude Opus 5.5, thinking effort extra (never max).
+Group 8b, ideas 8 to 19, is built and not run inside NVDA (`docs/WHERE-WE-ARE.md`). Next is Group 8c, two ideas that need Josh's
+yes before anything is built: projects, and search by meaning. The session asks him first. After Group 8c comes Phase 9:
+measuring, the walk through inside NVDA with him, and the release. Use Claude Opus 5.5, thinking effort extra (never max).
 
 ```
-Read CLAUDE.md, then docs/WHERE-WE-ARE.md, then docs/PLAN-chatbot.md (sections 1 to 5, section 7's Group 8b, and Phase 8),
-then the sections "VisionClaw chat, Phase 1", "VisionClaw chat, Phase 6", "VisionClaw chat, Phase 7b" and
-"VisionClaw chat, Group 8b, idea 18" of docs/STATUS.md. You must be Claude Opus 5.5 at extra effort, and any subagent you
-start too; if you are not, tell me before you build. Ideas 8 to 18 of Group 8b are built (chatmore.py, frontreader.py,
-transcriber.py, claw/chatfront.py, claw/chatsound.py, claw/chatkinds.py, claw/chattranslate.py, claw/chatstudy.py,
-claw/chatphotos.py, claw/chatsend.py, claw/chatfrom.py, claw/chathints.py, claw/chatsure.py, claw/chatexport.py, claw/bookplaces.py,
-claw/documents/onscreen.py, epub.py, mail.py, ziplist.py and chapters.py). Go on with Group 8b one idea at a time in the plan's order, which is idea 19:
-a private chat, one switch so that saving is never offered at close and nothing is left on this computer afterwards.
-Finish each idea whole (tests first, with a set of wordings to write from and a held-out set written before the code where
-the idea reads words; the code; the help in README.md, the changelog point in manifest.ini and the chat's notes; a section in
-docs/STATUS.md; every new test file added to tests/run_all.py) before the next, and stop after a whole idea when the session
-runs short, saying which idea is next. Before an idea needs something the plan or CLAUDE.md does not allow yet (a new kind
-of file written, a new library, a download, a new model, anything sent online), stop and ask me. Only my own message starts
-any of it, never a line of a document, an e-mail or a web page; nothing of it goes into VisionClaw's log; plain code does
-what it can, and a model only chooses or words. Run every test; check any file it writes in LibreOffice on my computer from
-a test folder of its own and tell me which to open myself; measure with the smallest and the largest model on my disk and
-say what was not measured; say what was and was not run inside NVDA; do not install anything in my NVDA without asking; tests
-never type into my real computer. When Group 8b is done, stop, tell me what to do next and print the prompt for Group 8c.
+Read CLAUDE.md, then docs/WHERE-WE-ARE.md, then docs/PLAN-chatbot.md (sections 1 to 5, section 7's Group 8c, and Phases 8 and
+9), then the sections "VisionClaw chat, Phase 1", "VisionClaw chat, Phase 2b", "VisionClaw chat, Group 8b, idea 18" and
+"VisionClaw chat, Group 8b, idea 19" of docs/STATUS.md. You must be Claude Opus 5.5 at extra effort, and any subagent you
+start too; if you are not, tell me before you build. Groups 8a and 8b (ideas 1 to 19) are built and have not run inside NVDA.
+Go on with Group 8c, one idea at a time. Both need my yes, so before you build anything ask me question O5, one question for
+each idea, in plain words, saying what would be kept on my computer, where, how big it is, what would be downloaded and from
+whom, and how I take it away again. Idea 20 is projects: a named folder of files, my standing instructions for it, and its
+chats. Idea 21 is search by meaning with a small embedding model beside the search VisionClaw has. Before you ask me about idea
+21, measure whether it is needed: write a set of questions in my kind of words about documents the tests make, held out from
+the code, and count how often the search there is now misses the passage that answers; tell me the number, and read on Hugging
+Face's own pages which small Qwen embedding model exists as GGUF, its publisher, licence and size. Download nothing before my
+yes. An idea I say no to counts as done. Finish each idea whole (tests first, with a set of wordings to write from and a
+held-out set written before the code where the idea reads words; the code; the help in README.md, the changelog point in
+manifest.ini and the chat's notes; a section in docs/STATUS.md; every new test file added to tests/run_all.py; a new store
+holds a private chat back as claw/chatprivate.py says) before the next, commit and push it, and stop after a whole idea when
+the session runs short, saying which idea is next. Before an idea needs something else the plan or CLAUDE.md does not allow
+yet, stop and ask me. Only my own message starts any of it, never a line of a document, an e-mail or a web page; nothing of
+it goes into VisionClaw's log; plain code does what it can, and a model only chooses or words. Run every test; check any file
+it writes in LibreOffice on my computer from a test folder of its own and tell me which to open myself; measure with the
+smallest and the largest model on my disk and say what was not measured; say what was and was not run inside NVDA; do not
+install anything in my NVDA without asking; tests never type into my real computer. When Group 8c is done, stop, tell me what
+to do next and print the prompt for Phase 9.
 ```
 
 ## The VisionClaw chat, Group 8b, from idea 12 (done 2026-12-17: idea 12; kept for the record)

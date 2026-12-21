@@ -12,7 +12,7 @@ import threading
 import time
 
 from .memory import words
-from . import safewrite, scrub
+from . import debuglog, safewrite, scrub
 
 MAX_CHANGES = 200
 # A change that is not a setting of NVDA is told apart by how its "setting" begins, and put back by the tool that
@@ -53,7 +53,8 @@ class ChangeLog:
 		try:
 			os.makedirs(os.path.dirname(self._path), exist_ok=True)
 			with safewrite.atomic(self._path, encoding="utf-8") as f:
-				json.dump(self._changes, f, indent=1)
+				# What a private chat changed is on the list while the chat lasts, and never in the file (claw/chatprivate.py).
+				json.dump([c for c in self._changes if not c.get("private")], f, indent=1)
 		except OSError:
 			pass
 
@@ -73,6 +74,8 @@ class ChangeLog:
 				entry["profile"], entry["program"] = profile, program or profile
 			for name, value in (more or {}).items():
 				entry.setdefault(name, value)
+			if debuglog.isPrivate():
+				entry["private"] = True
 			changes.append(entry)
 			self.made += 1
 			del changes[:-MAX_CHANGES]
@@ -102,6 +105,35 @@ class ChangeLog:
 			f"{LEARN}{kind}", f"{kind} VisionClaw wrote down by itself", "", text, "not there", str(text), request,
 			more={"store": store, "id": ident, "text": text, "evidence": evidence,
 				"said": f"VisionClaw wrote down by itself, as {kind}: {text}"})
+
+	# A private chat (claw/chatprivate.py, Group 8b, idea 19): its changes are in memory only.
+
+	def hold(self, since, until=None):
+		"""What the chat that began at `since` changed, up to `until`, is held in memory only from now on, and goes from the file. The entries."""
+		from . import chatprivate
+		with self._lock:
+			held = [c for c in self._load() if chatprivate.isOurs(c, since, until) and not c.get("private")]
+			for entry in held:
+				entry["private"] = True
+			if held:
+				self._save()
+			return [dict(c) for c in held]
+
+	def release(self):
+		"""The chat is an ordinary one again: what was held in memory is written as any change."""
+		with self._lock:
+			held = [c for c in self._load() if c.pop("private", False)]
+			if held:
+				self._save()
+			return len(held)
+
+	def forgetPrivate(self):
+		"""The private chat ended: its changes go from the list. How many of them still stood."""
+		with self._lock:
+			held = [c for c in self._load() if c.get("private")]
+			if held:
+				self._changes = [c for c in self._changes if not c.get("private")]
+			return sum(1 for c in held if not c.get("undone"))
 
 	def pending(self):
 		"""The changes that have not been undone, newest first."""

@@ -783,6 +783,11 @@ def searchingText(query, route=BROWSER, service="", leftOut=(), aboutFile=False)
 		f"reads the pages; NVDA+Alt+X stops it.")
 
 
+def engineName(engine):
+	"""A search engine's name as people say it."""
+	return _engineName(engine)
+
+
 def challengeText(kind, engine, site=""):
 	"""Said where the search page shows a check for robots, a sign-in or a consent page: it is left to the user."""
 	what = {ROBOT: "a check for robots", SIGN_IN: "a page asking you to sign in",

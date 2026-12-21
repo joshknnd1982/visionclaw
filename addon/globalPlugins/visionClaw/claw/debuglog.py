@@ -42,13 +42,22 @@ _quiet = threading.local()
 
 
 @contextlib.contextmanager
-def quiet():
-	"""Nothing this thread writes to the log inside the with block is written. Blocks may be nested."""
+def quiet(private=False):
+	"""Nothing this thread writes to the log inside the with block is written. Blocks may be nested. private: the work of a
+	private chat (claw/chatprivate.py): what the stores of the data folder write inside it is held back too (isPrivate)."""
 	_quiet.depth = getattr(_quiet, "depth", 0) + 1
+	before = getattr(_quiet, "private", False)
+	_quiet.private = bool(private) or before
 	try:
 		yield
 	finally:
 		_quiet.depth = max(0, getattr(_quiet, "depth", 1) - 1)
+		_quiet.private = before
+
+
+def isPrivate():
+	"""Whether this thread does the work of a private chat."""
+	return bool(getattr(_quiet, "private", False))
 
 
 def isQuiet():
@@ -62,9 +71,10 @@ def carried(fn):
 	main thread is not written to the log either (docs/PLAN-chatbot.md, 4.7, Phase 6). Outside quiet(), fn as it is."""
 	if not isQuiet():
 		return fn
+	private = isPrivate()
 
 	def run(*args, **kwargs):
-		with quiet():
+		with quiet(private=private):
 			return fn(*args, **kwargs)
 	return run
 

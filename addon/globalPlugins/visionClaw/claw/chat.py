@@ -29,8 +29,9 @@ YOU, VISIONCLAW = "user", "assistant"
 DONE, STOPPED, FAILED, WRITING = "done", "stopped", "failed", "writing"
 
 # The kinds of message (wish). TALK is everything else: a question, a request, a story, a conversation.
-TALK, NEW_CHAT, SAVE, READ_LAST, STOP, SAVED_LIST, OPEN_SAVED, SPEED = (
-	"talk", "new chat", "save", "read last", "stop", "saved list", "open saved", "speed")
+# PRIVATE: a private chat (claw/chatprivate.py), with what the words ask as its detail.
+TALK, NEW_CHAT, SAVE, READ_LAST, STOP, SAVED_LIST, OPEN_SAVED, SPEED, PRIVATE = (
+	"talk", "new chat", "save", "read last", "stop", "saved list", "open saved", "speed", "private")
 
 # Said where the user asked for something to be done on the computer and the answer says it was done, though nothing
 # did it: the chat does nothing on the computer (Phase 6 of the plan will hand such requests to the orchestrator).
@@ -157,7 +158,10 @@ def wish(text):
 	found = _OPEN_SAVED.match(words)
 	if found:
 		return OPEN_SAVED, found.group("what").strip(" \"'")
-	from . import speed
+	from . import chatprivate, speed
+	private = chatprivate.wish(text)
+	if private is not None:
+		return PRIVATE, private
 	if speed.wish(words) and len(words.split()) <= 12:
 		return SPEED, ""
 	return TALK, ""

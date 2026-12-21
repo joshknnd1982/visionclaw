@@ -134,6 +134,7 @@ This README is for VisionClaw 1.26.0.
 - A recording transcribed in the chat: attach a sound file or a video with Control+O, or type "transcribe meeting.mp3". The speech model VisionClaw uses for asking by voice writes down what is said, a minute at a time, on the processor, and the transcript is attached with the time of each part; then type "read the transcript", "summarize the transcript", "what does the transcript say about the budget?" or "save the transcript as a Word document". It says that a transcript may be wrong, most of all names and numbers. A file that is not a WAVE file needs FFmpeg; without it or the speech model, VisionClaw says the words that get them and downloads nothing by itself. Escape keeps the part transcribed. See Recordings in the chat.
 - EPUB books, e-mails saved as files (.eml) and zip files in the chat: attach them with Control+O. Type "list the chapters", "read chapter 3" or "read the next chapter"; your place in a book is kept by itself as it is read aloud, so "where was I?" and "continue reading" work in any later chat, and "continue reading Emma" finds the book in your own folders. "which books have you kept my place in" lists them; "forget my place in this book" and "forget all my places" forget them. For an e-mail, type "who is this email from?", "when was it sent?" or "list the attachments"; for a zip, "what's in the zip?", "is there a PDF in the zip?" or "what's the biggest file in it?". VisionClaw reads them itself: a book's own table of contents, an e-mail's lines and text (attachments only listed, never opened), a zip's list (nothing unpacked). Your places are kept in one file of VisionClaw's data, with only where you were and the day, never the book's words. See Books, e-mails and zip files in the chat.
 - A document translated in the chat: attach it and type "translate this document into Spanish", "translate it into French" right after attaching it, "make a German version of the report", "translate pages 2 to 4 of the PDF into English" or "translate report.docx into Italian as a text file". VisionClaw asks once, naming the new file, such as "Report (Spanish).docx", where it goes and about how long it may take; the model translates it a part at a time, and VisionClaw holds the numbers, keys, addresses and names of every part against the original, asks the model again where they do not hold, and keeps the original's words where it wrote no translation. The new file is written beside the original, never over a file, with headings, lists and tables kept, a note at its top that it needs checking and the parts to check listed at its end; the original is never changed. Word, Writer, PowerPoint, Impress, Excel, Calc, text, Markdown and web page files are written in their own kind; a PDF, a book or an e-mail as the kind you choose. "open it" opens it; "undo that" moves it to the Recycle Bin. See Translating a document.
+- A private chat: turn on the check box "Private chat (nothing of it is kept)" in the VisionClaw chat, Alt+I, or type "make this a private chat" or "start a private chat". VisionClaw then never offers to save the chat, and when it ends, the list of what it changed, the copies for "undo that", the history of its PowerShell scripts and your place in a book are gone from VisionClaw's folders. "undo that" works until the private chat ends. What you ask for yourself stays, such as a file you save or a setting you change, and VisionClaw says so. Before VisionClaw searches the web by itself in a private chat, it asks, because your browser keeps the pages in its history. "is this chat private?" says what holds, and "make this an ordinary chat" turns it off.
 - The whole chat as a document: press Alt+X in the VisionClaw chat, the new Export chat button, or type "save this chat as a Word document", "export this chat as a web page on my desktop" or "turn this conversation into a Writer document called Garden talk". The document holds the whole chat: its title, a heading for each of your messages, and each answer under its question with its own headings, lists and tables. VisionClaw asks first, never writes over a file and reads it back; then "open it" opens it and "undo that" moves it to the Recycle Bin. "save this chat" alone still keeps the chat in VisionClaw, to go on with later. With a file attached, "make a table of them" is now answered with a table and no longer refused as an edit of the file.
 - Checking an answer of the chat: type "are you sure?", "is that right?" or "double-check that" after an answer. VisionClaw looks each sentence of it up again in the attached file, the web pages or the picture it was taken from, and says which parts are there and which are not, with the file's own words, so that you can judge. A total or a count is worked out again. An answer from what the model knows has nothing to be checked against: you hear so, with the words that search the web for it.
 - What you can ask about a file: after you attach a file to the chat, one sentence gives three examples that fit it, such as "what is the total of Amount?" for a spreadsheet or "fill in this form" for a form. Type "what can I ask about this file?" to hear all of them. "Stop the suggestions" turns the sentence off and "turn the suggestions back on" turns it on again; the setting is "After a file is attached to the VisionClaw chat, say what you can ask about it".
@@ -827,6 +828,7 @@ The chat needs a model. With no model on the computer, it says so; press NVDA+Al
 | Attach files | A button, Alt+H, that opens Windows' own window for choosing files to attach. Control+O does the same. |
 | Model | A list, Alt+O, of the model that answers this chat. "As my settings say" uses the model your settings choose. The other choices are every model on this computer, the abliterated models and the model for hard cases included. The choice is kept. |
 | Reasoning | A list, Alt+R, of how much the model thinks before it answers: Automatic, Off, Low, Medium or High. Automatic answers without the model's own thinking. The setting for Gemma 4's own thinking still applies to a Gemma 4 model. |
+| Private chat (nothing of it is kept) | A check box, Alt+I, off at first. Turned on, VisionClaw never offers to save the chat, and what VisionClaw wrote down about it goes when it ends. See A private chat. |
 | Tokens per second of the last answer | A read-only box, Alt+T, that says how fast the model wrote and read the last answer, once it is complete. See Tokens per second of the last answer. |
 
 The buttons are Send, Speak (Alt+V), Stop, New chat, Saved chats, Save, Export chat (Alt+X), Read answer as a page, and Close. Each does what its name says. Save keeps the chat in VisionClaw, to open and go on with later; Export chat makes a document of it. Speak listens to a message you speak, as asking by voice does; without the speech model, it offers to get it first.
@@ -859,6 +861,7 @@ You can also type these as a message. Each is done at once and is not sent to th
 |---|---|
 | new chat | Begins a new chat. |
 | save this chat | Saves the chat. |
+| make this a private chat | Makes the chat private; "start a private chat" begins a new one, and "is this chat private?" says what holds. See A private chat. |
 | export this chat | Saves the whole chat as a Word document, a LibreOffice Writer document or a web page. See Saving the whole chat as a document. |
 | save that as a Word document in Documents | Saves the last answer as a file. See Saving an answer as a file. |
 | summarize everything in this folder | A summary of each file of the folder. See A whole folder at once. |
@@ -1655,6 +1658,34 @@ What is in the document:
 The kinds are a Word document, a LibreOffice Writer document and a web page; a text file or a Markdown file is made where you name it. A chat cannot be saved as a spreadsheet, a presentation or a PDF.
 
 VisionClaw asks and checks the same as for an answer: it asks first where "Confirm changes" is on, saves only in your own folders, never writes over a file that is there, reads the file back, and says so. "open it" opens the document, and "undo that" moves it to the Recycle Bin. No model is asked. "save this chat" with no kind of document keeps the chat in VisionClaw instead, as described above.
+
+### A private chat
+
+A private chat is for what you do not want kept. Turn on the check box "Private chat (nothing of it is kept)", Alt+I, or type it as a message:
+
+| Message | What it does |
+|---|---|
+| make this a private chat | Makes the chat that is open private, also in the middle of it. "Don't save this chat" does the same. |
+| start a private chat | Begins a new private chat. Where the chat that is open is an ordinary one, VisionClaw asks first whether to save it. |
+| is this chat private? | Says whether it is, and what that means. |
+| make this an ordinary chat | Turns it off. VisionClaw then asks about saving the chat when you close it, as usual. |
+
+While it is on, the window's title is "VisionClaw chat, private". It ends when you close the window, begin a new chat or open a saved one. It stays on for the next chat of the same window, and is off when you open the chat again.
+
+When a private chat ends, nothing of it is left in VisionClaw's folders:
+
+- VisionClaw does not ask "Save this chat?", its words are gone from the window, and VisionClaw forgets them.
+- The list of what the chat changed goes, and with it the copies of files VisionClaw made for "undo that". While the chat is open, "undo that" works as usual. Afterwards it can no longer put back what the chat changed, and VisionClaw says so when you close it.
+- PowerShell scripts run from the chat are not in the history of scripts, your place in a book you read aloud is not kept, and what was done is not written on a task scratchpad.
+- Where NVDA closes in the middle of a private chat, the copies for "undo that" are deleted when NVDA starts again.
+
+What stays:
+
+- What you ask for yourself: a file you save, a document you edit, a setting you change, a program or tool you install, something you ask VisionClaw to remember. When the chat changed a file or a setting, VisionClaw says that it stays.
+- A chat you save. Save, or Control+S, asks first whether to save the private chat all the same. If a chat was saved before you made it private, that file stays as it was, without what came later.
+- What other programs keep. Your browser keeps the pages of a search in its history, and the search engine gets the search words. In a private chat VisionClaw asks before it searches by itself; when you ask for a search in your own words, it searches and says so. Windows keeps a list of recently opened files, and NVDA's own log keeps what NVDA speaks where its logging level is input and output, or debug.
+
+The model you chose answers a private chat as it answers any other, and what you asked VisionClaw to remember about you is still used.
 
 ### Your privacy in the chat
 

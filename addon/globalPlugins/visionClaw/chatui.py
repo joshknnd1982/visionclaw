@@ -23,11 +23,13 @@ import wx
 
 from . import chattools, chatweb, speedui
 from .claw import chat as chatModule
-from .claw import chatdocs, chatexport, debuglog, documents, mdpage, policy, websearch
+from .claw import chatdocs, chatexport, chatprivate, debuglog, documents, mdpage, policy, websearch
 from .claw import speed as speedWords
 
 addonHandler.initTranslation()
 
+# How long after a private chat was closed it is said that nothing of it was kept: NVDA says the window the user is back in first.
+CLOSED_MS = 700
 # Said once while NVDA runs, where NVDA's own log is set to record speech.
 _told = {"speechLogged": False}
 
@@ -240,6 +242,12 @@ def _askSave(parent):
 	return "yes" if answer == wx.YES else "no" if answer == wx.NO else "cancel"
 
 
+def _askKeep(parent):
+	"""Whether to save a private chat all the same, asked where the user presses Save or says so."""
+	import gui
+	return gui.messageBox(chatprivate.KEEP_QUESTION, _("VisionClaw chat"), wx.YES_NO | wx.NO_DEFAULT | wx.ICON_QUESTION, parent) == wx.YES
+
+
 class ChatDialog(wx.Dialog):
 	"""The VisionClaw chat. session: chattools.Session. voice: asking by voice (voiceui.Voice), or None. names: names of
 	where the user is, for the speech model. onModel(modelId): the Model list was changed. onClosed(): the window is gone.
@@ -250,7 +258,7 @@ class ChatDialog(wx.Dialog):
 	user's browser as a search reads it (chatweb.NvdaBrowser), openAddress(url) a page opened again in it."""
 
 	def __init__(self, parent, session, voice=None, names=(), reasoning=policy.AUTO, onModel=None, onClosed=None,
-			message=None, askSave=None, openPage=None, copy=None, recycle=None, chooseFiles=None, clipFiles=None,
+			message=None, askSave=None, askKeep=None, openPage=None, copy=None, recycle=None, chooseFiles=None, clipFiles=None,
 			clipPicture=None, findFiles=None, chooseOne=None, askPassword=None, background=None, browser=None,
 			openAddress=None):
 		# Translators: Title of the VisionClaw chat window.
@@ -260,6 +268,7 @@ class ChatDialog(wx.Dialog):
 		self._onModel, self._onClosed = onModel, onClosed
 		self._say = message or _message
 		self._askSave = askSave or _askSave
+		self._askKeep = askKeep or _askKeep
 		self._openPage = openPage or showPage
 		self._openMathPage = openPage or showMathPage
 		session.showPage = lambda html, title, math=False: (self._openMathPage if math else self._openPage)(html, title)
@@ -318,6 +327,11 @@ class ChatDialog(wx.Dialog):
 		self.reasoning.SetSelection(policy.REASONING_CHOICES.index(reasoning) if reasoning in policy.REASONING_CHOICES else 0)
 		row.Add(self.reasoning, flag=wx.LEFT, border=8)
 		main.Add(row, flag=wx.LEFT | wx.RIGHT | wx.BOTTOM | wx.EXPAND, border=10)
+		# One switch for a private chat (Group 8b, idea 19, claw/chatprivate.py).
+		# Translators: Check box of the VisionClaw chat: the chat is not offered to be saved, and nothing of it is kept.
+		self.privateBox = wx.CheckBox(self, label=_("Pr&ivate chat (nothing of it is kept)"))
+		self.privateBox.SetValue(session.private)
+		main.Add(self.privateBox, flag=wx.LEFT | wx.RIGHT | wx.BOTTOM, border=10)
 		# How fast the model wrote and read for the last answer (speedui.py): filled in once it is complete.
 		self.speedBox = speedui.SpeedBox(self, main, session.record, size=(620, 100))
 		buttons = wx.BoxSizer(wx.HORIZONTAL)
@@ -350,6 +364,7 @@ class ChatDialog(wx.Dialog):
 		self.stopBtn.Bind(wx.EVT_BUTTON, lambda e: self.stop())
 		self.newBtn.Bind(wx.EVT_BUTTON, lambda e: self.newChat())
 		self.savedBtn.Bind(wx.EVT_BUTTON, lambda e: self.showSaved())
+		self.privateBox.Bind(wx.EVT_CHECKBOX, lambda e: self.setPrivate(self.privateBox.GetValue()))
 		self.saveBtn.Bind(wx.EVT_BUTTON, lambda e: self.save())
 		self.exportBtn.Bind(wx.EVT_BUTTON, lambda e: self.export())
 		self.pageBtn.Bind(wx.EVT_BUTTON, lambda e: self.readAsPage())
@@ -677,11 +692,41 @@ class ChatDialog(wx.Dialog):
 			self.openNamed(detail)
 		elif kind == chatModule.SPEED:
 			self._say(speedWords.lastText(getattr(self.session.plugin, "speedsKept", None)))
+		elif kind == chatModule.PRIVATE:
+			self._private(detail)
+
+	# --- A private chat (Group 8b, idea 19) ---
+
+	@_quietly
+	def _private(self, asked):
+		"""What the user's own words ask of a private chat (chatprivate.wish)."""
+		if asked == chatprivate.ASK:
+			self._say(chatprivate.onText(self.session.conversation.path is not None, already=True) if self.session.private
+				else chatprivate.NOT_PRIVATE)
+		elif asked == chatprivate.NEW:
+			if self.session.private or not self.session.conversation.empty():
+				if not self.newChat(quiet=True):
+					return
+			gone = self.session.private
+			self.setPrivate(True, said=chatprivate.GONE_NEW if gone else f"{chatprivate.NEW_TEXT} {chatprivate.WHAT}")
+		else:
+			self.setPrivate(asked == chatprivate.ON)
+
+	@_quietly
+	def setPrivate(self, on, said=None):
+		"""The switch, by the check box or in words; what it means is said. said: said in its place."""
+		text = self.session.setPrivate(on)
+		if self.privateBox.GetValue() != self.session.private:
+			self.privateBox.SetValue(self.session.private)
+		# Translators: The title of the VisionClaw chat's window while the chat is private.
+		self.SetTitle(_("VisionClaw chat, private") if self.session.private else _("VisionClaw chat"))
+		self._say(said or text)
 
 	def _mayLeave(self):
-		"""Whether the chat may be left: nothing unsaved, or the user said yes or no to saving it. Cancel stays."""
+		"""Whether the chat may be left: a private chat, nothing unsaved, or the user said yes or no to saving it. Cancel
+		stays."""
 		conversation = self.session.conversation
-		if conversation.empty() or conversation.saved:
+		if self.session.private or conversation.empty() or conversation.saved:
 			return True
 		answer = self._askSave(self)
 		if answer == "cancel":
@@ -691,18 +736,21 @@ class ChatDialog(wx.Dialog):
 		return True
 
 	@_quietly
-	def newChat(self):
+	def newChat(self, quiet=False):
+		"""A new chat; whether it was begun. quiet: something else says so."""
 		if self.session.busy():
 			self.session.stop()
 		if not self._mayLeave():
-			return
-		self.session.newChat()
+			return False
+		stood = self.session.newChat()
 		self._at = None
 		self.conversation.SetValue(helpText())
 		self._showFiles()
 		self.message.SetFocus()
-		# Translators: Said when a new chat is begun in the VisionClaw chat.
-		self._say(_("New chat."))
+		if not quiet:
+			# Translators: Said when a new chat is begun in the VisionClaw chat.
+			self._say(_("New chat.") if not self.session.private else chatprivate.goneText(stood))
+		return True
 
 	@_quietly
 	def save(self):
@@ -711,6 +759,9 @@ class ChatDialog(wx.Dialog):
 		if conversation.empty():
 			# Translators: Said when Save is pressed in the VisionClaw chat with nothing said yet.
 			self._say(_("There is nothing to save yet."))
+			return False
+		if self.session.private and not self._askKeep(self):
+			self._say(chatprivate.NOT_KEPT)
 			return False
 		try:
 			path = self.session.save()
@@ -815,7 +866,8 @@ class ChatDialog(wx.Dialog):
 		# Translators: Said when a saved chat was opened in the VisionClaw chat. {title} is its title, {count} how many
 		# messages it holds.
 		self._say(_("Opened the chat {title}, {count} messages. You can go on with it.").format(
-			title=conversation.title, count=len(conversation.turns)))
+			title=conversation.title, count=len(conversation.turns))
+			+ (f" {chatprivate.OPENED}" if self.session.private else ""))
 		return True
 
 	@_quietly
@@ -893,6 +945,9 @@ class ChatDialog(wx.Dialog):
 		if not self._mayLeave():
 			return False
 		self._closing = True
+		if self.session.private:
+			# Said once the window is gone and NVDA has said where the user is again.
+			wx.CallLater(CLOSED_MS, self._say, chatprivate.closedText(self.session.leavePrivate()))
 		if getattr(self.session.browser, "dialog", None) is self:
 			# A search after the window is gone has no chat to bring back: the session asks for a new window.
 			self.session.browser = None
