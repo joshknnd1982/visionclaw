@@ -5827,6 +5827,16 @@ earlier message printed it; the copy in `docs/skillschain.md`, section 9, is kep
   at the owner's word that day** ("just tick off all of those, c1 c76. I will let others come back and fix bugs later. I want to get this
   project done."): the ticks of C1 to C76 in `docs/TESTPLAN.md` say that he closed them, not that they were run, so never say that the
   chat is confirmed inside NVDA because of them. Bugs that others report are fixed as they come.
+- [ ] **3.80 Qwen 4 on any computer: the Janas-LLM engine and LookAtMyQuant's builds.** Planned on 2026-12-21 in
+  `docs/PLAN-janas-lookatmyquant.md`, at the owner's word ("visionclaw must scan and detect the user's hardware and decide
+  which qwen and build and headless runner will work best"); **nothing built, nothing downloaded or run**. The plan adds
+  Janas-LLM (`prabanta-dev/janas`, C, GPL 3 or later, Windows x64 and ARM64) as a second engine beside llama.cpp, a scan
+  of the computer, and a set-up that suggests one build and one engine and lets the user choose any other; LookAtMyQuant's
+  own Python runtime is not put into VisionClaw. It needs the owner's answers to JQ1 to JQ9 first, and two new exceptions
+  under "Local only" that only he can give (the engine's zip from GitHub, `prabanta-dev`'s JNS files from Hugging Face):
+  until he has said yes, no rule above is changed by it, and the rule "Never add it, or another engine, without the
+  owner's yes" stands. It shares one piece of work with `docs/PLAN-magnitude.md` (one way to talk to any engine, one combo
+  box). *Done when:* the plan's phases J0 to J10 are done and it was tried in NVDA with the owner.
 - [ ] **3.5 Test inside NVDA.** Install the build in NVDA (ask the user first) and walk through
   `docs/TESTPLAN.md`. Fix what breaks. *Done when:* every item in the test plan is ticked by a real run.
 

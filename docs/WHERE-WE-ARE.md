@@ -31,12 +31,28 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Newest: the VisionClaw chat project is closed (2026-12-21)
+## Newest: a plan for Qwen 4 on any computer, with Janas-LLM and LookAtMyQuant's builds (2026-12-21, afternoon)
+
+The owner named eleven sources (LookAtMyQuant's builds of Qwen4 35B A3B, its repository and build guide, a MindStudio
+article, the Janas-LLM engine, its two model cards, a Reddit thread) and asked for a plan, pushed to GitHub, and no code.
+The plan is `docs/PLAN-janas-lookatmyquant.md`. **Nothing is built, and nothing was downloaded to keep, unpacked or run.**
+What it says in short: Janas-LLM (C, GPL 3 or later, one zip for Windows x64 and one for ARM64, a server that holds an
+answer to a JSON schema, opens VisionClaw's GGUF files as they are) is added as a second engine beside llama.cpp;
+LookAtMyQuant's own runtime (Python, PyTorch, NVIDIA or Apple only, no forms) is not put into VisionClaw; a scan of the
+computer and a set-up, "set up Qwen 4 for this computer", suggest one build and one engine and list every other. Of
+LookAtMyQuant's builds Janas reads two today (14.7 GB and 19.1 GB), not the 3.5 GB split; Qwen 4 in Janas reads no
+pictures yet; every speed in the sources is its maker's. The Reddit thread could not be opened from a Claude session and
+was not read. **Next: the owner's answers to JQ1 to JQ9 of that plan, then phase J0 (measure Janas on his computer from a
+terminal) only with his yes.** The prompt is the first one in `next_prompt.md`. It is item 3.80 in `CLAUDE.md`. Another
+session's plan, `docs/PLAN-goose.md`, lay untracked in the folder that afternoon and was left alone.
+
+## Older: the VisionClaw chat project is closed (2026-12-21)
 
 The owner said: "just tick off all of those, c1 c76. I will let others come back and fix bugs later. I want to get this project done." So C1 to
 C76 are ticked, Phase 9 and `docs/PLAN-chatbot.md` are closed, and 1.26.0 is its release. **The ticks mean that he closed the steps, not that they
 were run: nothing of the chat is confirmed inside NVDA by a recorded run**, and nobody may say so because of them. **Next for the chat: only bugs
-that others report** (issues and pull requests of joshknnd1982/visionclaw); the prompt is the first one in `next_prompt.md`. The other open
+that others report** (issues and pull requests of joshknnd1982/visionclaw); the prompt is the one headed "The VisionClaw chat is closed" in
+`next_prompt.md` (the second one there since the plan above was written). The other open
 work of VisionClaw, which is no part of the chat, is unchanged.
 **Looked for reports the same day at about 14:45, with that prompt: no issue, comment or pull request was there**, so no code changed.
 

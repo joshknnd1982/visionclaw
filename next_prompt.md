@@ -9,7 +9,30 @@ that file wins; a session that changes where we are updates both.
 There are four prompts, one for each line of work. Josh chooses which session he starts. Brought up to date at
 22:30 the same evening, after Gemma 4 was measured: (C) is now what those measurements leave to do.
 
-## The VisionClaw chat is closed: fixing what others report (newest, 2026-12-21)
+## Qwen 4 on any computer: the owner's answers, then measuring Janas-LLM (newest, 2026-12-21)
+
+Written on 2026-12-21 by the session that wrote `docs/PLAN-janas-lookatmyquant.md` and built nothing. Use Claude Fable 5.2,
+thinking effort high (never max). This prompt starts that plan; the one below it is for reports about the chat.
+
+```
+Read CLAUDE.md, then the newest part of docs/WHERE-WE-ARE.md, then docs/PLAN-janas-lookatmyquant.md whole. You must be
+Claude Fable 5.2 at high effort; if you are not, tell me before you begin. This session does two things of that plan and
+nothing more.
+(1) Put the plan's questions JQ1 to JQ9 to me, one at a time, each with what it means in plain words and the recommended
+answer first. Write my answers into the plan in my own words.
+(2) Only if I said yes to JQ1: phase J0. Read the sources again today first, because both projects publish several times a
+week. Download Janas's Windows zip once, check its size and its SHA-256, unpack it into a scratch folder, and measure it
+from a terminal outside NVDA as J0 says, with the model that is on my disk; download another model only where I said yes to
+it in JQ2. One engine on the graphics card at a time. Watch that nothing goes online and that nothing of a request is
+written to the disk. Stop at J0's decision gate: give me the numbers in plain words and ask whether to go on.
+Never modify NVDA; change nothing in the add-on in this session except the new script tests/live_janas.py; install nothing
+in my NVDA; tests never type into my real computer; commit only your own files, because another session may be working in
+this folder; run every test before each commit (python tests/run_all.py -j 8). At the end bring docs/WHERE-WE-ARE.md,
+docs/STATUS.md, next_prompt.md and the plan up to date, commit and push, tell me what to do next, and print the next
+prompt whole in the chat with a Claude model and an effort that is not max.
+```
+
+## The VisionClaw chat is closed: fixing what others report (2026-12-21)
 
 Josh closed the chat project on 2026-12-21, with C1 to C76 ticked at his word and not confirmed inside NVDA. Use this prompt only when someone
 has reported something, sent a pull request, or when Josh found something himself. Use Claude Opus 5.5, thinking effort high (never max).
