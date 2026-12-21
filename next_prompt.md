@@ -9,22 +9,27 @@ that file wins; a session that changes where we are updates both.
 There are four prompts, one for each line of work. Josh chooses which session he starts. Brought up to date at
 22:30 the same evening, after Gemma 4 was measured: (C) is now what those measurements leave to do.
 
-## Qwen 4 on any computer: the owner's answers, then measuring Janas-LLM (newest, 2026-12-21)
+## Qwen 4 on any computer: measuring Janas-LLM, phase J0 (newest, 2026-12-21)
 
-Written on 2026-12-21 by the session that wrote `docs/PLAN-janas-lookatmyquant.md` and built nothing. Use Claude Fable 5.2,
-thinking effort high (never max). This prompt starts that plan; the one below it is for reports about the chat.
+Written on 2026-12-21 by the session that wrote `docs/PLAN-janas-lookatmyquant.md`, asked Josh its questions JQ1 to JQ9 and
+built nothing. His answers are in the plan. Use Claude Fable 5.2, thinking effort high (never max). This prompt starts the
+plan's first phase; the one below it is for reports about the chat.
 
 ```
-Read CLAUDE.md, then the newest part of docs/WHERE-WE-ARE.md, then docs/PLAN-janas-lookatmyquant.md whole. You must be
-Claude Fable 5.2 at high effort; if you are not, tell me before you begin. This session does two things of that plan and
-nothing more.
-(1) Put the plan's questions JQ1 to JQ9 to me, one at a time, each with what it means in plain words and the recommended
-answer first. Write my answers into the plan in my own words.
-(2) Only if I said yes to JQ1: phase J0. Read the sources again today first, because both projects publish several times a
-week. Download Janas's Windows zip once, check its size and its SHA-256, unpack it into a scratch folder, and measure it
-from a terminal outside NVDA as J0 says, with the model that is on my disk; download another model only where I said yes to
-it in JQ2. One engine on the graphics card at a time. Watch that nothing goes online and that nothing of a request is
-written to the disk. Stop at J0's decision gate: give me the numbers in plain words and ask whether to go on.
+Read CLAUDE.md, then the newest part of docs/WHERE-WE-ARE.md, then docs/PLAN-janas-lookatmyquant.md whole, with its part
+"The owner's answers". You must be Claude Fable 5.2 at high effort; if you are not, tell me before you begin. This session
+does phase J0 of that plan and nothing past its decision gate.
+(1) Read the sources again today first, because both projects publish several times a week: the newest release of
+prabanta-dev/janas with its Windows read-me, and the files of prabanta-dev/Qwen4-35B-A3B-LookAtMyQuant-JNS with their
+sizes and SHA-256s. Tell me which release you will download and its size before you download it.
+(2) Download Janas's Windows zip once, check its size and its SHA-256, unpack it into a scratch folder, and measure it from
+a terminal outside NVDA as J0 says: first with the Qwen 4 file that is on my disk, then with LookAtMyQuant's 14.7 GB build
+as a JNS file, downloaded into the scratch folder and checked. I said yes to those two downloads and to no other. One
+engine on the graphics card at a time. Always give Janas a memory limit. Watch that nothing goes online and that nothing of
+a request is written to the disk.
+(3) Stop at J0's decision gate: give me the numbers in plain words beside llama.cpp's, say what was not measured, and ask
+me whether the plan goes on, whether the 22.7 GB model file is kept or deleted, and whether the Q4_K_M as a JNS file is
+offered. Delete the engine from the scratch folder when the measuring is done.
 Never modify NVDA; change nothing in the add-on in this session except the new script tests/live_janas.py; install nothing
 in my NVDA; tests never type into my real computer; commit only your own files, because another session may be working in
 this folder; run every test before each commit (python tests/run_all.py -j 8). At the end bring docs/WHERE-WE-ARE.md,

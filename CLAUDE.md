@@ -5832,11 +5832,19 @@ earlier message printed it; the copy in `docs/skillschain.md`, section 9, is kep
   which qwen and build and headless runner will work best"); **nothing built, nothing downloaded or run**. The plan adds
   Janas-LLM (`prabanta-dev/janas`, C, GPL 3 or later, Windows x64 and ARM64) as a second engine beside llama.cpp, a scan
   of the computer, and a set-up that suggests one build and one engine and lets the user choose any other; LookAtMyQuant's
-  own Python runtime is not put into VisionClaw. It needs the owner's answers to JQ1 to JQ9 first, and two new exceptions
-  under "Local only" that only he can give (the engine's zip from GitHub, `prabanta-dev`'s JNS files from Hugging Face):
-  until he has said yes, no rule above is changed by it, and the rule "Never add it, or another engine, without the
-  owner's yes" stands. It shares one piece of work with `docs/PLAN-magnitude.md` (one way to talk to any engine, one combo
-  box). *Done when:* the plan's phases J0 to J10 are done and it was tried in NVDA with the owner.
+  own Python runtime is not put into VisionClaw. **The owner answered its questions JQ1 to JQ9 the same day** (the plan's
+  part "The owner's answers", in his words): a developer session may download Janas's zip once to measure it and delete it
+  afterwards ("Yes, then delete it"), with the Qwen 4 file on his disk and LookAtMyQuant's 14.7 GB build as a JNS file
+  ("Both"); `prabanta-dev` may be a publisher of JNS files and nothing is taken from `shinmegamiboson`'s pages ("Yes,
+  prabanta-dev only"); LookAtMyQuant's two converted builds may be offered, nothing below his floor for quants
+  ("LookAtMyQuant yes, 1-bit no"); LookAtMyQuant's own runtime is left out; a small model that sees runs beside Qwen 4;
+  a calibration is asked about first; an Automatic choice is built and llama.cpp stays the default; and this plan comes
+  before Magnitude's ("Janas first"). **That is his yes to phase J0 and to nothing past its decision gate.** The two new
+  exceptions under "Local only" for the add-on's own code (the engine's zip from GitHub, `prabanta-dev`'s JNS files from
+  Hugging Face) are written here only when J1 and J4 are built, after he said at that gate that the plan goes on: until
+  then no rule above is changed by it, and the rule "Never add it, or another engine, without the owner's yes" stands. It
+  shares one piece of work with `docs/PLAN-magnitude.md` (one way to talk to any engine, one combo box), which is built
+  here. *Done when:* the plan's phases J0 to J10 are done and it was tried in NVDA with the owner.
 - [ ] **3.5 Test inside NVDA.** Install the build in NVDA (ask the user first) and walk through
   `docs/TESTPLAN.md`. Fix what breaks. *Done when:* every item in the test plan is ticked by a real run.
 

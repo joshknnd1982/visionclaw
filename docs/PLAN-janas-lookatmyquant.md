@@ -6,6 +6,11 @@ plan is on the owner's computer. The rule on the engine says: "Never add it, or 
 and the rule on models says that another publisher needs the owner's yes. This plan is what the owner says yes or no to,
 phase by phase; phase J0 needs his yes before anything is downloaded.
 
+**The owner answered JQ1 to JQ9 on 2026-12-21**, later the same day (the part "The owner's answers"): Janas may be
+downloaded once to measure it, with the model on his disk and LookAtMyQuant's 14.7 GB build; `prabanta-dev` may be a
+publisher; LookAtMyQuant's own runtime is left out; this plan comes before Magnitude's. **Phase J0 is the next thing to
+do.** Still nothing is built, downloaded or run.
+
 ## What was asked
 
 The owner, 2026-12-21: "lets add a feature to visionclaw. first: you must use the following sources", naming
@@ -24,7 +29,7 @@ next: push and commit this plan to my GitHub in the appropriate repository. do n
 - **LookAtMyQuant** is a quantizer with its own file format and its own runtime in Python. Its runtime runs on Apple
   computers and on NVIDIA cards only, needs a Python of its own with PyTorch, and its server cannot hold an answer to a
   form. It is the same kind of thing as PolyStrata, which the owner left out on 2026-12-15. **This plan does not put
-  LookAtMyQuant's own runtime into VisionClaw**; it measures it once if the owner wants that (JQ5).
+  LookAtMyQuant's own runtime into VisionClaw**, and the owner chose not to have it measured either (JQ5).
 - **Janas-LLM** is an engine written in C, published for Windows on x64 and on ARM64 as one zip file, with a server that
   takes nearly the same request as llama.cpp's and holds an answer to a JSON schema. It runs on the processor and, through
   Vulkan, on any graphics chip, and it is built for the case VisionClaw is weakest in: a mixture of experts larger than the
@@ -163,7 +168,7 @@ suggested only where VisionClaw's own test on that computer found it working and
 **LookAtMyQuant's own runtime is not put into VisionClaw.** It would need a private Python with PyTorch (several gigabytes),
 runs only on NVIDIA cards among Windows computers, has no instructions for Windows, cannot hold an answer to a form, and
 fetches models by itself. Those are the reasons PolyStrata was left out. Its builds reach VisionClaw's users through Janas,
-as the two converted files. If the owner wants its split builds on NVIDIA cards measured, JQ5 asks.
+as the two converted files. The owner's answer to JQ5 leaves it unmeasured as well.
 
 **Honestly, what this does and does not give "any computer":**
 
@@ -187,7 +192,8 @@ share one piece of work and must not build it twice: **one way to talk to any en
 box** (M3 there, J7 here) whose choices are the engines that are built: "llama.cpp", "Janas-LLM", and "Magnitude" when
 that plan is carried out. Whichever plan is built first builds that shared part for more than two engines; the other adds
 its choice. They differ in what they are for: Magnitude is a fast engine for cards, with a fork the owner maintains;
-Janas is a small engine for ordinary computers, taken as its maker publishes it. JQ9 asks which comes first.
+Janas is a small engine for ordinary computers, taken as its maker publishes it. Asked which comes first (JQ9), the owner
+chose this plan, so the shared part is built here.
 
 ## Rules it must keep (the owner's rules in `CLAUDE.md`, applied to it)
 
@@ -283,6 +289,51 @@ Janas is a small engine for ordinary computers, taken as its maker publishes it.
   computer. Recommended: built, and offered only after J8 measured it; the default stays llama.cpp until he says otherwise.
 - **JQ9. Which engine plan first**: this one (J0) or Magnitude (M0). They share J2 and the combo box.
 
+## The owner's answers (2026-12-21)
+
+Asked one at a time in the session that wrote this plan, each with its choices, the recommended one first. The words in
+quotes are the answer he chose. What follows from each is this plan's reading of it; where a later session is not sure
+what an answer covers, it asks him, and never widens one.
+
+- **JQ1, the engine downloaded once to measure: "Yes, then delete it (Recommended)".** A session may download
+  `janas-windows-x86_64.zip` once from GitHub's release of `prabanta-dev/janas`, check its size and SHA-256, unpack it into
+  a scratch folder, run it from a terminal outside NVDA, and delete it when the measuring is done. His yes was for the file
+  as it stood that day (78 MB, release `v2026.12.16`). The session that downloads says first which release it takes, with
+  its size; where that is a newer release, it tells him the new figures before it downloads. Nothing is installed in NVDA.
+- **JQ2, the models to measure with: "Both (Recommended)".** First the Qwen4 35B A3B GGUF on his disk, with no download;
+  then LookAtMyQuant's 14.7 GB build as a JNS file, downloaded from `prabanta-dev/Qwen4-35B-A3B-LookAtMyQuant-JNS`
+  (`qwen4-35b-a3b-lamq-14.7.jns`, 21.7 GB, and `qwen4-35b-a3b-lamq-mtp-q8.jns`, 0.9 GB), each checked against its SHA-256,
+  into the session's scratch folder, not into VisionClaw's models folder. At J0's decision gate he is asked whether those
+  22.7 GB are kept or deleted. The 19.1 GB build is not downloaded for J0. The smallest Qwen3.5 GGUF on his disk, which
+  JQ2 above also proposes, was not in the question as it was put to him: it needs no download, and the J0 session asks him
+  before it measures with it.
+- **JQ3, the publishers: "Yes, prabanta-dev only (Recommended)".** VisionClaw may offer JNS files from `prabanta-dev`,
+  whose pages state a licence. Nothing is ever downloaded from `shinmegamiboson`'s pages, which state none. A label says
+  that such a build was quantized with LookAtMyQuant.
+- **JQ4, the quants: "LookAtMyQuant yes, 1-bit no (Recommended)".** LookAtMyQuant's 14.7 GB and 19.1 GB builds may be
+  offered, marked as not measured with VisionClaw until they are, and never suggested before that. Unsloth's UD-IQ1_M
+  stays out, and so does every other build below his floor of 2026-12-15 ("nothing below UD-Q2_K_XL", never an IQ quant):
+  `Qwen4-35B-A3B-UD-IQ1_M-JNS` and `Qwen4-35B-A3B-GSQ-RCO-JNS` are not offered. The Q4_K_M as a JNS file
+  (`Qwen4-35B-A3B-JNS`) is within his rule on quants; whether it is offered beside the GGUF, which Janas opens as it is,
+  is put to him at the decision gate with what J0 measured.
+- **JQ5, LookAtMyQuant's own runtime: "Leave it out (Recommended)".** It is not put into VisionClaw and not measured. The
+  line of J0 that would have tried it is struck. So LookAtMyQuant's 3.5 GB and 5.3 GB split builds, its 11.4 GB build and
+  its current "v4" builds are not offered on Windows by VisionClaw, unless a later Janas reads them; the set-up says so in
+  plain words on a computer they were made for.
+- **JQ6, pictures while Qwen 4 runs in Janas: "A small seeing model beside it (Recommended)".** The set-up suggests Qwen 4 in
+  Janas for the job that plans and writes, and a small Qwen model that sees, in llama.cpp, for pictures, sized by the same
+  scan; where the memory holds only one at a time, they take turns.
+- **JQ7, calibration: "Ask first, say how long (Recommended)".** VisionClaw asks before a calibration, says about how long
+  it takes, shows it as a job that can be stopped, and uses the model uncalibrated meanwhile and after a no.
+- **JQ8, an Automatic choice of engine: "Build it, llama.cpp stays default (Recommended)".** Automatic is built and offered
+  only after J8 measured it. The default is llama.cpp and stays so until he says otherwise.
+- **JQ9, which engine plan first: "Janas first (Recommended)".** This plan is carried out before Magnitude's. J2 and the
+  combo box are built here, for more than two engines; `docs/PLAN-magnitude.md` stays as it is and adds its choice later.
+
+**What these answers do not yet give.** The two exceptions under "Local only" for the add-on's own code (rule 2) are
+written into `CLAUDE.md` only when J1 and J4 are built, after he has said at J0's decision gate that the plan goes on. His
+yes to JQ1 and JQ2 is for a developer session's two downloads to measure, and for nothing else.
+
 ## What the user meets
 
 Everything here is plain code's, said through NVDA, worked with the keyboard.
@@ -368,7 +419,7 @@ the prediction block only where J0 measured that the user hears the answer soone
 Each phase ends with its tests passing, `docs/STATUS.md` saying what was run and how, `docs/WHERE-WE-ARE.md` and
 `next_prompt.md` brought up to date, and the owner told what is next with the next prompt printed whole in the chat.
 
-### J0. Measure it on the owner's computer, from a terminal (needs JQ1 and JQ2)
+### J0. Measure it on the owner's computer, from a terminal (JQ1 and JQ2 are answered: yes to both)
 
 Nothing in the add-on changes; one live script, `tests/live_janas.py`, starts the server from a scratch folder as VisionClaw
 would and talks to it. Not in `run_all.py`.
@@ -400,7 +451,7 @@ would and talks to it. Not in `run_all.py`.
   its twin, and no twin exists as a JNS file).
 - With his yes for the time it takes: every routing and answer set (`tests/eval_all.py`) with Qwen 4 on both engines, from a
   frozen copy, compared request by request.
-- With JQ5's yes only: LookAtMyQuant's own runtime, once, in a scratch folder.
+- LookAtMyQuant's own runtime is not tried: JQ5 was answered "Leave it out".
 - **Decision gate.** The numbers go to `docs/STATUS.md` ("Janas-LLM measured") and to the owner. He decides whether to go
   on, with which builds. Where it does not start, goes online, pushes NVDA aside, or is neither faster nor lighter than
   llama.cpp in any case measured, the plan ends here and says why.
@@ -524,7 +575,8 @@ its maker's.
 
 ## What the next session does first
 
-1. Read `CLAUDE.md`, the newest part of `docs/WHERE-WE-ARE.md`, and this plan.
-2. Put JQ1 to JQ9 to the owner, one question at a time with the recommended answer first, and write his answers here in
-   his words.
-3. Only with his yes to JQ1: phase J0, and nothing past its decision gate.
+1. Read `CLAUDE.md`, the newest part of `docs/WHERE-WE-ARE.md`, and this plan, with "The owner's answers".
+2. Read the sources again on that day: the newest release of `prabanta-dev/janas` and its `dist/README-windows.md`, and the
+   files of `prabanta-dev/Qwen4-35B-A3B-LookAtMyQuant-JNS` with their sizes and SHA-256s.
+3. Phase J0, as his answers to JQ1 and JQ2 allow, and nothing past its decision gate: tell him which release is
+   downloaded and its size before the download, measure, give him the numbers in plain words, and ask whether to go on.

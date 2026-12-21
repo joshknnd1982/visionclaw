@@ -8,6 +8,11 @@ Later that day he asked that every user of VisionClaw be able to choose Magnitud
 to the hardware it finds there; the part "Every computer VisionClaw runs on" says how, with its phases H1 to H6, and holds
 his answers to O8 to O11.
 
+**2026-12-21: another engine plan comes first.** Asked which of the two engine plans is carried out first, the owner chose
+"Janas first (Recommended)" (JQ9 of `docs/PLAN-janas-lookatmyquant.md`). This plan stays as it is. The work the two share,
+one way to talk to any engine (M2) and the combo box that switches the engine (M3), is built there for more than two
+engines; when this plan is carried out it adds "Magnitude" as a choice and does not build that part again.
+
 ## What was asked
 
 The owner, 2026-12-16: "audit this repo. https://github.com/magnitudedev/magnitude ... tell me if this AI inference

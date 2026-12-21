@@ -42,9 +42,18 @@ LookAtMyQuant's own runtime (Python, PyTorch, NVIDIA or Apple only, no forms) is
 computer and a set-up, "set up Qwen 4 for this computer", suggest one build and one engine and list every other. Of
 LookAtMyQuant's builds Janas reads two today (14.7 GB and 19.1 GB), not the 3.5 GB split; Qwen 4 in Janas reads no
 pictures yet; every speed in the sources is its maker's. The Reddit thread could not be opened from a Claude session and
-was not read. **Next: the owner's answers to JQ1 to JQ9 of that plan, then phase J0 (measure Janas on his computer from a
-terminal) only with his yes.** The prompt is the first one in `next_prompt.md`. It is item 3.80 in `CLAUDE.md`. Another
-session's plan, `docs/PLAN-goose.md`, lay untracked in the folder that afternoon and was left alone.
+was not read. It is item 3.80 in `CLAUDE.md`. Another session's plan, `docs/PLAN-goose.md`, lay untracked in the folder
+that afternoon and was left alone.
+
+**The owner answered JQ1 to JQ9 in the same session**, one question at a time, and chose the recommended answer each
+time; they are in the plan's part "The owner's answers", in his words. In short: Janas may be downloaded once to measure
+it and is deleted afterwards; it is measured with the Qwen 4 file on his disk and with LookAtMyQuant's 14.7 GB build as a
+JNS file (a download of 22.7 GB into a scratch folder); `prabanta-dev` may be a publisher, `shinmegamiboson` is not;
+LookAtMyQuant's two converted builds may be offered and the 1-bit build may not; LookAtMyQuant's own runtime is left out
+and not measured; a small model that sees runs beside Qwen 4 in Janas; a calibration is asked about first; an Automatic
+choice of engine is built and llama.cpp stays the default; this plan comes before Magnitude's. Still nothing is built,
+downloaded or run. **Next: phase J0 (measure Janas on his computer from a terminal, outside NVDA), and nothing past its
+decision gate.** The prompt is the first one in `next_prompt.md`.
 
 ## Older: the VisionClaw chat project is closed (2026-12-21)
 
