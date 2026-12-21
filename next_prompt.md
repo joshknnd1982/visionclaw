@@ -14,7 +14,7 @@ There are four prompts, one for each line of work. Josh chooses which session he
 Items 1 and 2 of Phase 9 are done. Josh said on 2026-12-21 that not all steps of the walk through were run and that others will test them
 later; no step is ticked. 1.26.0 was released that day, at his word, with that said in its notes. That evening he said: "publish as is, full
 release, other users can test and make pull requests later". Use this prompt when someone has reported something, sent a pull request, or
-when Josh found something himself. Use Claude Opus 5.5, thinking effort high (never max).
+when Josh found something himself. (Used once later the same day: nobody had written anything yet, so it stands as it is.) Use Claude Opus 5.5, thinking effort high (never max).
 
 ```
 Read CLAUDE.md, then the newest part of docs/WHERE-WE-ARE.md, Phase 9 of docs/PLAN-chatbot.md, the section "VisionClaw chat, Phase

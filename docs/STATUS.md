@@ -11928,3 +11928,7 @@ NVDA. VisionClaw's own update check, given GitHub's list, offers it to 1.25.0. T
 skipped for now. Checked then: GitHub gives `v1.26.0` as the latest release, no draft and no pre-release, with both files, and the file
 behind README's install link has the SHA-256 of the build (a3878191...). No issue, comment or pull request was there. No code changed, no
 step was run, and nothing of the chat is confirmed inside NVDA.
+
+**Looked again later the same day**, the first time the prompt for testers' reports was used: GitHub had no issue, no comment on an issue, a pull
+request or a commit, and no pull request; `v1.26.0` was the latest release, no draft and no pre-release, with both files. No code changed, no step of
+the walk through was run, and none is ticked.

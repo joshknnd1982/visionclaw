@@ -37,6 +37,7 @@ The owner said: "publish as is, full release, other users can test and make pull
 was there already: `v1.26.0`, full, Latest, both files; downloaded again through README's install link, it is the file that was built. GitHub
 had no issue, comment or pull request. **No step of the walk through was run in this session, none is ticked, and no code changed.** His NVDA has
 `test-2026-12-21b`, whose code is that of 1.26.0 (only the engine, the developer guide and the help page are newer in the release).
+**Looked again later the same day, with the prompt for testers' reports: still no issue, comment or pull request, so nothing was changed.**
 **Next: reports and pull requests, when they come.** The project is not complete until C1 to C76 were really run and what they find
 is released. The prompt is the first one in `next_prompt.md`.
 
