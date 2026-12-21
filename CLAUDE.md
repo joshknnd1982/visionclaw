@@ -5845,6 +5845,20 @@ earlier message printed it; the copy in `docs/skillschain.md`, section 9, is kep
   then no rule above is changed by it, and the rule "Never add it, or another engine, without the owner's yes" stands. It
   shares one piece of work with `docs/PLAN-magnitude.md` (one way to talk to any engine, one combo box), which is built
   here. *Done when:* the plan's phases J0 to J10 are done and it was tried in NVDA with the owner.
+- [ ] **3.81 A bridge between VisionClaw and Goose Desktop.** Planned on 2026-12-21 in `docs/PLAN-goose.md`, at the
+  owner's word ("claude must make a bridge, between visionclaw and goose desktop", "visionclaw must take care of
+  installation and setup for the user, assume the user is an agentic vibe coder who cannot read code and who cannot write
+  code", "this is just a markdown plan for now"); **nothing built, Goose not installed, downloaded as a program or run**.
+  Goose is the open-source AI agent of `aaif-goose/goose` (Apache 2.0), which the owner forked as `joshknnd1982/goose`.
+  The plan holds an audit of Goose Desktop's accessibility from its source at version 1.64.0 (its first screen cannot be
+  worked with the keyboard, answers and permission questions are not announced, no key stops an answer; not run under
+  NVDA), what Git Bash is needed for (Git itself for restore points; PowerShell proposed as Goose's shell because
+  VisionClaw can explain a PowerShell command and not a bash one; no bash scripts inside VisionClaw), the bridge in five
+  parts (Goose uses VisionClaw's local model; VisionClaw hands Goose tasks over the Agent Client Protocol and asks every
+  permission question itself in plain words; VisionClaw's looking tools offered to Goose; the desktop app made workable;
+  project folders with git), and the install and setup through winget. **Its questions Q1 to Q16 are not answered**: until
+  they are, no rule above is changed by it, and the thirteenth exception under "Local only" that it needs is written here
+  only in the owner's words. *Done when:* the plan's phases G0 to G10 are done and it was tried in NVDA with the owner.
 - [ ] **3.5 Test inside NVDA.** Install the build in NVDA (ask the user first) and walk through
   `docs/TESTPLAN.md`. Fix what breaks. *Done when:* every item in the test plan is ticked by a real run.
 

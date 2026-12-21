@@ -11941,3 +11941,26 @@ confirmed inside NVDA by a recorded run. Bugs that others report are fixed as th
 **Looked for reports on 2026-12-21 at about 14:45**, after the project was closed: GitHub had no issue, no pull request, no comment on a commit and no
 fork; both issues and pull requests are open to everyone. `v1.26.0` is the latest release, no draft and no pre-release, and both its files have the same
 SHA-256 (a3878191...). No code changed.
+
+## A bridge between VisionClaw and Goose Desktop: planned (2026-12-21)
+
+The owner asked for a Markdown plan and no code. The plan is `docs/PLAN-goose.md` (item 3.81 in `CLAUDE.md`). **Nothing was built, and nothing
+of Goose was downloaded as a program, installed or run.**
+
+What was done, all of it reading:
+- The owner's fork `joshknnd1982/goose` (identical to `aaif-goose/goose` at commit `d7dcf763`, version 1.64.0) read in a shallow copy in the
+  session's temporary folder, deleted afterwards. Two helper sessions read it widely, one for the accessibility of the desktop app and one for
+  how Goose is built, driven, set up and installed; their most important findings were read again in the source by the planning session.
+- GitHub's API asked for upstream's releases and accessibility reports; winget's own list asked on the owner's computer (it has Goose's desktop
+  app, command-line program and ACP program at 1.64.0, with the same SHA-256 as GitHub's release).
+- On the owner's computer, reading only: Git for Windows 2.56.1.2 with bash 5.3.20 is installed, GitHub's program `gh` is installed, Goose is
+  not, Node.js is not.
+- llama.cpp's own page on tool calling read at build 13581: it names Qwen 2.5 and Qwen 2.5 Coder among the models whose tool calls it knows,
+  and not Qwen3.5, Qwen4 or Gemma 4.
+
+What the audit found, from the source alone and **not run under NVDA**: the desktop app's first screen has no control the keyboard reaches; a new
+answer, the working state and a permission question are not announced; no key stops a running answer; earlier chats only take a click; 16 of
+18 switches, about 17 icon buttons, the message box and the provider fields have no name. The plan lists each with its place in the source.
+
+Not known until phase G1 runs with the owner: how NVDA reads the running app, and whether any model on his disk does a coding task in Goose's
+loop well enough to be worth offering.

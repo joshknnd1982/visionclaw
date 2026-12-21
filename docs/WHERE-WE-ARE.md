@@ -31,7 +31,27 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Newest: a plan for Qwen 4 on any computer, with Janas-LLM and LookAtMyQuant's builds (2026-12-21, afternoon)
+## Newest: a plan for a bridge between VisionClaw and Goose Desktop (2026-12-21, about 15:50)
+
+The owner asked for a Markdown plan, pushed to GitHub, and no code: a bridge between VisionClaw and Goose Desktop (the
+open-source AI agent of `aaif-goose/goose`, which he forked as `joshknnd1982/goose`), an audit of Goose Desktop for
+accessibility, Git Bash "if needed", and installation and setup done by VisionClaw for a user who cannot read or write
+code. The plan is `docs/PLAN-goose.md`; it is item 3.81 in `CLAUDE.md`. **Nothing is built. Goose is not installed on his
+computer, and nothing of it was downloaded as a program or run.** The fork's source (identical to upstream at commit
+`d7dcf763`, version 1.64.0) was read in a shallow copy in the session's temporary folder, which was deleted afterwards.
+What the plan says in short: Goose is driven through the Agent Client Protocol, so VisionClaw can hand it a task, speak
+its answer, ask every permission question itself in plain words and stop it; Goose would use VisionClaw's own local
+model; Goose's own default approves every tool call by itself, so the setup sets its asking mode and reads it back; its
+shell on Windows is `cmd` unless told otherwise, and PowerShell is proposed because VisionClaw can explain a PowerShell
+command and not a bash one; Git itself is needed (restore points, undo, publish), bash scripts inside VisionClaw are
+not; winget has Goose, for one user without administrator rights. The audit, from the source only: the desktop app's
+first screen cannot be worked with the keyboard, a new answer and a permission question are not announced, no key stops
+an answer, and many controls have no name; none of it was run under NVDA. **The plan's questions Q1 to Q16 are not
+answered.** **Next: phase G0, his answers; then G1, the first time anything of Goose runs (the audit under NVDA with
+him, and whether a model on his disk can do this work at all).** The prompt is the first one in `next_prompt.md`. This
+is its own line of work beside the Janas plan below; which of the two comes first is the owner's to say.
+
+## Older: a plan for Qwen 4 on any computer, with Janas-LLM and LookAtMyQuant's builds (2026-12-21, afternoon)
 
 The owner named eleven sources (LookAtMyQuant's builds of Qwen4 35B A3B, its repository and build guide, a MindStudio
 article, the Janas-LLM engine, its two model cards, a Reddit thread) and asked for a plan, pushed to GitHub, and no code.
