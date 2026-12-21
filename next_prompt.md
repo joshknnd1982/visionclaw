@@ -13,6 +13,7 @@ There are four prompts, one for each line of work. Josh chooses which session he
 
 Josh closed the chat project on 2026-12-21, with C1 to C76 ticked at his word and not confirmed inside NVDA. Use this prompt only when someone
 has reported something, sent a pull request, or when Josh found something himself. Use Claude Opus 5.5, thinking effort high (never max).
+(Used once, on 2026-12-21 at about 14:45: nobody had written anything yet, so it stands as it is.)
 
 ```
 Read CLAUDE.md, then the newest part of docs/WHERE-WE-ARE.md, and "Releasing" in CLAUDE.md. You must be Claude Opus 5.5 at high effort;

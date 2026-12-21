@@ -11937,3 +11937,7 @@ the walk through was run, and none is ticked.
 project done." C1 to C76 are ticked with a note above them that the ticks are his closing of the steps and no record of a run. Phase 9 and
 the plan are closed, and he was told that the chat project is complete. No code changed, 1.26.0 stays the release, and nothing of the chat is
 confirmed inside NVDA by a recorded run. Bugs that others report are fixed as they come.
+
+**Looked for reports on 2026-12-21 at about 14:45**, after the project was closed: GitHub had no issue, no pull request, no comment on a commit and no
+fork; both issues and pull requests are open to everyone. `v1.26.0` is the latest release, no draft and no pre-release, and both its files have the same
+SHA-256 (a3878191...). No code changed.
