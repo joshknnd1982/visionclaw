@@ -1885,7 +1885,7 @@ nothing in them is anybody's. All messages were sent through the chat's own code
 - [x] C34. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Type: open source 1. That page opens in the browser. NVDA+Alt+Q goes back.
 - [x] C35. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) In NVDA's menu, Preferences, Settings, VisionClaw, "Search the internet in the chat": choose Never. Ask for a search: a sentence says searching
       is turned off. Set it back.
-- [ ] C36. Type: what's on my desktop. The names of the icons are said, as from the Ask window.
+- [x] C36. (Run 2026-12-21 inside NVDA, test-2026-12-21a.) Type: what's on my desktop. The names of the icons are said, as from the Ask window.
 - [ ] C37. Type: how do I turn on the screen curtain. The key is said, and the screen curtain is not turned on.
 - [ ] C38. Type: make NVDA speak a little faster. It asks as the Ask window does; the rate changes only as you answered. "undo that" puts
       it back.
