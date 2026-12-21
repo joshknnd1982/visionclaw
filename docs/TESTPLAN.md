@@ -1914,7 +1914,7 @@ nothing in them is anybody's. All messages were sent through the chat's own code
       not changed, the copy is "Club report (accessible).docx".
 - [x] C51. (Run 2026-12-21 inside NVDA, test-2026-12-21b.) Attach "Scanned letter.pdf". Type: turn this scan into a Word document. Afterwards "open it": in LibreOffice, read with the
       arrow keys, NVDA says a heading, a list and a table (LibreOffice has no browse mode, so H, L and T are no keys there).
-- [ ] C52. Attach "Practice form.docx". Type: fill in this form. It says what it would fill in and from where, and asks for what is missing. Nothing
+- [x] C52. (Run 2026-12-21 inside NVDA, test-2026-12-21b.) Attach "Practice form.docx". Type: fill in this form. It says what it would fill in and from where, and asks for what is missing. Nothing
       is signed.
 - [ ] C53. Attach "Receipt photo.png". Type: put the table in this picture into a spreadsheet. The answer says which cells to check.
 - [ ] C54. Attach "My first garden.docx". Type: proofread this document. Each suggestion is said with the sentence before and after, and asked about.
