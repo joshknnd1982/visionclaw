@@ -216,5 +216,7 @@ class Server:
 		except (ToolProblem, ValueError) as e:
 			return str(e), True
 		except Exception as e:
+			if type(e).__name__ in ("Cancelled", "EngineCancelled"):
+				return "The person stopped the task.", True
 			debuglog.error("goose", f"VisionClaw's tool {tool.name} for Goose failed", e)
 			return "VisionClaw could not do this.", True

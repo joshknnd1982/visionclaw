@@ -769,6 +769,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		# run, downloaded or looked for here (tooltools.py).
 		from . import tooltools
 		tooltools.startUp(self)
+		from . import taketools
+		taketools.startUp(self)
 		# The native helpers that came with VisionClaw and those built here, in the same list (nativetools.py).
 		# Nothing is run, built or looked for here.
 		from . import nativetools

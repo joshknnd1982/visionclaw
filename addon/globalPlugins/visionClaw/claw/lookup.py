@@ -90,7 +90,8 @@ _TOOLS = re.compile(
 	r"|\b(unix|linux) (tools?|commands?)\b", re.IGNORECASE)
 # Goose, the AI agent for programs (claw/goose.py): only where the question names it, and never the bird.
 _GOOSE = re.compile(
-	r"(?<!mother )(?<!wild )(?<!canada )(?<!roast )(?<!a )(?<!snow )\bgoose\b(?! (?:bumps?|chase|egg|feathers?|fat|down|step)\b)|\bcoding projects?\b",
+	r"(?<!mother )(?<!wild )(?<!canada )(?<!roast )(?<!a )(?<!snow )\bgoose\b(?! (?:bumps?|chase|egg|feathers?|fat|down|step)\b)|\bcoding projects?\b"
+	r"|\bdecompil\w*|\bdisassembl\w*|\breverse[- ]?engineer\w*|\bghidra\b|\brizin\b|\bilspy\w*|\bdetect it easy\b|\btake (?:a|this|the|that) (?:program|exe|dll)\b.*\bapart\b",
 	re.IGNORECASE)
 _POWERSHELL = re.compile(
 	r"\bpower\s?shell\b|\bcmdlets?\b|\b(your|visionclaw'?s?) (abilities|commands|own tools?)\b|\babilit(y|ies)\b"

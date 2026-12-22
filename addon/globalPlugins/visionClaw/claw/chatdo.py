@@ -22,7 +22,7 @@
 
 import re
 
-from . import chataccess, chatcompare, chatdata, chatdocs, chatedit, chatfolder, chatform, chatfront, chatkinds, chatphotos, chatpics, chatproof, chatsave, chatscan, chatsend, chatsound, chatstudy, chattables, chattranslate, computer, guide, planner, websearch
+from . import chataccess, chatcompare, chatdata, chatdocs, chatedit, chatfolder, chatform, chatfront, chatkinds, chatphotos, chatpics, chatproof, chatsave, chatscan, chatsend, chatsound, chatstudy, chattables, chattranslate, computer, guide, planner, takeapart, websearch
 from .documents.model import HEADING
 
 # Which way a message goes. CALC, PICTURE, FILE and SEARCH are the earlier phases' (claw/chatdata.py, chatpics.py,
@@ -277,6 +277,8 @@ def act(message, registry, files=()):
 		return Way(TALK, question=question, why="writing")
 	if _OPINION.search(words):
 		return Way(TALK, question=question, why="an opinion")
+	if takeapart.maybe(words) and not planner.asksHowOrWhy(words):
+		return Way(FORM, recipe=takeapart.JOB, window=not takeapart.fileIn(words), why="may ask to take a program apart")
 	try:
 		sure = planner.decided(words, registry)
 	except Exception:
@@ -403,6 +405,10 @@ def route(message, files=(), registry=None, setting=None, earlier=(), today=None
 	hint = chathints.wish(message, files)
 	if hint is not None:
 		return Way(HINT, hint, why="what can be asked about a file")
+	# A program taken apart (claw/takeapart.py): Josh, 2026-12-22, "no matter how the user words it or what words user types into
+	# visionclaw chat". Before a translation and a document's change, which "translate the machine code in x.exe to Python" also names.
+	if registry is not None and takeapart.wish(message) is not None:
+		return Way(DO, recipe=takeapart.JOB, window=not takeapart.fileIn(message), why="a program taken apart", sure=True)
 	# The web page or document in front (Group 8b, idea 8): only the user's own message starts it.
 	ahead = chatfront.wish(message, files, front)
 	if ahead is not None:

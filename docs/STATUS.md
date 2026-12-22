@@ -12303,3 +12303,22 @@ console window too; opening a console window, a window program and the browser o
 both written by the same hand just before the code and read again while it was written, so the second is no true held-out set). None of the known and older evaluation
 requests is taken. **Not run inside NVDA.** Not built: options for a program, a program in a folder that is no coding project.
 Found on the way and not corrected: without Windows' own spell checker "run disk cleanup" is read as other words (`tests/test_spelling.py`'s way of looking).
+
+### A program taken apart (2026-12-22, for `test-2026-12-22e`)
+
+Built at the owner's word (`docs/PLAN-goose.md`, the last part): the job `take_apart`. Plain code finds the file, reads its kind from its first bytes, finds the tools or gets
+them after one question, has Ghidra (its own way without a window, a script of VisionClaw's) or ILSpy read the program, tells the program's own functions from the compiler's
+library, and writes each into the coding project with its C, its assembly and what its tables hold. VisionClaw's model says what it does. For "rewrite ... in ...", Goose gets the pieces
+and a tool, compare_with_original, that runs the old and the new program with the same input; plain code counts the comparisons.
+
+**Tried with the real tools outside NVDA on this computer**, with Java 25 unpacked by VisionClaw's own code and Ghidra 12.1.4 and Detect It Easy that were here already: a .NET program
+in 2 to 14 seconds, close to its source; five programs in machine code in 30 to 47 seconds each. For the first, all 8 functions of its own were found among 512, and none of the compiler's.
+Rizin was tried by hand and is offered by name, and VisionClaw's own path does not use it yet. The download itself was stood in for by files fetched by hand and held against the same checksums.
+
+**Wordings**: 55 of 55 and 40 of 41 by plain code (`requests-apart.json`, `-apart2.json`, written before the code by the same hand; the second is run). For every one of the 56 that ask for it the
+job is sure or put to a model, in the Ask window and in the chat. How a real model chooses for loose words is **not measured**. None of the older requests is taken.
+
+**Found in the owner's run of the dice game on `test-2026-12-22d`** (stopped by him, G6 passed): with "free" chosen, Goose sent Escape and Control+Shift+F4 to the window in
+front to try its page. Commands that press keys, click or bring windows to the front are asked about now (`goose._HANDS`), and AGENTS.md of a new project says not to.
+
+**Not built**: Android, Java and compiled Python files. **Not run inside NVDA.**

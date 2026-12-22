@@ -1,0 +1,169 @@
+{
+ "about": "Requests to take a program apart, written on 2026-12-22 before the code; held out: never write a rule from its misses. apart: the job, or null for another request.",
+ "requests": [
+  {
+   "request": "decompile this for me",
+   "apart": "take_apart"
+  },
+  {
+   "request": "could you reverse engineer oldcalc.exe please",
+   "apart": "take_apart"
+  },
+  {
+   "request": "i need the source behind this exe",
+   "apart": "take_apart"
+  },
+  {
+   "request": "write shapes.exe over again in go",
+   "apart": "take_apart"
+  },
+  {
+   "request": "open up notes.exe and see how it was made inside",
+   "apart": "take_apart"
+  },
+  {
+   "request": "turn machine language into something i can read, file is shapes.exe",
+   "apart": "take_apart"
+  },
+  {
+   "request": "this program is ancient, can we remake it from the exe",
+   "apart": "take_apart"
+  },
+  {
+   "request": "what's under the hood of shapes.exe",
+   "apart": "take_apart"
+  },
+  {
+   "request": "get the c code out of oldcalc.exe",
+   "apart": "take_apart"
+  },
+  {
+   "request": "reconstruct the source for notes.exe",
+   "apart": "take_apart"
+  },
+  {
+   "request": "i want to know what this executable really does internally",
+   "apart": "take_apart"
+  },
+  {
+   "request": "dig into this dll and list its functions",
+   "apart": "take_apart"
+  },
+  {
+   "request": "redo this exe in modern code",
+   "apart": "take_apart"
+  },
+  {
+   "request": "make sense of the assembly in shapes.exe",
+   "apart": "take_apart"
+  },
+  {
+   "request": "recreate oldcalc.exe in python from the binary",
+   "apart": "take_apart"
+  },
+  {
+   "request": "what compiler built this exe",
+   "apart": "take_apart"
+  },
+  {
+   "request": "dis-assemble shapes.exe",
+   "apart": "take_apart"
+  },
+  {
+   "request": "extract the source code from this app",
+   "apart": "take_apart"
+  },
+  {
+   "request": "go from binary back to code on notes.exe",
+   "apart": "take_apart"
+  },
+  {
+   "request": "study shapes.exe and clone it in c#",
+   "apart": "take_apart"
+  },
+  {
+   "request": "which framework was this program built with",
+   "apart": "take_apart"
+  },
+  {
+   "request": "i only have the exe not the code, help me get the code",
+   "apart": "take_apart"
+  },
+  {
+   "request": "de-compile the program i have open",
+   "apart": "take_apart"
+  },
+  {
+   "request": "reverse the exe on my desktop called oldcalc",
+   "apart": "take_apart"
+  },
+  {
+   "request": "open the program",
+   "apart": null
+  },
+  {
+   "request": "how do i decompile something",
+   "apart": null
+  },
+  {
+   "request": "what programs are open",
+   "apart": null
+  },
+  {
+   "request": "rename shapes.exe to old.exe",
+   "apart": null
+  },
+  {
+   "request": "where is notes.exe",
+   "apart": null
+  },
+  {
+   "request": "write c# code that adds two numbers",
+   "apart": null
+  },
+  {
+   "request": "close this program",
+   "apart": null
+  },
+  {
+   "request": "what does this program say",
+   "apart": null
+  },
+  {
+   "request": "copy the code on this page",
+   "apart": null
+  },
+  {
+   "request": "take me to the source code link",
+   "apart": null
+  },
+  {
+   "request": "translate this into german",
+   "apart": null
+  },
+  {
+   "request": "is this program safe",
+   "apart": null
+  },
+  {
+   "request": "reverse the text i selected",
+   "apart": null
+  },
+  {
+   "request": "make the exe run at startup",
+   "apart": null
+  },
+  {
+   "request": "undo that",
+   "apart": null
+  },
+  {
+   "request": "read me the code in this window",
+   "apart": null
+  },
+  {
+   "request": "build my project",
+   "apart": null
+  }
+ ]
+}

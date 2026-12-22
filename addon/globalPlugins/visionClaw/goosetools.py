@@ -69,6 +69,18 @@ def _job(plugin, task, doing, activity, work):
 			board.end(job, said=False)
 
 
+def pythonFor(folder):
+	"""The Python that runs a project's programs: the project's own, else the one Windows finds, seen to be one; "" for none."""
+	for path in (os.path.join(folder, ".venv", "Scripts", "python.exe"), os.path.join(folder, "venv", "Scripts", "python.exe"),
+			psabilities.programPath("python"), psabilities.programPath("py")):
+		# Windows has a python.exe of its own that only opens its Store: it does not say a version.
+		if path and os.path.isfile(path):
+			said = psrun.native(path, ["--version"], timeout=20)
+			if said.exit == 0 and (said.out + said.err).strip().startswith("Python"):
+				return path
+	return ""
+
+
 def register(add, plugin, text, onMain, confirm, mustAgree):
 	bridge = goosebridge.bridgeFor(plugin)
 	home = bridge.home
@@ -295,20 +307,30 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 
 	# --- A task ---
 
-	def run(task, asked):
+	def handOver(task, folder, what, shown, extra=(), after=None):
+		"""Something VisionClaw itself hands to Goose in a project after a yes of its own question (taketools.py). what: Goose's
+		instructions, whole; shown: the task in a few words, for the record; extra: more of VisionClaw's tools for this task;
+		after(): a sentence said with how it ended."""
+		return run(task, shown, {"folder": folder, "what": what, "shown": shown, "extra": extra, "after": after})
+
+	bridge.handOver = handOver
+
+	def run(task, asked, handed=None):
 		needGoose(task)
-		wish = _wish(task, asked, goose.TASK)
-		what = str(wish.get("what") or _words(task, asked)).strip()
+		wish = _wish(task, asked, goose.TASK) if handed is None else {}
+		what = str(handed["what"] if handed else wish.get("what") or _words(task, asked)).strip()
 		model = bridge.modelName()
-		goOn = re.match(r"^(?:to\s+)?(?:continue|go on|keep going|carry on|finish (?:it|that|the task))\b", what, re.IGNORECASE) is not None
-		newName = "" if goOn else goosehome.nameFrom(what)
+		goOn = handed is None and re.match(r"^(?:to\s+)?(?:continue|go on|keep going|carry on|finish (?:it|that|the task))\b", what, re.IGNORECASE) is not None
+		newName = "" if goOn or handed else goosehome.nameFrom(what)
 		if newName:
 			free, number = newName, 2
 			while os.path.lexists(os.path.join(bridge.root(), free)):
 				free, number = f"{newName} {number}", number + 1
 			newName = free
 		known = home.projects()
-		if goOn and not wish.get("project") and known:
+		if handed:
+			picked = (handed["folder"], home.data()["projects"].get(handed["folder"]) or home.remember(handed["folder"]))
+		elif goOn and not wish.get("project") and known:
 			picked = known[0]
 		else:
 			picked = pick(wish.get("project") or "", f"Which project is this for: {what.rstrip('.')}?", newName)
@@ -318,9 +340,10 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			f"the project {picked[1].get('name')}, in {picked[0]}" if picked else
 			f"a new project called {newName}, in {os.path.join(bridge.root(), newName)}")
 		wayBack = git is not None
-		mustAgree(goose.taskQuestion(what, where, model, bridge.expect(), everyChange or not (wayBack or free), bridge.slow(), wayBack, bool(wish.get("unnamed")), debuglog.isPrivate(), free))
+		if handed is None:
+			mustAgree(goose.taskQuestion(what, where, model, bridge.expect(), everyChange or not (wayBack or free), bridge.slow(), wayBack, bool(wish.get("unnamed")), debuglog.isPrivate(), free))
 		# What is kept of the task's words: in the chat's own work a stand-in, never the words (scrub.request).
-		keptWords = scrub.request(what)
+		keptWords = scrub.request(handed["shown"] if handed else what)
 		if picked is None:
 			folder, said = bridge.make(newName, what if keptWords == what else "")
 			task.emit(TALK, said)
@@ -351,7 +374,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 					job.now(step)
 				task.emit(TALK, step)
 			return bridge.work(task, folder, "Go on with the task where you stopped." if goOn and session else what, ask, say, session, everyChange=everyChange or not (wayBack or free),
-				doing=job.setActivity if job is not None else None, free=free)
+				doing=job.setActivity if job is not None else None, free=free, extra=handed["extra"] if handed else ())
 
 		out = _job(plugin, task, "having Goose work", f"Goose works with the model {model}", follow)
 		facts = home.remember(folder, session=out.session)
@@ -375,6 +398,8 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				data["files"] = changed.files()
 			except gitjobs.GitError as e:
 				parts.append(f"What changed could not be read from the folder. {e}")
+		if handed and handed["after"] is not None:
+			parts.append(handed["after"]())
 		if out.answer:
 			# A line without a stop at its end, such as a command to type, does not run into the next one when it is spoken.
 			parts.append("Goose's model says: " + re.sub(r"(?<=[^\s.,:;!?])\n\n", ".\n\n", chatsend.plainText(out.answer)))
@@ -390,13 +415,9 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 
 	def python(folder):
 		"""The Python that runs a project's programs: the project's own, else the one Windows finds, seen to be one."""
-		for path in (os.path.join(folder, ".venv", "Scripts", "python.exe"), os.path.join(folder, "venv", "Scripts", "python.exe"),
-				psabilities.programPath("python"), psabilities.programPath("py")):
-			# Windows has a python.exe of its own that only opens its Store: it does not say a version.
-			if path and os.path.isfile(path):
-				said = psrun.native(path, ["--version"], timeout=20)
-				if said.exit == 0 and (said.out + said.err).strip().startswith("Python"):
-					return path
+		path = pythonFor(folder)
+		if path:
+			return path
 		raise ToolError("The program is written in Python, and Python is not on this computer. Nothing was run. Python is free, from python.org.")
 
 	def inWindow(task, program, folder):

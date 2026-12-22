@@ -342,6 +342,11 @@ keyboard and speech alone.
   (`catalog.checkEntry` takes a `.jns` file only where it is built in): never from a fetched list, never in `models.json`,
   never anything from `shinmegamiboson`'s pages, which state no licence, never a 1-bit or IQ build, and not the Q4_K_M in
   that format ("No (Recommended)": Janas opens the GGUF VisionClaw has already).
+  A sixteenth exception, which the owner said yes to on 2026-12-22, asked "May VisionClaw offer Ghidra with Java, Detect It Easy, Rizin and
+  ilspycmd?" ("Yes, all four"): the five tools of `claw/revtools.py` that take a program apart, each one file at the version, size and
+  SHA-256 pinned there, from `github.com` and, for ilspycmd, `api.nuget.org`, always after a question that names each with its size,
+  source and licence. Unpacked into `data/reverse`, never installed: nothing on the PATH, no setting of Windows. A tool that is on the
+  computer already is found and used, never downloaded. Never another tool or server without his yes to it; `tests/test_takeapart.py` fails then.
   **No search engine is asked by the add-on's own code** (the eleventh exception's key route asks only the API of a
   search service the owner said yes to, with the user's own key). It was tried on 2026-11-17: DuckDuckGo's page for
   people answered with its challenge for automated traffic after a handful of requests. That is the site
@@ -4861,6 +4866,13 @@ keyboard and speech alone.
   - **A finished program is run by VisionClaw, not by Goose** ("run my Garden program"; `gooserun.py`, the job `goose_run`; his yes of 2026-12-22): only in the user's own
     project folders, only a project that is there or named as one, always after a question unless he said yes to the very same files. Never read a guess of what a
     program does as a fact. Not run inside NVDA.
+  - **A program taken apart and written again** (`claw/takeapart.py`, `revtools.py`, `taketools.py`, the job `take_apart`; built on 2026-12-22 at his
+    word: "goose must be able to do what cloud coding models do, read assembly and rewrite in modern programming languages", and "visionclaw must
+    always understand user intent ... no matter how the user words it"). Sure words are plain code's; wherever the words may mean it, the model
+    that chooses is offered the job (`takeapart.LOOSE`, in the chat `maybe`): add a wording he finds missed to `tests/eval/requests-apart*.json`'s
+    kind of test, never narrow it for tidiness. The program is only read; **the old program is run only where the user chose that in the question**,
+    and only to be compared. The model gets one function at a time, each after those it uses, with what its tables hold. Whether the new program
+    does the same is counted by plain code (`takeapart.Compared`), never taken from the model. Without comparing, say that it is not shown.
   - **What changed is read from the folder with git, never taken from the model** (`gitjobs`: restore points under
     `refs/visionclaw/points/`, raw bytes, no hooks, the user's branch and index untouched). Undo keeps what is there first.
   - **VisionClaw's tools for Goose only look or speak**, and tell nothing of the screen in a private place. Never add one that
@@ -5116,6 +5128,7 @@ addon/
     toolsui.py               the window of the tools VisionClaw downloaded: what is on this computer, the list of what
                              VisionClaw installed, and Remove, which asks first and goes through toolpacks' own removal
     goosetools.py            Goose as the user meets it: set up, removed, a project, a task, what changed, undo, publish
+    taketools.py             a program taken apart as the user meets it: the file found, one question, the tools run, the pieces, Goose, the comparison
     goosebridge.py           the bridge to Goose: VisionClaw's model and its looking tools offered to it, Goose as a child
     nativetools.py           native helpers, the last resort, as tools (native_look, native_info, native_remove,
                              native_build): the window in front, the gate with what was tried for the program, the
@@ -5242,6 +5255,9 @@ addon/
       lastresort.py          the last-resort gate: the ladder of simpler ways, what the user's words ask of native
                              helpers, when the gate opens, what a request's steps and the access notes say was tried
       goose.py               Goose as plain logic: the pinned packages, the words, every tool call judged, its settings
+      takeapart.py           a program taken apart: what the words ask, the kind of file, its functions as pieces, what Goose is asked, the comparison
+      revtools.py            the tools for that (Ghidra, Java, ILSpy, Detect It Easy, Rizin): found on the computer, got after a yes, removed
+      ghidra/                the script Ghidra runs to write a program's functions out
       gooserun.py            a finished program of a coding project run by its name: which file it is, how it is worked, the
                              question, what is said afterwards
       goosewindow.py         Goose Desktop's own window as plain logic: names for what has none, what Goose is doing, its
@@ -6442,6 +6458,9 @@ python tests/test_goose.py               Goose as plain logic, its protocol, the
 python tests/test_goosewindow.py         Goose's own window: 31 windows of the real Goose as read, and the app module with stand-ins for NVDA
 python -u tests/live_goosewindow.py [--write]   the real Goose on a hidden desktop with a stand-in for the model, read as NVDA reads it;
                                          every control's name, the question, stop, the focus, how long a look takes; needs Goose and NVDA
+python tests/test_takeapart.py           a program taken apart with stand-ins for every tool; eval_apart.py [held] scores the wordings
+python -u tests/live_apart.py FOLDER PROGRAM ...   the real tools take real programs apart, no model; then
+                                         VC_APART=FOLDER python -u tests/live_goose.py MODELS ID LABEL   Goose writes tests/apart's programs again
 python tests/eval_goose.py [held]        the two sets of requests about Goose by plain code
 python -u tests/live_goose.py MODELS ID LABEL [bash] [think] [task ...]   the real Goose with a real model does eight small
                                          coding tasks in a folder of its own; needs the graphics card to itself

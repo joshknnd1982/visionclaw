@@ -353,6 +353,20 @@ def systemText():
 
 # --- Windows that are open ---
 
+def programFile(pid):
+	"""The file of a running program by its process number, or "" where Windows does not say."""
+	kernel32 = ctypes.windll.kernel32
+	kernel32.OpenProcess.restype = ctypes.c_void_p
+	handle = kernel32.OpenProcess(0x1000, False, int(pid))  # PROCESS_QUERY_LIMITED_INFORMATION
+	if not handle:
+		return ""
+	try:
+		buffer, size = ctypes.create_unicode_buffer(1024), ctypes.c_ulong(1024)
+		return buffer.value if kernel32.QueryFullProcessImageNameW(ctypes.c_void_p(handle), 0, buffer, ctypes.byref(size)) else ""
+	finally:
+		kernel32.CloseHandle(ctypes.c_void_p(handle))
+
+
 def _processName(hwnd):
 	user32, kernel32 = ctypes.windll.user32, ctypes.windll.kernel32
 	pid = ctypes.c_ulong(0)
@@ -623,6 +637,24 @@ def power(what):
 
 
 # --- Files ---
+
+def filesNamed(name, cancel=None, most=20):
+	"""The files in the user's own folders with exactly this name, as full paths, the newest first."""
+	wanted, found, started = os.path.basename(str(name or "")).lower(), {}, time.monotonic()
+	for root in userFolders().values():
+		for folder, subfolders, names in os.walk(root) if root and os.path.isdir(root) else ():
+			if folder[len(root):].count(os.sep) >= SEARCH_DEPTH or time.monotonic() - started > 20 or (cancel is not None and cancel.is_set()):
+				subfolders[:] = []
+			subfolders[:] = [one for one in subfolders if not one.startswith((".", "$")) and one.lower() not in ("node_modules", "appdata")]
+			for one in names:
+				if one.lower() == wanted:
+					path = os.path.join(folder, one)
+					try:
+						found[os.path.normcase(os.path.realpath(path))] = (os.stat(path).st_mtime, path)
+					except OSError:
+						pass
+	return [path for _when, path in sorted(found.values(), reverse=True)][:most]
+
 
 def searchFiles(wish, cancel=None):
 	"""The files and folders of the user's own folders that fit a wish (computer.fileWish), in the order asked

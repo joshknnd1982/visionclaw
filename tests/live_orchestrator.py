@@ -957,6 +957,8 @@ def makeRegistry(rt, state):
 			("goose_keep", "keep the work in a coding project in Git's record", "The work in the project Garden is kept."),
 			("goose_publish", "put a coding project on the user's own GitHub, after a question", "You said no, so nothing was changed.")):
 		simple(name, what, answer, "Working with Goose", dict(askedField), changes=True, tell=V)
+	simple("take_apart", "take a program's file apart (decompile, disassemble, reverse-engineer it): say what it was made with and how it works, get source code from it, and write it again in another language",
+		"notes.exe is taken apart: 3 files of C# source, in 14 seconds.", "Looking at the program to take apart", dict(askedField), changes=True, tell=V)
 	simple("goose_info", "say whether Goose is on this computer, how it is set and which coding projects there are",
 		"Goose 1.64.0 is on this computer, installed by VisionClaw. Your coding projects, the last used first: Garden.", "Looking at Goose", dict(askedField), looks=True, tell=V)
 	simple("goose_changes", "say which files Goose made, changed or took away in a coding project",

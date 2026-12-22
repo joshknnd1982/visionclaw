@@ -233,6 +233,10 @@ def judged():
 	assert judge("write", {"path": ".git\\config", "content": "a"}, free=True).answer == goose.REFUSE
 	assert judge("edit", {"path": "app.py", "before": "x", "after": "y"}, everyChange=True, free=True).answer == goose.ALLOW
 	assert judge("something_new", {"a": 1}, free=True).answer == goose.ASK
+	# Keys, clicks and windows brought to the front are asked about: the very command of the owner's run of 2026-12-22, 11:05.
+	for command in ('$wshell = New-Object -ComObject WScript.Shell; $wshell.SendKeys("{ESC}"); Start-Sleep 1; $wshell.AppActivate($edge.Id)', "python -c \"import pyautogui; pyautogui.click()\""):
+		found = judge("shell", {"command": command}, free=True)
+		assert found.answer == goose.ASK and "land in your own work" in found.question, (command, found.answer, found.question)
 	# In Git Bash no command can be read: its words alone decide.
 	for command, answer in (("ls && ./build.sh", goose.ALLOW), ("sed -i 's/a/b/' app.py", goose.ALLOW), ("rm -rf build", goose.ASK), ("cat /c/Users/x", goose.ASK), ("curl https://a.b", goose.ASK)):
 		assert goose.judge("shell", {"command": command}, PROJECT, None, psShell=False, free=True).answer == answer, command

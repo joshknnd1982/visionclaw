@@ -1,0 +1,225 @@
+{
+ "about": "Requests to take a program apart, written on 2026-12-22 before the code; to write from. apart: the job, or null for another request.",
+ "requests": [
+  {
+   "request": "decompile notes.exe",
+   "apart": "take_apart"
+  },
+  {
+   "request": "reverse engineer this program",
+   "apart": "take_apart"
+  },
+  {
+   "request": "take shapes.exe apart",
+   "apart": "take_apart"
+  },
+  {
+   "request": "turn this exe back into source code",
+   "apart": "take_apart"
+  },
+  {
+   "request": "get me the source code of notes.exe",
+   "apart": "take_apart"
+  },
+  {
+   "request": "i want to reverse-engineer an old dos game",
+   "apart": "take_apart"
+  },
+  {
+   "request": "rewrite C:\\Tools\\oldcalc.exe in python",
+   "apart": "take_apart"
+  },
+  {
+   "request": "read the assembly of shapes.exe and write it again in rust",
+   "apart": "take_apart"
+  },
+  {
+   "request": "what is this program made with",
+   "apart": "take_apart"
+  },
+  {
+   "request": "how does shapes.exe work on the inside",
+   "apart": "take_apart"
+  },
+  {
+   "request": "disassemble oldcalc.dll",
+   "apart": "take_apart"
+  },
+  {
+   "request": "can you decompile the game I'm playing",
+   "apart": "take_apart"
+  },
+  {
+   "request": "i lost the source of my program, get it back from the exe",
+   "apart": "take_apart"
+  },
+  {
+   "request": "figure out what this dll does",
+   "apart": "take_apart"
+  },
+  {
+   "request": "make a python version of oldcalc.exe",
+   "apart": "take_apart"
+  },
+  {
+   "request": "port shapes.exe to c#",
+   "apart": "take_apart"
+  },
+  {
+   "request": "look inside notes.exe and tell me how it works",
+   "apart": "take_apart"
+  },
+  {
+   "request": "crack open this exe and show me the code",
+   "apart": "take_apart"
+  },
+  {
+   "request": "convert this binary to readable code",
+   "apart": "take_apart"
+  },
+  {
+   "request": "recover the code from backup.exe",
+   "apart": "take_apart"
+  },
+  {
+   "request": "rebuild this old program in a modern language",
+   "apart": "take_apart"
+  },
+  {
+   "request": "what language was notes.exe written in",
+   "apart": "take_apart"
+  },
+  {
+   "request": "unpack this apk and show me the java",
+   "apart": "take_apart"
+  },
+  {
+   "request": "dissassemble this for me: shapes.exe",
+   "apart": "take_apart"
+  },
+  {
+   "request": "reverse engeneer the file I'm on",
+   "apart": "take_apart"
+  },
+  {
+   "request": "i have a program with no source code and i want to change it",
+   "apart": "take_apart"
+  },
+  {
+   "request": "translate the machine code in shapes.exe to python",
+   "apart": "take_apart"
+  },
+  {
+   "request": "explain the assembly code of this program",
+   "apart": "take_apart"
+  },
+  {
+   "request": "use ghidra on shapes.exe",
+   "apart": "take_apart"
+  },
+  {
+   "request": "decompile it with ilspy",
+   "apart": "take_apart"
+  },
+  {
+   "request": "tear down this executable and rewrite it",
+   "apart": "take_apart"
+  },
+  {
+   "request": "is there a way to see the code of this program",
+   "apart": "take_apart"
+  },
+  {
+   "request": "take a screenshot",
+   "apart": null
+  },
+  {
+   "request": "open notes.exe",
+   "apart": null
+  },
+  {
+   "request": "run shapes.exe",
+   "apart": null
+  },
+  {
+   "request": "what is this program",
+   "apart": null
+  },
+  {
+   "request": "learn about this program",
+   "apart": null
+  },
+  {
+   "request": "delete notes.exe",
+   "apart": null
+  },
+  {
+   "request": "rewrite this paragraph",
+   "apart": null
+  },
+  {
+   "request": "translate this page to spanish",
+   "apart": null
+  },
+  {
+   "request": "how do i write assembly",
+   "apart": null
+  },
+  {
+   "request": "what does this button do",
+   "apart": null
+  },
+  {
+   "request": "make this program accessible",
+   "apart": null
+  },
+  {
+   "request": "what version is this program",
+   "apart": null
+  },
+  {
+   "request": "unzip backup.zip",
+   "apart": null
+  },
+  {
+   "request": "take this apart: the sentence i just wrote",
+   "apart": null
+  },
+  {
+   "request": "what is reverse engineering",
+   "apart": null
+  },
+  {
+   "request": "read this line",
+   "apart": null
+  },
+  {
+   "request": "find the file notes.exe",
+   "apart": null
+  },
+  {
+   "request": "explain this error",
+   "apart": null
+  },
+  {
+   "request": "convert this document to pdf",
+   "apart": null
+  },
+  {
+   "request": "show me the source of this web page",
+   "apart": null
+  },
+  {
+   "request": "how does this program work with nvda",
+   "apart": null
+  },
+  {
+   "request": "move shapes.exe to documents",
+   "apart": null
+  },
+  {
+   "request": "what language is this page in",
+   "apart": null
+  }
+ ]
+}

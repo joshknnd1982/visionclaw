@@ -322,6 +322,8 @@ REPLACING = {
 	"claw/safewrite.py": "the one safe write, which removes what it made",
 	"claw/debuglog.py": "the log put aside when it is full: renames, writes nothing",
 	"claw/gitjobs.py": "a file git wrote out into a folder of VisionClaw's own gets its name there: a rename; the folder is removed",
+	"claw/revtools.py": "a tool that takes programs apart put in its place once it is unpacked whole, and renamed before it is deleted: renames; what a "
+		"stopped one left is swept at the next start (Kit.clean)",
 	"claw/portable.py": "the portable copy: its own file is removed where it fails (writeBundle, copyTo), and data moved in is renamed",
 	"claw/curator.py": "a learned thing moved to the folder aside: a rename, nothing is written",
 	"engineupdate.py": "a downloaded engine put in its place: a rename of what was downloaded and tested; an old engine or FFmpeg "

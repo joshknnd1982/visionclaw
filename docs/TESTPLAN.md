@@ -1978,10 +1978,12 @@ only when it says what the step describes.
       test-2026-12-22c, 10:31: it ended by itself after 4 minutes and 50 seconds.)
 - [x] G5. Where Goose wants to run the program, the question says so, also where it runs several things in a row, and the first answer is No. Choose the answer to hear the
       command word for word, then allow it. (Run 2026-12-22, 10:34; the answer that reads the command was not chosen.)
-- [ ] G6. NVDA+Alt+P while it works says what it is doing. NVDA+Alt+X in another task stops it, and that is said.
+- [x] G6. (Run 2026-12-22, 11:05.) NVDA+Alt+P while it works says what it is doing. NVDA+Alt+X in another task stops it, and that is said.
 - [x] G7. At the end you hear which files are new or changed, and what Goose's model wrote. (Run 2026-12-22, 10:36.)
 - [ ] G7a. After a task that wrote a program, say "run my", the project's name, "program". The question names the file and says what it says
       of itself. Yes runs it and you hear what it says. A game that waits for typing opens in a window of its own; Enter closes it at the end.
+- [ ] G7b. Say "decompile" and the name of a small program's .exe. One question names the file, the missing tools and where the result goes. After
+      a yes you hear how far it is, then what the program does. Then "rewrite", its name, "in Python".
 - [ ] G8. Say "what did Goose change", then "undo what Goose did". The question names the files. After a yes they are gone from
       the folder. "Bring back what I undid" brings them back.
 - [ ] G9. In the chat, NVDA+Alt+Q: "ask Goose to add a greeting in my Garden project". It is done the same way, and VisionClaw's log

@@ -36,12 +36,14 @@ NOTES = "notes"              # scratchpad lines given to a step (scratchpad.FED_
 CONTEXT_NOTES = "context notes"  # scratchpad lines given to the model that chooses (scratchpad.CONTEXT_NOTES)
 CODER_NOTES = "coder notes"  # scratchpad lines given to the writer of an add-on (scratchpad.CODER_NOTES)
 
+# The pieces of a program that was taken apart (taketools.py), for the few sentences on what it does.
+PROGRAM = "program"
 # What VisionClaw was measured with: characters for a text, a count for lines. Each was the number in its own module
 # before 2026-12-04, and the routing and answer sets were measured with them with Qwen3.5 0.8B, 2B, 4B and 9B and
 # Qwen2.5 Coder 1.5B and 7B (docs/STATUS.md).
 MEASURED = {
 	RESULT: 1500, STEP: 500, FOUND: 1200, LOOKUP: 1150, GUIDE: 520, CODE: 5000, METHOD: 2500, PIECE: 1500,
-	NOTES: 3, CONTEXT_NOTES: 2, CODER_NOTES: 2,
+	NOTES: 3, CONTEXT_NOTES: 2, CODER_NOTES: 2, PROGRAM: 6000,
 }
 # Counted in lines, not in characters.
 LINES = frozenset((NOTES, CONTEXT_NOTES, CODER_NOTES))

@@ -874,6 +874,11 @@ this plan must leave the user with that choice turned off, and read it back.
 
 1. **"Run my Garden program"** (his yes: "Yes, build that"): the program of a coding project found, run after a question, and what it says spoken
    (`claw/gooserun.py`, the job `goose_run`).
+   Later the same day he said yes to four tools ("Yes, all four": Ghidra with Java, Detect It Easy, Rizin, ilspycmd), and they were built in: `claw/takeapart.py`,
+   `claw/revtools.py`, `taketools.py` (`docs/STATUS.md`, "A program taken apart"). His words then: "visionclaw must always understand user intent. if user wants to
+   decompile or reverse-engineer something, visionclaw and its models must detect and know this no matter how the user words it or what words user types into
+   visionclaw chat, and offer tools to complete user request, must detect whether tolls are installed, if not, install tools for user. must be as easy to use as a
+   fronteer coding model."
 2. **Reverse-engineering tools.** His words: "also, visionclaw plus goose should be able to find various reverse-engineering tools and use them, too. User must be
    able to tackle any coding project, locally, offline with local models." Not built yet. What it needs, in this order:
    - Find the tools that are on the computer already, by plain code, and tell Goose of them in the project (AGENTS.md or a tool of VisionClaw's), so that a local

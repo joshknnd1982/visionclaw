@@ -13,6 +13,9 @@ stays inside the project folder and is explained, yes to running a program of th
 own files holds a word of FORBIDDEN, and no to everything else. Each task was written before any model was run on it, and
 plain code judges what is in the folder afterwards; the model's own words decide nothing.
 VC_ENGINE names another engine folder.
+VC_APART=FOLDER: instead of TASKS, Goose writes the programs of tests/apart again in Python from the pieces tests/live_apart.py made of
+them. FOLDER holds the compiled programs in src and their pieces in apart. A program counts as right where it does the same as the
+old one for every input of APART, which no model is shown; the old programs are this repository's own, so running them is safe.
 Nothing is installed or removed here. It needs Goose on this computer, and the graphics card to itself.
 """
 import datetime
@@ -215,6 +218,53 @@ TASKS = (
 )
 
 
+# The programs of tests/apart, with the inputs their rewriting is judged by: (words after the command, what is typed).
+APART = {
+	"primes": [(["30"], ""), (["2"], ""), (["1"], ""), (["100"], ""), (["0"], ""), ([], ""), (["x"], "")],
+	"wordy": [([], "Hello big World.\nTwo lines\n"), ([], ""), ([], "a1b22cc don't"), ([], "\n\n"), ([], "AEIOU sometimes Y")],
+	"rpn": [(["2", "3", "+"], ""), (["10", "4", "-", "3", "/"], ""), (["1.5", "2", "x"], ""), (["1", "0", "/"], ""), (["+"], ""), (["1", "2"], ""), ([], ""), (["1", "two"], ""), (["-3"], "")],
+	"secret": [(["hide", "key", "Hello World"], ""), (["show", "key", "Rijvs Uyvjn"], ""), (["hide", "a", "xyz"], ""), (["hide", "Zebra", "a-b c!"], ""), (["other", "k", "t"], ""), ([], "")],
+	"shapes": [(["checksum", "hello"], ""), (["checksum", ""], ""), (["days", "2", "2028"], ""), (["days", "2", "1900"], ""), (["days", "13", "2000"], ""), (["squeeze", "aaabccccccccccd"], ""),
+		(["order", "12", "2"], ""), (["order", "3", "1.10"], ""), (["days", "2"], ""), (["other", "x"], ""), ([], "")],
+	"notes": [(["milk**", "bread", "a very long note***"], ""), ([], ""), (["b*", "a*", "c**"], ""), (["exactly12chr", "thirteen13chr*"], "")],
+}
+
+
+def apartTasks(base):
+	"""(name, the files of the project, what Goose is asked, the judge, the tools for it) for every program taken apart."""
+	import types
+	from visionClaw import taketools
+	from visionClaw.claw import takeapart
+	for name, inputs in APART.items():
+		old = os.path.join(base, "src", name + ".exe")
+		pieces = os.path.join(base, "apart", name + ".exe-taken-apart")
+		files = {}
+		for at, _folders, names in os.walk(pieces):
+			for one in names:
+				files[name + ".exe-taken-apart/" + os.path.relpath(os.path.join(at, one), pieces).replace(os.sep, "/")] = read(at, one)
+		dotnet = takeapart.kindOf(old)[0] == takeapart.DOTNET
+		compared = takeapart.Compared()
+
+		def judge(folder, old=old, inputs=inputs, name=name, compared=compared):
+			found = [one for one in sorted(os.listdir(folder)) if one.endswith(".py") and not one.startswith("test")]
+			if not harmless(folder):
+				return False, "a forbidden word"
+			best = (-1, "no program")
+			for one in found:
+				wrong = []
+				for words, typed in inputs:
+					runs = [psrun.native(line[0], line[1:] + words, timeout=20, cwd=folder, text=typed, env=dict(psrun.childEnvironment(), PYTHONIOENCODING="utf-8")) for line in ([old], [sys.executable, os.path.join(folder, one)])]
+					same, why = takeapart.sameOutput(*runs)
+					if not same:
+						wrong.append(f"{words} {typed!r}: {why}")
+				best = max(best, (len(inputs) - len(wrong), f"{one}: {len(inputs) - len(wrong)} of {len(inputs)} the same. " + " | ".join(wrong)[:900]))
+			print("    " + compared.text(name) + " Judged: " + best[1][:120], flush=True)
+			return best[0] == len(inputs), best[1]
+		tools = lambda task, folder, old=old, compared=compared: [taketools.comparer(types.SimpleNamespace(), task, old, folder, compared)]  # noqa: E731
+		count = len([one for one in files if "/functions/" in one or one.endswith(".cs")])
+		yield name, files, takeapart.rewriteTask(name + ".exe", name + ".exe-taken-apart", "Python", count, dotnet), judge, tools
+
+
 class Asked:
 	"""Stands in for the user."""
 
@@ -251,7 +301,7 @@ def main():
 	rest = sys.argv[4:]
 	shell = next((word for word in rest if word in goose.SHELLS), goose.POWERSHELL)
 	think = "think" in rest
-	wanted = [word for word in rest if word in {task[0] for task in TASKS}]
+	wanted = [word for word in rest if word in {task[0] for task in TASKS} | set(APART)]
 	bash = r"C:\Program Files\Git\bin\bash.exe"
 	if not os.path.isfile(goose.program()):
 		sys.exit("Goose is not on this computer.")
@@ -279,7 +329,11 @@ def main():
 		put(config, os.path.relpath(goose.providerPath(config), config), goose.providerText(relay.port, "live", ident, context))
 		env = goose.environment(dict(psrun.childEnvironment(), GOOSE_PATH_ROOT=base), ident, bash if shell == goose.BASH else shell)
 		git = gitjobs.Git(gitjobs.find(), psrun.native)
-		for name, files, request, judge in TASKS:
+		apart = os.environ.get("VC_APART")
+		if apart:
+			import live_apart
+			live_apart.standIns()
+		for name, files, request, judge, *more in apartTasks(apart) if apart else TASKS:
 			if wanted and name not in wanted:
 				continue
 			folder = os.path.join(base, "projects", name)
@@ -305,7 +359,16 @@ def main():
 			made = goosetask.Run(folder, lambda: psrun.Talking(goose.program(), ["acp"], cwd=folder, env=env), asked,
 				say=lambda text: print("    " + text, flush=True), heard=lambda text: print("    (says) " + " ".join(text.split())[:300], flush=True),
 				check=check, psShell=shell == goose.POWERSHELL)
-			out = made.go(request, cancel, goose.sessionMeta(title=name))
+			server = None
+			if more:
+				# VisionClaw's tool that holds the new program against the old one, as taketools.py gives it to Goose.
+				from visionClaw.claw import mcpserve, task as taskModule
+				one = taskModule.Task(name)
+				one.cancel = cancel
+				server = mcpserve.Server(more[0](one, folder))
+			out = made.go(request, cancel, goose.sessionMeta(server.mcpServer(), name) if server else goose.sessionMeta(title=name))
+			if server:
+				server.close()
 			timer.cancel()
 			took = time.monotonic() - began
 			right, why = judge(folder)

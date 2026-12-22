@@ -1,6 +1,6 @@
 # VisionClaw's notes on Goose: an AI agent that writes programs, set up and followed by VisionClaw
 
-Written on 2026-12-21 from VisionClaw's own code (claw/goose.py, claw/goosetask.py, goosetools.py) and from Goose 1.64.0 as tried on that day. These notes are asked only when a question names Goose or a coding project.
+Written on 2026-12-21 from VisionClaw's own code (claw/goose.py, claw/goosetask.py, goosetools.py) and from Goose 1.64.0 as tried on that day. These notes are asked only when a question names Goose, a coding project, or taking a program apart.
 
 ## What Goose is, and what VisionClaw does with it
 
@@ -37,6 +37,14 @@ Say: what did Goose change. To put the project back as it was before the last ta
 ## How to run a program Goose wrote, or play the game it made
 
 Say: run my, the name, program, as in: run my Garden program. VisionClaw finds the program in the project folder, asks first, runs it and reads what it says. A program that waits for typing, or has a window, opens in a window of its own. Python must be on the computer for a Python program.
+
+## How to decompile or reverse-engineer a program, and rewrite it
+
+Say: decompile, and the name of the program's file, as in: decompile notes.exe. VisionClaw asks one question, gets the tools that are missing, reads the program without running it, puts its functions as C or C# into a coding project, and says what it does. To have it written again, say: rewrite notes.exe in Python.
+
+## Which tools take a program apart, and how to get or remove them
+
+Ghidra turns machine code into C and needs Java. ILSpy turns .NET programs into C#. Detect It Easy says what a program was made with. Rizin reads machine code. VisionClaw uses those that are on the computer and offers the others. To remove one, say: remove ghidra.
 
 ## How to keep a project or publish it to GitHub
 

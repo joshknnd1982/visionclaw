@@ -3687,7 +3687,7 @@ To remove tools, say "remove grep", "remove Coreutils" or "remove the tools you 
 
 ### Limits of tools
 
-- Only Microsoft Coreutils can be downloaded. A tool that is in no list of VisionClaw's is never downloaded.
+- Only Microsoft Coreutils and the tools for taking programs apart can be downloaded (see "Take a program apart, and write it again"). A tool that is in no list of VisionClaw's is never downloaded.
 - The tools are used only through VisionClaw's own abilities. A script that names one of them, yours or one a model wrote, is not run.
 - Tools that delete, such as rm, or that run other commands, such as xargs, are never run.
 
@@ -4047,6 +4047,41 @@ VisionClaw finds the program in the project folder. Where there are several, you
 When the program stops with an error, VisionClaw says the error and the words that have Goose correct it. A program that is still running after the time set for PowerShell scripts is ended, except where it has a window of its own. NVDA+Alt+X stops it at any time.
 
 VisionClaw cannot say for certain what a program does when it runs. It runs Python programs, PowerShell scripts, web pages and Node.js programs. Python or Node.js must be on your computer. You cannot give the program options yet.
+
+### Take a program apart, and write it again
+
+VisionClaw can read a program that you have only as a finished file, such as an .exe or .dll, and turn it back into source code. This is called decompiling or reverse-engineering. Goose can then write the program again in another language. All of it happens on this computer.
+
+| To do this | Say |
+|---|---|
+| Get source code from a program and hear what it does | "decompile notes.exe" |
+| The same for the file you are on in File Explorer, or the program in front | "reverse engineer this program" |
+| Have it written again | "rewrite notes.exe in Python" |
+| Hear what it was made with | "what language was notes.exe written in" |
+| Get one of the tools | "download Ghidra" |
+| Hear which tools are here | "is Ghidra installed" |
+| Remove one that VisionClaw downloaded | "remove Ghidra" |
+
+You do not have to use these words. Where plain code is not sure what you mean, your model decides whether you want a program taken apart.
+
+VisionClaw asks one question before it starts. It names the file, says what kind of program it is and where the result goes, and names every tool that is missing, with its size, its source and its licence. After a yes:
+
+1. The missing tools are downloaded, checked and unpacked into VisionClaw's own folder. Nothing is installed into Windows, and no setting of Windows is changed. Tools that are on the computer already are used.
+2. The program is read. It is not run or changed. A small program takes about a minute, a large one many minutes. NVDA+Alt+P says how far it is, and NVDA+Alt+X stops it.
+3. Its functions go into a coding project, one file each, with a list called OVERVIEW.md.
+4. Your model says in a few sentences what the program does. It can be wrong.
+
+| Kind of program | Tool | Result |
+|---|---|---|
+| .NET program | ILSpy's command line tool, 9 MB | C#, close to the original |
+| Machine code for Windows, Linux or macOS | Ghidra, 543 MB, with Java 25, 135 MB | C and assembly. The names of functions are lost |
+| Any | Detect It Easy, 30 MB | What it was made with |
+
+Android and Java programs and compiled Python files cannot be taken apart yet.
+
+When you ask for the program to be written again, the question has two ways of saying yes. With "Yes, and the old program may run to be compared", Goose runs the old and the new program with the same input and sees whether both do the same. Choose this only for a program you trust, because VisionClaw cannot say what the old one does when it runs. At the end VisionClaw says how many inputs were compared and how many gave the same answer. Without this, nothing shows that the new program does the same.
+
+Small programs that work with text are the best fit. A large program can be too much for a model on your computer. Whether you may take a program apart depends on its licence and on where you live.
 
 ### Putting changes back
 

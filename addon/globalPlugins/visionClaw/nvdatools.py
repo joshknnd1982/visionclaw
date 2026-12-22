@@ -4474,6 +4474,9 @@ def build(plugin):
 	# the tool of a kind of request that plain code reads from the user's own words (claw/goose.wish).
 	from . import goosetools
 	goosetools.register(add, plugin, text, onMain, confirm, mustAgree)
+	# A program's file taken apart, and written again by Goose (taketools.py).
+	from . import taketools
+	taketools.register(add, plugin, text, onMain, confirm, mustAgree)
 
 	registry.add(Tool(ANSWER, "tell the user the result in plain words; always the last step", lambda task: ""))
 	return registry

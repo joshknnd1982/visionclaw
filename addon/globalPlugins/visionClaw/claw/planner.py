@@ -29,6 +29,7 @@ from . import janas
 from . import bestfit
 from . import universal
 from . import speed
+from . import takeapart
 from .llm import LLMError, clip, uncut
 from .task import Step
 from .tools import ANSWER
@@ -843,6 +844,12 @@ RECIPES = {
 		"run a program of a coding project",
 		"run the finished program of one of the user's coding projects, after a question, and say what it says",
 		(goose.RUN,)),
+	# Taking a program apart (claw/takeapart.py). Sure where plain code reads it in the words; offered to the model that chooses
+	# wherever the words may mean it (router.GATES), because people say it in many ways.
+	takeapart.JOB: (
+		"take a program's file apart",
+		"decompile, disassemble or reverse-engineer a program or its file: say what it was made with or how it works inside, get source code from it, or write it again in another language",
+		(takeapart.JOB,)),
 	# Chains of skills (claw/skillchain.py; docs/skillschain.md, Part 06). Read from the user's own words by plain code
 	# (skillchain.wish), offered only where the words ask about VisionClaw's chains, and then taken without a model.
 	# Running a chain is no job of its own: the orchestrator does it, where the words start or name one.
@@ -1363,7 +1370,8 @@ _HINTS = tuple((job, (lambda part, job=job: janas.wish(part) == job)) for job in
 # A request about Goose (claw/goose.py): set up, a task handed over, what it changed put back. Kept narrow: the bird, a
 # how-question and everything that names neither Goose nor a coding project is left alone; tests/test_goose.py fails when
 # a known or evaluation request is taken.
-_HINTS = tuple((job, (lambda part, job=job: goose.jobOf(part) == job)) for job in goose.JOBS) + _HINTS
+_HINTS = tuple((job, (lambda part, job=job: goose.jobOf(part) == job)) for job in goose.JOBS) + (
+	(takeapart.JOB, lambda part: takeapart.wish(part) is not None),) + _HINTS
 # A request about VisionClaw's own chains (claw/skillchain.py): which there are, what one does, a new one made in
 # words, one turned off or deleted. Before everything else: "make a chain that checks the recycle bin, then reads the
 # system tray" names other jobs in every clause, and must be kept, never run.
@@ -1660,7 +1668,7 @@ _REPORTS = re.compile(r"^\s*(?:please\s+)?(tell|say|read|describe|report|list|su
 # What only looks: a report joined to it by "and" is about what was looked at, and stays with it.
 _LOOKS = ("read_place", "describe", "read_text", "where_am_i", "about_focus", "check_access", "page_outline", "explore_page", "form_trouble", "web_page", "nvda_question", "explain_keys",
 	"look_picture", "check_layout", "ps_look", "ps_history", "ability_info", "tools_info", "native_look", "native_info",
-	"learn_layout") + goose.LOOKING
+	"learn_layout", takeapart.JOB) + goose.LOOKING
 # Recipes whose words are the user's own text, which may hold commas and "and" of its own.
 _WHOLE = ("learn_app", "write_addon", "add_skill", "add_fix", "work_through", "teach_words", "step_through", "format_document", "pick_seat",
 	"human_check", "look_picture",
@@ -1697,7 +1705,7 @@ _WHOLE = ("learn_app", "write_addon", "add_skill", "add_fix", "work_through", "t
 	# "Update the engine and all the DLLs that go with it, including what decodes video" is one thing.
 	# "Get the Janas engine and test it with my model" too.
 	# What Goose is to do is the user's own text, whole: "ask Goose to write a timer, then add a sound" is one task.
-	) + engines.JOBS + janas.JOBS + (bestfit.JOB,) + goose.JOBS
+	) + engines.JOBS + janas.JOBS + (bestfit.JOB, takeapart.JOB) + goose.JOBS
 # Recipes that are kept whole where plain rules find nothing to split: their tools read the whole of what was said.
 # Where plain rules do split ("click the Medium size swatch, select the dark blue colour option"), each part stands.
 _WHOLE_UNSPLIT = ("fill_blank", "pick_option", "check_layout", "form_trouble",
@@ -2156,7 +2164,7 @@ _SURE = ("power", "windows_part", "read_place", "empty_bin", "recycle_bin", "sys
 	"teach_words", "step_through", "fill_blank", "format_document", "check_layout", "human_check", "pick_seat", "pick_option",
 	"look_picture", "about_focus", "version_info", "answer_speed", "scratchpad", "ask_scratchpad", "own_errors", "fix_self", "own_fixes",
 	"nvda_log", "program_access", "fix_program", "go_to_control", "learn_layout") + psabilities.JOBS + tuple(skillchain.JOBS.values()) + tuple(
-	learnrules.JOBS.values()) + lastresort.JOBS + engines.JOBS + janas.JOBS + (bestfit.JOB,) + goose.JOBS
+	learnrules.JOBS.values()) + lastresort.JOBS + engines.JOBS + janas.JOBS + (bestfit.JOB, takeapart.JOB) + goose.JOBS
 
 
 # Words that only ask something, at the start: a question, or "tell me". Asked of nothing on the screen and fitting no

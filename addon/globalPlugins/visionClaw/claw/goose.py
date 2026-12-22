@@ -399,6 +399,11 @@ _LASTING = re.compile(
 	r"reg\s+(?:add|delete|import)|curl|wget|iwr|irm|iex|invoke-(?:webrequest|restmethod|expression|command|item|cimmethod|wmimethod)|git\s+(?:push|clean|reset|config)|gh|twine|npm\s+publish|msiexec|runas|"
 	r"(?:pip3?|npm|pnpm|yarn|winget|choco|scoop|gem|cargo|go|dotnet|conda|uv)\s+(?:pip\s+)?(?:install|uninstall|i|ci|add|remove|upgrade|update|get)|npx)(?![\w.-])",
 	re.IGNORECASE)
+# Keys and clicks sent to whatever window is in front: they go to the user's own work. Found inside NVDA on 2026-12-22, when Goose, let run
+# by itself, sent Escape and Control+Shift+F4 to the window in front to try its web page.
+_HANDS = re.compile(
+	r"\b(?:SendKeys|SendWait|AppActivate|keybd_event|mouse_event|SendInput|SetCursorPos|SetForegroundWindow|PostMessage[AW]?|InvokePattern|pyautogui|pynput|"
+	r"pywinauto|keyboard\.(?:press|send|write)|mouse\.(?:click|move)|AutoHotkey|xdotool)\b", re.IGNORECASE)
 _HOMES = re.compile(
 	r"(?<![\w])(?:~(?=[\\/])|\$HOME\b|\$\{?env:(?:USERPROFILE|HOMEPATH|APPDATA|LOCALAPPDATA|PROGRAMDATA|PROGRAMFILES|SYSTEMROOT|WINDIR|SYSTEMDRIVE|ONEDRIVE|PUBLIC)\b|"
 	r"%(?:USERPROFILE|HOMEPATH|APPDATA|LOCALAPPDATA|PROGRAMDATA|PROGRAMFILES|SYSTEMROOT|WINDIR|SYSTEMDRIVE|ONEDRIVE|PUBLIC)%)", re.IGNORECASE)
@@ -414,6 +419,9 @@ def reaches(command, project):
 	found = _LASTING.search(text)
 	if found:
 		return f"it says {found.group(0)}, which can delete, install, download, publish or change something that undoing does not put back"
+	found = _HANDS.search(text)
+	if found:
+		return f"it says {found.group(0)}, which presses keys, clicks or brings another window to the front, and that can land in your own work"
 	found = _HOMES.search(text)
 	if found:
 		return f"it names {found.group(0)}, a place outside your project folder"
@@ -774,6 +782,7 @@ def agentsText(name, asked=""):
 		"- Before the work is called done, check a window or page with the tool check_accessibility where it is offered, and\n"
 		"  correct what it finds.\n"
 		"- Work only inside this folder. Nothing is installed and nothing goes online without the person asking for it.\n"
+		"- Never press keys, click or bring windows to the front from a command: the person is using this computer.\n"
 		"- Make small changes, run the program or its tests after each, and stop when what was asked works.\n"
 		+ (f"\n## What the person asked for\n\n{asked.strip()}\n" if asked.strip() else ""))
 

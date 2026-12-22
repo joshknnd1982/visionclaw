@@ -28,7 +28,7 @@ import os
 import config
 
 from . import psrun
-from .claw import busy, debuglog, psalike, toolpacks
+from .claw import busy, debuglog, psalike, revtools, toolpacks
 from .claw.tools import STATE, VERBATIM, ToolError
 
 BUDGETS = (250, 500, 1000)
@@ -122,13 +122,14 @@ def getTool(plugin, task, tool, request, closest):
 
 def register(add, plugin, text, onMain, confirm, mustAgree):
 	"""Build the tools. add(name, description, fn, fields, **options) puts one into the registry it is for."""
+	from . import taketools
 	toolsFor(plugin)
 	asked = text("what the user asked for, in their own words", maxLength=300, auto=True)
 
 	def info(task, asked):
 		tools = toolsFor(plugin)
 		tools.forget()
-		return tools.infoText(asked or getattr(task, "request", ""))
+		return tools.infoText(asked or getattr(task, "request", "")) + "\n" + taketools.kitFor(plugin).infoText()
 
 	def get(task, asked):
 		tools = toolsFor(plugin)
@@ -137,6 +138,8 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		name = (wish or {}).get("tool") or psalike.mentioned(request) or ""
 		if not name:
 			raise ToolError("Which tool? Say its name, as in: download grep. Nothing was downloaded.")
+		if name in revtools.CATALOG:
+			return getForApart(task, name, request)
 		entry = toolpacks.packOf(name)
 		tools.forget()
 		if entry is None:
@@ -157,14 +160,39 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			said += f" To use it, name it in what you ask, as in: use {wanted} to find the lines that mention a word in my documents folder." if wanted == "grep" else ""
 		return said
 
+	def getForApart(task, ident, request):
+		"""One of the tools that take a program apart (claw/revtools.py), asked for by name; Ghidra brings the Java it needs."""
+		kit = taketools.kitFor(plugin)
+		wanted = [revtools.GHIDRA, revtools.JAVA] if ident == revtools.GHIDRA else [ident]
+		missing = kit.missing(wanted, task.cancel)
+		if not missing:
+			return f"{revtools.CATALOG[ident]['name']} is on this computer already, at {kit.find(ident, task.cancel)}. Nothing was downloaded."
+		if kit.room(missing):
+			raise ToolError(kit.room(missing))
+		if plugin.clawAsk(revtools.question(missing, [one for one in wanted if one not in missing]), ["Yes, download " + ("it" if len(missing) == 1 else "them"), "No"]) != 0:
+			return "You said no, so nothing was downloaded."
+		taketools.fetch(plugin, task, missing, request)
+		return f"{revtools.CATALOG[ident]['name']} is ready. To use it, say: decompile, and the name of a program's file."
+
 	def remove(task, asked):
 		tools = toolsFor(plugin)
 		request = str(asked or getattr(task, "request", "") or "")
 		wish = toolpacks.wish(request) or toolpacks.wish(str(getattr(task, "request", "") or "")) or {}
 		name = wish.get("tool") or ""
 		tools.forget()
+		kit, apart = taketools.kitFor(plugin), []
+		if name in revtools.CATALOG or wish.get("all") or not name:
+			apart = [name] if name in revtools.CATALOG else [ident for ident in revtools.CATALOG if kit.ours(ident)]
+			for number, ident in enumerate(apart):
+				if kit.ours(ident):
+					mustAgree(f"Remove {revtools.CATALOG[ident]['name']}? VisionClaw downloaded it. Its folder, {revtools.megabytes(revtools.CATALOG[ident]['unpacked'])}, is deleted. You can have it downloaded again any time.")
+				apart[number] = kit.remove(ident)[1]
+			if name in revtools.CATALOG:
+				return " ".join(apart)
 		if wish.get("all") or not name:
 			ours = [entry for entry in toolpacks.CATALOG if tools.ours(entry)]
+			if not ours and apart:
+				return " ".join(apart)
 			if not ours:
 				return "VisionClaw has not downloaded or installed any tool on this computer, so there is nothing to remove."
 			entries = ours
@@ -176,7 +204,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 					(f"{name} is on this computer, at {found.path}, but it did not come from VisionClaw, so VisionClaw does not remove it."
 						if found else f"{name} is not on this computer, and VisionClaw did not download it.") + " Nothing was removed.")
 			entries = [entry]
-		said = []
+		said = list(apart)
 		for entry in entries:
 			if not tools.ours(entry):
 				said.append(tools.remove(entry)[1])

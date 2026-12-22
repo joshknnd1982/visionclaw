@@ -20,6 +20,8 @@
 
 import re
 
+from . import takeapart
+
 # Facts about where the user is. True, False, or missing when it could not be found out.
 WEB, CONTROLLER, DIRECT = "web", "controller", "direct"
 # Windows' own shell is in front: the desktop, the taskbar, the Start menu or a folder window of File Explorer.
@@ -60,6 +62,7 @@ GATES = {
 	"explore_page": (WEB, _WEB_WORDS + r"|\b(landmarks?|laid out|layout|explore)\b"),
 	"form_trouble": (WEB, _WEB_WORDS + r"|\b(submit\w*|required|errors?|invalid|sign up|register|check ?out)\b"),
 	"page_navigate": (WEB, _WEB_WORDS), "fill_field": (WEB, _WEB_WORDS + r"|\b(type|enter|fill|put|write)\b"),
+	"take_apart": (None, takeapart.LOOSE),
 	"note_page": (None, _NOTES),
 	"controller_info": (CONTROLLER, _PAD_WORDS), "controller_mode": (CONTROLLER, _PAD_WORDS),
 	"mouse_way": (DIRECT, r"\b(mouse|pointer|cursor|game|view|camera|aim|crosshairs?)\b"),

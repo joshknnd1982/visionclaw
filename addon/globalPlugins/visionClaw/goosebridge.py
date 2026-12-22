@@ -147,11 +147,11 @@ class Bridge:
 
 		return check
 
-	def work(self, task, folder, what, ask, say, session="", tools=True, everyChange=False, doing=None, free=False):
+	def work(self, task, folder, what, ask, say, session="", tools=True, everyChange=False, doing=None, free=False, extra=()):
 		"""One task of Goose in a folder. Returns goosetask.Outcome."""
 		self.home.point(self.relay().port, self.context())
 		env = self.environment()
-		server = mcpserve.Server(self.tools(task)) if tools else None
+		server = mcpserve.Server(tuple(self.tools(task)) + tuple(extra)) if tools else None
 		try:
 			run = goosetask.Run(
 				folder, lambda: psrun.Talking(goose.program(), ["acp"], cwd=folder, env=env), ask, say=say,

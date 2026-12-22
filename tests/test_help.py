@@ -154,6 +154,7 @@ HELP = {
 	"goose_task": "ask goose to write a dice game",
 	"goose_changes": "what did goose change",
 	"goose_run": "run my garden program",
+	"take_apart": "decompile notes.exe",
 	"goose_undo": "undo what goose did",
 	"goose_keep": "keep what goose did",
 	"goose_publish": "publish my garden project to github",

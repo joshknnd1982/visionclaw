@@ -59,7 +59,7 @@ import os
 import re
 import time
 
-from . import debuglog, psalike, safewrite, scrub
+from . import debuglog, psalike, revtools, safewrite, scrub
 
 FILE = "tools.json"
 FOLDER = "tools"
@@ -979,6 +979,7 @@ _INFO = re.compile(
 	r"|\b" + _YOU + r"(?:'s)?\s+(?:downloaded|installed)\s+" + _TOOLS + r"\b", re.IGNORECASE)
 _PACK = r"(?:microsoft(?:'s)?\s+)?core\s?utils(?:\s+for\s+windows)?"
 _PACK_ASKED = re.compile(r"\b(?:is|are)\s+(?:the\s+)?" + _PACK + r"(?:\s+tools?)?\s+(?:installed|here|downloaded|on (?:this|my) (?:computer|pc|machine))\b", re.IGNORECASE)
+_HERE = re.compile(r"^\W*(?:is|do i have|have i got|did you (?:download|install))\s+(?:the\s+)?(?P<what>[\w' -]{3,40}?)(?:\s+(?:installed|here|downloaded|on (?:this|my) (?:computer|pc|machine)))?\W*$", re.IGNORECASE)
 _GET = re.compile(
 	r"\b(?:download|install|fetch|get|grab|add)\b(?:\s+me)?\s+(?:the\s+|a\s+|that\s+|those\s+)?(?:tool\s+|command\s+|program\s+|utility\s+)?(?:called\s+|named\s+)?(?P<what>[\w+.' -]{2,60}?)"
 	r"(?:\s+(?:tools?|commands?|utilit(?:y|ies)|program|package|pack|set))?(?:\s+(?:for me|please|now|again|from microsoft|on (?:this|my) (?:computer|pc|machine)|here))*\W*$",
@@ -1005,6 +1006,8 @@ def _named(what):
 		return None
 	if re.fullmatch(_PACK + r"(?:\s+(?:tools?|commands?|utilit(?:y|ies)))?", text) or _UNIX_TOOLS.match(text):
 		return CATALOG[0]["short"].lower(), True
+	if revtools.named(text):
+		return revtools.named(text), True
 	for entry in CATALOG:
 		if text in (entry["id"], entry["source"].lower(), entry["name"].lower()):
 			return entry["short"].lower(), True
@@ -1028,6 +1031,9 @@ def wish(request):
 		return {"job": REMOVE_TOOL, "tool": "", "pack": True, "all": True}
 	if _INFO.search(low) or _PACK_ASKED.search(low):
 		return {"job": TOOLS_INFO, "tool": "", "pack": False, "all": False}
+	found = _HERE.match(low)
+	if found and revtools.named(found.group("what")):
+		return {"job": TOOLS_INFO, "tool": revtools.named(found.group("what")), "pack": True, "all": False}
 	found = _REMOVE_OFF.search(low)
 	if found and _named(found.group("what")):
 		name, pack = _named(found.group("what"))
