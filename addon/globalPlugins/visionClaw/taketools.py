@@ -308,6 +308,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		lead = (
 			f"Take {name} apart" + (f" and have Goose write it again in {wanted['language']}" if wanted["rewrite"] else "") + f"? It is {kindSaid}, at {path}. "
 			f"The program is only read, not run or changed. What is found goes into {where}."
+			+ (" " + bridge.cloud() if picked is None and bridge.cloud() else "")
 			+ (f" Goose then works with your model, {bridge.modelName()}, which can take from minutes to hours, and NVDA+Alt+X stops it. To show that the new program does the same, VisionClaw can run both, the old one and the new one, "
 				"with different input. VisionClaw cannot say what the old one does when it runs, so choose that only for a program you trust." if wanted["rewrite"] else ""))
 		if missing:

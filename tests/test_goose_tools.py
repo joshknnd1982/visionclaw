@@ -166,6 +166,12 @@ plugin = Plugin()
 registry = tools.Registry()
 
 
+def writable(function, path, _info):
+	"""For shutil.rmtree: what git wrote may be read-only."""
+	os.chmod(path, 0o700)
+	function(path)
+
+
 def confirm(question):
 	asked.append(question)
 	if answers.pop(0) != "yes":
@@ -426,6 +432,30 @@ try:
 				with open(os.path.join(root, name), encoding="utf-8", errors="replace") as f:
 					assert "zebra" not in f.read(), name
 
+		# A project made again where the user had deleted one begins anew: neither the last task of the old one nor Goose's
+		# talk about it is taken over (found by reading the code on 2026-12-22, after the owner had deleted his projects).
+		assert plugin.goose.home.project("Dice Game")[1].get("last") and plugin.goose.home.project("Dice Game")[1].get("session")
+		shutil.rmtree(project, onerror=writable)
+		worked, result, _task = ask("start a coding project called Dice Game", "yes")
+		assert worked and set(plugin.goose.home.project("Dice Game")[1]) == {"name", "points", "used"}, plugin.goose.home.project("Dice Game")
+		assert "OneDrive" not in asked[0]
+		worked, result, _task = ask("what did goose change in my Dice Game project")
+		assert "Goose has changed nothing in the project Dice Game yet" in result, result
+		# Where Documents lies in OneDrive, each question that makes a project or takes a folder as one says who else gets a copy.
+		plugin.goose.home.environ = {"OneDrive": os.path.join(folder, "other"), "OneDriveConsumer": documents.upper()}
+		worked, result, _task = ask("start a coding project called Cloudy", "no")
+		assert "copies what is in it to Microsoft's servers" in asked[0], asked
+		os.makedirs(os.path.join(documents, "Projects", "There"))
+		worked, result, _task = ask("start a coding project called There", "no")
+		assert "copies what is in it to Microsoft's servers" in asked[0], asked
+		worked, result, _task = ask("ask Goose to make a timer that rings", "A new project", "no")
+		assert "copies what is in it to Microsoft's servers" in asked[1], asked
+		worked, result, _task = ask("ask Goose to add a sound in my Dice Game project", "no")
+		assert "Microsoft" not in asked[0], asked
+		plugin.goose.home.environ = {"OneDrive": documents + "2"}
+		worked, result, _task = ask("start a coding project called Cloudy", "no")
+		assert "Microsoft" not in asked[0], asked
+
 		# VisionClaw's tools for Goose: they look or speak; nothing of the screen in a private place.
 		task = taskModule.Task("t")
 		plugin.clawScreen = types.SimpleNamespace(situation=lambda: "Window title: Shopping.")
@@ -452,10 +482,6 @@ try:
 finally:
 	plugin.goose.close()
 	psrun.native, psrun.childEnvironment = realNative, realChild
-
-	def writable(function, path, _info):
-		os.chmod(path, 0o700)
-		function(path)
 
 	shutil.rmtree(folder, onerror=writable)
 print("OK")

@@ -286,7 +286,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			return adopt(task, folder, name, git)
 		confirm(
 			f"Make the coding project {name}? It is a new folder, {folder}, with a file that tells Goose who its programs are for. "
-			+ ("Git keeps the state of the folder before every task, so that what Goose changes can be put back." if git else goose.NO_WAY_BACK))
+			+ (bridge.cloud() + " " if bridge.cloud() else "") + ("Git keeps the state of the folder before every task, so that what Goose changes can be put back." if git else goose.NO_WAY_BACK))
 		_folder, said = bridge.make(name)
 		return Result(said + " Say: ask Goose to, and what you want.", {"folder": folder}, changed=[folder])
 
@@ -296,6 +296,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		mustAgree(
 			f"There is a folder {folder} already. Use it as the coding project {name}? Nothing in it is changed now. "
 			+ (f"It holds {' and '.join(there)}, which Goose reads as instructions for itself; if this folder came from somebody else, they wrote them. " if there else "")
+			+ (bridge.cloud(folder) + " " if bridge.cloud(folder) else "")
 			+ ("Git keeps the state of the folder before every task, so that what Goose changes can be put back." if git else goose.NO_WAY_BACK))
 		if git:
 			try:
@@ -341,7 +342,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			f"a new project called {newName}, in {os.path.join(bridge.root(), newName)}")
 		wayBack = git is not None
 		if handed is None:
-			mustAgree(goose.taskQuestion(what, where, model, bridge.expect(), everyChange or not (wayBack or free), bridge.slow(), wayBack, bool(wish.get("unnamed")), debuglog.isPrivate(), free))
+			mustAgree(goose.taskQuestion(what, where, model, bridge.expect(), everyChange or not (wayBack or free), bridge.slow(), wayBack, bool(wish.get("unnamed")), debuglog.isPrivate(), free, "" if picked else bridge.cloud()))
 		# What is kept of the task's words: in the chat's own work a stand-in, never the words (scrub.request).
 		keptWords = scrub.request(handed["shown"] if handed else what)
 		if picked is None:

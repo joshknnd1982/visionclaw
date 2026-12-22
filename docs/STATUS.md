@@ -12224,7 +12224,8 @@ Not measured: Goose with a model that thinks. The 8 of 8 that VisionClaw names w
 NVDA.
 
 **G3 (09:26, `test-2026-12-22b`) passed**: the project Garden, its AGENTS.md and git are there. **Found and not corrected yet**: the owner's Documents folder
-lies in OneDrive, so OneDrive, where it runs, copies a project to Microsoft's servers, and VisionClaw's question names the path but does not say so.
+lies in OneDrive, so OneDrive, where it runs, copies a project to Microsoft's servers, and VisionClaw's question names the path but does not say so. (Corrected in the
+afternoon, see "Before G3 was run again" at the end.)
 
 ### Goose's first job in his NVDA (G4 and G5, 2026-12-22), and the install offered with a job
 
@@ -12365,3 +12366,15 @@ measuring a change. Three small programs are few, and written by the same hand: 
 again yet, and the model mostly cannot. A program with a window, one that works with files, a large one, 32-bit programs and languages besides Python were **not measured**. **Not run inside NVDA.** `test-2026-12-22f` is published and, with the owner's yes, installed in his NVDA
 2026.3.3 since 14:58 (769 of 769 files the same as in the release, his 177 files of data with both models there, no error of VisionClaw's at the start; NVDA's own add-on store logged its error about
 Access8Math again). All 170 test files passed.
+
+### Before G3 was run again (2026-12-22, afternoon; in no build yet)
+
+Two things corrected, each with a plain Python test that failed on the old code (`tests/test_goose_tools.py`):
+
+- **A project made again where a deleted one was took over the old one's notes**: its last task and Goose's talk about it. "What did Goose change" would have looked
+  for a restore point that is gone, and "tell Goose to continue" would have gone on with the old work. Found by reading the code, because the owner had deleted
+  his projects and was about to make Garden again. A project whose folder was made just now begins anew (`goosehome.Home.began`).
+- **OneDrive is said**: where a new project, a folder taken as one, or the project of a program taken apart lies in the user's OneDrive, the question says that OneDrive
+  copies it to Microsoft's servers whenever it runs (`goosehome.Home.inOneDrive`, from Windows' own names for these folders; `goose.IN_ONEDRIVE`).
+
+Not run inside NVDA.

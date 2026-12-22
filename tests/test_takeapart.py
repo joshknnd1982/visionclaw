@@ -608,7 +608,7 @@ class Bridge:
 	"""goosebridge.Bridge as far as this needs it; the hand-over to Goose is written down and its tool used."""
 
 	def __init__(self):
-		self.projects, self.handed = {}, []
+		self.projects, self.handed, self.oneDrive = {}, [], ""
 		self.home = types.SimpleNamespace(project=lambda name: next(((path, facts) for path, facts in self.projects.items() if facts["name"].lower() == name.lower()), None), remember=self._remember)
 
 	def _remember(self, path, **facts):
@@ -616,6 +616,9 @@ class Bridge:
 
 	def root(self):
 		return os.path.join(documents, "Projects")
+
+	def cloud(self, folder=""):
+		return self.oneDrive
 
 	def modelName(self):
 		return "Test model"
@@ -702,6 +705,11 @@ def whole():
 		worked, result = request("decompile old.exe", "No")
 		assert "nothing was downloaded" in result and not fetched and not ran and not bridge.projects, result
 		assert len(asked) == 1 and all(part in asked[0] for part in ("Take old.exe apart?", "64-bit Windows program", old, "only read, not run", "new project called old", "Ghidra 12.2", "Java 25", "678 MB to download")), asked
+		assert "Microsoft's servers" not in asked[0]
+		bridge.oneDrive = "It copies what is in it to Microsoft's servers."
+		worked, result = request("decompile old.exe", "No")
+		assert "new project called old" in asked[0] and "copies what is in it to Microsoft's servers" in asked[0], asked
+		bridge.oneDrive = ""
 		worked, result = request("decompile old.exe", "Yes")
 		project = os.path.join(bridge.root(), "old")
 		apart = os.path.join(project, "old.exe-taken-apart")

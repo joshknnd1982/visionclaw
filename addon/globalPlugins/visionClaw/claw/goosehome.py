@@ -239,6 +239,18 @@ class Home:
 		return next((pair for pair in found if _bare(pair[1].get("name")) == wanted), None) or next(
 			(pair for pair in found if _bare(os.path.basename(pair[0])) == wanted), None)
 
+	def began(self, folder, **facts):
+		"""A project whose folder was made just now. What was kept of an earlier one in that place, which the user has deleted since,
+		is no part of it: neither its last task, which has no way back any more, nor Goose's talk about it."""
+		self.data()["projects"].pop(folder, None)
+		return self.remember(folder, **facts)
+
+	def inOneDrive(self, folder):
+		"""Whether a folder lies in one of the user's OneDrive folders, as Windows names them."""
+		path = os.path.normcase(os.path.abspath(folder))
+		return any(path.startswith(os.path.normcase(os.path.abspath(cloud)) + os.sep) for cloud in (
+			self.environ.get(name) for name in ("OneDrive", "OneDriveConsumer", "OneDriveCommercial")) if cloud)
+
 	def remember(self, folder, **facts):
 		"""Keep facts about a project, and that it was used now."""
 		projects = self.data()["projects"]

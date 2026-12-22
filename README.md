@@ -3986,6 +3986,8 @@ Each project is a folder in Documents, Projects. VisionClaw puts a file called A
 
 When you give a task and name no project, VisionClaw asks which project it is for, or offers a new one. A folder that is there already can become a project too. VisionClaw then tells you if it holds instructions for Goose that somebody else may have written.
 
+Many computers keep the Documents folder in OneDrive. OneDrive then copies your projects to Microsoft's servers whenever it runs. The question before a new project says so where that is the case.
+
 ### While Goose works
 
 VisionClaw asks once for the task and names the folder and the model. Then it says each step, such as "Goose is writing the new file dice.py, 12 lines". A task can take several minutes. NVDA+Alt+P says how far it is, and NVDA+Alt+X stops it.

@@ -844,6 +844,7 @@ GH_WHY = "It is what puts a project on GitHub. You sign in to GitHub yourself, i
 
 
 NO_WAY_BACK = "Git is not on this computer, so what Goose changes there cannot be put back."
+IN_ONEDRIVE = "That folder lies in your OneDrive: whenever OneDrive runs, it copies what is in it to Microsoft's servers."
 SETS = (
 	"Goose then uses VisionClaw's own model on this computer and no other, it asks before every tool it uses, and its shell is "
 	"PowerShell, because VisionClaw can say what a PowerShell command does. While NVDA runs, VisionClaw waits for Goose on an "
@@ -863,11 +864,12 @@ def updateQuestion(package, version):
 		"Close Goose's window first. Your settings and projects stay.")
 
 
-def taskQuestion(what, projectSaid, model, expect="", everyChange=False, slow="", wayBack=True, unnamed=False, private=False, free=False):
-	"""The one yes for a task."""
+def taskQuestion(what, projectSaid, model, expect="", everyChange=False, slow="", wayBack=True, unnamed=False, private=False, free=False, cloud=""):
+	"""The one yes for a task. cloud: IN_ONEDRIVE for a new project that will lie there, or ""."""
 	return " ".join(part for part in (
 		"This can be done by Goose, the AI agent that writes programs." if unnamed else "",
 		f"Hand this to Goose: {what.rstrip('.')}? It works in {projectSaid}, with the model {model} on this computer.",
+		cloud,
 		"You are asked before every change of a file." if everyChange else
 		"It may write and change files in that folder without asking again; each change is said, and afterwards \"undo what Goose did\" puts all of it back.",
 		"" if wayBack else "What it changes cannot be put back, because the state of this folder is not kept.",

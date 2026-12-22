@@ -252,6 +252,10 @@ class Bridge:
 		documents = computertools.userFolders().get("documents") or os.path.join(os.path.expanduser("~"), "Documents")
 		return os.path.join(documents, PROJECTS)
 
+	def cloud(self, folder=""):
+		"""goose.IN_ONEDRIVE where a folder, or a new project, lies in the user's OneDrive, else ""."""
+		return goose.IN_ONEDRIVE if self.home.inOneDrive(folder or os.path.join(self.root(), "new")) else ""
+
 	def make(self, name, asked=""):
 		"""Make a new project folder with its AGENTS.md, and git's record where git is here. Returns (folder, sentence)."""
 		folder = os.path.join(self.root(), name)
@@ -269,7 +273,7 @@ class Bridge:
 				git.init(folder)
 			except gitjobs.GitError as e:
 				said = f" There is no way back in it yet: {e}"
-		self.home.remember(folder, name=name, points=git is not None and not said)
+		self.home.began(folder, name=name, points=git is not None and not said)
 		return folder, f"The project {name} is made, in {folder}.{said}"
 
 	def modelName(self):
