@@ -1,7 +1,8 @@
 # Plan: Qwen 4 on any computer, with LookAtMyQuant's builds and the Janas-LLM engine (2026-12-21)
 
 **Phase J0 was carried out on 2026-12-21 in the evening** (the part "What J0 measured" and `docs/STATUS.md`, "Janas-LLM measured"): Janas
-works as VisionClaw needs, and was slower than llama.cpp here in every case but one. The decision gate is the owner's; nothing past it is built.
+works as VisionClaw needs, and was slower than llama.cpp here in every case but one. At the decision gate the owner chose "Go on with Janas too" the same
+evening, so J1 and what follows are being built.
 
 **Status before J0: planned only.** Nothing is built. Nothing was downloaded to keep, unpacked or run: the sources below were read
 as text and as lists of files, through Hugging Face's API, GitHub's API and two web pages. No model and no engine of this
@@ -481,7 +482,9 @@ So the ladder in "The decision" does not hold as it was written: step 2 (LookAtM
 helps only with long requests on little memory. The scan (J3) and the set-up (J5, J7) do not need Janas: they can suggest a build of Qwen 4 for llama.cpp.
 
 **Put to the owner at the gate**: whether the plan goes on, and with what; whether the 22.7 GB JNS file is kept; whether the Q4_K_M as a JNS file is offered.
-**His answer**: not given yet when this was written.
+**His answers** (2026-12-21, in the evening): "Go on with Janas too" (the whole plan is built; Janas is a second engine the user can choose,
+never suggested except on a computer with little memory and no card); the 22.7 GB file: "Delete it" (deleted the same evening); the Q4_K_M in
+Janas's own format: "No" (`prabanta-dev/Qwen4-35B-A3B-JNS` is not offered; Janas opens the GGUF VisionClaw already downloads).
 
 ### J1. The engine as plain code (`claw/janas.py`), no NVDA imports
 

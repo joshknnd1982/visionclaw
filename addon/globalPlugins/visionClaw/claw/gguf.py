@@ -131,3 +131,62 @@ def number(found, name, default=None):
 		return default
 	value = found.get(f"{architecture}.{name}", default)
 	return value
+
+
+# The tensors of a mixture of experts whose rows are the experts themselves: blk.N.ffn_gate_exps, ffn_up_exps,
+# ffn_down_exps (llama.cpp's own names for them).
+_EXPERTS = "_exps."
+_expertCache = {}
+
+
+def _expertBytes(path):
+	with open(path, "rb") as f:
+		magic, version = struct.unpack("<4sI", _read(f, 8))
+		if magic != MAGIC or version not in (2, 3):
+			return None
+		tensors, pairs = struct.unpack("<QQ", _read(f, 16))
+		if pairs > MAX_PAIRS or tensors > MAX_PAIRS:
+			return None
+		alignment = 32
+		for _ in range(pairs):
+			key = _string(f)
+			kind, = struct.unpack("<I", _read(f, 4))
+			value = _value(f, kind, key == "general.alignment")
+			if key == "general.alignment" and isinstance(value, int) and 8 <= value <= 65536:
+				alignment = value
+		places = []
+		for _ in range(tensors):
+			name = _string(f)
+			dims, = struct.unpack("<I", _read(f, 4))
+			if dims > 8:
+				raise _Broken("a tensor has too many dimensions")
+			_read(f, 8 * dims + 4)
+			offset, = struct.unpack("<Q", _read(f, 8))
+			places.append((offset, name))
+		begins = (f.tell() + alignment - 1) // alignment * alignment
+		end = os.path.getsize(path) - begins
+	places.sort()
+	total = 0
+	for at, (offset, name) in enumerate(places):
+		after = places[at + 1][0] if at + 1 < len(places) else end
+		if _EXPERTS in name:
+			total += max(0, after - offset)
+	return total
+
+
+def expertBytes(path):
+	"""How many bytes of a GGUF file are the experts of a mixture of experts: from where each tensor begins and the next
+	one begins, as the file's own list of tensors says. 0 for a dense model, None where the file cannot be read. Kept
+	while the file stays the same. Never raises."""
+	try:
+		stat = os.stat(path)
+		key = (os.path.normcase(os.path.abspath(path)), stat.st_size, stat.st_mtime)
+		with _lock:
+			if key in _expertCache:
+				return _expertCache[key]
+		found = _expertBytes(path)
+	except (OSError, TypeError, ValueError, _Broken, struct.error):
+		return None
+	with _lock:
+		_expertCache[key] = found
+	return found

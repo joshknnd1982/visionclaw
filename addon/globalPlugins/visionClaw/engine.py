@@ -14,6 +14,7 @@ import io
 import json
 import os
 import re
+import secrets
 import socket
 import subprocess
 import threading
@@ -22,7 +23,7 @@ import urllib.error
 import urllib.request
 from ctypes import wintypes
 
-from .claw import debuglog
+from .claw import debuglog, enginekinds
 
 try:
 	from logHandler import log
@@ -339,8 +340,11 @@ class CodeGuard(_PassThrough):
 class Engine:
 	"""Owns one llama-server process. Thread safe; all methods may block."""
 
-	def __init__(self, engineDir, logPath=None, extraArgs=()):
-		self._exe = os.path.join(engineDir, "vcengine.exe")
+	def __init__(self, engineDir, logPath=None, extraArgs=(), kind=enginekinds.LLAMA):
+		# Which engine this is (claw/enginekinds.py): llama.cpp's server unless told otherwise.
+		self.kind = kind
+		self._key = ""
+		self._exe = os.path.join(engineDir, kind.exe)
 		# What is added to every start of this engine: where FFmpeg is, for an engine that knows the option
 		# (claw/engines.extraArgs). Nothing else.
 		self._extra = list(extraArgs)
@@ -360,12 +364,14 @@ class Engine:
 		"""Whether the engine's program is in its folder (claw/runtime.py says so in words where it is not)."""
 		return os.path.isfile(self._exe)
 
-	def useDir(self, engineDir, extraArgs=()):
+	def useDir(self, engineDir, extraArgs=(), kind=None):
 		"""Use the engine in another folder from the next start on: a newer build, or the one before it
-		(engineupdate.py). A running engine is stopped, so that nothing goes on running from the old folder."""
+		(engineupdate.py), or another engine (kind; None keeps the one it is). A running engine is stopped, so that
+		nothing goes on running from the old folder."""
 		with self._lock:
 			self.stop()
-			self._exe = os.path.join(engineDir, "vcengine.exe")
+			self.kind = kind or self.kind
+			self._exe = os.path.join(engineDir, self.kind.exe)
 			self._extra = list(extraArgs)
 
 	@property
@@ -399,13 +405,10 @@ class Engine:
 	def _start(self, config):
 		modelPath, mmprojPath, backendArgs, context, env = config
 		self._port = _freePort()
-		args = [
-			self._exe, "-m", modelPath, "--host", "127.0.0.1", "--port", str(self._port),
-			"-c", str(context), "-np", "1", "--no-webui",
-		]
-		if mmprojPath:
-			args += ["--mmproj", mmprojPath]
-		args += list(backendArgs) + self._extra
+		# A key of this start's own, for an engine that takes one; never logged.
+		self._key = secrets.token_hex(24) if self.kind.keyed else ""
+		args = [self._exe] + self.kind.arguments(self._port, modelPath, mmprojPath, backendArgs, context, self._extra)
+		own = dict(env, **self.kind.environment(self._key))
 		log.debug(f"VisionClaw: starting {args}")
 		debuglog.log("engine", f"Starting the engine: {args}" + (f", with {dict(env)} in its environment" if env else ""))
 		started = time.monotonic()
@@ -414,7 +417,7 @@ class Engine:
 			self._proc = subprocess.Popen(
 				args, cwd=os.path.dirname(self._exe), stdin=subprocess.DEVNULL,
 				stdout=subprocess.DEVNULL, stderr=logFile, creationflags=CREATE_NO_WINDOW | BELOW_NORMAL_PRIORITY_CLASS,
-				env=dict(os.environ, **dict(env)) if env else None,
+				env=dict(os.environ, **own) if own else None,
 			)
 		finally:
 			if logFile is not subprocess.DEVNULL:
@@ -423,7 +426,7 @@ class Engine:
 			self._k32.AssignProcessToJobObject(self._job, int(self._proc._handle))
 		self._config = config
 		try:
-			self._waitHealthy(timeout=180)
+			self._waitHealthy(timeout=self.kind.startSeconds)
 		except EngineError as e:
 			debuglog.error("engine", (
 				f"The engine did not get ready after {time.monotonic() - started:.1f} s: {e}\n"
@@ -441,7 +444,7 @@ class Engine:
 				raise EngineError("The description engine stopped while loading the model.")
 			try:
 				with urllib.request.urlopen(self._url("/health"), timeout=2) as r:
-					if json.load(r).get("status") == "ok":
+					if self.kind.ready(json.load(r)):
 						return
 			except (urllib.error.URLError, OSError, ValueError):
 				pass
@@ -520,8 +523,8 @@ class Engine:
 			threading.Thread(target=self._abortOnCancel, args=(conn, cancel, finished), daemon=True).start()
 		try:
 			conn.request(
-				"POST", "/v1/chat/completions", body=json.dumps(body).encode("utf-8"),
-				headers={"Content-Type": "application/json"},
+				"POST", "/v1/chat/completions", body=json.dumps(self.kind.request(body)).encode("utf-8"),
+				headers=dict({"Content-Type": "application/json"}, **self.kind.headers(self._key)),
 			)
 			resp = conn.getresponse()
 			if resp.status != 200:
@@ -537,8 +540,10 @@ class Engine:
 					raise EngineError(str(msg["error"].get("message", msg["error"])))
 				# llama.cpp's own figures for this question (claw/speed.py): a key of the last piece it sends, which has
 				# no choices where usage is asked for (tools/server/server-task.cpp, tag b13030).
-				if info is not None and isinstance(msg.get("timings"), dict):
-					info["timings"] = msg["timings"]
+				# Another engine's figures are given the same names (claw/enginekinds.py).
+				figures = self.kind.figures(msg) if info is not None else None
+				if figures:
+					info["timings"] = figures
 				if not msg.get("choices"):
 					continue
 				choice = msg["choices"][0]
