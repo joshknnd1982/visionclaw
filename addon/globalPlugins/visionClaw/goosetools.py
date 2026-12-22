@@ -246,7 +246,8 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			raise ToolError(f"Goose did not start: {e}")
 		_changed, said = readback.openedText(before, computertools.watchFront(before, onMain, task.cancel))
 		return f"Goose's window was started. {said} " + (
-			"In its window Goose asks its own questions, and VisionClaw does not say them. To have VisionClaw follow a task, say: ask Goose to, and what you want.")
+			"In its window you answer Goose's questions yourself: NVDA says them as they come, and Alt+0 there says the keys. "
+			"To have VisionClaw check what Goose wants to do and keep a way back, say: ask Goose to, and what you want.")
 
 	# --- Projects ---
 

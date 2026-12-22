@@ -267,7 +267,8 @@ class Bridge:
 		return folder, f"The project {name} is made, in {folder}.{said}"
 
 	def modelName(self):
-		return displayName(self.model())
+		# One file does both jobs for many models; what this entry is used for is no part of the model's name.
+		return displayName(self.model()).split(", used for")[0]
 
 	def slow(self):
 		"""A sentence where the model is slow on this computer, from what fitcheck knows, or ""."""

@@ -66,6 +66,30 @@ assert board.due()[0].startswith("Still working on your request, 55 seconds so f
 clock.now += 25
 assert board.due()[0].startswith("Still working on your request, 1 minute and 20 seconds so far.")
 
+# What a request waits for is a job of its own, stopped by the same switch: only that one is said, never both at the same
+# moment (found inside NVDA on 2026-12-22). A job with a switch of its own is said beside it.
+inner = board.begin("trying Goose", "Goose does one small job with your model", cancel=cancel)
+other = board.begin("describing the screen", cancel=threading.Event())
+clock.now += 15
+both = board.due()
+assert len(both) == 2 and both[0].startswith("Still trying Goose, 15 seconds") and both[1].startswith("Still describing"), both
+clock.now += 5
+inner.heardNow()
+board.end(other)
+clock.now += 10
+assert board.due() == [], "the request is not said while its part was just heard"
+clock.now += 5
+assert [text.split(",")[0] for text in board.due()] == ["Still trying Goose"]
+assert "Working on your request" in board.progressText() and "Trying Goose" in board.progressText()
+# While the part waits or is over, the request is said again.
+inner.pause()
+clock.now += 15
+assert [text.split(",")[0] for text in board.due()] == ["Still working on your request"]
+board.end(inner)
+clock.now += 15
+assert [text.split(",")[0] for text in board.due()] == ["Still working on your request"]
+job.started = clock.now - 80
+
 # NVDA+Alt+P says where everything is, and the quiet starts again.
 clock.now += 14
 text = board.progressText()

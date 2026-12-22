@@ -69,7 +69,7 @@ class Run:
 		self.looksToo, self.everyChange = looksToo, everyChange
 		self.outcome = Outcome()
 		self._stop = None
-		self._text, self._tools, self._judged = [], {}, set()
+		self._text, self._thought, self._tools, self._judged = [], "", {}, set()
 		self._replay = False
 
 	def go(self, what, cancel=None, meta=None, session="", timeout=120.0):
@@ -118,6 +118,7 @@ class Run:
 		finally:
 			if child is not None:
 				child.end()
+		self._thoughts(True)
 		out.answer = "".join(self._text).strip()
 		if out.reason == "turns" and goose.turnsUsed(out.answer):
 			out.answer = ""
@@ -126,14 +127,28 @@ class Run:
 
 	# --- What Goose tells ---
 
+	def _thoughts(self, whole=False):
+		"""The model's thoughts come a word at a time and are handed on a paragraph at a time; whole: also the last one,
+		because something else came."""
+		*ended, self._thought = self._thought.split("\n\n")
+		if whole:
+			ended.append(self._thought)
+			self._thought = ""
+		for text in ended:
+			if text.strip():
+				self.think(text.strip())
+
 	def _update(self, _session, update):
 		if self._replay:
 			return
 		kind = update.get("sessionUpdate")
+		if kind in ("agent_message_chunk", "tool_call"):
+			self._thoughts(True)
 		if kind == "agent_message_chunk":
 			self._text.append(acp.textOf(update.get("content")))
 		elif kind == "agent_thought_chunk":
-			self.think(acp.textOf(update.get("content")))
+			self._thought += acp.textOf(update.get("content"))
+			self._thoughts()
 		elif kind == "tool_call":
 			between = "".join(self._text).strip()
 			self._text = []

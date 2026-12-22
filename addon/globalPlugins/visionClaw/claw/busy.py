@@ -285,6 +285,14 @@ class Board:
 		except Exception:
 			return int(SUGGESTED)
 
+	def _within(self, job, jobs):
+		"""Whether another job that began later is a part of this one, told by the same switch that stops both: a request, and
+		what it waits for. Then the part says where it is, and the whole is not said beside it (found inside NVDA on
+		2026-12-22: "Still working on your request" and "Still trying Goose" at the same moment)."""
+		return job.cancel is not None and any(
+			other.cancel is job.cancel and not (other.quiet or other.paused or other.done.is_set())
+			for other in jobs[jobs.index(job) + 1:])
+
 	def due(self, now=None):
 		"""The updates that are due now, each as it is to be said; the jobs count as heard. Called by the board's
 		own thread, and by the tests with a time of their own."""
@@ -293,10 +301,14 @@ class Board:
 			return []
 		now = self.clock() if now is None else now
 		texts = []
-		for job in self.running():
+		jobs = self.running()
+		for job in jobs:
 			if job.quiet or job.paused or job.done.is_set() or (job.cancel is not None and job.cancel.is_set()):
 				continue
 			if now - job.heard < every:
+				continue
+			if self._within(job, jobs):
+				job.heard = now
 				continue
 			texts.append(job.update(now, first=not job.updates))
 			job.updates += 1

@@ -61,7 +61,7 @@ class Plugin:
 		self.undoers, self.changes = {}, changes.ChangeLog(os.path.join(folder, "data", "changes.json"))
 		self.psKeep = types.SimpleNamespace(workFolder=lambda: os.path.join(folder, "work"))
 		self.runtime = types.SimpleNamespace(
-			entry=lambda role: {"id": "m", "name": "Test model", "small": False, "quant": "Q4_K_M"}, hasModel=lambda role: True, contextCeiling=lambda role: 16384,
+			entry=lambda role: {"id": "m", "name": "Test model, used for coding", "small": False, "quant": "Q4_K_M"}, hasModel=lambda role: True, contextCeiling=lambda role: 16384,
 			readingRate=lambda role: None, serving=self._serving)
 
 	@contextlib.contextmanager
@@ -209,7 +209,7 @@ try:
 		assert not worked and "small test job did not work" in result and len(installs) == 1 and not plugin.goose.home.ready(), result
 		# It writes what was asked: ready, and nothing of the test stays.
 		worked, result, _task = ask("set up goose", "yes", does=[("write", {"path": "ready.txt", "content": "ready\n"})])
-		assert worked and "Goose is ready" in result and "Test model" in result and plugin.goose.home.ready(), result
+		assert worked and "Goose is ready" in result and "Test model" in result and "used for" not in result and plugin.goose.home.ready(), result
 		assert not os.path.exists(os.path.join(folder, "work", "goose-test"))
 		assert goose._state["ready"] and os.path.isfile(goose.providerPath(goose.configFolder(environ)))
 

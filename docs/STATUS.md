@@ -12202,3 +12202,23 @@ module in the visionclaw addon." No C or C++, nothing of NVDA or of Goose is cha
 The owner, asked whether to close it or wait for reports: **"Close it now."** `docs/PLAN-janas-lookatmyquant.md` is complete at his word. **What is
 confirmed**: the plain tests, and one run of the real engine through VisionClaw's own code on his computer outside NVDA (J8). **What is not**:
 anything inside NVDA (steps J1 to J11 were run by nobody), a computer with little memory, another model, a calibrated Janas.
+
+## Goose inside NVDA, G1 and G2 (2026-12-22)
+
+The owner ran steps G1 and G2 of `docs/TESTPLAN.md` on `test-2026-12-22a` in NVDA 2026.3.3. Both passed: "Goose 1.64.0 is on this computer.
+VisionClaw has not set it up", then the question for a Goose that is here already, his yes, and "Goose is ready" after a test job of 45 seconds with
+Qwen4 35B A3B UD-Q4_K_XL. His reasoning setting is Medium, so Goose's model thinks. VisionClaw's log showed four faults and the code a fifth; each is
+corrected with plain Python tests that failed on the old code, but for the last, a sentence no test covers:
+
+- **Half the context.** The model got 8,192 tokens, where Goose was measured with 16,384: "about -2755 MB free". For a model shared between the card and
+  the processor and not started yet, the sum took all of its files out of Windows' free memory and forgot what a dedicated card holds of them
+  (`runtime._roomBytes`). With the new sum his computer gives 16,384 (`tests/live_reading.py`, 22 GB free). This holds for every use of such a
+  model, not only Goose's. Whether 8,192 would have harmed a task was not tried.
+- **Two status updates at once**, "Still working on your request" and "Still trying Goose": of jobs with the same stop switch only the inner one is
+  said (`busy.Board.due`). NVDA+Alt+P still says both.
+- **The model's thoughts, a line for every word**: handed on a paragraph at a time (`goosetask.Run._thoughts`).
+- **"used for coding" in the model's name** in Goose's answers and questions: left out (`goosebridge.modelName`).
+- **"Open Goose" said that VisionClaw does not say Goose's own questions.** Since the app module NVDA says them; the sentence says so now.
+
+Not measured: Goose with a model that thinks. The 8 of 8 that VisionClaw names were measured without thinking. None of the five corrections has run inside
+NVDA.

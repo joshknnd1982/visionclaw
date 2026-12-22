@@ -537,24 +537,30 @@ class ModelRuntime:
 		"""How many bytes are left for the context of a model where it runs or would run, or None where that cannot be
 		told: on a graphics chip that holds it whole, the chip's memory less the model's files, what another model
 		holds on the same chip and what is kept free; shared with the processor or on the processor alone, the memory
-		Windows has free now, with what the model already holds of it counted back in."""
+		Windows has free now, with what the model already holds of it counted back in, and, for a model that is not started
+		yet, what a dedicated card will hold of it (a built-in chip's memory is Windows' own)."""
 		if choice is None:
 			return None
 		sizes = [self._fileBytes(p) for p in (model, mmproj) if p]
 		if any(size is None for size in sizes):
 			return None
 		weights = sum(sizes)
-		if choice.device is not None and not split:
+		chip = 0.0
+		if choice.device is not None:
 			beside = 0.0
 			for other in self.slots():
 				where = self.backends.get(other)
 				if other != slot and self.engines[other].running and where is not None and backend.key(where) == backend.key(choice):
 					beside += float((self.entry(other) or {}).get("memoryGb") or 0) * 2 ** 30
-			return choice.device.totalMb * 2 ** 20 - weights - beside - (GPU_SPARE_GB + COMPUTE_GB) * 2 ** 30
+			chip = choice.device.totalMb * 2 ** 20 - beside - (GPU_SPARE_GB + COMPUTE_GB) * 2 ** 30
+			if not split:
+				return chip - weights
 		free = self._freeMemoryGb()
 		if free is None:
 			return None
 		held = (weights + kv * int(self.engines[slot].context or 0)) if running else 0
+		if split and not running and choice.device is not None and choice.device.dedicated:
+			held = min(weights, max(0.0, chip))
 		return free * 2 ** 30 + held - weights - (SPARE_GB + COMPUTE_GB) * 2 ** 30
 
 	def contextCeiling(self, role):

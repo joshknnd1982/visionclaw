@@ -1966,9 +1966,10 @@ reports it on the issues page of the repository by its number.
 None of this has run inside NVDA. Use the Ask window, NVDA+Alt+C, unless a step says otherwise. In every question, answer yes
 only when it says what the step describes.
 
-- [ ] G1. Say "is Goose installed". It says whether it is, and which words set it up.
-- [ ] G2. Say "set up Goose". The question names the version, the size, github.com, Apache License 2.0, models.dev and how to
-      remove it. After a yes, you hear that Goose tries one small job, and then that it is ready and how long that took.
+- [x] G1. Say "is Goose installed". It says whether it is, and which words set it up. (Run 2026-12-22, 09:03, test-2026-12-22a.)
+- [x] G2. Say "set up Goose". Where Goose is not here, the question names the version, the size, github.com, Apache License 2.0,
+      models.dev and how to remove it. Where Goose is here already, it says so with its version, and that Goose will use only your own
+      model, asks before every tool and keeps your old settings. (Run 2026-12-22, 09:04: Goose was here already.) After a yes, you hear that Goose tries one small job, and then that it is ready and how long that took.
 - [ ] G3. Say "start a coding project called Garden". The question names the folder in Documents, Projects. Yes makes it.
 - [ ] G4. Say "ask Goose to write a program that says how many days are left until spring in my Garden project". One question names
       the folder and the model. Then you hear each step as it is made.

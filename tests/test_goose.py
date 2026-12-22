@@ -278,7 +278,8 @@ class FakeGoose:
 	"""Speaks the protocol as Goose 1.64.0 did on 2026-12-21. does: the tool calls it makes, as (tool, fields); asks:
 	whether it asks before each; mode: the mode it says it is in."""
 
-	def __init__(self, does, asks=True, mode="approve", setsMode=True, last="It works now.", error=None):
+	def __init__(self, does, asks=True, mode="approve", setsMode=True, last="It works now.", error=None, thoughts=()):
+		self.thoughts = thoughts
 		self.stdin, self.stdout = Pipe(), Pipe()
 		self.does, self.asks, self.mode, self.setsMode, self.last, self.error = does, asks, mode, setsMode, last, error
 		self.answers, self.asked, self.ended = [], [], False
@@ -322,6 +323,8 @@ class FakeGoose:
 
 	def _work(self, ident):
 		self._answered = threading.Event()
+		for word in self.thoughts:
+			self._update({"sessionUpdate": "agent_thought_chunk", "content": {"type": "text", "text": word}})
 		for number, (tool, given) in enumerate(self.does):
 			call = {"toolCallId": f"c{number}", "title": tool, "rawInput": given, "_meta": {"goose": {"toolCall": {"toolName": tool}}}}
 			self._update(dict(call, sessionUpdate="tool_call", status="pending"))
@@ -365,6 +368,13 @@ def tasks():
 	assert out.finished and out.answer == "It works now." and chosen(fake) == ["once", "once", "no"], (vars(out), chosen(fake))
 	assert len(questions) == 1 and "word for word: do it" in questions[0] and steps[0].startswith("Goose is writing the new file a.py")
 	assert ("session/prompt", "make it work") == (fake.asked[-1][0] if fake.asked[-1][0] else "session/prompt", next(p["prompt"][0]["text"] for m, p in fake.asked if m == "session/prompt"))
+	# The model's thoughts come a word at a time and are handed on a paragraph at a time, whole, before what follows them
+	# (found inside NVDA on 2026-12-22: a line for every word); also where the task failed.
+	words = ["The", " user", " wants", " a file.", "\n", "\nI", " write", " it."]
+	for fake in (FakeGoose([("write", {"path": "a.py", "content": "a\n"})], thoughts=words), FakeGoose([], error="broken", thoughts=words)):
+		seen = []
+		task(fake, think=seen.append)
+		assert seen == ["The user wants a file.", "I write it."], seen
 	# A no goes back as a no; a question left without an answer is a no; the command is read out when asked for.
 	fake = FakeGoose([("shell", {"command": "do it"}), ("shell", {"command": "do it"})])
 	out, questions, _steps = task(fake, [None, goosetask.NO])

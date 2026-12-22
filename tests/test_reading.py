@@ -257,6 +257,17 @@ rt = makeRuntime(VISION_9B, SMALL_CARD, free=24.0, facts=heavy)
 check(rt.contextCeiling(VISION) == 16384, rt.contextCeiling(VISION))
 rt = makeRuntime(VISION_9B, SMALL_CARD, free=7.0, facts=heavy)
 check(rt.contextCeiling(VISION) == 8192, rt.contextCeiling(VISION))
+# A model of 25 GB shared between a card of 8 GB and the processor, not started yet: what the card will hold of it takes
+# none of Windows' free memory. Found inside NVDA on 2026-12-22 with Qwen4 35B A3B: "about -2755 MB free", half its context.
+SHARED = dict(VISION_9B, id="qwen4-35b-a3b-udq4kxl", memoryGb=26.2)
+BIG = (int(24.6 * 2 ** 30), int(0.9 * 2 ** 30))
+rt = makeRuntime(SHARED, CARD, free=24.3, sizes=BIG)
+check(rt.contextCeiling(VISION) == 16384, rt.contextCeiling(VISION))
+# Where even with the card's part there is no room, and on a built-in chip, whose memory is Windows' own: what it starts with.
+rt = makeRuntime(SHARED, CARD, free=19.0, sizes=BIG)
+check(rt.contextCeiling(VISION) == 8192, rt.contextCeiling(VISION))
+rt = makeRuntime(SHARED, CARD._replace(dedicated=False), free=24.3, sizes=BIG)
+check(rt.contextCeiling(VISION) == 8192, rt.contextCeiling(VISION))
 # The processor alone, with 2 GB free: what the engine starts it with.
 rt = makeRuntime(VISION_9B, None, choice="cpu", free=2.0)
 check(rt.contextCeiling(VISION) == 8192, rt.contextCeiling(VISION))
