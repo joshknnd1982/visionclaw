@@ -12246,7 +12246,7 @@ setting is Medium. What its log showed, each corrected with plain Python tests t
 "set up Goose" at once, and after a yes the request goes on (`goosetools.needGoose`). With stand-ins for winget and Goose only: VisionClaw's own code has
 never installed Goose on a real computer. None of this has run inside NVDA.
 
-**Open**: how long the model thinks between Goose's steps with the setting on Medium; no limit is given to it, and it was not measured.
+How long the model thinks between Goose's steps was corrected the same day (below).
 
 ## Goose without a question for each command (2026-12-22)
 
@@ -12263,3 +12263,17 @@ five questions about commands in about eight minutes of that task: the Python ve
 - **What it cannot do**: the words of a command are looked for, not read. A program Goose wrote can do anything when it runs, and nobody is asked first.
 - **For the changelog, when the version is bumped**: to let Goose work with one question for each task, open NVDA's settings, VisionClaw, and set "While Goose
   works on a task, ask" to "Once for the task; then Goose runs its commands without asking".
+
+### The room for thinking in Goose's work (2026-12-22)
+
+The owner's job of G4 went on for 45 minutes until he stopped it. The engine's log: 6,518 tokens of thought before the first file, the context of 16,384 full
+within ten questions, then one thought of over 8,000 tokens in Goose's own summing up. Goose keeps what was thought, and VisionClaw's limit for a
+model's own thinking (Medium 700 tokens, High 1,800) never reached Goose's questions. It does now (`goose.question(room=)`, `llm.thinkRoom`, the request's
+`thinking_budget_tokens`). Measured with the real Goose 1.64.0 and his Qwen4 35B A3B UD-Q4_K_XL, b13581, 16,384 tokens, thinking on Medium
+(`python -u tests/live_goose.py ... think`): **the eight coding tasks 8 of 8 right in 252 seconds** (without thinking 238), and **his own request ended by itself
+in 97 seconds** with a PowerShell program that counts to the next 20 March; it was not run, because it also speaks through Windows' voice, and only its first lines were read. High was not measured, and nothing of it
+has run inside NVDA.
+
+Also corrected: "go to another folder; python app.py" was said to run the project's own program (pushed that morning, in no build); a step into the project
+folder itself is passed over, and going anywhere else leaves the command unexplained. `python -V` only looks. The Garden project was moved to the Recycle Bin
+at the owner's word.

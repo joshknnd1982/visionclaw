@@ -84,7 +84,9 @@ CASES = [
 	# Which Python is here: only the version, written out. Anything else hands the program a text to run; -v starts it.
 	("python --version", {R.READ}, RUNS, "only"),
 	("python --version; where.exe python", {R.READ}, RUNS, "only"),
+	("Get-ChildItem; python -V", {R.READ}, RUNS, "only"),
 	("python -v", {R.DYNAMIC}, NOT, None),
+	("python -v -V", {R.DYNAMIC}, NOT, None),
 	("python --version there.py", {R.DYNAMIC}, NOT, None),
 	("python there.py --version", {R.DYNAMIC}, NOT, None),
 	("python", {R.DYNAMIC}, NOT, None),

@@ -97,7 +97,7 @@ class Bridge:
 	def _change(self, body):
 		"""What plain code adds to a question of Goose's before the model gets it."""
 		reasoning = str(_conf("reasoning", policy.AUTO))
-		return goose.question(body, think=reasoning in (llm.MEDIUM, llm.HIGH))
+		return goose.question(body, bool(llm.thinkRoom(reasoning)), llm.thinkRoom(reasoning))
 
 	def relay(self):
 		"""The address of VisionClaw's model for Goose, opened where it is not. The port stays the same as long as it is

@@ -18,10 +18,10 @@ max).**
 Read CLAUDE.md (the rule on Goose, and the thirteenth exception under "Local only"), the newest part of
 docs/WHERE-WE-ARE.md, then docs/PLAN-goose.md: its status, "The owner's answers", "What was built" and "The running window, read
 on 2026-12-22". You must be Claude Opus 5.6 at high effort, and any subagent you start too; if you are not, tell me before you begin.
-The bridge to Goose and the app module for Goose's own window are built and tried outside NVDA. Inside NVDA, G1 to G3 passed on 2026-12-22.
-(1) test-2026-12-22b is in my NVDA since 2026-12-22, 09:22; it corrects five faults G1 and G2 showed. Install anything newer, or restart NVDA,
-only after my yes.
-(2) Walk through steps G4 to G12 of docs/TESTPLAN.md with me, one step at a time, G10 to G10g for Goose's own window. Check each key
+The bridge to Goose and the app module for Goose's own window are built and tried outside NVDA. Inside NVDA, G1 to G3 passed on 2026-12-22; G4 did not end by itself.
+(1) Look which build is in my NVDA: test-2026-12-22b was, since 2026-12-22, 09:22; test-2026-12-22c has the limit for thinking, the install offered
+with a job, and the choice to let Goose run its commands without asking. Install anything, or restart NVDA, only after my yes.
+(2) Walk through G3 again (Garden is deleted), then G4 to G12 of docs/TESTPLAN.md with me, one step at a time, G10 to G10g for Goose's own window. Check each key
 in the code before you tell me. Tell me what each question should say, and never tell me to answer Yes to something else.
 (3) After each step read VisionClaw's log and NVDA's log. Fix what breaks, each with a test that fails on the old code.
 (4) When a part of Goose's window is read wrongly, run python -u tests/live_goosewindow.py --write and read the real window again.

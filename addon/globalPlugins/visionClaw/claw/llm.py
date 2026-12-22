@@ -24,6 +24,13 @@ LEVELS = (OFF, LOW, MEDIUM, HIGH)
 _THOUGHT_CHARS = {LOW: 160, MEDIUM: 400, HIGH: 900}
 # Extra tokens a model with its own thinking mode may spend thinking before a text answer.
 _THINK_TOKENS = {MEDIUM: 700, HIGH: 1800}
+
+
+def thinkRoom(level):
+	"""How many tokens a model may spend on its own thinking at a level of the user's setting; 0 where it does not think."""
+	return _THINK_TOKENS.get(level, 0)
+
+
 # Gemma 4's own thinking, the user's choice in the settings (gemmaThinking). The owner said on 2026-12-12: "ensures that
 # visionclaw can optionally use gemma 4 thinking reasoning modes for all supported gemma 4 models, and let the user choose
 # thinking modes from a combo box." Gemma 4 has one switch, read that day in Google's model card (google/gemma-4-12B-it,

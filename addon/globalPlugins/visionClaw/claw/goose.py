@@ -301,6 +301,11 @@ _RUNS = re.compile(r"^\s*(?:&\s*)?(?P<by>python3?|pythonw|py|node|pwsh)(?:\.exe)
 # What only shortens what a program writes, after it.
 _SHORTENED = re.compile(r"\s*\|\s*(?:Select-Object\s+-(?:Last|First)\s+\d+|Out-String)\s*$", re.IGNORECASE)
 
+# Going to a folder, as a step of its own.
+_GOES = re.compile(r"^(?:cd|chdir|sl|Set-Location(?:\s+-(?:Literal)?Path)?)\s+(\"[^\"]+\"|'[^']+'|[^\s\"']+)$", re.IGNORECASE)
+
+_MOVES = re.compile(r"^(?:cd|chdir|sl|pushd|popd|(?:Set|Push|Pop)-Location)\b", re.IGNORECASE)
+
 
 def runsSeveral(command, project, check=None):
 	"""Programs of the project started one after the other, each said; what stands between them may only look inside the
@@ -308,6 +313,13 @@ def runsSeveral(command, project, check=None):
 	parts = [part.strip() for part in re.split(r"[;\n]", str(command or "")) if part.strip()]
 	found = []
 	for part in parts:
+		there = _GOES.match(part)
+		if not there and _MOVES.match(part):
+			return ""
+		if there and os.path.normcase(placed(there.group(1).strip("\"' "), project)[0]) == os.path.normcase(os.path.realpath(project)):
+			continue
+		if there:
+			return ""  # What comes after it runs somewhere else.
 		runs = runsProject(_SHORTENED.sub("", part), project)
 		if not runs and check is not None:
 			report = check(part)
@@ -552,9 +564,11 @@ def _command(command, project, check, psShell, looksToo):
 		beyond=unclear.beyond)
 
 
-def question(body, think=False):
-	"""A question of Goose's as it goes on to the model: whether the model thinks in words of its own first."""
-	return dict(body, chat_template_kwargs=dict(body.get("chat_template_kwargs") or {}, enable_thinking=bool(think)))
+def question(body, think=False, room=0):
+	"""A question of Goose's as it goes on to the model: whether the model thinks in words of its own first, and in how many
+	tokens at most. Goose asks many questions and keeps what was thought, so thinking without a limit fills the context."""
+	made = dict(body, chat_template_kwargs=dict(body.get("chat_template_kwargs") or {}, enable_thinking=bool(think)))
+	return dict(made, thinking_budget_tokens=int(room)) if think and room else made
 
 
 # --- Goose's own settings ---

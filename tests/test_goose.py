@@ -21,7 +21,7 @@ import types
 
 import harness
 from visionClaw import psrun
-from visionClaw.claw import acp, goose, goosehome, goosetask, mcpserve, modelrelay, planner, pscheck, understand
+from visionClaw.claw import acp, goose, goosehome, goosetask, llm, mcpserve, modelrelay, planner, pscheck, understand
 
 folder = tempfile.mkdtemp(prefix="visionclaw-test-goose-")
 PROJECT = os.path.join(os.path.realpath(folder), "Garden")
@@ -180,6 +180,12 @@ def judged():
 	assert several.noFirst and several.exact and several.question.startswith(
 		"Goose wants to do 3 things, one after the other: run the project's tests with Python; run app.py, a program in your project, with Python; "
 		"run app.py, a program in your project, with Python, given: --as-of 2026-03-19. VisionClaw cannot say"), several.question
+	# Going to the project folder first, where Goose is already, is nothing to explain; going anywhere else is.
+	for first in (f"cd {PROJECT}; ", f"Set-Location '{PROJECT}'; ", "cd .; "):
+		there = judge("shell", {"command": first + "python -m unittest -q 2>&1 | Select-Object -Last 30"})
+		assert there.noFirst and there.question.startswith("Goose wants to run the project's tests with Python."), (first, there.question)
+	for first in ("cd ..; ", "cd C:\\Windows; ", "cd tests; ", "pushd ..; ", "popd; ", "Push-Location C:\\; ", "cd; ", "Set-Location $env:TEMP; "):
+		assert judge("shell", {"command": first + "python app.py"}).question.startswith("VisionClaw cannot explain"), first
 	mixed = judge("shell", {"command": "Get-Content app.py; python app.py"})
 	assert mixed.noFirst and "run a command that only looks; run app.py" in mixed.question, mixed.question
 	for command in ("python app.py; Set-Content x.txt hi", "python app.py; python -c \"a;b\"", "python app.py | Out-File x.txt", "Get-Content C:\\x.txt; python app.py", "python app.py; 'a; python app.py'"):
@@ -496,6 +502,15 @@ def served():
 		server.close()
 
 
+def thinking():
+	# The model's own thinking has the room it has everywhere in VisionClaw. Found inside NVDA on 2026-12-22: without a limit it
+	# thought 6,500 tokens before the first file and filled its whole context within ten questions.
+	body = {"messages": [], "chat_template_kwargs": {"a": 1}}
+	assert goose.question(body, True, 700) == dict(body, chat_template_kwargs={"a": 1, "enable_thinking": True}, thinking_budget_tokens=700)
+	assert goose.question(body, False, 700) == dict(body, chat_template_kwargs={"a": 1, "enable_thinking": False})
+	assert llm.thinkRoom(llm.MEDIUM) == 700 and llm.thinkRoom(llm.HIGH) == 1800 and llm.thinkRoom(llm.LOW) == llm.thinkRoom("auto") == 0
+
+
 def relayed():
 	seen = []
 
@@ -564,7 +579,7 @@ def relayed():
 
 
 try:
-	for part in (sources, words, judged, settings, kept, tasks, served, relayed):
+	for part in (sources, words, judged, settings, kept, tasks, served, thinking, relayed):
 		part()
 		print(f"{part.__name__}: OK")
 finally:

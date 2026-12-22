@@ -1,0 +1,23 @@
+{
+ "model": "qwen4-35b-a3b-udq4kxl",
+ "shell": "powershell",
+ "think": true,
+ "context": 16384,
+ "rows": [
+  {
+   "task": "spring",
+   "right": false,
+   "reason": "end_turn",
+   "seconds": 97.4,
+   "questions": 4,
+   "firstChars": 8571,
+   "asked": 1,
+   "declined": 1,
+   "refused": 0,
+   "used": {
+    "tree": 1,
+    "write": 1
+   }
+  }
+ ]
+}

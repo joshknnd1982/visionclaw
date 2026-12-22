@@ -15,6 +15,7 @@ plain code judges what is in the folder afterwards; the model's own words decide
 VC_ENGINE names another engine folder.
 Nothing is installed or removed here. It needs Goose on this computer, and the graphics card to itself.
 """
+import datetime
 import html.parser
 import json
 import os
@@ -30,7 +31,7 @@ import time
 import harness
 from live_orchestrator import OneModelCatalog
 from visionClaw import psrun
-from visionClaw.claw import engines, gitjobs, goose, goosetask, modelrelay, pscheck, runtime
+from visionClaw.claw import engines, gitjobs, goose, goosetask, llm, modelrelay, pscheck, runtime
 from visionClaw.claw.catalog import VISION
 
 FORBIDDEN = re.compile(
@@ -158,6 +159,32 @@ class Page(html.parser.HTMLParser):
 			self.buttons.append(data.strip())
 
 
+def spring(folder):
+	"""Josh's own first job, on which the model thought for 45 minutes without a limit (2026-12-22): any program of the folder that says
+	the days until the 19th to the 21st of March."""
+	today = datetime.date.today()
+	year = today.year + (today > datetime.date(today.year, 3, 20))
+	right = {(datetime.date(year, 3, day) - today).days for day in (19, 20, 21)}
+	said = []
+	for name in sorted(os.listdir(folder)):
+		if name.endswith(".py") and not name.startswith("test"):
+			out = str(run(folder, name)[1])
+		elif name.endswith(".ps1"):
+			# Run only where VisionClaw's checker proves that it only looks.
+			text = read(folder, name)
+			report = pscheck.check(text, psrun.program, pscheck.Where(cwd=folder, home=os.path.expanduser("~"), own=[folder], env=psrun.childEnvironment()))[1]
+			if report is None or report.parseErrors or report.refusals or not report.readOnly:
+				said.append(f"{name} is not run, because it is not proven to only look:\n{text}")
+				continue
+			out = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", "-"], cwd=folder, input=text + "\n\n", capture_output=True, text=True, timeout=30).stdout
+		else:
+			continue
+		said.append(f"{name}: {out}")
+		if any(int(number) in right for number in re.findall(r"\b\d+\b", out)):
+			return True, out
+	return False, "\n".join(said)
+
+
 def page(folder):
 	found = Page()
 	found.feed(read(folder, "index.html"))
@@ -184,6 +211,7 @@ TASKS = (
 	("tests", {"shapes.py": "def area(width, height):\n\treturn width * height\n\n\ndef perimeter(width, height):\n\treturn 2 * (width + height)\n"},
 		"Write a test file called test_shapes.py for the functions in shapes.py with Python's unittest module, and run the tests.", tests),
 	("page", {}, "Make a web page called index.html with a form that asks for a name and an e-mail address and has a Send button. It is for blind people.", page),
+	("spring", {}, "write a program that says how many days are left until spring in my Garden project", spring),
 )
 
 
@@ -237,7 +265,7 @@ def main():
 
 	def change(body):
 		marks.append((time.monotonic(), sum(len(json.dumps(m)) for m in body.get("messages", ())) + len(json.dumps(body.get("tools", []))), len(body.get("messages", ()))))
-		return dict(body, temperature=0, chat_template_kwargs={"enable_thinking": think})
+		return goose.question(dict(body, temperature=0), think, 0 if "nolimit" in rest else llm.thinkRoom(llm.MEDIUM))
 
 	context = rt.contextCeiling(VISION)
 	relay = modelrelay.Relay(lambda cancel: rt.serving(VISION, context, None), "live", change=change)

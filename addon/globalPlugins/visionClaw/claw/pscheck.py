@@ -1405,7 +1405,8 @@ class _Sorter:
 
 	def p_version(self, stem, arguments, shown):
 		"""A language's program asked for nothing but its version, written out; anything else hands it a text to run."""
-		if arguments == ["--version"]:
+		# Python's -V is its version, its -v starts it: the arguments come in small letters, shown is as it was written.
+		if arguments == ["--version"] or (stem != "node" and arguments == ["-v"] and shown.rstrip().endswith(" -V")):
 			return self.look(f"asks {stem}, which says its version")
 		self.programClass(stem, DYNAMIC, shown)
 
