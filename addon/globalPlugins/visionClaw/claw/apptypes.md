@@ -35,6 +35,7 @@ security tool, accessibility tool, remote desktop, music software, windows shell
 | notepad | text editor | from VisionClaw's own names |
 | code | code editor | from VisionClaw's own names |
 | powershell_ise | code editor | read on a computer that has it |
+| goose | code editor | read on a computer that has it, 2026-12-21 |
 | winword | office suite | from VisionClaw's own names |
 | excel | office suite | from VisionClaw's own names |
 | powerpnt | office suite | from VisionClaw's own names |

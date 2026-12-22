@@ -14,7 +14,7 @@ import wx
 from gui import guiHelper
 
 from . import clawui, padtools
-from .claw import appaccess, backend, busy, debuglog, learnrules, llm, memories, modelpick, policy, universal, updates, windowlearn
+from .claw import appaccess, backend, busy, debuglog, goose, learnrules, llm, memories, modelpick, policy, universal, updates, windowlearn
 from .claw import voice as voiceWords
 
 addonHandler.initTranslation()
@@ -42,6 +42,7 @@ PS_ROUNDS = ("3", "6", "10")
 PS_TIMEOUTS = ("30", "60", "120", "300")
 CHAIN_ASK = ("long", "always", "never")
 # How much is asked while a task is worked out step by step (claw/universal.py), and not at all.
+GOOSE_ASK = ("task", "every")
 WORK_ASK = universal.LEVELS + (universal.OFF,)
 TOOLS_BUDGETS = ("250", "500", "1000")
 
@@ -183,6 +184,35 @@ class VisionClawPanel(gui.settingsDialogs.SettingsPanel):
 				_("Do not work it out step by step; plan it ahead instead"),
 			])
 		self.workAsk.SetSelection(WORK_ASK.index(c["workAsk"]) if c["workAsk"] in WORK_ASK else 0)
+		self.gooseShell = helper.addLabeledControl(
+			# Translators: Label of the choice of the command shell Goose, an AI agent that writes programs, works with.
+			_("Goose, which writes programs, runs its commands in:"), wx.Choice, choices=[
+				# Translators: Choices for the command shell Goose works with.
+				_("PowerShell; VisionClaw can say what most commands do"),
+				_("Git Bash; VisionClaw reads each command to you word for word and asks"),
+				_("The Windows command prompt, cmd; VisionClaw reads each command to you word for word and asks"),
+			])
+		self.gooseShell.SetSelection(goose.SHELLS.index(c["gooseShell"]) if c["gooseShell"] in goose.SHELLS else 0)
+		self.gooseAsk = helper.addLabeledControl(
+			# Translators: Label of the choice of how often VisionClaw asks while Goose changes files of a project.
+			_("When Goose changes files in your project, ask:"), wx.Choice, choices=[
+				# Translators: Choices for how often VisionClaw asks while Goose changes files of a project.
+				_("Once for the task; then each change is said, and all of it can be undone"),
+				_("Before every change"),
+			])
+		self.gooseAsk.SetSelection(GOOSE_ASK.index(c["gooseAsk"]) if c["gooseAsk"] in GOOSE_ASK else 0)
+		self.gooseOffer = helper.addLabeledControl(
+			# Translators: Label of the choice of whether a request to write a program goes to Goose where the words do not name it.
+			_("Hand coding projects to Goose:"), wx.Choice, choices=[
+				# Translators: Choices for whether a request to write a program goes to Goose.
+				_("Ask me, where I do not name Goose"),
+				_("Always; the task itself is still asked about"),
+				_("Only when I name Goose"),
+			])
+		self.gooseOffer.SetSelection(goose.OFFERS.index(c["gooseOffer"]) if c["gooseOffer"] in goose.OFFERS else 0)
+		# Translators: Button in settings that installs and sets up Goose, an AI agent that writes programs, after a question.
+		self.gooseBtn = helper.addItem(wx.Button(self, label=_("Set up Goose for coding...")))
+		self.gooseBtn.Bind(wx.EVT_BUTTON, lambda e: self.plugin.startClawTask("set up Goose", config.conf[CONF_SECTION]["reasoning"]) if self.plugin else None)
 		self.toolsBudget = helper.addLabeledControl(
 			# Translators: Label of the choice of how much room, in megabytes, tools VisionClaw downloads may take.
 			_("How much room the tools VisionClaw downloads may take, in megabytes:"), wx.Choice, choices=list(TOOLS_BUDGETS))
@@ -445,6 +475,9 @@ class VisionClawPanel(gui.settingsDialogs.SettingsPanel):
 		c["psStall"] = self.psStall.GetValue()
 		c["nativeBuild"] = self.nativeBuild.GetValue()
 		c["chainAsk"] = CHAIN_ASK[max(0, self.chainAsk.GetSelection())]
+		c["gooseShell"] = goose.SHELLS[max(0, self.gooseShell.GetSelection())]
+		c["gooseAsk"] = GOOSE_ASK[max(0, self.gooseAsk.GetSelection())]
+		c["gooseOffer"] = goose.OFFERS[max(0, self.gooseOffer.GetSelection())]
 		c["workAsk"] = WORK_ASK[max(0, self.workAsk.GetSelection())]
 		c["toolsBudget"] = TOOLS_BUDGETS[max(0, self.toolsBudget.GetSelection())]
 		c["controller"] = padtools.CHOICES[max(0, self.controller.GetSelection())]

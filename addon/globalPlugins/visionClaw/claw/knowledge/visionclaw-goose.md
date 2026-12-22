@@ -1,0 +1,43 @@
+# VisionClaw's notes on Goose: an AI agent that writes programs, set up and followed by VisionClaw
+
+Written on 2026-12-21 from VisionClaw's own code (claw/goose.py, claw/goosetask.py, goosetools.py) and from Goose 1.64.0 as tried on that day. These notes are asked only when a question names Goose or a coding project.
+
+## What Goose is, and what VisionClaw does with it
+
+Goose is a free AI agent that writes and changes programs in a folder on this computer. VisionClaw installs it when you ask, gives it VisionClaw's own model, hands it your tasks, asks you before anything that matters, says each step, and can put back what it changed. Nothing of your request or your program goes to the internet.
+
+## How to set up Goose
+
+Say: set up Goose. VisionClaw asks first. Its question says the version, the size, where it comes from, what it changes and what Goose itself sends. After a yes it installs Goose through Windows' own package manager, winget, points it at your model, and has it do one small job to see that it works.
+
+## How to start a coding project
+
+Say: start a coding project called, and a name. VisionClaw makes a folder for it in Documents, Projects, with a file that tells Goose the program is for a blind person who uses NVDA and the keyboard. Every task you give Goose works in one such folder.
+
+## How to have Goose write or change a program
+
+Say: ask Goose to, and what you want, as in: ask Goose to write a dice game. Name the project if you have several: in my dice game project. VisionClaw asks once for the task, then says each change as Goose makes it. To go on with the last task, say: tell Goose to continue.
+
+## What VisionClaw asks while Goose works
+
+You are asked before a command, before anything outside the project folder, and before a program Goose wrote is run. The question says in plain words what the command does. Where VisionClaw cannot explain it, it says so, reads the command word for word, and No is the first answer. Commands that delete for good or change Windows' security are never allowed.
+
+## How to stop Goose
+
+Press NVDA+Alt+X. In a question of VisionClaw's about Goose, the answer Stop the whole task does the same. What Goose changed until then stays, and you can put it back by saying: undo what Goose did.
+
+## How to hear what Goose changed, and how to undo it
+
+Say: what did Goose change. To put the project back as it was before the last task, say: undo what Goose did. VisionClaw asks first and names the files. To have the work back after that, say: bring back what I undid. This needs Git, which VisionClaw offers to install when it sets Goose up.
+
+## How to keep a project or publish it to GitHub
+
+Say: keep what Goose did, to keep the work in Git's record. Say: publish my, the name, project to GitHub, to put it on your own GitHub account. It is private unless you say public. You sign in to GitHub yourself in your own browser; VisionClaw never sees your password.
+
+## What Goose sends to the internet by itself
+
+Goose asks the website models.dev for a list of AI models when it starts, and its own window asks GitHub whether there is a newer version. No setting stops these two. VisionClaw turns off its usage statistics. Your words and your programs go only to VisionClaw's model on this computer.
+
+## How to remove Goose
+
+Say: remove Goose. VisionClaw asks first, puts back what stood in Goose's settings before, and uninstalls it. Your project folders stay, and so does Goose's own record of its sessions.

@@ -283,7 +283,7 @@ for said in ("JAWS", "American Foundation for the Blind", "Hadley", "learn about
 	assert said in told, said
 # Short enough to be listened to: 1,400 characters until 2026-11-23, when the line for a newer engine and FFmpeg
 # (claw/engines.py) made it about 1,500; with the line for search by meaning (2026-12-21) about 1,570.
-assert len(told) < 1650 and "Both are on this computer" in offers.overview({"devGuide": True, "addonGuide": True, "training": True})
+assert len(told) < 1750 and "Both are on this computer" in offers.overview({"devGuide": True, "addonGuide": True, "training": True})
 # Every sentence the user is told to say is sent where it says.
 for words, recipe in (
 		(offers.ASK_OVERVIEW, "downloads_info"), (offers.ASK_GUIDES, "update_guides"), (offers.ASK_TRAINING, "update_training"),

@@ -1,0 +1,498 @@
+# Copyright (C) 2026 Josh Kennedy
+# This file is licensed under the GNU General Public License, version 2 or later.
+# See LICENSE for the full terms.
+
+"""The bridge to Goose as plain logic (docs/PLAN-goose.md): the pinned packages, what the words ask, how each thing Goose
+wants to do is judged, its settings changed and put back, the protocol against a scripted stand-in for Goose, VisionClaw's
+own tools and model on an address of this computer, one whole task. No Goose is started, nothing is installed, and nothing
+goes online: every address is 127.0.0.1. PowerShell's own parser reads the commands; none is run."""
+import contextlib
+import http.client
+import http.server
+import io
+import json
+import os
+import queue
+import shutil
+import tempfile
+import threading
+import types
+
+import harness
+from visionClaw import psrun
+from visionClaw.claw import acp, goose, goosehome, goosetask, mcpserve, modelrelay, planner, pscheck, understand
+
+folder = tempfile.mkdtemp(prefix="visionclaw-test-goose-")
+PROJECT = os.path.join(os.path.realpath(folder), "Garden")
+os.makedirs(PROJECT)
+
+
+def put(name, text):
+	with open(os.path.join(PROJECT, name), "w", encoding="utf-8", newline="\n") as f:
+		f.write(text)
+
+
+# --- The sources: another package, version, address or hash needs the owner's yes ---
+
+def sources():
+	pinned = {name: (p["source"], p["version"], p["url"], p["sha256"]) for name, p in goose.PACKAGES.items()}
+	assert pinned == {
+		"goose": ("AgenticAIFoundation.gooseDesktop", "1.64.0", "https://github.com/aaif-goose/goose/releases/download/v1.64.0/Goose-win32-x64-setup.exe",
+			"0bda3a2351f9043c9e8799396290cfa4d5e2b19d978b1845ff2881ec91acaf96"),
+		"git": ("Git.Git", "2.56.1.2", "https://github.com/git-for-windows/git/releases/download/v2.56.1.windows.2/Git-2.56.1.2-64-bit.exe",
+			"4666c08263a3d9e2b2631cc27a4b4b4fac67ce9815470b8fe10219dc09bd8b1f"),
+		"gh": ("GitHub.cli", "2.108.0", "https://github.com/cli/cli/releases/download/v2.108.0/gh_2.108.0_windows_amd64.msi",
+			"1b2c948f86d2735862ba60198e206139b8e1ddfe26e88f14d8278da8495dfa5c")}, pinned
+	for package in goose.PACKAGES.values():
+		arguments = goose.installArguments(package)
+		assert arguments[:3] == ["install", "--id", package["source"]] and "--exact" in arguments and package["version"] in arguments
+		assert arguments[arguments.index("--source") + 1] == "winget" and "--override" not in arguments
+	asked = goose.setupQuestion(goose.PACKAGES["goose"], gitHere=False)
+	for fact in ("1.64.0", "156 MB", "Agentic AI Foundation", "Apache License 2.0", "600 MB", "models.dev", "newer version", "no other", "remove Goose", "Git"):
+		assert fact in asked, (fact, asked)
+
+
+# --- The words ---
+
+def words():
+	for said, job in (
+			("set up goose", goose.SETUP), ("Please install Goose for me.", goose.SETUP), ("is goose installed", goose.INFO), ("what is goose", goose.INFO),
+			("update goose", goose.UPDATE), ("remove goose", goose.REMOVE), ("open goose", goose.OPEN), ("start a coding project called Garden", goose.PROJECT),
+			("ask Goose to write a program that says the time", goose.TASK), ("Have goose fix the timer in my Garden project", goose.TASK),
+			("tell goose to continue", goose.TASK), ("write a small dice game with goose", goose.TASK), ("what did goose change", goose.CHANGES),
+			("undo what goose did", goose.UNDO), ("bring back what I undid", goose.UNDO), ("keep what goose did", goose.KEEP),
+			("publish my Garden project to GitHub", goose.PUBLISH)):
+		found = goose.wish(said)
+		assert found and found["job"] == job, (said, found)
+		assert planner.hint(said) == job, (said, planner.hint(said))
+		assert job in planner._SURE and job in planner._WHOLE, said
+	for said in (
+			"how do I cook a goose", "read me a mother goose rhyme", "what does a wild goose sound like", "is this a wild goose chase", "how do I use goose",
+			"why did goose stop", "tell me about the canada goose", "open my project", "write a program", "write a calculator add-on for nvda", "undo that"):
+		assert goose.wish(said) is None, (said, goose.wish(said))
+	assert goose.wish("in my Garden project") is None and goose.projectIn("fix the timer in my Garden project") == "Garden"
+	assert goose.wish("ask goose to write a timer, then add a sound to it")["what"] == "write a timer, then add a sound to it"
+	assert planner.split(None, None, "ask goose to write a timer, then add a sound to it") == ["ask goose to write a timer, then add a sound to it"]
+	# The user's own words reach Goose as they were said.
+	grammar = understand.Grammar()
+	text = "ask Goose to fire up a wee window that shows the volume"
+	assert grammar.read(text).text == text, grammar.read(text).text
+	# A coding request that names no tool: only where Goose is set up, and never against the user's choice.
+	goose.setState(False)
+	assert goose.jobOf("write me a small dice game") is None
+	goose.setState(True, goose.ASK_ME)
+	assert goose.unnamed("write me a small dice game")["unnamed"] and goose.unnamed("write an add-on that beeps") is None
+	assert goose.unnamed("write a powershell script that lists files") is None
+	for text in ("make a hotkey for the game", "write a note on this program", "make a skill for this game", "make a copy of the website", "how do I write a program"):
+		assert goose.unnamed(text) is None, text
+	goose.setState(True, goose.NAMED)
+	assert goose.unnamed("write me a small dice game") is None
+	# Nothing that was asked of VisionClaw before is taken: every known and evaluation request.
+	# Also not where Goose is set up and a request that names no tool may go to it.
+	goose.setState(True, goose.ASK_ME)
+	taken, looked = [], 0
+	sets = os.path.join(harness.ROOT, "tests", "eval")
+	for name in sorted(os.listdir(sets)):
+		if not name.endswith(".json") or name.startswith("results") or "goose" in name:
+			continue
+		with open(os.path.join(sets, name), encoding="utf-8") as f:
+			for text in _texts(json.load(f)):
+				looked += 1
+				if goose.jobOf(text):
+					taken.append((name, text))
+	goose.setState(False)
+	assert looked > 3000 and not taken, (looked, taken[:12])
+
+
+	# The two sets of requests about Goose, both run on 2026-12-21: 52 of 62 and, held out, 38 of 48 at their first run.
+	import eval_goose
+	for name, least in (("requests-goose", 62), ("requests-goose2", 39)):
+		right, count, missed = eval_goose.score(name)
+		assert right >= least, (name, right, count)
+
+
+def _texts(found):
+	if isinstance(found, str):
+		yield found
+	elif isinstance(found, dict):
+		for value in found.values():
+			yield from _texts(value)
+	elif isinstance(found, list):
+		for value in found:
+			yield from _texts(value)
+
+
+# --- What Goose wants to do ---
+
+def judged():
+	where = pscheck.Where(cwd=PROJECT, home=os.path.expanduser("~"), own=[PROJECT], env=psrun.childEnvironment())
+
+	def check(command):
+		return pscheck.check(command, psrun.program, where)[1]
+
+	def judge(tool, given, **options):
+		return goose.judge(tool, given, PROJECT, check, **options)
+
+	put("app.py", "x = 1\ny = 2\n")
+	made = judge("write", {"path": "new.py", "content": "a\nb\n"})
+	assert made.answer == goose.ALLOW and made.step == "Goose is writing the new file new.py, 2 lines."
+	edit = judge("edit", {"path": "app.py", "before": "x = 1", "after": "x = 3\nz = 4"}, everyChange=True)
+	assert edit.answer == goose.ASK and "1 line taken out and 2 lines put in" in edit.question and not edit.noFirst
+	for path in ("..\\out.txt", os.path.join(os.path.expanduser("~"), "x.txt"), "C:\\Windows\\x.txt"):
+		found = judge("write", {"path": path, "content": "a"})
+		assert found.answer == goose.ASK and found.noFirst and "outside your project folder" in found.question, path
+	assert judge("write", {"path": ".git\\config", "content": "a"}).answer == goose.REFUSE
+	assert judge("tree", {"path": "."}).answer == goose.ALLOW and judge("tree", {"path": "C:\\"}).answer == goose.ASK
+	assert judge("read_image", {"path": "https://example.com/a.png"}).answer == goose.REFUSE
+	assert judge("visionclaw__tell_user", {"text": "hello"}).answer == goose.ALLOW
+	assert judge("something_new", {"a": 1}).noFirst
+	# Commands, read by PowerShell's own parser. A command that only looks is asked about unless the user chose otherwise.
+	look = judge("shell", {"command": "Get-Content app.py"})
+	assert look.answer == goose.ASK and look.looks and "reads the file app.py" in look.question and "changes nothing" in look.question
+	assert judge("shell", {"command": "Get-Content app.py"}, looksToo=True).answer == goose.ALLOW
+	assert judge("shell", {"command": "Get-Content C:\\Users\\nobody\\notes.txt"}, looksToo=True).answer == goose.ASK
+	change = judge("shell", {"command": "Set-Content notes.txt hello"}, looksToo=True)
+	assert change.answer == goose.ASK and "puts this back too" in change.question
+	for command in ("Remove-Item app.py", "taskkill /im nvda.exe /f", "Remove-Item -Recurse -Force C:\\"):
+		found = judge("shell", {"command": command}, looksToo=True)
+		assert found.answer == goose.REFUSE and found.why, command
+	runs = judge("shell", {"command": "python app.py"}, looksToo=True)
+	assert runs.answer == goose.ASK and runs.noFirst and "run app.py, a program in your project, with Python" in runs.question and runs.exact
+	for command in ("cd ..; Set-Content x.txt hi", "python -c \"print(1)\"", "npm-not-known --all"):
+		found = judge("shell", {"command": command}, looksToo=True)
+		assert found.answer == goose.ASK and found.noFirst and found.question.startswith("VisionClaw cannot explain") and command in found.question, command
+	# In a shell that is not PowerShell no command can be read, so each is asked about with No first.
+	assert goose.judge("shell", {"command": "ls"}, PROJECT, None, psShell=False, looksToo=True).noFirst
+	assert goosetask.choices(runs)[0] == goosetask.NO and goosetask.choices(look)[0] == goosetask.YES
+	assert not any("always" in label.lower() for label in goosetask.LABELS.values())
+
+
+# --- Goose's settings ---
+
+def settings():
+	for text in ("", "GOOSE_MODE: auto\nextensions:\n  a:\n    enabled: true\n", "# mine\nactive_provider: other\nproviders:\n  other:\n    enabled: true\n", "x: 1"):
+		changed, before = goose.withSettings(text, goosehome.MODEL)
+		assert "GOOSE_MODE: approve\n" in changed and "active_provider: visionclaw\n" in changed and "GOOSE_TELEMETRY_ENABLED: false" in changed
+		again, _before = goose.withSettings(changed, goosehome.MODEL)
+		assert again == changed
+		back, left = goose.withoutSettings(changed, before, goosehome.MODEL)
+		assert back.strip() == text.strip() and not left, (text, back)
+	changed, before = goose.withSettings("", goosehome.MODEL)
+	_back, left = goose.withoutSettings(changed.replace("GOOSE_MODE: approve", "GOOSE_MODE: chat"), before, goosehome.MODEL)
+	assert left == ["GOOSE_MODE"]
+	env = goose.environment({"PATH": "p", "OPENAI_API_KEY": "sk", "GITHUB_TOKEN": "t", "GOOSE_MODE": "auto", "GOOSE_PROVIDER": "openai"}, "m")
+	assert env["GOOSE_MODE"] == "approve" and env["GOOSE_PROVIDER"] == "visionclaw" and "OPENAI_API_KEY" not in env and "GITHUB_TOKEN" not in env
+	provider = json.loads(goose.providerText(5000, "k", "m", 8192))
+	assert provider["base_url"].startswith("http://127.0.0.1:5000/") and provider["requires_auth"] is False
+
+
+# --- What VisionClaw keeps, with a stand-in for winget ---
+
+class Winget:
+	"""Stands in for psrun.native: writes down what would run, and makes or takes away Goose's program in a made-up place."""
+
+	def __init__(self, environ):
+		self.environ, self.ran, self.works = environ, [], True
+
+	def __call__(self, path, arguments, cancel=None, timeout=None, **options):
+		self.ran.append(list(arguments))
+		program = goose.program(self.environ)
+		if arguments[0] == "install" and self.works:
+			os.makedirs(os.path.dirname(program))
+			open(program, "w").close()
+		if arguments[0] == "uninstall" and self.works:
+			shutil.rmtree(goose.folder(self.environ))
+		return types.SimpleNamespace(out="goose 1.64.0" if arguments == ["--version"] else "No package found", err="", exit=0, ended="")
+
+
+def kept():
+	environ = {"LOCALAPPDATA": os.path.join(folder, "local"), "APPDATA": os.path.join(folder, "roaming")}
+	winget = Winget(environ)
+	home = goosehome.Home(os.path.join(folder, "data"), winget, lambda: "winget.exe", environ)
+	assert not home.present() and not home.ready() and home.version() == ""
+	assert home.install({"id": "other", "source": "Some.Thing"}, home.present)[0] is False and not winget.ran
+	winget.works = False
+	worked, said = home.install(goose.PACKAGES["goose"], home.present)
+	assert not worked and "was not installed" in said and not home.ours()
+	winget.works = True
+	worked, said = home.install(goose.PACKAGES["goose"], home.present)
+	assert worked and home.ours() and home.version() == "1.64.0"
+	config = goose.configFolder(environ)
+	os.makedirs(config)
+	with open(os.path.join(config, "config.yaml"), "w", encoding="utf-8", newline="") as f:
+		f.write("GOOSE_MODE: auto\nmine: 1\n")
+	home.configure(4567, 8192)
+	home.data()["tested"] = "2026-12-21"
+	home.save()
+	assert home.ready()
+	# Another VisionClaw reads the same record, and the key does not change.
+	other = goosehome.Home(os.path.join(folder, "data"), winget, lambda: "winget.exe", environ)
+	assert other.ready() and other.key() == home.key() and len(home.key()) > 30
+	home.point(4568, 8192)
+	with open(goose.providerPath(config), encoding="utf-8") as f:
+		assert ":4568/" in f.read()
+	home.remember(PROJECT, name="Garden")
+	assert home.project("garden")[0] == PROJECT and home.project("shed") is None
+	said = home.remove()
+	assert "Goose is removed" in said and not home.present() and not home.ready() and home.projects()
+	with open(os.path.join(config, "config.yaml"), encoding="utf-8") as f:
+		assert f.read() == "GOOSE_MODE: auto\nmine: 1\n"
+	assert not os.path.exists(goose.providerPath(config))
+	assert goosehome.nameFrom("write a program called greet.py that prints Hello") == "greet" and goosehome.nameFrom("make a dice roller") == "Dice roller"
+
+
+# --- The protocol, against a scripted stand-in for Goose ---
+
+class Pipe(io.RawIOBase):
+	"""One end writes lines, the other reads them, waiting."""
+
+	def __init__(self):
+		super().__init__()
+		self._queue, self._rest = queue.Queue(), b""
+
+	def writable(self):
+		return True
+
+	def readable(self):
+		return True
+
+	def write(self, data):
+		self._queue.put(bytes(data))
+		return len(data)
+
+	def readline(self, _size=-1):
+		while b"\n" not in self._rest:
+			data = self._queue.get()
+			if data is None:
+				rest, self._rest = self._rest, b""
+				return rest
+			self._rest += data
+		line, _newline, self._rest = self._rest.partition(b"\n")
+		return line + b"\n"
+
+	def end(self):
+		self._queue.put(None)
+
+
+class FakeGoose:
+	"""Speaks the protocol as Goose 1.64.0 did on 2026-12-21. does: the tool calls it makes, as (tool, fields); asks:
+	whether it asks before each; mode: the mode it says it is in."""
+
+	def __init__(self, does, asks=True, mode="approve", setsMode=True, last="It works now.", error=None):
+		self.stdin, self.stdout = Pipe(), Pipe()
+		self.does, self.asks, self.mode, self.setsMode, self.last, self.error = does, asks, mode, setsMode, last, error
+		self.answers, self.asked, self.ended = [], [], False
+		threading.Thread(target=self._run, daemon=True).start()
+
+	def problem(self):
+		return ""
+
+	def end(self):
+		self.ended = True
+		self.stdin.end()
+		self.stdout.end()
+
+	def _say(self, message):
+		self.stdout.write(json.dumps(dict(message, jsonrpc="2.0")).encode("utf-8") + b"\n")
+
+	def _update(self, update):
+		self._say({"method": "session/update", "params": {"sessionId": "s1", "update": update}})
+
+	def _run(self):
+		while True:
+			line = self.stdin.readline()
+			if not line:
+				return
+			message = json.loads(line)
+			method, ident = message.get("method"), message.get("id")
+			self.asked.append((method, message.get("params")))
+			if method == "initialize":
+				self._say({"id": ident, "result": {"protocolVersion": 1, "agentInfo": {"name": "goose", "version": "1.64.0"}}})
+			elif method in ("session/new", "session/load"):
+				self._say({"id": ident, "result": {"sessionId": "s1", "modes": {"currentModeId": self.mode, "availableModes": []}}})
+			elif method == "session/set_mode":
+				if self.setsMode:
+					self.mode = message["params"]["modeId"]
+				self._say({"id": ident, "result": {}})
+			elif method == "session/prompt":
+				threading.Thread(target=self._work, args=(ident,), daemon=True).start()
+			elif method is None:
+				self.answers.append(message.get("result"))
+				self._answered.set()
+
+	def _work(self, ident):
+		self._answered = threading.Event()
+		for number, (tool, given) in enumerate(self.does):
+			call = {"toolCallId": f"c{number}", "title": tool, "rawInput": given, "_meta": {"goose": {"toolCall": {"toolName": tool}}}}
+			self._update(dict(call, sessionUpdate="tool_call", status="pending"))
+			if self.asks:
+				self._answered.clear()
+				self._say({"id": 100 + number, "method": "session/request_permission", "params": {"sessionId": "s1", "toolCall": {"toolCallId": f"c{number}", "rawInput": given, "title": tool}, "options": [
+					{"optionId": "always", "name": "Always", "kind": "allow_always"}, {"optionId": "once", "name": "Once", "kind": "allow_once"}, {"optionId": "no", "name": "No", "kind": "reject_once"}]}})
+				if not self._answered.wait(5):
+					return
+				if self.answers[-1]["outcome"].get("outcome") == "cancelled":
+					self._say({"id": ident, "result": {"stopReason": "cancelled"}})
+					return
+			self._update({"sessionUpdate": "tool_call_update", "toolCallId": f"c{number}", "status": "completed"})
+		if self.error:
+			self._say({"id": ident, "error": {"code": -32603, "message": self.error}})
+			return
+		self._update({"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": self.last}})
+		self._say({"id": ident, "result": {"stopReason": "end_turn"}})
+
+
+def task(fake, picks=(), cancel=None, **options):
+	picks, questions, steps = list(picks), [], []
+
+	def ask(question, labels):
+		questions.append(question)
+		wanted = picks.pop(0) if picks else goosetask.NO
+		return None if wanted is None else labels.index(goosetask.LABELS[wanted])
+
+	out = goosetask.Run(PROJECT, lambda: fake, ask, say=steps.append, **options).go("make it work", cancel, {}, timeout=5)
+	assert fake.ended
+	return out, questions, steps
+
+
+def chosen(fake):
+	return [(answer["outcome"].get("optionId") or answer["outcome"]["outcome"]) for answer in fake.answers]
+
+
+def tasks():
+	fake = FakeGoose([("write", {"path": "a.py", "content": "a\n"}), ("shell", {"command": "do it"}), ("write", {"path": ".git\\x", "content": "a"})])
+	out, questions, steps = task(fake, [goosetask.YES])
+	assert out.finished and out.answer == "It works now." and chosen(fake) == ["once", "once", "no"], (vars(out), chosen(fake))
+	assert len(questions) == 1 and "word for word: do it" in questions[0] and steps[0].startswith("Goose is writing the new file a.py")
+	assert ("session/prompt", "make it work") == (fake.asked[-1][0] if fake.asked[-1][0] else "session/prompt", next(p["prompt"][0]["text"] for m, p in fake.asked if m == "session/prompt"))
+	# A no goes back as a no; a question left without an answer is a no; the command is read out when asked for.
+	fake = FakeGoose([("shell", {"command": "do it"}), ("shell", {"command": "do it"})])
+	out, questions, _steps = task(fake, [None, goosetask.NO])
+	assert chosen(fake) == ["no", "no"] and out.declined == 2
+	put("app.py", "x = 1\n")
+	fake = FakeGoose([("shell", {"command": "python app.py"})])
+	out, questions, _steps = task(fake, [goosetask.READ, goosetask.YES])
+	assert "word for word: python app.py" in questions[1] and chosen(fake) == ["once"]
+	# "Stop the whole task" ends it, and so does the user's own stop.
+	out, _questions, _steps = task(FakeGoose([("shell", {"command": "do it"}), ("write", {"path": "b", "content": ""})]), [goosetask.STOP])
+	assert out.reason == "cancelled" and not out.used
+	stop = threading.Event()
+	stop.set()
+	assert task(FakeGoose([]), cancel=stop)[0].reason == "cancelled"
+	# Goose in its own automatic mode is put into the asking one; where it does not go there, no task begins.
+	fake = FakeGoose([], mode="auto")
+	assert task(fake)[0].finished and any(method == "session/set_mode" for method, _p in fake.asked)
+	fake = FakeGoose([("write", {"path": "a.py", "content": ""})], mode="auto", setsMode=False)
+	out, _questions, _steps = task(fake)
+	assert out.reason == "mode" and not any(method == "session/prompt" for method, _p in fake.asked)
+	# A tool used without asking: the task is stopped.
+	assert task(FakeGoose([("write", {"path": "a.py", "content": ""})], asks=False))[0].reason == "mode"
+	assert task(FakeGoose([], error="I've reached the maximum number of actions I can do"))[0].reason == "turns"
+	assert acp.answer({"options": [{"optionId": "a", "kind": "allow_always"}]}, True) == acp.cancelled()
+
+
+# --- VisionClaw's tools and its model, on addresses of this computer ---
+
+def _post(port, path, body, headers):
+	conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+	conn.request("POST", path, json.dumps(body), dict({"Content-Type": "application/json"}, **headers))
+	answer = conn.getresponse()
+	data = answer.read()
+	conn.close()
+	return answer.status, data
+
+
+def served():
+	said = []
+	server = mcpserve.Server((mcpserve.Tool("tell_user", "Say it", {"text": {"type": "string"}}, lambda form: said.append(form["text"]) or "heard", ("text",)),))
+	try:
+		address = server.mcpServer()
+		headers = {header["name"]: header["value"] for header in address["headers"]}
+		port = int(address["url"].split(":")[2].split("/")[0])
+		assert address["url"].startswith("http://127.0.0.1:")
+		call = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "tell_user", "arguments": {"text": "hi"}}}
+		assert _post(port, "/mcp", call, {})[0] == 401 and not said
+		assert _post(port, "/mcp", call, dict(headers, Origin="http://example.com"))[0] == 403 and not said
+		status, data = _post(port, "/mcp", call, headers)
+		assert status == 200 and b"heard" in data and said == ["hi"]
+		status, data = _post(port, "/mcp", dict(call, params={"name": "tell_user", "arguments": {}}), headers)
+		assert b"missing" in data and said == ["hi"]
+		assert b"tell_user" in _post(port, "/mcp", {"jsonrpc": "2.0", "id": 2, "method": "tools/list"}, headers)[1]
+	finally:
+		server.close()
+
+
+def relayed():
+	seen = []
+
+	class Engine(http.server.BaseHTTPRequestHandler):
+		def log_message(self, *args):
+			pass
+
+		def do_POST(self):
+			seen.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+			self.send_response(200)
+			self.send_header("Content-Type", "text/event-stream")
+			self.end_headers()
+			for piece in (b"data: one\n\n", b"data: [DONE]\n\n"):
+				self.wfile.write(piece)
+				self.wfile.flush()
+
+	engine = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Engine)
+	threading.Thread(target=engine.serve_forever, daemon=True).start()
+	inside = []
+
+	@contextlib.contextmanager
+	def use(_cancel):
+		inside.append("in")
+		try:
+			yield "127.0.0.1", engine.server_address[1]
+		finally:
+			inside.append("out")
+
+	relay = modelrelay.Relay(use, "secret", change=lambda body: goose.question(body, think=False))
+	try:
+		question = {"model": "m", "messages": [{"role": "user", "content": "hello"}], "stream": True}
+		assert _post(relay.port, modelrelay.PATH, question, {})[0] == 403 and not seen
+		assert _post(relay.port, modelrelay.PATH, question, {modelrelay.HEADER: "secret", "Origin": "http://x"})[0] == 403 and not seen
+		status, data = _post(relay.port, modelrelay.PATH, question, {modelrelay.HEADER: "secret"})
+		assert status == 200 and b"data: one" in data and b"[DONE]" in data, (status, data)
+		assert seen[0]["messages"] == question["messages"] and seen[0]["chat_template_kwargs"] == {"enable_thinking": False}
+		assert inside == ["in", "out"] and relay.asked == 1
+		assert _post(relay.port, "/v1/embeddings", question, {modelrelay.HEADER: "secret"})[0] == 404
+	finally:
+		relay.close()
+		engine.shutdown()
+		engine.server_close()
+
+	# Tried with llama.cpp only: with another engine Goose is told so, and the question is not sent (runtime.serving).
+	from visionClaw.claw import enginekinds, runtime
+	for ident, wanted in ((enginekinds.LLAMA_ID, True), (enginekinds.JANAS_ID, False)):
+		stand = types.SimpleNamespace(
+			ensure=lambda role, context, cancel, ident=ident: types.SimpleNamespace(kind=enginekinds.kind(ident), port=1), _use=lambda slot: contextlib.nullcontext(), _slot=lambda role: role)
+		try:
+			with contextlib.contextmanager(runtime.ModelRuntime.serving.__wrapped__)(stand, "vision") as place:
+				assert wanted and place == ("127.0.0.1", 1)
+		except RuntimeError as e:
+			assert not wanted and "llama.cpp" in str(e)
+
+	@contextlib.contextmanager
+	def broken(_cancel):
+		raise RuntimeError("no model")
+		yield
+
+	relay = modelrelay.Relay(broken, "secret")
+	try:
+		status, data = _post(relay.port, modelrelay.PATH, {"messages": []}, {modelrelay.HEADER: "secret"})
+		assert status >= 500 and relay.problem, (status, data)
+	finally:
+		relay.close()
+
+
+try:
+	for part in (sources, words, judged, settings, kept, tasks, served, relayed):
+		part()
+		print(f"{part.__name__}: OK")
+finally:
+	shutil.rmtree(folder, ignore_errors=True)
+print("OK")

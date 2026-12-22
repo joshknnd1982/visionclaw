@@ -1961,6 +1961,29 @@ reports it on the issues page of the repository by its number.
 - [x] C75. A request in the Ask window works as before, and is in VisionClaw's log; nothing of the chat is.
 - [x] C76. NVDA restarts without an error, and the chat of before is not there unless you saved it.
 
+## Goose, the AI agent for programs (docs/PLAN-goose.md)
+
+None of this has run inside NVDA. Use the Ask window, NVDA+Alt+C, unless a step says otherwise. In every question, answer yes
+only when it says what the step describes.
+
+- [ ] G1. Say "is Goose installed". It says whether it is, and which words set it up.
+- [ ] G2. Say "set up Goose". The question names the version, the size, github.com, Apache License 2.0, models.dev and how to
+      remove it. After a yes, you hear that Goose tries one small job, and then that it is ready and how long that took.
+- [ ] G3. Say "start a coding project called Garden". The question names the folder in Documents, Projects. Yes makes it.
+- [ ] G4. Say "ask Goose to write a program that says how many days are left until spring in my Garden project". One question names
+      the folder and the model. Then you hear each step as it is made.
+- [ ] G5. Where Goose wants to run the program, the question says so and the first answer is No. Choose the answer to hear the
+      command word for word, then allow it.
+- [ ] G6. NVDA+Alt+P while it works says what it is doing. NVDA+Alt+X in another task stops it, and that is said.
+- [ ] G7. At the end you hear which files are new or changed, and what Goose's model wrote.
+- [ ] G8. Say "what did Goose change", then "undo what Goose did". The question names the files. After a yes they are gone from
+      the folder. "Bring back what I undid" brings them back.
+- [ ] G9. In the chat, NVDA+Alt+Q: "ask Goose to add a greeting in my Garden project". It is done the same way, and VisionClaw's log
+      holds nothing of it.
+- [ ] G10. "Open Goose". The window opens. Say what NVDA reads in it (the audit in the plan needs this).
+- [ ] G11. The three new choices and the button in the settings panel read well, and "Before every change" asks for each file.
+- [ ] G12. NVDA restarts without an error, and "is Goose installed" answers as before.
+
 ## Stopping NVDA
 - [x] NVDA exits without an error, and no `vcengine.exe` is left running (Task Manager). (Read 2026-11-25 from the
       restart of NVDA at 09:42:58, right after a request had used the engine: VisionClaw's log says "VisionClaw is closing

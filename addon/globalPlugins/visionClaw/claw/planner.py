@@ -22,6 +22,7 @@ from . import placing
 from . import psabilities
 from . import skillchain
 from . import learnrules
+from . import goose
 from . import lastresort
 from . import engines
 from . import universal
@@ -759,6 +760,53 @@ RECIPES = {
 		"have the model for hard cases write a new native helper program and build it on this computer, after three "
 		"questions",
 		("native_build",)),
+	# Goose, an AI agent of its own that writes programs in a project folder, driven by VisionClaw (claw/goose.py,
+	# goosetools.py; docs/PLAN-goose.md). Read from the user's own words by plain code (goose.wish, goose.unnamed), offered
+	# only where the words ask for it, and then taken without a model.
+	goose.SETUP: (
+		"install Goose and set it up, after asking",
+		"install Goose, the AI agent that writes programs, and set it up with VisionClaw's own model, after questions",
+		(goose.SETUP,)),
+	goose.INFO: (
+		"say how Goose is set up here",
+		"say whether Goose is on this computer, how it is set and which coding projects there are",
+		(goose.INFO,)),
+	goose.UPDATE: (
+		"install the Goose VisionClaw was tried with",
+		"install the version of Goose that VisionClaw was tried with, after a question",
+		(goose.UPDATE,)),
+	goose.REMOVE: (
+		"remove Goose",
+		"take what VisionClaw set out of Goose's settings and uninstall Goose, after a question",
+		(goose.REMOVE,)),
+	goose.OPEN: (
+		"open Goose's own window",
+		"open the window of the program Goose",
+		(goose.OPEN,)),
+	goose.PROJECT: (
+		"make a new coding project",
+		"make a new project folder in which Goose writes a program, after a question",
+		(goose.PROJECT,)),
+	goose.TASK: (
+		"hand a coding task to Goose",
+		"have Goose write or change a program in a project folder, after a question, and follow it to the end",
+		(goose.TASK,)),
+	goose.CHANGES: (
+		"say what Goose changed",
+		"say which files Goose made, changed or took away in a coding project",
+		(goose.CHANGES,)),
+	goose.UNDO: (
+		"put back what Goose changed",
+		"put a coding project back as it was before Goose's last task, or bring back what was undone, after a question",
+		(goose.UNDO,)),
+	goose.KEEP: (
+		"keep what Goose did",
+		"keep the work in a coding project in Git's record under a name",
+		(goose.KEEP,)),
+	goose.PUBLISH: (
+		"put a coding project on GitHub",
+		"put a coding project on the user's own GitHub, after a question",
+		(goose.PUBLISH,)),
 	# Chains of skills (claw/skillchain.py; docs/skillschain.md, Part 06). Read from the user's own words by plain code
 	# (skillchain.wish), offered only where the words ask about VisionClaw's chains, and then taken without a model.
 	# Running a chain is no job of its own: the orchestrator does it, where the words start or name one.
@@ -1271,6 +1319,10 @@ _HINTS = tuple((job, (lambda part, job=job: lastresort.jobOf(part) == job)) for 
 # off, and before the tools that can be downloaded, which "download ffmpeg" names. Kept narrow: tests/test_engines.py
 # fails when a known or evaluation request is taken.
 _HINTS = tuple((job, (lambda part, job=job: engines.jobOf(part) == job)) for job in engines.JOBS) + _HINTS
+# A request about Goose (claw/goose.py): set up, a task handed over, what it changed put back. Kept narrow: the bird, a
+# how-question and everything that names neither Goose nor a coding project is left alone; tests/test_goose.py fails when
+# a known or evaluation request is taken.
+_HINTS = tuple((job, (lambda part, job=job: goose.jobOf(part) == job)) for job in goose.JOBS) + _HINTS
 # A request about VisionClaw's own chains (claw/skillchain.py): which there are, what one does, a new one made in
 # words, one turned off or deleted. Before everything else: "make a chain that checks the recycle bin, then reads the
 # system tray" names other jobs in every clause, and must be kept, never run.
@@ -1567,7 +1619,7 @@ _REPORTS = re.compile(r"^\s*(?:please\s+)?(tell|say|read|describe|report|list|su
 # What only looks: a report joined to it by "and" is about what was looked at, and stays with it.
 _LOOKS = ("read_place", "describe", "read_text", "where_am_i", "about_focus", "check_access", "page_outline", "explore_page", "form_trouble", "web_page", "nvda_question", "explain_keys",
 	"look_picture", "check_layout", "ps_look", "ps_history", "ability_info", "tools_info", "native_look", "native_info",
-	"learn_layout")
+	"learn_layout") + goose.LOOKING
 # Recipes whose words are the user's own text, which may hold commas and "and" of its own.
 _WHOLE = ("learn_app", "write_addon", "add_skill", "add_fix", "work_through", "teach_words", "step_through", "format_document", "pick_seat",
 	"human_check", "look_picture",
@@ -1602,7 +1654,8 @@ _WHOLE = ("learn_app", "write_addon", "add_skill", "add_fix", "work_through", "t
 	# "Forget what you learned about notepad, and about the tray" is one thing to forget, said in two clauses.
 	"learned_info", "undo_learning", "learn_level", "never_learn", "learned_skills", "recall_explain",
 	# "Update the engine and all the DLLs that go with it, including what decodes video" is one thing.
-	) + engines.JOBS
+	# What Goose is to do is the user's own text, whole: "ask Goose to write a timer, then add a sound" is one task.
+	) + engines.JOBS + goose.JOBS
 # Recipes that are kept whole where plain rules find nothing to split: their tools read the whole of what was said.
 # Where plain rules do split ("click the Medium size swatch, select the dark blue colour option"), each part stands.
 _WHOLE_UNSPLIT = ("fill_blank", "pick_option", "check_layout", "form_trouble",
@@ -2046,6 +2099,8 @@ _NEEDS.update({
 _NEEDS.update({job: (lambda part, job=job: True if lastresort.jobOf(part) == job else None) for job in lastresort.JOBS})
 # The engine and FFmpeg, likewise only where plain code finds them in the words (claw/engines.py).
 _NEEDS.update({job: (lambda part, job=job: True if engines.jobOf(part) == job else None) for job in engines.JOBS})
+# Goose, likewise only where plain code finds it in the words (claw/goose.py).
+_NEEDS.update({job: (lambda part, job=job: True if goose.jobOf(part) == job else None) for job in goose.JOBS})
 # VisionClaw's own chains, likewise only where plain code finds them in the words (claw/skillchain.py).
 _NEEDS.update({job: (lambda part, job=job: True if skillchain.jobOf(part) == job else None) for job in skillchain.JOBS.values()})
 # What VisionClaw learned by itself, likewise only where plain code finds it in the words (claw/learnrules.py).
@@ -2057,7 +2112,7 @@ _SURE = ("power", "windows_part", "read_place", "empty_bin", "recycle_bin", "sys
 	"teach_words", "step_through", "fill_blank", "format_document", "check_layout", "human_check", "pick_seat", "pick_option",
 	"look_picture", "about_focus", "version_info", "answer_speed", "scratchpad", "ask_scratchpad", "own_errors", "fix_self", "own_fixes",
 	"nvda_log", "program_access", "fix_program", "go_to_control", "learn_layout") + psabilities.JOBS + tuple(skillchain.JOBS.values()) + tuple(
-	learnrules.JOBS.values()) + lastresort.JOBS + engines.JOBS
+	learnrules.JOBS.values()) + lastresort.JOBS + engines.JOBS + goose.JOBS
 
 
 # Words that only ask something, at the start: a question, or "tell me". Asked of nothing on the screen and fitting no

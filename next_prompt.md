@@ -9,7 +9,28 @@ that file wins; a session that changes where we are updates both.
 There are four prompts, one for each line of work. Josh chooses which session he starts. Brought up to date at
 22:30 the same evening, after Gemma 4 was measured: (C) is now what those measurements leave to do.
 
-## A bridge between VisionClaw and Goose Desktop: the plan's questions, then phase G1 (newest, 2026-12-21, about 15:50)
+## The bridge to Goose: try it in NVDA together (newest, 2026-12-21, about 21:30)
+
+Written on 2026-12-21 by the session that built the bridge. **Use Claude Opus 5.6, thinking effort high (never max).**
+
+```
+Read CLAUDE.md (the rule on Goose, and the thirteenth exception under "Local only"), the newest part of
+docs/WHERE-WE-ARE.md, then docs/PLAN-goose.md: its status, "The owner's answers", "What G1 measured" and "What was built". You
+must be Claude Opus 5.6 at high effort, and any subagent you start too; if you are not, tell me before you begin.
+The bridge to Goose is built and measured outside NVDA. Nothing of it has run inside NVDA.
+(1) Look which VisionClaw is in my NVDA and which test build is the newest on my GitHub. Ask me before you install anything.
+(2) Walk me through the steps G1 to G12 of docs/TESTPLAN.md, one at a time: say the keys and what I should hear, check each key
+in the code before you tell me, and never tell me in advance to answer yes to a question. After each step read VisionClaw's
+log yourself and write down what really happened. Fix what breaks, each with a test that fails on the old code.
+(3) In step G10 we do the plan's audit of Goose's own window: confirm or strike each row of its table from what NVDA says.
+(4) Then ask me whether to go on with G2, the accessibility fixes in my fork joshknnd1982/goose. Post nothing to another
+project's page without my yes for that very post.
+Never modify NVDA. Never let Goose run in its own automatic mode. Commit only your own files, because other sessions work in this
+folder; run every test before each commit (python tests/run_all.py -j 8). At the end bring docs/WHERE-WE-ARE.md, docs/STATUS.md
+and the plan up to date, write the next prompt into next_prompt.md as its first section, and print it whole in the chat.
+```
+
+## A bridge between VisionClaw and Goose Desktop: the plan's questions, then phase G1 (used, 2026-12-21)
 
 Written on 2026-12-21 by the session that wrote `docs/PLAN-goose.md` and built nothing. The plan's questions Q1 to Q16
 are not answered yet. **Use Claude Opus 5.6, thinking effort high (never max)**: Josh said on 2026-12-21, of the Goose

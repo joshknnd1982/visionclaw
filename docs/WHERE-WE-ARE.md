@@ -31,7 +31,17 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Newest: a plan for a bridge between VisionClaw and Goose Desktop (2026-12-21, about 15:50)
+## Newest: the bridge to Goose built, and measured outside NVDA (2026-12-21, about 21:30)
+
+Built at the owner's word by the session "VisionClaw feature implementation goose" (Claude Opus 5.6, high effort). Goose 1.64.0
+is installed on his computer with his yes; whether it stays is his to say. His model Qwen4 did 8 of 8 small coding tasks right
+in the real Goose. **Nothing of it has run inside NVDA.** Read `docs/PLAN-goose.md` ("The owner's answers", "What G1 measured",
+"What was built") and the end of `docs/STATUS.md`. **What is next**: he walks through steps G1 to G12 of `docs/TESTPLAN.md` in
+NVDA with the test build; what breaks is fixed; then G2, the accessibility fixes in his fork. The prompt is the first in
+`next_prompt.md`. The Janas session builds its phases J1 to J9 in the main folder at the same time, and the Magnitude session has
+work there that is not committed: leave both alone.
+
+## Before that: a plan for a bridge between VisionClaw and Goose Desktop (2026-12-21, about 15:50)
 
 The owner asked for a Markdown plan, pushed to GitHub, and no code: a bridge between VisionClaw and Goose Desktop (the
 open-source AI agent of `aaif-goose/goose`, which he forked as `joshknnd1982/goose`), an audit of Goose Desktop for

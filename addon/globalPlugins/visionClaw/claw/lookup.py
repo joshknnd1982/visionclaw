@@ -85,6 +85,10 @@ _TOOLS = re.compile(
 	r"\b(grep|coreutils|winget|command[- ]line tools?)\b|\btools? (you|visionclaw) (can |could |have |has )?(download|install|get|remove)(ed|s)?\b"
 	r"|\b(download|install|remove|uninstall)(ed|ing)? (a |the |any |some )?(command[- ]line )?tools?\b|\bclosest (tool|command)\b"
 	r"|\b(unix|linux) (tools?|commands?)\b", re.IGNORECASE)
+# Goose, the AI agent for programs (claw/goose.py): only where the question names it, and never the bird.
+_GOOSE = re.compile(
+	r"(?<!mother )(?<!wild )(?<!canada )(?<!roast )(?<!a )(?<!snow )\bgoose\b(?! (?:bumps?|chase|egg|feathers?|fat|down|step)\b)|\bcoding projects?\b",
+	re.IGNORECASE)
 _POWERSHELL = re.compile(
 	r"\bpower\s?shell\b|\bcmdlets?\b|\b(your|visionclaw'?s?) (abilities|commands|own tools?)\b|\babilit(y|ies)\b"
 	r"|\b(run|ran|running) (a |any |my |this )?(scripts?|commands?)\b|\bscripts? (history|you ran)\b|\bcommand line\b",
@@ -200,6 +204,7 @@ NOTES = {
 	"visionclaw-scratchpad": (NVDA, "VisionClaw's notes on its scratchpads and its own logs and code", _SCRATCH),
 	"visionclaw-powershell": (NVDA, "VisionClaw's notes on PowerShell, commands and its abilities", _POWERSHELL),
 	"visionclaw-tools": (NVDA, "VisionClaw's notes on command-line tools it can find, download and remove", _TOOLS),
+	"visionclaw-goose": (NVDA, "VisionClaw's notes on Goose, which writes programs, and on coding projects", _GOOSE),
 	"visionclaw-native": (NVDA, "VisionClaw's notes on native helpers, its last resort for a window that tells NVDA little", _NATIVE_NOTES),
 	"visionclaw-learning": (NVDA, "VisionClaw's notes on what it learns by itself, and how to see, undo and forbid it", _LEARNING),
 	"visionclaw-placing": (NVDA, "VisionClaw's notes on putting you on a control, page or window, and on help it offers", _PLACING),

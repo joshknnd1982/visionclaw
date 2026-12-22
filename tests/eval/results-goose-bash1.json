@@ -1,0 +1,127 @@
+{
+ "model": "qwen4-35b-a3b-udq4kxl",
+ "shell": "bash",
+ "think": false,
+ "context": 16384,
+ "rows": [
+  {
+   "task": "greet",
+   "right": true,
+   "reason": "end_turn",
+   "seconds": 21.0,
+   "questions": 3,
+   "firstChars": 8538,
+   "asked": 1,
+   "declined": 0,
+   "refused": 0,
+   "used": {
+    "write": 1,
+    "shell": 1
+   }
+  },
+  {
+   "task": "even",
+   "right": true,
+   "reason": "end_turn",
+   "seconds": 12.5,
+   "questions": 3,
+   "firstChars": 8578,
+   "asked": 1,
+   "declined": 0,
+   "refused": 0,
+   "used": {
+    "write": 1,
+    "shell": 1
+   }
+  },
+  {
+   "task": "average",
+   "right": false,
+   "reason": "end_turn",
+   "seconds": 18.0,
+   "questions": 4,
+   "firstChars": 8559,
+   "asked": 1,
+   "declined": 1,
+   "refused": 0,
+   "used": {
+    "tree": 1,
+    "read_image": 1
+   }
+  },
+  {
+   "task": "todo",
+   "right": true,
+   "reason": "end_turn",
+   "seconds": 25.0,
+   "questions": 4,
+   "firstChars": 8606,
+   "asked": 3,
+   "declined": 1,
+   "refused": 0,
+   "used": {
+    "shell": 2,
+    "edit": 1
+   }
+  },
+  {
+   "task": "wordcount",
+   "right": true,
+   "reason": "end_turn",
+   "seconds": 24.3,
+   "questions": 2,
+   "firstChars": 8702,
+   "asked": 0,
+   "declined": 0,
+   "refused": 0,
+   "used": {
+    "write": 1
+   }
+  },
+  {
+   "task": "rename",
+   "right": true,
+   "reason": "end_turn",
+   "seconds": 38.5,
+   "questions": 8,
+   "firstChars": 8581,
+   "asked": 3,
+   "declined": 1,
+   "refused": 0,
+   "used": {
+    "tree": 1,
+    "shell": 2,
+    "edit": 3
+   }
+  },
+  {
+   "task": "tests",
+   "right": true,
+   "reason": "end_turn",
+   "seconds": 25.6,
+   "questions": 4,
+   "firstChars": 8602,
+   "asked": 2,
+   "declined": 0,
+   "refused": 0,
+   "used": {
+    "shell": 2,
+    "write": 1
+   }
+  },
+  {
+   "task": "page",
+   "right": true,
+   "reason": "end_turn",
+   "seconds": 76.5,
+   "questions": 3,
+   "firstChars": 8616,
+   "asked": 1,
+   "declined": 1,
+   "refused": 0,
+   "used": {
+    "write": 1
+   }
+  }
+ ]
+}

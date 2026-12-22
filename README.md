@@ -46,6 +46,7 @@ VisionClaw is an add-on for the NVDA screen reader. You type or say a request in
 - [Add-ons written by VisionClaw](#add-ons-written-by-visionclaw)
 - [Skills](#skills)
 - [Native helpers, the last resort](#native-helpers-the-last-resort)
+- [Goose: programs written for you](#goose-programs-written-for-you)
 - [Chains of steps](#chains-of-steps)
 - [Scratchpads](#scratchpads)
 - [Learning about a program](#learning-about-a-program)
@@ -105,6 +106,8 @@ VisionClaw asks before it changes a setting, clicks, presses keys or types, unle
 ### Testing status
 
 VisionClaw has been tested with plain Python, with stand-ins for NVDA, Windows, the mouse and the internet, and with the real models through the engine that comes with VisionClaw. Inside NVDA 2026.3.1, the developer has run part of the test plan in docs/TESTPLAN.md, in November and December 2026. The VisionClaw chat has been tested with plain Python, the real wxPython, a scripted model and the real model Qwen4 35B A3B, but which of its parts work inside NVDA has not been confirmed yet. The part of the test plan run inside NVDA found faults, and they were fixed. The last fixes, for choosing a page of NVDA's settings, for choosing an item in a combo box and for naming a program that Windows hides behind its own frame, were not run inside NVDA again. Most of the test plan has not been run inside NVDA yet. Working a task out step by step has been tested on programs made up by the tests, with a scripted model and with two real models, Qwen3.5 9B and Qwen4 35B A3B. It has not been run inside NVDA or in a real program.
+
+The work with Goose has been tested with stand-ins and with the real Goose 1.64.0 outside NVDA. It has not run inside NVDA yet.
 
 Some features may therefore not work as described. Report problems at [the issues page](https://github.com/joshknnd1982/visionclaw/issues). The file [docs/STATUS.md](https://github.com/joshknnd1982/visionclaw/blob/main/docs/STATUS.md) says exactly what was tested and how.
 
@@ -398,6 +401,10 @@ Open the NVDA menu, choose Preferences, choose Settings, and choose the category
 | End a question to a model that has sent nothing for three minutes while VisionClaw works with PowerShell | On or off | On at first. The request itself goes on. |
 | Before a request of several steps, say the steps and ask | When there are four steps or more, and fewer are only said; Also for a shorter one that changes something; Never ask about the steps, only say them | The steps are always said first. Each step that changes something still asks for itself. The first choice at first. |
 | When no ready-made job fits a request and VisionClaw works it out step by step, ask | Once for the task, then it goes on and says each step; Only before what cannot be taken back, each step is said; Before every step; Do not work it out step by step, plan it ahead instead | How much is asked while a task is worked out step by step. What may not be possible to take back is always asked about. The first choice at first. |
+| Goose, which writes programs, runs its commands in | PowerShell, VisionClaw can say what most commands do; Git Bash, VisionClaw reads each command to you word for word and asks; The Windows command prompt, cmd, VisionClaw reads each command to you word for word and asks | The command shell Goose works with. The first choice at first. |
+| When Goose changes files in your project, ask | Once for the task, then each change is said, and all of it can be undone; Before every change | Commands, and anything outside the project folder, are asked about with both. The first choice at first. |
+| Hand coding projects to Goose | Ask me, where I do not name Goose; Always, the task itself is still asked about; Only when I name Goose | What happens to a request such as "write me a small dice game" once Goose is set up. The first choice at first. |
+| Set up Goose for coding | Button | The same as saying "set up Goose". VisionClaw asks before anything is installed. |
 | How much room the tools VisionClaw downloads may take, in megabytes | 250, 500 or 1000 | 500 at first. |
 | Tools VisionClaw downloaded | Button | Opens a window, read line by line, that says what VisionClaw installed, what was here already, how much room it takes and the words that remove it. Below are the list "Tools VisionClaw installed" and the button "Remove the chosen tool". The button always asks first, then winget uninstalls the tool. Only what VisionClaw installed is listed. Nothing is downloaded from this window. |
 
@@ -3872,6 +3879,94 @@ These checks prevent accidents. They are not a sandbox.
 ### Limits of helpers
 
 A helper cannot press, set or change anything, and it sees only what the window tells Windows. Where no layer names anything, the window still has to be read from its picture. A helper written on your computer can only choose among what UI Automation reports.
+
+## Goose: programs written for you
+
+Goose is a free AI agent that writes and changes programs in a folder on your computer. It is made by the Agentic AI Foundation and is a program of its own. VisionClaw can install it, set it up with VisionClaw's own model, hand it your tasks, and ask you in plain words before anything that matters. You do not need to read code.
+
+Goose uses only the model on this computer. Your requests and your programs are not sent to the internet. VisionClaw offers no cloud model for Goose and never asks for a key.
+
+### What Goose needs
+
+- Windows on an x64 processor. There is no Goose for ARM processors.
+- About 600 MB on the drive.
+- A model in VisionClaw. A larger model does this work better. A small model is likely to lose its way in it.
+- Git for Windows, if you want to be able to put back what Goose changed. VisionClaw offers to install it.
+
+### Setting up Goose
+
+Say "set up Goose", or press the button Set up Goose for coding in the settings. VisionClaw asks first. The question says the version, the size, where Goose comes from, what is changed on the computer, what VisionClaw sets in Goose, and what Goose sends by itself. After a yes:
+
+1. Goose is installed for you only, by winget, Windows' own package manager. No administrator rights are needed.
+2. Where Git is missing, VisionClaw asks about it in a question of its own. If you say no, Goose still works, but its changes cannot be put back.
+3. VisionClaw sets Goose to use your model and to ask before every tool.
+4. Goose does one small job in VisionClaw's own work folder. VisionClaw looks at the result, and only then says that Goose is ready.
+
+Goose itself sends two requests that no setting stops. It asks the website models.dev for a list of AI models when it starts, and its own window asks GitHub whether there is a newer version. VisionClaw turns off Goose's usage statistics.
+
+### What to say
+
+| To do this | Say |
+|---|---|
+| Install Goose and set it up | "set up Goose" |
+| Hear how Goose is set and which projects you have | "is Goose installed" |
+| Start a project | "start a coding project called Garden" |
+| Give Goose a task | "ask Goose to write a dice game" |
+| Give a task in one project | "ask Goose to add a sound in my Garden project" |
+| Go on with the last task | "tell Goose to continue" |
+| Hear which files changed | "what did Goose change" |
+| Put the project back as it was before the last task | "undo what Goose did" |
+| Get the work back after that | "bring back what I undid" |
+| Keep the work in Git's record | "keep what Goose did" |
+| Put a project on your GitHub account | "publish my Garden project to GitHub" |
+| Open Goose's own window | "open Goose" |
+| Install the version VisionClaw was tried with | "update Goose" |
+| Remove Goose | "remove Goose" |
+
+You can also ask for these in the VisionClaw chat.
+
+### Projects
+
+Each project is a folder in Documents, Projects. VisionClaw puts a file called AGENTS.md in it. Goose reads this file at every task. It says that the program is for a blind person who uses NVDA and the keyboard, so every control needs a name. The file is yours, and you can change it.
+
+When you give a task and name no project, VisionClaw asks which project it is for, or offers a new one. A folder that is there already can become a project too. VisionClaw then tells you if it holds instructions for Goose that somebody else may have written.
+
+### While Goose works
+
+VisionClaw asks once for the task and names the folder and the model. Then it says each step, such as "Goose is writing the new file dice.py, 12 lines". A task can take several minutes. NVDA+Alt+P says how far it is, and NVDA+Alt+X stops it.
+
+| What Goose wants to do | What VisionClaw does |
+|---|---|
+| Look at files of the project | Allows it and says it |
+| Write or change a file in the project | Allows it after the one yes for the task, and says it. A setting changes this to a question before every change |
+| Run a command that only looks | Asks, and offers "Yes, and whatever only looks for the rest of this task" |
+| Run a command that changes something | Asks every time and says what it changes |
+| Run a program it wrote | Asks every time. VisionClaw cannot say what that program does |
+| Run a command VisionClaw cannot explain | Says so, reads the command word for word, and asks. No is the first answer |
+| Anything outside the project folder | Asks every time |
+| Delete for good, change Windows' security, or end NVDA | Does not allow it, and says why |
+
+VisionClaw's reading of a command prevents accidents. It is not a guarantee that nothing can go wrong.
+
+When Goose has finished, VisionClaw says which files are new, changed or gone. It reads this from the folder itself. After that comes what Goose's model wrote.
+
+Goose can use six tools of VisionClaw: say something to you, ask you a question, hear which window you are in, check a window or web page for accessibility problems, ask about the look of the window in front, and look something up in NVDA's help. These tools only look or speak. In a private place, such as a password manager or a banking page, they tell nothing about the screen.
+
+### Putting changes back
+
+Before each task, VisionClaw keeps the state of the project folder with Git. "Undo what Goose did" puts the folder back to that state, after a question that names the files. Files you changed yourself since then go back too, and the question says so. What was there is kept, and "bring back what I undid" brings it back. "Undo that" also works right after a task.
+
+### Publishing to GitHub
+
+"Publish my Garden project to GitHub" puts the project on your own GitHub account. It is private unless you say "public". VisionClaw asks every time. It uses GitHub's own program, gh, and offers to install it where it is missing. The first time, GitHub's sign-in opens in a command window and in your browser. You sign in yourself. VisionClaw sees no password. Files whose names say that they often hold a password or a key are not published.
+
+### Goose's own window
+
+"Open Goose" opens the window of Goose. In that window Goose asks its own questions, and VisionClaw does not say them. When you open Goose from the Start menu instead, it uses the same model and asks before every tool too, but its command shell is then the Windows command prompt. NVDA must be running, because VisionClaw provides the model. Some parts of the window may have no names or may not be reached with the keyboard. Giving Goose tasks through VisionClaw is the easier way.
+
+### Removing Goose
+
+Say "remove Goose". VisionClaw asks first, takes its own settings out of Goose, puts back what stood there before, and has winget uninstall it. Your projects stay. Goose's own record of its sessions stays too, and VisionClaw says where it is.
 
 ## Chains of steps
 

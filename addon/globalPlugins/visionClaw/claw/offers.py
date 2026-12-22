@@ -44,11 +44,13 @@ ASK_VOICE = "download the speech model"
 ASK_TOOLS = "download grep"
 ASK_ENGINE = "update the engine"
 ASK_FFMPEG = "get FFmpeg for video"
+ASK_GOOSE = "set up Goose"
 # Requests that are about downloading or about what is here already: nothing is offered after them.
 ABOUT_DOWNLOADS = frozenset((
 	"downloads_info", "update_guides", "guides_info", "remove_guides", "update_training", "training_info", "remove_training",
 	"learn_app", "update_visionclaw", "voice_info", "get_voice", "remove_voice", "tools_info", "get_tool", "remove_tool",
-	"engine_info", "update_engine", "engine_back", "get_ffmpeg", "remove_engine"))
+	"engine_info", "update_engine", "engine_back", "get_ffmpeg", "remove_engine",
+	"goose_setup", "goose_info", "goose_update", "goose_remove"))
 WRITES_ADDONS = frozenset(("write_addon", "fix_addon"))
 QUESTIONS = frozenset(("explain_keys", "nvda_question", "addon_question", "coach"))
 _OTHER_READER = re.compile(r"\b(jaws|window[- ]?eyes)\b", re.IGNORECASE)
@@ -107,6 +109,7 @@ def overview(have):
 			else "They are not on this computer; VisionClaw's own tools search and count without them.")
 		+ f" Say: {ASK_TOOLS}.",
 		f"A newer engine for the models, tested before it is used, and FFmpeg for video. Say: {ASK_ENGINE}, or: {ASK_FFMPEG}.",
+		f"Goose, a free AI agent that writes programs for you with VisionClaw's own model; about 600 MB. Say: {ASK_GOOSE}.",
 		"To hear what is on this computer already, say: which developer guides do I have, or: which training material "
 		"do I have.",
 	))

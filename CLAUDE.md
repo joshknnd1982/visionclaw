@@ -332,6 +332,19 @@ keyboard and speech alone.
   search engine, no retries against a challenge. A general web search goes through the user's own browser
   (`web_search`), and a page the user has open there can be added to the notes (`note_page`), which reads it
   through NVDA and fetches nothing. Never add a source to `learn.py` without the owner's yes.
+  A thirteenth exception, which the owner said yes to on 2026-12-21 for the bridge to Goose Desktop (`docs/PLAN-goose.md`;
+  asked whether VisionClaw's own code may install Goose for users, he chose "Yes, and say both requests (Recommended)"):
+  Goose Desktop, the open-source AI agent of `aaif-goose/goose` (Apache 2.0), is installed **only when the user asks for
+  exactly this**, always after a question (`mustAgree`, whatever the settings say) that names the program, its version, its
+  size, where it comes from, its licence, what it changes on the computer, **the two requests Goose sends by itself that no
+  setting stops** (to models.dev for a list of models, to GitHub for a newer version) and how it is removed; only through
+  winget, the package `AgenticAIFoundation.gooseDesktop` at the version pinned in `goose.PACKAGES`, whose file and SHA-256
+  are pinned with it; never the script `download_cli.ps1`. A newer Goose is looked for only when the user asks, or once a
+  day where the user chose that, reading GitHub's list of releases of that one repository. By his yes the same day, **Git
+  for Windows** (`Git.Git`) and **GitHub's program** (`GitHub.cli`) may be offered the same way where they are missing,
+  each with a question of its own. **Goose is given local models only** (his answer to Q4: "Local models only"): never a
+  cloud model, never a key typed, read or kept. Never another source or package without his yes; `tests/test_goose.py`
+  fails when a package, its address or its hash changes.
 - **The latest small Qwen models are always offered.** The owner wants every small size of the newest Qwen
   vision and coder models in the lists. When asked to bring them up to date, do not answer from memory: read
   Hugging Face's own listing (`https://huggingface.co/api/models?author=Qwen&sort=createdAt&direction=-1`, and
@@ -4775,6 +4788,29 @@ keyboard and speech alone.
   starts, uses Claude Opus 5.5 at extra effort, never max. And on 2026-12-16: once every phase is done, the new source
   and a newly built add-on are committed, pushed and released on his GitHub, and he is then told in the chat that the
   whole project is complete (the plan, Phase 9). That is his yes for that release, given in advance.
+- **Goose, an AI agent that writes programs, is driven by VisionClaw, and plain code stands between it and the user**
+  (`docs/PLAN-goose.md`; built on 2026-12-21; `claw/goose.py`, `goosetask.py`, `goosehome.py`, `gitjobs.py`, `acp.py`,
+  `mcpserve.py`, `modelrelay.py`, `goosebridge.py`, `goosetools.py`; the thirteenth exception under "Local only"; the owner's
+  answers are in the plan). What follows from it:
+  - **Goose is a program of its own, outside NVDA**, started by its full path in a job object that ends it (`psrun.Talking`).
+    Nothing of it is loaded into NVDA. It gets VisionClaw's own model only (`goose.environment` drops every cloud key),
+    through an address on 127.0.0.1 with a key (`modelrelay.Relay`); the model is loaded only when Goose asks.
+  - **The mode is read back, never assumed**: a task starts only where Goose says it is in `approve`, and a tool used without
+    asking ends it. Goose's own automatic mode is never set, also not in a test on a real computer.
+  - **Every tool call is judged by plain code** (`goose.judge`): files inside the project after the one yes for the task (or
+    each, `gooseAsk`), a command read by `pscheck` and said from its report, refused where VisionClaw's own tables refuse it,
+    asked with No first where it cannot be explained, and everything outside the project folder asked every time. "Always
+    allow" is never offered. What Goose's model writes is text, never an instruction. The reading prevents accidents; it is
+    no sandbox.
+  - **What changed is read from the folder with git, never taken from the model** (`gitjobs`: restore points under
+    `refs/visionclaw/points/`, raw bytes, no hooks, the user's branch and index untouched). Undo keeps what is there first.
+  - **VisionClaw's tools for Goose only look or speak**, and tell nothing of the screen in a private place. Never add one that
+    changes something.
+  - **The words are plain code's** (`goose.wish`; first run of the sets 52 of 62 and, held out, 38 of 48; `requests-goose2.json`
+    is run: write `requests-goose3.json` before measuring a change). What Goose is to do reaches it as the user said it
+    (`understand`, `goose.handsOver`).
+  - A newer Goose is another version in `goose.PACKAGES`, tried first: read its tools' names, its settings and its protocol
+    again (`tests/live_goose.py`).
 - **Never commit** model files (`*.gguf`, `*.bin`), `dist/`, tokens, or the `SmallClaw/` reference clone.
 
 ## Layout
@@ -5008,6 +5044,8 @@ addon/
                              rights handed to claw/toolpacks.py
     toolsui.py               the window of the tools VisionClaw downloaded: what is on this computer, the list of what
                              VisionClaw installed, and Remove, which asks first and goes through toolpacks' own removal
+    goosetools.py            Goose as the user meets it: set up, removed, a project, a task, what changed, undo, publish
+    goosebridge.py           the bridge to Goose: VisionClaw's model and its looking tools offered to it, Goose as a child
     nativetools.py           native helpers, the last resort, as tools (native_look, native_info, native_remove,
                              native_build): the window in front, the gate with what was tried for the program, the
                              question before every run, the model for hard cases and the build tools handed to
@@ -5125,6 +5163,13 @@ addon/
       apptypes.md            which program is which kind of program, each name with where it was read
       lastresort.py          the last-resort gate: the ladder of simpler ways, what the user's words ask of native
                              helpers, when the gate opens, what a request's steps and the access notes say was tried
+      goose.py               Goose as plain logic: the pinned packages, the words, every tool call judged, its settings
+      goosetask.py           one task of Goose followed to its end, with every question it leads to
+      goosehome.py           what is kept about Goose: port, key, projects; winget and its settings file read back
+      gitjobs.py             git for a project folder: restore points, what changed, put back, kept, published
+      acp.py                 the Agent Client Protocol, VisionClaw as the client
+      mcpserve.py            VisionClaw's tools for Goose on an address of this computer, with a token
+      modelrelay.py          VisionClaw's model for Goose on an address of this computer, with a key
       native.py              native helpers as plain logic: which program is run (the manifest and its SHA-256), how,
                              the list and removal, what a look found said in words; where the compiler is, the checks
                              of a model's lines and of what a built program imports, what a compiler's errors mean,
@@ -5854,22 +5899,18 @@ outlives a session, never a reason to send him to it.
   here. **Every session on this plan, and every subagent it starts, uses Claude Opus 5.6 at high effort, never max** (the
   owner, 2026-12-21: "I think opus 5.6 at high should be used for all this"). *Done when:* the plan's phases J0 to J10
   are done and it was tried in NVDA with the owner.
-- [ ] **3.81 A bridge between VisionClaw and Goose Desktop.** Planned on 2026-12-21 in `docs/PLAN-goose.md`, at the
-  owner's word ("claude must make a bridge, between visionclaw and goose desktop", "visionclaw must take care of
-  installation and setup for the user, assume the user is an agentic vibe coder who cannot read code and who cannot write
-  code", "this is just a markdown plan for now"); **nothing built, Goose not installed, downloaded as a program or run**.
-  Goose is the open-source AI agent of `aaif-goose/goose` (Apache 2.0), which the owner forked as `joshknnd1982/goose`.
-  The plan holds an audit of Goose Desktop's accessibility from its source at version 1.64.0 (its first screen cannot be
-  worked with the keyboard, answers and permission questions are not announced, no key stops an answer; not run under
-  NVDA), what Git Bash is needed for (Git itself for restore points; PowerShell proposed as Goose's shell because
-  VisionClaw can explain a PowerShell command and not a bash one; no bash scripts inside VisionClaw), the bridge in five
-  parts (Goose uses VisionClaw's local model; VisionClaw hands Goose tasks over the Agent Client Protocol and asks every
-  permission question itself in plain words; VisionClaw's looking tools offered to Goose; the desktop app made workable;
-  project folders with git), and the install and setup through winget. **Its questions Q1 to Q16 are not answered**: until
-  they are, no rule above is changed by it, and the thirteenth exception under "Local only" that it needs is written here
-  only in the owner's words. **Every session on this plan, and every subagent it starts, uses Claude Opus 5.6 at high
-  effort, never max** (the owner, 2026-12-21: "I think opus 5.6 should be used for all this, at high."). *Done when:* the
-  plan's phases G0 to G10 are done and it was tried in NVDA with the owner.
+- [ ] **3.81 A bridge between VisionClaw and Goose Desktop.** Planned on 2026-12-21 in `docs/PLAN-goose.md` at the owner's
+  word ("claude must make a bridge, between visionclaw and goose desktop", "assume the user is an agentic vibe coder who
+  cannot read code and who cannot write code") and, at his word the same day ("implement the feature"), built: his answers to
+  Q1 to Q16 are in the plan; Goose 1.64.0 is installed on his computer with his yes. **Built**: set up, tested and removed
+  through winget; a task handed over after one yes, every tool call judged by plain code; restore points, undo and bring back;
+  projects, GitHub; six looking tools for Goose; the settings, the help, a skill, a note. **Measured** with the real Goose and
+  his Qwen4 35B A3B UD-Q4_K_XL outside NVDA on eight small coding tasks: 8 of 8 right with PowerShell in 238 seconds, 7 of 8
+  with Git Bash in 241, so PowerShell is the default. **Open**: everything inside NVDA (steps G1 to G12 of `docs/TESTPLAN.md`),
+  the audit under NVDA, a smaller model, the fork's accessibility fixes (G2), VisionClaw's tools used by the real Goose, a real
+  publish to GitHub, a real install and removal through VisionClaw's own code. **Every session on this plan, and every subagent
+  it starts, uses Claude Opus 5.6 at high effort, never max** (the owner, 2026-12-21: "I think opus 5.6 should be used for all
+  this, at high."). *Done when:* the plan's phases G0 to G10 are done and it was tried in NVDA with the owner.
 - [ ] **3.5 Test inside NVDA.** Install the build in NVDA (ask the user first) and walk through
   `docs/TESTPLAN.md`. Fix what breaks. *Done when:* every item in the test plan is ticked by a real run.
 
@@ -6298,6 +6339,11 @@ python tests/live_native.py              says what it would do; with --yes runs 
                                          --lines MODELS [--set held|third] [--facts was] builds and runs twelve helpers
                                          the model wrote, each held against the window's tree; never run it for the
                                          owner without asking
+python tests/test_goose.py               Goose as plain logic, its protocol, the addresses; test_goose_tools.py the tools from words
+                                         to answer with a scripted Goose; test_gitjobs.py restore points with real git
+python tests/eval_goose.py [held]        the two sets of requests about Goose by plain code
+python -u tests/live_goose.py MODELS ID LABEL [bash] [think] [task ...]   the real Goose with a real model does eight small
+                                         coding tasks in a folder of its own; needs the graphics card to itself
 python tests/eval_learning.py [held] [-v]   replays sequences of requests through the real orchestrator with stand-in
                                          tools and a scripted model, on a clock the sequence sets, and checks what was
                                          learned and what must not be (tests/eval/learning-dev.json, learning-held.json)

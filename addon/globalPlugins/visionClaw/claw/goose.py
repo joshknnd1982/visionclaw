@@ -1,0 +1,732 @@
+# Copyright (C) 2026 Josh Kennedy
+# This file is licensed under the GNU General Public License, version 2 or later.
+# See LICENSE for the full terms.
+
+# VisionClaw - the bridge to Goose, an AI agent for coding of its own (docs/PLAN-goose.md), as plain logic: what the
+# user's words ask of it, how each thing Goose wants to do is judged and said in plain words, what its settings hold, and
+# every sentence. Nothing here starts, installs or changes anything: goosebridge.py and goosetools.py do.
+#
+# Goose is aaif-goose/goose, "Goose Desktop", Apache 2.0, by the Agentic AI Foundation. The owner's answers to the plan's
+# questions, 2026-12-21, decide the rest: installed only through winget and only after a question (the thirteenth
+# exception under "Local only"); a model on this computer only; one yes for a task, and a question every time for a
+# command that changes something, for anything outside the project folder and for what cannot be undone; a command plain
+# code cannot explain is asked about with No as the default.
+#
+# Goose's own facts (its tools' names and fields, its settings) were read in its source at version 1.64.0 and tried
+# against that program on 2026-12-21; read them again for a newer one. No NVDA dependencies.
+
+import json
+import os
+import re
+
+from . import psdescribe
+from . import psrules as R
+
+# --- The programs, each installed only through winget, only after a question, at the version that was tried ---
+# Read on 2026-12-21: `winget show`, and winget's own manifest of Git.Git. Never another source without the owner's yes:
+# tests/test_goose.py fails when one of these changes.
+GOOSE, GIT, GH = "goose", "git", "gh"
+PACKAGES = {
+	GOOSE: {
+		"id": "goose", "name": "Goose", "source": "AgenticAIFoundation.gooseDesktop", "version": "1.64.0",
+		"publisher": "the Agentic AI Foundation", "licence": "the Apache License 2.0", "size": 163337512,
+		"url": "https://github.com/aaif-goose/goose/releases/download/v1.64.0/Goose-win32-x64-setup.exe",
+		"sha256": "0bda3a2351f9043c9e8799396290cfa4d5e2b19d978b1845ff2881ec91acaf96", "scope": "",
+	},
+	GIT: {
+		"id": "git", "name": "Git for Windows", "source": "Git.Git", "version": "2.56.1.2",
+		"publisher": "the Git development community", "licence": "the GNU General Public License, version 2", "size": 0,
+		"url": "https://github.com/git-for-windows/git/releases/download/v2.56.1.windows.2/Git-2.56.1.2-64-bit.exe",
+		"sha256": "4666c08263a3d9e2b2631cc27a4b4b4fac67ce9815470b8fe10219dc09bd8b1f", "scope": "user",
+	},
+	GH: {
+		"id": "gh", "name": "GitHub's own program, gh", "source": "GitHub.cli", "version": "2.108.0",
+		"publisher": "GitHub", "licence": "the MIT License", "size": 0,
+		"url": "https://github.com/cli/cli/releases/download/v2.108.0/gh_2.108.0_windows_amd64.msi",
+		"sha256": "1b2c948f86d2735862ba60198e206139b8e1ddfe26e88f14d8278da8495dfa5c", "scope": "",
+	},
+}
+# What Goose takes on the disk once it is installed, as measured on 2026-12-21.
+INSTALLED_BYTES = 628982504
+# The versions the bridge was tried with. Another one may work; that is said, never assumed.
+TESTED = ("1.64.0",)
+
+
+# What was measured with which model, by the catalog's ids (tests/live_goose.py, 2026-12-21; docs/STATUS.md). Add a model
+# when it was measured, never from memory.
+MEASURED = {
+	"qwen4-35b-a3b-udq4kxl": "VisionClaw's makers measured this model with Goose: 8 of 8 small coding tasks came out right.",
+}
+
+
+def measured(entry):
+	"""What is known of a model's work in Goose, in a sentence."""
+	ident = str((entry or {}).get("id") or "").replace("-coder", "")
+	if ident in MEASURED:
+		return MEASURED[ident]
+	return "VisionClaw's makers have not measured this model with Goose." + (
+		" It is a small model, and Goose's work is long, so it may lose its way in it." if (entry or {}).get("small") else "")
+
+
+def installArguments(package):
+	"""winget's arguments for one of PACKAGES, as a list: nothing is quoted, so nothing can be quoted wrongly."""
+	return (
+		["install", "--id", package["source"], "--exact", "--source", "winget", "--version", package["version"]]
+		+ (["--scope", package["scope"]] if package["scope"] else [])
+		+ ["--silent", "--accept-package-agreements", "--accept-source-agreements", "--disable-interactivity"])
+
+
+def removeArguments(package):
+	return ["uninstall", "--id", package["source"], "--exact", "--silent", "--accept-source-agreements", "--disable-interactivity"]
+
+
+def folder(environ=None):
+	"""Where Goose's installer puts it for this user."""
+	return os.path.join((environ or os.environ).get("LOCALAPPDATA", ""), "Programs", "Goose")
+
+
+def program(environ=None):
+	"""Goose's command-line program, which comes inside the desktop app and is what speaks the protocol."""
+	return os.path.join(folder(environ), "resources", "bin", "goose.exe")
+
+
+def desktop(environ=None):
+	return os.path.join(folder(environ), "Goose.exe")
+
+
+# --- What the user's words ask ---
+
+SETUP, INFO, UPDATE, REMOVE, OPEN, TASK, PROJECT, CHANGES, UNDO, KEEP, PUBLISH = (
+	"goose_setup", "goose_info", "goose_update", "goose_remove", "goose_open", "goose_task", "goose_project",
+	"goose_changes", "goose_undo", "goose_keep", "goose_publish")
+JOBS = (SETUP, INFO, UPDATE, REMOVE, OPEN, TASK, PROJECT, CHANGES, UNDO, KEEP, PUBLISH)
+LOOKING = (INFO, CHANGES)
+
+_G = r"goose(?:\s+(?:desktop|app|agent|ai|program))?"
+_LEAD = re.compile(
+	r"^\s*(?:(?:hey|hi|ok|okay|so|now|then|well|please|kindly|just)\b[\s,]*|visionclaw\b[\s,]*|"
+	r"(?:can|could|would|will) (?:you|visionclaw)(?: please)?\s+|i(?:'d| would) like (?:you )?to\s+|i want (?:you )?to\s+|"
+	r"i need (?:you )?to\s+|let'?s\s+|go ahead and\s+|help me (?:to )?)+", re.IGNORECASE)
+_BIRD = re.compile(
+	r"\bmother goose\b|\bgoose\s*bumps?\b|\bwild goose\b|\bgoose (?:chase|down|egg|feather|fat|liver|neck|step)|\b(?:a|the|canada|grey|snow|"
+	r"roast|cooked) goose\b(?! (?:app|agent|desktop|program|session|project|task|window|settings))|\bgeese\b|\bduck,? duck\b", re.IGNORECASE)
+_ASKS = re.compile(r"^\s*(?:how|why|what(?:'s| is| does| are| kind)|who|when|where|is it|should|does|do i|may i|can i)\b", re.IGNORECASE)
+_DOES = (
+	r"write|make|build|create|code|program|develop|fix|repair|debug|correct|add|change|improve|refactor|rewrite|finish|"
+	r"continue|test|convert|port|rename|update|remove|delete|clean|document|explain|look|check|find|read|generate|design|"
+	r"set up|turn|try|run|start|implement|work")
+_TO_GOOSE = re.compile(
+	rf"^(?:please\s+)?(?:ask|tell|have|let|get|make|instruct|use)\s+{_G}\s*(?:to\s+|,\s*|:\s*|for\s+)?(?P<what>\S.*)$", re.IGNORECASE | re.DOTALL)
+_GOOSE_FIRST = re.compile(rf"^(?:with\s+|using\s+)?{_G}\s*[,:]\s*(?P<what>\S.*)$", re.IGNORECASE | re.DOTALL)
+_WITH_GOOSE = re.compile(rf"^(?P<what>(?:{_DOES})\b.*?)[\s,]+(?:with|using|in|through|by)\s+{_G}\s*[.!?]*$", re.IGNORECASE | re.DOTALL)
+_NAME = r"(?:[\"\u201c'](?P<quoted>[^\"\u201d']{1,60})[\"\u201d']|(?P<name>[A-Za-z0-9][\w .+-]{0,59}?))"
+_NEW = re.compile(
+	rf"^(?:(?:start|make|create|begin|set up|open)\s+(?:me\s+)?(?:(?:a|an|the|my)\s+)?(?:new\s+)?|(?:a\s+)?new\s+)"
+	rf"(?:(?:goose|coding|programming|code|software)\s+project|project(?=.*\b(?:for|with|in) goose$))"
+	rf"(?:\s*,?\s*(?:called|named|with the name|by the name(?: of)?)\s+{_NAME})?(?:\s+(?:for|with|in) goose)?\s*[.!?]*$", re.IGNORECASE)
+_IN_PROJECT = re.compile(
+	r"\b(?:in|on|for|inside|to|of)\s+(?:my|the|our)?\s*(?:project|program project|coding project)\s+(?:called\s+|named\s+)?[\"\u201c']?(?P<after>[A-Za-z0-9][\w+-]*(?: [A-Z0-9][\w+-]*)*)[\"\u201d']?"
+	r"|\b(?:in|on|for|inside|to|of)\s+(?:my|the|our)\s+(?P<before>[A-Za-z0-9][\w+-]*(?: [\w+-]+){0,3}?)\s+(?:coding |goose )?project\b", re.IGNORECASE)
+_SIMPLE = (
+	(REMOVE, rf"^(?:remove|uninstall|delete|get rid of|take off)\s+(?:the\s+)?{_G}(?:\s+(?:from|off)\b.*)?$|^i (?:do not|don'?t) (?:want|need|use) {_G}\b.*\b(?:remove|uninstall|delete) it$"),
+	(UPDATE, rf"^(?:update|upgrade)\s+(?:the\s+)?{_G}$|^(?:look|check|is there|see if there is|see if there'?s)\b.*\b(?:newer|new|latest|later|update)\b.*\b{_G}\b.*$"),
+	(SETUP, rf"^(?:set\s?up|install|download|get|configure|prepare)\s+(?:the\s+)?{_G}(?:\s+(?:for|on|so|up|with|and)\b.*)?$|^set\s+{_G}\s+up\b.*$|^(?:i (?:want|would like|'d like) )?(?:to )?(?:use |have )?{_G}\b.*\b(?:set it up|install it|get it|download it)$|^(?:set\s?up|connect)\s+(?:visionclaw|you|yourself)\s+(?:with|to|and)\s+{_G}$"),
+	(OPEN, rf"^(?:open|start|launch|run|show(?: me)?|bring up)\s+(?:the\s+|up\s+)?{_G}(?:'s)?(?:\s+(?:own|window|for me|now))*$"),
+	(INFO, rf"^(?:is|do i have|do we have|have i got|tell me (?:if|whether|about)|say (?:if|whether))\b.*\b{_G}\b.*$|^(?:what|which)\b.*\b(?:version|model|shell|mode|settings?)\b.*\b{_G}\b.*$"
+		rf"|^{_G}\s+(?:status|info|information|version|settings?)$|^what (?:is|can|does|are) {_G}\b.*$|^(?:test|check)\s+(?:the\s+)?{_G}$"),
+	(CHANGES, rf"^(?:tell me |say |show me )?(?:what|which)\b.*\b(?:(?:did|has|have)\s+)?{_G}\s+(?:do|did|done|did|change[ds]?|make|made|write|written|add(?:ed)?|touch(?:ed)?)\b.*$|^what (?:changed|is new|is different)\b.*\bproject\b.*$"),
+	(UNDO, rf"^(?:undo|reverse|revert|take back|put back|roll back)\s+(?:all\s+|everything\s+)?(?:that\s+|what\s+)?{_G}(?:'?s)?\b.*$|^put\b.*\bback\b.*\bbefore {_G}\b.*$|^bring back (?:what|everything|all) (?:i|you|we) (?:undid|took back|put back)\b.*$"),
+	(KEEP, rf"^(?:keep|save|accept)\s+(?:all\s+|everything\s+)?(?:that\s+|what\s+)?{_G}(?:'?s)?\s+(?:did|has done|made|changed|wrote|work|changes?)\b.*$"),
+	(PUBLISH, r"^(?:publish|put|upload|push|share|send)\b.*\bproject\b.*\b(?:to|on|onto)\s+(?:my\s+)?git\s?hub\b.*$|^(?:publish|put|upload|push)\s+(?:it|this)\s+(?:to|on|onto)\s+(?:my\s+)?git\s?hub\b.*$"),
+)
+_SIMPLE = tuple((job, re.compile(pattern, re.IGNORECASE)) for job, pattern in _SIMPLE)
+_AGAIN = re.compile(r"^bring back\b", re.IGNORECASE)
+_PUBLIC = re.compile(r"\bpublic(?:ly)?\b|\beveryone can\b", re.IGNORECASE)
+# A program, an app, a game or a website to be written, with no tool named (the setting gooseOffer).
+_UNNAMED = re.compile(
+	r"^(?:write|make|build|create|code|program|develop)\s+(?:me\s+)?(?:a|an|another)\s+"
+	r"(?:(?!(?:for|the|in|on|of|to|that|this|with|my|from|and|or|as|by|at|hot\s?key|shortcut|note|list|file|folder|copy|backup|picture|"
+	r"description|summary|memory|scratchpad|name|label|profile|setting|voice)\b)[\w#+'-]+\s+){0,4}"
+	r"(?:program|app|application|game|website|web ?site|calculator|web app|utility)\b(?!.*\b(?:nvda|add-?on|powershell|skill|chain|hotkey)\b)",
+	re.IGNORECASE)
+
+
+def plain(text):
+	"""The request without its greeting and polite beginning, its spaces and its last full stop."""
+	text = " ".join(str(text or "").split())
+	text = _LEAD.sub("", text).strip().rstrip(".!?").strip()
+	return re.sub(r"(?:[\s,]+(?:please|thanks|thank you|right now|now))+$", "", text, flags=re.IGNORECASE).strip()
+
+
+def projectIn(text):
+	"""The name of the project the words point at ("in my Garden project"), or ""."""
+	found = _IN_PROJECT.search(" ".join(str(text or "").split()))
+	name = (found.group("after") or found.group("before") or "").strip() if found else ""
+	return "" if name.lower() in ("new", "current", "last", "same", "whole", "coding", "goose", "this", "that", "") else name
+
+
+def wish(text):
+	"""What a request asks of Goose, as {"job", ...}, or None: kept narrow, so that the bird, a question of how something
+	is done, and everything that is not about this program are left alone. "what": what Goose is to do, the user's own
+	words. "project": the project the words name. "name": a new project's name. "again": what was undone is brought
+	back. "public": the words ask for a public place."""
+	whole = " ".join(str(text or "").split())
+	said = plain(whole)
+	low = said.lower()
+	named = re.search(r"\bgoose\b", low) is not None
+	if named and _BIRD.search(said):
+		return None
+	new = _NEW.match(said)
+	if new:
+		return {"job": PROJECT, "name": (new.group("quoted") or new.group("name") or "").strip()}
+	if not named and not re.search(r"\bproject\b|\bgit\s?hub\b|\bundid\b|\btook back\b", low):
+		return None
+	for job, pattern in _SIMPLE:
+		if pattern.match(said):
+			if job not in LOOKING and _ASKS.match(said):
+				return None
+			found = {"job": job, "project": projectIn(said)}
+			if job == UNDO and _AGAIN.match(said):
+				found["again"] = True
+			if job == PUBLISH:
+				found["public"] = bool(_PUBLIC.search(said))
+			return found
+	if not named or _ASKS.match(said):
+		return None
+	for pattern in (_TO_GOOSE, _GOOSE_FIRST, _WITH_GOOSE):
+		found = pattern.match(said)
+		if found:
+			what = found.group("what").strip(" ,:")
+			if len(what.split()) >= 2 or re.match(rf"^(?:{_DOES})\b", what, re.IGNORECASE):
+				return {"job": TASK, "what": what, "project": projectIn(what)}
+	return None
+
+
+# What the add-on knows, for a coding request that names no tool: whether Goose is set up, and the user's choice.
+ASK_ME, ALWAYS, NAMED = "ask", "always", "named"
+OFFERS = (ASK_ME, ALWAYS, NAMED)
+_state = {"ready": False, "offer": ASK_ME}
+
+
+def setState(ready, offer=ASK_ME):
+	_state["ready"], _state["offer"] = bool(ready), offer if offer in OFFERS else ASK_ME
+
+
+def unnamed(text):
+	"""A request to write a program that names no tool, as a wish of the job TASK with "unnamed": True, or None: only
+	where Goose is set up and the user has not chosen that only naming it counts."""
+	if not _state["ready"] or _state["offer"] == NAMED:
+		return None
+	said = plain(text)
+	if not _UNNAMED.match(said) or re.search(r"\bgoose\b", said, re.IGNORECASE):
+		return None
+	return {"job": TASK, "what": said, "project": projectIn(said), "unnamed": True}
+
+
+def jobOf(text):
+	found = wish(text) or unnamed(text)
+	return found["job"] if found else None
+
+
+def handsOver(text):
+	"""Whether a request hands Goose something to do: then what follows is the user's own text, and none of its words is
+	read as another word (claw/understand.py)."""
+	found = wish(text)
+	return found is not None and found["job"] in (TASK, PROJECT)
+
+
+# --- What Goose wants to do, judged by plain code ---
+
+ALLOW, ASK, REFUSE = "allow", "ask", "refuse"
+WRITE, EDIT, SHELL, TREE, IMAGE, SKILL = "write", "edit", "shell", "tree", "read_image", "load_skill"
+OWN_SERVER = "visionclaw"
+# What keeps a command from being explained, and is no reason to refuse it outright: the user decides, with No first.
+_UNEXPLAINED = frozenset((R.UNKNOWN, R.DYNAMIC))
+
+
+class Judged:
+	"""What becomes of one thing Goose asked for. answer: ALLOW, ASK or REFUSE. step: what is said as it is done, a
+	short sentence. question: what the user is asked, for ASK. why: for REFUSE, a sentence for the user. noFirst: the
+	first choice is No, because plain code cannot say what it does. looks: it only looks, so the user may allow
+	whatever only looks for the rest of the task. exact: the command word for word, offered to be read out."""
+
+	__slots__ = ("answer", "step", "question", "why", "noFirst", "looks", "exact", "kind")
+
+	def __init__(self, answer, step="", question="", why="", noFirst=False, looks=False, exact="", kind=""):
+		self.answer, self.step, self.question, self.why = answer, step, question, why
+		self.noFirst, self.looks, self.exact, self.kind = noFirst, looks, exact, kind
+
+
+def toolOf(call):
+	"""The tool's own name of a tool call: from what Goose says beside the call, else from its title ("write \u00b7 a.txt")."""
+	meta = call.get("_meta") if isinstance(call.get("_meta"), dict) else {}
+	name = ((meta.get("goose") or {}).get("toolCall") or {}).get("toolName") if isinstance(meta.get("goose"), dict) else None
+	if name:
+		return str(name)
+	title = str(call.get("title") or "").split("\u00b7")[0].strip()
+	return title.replace(": ", "__").replace(" ", "_")
+
+
+def lines(text):
+	"""How many lines a text has."""
+	text = str(text or "")
+	return 0 if not text else text.count("\n") + (0 if text.endswith("\n") else 1)
+
+
+def _count(number, one, many=""):
+	return f"1 {one}" if number == 1 else f"{number} {many or one + 's'}"
+
+
+def placed(path, project):
+	"""(the full path as it really leads, whether it is inside the project folder, how it is said)."""
+	text = str(path or "").strip().strip("\"'")
+	root = os.path.realpath(project)
+	full = os.path.realpath(os.path.join(project, text))
+	inside = os.path.normcase(full) == os.path.normcase(root) or os.path.normcase(full).startswith(os.path.normcase(root).rstrip("\\/") + os.sep)
+	return full, inside, (os.path.relpath(full, root) if inside and full != root else ("the project folder" if inside else full))
+
+
+def _inGit(full, project):
+	root = os.path.normcase(os.path.realpath(os.path.join(project, ".git")))
+	low = os.path.normcase(full)
+	return low == root or low.startswith(root + os.sep)
+
+
+_RUNS = re.compile(r"^\s*(?:&\s*)?(?P<by>python3?|pythonw|py|node|pwsh)(?:\.exe)?\s+(?:-3\s+|-u\s+|-B\s+)*(?P<rest>\S.*)$", re.IGNORECASE)
+
+
+def runsProject(command, project):
+	"""A command that only starts a program of the project itself, or its tests, said in words; "" where it is not that."""
+	if re.search(r"[;|&<>`\n$(){}]", re.sub(r"^\s*&\s*", "", str(command or "")).replace("2>&1", "")):
+		return ""
+	found = _RUNS.match(str(command or "").replace("2>&1", "").strip())
+	if not found:
+		return "run the project's tests with pytest" if re.match(r"^\s*pytest(?:\.exe)?(?:\s+[\w./\\-]+)*\s*$", str(command or "")) else ""
+	by, rest = found.group("by").lower(), found.group("rest").strip()
+	language = "Python" if by.startswith("py") else ("Node.js" if by == "node" else "PowerShell 7")
+	module = re.match(r"^-m\s+(unittest|pytest|py_compile|compileall)\b(.*)$", rest)
+	if module and language == "Python":
+		return {
+			"unittest": "run the project's tests with Python", "pytest": "run the project's tests with pytest",
+			"py_compile": "have Python check whether a file of the project is written correctly, without running it",
+			"compileall": "have Python check whether the project's files are written correctly, without running them"}[module.group(1)]
+	first = rest.split()[0].strip("\"'")
+	if first.startswith("-"):
+		return ""
+	full, inside, said = placed(first, project)
+	return f"run {said}, a program in your project, with {language}" if inside and os.path.isfile(full) else ""
+
+
+def judge(tool, given, project, check=None, psShell=True, looksToo=False, everyChange=False):
+	"""What becomes of one tool call. tool: its name; given: what the model filled in, a dictionary; project: the folder
+	the task works in. check(command): the checker's Report (claw/pscheck.py), or None where it could not be read.
+	psShell: Goose's shell is PowerShell, so a command can be read.
+	looksToo: a command proven to only look is not asked about, by the user's choice. everyChange: the user wants to be
+	asked before every change of a file, also inside the project."""
+	given = given if isinstance(given, dict) else {}
+	if tool.startswith(OWN_SERVER + "__"):
+		return Judged(ALLOW, "", kind="own")
+	if tool in (WRITE, EDIT):
+		return _file(tool, given, project, everyChange)
+	if tool == TREE:
+		full, inside, said = placed(given.get("path") or ".", project)
+		if inside:
+			return Judged(ALLOW, f"Goose is looking at which files are in {said}." if said != "the project folder" else "Goose is looking at the files of the project.", kind="look")
+		return Judged(ASK, f"Goose is looking at the folder {full}.", f"Goose wants to look at which files are in {full}. That is outside your project folder. It only looks.", kind="outside")
+	if tool == IMAGE:
+		path = str(given.get("path") or given.get("source") or given.get("url") or "")
+		if re.match(r"^[a-z][a-z0-9+.-]+://", path, re.IGNORECASE) and not path.lower().startswith("file:"):
+			return Judged(REFUSE, why=f"Goose wanted to fetch a picture from the internet, {path}. VisionClaw does not let it go online.")
+		full, inside, said = placed(path, project)
+		if inside:
+			return Judged(ALLOW, f"Goose is looking at the picture {said}.", kind="look")
+		return Judged(ASK, f"Goose is looking at the picture {full}.", f"Goose wants to look at the picture {full}. It is outside your project folder.", kind="outside")
+	if tool == SKILL:
+		return Judged(ALLOW, "Goose is reading its own notes for this kind of job.", kind="look")
+	if tool == SHELL:
+		return _command(str(given.get("command") or ""), project, check, psShell, looksToo)
+	return Judged(
+		ASK, f"Goose is using its tool {tool}.",
+		f"VisionClaw does not know what this does. Goose wants to use a tool called {tool.replace('__', ', ').replace('_', ' ')}"
+		+ (", with: " + "; ".join(f"{name}: {value}" for name, value in given.items()) if given else "") + ".", noFirst=True, kind="unknown")
+
+
+def _file(tool, given, project, everyChange):
+	full, inside, said = placed(given.get("path") or "", project)
+	if not str(given.get("path") or "").strip():
+		return Judged(ALLOW, "", kind="file")  # Goose itself answers the model that a file name is missing.
+	if inside and _inGit(full, project):
+		return Judged(REFUSE, why="Goose wanted to change the files git itself keeps in the project. That could lose the way back, so VisionClaw does not allow it.")
+	there = os.path.isfile(full)
+	if tool == WRITE:
+		after = lines(given.get("content"))
+		if there:
+			try:
+				with open(full, encoding="utf-8", errors="replace") as f:
+					before = lines(f.read())
+			except OSError:
+				before = None
+			what = f"replaces the whole file {said}" + (f", {_count(before, 'line')} now, with {_count(after, 'line')}" if before is not None else f" with {_count(after, 'line')}")
+			step = f"Goose is writing the file {said} again, {_count(after, 'line')}."
+		else:
+			what, step = f"makes the new file {said} with {_count(after, 'line')}", f"Goose is writing the new file {said}, {_count(after, 'line')}."
+	else:
+		out, into = lines(given.get("before")), lines(given.get("after"))
+		what = f"changes the file {said}: {_count(out, 'line')} taken out and {_count(into, 'line')} put in"
+		step = f"Goose is changing the file {said}: {_count(out, 'line')} out, {_count(into, 'line')} in."
+	if inside and not everyChange:
+		return Judged(ALLOW, step, kind="file")
+	question = f"Goose wants to change a file. It {what}."
+	if not inside:
+		question += " That is outside your project folder, so VisionClaw cannot put it back afterwards."
+	return Judged(ASK, step, question, noFirst=not inside, kind="file" if inside else "outside")
+
+
+def _near(text, project):
+	"""A sentence with the project's own files named from the project folder on."""
+	for start in {os.path.realpath(project).rstrip("\\/") + os.sep, os.path.abspath(project).rstrip("\\/") + os.sep}:
+		text = re.sub(re.escape(start), "", text, flags=re.IGNORECASE)
+	return text
+
+
+def looksOutside(report, project):
+	"""Whether a command that only looks reads a file or folder outside the project."""
+	root = {os.path.normcase(os.path.realpath(project)), os.path.normcase(os.path.abspath(project))}
+	for look in report.looks:
+		rest = _near(str(look), project)
+		for found in re.findall(r"(?:[A-Za-z]:\\|\\\\)[^\n]*", rest):
+			if os.path.normcase(found.strip().rstrip(".\\")) not in root:
+				return True
+	return False
+
+
+def describe(report, project):
+	"""What a command Goose wants to run does, in sentences made from the checker's report (claw/psdescribe.py), with the
+	project's own files named from the project folder on. What can be put back is said for this case: the restore point
+	made before the task holds the project folder, and nothing outside it."""
+	parts = [_near(part, project) for part in (psdescribe.changes(report), psdescribe.opens(report), psdescribe.looks(report)) if part]
+	if report.readOnly:
+		parts.append("It changes nothing.")
+	parts.extend(_near(" ".join(str(note).split()).rstrip(".") + ".", project) for note in report.notes)
+	if report.changes:
+		outside = [change for change in report.changes if not (change.get("path") and placed(change["path"], project)[1])]
+		parts.append(
+			"Undoing what Goose did puts this back too." if not outside else
+			"VisionClaw cannot put this back afterwards." if len(outside) == len(report.changes) else
+			"VisionClaw can put back only what is inside your project folder.")
+	return " ".join(parts) or "It only works on what it holds itself. It changes nothing on the computer."
+
+
+def _command(command, project, check, psShell, looksToo):
+	exact = command.strip()
+	if not exact:
+		return Judged(ALLOW, "", kind="command")
+	runs = runsProject(exact, project)
+	unclear = Judged(
+		ASK, "Goose is running a command." if not runs else f"Goose is about to {runs}.",
+		(f"Goose wants to {runs}. VisionClaw cannot say what that program does when it runs." if runs else
+			"VisionClaw cannot explain what this command does. Goose wants to run a command, and this is it, word for word: " + exact),
+		noFirst=True, exact=exact if runs else "", kind="unexplained")
+	if not psShell or check is None:
+		return unclear
+	report = check(exact)
+	if report is None or report.parseErrors:
+		return unclear
+	hard = [(what, why) for cls, what, why in report.refusals if cls not in _UNEXPLAINED]
+	if hard:
+		parts, seen = [f"Goose wanted to run a command that {hard[0][0].split(': ')[0]}, and VisionClaw did not allow it."], set()
+		for _what, why in hard:
+			if why and why not in seen:
+				seen.add(why)
+				parts.append(why)
+		return Judged(REFUSE, why=" ".join(parts), exact=exact, kind="command")
+	if report.refusals:
+		return unclear
+	said = describe(report, project)
+	if report.readOnly:
+		step = "Goose is running a command that only looks."
+		if looksOutside(report, project):
+			# What is outside the project is the user's own, so it is asked about whatever was said before.
+			return Judged(ASK, step, f"Goose wants to look at something outside your project folder. {said}", exact=exact, kind="outside")
+		if looksToo:
+			return Judged(ALLOW, step, looks=True, exact=exact, kind="command")
+		return Judged(ASK, step, f"Goose wants to run a command that only looks. {said}", looks=True, exact=exact, kind="command")
+	return Judged(ASK, "Goose is running the command you allowed.", f"Goose wants to run a command. {said}", exact=exact, kind="command")
+
+
+def question(body, think=False):
+	"""A question of Goose's as it goes on to the model: whether the model thinks in words of its own first."""
+	return dict(body, chat_template_kwargs=dict(body.get("chat_template_kwargs") or {}, enable_thinking=bool(think)))
+
+
+# --- Goose's own settings ---
+
+PROVIDER = "visionclaw"
+APPROVE = "approve"
+POWERSHELL, BASH, CMD = "powershell", "bash", "cmd"
+SHELLS = (POWERSHELL, BASH, CMD)
+MAX_TURNS = 40
+
+
+def configFolder(environ=None):
+	"""Goose's usual place for its settings (the owner's answer to Q7)."""
+	environ = environ or os.environ
+	root = environ.get("GOOSE_PATH_ROOT") or ""
+	return os.path.join(root, "config") if os.path.isabs(root) else os.path.join(environ.get("APPDATA", ""), "Block", "goose", "config")
+
+
+def providerPath(config):
+	return os.path.join(config, "custom_providers", PROVIDER + ".json")
+
+
+def providerText(port, key, model, context):
+	"""The file that tells Goose about VisionClaw's model: an address on this computer, VisionClaw's own key for it, the
+	model's name and how much it holds."""
+	return json.dumps({
+		"name": PROVIDER, "engine": "openai", "display_name": "VisionClaw's model on this computer",
+		"description": "Written by VisionClaw. The model runs on this computer and nothing is sent to the internet.",
+		"api_key_env": "", "base_url": f"http://127.0.0.1:{int(port)}/v1/chat/completions",
+		"models": [{"name": model, "context_limit": int(context)}], "headers": {"X-VisionClaw-Key": key},
+		"timeout_seconds": 3600, "supports_streaming": True, "requires_auth": False, "dynamic_models": False,
+	}, indent=1, ensure_ascii=False) + "\n"
+
+
+def environment(base, model, shell=POWERSHELL, turns=MAX_TURNS):
+	"""The environment Goose is started with, on top of base: nothing in it is a secret, and what names a cloud key in the
+	user's own environment is left out, because only the model on this computer is used."""
+	env = {name: value for name, value in dict(base).items() if not name.upper().startswith(("GOOSE_", "SECURITY_PROMPT"))
+		and not re.search(r"(?:_API_KEY|_API_TOKEN|_ACCESS_KEY|_SECRET|_TOKEN)$", name.upper())}
+	if base.get("GOOSE_PATH_ROOT"):
+		env["GOOSE_PATH_ROOT"] = base["GOOSE_PATH_ROOT"]
+	env.update({
+		"GOOSE_PROVIDER": PROVIDER, "GOOSE_MODEL": model, "GOOSE_MODE": APPROVE, "GOOSE_TELEMETRY_OFF": "1",
+		"GOOSE_TELEMETRY_ENABLED": "false", "GOOSE_DISABLE_SESSION_NAMING": "true", "GOOSE_SHELL": shell,
+		"GOOSE_MAX_TURNS": str(int(turns)), "GOOSE_DISABLE_AUTO_DOWNLOAD": "true", "SECURITY_PROMPT_ENABLED": "true",
+		"SECURITY_PROMPT_CLASSIFIER_ENABLED": "false", "GOOSE_DISABLE_KEYRING": "1"})
+	return env
+
+
+def sessionMeta(server=None, title=""):
+	"""What session/new is given beside the folder: only Goose's coding tools and VisionClaw's own, so that a small model
+	reads few tools (7,800 characters of request instead of 18,300, 2026-12-21), and a name plain code gives."""
+	found = {"enabledExtensions": [{"type": "platform", "name": "developer"}] + ([{"type": "mcp", "server": server}] if server else [])}
+	if title:
+		found["sessionTitle"] = " ".join(str(title).split())[:80]
+	return found
+
+
+class NotPlain(Exception):
+	"""Goose's settings file is not laid out in a way VisionClaw changes safely."""
+
+
+def _blocks(text):
+	"""config.yaml as its top-level entries: [(key or "", the lines whole)]. What stands before the first is under ""."""
+	found = [["", []]]
+	for line in str(text or "").splitlines(keepends=True):
+		head = re.match(r"^([A-Za-z_][\w.-]*):(?=\s|$)", line)
+		if head:
+			found.append([head.group(1), [line]])
+		elif line.strip() and not line[0].isspace() and line[0] not in "#-":
+			raise NotPlain("a line that is no plain entry")
+		else:
+			found[-1][1].append(line)
+	return [(key, "".join(part)) for key, part in found]
+
+
+def settings(model, desktop=True):
+	"""The entries VisionClaw's setup writes into Goose's settings file, as {key: the entry's text}."""
+	return {
+		"active_provider": f"active_provider: {PROVIDER}\n",
+		"GOOSE_MODE": f"GOOSE_MODE: {APPROVE}\n",
+		"GOOSE_TELEMETRY_ENABLED": "GOOSE_TELEMETRY_ENABLED: false\n",
+		"SECURITY_PROMPT_ENABLED": "SECURITY_PROMPT_ENABLED: true\n",
+		"GOOSE_DISABLE_SESSION_NAMING": "GOOSE_DISABLE_SESSION_NAMING: true\n",
+		"GOOSE_MAX_TURNS": f"GOOSE_MAX_TURNS: {MAX_TURNS}\n",
+	}
+
+
+def _provider(model):
+	return f"  {PROVIDER}:\n    enabled: true\n    model: {json.dumps(model)}\n    configured: true\n"
+
+
+def withSettings(text, model):
+	"""(Goose's settings file with VisionClaw's entries, what stood there before for each as {key: text or None}). Only
+	those entries change; everything else stays byte for byte. NotPlain where the file cannot be changed safely."""
+	blocks = _blocks(text)
+	if len({key for key, _part in blocks if key}) != len([key for key, _part in blocks if key]):
+		raise NotPlain("an entry that is there twice")
+	have = dict(blocks)
+	before = {}
+	if blocks and blocks[-1][1] and not blocks[-1][1].endswith("\n"):
+		blocks[-1] = (blocks[-1][0], blocks[-1][1] + "\n")
+	for key, wanted in settings(model).items():
+		before[key] = have.get(key)
+		blocks = [(name, wanted if name == key else part) for name, part in blocks] if key in have else blocks + [(key, wanted)]
+	before["providers"] = have.get("providers")
+	if "providers" in have:
+		first, _newline, rest = have["providers"].partition("\n")
+		if first.split(":", 1)[1].split("#")[0].strip():
+			raise NotPlain("providers written on one line")
+		rest = re.sub(rf"(?m)^  {PROVIDER}:[^\n]*\n(?:(?:   [^\n]*|\s*)\n)*", "", rest if rest.endswith("\n") or not rest else rest + "\n")
+		blocks = [(name, first + "\n" + _provider(model) + rest if name == "providers" else part) for name, part in blocks]
+	else:
+		blocks.append(("providers", "providers:\n" + _provider(model)))
+	return "".join(part for _key, part in blocks), before
+
+
+def withoutSettings(text, before, model=""):
+	"""The settings file with what stood there before put back, for removal: an entry the user has changed since is left
+	as it is. Returns (text, the entries that were left)."""
+	wanted, left = settings(model), []
+	found = []
+	for key, part in _blocks(text):
+		if key == "providers" and "providers" in before:
+			part = re.sub(rf"(?m)^  {PROVIDER}:[^\n]*\n(?:(?:   [^\n]*|\s*)\n)*", "", part)
+			if before["providers"] is None and part.strip() == "providers:":
+				continue
+		elif key in before and key in wanted:
+			if part.strip() == wanted[key].strip():
+				if before[key] is None:
+					continue
+				part = before[key] if before[key].endswith("\n") else before[key] + "\n"
+			else:
+				left.append(key)
+		found.append(part)
+	return "".join(found), left
+
+
+# --- Projects ---
+
+AGENTS = "AGENTS.md"
+INSTRUCTION_FILES = ("AGENTS.md", ".goosehints", "CLAUDE.md", ".cursorrules")
+_BAD_NAME = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
+_RESERVED = re.compile(r"^(?:con|prn|aux|nul|com\d|lpt\d)(?:\..*)?$", re.IGNORECASE)
+
+
+def projectName(text):
+	"""A name as Windows takes it for a folder, or "" where nothing is left of it."""
+	name = " ".join(_BAD_NAME.sub(" ", str(text or "")).split()).strip(". ")[:60].strip(". ")
+	return "" if not name or _RESERVED.match(name) else name
+
+
+def agentsText(name, asked=""):
+	"""AGENTS.md of a new project: what Goose reads at the start of every session in it."""
+	return (
+		f"# {name}\n\n"
+		"This file is yours: VisionClaw wrote it when it made this project, and you may change or delete any line. Goose reads\n"
+		"it at the start of every session in this folder.\n\n"
+		"## Who this program is for\n\n"
+		"It is for a blind person who uses the NVDA screen reader, the keyboard, speech and braille, and no mouse. The person\n"
+		"who asks for changes does not read code, so say what you did in short plain sentences without code.\n\n"
+		"## What always holds\n\n"
+		"- Every control has a name that a screen reader says, and every field has a label.\n"
+		"- Everything can be reached and worked with the keyboard, in an order that makes sense.\n"
+		"- Nothing is told by colour, position or a picture alone.\n"
+		"- What changes while the program runs is put where a screen reader notices it.\n"
+		"- Prefer standard controls of the system or of HTML to controls drawn by hand.\n"
+		"- Before the work is called done, check a window or page with the tool check_accessibility where it is offered, and\n"
+		"  correct what it finds.\n"
+		"- Work only inside this folder. Nothing is installed and nothing goes online without the person asking for it.\n"
+		"- Make small changes, run the program or its tests after each, and stop when what was asked works.\n"
+		+ (f"\n## What the person asked for\n\n{asked.strip()}\n" if asked.strip() else ""))
+
+
+def prompt(what):
+	"""What Goose is handed: the user's own words, whole."""
+	return str(what or "").strip()
+
+
+# --- Sentences ---
+
+SENT = (
+	"Goose itself sends two requests that no setting stops: it asks models.dev for a list of AI models when it starts, and its "
+	"desktop window asks GitHub whether there is a newer version. VisionClaw turns off what a setting turns off: its usage "
+	"statistics and the automatic download of updates.")
+SANDBOX = "VisionClaw's reading of what Goose wants to do prevents accidents. It is no promise that nothing can go wrong."
+
+
+def megabytes(size):
+	return f"{float(size or 0) / (1024 * 1024):.0f} MB"
+
+
+def setupQuestion(package, uac="", gitHere=True, where=""):
+	"""The question before Goose is installed: every fact and every change, by plain code."""
+	return "\n".join((
+		f"Install Goose, version {package['version']}? Goose is an AI agent that writes and changes programs in a folder on this "
+		"computer. VisionClaw hands it tasks, asks you before it does anything that matters, and says what it did.",
+		f"Where it comes from: Windows' own package manager, winget, fetches the installer of {package['publisher']} from github.com, "
+		f"{megabytes(package['size'])}, and checks it against the checksum in its list. It is free, under {package['licence']}.",
+		f"What it changes: it is installed for you only, in {where or folder()}, takes about {megabytes(INSTALLED_BYTES)}, and adds a Start menu entry "
+		"and an entry in Windows' list of installed programs. It needs no administrator rights.",
+		f"What VisionClaw sets in Goose: it uses VisionClaw's own model on this computer and no other, it asks before every tool "
+		"it uses, and its shell is PowerShell, because VisionClaw can say what a PowerShell command does. What stood in Goose's "
+		"settings before is kept and put back when you remove it.",
+		SENT,
+		("" if gitHere else "Git, which gives you the way back from what Goose changes, is not on this computer; VisionClaw asks about it next.")
+		+ " To remove Goose later, say: remove Goose. Your project folders and Goose's own record of its sessions stay.",
+	)).replace("\n ", "\n")
+
+
+def packageQuestion(package, why, uac=""):
+	return "\n".join(part for part in (
+		f"Install {package['name']}, version {package['version']}? {why}",
+		f"Windows' own package manager, winget, fetches it from {package['publisher']}'s page on github.com and checks it against the "
+		f"checksum in its list. It is free, under {package['licence']}.",
+		f"It adds a folder with its programs, an entry in Windows' list of installed programs, and its folder to the PATH. {uac}".strip(),
+		"To remove it later: Windows Settings, Apps, Installed apps.") if part)
+
+
+GIT_WHY = "Git keeps the state of a project folder, so that everything Goose changes can be put back with one sentence."
+GH_WHY = "It is what puts a project on GitHub. You sign in to GitHub yourself, in your own browser."
+
+
+NO_WAY_BACK = "Git is not on this computer, so what Goose changes there cannot be put back."
+SETS = (
+	"Goose then uses VisionClaw's own model on this computer and no other, it asks before every tool it uses, and its shell is "
+	"PowerShell, because VisionClaw can say what a PowerShell command does. While NVDA runs, VisionClaw waits for Goose on an "
+	"address that only this computer can reach. What stood in Goose's settings before is kept and put back when you remove it.")
+
+
+def connectQuestion(version):
+	"""Before a Goose that is here already is set up."""
+	return (
+		f"Goose {version or ''} is on this computer already. Set it up to work with VisionClaw? ".replace("  ", " ") + SETS + " " + SENT)
+
+
+def updateQuestion(package, version):
+	return (
+		f"Goose {version or 'of an unknown version'} is on this computer. Install version {package['version']}, which VisionClaw was tried with, over it? "
+		f"Windows' own package manager, winget, fetches it from github.com, {megabytes(package['size'])}, and checks it against the checksum in its list. "
+		"Close Goose's window first. Your settings and projects stay.")
+
+
+def taskQuestion(what, projectSaid, model, expect="", everyChange=False, slow="", wayBack=True, unnamed=False, private=False):
+	"""The one yes for a task."""
+	return " ".join(part for part in (
+		"This can be done by Goose, the AI agent that writes programs." if unnamed else "",
+		f"Hand this to Goose: {what.rstrip('.')}? It works in {projectSaid}, with the model {model} on this computer.",
+		"You are asked before every change of a file." if everyChange else
+		"It may write and change files in that folder without asking again; each change is said, and afterwards \"undo what Goose did\" puts all of it back.",
+		"" if wayBack else "What it changes cannot be put back, because the state of this folder is not kept.",
+		"You are asked every time before a command, and before anything outside that folder.",
+		"This chat is private, but Goose keeps a record of its own of what it was asked and did." if private else "",
+		expect, slow) if part)
+
+
+STOP_REASONS = {
+	"end_turn": "Goose finished.", "cancelled": "You stopped it.", "max_tokens": "Goose stopped because its answer grew too long for the model.",
+	"max_turn_requests": "Goose stopped because it had used up the steps it may take for one task.",
+	"refusal": "The model declined to go on.", "turns": "Goose stopped because it had used up the steps it may take for one task. Say \"tell Goose to continue\" to go on.",
+	"failed": "Goose stopped because of a problem.", "gone": "Goose's program ended before the task was done.",
+	"mode": "VisionClaw stopped Goose: it used a tool without asking, so it is not in the asking mode VisionClaw set.",
+}
+
+
+def ended(reason, detail=""):
+	text = STOP_REASONS.get(reason, "Goose stopped.")
+	return text + (f" It said: {detail.strip()}" if detail and reason in ("failed", "gone") else "")
+
+
+def turnsUsed(message):
+	"""Whether an error of session/prompt is Goose's own limit of steps (it is sent as an error, tried on 2026-12-21)."""
+	return "maximum number of actions" in str(message or "").lower()
