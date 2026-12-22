@@ -19,7 +19,7 @@ Read CLAUDE.md (the rule on Goose, and the thirteenth exception under "Local onl
 docs/WHERE-WE-ARE.md, then docs/PLAN-goose.md: its status, "The owner's answers", "What was built" and "The running window, read
 on 2026-12-22". You must be Claude Opus 5.6 at high effort, and any subagent you start too; if you are not, tell me before you begin.
 The bridge to Goose and the app module for Goose's own window are built and tried outside NVDA. Inside NVDA, G1 to G5 and G7 passed on 2026-12-22.
-(1) test-2026-12-22f is on my GitHub: ask me whether it is in my NVDA. It adds writing a program again one function at a time ("rewrite notes.exe in Python"). G6 and G11b passed too.
+(1) test-2026-12-22f is in my NVDA since 2026-12-22, 14:58. It adds writing a program again one function at a time ("rewrite notes.exe in Python"). G6 and G11b passed too.
 I deleted my folder Projects and Qwen 4 on purpose; restore neither. My models are Qwen3.5 9B and Qwen3 14B, both Q4_K_M. Install anything, or restart NVDA, only after my yes.
 (2) Writing programs again was measured on 2026-12-22 with both my models: docs/STATUS.md, "A program written again, measured with two models". What is left there is
 tables and structures inside a function. Work on it only when I ask, with new test programs written first, and ask me before you use my graphics card.

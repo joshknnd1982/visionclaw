@@ -12362,4 +12362,6 @@ right (`roman` stood at 3 of 11 inputs and `bits` at 20 of 25 when they were sto
 measuring a change. Three small programs are few, and written by the same hand: how often a program of the owner's own comes out right is not known.
 
 **What is left**: a table or a structure inside a function, which the compiler splits into pieces of the stack with names of their own (`counts`, and `order` in `shapes`): plain code does not put them together
-again yet, and the model mostly cannot. A program with a window, one that works with files, a large one, 32-bit programs and languages besides Python were **not measured**. **Not run inside NVDA.**
+again yet, and the model mostly cannot. A program with a window, one that works with files, a large one, 32-bit programs and languages besides Python were **not measured**. **Not run inside NVDA.** `test-2026-12-22f` is published and, with the owner's yes, installed in his NVDA
+2026.3.3 since 14:58 (769 of 769 files the same as in the release, his 177 files of data with both models there, no error of VisionClaw's at the start; NVDA's own add-on store logged its error about
+Access8Math again). All 170 test files passed.

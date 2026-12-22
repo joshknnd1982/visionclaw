@@ -53,7 +53,7 @@ was made in under five minutes (`docs/STATUS.md`, "Goose's first job that ended"
 purpose, on 2026-12-22; never restore it.** So the walk begins again with G3, a new project. G6 and G11b passed at 11:05. The tools that take a program apart are built with
 his yes to four of them (`docs/STATUS.md`, "A program taken apart") and are in `test-2026-12-22e`, **installed** in his NVDA since 11:31 at his word. He deleted Qwen 4; his
 models are Qwen3.5 9B and Qwen3 14B, both Q4_K_M. **Writing a program again was measured with both his models that day, with his yes, and much of it was built anew** (`docs/STATUS.md`,
-"A program written again, measured with two models"): it is in `test-2026-12-22f`, published. **Next: G3, G4, G7a, G7b, G8 to G12 with him.** What is found, fixed and left is in `docs/PLAN-goose.md`, "The running window".
+"A program written again, measured with two models"): it is in `test-2026-12-22f`, published and **installed** in his NVDA since 14:58 that day, with his yes. **Next: G3, G4, G7a, G7b, G8 to G12 with him.** What is found, fixed and left is in `docs/PLAN-goose.md`, "The running window".
 What is next: the walk through G1 to G12 with G10 to G10g in his NVDA; its prompt is the first in `next_prompt.md`.
 
 ## Before that: no Automatic choice of engine; the Janas plan has nothing left to build (2026-12-22)
