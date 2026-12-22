@@ -1,0 +1,116 @@
+{
+ "day": "2026-12-22",
+ "computer": "NVIDIA GeForce RTX 5060 Laptop, 8 GB",
+ "goose": "1.64.0",
+ "thinking": true,
+ "rows": [
+  {
+   "program": "primes",
+   "model": "qwen3-14b",
+   "right": true,
+   "seconds": 23
+  },
+  {
+   "program": "primes",
+   "model": "qwen3.5-9b",
+   "right": true,
+   "seconds": 21
+  },
+  {
+   "program": "wordy",
+   "model": "qwen3-14b",
+   "right": true,
+   "seconds": 97
+  },
+  {
+   "program": "wordy",
+   "model": "qwen3.5-9b",
+   "right": true,
+   "seconds": 93
+  },
+  {
+   "program": "rpn",
+   "model": "qwen3-14b",
+   "right": true,
+   "seconds": 57
+  },
+  {
+   "program": "rpn",
+   "model": "qwen3.5-9b",
+   "right": true,
+   "seconds": 64
+  },
+  {
+   "program": "secret",
+   "model": "qwen3-14b",
+   "right": true,
+   "seconds": 33
+  },
+  {
+   "program": "secret",
+   "model": "qwen3.5-9b",
+   "right": true,
+   "seconds": 34
+  },
+  {
+   "program": "roman",
+   "model": "qwen3-14b",
+   "right": true,
+   "seconds": 83
+  },
+  {
+   "program": "roman",
+   "model": "qwen3.5-9b",
+   "right": true,
+   "seconds": 85
+  },
+  {
+   "program": "bits",
+   "model": "qwen3-14b",
+   "right": true,
+   "seconds": 41
+  },
+  {
+   "program": "bits",
+   "model": "qwen3.5-9b",
+   "right": true,
+   "seconds": 41
+  },
+  {
+   "program": "notes",
+   "model": "qwen3-14b",
+   "right": true,
+   "seconds": 46
+  },
+  {
+   "program": "notes",
+   "model": "qwen3.5-9b",
+   "right": true,
+   "seconds": 45
+  },
+  {
+   "program": "shapes",
+   "model": "qwen3-14b",
+   "right": false,
+   "seconds": 466,
+   "same": 22,
+   "of": 24
+  },
+  {
+   "program": "shapes",
+   "model": "qwen3.5-9b",
+   "right": false,
+   "same": 22,
+   "of": 24,
+   "stopped": true
+  },
+  {
+   "program": "counts",
+   "model": "qwen3-14b",
+   "right": false,
+   "seconds": 640,
+   "same": 10,
+   "of": 11
+  }
+ ]
+}

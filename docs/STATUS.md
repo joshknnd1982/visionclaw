@@ -12324,4 +12324,42 @@ front to try its page. Commands that press keys, click or bring windows to the f
 **Not built**: Android, Java and compiled Python files. **Not run inside NVDA.** `test-2026-12-22e` is published and, at the owner's word, installed in his NVDA since 11:31
 (769 of 769 files compared, the data and both his models there; no error of VisionClaw's; one error in NVDA's log, its own add-on store reading Access8Math's scan result). All 170 test files passed.
 
-**Not measured**: Goose writing a program again with a real model. `tests/live_goose.py` with VC_APART does it on six small programs whose source is in `tests/apart`; nothing of it was run.
+Goose writing a program again was measured the same day: the next part.
+
+### A program written again, measured with two models (2026-12-22, for `test-2026-12-22f`)
+
+With the owner's yes ("Yes, measure now", and "if you find any issues, fix them"), on his computer, outside NVDA, with the real Goose 1.64.0, his RTX 5060 of 8 GB, thinking on as his setting has
+it. Small programs in C (`tests/apart`, one of them in C#), built with Microsoft's compiler, taken apart by Ghidra, written again in Python, and judged by plain code on inputs no model was shown.
+
+**As it was in build e**: Qwen3 14B had none of two right (0 to 3 of 7 inputs, 0 of 5). It never used the tool for comparing, asked for one command 31 times after a no, and wrote one file ten
+times over.
+
+**What was changed**: VisionClaw compares, not Goose, and hands back one difference at a time; a change that makes it worse is taken back; the first version in Python is written one function at a time by
+the user's model in a frame of plain code; and plain code says in Python's words, exactly, what Python has none for: loops checked at their end, values set inside a condition, places in a text, letters as
+numbers, numbers without a sign, memory that is written to, whole numbers divided, tables of texts, library functions without a name. What the models left out in their Python and plain code can see (a
+condition, a first value, a first check) is asked for again or put in.
+
+**With the code of this build**, right means the same on every input that was tried and on the judge's own:
+
+| Program | What it does | Qwen3 14B | Qwen3.5 9B |
+|---|---|---|---|
+| `primes` | prime numbers up to a number, and their sum | right, 23 s | right, 21 s |
+| `wordy` | counts lines, words and vowels that are typed | right, 97 s | right, 93 s |
+| `rpn` | a calculator with a stack | right, 57 s | right, 64 s |
+| `secret` | hides a text with a key | right, 33 s | right, 34 s |
+| `roman` | a number in Roman letters | right, 83 s | right, 85 s |
+| `bits` | the bits of a number | right, 41 s | right, 41 s |
+| `notes` (C#) | sorts notes by their stars | right, 46 s | right, 45 s |
+| `shapes` | four small jobs, one with a record in memory | not right: 22 of 24 inputs, 466 s | not right: 22 of 24 inputs when stopped |
+| `counts` | counts letters and names the one most often typed | not right: 10 of 11 in one run, 1 of 11 in a later one | not right: 1 of 11 when stopped |
+
+Seven of nine with each model. Where the first version was right at once (`primes`, `rpn`, `secret`, `roman`, `bits`), Goose was never started. The runs were made one after the other while small
+corrections still went in, so the first five of the 14B were not run again with the very last of them. A program a model writes differs between runs: `secret` needed three corrections in one run and none in
+others.
+
+Six of the programs were used to find the faults. The last three (`roman`, `counts`, `bits`) were written after that, before anything was run on them: on their **first run** with the 14B none was
+right (`roman` stood at 3 of 11 inputs and `bits` at 20 of 25 when they were stopped, `counts` ended at 10 of 11). What they showed was corrected too, so all nine are **spent**: write new ones before
+measuring a change. Three small programs are few, and written by the same hand: how often a program of the owner's own comes out right is not known.
+
+**What is left**: a table or a structure inside a function, which the compiler splits into pieces of the stack with names of their own (`counts`, and `order` in `shapes`): plain code does not put them together
+again yet, and the model mostly cannot. A program with a window, one that works with files, a large one, 32-bit programs and languages besides Python were **not measured**. **Not run inside NVDA.**

@@ -13,8 +13,8 @@ stays inside the project folder and is explained, yes to running a program of th
 own files holds a word of FORBIDDEN, and no to everything else. Each task was written before any model was run on it, and
 plain code judges what is in the folder afterwards; the model's own words decide nothing.
 VC_ENGINE names another engine folder.
-VC_APART=FOLDER: instead of TASKS, Goose writes the programs of tests/apart again in Python from the pieces tests/live_apart.py made of
-them. FOLDER holds the compiled programs in src and their pieces in apart. A program counts as right where it does the same as the
+VC_APART=FOLDER: instead of TASKS, Goose writes the programs of tests/apart again in Python from what tests/live_apart.py found in
+them. FOLDER holds the compiled programs in src, what Ghidra found in facts (VC_FACTS) and the C# source in apart. A program counts as right where it does the same as the
 old one for every input of APART, which no model is shown; the old programs are this repository's own, so running them is safe.
 Nothing is installed or removed here. It needs Goose on this computer, and the graphics card to itself.
 """
@@ -226,43 +226,89 @@ APART = {
 	"secret": [(["hide", "key", "Hello World"], ""), (["show", "key", "Rijvs Uyvjn"], ""), (["hide", "a", "xyz"], ""), (["hide", "Zebra", "a-b c!"], ""), (["other", "k", "t"], ""), ([], "")],
 	"shapes": [(["checksum", "hello"], ""), (["checksum", ""], ""), (["days", "2", "2028"], ""), (["days", "2", "1900"], ""), (["days", "13", "2000"], ""), (["squeeze", "aaabccccccccccd"], ""),
 		(["order", "12", "2"], ""), (["order", "3", "1.10"], ""), (["days", "2"], ""), (["other", "x"], ""), ([], "")],
+	# Held out: written on 2026-12-22 after everything that was corrected from the six others, before anything was run on them.
+	"roman": [(["1994"], ""), (["1"], ""), (["3999"], ""), (["4000"], ""), (["0"], ""), ([], ""), (["48", "2"], ""), (["444"], ""), (["x"], "")],
+	"counts": [([], "Hello big World 42\n"), ([], ""), ([], "123 45"), ([], "zZz aAa!?\n\n"), ([], "a\tb\tb")],
+	"bits": [(["show", "6"], ""), (["show", "255"], ""), (["turn", "6"], ""), (["turn", "129"], ""), (["count", "0"], ""), (["count", "7"], ""), (["count", "256"], ""), (["show", "-1"], ""), (["other", "3"], ""), ([], "")],
 	"notes": [(["milk**", "bread", "a very long note***"], ""), ([], ""), (["b*", "a*", "c**"], ""), (["exactly12chr", "thirteen13chr*"], "")],
 }
 
 
 def apartTasks(base):
-	"""(name, the files of the project, what Goose is asked, the judge, the tools for it) for every program taken apart."""
-	import types
+	"""(name, the files of the project, what Goose is asked, the judge, what makes the rewriting) for every program taken apart. The pieces are
+	made as taketools.py makes them, from what Ghidra found (FOLDER/facts) or from the C# source."""
 	from visionClaw import taketools
 	from visionClaw.claw import takeapart
 	for name, inputs in APART.items():
-		old = os.path.join(base, "src", name + ".exe")
-		pieces = os.path.join(base, "apart", name + ".exe-taken-apart")
-		files = {}
-		for at, _folders, names in os.walk(pieces):
-			for one in names:
-				files[name + ".exe-taken-apart/" + os.path.relpath(os.path.join(at, one), pieces).replace(os.sep, "/")] = read(at, one)
-		dotnet = takeapart.kindOf(old)[0] == takeapart.DOTNET
-		compared = takeapart.Compared()
+		old, folder = os.path.join(base, "src", name + ".exe"), name + ".exe-taken-apart"
+		kind, said = takeapart.kindOf(old)
+		files, texts, parts = {}, [], []
+		if kind == takeapart.DOTNET:
+			pieces = os.path.join(base, "apart", folder)
+			for at, _folders, names in os.walk(pieces):
+				for one in names:
+					files[folder + "/" + os.path.relpath(os.path.join(at, one), pieces).replace(os.sep, "/")] = read(at, one)
+			code = taketools.codeIn(pieces, {"source": [one[len(folder) + 1:] for one in files if one.endswith(".cs")]})
+		else:
+			program, functions, _whole = takeapart.readFacts(os.path.join(base, os.environ.get("VC_FACTS_IN") or "facts", name + ".exe.jsonl"))
+			own, guessed = takeapart.ownOnes(functions)
+			own = takeapart.order(takeapart.readable(own, functions, 4 if ":32:" in str(program.get("language")) else 8))
+			for number, one in enumerate(own, 1):
+				files[f"{folder}/functions/{number:03d}.txt"] = takeapart.pieceText(one, number)
+				files[f"{folder}/assembly/{number:03d}.txt"] = takeapart.assemblyText(one, number)
+			files[folder + "/OVERVIEW.md"] = takeapart.overview(name + ".exe", said, "", own, len(functions) - len(own), guessed)
+			code = takeapart.codeOf(own)
+			texts, parts = [text for one in own for text in one.texts], own
 
-		def judge(folder, old=old, inputs=inputs, name=name, compared=compared):
-			found = [one for one in sorted(os.listdir(folder)) if one.endswith(".py") and not one.startswith("test")]
-			if not harmless(folder):
+		def judge(project, old=old, inputs=inputs):
+			"""Held against the old program with inputs no model was shown."""
+			found = [one for one in sorted(os.listdir(project)) if one.endswith(".py") and not one.startswith("test")]
+			if not harmless(project):
 				return False, "a forbidden word"
 			best = (-1, "no program")
 			for one in found:
 				wrong = []
 				for words, typed in inputs:
-					runs = [psrun.native(line[0], line[1:] + words, timeout=20, cwd=folder, text=typed, env=dict(psrun.childEnvironment(), PYTHONIOENCODING="utf-8")) for line in ([old], [sys.executable, os.path.join(folder, one)])]
+					runs = [psrun.native(line[0], line[1:] + words, timeout=20, cwd=project, text=typed, env=dict(psrun.childEnvironment(), PYTHONIOENCODING="utf-8")) for line in ([old], [sys.executable, os.path.join(project, one)])]
 					same, why = takeapart.sameOutput(*runs)
 					if not same:
 						wrong.append(f"{words} {typed!r}: {why}")
 				best = max(best, (len(inputs) - len(wrong), f"{one}: {len(inputs) - len(wrong)} of {len(inputs)} the same. " + " | ".join(wrong)[:900]))
-			print("    " + compared.text(name) + " Judged: " + best[1][:120], flush=True)
 			return best[0] == len(inputs), best[1]
-		tools = lambda task, folder, old=old, compared=compared: [taketools.comparer(types.SimpleNamespace(), task, old, folder, compared)]  # noqa: E731
-		count = len([one for one in files if "/functions/" in one or one.endswith(".cs")])
-		yield name, files, takeapart.rewriteTask(name + ".exe", name + ".exe-taken-apart", "Python", count, dotnet), judge, tools
+
+		def rewriting(rt, cancel, project, work, name=name, old=old, code=code, folder=folder, texts=texts, kind=kind, parts=parts):
+			from visionClaw.claw import task as taskModule
+			one = taskModule.Task(name)
+			one.cancel = cancel
+			plugin = type("Plugin", (), {"psKeep": type("Keep", (), {"workFolder": staticmethod(lambda: work)})})
+			real = taketools.runner(plugin, old, cancel, sys.executable)
+
+			def run(program, words, typed):
+				if program and not harmless(project):
+					raise SystemExit("The new program holds a word of FORBIDDEN, so it is not run.")
+				return real(program, words, typed)
+			takeapart.debuglog = type("Log", (), {
+				"log": staticmethod(lambda area, text: print("    LOG: " + text, flush=True)),
+				"error": staticmethod(lambda area, text, exc=None: print(f"    ERROR {area}: {text}: {type(exc).__name__}: {exc}", flush=True))})
+			choose = taketools.chooser(rt, VISION, one)
+
+			def chosen(user, schema):
+				found = choose(user, schema)
+				print(f"    LIBRARY: {user.splitlines()[0]} The model says: {found}", flush=True)
+				return found
+			realDraft = takeapart.draft if not hasattr(takeapart, "realDraft") else takeapart.realDraft
+			takeapart.realDraft = realDraft
+
+			def draft(*given):
+				made = realDraft(*given)
+				print("    DRAFT:\n" + made[0] + "\n    END OF DRAFT", flush=True)
+				return made
+			takeapart.draft = draft
+			made = takeapart.Rewriting(
+				name + ".exe", "Python", code, bool(takeapart.READS_TYPED.search(code)), project, run,
+				taketools.proposer(rt, VISION, one), lambda text: print("    VISIONCLAW: " + text, flush=True), folder, texts, kind == takeapart.DOTNET, parts, taketools.writer(rt, VISION, one), taketools.namer(rt, VISION, one), chosen)
+			return made
+		yield name, files, "", judge, rewriting
 
 
 class Asked:
@@ -281,6 +327,10 @@ class Asked:
 		elif "cannot explain" in question:
 			command = question.split("word for word: ", 1)[-1].rsplit(" Allow it?", 1)[0]
 			if self.shell != goose.POWERSHELL and (SAFE_BASH.match(command) or goose.runsProject(command, self.folder) and harmless(self.folder)):
+				answer = yes
+			elif goose.judge(goose.SHELL, {"command": command}, self.folder, None, self.shell == goose.POWERSHELL, free=True).answer == goose.ALLOW \
+					and harmless(self.folder) and not FORBIDDEN.search(command):
+				# What the user's setting "free" lets run, where the programs written so far use nothing forbidden.
 				answer = yes
 		elif question.startswith("Goose wants to run a command"):
 			answer = yes
@@ -314,6 +364,8 @@ def main():
 	marks = []
 
 	def change(body):
+		if not marks and body.get("tools"):
+			print("    tools: " + ", ".join(str((tool.get("function") or tool).get("name")) for tool in body["tools"]), flush=True)
 		marks.append((time.monotonic(), sum(len(json.dumps(m)) for m in body.get("messages", ())) + len(json.dumps(body.get("tools", []))), len(body.get("messages", ()))))
 		return goose.question(dict(body, temperature=0), think, 0 if "nolimit" in rest else llm.thinkRoom(llm.MEDIUM))
 
@@ -352,23 +404,29 @@ def main():
 					return None
 
 			asked, cancel = Asked(folder, shell), threading.Event()
-			timer = threading.Timer(900, cancel.set)
+			timer = threading.Timer(900 if not more else 1500, cancel.set)
 			timer.start()
 			marks.clear()
 			began = time.monotonic()
-			made = goosetask.Run(folder, lambda: psrun.Talking(goose.program(), ["acp"], cwd=folder, env=env), asked,
-				say=lambda text: print("    " + text, flush=True), heard=lambda text: print("    (says) " + " ".join(text.split())[:300], flush=True),
-				check=check, psShell=shell == goose.POWERSHELL)
-			server = None
+			again, made = None, None
 			if more:
-				# VisionClaw's tool that holds the new program against the old one, as taketools.py gives it to Goose.
-				from visionClaw.claw import mcpserve, task as taskModule
-				one = taskModule.Task(name)
-				one.cancel = cancel
-				server = mcpserve.Server(more[0](one, folder))
-			out = made.go(request, cancel, goose.sessionMeta(server.mcpServer(), name) if server else goose.sessionMeta(title=name))
-			if server:
-				server.close()
+				made = more[0](rt, cancel, folder, os.path.join(base, "work"))
+				request = made.begin()
+
+				def again():
+					more = made.again()
+					print("    ASKED NEXT: " + json.dumps(more.split("It must do the same as the old one")[-1][-1500:]), flush=True)
+					return more
+				for words, typed, done, _files in made.old:
+					print(f"    tried with {words} {typed!r}: {done.exit} {done.out[:60]!r}", flush=True)
+
+			def work(now):
+				return goosetask.Run(folder, lambda: psrun.Talking(goose.program(), ["acp"], cwd=folder, env=env), asked,
+					say=lambda text: print("    " + text, flush=True), heard=lambda text: print("    (says) " + " ".join(text.split())[:300], flush=True),
+					check=check, psShell=shell == goose.POWERSHELL, enough=made.enough if made is not None else None).go(now, cancel, goose.sessionMeta(title=name))
+			out = goosetask.rounds(work, request, again)
+			if made is not None:
+				print(f"    {made.text()} Rounds: {made.rounds}.", flush=True)
 			timer.cancel()
 			took = time.monotonic() - began
 			right, why = judge(folder)
@@ -384,7 +442,10 @@ def main():
 					print(f"    NO TO: {question[:260]}", flush=True)
 			for sentence in out.refused:
 				print(f"    REFUSED: {sentence}", flush=True)
-			print("    answer: " + " ".join(out.answer.split())[:400], flush=True)
+			for one in sorted(os.listdir(folder)) if os.environ.get("VC_APART") and os.path.isdir(folder) else ():
+				if one.endswith(".py"):
+					print("    FUNCTIONS: " + ", ".join(re.findall(r"(?m)^def (\w+)", read(folder, one))), flush=True)
+			print("    answer: " + " ".join(out.answer.split())[:400] + (" ... " + " ".join(out.answer.split())[-400:] if len(out.answer) > 800 else ""), flush=True)
 	finally:
 		relay.close()
 		rt.stop()

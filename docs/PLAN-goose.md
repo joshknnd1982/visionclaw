@@ -918,4 +918,6 @@ this plan must leave the user with that choice turned off, and read it back.
      next. Where the old program can be run, its answers and the new one's are compared on the same input; without that, a rewrite is said to be unproven.
    - **Measure first** on small programs written and compiled for the test, whose source is known: a sum, a loop, a text search, a small structure, a file format. Say how many
      come out the same. Only then say what Goose with his model can do. A large program may be beyond a local model, and that is said, not hidden.
+   - **Measured on 2026-12-22** with his two models on nine small programs (`docs/STATUS.md`, "A program written again, measured with two models"). The way described above, one function at a
+     time, is what it became; VisionClaw compares, and Goose corrects.
    - A program being taken apart is only read, never run without a question.

@@ -307,11 +307,11 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 
 	# --- A task ---
 
-	def handOver(task, folder, what, shown, extra=(), after=None):
+	def handOver(task, folder, what, shown, again=None, after=None, enough=None):
 		"""Something VisionClaw itself hands to Goose in a project after a yes of its own question (taketools.py). what: Goose's
-		instructions, whole; shown: the task in a few words, for the record; extra: more of VisionClaw's tools for this task;
-		after(): a sentence said with how it ended."""
-		return run(task, shown, {"folder": folder, "what": what, "shown": shown, "extra": extra, "after": after})
+		instructions, whole; shown: the task in a few words, for the record; again(): after each round, what Goose is asked next, or ""
+		where it is done; after(): a sentence said with how it ended; enough: see goosetask.Run."""
+		return run(task, shown, {"folder": folder, "what": what, "shown": shown, "again": again, "after": after, "enough": enough})
 
 	bridge.handOver = handOver
 
@@ -373,8 +373,10 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				if job is not None:
 					job.now(step)
 				task.emit(TALK, step)
-			return bridge.work(task, folder, "Go on with the task where you stopped." if goOn and session else what, ask, say, session, everyChange=everyChange or not (wayBack or free),
-				doing=job.setActivity if job is not None else None, free=free, extra=handed["extra"] if handed else ())
+			def work(now):
+				return bridge.work(task, folder, now, ask, say, session, everyChange=everyChange or not (wayBack or free),
+					doing=job.setActivity if job is not None else None, free=free, enough=handed["enough"] if handed else None)
+			return goosetask.rounds(work, "Go on with the task where you stopped." if goOn and session else what, handed["again"] if handed else None)
 
 		out = _job(plugin, task, "having Goose work", f"Goose works with the model {model}", follow)
 		facts = home.remember(folder, session=out.session)

@@ -604,7 +604,7 @@ class LLM:
 
 	def text(self, role, system, user, maxTokens=300, reasoning=OFF, image=None, temperature=0.2, onText=None,
 			code=False, exact=False):
-		"""Ask for plain text. code is for program code: nothing is filtered out of it. exact is for an answer that
+		"""Ask for plain text. code is for program code: nothing is filtered out of it ("long code" where it may have more lines than a small add-on). exact is for an answer that
 		copies what was looked up: the engine's setting against repeating (DRY, engine.ANTI_LOOP) is off for it,
 		because it counts the words of the question too. Measured with Qwen3.5 4B on 2026-11-19
 		(tests/eval_answers.py): copying "within 30 days for a full refund" and "from nine to five" from a web page, it
@@ -631,7 +631,7 @@ class LLM:
 		room, context = self._fitted(role, system, user, image, limit)
 		answer, info = self._ask(
 			role, messages, room, options, context, onText,
-			raw="code" if code else False,
+			raw=code if code == "long code" else "code" if code else False,
 			thinking=(reasoning if reasoning in _THINK_TOKENS else (MEDIUM if thinkTokens <= _THINK_TOKENS[MEDIUM] else HIGH))
 			if thinks else OFF)
 		if thinks and not (answer or "").strip():
@@ -644,7 +644,7 @@ class LLM:
 			room, context = self._fitted(role, system, user, image, maxTokens)
 			answer, _info = self._ask(
 				role, messages, room, options, context, onText,
-				raw="code" if code else False)
+				raw=code if code == "long code" else "code" if code else False)
 		return answer
 
 	def converse(self, role, messages, maxTokens=CHAT_TOKENS, reasoning=OFF, onText=None, temperature=CHAT_TEMPERATURE,

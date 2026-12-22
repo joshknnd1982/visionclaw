@@ -19,10 +19,10 @@ Read CLAUDE.md (the rule on Goose, and the thirteenth exception under "Local onl
 docs/WHERE-WE-ARE.md, then docs/PLAN-goose.md: its status, "The owner's answers", "What was built" and "The running window, read
 on 2026-12-22". You must be Claude Opus 5.6 at high effort, and any subagent you start too; if you are not, tell me before you begin.
 The bridge to Goose and the app module for Goose's own window are built and tried outside NVDA. Inside NVDA, G1 to G5 and G7 passed on 2026-12-22.
-(1) test-2026-12-22e is in my NVDA since 2026-12-22, 11:31. It adds taking a program apart ("decompile notes.exe", "rewrite notes.exe in Python"). G6 and G11b passed too.
+(1) test-2026-12-22f is on my GitHub: ask me whether it is in my NVDA. It adds writing a program again one function at a time ("rewrite notes.exe in Python"). G6 and G11b passed too.
 I deleted my folder Projects and Qwen 4 on purpose; restore neither. My models are Qwen3.5 9B and Qwen3 14B, both Q4_K_M. Install anything, or restart NVDA, only after my yes.
-(2) Ask me for a time when I do not use VisionClaw's models. Then measure whether Goose writes six small programs again so that they do the same: docs/STATUS.md,
-"A program taken apart", and tests/live_goose.py with VC_APART, with the 14B and with the 9B. Tell me how many came out right with each, and fix what plain code can fix.
+(2) Writing programs again was measured on 2026-12-22 with both my models: docs/STATUS.md, "A program written again, measured with two models". What is left there is
+tables and structures inside a function. Work on it only when I ask, with new test programs written first, and ask me before you use my graphics card.
 (3) Walk through G3, G4, G7a, G7b, G8, then G9 to G12 of docs/TESTPLAN.md with me, one step at a time, G10 to G10g for Goose's own window. Check each key
 in the code before you tell me. Tell me what each question should say, and never tell me to answer Yes to something else.
 (4) After each step read VisionClaw's log and NVDA's log. Fix what breaks, each with a test that fails on the old code.

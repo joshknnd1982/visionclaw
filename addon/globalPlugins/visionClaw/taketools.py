@@ -13,12 +13,13 @@
 # tool is started by its full path with a list of arguments and no shell (psrun.native). The old program runs only where the
 # user said so in the question, and then only to be compared.
 import os
+import re
 import shutil
 import tempfile
 import time
 
-from . import chatfiles, computertools, goosebridge, net, psrun, tooltools
-from .claw import busy, debuglog, goose, llm, mcpserve, prompts, reading, revtools, takeapart
+from . import chatfiles, computertools, goosebridge, goosetools, net, psrun, tooltools
+from .claw import busy, debuglog, goose, llm, prompts, reading, revtools, takeapart
 from .claw.task import TALK
 from .claw.tools import FILE, VERBATIM, ToolError, notChosen
 
@@ -101,17 +102,19 @@ def pieces(plugin, task, path, kind, folder, say):
 		if not os.path.isfile(found):
 			debuglog.log("tools", f"Ghidra wrote no pieces: ended {done.ended!r}, exit {done.exit}: {(done.out + done.err)[-1500:]}")
 			raise ToolError("Ghidra could not read this program." + (" It took longer than half an hour and was ended." if done.ended == psrun.TIMED_OUT else " What it said is in VisionClaw's log."))
-		_program, functions, whole = takeapart.readFacts(found)
+		program, functions, whole = takeapart.readFacts(found)
 		for ident in (revtools.GHIDRA, revtools.JAVA):
 			kit.used(ident)
 	finally:
 		shutil.rmtree(work, ignore_errors=True)
 	own, guessed = takeapart.ownOnes(functions)
-	own = takeapart.order(own)
+	own = takeapart.order(takeapart.readable(own, functions, 4 if ":32:" in str(program.get("language")) else 8))
 	facts.update(functions=len(own), others=len(functions) - len(own), guessed=guessed, whole=whole, own=own[:MAX_OWN], left=max(0, len(own) - MAX_OWN))
-	os.makedirs(os.path.join(folder, "functions"), exist_ok=True)
+	for part in ("functions", "assembly"):
+		os.makedirs(os.path.join(folder, part), exist_ok=True)
 	for number, one in enumerate(facts["own"], 1):
 		_write(os.path.join(folder, "functions", f"{number:03d}.txt"), takeapart.pieceText(one, number))
+		_write(os.path.join(folder, "assembly", f"{number:03d}.txt"), takeapart.assemblyText(one, number))
 	return facts
 
 
@@ -134,34 +137,67 @@ def _write(path, text):
 		f.write(text)
 
 
-def comparer(plugin, task, old, project, compared):
-	"""The tool Goose compares the new program with the old one through. The user said yes to running the old one."""
-	from . import goosetools
+def runner(plugin, old, cancel, python):
+	"""How takeapart.Rewriting runs the old program and the new one: each in an empty folder of its own, which is taken away afterwards, so that
+	what one leaves is not found by the other. The user said yes to that."""
+	def run(program, words, typed):
+		folder = tempfile.mkdtemp(prefix="vc-apart-", dir=_work(plugin))
+		try:
+			path = program or old
+			command = [python, path] if path.lower().endswith(".py") else [path]
+			env = dict(psrun.childEnvironment(), PYTHONIOENCODING="utf-8", PYTHONDONTWRITEBYTECODE="1")
+			done = psrun.native(command[0], command[1:] + list(words), cancel=cancel, timeout=COMPARE_SECONDS, cwd=folder, env=env, text=typed)
+			files = {}
+			for at, _folders, names in os.walk(folder):
+				for name in names[:50]:
+					full = os.path.join(at, name)
+					if os.path.getsize(full) <= 1 << 20:
+						with open(full, "rb") as f:
+							files[os.path.relpath(full, folder)] = f.read()
+			return done, files
+		finally:
+			shutil.rmtree(folder, ignore_errors=True)
+	return run
 
-	def compare(form):
-		words, typed = [str(word) for word in form.get("words") or ()], str(form.get("typed") or "")
-		full, inside, said = goose.placed(form["program"], project)
-		if not inside or not os.path.isfile(full):
-			raise mcpserve.ToolProblem("Name the file of your own program, inside the project folder.")
-		ending = os.path.splitext(full)[1].lower()
-		if ending == ".exe":
-			command = [full]
-		elif ending == ".py":
-			command = [goosetools.pythonFor(project), full]
-		else:
-			raise mcpserve.ToolProblem("Only a .py file or an .exe file can be compared. Build your program into one of these first.")
-		env = dict(psrun.childEnvironment(), PYTHONIOENCODING="utf-8", PYTHONDONTWRITEBYTECODE="1")
-		runs = [psrun.native(line[0], line[1:] + words, cancel=task.cancel, timeout=COMPARE_SECONDS, cwd=project, env=env, text=typed) for line in ([old], command)]
-		if runs[0].ended:
-			return f"The old program did not end by itself with this ({runs[0].ended}), so nothing was compared. Give it other words or other typing."
-		same, text = takeapart.sameOutput(*runs)
-		compared.add(words, typed, same)
-		task.emit(TALK, f"Compared the new program with the old one, given {' '.join(words) or 'nothing'}: {'the same' if same else 'different'}.")
-		return ("The same. " if same else "Different. ") + text
-	return mcpserve.Tool(
-		"compare_with_original", "Run the old program and yours with the same words after the command and the same typing, and say whether both did the same.",
-		{"program": {"type": "string"}, "words": {"type": "array", "items": {"type": "string"}, "maxItems": 12}, "typed": {"type": "string", "maxLength": 4000}},
-		debuglog.carried(compare), ("program",))
+
+def codeIn(folder, found):
+	"""The program's code as one text: the readable C, or the C# source without what only names the build."""
+	if found.get("source"):
+		parts = []
+		for one in found["source"]:
+			with open(os.path.join(folder, one), encoding="utf-8-sig", errors="replace") as f:
+				text = f.read().strip()
+			if not re.search(r"AssemblyInfo|\.csproj$", one):
+				parts.append(text)
+		return "\n\n".join(parts)
+	return takeapart.codeOf(found.get("own") or ())
+
+
+def proposer(runtime, role, task):
+	"""What a model says the old program should be tried with; a model that cannot say ends nothing."""
+	def propose(code, seen):
+		return llm.LLM(runtime, task).json(role, takeapart.TRY_SYSTEM, code[-reading.amount(reading.PROGRAM):] + (f"\n\n{seen}" if seen else ""), takeapart.TRY_SCHEMA, 900).get("tries")
+	return propose
+
+
+def writer(runtime, role, task):
+	"""One function written by the user's model, as text."""
+	def write(system, user):
+		return llm.LLM(runtime, task).text(role, prompts.IDENTITY + " " + system, user, maxTokens=min(7000, max(1800, len(user) // 2)), temperature=0.0, code="long code", exact=True)
+	return write
+
+
+def namer(runtime, role, task):
+	def called(code):
+		return llm.LLM(runtime, task).json(role, takeapart.NAME_SYSTEM, code[:reading.amount(reading.PROGRAM)], takeapart.NAME_SCHEMA, 40).get("name")
+	return called
+
+
+def chooser(runtime, role, task):
+	"""Which function of the C library an unnamed one is, chosen from a fixed list."""
+	def choose(user, schema):
+		return llm.LLM(runtime, task).json(role, takeapart.LIBRARY_SYSTEM, user[:reading.amount(reading.PROGRAM)], schema, 40).get("function")
+	return choose
 
 
 def register(add, plugin, text, onMain, confirm, mustAgree):
@@ -272,8 +308,8 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		lead = (
 			f"Take {name} apart" + (f" and have Goose write it again in {wanted['language']}" if wanted["rewrite"] else "") + f"? It is {kindSaid}, at {path}. "
 			f"The program is only read, not run or changed. What is found goes into {where}."
-			+ (f" Goose then works with your model, {bridge.modelName()}, which can take from minutes to hours, and NVDA+Alt+X stops it. To show that the new program does the same, VisionClaw can run the old one beside it. "
-				"VisionClaw cannot say what the old one does when it runs, so choose that only for a program you trust." if wanted["rewrite"] else ""))
+			+ (f" Goose then works with your model, {bridge.modelName()}, which can take from minutes to hours, and NVDA+Alt+X stops it. To show that the new program does the same, VisionClaw can run both, the old one and the new one, "
+				"with different input. VisionClaw cannot say what the old one does when it runs, so choose that only for a program you trust." if wanted["rewrite"] else ""))
 		if missing:
 			there = [ident for ident in needs if ident not in missing]
 			lead += " " + revtools.question(missing, there)
@@ -297,8 +333,8 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		folder = os.path.join(project, takeapart.folderName(name))
 		if os.path.isdir(folder):
 			# Pieces of an earlier time are VisionClaw's own files in a folder of its own; they are made again.
-			shutil.rmtree(os.path.join(folder, "functions"), ignore_errors=True)
-			shutil.rmtree(os.path.join(folder, "source"), ignore_errors=True)
+			for part in ("functions", "assembly", "source"):
+				shutil.rmtree(os.path.join(folder, part), ignore_errors=True)
 		board = getattr(plugin, "board", None)
 		job = board.begin(f"taking {name} apart", "Reading the program", cancel=task.cancel) if board is not None else None
 		started = time.monotonic()
@@ -323,11 +359,19 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		if not wanted["rewrite"]:
 			return said + f" It is all in the project {facts.get('name')}, in {folder}. To have it written again, say: rewrite {name} in Python, or name another language."
 		task.emit(TALK, said)
-		compared = takeapart.Compared()
-		return bridge.handOver(
-			task, project, takeapart.rewriteTask(name, os.path.basename(folder), wanted["language"], found["functions"], kind == takeapart.DOTNET)
-			+ ("" if mayRun else " The person did not allow the old program to run, so the tool compare_with_original is not there; say that it was not compared."),
-			f"write {name} again in {wanted['language']}", [comparer(plugin, task, path, project, compared)] if mayRun else [], lambda: compared.text(name))
+		code = codeIn(folder, found)
+		readsTyped = bool(takeapart.READS_TYPED.search(code))
+		python = goosetools.pythonFor(project) if wanted["language"] == "Python" else ""
+		noPython = wanted["language"] == "Python" and not python
+		rewriting = takeapart.Rewriting(
+			name, wanted["language"], code, readsTyped, project,
+			runner(plugin, path, task.cancel, python) if mayRun and not noPython else None,
+			proposer(plugin.runtime, bridge.role(), task), lambda step: task.emit(TALK, step), os.path.basename(folder),
+			[text for one in found.get("own") or () for text in one.texts], kind == takeapart.DOTNET,
+			found.get("own") or (), writer(plugin.runtime, bridge.role(), task), namer(plugin.runtime, bridge.role(), task), chooser(plugin.runtime, bridge.role(), task))
+		if mayRun and noPython:
+			rewriting.why = "There is no Python on this computer to run the new program with."
+		return bridge.handOver(task, project, rewriting.begin(), f"write {name} again in {wanted['language']}", rewriting.again, rewriting.text, rewriting.enough)
 
 	add(takeapart.JOB, "take a program's file apart (decompile, disassemble, reverse-engineer it): say what it was made with and how it works, get source code from it, and write it again in another language",
 		run, {"asked": asked}, changes=True, title="Looking at the program to take apart", tell=VERBATIM, readback=FILE, precheck=notChosen(

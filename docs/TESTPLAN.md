@@ -1983,7 +1983,8 @@ only when it says what the step describes.
 - [ ] G7a. After a task that wrote a program, say "run my", the project's name, "program". The question names the file and says what it says
       of itself. Yes runs it and you hear what it says. A game that waits for typing opens in a window of its own; Enter closes it at the end.
 - [ ] G7b. Say "decompile" and the name of a small program's .exe. One question names the file, the missing tools and where the result goes. After
-      a yes you hear how far it is, then what the program does. Then "rewrite", its name, "in Python".
+      a yes you hear how far it is, then what the program does. Then "rewrite", its name, "in Python", and the answer that lets the old
+      program run: you hear "Your model writes function 1 of ...", then with how many inputs both did the same.
 - [ ] G8. Say "what did Goose change", then "undo what Goose did". The question names the files. After a yes they are gone from
       the folder. "Bring back what I undid" brings them back.
 - [ ] G9. In the chat, NVDA+Alt+Q: "ask Goose to add a greeting in my Garden project". It is done the same way, and VisionClaw's log

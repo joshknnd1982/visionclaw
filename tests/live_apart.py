@@ -55,6 +55,7 @@ def main():
 		raise OSError("it is not in FOLDER/dl")
 	kit = plugin.revtools = revtools.Kit(os.path.join(base, "data", "reverse"), plugin.tools, lambda path, arguments, **options: psrun.native(path, arguments, **options), fetch)
 	print(kit.infoText())
+	facts, out = os.environ.get("VC_FACTS"), os.environ.get("VC_OUT") or os.path.join(base, "apart")
 	for path in sys.argv[2:]:
 		path, task = os.path.realpath(path), taskModule.Task("take it apart")
 		kind, said = takeapart.kindOf(path)
@@ -65,7 +66,16 @@ def main():
 			started = time.monotonic()
 			kit.get(ident, "live test")
 			print(f"  {ident} unpacked in {time.monotonic() - started:.0f} s; whole: {kit.ours(ident)}")
-		folder = os.path.join(base, "apart", takeapart.folderName(path))
+		folder = os.path.join(out, takeapart.folderName(path))
+		if facts:
+			# What Ghidra found, kept so that a change to the pieces can be tried without Ghidra (tests/live_pieces.py).
+			real = getattr(takeapart, "realFacts", takeapart.readFacts)
+			takeapart.realFacts = real
+
+			def kept(found, name=os.path.basename(path)):
+				shutil.copyfile(found, os.path.join(facts, name + ".jsonl"))
+				return real(found)
+			takeapart.readFacts = kept
 		shutil.rmtree(folder, ignore_errors=True)
 		os.makedirs(folder)
 		started = time.monotonic()

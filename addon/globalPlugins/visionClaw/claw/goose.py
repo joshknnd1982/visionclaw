@@ -333,6 +333,8 @@ def _inGit(full, project):
 _RUNS = re.compile(r"^\s*(?:&\s*)?(?P<by>python3?|pythonw|py|node|pwsh)(?:\.exe)?\s+(?:-3\s+|-u\s+|-B\s+)*(?P<rest>\S.*)$", re.IGNORECASE)
 
 
+_TYPED = re.compile(r"^\s*(?:(?:echo|Write-Output)\s+)?(?P<text>\"[^\"$`|;&<>\n]*\"|'[^'|;&<>\n]*'|[\w.,-]+)\s*\|\s*(?P<rest>[^|;&\n]+)$", re.IGNORECASE)
+
 # What only shortens what a program writes, after it.
 _SHORTENED = re.compile(r"\s*\|\s*(?:Select-Object\s+-(?:Last|First)\s+\d+|Out-String)\s*$", re.IGNORECASE)
 
@@ -370,6 +372,11 @@ def runsSeveral(command, project, check=None):
 
 def runsProject(command, project):
 	"""A command that only starts a program of the project itself, or its tests, said in words; "" where it is not that."""
+	# A fixed text handed to a program of the project as if it were typed: echo "30" | python app.py.
+	typed = _TYPED.match(str(command or ""))
+	if typed:
+		runs = runsProject(typed.group("rest"), project)
+		return f"{runs}, with this typed into it: {typed.group('text').strip(chr(34) + chr(39))}" if runs else ""
 	if re.search(r"[;|&<>`\n$(){}]", re.sub(r"^\s*&\s*", "", str(command or "")).replace("2>&1", "")):
 		return ""
 	found = _RUNS.match(str(command or "").replace("2>&1", "").strip())
@@ -877,6 +884,9 @@ STOP_REASONS = {
 	"max_turn_requests": "Goose stopped because it had used up the steps it may take for one task.",
 	"refusal": "The model declined to go on.", "turns": "Goose stopped because it had used up the steps it may take for one task. Say \"tell Goose to continue\" to go on.",
 	"failed": "Goose stopped because of a problem.", "gone": "Goose's program ended before the task was done.",
+	"enough": "Goose finished.",
+	"drafted": "Your model wrote it one function at a time, and Goose had nothing left to do.",
+	"repeats": "Goose asked for the same thing again and again after your no, so VisionClaw stopped it.",
 	"mode": "VisionClaw stopped Goose: it used a tool without asking, so it is not in the asking mode VisionClaw set.",
 }
 

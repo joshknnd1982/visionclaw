@@ -725,6 +725,8 @@ assert stopped[:4] == [True] * 4 and stopped[4] is False
 assert guard.finish().count("# Say the time") == 0 and guard.finish().startswith("import ui")
 guard = CodeGuard()
 assert all(guard.feed(f"x{i} = {i}\n") for i in range(CodeGuard.MAX_LINES)) and not guard.feed("one = 1\n")
+guard = CodeGuard(None, CodeGuard.LONG)
+assert all(guard.feed(f"x{i} = {i}\n") for i in range(CodeGuard.LONG)) and not guard.feed("one = 1\n")
 
 # --- What an add-on does, in plain words, found by checking its code ---
 

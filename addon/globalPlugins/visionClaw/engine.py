@@ -303,9 +303,12 @@ class CodeGuard(_PassThrough):
 	WINDOW = 12
 	# No small add-on is this long; a model that gets here has lost its way and would only waste the user's time.
 	MAX_LINES = 90
+	# A function of a program taken apart is as long as it is.
+	LONG = 700
 
-	def __init__(self, onText=None):
+	def __init__(self, onText=None, most=MAX_LINES):
 		super().__init__(onText)
+		self._most = most
 		self._line = ""
 		self._recent = []
 		self._lines = 0
@@ -317,7 +320,7 @@ class CodeGuard(_PassThrough):
 			line, self._line = self._line.split("\n", 1)
 			line = line.strip()
 			self._lines += 1
-			if self._lines > self.MAX_LINES:
+			if self._lines > self._most:
 				return False
 			if not line:
 				continue
@@ -510,7 +513,7 @@ class Engine:
 		reuses the engine's work on the image, so follow-up questions answer quickly.
 		options are extra request fields, like temperature or response_format; they win over the defaults.
 		raw is for JSON and code: nothing is left out of the answer and the anti-repeat setting is off, because
-		code rightly repeats itself. raw="code" also stops a model that writes one line over and over. info, a dict, receives "finish" (why the model stopped) and "thinking"."""
+		code rightly repeats itself. raw="code" also stops a model that writes one line over and over, or more than a small add-on has; "long code" lets it write more. info, a dict, receives "finish" (why the model stopped) and "thinking"."""
 		if not self.running:
 			raise EngineError("The description engine is not running.")
 		body = {
@@ -527,7 +530,7 @@ class Engine:
 			body.update(ANTI_LOOP)
 		if options:
 			body.update(options)
-		guard = CodeGuard(onText) if raw == "code" else _PassThrough(onText) if raw else RepeatGuard(onText)
+		guard = CodeGuard(onText, CodeGuard.LONG) if raw == "long code" else CodeGuard(onText) if raw == "code" else _PassThrough(onText) if raw else RepeatGuard(onText)
 		thinking = []
 		thoughts = ThoughtFilter(guard.feed, thinking)
 		asked = time.monotonic()

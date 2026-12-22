@@ -10,6 +10,7 @@
 # Everything outside comes in as functions, so that a test and a measurement from a terminal run the very same code.
 # No NVDA dependencies.
 
+import json
 import threading
 
 from . import acp, debuglog, goose
@@ -35,6 +36,36 @@ class Outcome:
 	@property
 	def finished(self):
 		return self.reason == acp.END_TURN
+
+
+# How often a thing that got a no may be asked for again before the task is ended.
+MOST_AGAIN = 3
+# How a round ends without the user or a fault: finished, out of steps, out of room for its answer, or asking the same again and again.
+ENDED_BY_ITSELF = (acp.END_TURN, "turns", "max_turn_requests", "max_tokens", "repeats", "enough")
+# Why VisionClaw itself ended a round.
+STOPPED_HERE = ("mode", "repeats", "enough")
+
+
+def rounds(work, what, again=None):
+	"""A task in rounds: after each, again() says what Goose is asked next, or "" where nothing more is. work(what) does one round and gives its
+	Outcome; what comes back is the last one with what all of them did. what is "" where again() begins, as where VisionClaw writes the first
+	version itself; where nothing is left to ask then, Goose is never started and the reason is "drafted"."""
+	if not what:
+		what = again()
+		if not what:
+			out = Outcome()
+			out.reason = "drafted"
+			return out
+	out = work(what)
+	while again is not None and out.reason in ENDED_BY_ITSELF:
+		more = again()
+		if not more:
+			break
+		earlier, out = out, work(more)
+		out.asked, out.declined = out.asked + earlier.asked, out.declined + earlier.declined
+		out.steps, out.refused = earlier.steps + out.steps, earlier.refused + out.refused
+		out.used = {tool: earlier.used.get(tool, 0) + out.used.get(tool, 0) for tool in {**earlier.used, **out.used}}
+	return out
 
 
 class _Stop:
@@ -63,19 +94,21 @@ class Run:
 	words of the model between two steps. check, psShell, everyChange: see goose.judge. looksToo: whether a
 	command that only looks may run without a question. free: the user lets Goose run by itself (goose.freed). note(text): what is kept to be read
 	afterwards: a command that ran without a question. doing(text): what goes on now, for a status update, not said by
-	itself."""
+	itself. enough(tool, given, done): whether the round ends once this has been done, or could not be done, so that plain code looks at it before the
+	next step."""
 
 	def __init__(self, project, start, ask, say=None, think=None, heard=None, check=None, psShell=True,
-			looksToo=False, everyChange=False, doing=None, free=False, note=None):
+			looksToo=False, everyChange=False, doing=None, free=False, note=None, enough=None):
 		self.project, self.start, self.ask = project, start, ask
 		self.say, self.think, self.heard = say or (lambda text: None), think or (lambda text: None), heard or (lambda text: None)
 		self.check, self.psShell, self.doing = check, psShell, doing or (lambda text: None)
 		self.looksToo, self.everyChange, self.free = looksToo, everyChange, free
-		self.note = note or (lambda text: None)
+		self.note, self.enough = note or (lambda text: None), enough
 		self.outcome = Outcome()
 		self._stop = None
 		self._text, self._thought, self._tools, self._judged = [], "", {}, set()
 		self._replay = False
+		self._no, self._again, self._given = set(), 0, {}
 
 	def go(self, what, cancel=None, meta=None, session="", timeout=120.0):
 		"""Do one task. meta: what session/new is given beside the folder. session: Goose's id of an earlier session, to
@@ -110,15 +143,15 @@ class Run:
 				return out
 			debuglog.log("goose", f"Goose {out.version} in the mode {mode}, session {out.session}, in {self.project}")
 			reason = client.prompt(out.session, goose.prompt(what), stop)
-			out.reason = "mode" if out.reason == "mode" else reason or "failed"
+			out.reason = out.reason if out.reason in STOPPED_HERE else reason or "failed"
 		except acp.Stopped:
-			if out.reason != "mode":
+			if out.reason not in STOPPED_HERE:
 				out.reason = acp.CANCELLED
 		except acp.Gone as e:
-			out.reason = "mode" if out.reason == "mode" else (acp.CANCELLED if stop.is_set() else "gone")
+			out.reason = out.reason if out.reason in STOPPED_HERE else (acp.CANCELLED if stop.is_set() else "gone")
 			out.detail = (child.problem() if child is not None else "") or str(e)
 		except acp.AcpError as e:
-			out.reason = "turns" if goose.turnsUsed(str(e)) else (acp.CANCELLED if stop.is_set() else "failed")
+			out.reason = "turns" if goose.turnsUsed(str(e)) else out.reason if out.reason in STOPPED_HERE else (acp.CANCELLED if stop.is_set() else "failed")
 			out.detail = str(e).split(" {\"reason\"")[0]
 		finally:
 			if child is not None:
@@ -169,6 +202,11 @@ class Run:
 				self._stop.set()
 			elif status in ("completed", "failed"):
 				self.doing(WORKING)
+				call = self._tools.get(ident, {})
+				given = self._given.get(ident)
+				if self.enough is not None and given is not None and self.enough(goose.toolOf(call), given, status == "completed"):
+					self.outcome.reason = "enough"
+					self._stop.set()
 		elif kind == "current_mode_update" and update.get("currentModeId") != goose.APPROVE:
 			if self.outcome.session:
 				self.outcome.reason = "mode"
@@ -185,6 +223,7 @@ class Run:
 		first = self._tools.get(ident, {})
 		given = call.get("rawInput") if isinstance(call.get("rawInput"), dict) else first.get("rawInput")
 		tool = goose.toolOf(first if first.get("_meta") else call)
+		self._given[ident] = given
 		if self._stop.is_set():
 			return acp.cancelled()
 		judged = goose.judge(
@@ -196,12 +235,24 @@ class Run:
 			self.say(judged.why)
 			return acp.answer(params, False)
 		if judged.answer == goose.ASK:
+			same = tool + json.dumps(given, sort_keys=True, default=str)
+			if same in self._no:
+				# The user said no to this very thing. A small model asks for it again, 31 times on 2026-12-22, and the user is not to hear it again.
+				self._again += 1
+				out.declined += 1
+				debuglog.log("goose", f"The same again after a no, {self._again} times: answered no without a question.")
+				if self._again >= MOST_AGAIN:
+					out.reason = "repeats"
+					self._stop.set()
+					return acp.cancelled()
+				return acp.answer(params, False)
 			picked = self._ask(judged)
 			if picked == STOP:
 				self._stop.set()
 				return acp.cancelled()
 			if picked == NO:
 				out.declined += 1
+				self._no.add(same)
 				return acp.answer(params, False)
 		out.used[tool] = out.used.get(tool, 0) + 1
 		if self.free and judged.answer == goose.ALLOW and tool == goose.SHELL and isinstance(given, dict):

@@ -4068,7 +4068,7 @@ VisionClaw asks one question before it starts. It names the file, says what kind
 
 1. The missing tools are downloaded, checked and unpacked into VisionClaw's own folder. Nothing is installed into Windows, and no setting of Windows is changed. Tools that are on the computer already are used.
 2. The program is read. It is not run or changed. A small program takes about a minute, a large one many minutes. NVDA+Alt+P says how far it is, and NVDA+Alt+X stops it.
-3. Its functions go into a coding project, one file each, with a list called OVERVIEW.md.
+3. Its functions go into a coding project, one file each, with their assembly beside them and a list called OVERVIEW.md. VisionClaw writes what it knows into them, such as the program's texts and which function starts the program.
 4. Your model says in a few sentences what the program does. It can be wrong.
 
 | Kind of program | Tool | Result |
@@ -4079,9 +4079,18 @@ VisionClaw asks one question before it starts. It names the file, says what kind
 
 Android and Java programs and compiled Python files cannot be taken apart yet.
 
-When you ask for the program to be written again, the question has two ways of saying yes. With "Yes, and the old program may run to be compared", Goose runs the old and the new program with the same input and sees whether both do the same. Choose this only for a program you trust, because VisionClaw cannot say what the old one does when it runs. At the end VisionClaw says how many inputs were compared and how many gave the same answer. Without this, nothing shows that the new program does the same.
+When you ask for the program to be written again, the question has two ways of saying yes. With "Yes, and the old program may run to be compared", this happens:
 
-Small programs that work with text are the best fit. A large program can be too much for a model on your computer. Whether you may take a program apart depends on its licence and on where you live.
+1. VisionClaw runs the old program with up to about 25 different inputs, to see what it does. Your model proposes the inputs, and VisionClaw adds more.
+2. Your model writes the new program in Python, one function at a time. You hear which function it is at. What is written is in the project folder at once, also if you stop it. In another language, Goose writes it as a whole.
+3. VisionClaw runs both programs with the same inputs. Where they differ, it hands Goose one difference to correct, and compares again. A version that is far off is written once more by Goose as a whole. A change that makes it worse is taken back. If nothing differs, Goose has nothing to do.
+4. This ends when both do the same every time, or when several changes in a row did not help. VisionClaw keeps the best version and says how many inputs gave the same result.
+
+Both programs run in an empty folder that is deleted afterwards. Choose this only for a program you trust, because VisionClaw cannot say what the old one does when it runs. Without it, your model still writes the program, but nothing shows that it does the same.
+
+VisionClaw compares programs written again in Python. In another language it compares an .exe file that Goose builds, if the tools for building are on this computer.
+
+Small programs that work with text and numbers are the best fit. A program that keeps tables or records inside a function often does not come out right yet. A large program can be too much for a model on your computer. Whether you may take a program apart depends on its licence and on where you live.
 
 ### Putting changes back
 

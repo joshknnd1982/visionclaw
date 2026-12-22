@@ -460,8 +460,28 @@ def tasks():
 	# A no goes back as a no; a question left without an answer is a no; the command is read out when asked for.
 	fake = FakeGoose([("shell", {"command": "do it"}), ("shell", {"command": "do it"})])
 	out, questions, _steps = task(fake, [None, goosetask.NO])
-	assert chosen(fake) == ["no", "no"] and out.declined == 2
+	assert chosen(fake) == ["no", "no"] and out.declined == 2 and len(questions) == 1, "the same thing after a no is not put to the user again"
+	# Found with Qwen3 14B on 2026-12-22: it asked for one command 31 times after the first no. The third time after a no ends the task.
+	fake = FakeGoose([("shell", {"command": "do it"})] * 9)
+	out, questions, _steps = task(fake, [goosetask.NO])
+	assert out.reason == "repeats" and len(questions) == 1 and "again and again after your no" in goose.ended(out.reason), (out.reason, questions)
+	# A round that ends once a file was changed, so that plain code looks at it first.
+	fake = FakeGoose([("write", {"path": "b.txt", "content": "a"}), ("write", {"path": "a.py", "content": "a"}), ("write", {"path": "c.py", "content": "a"})])
+	out, _questions, _steps = task(fake, enough=lambda tool, given, done: done and tool == "write" and given["path"] == "a.py")
+	assert out.reason == "enough" and out.used == {"write": 2} and goose.ended(out.reason) == "Goose finished.", (out.reason, out.used)
+	# A task in rounds: what each did is counted together, and a round the user stopped is the last.
+	outs, asks = [goosetask.Outcome() for _one in range(3)], iter(["more", "and more"])
+	for number, one in enumerate(outs):
+		one.reason, one.asked, one.used, one.steps = ("max_tokens", acp.END_TURN, acp.CANCELLED)[number], 1, {"shell": 1}, [str(number)]
+	given, left = [], list(outs)
+	last = goosetask.rounds(lambda what: (given.append(what), left.pop(0))[1], "first", lambda: next(asks))
+	assert last is outs[2] and given == ["first", "more", "and more"] and last.asked == 3 and last.used == {"shell": 3} and last.steps == ["0", "1", "2"], vars(last)
+	assert goosetask.rounds(lambda what: outs[1], "first", lambda: "") is outs[1]
 	put("app.py", "x = 1\n")
+	# A fixed text typed into a program of the project is said, not "cannot explain".
+	assert goose.runsProject("echo \"10\" | python app.py", PROJECT).endswith("with this typed into it: 10")
+	for command in ("echo $env:X | python app.py", "echo 10 | python other.py", "echo 10 | python app.py | sort", "echo 10 | python app.py; del x"):
+		assert not goose.runsProject(command, PROJECT), command
 	fake = FakeGoose([("shell", {"command": "python app.py"})])
 	out, questions, _steps = task(fake, [goosetask.READ, goosetask.YES])
 	assert "word for word: python app.py" in questions[1] and chosen(fake) == ["once"]

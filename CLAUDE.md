@@ -4871,8 +4871,19 @@ keyboard and speech alone.
     always understand user intent ... no matter how the user words it"). Sure words are plain code's; wherever the words may mean it, the model
     that chooses is offered the job (`takeapart.LOOSE`, in the chat `maybe`): add a wording he finds missed to `tests/eval/requests-apart*.json`'s
     kind of test, never narrow it for tidiness. The program is only read; **the old program is run only where the user chose that in the question**,
-    and only to be compared. The model gets one function at a time, each after those it uses, with what its tables hold. Whether the new program
-    does the same is counted by plain code (`takeapart.Compared`), never taken from the model. Without comparing, say that it is not shown.
+    and only to be compared. **Plain code does what plain code can, and compares** (`takeapart.readable`, `plainer`, `Rewriting`; measured on 2026-12-22): left to itself,
+    Qwen3 14B had none of two right, never used a tool for comparing, asked for one command 31 times after a no, and wrote one file ten times over. So texts,
+    `main`, `argv`, printf and puts are written into Ghidra's C, a compiler's arithmetic is turned back where that is the same for every value, the old program is
+    run first with inputs a model proposes and plain code adds to, a round is one change of the new program, both are run after it, one difference is handed back, a change that
+    makes it worse is taken back, and the end says how many inputs did the same. Whether the new program does the same is never taken from the model. Without
+    comparing, say that it is not shown. A new idiom of a compiler goes into `plainer` only where it is exact, with a test that tries every value; what C does
+    otherwise than Python goes into `PYTHON_NOTES`, with its helper tried in the test. **For Python, the first version is written one function at a time by VisionClaw's own
+    question** (`takeapart.draft`; Goose then only corrects, and is never started where nothing differs): asked for a whole program at once, the 14B mixed two functions up and
+    did not find its way out. Before a function is put to the model, plain code says in Python's words what Python has none for, exactly (`pythonic`, `pointers`): a loop checked at
+    its end, a value set inside a condition, a place in a text, a letter as its number, memory that is written to (`Place`), whole numbers divided; the C library's functions are there under
+    their C names (`C_LIBRARY`), and one without a name is chosen from the few that fit its values and result (`fitting`, `nameLibrary`). A new habit of a model that breaks a program
+    is corrected there, never by a longer prompt. What a model left out and plain code can see is asked for again or put in (`leftOut`, `_begun`). **Not done**: a table or structure
+    inside a function, which a compiler splits into pieces of the stack; the nine programs of `tests/apart` are spent, so write new ones before measuring a change. A version that is far off is written once more as a whole, and the better one is kept. **A thing the user said no to is never put to them again in the same task** (`goosetask`); three times ends it.
   - **What changed is read from the folder with git, never taken from the model** (`gitjobs`: restore points under
     `refs/visionclaw/points/`, raw bytes, no hooks, the user's branch and index untouched). Undo keeps what is there first.
   - **VisionClaw's tools for Goose only look or speak**, and tell nothing of the screen in a private place. Never add one that
@@ -5255,14 +5266,14 @@ addon/
       lastresort.py          the last-resort gate: the ladder of simpler ways, what the user's words ask of native
                              helpers, when the gate opens, what a request's steps and the access notes say was tried
       goose.py               Goose as plain logic: the pinned packages, the words, every tool call judged, its settings
-      takeapart.py           a program taken apart: what the words ask, the kind of file, its functions as pieces, what Goose is asked, the comparison
+      takeapart.py           a program taken apart: what the words ask, the kind of file, its functions as pieces, what Goose is asked in rounds, both programs compared
       revtools.py            the tools for that (Ghidra, Java, ILSpy, Detect It Easy, Rizin): found on the computer, got after a yes, removed
       ghidra/                the script Ghidra runs to write a program's functions out
       gooserun.py            a finished program of a coding project run by its name: which file it is, how it is worked, the
                              question, what is said afterwards
       goosewindow.py         Goose Desktop's own window as plain logic: names for what has none, what Goose is doing, its
                              question, what is new since the last look, every sentence
-      goosetask.py           one task of Goose followed to its end, with every question it leads to
+      goosetask.py           one task of Goose followed to its end, also in rounds, with every question it leads to
       goosehome.py           what is kept about Goose: port, key, projects; winget and its settings file read back
       gitjobs.py             git for a project folder: restore points, what changed, put back, kept, published
       acp.py                 the Agent Client Protocol, VisionClaw as the client
