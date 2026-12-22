@@ -581,7 +581,10 @@ def _split(typed, words):
 			continue
 		if not (words.asked(first) or words.asked(second)):
 			continue
-		weight = words.count(first) + words.count(second) + 5 * len(words.after(first).get(second, 0) and "x")
+		# Two words that nobody writes side by side are no word run together: "dropbox" is a name, not "drop box".
+		if not words.after(first).get(second, 0):
+			continue
+		weight = words.count(first) + words.count(second)
 		if best is None or weight > best[0]:
 			best = (weight, f"{first} {second}")
 	return best[1] if best else None

@@ -569,20 +569,22 @@ class Engine:
 				if not msg.get("choices"):
 					continue
 				choice = msg["choices"][0]
-				if info is not None:
+				delta = choice.get("delta") or {}
+				# A piece that says something: Janas-LLM sends an empty one the moment it is asked, before it has read a word.
+				came = bool(delta.get("content") or delta.get("reasoning_content") or choice.get("finish_reason"))
+				if info is not None and came:
 					# When the first piece came, and how many came: the model had read the question by then.
 					info.setdefault("first", time.monotonic() - asked)
 					info["pieces"] = info.get("pieces", 0) + 1
 				# Whoever watches for a model that has stopped answering is told that something came, a piece of
 				# the answer or of its thinking alike (claw/stall.py).
-				if info is not None and info.get("beat") is not None:
+				if info is not None and came and info.get("beat") is not None:
 					try:
 						info["beat"]()
 					except Exception:
 						pass
 				if info is not None and choice.get("finish_reason"):
 					info["finish"] = choice["finish_reason"]
-				delta = choice.get("delta") or {}
 				if delta.get("reasoning_content"):
 					thinking.append(delta["reasoning_content"])
 				text = delta.get("content")

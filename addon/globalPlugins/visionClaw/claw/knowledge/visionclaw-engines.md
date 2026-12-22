@@ -4,7 +4,7 @@ Written on 2026-12-21 from VisionClaw's own code (claw/janas.py, claw/bestfit.py
 
 ## What the Janas engine is
 
-Janas-LLM is a second engine that can run a model on this computer, beside llama.cpp, which runs every model unless you choose otherwise. It keeps the parts of a mixture of experts that are used most in memory and reads the others from the drive. It is free software by Prabanta, under the GNU General Public License, version 3 or later, and it is not part of VisionClaw.
+Janas-LLM is a second engine that can run a model on this computer, beside llama.cpp, which runs every model unless you choose otherwise. It keeps the parts of a mixture of experts that are used most in memory and reads the others from the drive. It is free software by Maurizio Cammalleri, under the GNU General Public License, version 3 or later, and it is not part of VisionClaw.
 
 ## Who the Janas engine is for
 

@@ -18,6 +18,7 @@ import os
 import sys
 import tempfile
 import threading
+import time
 import types
 import zipfile
 
@@ -120,6 +121,8 @@ engineupdate._run = run
 class FakeEngine:
 	started, answer, wait, fail = [], '{"answer": "yes"}', {"janas": 30.0, "llama": 4.0}, None
 	calibration = []
+	# What /health says, one after the other, the last one from then on; and what was asked, in order.
+	health, order, asked = [{"status": "ok", "state": "ready"}], [], []
 
 	def __init__(self, folder, logPath=None, extraArgs=(), kind=enginekinds.LLAMA):
 		self.folder, self.kind, self.extra = folder, kind, list(extraArgs)
@@ -133,10 +136,15 @@ class FakeEngine:
 	def chat(self, messages, maxTokens, onText=None, cancel=None, options=None, raw=False, info=None):
 		if options:
 			return FakeEngine.answer
+		FakeEngine.order.append(self.kind.ident)
+		FakeEngine.asked.append(messages[-1]["content"])
 		info.update(first=FakeEngine.wait[self.kind.ident], seconds=40.0, pieces=60, timings={"predicted_per_second": 10.0})
 		return "It may be an editor."
 
 	def api(self, path, method="GET", timeout=30):
+		if path == "/health":
+			FakeEngine.order.append("health")
+			return FakeEngine.health.pop(0) if len(FakeEngine.health) > 1 else FakeEngine.health[0]
 		assert path == "/janas/calibration"
 		FakeEngine.calibration.append(method)
 		return {"running": FakeEngine.calibration.count("GET") < 3, "fraction": 0.5}
@@ -147,6 +155,7 @@ class FakeEngine:
 
 janasupdate.Engine = FakeEngine
 janasupdate.CALIBRATE_LOOK = 0.01
+janasupdate.WARM_LOOK, janasupdate.WARM_STILL = 0.01, 0.2
 janasupdate.Keeper._expertBytes = staticmethod(lambda path: int(20.4 * 2 ** 30))
 
 
@@ -281,9 +290,27 @@ with tempfile.TemporaryDirectory() as folder:
 	conf.update(visionModel=QWEN, coderModel=QWEN + "-coder")
 	releases.insert(0, release("v2026.12.20"))
 	plugin.answers = [0, 0]
+	FakeEngine.health = [{"status": "ok", "state": "warming", "preload": {"done": n, "total": 9}} for n in (1, 5)] + [{"status": "ok", "state": "ready"}]
 	text = do["get_janas"]("update janas")
 	assert "30 seconds" in text and "4 seconds" in text and [one["version"] for one in keeper.all()] == ["v2026.12.20"], text
 	kinds = [one[0] for one in FakeEngine.started]
+	# Janas is asked once before it is timed, with another beginning, and then until its memory is filled: the first long
+	# answer of the real one came at 1 to 3 pieces a second, the next at 9. llama.cpp is asked once, the same question.
+	assert FakeEngine.order == ["janas"] + ["health"] * 3 + ["janas", "llama"], FakeEngine.order
+	assert FakeEngine.asked[1] == FakeEngine.asked[2] and FakeEngine.asked[0][:9] != FakeEngine.asked[1][:9]
+	# A filling that stopped before its end, as the real one did, is not waited for for good; a stop ends the wait.
+	FakeEngine.health = [{"status": "ok", "state": "warming", "preload": {"done": 6203, "total": 6495}}]
+	begun = time.monotonic()
+	janasupdate.Keeper._warm(FakeEngine(""), None)
+	assert janasupdate.WARM_STILL <= time.monotonic() - begun < 5
+	stop = threading.Event()
+	stop.set()
+	try:
+		janasupdate.Keeper._warm(FakeEngine(""), stop)
+		raise AssertionError("a stop did not end the wait")
+	except net.Cancelled:
+		pass
+	FakeEngine.health = [{"status": "ok", "state": "ready"}]
 	assert kinds == ["janas", "stopped", "llama", "stopped"], kinds
 	args = FakeEngine.started[0][2]
 	assert "--cache" in args and "--no-web" in args and FakeEngine.started[0][3], args

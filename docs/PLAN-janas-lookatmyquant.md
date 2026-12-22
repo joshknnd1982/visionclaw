@@ -2,12 +2,13 @@
 
 **Phase J0 was carried out on 2026-12-21 in the evening** (the part "What J0 measured" and `docs/STATUS.md`, "Janas-LLM measured"): Janas
 works as VisionClaw needs, and was slower than llama.cpp here in every case but one. At the decision gate the owner chose "Go on with Janas too" the same
-evening. **J1 to J7 and J9 were built the same night** and tested with stand-ins only (the part "What was built"). Open: J8 and J10.
+evening. **J1 to J7 and J9 were built the same night** and tested with stand-ins only (the part "What was built"). **J8 was done later that night in the short form
+the owner chose** (the part J8). Open: J10, by others, and the choice Automatic (JQ8).
 
 **The owner decided two things more on 2026-12-21, late in the evening.** "I will have others do the walkthrough remotely later on,
 then they can make issues and pull requests": J10 is no longer done with him, nothing is installed in his NVDA for it, and nothing of
 this has run inside NVDA yet. And "tell me when this whole project is complete": the session that finishes it says so to him, in
-the chat, in so many words. It is complete when J8 is done, or he says it is not needed, and what the others reported about steps J1
+the chat, in so many words. It is complete when the choice Automatic is built or he drops it, and what the others reported about steps J1
 to J11 of `docs/TESTPLAN.md` is dealt with, or he closes it himself. Never tell him so before that.
 
 **Status before J0: planned only.** Nothing is built. Nothing was downloaded to keep, unpacked or run: the sources below were read
@@ -567,6 +568,12 @@ Tested with the real wxPython and stand-ins for NVDA's gui, as `tests/test_skill
 help files.
 
 ### J8. Measured on the sets (rule 7)
+
+**Done on 2026-12-21 at night, in the short form** (the owner: "Yes, short run"): the largest routing set and the five answer sets, Qwen 4 on both
+engines, 244 of 255 right on each, Janas taking 1.9 times as long; VisionClaw's own code got, tested, used and removed the real engine
+for the first time, and three faults came to light and were corrected (`docs/STATUS.md`, the last part). Not measured on Janas: the other routing sets but
+`requests6` (J0), the live scripts, another model. No row was put into `advice.MEASURED`: nothing about what is suggested changed. What stands below is the
+plan for the long form.
 
 The smallest and the largest model on the disk that Janas runs, on both engines, every routing and answer set and the live
 scripts that matter (`live_codeplan.py`, `live_universal.py`, `live_speed.py`), one frozen copy, request by request. Rows in

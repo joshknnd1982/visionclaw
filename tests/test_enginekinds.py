@@ -38,6 +38,16 @@ class Handler(BaseHTTPRequestHandler):
 		ASKED.append((self.path, dict(self.headers), body))
 		if self.server.key and self.headers.get("Authorization") != "Bearer " + self.server.key:
 			return self._send(401, b'{"error": {"message": "wrong key"}}')
+		if self.server.opening:
+			# As the real janas-server does (seen on 2026-12-21): a piece with no words at once, keep-alive lines while it reads.
+			self.send_response(200)
+			self.send_header("Content-Type", "text/event-stream")
+			self.end_headers()
+			self.wfile.write(b'data: {"choices": [{"delta": {"role": "assistant", "content": ""}, "finish_reason": null}]}\n\n: keep-alive\n\n')
+			self.wfile.flush()
+			time.sleep(self.server.opening)
+			self.wfile.write(b'data: {"choices": [{"delta": {"content": "Hello."}, "finish_reason": "stop"}]}\n\ndata: [DONE]\n\n')
+			return
 		pieces = [{"choices": [{"delta": {"reasoning_content": "Hm. "}}]}, {"choices": [{"delta": {"content": "Hello "}}]},
 			{"choices": [{"delta": {"content": "there."}, "finish_reason": "stop"}]}]
 		if self.server.janas and (body.get("stream_options") or {}).get("include_usage"):
@@ -64,7 +74,7 @@ class Alive:
 
 def server(isJanas, key=""):
 	found = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-	found.janas, found.key, found.health = isJanas, key, {"status": "ok"}
+	found.janas, found.key, found.health, found.opening = isJanas, key, {"status": "ok"}, 0
 	threading.Thread(target=found.serve_forever, daemon=True).start()
 	return found
 
@@ -112,6 +122,15 @@ try:
 except engine.EngineError as e:
 	assert "wrong key" in str(e)
 assert janas.KIND.figures({"usage": {"prompt_tokens": 3}}) is None and janas.KIND.figures({"choices": []}) is None
+
+# --- The first piece is the first with something in it: Janas sends an empty one at once, and reads for half a minute after it.
+# Taken for the first word, it said "after 0 seconds", kept a slow model for a fast one (claw/pace.py), and told the watchdog
+# that an answer had begun (claw/stall.py).
+srv.opening, beats, begun = 0.6, [], time.monotonic()
+info = {"beat": lambda: beats.append(time.monotonic() - begun)}
+assert standIn(janas.KIND, srv, "secret-of-this-start").chat(QUESTION, 20, raw=True, info=info) == "Hello."
+assert info["first"] >= 0.5 and info["pieces"] == 1 and len(beats) == 1 and beats[0] >= 0.5, (info, beats)
+srv.opening = 0
 
 # --- When it is ready: "warming" answers requests and may last for ever; while it calibrates, a request would wait.
 for health, ready in (({"status": "ok", "state": "ready"}, True), ({"status": "ok", "state": "warming", "preload": {"done": 1, "total": 9}}, True),

@@ -35,9 +35,10 @@ corrects this file (see "Keeping this file true" at the end).
 
 The owner's words: "I will have others do the walkthrough remotely later on, then they can make issues and pull requests", and "tell me when
 this whole project is complete". So steps J1 to J11 of `docs/TESTPLAN.md` are not done with him, and no build is installed in his NVDA for
-them (it holds a 1.26.0 without Janas and without Goose; the newest build on GitHub is `test-2026-12-21d`). **None of the steps has run.**
-What is left of `docs/PLAN-janas-lookatmyquant.md`: J8, measuring on the sets, only with his yes at that moment and with nobody else on the
-graphics card (about 5 to 8 hours, worked out from the one set measured in J0), and what the others report. The session that finishes tells him in the chat that
+them (it holds a 1.26.0 without Janas and without Goose; the newest build on GitHub is `test-2026-12-21e`). **None of the steps has run.**
+**J8 is done** in the short form he chose ("Yes, short run"): 244 of 255 right on both engines, Janas 1.9 times slower; the real engine was got, tested,
+used and removed by VisionClaw's own code outside NVDA, and three faults were corrected (the end of `docs/STATUS.md`), published in `test-2026-12-21e`.
+What is left of `docs/PLAN-janas-lookatmyquant.md`: what the others report, and the choice Automatic (JQ8: he said build it once it was measured). The session that finishes tells him in the chat that
 the project is complete; none says it earlier. His words were about the Janas part; ask him before taking Goose's steps G1 to G12 the same way.
 
 ## Before that: the Janas-LLM engine and the best fit for Qwen 4 built (2026-12-21, at night)

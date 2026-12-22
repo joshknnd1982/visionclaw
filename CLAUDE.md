@@ -595,8 +595,11 @@ keyboard and speech alone.
   - **A calibration is asked about first, with how long it takes** (JQ7), is a job that can be stopped, and is never needed.
   - **A new engine** is a `Kind` in its own module, a line in `enginekinds.KINDS`, and a case in `tests/test_enginekinds.py`;
     `engine.py` is not changed for it.
-  - Tests never download or run it. A real download and run is done only with the owner's yes at that moment. None of it has
-    run inside NVDA, and VisionClaw's own code has not yet fetched the real engine.
+  - **It is timed on its second long answer** (`Keeper.time`, `FIRST_WORDS`): it reads each expert from the disk when it is first needed, and
+    wrote the first answer after a start several times slower. **The first word is the first piece with something in it**
+    (`engine.chat`): Janas sends an empty piece the moment it is asked. Both were found with the real engine on 2026-12-21, not by the stand-ins.
+  - Tests never download or run it. A real download and run is done only with the owner's yes at that moment: `tests/live_janas_own.py`
+    has VisionClaw's own code get, use and remove it outside NVDA (done once, on 2026-12-21). None of it has run inside NVDA.
 - **Never cut off speech and braille.** Anything that could leave a screen reader user with neither goes
   through `claw/drivers.py`: refuse what is certain to, always ask first, switch back unless the user confirms
   that it works, and remember what failed. New tools that touch speech, braille, audio or NVDA's own running
@@ -5935,8 +5938,8 @@ outlives a session, never a reason to send him to it.
   chat is confirmed inside NVDA because of them. Bugs that others report are fixed as they come.
 - [ ] **3.80 Qwen 4 on any computer: the Janas-LLM engine and LookAtMyQuant's builds.** Planned on 2026-12-21 in
   `docs/PLAN-janas-lookatmyquant.md`, at the owner's word ("visionclaw must scan and detect the user's hardware and decide
-  which qwen and build and headless runner will work best"). **J0 to J7 and J9 done on 2026-12-21, tested with stand-ins only; open: J8, measuring on the
-  sets, and J10, inside NVDA.** The plan adds
+  which qwen and build and headless runner will work best"). **J0 to J9 done on 2026-12-21; J8 in the short form he chose (244 of 255 right on both
+  engines, Janas 1.9 times slower), with the real engine through VisionClaw's own code outside NVDA; open: J10, inside NVDA, and the choice Automatic (JQ8).** The plan adds
   Janas-LLM (`prabanta-dev/janas`, C, GPL 3 or later, Windows x64 and ARM64) as a second engine beside llama.cpp, a scan
   of the computer, and a set-up that suggests one build and one engine and lets the user choose any other; LookAtMyQuant's
   own Python runtime is not put into VisionClaw. **The owner answered its questions JQ1 to JQ9 the same day** (the plan's
@@ -6082,6 +6085,8 @@ python -u tests/live_speed.py FOLDER ID ...   a real model started as the runtim
 python tests/test_janas.py               the Janas-LLM engine as plain code: the source, the release, the files, the options, the words
 python tests/test_enginekinds.py         both engines asked through one way, against a stand-in server for each
 python tests/test_janas_runtime.py       which model runs in which engine, pictures beside it, the memory, with stand-in engines
+python -u tests/live_janas_own.py look|get|run|remove DATA MODELS VISION CODER [SCRIPT ...]   the real Janas through VisionClaw's
+                                         own code in a scratch folder; get goes online: only with the owner's yes
 python tests/test_scan.py                what is read of a computer and what is said of it
 python tests/test_bestfit.py             two sets of made-up computers (tests/computers.py) and what each must get; the words
 python tests/test_janas_update.py        the engine got, tested, timed, used, calibrated, undone and removed, against stand-ins

@@ -291,7 +291,7 @@ When a newer engine knows newer kinds of model, the button "Look for newer model
 
 ### The Janas-LLM engine
 
-Janas-LLM is a second engine, beside llama.cpp. It keeps the parts of a mixture of experts that are used most in memory and reads the others from the drive. It is made by Prabanta, under the GNU General Public License, version 3 or later, and VisionClaw does not include it. llama.cpp runs your models unless you choose otherwise.
+Janas-LLM is a second engine, beside llama.cpp. It keeps the parts of a mixture of experts that are used most in memory and reads the others from the drive. It is written by Maurizio Cammalleri, under the GNU General Public License, version 3 or later, and VisionClaw does not include it. llama.cpp runs your models unless you choose otherwise.
 
 It can help on a computer with about 16 GB of memory, a fast drive and no graphics card of its own. On a computer with a graphics card, llama.cpp is usually much faster. It needs Windows 10, version 1903, or later, on an x64 or ARM processor. It runs mixtures of experts only, such as Qwen4 35B A3B; every other model stays in llama.cpp.
 
@@ -320,6 +320,8 @@ The engine runs only while VisionClaw uses it, only on this computer, and below 
 
 "calibrate Janas" takes about 5 to 15 minutes, and VisionClaw's models answer nothing meanwhile. VisionClaw asks first. NVDA+Alt+P says how far it is, and NVDA+Alt+X stops it. Afterwards you hear how long the first word of a long request took before and takes now. Without a calibration the model works as it is.
 
+The first long answer after your model starts in Janas-LLM comes much more slowly than the ones after it, because the engine reads each part of the model from the drive when it first needs it.
+
 ### The best fit for this computer
 
 Say "set up Qwen 4 for this computer", or press the button Find the best fit for this computer in the models window. VisionClaw reads your processor, memory, graphics chip, the kind and speed of your drive and your version of Windows. Reading the speed of the drive takes up to two seconds. Nothing is sent anywhere.
@@ -334,7 +336,7 @@ Closing the window does not stop the work. Your earlier models stay on the disk.
 
 Two builds in the list, 14.7 GB and 19.1 GB, were quantized with the LookAtMyQuant tool. They come from the maker of Janas-LLM on Hugging Face, under the Apache 2.0 licence, run in Janas-LLM only and read text only. How good their answers are was not measured with VisionClaw, so they are never suggested.
 
-The Janas-LLM engine has been run on one computer, outside NVDA, and the set-up has been tested with stand-ins only.
+VisionClaw has downloaded, tested, used and removed the Janas-LLM engine on one computer, outside NVDA. The set-up has been tested with stand-ins only.
 
 ### Taking VisionClaw along: a portable copy
 

@@ -69,6 +69,10 @@ for said, meant in (
 		("N V D A, what time is it?", "NVDA, what time is it?")):
 	got = read(said).text
 	assert got.lower() == meant.lower(), (said, got)
+# A word that could be two known words nobody writes side by side stays, and what else is misspelt is still corrected: until
+# 2026-12-21 such a word threw every correction of the request away, with an error in the log.
+assert read("is dropbox in the tray").text == "is dropbox in the tray"
+assert read("trun off the typing echo in dropbox").text == "turn off the typing echo in dropbox"
 # A real word Windows knows is never changed, though VisionClaw's own text does not have it.
 real = lambda unknown: {w for w in unknown if w in ("spider", "water", "weather", "dress", "dog", "turnoff", "folks")}
 for said in ("how many legs has a spider got", "what is the weather in boston", "what colour is the dress",

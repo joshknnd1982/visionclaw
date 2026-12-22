@@ -408,7 +408,7 @@ def question(found, here, modelLine):
 		"It is a young engine: its maker's page names five Windows computers that ran it.",
 		FOR_WHOM,
 		"VisionClaw starts it so that it goes nowhere online, keeps nothing of what you ask on the disk, and leaves memory "
-		"free for NVDA. " + modelLine,
+		"free for NVDA." + (" " + modelLine if modelLine else ""),
 		"llama.cpp stays, and stays the engine in use until you say otherwise." if not here else "",
 		"Nothing about you is sent. Download and test it?") if part)
 

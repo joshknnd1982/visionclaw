@@ -50,6 +50,13 @@ LONG_QUESTION = f"These are the things in a window:\n{_LONG}\n\nSay in two sente
 LONG_TOKENS = 60
 # How long a calibration may take before it is given up, and how often it is asked how far it is.
 CALIBRATE_SECONDS, CALIBRATE_LOOK = 2700, 3.0
+# Janas reads each expert from the disk when it is first needed, so the first long answer after a start is written several times
+# slower than those after it (1 to 3 pieces a second, then 9; seen on 2026-12-21). What is timed is the second one. It begins with
+# other words, so that nothing worked out for the first can be used again.
+FIRST_WORDS = "This is another window. "
+# And it may fill its memory by itself first: that is waited for until it is done, has not moved for WARM_STILL seconds (its
+# filling can stop for good before the end), or has taken WARM_SECONDS.
+WARM_SECONDS, WARM_STILL, WARM_LOOK = 180, 10.0, 0.5
 
 
 def conf():
@@ -200,10 +207,10 @@ class Keeper:
 		return gguf.expertBytes(path)
 
 	@staticmethod
-	def _timed(engine, cancel):
+	def _timed(engine, cancel, before=""):
 		"""{"wait", "wrote"}: seconds before the first word of an answer to a long request, and words written a second."""
 		info = {}
-		answer = engine.chat([{"role": "user", "content": LONG_QUESTION}], LONG_TOKENS, cancel=cancel, raw=True, info=info)
+		answer = engine.chat([{"role": "user", "content": before + LONG_QUESTION}], LONG_TOKENS, cancel=cancel, raw=True, info=info)
 		if answer is None:
 			raise net.Cancelled()
 		timings = info.get("timings") or {}
@@ -212,6 +219,25 @@ class Keeper:
 		if not answer.strip() or not info.get("first") or not pieces:
 			raise TestFailed("it gave no answer to a long request")
 		return {"wait": round(info["first"], 1), "wrote": round(pieces * fitcheck.WORDS_PER_TOKEN, 1)}
+
+	@staticmethod
+	def _warm(engine, cancel):
+		"""Wait until Janas has filled its memory, so that what is timed is how it runs, not how it starts."""
+		began = moved = time.monotonic()
+		filled = None
+		while True:
+			health = engine.api("/health")
+			health = health if isinstance(health, dict) else {}
+			now = time.monotonic()
+			if health.get("state") != "warming" or now - began > WARM_SECONDS:
+				break
+			if health.get("preload") != filled:
+				filled, moved = health.get("preload"), now
+			elif now - moved > WARM_STILL:
+				break
+			if (cancel.wait(WARM_LOOK) if cancel is not None else time.sleep(WARM_LOOK)):
+				raise net.Cancelled()
+		debuglog.log("engine", f"Janas is timed after {now - began:.0f} s of waiting for its memory; it says: {health}")
 
 	def _form(self, engine, name, cancel):
 		answer = engine.chat([{"role": "user", "content": "Is two more than one? Answer in the form."}], 24, cancel=cancel,
@@ -250,6 +276,9 @@ class Keeper:
 					if cancel is not None and cancel.is_set():
 						raise net.Cancelled()
 					self._form(engine, name, cancel)
+					if inJanas:
+						self._timed(engine, cancel, FIRST_WORDS)
+						self._warm(engine, cancel)
 					found["janas" if inJanas else "llama"] = self._timed(engine, cancel)
 				except EngineError as e:
 					if cancel is not None and cancel.is_set():

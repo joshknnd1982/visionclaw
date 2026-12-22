@@ -12083,3 +12083,40 @@ or say "set up Qwen 4 for this computer": VisionClaw looks at your computer and 
 choice; the Janas-LLM engine, a second one for mixtures of experts on computers with little memory: say "get the Janas engine", then
 "switch to Janas", and "use llama.cpp again" to go back; the settings "Engine the models run in" and "Model for pictures while
 another runs in Janas-LLM".
+
+## Janas-LLM through VisionClaw's own code, and phase J8 in its short form (2026-12-21, at night)
+
+With the owner's "Yes, short run", outside NVDA, on his computer (RTX 5060 Laptop of 8 GB, 31 GB, Ryzen 7 260), nothing else on the card (looked at every half minute).
+`tests/live_janas_own.py` (new) gives `janasupdate.Keeper` and `claw/runtime.py` a scratch folder as VisionClaw's data. The code was a frozen copy of 2f582b5
+with the first two corrections below.
+
+**The real engine, for the first time by VisionClaw's own code**: looked up on GitHub, downloaded (v2026.12.16, 78,439,830 bytes), held against both SHA-256s, four files
+unpacked, its options and its check of the graphics chip read, a form answered, timed beside llama.cpp, used for the sets below, removed; nothing of it was left, and it wrote
+nothing into `%LOCALAPPDATA%\janas` or `%APPDATA%\janas`. **Pictures took turns as designed**: his disk has no small model that sees, so for the four picture questions Qwen 4 was
+unloaded from Janas, loaded in llama.cpp, and loaded in Janas again: 29 to 39 seconds in llama.cpp each time, the loading and the answer together.
+
+| Qwen4 35B A3B UD-Q4_K_XL for both jobs | llama.cpp b13581 | Janas v2026.12.16, not calibrated |
+|---|---|---|
+| `requests` (137, one question at a time), right | 134, asked 1 | 133, asked 2 |
+| The five answer sets on Automatic (118), right | 110 | 111 |
+| In all | **244 of 255** | **244 of 255** |
+| Time for a routing request, the middle one / the longest | 3.0 s / 41 s | 5.7 s / 65 s |
+| Time for an answer, the middle one / the longest | 4.4 s / 47 s | 9.1 s / 73 s |
+| All of it | 1,161 s | 2,151 s |
+
+Request by request: one better ("what build of windows have I got"), one worse ("I want nvda to beep for capital letters", asked about); 136 of 137 jobs and 84 of 118 answers the very
+same. Results: `tests/eval/results-*j8-llama-*` and `*j8-janas-*`. The long request of VisionClaw's own test: first word after 28.6 s in Janas and 4.6 in llama.cpp, then 13
+and 17 words a second.
+
+**Three faults the stand-ins had hidden, each corrected with a case that failed on the old code**:
+- **"The first word after 0 seconds."** Janas sends a piece with no words the moment it is asked; `engine.chat` took it for the first word. So the sentence was wrong, the test on a small
+  computer could have found Janas faster where it was slower, `claw/pace.py` would have learned that a slow model answers at once, and the watchdog would have ended the reading of a
+  long request after 180 seconds. Now only a piece that says something counts (`tests/test_enginekinds.py`).
+- **Timed on its first answer.** Janas reads each expert from the disk when it is first needed: 1.4 words a second in the first long answer after a start, 13 in the second. The second is
+  timed now, with another beginning (`tests/test_janas_update.py`). README.md says that the first answers after a start are slower.
+- **A spelling fault as old as 1.23.0**, in no way about Janas: a word that could be two known words nobody writes together ("dropbox", "headlines") threw away every correction of
+  that request (`spelling._split`; no such line is in the owner's logs). The eight runs of `tests/eval_typos.py` score as before (`tests/test_spelling.py`).
+
+Also corrected: Janas is written by Maurizio Cammalleri; the guide and the notes had named the GitHub account.
+
+**Not done**: the other routing sets and the live scripts on Janas; a calibrated Janas; another model; a computer with little memory; anything inside NVDA. What is suggested did not change.

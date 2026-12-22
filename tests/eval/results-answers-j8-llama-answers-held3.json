@@ -1,0 +1,233 @@
+{
+ "label": "j8-llama-answers-held3",
+ "set": "answers-held3",
+ "models": {
+  "backend": "auto",
+  "visionModel": "qwen4-35b-a3b-udq4kxl",
+  "coderModel": "qwen4-35b-a3b-coder-udq4kxl"
+ },
+ "stepwise": "auto",
+ "rows": [
+  {
+   "request": "how long have I got to send something back",
+   "answer": "Understood as: how long do I have to send something back. You can return any product within 30 days for a full refund.",
+   "state": "done",
+   "jobs": [
+    "web_page"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 24.8,
+   "changed": "{'read': 'how long do I have to send something back'}"
+  },
+  {
+   "request": "do they give you all your money back or just some of it",
+   "answer": "They give you all your money back. Example Shop offers a full refund on any product returned within 30 days.",
+   "state": "done",
+   "jobs": [
+    "web_page"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 2.3,
+   "changed": "{'read': 'do they give you all your money back or just some of it'}"
+  },
+  {
+   "request": "which days of the week are they open",
+   "answer": "They are open Monday to Friday, from nine to five.",
+   "state": "done",
+   "jobs": [
+    "web_page"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 1.9,
+   "changed": "{'read': 'which days of the week are they open'}"
+  },
+  {
+   "request": "what hours does this shop keep",
+   "answer": "Example Shop is open Monday to Friday from nine to five.",
+   "state": "done",
+   "jobs": [
+    "web_page"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 2.0,
+   "changed": "{'read': 'what hours does this shop keep'}"
+  },
+  {
+   "request": "what sort of stuff do they sell here",
+   "answer": "Example Shop sells garden tools.",
+   "state": "done",
+   "jobs": [
+    "web_page"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 3.5,
+   "changed": "{'read': 'what sort of stuff do they sell here'}"
+  },
+  {
+   "request": "what build of windows have I got",
+   "answer": "Understood as: what build of windows do I have. Done: Reads all controls in the active window. Next time you can press NVDA+b for this.",
+   "state": "done",
+   "jobs": [
+    "do_command"
+   ],
+   "asked": [],
+   "problems": [
+    [
+     "missing",
+     "26100"
+    ]
+   ],
+   "verdict": "wrong",
+   "job": "wrong",
+   "seconds": 7.3,
+   "changed": "{'ran': [('speakForeground', [1])]}"
+  },
+  {
+   "request": "which windows release am I running",
+   "answer": "Drive C: (System) has 200 GB free of 500 GB, 40 percent. Asked about: programs.",
+   "state": "done",
+   "jobs": [
+    "computer_info"
+   ],
+   "asked": [],
+   "problems": [
+    [
+     "missing",
+     "24H2"
+    ]
+   ],
+   "verdict": "wrong",
+   "job": "right",
+   "seconds": 3.1,
+   "changed": "{'computer_info': {'topic': 'programs'}}"
+  },
+  {
+   "request": "what's the key for the options button in this game",
+   "answer": "The key for the Options button is Alt+O.",
+   "state": "done",
+   "jobs": [
+    "explain_keys"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 5.6,
+   "changed": "{'asked': \"what's the key for the options button in this game\"}"
+  },
+  {
+   "request": "how do I get out of this game from the keyboard",
+   "answer": "Nothing that was found answers that. The nearest thing found, which may not be what you want: From VisionClaw's notes: Games. Many games have no controls NVDA can see. Menus can usually be worked from the picture with list_items and click_item, or with the game's own keys sent by press_keys.",
+   "state": "done",
+   "jobs": [
+    "explain_keys"
+   ],
+   "asked": [],
+   "problems": [
+    [
+     "missing",
+     "Alt+Q or Alt+F4"
+    ]
+   ],
+   "verdict": "wrong",
+   "job": "right",
+   "seconds": 10.6,
+   "changed": "{'asked': 'how do I get out of this game from the keyboard'}"
+  },
+  {
+   "request": "how does buying and selling work in space trader",
+   "answer": "In Space Trader, press T to open the market. The goal is to buy low and sell high.",
+   "state": "done",
+   "jobs": [
+    "nvda_question"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 8.2,
+   "changed": "{'asked': 'how does buying and selling work in space trader'}"
+  },
+  {
+   "request": "which braille table is set right now",
+   "answer": "Your braille display is a Freedom Scientific Focus with 40 cells. The output table currently set is English (U.S.) 8 dot computer braille.",
+   "state": "done",
+   "jobs": [
+    "nvda_info"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 5.7,
+   "changed": "{'info': 'braille'}"
+  },
+  {
+   "request": "which speech synthesizers have I got installed",
+   "answer": "Understood as: which speech synthesizers do I have installed. You have three speech synthesizers installed. They are eSpeak NG, Windows OneCore voices, and Microsoft Speech API version 5. The one currently in use is eSpeak NG, with the English America voice at a rate of 60.",
+   "state": "done",
+   "jobs": [
+    "nvda_info"
+   ],
+   "asked": [],
+   "problems": [],
+   "verdict": "right",
+   "job": "right",
+   "seconds": 6.2,
+   "changed": "{'info': 'speech'}"
+  },
+  {
+   "request": "which of my addons are switched off",
+   "answer": "The add-on Clock and calendar, version 2.1, by Someone, is on. It says about itself: Speaks the time and date in many ways, and has alarms. Its commands where you are now: Say the time (NVDA+F12); Open the alarm settings (no key assigned). From its help: Press NVDA+F12 twice to hear the date.",
+   "state": "done",
+   "jobs": [
+    "addon_question"
+   ],
+   "asked": [],
+   "problems": [
+    [
+     "missing",
+     "NVDA Remote"
+    ]
+   ],
+   "verdict": "wrong",
+   "job": "right",
+   "seconds": 5.6,
+   "changed": "{'addon_info': {'addon': 'all', 'about': 'which of my add-ons are switched off'}}"
+  },
+  {
+   "request": "what reads out the line I'm on",
+   "answer": "The command to read the current application status bar is called readStatusLine, but it has no key assigned by default. If you want to hear values that change dynamically in a window, such as status lines, scores, or timers, you can use an app helper with the read action to hear a value on request. To hear changes automatically as they happen, an add-on is needed.",
+   "state": "done",
+   "jobs": [
+    "nvda_question"
+   ],
+   "asked": [],
+   "problems": [
+    [
+     "missing",
+     "NVDA+upArrow or NVDA+l"
+    ]
+   ],
+   "verdict": "wrong",
+   "job": "right",
+   "seconds": 7.5,
+   "changed": "{'asked': \"what reads out the line I'm on\"}"
+  }
+ ]
+}
