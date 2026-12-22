@@ -2001,7 +2001,7 @@ only when it says what the step describes.
       Press Cancel. In the message box type /: arrow down says each item.
 - [ ] G10g. NVDA stays quick while Goose writes a long answer, and NVDA's log has no error that names goose.py.
 - [ ] G11. The three new choices and the button in the settings panel read well, and "Before every change" asks for each file.
-- [ ] G11b. NVDA's settings, VisionClaw, "While Goose works on a task, ask": choose "Once for the task; then Goose runs its commands without
+- [x] G11b. (Run 2026-12-22, 11:02 to 11:05: Goose worked with no question after the first.) NVDA's settings, VisionClaw, "While Goose works on a task, ask": choose "Once for the task; then Goose runs its commands without
       asking", OK. Then "ask Goose to add a test in my Garden project": one question starts it and says that commands run without asking;
       after your yes no question comes for running Python or the tests, and each step is said.
 - [ ] G11a. Only where Goose is not installed, or was removed with "remove Goose": say "ask Goose to write a dice game". The question of G2 comes at

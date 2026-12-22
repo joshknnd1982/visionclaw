@@ -19,16 +19,16 @@ Read CLAUDE.md (the rule on Goose, and the thirteenth exception under "Local onl
 docs/WHERE-WE-ARE.md, then docs/PLAN-goose.md: its status, "The owner's answers", "What was built" and "The running window, read
 on 2026-12-22". You must be Claude Opus 5.6 at high effort, and any subagent you start too; if you are not, tell me before you begin.
 The bridge to Goose and the app module for Goose's own window are built and tried outside NVDA. Inside NVDA, G1 to G5 and G7 passed on 2026-12-22.
-(1) test-2026-12-22c is in my NVDA since 2026-12-22, 10:29. test-2026-12-22d, which adds "run my Garden program", is published; and has been
-installed since 10:59 that day. I deleted my folder Projects on purpose; do not restore it. Install anything, or restart NVDA, only after my yes.
-(2) Walk through G3, G4, G7a, G6, G8, G11b, then G9 to G12 of docs/TESTPLAN.md with me, one step at a time, G10 to G10g for Goose's own window. Check each key
+(1) test-2026-12-22e is in my NVDA since 2026-12-22, 11:31. It adds taking a program apart ("decompile notes.exe", "rewrite notes.exe in Python"). G6 and G11b passed too.
+I deleted my folder Projects and Qwen 4 on purpose; restore neither. My models are Qwen3.5 9B and Qwen3 14B, both Q4_K_M. Install anything, or restart NVDA, only after my yes.
+(2) Ask me for a time when I do not use VisionClaw's models. Then measure whether Goose writes six small programs again so that they do the same: docs/STATUS.md,
+"A program taken apart", and tests/live_goose.py with VC_APART, with the 14B and with the 9B. Tell me how many came out right with each, and fix what plain code can fix.
+(3) Walk through G3, G4, G7a, G7b, G8, then G9 to G12 of docs/TESTPLAN.md with me, one step at a time, G10 to G10g for Goose's own window. Check each key
 in the code before you tell me. Tell me what each question should say, and never tell me to answer Yes to something else.
-(3) After each step read VisionClaw's log and NVDA's log. Fix what breaks, each with a test that fails on the old code.
-(4) When a part of Goose's window is read wrongly, run python -u tests/live_goosewindow.py --write and read the real window again.
-(5) Then build what I asked for on 2026-12-22, the last part of docs/PLAN-goose.md: VisionClaw and Goose understand what a job needs, find the tools for it, Git Bash and
-reverse-engineering tools among them, and offer to install what is missing. Bring me the list of tools first; no tool is offered without my yes to it.
+(4) After each step read VisionClaw's log and NVDA's log. Fix what breaks, each with a test that fails on the old code.
+(5) When a part of Goose's window is read wrongly, run python -u tests/live_goosewindow.py --write and read the real window again.
 (6) Then ask me whether to go on with G2, the accessibility fixes in my fork joshknnd1982/goose. Post nothing to another
-project's page without my yes for that very text.
+project's page without my yes for that very text. No tool beyond Ghidra with Java, Detect It Easy, Rizin and ilspycmd is offered without my yes to it.
 Never modify NVDA. Never let Goose run in its own automatic mode. Commit only your own files, because other sessions work in this
 folder; run every test before each commit (python tests/run_all.py -j 14). At the end bring docs/WHERE-WE-ARE.md, docs/STATUS.md and
 the plan up to date, write the next prompt into next_prompt.md as its first section, and print it whole in the chat.

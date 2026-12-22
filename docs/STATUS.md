@@ -12321,4 +12321,7 @@ job is sure or put to a model, in the Ask window and in the chat. How a real mod
 **Found in the owner's run of the dice game on `test-2026-12-22d`** (stopped by him, G6 passed): with "free" chosen, Goose sent Escape and Control+Shift+F4 to the window in
 front to try its page. Commands that press keys, click or bring windows to the front are asked about now (`goose._HANDS`), and AGENTS.md of a new project says not to.
 
-**Not built**: Android, Java and compiled Python files. **Not run inside NVDA.**
+**Not built**: Android, Java and compiled Python files. **Not run inside NVDA.** `test-2026-12-22e` is published and, at the owner's word, installed in his NVDA since 11:31
+(769 of 769 files compared, the data and both his models there; no error of VisionClaw's; one error in NVDA's log, its own add-on store reading Access8Math's scan result). All 170 test files passed.
+
+**Not measured**: Goose writing a program again with a real model. `tests/live_goose.py` with VC_APART does it on six small programs whose source is in `tests/apart`; nothing of it was run.
