@@ -19,8 +19,8 @@ Read CLAUDE.md (the rule on Goose, and the thirteenth exception under "Local onl
 docs/WHERE-WE-ARE.md, then docs/PLAN-goose.md: its status, "The owner's answers", "What was built" and "The running window, read
 on 2026-12-22". You must be Claude Opus 5.6 at high effort, and any subagent you start too; if you are not, tell me before you begin.
 The bridge to Goose and the app module for Goose's own window are built and tried outside NVDA. Inside NVDA, G1 to G5 and G7 passed on 2026-12-22.
-(1) test-2026-12-22c is in my NVDA since 2026-12-22, 10:29. test-2026-12-22d, which adds "run my Garden program", is published; docs/WHERE-WE-ARE.md says whether it is
-installed. I deleted my folder Projects on purpose; do not restore it. Install anything, or restart NVDA, only after my yes.
+(1) test-2026-12-22c is in my NVDA since 2026-12-22, 10:29. test-2026-12-22d, which adds "run my Garden program", is published; and has been
+installed since 10:59 that day. I deleted my folder Projects on purpose; do not restore it. Install anything, or restart NVDA, only after my yes.
 (2) Walk through G3, G4, G7a, G6, G8, G11b, then G9 to G12 of docs/TESTPLAN.md with me, one step at a time, G10 to G10g for Goose's own window. Check each key
 in the code before you tell me. Tell me what each question should say, and never tell me to answer Yes to something else.
 (3) After each step read VisionClaw's log and NVDA's log. Fix what breaks, each with a test that fails on the old code.
