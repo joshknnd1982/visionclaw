@@ -72,7 +72,7 @@ class Bridge:
 
 	def refresh(self):
 		"""Tell the plain code that reads the user's words whether Goose is set up (goose.setState)."""
-		goose.setState(self.home.ready(), offer())
+		goose.setState(self.home.ready(), offer(), [facts.get("name") or os.path.basename(folder) for folder, facts in self.home.projects()])
 
 	# --- The model ---
 

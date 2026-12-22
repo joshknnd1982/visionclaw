@@ -34,6 +34,10 @@ Press NVDA+Alt+X. In a question of VisionClaw's about Goose, the answer Stop the
 
 Say: what did Goose change. To put the project back as it was before the last task, say: undo what Goose did. VisionClaw asks first and names the files. To have the work back after that, say: bring back what I undid. This needs Git, which VisionClaw offers to install when it sets Goose up.
 
+## How to run a program Goose wrote, or play the game it made
+
+Say: run my, the name, program, as in: run my Garden program. VisionClaw finds the program in the project folder, asks first, runs it and reads what it says. A program that waits for typing, or has a window, opens in a window of its own. Python must be on the computer for a Python program.
+
 ## How to keep a project or publish it to GitHub
 
 Say: keep what Goose did, to keep the work in Git's record. Say: publish my, the name, project to GitHub, to put it on your own GitHub account. It is private unless you say public. You sign in to GitHub yourself in your own browser; VisionClaw never sees your password.

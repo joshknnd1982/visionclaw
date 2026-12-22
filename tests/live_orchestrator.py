@@ -952,6 +952,7 @@ def makeRegistry(rt, state):
 			("goose_open", "open Goose's own window", "Goose's window was started. The window in front is now: Goose."),
 			("goose_project", "make a new coding project folder for Goose, after a question", "The project Garden is made, in your Documents, in the folder Projects."),
 			("goose_task", "hand a coding task to Goose and follow it to the end, after a question", "Goose finished. 1 new file: dice.py, 12 lines. To put all of it back, say: undo what Goose did."),
+			("goose_run", "run the finished program of one of the user's coding projects, after a question, and say what it says", "dice.py says:\nYou rolled a six."),
 			("goose_undo", "put a coding project back as it was before Goose's last task, after a question, or bring back what was undone", "The project Garden is as it was before that task."),
 			("goose_keep", "keep the work in a coding project in Git's record", "The work in the project Garden is kept."),
 			("goose_publish", "put a coding project on the user's own GitHub, after a question", "You said no, so nothing was changed.")):

@@ -839,6 +839,10 @@ RECIPES = {
 		"put a coding project on GitHub",
 		"put a coding project on the user's own GitHub, after a question",
 		(goose.PUBLISH,)),
+	goose.RUN: (
+		"run a program of a coding project",
+		"run the finished program of one of the user's coding projects, after a question, and say what it says",
+		(goose.RUN,)),
 	# Chains of skills (claw/skillchain.py; docs/skillschain.md, Part 06). Read from the user's own words by plain code
 	# (skillchain.wish), offered only where the words ask about VisionClaw's chains, and then taken without a model.
 	# Running a chain is no job of its own: the orchestrator does it, where the words start or name one.

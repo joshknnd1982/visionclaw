@@ -12290,3 +12290,16 @@ until Spring", right, and the six tests pass. Three things its log and answer sh
 
 **Open**: two of the five commands were still "cannot explain" (`python -c`, and a `-replace` over a file; `node --version` where Node is not here); the project folder lies in
 OneDrive and nothing says so; and a person who does not know a terminal is told "Run it with: python spring.py", which is no help to them.
+
+### "Run my Garden program" (2026-12-22, for `test-2026-12-22d`)
+
+Built at the owner's word ("Yes, build that"): the job `goose_run` (`claw/gooserun.py`, `goosetools.runProgram`). Plain code finds the program in the project folder (tests,
+caches and parts of another program left out; the user chooses among several), asks, runs it and says what it said; a program that waits for typing opens in a console
+window of its own that stays until Enter; one with a window is started and watched for an error; a web page goes to the browser; a PowerShell script goes through
+`psflow`. No model is asked. After a task Goose's answer now ends with the words that run the program.
+
+**Tested** with plain Python: programs written by the test really run with this computer's Python, in the test's own folder (`tests/test_goose_tools.py`), the starter of the
+console window too; opening a console window, a window program and the browser only with stand-ins. Wordings: 33 of 33 and 25 of 25 (`requests-goose-run.json`; four sentences that are other jobs of VisionClaw's moved to `tests/test_goose.py`, `-run2.json`;
+both written by the same hand just before the code and read again while it was written, so the second is no true held-out set). None of the known and older evaluation
+requests is taken. **Not run inside NVDA.** Not built: options for a program, a program in a folder that is no coding project.
+Found on the way and not corrected: without Windows' own spell checker "run disk cleanup" is read as other words (`tests/test_spelling.py`'s way of looking).

@@ -869,3 +869,37 @@ it and a button "Add a custom provider"; then the provider's form, or a sign-in 
 gives no model, a field for one; then "Connected to ..." with a check box "Share anonymous usage data" **that is
 checked when the screen opens** (`onboarding/OnboardingSuccess.tsx`, line 51) and a button "Get Started". The setup of
 this plan must leave the user with that choice turned off, and read it back.
+
+## Added by the owner on 2026-12-22: running finished programs, and reverse-engineering tools
+
+1. **"Run my Garden program"** (his yes: "Yes, build that"): the program of a coding project found, run after a question, and what it says spoken
+   (`claw/gooserun.py`, the job `goose_run`).
+2. **Reverse-engineering tools.** His words: "also, visionclaw plus goose should be able to find various reverse-engineering tools and use them, too. User must be
+   able to tackle any coding project, locally, offline with local models." Not built yet. What it needs, in this order:
+   - Find the tools that are on the computer already, by plain code, and tell Goose of them in the project (AGENTS.md or a tool of VisionClaw's), so that a local
+     model knows what it may use.
+   - A short list of tools VisionClaw may offer to download, each with its size, source, licence and what it is for, read on the day and put to him first: no tool is
+     offered or downloaded without his yes to that tool (CLAUDE.md, the seventh exception). Tools that work from a command line come first, because a window that NVDA
+     cannot read helps nobody.
+   - Every tool runs on this computer, offline once it is here, with local models only.
+   - What Goose does with a tool goes through the same reading and questions as any command; a program that is only looked at is never run by the look.
+   - **Understand what a job needs, then find it or get it.** His words the same day: "visionclaw plus goose must understand user intent, find tools, download and
+     install needed tools including git and git bash if needed plus others." So plain code works out from the user's own words and from what Goose asks to run which tools
+     the job needs, says which are here, and offers the missing ones in a question of its own for each, then goes on with the job. Git for Windows, which brings Git
+     Bash, is offered already when Goose is set up; it is to be offered as well when a job needs it later. Goose itself never installs anything: its commands that
+     install or download are asked about in every setting, and VisionClaw's own way installs only what he said yes to.
+   - Measure it with a real model on small programs made for the test before saying it works.
+   **Candidates, read on 2026-12-22** (GitHub's API and winget's list; nothing downloaded, nothing tried; he has said yes to none of them yet):
+
+   | Tool | For | Size of the download | Licence | From |
+   |---|---|---|---|---|
+   | Git for Windows, with Git Bash | keeping and undoing work, Bash commands | already in `goose.PACKAGES` | GPL 2 | winget `Git.Git` |
+   | Detect It Easy 4.0.0 | saying what kind of program a file is and what made it | 29 MB | MIT | winget `horsicq.DIE-engine` |
+   | Rizin 0.9.1 | ordinary Windows programs (EXE, DLL) read as machine instructions | 11 MB | LGPL 3 | winget `Rizin.Rizin` |
+   | ILSpy's command line tool, ilspycmd | .NET programs turned back into C# | not read; ILSpy's own window is 19 MB | MIT | NuGet, through dotnet, which is on his computer |
+   | jadx 1.5.7 | Android apps and Java programs turned back into Java | 71 MB, or 96 MB with its own Java for its window | Apache 2 | winget `Skylot.jadx` |
+   | FLOSS 3.1.1 in winget, 3.2.0 on GitHub | texts inside a program, hidden ones too | 31 MB | Apache 2 | winget `Mandiant.FLOSS` |
+   | Ghidra 12.2 | ordinary programs turned back into C, the strongest and the heaviest | 543 MB, and Java as well | Apache 2 | GitHub `NationalSecurityAgency/ghidra` |
+
+   Here already on his computer: git, Python, dotnet, cmake, Rust, Visual Studio's build tools (dumpbin comes with them), ffprobe. Not here: Java, Node.js.
+   To be read before one is offered: its installer, what it changes, whether its command line tool is in the package, and whether it goes online by itself.

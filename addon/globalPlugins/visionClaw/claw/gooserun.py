@@ -1,0 +1,209 @@
+# VisionClaw: AI screen descriptions and agentic control for NVDA
+# Copyright (C) 2026 Josh Kennedy
+# This file is licensed under the GNU General Public License, version 2 or later.
+# See LICENSE for the full terms.
+
+"""Running a finished program of a coding project (docs/PLAN-goose.md; the owner, 2026-12-22: "Yes, build that"), as plain logic.
+
+Which file of the project folder is the program, how it is worked (it only says something, it waits for what is typed, it opens a
+window of its own, or it is a web page), what is asked before it runs, and what is said afterwards. The program is only read here;
+goosetools.py runs it. What a program does when it runs cannot be said by reading it, and the question says so. No NVDA imports.
+"""
+import ast
+import hashlib
+import os
+import re
+
+from . import goose
+
+# How a program is worked.
+SAYS, TYPED, WINDOW, PAGE, SCRIPT, NODE = "says", "typed", "window", "page", "script", "node"
+KINDS = {".py": "Python", ".pyw": "Python", ".html": "a web page", ".htm": "a web page", ".ps1": "PowerShell", ".js": "Node.js"}
+SKIPPED = frozenset(("__pycache__", "node_modules", "venv", "env", "build", "dist", "tests", "test", "site-packages"))
+MAX_FILES, MAX_BYTES, DEEP = 300, 1024 * 1024, 2
+OFFERED = 6
+_TEST = re.compile(r"^(?:test_.*|.*_tests?|.*\.test|.*\.spec|conftest|setup|__init__)$", re.IGNORECASE)
+_MAIN = re.compile(r"^(?:main|__main__|app|run|start|game|program|index)$", re.IGNORECASE)
+_TYPED = frozenset(("msvcrt", "curses", "getpass", "readline", "cmd", "prompt_toolkit", "keyboard", "pynput"))
+_WINDOWS = frozenset(("tkinter", "wx", "pygame", "PyQt5", "PyQt6", "PySide2", "PySide6", "turtle", "pyglet", "arcade", "kivy", "customtkinter"))
+# Runs a program in a window of its own and keeps that window until Enter, so that its last words can be read. A fixed text:
+# the program's file is an argument, never part of it.
+STARTER = (
+	"import runpy,sys,traceback\n"
+	"sys.argv=sys.argv[1:]\n"
+	"try:\n runpy.run_path(sys.argv[0],run_name='__main__')\n"
+	"except SystemExit as e:\n"
+	" if isinstance(e.code,str): print(e.code)\n"
+	"except KeyboardInterrupt: pass\n"
+	"except BaseException: traceback.print_exc()\n"
+	"try: input('\\nThe program has ended. Press Enter to close this window. ')\n"
+	"except (EOFError,KeyboardInterrupt): pass\n")
+
+
+class Program:
+	"""One file of a project that can be run. name: as it is said. kind: how it is worked. about: its own first line, or ""."""
+
+	__slots__ = ("path", "name", "kind", "about", "starts", "uses")
+
+	def __init__(self, path, name, kind, about="", starts=False, uses=()):
+		self.path, self.name, self.kind, self.about, self.starts, self.uses = path, name, kind, about, starts, frozenset(uses)
+
+
+def _text(path):
+	try:
+		if os.path.getsize(path) > MAX_BYTES:
+			return ""
+		with open(path, encoding="utf-8-sig", errors="replace") as f:
+			return f.read()
+	except OSError:
+		return ""
+
+
+def files(folder):
+	"""Every file of the project that could be a program, as paths; what tools keep for themselves and tests left out."""
+	found = []
+	for at, folders, names in os.walk(folder):
+		deep = os.path.relpath(at, folder).count(os.sep) + (at != folder)
+		folders[:] = sorted(name for name in folders if name.lower() not in SKIPPED and not name.startswith(".")) if deep < DEEP else []
+		for name in sorted(names):
+			if os.path.splitext(name)[1].lower() in KINDS:
+				found.append(os.path.join(at, name))
+				if len(found) >= MAX_FILES:
+					return found
+	return found
+
+
+def _python(path, folder, seen=None):
+	"""(modules and calls a Python program and the project's own modules it uses have, whether it has a start of its own,
+	its first line about itself)."""
+	seen = set() if seen is None else seen
+	seen.add(os.path.normcase(path))
+	try:
+		tree = ast.parse(_text(path))
+	except (SyntaxError, ValueError, RecursionError):
+		return set(), True, ""
+	used, starts = set(), False
+	for node in ast.walk(tree):
+		if isinstance(node, ast.Import):
+			used.update(item.name.split(".")[0] for item in node.names)
+		elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
+			used.add(node.module.split(".")[0])
+		elif isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "input":
+			used.add("input()")
+		elif isinstance(node, ast.Attribute) and node.attr == "stdin":
+			used.add("input()")
+	for node in tree.body:
+		if isinstance(node, ast.If) and "__name__" in ast.dump(node.test):
+			starts = True
+		elif isinstance(node, (ast.For, ast.While, ast.With)) or isinstance(node, ast.Expr) and isinstance(node.value, ast.Call):
+			starts = True
+	about = (ast.get_docstring(tree) or "").strip().split("\n")[0].strip()
+	for name in sorted(used):
+		own = next((p for p in (os.path.join(os.path.dirname(path), name + ".py"), os.path.join(folder, name + ".py")) if os.path.isfile(p)), None)
+		if own and os.path.normcase(own) not in seen and len(seen) < MAX_FILES:
+			used |= _python(own, folder, seen)[0]
+	return used, starts, about
+
+
+def programOf(path, folder):
+	name, ending = os.path.relpath(path, folder).replace(os.sep, "/"), os.path.splitext(path)[1].lower()
+	if ending in (".py", ".pyw"):
+		used, starts, about = _python(path, folder)
+		kind = WINDOW if used & _WINDOWS else TYPED if "input()" in used or used & _TYPED else SAYS
+		return Program(path, name, kind, about, starts, used)
+	if ending == ".ps1":
+		return Program(path, name, SCRIPT, starts=True)
+	if ending == ".js":
+		return Program(path, name, NODE, starts=True)
+	title = re.search(r"<title[^>]*>([^<]{1,120})</title>", _text(path), re.IGNORECASE)
+	return Program(path, name, PAGE, " ".join(title.group(1).split()) if title else "", True)
+
+
+def find(folder, name="", project=""):
+	"""The programs a request can mean, the likeliest first: one where the project says which it is. name: a file the user
+	named; then only that one."""
+	paths = files(folder)
+	if name:
+		wanted = name.replace("\\", "/").lower()
+		paths = [path for path in paths if os.path.relpath(path, folder).replace(os.sep, "/").lower() == wanted
+			or os.path.basename(path).lower() == os.path.basename(wanted)]
+		return [programOf(path, folder) for path in paths]
+	paths = [path for path in paths if not _TEST.match(os.path.splitext(os.path.basename(path))[0])]
+	found = [programOf(path, folder) for path in paths]
+	# A script beside a web page belongs to the page.
+	if any(item.kind == PAGE for item in found):
+		found = [item for item in found if item.kind != NODE]
+
+	def stem(item):
+		return os.path.splitext(os.path.basename(item.path))[0]
+	# What another program of the project uses is a part of that one, and is no program of its own.
+	found = [item for item in found if not any(stem(item) in other.uses for other in found if other is not item)] or found
+	found = [item for item in found if item.starts] or found
+	bare = re.sub(r"[^a-z0-9]+", "", (project or os.path.basename(folder)).lower())
+	for fits in (lambda item: re.sub(r"[^a-z0-9]+", "", stem(item).lower()) == bare, lambda item: bool(_MAIN.match(stem(item)))):
+		sure = [item for item in found if fits(item) and "/" not in item.name]
+		if len(sure) == 1:
+			return sure
+	return found
+
+
+def mark(folder):
+	"""What the project's programs are now, as one text: another one means that a program was changed since."""
+	whole = hashlib.sha256()
+	for path in files(folder):
+		whole.update(os.path.relpath(path, folder).encode("utf-8", "replace") + b"\0")
+		try:
+			with open(path, "rb") as f:
+				whole.update(hashlib.sha256(f.read()).digest())
+		except OSError:
+			pass
+	return whole.hexdigest()
+
+
+YES, ALWAYS, NO = "Yes, run it", "Yes, and do not ask again until it is changed", "No"
+_HOW = {
+	SAYS: "VisionClaw then says what it says.",
+	TYPED: "It waits for what you type, so it opens in a window of its own; what you type goes to the program.",
+	WINDOW: "It opens a window of its own.",
+	PAGE: "It opens in your web browser.",
+	NODE: "VisionClaw then says what it says.",
+}
+
+
+def question(program, project, folder):
+	"""What is asked before a program runs."""
+	reason = ""
+	if program.kind != PAGE:
+		reason = goose.reaches(_text(program.path), folder)
+	return (
+		(f"Open {program.name}, the web page of your project {project}?" if program.kind == PAGE else f"Run {program.name}, the program of your project {project}?")
+		+ (f" It says of itself: {program.about.rstrip('.')}." if program.about else "")
+		+ f" {_HOW[program.kind]} VisionClaw cannot say for certain what a program does when it runs."
+		+ (f" Look twice: {reason}." if reason else ""))
+
+
+def toRepair(project):
+	return f"To have it corrected, say: ask Goose to correct the error in my {project} project."
+
+
+def outcome(program, done, project, seconds):
+	"""What is said after a program that only says something has run: its own words whole, and how it ended.
+	done: psrun.Done."""
+	said, wrong = done.out.replace("\r\n", "\n").strip(), done.err.replace("\r\n", "\n").strip()
+	text = f"{program.name} says:\n{said}" if said else f"{program.name} said nothing."
+	if done.ended == "stopped":
+		return f"You stopped {program.name}." + (f" Until then it said:\n{said}" if said else "")
+	if done.ended == "timeout":
+		return f"{program.name} was still running after {seconds} seconds, so VisionClaw ended it." + (f" Until then it said:\n{said}" if said else " It had said nothing.")
+	if done.ended == "too-much":
+		return f"{program.name} wrote more than VisionClaw takes, so it was ended. It began:\n{said}"
+	if done.ended:
+		return f"{program.name} did not start. {done.problem}".strip()
+	if done.exit:
+		last = wrong.split("\n")[-1].strip() if wrong else ""
+		if "Traceback (most recent call last)" in wrong:
+			at = re.findall(r'File "([^"]+)", line (\d+)', wrong)
+			where = next(((os.path.basename(path), line) for path, line in reversed(at) if os.path.dirname(path).lower().startswith(os.path.dirname(program.path).lower())), None)
+			return f"{program.name} stopped with an error: {last}" + (f", in line {where[1]} of {where[0]}" if where else "") + ". " + (f"Before that it said:\n{said}\n" if said else "") + toRepair(project)
+		return f"{text}\n" + (f"It also reported:\n{wrong}\n" if wrong else "") + f"It ended with the number {done.exit}, which mostly means that something went wrong."
+	return text + (f"\nIt also reported:\n{wrong}" if wrong else "")

@@ -96,10 +96,10 @@ def desktop(environ=None):
 
 # --- What the user's words ask ---
 
-SETUP, INFO, UPDATE, REMOVE, OPEN, TASK, PROJECT, CHANGES, UNDO, KEEP, PUBLISH = (
+SETUP, INFO, UPDATE, REMOVE, OPEN, TASK, PROJECT, CHANGES, UNDO, KEEP, PUBLISH, RUN = (
 	"goose_setup", "goose_info", "goose_update", "goose_remove", "goose_open", "goose_task", "goose_project",
-	"goose_changes", "goose_undo", "goose_keep", "goose_publish")
-JOBS = (SETUP, INFO, UPDATE, REMOVE, OPEN, TASK, PROJECT, CHANGES, UNDO, KEEP, PUBLISH)
+	"goose_changes", "goose_undo", "goose_keep", "goose_publish", "goose_run")
+JOBS = (SETUP, INFO, UPDATE, REMOVE, OPEN, TASK, PROJECT, CHANGES, UNDO, KEEP, PUBLISH, RUN)
 LOOKING = (INFO, CHANGES)
 
 _G = r"goose(?:\s+(?:desktop|app|agent|ai|program))?"
@@ -165,6 +165,36 @@ def projectIn(text):
 	return "" if name.lower() in ("new", "current", "last", "same", "whole", "coding", "goose", "this", "that", "") else name
 
 
+# A finished program of a project to be run (claw/gooserun.py). A project counts only where it is one of the user's own, or the
+# words say "project": "run my backup program" and "start my mail program" are about other programs.
+_STARTS = r"(?:run|execute|start(?: up)?|launch|play|try(?: out)?|fire up|(?:let me |let us )(?:play|run|try|hear))"
+_SHOWS = r"(?:open|show me|let me see)"
+_THING = r"(?:program|app|application|game|script|website|web ?site|web ?page|page|tool|utility)"
+_FILE = r"[\"\u201c']?(?P<file>[\w-][\w./\\-]*\.(?:pyw?|html?|ps1|js))[\"\u201d']?"
+_BY_GOOSE = re.compile(rf"^(?:{_STARTS}|{_SHOWS})\s+(?:the|that|my|this)?\s*(?:{_THING}\s+)?(?:that\s+|which\s+|what\s+)?{_G}\s+(?:has\s+|just\s+)*(?:made|wrote|written|built|created)$", re.IGNORECASE)
+_ENDING = r"(?:\s+(?:again|for me|once|once more|and (?:tell me|say|read(?: me)?|let me hear) what it (?:says|said|writes|prints)))*$"
+_ANY_PROJECT = r"[A-Za-z0-9][\w+-]*(?: [\w+-]+){0,3}?"
+
+
+def _runs(said):
+	"""A finished program of a project the user wants run: {"job": RUN, "project", "file"}, or None."""
+	if _BY_GOOSE.match(said):
+		return {"job": RUN, "project": "", "file": "", "last": True}
+	known = "|".join(re.escape(name).replace("\\ ", r"\s+") for name in sorted(_state["projects"], key=len, reverse=True) if name.strip())
+	name = rf"(?P<name>{known or '(?!)'})"
+	own = r"(?:(?:my|the|our)\s+)?"
+	for pattern in (
+			rf"^(?:{_STARTS}|{_SHOWS})\s+(?:the\s+|my\s+)?(?:{_FILE}|{_THING})\s+(?:in|from|of|inside)\s+{own}(?:(?:coding\s+)?project\s+(?:called\s+)?(?P<after>{_ANY_PROJECT})|(?P<before>{_ANY_PROJECT})\s+(?:coding\s+)?project|{name}){_ENDING}",
+			rf"^{_STARTS}\s+{own}{name}(?:\s+(?:{_THING}|project))?{_ENDING}",
+			rf"^{_SHOWS}\s+{own}{name}(?:\s+{_THING})?{_ENDING}",
+			rf"^(?:what does|(?:hear|tell me|say|let me hear) what)\s+{own}{name}(?:\s+{_THING})?\s+says?$"):
+		found = re.match(pattern, said, re.IGNORECASE)
+		if found:
+			got = found.groupdict()
+			return {"job": RUN, "project": " ".join((got.get("after") or got.get("before") or got.get("name") or "").split()), "file": got.get("file") or ""}
+	return None
+
+
 def wish(text):
 	"""What a request asks of Goose, as {"job", ...}, or None: kept narrow, so that the bird, a question of how something
 	is done, and everything that is not about this program are left alone. "what": what Goose is to do, the user's own
@@ -179,6 +209,9 @@ def wish(text):
 	new = _NEW.match(said)
 	if new:
 		return {"job": PROJECT, "name": (new.group("quoted") or new.group("name") or "").strip()}
+	runs = _runs(said)
+	if runs:
+		return runs
 	if not named and not re.search(r"\bproject\b|\bgit\s?hub\b|\bundid\b|\btook back\b", low):
 		return None
 	for job, pattern in _SIMPLE:
@@ -205,10 +238,12 @@ def wish(text):
 # What the add-on knows, for a coding request that names no tool: whether Goose is set up, and the user's choice.
 ASK_ME, ALWAYS, NAMED = "ask", "always", "named"
 OFFERS = (ASK_ME, ALWAYS, NAMED)
-_state = {"ready": False, "offer": ASK_ME}
+_state = {"ready": False, "offer": ASK_ME, "projects": ()}
 
 
-def setState(ready, offer=ASK_ME):
+def setState(ready, offer=ASK_ME, projects=()):
+	"""projects: the names of the user's coding projects."""
+	_state["projects"] = tuple(str(name) for name in projects)
 	_state["ready"], _state["offer"] = bool(ready), offer if offer in OFFERS else ASK_ME
 
 
@@ -232,7 +267,7 @@ def handsOver(text):
 	"""Whether a request hands Goose something to do: then what follows is the user's own text, and none of its words is
 	read as another word (claw/understand.py)."""
 	found = wish(text)
-	return found is not None and found["job"] in (TASK, PROJECT)
+	return found is not None and found["job"] in (TASK, PROJECT, RUN)
 
 
 # --- What Goose wants to do, judged by plain code ---

@@ -3505,6 +3505,7 @@
 <tr><td>Give Goose a task</td><td>"ask Goose to write a dice game"</td></tr>
 <tr><td>Give a task in one project</td><td>"ask Goose to add a sound in my Garden project"</td></tr>
 <tr><td>Go on with the last task</td><td>"tell Goose to continue"</td></tr>
+<tr><td>Run the finished program</td><td>"run my Garden program"</td></tr>
 <tr><td>Hear which files changed</td><td>"what did Goose change"</td></tr>
 <tr><td>Put the project back as it was before the last task</td><td>"undo what Goose did"</td></tr>
 <tr><td>Get the work back after that</td><td>"bring back what I undid"</td></tr>
@@ -3557,6 +3558,23 @@
 <p>Know this before you choose it: VisionClaw cannot say what a program Goose wrote does when it runs, and with this choice nobody is asked before it runs. NVDA+Alt+X stops the task at any time.</p>
 <p>When Goose has finished, VisionClaw says which files are new, changed or gone. It reads this from the folder itself. After that comes what Goose's model wrote.</p>
 <p>Goose can use six tools of VisionClaw: say something to you, ask you a question, hear which window you are in, check a window or web page for accessibility problems, ask about the look of the window in front, and look something up in NVDA's help. These tools only look or speak. In a private place, such as a password manager or a banking page, they tell nothing about the screen.</p>
+<h3 id="run-a-finished-program">Run a finished program</h3>
+<p>Say "run my Garden program", with the name of your project. You can also say "play my dice game", "run the program Goose made", or name one file: "run spring.py in my Garden project". Goose does not have to be running for this, and no model is used.</p>
+<p>VisionClaw finds the program in the project folder. Where there are several, you choose one. Then it asks before anything runs. The question names the file and says what the program says of itself. You have three answers: "Yes, run it", "Yes, and do not ask again until it is changed", and "No".</p>
+<table>
+<thead>
+<tr><th>The program</th><th>What happens</th></tr>
+</thead>
+<tbody>
+<tr><td>Only says something</td><td>VisionClaw runs it and reads what it said</td></tr>
+<tr><td>Waits for what you type, as many games do</td><td>It opens in a window of its own. NVDA reads that window. When the program has ended, Enter closes it</td></tr>
+<tr><td>Has a window of its own</td><td>Its window opens, and VisionClaw says which window is in front</td></tr>
+<tr><td>Is a web page</td><td>It opens in your web browser</td></tr>
+<tr><td>Is a PowerShell script</td><td>It is checked, explained and asked about like every PowerShell script</td></tr>
+</tbody>
+</table>
+<p>When the program stops with an error, VisionClaw says the error and the words that have Goose correct it. A program that is still running after the time set for PowerShell scripts is ended, except where it has a window of its own. NVDA+Alt+X stops it at any time.</p>
+<p>VisionClaw cannot say for certain what a program does when it runs. It runs Python programs, PowerShell scripts, web pages and Node.js programs. Python or Node.js must be on your computer. You cannot give the program options yet.</p>
 <h3 id="putting-changes-back">Putting changes back</h3>
 <p>Before each task, VisionClaw keeps the state of the project folder with Git. "Undo what Goose did" puts the folder back to that state, after a question that names the files. Files you changed yourself since then go back too, and the question says so. What was there is kept, and "bring back what I undid" brings it back. "Undo that" also works right after a task.</p>
 <h3 id="publishing-to-github">Publishing to GitHub</h3>

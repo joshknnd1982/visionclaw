@@ -7,6 +7,7 @@ the model, GitHub's program and Goose itself (the scripted one of tests/test_goo
 files into a folder of the test's own). Git is the real one, only in that folder; without Git on the computer those parts
 are left out and that is said. Nothing is installed, no window opens, nothing goes online."""
 import contextlib
+import io
 import os
 import shutil
 import sys
@@ -16,7 +17,7 @@ import types
 
 import harness
 from visionClaw import psrun
-from visionClaw.claw import changes, debuglog, gitjobs, goose, goosehome, pscheck, psflow, tools
+from visionClaw.claw import changes, debuglog, gitjobs, goose, goosehome, gooserun, pscheck, psflow, tools
 from visionClaw.claw import task as taskModule
 
 folder = os.path.realpath(tempfile.mkdtemp(prefix="visionclaw-test-goosetools-"))
@@ -42,9 +43,11 @@ stand("visionClaw.learnedtools", placeNow=lambda plugin: place)
 stand("visionClaw.nvdatools", onMain=lambda fn, *args: fn(*args))
 stand("visionClaw.computertools", userFolders=lambda: {"documents": documents}, frontNow=lambda: (1, "NVDA"),
 	insideOwn=lambda path, folders: os.path.normcase(path).startswith(os.path.normcase(documents) + os.sep), watchFront=lambda before, onMain, cancel: (2, "Goose"))
-stand("visionClaw.powershelltools", mode=lambda: psflow.EVERY, whereNow=lambda plugin: pscheck.Where(cwd=documents, home=folder, own=[documents], env=psrun.childEnvironment()))
+stand("visionClaw.powershelltools", mode=lambda: psflow.EVERY, timeout=lambda: 30,
+	flowFor=lambda plugin, agree: types.SimpleNamespace(attempt=lambda task, script, words: (scripts.append(script), types.SimpleNamespace(worked=True, text="The script ran."))[1]), whereNow=lambda plugin: pscheck.Where(cwd=documents, home=folder, own=[documents], env=psrun.childEnvironment()))
 stand("visionClaw.tooltools", toolsFor=lambda plugin: types.SimpleNamespace(winget=lambda: "winget.exe"))
 place = {"app": "notepad"}
+scripts = []
 
 from visionClaw import goosebridge, goosetools  # noqa: E402
 from visionClaw.claw import acp  # noqa: E402
@@ -142,6 +145,10 @@ def native(path, arguments, cancel=None, timeout=None, **options):
 		return types.SimpleNamespace(out="", err="", exit=0, ended="")
 	if path == program:
 		return types.SimpleNamespace(out="1.64.0", err="", exit=0, ended="")
+	if options.get("cwd") is None and list(arguments) == ["--version"] or os.path.basename(path).lower() == "python.exe":
+		# A program of a project really runs, in the test's folder only.
+		assert list(arguments) == ["--version"] or os.path.realpath(options["cwd"]).startswith(folder), (path, options)
+		return realNative(path, arguments, cancel=cancel, timeout=timeout, **options)
 	assert os.path.basename(path).lower() == "git.exe" and (
 		os.path.realpath(options["cwd"]).startswith(folder) or "visionclaw-restore-" in options["cwd"]), (path, options.get("cwd"))
 	return realNative(path, arguments, cancel=cancel, timeout=timeout, **options)
@@ -180,6 +187,7 @@ goosetools.register(add, plugin, lambda what, **options: {"type": "string", "aut
 def ask(words, *said, does=()):
 	"""One request: the job its words mean, run; the answers to the questions in order."""
 	asked.clear()
+	plugin.goose.refresh()
 	answers[:] = said
 	Goose.does = list(does)
 	task = taskModule.Task(words)
@@ -189,6 +197,99 @@ def ask(words, *said, does=()):
 	assert not answers, (words, "not asked for", answers, result)
 	task.said = [text for _at, kind, text in task.log if kind == taskModule.TALK]
 	return worked, result, task
+
+
+def runPrograms(project):
+	"""A finished program run (claw/gooserun.py): this computer's own Python really runs what the test wrote."""
+	aside = tempfile.mkdtemp(dir=folder)
+	shutil.move(os.path.join(project, "dice.py"), aside)
+
+	def put(name, text):
+		with open(os.path.join(project, name), "w", encoding="utf-8", newline="\n") as f:
+			f.write(text)
+		return os.path.join(project, name)
+	try:
+		worked, result, _task = ask("run my dice game")
+		assert not worked and "has no program yet" in result, result
+		first = put("roll.py", '"""Rolls one die."""\nimport shapes\nif __name__ == "__main__":\n\tprint("You rolled a six. \u00e9")\n')
+		put("shapes.py", "SIDES = 6\n")
+		put("test_roll.py", "print('no')\n")
+		# A no runs nothing; the question says the file, the project, what it says of itself and what cannot be known.
+		worked, result, _task = ask("run my dice game program", "No")
+		assert "nothing was run" in result and "Run roll.py, the program of your project Dice Game? It says of itself: Rolls one die." in asked[0] and "cannot say for certain" in asked[0], (asked, result)
+		worked, result, _task = ask("run my dice game program", "Yes, run it")
+		assert worked and result == "roll.py says:\nYou rolled a six. \u00e9", result
+		assert not os.path.exists(os.path.join(project, "__pycache__"))
+		# Not asked again for the very same programs; asked again once one of them changed.
+		worked, result, _task = ask("play the dice game", "do not ask again")
+		worked, result, _task = ask("play the dice game")
+		assert worked and "a six" in result and not asked, (asked, result)
+		put("shapes.py", "raise ValueError('no sides')\n")
+		worked, result, _task = ask("play the dice game", "Yes, run it")
+		assert not worked and "stopped with an error: ValueError: no sides, in line 1 of shapes.py" in result and "ask Goose to correct the error in my Dice Game project" in result, result
+		put("shapes.py", "SIDES = 6\n")
+		# Several programs: the user chooses; a file named in the words is that one; one that is not there is said.
+		put("other.py", "print('the other')\n")
+		worked, result, _task = ask("run my dice game", "other.py", "Yes, run it")
+		assert worked and "the other" in result and "has 2 programs" in asked[0], (asked, result)
+		worked, result, _task = ask("run other.py in my dice game project", "Yes, run it")
+		assert worked and "the other" in result, result
+		worked, result, _task = ask("run nothere.py in my dice game project")
+		assert not worked and "no file called nothere.py" in result, result
+		# What points outside the project is said in the question.
+		put("other.py", "import shutil\nif 0: shutil.rmtree('x')\nprint(1)\n")
+		worked, result, _task = ask("run other.py in my dice game project", "No")
+		assert "Look twice: it says rmtree" in asked[0], asked
+		# One that waits for typing gets a window of its own, one with a window is started; neither is really opened here.
+		os.remove(first)
+		starts, realSubprocess = [], goosetools.subprocess
+		put("other.py", "import shapes\nname = input('Your name? ')\n")
+		child = types.SimpleNamespace(poll=lambda: None, stderr=io.BytesIO(b""), returncode=None)
+		goosetools.subprocess = types.SimpleNamespace(
+			Popen=lambda args, **options: (starts.append((args, options)), child)[1], DEVNULL=-3, PIPE=-1)
+		try:
+			worked, result, _task = ask("run my dice game", "Yes, run it")
+			assert worked and "other.py is running." in result and "Enter closes the window" in result and starts[0][0][1] == "-c" and starts[0][1]["creationflags"] == goosetools.CREATE_NEW_CONSOLE, (result, starts)
+			assert "waits for what you type" in asked[0]
+			put("other.py", "import tkinter\ntkinter.Tk()\n")
+			worked, result, _task = ask("run my dice game", "Yes, run it")
+			assert worked and "Alt+Tab" in result and "-c" not in starts[1][0], (result, starts)
+			child.poll, child.returncode, child.stderr = (lambda: 1), 1, io.BytesIO(b"ImportError: no screen\n")
+			worked, result, _task = ask("run my dice game", "Yes, run it")
+			assert not worked and "ImportError: no screen" in result and "went wrong" in result, result
+		finally:
+			goosetools.subprocess = realSubprocess
+		# The starter itself: a program's words, its error and its own exit, and the window kept until Enter.
+		for text, wanted in (("import sys\nprint('hi', sys.argv[1:])\n", "hi []"), ("1/0\n", "ZeroDivisionError"), ("raise SystemExit('bye')\n", "bye")):
+			path = put("other.py", text)
+			done = realNative(sys.executable, ["-c", gooserun.STARTER, path], cwd=project, text="\n")
+			assert wanted in done.out + done.err and "Press Enter to close" in done.out, (text, done.out, done.err)
+		# A PowerShell script goes through VisionClaw's own way for scripts; a web page through the browser.
+		os.remove(path)
+		put("days.ps1", "Get-Date\n")
+		worked, result, _task = ask("run my dice game")
+		assert worked and scripts == ["Get-Date\n"] and "The script ran." in result, result
+		os.remove(os.path.join(project, "days.ps1"))
+		put("index.html", "<title>Dice</title>"), put("dice.js", "1")
+		opened = []
+		computertoolsModule().shellOpen = opened.append
+		worked, result, _task = ask("open the web page in my dice game project", "Yes, run it")
+		assert worked and opened == [os.path.join(project, "index.html")] and "It says of itself: Dice." in asked[0], (asked, result)
+		# A program that does not end is ended, and what it said is kept.
+		os.remove(os.path.join(project, "index.html")), os.remove(os.path.join(project, "dice.js"))
+		put("other.py", "import time\nprint('one', flush=True)\ntime.sleep(60)\n")
+		sys.modules["visionClaw.powershelltools"].timeout = lambda: 2
+		worked, result, _task = ask("run my dice game", "Yes, run it")
+		assert not worked and "still running after 2 seconds" in result and "one" in result, result
+	finally:
+		for name in ("roll.py", "shapes.py", "test_roll.py", "other.py", "days.ps1", "index.html", "dice.js"):
+			if os.path.exists(os.path.join(project, name)):
+				os.remove(os.path.join(project, name))
+		shutil.move(os.path.join(aside, "dice.py"), project)
+
+
+def computertoolsModule():
+	return sys.modules["visionClaw.computertools"]
 
 
 try:
@@ -248,6 +349,8 @@ try:
 		assert Goose.prompts[-1] == "write a dice game in my Dice Game project" and len(asked) == 2, (Goose.prompts, asked)
 		assert "Dice Game" in asked[0] and "Test model" in asked[0] and "run dice.py, a program in your project" in asked[1]
 		assert "Goose is writing the new file dice.py, 1 line." in task.said and any("did not allow it" in said for said in task.said), task.said
+		assert "To run the program, say: run my Dice Game program." in result, result
+		runPrograms(project)
 		method, params = Goose.sessions[-1]
 		assert method == "session/new" and params["cwd"] == project and params["_meta"]["enabledExtensions"][0]["name"] == "developer"
 		assert params["_meta"]["enabledExtensions"][1]["server"]["url"].startswith("http://127.0.0.1:")

@@ -49,7 +49,9 @@ seconds. Five faults they showed are corrected, in test build `test-2026-12-22b`
 (published, `docs/STATUS.md`, "The room for thinking in Goose's work"). He had Garden deleted. It is **installed** in his NVDA since 10:29 that day, with his yes
 (all 764 files compared, the data there, no error at the start; NVDA started twice, 20 seconds apart, as at 09:22: a normal exit each time, cause not known). **G3, G4, G5 and G7 passed at 10:36**: his spring program
 was made in under five minutes (`docs/STATUS.md`, "Goose's first job that ended"). Three small faults are corrected in the code and in no build yet. He chose the setting
-"free" himself. **Next: G6, G8 and G11b.** What is found, fixed and left is in `docs/PLAN-goose.md`, "The running window".
+"free" himself. "Run my Garden program" is built at his word (`claw/gooserun.py`), and comes with the build after c. **He deleted the whole folder Projects himself, on
+purpose, on 2026-12-22; never restore it.** So the walk begins again with G3, a new project. **Next: G3, G4, G7a, G6, G8 and G11b; then the reverse-engineering and
+other tools he asked for** (`docs/PLAN-goose.md`, the last part). What is found, fixed and left is in `docs/PLAN-goose.md`, "The running window".
 What is next: the walk through G1 to G12 with G10 to G10g in his NVDA; its prompt is the first in `next_prompt.md`.
 
 ## Before that: no Automatic choice of engine; the Janas plan has nothing left to build (2026-12-22)

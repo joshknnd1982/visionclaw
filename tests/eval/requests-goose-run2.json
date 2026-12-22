@@ -1,0 +1,110 @@
+{
+ "about": "Requests to run a program of a coding project, written on 2026-12-22 before the code; held out: never write a rule from its misses. The projects known are in 'projects'.",
+ "projects": [
+  "Garden",
+  "Dice Game",
+  "Bird Song Quiz"
+ ],
+ "requests": [
+  {
+   "request": "please run Garden for me",
+   "goose": "goose_run"
+  },
+  {
+   "request": "i want to run my dice game",
+   "goose": "goose_run"
+  },
+  {
+   "request": "run that program goose built",
+   "goose": "goose_run"
+  },
+  {
+   "request": "run the garden script",
+   "goose": "goose_run"
+  },
+  {
+   "request": "fire up the dice game",
+   "goose": "goose_run"
+  },
+  {
+   "request": "let me play the bird song quiz",
+   "goose": "goose_run"
+  },
+  {
+   "request": "run main.py from my Dice Game project",
+   "goose": "goose_run"
+  },
+  {
+   "request": "run the game in my dice game project",
+   "goose": "goose_run"
+  },
+  {
+   "request": "could you start my garden program",
+   "goose": "goose_run"
+  },
+  {
+   "request": "i'd like to hear what the garden program says",
+   "goose": "goose_run"
+  },
+  {
+   "request": "run what goose made",
+   "goose": "goose_run"
+  },
+  {
+   "request": "start the program from my Garden project",
+   "goose": "goose_run"
+  },
+  {
+   "request": "run my dice game again",
+   "goose": "goose_run"
+  },
+  {
+   "request": "show me my Garden program",
+   "goose": "goose_run"
+  },
+  {
+   "request": "run powershell",
+   "goose": null
+  },
+  {
+   "request": "why does my Garden program not run",
+   "goose": null
+  },
+  {
+   "request": "tell goose to run the dice game",
+   "goose": "goose_task"
+  },
+  {
+   "request": "publish my Garden project to github",
+   "goose": "goose_publish"
+  },
+  {
+   "request": "open the garden pictures",
+   "goose": null
+  },
+  {
+   "request": "start my computer's dictation program",
+   "goose": null
+  },
+  {
+   "request": "play a game",
+   "goose": null
+  },
+  {
+   "request": "undo what goose did in my Garden project",
+   "goose": "goose_undo"
+  },
+  {
+   "request": "start narrator",
+   "goose": null
+  },
+  {
+   "request": "what programs are running",
+   "goose": null
+  },
+  {
+   "request": "run speech viewer",
+   "goose": null
+  }
+ ]
+}

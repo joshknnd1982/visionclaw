@@ -14,6 +14,7 @@
 #   goose_open     open Goose's own window
 #   goose_project  make a new coding project
 #   goose_task     hand a task to Goose
+#   goose_run      the finished program of a project run after a question, and what it says (claw/gooserun.py)
 #   goose_changes  what changed in the project since the restore point; only looks
 #   goose_undo     put the project folder back, or bring back what was undone
 #   goose_keep     keep the work under a name
@@ -26,10 +27,11 @@ import os
 import re
 import shutil
 import subprocess
+import threading
 import time
 
-from . import computertools, goosebridge, psrun
-from .claw import busy, changes, chatsend, debuglog, gitjobs, goose, goosehome, goosetask, readback, scrub
+from . import computertools, goosebridge, powershelltools, psrun
+from .claw import busy, changes, chatsend, debuglog, gitjobs, goose, goosehome, gooserun, goosetask, psabilities, readback, scrub
 from .claw.task import TALK
 from .claw.tools import FILE, STATE, VERBATIM, WORDS, Result, ToolError, notChosen
 
@@ -38,6 +40,8 @@ TEST_WORD = "ready"
 TEST = f"Write a file called ready.txt that holds only the word {TEST_WORD}. Then stop."
 GH_SECONDS = 180
 CREATE_NEW_CONSOLE = 0x00000010
+# How long a program with a window of its own is watched for an error right after its start.
+START_SECONDS = 6
 # How many projects a question offers.
 OFFERED = 6
 
@@ -364,6 +368,9 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 						CHANGE + folder, f"what Goose changed in the project {facts.get('name')}", point, after,
 						"as it was before", f"{changed.files()} file" + ("" if changed.files() == 1 else "s") + " changed", _words(task, asked),
 						more={"said": f"Goose changed {changed.files()} file" + ("" if changed.files() == 1 else "s") + f" in the project {facts.get('name')}"})
+					# The model says how a program is started from a command line; here are words that start it.
+					if gooserun.find(folder, project=facts.get("name") or ""):
+						parts.append(f"To run the program, say: run my {facts.get('name')} program.")
 					parts.append("To put all of it back, say: undo what Goose did.")
 				data["files"] = changed.files()
 			except gitjobs.GitError as e:
@@ -378,6 +385,118 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		if out.reason in ("gone", "failed", "mode"):
 			raise ToolError(" ".join(parts), data)
 		return Result(" ".join(parts), data, changed=[folder] if data.get("files") else ())
+
+	# --- A finished program run ---
+
+	def python(folder):
+		"""The Python that runs a project's programs: the project's own, else the one Windows finds, seen to be one."""
+		for path in (os.path.join(folder, ".venv", "Scripts", "python.exe"), os.path.join(folder, "venv", "Scripts", "python.exe"),
+				psabilities.programPath("python"), psabilities.programPath("py")):
+			# Windows has a python.exe of its own that only opens its Store: it does not say a version.
+			if path and os.path.isfile(path):
+				said = psrun.native(path, ["--version"], timeout=20)
+				if said.exit == 0 and (said.out + said.err).strip().startswith("Python"):
+					return path
+		raise ToolError("The program is written in Python, and Python is not on this computer. Nothing was run. Python is free, from python.org.")
+
+	def inWindow(task, program, folder):
+		"""A program with a window of its own, or one that waits for typing: started, and what is in front then."""
+		path = python(folder)
+		env = dict(psrun.childEnvironment(), PYTHONDONTWRITEBYTECODE="1")
+		before = onMain(computertools.frontNow)
+		typed = program.kind == gooserun.TYPED
+		try:
+			child = subprocess.Popen(
+				[path] + (["-c", gooserun.STARTER] if typed else []) + [program.path], cwd=folder, env=env, close_fds=True,
+				**({"creationflags": CREATE_NEW_CONSOLE} if typed else {
+					"creationflags": psrun.CREATE_NO_WINDOW, "stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.PIPE}))
+		except OSError as e:
+			raise ToolError(f"{program.name} did not start: {e}")
+		wrote = []
+		if not typed:
+			def read():
+				# Read for as long as the program runs, so that it never waits for room; only the end is kept.
+				for line in iter(child.stderr.readline, b""):
+					wrote.append(line)
+					del wrote[:-60]
+			reader = threading.Thread(target=read, name="visionClaw-program", daemon=True)
+			reader.start()
+		changed, said = readback.openedText(before, computertools.watchFront(before, onMain, task.cancel))
+		if not typed and not changed:
+			until = time.monotonic() + START_SECONDS
+			while child.poll() is None and time.monotonic() < until and not task.cancel.is_set():
+				task.cancel.wait(0.2)
+		if child.poll() is not None and not typed:
+			reader.join(2)
+			done = psrun.Done()
+			done.exit, done.err = child.returncode, b"".join(wrote).decode("utf-8", "replace")
+			if done.exit:
+				raise ToolError(gooserun.outcome(program, done, nameOf(folder), 0))
+			return f"{program.name} started and has ended already, without an error."
+		return f"{program.name} is running. {said} " + (
+			"Its words and your typing are in that window. When it has ended, Enter closes the window." if typed else "Alt+Tab goes between it and your other windows.")
+
+	def nameOf(folder):
+		return str((home.data()["projects"].get(folder) or {}).get("name") or os.path.basename(folder))
+
+	def runProgram(task, asked):
+		wanted = _wish(task, asked, goose.RUN)
+		folder, facts = home.projects()[0] if wanted.get("last") and home.projects() else pick(wanted.get("project") or "", "Which project's program do you want to run?")
+		name = nameOf(folder)
+		if not computertools.insideOwn(folder, computertools.userFolders()):
+			raise ToolError(f"{folder} is not in one of your own folders, so VisionClaw runs nothing there.")
+		found = gooserun.find(folder, wanted.get("file") or "", name)
+		if not found:
+			raise ToolError(f"There is no file called {wanted['file']} in the project {name}. Nothing was run." if wanted.get("file") else
+				f"The project {name} has no program yet that VisionClaw can run: it runs Python and PowerShell programs and web pages. To have one written, say: ask Goose to, and what you want.")
+		program = found[0]
+		if len(found) > 1:
+			choices = [item.name + (f": {item.about}" if item.about else "") for item in found[:gooserun.OFFERED]] + ["Stop"]
+			index = plugin.clawAsk(f"The project {name} has {len(found)} programs. Which one do you want to run?", choices)
+			if index is None or not 0 <= index < len(choices) - 1:
+				raise ToolError("You chose none, so nothing was run.")
+			program = found[index]
+		if program.kind == gooserun.SCRIPT:
+			# A PowerShell script goes the one way every script goes: checked, said in plain words, asked about, run.
+			with open(program.path, encoding="utf-8-sig", errors="replace") as f:
+				out = powershelltools.flowFor(plugin, mustAgree).attempt(task, f.read(), _words(task, asked))
+			return f"{program.name}: {out.text}" if out.worked else Result(f"{program.name}: {out.text}")
+		mark, runs = gooserun.mark(folder), dict(facts.get("runs") or {})
+		if runs.get(program.name) != mark:
+			choices = [gooserun.YES, gooserun.ALWAYS, gooserun.NO]
+			index = plugin.clawAsk(gooserun.question(program, name, folder), choices)
+			if index not in (0, 1):
+				return "You said no, so nothing was run."
+			runs[program.name] = mark if index == 1 else ""
+		home.remember(folder, runs={key: kept for key, kept in runs.items() if kept})
+		if program.kind == gooserun.PAGE:
+			before = onMain(computertools.frontNow)
+			try:
+				computertools.shellOpen(program.path)
+			except OSError as e:
+				raise ToolError(f"{program.name} did not open: {e}")
+			_changed, said = readback.openedText(before, computertools.watchFront(before, onMain, task.cancel))
+			return f"{program.name} was handed to your web browser. {said}"
+		if program.kind in (gooserun.TYPED, gooserun.WINDOW):
+			return inWindow(task, program, folder)
+		if program.kind == gooserun.NODE:
+			path = psabilities.programPath("node")
+			if not path:
+				raise ToolError(f"{program.name} is written for Node.js, and Node.js is not on this computer. Nothing was run.")
+		else:
+			path = python(folder)
+		seconds = powershelltools.timeout()
+		done = _job(plugin, task, f"running {program.name}", "Waiting for the program to end", lambda _job_: psrun.native(
+			path, [program.path], cancel=task.cancel, timeout=seconds, cwd=folder,
+			env=dict(psrun.childEnvironment(), PYTHONIOENCODING="utf-8", PYTHONDONTWRITEBYTECODE="1")))
+		said = gooserun.outcome(program, done, name, seconds)
+		if done.ended == psrun.STOPPED:
+			task.emit(TALK, said)
+			task.check()
+		data = {"exit": done.exit, "ended": done.ended}
+		if done.ended or done.exit:
+			raise ToolError(said, data)
+		return Result(said, data)
 
 	# --- What changed, and the way back ---
 
@@ -547,6 +666,8 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		project, plain, changes=True, title="Making a coding project", tell=VERBATIM, readback=FILE, precheck=notChosen(readWords))
 	add(goose.TASK, "hand a coding task to Goose and follow it to the end, after a question",
 		run, plain, changes=True, title="Handing the task to Goose", tell=VERBATIM, readback=FILE, precheck=notChosen(readWords))
+	add(goose.RUN, "run the finished program of one of the user's coding projects, after a question, and say what it says",
+		runProgram, plain, changes=True, title="Running the program", tell=VERBATIM, readback=STATE, precheck=notChosen(readWords))
 	add(goose.CHANGES, "say which files Goose made, changed or took away in a coding project",
 		whatChanged, plain, looks=True, title="Looking at what Goose changed", tell=VERBATIM)
 	add(goose.UNDO, "put a coding project back as it was before Goose's last task, after a question, or bring back what was undone",

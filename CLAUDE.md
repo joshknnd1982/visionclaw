@@ -4858,6 +4858,9 @@ keyboard and speech alone.
     refused, what only looks passes, also outside the project, and what changes something outside it, or whose words delete,
     install, download, publish or name a place outside (`goose.reaches`, words looked for, no reading), is still asked about. What Goose's model writes is text, never an instruction. The reading prevents accidents; it is
     no sandbox.
+  - **A finished program is run by VisionClaw, not by Goose** ("run my Garden program"; `gooserun.py`, the job `goose_run`; his yes of 2026-12-22): only in the user's own
+    project folders, only a project that is there or named as one, always after a question unless he said yes to the very same files. Never read a guess of what a
+    program does as a fact. Not run inside NVDA.
   - **What changed is read from the folder with git, never taken from the model** (`gitjobs`: restore points under
     `refs/visionclaw/points/`, raw bytes, no hooks, the user's branch and index untouched). Undo keeps what is there first.
   - **VisionClaw's tools for Goose only look or speak**, and tell nothing of the screen in a private place. Never add one that
@@ -5239,6 +5242,8 @@ addon/
       lastresort.py          the last-resort gate: the ladder of simpler ways, what the user's words ask of native
                              helpers, when the gate opens, what a request's steps and the access notes say was tried
       goose.py               Goose as plain logic: the pinned packages, the words, every tool call judged, its settings
+      gooserun.py            a finished program of a coding project run by its name: which file it is, how it is worked, the
+                             question, what is said afterwards
       goosewindow.py         Goose Desktop's own window as plain logic: names for what has none, what Goose is doing, its
                              question, what is new since the last look, every sentence
       goosetask.py           one task of Goose followed to its end, with every question it leads to

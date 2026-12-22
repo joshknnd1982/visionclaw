@@ -1980,6 +1980,8 @@ only when it says what the step describes.
       command word for word, then allow it. (Run 2026-12-22, 10:34; the answer that reads the command was not chosen.)
 - [ ] G6. NVDA+Alt+P while it works says what it is doing. NVDA+Alt+X in another task stops it, and that is said.
 - [x] G7. At the end you hear which files are new or changed, and what Goose's model wrote. (Run 2026-12-22, 10:36.)
+- [ ] G7a. After a task that wrote a program, say "run my", the project's name, "program". The question names the file and says what it says
+      of itself. Yes runs it and you hear what it says. A game that waits for typing opens in a window of its own; Enter closes it at the end.
 - [ ] G8. Say "what did Goose change", then "undo what Goose did". The question names the files. After a yes they are gone from
       the folder. "Bring back what I undid" brings them back.
 - [ ] G9. In the chat, NVDA+Alt+Q: "ask Goose to add a greeting in my Garden project". It is done the same way, and VisionClaw's log

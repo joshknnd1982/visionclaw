@@ -3968,6 +3968,7 @@ Goose itself sends two requests that no setting stops. It asks the website model
 | Give Goose a task | "ask Goose to write a dice game" |
 | Give a task in one project | "ask Goose to add a sound in my Garden project" |
 | Go on with the last task | "tell Goose to continue" |
+| Run the finished program | "run my Garden program" |
 | Hear which files changed | "what did Goose change" |
 | Put the project back as it was before the last task | "undo what Goose did" |
 | Get the work back after that | "bring back what I undid" |
@@ -4028,6 +4029,24 @@ Know this before you choose it: VisionClaw cannot say what a program Goose wrote
 When Goose has finished, VisionClaw says which files are new, changed or gone. It reads this from the folder itself. After that comes what Goose's model wrote.
 
 Goose can use six tools of VisionClaw: say something to you, ask you a question, hear which window you are in, check a window or web page for accessibility problems, ask about the look of the window in front, and look something up in NVDA's help. These tools only look or speak. In a private place, such as a password manager or a banking page, they tell nothing about the screen.
+
+### Run a finished program
+
+Say "run my Garden program", with the name of your project. You can also say "play my dice game", "run the program Goose made", or name one file: "run spring.py in my Garden project". Goose does not have to be running for this, and no model is used.
+
+VisionClaw finds the program in the project folder. Where there are several, you choose one. Then it asks before anything runs. The question names the file and says what the program says of itself. You have three answers: "Yes, run it", "Yes, and do not ask again until it is changed", and "No".
+
+| The program | What happens |
+|---|---|
+| Only says something | VisionClaw runs it and reads what it said |
+| Waits for what you type, as many games do | It opens in a window of its own. NVDA reads that window. When the program has ended, Enter closes it |
+| Has a window of its own | Its window opens, and VisionClaw says which window is in front |
+| Is a web page | It opens in your web browser |
+| Is a PowerShell script | It is checked, explained and asked about like every PowerShell script |
+
+When the program stops with an error, VisionClaw says the error and the words that have Goose correct it. A program that is still running after the time set for PowerShell scripts is ended, except where it has a window of its own. NVDA+Alt+X stops it at any time.
+
+VisionClaw cannot say for certain what a program does when it runs. It runs Python programs, PowerShell scripts, web pages and Node.js programs. Python or Node.js must be on your computer. You cannot give the program options yet.
 
 ### Putting changes back
 

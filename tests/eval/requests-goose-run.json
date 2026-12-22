@@ -1,0 +1,142 @@
+{
+ "about": "Requests to run a program of a coding project, written on 2026-12-22 before the code; to write from. The projects known are in 'projects'.",
+ "projects": [
+  "Garden",
+  "Dice Game",
+  "Bird Song Quiz"
+ ],
+ "requests": [
+  {
+   "request": "run my Garden program",
+   "goose": "goose_run"
+  },
+  {
+   "request": "run my garden program please",
+   "goose": "goose_run"
+  },
+  {
+   "request": "run the program in my Garden project",
+   "goose": "goose_run"
+  },
+  {
+   "request": "start my Dice Game",
+   "goose": "goose_run"
+  },
+  {
+   "request": "run the dice game",
+   "goose": "goose_run"
+  },
+  {
+   "request": "can you run my dice game project",
+   "goose": "goose_run"
+  },
+  {
+   "request": "run spring.py in my Garden project",
+   "goose": "goose_run"
+  },
+  {
+   "request": "run my Garden project",
+   "goose": "goose_run"
+  },
+  {
+   "request": "run the program Goose made",
+   "goose": "goose_run"
+  },
+  {
+   "request": "run the program that goose wrote",
+   "goose": "goose_run"
+  },
+  {
+   "request": "play my dice game",
+   "goose": "goose_run"
+  },
+  {
+   "request": "start the bird song quiz",
+   "goose": "goose_run"
+  },
+  {
+   "request": "launch my Garden app",
+   "goose": "goose_run"
+  },
+  {
+   "request": "what does my Garden program say",
+   "goose": "goose_run"
+  },
+  {
+   "request": "run the Garden program and tell me what it says",
+   "goose": "goose_run"
+  },
+  {
+   "request": "try my garden program",
+   "goose": "goose_run"
+  },
+  {
+   "request": "open the program in my Dice Game project",
+   "goose": "goose_run"
+  },
+  {
+   "request": "execute the program in the project Garden",
+   "goose": "goose_run"
+  },
+  {
+   "request": "run notepad",
+   "goose": null
+  },
+  {
+   "request": "start my mail program",
+   "goose": null
+  },
+  {
+   "request": "run my backup program",
+   "goose": null
+  },
+  {
+   "request": "open the Garden project folder",
+   "goose": null
+  },
+  {
+   "request": "how do I run my Garden program",
+   "goose": null
+  },
+  {
+   "request": "ask goose to run my Garden program",
+   "goose": "goose_task"
+  },
+  {
+   "request": "run the tests in my Garden project",
+   "goose": null
+  },
+  {
+   "request": "start a coding project called Garden Two",
+   "goose": "goose_project"
+  },
+  {
+   "request": "open goose",
+   "goose": "goose_open"
+  },
+  {
+   "request": "play some music",
+   "goose": null
+  },
+  {
+   "request": "run a virus scan",
+   "goose": null
+  },
+  {
+   "request": "start the game",
+   "goose": null
+  },
+  {
+   "request": "run an nvda command",
+   "goose": null
+  },
+  {
+   "request": "search for garden programs",
+   "goose": null
+  },
+  {
+   "request": "garden",
+   "goose": null
+  }
+ ]
+}

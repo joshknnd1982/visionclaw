@@ -90,7 +90,8 @@ def words():
 	assert goose.unnamed("write me a small dice game") is None
 	# Nothing that was asked of VisionClaw before is taken: every known and evaluation request.
 	# Also not where Goose is set up and a request that names no tool may go to it.
-	goose.setState(True, goose.ASK_ME)
+	# Nor where the user has projects whose programs can be run (claw/gooserun.py).
+	goose.setState(True, goose.ASK_ME, ["Garden", "Dice Game", "Bird Song Quiz"])
 	taken, looked = [], 0
 	sets = os.path.join(harness.ROOT, "tests", "eval")
 	for name in sorted(os.listdir(sets)):
@@ -107,9 +108,21 @@ def words():
 
 	# The two sets of requests about Goose, both run on 2026-12-21: 52 of 62 and, held out, 38 of 48 at their first run.
 	import eval_goose
-	for name, least in (("requests-goose", 62), ("requests-goose2", 39)):
+	for name, least in (("requests-goose", 62), ("requests-goose2", 39), ("requests-goose-run", 33), ("requests-goose-run2", 25)):
 		right, count, missed = eval_goose.score(name)
-		assert right >= least, (name, right, count)
+		assert right >= least, (name, right, count, missed)
+	# Running a finished program: a project of the user's by its name, and the words stay as they were said.
+	goose.setState(True, goose.ASK_ME, ["Garden"])
+	for text, project, file in (("run my garden program", "garden", ""), ("run spring.py in my Garden project", "Garden", "spring.py"), ("fire up the garden game", "garden", "")):
+		found = goose.wish(text)
+		assert found["job"] == goose.RUN and found["project"] == project and found["file"] == file, (text, found)
+		assert planner.hint(text) == goose.RUN and grammar.read(text).text == text, (text, grammar.read(text).text)
+	for text in ("run windows update", "what is in my Garden project", "delete my Garden project", "run disk cleanup"):
+		# These are other jobs of VisionClaw's.
+		assert goose.wish(text) is None, (text, goose.wish(text))
+	goose.setState(True, goose.ASK_ME)
+	assert goose.wish("run my garden program") is None, "a project that is not there"
+	goose.setState(False)
 
 
 def _texts(found):
