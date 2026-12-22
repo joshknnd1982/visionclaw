@@ -6,10 +6,14 @@
 
   python tests/run_all.py
 
+The tests run on a Windows desktop of their own and below normal priority, so that their windows never come up where the user
+works: on 2026-12-22 NVDA stalled for up to six seconds at the start of every run. --here runs them on the user's desktop.
+
 The live test, which needs the engine and a model on this computer, is run on its own:
 
   python tests/live_orchestrator.py
 """
+import ctypes
 import glob
 import os
 import py_compile
@@ -150,7 +154,64 @@ TESTS = ("test_speaker.py", "test_busy.py", "test_core.py", "test_one_model.py",
 	"test_nvda_stdlib.py")
 
 
+APART = "VC_TESTS_APART"
+
+
+def apart():
+	"""This script once more on a desktop of its own, where every window of a test shows and takes the focus unseen; its exit
+	code, or None where Windows gives no such desktop. What a process starts is on its desktop and at its priority too.
+	Read on Microsoft Learn on 2026-12-22: CreateDesktopW, CreateProcessW, STARTUPINFOW, GetExitCodeProcess."""
+	import msvcrt
+	from ctypes import wintypes as w
+
+	class Startup(ctypes.Structure):
+		_fields_ = [("cb", w.DWORD), ("reserved", w.LPWSTR), ("desktop", w.LPWSTR), ("title", w.LPWSTR)] + [
+			(name, w.DWORD) for name in ("x", "y", "width", "height", "charsX", "charsY", "fill", "flags")] + [
+			("show", w.WORD), ("more", w.WORD), ("moreAt", w.LPVOID), ("stdin", w.HANDLE), ("stdout", w.HANDLE), ("stderr", w.HANDLE)]
+
+	class Started(ctypes.Structure):
+		_fields_ = [("process", w.HANDLE), ("thread", w.HANDLE), ("processId", w.DWORD), ("threadId", w.DWORD)]
+
+	user32, kernel32 = ctypes.WinDLL("user32", use_last_error=True), ctypes.WinDLL("kernel32", use_last_error=True)
+	user32.CreateDesktopW.restype = w.HANDLE
+	user32.CreateDesktopW.argtypes = [w.LPCWSTR, w.LPVOID, w.LPVOID, w.DWORD, w.DWORD, w.LPVOID]
+	user32.CloseDesktop.argtypes = [w.HANDLE]
+	name = f"VisionClawTests{os.getpid()}"
+	desktop = user32.CreateDesktopW(name, None, None, 0, 0x10000000, None)  # GENERIC_ALL
+	if not desktop:
+		return None
+	sys.stdout.flush()
+	handles = [msvcrt.get_osfhandle(stream.fileno()) for stream in (sys.stdout, sys.stderr)]
+	for handle in handles:
+		os.set_handle_inheritable(handle, True)
+	start = Startup(cb=ctypes.sizeof(Startup), desktop="WinSta0\\" + name, flags=0x100, stdout=handles[0], stderr=handles[1])  # STARTF_USESTDHANDLES
+	made, code = Started(), w.DWORD(1)
+	command = ctypes.create_unicode_buffer(subprocess.list2cmdline([sys.executable, "-u", os.path.abspath(__file__), *sys.argv[1:]]))
+	os.environ[APART] = "1"
+	kernel32.CreateProcessW.argtypes = [w.LPCWSTR, w.LPWSTR, w.LPVOID, w.LPVOID, w.BOOL, w.DWORD, w.LPVOID, w.LPCWSTR, ctypes.POINTER(Startup), ctypes.POINTER(Started)]
+	try:
+		if not kernel32.CreateProcessW(None, command, None, None, True, 0x4000, None, None, ctypes.byref(start), ctypes.byref(made)):  # BELOW_NORMAL
+			return None
+		kernel32.WaitForSingleObject.argtypes = [w.HANDLE, w.DWORD]
+		while kernel32.WaitForSingleObject(made.process, 500) == 0x102:  # WAIT_TIMEOUT: Control+C is heard in between
+			pass
+		kernel32.GetExitCodeProcess.argtypes = [w.HANDLE, ctypes.POINTER(w.DWORD)]
+		kernel32.GetExitCodeProcess(made.process, ctypes.byref(code))
+		return code.value
+	finally:
+		kernel32.CloseHandle.argtypes = [w.HANDLE]
+		for handle in (made.process, made.thread):
+			if handle:
+				kernel32.CloseHandle(handle)
+		user32.CloseDesktop(desktop)
+
+
 def main():
+	if sys.platform == "win32" and "--here" not in sys.argv and not os.environ.get(APART):
+		code = apart()
+		if code is not None:
+			sys.exit(code)
+		print("Windows gave no desktop of their own, so the tests run on this one.")
 	failed = []
 	# Every file of the add-on must at least compile.
 	for path in glob.glob(os.path.join(ROOT, "addon", "**", "*.py"), recursive=True):
