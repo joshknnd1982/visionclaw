@@ -31,13 +31,12 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Newest: the Magnitude engine measured, and at its decision gate (2026-12-21, near midnight)
+## Newest: the Magnitude engine measured and left out (2026-12-22)
 
-At the owner's word ("implement the features into visionclaw, found in" `docs/PLAN-magnitude.md`) a session (Claude Opus 5.6) did phase M0 with Qwen 4 only.
-Magnitude works, went to huggingface.co by itself until its web requests were refused, and is about as fast as llama.cpp on his computer, not clearly faster;
-the numbers are at the end of `docs/STATUS.md`. The engine was downloaded once with his yes and deleted. Built: `claw/magnitude.py` (plain code, used by nothing in the
-add-on), `tests/test_magnitude.py`, `tests/live_magnitude.py`. **What is next is his answer**: go on with the plan, measure the sets first, or leave Magnitude
-out. The session recommended leaving it out for now. Nothing past M0 is built before he says so.
+Phase M0 of `docs/PLAN-magnitude.md` was measured on 2026-12-21 with Qwen 4 only: about as fast as llama.cpp on his computer, not clearly faster, slower to get
+ready, and it went to huggingface.co by itself until its web requests were refused (the end of `docs/STATUS.md`). Asked whether the plan goes on, the owner said
+**"Leave it out"**. The engine is deleted, its unused code is out of the add-on again, and only the plan and `tests/live_magnitude.py` stay. **Nothing of it is
+to be done** until he asks for it. What is next is the Janas part just below and Goose's walk through; the Janas prompt is the first in `next_prompt.md`.
 
 ## Before that: others walk through the Janas part, remotely (2026-12-21, late in the evening)
 

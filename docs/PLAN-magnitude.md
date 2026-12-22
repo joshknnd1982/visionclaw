@@ -1,6 +1,9 @@
 # Plan: Magnitude as a second engine beside llama.cpp (2026-12-16)
 
-**Status: phase M0 measured on 2026-12-21; at its decision gate** (the two parts dated that day below). As written on 2026-12-16: nothing is built, nothing
+**Status: left out, at the owner's word on 2026-12-22 ("Leave it out")**, after phase M0 was measured on 2026-12-21. Nothing of it is
+built and nothing of it is on his computer. It is taken up again only when he asks for it. The plan and `tests/live_magnitude.py`
+stay, so that a later version can be measured the same way; the plain code of M1, H1 and H2 was taken out again and can be read in
+commit 08d3e1e (`git show 08d3e1e:addon/globalPlugins/visionClaw/claw/magnitude.py`). As written on 2026-12-16: nothing is built, nothing
 was downloaded or run, and nothing of Magnitude is on the owner's computer. The rule on the engine says: "Never add it, or another engine, without the owner's yes." This plan is what the
 owner says yes or no to, phase by phase. Phase M0 needs his yes before anything is downloaded. The owner forked Magnitude
 the same day (`joshknnd1982/magnitude`); the part "The owner's fork" says what the fork is for, and its phases F0 to F6.
@@ -34,7 +37,7 @@ downloaded; Qwen4 35B A3B UD-Q4_K_XL is the only chat model on his disk). What w
   files that may be distributed with an application, under its conditions (section 1.1.2: an application with functions of its
   own, only that application uses them, terms consistent with NVIDIA's; section 1.2 forbids passing the SDK on alone or bringing
   it under an open-source licence). This is what the text says, not legal advice; the owner decides before a release carries it.
-- **Built**: `claw/magnitude.py` (M1, and the plain code of H1 and H2: what may be downloaded, only from the fork and only a
+- **Built, and taken out again on 2026-12-22**: `claw/magnitude.py` (M1, and the plain code of H1 and H2: what may be downloaded, only from the fork and only a
   release tagged `visionclaw-...`; the archive; the start; the environment; the three configuration files; the ways to run on
   a computer; the sentences) with `tests/test_magnitude.py`, and `tests/live_magnitude.py` for M0. **Nothing in the add-on uses
   it**: no setting, no word and no button reaches it. Reading the CUDA level and the Vulkan version of a computer is not built.
@@ -52,7 +55,7 @@ the owner's computer:
 - **It works**: forms 77 of 78, pictures, thinking, stopping, its key, below normal priority in a job object, nothing kept of a request.
 - **It runs Qwen4 on the built-in Radeon chip, where llama.cpp did not start it**, but slower than llama.cpp on the processor alone.
 - **Recommended to the owner: do not go on now**, keep this plan and the measuring script, and measure again when a later version is
-  faster or can be kept offline by a switch. The decision is his; until he says it, nothing past M0 is built.
+  faster or can be kept offline by a switch. **His answer on 2026-12-22: "Leave it out".**
 - The shared part (M2, M3) was built that evening by the Janas session: `claw/enginekinds.py`, the setting `engineKind`. If the plan goes on,
   Magnitude adds a `Kind`, a line in `enginekinds.KINDS`, its choice in `settings.ENGINE_KINDS` and a case in `tests/test_enginekinds.py`.
 

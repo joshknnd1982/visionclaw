@@ -567,6 +567,10 @@ keyboard and speech alone.
     driver 580 or newer) and AMD cards, takes token numbers through a line protocol, and needs PolyStrata's own Python server
     (Python 3.12, a private environment, NVIDIA's CUDA libraries from pip) for its OpenAI interface; it has no grammar
     decoder, so a form would only be checked after it was written. Never add it, or another engine, without the owner's yes.
+  - **Magnitude is not offered** (the owner, 2026-12-22, after it was measured on his computer: "Leave it out"). With Qwen4 35B A3B
+    it was about as fast as llama.cpp, slower to get ready, and went to huggingface.co by itself, with no switch against it
+    (`docs/STATUS.md`, "Magnitude measured"). `docs/PLAN-magnitude.md` and `tests/live_magnitude.py` are kept for measuring a
+    later version; take neither up without the owner's word.
   - **Not built**: the CUDA build for NVIDIA cards (phase 6.1), which needs its own runtime files and device names;
     video itself in VisionClaw's models (FFmpeg is only kept for it). Tests never go online, download or run an
     engine: `tests/test_engine_update.py` stands in for GitHub, the engine's programs and the models. A real

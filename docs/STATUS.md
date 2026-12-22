@@ -12168,4 +12168,7 @@ normal in every look. The fields against repeating are taken and left unused.
 inside NVDA. How Windows treats the unsigned file of a fork was not tried: upstream's program is signed.
 
 A trap for later sessions: files unpacked from its archive carry a date of 1969, and three of them were gone from the scratch folder in the temp folder about an hour and a half later;
-no event of Windows Defender names them, so Windows' own clean-up of temporary files is the likely cause. `tests/test_magnitude.py` passes; the rest of the suite is said in the commit.
+no event of Windows Defender names them, so Windows' own clean-up of temporary files is the likely cause. Every test passed.
+
+**The owner's answer on 2026-12-22: "Leave it out".** `claw/magnitude.py` and its test, which nothing used, were taken out again (they are in commit
+08d3e1e); the plan and `tests/live_magnitude.py` stay.

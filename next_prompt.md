@@ -9,29 +9,7 @@ that file wins; a session that changes where we are updates both.
 There are four prompts, one for each line of work. Josh chooses which session he starts. Brought up to date at
 22:30 the same evening, after Gemma 4 was measured: (C) is now what those measurements leave to do.
 
-## The Magnitude engine: the owner's decision after measuring (newest, 2026-12-21, near midnight)
-
-Written by the session that measured Magnitude. Use it only if Josh has not answered the decision yet, or wants to take it up again. **Use Claude Opus 5.6,
-thinking effort high (never max).**
-
-```
-Read CLAUDE.md, the newest part of docs/WHERE-WE-ARE.md, the end of docs/STATUS.md ("Magnitude measured"), then docs/PLAN-magnitude.md whole. Phase M0
-of that plan is done and it is at its decision gate. Nothing of Magnitude is on my computer, and nothing in VisionClaw uses claw/magnitude.py.
-(1) Read today's newest release of magnitudedev/magnitude and its notes, and tell me in plain words whether anything changed about speed on Windows, about staying
-offline, or about how long the first load takes.
-(2) Ask me one question: go on with the plan, measure again first, or leave Magnitude out. Tell me what you recommend and why.
-(3) If I say measure again: ask me before you download the engine, name the file and its size, start it only with its web requests refused
-(tests/live_magnitude.py does that), with no other engine on the graphics card, and delete it afterwards.
-(4) If I say go on: phase F0 comes first, because VisionClaw takes the engine only from my fork. Ask me before you install each build tool, with its size.
-Nothing reaches the add-on's users before a release of the fork passed VisionClaw's own test.
-(5) If I say leave it out: take claw/magnitude.py, its test and its line in tests/run_all.py out again, keep the plan and tests/live_magnitude.py, and write my answer
-into the plan.
-Never modify NVDA; install nothing in my NVDA; commit only your own files; run every test before each commit (python tests/run_all.py -j 8). At the end bring
-docs/WHERE-WE-ARE.md, docs/STATUS.md and the plan up to date, write the next prompt into next_prompt.md as its first section, commit and push, tell me what to do next,
-and print the same prompt whole in the chat.
-```
-
-## The Janas engine: what others report, and the choice Automatic (2026-12-21, at night)
+## The Janas engine: what others report, and the choice Automatic (newest, 2026-12-21, at night)
 
 Written on 2026-12-21 after Josh said that others do the walk through remotely. **Use Claude Opus 5.6, thinking effort high (never
 max).**
@@ -53,6 +31,10 @@ Never modify NVDA. Commit only your own files, because other sessions work in th
 tests/run_all.py -j 14). At the end bring docs/WHERE-WE-ARE.md, docs/STATUS.md and the plan up to date, write the next prompt into
 next_prompt.md as its first section, and print it whole in the chat.
 ```
+
+## The Magnitude engine (answered on 2026-12-22: "Leave it out")
+
+No prompt: nothing of `docs/PLAN-magnitude.md` is to be done until Josh asks for it.
 
 ## The Janas engine and the best fit for Qwen 4: try it in NVDA together (used, 2026-12-21; Josh then left the walk to others)
 
