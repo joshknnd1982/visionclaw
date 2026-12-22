@@ -35,7 +35,8 @@ corrects this file (see "Keeping this file true" at the end).
 
 Built by the session that measured Janas in phase J0 (Claude Opus 5.6, high effort) after the owner's "Go on with Janas
 too": phases J1 to J7 and J9 of `docs/PLAN-janas-lookatmyquant.md`. **Tested with stand-ins only**: VisionClaw's own code has never
-fetched the real engine, and nothing ran inside NVDA. llama.cpp stays the engine in use; the real Janas and its 22.7 GB model file of
+fetched the real engine, and nothing ran inside NVDA. Published in the test build `test-2026-12-21d`, which holds the Goose bridge
+too; it is not installed in his NVDA. llama.cpp stays the engine in use; the real Janas and its 22.7 GB model file of
 the measuring were deleted. Read the plan's part "What was built" and the end of `docs/STATUS.md`. **What is next**: the steps J1 to J11
 of `docs/TESTPLAN.md` in NVDA with him (J10 of the plan), then measuring on the sets (J8), each real download only with his yes. The
 prompt is the first in `next_prompt.md`. The Goose bridge, below, waits for its own walk; the Magnitude session has work in the main
