@@ -11964,3 +11964,71 @@ answer, the working state and a permission question are not announced; no key st
 
 Not known until phase G1 runs with the owner: how NVDA reads the running app, and whether any model on his disk does a coding task in Goose's
 loop well enough to be worth offering.
+
+## Janas-LLM measured (2026-12-21, evening): phase J0 of `docs/PLAN-janas-lookatmyquant.md`
+
+Measured with the owner's yes (JQ1, JQ2), from a terminal outside NVDA, with `tests/live_janas.py`. Nothing in the add-on changed and nothing of
+Janas has run inside NVDA. **Janas-LLM works and is safe to run as VisionClaw would run it, answers as llama.cpp does, and is slower than
+llama.cpp here in every case but one: a long request on a computer with about 16 GB of memory and no card.**
+
+**What was used.** Janas-LLM `v2026.12.16`, `janas-windows-x86_64.zip`, 78,439,830 bytes, SHA-256 `e98b05d3...`, held against GitHub's figure and
+the release's own file; deleted when the measuring was done, as he asked. `janas-server.exe` alone in a folder is enough to run. The model file on
+his disk: Unsloth's Qwen4 35B A3B **UD-Q4_K_XL** (not Q4_K_M), in two parts; Janas opened it by its first part. LookAtMyQuant's 14.7 GB build as a JNS
+file with its block, revision `6672024d`, both held against their SHA-256s. llama.cpp b13581 with VisionClaw's own options, reading text only, as Janas
+does. The computer: Ryzen 7 260, 31 GB, RTX 5060 Laptop of 8 GB, an NVMe SSD, Windows 11. Janas always with a memory limit for its experts (`--cache`,
+14 GiB unless said), `--quality high` unless said, context 8,192, below normal priority. Middle of three (of two on the stand-ins for smaller computers).
+
+| On the owner's computer | Long request (2,215 pieces): first word | Read, pieces a second | Long answer (300 pieces): in all | Written, pieces a second | A small form |
+|---|---|---|---|---|---|
+| **llama.cpp, card and processor (as VisionClaw runs it)** | **4.2 s**, 4.4 s again at the end | 534, 516 | 14.2 s, 14.6 s | 22.4, 21.9 | 1.6 s, 1.3 s |
+| llama.cpp, processor alone | 25.3 s | 88 | 22.5 s | 14.2 | 1.9 s |
+| Janas, its own choices, `--quality low` (its default) | 42.7 s | 52 | 22.2 s | 17.2 | 6.3 s |
+| Janas, `--quality high` | 42.8 s | 52 | 22.8 s | 15.2 | 3.6 s |
+| Janas, high, without the prediction block | 44.6 s | 50 | 30.4 s | 11.6 | 4.2 s |
+| Janas, high, without the card | 29.8 s | 74 | 25.9 s | 13.4 | 3.4 s |
+| Janas, high, calibrated (336 s to calibrate) | 32.6 s | 68 | 26.5 s | 12.6 | 4.5 s |
+| LookAtMyQuant's 14.7 GB build in Janas, high | 64.1 s | 35 | 37.1 s | 8.9 | 4.5 s |
+| the same, calibrated (261 s) | 80.9 s | 27 | 45.5 s | 7.3 | 5.2 s |
+
+**Smaller computers, by a stand-in.** `VC_JANAS_BALLAST` locks memory away, so that both engines have what a smaller computer has left; no card is
+used. It is the owner's processor and SSD all the same, so a real small computer is slower for both.
+
+| Without a card | Long request: first word | Long answer: in all | Written, pieces a second | A small form |
+|---|---|---|---|---|
+| Like 24 GB: llama.cpp | 29.4 s | 23.4 s | 13.8 | 2.3 s |
+| Like 24 GB: Janas, the same file | 36.3 s | 28.6 s | 13.2 | 8.9 s |
+| Like 24 GB: LookAtMyQuant's build, whole in memory | 86.2 s | 43.0 s | 7.8 | 5.9 s |
+| Like 16 GB: llama.cpp | 77.8 s | **42.8 s** | 9.0 | **7.7 s** |
+| Like 16 GB: Janas, the same file, high | **35.3 s** | 65.7 s | 5.2 | 16.6 s |
+| Like 16 GB: Janas, the same file, low | 36.4 s | 45.7 s | 7.7 | 9.0 s |
+| Like 16 GB: LookAtMyQuant's build | 93.9 s | 48.2 s | 7.1 | 7.2 s |
+
+So with little memory Janas reads a long request in half the time; most of VisionClaw's own questions are short, and there llama.cpp was as fast or
+faster. LookAtMyQuant's build, which this plan was about, read slower than the larger file in every case, also where the memory held all of it.
+
+**What VisionClaw needs of an engine: all there.**
+- Forms: all 78 different forms of the tools, of the modules' constants and of `tests/live_schema.py` were taken, answered and fitting (LookAtMyQuant's
+  build 77; llama.cpp 77 on the same questions).
+- The same seed gives the same words; temperature 0 twice gives the same words; the four fields of `engine.ANTI_LOOP` are taken as they are (a word asked for
+  twenty times stopped at 15); thinking off, on and with a budget come apart as with llama.cpp; a request without the key gets 401.
+- One routing set (`requests6`, 60 requests, Qwen 4 for both jobs): 58 of 60 on both engines, request for request the same; 177 s with llama.cpp, 555 s with Janas.
+- A request stopped while it is answered: the next was answered 4 s later. Stopped while a long request was read: 30 s later (LookAtMyQuant's build 8 s). llama.cpp
+  took 21 s on the same test: it finishes the batch it is reading. **That is a weak point of VisionClaw as it is today, not of Janas alone.**
+- Nothing went online: no connection of its process to another address was seen, twice a second through every run (a shorter one could be missed).
+- Nothing of a request on the disk: a made-up word that was in every request stood in no file it kept and not in its log. It wrote only into the folder it was given
+  (six small files), nothing into `%LOCALAPPDATA%\janas` or `%APPDATA%\janas`.
+- NVDA beside it: the stand-in for NVDA (short bursts of work at normal priority) started late by at most 5 ms and took at most 4.6 ms beside Janas, 3.2 and 4.0 beside
+  llama.cpp: no difference a user would hear. It ran through the first 45 seconds of each run. Janas's priority stayed below normal at every look.
+- `vkcheck`: both graphics chips pass; Janas takes the RTX 5060. Memory: 17 to 18 GB in use with a limit of 14 GiB for the experts, 3 GB on the card (llama.cpp 23 GB and 6 GB).
+
+**Found on the way.** Janas can stay in the state "warming" for good: its filling stopped at 6,203 of 6,495 experts and nothing more was read, so a program that waits for
+"ready" waits for ever; the script takes a filling that has not moved for 10 seconds as done. It is up in 2 to 3 seconds with the GGUF (16 the first time), but a form asked right then took 14 to 44
+seconds on the owner's computer. Its calibration made LookAtMyQuant's build slower. The model itself, on both engines, refused to copy a harmless line of text as a "prompt injection attempt".
+
+**How clean the runs were.** Another session ran short tests beside some of the first runs (a full suite for two minutes during "Janas, `--quality high`"); llama.cpp was timed
+again at the end and gave the same figures; from the calibration on, the script records how busy other programs kept the processor (0.5 to 1.8 of 16 on average, 3.3 in the 16 GB run of llama.cpp).
+The differences are far larger than that.
+
+**Not measured, and why.** `--quality medium`; a limit of 8 and of 16 GiB beside the card (the stand-ins took their place); the 14.7 GB build's answers on a routing set; every other
+routing and answer set (Janas took three times as long, and the speed had decided); an abliterated twin, the smallest Qwen3.5 and any other quant (none is on the disk); a card with
+more memory, a built-in chip alone, Windows on ARM, a slower SSD; anything inside NVDA.

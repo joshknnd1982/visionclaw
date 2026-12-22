@@ -1,6 +1,9 @@
 # Plan: Qwen 4 on any computer, with LookAtMyQuant's builds and the Janas-LLM engine (2026-12-21)
 
-**Status: planned only.** Nothing is built. Nothing was downloaded to keep, unpacked or run: the sources below were read
+**Phase J0 was carried out on 2026-12-21 in the evening** (the part "What J0 measured" and `docs/STATUS.md`, "Janas-LLM measured"): Janas
+works as VisionClaw needs, and was slower than llama.cpp here in every case but one. The decision gate is the owner's; nothing past it is built.
+
+**Status before J0: planned only.** Nothing is built. Nothing was downloaded to keep, unpacked or run: the sources below were read
 as text and as lists of files, through Hugging Face's API, GitHub's API and two web pages. No model and no engine of this
 plan is on the owner's computer. The rule on the engine says: "Never add it, or another engine, without the owner's yes",
 and the rule on models says that another publisher needs the owner's yes. This plan is what the owner says yes or no to,
@@ -461,6 +464,24 @@ would and talks to it. Not in `run_all.py`.
   on, with which builds. Where it does not start, goes online, pushes NVDA aside, or is neither faster nor lighter than
   llama.cpp in any case measured, the plan ends here and says why.
 - *Done when* every line above has a number or a plain "could not be run, because", and the owner has answered the gate.
+
+### What J0 measured (2026-12-21), and the decision gate
+
+The tables, what was checked and what was not are in `docs/STATUS.md`, "Janas-LLM measured". In short, against llama.cpp b13581 with the same Qwen4 file:
+
+- **On the owner's computer** a long request got its first word after 4 seconds in llama.cpp and after 33 in Janas at its best with the card (calibrated), 30
+  without the card; writing was slower too. LookAtMyQuant's 14.7 GB build took 64 seconds.
+- **With the memory of a 24 GB computer and no card**, llama.cpp was still faster in everything.
+- **With the memory of a 16 GB computer and no card**, Janas read a long request in 35 seconds where llama.cpp took 78; short questions and writing were
+  as fast or faster in llama.cpp. LookAtMyQuant's build took 94 seconds there.
+- Forms, seeds, the setting against repeating, thinking, the key, nothing online, nothing of a request on the disk, NVDA beside it: all as wanted. On one routing set
+  both engines gave the same answers, request for request.
+
+So the ladder in "The decision" does not hold as it was written: step 2 (LookAtMyQuant's build where the memory holds it whole) is the slowest way there is, and step 3
+helps only with long requests on little memory. The scan (J3) and the set-up (J5, J7) do not need Janas: they can suggest a build of Qwen 4 for llama.cpp.
+
+**Put to the owner at the gate**: whether the plan goes on, and with what; whether the 22.7 GB JNS file is kept; whether the Q4_K_M as a JNS file is offered.
+**His answer**: not given yet when this was written.
 
 ### J1. The engine as plain code (`claw/janas.py`), no NVDA imports
 
