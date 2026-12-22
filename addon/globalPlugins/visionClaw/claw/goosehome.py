@@ -1,0 +1,278 @@
+# Copyright (C) 2026 Josh Kennedy
+# This file is licensed under the GNU General Public License, version 2 or later.
+# See LICENSE for the full terms.
+
+# VisionClaw - what VisionClaw keeps about Goose on this computer (docs/PLAN-goose.md): the file goose.json in the folder
+# "goose" of its data (the port and the key of its own model for Goose, what stood in Goose's settings before, the coding
+# projects), and the three things that change the computer: installing and removing one of goose.PACKAGES through winget,
+# and Goose's own settings file. Each is asked about by whoever calls it (goosetools.py), and each is read back here.
+#
+# Everything outside comes in as functions, so that a test stands in for winget, Goose and git. No NVDA dependencies.
+
+import json
+import os
+import re
+import secrets
+import time
+
+from . import debuglog, goose, safewrite
+
+FILE = "goose.json"
+INSTALL_SECONDS = 1200
+ASK_SECONDS = 60
+# What the model is called in Goose's settings: always the same, whichever model the user has VisionClaw use, so that a
+# change of model changes nothing in Goose.
+MODEL = "visionclaw-local"
+MAX_PROJECTS = 200
+
+
+class HomeError(Exception):
+	"""Something about Goose could not be done; the message is a sentence for the user."""
+
+
+def _said(done):
+	"""The last lines with words that winget wrote, without its progress bars."""
+	text = (str(getattr(done, "out", "") or "") + "\n" + str(getattr(done, "err", "") or "")).replace("\r", "\n")
+	lines = [" ".join(line.split()) for line in text.split("\n")]
+	return " ".join(line for line in lines if re.search(r"[A-Za-z]{3}", line) and not re.match(r"^[\d.]+ ?[KMG]?B", line))[-300:]
+
+
+class Home:
+	"""folder: where goose.json is kept, or "" for memory only. run(path, arguments, cancel=, timeout=): psrun.native.
+	winget(): its full path or "". environ: the user's environment. isFile: for tests."""
+
+	def __init__(self, folder, run, winget, environ=None, isFile=os.path.isfile, clock=time.time):
+		self.path = os.path.join(folder, FILE) if folder else ""
+		self.run, self.winget, self.isFile, self.clock = run, winget, isFile, clock
+		self.environ = os.environ if environ is None else environ
+		self._data = None
+
+	# --- The record ---
+
+	def data(self):
+		if self._data is None:
+			found = None
+			try:
+				if self.path:
+					with open(self.path, encoding="utf-8") as f:
+						found = json.load(f)
+			except (OSError, ValueError):
+				found = None
+			self._data = found if isinstance(found, dict) else {}
+			if not isinstance(self._data.get("projects"), dict):
+				self._data["projects"] = {}
+		return self._data
+
+	def save(self):
+		if not self.path:
+			return False
+		try:
+			os.makedirs(os.path.dirname(self.path), exist_ok=True)
+			with safewrite.atomic(self.path, encoding="utf-8", newline="\n") as f:
+				json.dump(self.data(), f, indent=1, ensure_ascii=False)
+			return True
+		except OSError as e:
+			debuglog.error("goose", "What VisionClaw keeps about Goose could not be written", e)
+			return False
+
+	def key(self):
+		"""The key Goose shows when it asks VisionClaw's model: made here, for this computer only."""
+		data = self.data()
+		if not data.get("key"):
+			data["key"] = secrets.token_urlsafe(32)
+			self.save()
+		return data["key"]
+
+	# --- The programs ---
+
+	def present(self):
+		return bool(self.isFile(goose.program(self.environ)))
+
+	def ready(self):
+		"""Goose is here and VisionClaw set it up."""
+		return self.present() and bool(self.data().get("before")) and bool(self.data().get("tested"))
+
+	def ours(self):
+		return bool((self.data().get("installed") or {}).get("goose"))
+
+	def version(self, cancel=None):
+		"""What Goose's own program says its version is, or "". """
+		if not self.present():
+			return ""
+		done = self.run(goose.program(self.environ), ["--version"], cancel=cancel, timeout=ASK_SECONDS)
+		found = re.search(r"\d+\.\d+\.\d+", str(getattr(done, "out", "") or ""))
+		return found.group(0) if found else ""
+
+	def install(self, package, there, cancel=None):
+		"""Install one of goose.PACKAGES through winget. there(): whether it is on this computer now. Returns (worked, what
+		happened in sentences). Whoever calls this has asked."""
+		if package not in goose.PACKAGES.values():
+			return False, "That is not something VisionClaw may install. Nothing was downloaded."
+		winget = self.winget()
+		if not winget:
+			return False, (
+				"winget, Windows' own package manager, is not on this computer, and it is the only way VisionClaw installs "
+				f"{package['name']}. Nothing was downloaded.")
+		debuglog.log("goose", f"Installing {package['source']} {package['version']} after the user's yes.")
+		done = self.run(winget, goose.installArguments(package), cancel=cancel, timeout=INSTALL_SECONDS)
+		ended = getattr(done, "ended", "")
+		if not there():
+			why = {
+				"stopped": "You stopped it. If its installer had already begun, it may still finish.",
+				"timeout": f"It did not finish in {INSTALL_SECONDS // 60} minutes and was ended.",
+				"no-start": "Windows did not start winget."}.get(ended, "")
+			said = _said(done)
+			return False, f"{package['name']} was not installed. {why}".strip() + (f" winget said: {said}" if said else "")
+		self.data().setdefault("installed", {})[package["id"]] = {
+			"version": package["version"], "when": time.strftime("%Y-%m-%d", time.localtime(self.clock()))}
+		self.save()
+		return True, f"{package['name']} is installed."
+
+	def remove(self, cancel=None):
+		"""Take VisionClaw's lines out of Goose's settings and uninstall it. Returns sentences; whoever calls this asked."""
+		parts = [self.unconfigure()]
+		winget = self.winget()
+		if not winget:
+			return " ".join(parts + ["winget is not on this computer, so Goose was not removed. Windows Settings, Apps, Installed apps removes it."])
+		done = self.run(winget, goose.removeArguments(goose.PACKAGES[goose.GOOSE]), cancel=cancel, timeout=INSTALL_SECONDS)
+		# Its uninstaller may still be taking its own folder away when winget is back (as with Coreutils, 2026-11-20).
+		for _look in range(16):
+			if not self.present():
+				break
+			if cancel is not None and cancel.wait(0.5):
+				break
+			if cancel is None:
+				time.sleep(0.5)
+		if self.present():
+			said = _said(done)
+			return " ".join(parts + ["Goose is still on this computer." + (f" winget said: {said}" if said else "")])
+		data = self.data()
+		data.pop("tested", None)
+		(data.get("installed") or {}).pop("goose", None)
+		self.save()
+		return " ".join(parts + [
+			"Goose is removed. What stays: your project folders, and Goose's own record of its sessions and settings, in "
+			f"{os.path.dirname(goose.configFolder(self.environ))}."])
+
+	# --- Goose's own settings ---
+
+	def _files(self):
+		config = goose.configFolder(self.environ)
+		return os.path.join(config, "config.yaml"), goose.providerPath(config)
+
+	def configure(self, port, context):
+		"""Write what VisionClaw sets into Goose's settings, and read every line back. HomeError where it does not hold;
+		then the settings file is as it was."""
+		path, provider = self._files()
+		data = self.data()
+		data["port"], data["context"] = int(port), int(context)
+		wanted = goose.providerText(port, self.key(), MODEL, context)
+		if _read(provider) != wanted:
+			os.makedirs(os.path.dirname(provider), exist_ok=True)
+			safewrite.writeText(provider, wanted, encoding="utf-8", newline="\n")
+		text = _read(path) or ""
+		try:
+			changed, before = goose.withSettings(text, MODEL)
+		except goose.NotPlain as e:
+			raise HomeError(
+				f"Goose's settings file, {path}, is laid out in a way VisionClaw does not change ({e}). Nothing in it was changed.")
+		if changed != text:
+			os.makedirs(os.path.dirname(path), exist_ok=True)
+			safewrite.writeText(path, changed, encoding="utf-8", newline="")
+		if "before" not in data:
+			data["before"] = before
+		self.save()
+		if _read(path) != changed or _read(provider) != wanted:
+			raise HomeError("Goose's settings were read again and do not hold what VisionClaw wrote.")
+
+	def point(self, port, context):
+		"""Only the address and the size of VisionClaw's model, written again where they changed."""
+		_path, provider = self._files()
+		wanted = goose.providerText(port, self.key(), MODEL, context)
+		self.data()["port"], self.data()["context"] = int(port), int(context)
+		if _read(provider) != wanted:
+			os.makedirs(os.path.dirname(provider), exist_ok=True)
+			safewrite.writeText(provider, wanted, encoding="utf-8", newline="\n")
+			self.save()
+
+	def unconfigure(self):
+		"""Take VisionClaw's lines out of Goose's settings and put back what stood there. Returns a sentence."""
+		path, provider = self._files()
+		data = self.data()
+		before = data.get("before")
+		if before is None:
+			return "VisionClaw had set nothing in Goose."
+		left = []
+		text = _read(path)
+		if text is not None:
+			try:
+				back, left = goose.withoutSettings(text, before, MODEL)
+			except goose.NotPlain:
+				return f"Goose's settings file, {path}, is laid out in a way VisionClaw does not change, so it was left as it is."
+			if back != text:
+				safewrite.writeText(path, back, encoding="utf-8", newline="")
+		try:
+			os.remove(provider)
+		except OSError:
+			pass
+		if os.path.exists(provider):
+			return f"VisionClaw's own file in Goose's settings, {provider}, could not be taken away."
+		data.pop("before", None)
+		data.pop("tested", None)
+		self.save()
+		return "What VisionClaw had set in Goose is taken out, and what stood there before is back." + (
+			f" You had changed {', '.join(left)} since, so that was left as it is." if left else "")
+
+	# --- Projects ---
+
+	def projects(self):
+		"""The coding projects that are still there, the last used first: [(folder, facts)]."""
+		found = [(folder, facts) for folder, facts in self.data()["projects"].items() if isinstance(facts, dict) and os.path.isdir(folder)]
+		return sorted(found, key=lambda pair: -float(pair[1].get("used") or 0))
+
+	def project(self, name):
+		"""The project a name means: (folder, facts), or None. A name said differently in case or spaces is the same."""
+		wanted = _bare(name)
+		if not wanted:
+			return None
+		found = self.projects()
+		return next((pair for pair in found if _bare(pair[1].get("name")) == wanted), None) or next(
+			(pair for pair in found if _bare(os.path.basename(pair[0])) == wanted), None)
+
+	def remember(self, folder, **facts):
+		"""Keep facts about a project, and that it was used now."""
+		projects = self.data()["projects"]
+		kept = projects.setdefault(folder, {"name": os.path.basename(folder)})
+		kept.update(facts)
+		kept["used"] = self.clock()
+		if len(projects) > MAX_PROJECTS:
+			for old in sorted(projects, key=lambda path: float(projects[path].get("used") or 0))[: len(projects) - MAX_PROJECTS]:
+				del projects[old]
+		self.save()
+		return kept
+
+
+def _bare(text):
+	return re.sub(r"[^a-z0-9]+", "", str(text or "").lower())
+
+
+def _read(path):
+	try:
+		with open(path, encoding="utf-8", newline="") as f:
+			return f.read()
+	except (OSError, UnicodeDecodeError):
+		return None
+
+
+_FILLER = frozenset((
+	"a an the me my please write make build create code program app application small little simple new tiny python that which "
+	"and with for to of in on it is can so i want would like using called named").split())
+
+
+def nameFrom(what):
+	"""A project's name from what is asked, by plain code: its first telling words."""
+	named = re.search(r"\b(?:called|named)\s+[\"\u201c']?([A-Za-z0-9][\w -]{0,40}?)[\"\u201d']?(?=$|[,.;:]|\s+(?:that|which|with|for|and|in)\b)", str(what or ""))
+	if named and "." not in named.group(1):
+		return goose.projectName(named.group(1))
+	words = [word for word in re.findall(r"[A-Za-z0-9]+", str(what or "")) if word.lower() not in _FILLER]
+	return goose.projectName(" ".join(words[:3]).capitalize()) or "Coding project"

@@ -31,7 +31,28 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Newest: a plan for a bridge between VisionClaw and Goose Desktop (2026-12-21, about 15:50)
+## Newest: the Janas-LLM engine and the best fit for Qwen 4 built (2026-12-21, at night)
+
+Built by the session that measured Janas in phase J0 (Claude Opus 5.6, high effort) after the owner's "Go on with Janas
+too": phases J1 to J7 and J9 of `docs/PLAN-janas-lookatmyquant.md`. **Tested with stand-ins only**: VisionClaw's own code has never
+fetched the real engine, and nothing ran inside NVDA. llama.cpp stays the engine in use; the real Janas and its 22.7 GB model file of
+the measuring were deleted. Read the plan's part "What was built" and the end of `docs/STATUS.md`. **What is next**: the steps J1 to J11
+of `docs/TESTPLAN.md` in NVDA with him (J10 of the plan), then measuring on the sets (J8), each real download only with his yes. The
+prompt is the first in `next_prompt.md`. The Goose bridge, below, waits for its own walk; the Magnitude session has work in the main
+folder that is not committed: leave it alone. To add an engine, as Magnitude's plan will: a `Kind` in its module, a line in
+`enginekinds.KINDS`, its choice in `settings.ENGINE_KINDS`, and a case in `tests/test_enginekinds.py`.
+
+## The same evening: the bridge to Goose built, and measured outside NVDA (2026-12-21, about 21:30)
+
+Built at the owner's word by the session "VisionClaw feature implementation goose" (Claude Opus 5.6, high effort). Goose 1.64.0
+is installed on his computer with his yes; whether it stays is his to say. His model Qwen4 did 8 of 8 small coding tasks right
+in the real Goose. **Nothing of it has run inside NVDA.** Read `docs/PLAN-goose.md` ("The owner's answers", "What G1 measured",
+"What was built") and the end of `docs/STATUS.md`. **What is next**: he walks through steps G1 to G12 of `docs/TESTPLAN.md` in
+NVDA with the test build; what breaks is fixed; then G2, the accessibility fixes in his fork. The prompt is the first in
+`next_prompt.md`. The Janas session builds its phases J1 to J9 in the main folder at the same time, and the Magnitude session has
+work there that is not committed: leave both alone.
+
+## Before that: a plan for a bridge between VisionClaw and Goose Desktop (2026-12-21, about 15:50)
 
 The owner asked for a Markdown plan, pushed to GitHub, and no code: a bridge between VisionClaw and Goose Desktop (the
 open-source AI agent of `aaif-goose/goose`, which he forked as `joshknnd1982/goose`), an audit of Goose Desktop for

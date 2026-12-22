@@ -1,0 +1,197 @@
+{
+ "about": "Requests about Goose (docs/PLAN-goose.md), held out: never write a rule from its misses; write requests-goose3.json before measuring a change made after it was run. Written on 2026-12-21 together with the other set, after claw/goose.py's wish was written and before either set was run on it. goose: the job the words must reach, or null for none.",
+ "requests": [
+  {
+   "request": "please get goose installed and working",
+   "goose": "goose_setup"
+  },
+  {
+   "request": "i'd like you to set up goose",
+   "goose": "goose_setup"
+  },
+  {
+   "request": "could you download and set up goose",
+   "goose": "goose_setup"
+  },
+  {
+   "request": "put goose on my pc",
+   "goose": "goose_setup"
+  },
+  {
+   "request": "install goose desktop",
+   "goose": "goose_setup"
+  },
+  {
+   "request": "is goose working",
+   "goose": "goose_info"
+  },
+  {
+   "request": "have i got goose on here",
+   "goose": "goose_info"
+  },
+  {
+   "request": "tell me about goose",
+   "goose": "goose_info"
+  },
+  {
+   "request": "what projects do i have in goose",
+   "goose": "goose_info"
+  },
+  {
+   "request": "see if goose has an update",
+   "goose": "goose_update"
+  },
+  {
+   "request": "upgrade goose",
+   "goose": "goose_update"
+  },
+  {
+   "request": "take goose off my computer",
+   "goose": "goose_remove"
+  },
+  {
+   "request": "remove the goose program",
+   "goose": "goose_remove"
+  },
+  {
+   "request": "i'm done with goose, uninstall it",
+   "goose": "goose_remove"
+  },
+  {
+   "request": "bring up goose",
+   "goose": "goose_open"
+  },
+  {
+   "request": "run goose",
+   "goose": "goose_open"
+  },
+  {
+   "request": "show me goose",
+   "goose": "goose_open"
+  },
+  {
+   "request": "start a coding project named weather",
+   "goose": "goose_project"
+  },
+  {
+   "request": "begin a new coding project called story teller",
+   "goose": "goose_project"
+  },
+  {
+   "request": "make me a coding project called budget",
+   "goose": "goose_project"
+  },
+  {
+   "request": "ask goose to make the buttons bigger in my calculator project",
+   "goose": "goose_task"
+  },
+  {
+   "request": "tell goose i want it to speak faster",
+   "goose": "goose_task"
+  },
+  {
+   "request": "have goose create a simple text adventure",
+   "goose": "goose_task"
+  },
+  {
+   "request": "goose please write a program that converts miles to kilometers",
+   "goose": "goose_task"
+  },
+  {
+   "request": "can you get goose to finish the quiz",
+   "goose": "goose_task"
+  },
+  {
+   "request": "ask goose to run the tests",
+   "goose": "goose_task"
+  },
+  {
+   "request": "make a stopwatch using goose",
+   "goose": "goose_task"
+  },
+  {
+   "request": "tell goose that the save button does nothing",
+   "goose": "goose_task"
+  },
+  {
+   "request": "what has goose changed so far",
+   "goose": "goose_changes"
+  },
+  {
+   "request": "tell me what goose did to my project",
+   "goose": "goose_changes"
+  },
+  {
+   "request": "what files did goose make",
+   "goose": "goose_changes"
+  },
+  {
+   "request": "reverse everything goose just did",
+   "goose": "goose_undo"
+  },
+  {
+   "request": "undo the last thing goose did",
+   "goose": "goose_undo"
+  },
+  {
+   "request": "roll back goose's changes in my quiz project",
+   "goose": "goose_undo"
+  },
+  {
+   "request": "bring back what i took back",
+   "goose": "goose_undo"
+  },
+  {
+   "request": "keep what goose made",
+   "goose": "goose_keep"
+  },
+  {
+   "request": "save what goose did in my quiz project",
+   "goose": "goose_keep"
+  },
+  {
+   "request": "push my quiz project to github",
+   "goose": "goose_publish"
+  },
+  {
+   "request": "share my weather project on github",
+   "goose": "goose_publish"
+  },
+  {
+   "request": "how can i use goose with nvda",
+   "goose": null
+  },
+  {
+   "request": "there is a goose in my yard, what do i do",
+   "goose": null
+  },
+  {
+   "request": "play duck duck goose",
+   "goose": null
+  },
+  {
+   "request": "what does wild goose chase mean",
+   "goose": null
+  },
+  {
+   "request": "can goose write python",
+   "goose": null
+  },
+  {
+   "request": "open the document about canada geese",
+   "goose": null
+  },
+  {
+   "request": "make a new folder called goose",
+   "goose": null
+  },
+  {
+   "request": "type goose into the search box",
+   "goose": null
+  },
+  {
+   "request": "remember that my goose is called gerald",
+   "goose": null
+  }
+ ]
+}

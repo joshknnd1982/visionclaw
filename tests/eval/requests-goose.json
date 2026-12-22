@@ -1,0 +1,253 @@
+{
+ "about": "Requests about Goose (docs/PLAN-goose.md), to write from. Written on 2026-12-21 together with the other set, after claw/goose.py's wish was written and before either set was run on it. goose: the job the words must reach, or null for none.",
+ "requests": [
+  {
+   "request": "can you install goose for me",
+   "goose": "goose_setup"
+  },
+  {
+   "request": "set goose up",
+   "goose": "goose_setup"
+  },
+  {
+   "request": "download goose please",
+   "goose": "goose_setup"
+  },
+  {
+   "request": "i want to use goose, set it up",
+   "goose": "goose_setup"
+  },
+  {
+   "request": "get goose on this computer",
+   "goose": "goose_setup"
+  },
+  {
+   "request": "install the goose app",
+   "goose": "goose_setup"
+  },
+  {
+   "request": "set up goose for coding",
+   "goose": "goose_setup"
+  },
+  {
+   "request": "do i have goose",
+   "goose": "goose_info"
+  },
+  {
+   "request": "is goose set up",
+   "goose": "goose_info"
+  },
+  {
+   "request": "what version of goose do i have",
+   "goose": "goose_info"
+  },
+  {
+   "request": "what is goose",
+   "goose": "goose_info"
+  },
+  {
+   "request": "which model does goose use",
+   "goose": "goose_info"
+  },
+  {
+   "request": "is there a newer goose",
+   "goose": "goose_update"
+  },
+  {
+   "request": "update goose please",
+   "goose": "goose_update"
+  },
+  {
+   "request": "check for a newer version of goose",
+   "goose": "goose_update"
+  },
+  {
+   "request": "get rid of goose",
+   "goose": "goose_remove"
+  },
+  {
+   "request": "uninstall goose",
+   "goose": "goose_remove"
+  },
+  {
+   "request": "delete goose from my computer",
+   "goose": "goose_remove"
+  },
+  {
+   "request": "i don't want goose any more, remove it",
+   "goose": "goose_remove"
+  },
+  {
+   "request": "open the goose window",
+   "goose": "goose_open"
+  },
+  {
+   "request": "start goose",
+   "goose": "goose_open"
+  },
+  {
+   "request": "launch goose desktop",
+   "goose": "goose_open"
+  },
+  {
+   "request": "make a new coding project called chess",
+   "goose": "goose_project"
+  },
+  {
+   "request": "start a new project called radio player for goose",
+   "goose": "goose_project"
+  },
+  {
+   "request": "create a coding project named my timer",
+   "goose": "goose_project"
+  },
+  {
+   "request": "new coding project called notes",
+   "goose": "goose_project"
+  },
+  {
+   "request": "have goose make me a tic tac toe game",
+   "goose": "goose_task"
+  },
+  {
+   "request": "goose, fix the bug in my dice game",
+   "goose": "goose_task"
+  },
+  {
+   "request": "tell goose the sound is too loud",
+   "goose": "goose_task"
+  },
+  {
+   "request": "ask goose why the program crashes",
+   "goose": "goose_task"
+  },
+  {
+   "request": "let goose write a recipe manager that reads recipes aloud",
+   "goose": "goose_task"
+  },
+  {
+   "request": "get goose to add a high score to my snake project",
+   "goose": "goose_task"
+  },
+  {
+   "request": "ask goose if it can add music",
+   "goose": "goose_task"
+  },
+  {
+   "request": "tell goose to keep going",
+   "goose": "goose_task"
+  },
+  {
+   "request": "use goose to build a to do list",
+   "goose": "goose_task"
+  },
+  {
+   "request": "with goose, make a program that counts words",
+   "goose": "goose_task"
+  },
+  {
+   "request": "what did goose do",
+   "goose": "goose_changes"
+  },
+  {
+   "request": "which files did goose change",
+   "goose": "goose_changes"
+  },
+  {
+   "request": "show me what goose changed",
+   "goose": "goose_changes"
+  },
+  {
+   "request": "what changed in my dice project",
+   "goose": "goose_changes"
+  },
+  {
+   "request": "undo goose's changes",
+   "goose": "goose_undo"
+  },
+  {
+   "request": "put my project back to how it was before goose",
+   "goose": "goose_undo"
+  },
+  {
+   "request": "revert what goose did",
+   "goose": "goose_undo"
+  },
+  {
+   "request": "take back everything goose did",
+   "goose": "goose_undo"
+  },
+  {
+   "request": "bring back what you undid",
+   "goose": "goose_undo"
+  },
+  {
+   "request": "save goose's work",
+   "goose": "goose_keep"
+  },
+  {
+   "request": "keep goose's changes",
+   "goose": "goose_keep"
+  },
+  {
+   "request": "put my dice project on github",
+   "goose": "goose_publish"
+  },
+  {
+   "request": "upload my chess project to github",
+   "goose": "goose_publish"
+  },
+  {
+   "request": "publish my timer project on github as public",
+   "goose": "goose_publish"
+  },
+  {
+   "request": "how do i install goose",
+   "goose": null
+  },
+  {
+   "request": "what sound does a goose make",
+   "goose": null
+  },
+  {
+   "request": "describe the goose in this photo",
+   "goose": null
+  },
+  {
+   "request": "read me goosebumps",
+   "goose": null
+  },
+  {
+   "request": "search the web for goose recipes",
+   "goose": null
+  },
+  {
+   "request": "open my project folder",
+   "goose": null
+  },
+  {
+   "request": "undo that",
+   "goose": null
+  },
+  {
+   "request": "who wrote mother goose",
+   "goose": null
+  },
+  {
+   "request": "is a goose bigger than a duck",
+   "goose": null
+  },
+  {
+   "request": "write an add-on that says goose",
+   "goose": null
+  },
+  {
+   "request": "why does goose ask so much",
+   "goose": null
+  },
+  {
+   "request": "close goose",
+   "goose": null
+  }
+ ]
+}

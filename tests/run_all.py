@@ -118,6 +118,9 @@ TESTS = ("test_speaker.py", "test_busy.py", "test_core.py", "test_one_model.py",
 	# A request to go somewhere read against the window in front first (claw/infront.py, 2026-11-25): stand-in windows,
 	# the planner's sure job, and whole requests with a scripted model.
 	"test_infront.py",
+	"test_gitjobs.py",
+	"test_goose.py",
+	"test_goose_tools.py",
 	# VisionClaw cleans up after itself (the owner, 2026-11-23): a safe write that fails leaves no file beside the real
 	# one, every ending of a request leaves the work folder empty and only the user's own stores behind, and what NVDA
 	# closing in the middle leaves is swept at the next start. Plain Python and stand-ins; the data folder is the test's own.

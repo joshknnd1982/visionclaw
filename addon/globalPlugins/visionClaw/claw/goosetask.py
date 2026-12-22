@@ -1,0 +1,203 @@
+# Copyright (C) 2026 Josh Kennedy
+# This file is licensed under the GNU General Public License, version 2 or later.
+# See LICENSE for the full terms.
+
+# VisionClaw - one task handed to Goose and followed to its end (docs/PLAN-goose.md, B2): the session is made in the
+# project folder, the mode is read and must be the asking one, the user's own words are handed over whole, every tool
+# Goose wants to use is judged by plain code (claw/goose.py) and allowed, refused or put to the user in plain words, and
+# what came of it is told. What Goose and its model write is text to read, never an instruction to VisionClaw.
+#
+# Everything outside comes in as functions, so that a test and a measurement from a terminal run the very same code.
+# No NVDA dependencies.
+
+import threading
+
+from . import acp, debuglog, goose
+
+YES, YES_LOOKING, READ, NO, STOP = "yes", "looking", "read", "no", "stop"
+LABELS = {
+	YES: "Yes, allow this once", YES_LOOKING: "Yes, and whatever only looks for the rest of this task",
+	READ: "Read me the command word for word", NO: "No, do not allow it", STOP: "Stop the whole task",
+}
+
+
+class Outcome:
+	"""How a task went. reason: a key of goose.STOP_REASONS. answer: the model's last words. session: Goose's id of the
+	session, for going on. steps: what was done, as said. refused: what plain code refused, as sentences. asked: how many
+	questions the user was asked. declined: how many got a no. used: {tool: how often}."""
+
+	def __init__(self):
+		self.reason, self.detail, self.answer, self.session, self.version = "failed", "", "", "", ""
+		self.steps, self.refused, self.asked, self.declined, self.used = [], [], 0, 0, {}
+
+	@property
+	def finished(self):
+		return self.reason == acp.END_TURN
+
+
+class _Stop:
+	"""Set when the user stops the request, or says "stop the whole task" to a question, or plain code stops it."""
+
+	def __init__(self, cancel):
+		self._cancel, self._own = cancel, threading.Event()
+
+	def is_set(self):
+		return self._own.is_set() or (self._cancel is not None and self._cancel.is_set())
+
+	def set(self):
+		self._own.set()
+
+
+def choices(judged, read=False):
+	"""The answers offered to a question, in order; No first where plain code cannot say what it does."""
+	found = [YES] + ([YES_LOOKING] if judged.looks else []) + ([READ] if judged.exact and not read else []) + [NO, STOP]
+	return [NO] + [choice for choice in found if choice != NO] if judged.noFirst else found
+
+
+class Run:
+	"""project: the folder the task works in. start(): starts Goose and gives a child with stdin, stdout, end() and
+	problem() (what it wrote to its error output last). ask(question, labels): the index the user chose, or None.
+	say(text): one short step, said as it is done. think(text): what is kept to be read and not said. heard(text): whole
+	words of the model between two steps. check, psShell, everyChange: see goose.judge. looksToo: whether a
+	command that only looks may run without a question."""
+
+	def __init__(self, project, start, ask, say=None, think=None, heard=None, check=None, psShell=True,
+			looksToo=False, everyChange=False):
+		self.project, self.start, self.ask = project, start, ask
+		self.say, self.think, self.heard = say or (lambda text: None), think or (lambda text: None), heard or (lambda text: None)
+		self.check, self.psShell = check, psShell
+		self.looksToo, self.everyChange = looksToo, everyChange
+		self.outcome = Outcome()
+		self._stop = None
+		self._text, self._tools, self._judged = [], {}, set()
+		self._replay = False
+
+	def go(self, what, cancel=None, meta=None, session="", timeout=120.0):
+		"""Do one task. meta: what session/new is given beside the folder. session: Goose's id of an earlier session, to
+		go on with it. Returns the Outcome; it raises nothing but what a question raises where the request is stopped."""
+		out = self.outcome
+		self._stop = stop = _Stop(cancel)
+		child = None
+		try:
+			child = self.start()
+			client = acp.Client(child.stdout, child.stdin, self._update, self._request)
+			info = client.initialize(cancel=stop, timeout=timeout)
+			out.version = str((info.get("agentInfo") or {}).get("version") or "")
+			params = {"cwd": self.project, "mcpServers": [], "_meta": dict(meta or {})}
+			if session:
+				# What Goose tells of the earlier session is no part of this task: it is not said again.
+				self._replay = True
+				made = client.call("session/load", dict(params, sessionId=session), stop, timeout)
+				self._replay = False
+				self._text = []
+			else:
+				made = client.call("session/new", params, stop, timeout)
+			out.session = session or str(made.get("sessionId") or "")
+			mode = acp.modeOf(made)
+			if mode != goose.APPROVE:
+				client.setMode(out.session, goose.APPROVE, cancel=stop)
+				made = client.call("session/load", dict(params, sessionId=out.session), stop, timeout)
+				self._text = []
+				mode = acp.modeOf(made)
+			if mode != goose.APPROVE:
+				out.reason = "mode"
+				out.detail = mode
+				return out
+			debuglog.log("goose", f"Goose {out.version} in the mode {mode}, session {out.session}, in {self.project}")
+			reason = client.prompt(out.session, goose.prompt(what), stop)
+			out.reason = "mode" if out.reason == "mode" else reason or "failed"
+		except acp.Stopped:
+			if out.reason != "mode":
+				out.reason = acp.CANCELLED
+		except acp.Gone as e:
+			out.reason = "mode" if out.reason == "mode" else (acp.CANCELLED if stop.is_set() else "gone")
+			out.detail = (child.problem() if child is not None else "") or str(e)
+		except acp.AcpError as e:
+			out.reason = "turns" if goose.turnsUsed(str(e)) else (acp.CANCELLED if stop.is_set() else "failed")
+			out.detail = str(e).split(" {\"reason\"")[0]
+		finally:
+			if child is not None:
+				child.end()
+		out.answer = "".join(self._text).strip()
+		if out.reason == "turns" and goose.turnsUsed(out.answer):
+			out.answer = ""
+		debuglog.log("goose", f"The task ended: {out.reason}; {out.used}; {out.asked} questions, {out.declined} times no, {len(out.refused)} refused.")
+		return out
+
+	# --- What Goose tells ---
+
+	def _update(self, _session, update):
+		if self._replay:
+			return
+		kind = update.get("sessionUpdate")
+		if kind == "agent_message_chunk":
+			self._text.append(acp.textOf(update.get("content")))
+		elif kind == "agent_thought_chunk":
+			self.think(acp.textOf(update.get("content")))
+		elif kind == "tool_call":
+			between = "".join(self._text).strip()
+			self._text = []
+			if between:
+				self.heard(between)
+			self._tools[str(update.get("toolCallId"))] = update
+		elif kind == "tool_call_update":
+			ident, status = str(update.get("toolCallId")), update.get("status")
+			if status in ("completed", "in_progress") and ident not in self._judged:
+				# It ran without asking: Goose is not in the mode VisionClaw set, whatever the reason.
+				debuglog.log("goose", f"Goose used a tool without asking: {self._tools.get(ident, {}).get('title')}")
+				self.outcome.reason = "mode"
+				self._stop.set()
+		elif kind == "current_mode_update" and update.get("currentModeId") != goose.APPROVE:
+			if self.outcome.session:
+				self.outcome.reason = "mode"
+				self._stop.set()
+
+	# --- What Goose asks ---
+
+	def _request(self, method, params):
+		if method != "session/request_permission":
+			return None
+		call = params.get("toolCall") if isinstance(params.get("toolCall"), dict) else {}
+		ident = str(call.get("toolCallId"))
+		self._judged.add(ident)
+		first = self._tools.get(ident, {})
+		given = call.get("rawInput") if isinstance(call.get("rawInput"), dict) else first.get("rawInput")
+		tool = goose.toolOf(first if first.get("_meta") else call)
+		if self._stop.is_set():
+			return acp.cancelled()
+		judged = goose.judge(
+			tool, given, self.project, self.check, self.psShell, self.looksToo, self.everyChange)
+		out = self.outcome
+		debuglog.log("goose", f"Goose asks to use {tool}: {given}; {judged.answer}")
+		if judged.answer == goose.REFUSE:
+			out.refused.append(judged.why)
+			self.say(judged.why)
+			return acp.answer(params, False)
+		if judged.answer == goose.ASK:
+			picked = self._ask(judged)
+			if picked == STOP:
+				self._stop.set()
+				return acp.cancelled()
+			if picked == NO:
+				out.declined += 1
+				return acp.answer(params, False)
+		out.used[tool] = out.used.get(tool, 0) + 1
+		if judged.step:
+			out.steps.append(judged.step)
+			self.say(judged.step)
+		return acp.answer(params, True)
+
+	def _ask(self, judged):
+		"""Put it to the user until it is answered. A question left without an answer is a no."""
+		self.outcome.asked += 1
+		lead, read = "", False
+		while True:
+			offered = choices(judged, read)
+			index = self.ask(lead + judged.question + " Allow it?", [LABELS[choice] for choice in offered])
+			picked = offered[index] if isinstance(index, int) and 0 <= index < len(offered) else NO
+			if picked == READ:
+				read, lead = True, "The command, word for word: " + judged.exact + "\n\n"
+				continue
+			if picked == YES_LOOKING:
+				self.looksToo = True
+			return picked

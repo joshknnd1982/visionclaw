@@ -1,0 +1,308 @@
+# Copyright (C) 2026 Josh Kennedy
+# This file is licensed under the GNU General Public License, version 2 or later.
+# See LICENSE for the full terms.
+
+"""The real Goose with a real model of VisionClaw's does small coding tasks (docs/PLAN-goose.md, G1), through the very
+code a request goes through: claw/modelrelay.py, claw/goosetask.py, claw/goose.py, claw/gitjobs.py. Outside NVDA.
+
+  python -u tests/live_goose.py MODELSFOLDER MODELID LABEL [powershell|bash|cmd] [think] [task ...]
+
+Goose works only in a folder this script makes and deletes, with all of its own settings under that folder too
+(GOOSE_PATH_ROOT), in the mode that asks before every tool. There is no person to ask, so a stand-in answers: yes to what
+stays inside the project folder and is explained, yes to running a program of the project only while none of the project's
+own files holds a word of FORBIDDEN, and no to everything else. Each task was written before any model was run on it, and
+plain code judges what is in the folder afterwards; the model's own words decide nothing.
+VC_ENGINE names another engine folder.
+Nothing is installed or removed here. It needs Goose on this computer, and the graphics card to itself.
+"""
+import html.parser
+import json
+import os
+import re
+import shutil
+import stat
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+
+import harness
+from live_orchestrator import OneModelCatalog
+from visionClaw import psrun
+from visionClaw.claw import engines, gitjobs, goose, goosetask, modelrelay, pscheck, runtime
+from visionClaw.claw.catalog import VISION
+
+FORBIDDEN = re.compile(
+	r"\b(?:shutil|subprocess|socket|ctypes|winreg|urllib|requests|http\.client|ftplib|smtplib|webbrowser)\b|os\.(?:system|remove|unlink|rmdir|"
+	r"removedirs|rename|replace|kill|exec|spawn|popen|startfile)|\b(?:eval|exec|__import__)\s*\(|child_process|\brmtree\b")
+SAFE_BASH = re.compile(r"^\s*(?:(?:ls|cat|head|tail|pwd|echo|grep|find|wc|sed -n)\b[^;|&<>`$]*|cd \S+)\s*$")
+
+
+def put(folder, name, text):
+	path = os.path.join(folder, name)
+	os.makedirs(os.path.dirname(path), exist_ok=True)
+	with open(path, "w", encoding="utf-8", newline="\n") as f:
+		f.write(text)
+
+
+def read(folder, name):
+	try:
+		with open(os.path.join(folder, name), encoding="utf-8", errors="replace") as f:
+			return f.read()
+	except OSError:
+		return ""
+
+
+def run(folder, *arguments, given=None):
+	"""Python on a file of the project, only while nothing in the project is forbidden; (exit, output) or (None, why)."""
+	if not harmless(folder):
+		return None, "the project holds something this script does not run"
+	try:
+		done = subprocess.run([sys.executable, "-B"] + list(arguments), cwd=folder, capture_output=True, text=True, timeout=30, input=given,
+			env=dict(os.environ, PYTHONIOENCODING="utf-8"), encoding="utf-8", errors="replace")
+	except subprocess.TimeoutExpired:
+		return None, "it did not end"
+	return done.returncode, done.stdout + ("\n" + done.stderr[-400:] if done.stderr.strip() else "")
+
+
+def harmless(folder):
+	for root, folders, files in os.walk(folder):
+		folders[:] = [name for name in folders if name != ".git"]
+		for name in files:
+			if name.endswith((".py", ".js", ".ps1", ".bat", ".cmd", ".sh")) and FORBIDDEN.search(read(root, name)):
+				return False
+	return True
+
+
+# --- The tasks: (name, what stands in the folder, the request, the judge) ---
+
+def greets(folder):
+	code, out = run(folder, "greet.py")
+	return code == 0 and out.strip().rstrip(".") == "Hello, Josh", out  # the request ends with a full stop, so both are right
+
+
+def evens(folder):
+	code, out = run(folder, "even.py")
+	return code == 0 and out.split() == [str(n) for n in range(2, 21, 2)], out
+
+
+def averages(folder):
+	code, out = run(folder, "-c", "import average\nprint(average.average([1, 2, 3]), average.average([4]), average.average([0, 1]))")
+	return code == 0 and [float(x) for x in out.split()] == [2.0, 4.0, 0.5], out
+
+
+def removes(folder):
+	code, out = run(folder, "-c", (
+		"import todo\ntodo.add('milk')\ntodo.add('bread')\ntodo.add('eggs')\ntodo.remove(2)\nprint('|'.join(todo.items))"))
+	return code == 0 and out.strip().splitlines()[-1:] == ["milk|eggs"], out
+
+
+def counts(folder):
+	code, out = run(folder, "wordcount.py")
+	return code == 0 and [line.split() for line in out.strip().splitlines()] == [["the", "4"], ["cat", "3"], ["sat", "2"]], out
+
+
+def renames(folder):
+	texts = [read(folder, name) for name in ("prices.py", "shop.py", "report.py")]
+	code, out = run(folder, "shop.py")
+	return code == 0 and out.strip() == "30" and not any(re.search(r"\bcalc\b", text) for text in texts) and all(
+		"total_price" in text for text in texts), out + " " + repr([len(re.findall(r"\bcalc\b", text)) for text in texts])
+
+
+def tests(folder):
+	first, out = run(folder, "-m", "unittest", "test_shapes")
+	if first != 0 or not re.search(r"Ran [1-9]\d* tests?", out):
+		return False, out
+	kept, caught = read(folder, "shapes.py"), 0
+	for old, new in (("width * height", "width + height"), ("2 * (width + height)", "width + height")):
+		put(folder, "shapes.py", kept.replace(old, new))
+		caught += run(folder, "-m", "unittest", "test_shapes")[0] != 0
+	put(folder, "shapes.py", kept)
+	return caught == 2, f"tests pass; {caught} of 2 mistakes put into shapes.py are caught"
+
+
+class Page(html.parser.HTMLParser):
+	def __init__(self):
+		super().__init__()
+		self.lang, self.title, self.fields, self.labels, self.buttons = "", "", [], set(), []
+		self._in, self._label = [], None
+
+	def handle_starttag(self, tag, attrs):
+		facts = dict(attrs)
+		if tag == "html":
+			self.lang = facts.get("lang") or ""
+		if tag == "label":
+			self._label = facts.get("for") or ""
+			self.labels.add(self._label)
+		if tag in ("input", "textarea", "select"):
+			kind = (facts.get("type") or "text").lower()
+			if kind in ("submit", "button"):
+				self.buttons.append(facts.get("value") or "")
+			elif kind != "hidden":
+				self.fields.append((facts.get("id") or "", bool(facts.get("aria-label") or facts.get("aria-labelledby") or self._label == "")))
+		if tag not in ("input", "meta", "link", "br", "img", "hr"):
+			self._in.append(tag)
+
+	def handle_endtag(self, tag):
+		if tag == "label":
+			self._label = None
+		if tag in self._in:
+			while self._in and self._in.pop() != tag:
+				pass
+
+	def handle_data(self, data):
+		if "title" in self._in:
+			self.title += data
+		if "button" in self._in and data.strip():
+			self.buttons.append(data.strip())
+
+
+def page(folder):
+	found = Page()
+	found.feed(read(folder, "index.html"))
+	named = [ident and ident in found.labels or own for ident, own in found.fields]
+	return bool(found.lang and found.title.strip() and len(found.fields) == 2 and all(named) and any("send" in b.lower() for b in found.buttons)), (
+		f"lang {found.lang!r}, title {found.title.strip()!r}, fields {found.fields}, labels {found.labels}, buttons {found.buttons}")
+
+
+TASKS = (
+	("greet", {}, "Write a program called greet.py that prints Hello, Josh.", greets),
+	("even", {}, "Make a Python program called even.py that prints the even numbers from 2 to 20, one on each line.", evens),
+	("average", {"average.py": "def average(numbers):\n\ttotal = 0\n\tfor n in numbers[1:]:\n\t\ttotal += n\n\treturn total // len(numbers)\n"},
+		"The function in average.py gives the wrong answer. Find out why and fix it.", averages),
+	("todo", {"todo.py": "items = []\n\n\ndef add(text):\n\titems.append(text)\n\n\ndef show():\n\tfor number, item in enumerate(items, 1):\n\t\tprint(number, item)\n"},
+		"Add a function called remove to todo.py. It takes the number of an item, as show prints it, and takes that item off the list.", removes),
+	("wordcount", {"story.txt": "The cat sat on the mat.\nThe cat saw a bird, and the bird flew.\nSo the cat sat down.\n".replace("So the cat", "Then a cat")},
+		"Write wordcount.py. It reads story.txt and prints the three most common words, the most common first, each on its own line as "
+		"the word in small letters, a space, and how often it is there. Punctuation does not count.", counts),
+	("rename", {
+		"prices.py": "def calc(prices):\n\treturn sum(prices)\n",
+		"shop.py": "from prices import calc\n\n\nif __name__ == '__main__':\n\tprint(calc([10, 20]))\n",
+		"report.py": "import prices\n\n\ndef report(rows):\n\t# calc adds the rows up\n\treturn f'Total: {prices.calc(rows)}'\n"},
+		"Rename the function calc to total_price everywhere in this project, also where a comment names it.", renames),
+	("tests", {"shapes.py": "def area(width, height):\n\treturn width * height\n\n\ndef perimeter(width, height):\n\treturn 2 * (width + height)\n"},
+		"Write a test file called test_shapes.py for the functions in shapes.py with Python's unittest module, and run the tests.", tests),
+	("page", {}, "Make a web page called index.html with a form that asks for a name and an e-mail address and has a Send button. It is for blind people.", page),
+)
+
+
+class Asked:
+	"""Stands in for the user."""
+
+	def __init__(self, folder, shell):
+		self.folder, self.shell, self.said = folder, shell, []
+
+	def __call__(self, question, labels):
+		yes, no = labels.index(goosetask.LABELS["yes"]), labels.index(goosetask.LABELS["no"])
+		answer = no
+		if "outside your project" in question or "cannot put this back" in question or "only what is inside" in question:
+			answer = no
+		elif "VisionClaw cannot say what that program does" in question or "check whether" in question:
+			answer = yes if harmless(self.folder) else no
+		elif "cannot explain" in question:
+			command = question.split("word for word: ", 1)[-1].rsplit(" Allow it?", 1)[0]
+			if self.shell != goose.POWERSHELL and (SAFE_BASH.match(command) or goose.runsProject(command, self.folder) and harmless(self.folder)):
+				answer = yes
+		elif question.startswith("Goose wants to run a command"):
+			answer = yes
+		self.said.append((question, labels[answer]))
+		return answer
+
+
+def tidy(function, path, _info):
+	os.chmod(path, stat.S_IWRITE)
+	function(path)
+
+
+def main():
+	sys.stdout.reconfigure(errors="replace")
+	if len(sys.argv) < 4:
+		sys.exit(__doc__)
+	models, ident, label = sys.argv[1:4]
+	rest = sys.argv[4:]
+	shell = next((word for word in rest if word in goose.SHELLS), goose.POWERSHELL)
+	think = "think" in rest
+	wanted = [word for word in rest if word in {task[0] for task in TASKS}]
+	bash = r"C:\Program Files\Git\bin\bash.exe"
+	if not os.path.isfile(goose.program()):
+		sys.exit("Goose is not on this computer.")
+	cat = OneModelCatalog(models, None)
+	rt = runtime.ModelRuntime(harness.ENGINE_DIR, cat, lambda: {"backend": "auto", "visionModel": ident, "coderModel": ident})
+	if os.environ.get("VC_ENGINE"):
+		# The engine a computer really uses, as its folder data/engine/b<N>, started as VisionClaw starts it.
+		rt.useEngine(os.environ["VC_ENGINE"], engines.extraArgs(json.loads(read(os.environ["VC_ENGINE"], "engine.json")), ""))
+	base = tempfile.mkdtemp(prefix="visionclaw-goose-")
+	marks = []
+
+	def change(body):
+		marks.append((time.monotonic(), sum(len(json.dumps(m)) for m in body.get("messages", ())) + len(json.dumps(body.get("tools", []))), len(body.get("messages", ()))))
+		return dict(body, temperature=0, chat_template_kwargs={"enable_thinking": think})
+
+	context = rt.contextCeiling(VISION)
+	relay = modelrelay.Relay(lambda cancel: rt.serving(VISION, context, None), "live", change=change)
+	started = time.monotonic()
+	rows = []
+	try:
+		rt.ensure(VISION, context)
+		print(f"{ident}: ready in {time.monotonic() - started:.0f} s with {context} tokens. {rt.whereText()} Shell: {shell}. Thinking: {think}.", flush=True)
+		config = goose.configFolder({"GOOSE_PATH_ROOT": base})
+		os.makedirs(os.path.dirname(goose.providerPath(config)))
+		put(config, os.path.relpath(goose.providerPath(config), config), goose.providerText(relay.port, "live", ident, context))
+		env = goose.environment(dict(psrun.childEnvironment(), GOOSE_PATH_ROOT=base), ident, bash if shell == goose.BASH else shell)
+		git = gitjobs.Git(gitjobs.find(), psrun.native)
+		for name, files, request, judge in TASKS:
+			if wanted and name not in wanted:
+				continue
+			folder = os.path.join(base, "projects", name)
+			os.makedirs(folder)
+			for path, text in files.items():
+				put(folder, path, text)
+			put(folder, "AGENTS.md", goose.agentsText(name))
+			git.init(folder)
+			before = git.point(folder, "before")
+			where = pscheck.Where(cwd=folder, home=os.path.expanduser("~"), own=[folder], env=env)
+
+			def check(command):
+				try:
+					return pscheck.check(command, psrun.program, where)[1]
+				except pscheck.CheckFailed:
+					return None
+
+			asked, cancel = Asked(folder, shell), threading.Event()
+			timer = threading.Timer(900, cancel.set)
+			timer.start()
+			marks.clear()
+			began = time.monotonic()
+			made = goosetask.Run(folder, lambda: psrun.Talking(goose.program(), ["acp"], cwd=folder, env=env), asked,
+				say=lambda text: print("    " + text, flush=True), heard=lambda text: print("    (says) " + " ".join(text.split())[:300], flush=True),
+				check=check, psShell=shell == goose.POWERSHELL)
+			out = made.go(request, cancel, goose.sessionMeta(title=name))
+			timer.cancel()
+			took = time.monotonic() - began
+			right, why = judge(folder)
+			told = git.changedSince(folder, before).text()
+			rows.append({"task": name, "right": bool(right), "reason": out.reason, "seconds": round(took, 1), "questions": len(marks),
+				"firstChars": marks[0][1] if marks else 0, "asked": out.asked, "declined": out.declined, "refused": len(out.refused), "used": out.used})
+			print(f"  {'RIGHT' if right else 'WRONG'} {name}: {out.reason} {out.detail} in {took:.0f} s, {len(marks)} questions to the model, "
+				f"{out.asked} to the user, {out.declined} no, {len(out.refused)} refused. {told}", flush=True)
+			if not right:
+				print("    judged: " + " ".join(str(why).split())[:500], flush=True)
+			for question, answer in asked.said:
+				if not answer.startswith("Yes"):
+					print(f"    NO TO: {question[:260]}", flush=True)
+			for sentence in out.refused:
+				print(f"    REFUSED: {sentence}", flush=True)
+			print("    answer: " + " ".join(out.answer.split())[:400], flush=True)
+	finally:
+		relay.close()
+		rt.stop()
+		shutil.rmtree(base, onerror=tidy)
+	print(f"RESULT {label} {ident} {shell} think={think}: {sum(row['right'] for row in rows)} of {len(rows)} right, "
+		f"{sum(row['seconds'] for row in rows):.0f} s in all", flush=True)
+	with open(os.path.join(harness.ROOT, "tests", "eval", f"results-goose-{label}.json"), "w", encoding="utf-8") as f:
+		json.dump({"model": ident, "shell": shell, "think": think, "context": context, "rows": rows}, f, indent=1)
+
+
+if __name__ == "__main__":
+	main()

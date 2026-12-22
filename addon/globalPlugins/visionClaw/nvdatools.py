@@ -3100,7 +3100,7 @@ def build(plugin):
 			except OSError as e:
 				raise ToolError(f"It could not be put back. {e}")
 		kind = changes.kindOf(change)
-		if kind in (changes.PS, changes.LEARN, changes.ENGINE):
+		if kind in (changes.PS, changes.LEARN, changes.ENGINE, changes.GOOSE):
 			# What a PowerShell script changed, or what VisionClaw wrote down by itself: put back by the part of
 			# VisionClaw that made it, which says so to the plugin (plugin.undoers). It is never taken for a setting
 			# of NVDA. Nothing records such a change yet.
@@ -4470,6 +4470,10 @@ def build(plugin):
 	# request that plain code reads from the user's own words (claw/lastresort.wish), and each asks every time.
 	from . import nativetools
 	nativetools.register(add, plugin, text, onMain, confirm, mustAgree)
+	# Goose, an AI agent of its own that writes programs, driven by VisionClaw (goosetools.py; docs/PLAN-goose.md). Each is
+	# the tool of a kind of request that plain code reads from the user's own words (claw/goose.wish).
+	from . import goosetools
+	goosetools.register(add, plugin, text, onMain, confirm, mustAgree)
 
 	registry.add(Tool(ANSWER, "tell the user the result in plain words; always the last step", lambda task: ""))
 	return registry

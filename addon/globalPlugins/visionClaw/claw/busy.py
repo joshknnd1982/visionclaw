@@ -119,6 +119,11 @@ class Job:
 		self.paused = False
 		self.done = threading.Event()
 
+	def now(self, activity):
+		"""What it is doing right now, said to the user as it began, so that the quiet starts again."""
+		self._activity = activity
+		self.heardNow()
+
 	def activity(self):
 		activity = self._activity
 		try:

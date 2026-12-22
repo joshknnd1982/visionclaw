@@ -29,6 +29,7 @@ except ImportError:
 EYES = "pictures"
 SLOTS = (VISION, CODER, EYES)
 DEFAULT_CONTEXT = {VISION: 4096, CODER: 8192, EYES: 4096}
+GOOSE_ENGINE = "Goose works with the engine llama.cpp only, and the model runs in another one now. Choose llama.cpp for the models, then try again."
 # The context a model in Janas starts with, and the most a question gets there: a start again for more context empties its
 # memory, and the next question waits (docs/STATUS.md, "Janas-LLM measured").
 JANAS_CONTEXT, JANAS_MOST = 16384, 32768
@@ -762,6 +763,18 @@ class ModelRuntime:
 			speeds.append(speed.measured(info, displayName(entry) if entry else "", whereText))
 		except Exception as e:
 			debuglog.error("runtime", "How fast the model answered could not be kept for the Ask window", e)
+
+	@contextlib.contextmanager
+	def serving(self, role, context=None, cancel=None):
+		"""The model of a role ready for another program of this computer that asks it itself: Goose, through
+		claw/modelrelay.py. Gives (host, port) of its engine, and counts as a use for as long as the with block lasts, so
+		that nothing unloads the model or starts it again in the middle of an answer."""
+		engine = self.ensure(role, context, cancel)
+		if _isJanas(engine):
+			# Goose's questions carry its tools, and they go to the engine as they are: tried with llama.cpp only (2026-12-21).
+			raise RuntimeError(GOOSE_ENGINE)
+		with self._use(self._slot(role)):
+			yield "127.0.0.1", engine.port
 
 	def paceKey(self, role):
 		"""The model of a role as it runs now, for what is kept of its speed (claw/pace.py): its file, which says the

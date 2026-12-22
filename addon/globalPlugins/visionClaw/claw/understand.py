@@ -32,7 +32,7 @@
 import os
 import re
 
-from . import debuglog, psforms
+from . import debuglog, goose, psforms
 from . import safewrite
 from . import spelling
 
@@ -433,14 +433,14 @@ class Grammar:
 		changes = []
 		nothing = [rule for rule in rules if rule.kind in NOTHING]
 		words = None
-		if self.spelling and not psforms.handsScript(said):
+		if self.spelling and not psforms.handsScript(said) and not goose.handsOver(said):
 			words = self.words(here, said)
 			# A word that decides what is kept as said, typed wrongly, is read first.
 			fixed = spelling.triggers(said, words, TRIGGERS, protect=_QUOTED)
 			if fixed.changes:
 				said = fixed.text
 				changes += [(typed, meant, GUESSED) for typed, meant, _how in fixed.changes]
-		if _OWN_WORDS.search(said) or psforms.handsScript(said):
+		if _OWN_WORDS.search(said) or psforms.handsScript(said) or goose.handsOver(said):
 			# What is remembered, a skill and a word taught keep the user's own words; only a greeting is taken away.
 			text = _trim(nothing, said, changes)
 			return Reading(text if text.strip() else said, changes)

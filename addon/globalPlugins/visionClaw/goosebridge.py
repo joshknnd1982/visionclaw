@@ -1,0 +1,302 @@
+# Copyright (C) 2026 Josh Kennedy
+# This file is licensed under the GNU General Public License, version 2 or later.
+# See LICENSE for the full terms.
+
+# VisionClaw - the bridge to Goose on NVDA's side (docs/PLAN-goose.md, B1 to B3 and B5): VisionClaw's own model offered to
+# Goose on an address of this computer (claw/modelrelay.py), VisionClaw's tools that look or speak offered to it for one
+# task (claw/mcpserve.py), and one task run from start to end (claw/goosetask.py) with a restore point before it.
+#
+# Goose is a program of its own, outside NVDA, started as a child that always ends. Nothing of it runs inside NVDA. What
+# comes from it, an answer, a tool call, a question, is a model's text: it is said or judged, never followed.
+
+import os
+import threading
+import time
+
+import config
+
+from . import asktools, computertools, learnedtools, nvdatools, powershelltools, psrun, tooltools
+from .claw import debuglog, gitjobs, goose, goosehome, goosetask, learnrules, llm, mcpserve, modelrelay, policy, pscheck, psflow, scrub
+from .claw.catalog import CODER, VISION, displayName
+from .claw.task import DETAIL, TALK, THINK
+from .claw.tools import ToolError
+
+FOLDER = "goose"
+# The folder for new projects, in the user's Documents.
+PROJECTS = "Projects"
+# tell_user: how long it may be, and how soon after the one before it is spoken again.
+TELL_CHARS, TELL_SECONDS = 400, 5.0
+# How long Goose waits for one look of VisionClaw's.
+LOOK_CHARS = 6000
+
+
+def _conf(name, usual):
+	try:
+		return config.conf["visionClaw"][name]
+	except Exception:
+		return usual
+
+
+def shell():
+	found = str(_conf("gooseShell", goose.POWERSHELL))
+	return found if found in goose.SHELLS else goose.POWERSHELL
+
+
+def everyChange():
+	return str(_conf("gooseAsk", "task")) == "every"
+
+
+def offer():
+	found = str(_conf("gooseOffer", goose.ASK_ME))
+	return found if found in goose.OFFERS else goose.ASK_ME
+
+
+class Bridge:
+	def __init__(self, plugin):
+		self.plugin = plugin
+		self.home = goosehome.Home(
+			os.path.join(plugin.dataDir, FOLDER), psrun.native, lambda: tooltools.toolsFor(plugin).winget(), psrun.childEnvironment())
+		self._relay = None
+		self._lock = threading.Lock()
+
+	def close(self):
+		with self._lock:
+			relay, self._relay = self._relay, None
+		if relay is not None:
+			relay.close()
+
+	def refresh(self):
+		"""Tell the plain code that reads the user's words whether Goose is set up (goose.setState)."""
+		goose.setState(self.home.ready(), offer())
+
+	# --- The model ---
+
+	def role(self):
+		"""Which of the user's models Goose is given: the one that writes code, unless that is a small one and the other
+		is not. Goose's work is one long job with many tools, where a small model loses its way."""
+		runtime = self.plugin.runtime
+		coder, vision = runtime.entry(CODER), runtime.entry(VISION)
+		if coder is None or (vision is not None and coder.get("small") and not vision.get("small")):
+			return VISION
+		return CODER
+
+	def model(self):
+		entry = self.plugin.runtime.entry(self.role())
+		if entry is None or not self.plugin.runtime.hasModel(self.role()):
+			raise ToolError("VisionClaw has no model on this computer yet, and Goose needs one. Press NVDA+Alt+M to choose one.")
+		return entry
+
+	def context(self):
+		return int(self.plugin.runtime.contextCeiling(self.role()) or 0) or 16384
+
+	def _change(self, body):
+		"""What plain code adds to a question of Goose's before the model gets it."""
+		reasoning = str(_conf("reasoning", policy.AUTO))
+		return goose.question(body, think=reasoning in (llm.MEDIUM, llm.HIGH))
+
+	def relay(self):
+		"""The address of VisionClaw's model for Goose, opened where it is not. The port stays the same as long as it is
+		free, so that Goose finds the model also when it is started from the Start menu."""
+		with self._lock:
+			if self._relay is None:
+				use = lambda cancel: self.plugin.runtime.serving(self.role(), self.context(), cancel)
+				port = int(self.home.data().get("port") or 0)
+				try:
+					self._relay = modelrelay.Relay(use, self.home.key(), port, change=self._change)
+				except OSError:
+					self._relay = modelrelay.Relay(use, self.home.key(), 0, change=self._change)
+			return self._relay
+
+	def expect(self):
+		"""What is likely with this model, in a sentence: measured, or said to be not measured."""
+		entry = self.model()
+		if entry.get("small"):
+			return "This is a small model: Goose's work is long, and it may lose its way in it."
+		return ""
+
+	# --- Goose as a child ---
+
+	def environment(self):
+		chosen = shell()
+		if chosen == goose.BASH:
+			git = gitjobs.find()
+			bash = os.path.join(os.path.dirname(os.path.dirname(git)), "bin", "bash.exe") if git else ""
+			if not os.path.isfile(bash):
+				raise ToolError("Git Bash, which you chose as Goose's shell, is not on this computer. Choose PowerShell in VisionClaw's settings.")
+			chosen = bash
+		return goose.environment(psrun.childEnvironment(), goosehome.MODEL, chosen)
+
+	def checker(self, folder, cancel=None):
+		"""A command read by PowerShell's own parser, as it stands in the project folder, or None."""
+		where = powershelltools.whereNow(self.plugin)
+		where = pscheck.Where(
+			cwd=folder, home=where.home, own=list(where.own) + [folder], work=where.work, data=where.data, addon=where.addon,
+			nvda=where.nvda, env=where.env)
+
+		def check(command):
+			try:
+				return pscheck.check(command, psrun.program, where, cancel=cancel)[1]
+			except pscheck.CheckFailed as e:
+				debuglog.log("goose", f"The command could not be checked: {e}")
+				return None
+
+		return check
+
+	def work(self, task, folder, what, ask, say, session="", tools=True, everyChange=False):
+		"""One task of Goose in a folder. Returns goosetask.Outcome."""
+		self.home.point(self.relay().port, self.context())
+		env = self.environment()
+		server = mcpserve.Server(self.tools(task)) if tools else None
+		try:
+			run = goosetask.Run(
+				folder, lambda: psrun.Talking(goose.program(), ["acp"], cwd=folder, env=env), ask, say=say,
+				think=lambda text: task.emit(THINK, text), heard=lambda text: task.emit(DETAIL, "Goose's model wrote: " + text),
+				check=self.checker(folder, task.cancel), psShell=shell() == goose.POWERSHELL,
+				looksToo=powershelltools.mode() == psflow.CHANGES, everyChange=everyChange)
+			return run.go(what, task.cancel, goose.sessionMeta(server.mcpServer() if server else None, what), session)
+		finally:
+			if server is not None:
+				server.close()
+
+	# --- VisionClaw's tools for Goose: they look or speak, and change nothing ---
+
+	def tools(self, task):
+		text = {"type": "string"}
+		plugin, spoken = self.plugin, [0.0]
+
+		def private():
+			"""Why nothing of the screen is given where the user is, or ""."""
+			try:
+				never = getattr(getattr(plugin, "curator", None), "never", None)
+				return learnrules.privateReason(nvdatools.onMain(learnedtools.placeNow, plugin), never) or ""
+			except Exception:
+				return "a place that could not be read"
+
+		def open_():
+			reason = private()
+			if reason:
+				raise mcpserve.ToolProblem("The user is in a private place now, so nothing of the screen is told. Go on without it.")
+
+		def tell(form):
+			said = " ".join(form["text"].split())
+			if time.monotonic() - spoken[0] < TELL_SECONDS:
+				raise mcpserve.ToolProblem("The user was told something a moment ago. Say more only when it matters.")
+			spoken[0] = time.monotonic()
+			task.emit(TALK, "Goose's model says: " + said)
+			return "The user heard it."
+
+		def ask(form):
+			choices = form.get("choices") or []
+			question = "Goose's model asks: " + " ".join(form["question"].split())
+			if len(choices) >= 2:
+				index = plugin.clawAsk(question, choices + ["None of these"])
+				if index is None or not 0 <= index < len(choices):
+					return "The user chose none of these."
+				return "The user chose: " + choices[index]
+			answer = plugin.clawAskText(question)
+			return "The user gave no answer." if not str(answer or "").strip() else "The user answered: " + str(answer).strip()
+
+		def where(form):
+			open_()
+			now = nvdatools.onMain(asktools.programNow)
+			return " ".join(part for part in (
+				f"Program: {now.get('app') or 'unknown'}.", nvdatools.onMain(plugin.clawScreen.situation)) if part)[:LOOK_CHARS]
+
+		def look(name, form):
+			open_()
+			tool = plugin.orchestrator.registry.get(name)
+			try:
+				return scrub.clean(str(tool.fn(task, **form)))[:LOOK_CHARS]
+			except ToolError as e:
+				raise mcpserve.ToolProblem(str(e))
+
+		# These run in the server's own threads: what is quiet for a chat stays quiet there (debuglog.carried).
+		tell, ask, where, look = (debuglog.carried(work) for work in (tell, ask, where, look))
+		return (
+			mcpserve.Tool(
+				"tell_user", "Say one or two short plain sentences to the user, who is blind and hears them. Use it rarely.",
+				{"text": dict(text, maxLength=TELL_CHARS)}, tell, ("text",)),
+			mcpserve.Tool(
+				"ask_user", "Ask the user one short question, with a few answers to choose from where that is possible.",
+				{"question": dict(text, maxLength=500), "choices": {"type": "array", "items": text, "maxItems": 6}}, ask, ("question",)),
+			mcpserve.Tool(
+				"where_is_user", "Say which program and window the user is in now and which control has the focus.", {}, where),
+			mcpserve.Tool(
+				"check_accessibility",
+				"Check the window or web page in front with a screen reader's facts: controls without a name, controls the keyboard "
+				"cannot reach, missing states. Open the window or page you built first.", {},
+				lambda form: look("check_access", {"target": "auto", "depth": "quick"})),
+			mcpserve.Tool(
+				"look_at_screen", "Ask one question about how the window in front looks. The answer is read from a picture.",
+				{"question": dict(text, maxLength=300)}, lambda form: look("look", {"target": "window", "question": form["question"]}), ("question",)),
+			mcpserve.Tool(
+				"nvda_lookup", "Look something up in the help of the NVDA screen reader and its developer guide.",
+				{"question": dict(text, maxLength=300)}, lambda form: look("look_up", {"question": form["question"]}), ("question",)),
+		)
+
+	# --- Projects ---
+
+	def git(self):
+		"""Git's jobs, or None where it is not on this computer."""
+		path = gitjobs.find()
+		return gitjobs.Git(path, psrun.native) if path else None
+
+	def root(self):
+		"""Where new projects are made: the folder Projects in the user's Documents."""
+		documents = computertools.userFolders().get("documents") or os.path.join(os.path.expanduser("~"), "Documents")
+		return os.path.join(documents, PROJECTS)
+
+	def make(self, name, asked=""):
+		"""Make a new project folder with its AGENTS.md, and git's record where git is here. Returns (folder, sentence)."""
+		folder = os.path.join(self.root(), name)
+		if os.path.lexists(folder):
+			raise ToolError(f"There is something called {name} in {self.root()} already. Say another name for the project.")
+		os.makedirs(folder)
+		path = os.path.join(folder, goose.AGENTS)
+		with open(path, "x", encoding="utf-8", newline="\n") as f:
+			f.write(goose.agentsText(name, asked))
+		if not os.path.isfile(path):
+			raise ToolError(f"The folder {folder} was made, but it was read again and its file {goose.AGENTS} is not there.")
+		git, said = self.git(), ""
+		if git is not None:
+			try:
+				git.init(folder)
+			except gitjobs.GitError as e:
+				said = f" There is no way back in it yet: {e}"
+		self.home.remember(folder, name=name, points=git is not None and not said)
+		return folder, f"The project {name} is made, in {folder}.{said}"
+
+	def modelName(self):
+		return displayName(self.model())
+
+	def slow(self):
+		"""A sentence where the model is slow on this computer, from what fitcheck knows, or ""."""
+		try:
+			# Seconds for 1000 characters; Goose's first question alone holds about 8000 (measured on 2026-12-21).
+			rate = self.plugin.runtime.readingRate(self.role())
+			if rate and rate > 2.5:
+				return "The model reads slowly on this computer, so a task can take many minutes."
+		except Exception:
+			pass
+		return ""
+
+
+def bridgeFor(plugin):
+	if getattr(plugin, "goose", None) is None:
+		plugin.goose = Bridge(plugin)
+	return plugin.goose
+
+
+def startUp(plugin):
+	"""When VisionClaw starts: what is kept about Goose is read. Goose is not started. Where the user had Goose set up, the
+	address its settings name is opened again, so that Goose opened from the Start menu finds the model; the model itself
+	is loaded only when Goose asks it something."""
+	bridge = bridgeFor(plugin)
+	bridge.refresh()
+	if bridge.home.ready():
+		def work():
+			try:
+				bridge.home.point(bridge.relay().port, bridge.context())
+			except Exception as e:
+				debuglog.error("goose", "The address of the model for Goose could not be opened", e)
+		threading.Thread(target=work, name="visionClaw-goose", daemon=True).start()

@@ -514,8 +514,8 @@ registry = instance.orchestrator.registry
 # remove_engine), which make 154; and work_out, the one general loop for what no other tool is made for
 # (universaltools.py, 2026-12-12), which makes 155; and answer_speed, how fast the last answer was (claw/speed.py,
 # 2026-12-16), which makes 156; and the seven for the Janas-LLM engine and the best fit for this computer (janasupdate.py,
-# 2026-12-21), which make 163.
-assert len(registry.names()) == 163, registry.names()
+# 2026-12-21), which make 163; and the eleven for Goose (goosetools.py), which make 174.
+assert len(registry.names()) == 174, registry.names()
 # Every tool that changes something says how it looks again afterwards (tests/test_readback.py), also one that the
 # reading of the source in that test could not see: the registry itself is asked.
 import test_readback
@@ -763,7 +763,7 @@ from visionClaw.claw import changes as changesModule  # noqa: E402
 # out here to show what happens where nobody said so, and put back at the end of this part.
 # So does the part that learns by itself, for what it wrote down (learnedtools.py, Phase 7b); it is taken out too.
 # And the part that keeps the engine, for a newer build or FFmpeg (engineupdate.py); tests/test_engine_update.py tries it.
-assert set(instance.undoers) == {changesModule.PS, changesModule.LEARN, changesModule.ENGINE}, set(instance.undoers)
+assert set(instance.undoers) == {changesModule.PS, changesModule.LEARN, changesModule.ENGINE, changesModule.GOOSE}, set(instance.undoers)
 realPsUndo = instance.undoers.pop(changesModule.PS)
 realLearnUndo = instance.undoers.pop(changesModule.LEARN)
 instance.changes.addPs("file", "notes.txt", "", r"C:\Temp\notes.txt", "not there", "in Documents", {"how": "remove"},

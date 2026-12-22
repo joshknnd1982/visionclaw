@@ -12032,3 +12032,54 @@ The differences are far larger than that.
 **Not measured, and why.** `--quality medium`; a limit of 8 and of 16 GiB beside the card (the stand-ins took their place); the 14.7 GB build's answers on a routing set; every other
 routing and answer set (Janas took three times as long, and the speed had decided); an abliterated twin, the smallest Qwen3.5 and any other quant (none is on the disk); a card with
 more memory, a built-in chip alone, Windows on ARM, a slower SSD; anything inside NVDA.
+
+## The bridge to Goose: built and measured outside NVDA (2026-12-21)
+
+At the owner's word ("implement the feature into visionclaw, found in: docs/PLAN-goose.md"), by Claude Opus 5.6 at high
+effort. His answers to the plan's questions, what was built and where it differs from the plan are in `docs/PLAN-goose.md`.
+
+| What | How | Result |
+|---|---|---|
+| Goose Desktop 1.64.0 installed on his computer | winget, by the session, with his yes | exit 0; `%LOCALAPPDATA%\Programs\Goose`, 628,982,504 bytes, for his user only; the PATH unchanged; the desktop app never started |
+| `tests/test_goose.py` | the pinned packages, the words, every kind of tool call judged (PowerShell's own parser, nothing run), settings changed and put back, the protocol against a scripted Goose, the two addresses on 127.0.0.1 | passes |
+| `tests/test_goose_tools.py` | from the words to the answer with stand-ins for NVDA, winget and Goose, and real git in a folder of the test's own: set up, project, task, undo, bring back, keep, stop, a folder from elsewhere, a chat's words kept nowhere, a private place, removal | passes |
+| `tests/test_gitjobs.py` | restore points with real git | passes; files come back byte for byte |
+| `tests/eval_goose.py`, plain code | two sets written after the first version of the wording and before either was run | 52 of 62, then 62 after corrections; held out 38 of 48 at its first run, 39 after them |
+| The real Goose with a scripted model | from a terminal | `approve` read back; every tool call asked about; a no respected; a stop ends a running command in 0.1 seconds |
+| `tests/live_goose.py`, the real Goose with Qwen4 35B A3B UD-Q4_K_XL, b13344, RTX 5060 Laptop 8 GB shared with the processor | eight small coding tasks written first, judged by plain code, a stand-in for the user's answers | PowerShell 8 of 8 in 238 s; Git Bash 7 of 8 in 241 s; 12 to 77 seconds a task |
+
+**Not run**: anything inside NVDA; the installing, updating and removing through VisionClaw's own code against the real winget; a
+real publish to GitHub or its sign-in; VisionClaw's six tools called by the real Goose with a real model; Goose's own window;
+any other model; the model with thinking on.
+
+**Weak points**: Goose reads files with commands, so with the PowerShell setting "Before every script" each such command is asked
+about unless the user chooses "Yes, and whatever only looks for the rest of this task". Small tests the model writes as `python -c`
+cannot be explained and are read word for word. With the owner's model a task has 16,384 tokens; a long task was not tried.
+
+**Points for the changelog when the version is bumped**: Goose, a free AI agent that writes programs, set up with your own model:
+say "set up Goose", then "start a coding project called" and a name, then "ask Goose to" and what you want; "undo what Goose
+did"; the settings "Goose, which writes programs, runs its commands in", "When Goose changes files in your project, ask" and "Hand
+coding projects to Goose".
+
+## Janas-LLM and the best fit for Qwen 4: built, tested with stand-ins (2026-12-21, at night)
+
+J1 to J7 and J9 of `docs/PLAN-janas-lookatmyquant.md`, at the owner's word "Go on with Janas too"; what differs from the plan is in
+its part "What was built".
+
+| What | How | Result |
+|---|---|---|
+| `tests/test_janas.py`, `test_enginekinds.py` | the source, the release, the options, the words; both engines asked through one way | passes; no known or evaluation request is taken |
+| `tests/test_janas_runtime.py` | which model runs where, pictures beside it, the memory limit, turns, falling back in words | passes |
+| `tests/test_scan.py`, and the scan run for real once | reading only | passes; the owner's drive read about 3,300 MB a second |
+| `tests/test_bestfit.py` | ten made-up computers to write from and fourteen held out, each with what it must get written before the code | 24 of 24 now. The first run gave a wrong model for all of them: the first of the whole list was taken for Qwen 4. No first-run figure for the held-out set stands apart from that, so it is spent |
+| `tests/test_janas_update.py` | got, held against both SHA-256s, tested, timed, updated, failed, stopped, switched, undone, calibrated, removed, a set-up carried out, one that fails | passes; no stray folder after any ending |
+| `tests/test_bestfit_window.py`, `test_models_window.py` | the real wxPython | passes |
+
+**Not run**: the real engine through VisionClaw's own code; any routing or answer set on Janas (J8); any computer but the owner's;
+Windows on ARM; anything inside NVDA (J10).
+
+**Points for the changelog when the version is bumped**: "Find the best fit for this computer", a button in the models window, NVDA+Alt+M,
+or say "set up Qwen 4 for this computer": VisionClaw looks at your computer and suggests a build and an engine, with every other
+choice; the Janas-LLM engine, a second one for mixtures of experts on computers with little memory: say "get the Janas engine", then
+"switch to Janas", and "use llama.cpp again" to go back; the settings "Engine the models run in" and "Model for pictures while
+another runs in Janas-LLM".

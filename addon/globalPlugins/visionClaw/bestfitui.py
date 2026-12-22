@@ -16,7 +16,7 @@ import ui
 import wx
 
 from . import engineupdate
-from .claw import bestfit, debuglog, enginekinds, scan as scanModule
+from .claw import bestfit, debuglog, enginekinds, fitcheck, scan as scanModule
 from .toolsui import _ask
 
 addonHandler.initTranslation()
@@ -85,7 +85,7 @@ class BestFitDialog(wx.Dialog):
 			# Its size as it was on 2026-12-21; the exact one is asked of GitHub after the yes and checked.
 			engineBytes = 78439830 if self.facts.arch == "x64" else 48702450
 		question = bestfit.question(row, missing, engineBytes, self.here)
-		if not question.endswith("words."):
+		if missing and fitcheck.diskOk(missing, self.here) is False:
 			# The drive has too little room: said, nothing to ask.
 			self.text.SetValue(question)
 			self.text.SetFocus()

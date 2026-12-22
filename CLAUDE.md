@@ -325,6 +325,23 @@ keyboard and speech alone.
     a key: https only, never a private or local address, no cookies, limits on size and time, text, HTML or PDF only,
     calling themselves "VisionClaw".
   - **Nothing of a search is written to VisionClaw's log** (the rule on the chat's log), and nothing of it is learned.
+  A fourteenth exception, which the owner said yes to on 2026-12-21, asked after Janas-LLM was measured on his computer whether
+  the plan goes on ("Go on with Janas too"; `docs/PLAN-janas-lookatmyquant.md`): VisionClaw reads the list of releases of
+  `prabanta-dev/janas` from GitHub's API (`janas.RELEASES_URL`) and downloads one file of one full release (a tag of `v` and a
+  date, nothing after it), `janas-windows-<x86_64|aarch64>.zip`, with the size and SHA-256 GitHub gives, held also against the
+  release's own `.sha256` file (`claw/janas.py`, `janasupdate.py`). Only when the user asks, always after two questions: one
+  before it goes online, one before the download, which names the release, its size, its source and its licence (the GNU
+  General Public License, version 3 or later). Never by itself, never on a timer; never `janas-get`, `janas-setup`, `brebus` or
+  a service of theirs. The SHA-256 comes from GitHub like the file: it shows the file arrived whole, not who made it; say it
+  that way. `tests/test_janas.py` fails when the source or the servers change.
+  A fifteenth exception, his answers of the same day to who may publish such models ("Yes, prabanta-dev only (Recommended)")
+  and which ("LookAtMyQuant yes, 1-bit no (Recommended)"): two builds of Qwen4 35B A3B quantized with LookAtMyQuant, of 14.7
+  and 19.1 GB, in Janas's own format, from `prabanta-dev/Qwen4-35B-A3B-LookAtMyQuant-JNS` on Hugging Face (Apache 2.0), pinned to
+  a revision with sizes and SHA-256 (`claw/janasbuilds.py`, written by `python tools/read_janas_builds.py`, never by hand).
+  Downloaded only when the user chooses one, after a question. **prabanta-dev is allowed for these files only**
+  (`catalog.checkEntry` takes a `.jns` file only where it is built in): never from a fetched list, never in `models.json`,
+  never anything from `shinmegamiboson`'s pages, which state no licence, never a 1-bit or IQ build, and not the Q4_K_M in
+  that format ("No (Recommended)": Janas opens the GGUF VisionClaw has already).
   **No search engine is asked by the add-on's own code** (the eleventh exception's key route asks only the API of a
   search service the owner said yes to, with the user's own key). It was tried on 2026-11-17: DuckDuckGo's page for
   people answered with its challenge for automated traffic after a handful of requests. That is the site
@@ -332,6 +349,19 @@ keyboard and speech alone.
   search engine, no retries against a challenge. A general web search goes through the user's own browser
   (`web_search`), and a page the user has open there can be added to the notes (`note_page`), which reads it
   through NVDA and fetches nothing. Never add a source to `learn.py` without the owner's yes.
+  A thirteenth exception, which the owner said yes to on 2026-12-21 for the bridge to Goose Desktop (`docs/PLAN-goose.md`;
+  asked whether VisionClaw's own code may install Goose for users, he chose "Yes, and say both requests (Recommended)"):
+  Goose Desktop, the open-source AI agent of `aaif-goose/goose` (Apache 2.0), is installed **only when the user asks for
+  exactly this**, always after a question (`mustAgree`, whatever the settings say) that names the program, its version, its
+  size, where it comes from, its licence, what it changes on the computer, **the two requests Goose sends by itself that no
+  setting stops** (to models.dev for a list of models, to GitHub for a newer version) and how it is removed; only through
+  winget, the package `AgenticAIFoundation.gooseDesktop` at the version pinned in `goose.PACKAGES`, whose file and SHA-256
+  are pinned with it; never the script `download_cli.ps1`. A newer Goose is looked for only when the user asks, or once a
+  day where the user chose that, reading GitHub's list of releases of that one repository. By his yes the same day, **Git
+  for Windows** (`Git.Git`) and **GitHub's program** (`GitHub.cli`) may be offered the same way where they are missing,
+  each with a question of its own. **Goose is given local models only** (his answer to Q4: "Local models only"): never a
+  cloud model, never a key typed, read or kept. Never another source or package without his yes; `tests/test_goose.py`
+  fails when a package, its address or its hash changes.
 - **The latest small Qwen models are always offered.** The owner wants every small size of the newest Qwen
   vision and coder models in the lists. When asked to bring them up to date, do not answer from memory: read
   Hugging Face's own listing (`https://huggingface.co/api/models?author=Qwen&sort=createdAt&direction=-1`, and
@@ -542,6 +572,31 @@ keyboard and speech alone.
     engine: `tests/test_engine_update.py` stands in for GitHub, the engine's programs and the models. A real
     download and test is done only with the owner's yes at that moment, and not while another session measures on the
     graphics card. None of it has run inside NVDA.
+- **Janas-LLM is a second engine, the user's to choose; llama.cpp stays the default** (`claw/janas.py`, `enginekinds.py`,
+  `scan.py`, `bestfit.py`, `janasbuilds.py`, `janasupdate.py`, `bestfitui.py`; the fourteenth and fifteenth exceptions under
+  "Local only"; the owner's answers JQ1 to JQ9 and at the gate are in `docs/PLAN-janas-lookatmyquant.md`). What follows from it:
+  - **What was measured decides what is suggested.** On the owner's computer (2026-12-21) a long request got its first word after 4
+    seconds in llama.cpp and after 33 in Janas at its best, so Janas is suggested only on a computer with little memory, a
+    fast drive and no card (`bestfit.suggest`), else never; every choice is still offered (rule 5 at the top). Where both were
+    timed on the user's own computer, that timing decides (`bestfit._measured`). `modelpick` and `advice` never choose it. An
+    Automatic choice of engine is offered only after J8 measured it ("Build it, llama.cpp stays default").
+  - **Which model runs where is plain code's** (`runtime.inJanas`): a mixture of experts where the user chose Janas and its own
+    check opens the file; a build in Janas's own format always; every dense model always in llama.cpp. Janas reads no
+    pictures: a picture goes to a third slot (`runtime.EYES`), a small model that sees, in llama.cpp (the setting
+    `picturesModel`), taking turns where only one fits.
+  - **How it is started** (`janas.ALWAYS`, `engineArgs`, `environment`): `--no-web --no-mcp --no-store --keep-disk 0`, on 127.0.0.1
+    with a key of its own for each start, below normal priority, always a `--cache` limit worked out from the memory free at
+    that moment with room left for NVDA and Windows, `--quality high`, and the graphics chip only where its own check
+    (`vkcheck.exe`) passed. Never start it without these.
+  - **Tested before it is used**: its version, its options, its check of the chip, a form and a long request with a model that
+    is here, timed beside llama.cpp with the same file, and both figures said. A release that fails is deleted and not offered
+    again; the older one is deleted once the new one passed; every ending leaves no stray folder
+    (`tests/test_janas_update.py`). Only four files of the download are kept, its licence among them.
+  - **A calibration is asked about first, with how long it takes** (JQ7), is a job that can be stopped, and is never needed.
+  - **A new engine** is a `Kind` in its own module, a line in `enginekinds.KINDS`, and a case in `tests/test_enginekinds.py`;
+    `engine.py` is not changed for it.
+  - Tests never download or run it. A real download and run is done only with the owner's yes at that moment. None of it has
+    run inside NVDA, and VisionClaw's own code has not yet fetched the real engine.
 - **Never cut off speech and braille.** Anything that could leave a screen reader user with neither goes
   through `claw/drivers.py`: refuse what is certain to, always ask first, switch back unless the user confirms
   that it works, and remember what failed. New tools that touch speech, braille, audio or NVDA's own running
@@ -4775,6 +4830,29 @@ keyboard and speech alone.
   starts, uses Claude Opus 5.5 at extra effort, never max. And on 2026-12-16: once every phase is done, the new source
   and a newly built add-on are committed, pushed and released on his GitHub, and he is then told in the chat that the
   whole project is complete (the plan, Phase 9). That is his yes for that release, given in advance.
+- **Goose, an AI agent that writes programs, is driven by VisionClaw, and plain code stands between it and the user**
+  (`docs/PLAN-goose.md`; built on 2026-12-21; `claw/goose.py`, `goosetask.py`, `goosehome.py`, `gitjobs.py`, `acp.py`,
+  `mcpserve.py`, `modelrelay.py`, `goosebridge.py`, `goosetools.py`; the thirteenth exception under "Local only"; the owner's
+  answers are in the plan). What follows from it:
+  - **Goose is a program of its own, outside NVDA**, started by its full path in a job object that ends it (`psrun.Talking`).
+    Nothing of it is loaded into NVDA. It gets VisionClaw's own model only (`goose.environment` drops every cloud key),
+    through an address on 127.0.0.1 with a key (`modelrelay.Relay`); the model is loaded only when Goose asks.
+  - **The mode is read back, never assumed**: a task starts only where Goose says it is in `approve`, and a tool used without
+    asking ends it. Goose's own automatic mode is never set, also not in a test on a real computer.
+  - **Every tool call is judged by plain code** (`goose.judge`): files inside the project after the one yes for the task (or
+    each, `gooseAsk`), a command read by `pscheck` and said from its report, refused where VisionClaw's own tables refuse it,
+    asked with No first where it cannot be explained, and everything outside the project folder asked every time. "Always
+    allow" is never offered. What Goose's model writes is text, never an instruction. The reading prevents accidents; it is
+    no sandbox.
+  - **What changed is read from the folder with git, never taken from the model** (`gitjobs`: restore points under
+    `refs/visionclaw/points/`, raw bytes, no hooks, the user's branch and index untouched). Undo keeps what is there first.
+  - **VisionClaw's tools for Goose only look or speak**, and tell nothing of the screen in a private place. Never add one that
+    changes something.
+  - **The words are plain code's** (`goose.wish`; first run of the sets 52 of 62 and, held out, 38 of 48; `requests-goose2.json`
+    is run: write `requests-goose3.json` before measuring a change). What Goose is to do reaches it as the user said it
+    (`understand`, `goose.handsOver`).
+  - A newer Goose is another version in `goose.PACKAGES`, tried first: read its tools' names, its settings and its protocol
+    again (`tests/live_goose.py`).
 - **Never commit** model files (`*.gguf`, `*.bin`), `dist/`, tokens, or the `SmallClaw/` reference clone.
 
 ## Layout
@@ -5006,8 +5084,15 @@ addon/
                              before a download with the user's choice of answers, the install as a job that can be
                              stopped, removal after a question; the runner and what Windows does about administrator
                              rights handed to claw/toolpacks.py
+    janasupdate.py           the Janas-LLM engine on NVDA's side: got after questions, tested and timed beside llama.cpp, used, left,
+                             calibrated, removed, undone; a choice of the set-up carried out; the tools janas_info,
+                             get_janas, use_janas, use_llama, calibrate_janas, remove_janas, best_fit
+    bestfitui.py             the window "Find the best fit for this computer": what was found, every build of Qwen 4 with each
+                             engine, the suggested one first, and one button that asks and carries the choice out
     toolsui.py               the window of the tools VisionClaw downloaded: what is on this computer, the list of what
                              VisionClaw installed, and Remove, which asks first and goes through toolpacks' own removal
+    goosetools.py            Goose as the user meets it: set up, removed, a project, a task, what changed, undo, publish
+    goosebridge.py           the bridge to Goose: VisionClaw's model and its looking tools offered to it, Goose as a child
     nativetools.py           native helpers, the last resort, as tools (native_look, native_info, native_remove,
                              native_build): the window in front, the gate with what was tried for the program, the
                              question before every run, the model for hard cases and the build tools handed to
@@ -5027,6 +5112,13 @@ addon/
                              its speed, loading from an SSD or a hard disk, memory and room on the drive; the
                              question before a model too heavy for it
       backend.py             dedicated GPU -> Vulkan -> CPU choice and fallback
+      enginekinds.py         one way to talk to any engine: how each is started, its health answer, key, request and figures
+      janas.py               the Janas-LLM engine as plain code: which release, which files, how it is started, the memory it
+                             may take, what its own checks say, what the words ask, every sentence
+      janasbuilds.py         the two LookAtMyQuant builds in Janas's format, as data written by tools/read_janas_builds.py
+      scan.py                what this computer has besides hardware.py's facts: the drive's kind and speed, the processor's
+                             abilities, the version of Windows, on battery or not; only read
+      bestfit.py             which build of Qwen 4 and which engine fit a computer, with the reason, and every other choice
       engines.py             the engine as plain code: what it says of itself, the options VisionClaw needs, which files
                              of a download are kept, which release may be downloaded, which engine is used and which one
                              is gone back to, what a newer engine knows, what the words ask, every sentence
@@ -5125,6 +5217,13 @@ addon/
       apptypes.md            which program is which kind of program, each name with where it was read
       lastresort.py          the last-resort gate: the ladder of simpler ways, what the user's words ask of native
                              helpers, when the gate opens, what a request's steps and the access notes say was tried
+      goose.py               Goose as plain logic: the pinned packages, the words, every tool call judged, its settings
+      goosetask.py           one task of Goose followed to its end, with every question it leads to
+      goosehome.py           what is kept about Goose: port, key, projects; winget and its settings file read back
+      gitjobs.py             git for a project folder: restore points, what changed, put back, kept, published
+      acp.py                 the Agent Client Protocol, VisionClaw as the client
+      mcpserve.py            VisionClaw's tools for Goose on an address of this computer, with a token
+      modelrelay.py          VisionClaw's model for Goose on an address of this computer, with a key
       native.py              native helpers as plain logic: which program is run (the manifest and its SHA-256), how,
                              the list and removal, what a look found said in words; where the compiler is, the checks
                              of a model's lines and of what a built program imports, what a compiler's errors mean,
@@ -5836,7 +5935,8 @@ outlives a session, never a reason to send him to it.
   chat is confirmed inside NVDA because of them. Bugs that others report are fixed as they come.
 - [ ] **3.80 Qwen 4 on any computer: the Janas-LLM engine and LookAtMyQuant's builds.** Planned on 2026-12-21 in
   `docs/PLAN-janas-lookatmyquant.md`, at the owner's word ("visionclaw must scan and detect the user's hardware and decide
-  which qwen and build and headless runner will work best"); **nothing built, nothing downloaded or run**. The plan adds
+  which qwen and build and headless runner will work best"). **J0 to J7 and J9 done on 2026-12-21, tested with stand-ins only; open: J8, measuring on the
+  sets, and J10, inside NVDA.** The plan adds
   Janas-LLM (`prabanta-dev/janas`, C, GPL 3 or later, Windows x64 and ARM64) as a second engine beside llama.cpp, a scan
   of the computer, and a set-up that suggests one build and one engine and lets the user choose any other; LookAtMyQuant's
   own Python runtime is not put into VisionClaw. **The owner answered its questions JQ1 to JQ9 the same day** (the plan's
@@ -5846,30 +5946,25 @@ outlives a session, never a reason to send him to it.
   prabanta-dev only"); LookAtMyQuant's two converted builds may be offered, nothing below his floor for quants
   ("LookAtMyQuant yes, 1-bit no"); LookAtMyQuant's own runtime is left out; a small model that sees runs beside Qwen 4;
   a calibration is asked about first; an Automatic choice is built and llama.cpp stays the default; and this plan comes
-  before Magnitude's ("Janas first"). **That is his yes to phase J0 and to nothing past its decision gate.** The two new
-  exceptions under "Local only" for the add-on's own code (the engine's zip from GitHub, `prabanta-dev`'s JNS files from
-  Hugging Face) are written here only when J1 and J4 are built, after he said at that gate that the plan goes on: until
-  then no rule above is changed by it, and the rule "Never add it, or another engine, without the owner's yes" stands. It
+  before Magnitude's ("Janas first"). Measured in J0, Janas was slower than llama.cpp on his computer in every
+  case but one; at the gate he said "Go on with Janas too". The rule "Janas-LLM is a second engine" and the fourteenth and
+  fifteenth exceptions under "Local only" say what follows. It
   shares one piece of work with `docs/PLAN-magnitude.md` (one way to talk to any engine, one combo box), which is built
   here. **Every session on this plan, and every subagent it starts, uses Claude Opus 5.6 at high effort, never max** (the
   owner, 2026-12-21: "I think opus 5.6 at high should be used for all this"). *Done when:* the plan's phases J0 to J10
   are done and it was tried in NVDA with the owner.
-- [ ] **3.81 A bridge between VisionClaw and Goose Desktop.** Planned on 2026-12-21 in `docs/PLAN-goose.md`, at the
-  owner's word ("claude must make a bridge, between visionclaw and goose desktop", "visionclaw must take care of
-  installation and setup for the user, assume the user is an agentic vibe coder who cannot read code and who cannot write
-  code", "this is just a markdown plan for now"); **nothing built, Goose not installed, downloaded as a program or run**.
-  Goose is the open-source AI agent of `aaif-goose/goose` (Apache 2.0), which the owner forked as `joshknnd1982/goose`.
-  The plan holds an audit of Goose Desktop's accessibility from its source at version 1.64.0 (its first screen cannot be
-  worked with the keyboard, answers and permission questions are not announced, no key stops an answer; not run under
-  NVDA), what Git Bash is needed for (Git itself for restore points; PowerShell proposed as Goose's shell because
-  VisionClaw can explain a PowerShell command and not a bash one; no bash scripts inside VisionClaw), the bridge in five
-  parts (Goose uses VisionClaw's local model; VisionClaw hands Goose tasks over the Agent Client Protocol and asks every
-  permission question itself in plain words; VisionClaw's looking tools offered to Goose; the desktop app made workable;
-  project folders with git), and the install and setup through winget. **Its questions Q1 to Q16 are not answered**: until
-  they are, no rule above is changed by it, and the thirteenth exception under "Local only" that it needs is written here
-  only in the owner's words. **Every session on this plan, and every subagent it starts, uses Claude Opus 5.6 at high
-  effort, never max** (the owner, 2026-12-21: "I think opus 5.6 should be used for all this, at high."). *Done when:* the
-  plan's phases G0 to G10 are done and it was tried in NVDA with the owner.
+- [ ] **3.81 A bridge between VisionClaw and Goose Desktop.** Planned on 2026-12-21 in `docs/PLAN-goose.md` at the owner's
+  word ("claude must make a bridge, between visionclaw and goose desktop", "assume the user is an agentic vibe coder who
+  cannot read code and who cannot write code") and, at his word the same day ("implement the feature"), built: his answers to
+  Q1 to Q16 are in the plan; Goose 1.64.0 is installed on his computer with his yes. **Built**: set up, tested and removed
+  through winget; a task handed over after one yes, every tool call judged by plain code; restore points, undo and bring back;
+  projects, GitHub; six looking tools for Goose; the settings, the help, a skill, a note. **Measured** with the real Goose and
+  his Qwen4 35B A3B UD-Q4_K_XL outside NVDA on eight small coding tasks: 8 of 8 right with PowerShell in 238 seconds, 7 of 8
+  with Git Bash in 241, so PowerShell is the default. **Open**: everything inside NVDA (steps G1 to G12 of `docs/TESTPLAN.md`),
+  the audit under NVDA, a smaller model, the fork's accessibility fixes (G2), VisionClaw's tools used by the real Goose, a real
+  publish to GitHub, a real install and removal through VisionClaw's own code. **Every session on this plan, and every subagent
+  it starts, uses Claude Opus 5.6 at high effort, never max** (the owner, 2026-12-21: "I think opus 5.6 should be used for all
+  this, at high."). *Done when:* the plan's phases G0 to G10 are done and it was tried in NVDA with the owner.
 - [ ] **3.5 Test inside NVDA.** Install the build in NVDA (ask the user first) and walk through
   `docs/TESTPLAN.md`. Fix what breaks. *Done when:* every item in the test plan is ticked by a real run.
 
@@ -5981,6 +6076,14 @@ python tests/test_eval_patterns.py       the planner's patterns against the know
 python tests/test_advice.py              which model fits what the user wants to do; how requests went with each model
 python -u tests/live_speed.py FOLDER ID ...   a real model started as the runtime starts it and timed on four everyday
                                          questions; the words a second next to fitcheck's guess; nothing is changed
+python tests/test_janas.py               the Janas-LLM engine as plain code: the source, the release, the files, the options, the words
+python tests/test_enginekinds.py         both engines asked through one way, against a stand-in server for each
+python tests/test_janas_runtime.py       which model runs in which engine, pictures beside it, the memory, with stand-in engines
+python tests/test_scan.py                what is read of a computer and what is said of it
+python tests/test_bestfit.py             two sets of made-up computers (tests/computers.py) and what each must get; the words
+python tests/test_janas_update.py        the engine got, tested, timed, used, calibrated, undone and removed, against stand-ins
+python tests/test_bestfit_window.py      the window of the best fit with the real wxPython
+python tools/read_janas_builds.py        reads the JNS builds from Hugging Face's API and writes claw/janasbuilds.py; --check
 python tests/test_engines.py             the engine and FFmpeg as plain code: versions, options, the files kept, which release,
                                          which engine is used, what a newer one knows, the words, the sentences, the sources
 python tests/test_engine_update.py       the engine kept up to date on NVDA's side against stand-ins for GitHub, the engine's
@@ -6298,6 +6401,11 @@ python tests/live_native.py              says what it would do; with --yes runs 
                                          --lines MODELS [--set held|third] [--facts was] builds and runs twelve helpers
                                          the model wrote, each held against the window's tree; never run it for the
                                          owner without asking
+python tests/test_goose.py               Goose as plain logic, its protocol, the addresses; test_goose_tools.py the tools from words
+                                         to answer with a scripted Goose; test_gitjobs.py restore points with real git
+python tests/eval_goose.py [held]        the two sets of requests about Goose by plain code
+python -u tests/live_goose.py MODELS ID LABEL [bash] [think] [task ...]   the real Goose with a real model does eight small
+                                         coding tasks in a folder of its own; needs the graphics card to itself
 python tests/eval_learning.py [held] [-v]   replays sequences of requests through the real orchestrator with stand-in
                                          tools and a scripted model, on a clock the sequence sets, and checks what was
                                          learned and what must not be (tests/eval/learning-dev.json, learning-held.json)

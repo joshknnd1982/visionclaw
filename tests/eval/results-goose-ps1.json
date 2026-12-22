@@ -1,0 +1,129 @@
+{
+ "model": "qwen4-35b-a3b-udq4kxl",
+ "shell": "powershell",
+ "think": false,
+ "context": 16384,
+ "rows": [
+  {
+   "task": "greet",
+   "right": true,
+   "reason": "end_turn",
+   "seconds": 29.7,
+   "questions": 3,
+   "firstChars": 8544,
+   "asked": 1,
+   "declined": 0,
+   "refused": 0,
+   "used": {
+    "write": 1,
+    "shell": 1
+   }
+  },
+  {
+   "task": "even",
+   "right": true,
+   "reason": "end_turn",
+   "seconds": 12.8,
+   "questions": 3,
+   "firstChars": 8584,
+   "asked": 1,
+   "declined": 0,
+   "refused": 0,
+   "used": {
+    "write": 1,
+    "shell": 1
+   }
+  },
+  {
+   "task": "average",
+   "right": true,
+   "reason": "end_turn",
+   "seconds": 34.0,
+   "questions": 4,
+   "firstChars": 8565,
+   "asked": 2,
+   "declined": 1,
+   "refused": 0,
+   "used": {
+    "shell": 1,
+    "edit": 1
+   }
+  },
+  {
+   "task": "todo",
+   "right": true,
+   "reason": "end_turn",
+   "seconds": 30.1,
+   "questions": 5,
+   "firstChars": 8612,
+   "asked": 3,
+   "declined": 1,
+   "refused": 0,
+   "used": {
+    "tree": 1,
+    "shell": 2,
+    "edit": 1
+   }
+  },
+  {
+   "task": "wordcount",
+   "right": true,
+   "reason": "end_turn",
+   "seconds": 24.2,
+   "questions": 2,
+   "firstChars": 8708,
+   "asked": 0,
+   "declined": 0,
+   "refused": 0,
+   "used": {
+    "write": 1
+   }
+  },
+  {
+   "task": "rename",
+   "right": true,
+   "reason": "end_turn",
+   "seconds": 35.2,
+   "questions": 5,
+   "firstChars": 8587,
+   "asked": 2,
+   "declined": 1,
+   "refused": 0,
+   "used": {
+    "tree": 1,
+    "shell": 1,
+    "edit": 3
+   }
+  },
+  {
+   "task": "tests",
+   "right": true,
+   "reason": "end_turn",
+   "seconds": 23.0,
+   "questions": 4,
+   "firstChars": 8608,
+   "asked": 2,
+   "declined": 0,
+   "refused": 0,
+   "used": {
+    "shell": 2,
+    "write": 1
+   }
+  },
+  {
+   "task": "page",
+   "right": true,
+   "reason": "end_turn",
+   "seconds": 48.9,
+   "questions": 3,
+   "firstChars": 8622,
+   "asked": 0,
+   "declined": 0,
+   "refused": 0,
+   "used": {
+    "tree": 1,
+    "write": 1
+   }
+  }
+ ]
+}

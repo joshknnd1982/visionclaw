@@ -1,0 +1,563 @@
+# Copyright (C) 2026 Josh Kennedy
+# This file is licensed under the GNU General Public License, version 2 or later.
+# See LICENSE for the full terms.
+
+# VisionClaw - Goose as the user meets it (docs/PLAN-goose.md): installed, set up, tested and removed after a question; a
+# coding project made; a task handed over after one yes and followed to its end; what it changed said, put back, kept and
+# published. The owner's answers of 2026-12-21 are in the plan's part of that name.
+#
+#   goose_setup    install Goose through winget where it is not here, Git too where it is missing, point Goose at
+#                  VisionClaw's own model, and try it with one small job before it is called ready
+#   goose_info     whether Goose is here, how it is set, which projects there are; only looks
+#   goose_update   the version VisionClaw was tried with, where an older one is here
+#   goose_remove   take what VisionClaw set out of Goose's settings, and uninstall it
+#   goose_open     open Goose's own window
+#   goose_project  make a new coding project
+#   goose_task     hand a task to Goose
+#   goose_changes  what changed in the project since the restore point; only looks
+#   goose_undo     put the project folder back, or bring back what was undone
+#   goose_keep     keep the work under a name
+#   goose_publish  put a project on the user's own GitHub
+#
+# What the words ask is plain code's (claw/goose.py, wish), and only the user's own message starts anything.
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import time
+
+from . import computertools, goosebridge, psrun
+from .claw import busy, changes, chatsend, debuglog, gitjobs, goose, goosehome, goosetask, readback, scrub
+from .claw.task import TALK
+from .claw.tools import FILE, STATE, VERBATIM, WORDS, Result, ToolError, notChosen
+
+CHANGE = "goose:"
+TEST_WORD = "ready"
+TEST = f"Write a file called ready.txt that holds only the word {TEST_WORD}. Then stop."
+GH_SECONDS = 180
+CREATE_NEW_CONSOLE = 0x00000010
+# How many projects a question offers.
+OFFERED = 6
+
+
+def _words(task, asked):
+	return str(asked or getattr(task, "request", "") or "")
+
+
+def _wish(task, asked, job):
+	"""What the words ask of Goose for this job: from the step's own words, else from the request."""
+	for words in (asked, getattr(task, "request", "")):
+		found = goose.wish(words or "") or goose.unnamed(words or "")
+		if found and found["job"] == job:
+			return found
+	return {}
+
+
+def _job(plugin, task, doing, activity, work):
+	board = getattr(plugin, "board", None)
+	job = board.begin(doing, activity, cancel=getattr(task, "cancel", None)) if board is not None else None
+	try:
+		return work(job)
+	finally:
+		if job is not None:
+			board.end(job, said=False)
+
+
+def register(add, plugin, text, onMain, confirm, mustAgree):
+	bridge = goosebridge.bridgeFor(plugin)
+	home = bridge.home
+	asked = text("what the user asked for, in their own words", maxLength=2000, auto=True)
+	plugin.undoers[CHANGE] = lambda plugin_, change, confirm_: undoChange(change)
+
+	def needGoose():
+		if not home.present():
+			raise ToolError("Goose is not on this computer. To have VisionClaw install it and set it up, say: set up Goose.")
+		if not home.ready():
+			raise ToolError("Goose is on this computer, but VisionClaw has not set it up. Say: set up Goose.")
+
+	def needGit():
+		git = bridge.git()
+		if git is None:
+			raise ToolError("Git is not on this computer, and it is what keeps the state of a project. Say: set up Goose, and VisionClaw offers to install it.")
+		return git
+
+	def pick(name="", asking="Which project?", newName=""):
+		"""A project: the one named, the only one, or the one the user chooses. (folder, facts), or None for a new one."""
+		if name:
+			found = home.project(name)
+			if found is None:
+				known = [facts.get("name") or os.path.basename(folder) for folder, facts in home.projects()]
+				raise ToolError(f"There is no coding project called {name}." + (f" There are: {', '.join(known)}." if known else " Say: start a coding project called, and its name."))
+			return found
+		found = home.projects()
+		if not found:
+			if newName:
+				return None
+			raise ToolError("There is no coding project yet. Say: start a coding project called, and its name.")
+		if len(found) == 1 and not newName:
+			return found[0]
+		names = [facts.get("name") or os.path.basename(folder) for folder, facts in found[:OFFERED]]
+		choices = names + ([f"A new project called {newName}"] if newName else []) + ["Stop"]
+		index = plugin.clawAsk(asking, choices)
+		if index is None or not 0 <= index < len(choices) - 1:
+			raise ToolError("You chose none, so nothing was done.")
+		return found[index] if index < len(names) else None
+
+	# --- Installing and setting up ---
+
+	def install(task, package, question, there):
+		mustAgree(question)
+		worked, said = _job(
+			plugin, task, busy.INSTALL.format(what=package["name"]), "Waiting for winget to download and install it; that can take a few minutes",
+			lambda _job_: home.install(package, there, task.cancel))
+		if not worked:
+			raise ToolError(said)
+		task.emit(TALK, said)
+
+	def setup(task, asked):
+		if "arm" in (os.environ.get("PROCESSOR_ARCHITEW6432") or os.environ.get("PROCESSOR_ARCHITECTURE") or "").lower():
+			raise ToolError("Goose is made for Windows on x64 processors, and this computer has an ARM processor, so it cannot be installed here.")
+		bridge.model()
+		package, git = goose.PACKAGES[goose.GOOSE], gitjobs.find()
+		parts = []
+		if not home.present():
+			free = shutil.disk_usage(os.path.dirname(goose.folder()) if os.path.isdir(os.path.dirname(goose.folder())) else os.path.expanduser("~")).free
+			if free < goose.INSTALLED_BYTES + package["size"] + 500 * 2 ** 20:
+				raise ToolError(f"Goose needs about {goose.megabytes(goose.INSTALLED_BYTES)}, and the drive has {goose.megabytes(free)} free. Nothing was downloaded.")
+			install(task, package, goose.setupQuestion(package, gitHere=bool(git)), home.present)
+			parts.append(f"Goose {home.version(task.cancel) or 'of an unknown version'} is installed.")
+		elif not home.ready():
+			mustAgree(goose.connectQuestion(home.version(task.cancel)))
+		if not git:
+			try:
+				uac = psrun.uacWords()
+			except Exception:
+				uac = ""
+			try:
+				install(task, goose.PACKAGES[goose.GIT], goose.packageQuestion(goose.PACKAGES[goose.GIT], goose.GIT_WHY, uac), gitjobs.find)
+				parts.append("Git is installed.")
+			except ToolError:
+				raise
+			except Exception as e:
+				# A no to Git is no reason not to set Goose up: it is said, and Goose then asks before every change.
+				if type(e).__name__ != "UserSaidNo":
+					raise
+				parts.append("Git was not installed, so what Goose changes cannot be put back, and VisionClaw asks before each change.")
+		try:
+			home.configure(bridge.relay().port, bridge.context())
+		except goosehome.HomeError as e:
+			raise ToolError(" ".join(parts + [str(e)]))
+		took = tryOut(task)
+		home.data()["tested"] = time.strftime("%Y-%m-%d")
+		home.save()
+		bridge.refresh()
+		parts.append(
+			f"Goose is ready. It did a small test job with the model {bridge.modelName()} in {took:.0f} seconds. {goose.measured(bridge.model())} "
+			"To begin, say: start a coding project called, and a name. Then say: ask Goose to, and what you want.")
+		return " ".join(parts)
+
+	def tryOut(task):
+		"""One small job in a folder of VisionClaw's own, judged by what is in the folder afterwards. Seconds it took."""
+		folder = os.path.join(plugin.psKeep.workFolder(), "goose-test")
+		shutil.rmtree(folder, ignore_errors=True)
+		os.makedirs(folder)
+		task.emit(TALK, "Goose is trying one small job, to see that it works here.")
+		started = time.monotonic()
+		try:
+			out = _job(plugin, task, "trying Goose", "Goose does one small job with your model", lambda _job_: bridge.work(
+				task, folder, TEST, lambda question, labels: labels.index(goosetask.LABELS[goosetask.NO]), lambda step: None, tools=False))
+			task.check()
+			try:
+				with open(os.path.join(folder, "ready.txt"), encoding="utf-8", errors="replace") as f:
+					held = f.read().strip().strip(".").lower()
+			except OSError:
+				held = ""
+			if held != TEST_WORD:
+				bridge.refresh()
+				raise ToolError(
+					f"Goose is installed and set, but its small test job did not work with the model {bridge.modelName()}: "
+					+ goose.ended(out.reason, out.detail) + " The file it was to write is " + ("not there." if not held else "not what was asked for.")
+					+ " A larger model may do better: NVDA+Alt+M. Then say again: set up Goose.")
+			return time.monotonic() - started
+		finally:
+			shutil.rmtree(folder, ignore_errors=True)
+
+	def info(task, asked):
+		if not home.present():
+			return "Goose is not on this computer. Goose is an AI agent that writes programs in a folder of yours. To have VisionClaw install it and set it up, say: set up Goose."
+		version = home.version(task.cancel)
+		parts = [f"Goose {version or 'of an unknown version'} is on this computer" + (", installed by VisionClaw." if home.ours() else ".")]
+		if version and version not in goose.TESTED:
+			parts.append(f"VisionClaw was tried with version {goose.TESTED[-1]}.")
+		if not home.ready():
+			return " ".join(parts + ["VisionClaw has not set it up. Say: set up Goose."])
+		shells = {goose.POWERSHELL: "PowerShell", goose.BASH: "Git Bash", goose.CMD: "the Windows command prompt, cmd"}
+		parts.append(
+			f"It uses VisionClaw's own model on this computer, now {bridge.modelName()}, asks VisionClaw before every tool it uses, and its shell is {shells[goosebridge.shell()]}. {goose.measured(bridge.model())}")
+		found = home.projects()
+		names = [facts.get("name") or os.path.basename(folder) for folder, facts in found]
+		parts.append(f"Your coding projects, the last used first: {', '.join(names)}." if names else "There is no coding project yet.")
+		parts.append("Git is on this computer, so what Goose changes can be put back." if gitjobs.find() else "Git is not on this computer, so what Goose changes cannot be put back.")
+		parts.append(goose.SENT)
+		return " ".join(parts)
+
+	def update(task, asked):
+		if not home.present():
+			raise ToolError("Goose is not on this computer. Say: set up Goose.")
+		package, version = goose.PACKAGES[goose.GOOSE], home.version(task.cancel)
+		if version and _number(version) >= _number(package["version"]):
+			return f"Goose {version} is here. The version this VisionClaw was tried with is {package['version']}, so there is nothing to update. A newer VisionClaw brings a newer Goose with it."
+		install(task, package, goose.updateQuestion(package, version), lambda: _number(home.version()) >= _number(package["version"]))
+		took = tryOut(task) if home.data().get("before") else None
+		return f"Goose {home.version(task.cancel)} is installed." + (f" Its small test job worked in {took:.0f} seconds." if took is not None else "")
+
+	def remove(task, asked):
+		if not home.present():
+			if home.data().get("before"):
+				said = home.unconfigure()
+				bridge.refresh()
+				return "Goose is not on this computer any more. " + said
+			return "Goose is not on this computer, so there is nothing to remove."
+		mustAgree(
+			"Remove Goose from this computer? "
+			+ ("" if home.ours() else "VisionClaw did not install it; it was here before. ")
+			+ "What VisionClaw set in its settings is taken out first, then winget uninstalls it. Your project folders stay, and so does Goose's own record of its sessions.")
+		said = _job(plugin, task, "removing Goose", "Waiting for winget to uninstall it", lambda _job_: home.remove(task.cancel))
+		bridge.close()
+		bridge.refresh()
+		if home.present():
+			raise ToolError(said)
+		return said
+
+	def openGoose(task, asked):
+		if not home.present():
+			raise ToolError("Goose is not on this computer. Say: set up Goose.")
+		env = None
+		if home.ready():
+			home.point(bridge.relay().port, bridge.context())
+			env = bridge.environment()
+		confirm("Open Goose's own window?")
+		before = onMain(computertools.frontNow)
+		try:
+			subprocess.Popen([goose.desktop()], env=env, cwd=os.path.expanduser("~"), close_fds=True)
+		except OSError as e:
+			raise ToolError(f"Goose did not start: {e}")
+		_changed, said = readback.openedText(before, computertools.watchFront(before, onMain, task.cancel))
+		return f"Goose's window was started. {said} " + (
+			"In its window Goose asks its own questions, and VisionClaw does not say them. To have VisionClaw follow a task, say: ask Goose to, and what you want.")
+
+	# --- Projects ---
+
+	def project(task, asked):
+		name = goose.projectName(_wish(task, asked, goose.PROJECT).get("name") or "")
+		if not name:
+			name = goose.projectName(plugin.clawAskText("What is the new coding project to be called?") or "")
+			if not name:
+				raise ToolError("No name was given, so no project was made.")
+		git = gitjobs.find()
+		folder = os.path.join(bridge.root(), name)
+		if home.project(name) is not None and os.path.isdir(folder):
+			return f"There is a coding project called {name} already, in {folder}."
+		if os.path.isdir(folder):
+			return adopt(task, folder, name, git)
+		confirm(
+			f"Make the coding project {name}? It is a new folder, {folder}, with a file that tells Goose who its programs are for. "
+			+ ("Git keeps the state of the folder before every task, so that what Goose changes can be put back." if git else goose.NO_WAY_BACK))
+		_folder, said = bridge.make(name)
+		return Result(said + " Say: ask Goose to, and what you want.", {"folder": folder}, changed=[folder])
+
+	def adopt(task, folder, name, git):
+		"""A folder that is there already becomes a project: it may hold instructions a stranger wrote."""
+		there = [found for found in goose.INSTRUCTION_FILES if os.path.isfile(os.path.join(folder, found))]
+		mustAgree(
+			f"There is a folder {folder} already. Use it as the coding project {name}? Nothing in it is changed now. "
+			+ (f"It holds {' and '.join(there)}, which Goose reads as instructions for itself; if this folder came from somebody else, they wrote them. " if there else "")
+			+ ("Git keeps the state of the folder before every task, so that what Goose changes can be put back." if git else goose.NO_WAY_BACK))
+		if git:
+			try:
+				bridge.git().init(folder)
+			except gitjobs.GitError as e:
+				raise ToolError(f"The folder could not be made a project. {e}")
+		home.remember(folder, name=name, points=bool(git))
+		return f"The folder {folder} is now the coding project {name}."
+
+	# --- A task ---
+
+	def run(task, asked):
+		needGoose()
+		wish = _wish(task, asked, goose.TASK)
+		what = str(wish.get("what") or _words(task, asked)).strip()
+		model = bridge.modelName()
+		goOn = re.match(r"^(?:to\s+)?(?:continue|go on|keep going|carry on|finish (?:it|that|the task))\b", what, re.IGNORECASE) is not None
+		newName = "" if goOn else goosehome.nameFrom(what)
+		if newName:
+			free, number = newName, 2
+			while os.path.lexists(os.path.join(bridge.root(), free)):
+				free, number = f"{newName} {number}", number + 1
+			newName = free
+		known = home.projects()
+		if goOn and not wish.get("project") and known:
+			picked = known[0]
+		else:
+			picked = pick(wish.get("project") or "", f"Which project is this for: {what.rstrip('.')}?", newName)
+		git = bridge.git()
+		everyChange = goosebridge.everyChange()
+		where = (
+			f"the project {picked[1].get('name')}, in {picked[0]}" if picked else
+			f"a new project called {newName}, in {os.path.join(bridge.root(), newName)}")
+		wayBack = git is not None
+		mustAgree(goose.taskQuestion(what, where, model, bridge.expect(), everyChange or not wayBack, bridge.slow(), wayBack, bool(wish.get("unnamed")), debuglog.isPrivate()))
+		# What is kept of the task's words: in the chat's own work a stand-in, never the words (scrub.request).
+		keptWords = scrub.request(what)
+		if picked is None:
+			folder, said = bridge.make(newName, what if keptWords == what else "")
+			task.emit(TALK, said)
+			facts = home.remember(folder)
+			wayBack = bool(facts.get("points"))
+		else:
+			folder, facts = picked
+		if not computertools.insideOwn(folder, computertools.userFolders()):
+			raise ToolError(f"{folder} is not in one of your own folders, so Goose does not work there.")
+		point = ""
+		if wayBack:
+			try:
+				git.init(folder, task.cancel)
+				point = git.point(folder, "Before: " + keptWords[:200], task.cancel)
+				home.remember(folder, points=True)
+			except gitjobs.GitError as e:
+				raise ToolError(f"The state of the project could not be kept first, so Goose was not started. {e}")
+		session = str(facts.get("session") or "") if goOn else ""
+		started = time.monotonic()
+
+		def ask(question, labels):
+			index = plugin.clawAsk(question, labels)
+			return index if isinstance(index, int) else None
+
+		def follow(job):
+			def say(step):
+				if job is not None:
+					job.now(step)
+				task.emit(TALK, step)
+			return bridge.work(task, folder, "Go on with the task where you stopped." if goOn and session else what, ask, say, session, everyChange=everyChange or not wayBack)
+
+		out = _job(plugin, task, "having Goose work", f"Goose works with the model {model}", follow)
+		facts = home.remember(folder, session=out.session)
+		parts, data = [goose.ended(out.reason, out.detail)], {"reason": out.reason, "seconds": round(time.monotonic() - started), "used": out.used}
+		if point:
+			try:
+				# What changed is read from the folder itself, not from what the model says it did.
+				after = git.point(folder, "After: " + keptWords[:200])
+				changed = git.changedSince(folder, point)
+				parts.append(changed.text())
+				if changed:
+					home.remember(folder, last={"before": point, "after": after, "what": keptWords[:300]})
+					plugin.changes.add(
+						CHANGE + folder, f"what Goose changed in the project {facts.get('name')}", point, after,
+						"as it was before", f"{changed.files()} file" + ("" if changed.files() == 1 else "s") + " changed", _words(task, asked),
+						more={"said": f"Goose changed {changed.files()} file" + ("" if changed.files() == 1 else "s") + f" in the project {facts.get('name')}"})
+					parts.append("To put all of it back, say: undo what Goose did.")
+				data["files"] = changed.files()
+			except gitjobs.GitError as e:
+				parts.append(f"What changed could not be read from the folder. {e}")
+		if out.answer:
+			parts.append("Goose's model says: " + chatsend.plainText(out.answer))
+		if task.cancel.is_set():
+			# Stopped with NVDA+Alt+X: the request ends here, so what was done until then is said first.
+			task.emit(TALK, " ".join(parts))
+			task.check()
+		if out.reason in ("gone", "failed", "mode"):
+			raise ToolError(" ".join(parts), data)
+		return Result(" ".join(parts), data, changed=[folder] if data.get("files") else ())
+
+	# --- What changed, and the way back ---
+
+	def last(name, asking):
+		folder, facts = pick(name, asking)
+		kept = facts.get("last") if isinstance(facts.get("last"), dict) else {}
+		return folder, facts, kept
+
+	def whatChanged(task, asked):
+		git = needGit()
+		folder, facts, kept = last(_wish(task, asked, goose.CHANGES).get("project") or "", "Which project do you mean?")
+		if not kept.get("before"):
+			return f"Goose has changed nothing in the project {facts.get('name')} yet."
+		try:
+			changed = git.changedSince(folder, kept["before"], task.cancel)
+		except gitjobs.GitError as e:
+			raise ToolError(str(e))
+		return f"In the project {facts.get('name')}, since before the task: {kept.get('what', '').rstrip('.')}. " + changed.text()
+
+	def restore(folder, facts, to, now, why, question):
+		"""Put a project back to one of its points after a question; what is there now is kept first."""
+		git = needGit()
+		try:
+			back = git.changedSince(folder, to)
+			if not back:
+				return f"The project {facts.get('name')} is already as it was then, so nothing was changed."
+			own = git.changedSince(folder, now) if now else None
+			mustAgree(
+				question + " " + _putBack(back) + (
+					" You or a program changed the folder since then too, and that goes back as well: " + own.text() if own else "")
+				+ " What is there now is kept, and \"bring back what I undid\" brings it back.")
+			_told, aside = git.restore(folder, to, why)
+		except gitjobs.GitError as e:
+			raise ToolError(str(e))
+		return aside
+
+	def undoIt(folder, facts, kept):
+		aside = restore(
+			folder, facts, kept["before"], kept.get("after") or "", "Before undoing what Goose did",
+			f"Put the project {facts.get('name')} back as it was before the task: {str(kept.get('what') or '').rstrip('.')}?")
+		if aside.startswith("The project"):
+			return aside
+		home.remember(folder, aside=aside)
+		return f"The project {facts.get('name')} is as it was before that task; the folder was read again and is the same. To have the work back, say: bring back what I undid."
+
+	def undo(task, asked):
+		wish = _wish(task, asked, goose.UNDO)
+		folder, facts, kept = last(wish.get("project") or "", "Which project do you mean?")
+		if wish.get("again"):
+			aside = str(facts.get("aside") or "")
+			if not aside:
+				return f"Nothing was undone in the project {facts.get('name')}, so there is nothing to bring back."
+			said = restore(folder, facts, aside, "", "Before bringing back what was undone", f"Bring back what was undone in the project {facts.get('name')}?")
+			if said.startswith("The project"):
+				return said
+			home.remember(folder, aside="")
+			return f"What was undone in the project {facts.get('name')} is back; the folder was read again and is the same as then."
+		if not kept.get("before"):
+			return f"Goose has changed nothing in the project {facts.get('name')} that VisionClaw could put back."
+		said = undoIt(folder, facts, kept)
+		for change in plugin.changes.pending():
+			if change.get("setting") == CHANGE + folder and change.get("old") == kept["before"]:
+				plugin.changes.markUndone(change)
+				break
+		return said
+
+	def undoChange(change):
+		"""For "undo that" (nvdatools.undoChange): one recorded task of Goose's."""
+		folder = str(change.get("setting") or "")[len(CHANGE):]
+		facts = home.data()["projects"].get(folder)
+		if not os.path.isdir(folder) or not isinstance(facts, dict):
+			raise ToolError(f"The project folder {folder} is not there any more, so nothing can be put back.")
+		return undoIt(folder, facts, {"before": change.get("old"), "after": change.get("new"), "what": change.get("request")})
+
+	def keep(task, asked):
+		git = needGit()
+		folder, facts, kept = last(_wish(task, asked, goose.KEEP).get("project") or "", "Which project do you mean?")
+		name = " ".join(str(kept.get("what") or "Work with Goose").split())[:72]
+		confirm(f"Keep the work in the project {facts.get('name')} in Git's record, under the name: {name}?")
+		try:
+			did = git.keep(folder, name[:1].upper() + name[1:], cancel=task.cancel)
+		except gitjobs.GitError as e:
+			raise ToolError(str(e))
+		return f"The work in the project {facts.get('name')} is kept, under the name: {name}." if did else f"Everything in the project {facts.get('name')} is kept already."
+
+	# --- GitHub ---
+
+	def gh():
+		for path in (
+				shutil.which("gh", path=psrun.childEnvironment().get("PATH")), os.path.join(os.environ.get("ProgramFiles", ""), "GitHub CLI", "gh.exe"),
+				os.path.join(os.environ.get("ProgramW6432", ""), "GitHub CLI", "gh.exe")):
+			if path and os.path.isabs(path) and os.path.isfile(path):
+				return path
+		return ""
+
+	def publish(task, asked):
+		git = needGit()
+		wish = _wish(task, asked, goose.PUBLISH)
+		folder, facts, kept = last(wish.get("project") or "", "Which project do you want on GitHub?")
+		name = facts.get("name") or os.path.basename(folder)
+		if not gh():
+			install(task, goose.PACKAGES[goose.GH], goose.packageQuestion(goose.PACKAGES[goose.GH], goose.GH_WHY, psrun.uacWords()), lambda: bool(gh()))
+		program = gh()
+		signed = psrun.native(program, ["auth", "status", "--hostname", "github.com"], cancel=task.cancel, timeout=60)
+		if signed.exit != 0:
+			mustAgree(
+				"You are not signed in to GitHub on this computer. Open GitHub's own sign-in in a command window? It shows a code of eight "
+				"characters and asks you to press Enter; your browser then opens, where you sign in yourself and type the code. VisionClaw sees no password.")
+			subprocess.Popen([program, "auth", "login", "--hostname", "github.com", "--git-protocol", "https", "--web"], creationflags=CREATE_NEW_CONSOLE, cwd=os.path.expanduser("~"))
+			return f"GitHub's sign-in is open in a window of its own. When it says that you are logged in, say again: publish my {name} project to GitHub."
+		try:
+			secret = git.secrets(folder)
+			remote = git.remote(folder)
+		except gitjobs.GitError as e:
+			raise ToolError(str(e))
+		if secret:
+			raise ToolError(f"These files often hold a password or a key, so nothing was published: {', '.join(secret)}. Take them out of the project folder first, or have Goose name them in the file .gitignore.")
+		public = bool(wish.get("public"))
+		if remote:
+			mustAgree(f"Send the newest work of the project {name} to {remote}? Whoever may see that place then sees it.")
+		else:
+			mustAgree(
+				f"Put the project {name} on GitHub, in your own account, as a " + (
+					"public place? Everybody on the internet can then see every file in it." if public else
+					"private place? Only you, and whom you let in there, can see it."))
+		repo = re.sub(r"[^A-Za-z0-9._-]+", "-", name).strip("-.") or "project"
+
+		def work(_job_):
+			git.keep(folder, " ".join(str(kept.get("what") or "Work with Goose").split())[:72], cancel=task.cancel)
+			if remote:
+				git.push(folder, cancel=task.cancel)
+				return
+			done = psrun.native(
+				program, ["repo", "create", repo, "--public" if public else "--private", "--source", folder, "--remote", "origin", "--push"],
+				cancel=task.cancel, timeout=GH_SECONDS, cwd=folder, env=dict(psrun.childEnvironment(), **git.quiet()))
+			if done.exit != 0:
+				first = next((line.strip() for line in str(done.err or "").splitlines() if line.strip()), "")
+				raise ToolError("GitHub's program could not do it." + (f" It said: {first}" if first else ""))
+
+		try:
+			_job(plugin, task, "publishing the project", "Sending the project to GitHub", work)
+			if remote:
+				return f"The newest work of the project {name} was sent to {remote}."
+			looked = psrun.native(program, ["repo", "view", "--json", "url,visibility"], cancel=task.cancel, timeout=60, cwd=folder)
+			found = json.loads(looked.out) if looked.exit == 0 else {}
+		except gitjobs.GitError as e:
+			raise ToolError(str(e))
+		except ValueError:
+			found = {}
+		if not found.get("url"):
+			return f"GitHub's program said it was done, but VisionClaw could not look at the place afterwards, so this is not confirmed. The project is called {repo} there."
+		return f"The project {name} is on GitHub, {str(found.get('visibility') or '').lower()}, at {found['url']}."
+
+	plain = {"asked": asked}
+	readWords = "it takes only the user's own words, which plain code reads; what it finds is asked about with every fact"
+	add(goose.SETUP, "install Goose, the AI agent that writes programs, and set it up with VisionClaw's own model, after questions",
+		setup, plain, changes=True, title="Setting up Goose", tell=VERBATIM, readback=FILE, precheck=notChosen(readWords))
+	add(goose.INFO, "say whether Goose is on this computer, how it is set and which coding projects there are",
+		info, plain, looks=True, title="Looking at Goose", tell=VERBATIM)
+	add(goose.UPDATE, "install the version of Goose that VisionClaw was tried with, after a question",
+		update, plain, changes=True, title="Looking for a newer Goose", tell=VERBATIM, readback=FILE, precheck=notChosen(readWords))
+	add(goose.REMOVE, "remove Goose from this computer, after a question",
+		remove, plain, changes=True, title="Removing Goose", tell=VERBATIM, readback=FILE, precheck=notChosen(readWords))
+	add(goose.OPEN, "open Goose's own window",
+		openGoose, plain, changes=True, title="Opening Goose", tell=VERBATIM, readback=STATE, precheck=notChosen(readWords))
+	add(goose.PROJECT, "make a new coding project folder for Goose, after a question",
+		project, plain, changes=True, title="Making a coding project", tell=VERBATIM, readback=FILE, precheck=notChosen(readWords))
+	add(goose.TASK, "hand a coding task to Goose and follow it to the end, after a question",
+		run, plain, changes=True, title="Handing the task to Goose", tell=VERBATIM, readback=FILE, precheck=notChosen(readWords))
+	add(goose.CHANGES, "say which files Goose made, changed or took away in a coding project",
+		whatChanged, plain, looks=True, title="Looking at what Goose changed", tell=VERBATIM)
+	add(goose.UNDO, "put a coding project back as it was before Goose's last task, after a question, or bring back what was undone",
+		undo, plain, changes=True, title="Putting the project back", tell=VERBATIM, readback=FILE, precheck=notChosen(readWords))
+	add(goose.KEEP, "keep the work in a coding project in Git's record",
+		keep, plain, changes=True, title="Keeping the work", tell=VERBATIM, readback=FILE, precheck=notChosen(readWords))
+	add(goose.PUBLISH, "put a coding project on the user's own GitHub, after a question",
+		publish, plain, changes=True, title="Publishing the project", tell=VERBATIM, readback=STATE, precheck=notChosen(readWords))
+
+
+def _number(version):
+	return tuple(int(part) for part in re.findall(r"\d+", str(version or ""))[:4])
+
+
+def _putBack(back):
+	"""What going back does, from the difference between the point and the folder now, read the other way round."""
+	parts = []
+	for items, what in ((back.new, "goes away"), (back.gone, "comes back"), (back.changed, "gets back what it held")):
+		if items:
+			names = ", ".join(path for path, _in, _out in items)
+			parts.append(f"{names}: " + (what if len(items) == 1 else {"goes away": "go away", "comes back": "come back", "gets back what it held": "get back what they held"}[what]) + ".")
+	return " ".join(parts)

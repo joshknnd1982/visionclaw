@@ -944,6 +944,22 @@ def makeRegistry(rt, state):
 		"VisionClaw writes C and C++ only with its largest model, Qwen3 14B, the model for hard cases, and that model is not "
 		"on this computer. A smaller model is not tried for this. Nothing was written and nothing was built.",
 		"Getting ready to ask about writing a native helper", dict(askedField), changes=True, tell=V)
+	# Goose, the AI agent for programs (goosetools.py): nothing is installed, started or changed here.
+	for name, what, answer in (
+			("goose_setup", "install Goose, the AI agent that writes programs, and set it up with VisionClaw's own model, after questions", "You said no, so nothing was changed."),
+			("goose_update", "install the version of Goose that VisionClaw was tried with, after a question", "Goose 1.64.0 is here, so there is nothing to update."),
+			("goose_remove", "remove Goose from this computer, after a question", "You said no, so nothing was changed."),
+			("goose_open", "open Goose's own window", "Goose's window was started. The window in front is now: Goose."),
+			("goose_project", "make a new coding project folder for Goose, after a question", "The project Garden is made, in your Documents, in the folder Projects."),
+			("goose_task", "hand a coding task to Goose and follow it to the end, after a question", "Goose finished. 1 new file: dice.py, 12 lines. To put all of it back, say: undo what Goose did."),
+			("goose_undo", "put a coding project back as it was before Goose's last task, after a question, or bring back what was undone", "The project Garden is as it was before that task."),
+			("goose_keep", "keep the work in a coding project in Git's record", "The work in the project Garden is kept."),
+			("goose_publish", "put a coding project on the user's own GitHub, after a question", "You said no, so nothing was changed.")):
+		simple(name, what, answer, "Working with Goose", dict(askedField), changes=True, tell=V)
+	simple("goose_info", "say whether Goose is on this computer, how it is set and which coding projects there are",
+		"Goose 1.64.0 is on this computer, installed by VisionClaw. Your coding projects, the last used first: Garden.", "Looking at Goose", dict(askedField), looks=True, tell=V)
+	simple("goose_changes", "say which files Goose made, changed or took away in a coding project",
+		"In the project Garden, since before the task: write a dice game. 1 new file: dice.py, 12 lines.", "Looking at what Goose changed", dict(askedField), looks=True, tell=V)
 	simple("ps_run", "run a PowerShell script the user wrote out themselves, after plain code has said what it does and the "
 		"user has said yes", "The script ran and reported no error. It wrote:\n2026-11-20",
 		"Checking your PowerShell script", dict(askedField), changes=True, tell=V)

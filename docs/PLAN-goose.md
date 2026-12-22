@@ -1,7 +1,10 @@
 # Plan: a bridge between VisionClaw and Goose Desktop (2026-12-21)
 
-**Status: planned only.** Nothing is built. Goose is not installed on the owner's computer, and nothing of it was
-downloaded or run. One thing was fetched for reading: a shallow copy of the source of the owner's fork, into the planning
+**Status on 2026-12-21: being built.** The owner answered Q1 to Q16 (the part "The owner's answers"), Goose 1.64.0 was
+installed on his computer with his yes, and the bridge (G3 to G7, and opening Goose from G8) is written and tested with
+stand-ins, and measured with the real Goose and Qwen4 35B A3B outside NVDA. **Not done: anything inside NVDA, the audit
+under NVDA (G1 a), a smaller model, and the fork's fixes (G2).** What follows is the plan as it was written, before
+anything was built or downloaded. One thing was fetched for reading: a shallow copy of the source of the owner's fork, into the planning
 session's own temporary folder, which is no part of this repository and was deleted when the plan was written. This plan
 is what the owner says yes or no to, phase by phase. Phase G0 is his answers to the questions in the part "Questions
 for the owner"; no code is written before them.
@@ -609,12 +612,48 @@ Each has a proposal. Nothing is built until they are answered.
   Commands that change something, anything outside the project folder and anything that cannot be undone are asked
   about every time under both.
 
+## The owner's answers
+
+Given on 2026-12-21, in two windows of questions, to the session that began building. The words in quotes are those of
+the answer he chose; "Recommended" stood in the answer's own text.
+
+- **Q1.** "Yes, install it now (Recommended)". Goose Desktop 1.64.0 was installed on his computer through winget that day.
+  Whether it stays or is removed he decides after the measurements.
+- **Q2 and Q3**, asked together. "Yes, and say both requests (Recommended)". VisionClaw's own code may install Goose: only
+  when the user asks, always after a question, only through winget from Goose's makers; and the question says the two
+  requests that no setting stops. Written into `CLAUDE.md` as the thirteenth exception under "Local only".
+- **Q4.** "Local models only", which is **not** what this plan proposed: VisionClaw hands Goose a task only when Goose
+  uses a model on this computer. So the setup offers no cloud model, Claude Code or Codex; VisionClaw's tasks always
+  name VisionClaw's own model, whatever Goose's settings say; and what B1 and B3 say about a model that is not on this
+  computer is not built.
+- **Q5.** Taken as proposed: PowerShell as Goose's shell, Git Bash or `cmd` as the user's choice, the default fixed after
+  both were measured.
+- **Q6.** "Ask, with No as default (Recommended)": the question says first that VisionClaw cannot explain the command,
+  then reads it word for word.
+- **Q7.** Taken as proposed: Goose's settings in Goose's own usual place.
+- **Q8.** "Git for Windows (Recommended)" and "GitHub's program gh (Recommended)": both may be offered through winget where
+  they are missing, each with its own question.
+- **Q9.** Taken as proposed: a restore point before each task, after one yes for the project.
+- **Q10.** "Fixes, offered to Goose's makers (Recommended)": the accessibility fixes in his fork, each tried by him with
+  NVDA, each offered to Goose's makers only after his yes for that very post. After the bridge.
+- **Q11.** Taken as proposed: all six tools that look or speak.
+- **Q12.** Taken as proposed: "Ask me" where a coding request does not name Goose.
+- **Q13.** Taken as proposed: no bash scripts inside VisionClaw.
+- **Q14.** Taken as proposed: a newer Goose is looked for only when asked, or once a day by choice.
+- **Q15.** Taken as proposed: NVDA add-ons written with Goose are left for later.
+- **Q16.** "Once for the task (Recommended)": one yes names the task and the folder, then each change is said and undo
+  takes all of it back; a setting changes it to before every change. A command that changes something, anything outside
+  the project folder and anything that cannot be undone is asked about every time.
+
+Q5, Q7, Q9 and Q11 to Q15 were put to him as one question with their proposals, and he answered "Yes, take all of them
+(Recommended)".
+
 ## Phases
 
 Each phase ends when its "Done when" line is true, and is ticked here. Phases G2 and G3 to G8 do not wait for each
 other: the fork's fixes are work in another repository.
 
-- [ ] **G0. The owner's answers.** Q1 to Q16 answered and written into this file; the thirteenth exception written into
+- [x] **G0. The owner's answers.** Done 2026-12-21, in the part "The owner's answers". Q1 to Q16 answered and written into this file; the thirteenth exception written into
   `CLAUDE.md` in his words. No code. *Done when:* every question has his answer here.
 - [ ] **G1. On the owner's computer: the audit under NVDA, and the measurements.** With his yes at that moment, Goose is
   installed through winget. (a) The checklist of the audit, walked through with the owner under NVDA, each row
@@ -658,6 +697,37 @@ other: the fork's fixes are work in another repository.
   the steps in `docs/TESTPLAN.md`; measured with the smallest and the largest model on the disk; walked through with
   the owner; released as "Releasing" says. *Done when:* every step of the walk through was really run, or the owner
   closed it in his own words and the release notes say which.
+
+### What G1 measured on 2026-12-21
+
+On the owner's computer, outside NVDA, with the only chat model on it, Qwen4 35B A3B UD-Q4_K_XL, on llama.cpp b13344, without
+thinking, 16,384 tokens of context, through VisionClaw's own code (`python -u tests/live_goose.py`; `docs/STATUS.md`):
+
+- **(b)** Eight small coding tasks, written before any model was run on them and judged by plain code: **8 of 8 right with
+  PowerShell in 238 seconds, 7 of 8 with Git Bash in 241.** In a run before, one task counted as wrong because the request
+  "prints Hello, Josh." can be read with or without its full stop; the judge now takes both. The one miss with Git Bash: a
+  search command that VisionClaw cannot explain got a no, and the model gave up. The model called Goose's tools rightly every
+  time. With PowerShell the user was asked 11 times in the eight tasks, with Git Bash 12 times.
+- **(f)** The settings file sets the provider and the mode; the shell comes from the environment only.
+- **Not measured**: (a) the audit under NVDA, (c) the connections going out, beyond Goose's own log of its request to
+  models.dev, (d) a second client, (e) whether the first screen is skipped, (g) Goose's own engine; a smaller model; thinking;
+  a large task.
+
+### What was built on 2026-12-21, and where it differs from the plan
+
+- **G3**: `claw/goose.py`, `claw/goosehome.py`, `goosetools.py`. "Update Goose" installs the version VisionClaw was tried with
+  and looks nowhere online; the choice to look once a day is not built, because only a pinned version is ever installed.
+  What is kept is in `data/goose/goose.json`, not in `tools.json`.
+- **G4**: `runtime.serving` and `claw/modelrelay.py`: Goose talks to an address of VisionClaw's own, never to the engine's, so
+  that the model is loaded only when it is asked, the port stays the same and the engine itself needs no key.
+- **G5**: `claw/acp.py`, `claw/goosetask.py`, `goosebridge.py`. A request in the chat goes through the same tool.
+- **G6**: `claw/mcpserve.py` and `Bridge.tools`.
+- **G7**: `claw/gitjobs.py`; there is no `gittools.py`, its tools are in `goosetools.py`.
+- **G8**: opening Goose, the skill, the note, the row of `apptypes.md`. Not built: hotkeys in Goose's window, the shared backend.
+- **Tried with the real Goose 1.64.0 and a scripted model, from a terminal**: `approve` read back from the environment and from
+  the settings file alone; every tool call asked about; a no respected; a stop ends a running command in 0.1 seconds; the
+  first question 7,800 characters with VisionClaw's session and 18,200 with Goose's own; **the shell comes from the environment
+  only**, so Goose opened from the Start menu uses `cmd`.
 
 ## What this plan does not know yet
 

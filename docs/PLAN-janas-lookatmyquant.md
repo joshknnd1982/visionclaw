@@ -2,7 +2,7 @@
 
 **Phase J0 was carried out on 2026-12-21 in the evening** (the part "What J0 measured" and `docs/STATUS.md`, "Janas-LLM measured"): Janas
 works as VisionClaw needs, and was slower than llama.cpp here in every case but one. At the decision gate the owner chose "Go on with Janas too" the same
-evening, so J1 and what follows are being built.
+evening. **J1 to J7 and J9 were built the same night** and tested with stand-ins only (the part "What was built"). Open: J8 and J10.
 
 **Status before J0: planned only.** Nothing is built. Nothing was downloaded to keep, unpacked or run: the sources below were read
 as text and as lists of files, through Hugging Face's API, GitHub's API and two web pages. No model and no engine of this
@@ -579,6 +579,23 @@ say. The two exceptions and the rule on this engine written into `CLAUDE.md` in 
 Installed only with his yes; `docs/TESTPLAN.md` gets a section. A test build goes out as a full release marked Latest, for
 other NVDA users to try on the computers this plan is for and the owner does not have: 8 and 16 GB of memory, no card, a
 built-in chip, Windows on ARM. What they find is theirs to send; VisionClaw sends nothing.
+
+## What was built (2026-12-21, at night), and where it differs from the phases above
+
+J1 to J7 and J9, by Claude Opus 5.6 at high effort. Every test is with stand-ins; VisionClaw's own code has not yet fetched or
+started the real engine, and nothing ran inside NVDA. Where it differs:
+
+- **Only mixtures of experts run in Janas** (`runtime.inJanas`). A dense model gains nothing from an engine that keeps experts in
+  memory, so it always stays in llama.cpp, also where Janas is chosen.
+- **A model that does not start in Janas** is said, with the words "use llama.cpp again"; no question about llama.cpp "for this
+  time" is put.
+- **"Best model for this computer" stays with the older suggestion of models** (`advice.py`); the set-up is reached by words that name
+  Qwen 4 or "the best fit for this computer", and by the button in the models window.
+- **The calibration is a job of its own**, "calibrate Janas"; the sentence after a download names it, and nothing asks about it unasked.
+- **Not built**: a daily look for a newer Janas; the choice Automatic (JQ8, after J8); a speed of Janas's own while it answers in the
+  status update (the update names the engine).
+- The suggestion on a computer with a card, or with 32 GB and no card, is llama.cpp; Janas is suggested only with little memory, a
+  fast drive and no card. That rests on one computer whose memory was filled to stand for smaller ones, and on no real one.
 
 ## What could stop it
 

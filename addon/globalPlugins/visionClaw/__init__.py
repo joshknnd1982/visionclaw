@@ -283,6 +283,12 @@ confspec = {
 	# asked to go ahead where it has four steps or more; "always": also where a shorter one changes something;
 	# "never": only told. Each step that changes something asks for itself whatever this says.
 	"chainAsk": 'option("long", "always", "never", default="long")',
+	# Goose, an AI agent for programs that VisionClaw drives (goosebridge.py; docs/PLAN-goose.md, the owner's answers of
+	# 2026-12-21): its shell; whether a task has one yes for all its files or a question before every change; and whether a
+	# request to write a program that names no tool goes to Goose.
+	"gooseShell": 'option("powershell", "bash", "cmd", default="powershell")',
+	"gooseAsk": 'option("task", "every", default="task")',
+	"gooseOffer": 'option("ask", "always", "named", default="ask")',
 	# How much is asked while VisionClaw works out, one small step at a time, a request no ready-made job fits
 	# (claw/universal.py): "task": one yes for the task, then each step is said (the owner's choice of 2026-12-12);
 	# "final": only before what cannot be taken back; "step": before every step; "off": planned ahead, as before.
@@ -759,6 +765,10 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		# Nothing is run, built or looked for here.
 		from . import nativetools
 		nativetools.startUp(self)
+		# Goose, where the user had it set up: only what is kept about it is read, and the address of VisionClaw's model
+		# that Goose's settings name is opened again, for this computer only. Goose is not started (goosebridge.py).
+		from . import goosebridge
+		goosebridge.startUp(self)
 		# How and when VisionClaw does a kind of job: its own skills, and the user's in a folder of their own.
 		self.skills = Skills(os.path.join(DATA_DIR, "skills"), recipes=set(RECIPES))
 		# Which program is which kind of program: VisionClaw's own table and the user's additions (claw/scope.py).
@@ -1216,6 +1226,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		touchinput.close()
 		self.updater.stop()
 		self.engines.stop()
+		self.goose.close()
 		self.controlKeys.stop(say=False)
 		self.helpers.terminate()
 		self.runtime.stop()
@@ -1703,6 +1714,11 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		try:
 			from . import partnertools
 			partnertools.refresh()
+		except Exception:
+			pass
+		# Whether Goose is set up, and what the user chose for a request to write a program that names no tool.
+		try:
+			self.goose.refresh()
 		except Exception:
 			pass
 		# Whether a window's layout was told a moment ago, or a tour of one is open: only then are "more", "only the

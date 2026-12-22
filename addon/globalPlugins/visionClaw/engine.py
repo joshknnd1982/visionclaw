@@ -392,6 +392,11 @@ class Engine:
 		return self._config[3] if self.running and self._config else 0
 
 	@property
+	def port(self):
+		"""The port the engine listens on while it runs, or None."""
+		return self._port if self.running else None
+
+	@property
 	def modelPath(self):
 		return self._config[0] if self.running and self._config else None
 

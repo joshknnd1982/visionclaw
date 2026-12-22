@@ -608,6 +608,70 @@ def native(path, arguments=(), cancel=None, timeout=TIMEOUT, cwd=None, folders=(
 	return done
 
 
+class Talking:
+	"""A program that is talked to while it runs, over its standard input and output, as Goose is (claw/acp.py): started by
+	its full path with a list of arguments and no shell, without a window, in a job that ends it with everything it
+	started. stdin and stdout are binary streams. What it writes to its error output is read in a thread of its own and
+	only the last of it kept. OSError where Windows does not start it or does not put it into a job."""
+
+	KEPT = 4000
+
+	def __init__(self, path, arguments=(), cwd=None, env=None):
+		if not (path and os.path.isabs(path) and os.path.isfile(path)):
+			raise OSError(f"There is no program at {path}.")
+		self._job = Job()
+		if not self._job.ok:
+			self._job.close()
+			raise OSError("Windows gave no job object.")
+		try:
+			self.process = subprocess.Popen(
+				[path] + [str(argument) for argument in arguments], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+				stderr=subprocess.PIPE, creationflags=CREATE_NO_WINDOW, cwd=cwd or None, env=env, close_fds=True)
+		except OSError:
+			self._job.close()
+			raise
+		if not self._job.assign(self.process._handle):
+			self.process.kill()
+			self._job.close()
+			raise OSError("Windows did not put the program into a job.")
+		self.stdin, self.stdout = self.process.stdin, self.process.stdout
+		self._last = b""
+		threading.Thread(target=self._errors, name="visionClaw-talking", daemon=True).start()
+		debuglog.log("powershell", f"Started the program {path} {list(arguments)} to talk to it.")
+
+	def _errors(self):
+		try:
+			while True:
+				data = self.process.stderr.read1(4096)
+				if not data:
+					break
+				self._last = (self._last + data)[-self.KEPT:]
+		except (OSError, ValueError):
+			pass
+
+	def problem(self):
+		"""The last line the program wrote to its error output, or ""."""
+		lines = [line.strip() for line in self._last.decode("utf-8", "replace").splitlines() if line.strip()]
+		return lines[-1] if lines else ""
+
+	def end(self, wait=2.0):
+		"""End it: its input is closed, which ends a program that behaves, and after a short wait the job is ended."""
+		try:
+			self.stdin.close()
+		except (OSError, ValueError):
+			pass
+		try:
+			self.process.wait(wait)
+		except subprocess.TimeoutExpired:
+			pass
+		self._job.end()
+		self._job.close()
+		try:
+			self.process.wait(GONE)
+		except subprocess.TimeoutExpired:
+			pass
+
+
 # --- A child that is read and stopped without being VisionClaw's to end: the design for an elevated step ---
 #
 # The owner decided (D5, 2026-11-20) that VisionClaw may start a step as administrator itself after a yes, and

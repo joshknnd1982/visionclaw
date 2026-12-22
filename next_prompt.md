@@ -9,7 +9,52 @@ that file wins; a session that changes where we are updates both.
 There are four prompts, one for each line of work. Josh chooses which session he starts. Brought up to date at
 22:30 the same evening, after Gemma 4 was measured: (C) is now what those measurements leave to do.
 
-## A bridge between VisionClaw and Goose Desktop: the plan's questions, then phase G1 (newest, 2026-12-21, about 15:50)
+## The Janas engine and the best fit for Qwen 4: try it in NVDA together (newest, 2026-12-21, at night)
+
+Written on 2026-12-21 by the session that built phases J1 to J7 and J9. **Use Claude Opus 5.6, thinking effort high (never
+max).** It is its own line of work beside Goose's, just below; both have a walk through NVDA waiting, and Josh chooses which comes first.
+
+```
+Read CLAUDE.md (the rule "Janas-LLM is a second engine", and the fourteenth and fifteenth exceptions under "Local only"), the
+newest part of docs/WHERE-WE-ARE.md, then docs/PLAN-janas-lookatmyquant.md: its status, "What J0 measured" and "What was built".
+You must be Claude Opus 5.6 at high effort, and any subagent you start too; if you are not, tell me before you begin.
+Phases J0 to J7 and J9 are done and were tested with stand-ins only. Nothing of it has run inside NVDA, and VisionClaw's own
+code has never fetched the real Janas engine. What is left is J10 and J8, in this order:
+(1) Look which VisionClaw is in my NVDA and which test build is the newest on my GitHub. Ask me before you install anything.
+(2) J10: walk me through the steps J1 to J7 of docs/TESTPLAN.md, one at a time: say the keys and what I should hear, check each key
+in the code before you tell me, and never tell me in advance to answer yes to a question. After each step read VisionClaw's log
+yourself and write down what really happened. Fix what breaks, each with a test that fails on the old code.
+(3) Then ask me whether VisionClaw may download the real Janas engine on my computer, about 75 MB, and say which release it is. Only
+with my yes: steps J8 to J11.
+(4) J8, measuring on the sets, only with my yes at that moment and only while no other session uses the graphics card: it takes hours,
+because Janas is slow here. Say first how long you expect. Nothing about which engine is suggested changes without my yes.
+Never modify NVDA. Commit only your own files, because other sessions work in this folder; run every test before each commit (python
+tests/run_all.py -j 14). At the end bring docs/WHERE-WE-ARE.md, docs/STATUS.md and the plan up to date, write the next prompt into
+next_prompt.md as its first section, and print it whole in the chat.
+```
+
+## The bridge to Goose: try it in NVDA together (2026-12-21, about 21:30)
+
+Written on 2026-12-21 by the session that built the bridge. **Use Claude Opus 5.6, thinking effort high (never max).**
+
+```
+Read CLAUDE.md (the rule on Goose, and the thirteenth exception under "Local only"), the newest part of
+docs/WHERE-WE-ARE.md, then docs/PLAN-goose.md: its status, "The owner's answers", "What G1 measured" and "What was built". You
+must be Claude Opus 5.6 at high effort, and any subagent you start too; if you are not, tell me before you begin.
+The bridge to Goose is built and measured outside NVDA. Nothing of it has run inside NVDA.
+(1) Look which VisionClaw is in my NVDA and which test build is the newest on my GitHub. Ask me before you install anything.
+(2) Walk me through the steps G1 to G12 of docs/TESTPLAN.md, one at a time: say the keys and what I should hear, check each key
+in the code before you tell me, and never tell me in advance to answer yes to a question. After each step read VisionClaw's
+log yourself and write down what really happened. Fix what breaks, each with a test that fails on the old code.
+(3) In step G10 we do the plan's audit of Goose's own window: confirm or strike each row of its table from what NVDA says.
+(4) Then ask me whether to go on with G2, the accessibility fixes in my fork joshknnd1982/goose. Post nothing to another
+project's page without my yes for that very post.
+Never modify NVDA. Never let Goose run in its own automatic mode. Commit only your own files, because other sessions work in this
+folder; run every test before each commit (python tests/run_all.py -j 8). At the end bring docs/WHERE-WE-ARE.md, docs/STATUS.md
+and the plan up to date, write the next prompt into next_prompt.md as its first section, and print it whole in the chat.
+```
+
+## A bridge between VisionClaw and Goose Desktop: the plan's questions, then phase G1 (used, 2026-12-21)
 
 Written on 2026-12-21 by the session that wrote `docs/PLAN-goose.md` and built nothing. The plan's questions Q1 to Q16
 are not answered yet. **Use Claude Opus 5.6, thinking effort high (never max)**: Josh said on 2026-12-21, of the Goose

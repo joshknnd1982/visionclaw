@@ -23,7 +23,7 @@ import datetime
 import os
 import re
 
-from . import safewrite
+from . import goose, safewrite
 
 FOLDER = "projects"
 FILE = "project.md"
@@ -216,6 +216,9 @@ def wish(message, names=(), current=""):
 	raw = str(message or "").replace("’", "'").strip()
 	text = _clean(raw)
 	if not re.search(r"\bprojects?\b", text, re.IGNORECASE):
+		return None
+	if goose.wish(text) is not None:
+		# A coding project, or one that is for Goose, is no project of the chat's (claw/goose.py).
 		return None
 
 	def instructions(kind, found, *refs):

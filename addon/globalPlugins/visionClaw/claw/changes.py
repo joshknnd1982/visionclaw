@@ -24,6 +24,8 @@ PS, LEARN = "ps:", "learn:"
 # the engine before, or, where that one was deleted when the newer one came, to an older engine that is here (the one a
 # VisionClaw update brought again); or by taking that FFmpeg away again.
 ENGINE = "engine:"
+# What Goose changed in a coding project, put back from its restore point (goosetools.py).
+GOOSE = "goose:"
 # Words that ask for an undo; they do not say which setting is meant.
 _UNDO_WORDS = words(
 	"undo revert restore put back change changed changes return reset previous before again last earlier original "
