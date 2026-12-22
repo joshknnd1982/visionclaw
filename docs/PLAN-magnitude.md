@@ -1,7 +1,7 @@
 # Plan: Magnitude as a second engine beside llama.cpp (2026-12-16)
 
-**Status: planned only.** Nothing is built, nothing was downloaded or run, and nothing of Magnitude is on the owner's
-computer. The rule on the engine says: "Never add it, or another engine, without the owner's yes." This plan is what the
+**Status: phase M0 measured on 2026-12-21; at its decision gate** (the two parts dated that day below). As written on 2026-12-16: nothing is built, nothing
+was downloaded or run, and nothing of Magnitude is on the owner's computer. The rule on the engine says: "Never add it, or another engine, without the owner's yes." This plan is what the
 owner says yes or no to, phase by phase. Phase M0 needs his yes before anything is downloaded. The owner forked Magnitude
 the same day (`joshknnd1982/magnitude`); the part "The owner's fork" says what the fork is for, and its phases F0 to F6.
 Later that day he asked that every user of VisionClaw be able to choose Magnitude, on any computer, with Magnitude adapting
@@ -12,6 +12,49 @@ his answers to O8 to O11.
 "Janas first (Recommended)" (JQ9 of `docs/PLAN-janas-lookatmyquant.md`). This plan stays as it is. The work the two share,
 one way to talk to any engine (M2) and the combo box that switches the engine (M3), is built there for more than two
 engines; when this plan is carried out it adds "Magnitude" as a choice and does not build that part again.
+
+**2026-12-21, evening: begun at the owner's word** ("implement the features into visionclaw, found in" this plan). His answers
+that day: **O1 "Yes, then delete it"** (the engine downloaded once, measured, deleted) and **O2 "Qwen 4 only"** (no model is
+downloaded; Qwen4 35B A3B UD-Q4_K_XL is the only chat model on his disk). What was done, and what was found:
+
+- **The engine was downloaded and checked, and has not run a model yet.** Version 0.3.47 (published that day, source commit
+  174521b4), `magnitude-icn-base-windows-x64-msvc.tar.gz`, 188,457,681 bytes, SHA-256
+  62e0acf2d7b36d8fcf3a732281e389e86fb7e44e6c51be52c8631a7156c7e0da, the same from GitHub and in `magnitude-release.json`.
+  It holds eight files: the engine (362 MB, signed), three Microsoft runtime DLLs, the planner's inputs, two NVRTC DLLs and
+  NVIDIA's licence. `version --json` and `doctor` work on his Windows; `doctor` says only that the engine loaded, so what it
+  sees of the chips is asked of `/api/v1/hardware` instead. Another session was measuring Janas with nearly all the memory
+  and the card, so nothing was started.
+- **Read in the source, and not as this plan said**: the engine's own chat address is `/v1/chat/completions` (the
+  `/inference/v1/...` address belongs to the service around it), `/health` answers without the key, and `installation.json`
+  is not in the archive: VisionClaw writes it, `{"schemaVersion": 1, "nativeBuild": ...}` with the build `version --json` says.
+- **It raises its worker to normal priority itself** (`inference/service/server/src/priority.rs`), against rule 6. VisionClaw
+  must hold it down: a job object with `JOB_OBJECT_LIMIT_PRIORITY_CLASS` (Microsoft Learn: processes in it cannot change their
+  priority class). `tests/live_magnitude.py` does so and reads the priority back; not yet run.
+- **NVRTC (O3)**: the licence in the download lists `nvrtc.dll` and `nvrtc-builtins.dll`, with their version numbers, among the
+  files that may be distributed with an application, under its conditions (section 1.1.2: an application with functions of its
+  own, only that application uses them, terms consistent with NVIDIA's; section 1.2 forbids passing the SDK on alone or bringing
+  it under an open-source licence). This is what the text says, not legal advice; the owner decides before a release carries it.
+- **Built**: `claw/magnitude.py` (M1, and the plain code of H1 and H2: what may be downloaded, only from the fork and only a
+  release tagged `visionclaw-...`; the archive; the start; the environment; the three configuration files; the ways to run on
+  a computer; the sentences) with `tests/test_magnitude.py`, and `tests/live_magnitude.py` for M0. **Nothing in the add-on uses
+  it**: no setting, no word and no button reaches it. Reading the CUDA level and the Vulkan version of a computer is not built.
+- **Measured the same evening**, see the next part.
+
+**2026-12-21, late: what M0 found, and the decision gate** (every figure: `docs/STATUS.md`, "Magnitude measured"). With Qwen4 35B A3B on
+the owner's computer:
+
+- **It went online by itself**, to huggingface.co, with only a local folder of models. The rule stopped the plan there; the owner chose
+  "Block it and measure". Its web requests can be sent to a port of VisionClaw's own that refuses them, and then nothing was seen to leave
+  the computer. It has no switch of its own for it, so the fork would need one (a new part of F0).
+- **It is not clearly faster than llama.cpp**, "the one reason to add it": 1.4 seconds sooner at the first word of a long request, about equal
+  at everyday lengths, a little slower at small forms and long answers, and 44 to 97 seconds to get ready where llama.cpp takes 22; six and
+  a half minutes the first time. It leaves more memory free (3.4 GB against 0.9).
+- **It works**: forms 77 of 78, pictures, thinking, stopping, its key, below normal priority in a job object, nothing kept of a request.
+- **It runs Qwen4 on the built-in Radeon chip, where llama.cpp did not start it**, but slower than llama.cpp on the processor alone.
+- **Recommended to the owner: do not go on now**, keep this plan and the measuring script, and measure again when a later version is
+  faster or can be kept offline by a switch. The decision is his; until he says it, nothing past M0 is built.
+- The shared part (M2, M3) was built that evening by the Janas session: `claw/enginekinds.py`, the setting `engineKind`. If the plan goes on,
+  Magnitude adds a `Kind`, a line in `enginekinds.KINDS`, its choice in `settings.ENGINE_KINDS` and a case in `tests/test_enginekinds.py`.
 
 ## What was asked
 

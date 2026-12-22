@@ -31,7 +31,15 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Newest: others walk through the Janas part, remotely (2026-12-21, late in the evening)
+## Newest: the Magnitude engine measured, and at its decision gate (2026-12-21, near midnight)
+
+At the owner's word ("implement the features into visionclaw, found in" `docs/PLAN-magnitude.md`) a session (Claude Opus 5.6) did phase M0 with Qwen 4 only.
+Magnitude works, went to huggingface.co by itself until its web requests were refused, and is about as fast as llama.cpp on his computer, not clearly faster;
+the numbers are at the end of `docs/STATUS.md`. The engine was downloaded once with his yes and deleted. Built: `claw/magnitude.py` (plain code, used by nothing in the
+add-on), `tests/test_magnitude.py`, `tests/live_magnitude.py`. **What is next is his answer**: go on with the plan, measure the sets first, or leave Magnitude
+out. The session recommended leaving it out for now. Nothing past M0 is built before he says so.
+
+## Before that: others walk through the Janas part, remotely (2026-12-21, late in the evening)
 
 The owner's words: "I will have others do the walkthrough remotely later on, then they can make issues and pull requests", and "tell me when
 this whole project is complete". So steps J1 to J11 of `docs/TESTPLAN.md` are not done with him, and no build is installed in his NVDA for

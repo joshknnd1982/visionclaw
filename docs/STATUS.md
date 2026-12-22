@@ -12120,3 +12120,52 @@ and 17 words a second.
 Also corrected: Janas is written by Maurizio Cammalleri; the guide and the notes had named the GitHub account.
 
 **Not done**: the other routing sets and the live scripts on Janas; a calibrated Janas; another model; a computer with little memory; anything inside NVDA. What is suggested did not change.
+
+## Magnitude measured (2026-12-21, late in the evening): phase M0 of `docs/PLAN-magnitude.md`
+
+**Outside NVDA, from a terminal, with Qwen4 35B A3B UD-Q4_K_XL**, the only chat model on the owner's disk ("Qwen 4 only"), on his Acer Nitro (Ryzen 7 260 with the
+Radeon 780M built in, RTX 5060 Laptop of 8 GB, 31 GB). Magnitude 0.3.47 (`magnitude-icn-base-windows-x64-msvc.tar.gz`, SHA-256 checked), downloaded once with his
+yes and **deleted afterwards**. Nothing in the add-on uses it. `tests/live_magnitude.py`, with the requests of `tests/live_janas.py`; each figure is the middle
+one of three (two on the rows marked 2), one engine at a time.
+
+**It went online by itself.** Started once with VisionClaw's model folder alone, no model loaded and no telemetry variable set, it opened two connections to other
+computers (54.235.222.168 and a 2600:9000 address, port 443) and fetched the public facts of its own helper model for Qwen4 from Hugging Face. The plan's rule 3
+says the plan stops there: it was stopped, and the owner chose "Block it and measure". It has no switch to stay offline; its web requests follow the proxy
+variables, so they were sent to a port of the script's own that refuses each one (`DeadEnd`). In every run after that, no connection outside this computer was
+seen (about two looks a second, so a shorter one could be missed), and the only site it asked for was huggingface.co. What went out in the first start was
+read from its source and its log, not seen inside the connection. No request of a user had been made by then.
+
+| On the owner's computer | Ready after a start | Long request (2,215 pieces): first word / all | Long answer (300 pieces) | Written a second | A small form | Memory free at the least |
+|---|---|---|---|---|---|---|
+| **llama.cpp b13581, card and processor (as VisionClaw runs it)** | **21.7 s** | 4.1 s / 4.8 s | **13.8 s** | 23.0 | **1.2 s** | 0.9 GB |
+| Magnitude, its own choices (CUDA) | 396 s the first time, then 97, 44 and 46 s | **2.7 s** (2.2 in the first run) **/ 3.8 s** | 15.0 s | 22.1 | 1.6 s | 3.4 GB |
+| Magnitude without its guessing ahead (`--plain`) | 93 s | 3.2 s / 4.2 s | 14.4 s | 22.8 | 1.3 s | 4.7 GB |
+| Magnitude, the RTX 5060 through Vulkan (2) | 295 s the first time | 10.8 s / 12.5 s | 26.2 s | 13.1 | 2.2 s | 6.0 GB |
+| Magnitude, the built-in Radeon 780M through Vulkan (2) | 256 s the first time | 31.9 s / 33.5 s | 32.4 s | 11.8 | 6.3 s | 8.1 GB |
+
+llama.cpp did not start this model on the Radeon 780M: after about two and a half minutes VisionClaw went on to the RTX 5060, so there is no figure for it there. On the
+processor alone it was measured the same day (the Janas part above): 25.3 s before the first word of the long request and 22.5 s for the long answer, both
+quicker than Magnitude on the built-in chip.
+
+**A small form after a request as long as VisionClaw's own questions are** (first word / whole form, the middle one of three):
+
+| Pieces | llama.cpp | Magnitude |
+|---|---|---|
+| 107 | 0.9 s / 1.7 s | 1.2 s / 1.7 s |
+| 231 | 1.2 s / 2.1 s | 1.5 s / 2.3 s |
+| 448 | 1.7 s / 2.5 s | 1.8 s / 2.6 s |
+| 782 | 2.5 s / 3.3 s | **2.0 s / 2.9 s** |
+
+So on this computer the two are about equal: Magnitude is quicker from somewhere above 450 pieces on, llama.cpp below that, in writing and in getting ready.
+
+**What VisionClaw needs of an engine**: 77 of 78 forms taken, answered and fitting (`scroll_view`: a number written with endless zeros until the room was gone); a drawn
+window described rightly, the focused button named; thinking apart, off, on and with a budget; the same seed twice gives the same words; without the key it answers 401; after
+a stopped request the next one was answered in 0.8 s; closed, it ends by itself within a second and leaves no process; 269 MB of cache, no word of a request in any
+file it keeps, nothing outside its folder. It raises its worker to normal priority itself; in a job object with a priority limit every process of it stayed below
+normal in every look. The fields against repeating are taken and left unused.
+
+**Not measured**: the routing and answer sets; a model that fits whole on the card; an abliterated model; a second start through Vulkan; another computer; ARM64; anything
+inside NVDA. How Windows treats the unsigned file of a fork was not tried: upstream's program is signed.
+
+A trap for later sessions: files unpacked from its archive carry a date of 1969, and three of them were gone from the scratch folder in the temp folder about an hour and a half later;
+no event of Windows Defender names them, so Windows' own clean-up of temporary files is the likely cause. `tests/test_magnitude.py` passes; the rest of the suite is said in the commit.
