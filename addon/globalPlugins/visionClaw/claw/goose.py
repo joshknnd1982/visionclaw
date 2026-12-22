@@ -19,7 +19,7 @@ import json
 import os
 import re
 
-from . import psdescribe
+from . import languages, namedpath, psdescribe
 from . import psrules as R
 
 # --- The programs, each installed only through winget, only after a question, at the version that was tried ---
@@ -147,8 +147,26 @@ _UNNAMED = re.compile(
 	r"^(?:write|make|build|create|code|program|develop)\s+(?:me\s+)?(?:a|an|another)\s+"
 	r"(?:(?!(?:for|the|in|on|of|to|that|this|with|my|from|and|or|as|by|at|hot\s?key|shortcut|note|list|file|folder|copy|backup|picture|"
 	r"description|summary|memory|scratchpad|name|label|profile|setting|voice)\b)[\w#+'-]+\s+){0,4}"
-	r"(?:program|app|application|game|website|web ?site|calculator|web app|utility)\b(?!.*\b(?:nvda|add-?on|powershell|skill|chain|hotkey)\b)",
+	r"(?:program|app|application|game|website|web ?site|calculator|web app|utility|script|text adventure)\b(?!.*\b(?:nvda|add-?on|powershell|skill|chain|hotkey)\b)",
 	re.IGNORECASE)
+# The same said in other ways: "i want a little program that ...", "code me a timer", "make a morse code trainer in python", "write
+# some code that ...", "can you program something that ..." (the owner, 2026-12-22: "smart enough to know that I want to code").
+_NOT_CODE = re.compile(r"\b(?:nvda|add-?ons?|powershell|skills?|chains?|hot ?keys?|visionclaw|commands?|excel|formula|macro|helper)\b", re.IGNORECASE)
+# "A script that chimes when a check box is reached" is an add-on for NVDA, unless a language is named that no add-on is written in.
+_FOR_NVDA = re.compile(r"\bwhen(?:ever)?\b.*\b(?:check ?box\w*|button|link|dialog|window|control|combo ?box|heading|focus|field)\b", re.IGNORECASE)
+_PROGRAMS = r"(?:program|app|application|game|website|web ?site|web ?page|calculator|utility|script|tool|quiz)"
+_CODES = re.compile(
+	r"^(?:(?:code|program)\s+(?:me\s+)?(?:up\s+)?(?:a|an|another|some|something)\b(?!\s+(?:is|was|that is|has|and)\b)"
+	r"|(?:build|code|program|make|create)\s+(?:me\s+|us\s+)?something\s+(?:that|which)\s+(?!i can (?:eat|cook|read|wear))"
+	r"|(?:write|make|create|build)\s+(?:me\s+)?(?:some\s+|the\s+)?code\s+(?:that|to|for|which|in)\b"
+	r"|(?:write|make|create|build|design)\s+(?:me\s+)?(?:an?|another)\s+(?:[\w-]+\s+){0,3}?web ?(?:page|site)\s+(?:for|about|that|which|where)\b(?!.*\b(?:chat|conversation|answers?|talk|this|above)\b)"
+	r"|(?:write|make|build|create|develop)\s+(?:me\s+)?(?:a|an|another|some|something)\b[^.?!]{0,80}\bin\s+(?:python|java ?script|html|typescript|java|c\+\+|c#|c|rust|go|ruby|kotlin|swift|visual basic|lua)\b"
+	rf"|i(?:'d like| want| need| would like)\s+(?:to have |you to (?:write|make|build|code) )?(?:a|an)\s+(?:[\w-]+\s+){{0,3}}{_PROGRAMS}\s+(?:that|to|for|which|where|with)\b)", re.IGNORECASE)
+_MAKES = re.compile(r"^(?:write|make|build|create|code|program|develop|design|put together|whip up|knock up|throw together|come up with|port|translate|convert|rewrite)\s+(?:me\s+|up\s+)?(?:a|an|another|some|something|my|the|this)\b", re.IGNORECASE)
+# "I want to be able to type a word and get it back in morse, build that."
+_BUILD_THAT = re.compile(r"^i(?:'d| would)?\s+(?:want|like|love|need|wish)\b.*\b(?:build|make|code|program|write|create) (?:that|it|this|one)(?: for me| please)*$", re.IGNORECASE)
+# A change to the program of one of the user's own projects: "fix the bug in my garden program", "add sound to my dice game".
+_CHANGES_PROGRAM = r"^(?:fix|correct|debug|improve|extend|finish|rewrite|update|change|add)\b.*\bmy\s+(?P<name>{names})\s+(?:program|app|game|script|website|quiz)\b"
 
 
 def plain(text):
@@ -176,10 +194,28 @@ _ENDING = r"(?:\s+(?:again|for me|once|once more|and (?:tell me|say|read(?: me)?
 _ANY_PROJECT = r"[A-Za-z0-9][\w+-]*(?: [\w+-]+){0,3}?"
 
 
+_RUNS_FILE = re.compile(
+	rf"^\W*(?:{_STARTS}\s*(?:the |my |this )?(?:{_THING}|file)?\s*(?:called|at|in|named)?|(?:run\s+)?(?:python3?|py|node|powershell|pwsh)(?:\s+-file)?)?\W*$", re.IGNORECASE)
+# Options for a program, as they are typed after its name.
+_GIVEN = re.compile(r"^\W*?(?:with (?:the options? )?)?(?P<given>--?[A-Za-z][^\r\n]*)$")
+
+
 def _runs(said):
 	"""A finished program of a project the user wants run: {"job": RUN, "project", "file"}, or None."""
 	if _BY_GOOSE.match(said):
 		return {"job": RUN, "project": "", "file": "", "last": True}
+	# A program's file written out by its whole path, or named alone: exactly that one, in a project or not (found inside NVDA on 2026-12-22).
+	named = namedpath.find(said)
+	if named is not None:
+		if named.ending not in namedpath.WRITTEN or not _RUNS_FILE.match(named.before) or re.search(r"\.html?$", named.path) and not named.before:
+			return None
+		given = _GIVEN.match(named.after)
+		if not given and not re.match(rf"^\W*(?:{_ENDING[3:-3]})*\W*$", " " + named.after, re.IGNORECASE):
+			return None
+		return {"job": RUN, "project": "", "file": "", "path": named.path, "given": given.group("given").strip() if given else ""}
+	alone = re.match(rf"^{_STARTS}\s+(?:the\s+|my\s+)?(?:(?:program|script|file)\s+)?{_FILE}{_ENDING}", said, re.IGNORECASE)
+	if alone:
+		return {"job": RUN, "project": "", "file": alone.group("file")}
 	known = "|".join(re.escape(name).replace("\\ ", r"\s+") for name in sorted(_state["projects"], key=len, reverse=True) if name.strip())
 	name = rf"(?P<name>{known or '(?!)'})"
 	own = r"(?:(?:my|the|our)\s+)?"
@@ -192,6 +228,34 @@ def _runs(said):
 		if found:
 			got = found.groupdict()
 			return {"job": RUN, "project": " ".join((got.get("after") or got.get("before") or got.get("name") or "").split()), "file": got.get("file") or ""}
+	return None
+
+
+# "Compile my Garden program", "make this an exe", "compile C:\\code\\hello.c" (the owner, 2026-12-22: "able to compile all kinds of programs
+# for the end-user, too, with minimal prompting").
+_SOURCE = r"[\"\u201c']?(?P<file>[\w-][\w./\\-]*\.(?:c|cc|cpp|cxx|cs|rs|go|java|kt|py|pyw|js|ts|zig|pas))[\"\u201d']?"
+_FINISHED = r"(?:an?\s+|one\s+)?(?:(?:single|real|proper|standalone|stand-?alone|finished|windows|windows'|normal)\s+)*(?:\.?exe(?:\s+file)?|executable(?:\s+file)?|stand-?alone\s+(?:program|app)|windows\s+(?:program|app)|apk)"
+
+
+def _compiles(said):
+	"""A program the user wants built into a finished one: {"job": TASK, "compile": True, "project", "file" or "path", "last"}, or None."""
+	named = namedpath.find(said)
+	if named is not None:
+		if named.ending in languages.COMPILED and re.match(rf"^\W*(?:(?:re-?)?compile|build|make|turn|convert)(?:\s+(?:the |my |this )?(?:file|program|code|{_FINISHED}\s+(?:of|from|out of)))?\W*$", named.before, re.IGNORECASE) and re.match(
+				rf"^\W*(?:(?:into|as|to)?\s*{_FINISHED})?(?:\s*(?:for me|please|and run it))?\W*$", named.after, re.IGNORECASE):
+			return {"job": TASK, "what": said, "project": "", "path": named.path, "compile": True, "run": bool(re.search(r"\brun it\b", named.after, re.IGNORECASE))}
+		return None
+	known = "|".join(re.escape(name).replace("\\ ", r"\s+") for name in sorted(_state["projects"], key=len, reverse=True) if name.strip())
+	target = (rf"(?:(?:(?:my|the|our)\s+)?(?P<name>{known or '(?!)'})(?:\s+(?:{_THING}|project|code))?|(?P<last>it|this|that|(?:(?:my|the|this|that)\s+)(?:last\s+)?(?:{_THING}|project|code))|(?:the\s+|my\s+)?(?:file\s+)?{_SOURCE})")
+	tail = r"(?:\s+(?:and (?:then )?run it|then run it|for me|please|now|again|so (?:that )?.*|for (?:my|a) .*|to (?:give|send|share) .*))*$"
+	for pattern in (
+			rf"^(?:re-?)?compile\s+{target}(?:\s+(?:into|to|as)\s+{_FINISHED})?{tail}", rf"^re-?build\s+{target}{tail}",
+			rf"^(?:build|make|turn|convert|package|bundle|pack)\s+{target}\s+(?:(?:into|to|as)\s+)?{_FINISHED}{tail}",
+			rf"^(?:build|make|create|give me|get me|i (?:want|need))\s+(?:me\s+)?{_FINISHED}\s+(?:of|from|out of|for)\s+{target}{tail}"):
+		found = re.match(pattern, said, re.IGNORECASE)
+		if found:
+			got = found.groupdict()
+			return {"job": TASK, "what": said, "project": " ".join((got.get("name") or "").split()), "file": got.get("file") or "", "last": bool(got.get("last")), "compile": True, "run": bool(re.search(r"\brun it\b", said, re.IGNORECASE))}
 	return None
 
 
@@ -209,7 +273,7 @@ def wish(text):
 	new = _NEW.match(said)
 	if new:
 		return {"job": PROJECT, "name": (new.group("quoted") or new.group("name") or "").strip()}
-	runs = _runs(said)
+	runs = _runs(said) or _compiles(said)
 	if runs:
 		return runs
 	if not named and not re.search(r"\bproject\b|\bgit\s?hub\b|\bundid\b|\btook back\b", low):
@@ -247,15 +311,48 @@ def setState(ready, offer=ASK_ME, projects=()):
 	_state["ready"], _state["offer"] = bool(ready), offer if offer in OFFERS else ASK_ME
 
 
+def ready():
+	return _state["ready"]
+
+
+def takes():
+	"""Whether a program to be written goes to Goose where the request does not name it."""
+	return _state["ready"] and _state["offer"] != NAMED
+
+
+def codes(text):
+	"""Whether the words ask for a program to be written, with no tool named, wherever Goose stands."""
+	said = plain(text)
+	if re.search(r"\bgoose\b", said, re.IGNORECASE) or _NOT_CODE.search(said) or _FOR_NVDA.search(said) and languages.named(said)[0] in ("", languages.PYTHON, languages.SHELL):
+		return False
+	# "Put together something in Rust that ...": a language is named, and something is to be made.
+	return (_UNNAMED.match(said) or _CODES.match(said) or _BUILD_THAT.search(said)) is not None or (
+		_MAKES.match(said) is not None and languages.named(said)[0] not in ("", languages.SHELL, languages.WEB)
+		and not re.search(r"\.(?:exe|dll|com|jar)\b", said, re.IGNORECASE))
+
+
+def buildsThat(text):
+	"""Whether the words tell what is wanted and end with "build that": what they tell is the program, and nothing to be done now."""
+	return unnamed(text) is not None and _BUILD_THAT.search(plain(text)) is not None
+
+
+def _ofProject(said):
+	"""The project whose program the words ask to change, or ""."""
+	names = [name for name in _state["projects"] if name]
+	found = re.match(_CHANGES_PROGRAM.replace("{names}", "|".join(re.escape(name) for name in names)), said, re.IGNORECASE) if names else None
+	return next((name for name in names if found and name.lower() == found.group("name").lower()), "")
+
+
 def unnamed(text):
 	"""A request to write a program that names no tool, as a wish of the job TASK with "unnamed": True, or None: only
 	where Goose is set up and the user has not chosen that only naming it counts."""
 	if not _state["ready"] or _state["offer"] == NAMED:
 		return None
 	said = plain(text)
-	if not _UNNAMED.match(said) or re.search(r"\bgoose\b", said, re.IGNORECASE):
+	own = "" if re.search(r"\bgoose\b", said, re.IGNORECASE) else _ofProject(said)
+	if not own and not codes(said):
 		return None
-	return {"job": TASK, "what": said, "project": projectIn(said), "unnamed": True}
+	return {"job": TASK, "what": said, "project": own or projectIn(said), "unnamed": True}
 
 
 def jobOf(text):
@@ -406,8 +503,22 @@ _LASTING = re.compile(
 	r"reg\s+(?:add|delete|import)|curl|wget|iwr|irm|iex|invoke-(?:webrequest|restmethod|expression|command|item|cimmethod|wmimethod)|git\s+(?:push|clean|reset|config)|gh|twine|npm\s+publish|msiexec|runas|"
 	r"(?:pip3?|npm|pnpm|yarn|winget|choco|scoop|gem|cargo|go|dotnet|conda|uv)\s+(?:pip\s+)?(?:install|uninstall|i|ci|add|remove|upgrade|update|get)|npx|"
 	# A phone or another computer: what is done there is in no project folder, so undoing puts none of it back. Only what lists is left out.
-	r"(?:adb|fastboot)(?:\.exe)?(?:\s+-(?:s\s+\S+|d|e))*\s+(?!(?:devices|version|help|get-state|get-serialno)\b)[a-z][\w-]*|"
-	r"(?:ssh|scp|sftp|rsync)(?:\.exe)?(?=\s)|(?:un)?install)(?![\w.-])",
+	r"(?:adb|fastboot)(?:\.exe)?(?:\s+-(?:s\s+\S+|d|e))*\s+"
+	# What only lists or reads on a phone is not asked about: the version of Android, the packages, its log, a file fetched from it.
+	r"(?!(?:devices|version|help|get-state|get-serialno|start-server|features|logcat|pull|wait-for-device|"
+	r"shell\s+(?:getprop|pm\s+(?:list|path)|dumpsys|ls|cat|ps|df|du|date|id|uptime|whoami|wm\s+(?:size|density)(?=\s*[\"']?\s*$)|settings\s+(?:get|list)|cmd\s+package\s+list|ip\s+(?:addr|route)|netstat|"
+	r"find(?![^\n]*\s-(?:delete|exec))|grep|head|tail|wc|stat))\b(?![^\n]*[;&|`$>]))[a-z][\w-]*|"
+	r"(?:ssh|scp|sftp|rsync)(?:\.exe)?(?=\s)|(?:un)?install|"
+	# What changes disks, Windows' own settings, services, accounts or other programs. Found on 2026-12-22: "Format-Volume" is in no table of
+	# the checker, so it counted as a command that cannot be explained, and where the user lets commands run it ran without a question.
+	r"(?:format|initialize|reset|resize|install|uninstall|disable|enable|dismount|mount|repair|optimize|unregister|register|restart|stop|suspend|revoke|grant|block|unblock|update|publish|send|"
+	r"restore|checkpoint|save|limit|debug|enter|connect|disconnect)-(?!content\b|object\b|table\b|list\b|wide\b|custom\b|hex\b|transcript\b|job\b|help\b|typedata\b|formatdata\b)[a-z]{3,}|"
+	r"clear-(?!host\b|variable\b|content\b)[a-z]{3,}|rename-(?!item\b)[a-z]{3,}|remove-(?!variable\b|module\b|typedata\b|job\b)[a-z]{3,}|"
+	r"set-(?!location\b|content\b|variable\b|strictmode\b|alias\b|psdebug\b)[a-z]{3,}|new-(?!item\b|object\b|variable\b|guid\b|timespan\b|temporaryfile\b|alias\b|module\b)[a-z]{3,}|"
+	r"add-(?!content\b|type\b|member\b)[a-z]{3,}|"
+	r"bcdedit|bootsect|cipher|takeown|icacls|cacls|vssadmin|wevtutil\s+(?:cl|clear-log|sl|set-log)|net1?\s+(?:user|localgroup|accounts|stop|start|pause|share|use)|fsutil|mountvol|taskkill|tskill|"
+	r"mkfs\S*|dd|dism|sfc|wmic(?=[^\n]*\b(?:delete|call|create|set)\b)|chkdsk(?=[^\n]*\s/[frxb])|netsh(?![^\n]*\b(?:show|dump)\b)|"
+	r"powercfg(?=[^\n]*\s[/-](?:h|hibernate|x|change|s|setactive|d|delete|import|setdcvalueindex|setacvalueindex|restoredefaultschemes)\b))(?:\.exe)?(?![\w.-])",
 	re.IGNORECASE)
 # Keys and clicks sent to whatever window is in front: they go to the user's own work. Found inside NVDA on 2026-12-22, when Goose, let run
 # by itself, sent Escape and Control+Shift+F4 to the window in front to try its web page.
@@ -788,7 +899,9 @@ def agentsText(name, asked="", shell=""):
 		"it at the start of every session in this folder.\n\n"
 		"## Who this program is for\n\n"
 		"It is for a blind person who uses the NVDA screen reader, the keyboard, speech and braille, and no mouse. The person\n"
-		"who asks for changes does not read code, so say what you did in short plain sentences without code.\n\n"
+		"who asks for changes does not read or write code, unless they say that they do. So decide everything technical yourself, the\n"
+		"usual and simplest way, never ask about code, files, libraries or tools, finish the work so that it can be used at once, and\n"
+		"say what you did in short plain sentences without code.\n\n"
 		"## What always holds\n\n"
 		"- Every control has a name that a screen reader says, and every field has a label.\n"
 		"- Everything can be reached and worked with the keyboard, in an order that makes sense.\n"

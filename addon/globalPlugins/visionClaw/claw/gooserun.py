@@ -18,7 +18,14 @@ from . import goose
 
 # How a program is worked.
 SAYS, TYPED, WINDOW, PAGE, SCRIPT, NODE = "says", "typed", "window", "page", "script", "node"
-KINDS = {".py": "Python", ".pyw": "Python", ".html": "a web page", ".htm": "a web page", ".ps1": "PowerShell", ".js": "Node.js"}
+KINDS = {".py": "Python", ".pyw": "Python", ".html": "a web page", ".htm": "a web page", ".ps1": "PowerShell", ".js": "Node.js", ".mjs": "Node.js", ".cjs": "Node.js", ".ts": "Node.js"}
+PYTHON, JAVASCRIPT = (".py", ".pyw"), (".js", ".mjs", ".cjs", ".ts")
+# Languages whose programs are built first: what is run is the .exe, or for Java the class that was built.
+SOURCES = frozenset((".c", ".h", ".cc", ".cpp", ".cxx", ".hpp", ".cs", ".rs", ".go", ".java", ".kt", ".zig", ".nim", ".pas"))
+_NOT_BUILT = frozenset(("node_modules", ".git", "obj", "deps", "incremental", ".cargo", "venv", ".venv", "env", "site-packages", "CMakeFiles", "ref", "refint"))
+_WAITS = re.compile(r"\b(?:w?scanf(?:_s)?|gets(?:_s)?|getchar|getline|_getch|fgets\s*\([^)]*stdin|(?:std::)?cin\s*>>|Console\.Read\w*|read_line|stdin\(\)|os\.Stdin|fmt\.Scan\w*|System\.in|System\.console|process\.stdin|readline)\b")
+_SHOWS = re.compile(r"\b(?:javax\.swing|java\.awt|javafx)\b")
+_JAVA_MAIN = re.compile(r"\bstatic\s+(?:public\s+)?void\s+main\s*\(")
 SKIPPED = frozenset(("__pycache__", "node_modules", "venv", "env", "build", "dist", "tests", "test", "site-packages"))
 MAX_FILES, MAX_BYTES, DEEP = 300, 1024 * 1024, 2
 OFFERED = 6
@@ -39,13 +46,22 @@ STARTER = (
 	"try: input('\\nThe program has ended. Press Enter to close this window. ')\n"
 	"except (EOFError,KeyboardInterrupt): pass\n")
 
+# The same for a program in any other language: its words and the user's typing are in the window.
+HOLDER = (
+	"import subprocess,sys\n"
+	"try: subprocess.call(sys.argv[1:])\n"
+	"except KeyboardInterrupt: pass\n"
+	"try: input('\\nThe program has ended. Press Enter to close this window. ')\n"
+	"except (EOFError,KeyboardInterrupt): pass\n")
+
 
 class Program:
 	"""One file of a project that can be run. name: as it is said. kind: how it is worked. about: its own first line, or ""."""
 
-	__slots__ = ("path", "name", "kind", "about", "starts", "uses")
+	__slots__ = ("path", "name", "kind", "about", "starts", "uses", "main")
 
-	def __init__(self, path, name, kind, about="", starts=False, uses=()):
+	def __init__(self, path, name, kind, about="", starts=False, uses=(), main=""):
+		self.main = main  # Java: the class that is started
 		self.path, self.name, self.kind, self.about, self.starts, self.uses = path, name, kind, about, starts, frozenset(uses)
 
 
@@ -107,16 +123,85 @@ def _python(path, folder, seen=None):
 
 def programOf(path, folder):
 	name, ending = os.path.relpath(path, folder).replace(os.sep, "/"), os.path.splitext(path)[1].lower()
-	if ending in (".py", ".pyw"):
+	if ending == ".exe":
+		return Program(path, name, WINDOW if _windowed(path) else TYPED if _WAITS.search(_sources(folder)) else SAYS, starts=True)
+	if ending == ".java":
+		text = _text(path)
+		package = re.search(r"^\s*package\s+([\w.]+)\s*;", text, re.MULTILINE)
+		stem = os.path.splitext(os.path.basename(path))[0]
+		return Program(path, name, WINDOW if _SHOWS.search(text) else TYPED if _WAITS.search(text) else SAYS, starts=True, main=f"{package.group(1)}.{stem}" if package else stem)
+	if ending in PYTHON:
 		used, starts, about = _python(path, folder)
 		kind = WINDOW if used & _WINDOWS else TYPED if "input()" in used or used & _TYPED else SAYS
 		return Program(path, name, kind, about, starts, used)
 	if ending == ".ps1":
 		return Program(path, name, SCRIPT, starts=True)
-	if ending == ".js":
-		return Program(path, name, NODE, starts=True)
+	if ending in JAVASCRIPT:
+		return Program(path, name, TYPED if _WAITS.search(_text(path)) else NODE, starts=True)
 	title = re.search(r"<title[^>]*>([^<]{1,120})</title>", _text(path), re.IGNORECASE)
 	return Program(path, name, PAGE, " ".join(title.group(1).split()) if title else "", True)
+
+
+def _windowed(path):
+	"""Whether a built program has windows of its own (its header says which kind it is: 2 a window, 3 a console)."""
+	try:
+		with open(path, "rb") as f:
+			head = f.read(4096)
+		at = int.from_bytes(head[60:64], "little")
+		return head[at:at + 4] == b"PE\0\0" and int.from_bytes(head[at + 24 + 68:at + 24 + 70], "little") == 2
+	except OSError:
+		return False
+
+
+def _walk(folder, endings, deep=6):
+	for at, folders, names in os.walk(folder):
+		folders[:] = sorted(name for name in folders if name not in _NOT_BUILT) if os.path.relpath(at, folder).count(os.sep) < deep else []
+		for name in sorted(names):
+			if os.path.splitext(name)[1].lower() in endings:
+				yield os.path.join(at, name)
+
+
+def sourcesOf(folder):
+	"""The project's files that hold a program's source, as paths, and an Android app's manifest."""
+	return list(_walk(folder, SOURCES | set(PYTHON) | set(JAVASCRIPT))) + [path for path in _walk(folder, (".xml",), 1) if os.path.basename(path).lower() == "androidmanifest.xml"]
+
+
+def _sources(folder):
+	"""The project's source files as one text, for what a built program waits for and reaches."""
+	text = ""
+	for path in _walk(folder, SOURCES):
+		text += _text(path) + "\n"
+		if len(text) > MAX_BYTES:
+			break
+	return text
+
+
+def built(folder):
+	"""The programs of a project that were built: of each name the newest .exe, and Java's classes with a start of their own."""
+	newest = {}
+	for path in _walk(folder, (".exe",)):
+		stem = os.path.basename(path).lower()
+		try:
+			when = os.path.getmtime(path)
+		except OSError:
+			continue
+		if stem not in newest or when > newest[stem][0]:
+			newest[stem] = (when, path)
+	found = [programOf(path, folder) for _when, path in newest.values() if not _TEST.match(os.path.splitext(os.path.basename(path))[0])]
+	for path in _walk(folder, (".java",)):
+		if _JAVA_MAIN.search(_text(path)):
+			program = programOf(path, folder)
+			if os.path.isfile(os.path.join(folder, "build", *program.main.split(".")) + ".class"):
+				found.append(program)
+	return found
+
+
+def kept(command, given, python=""):
+	"""What starts a program that waits for typing, in a window that stays until Enter. python: a Python that holds the window open;
+	without one the window closes with the program."""
+	if os.path.splitext(command[-1])[1].lower() in PYTHON:
+		return [command[0], "-c", STARTER, command[-1], *given]
+	return ([python, "-c", HOLDER] if python else []) + [*command, *given]
 
 
 def find(folder, name="", project=""):
@@ -125,14 +210,14 @@ def find(folder, name="", project=""):
 	paths = files(folder)
 	if name:
 		wanted = name.replace("\\", "/").lower()
-		paths = [path for path in paths if os.path.relpath(path, folder).replace(os.sep, "/").lower() == wanted
+		paths = [path for path in paths + [item.path for item in built(folder)] if os.path.relpath(path, folder).replace(os.sep, "/").lower() == wanted
 			or os.path.basename(path).lower() == os.path.basename(wanted)]
 		return [programOf(path, folder) for path in paths]
 	paths = [path for path in paths if not _TEST.match(os.path.splitext(os.path.basename(path))[0])]
-	found = [programOf(path, folder) for path in paths]
+	found = built(folder) + [programOf(path, folder) for path in paths]
 	# A script beside a web page belongs to the page.
 	if any(item.kind == PAGE for item in found):
-		found = [item for item in found if item.kind != NODE]
+		found = [item for item in found if os.path.splitext(item.path)[1].lower() not in JAVASCRIPT]
 
 	def stem(item):
 		return os.path.splitext(os.path.basename(item.path))[0]
@@ -150,7 +235,7 @@ def find(folder, name="", project=""):
 def mark(folder):
 	"""What the project's programs are now, as one text: another one means that a program was changed since."""
 	whole = hashlib.sha256()
-	for path in files(folder):
+	for path in dict.fromkeys(files(folder) + [item.path for item in built(folder)]):
 		whole.update(os.path.relpath(path, folder).encode("utf-8", "replace") + b"\0")
 		try:
 			with open(path, "rb") as f:
@@ -170,20 +255,23 @@ _HOW = {
 }
 
 
-def question(program, project, folder):
-	"""What is asked before a program runs."""
+def question(program, project, folder, given=""):
+	"""What is asked before a program runs. project: "" for a file in no project. given: the options the user typed for it."""
 	reason = ""
 	if program.kind != PAGE:
-		reason = goose.reaches(_text(program.path), folder)
+		reason = goose.reaches(_sources(folder) if program.path.lower().endswith(".exe") else _text(program.path), folder)
+	first = (
+		f"Open {program.name}, the web page of your project {project}?" if program.kind == PAGE else f"Run {program.name}, the program of your project {project}?") if project else (
+		f"{'Open' if program.kind == PAGE else 'Run'} {program.name}, the file you named, in {folder}?")
 	return (
-		(f"Open {program.name}, the web page of your project {project}?" if program.kind == PAGE else f"Run {program.name}, the program of your project {project}?")
+		first + (f" It is given: {given}." if given else "")
 		+ (f" It says of itself: {program.about.rstrip('.')}." if program.about else "")
 		+ f" {_HOW[program.kind]} VisionClaw cannot say for certain what a program does when it runs."
 		+ (f" Look twice: {reason}." if reason else ""))
 
 
 def toRepair(project):
-	return f"To have it corrected, say: ask Goose to correct the error in my {project} project."
+	return "" if not project else f"To have it corrected, say: ask Goose to correct the error in my {project} project."
 
 
 def outcome(program, done, project, seconds):

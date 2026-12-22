@@ -159,6 +159,8 @@ class Scripted(object):
 
 	def chat(self, role, messages, maxTokens, **options):
 		system = messages[0]["content"]
+		if "wants" in json.dumps(options.get("options") or {}):
+			return json.dumps({"wants": "computer"})  # what is meant, asked first (claw/intent.py)
 		if system.startswith("You choose how VisionClaw"):
 			return json.dumps({"choice": "explain_keys"})
 		if "Answer the user from the information given" in system:

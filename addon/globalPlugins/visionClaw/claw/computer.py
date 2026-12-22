@@ -12,7 +12,7 @@
 
 import re
 
-from . import match
+from . import match, namedpath
 
 # What the planner puts after a part that needs the part before it to be understood (planner.settle).
 _FOLLOWS = re.compile(r"\s*\(this follows: .*\)\s*$", re.IGNORECASE | re.DOTALL)
@@ -157,8 +157,24 @@ _OPEN_FILLER = re.compile(
 _PRONOUN = re.compile(r"^(it|this|that|them|these|those|this one|that one|one)$", re.IGNORECASE)
 
 
+_BEFORE_PATH = re.compile(
+	rf"^\W*{_POLITE}(?:(?:first|then|next|now|and|also|just)[, ]+)*(?:(?:open(?: up)?|launch|start(?: up)?|run|execute|bring up|pull up|show me|go (?:in)?to|take me (?:in)?to|load|"
+	r"fire up|double[- ]click(?: on)?)\s*)?(?:the |my |this )?(?:file|folder|program|document|app|script|page|directory|path)?\s*(?:called|at|in|named)?\W*$", re.IGNORECASE)
+
+
+def pathSaid(part):
+	"""The file or folder a request to open or run something writes out by its whole path (claw/namedpath.py), or None. It is
+	exactly that one: nothing is searched for by the words of a path."""
+	named = namedpath.find(part)
+	return named if named is not None and _BEFORE_PATH.match(named.before) and re.match(r"^\W*(?:please|now|for me|again)?\W*$", named.after, re.IGNORECASE) else None
+
+
 def wanted(part):
-	"""What the user wants opened, from their own words: "open my Recycle Bin, please" is "recycle bin"."""
+	"""What the user wants opened, from their own words: "open my Recycle Bin, please" is "recycle bin"; a path that is
+	written out is that path, whole."""
+	named = pathSaid(part)
+	if named is not None:
+		return named.path
 	text = _OPEN_START.sub("", own(part), count=1)
 	text = re.sub(r"\s+(?:in|with|using)\s+(?:my |the )?(?:google chrome|chrome|firefox|mozilla firefox|microsoft edge|edge|brave|opera|browser)\b.*$", "", text, flags=re.IGNORECASE)
 	text = _OPEN_FILLER.sub(" ", text)
@@ -176,6 +192,8 @@ def opensPlace(part):
 	"""Whether the user's own words ask for a place, tool or settings page of Windows to be opened, by its
 	name: "go into my Windows settings", "open the Recycle Bin". A question about how, and anything of NVDA's
 	or VisionClaw's own, is not meant."""
+	if pathSaid(part) is not None:
+		return True
 	text = own(part)
 	if _ASKS_HOW.search(text) or _NOT_WINDOWS.search(text) or not _OPENS.match(text):
 		return False

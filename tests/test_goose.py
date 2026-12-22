@@ -95,12 +95,13 @@ def words():
 	taken, looked = [], 0
 	sets = os.path.join(harness.ROOT, "tests", "eval")
 	for name in sorted(os.listdir(sets)):
-		if not name.endswith(".json") or name.startswith("results") or "goose" in name:
+		if not name.endswith(".json") or name.startswith(("results", "requests-cmd", "requests-intent", "requests-mean")) or "goose" in name:
 			continue
 		with open(os.path.join(sets, name), encoding="utf-8") as f:
 			for text in _texts(json.load(f)):
 				looked += 1
-				if goose.jobOf(text):
+				# A web page to be made is a program for Goose; those sets only said that it is not about the page in front.
+				if goose.jobOf(text) and not (name.startswith("chat-front") and "web page about" in text):
 					taken.append((name, text))
 	goose.setState(False)
 	assert looked > 3000 and not taken, (looked, taken[:12])
@@ -237,6 +238,15 @@ def judged():
 		assert found.answer == goose.ASK and "is asked about, because it says" in found.question, (command, found.question)
 	for command in ("adb devices", "adb devices -l", "adb version", "python adb_list.py", "python installer_check.py", "git status --short"):
 		assert "undoing does not put back" not in goose.reaches(command, PROJECT), command
+	# What changes disks, Windows' settings, services, accounts or other programs is asked about also where the user lets commands run: found on
+	# 2026-12-22, when "Format-Volume" ran without a question in a test, because no table of the checker names it. Only judged here, never run.
+	for command in ("Format-Volume -DriveLetter Q", "Clear-Disk -Number 1", "Initialize-Disk 1", "Set-ExecutionPolicy Bypass", "Restart-Service x", "Disable-NetAdapter x", "net user bob /delete",
+			"netsh advfirewall set allprofiles state off", "powercfg /h off", "taskkill /im nvda.exe", "New-LocalUser x", "Remove-Printer x", "wmic process call create x", "dd if=a of=b", "chkdsk C: /f",
+			"Stop-Process -Name nvda", "icacls x /grant y", "bcdedit.exe /set x"):
+		assert free(command).answer != goose.ALLOW and goose.reaches(command, PROJECT), (command, free(command).answer)
+	for command in ("Get-ChildItem | Format-Table", "New-Item a.txt; python a.py", "Set-Content a.txt 1; node b.js", "netsh wlan show profiles", "powercfg /batteryreport", "ffmpeg -i a.wav b.mp3",
+			"Rename-Item a b; python x.py", "Add-Type -AssemblyName x; python x.py", "adb shell getprop ro.product.model"):
+		assert not goose.reaches(command, PROJECT), (command, goose.reaches(command, PROJECT))
 	# Goose's file of a new project says which shell runs its commands, so that a model does not begin with bash's ways.
 	for shell, says in ((goose.POWERSHELL, "Windows PowerShell, not in bash"), (goose.BASH, "in Git Bash"), (goose.CMD, "cmd, not in bash"), ("", "")):
 		assert says in goose.agentsText("Garden", shell=shell) and ("never python3" in goose.agentsText("Garden", shell=shell)) == bool(says), shell

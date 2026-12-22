@@ -594,7 +594,7 @@ assert not set(planner.psabilities.JOBS) & set(plain), "no PowerShell job is off
 for request in ("open powershell", "what is powershell", "delete the file old-notes.txt", "make a folder called archive in my documents",
 		"how do I list my services with powershell", "restart my computer"):
 	assert not set(planner.psabilities.JOBS) & set(offeredFor(request)) or planner.hint(request) == "explain_keys", request
-assert planner.hint("how do I list my services with powershell") == "explain_keys", "a how-question is answered, and nothing is run"
+assert planner.hint("how do I list my services with powershell") == "command_help", "a how-question is answered, and nothing is run"
 # A named control of the program in front is offered where the words say so or right after a click there, and
 # not for words that alone mean NVDA's own setting.
 assert "set_control" in offeredFor("turn on my nvidia gpu for this program") and "set_control" in offeredFor("Turn the volume up a bit", NOWHERE, "click")

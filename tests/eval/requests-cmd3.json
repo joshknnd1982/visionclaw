@@ -1,0 +1,133 @@
+{
+ "written": "2026-12-22, after requests-cmd2.json was run, before this was",
+ "requests": [
+  {
+   "request": "ping my router and tell me how long it takes",
+   "cmd": null
+  },
+  {
+   "request": "use ffmpeg to cut the first ten seconds off intro.mp3",
+   "cmd": "command_line"
+  },
+  {
+   "request": "get the sha256 of setup.iso with certutil",
+   "cmd": "command_line"
+  },
+  {
+   "request": "run git log for the last five changes",
+   "cmd": "command_line"
+  },
+  {
+   "request": "with yt-dlp grab the sound of the video whose address i copied",
+   "cmd": "command_line"
+  },
+  {
+   "request": "run ipconfig and read me the default gateway",
+   "cmd": "command_line"
+  },
+  {
+   "request": "in the command prompt, show the tree of my work folder",
+   "cmd": "command_line"
+  },
+  {
+   "request": "use pandoc to turn chapter1.md into a word document",
+   "cmd": "command_line"
+  },
+  {
+   "request": "start the android phone over with adb",
+   "cmd": "command_line"
+  },
+  {
+   "request": "connect to my raspberry pi with ssh",
+   "cmd": "command_line"
+  },
+  {
+   "request": "run winget upgrade --all",
+   "cmd": "command_line"
+  },
+  {
+   "request": "do a tracert to example.com",
+   "cmd": "command_line"
+  },
+  {
+   "request": "from the terminal, tell me how long this pc has been on",
+   "cmd": "command_line"
+  },
+  {
+   "request": "pip install requests",
+   "cmd": "command_line"
+  },
+  {
+   "request": "what command shows my ip address",
+   "cmd": "command_help"
+  },
+  {
+   "request": "how do i cancel a running command in the terminal",
+   "cmd": "command_help"
+  },
+  {
+   "request": "what's the difference between cmd and powershell",
+   "cmd": "command_help"
+  },
+  {
+   "request": "how do i pull a photo off my phone with adb",
+   "cmd": "command_help"
+  },
+  {
+   "request": "what does the -r option of rsync do",
+   "cmd": "command_help"
+  },
+  {
+   "request": "explain what sfc /scannow does",
+   "cmd": "command_help"
+  },
+  {
+   "request": "which command deletes a folder in cmd",
+   "cmd": "command_help"
+  },
+  {
+   "request": "why would git say detached head",
+   "cmd": "command_help"
+  },
+  {
+   "request": "teach me the basics of the command line",
+   "cmd": "command_help"
+  },
+  {
+   "request": "command my dog to sit",
+   "cmd": null
+  },
+  {
+   "request": "open windows terminal",
+   "cmd": null
+  },
+  {
+   "request": "which nvda command reads the title",
+   "cmd": null
+  },
+  {
+   "request": "what is the terminal velocity of a cat",
+   "cmd": null
+  },
+  {
+   "request": "i missed the bus at the terminal",
+   "cmd": null
+  },
+  {
+   "request": "close the command prompt",
+   "cmd": null
+  },
+  {
+   "request": "run the disk cleanup program",
+   "cmd": null
+  },
+  {
+   "request": "what's nvda's command for the elements list",
+   "cmd": null
+  },
+  {
+   "request": "read the prompt in this window",
+   "cmd": null
+  }
+ ]
+}

@@ -15,7 +15,7 @@ import re
 import secrets
 import time
 
-from . import debuglog, goose, safewrite
+from . import debuglog, goose, languages, safewrite
 
 FILE = "goose.json"
 INSTALL_SECONDS = 1200
@@ -106,7 +106,7 @@ class Home:
 	def install(self, package, there, cancel=None):
 		"""Install one of goose.PACKAGES through winget. there(): whether it is on this computer now. Returns (worked, what
 		happened in sentences). Whoever calls this has asked."""
-		if package not in goose.PACKAGES.values():
+		if package not in goose.PACKAGES.values() and package not in languages.PACKAGES.values():
 			return False, "That is not something VisionClaw may install. Nothing was downloaded."
 		winget = self.winget()
 		if not winget:

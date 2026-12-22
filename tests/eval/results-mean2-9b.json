@@ -1,0 +1,671 @@
+{
+ "label": "mean2-9b",
+ "models": {
+  "backend": "auto",
+  "visionModel": "qwen3.5-9b",
+  "coderModel": "qwen3.5-9b-coder"
+ },
+ "stepwise": "always",
+ "rows": [
+  {
+   "request": "i had a rotten day at work",
+   "got": [
+    "just_talk"
+   ],
+   "asked": [],
+   "seconds": 12.8,
+   "state": "done",
+   "expect": [
+    [
+     "just_talk"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "my dog just learned to shake hands and i'm so proud",
+   "got": [
+    "just_talk"
+   ],
+   "asked": [],
+   "seconds": 2.7,
+   "state": "done",
+   "expect": [
+    [
+     "just_talk"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "give me three names for a grey kitten",
+   "got": [
+    "just_talk"
+   ],
+   "asked": [],
+   "seconds": 0.3,
+   "state": "done",
+   "expect": [
+    [
+     "just_talk"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what should i cook with chicken and rice",
+   "got": [
+    "just_talk"
+   ],
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done",
+   "expect": [
+    [
+     "just_talk",
+     "nvda_question"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "why do cats purr",
+   "got": [
+    "just_talk"
+   ],
+   "asked": [],
+   "seconds": 0.3,
+   "state": "done",
+   "expect": [
+    [
+     "just_talk",
+     "nvda_question"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "write me a limerick about a lazy goat",
+   "got": [
+    "just_talk"
+   ],
+   "asked": [],
+   "seconds": 0.3,
+   "state": "done",
+   "expect": [
+    [
+     "just_talk"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "help me word a text to my landlord about the broken heater",
+   "got": [
+    "just_talk"
+   ],
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done",
+   "expect": [
+    [
+     "just_talk"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "who invented the telephone",
+   "got": [
+    "just_talk"
+   ],
+   "asked": [],
+   "seconds": 0.3,
+   "state": "done",
+   "expect": [
+    [
+     "just_talk",
+     "nvda_question"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "is seven a prime number",
+   "got": [
+    "just_talk"
+   ],
+   "asked": [],
+   "seconds": 1.5,
+   "state": "done",
+   "expect": [
+    [
+     "just_talk",
+     "nvda_question"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "i feel like nobody listens to me",
+   "got": [
+    "just_talk"
+   ],
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done",
+   "expect": [
+    [
+     "just_talk"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "whip up a little program in c that prints the times tables",
+   "got": [
+    "goose_task"
+   ],
+   "asked": [],
+   "seconds": 0.3,
+   "state": "done",
+   "expect": [
+    [
+     "goose_task"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "i want a stopwatch i can start and stop with the keyboard, make it",
+   "got": [
+    "goose_task"
+   ],
+   "asked": [],
+   "seconds": 0.3,
+   "state": "done",
+   "expect": [
+    [
+     "goose_task"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "build me something that quizzes my daughter on state capitals",
+   "got": [
+    "change_setting"
+   ],
+   "asked": [
+    "VisionClaw is not sure what you mean by \"build me something that quizzes my daughter on state capitals\". What should it do?"
+   ],
+   "seconds": 1.9,
+   "state": "done",
+   "expect": [
+    [
+     "goose_task"
+    ]
+   ],
+   "chain": false,
+   "verdict": "asked"
+  },
+  {
+   "request": "code a hangman game for me",
+   "got": [
+    "goose_task"
+   ],
+   "asked": [],
+   "seconds": 0.3,
+   "state": "done",
+   "expect": [
+    [
+     "goose_task"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "an android app that tells me the time when i shake the phone, please",
+   "got": [
+    "goose_task"
+   ],
+   "asked": [],
+   "seconds": 1.7,
+   "state": "done",
+   "expect": [
+    [
+     "goose_task"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "make a c# window with a button that says hello",
+   "got": [
+    "goose_task"
+   ],
+   "asked": [],
+   "seconds": 0.3,
+   "state": "done",
+   "expect": [
+    [
+     "goose_task"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "i need a program that adds up my grocery list",
+   "got": [
+    "goose_task"
+   ],
+   "asked": [],
+   "seconds": 0.3,
+   "state": "done",
+   "expect": [
+    [
+     "goose_task"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "compile my garden program",
+   "got": [
+    "goose_task"
+   ],
+   "asked": [],
+   "seconds": 0.3,
+   "state": "done",
+   "expect": [
+    [
+     "goose_task"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "turn dice game into an exe",
+   "got": [
+    "goose_task"
+   ],
+   "asked": [],
+   "seconds": 0.3,
+   "state": "done",
+   "expect": [
+    [
+     "goose_task"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "which git branch am i on, check for me",
+   "got": [
+    "command_help"
+   ],
+   "asked": [],
+   "seconds": 0.3,
+   "state": "done",
+   "expect": [
+    [
+     "command_line"
+    ]
+   ],
+   "chain": false,
+   "verdict": "wrong"
+  },
+  {
+   "request": "ping google.com four times",
+   "got": [
+    "command_line"
+   ],
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done",
+   "expect": [
+    [
+     "command_line"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "use ffmpeg to cut the first ten seconds off talk.mp3",
+   "got": [
+    "command_line"
+   ],
+   "asked": [],
+   "seconds": 0.3,
+   "state": "done",
+   "expect": [
+    [
+     "command_line"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "run ipconfig and tell me my address",
+   "got": [
+    "command_line"
+   ],
+   "asked": [],
+   "seconds": 0.4,
+   "state": "done",
+   "expect": [
+    [
+     "command_line"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "find out with a command what version of python i have",
+   "got": [
+    "nvda_info"
+   ],
+   "asked": [
+    "VisionClaw is not sure what you mean by \"find out with a command what version of python i have\". What should it do?"
+   ],
+   "seconds": 1.5,
+   "state": "done",
+   "expect": [
+    [
+     "command_line"
+    ]
+   ],
+   "chain": false,
+   "verdict": "asked"
+  },
+  {
+   "request": "copy the photos from my android phone over usb",
+   "got": [
+    "command_line"
+   ],
+   "asked": [],
+   "seconds": 0.3,
+   "state": "done",
+   "expect": [
+    [
+     "command_line"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "update all my pip packages",
+   "got": [
+    "command_line"
+   ],
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done",
+   "expect": [
+    [
+     "command_line"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "how do i list files by size in powershell",
+   "got": [
+    "command_help"
+   ],
+   "asked": [],
+   "seconds": 1.5,
+   "state": "done",
+   "expect": [
+    [
+     "command_help"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what does chkdsk do",
+   "got": [
+    "command_help"
+   ],
+   "asked": [],
+   "seconds": 0.3,
+   "state": "done",
+   "expect": [
+    [
+     "command_help"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "remind me how to see my git history",
+   "got": [
+    "command_help"
+   ],
+   "asked": [],
+   "seconds": 0.3,
+   "state": "done",
+   "expect": [
+    [
+     "command_help"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "read the title of this window",
+   "got": [
+    "do_command"
+   ],
+   "asked": [],
+   "seconds": 1.3,
+   "state": "done",
+   "expect": [
+    [
+     "do_command",
+     "describe",
+     "about_focus",
+     "read_text",
+     "where_am_i",
+     "explain_keys"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "make your voice slower",
+   "got": [
+    "change_setting"
+   ],
+   "asked": [],
+   "seconds": 1.5,
+   "state": "done",
+   "expect": [
+    [
+     "change_setting"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "open my downloads",
+   "got": [
+    "open_thing"
+   ],
+   "asked": [],
+   "seconds": 0.3,
+   "state": "done",
+   "expect": [
+    [
+     "open_thing"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "click ok",
+   "got": [
+    "click"
+   ],
+   "asked": [],
+   "seconds": 1.1,
+   "state": "done",
+   "expect": [
+    [
+     "click"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "is there a picture on this page",
+   "got": [
+    "web_page"
+   ],
+   "asked": [],
+   "seconds": 2.0,
+   "state": "done",
+   "expect": [
+    [
+     "describe",
+     "look_picture",
+     "explore_page",
+     "ask_page"
+    ]
+   ],
+   "chain": false,
+   "verdict": "wrong"
+  },
+  {
+   "request": "what key reads the status bar",
+   "got": [
+    "explain_keys"
+   ],
+   "asked": [],
+   "seconds": 1.9,
+   "state": "done",
+   "expect": [
+    [
+     "explain_keys",
+     "nvda_question"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "turn off the beeps when i type capitals",
+   "got": [
+    "change_setting"
+   ],
+   "asked": [],
+   "seconds": 1.2,
+   "state": "done",
+   "expect": [
+    [
+     "change_setting"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "how much battery is left",
+   "got": [
+    "do_command"
+   ],
+   "asked": [],
+   "seconds": 1.1,
+   "state": "done",
+   "expect": [
+    [
+     "computer_info",
+     "explain_keys",
+     "do_command"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "close this window",
+   "got": [
+    "window"
+   ],
+   "asked": [],
+   "seconds": 1.1,
+   "state": "done",
+   "expect": [
+    [
+     "window"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what add-ons are running",
+   "got": [
+    "nvda_info"
+   ],
+   "asked": [],
+   "seconds": 1.9,
+   "state": "done",
+   "expect": [
+    [
+     "nvda_info",
+     "addon_question"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "scroll down a bit",
+   "got": [
+    "scroll"
+   ],
+   "asked": [],
+   "seconds": 1.2,
+   "state": "done",
+   "expect": [
+    [
+     "scroll"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  }
+ ]
+}

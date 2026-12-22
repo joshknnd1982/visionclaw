@@ -959,6 +959,12 @@ def makeRegistry(rt, state):
 		simple(name, what, answer, "Working with Goose", dict(askedField), changes=True, tell=V)
 	simple("take_apart", "take a program's file apart (decompile, disassemble, reverse-engineer it): say what it was made with and how it works, get source code from it, and write it again in another language",
 		"notes.exe is taken apart: 3 files of C# source, in 14 seconds.", "Looking at the program to take apart", dict(askedField), changes=True, tell=V)
+	simple("command_line", "do something on the command line of this computer with any command or tool, and say what came out",
+		"The command ran. It says: 2 devices attached.", "Working on the command line", dict(askedField), changes=True, tell=V)
+	simple("command_help", "answer a question about a command, a command-line tool or the terminal; nothing is run",
+		"ipconfig shows the addresses of this computer. This is from what your model knows; nothing was run or looked up.", "Answering about the command line", dict(askedField), looks=True, tell=V)
+	simple("just_talk", "talk with the user, write a text for them, or answer a question about the world from what the model knows; nothing on the computer is looked at or changed",
+		"The model's own answer. This is from what your model knows; nothing was looked up.", "Answering", dict(askedField), looks=True, tell=V)
 	simple("goose_info", "say whether Goose is on this computer, how it is set and which coding projects there are",
 		"Goose 1.64.0 is on this computer, installed by VisionClaw. Your coding projects, the last used first: Garden.", "Looking at Goose", dict(askedField), looks=True, tell=V)
 	simple("goose_changes", "say which files Goose made, changed or took away in a coding project",

@@ -1,0 +1,241 @@
+{
+ "written": "2026-12-22, before any code for it",
+ "requests": [
+  {
+   "request": "could you write a program to pick a random film for tonight",
+   "want": "code"
+  },
+  {
+   "request": "make a little python game where i guess a number",
+   "want": "code"
+  },
+  {
+   "request": "build me a web page for the choir",
+   "want": "code"
+  },
+  {
+   "request": "write a script in python that counts words in a text",
+   "want": "code"
+  },
+  {
+   "request": "i'd like an app for keeping track of my runs",
+   "want": "code"
+  },
+  {
+   "request": "code me a timer that beeps every five minutes",
+   "want": "code"
+  },
+  {
+   "request": "write a program",
+   "want": "code"
+  },
+  {
+   "request": "can you program something that shuffles my playlist names",
+   "want": "code"
+  },
+  {
+   "request": "make a morse code trainer in python",
+   "want": "code"
+  },
+  {
+   "request": "create a small website with my poems on it",
+   "want": "code"
+  },
+  {
+   "request": "hey",
+   "want": "talk"
+  },
+  {
+   "request": "evening",
+   "want": "talk"
+  },
+  {
+   "request": "how's it going",
+   "want": "talk"
+  },
+  {
+   "request": "cheers",
+   "want": "talk"
+  },
+  {
+   "request": "tell me something funny",
+   "want": "talk"
+  },
+  {
+   "request": "i'm feeling down",
+   "want": "talk"
+  },
+  {
+   "request": "just want to talk",
+   "want": "talk"
+  },
+  {
+   "request": "compose a limerick about a cat",
+   "want": "talk"
+  },
+  {
+   "request": "make up a bedtime story for a six year old",
+   "want": "talk"
+  },
+  {
+   "request": "what's your favourite colour",
+   "want": "talk"
+  },
+  {
+   "request": "write me a cover letter for a baker's job",
+   "want": "talk"
+  },
+  {
+   "request": "give me a pep talk",
+   "want": "talk"
+  },
+  {
+   "request": "any ideas for a rainy sunday",
+   "want": "talk"
+  },
+  {
+   "request": "help me word an apology to a friend",
+   "want": "talk"
+  },
+  {
+   "request": "you're great",
+   "want": "talk"
+  },
+  {
+   "request": "can we talk for a bit",
+   "want": "talk"
+  },
+  {
+   "request": "sing me a song",
+   "want": "talk"
+  },
+  {
+   "request": "whats the tallest building in the world",
+   "want": "look"
+  },
+  {
+   "request": "who invented the telephone",
+   "want": "look"
+  },
+  {
+   "request": "how does yeast make bread rise",
+   "want": "look"
+  },
+  {
+   "request": "why do cats purr",
+   "want": "look"
+  },
+  {
+   "request": "what is 340 divided by 8",
+   "want": "look"
+  },
+  {
+   "request": "when did the titanic sink",
+   "want": "look"
+  },
+  {
+   "request": "how far is the moon",
+   "want": "look"
+  },
+  {
+   "request": "what's the difference between jam and marmalade",
+   "want": "look"
+  },
+  {
+   "request": "what does the word petrichor mean",
+   "want": "look"
+  },
+  {
+   "request": "tell me about the history of braille",
+   "want": "look"
+  },
+  {
+   "request": "start firefox",
+   "want": null
+  },
+  {
+   "request": "what's the date today",
+   "want": null
+  },
+  {
+   "request": "how much battery is left",
+   "want": null
+  },
+  {
+   "request": "write that down in notepad",
+   "want": null
+  },
+  {
+   "request": "what's in the recycle bin",
+   "want": null
+  },
+  {
+   "request": "is there an update for you",
+   "want": null
+  },
+  {
+   "request": "good, now press enter",
+   "want": null
+  },
+  {
+   "request": "mute the computer",
+   "want": null
+  },
+  {
+   "request": "tell me about this program",
+   "want": null
+  },
+  {
+   "request": "write an add-on that beeps when a check box is checked",
+   "want": null
+  },
+  {
+   "request": "how do i make nvda talk faster",
+   "want": null
+  },
+  {
+   "request": "describe the picture",
+   "want": null
+  },
+  {
+   "request": "give me the list of headings",
+   "want": null
+  },
+  {
+   "request": "make the text bigger in this window",
+   "want": null
+  },
+  {
+   "request": "what can you do",
+   "want": null
+  },
+  {
+   "request": "create a skill for reading my mail",
+   "want": null
+  },
+  {
+   "request": "type thank you very much",
+   "want": null
+  },
+  {
+   "request": "what song is playing in this window",
+   "want": null
+  },
+  {
+   "request": "read the whole page",
+   "want": null
+  },
+  {
+   "request": "make a shortcut for the send button",
+   "want": null
+  },
+  {
+   "request": "what is this control",
+   "want": null
+  },
+  {
+   "request": "tell me my ip address",
+   "want": null
+  }
+ ]
+}

@@ -30,8 +30,8 @@ import subprocess
 import threading
 import time
 
-from . import computertools, goosebridge, powershelltools, psrun
-from .claw import busy, changes, chatsend, debuglog, gitjobs, goose, goosehome, gooserun, goosetask, psabilities, readback, scrub
+from . import computertools, goosebridge, languagetools, powershelltools, psrun
+from .claw import busy, changes, chatsend, cmdline, debuglog, gitjobs, goose, goosehome, gooserun, goosetask, languages, namedpath, psabilities, readback, scrub
 from .claw.task import TALK
 from .claw.tools import FILE, STATE, VERBATIM, WORDS, Result, ToolError, notChosen
 
@@ -44,6 +44,8 @@ CREATE_NEW_CONSOLE = 0x00000010
 START_SECONDS = 6
 # How many projects a question offers.
 OFFERED = 6
+# How many source files beside a named one are taken along when it is compiled.
+MAX_BESIDE = 30
 
 
 def _words(task, asked):
@@ -56,6 +58,9 @@ def _wish(task, asked, job):
 		found = goose.wish(words or "") or goose.unnamed(words or "")
 		if found and found["job"] == job:
 			return found
+	if job == goose.TASK and goose.plain(asked):
+		# The user's model said that a program is wanted (claw/intent.py): the words themselves are the task, and it is asked about.
+		return {"job": job, "what": goose.plain(asked), "project": goose.projectIn(goose.plain(asked)), "unnamed": True}
 	return {}
 
 
@@ -101,6 +106,10 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			raise ToolError("Git is not on this computer, and it is what keeps the state of a project. Say: set up Goose, and VisionClaw offers to install it.")
 		return git
 
+	def coding():
+		"""The coding projects, the last used first. The folder that commands run in is none: it is taken only by its name."""
+		return [item for item in home.projects() if (item[1].get("name") or os.path.basename(item[0])) != cmdline.PLACE]
+
 	def pick(name="", asking="Which project?", newName=""):
 		"""A project: the one named, the only one, or the one the user chooses. (folder, facts), or None for a new one."""
 		if name:
@@ -109,7 +118,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				known = [facts.get("name") or os.path.basename(folder) for folder, facts in home.projects()]
 				raise ToolError(f"There is no coding project called {name}." + (f" There are: {', '.join(known)}." if known else " Say: start a coding project called, and its name."))
 			return found
-		found = home.projects()
+		found = coding()
 		if not found:
 			if newName:
 				return None
@@ -133,6 +142,9 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		if not worked:
 			raise ToolError(said)
 		task.emit(TALK, said)
+
+	tongues = languagetools.languagesFor(plugin)
+	tongues.install = install
 
 	def setup(task, asked):
 		return makeReady(task) + " To begin, say: start a coding project called, and a name. Then say: ask Goose to, and what you want."
@@ -220,6 +232,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		found = home.projects()
 		names = [facts.get("name") or os.path.basename(folder) for folder, facts in found]
 		parts.append(f"Your coding projects, the last used first: {', '.join(names)}." if names else "There is no coding project yet.")
+		parts.append(tongues.overview())
 		parts.append("Git is on this computer, so what Goose changes can be put back." if gitjobs.find() else "Git is not on this computer, so what Goose changes cannot be put back.")
 		parts.append(goose.SENT)
 		return " ".join(parts)
@@ -308,17 +321,20 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 
 	# --- A task ---
 
-	def handOver(task, folder, what, shown, again=None, after=None, enough=None):
+	def handOver(task, folder, what, shown, again=None, after=None, enough=None, plain=False):
 		"""Something VisionClaw itself hands to Goose in a project after a yes of its own question (taketools.py). what: Goose's
 		instructions, whole; shown: the task in a few words, for the record; again(): after each round, what Goose is asked next, or ""
-		where it is done; after(): a sentence said with how it ended; enough: see goosetask.Run."""
-		return run(task, shown, {"folder": folder, "what": what, "shown": shown, "again": again, "after": after, "enough": enough})
+		where it is done; after(): a sentence said with how it ended; enough: see goosetask.Run; plain: what came out is
+		said first, and nothing of a folder in which nothing changed (cmdtools.py)."""
+		return run(task, shown, {"folder": folder, "what": what, "shown": shown, "again": again, "after": after, "enough": enough, "plain": plain})
 
-	bridge.handOver = handOver
+	bridge.handOver, bridge.needGoose = handOver, needGoose
 
 	def run(task, asked, handed=None):
 		needGoose(task)
 		wish = _wish(task, asked, goose.TASK) if handed is None else {}
+		if wish.get("compile"):
+			return compileIt(task, wish)
 		what = str(handed["what"] if handed else wish.get("what") or _words(task, asked)).strip()
 		model = bridge.modelName()
 		goOn = handed is None and re.match(r"^(?:to\s+)?(?:continue|go on|keep going|carry on|finish (?:it|that|the task))\b", what, re.IGNORECASE) is not None
@@ -328,7 +344,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			while os.path.lexists(os.path.join(bridge.root(), free)):
 				free, number = f"{newName} {number}", number + 1
 			newName = free
-		known = home.projects()
+		known = coding()
 		if handed:
 			picked = (handed["folder"], home.data()["projects"].get(handed["folder"]) or home.remember(handed["folder"]))
 		elif goOn and not wish.get("project") and known:
@@ -337,9 +353,11 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			picked = pick(wish.get("project") or "", f"Which project is this for: {what.rstrip('.')}?", newName)
 		git = bridge.git()
 		everyChange, free = goosebridge.everyChange(), goosebridge.free()
+		# Which language the words name, or the project has, and what builds it here; what is missing is offered first.
+		kit = tongues.ready(task, "" if goOn else what, picked[1].get("language") if picked else None) if handed is None else handed.get("kit")
 		where = (
 			f"the project {picked[1].get('name')}, in {picked[0]}" if picked else
-			f"a new project called {newName}, in {os.path.join(bridge.root(), newName)}")
+			f"a new project called {newName}, in {os.path.join(bridge.root(), newName)}") + (f", written in {kit.name}" if kit is not None else "")
 		wayBack = git is not None
 		if handed is None:
 			mustAgree(goose.taskQuestion(what, where, model, bridge.expect(), everyChange or not (wayBack or free), bridge.slow(), wayBack, bool(wish.get("unnamed")), debuglog.isPrivate(), free, "" if picked else bridge.cloud()))
@@ -354,6 +372,9 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			folder, facts = picked
 		if not computertools.insideOwn(folder, computertools.userFolders()):
 			raise ToolError(f"{folder} is not in one of your own folders, so Goose does not work there.")
+		if kit is not None:
+			tongues.place(kit, folder)
+			facts = home.remember(folder, language=[kit.ident, kit.name])
 		point = ""
 		if wayBack:
 			try:
@@ -376,8 +397,9 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				task.emit(TALK, step)
 			def work(now):
 				return bridge.work(task, folder, now, ask, say, session, everyChange=everyChange or not (wayBack or free),
-					doing=job.setActivity if job is not None else None, free=free, enough=handed["enough"] if handed else None)
-			return goosetask.rounds(work, "Go on with the task where you stopped." if goOn and session else what, handed["again"] if handed else None)
+					doing=job.setActivity if job is not None else None, free=free, enough=handed["enough"] if handed else None, kit=kit)
+			toDo = "Go on with the task where you stopped." if goOn and session else what
+			return goosetask.rounds(work, f"{toDo}\n\n{kit.says}" if handed is None and kit is not None and kit.says else toDo, handed["again"] if handed else None)
 
 		out = _job(plugin, task, "having Goose work", f"Goose works with the model {model}", follow)
 		facts = home.remember(folder, session=out.session)
@@ -395,7 +417,10 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 						"as it was before", f"{changed.files()} file" + ("" if changed.files() == 1 else "s") + " changed", _words(task, asked),
 						more={"said": f"Goose changed {changed.files()} file" + ("" if changed.files() == 1 else "s") + f" in the project {facts.get('name')}"})
 					# The model says how a program is started from a command line; here are words that start it.
-					if gooserun.find(folder, project=facts.get("name") or ""):
+					if kit is not None and kit.ident == languages.ANDROID:
+						if os.path.isfile(os.path.join(folder, "build", "app.apk")):
+							parts.append(languages.onPhone(folder))
+					elif gooserun.find(folder, project=facts.get("name") or ""):
 						parts.append(f"To run the program, say: run my {facts.get('name')} program.")
 					parts.append("To put all of it back, say: undo what Goose did.")
 				data["files"] = changed.files()
@@ -406,6 +431,9 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		if out.answer:
 			# A line without a stop at its end, such as a command to type, does not run into the next one when it is spoken.
 			parts.append("Goose's model says: " + re.sub(r"(?<=[^\s.,:;!?])\n\n", ".\n\n", chatsend.plainText(out.answer)))
+		if handed and handed["plain"] and out.finished and out.answer:
+			# The user was told at the start that their model does it: what came out comes first, as it is.
+			parts = [parts[-1].partition(": ")[2]] + (parts[1:-1] if data.get("files") else [])
 		if task.cancel.is_set():
 			# Stopped with NVDA+Alt+X: the request ends here, so what was done until then is said first.
 			task.emit(TALK, " ".join(parts))
@@ -413,6 +441,51 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		if out.reason in ("gone", "failed", "mode"):
 			raise ToolError(" ".join(parts), data)
 		return Result(" ".join(parts), data, changed=[folder] if data.get("files") else ())
+
+	def compileIt(task, wish):
+		"""A program built into a finished one: a project of the user's, the one worked on last, or a source file they named."""
+		path = wish.get("path") or (fileNamed(task, wish["file"]) if wish.get("file") else "")
+		if path:
+			if not os.path.isfile(path):
+				raise ToolError(namedpath.notThere(namedpath.Named(path, "", "")))
+			folder = next((folder for folder, _facts in home.projects() if os.path.normcase(os.path.realpath(path)).startswith(os.path.normcase(os.path.realpath(folder)) + os.sep)), None)
+			if folder is None:
+				# A file of its own is built in a project made for it, from a copy: its own folder stays as it is.
+				stem, number = goose.projectName(os.path.splitext(os.path.basename(path))[0]) or "Program", 2
+				name = stem
+				while os.path.lexists(os.path.join(bridge.root(), name)):
+					name, number = f"{stem} {number}", number + 1
+				folder, said = bridge.make(name)
+				task.emit(TALK, said)
+				ending = os.path.splitext(path)[1].lower()
+				beside = [item for item in os.listdir(os.path.dirname(path)) if languages.COMPILED.get(os.path.splitext(item)[1].lower()) == languages.COMPILED.get(ending) or os.path.splitext(item)[1].lower() in (".h", ".hpp")]
+				for item in ([os.path.basename(path)] if len(beside) > MAX_BESIDE else set(beside) | {os.path.basename(path)}):
+					shutil.copy2(os.path.join(os.path.dirname(path), item), os.path.join(folder, item))
+		else:
+			folder = (coding()[0] if wish.get("last") and coding() else pick(wish.get("project") or "", "Which project do you want compiled?"))[0]
+		facts = home.data()["projects"].get(folder) or {}
+		kept = facts.get("language") or languages.ofFiles(gooserun.sourcesOf(folder))
+		if not kept:
+			raise ToolError(f"The project {nameOf(folder)} holds no program that can be compiled. A web page or a PowerShell program needs no compiling. To run it, say: run my {nameOf(folder)} program.")
+		started = time.time()
+		kit = tongues.ready(task, "", kept)
+		mine = f"compile the project {nameOf(folder)}"
+		if not goosebridge.free():
+			mustAgree(f"Have Goose compile the project {nameOf(folder)}, in {folder}, into a finished program? It is written in {kept[1]}. Every command is still asked about by the setting for Goose.")
+		out = run(task, mine, {"folder": folder, "what": languages.compileTask(kit.ident, kit.name), "shown": mine, "again": None, "after": None, "enough": None, "plain": False, "kit": kit})
+		apk = os.path.join(folder, "build", "app.apk")
+		made = [item.path for item in gooserun.built(folder) if item.path.lower().endswith(".exe") and os.path.getmtime(item.path) >= started]
+		if kit.ident == languages.ANDROID and os.path.isfile(apk) and os.path.getmtime(apk) >= started:
+			lead = languages.onPhone(folder)
+		elif made:
+			lead = languages.finished(max(made, key=os.path.getmtime))
+			if wish.get("run"):
+				task.emit(TALK, lead)
+				return runProgram(task, f"run my {nameOf(folder)} program")
+			lead += f" To run it, say: run my {nameOf(folder)} program."
+		else:
+			lead = "No finished program was there when VisionClaw looked, so it was not compiled."
+		return Result(f"{lead} {out}", getattr(out, "data", None))
 
 	# --- A finished program run ---
 
@@ -423,15 +496,28 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			return path
 		raise ToolError("The program is written in Python, and Python is not on this computer. Nothing was run. Python is free, from python.org.")
 
-	def inWindow(task, program, folder):
+	def starter(program, folder):
+		"""What starts a program, as a list: its language's own program where it needs one, then its file."""
+		ending = os.path.splitext(program.path)[1].lower()
+		if ending in gooserun.PYTHON:
+			return [python(folder), program.path]
+		if ending == ".exe":
+			return [program.path]
+		tool, language = ("java", "Java") if ending == ".java" else ("node", "Node.js")
+		path = tongues.look(tool)
+		if not path:
+			raise ToolError(f"{program.name} is written for {language}, and {language} is not on this computer. Nothing was run.")
+		return [path, "-cp", os.path.join(folder, "build"), program.main] if ending == ".java" else [path, program.path]
+
+	def inWindow(task, program, folder, name, given=()):
 		"""A program with a window of its own, or one that waits for typing: started, and what is in front then."""
-		path = python(folder)
+		command = starter(program, folder)
 		env = dict(psrun.childEnvironment(), PYTHONDONTWRITEBYTECODE="1")
 		before = onMain(computertools.frontNow)
 		typed = program.kind == gooserun.TYPED
 		try:
 			child = subprocess.Popen(
-				[path] + (["-c", gooserun.STARTER] if typed else []) + [program.path], cwd=folder, env=env, close_fds=True,
+				(gooserun.kept(command, given, pythonFor(folder)) if typed else [*command, *given]), cwd=folder, env=env, close_fds=True,
 				**({"creationflags": CREATE_NEW_CONSOLE} if typed else {
 					"creationflags": psrun.CREATE_NO_WINDOW, "stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.PIPE}))
 		except OSError as e:
@@ -455,7 +541,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			done = psrun.Done()
 			done.exit, done.err = child.returncode, b"".join(wrote).decode("utf-8", "replace")
 			if done.exit:
-				raise ToolError(gooserun.outcome(program, done, nameOf(folder), 0))
+				raise ToolError(gooserun.outcome(program, done, name, 0))
 			return f"{program.name} started and has ended already, without an error."
 		return f"{program.name} is running. {said} " + (
 			"Its words and your typing are in that window. When it has ended, Enter closes the window." if typed else "Alt+Tab goes between it and your other windows.")
@@ -463,16 +549,47 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 	def nameOf(folder):
 		return str((home.data()["projects"].get(folder) or {}).get("name") or os.path.basename(folder))
 
+	def fileNamed(task, file):
+		"""The whole path of a program's file named without its project or folder: in the user's projects first, then in their own
+		folders. The user chooses among several."""
+		found = [item.path for folder, _facts in home.projects() for item in gooserun.find(folder, file)]
+		if not found:
+			found = computertools.filesNamed(os.path.basename(file.replace("/", os.sep)), task.cancel)
+		if not found:
+			raise ToolError(f"There is no file called {file} in your coding projects or your own folders. Nothing was run.")
+		if len(found) == 1:
+			return found[0]
+		choices = found[:OFFERED] + ["None of these"]
+		index = plugin.clawAsk(f"There are {len(found)} files called {file}. Which one do you want to run?", choices)
+		if index is None or not 0 <= index < len(choices) - 1:
+			raise ToolError("You chose none, so nothing was run.")
+		return found[index]
+
 	def runProgram(task, asked):
 		wanted = _wish(task, asked, goose.RUN)
-		folder, facts = home.projects()[0] if wanted.get("last") and home.projects() else pick(wanted.get("project") or "", "Which project's program do you want to run?")
-		name = nameOf(folder)
-		if not computertools.insideOwn(folder, computertools.userFolders()):
-			raise ToolError(f"{folder} is not in one of your own folders, so VisionClaw runs nothing there.")
-		found = gooserun.find(folder, wanted.get("file") or "", name)
+		path = wanted.get("path") or ""
+		if wanted.get("file") and not wanted.get("project"):
+			path = fileNamed(task, wanted["file"])
+		if path:
+			# Exactly the file the user named, whether it lies in a project or not.
+			if not os.path.isfile(path):
+				raise ToolError(namedpath.notThere(namedpath.Named(path, "", "")))
+			folder, facts = next((
+				(folder, facts) for folder, facts in home.projects() if os.path.normcase(os.path.realpath(path)).startswith(os.path.normcase(os.path.realpath(folder)) + os.sep)),
+				(os.path.dirname(path), None))
+			name, found = nameOf(folder) if facts is not None else "", [gooserun.programOf(path, folder)]
+		else:
+			folder, facts = coding()[0] if wanted.get("last") and coding() else pick(wanted.get("project") or "", "Which project's program do you want to run?")
+			name = nameOf(folder)
+			if not computertools.insideOwn(folder, computertools.userFolders()):
+				raise ToolError(f"{folder} is not in one of your own folders, so VisionClaw runs nothing there.")
+			found = gooserun.find(folder, wanted.get("file") or "", name)
+			if not found and os.path.isfile(os.path.join(folder, "build", "app.apk")):
+				return "An Android app cannot run on this computer. " + languages.onPhone(folder)
+		given = [part.strip("\"") for part in re.findall(r"\"[^\"]*\"|\S+", wanted.get("given") or "")]
 		if not found:
 			raise ToolError(f"There is no file called {wanted['file']} in the project {name}. Nothing was run." if wanted.get("file") else
-				f"The project {name} has no program yet that VisionClaw can run: it runs Python and PowerShell programs and web pages. To have one written, say: ask Goose to, and what you want.")
+				f"The project {name} has no program yet that VisionClaw can run: it runs programs that are built, Python, Node.js and PowerShell programs, and web pages. To have one written, say: ask Goose to, and what you want.")
 		program = found[0]
 		if len(found) > 1:
 			choices = [item.name + (f": {item.about}" if item.about else "") for item in found[:gooserun.OFFERED]] + ["Stop"]
@@ -485,14 +602,21 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			with open(program.path, encoding="utf-8-sig", errors="replace") as f:
 				out = powershelltools.flowFor(plugin, mustAgree).attempt(task, f.read(), _words(task, asked))
 			return f"{program.name}: {out.text}" if out.worked else Result(f"{program.name}: {out.text}")
-		mark, runs = gooserun.mark(folder), dict(facts.get("runs") or {})
-		if runs.get(program.name) != mark:
-			choices = [gooserun.YES, gooserun.ALWAYS, gooserun.NO]
-			index = plugin.clawAsk(gooserun.question(program, name, folder), choices)
-			if index not in (0, 1):
+		if facts is None:
+			# A file in no project is asked about every time.
+			if plugin.clawAsk(gooserun.question(program, "", folder, " ".join(given)), [gooserun.YES, gooserun.NO]) != 0:
 				return "You said no, so nothing was run."
-			runs[program.name] = mark if index == 1 else ""
-		home.remember(folder, runs={key: kept for key, kept in runs.items() if kept})
+		else:
+			mark, runs = gooserun.mark(folder), dict(facts.get("runs") or {})
+			# Where the user lets Goose's work run by itself (the setting gooseAsk, "free"), a program of their own project runs at once too:
+			# "just do it. then give user the results" (the owner, 2026-12-22).
+			if (given or runs.get(program.name) != mark) and not goosebridge.free():
+				choices = [gooserun.YES, gooserun.ALWAYS, gooserun.NO] if not given else [gooserun.YES, gooserun.NO]
+				index = plugin.clawAsk(gooserun.question(program, name, folder, " ".join(given)), choices)
+				if index is None or not 0 <= index < len(choices) - 1:
+					return "You said no, so nothing was run."
+				runs[program.name] = mark if index == 1 else runs.get(program.name, "")
+			home.remember(folder, runs={key: kept for key, kept in runs.items() if kept})
 		if program.kind == gooserun.PAGE:
 			before = onMain(computertools.frontNow)
 			try:
@@ -502,16 +626,11 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			_changed, said = readback.openedText(before, computertools.watchFront(before, onMain, task.cancel))
 			return f"{program.name} was handed to your web browser. {said}"
 		if program.kind in (gooserun.TYPED, gooserun.WINDOW):
-			return inWindow(task, program, folder)
-		if program.kind == gooserun.NODE:
-			path = psabilities.programPath("node")
-			if not path:
-				raise ToolError(f"{program.name} is written for Node.js, and Node.js is not on this computer. Nothing was run.")
-		else:
-			path = python(folder)
+			return inWindow(task, program, folder, name, given)
+		command = starter(program, folder)
 		seconds = powershelltools.timeout()
 		done = _job(plugin, task, f"running {program.name}", "Waiting for the program to end", lambda _job_: psrun.native(
-			path, [program.path], cancel=task.cancel, timeout=seconds, cwd=folder,
+			command[0], [*command[1:], *given], cancel=task.cancel, timeout=seconds, cwd=folder,
 			env=dict(psrun.childEnvironment(), PYTHONIOENCODING="utf-8", PYTHONDONTWRITEBYTECODE="1")))
 		said = gooserun.outcome(program, done, name, seconds)
 		if done.ended == psrun.STOPPED:
@@ -525,7 +644,9 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 	# --- What changed, and the way back ---
 
 	def last(name, asking):
-		folder, facts = pick(name, asking)
+		# With no project named, the one Goose changed last is meant; the answer, and the question before anything is put back, name it.
+		changed = [] if name else [item for item in home.projects() if isinstance(item[1].get("last"), dict) and item[1]["last"].get("before")]
+		folder, facts = changed[0] if changed else pick(name, asking)
 		kept = facts.get("last") if isinstance(facts.get("last"), dict) else {}
 		return folder, facts, kept
 

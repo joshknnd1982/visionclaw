@@ -1,0 +1,285 @@
+{
+ "about": "Command-line work and questions about it, in everyday words, written on 2026-12-22 before the code; to write from. cmd: the job, or null for another request.",
+ "requests": [
+  {
+   "request": "list the apps on my android phone with adb",
+   "cmd": "command_line"
+  },
+  {
+   "request": "run adb devices",
+   "cmd": "command_line"
+  },
+  {
+   "request": "use adb to copy the pictures from my phone to this computer",
+   "cmd": "command_line"
+  },
+  {
+   "request": "adb install talkback.apk",
+   "cmd": "command_line"
+  },
+  {
+   "request": "convert interview.wav to mp3 with ffmpeg",
+   "cmd": "command_line"
+  },
+  {
+   "request": "use ffmpeg to cut the first ten seconds off song.mp3",
+   "cmd": "command_line"
+  },
+  {
+   "request": "in the terminal, show me which python packages i have",
+   "cmd": "command_line"
+  },
+  {
+   "request": "can you do this on the command line: rename every jpeg in Vacation to its date",
+   "cmd": "command_line"
+  },
+  {
+   "request": "run ipconfig /flushdns",
+   "cmd": "command_line"
+  },
+  {
+   "request": "use yt-dlp to get the title of a video",
+   "cmd": "command_line"
+  },
+  {
+   "request": "help me sideload an app onto my phone using adb",
+   "cmd": "command_line"
+  },
+  {
+   "request": "check my wifi signal with netsh",
+   "cmd": "command_line"
+  },
+  {
+   "request": "run git status in my notes folder",
+   "cmd": "command_line"
+  },
+  {
+   "request": "use pandoc to turn letter.md into a word document",
+   "cmd": "command_line"
+  },
+  {
+   "request": "from the command prompt, tell me how long this computer has been on",
+   "cmd": "command_line"
+  },
+  {
+   "request": "run ping example.com and tell me if it answers",
+   "cmd": "command_line"
+  },
+  {
+   "request": "i need a command that lists every usb device, and run it for me",
+   "cmd": "command_line"
+  },
+  {
+   "request": "use wsl to list the files in my linux home folder",
+   "cmd": "command_line"
+  },
+  {
+   "request": "turn on talkback on my phone through adb",
+   "cmd": "command_line"
+  },
+  {
+   "request": "do it from the command line: zip up my Projects folder",
+   "cmd": "command_line"
+  },
+  {
+   "request": "check whether my phone is connected over adb",
+   "cmd": "command_line"
+  },
+  {
+   "request": "use exiftool to say when IMG_0042.jpg was taken",
+   "cmd": "command_line"
+  },
+  {
+   "request": "run winget list for me",
+   "cmd": "command_line"
+  },
+  {
+   "request": "take a screenshot of my phone with adb",
+   "cmd": "command_line"
+  },
+  {
+   "request": "how do i use adb to install an app",
+   "cmd": "command_help"
+  },
+  {
+   "request": "what does adb devices do",
+   "cmd": "command_help"
+  },
+  {
+   "request": "how do i list my usb devices from the command line",
+   "cmd": "command_help"
+  },
+  {
+   "request": "explain the command robocopy /mir",
+   "cmd": "command_help"
+  },
+  {
+   "request": "what's the command to flush the dns cache",
+   "cmd": "command_help"
+  },
+  {
+   "request": "how do you convert a wav to mp3 with ffmpeg",
+   "cmd": "command_help"
+  },
+  {
+   "request": "teach me the basics of the windows terminal",
+   "cmd": "command_help"
+  },
+  {
+   "request": "which adb command shows the battery level of my phone",
+   "cmd": "command_help"
+  },
+  {
+   "request": "what is adb",
+   "cmd": "command_help"
+  },
+  {
+   "request": "how do i go up one folder in the command prompt",
+   "cmd": "command_help"
+  },
+  {
+   "request": "what does chmod do",
+   "cmd": "command_help"
+  },
+  {
+   "request": "how can i see what a command did in powershell before i close the window",
+   "cmd": "command_help"
+  },
+  {
+   "request": "what's the difference between cmd and powershell",
+   "cmd": "command_help"
+  },
+  {
+   "request": "why does the terminal say adb is not recognized",
+   "cmd": "command_help"
+  },
+  {
+   "request": "find the word invoice in my documents with grep",
+   "cmd": null
+  },
+  {
+   "request": "with powershell, list my printers",
+   "cmd": null
+  },
+  {
+   "request": "which programs are running",
+   "cmd": null
+  },
+  {
+   "request": "run my Garden program",
+   "cmd": null
+  },
+  {
+   "request": "open notepad",
+   "cmd": null
+  },
+  {
+   "request": "open the terminal",
+   "cmd": null
+  },
+  {
+   "request": "open command prompt",
+   "cmd": null
+  },
+  {
+   "request": "what does the command NVDA+T do",
+   "cmd": null
+  },
+  {
+   "request": "which nvda command reads the title",
+   "cmd": null
+  },
+  {
+   "request": "how do i use nvda to read a table",
+   "cmd": null
+  },
+  {
+   "request": "turn on dark mode",
+   "cmd": null
+  },
+  {
+   "request": "write a powershell script that renames my photos by date",
+   "cmd": null
+  },
+  {
+   "request": "how big is my Music folder",
+   "cmd": null
+  },
+  {
+   "request": "use the mouse to click the save button",
+   "cmd": null
+  },
+  {
+   "request": "what version of nvda do i have",
+   "cmd": null
+  },
+  {
+   "request": "ask Goose to write a dice game",
+   "cmd": null
+  },
+  {
+   "request": "decompile notes.exe",
+   "cmd": null
+  },
+  {
+   "request": "is grep on this computer",
+   "cmd": null
+  },
+  {
+   "request": "what can i use instead of awk",
+   "cmd": null
+  },
+  {
+   "request": "restart the computer",
+   "cmd": null
+  },
+  {
+   "request": "how do i use excel to add up a column",
+   "cmd": null
+  },
+  {
+   "request": "what does this button do",
+   "cmd": null
+  },
+  {
+   "request": "update the engine",
+   "cmd": null
+  },
+  {
+   "request": "get FFmpeg for video",
+   "cmd": null
+  },
+  {
+   "request": "what does the PowerShell command Get-ChildItem do",
+   "cmd": null
+  },
+  {
+   "request": "run nvda's log viewer",
+   "cmd": null
+  },
+  {
+   "request": "how do i use word to make a heading",
+   "cmd": null
+  },
+  {
+   "request": "read this page with elements list",
+   "cmd": null
+  },
+  {
+   "request": "call my mother on the phone",
+   "cmd": null
+  },
+  {
+   "request": "write an email to ann with my phone number",
+   "cmd": null
+  },
+  {
+   "request": "what is a screen reader",
+   "cmd": null
+  },
+  {
+   "request": "search the web for adb",
+   "cmd": null
+  }
+ ]
+}

@@ -8,8 +8,8 @@
 <!-- contents: written by tools/write_help_html.py from the headings of this file; do not change it by hand -->
 <ul>
 <li><a href="#introduction">Introduction</a></li>
-<li><a href="#what-is-new-in-1260">What is new in 1.26.0</a></li>
-<li><a href="#what-was-new-in-1250">What was new in 1.25.0</a></li>
+<li><a href="#what-is-new-in-1270">What is new in 1.27.0</a></li>
+<li><a href="#what-was-new-in-1260">What was new in 1.26.0</a></li>
 <li><a href="#system-requirements">System requirements</a></li>
 <li><a href="#installing-and-starting-visionclaw">Installing and starting VisionClaw</a></li>
 <li><a href="#the-keys-of-visionclaw">The keys of VisionClaw</a></li>
@@ -48,6 +48,7 @@
 <li><a href="#add-ons-written-by-visionclaw">Add-ons written by VisionClaw</a></li>
 <li><a href="#skills">Skills</a></li>
 <li><a href="#native-helpers-the-last-resort">Native helpers, the last resort</a></li>
+<li><a href="#code-commands-and-talk">Code, commands and talk</a></li>
 <li><a href="#goose-programs-written-for-you">Goose: programs written for you</a></li>
 <li><a href="#chains-of-steps">Chains of steps</a></li>
 <li><a href="#scratchpads">Scratchpads</a></li>
@@ -98,14 +99,31 @@
 <p>VisionClaw asks before it changes a setting, clicks, presses keys or types, unless you turn that off. See the Settings chapter.</p>
 <h3 id="testing-status">Testing status</h3>
 <p>VisionClaw has been tested with plain Python, with stand-ins for NVDA, Windows, the mouse and the internet, and with the real models through the engine that comes with VisionClaw. Inside NVDA 2026.3.1, the developer has run part of the test plan in docs/TESTPLAN.md, in November and December 2026. The VisionClaw chat has been tested with plain Python, the real wxPython, a scripted model and the real model Qwen4 35B A3B, but which of its parts work inside NVDA has not been confirmed yet. The part of the test plan run inside NVDA found faults, and they were fixed. The last fixes, for choosing a page of NVDA's settings, for choosing an item in a combo box and for naming a program that Windows hides behind its own frame, were not run inside NVDA again. Most of the test plan has not been run inside NVDA yet. Working a task out step by step has been tested on programs made up by the tests, with a scripted model and with two real models, Qwen3.5 9B and Qwen4 35B A3B. It has not been run inside NVDA or in a real program.</p>
-<p>The work with Goose has been tested with stand-ins and with the real Goose 1.64.0 outside NVDA. It has not run inside NVDA yet. The same is true of what VisionClaw does in Goose's own window.</p>
+<p>The work with Goose has been tested with stand-ins and with the real Goose 1.64.0 outside NVDA. Setting Goose up, starting a project, and having a program written, changed and put back have also run inside NVDA. What VisionClaw does in Goose's own window has not.</p>
 <p>Some features may therefore not work as described. Report problems at <a href="https://github.com/joshknnd1982/visionclaw/issues">the issues page</a>. The file <a href="https://github.com/joshknnd1982/visionclaw/blob/main/docs/STATUS.md">docs/STATUS.md</a> says exactly what was tested and how.</p>
 <h3 id="visionmate-and-smallclaw">VisionMate and SmallClaw</h3>
 <p>VisionClaw is a fork of <a href="https://github.com/athee06/VisionMate">VisionMate</a> by Athiban Vijay. It keeps what VisionMate does: image descriptions, the overlay for windows NVDA cannot read, photo descriptions in chat apps, and names for unlabelled buttons. To run both add-ons at once, see Using VisionClaw together with VisionMate.</p>
 <p><a href="https://github.com/XposeMarket/SmallClaw">SmallClaw</a> by XposeMarket is a Node.js program for the Ollama model server. An NVDA add-on runs inside NVDA's own Python, so SmallClaw cannot be put inside one. VisionClaw has a Python agent core that follows SmallClaw's design: small steps, a second model that advises and checks, handling of loops and failures, knowledge chosen by keywords, and lessons kept between sessions. No SmallClaw code is included. The credits are in the last chapter.</p>
 <!-- news: written by tools/write_help.py from manifest.ini; do not change it by hand -->
-<p>This help is for VisionClaw 1.26.0.</p>
-<h2 id="what-is-new-in-1260">What is new in 1.26.0</h2>
+<p>This help is for VisionClaw 1.27.0.</p>
+<h2 id="what-is-new-in-1270">What is new in 1.27.0</h2>
+<ul>
+<li>Say what you want in your own words, in the Ask VisionClaw window (NVDA+Alt+C) or the chat (NVDA+Alt+Q): VisionClaw works out whether you want a program written, a command run, something done on the computer, or an answer. Where your words could mean several things, it asks your own model one short question about them.</li>
+<li>Programs in the language you name: say "write a dice game in Rust", "make a C# window with a button that says hello" or "code a tip calculator". Python, C, C++, C#, Java, JavaScript, Rust, Go, web pages and Android apps. Where a tool is missing, VisionClaw offers to download it, with a question first that names its size, maker and licence. You never have to read code. Java, JavaScript, Go and Android have not been tried with the real tools.</li>
+<li>Compiling: say "compile my Garden program", "make this an exe" or "compile hello.c". Goose builds the finished program and corrects what stops it, and VisionClaw says where the file is. Not tried with real compilers.</li>
+<li>Android apps: say "make me an Android app that", and what it should do. VisionClaw gets Java and Google's build packages after its questions; only you can accept Google's licence. Not tried on a phone.</li>
+<li>The command line: type a command, such as "ipconfig" or "git status", or say "use ffmpeg to turn interview.wav into an mp3", and hear the result. Commands run without a question first; VisionClaw asks before one that deletes, installs, publishes, or changes Windows' settings, a phone or another computer. "How do I list my devices with adb" is explained and runs nothing.</li>
+<li>Just talk: say "tell me a joke" or "help me word a text to my landlord". Your model answers, and says so when nothing was looked up.</li>
+<li>Goose, a free AI agent that writes programs, driven by VisionClaw: say "set up Goose", then "start a coding project called Garden" and "ask Goose to write a dice game". You are asked in plain words, hear each step, and put everything back with "undo what Goose did". It uses only the model on your computer. "Run my Garden program" starts the finished program.</li>
+<li>Goose's questions are your choice: in VisionClaw's settings, "While Goose works on a task, ask" has a new choice, "Once for the task; then Goose runs its commands without asking".</li>
+<li>Goose's own window works with NVDA: say "open Goose". Its buttons have names, its answers and questions are said as they come, and Alt+0 says its keys.</li>
+<li>NVDA add-ons you ask for are written by Goose where it is set up, and by VisionClaw's own writer where it is not or where Goose's add-on does not pass VisionClaw's checks. You are still asked before one is turned on.</li>
+<li>A program taken apart: say "take apart oldcalc.exe and tell me what it does", or "rewrite oldcalc.exe in Python". VisionClaw gets the tools for it after a question, and says how often the new program did the same as the old one.</li>
+<li>A second engine for very large models, Janas-LLM: say "get the Janas engine", or "find the best fit for this computer" for a suggestion of model and engine. llama.cpp stays the usual engine.</li>
+<li>A file is opened or run exactly as you name it: say "open", or "run", and its whole path.</li>
+<li>The description window carries out a request typed into its question box, such as "open my Documents folder"; a question there is still about the picture.</li>
+</ul>
+<h2 id="what-was-new-in-1260">What was new in 1.26.0</h2>
 <ul>
 <li>The VisionClaw chat: press NVDA+Alt+Q, type a message and press Enter (Shift+Enter starts a new line). You talk with the model you choose about anything, and the answer is spoken a sentence at a time while it is written and added to the Conversation box. Escape stops an answer; Control+R says it again; Control+B shows it as a page with its headings, lists, tables and code; Alt+Up Arrow and Alt+Down Arrow say the previous and next message; Control+Shift+C copies it. A table, a block of code or an equation is said in one sentence, such as "Here is a table of 4 rows. Control+B reads the answer as a page."</li>
 <li>The chat's Model list chooses the model that answers, any model on this computer, abliterated ones too; it answers every message, also where VisionClaw picks the models for requests. VisionClaw adds no filter, warning or refusal of its own to a chat. Attach documents and pictures with Control+O, or paste them with Control+V, and ask about them: a part is read aloud, a scanned page is read by NVDA's OCR, a chart's numbers come from its own data, and an equation is spoken with NVDA's math speech. Ask about the numbers of a spreadsheet or table, such as "total sales by region" or "what's in cell H6": VisionClaw works every number out itself and says which cells it used. Sums in ordinary talk, such as "what is 15% of 240", are worked out by VisionClaw too. See Documents in the chat; Pictures, scanned pages, charts and equations in the chat; and Spreadsheets and calculations in the chat.</li>
@@ -137,12 +155,6 @@
 <li>Nothing of a chat is written to VisionClaw's log, whatever the Log setting says, and the setting is not changed. When you close the chat, VisionClaw asks "Save this chat?"; nothing is saved without your yes. A saved chat is a Markdown file in the folder chats of VisionClaw's data. Control+L, or the message "show my saved chats", lists them to open, rename or delete; "open my chat about the garden" opens one by its words.</li>
 <li>The box "Tokens per second of the last answer" is now also in the description window, for the description and each answer about the picture, in the window of saved object names (press NVDA+Alt+N twice), for the last name a model made, and in the chat. Alt+T goes to it. Where a model answers without a window, press NVDA+Alt+C and ask "how fast was the last answer".</li>
 <li>Tested with plain Python, the real wxPython, a scripted model, and a conversation of ten turns with the real Qwen4 35B A3B outside NVDA, which gave every answer and left nothing of the chat in VisionClaw's log. Every edit was also made on files LibreOffice wrote and opened by LibreOffice again, and the real Qwen4 35B A3B rewrote paragraphs through the chat as asked. None of it has been run inside NVDA yet, and no file was opened in Word, Excel or PowerPoint.</li>
-</ul>
-<h2 id="what-was-new-in-1250">What was new in 1.25.0</h2>
-<ul>
-<li>The Ask VisionClaw window has a new read-only box, "Tokens per second of the last answer". After a request has finished, press NVDA+Alt+C, then Alt+T, or Tab past the Last task box, and read it line by line with the arrow keys. It says how many tokens the model wrote for the answer, how many tokens per second and in how many seconds; how fast it read your question, and how many tokens it kept from an earlier question and did not read again; how long it took until its first token; for the whole request, how many questions went to the model and their average speed of writing and reading; which model it was and where it ran, such as your graphics card or the processor; and how long the whole request took. The figures are measured by the engine, llama.cpp, itself.</li>
-<li>The box is filled in only once the answer is complete. While a request still runs, it says that the figures come when the answer is complete; if the window is open when the answer completes, the box is filled in then, without a word. There is no box before your first request since NVDA started. Where VisionClaw said what was done in the tools' own words, without a model writing the answer, the box says so and gives the speed of the last thing the model wrote; where no model was asked anything, it says that. Every question counts, also one a tool puts to the model that sees, such as describing the screen.</li>
-<li>Tested with plain Python, the real wxPython and a stand-in for the engine that sends its figures as llama.cpp's server does; the engine that comes with VisionClaw was run once on the processor with a small model and sent them that way. No request has been run with a real model through VisionClaw, and none of it has been run inside NVDA yet.</li>
 </ul>
 <p>How to use each of these is explained in its own part of this page, further down.</p>
 <!-- /news -->
@@ -3262,7 +3274,7 @@
 <li>Tools that delete, such as rm, or that run other commands, such as xargs, are never run.</li>
 </ul>
 <h2 id="add-ons-written-by-visionclaw">Add-ons written by VisionClaw</h2>
-<p>You never have to read, write or debug code. You say what you need, and VisionClaw writes a small NVDA add-on.</p>
+<p>You never have to read, write or debug code. You say what you need, and VisionClaw writes a small NVDA add-on. Where Goose is set up, Goose writes it, in a project of its own. VisionClaw checks it after every round and asks you before it is turned on. Where Goose is not set up, or its add-on does not pass the checks, VisionClaw's own writer writes it.</p>
 <h3 id="asking-for-an-add-on">Asking for an add-on</h3>
 <p>Describe what the add-on should do. For example, say "write an add-on that beeps when a link gets the focus, says the time with NVDA+Alt+T, and only works in Firefox". VisionClaw reads this as two pieces and one program.</p>
 <p>Each piece is one key command or one thing that happens by itself. VisionClaw writes the parts around the pieces itself: the key you named, the event, the kind of control ("a link", "a heading", "a checkbox"), the state and the program. A state such as "gets checked" speaks only when the box is now checked, not when it is unchecked. The model writes only the few lines inside one piece. Each piece is checked, corrected and reviewed on its own, and then the whole add-on is checked once more.</p>
@@ -3473,6 +3485,66 @@
 <p>These checks prevent accidents. They are not a sandbox.</p>
 <h3 id="limits-of-helpers">Limits of helpers</h3>
 <p>A helper cannot press, set or change anything, and it sees only what the window tells Windows. Where no layer names anything, the window still has to be read from its picture. A helper written on your computer can only choose among what UI Automation reports.</p>
+<h2 id="code-commands-and-talk">Code, commands and talk</h2>
+<p>You do not have to choose a tool or a mode. Say what you want in your own words, in the Ask VisionClaw window or in the chat. VisionClaw works out whether you want a program written, a command run, something done on the computer, or just an answer.</p>
+<p>Where your words are clear, VisionClaw decides by itself. Where they could mean several things, it asks your own model one short question about them. The very smallest models are not asked, and neither is a model that reads slowly on your computer.</p>
+<p>In the description window, a request such as "open my Documents folder" closes the window and is carried out. A question there is always about the picture.</p>
+<h3 id="commands-and-the-terminal">Commands and the terminal</h3>
+<p>Say what you want to find out or do, or type the command itself.</p>
+<table>
+<thead>
+<tr><th>What you say</th><th>What happens</th></tr>
+</thead>
+<tbody>
+<tr><td>"ipconfig", "git status", "ping google.com"</td><td>The command runs as you typed it, and you hear what came out</td></tr>
+<tr><td>"use ffmpeg to turn interview.wav into an mp3"</td><td>Goose works out the commands with your model, runs them, and you hear the result</td></tr>
+<tr><td>"what's using port 8080, check it in the terminal"</td><td>The same</td></tr>
+<tr><td>"how do I list my devices with adb"</td><td>Your model explains it. Nothing is run</td></tr>
+</tbody>
+</table>
+<p>A command runs without a question first. VisionClaw asks before a command that deletes, installs or downloads something, publishes something, changes Windows' own settings, disks, services or accounts, or changes something on a phone or another computer. It refuses what it refuses in every PowerShell script.</p>
+<p>Commands run in a folder called Command line, inside Documents, Projects. Needed: Goose, for everything but a command you type yourself. An explanation comes from what your model knows, so it can be wrong.</p>
+<p>Where a tool is missing, VisionClaw says so. For the tools in the table under Programming languages, it offers to download the tool.</p>
+<h3 id="just-talking">Just talking</h3>
+<p>Say "tell me a joke", "what should I cook with chicken and rice" or "help me word a text to my landlord". Your model answers, and VisionClaw changes nothing. You can go on with "another one" or "make it shorter". VisionClaw keeps the last four turns in memory while NVDA runs, and writes none of it down.</p>
+<p>A question about the world is first looked up in what VisionClaw has: NVDA's guides, Windows, your library and your memories. If nothing there answers it, your model does. VisionClaw then says that the answer is from what the model knows and that nothing was looked up. For news, prices and the weather, say "search the web for" and your words.</p>
+<h3 id="programming-languages">Programming languages</h3>
+<p>Say what the program should do. You do not have to name a language, and you never have to read code. If you name a language, the program is written in that language.</p>
+<table>
+<thead>
+<tr><th>You name</th><th>What builds it</th><th>If it is missing</th></tr>
+</thead>
+<tbody>
+<tr><td>Python</td><td>Python</td><td>Free from python.org</td></tr>
+<tr><td>C or C++</td><td>Microsoft's C++ build tools, or LLVM-MinGW</td><td>VisionClaw offers LLVM-MinGW, 182 MB</td></tr>
+<tr><td>C#</td><td>Microsoft's .NET 10 kit, or the older compiler in every Windows</td><td>VisionClaw offers the .NET kit, 208 MB, or the older compiler</td></tr>
+<tr><td>Java</td><td>Microsoft's build of OpenJDK 21</td><td>VisionClaw offers it, 172 MB</td></tr>
+<tr><td>JavaScript or TypeScript</td><td>Node.js</td><td>VisionClaw offers it, 35 MB</td></tr>
+<tr><td>Rust</td><td>Rust's own tools</td><td>VisionClaw offers the installer, 12 MB. It then downloads the compiler</td></tr>
+<tr><td>Go</td><td>Go</td><td>VisionClaw offers it, 63 MB</td></tr>
+<tr><td>An Android app</td><td>Java, with two packages of Google's</td><td>VisionClaw offers both</td></tr>
+<tr><td>A web page</td><td>Nothing</td><td></td></tr>
+<tr><td>Another language, such as Ruby</td><td>That language's program, where it is on your computer</td><td>VisionClaw has no download for it</td></tr>
+</tbody>
+</table>
+<p>Before every download, a question names the tool, its version, size, maker and licence, and how to remove it. Windows' own package manager, winget, does the installing. If you do not want the download, choose Python instead, have the program written without trying it, or stop. After a tool is on your computer, programs are written and built without the internet.</p>
+<p>An app for an iPhone can only be built on a Mac. VisionClaw offers a web page instead, which also works on a phone.</p>
+<p>To hear which languages are ready on your computer, say "is Goose installed".</p>
+<h3 id="android-apps">Android apps</h3>
+<p>Say "make me an Android app that tells the time when I press a button". The app is written in Java and uses only what Android itself has.</p>
+<ol>
+<li>Where Java is missing, VisionClaw offers it.</li>
+<li>VisionClaw then asks about Google's two packages, about 120 MB. They are under Google's licence. Choose "Read the licence" to read it, or accept it. Only you can accept it.</li>
+<li>Goose writes the app and builds it.</li>
+<li>You hear where the finished file, app.apk, is, and the words that put it on your phone.</li>
+</ol>
+<p>Needed on the phone: USB debugging, turned on. VisionClaw cannot run an Android app on the computer. Google's packages are kept in the folder android of VisionClaw's data. To remove them, delete that folder.</p>
+<h3 id="compiling-a-program">Compiling a program</h3>
+<p>Say "compile my Garden program", "make this an exe" or "turn my dice game into an exe". "This" and "it" mean the project you worked on last. You can also name a file, such as "compile hello.c".</p>
+<p>Goose builds the finished program and corrects what keeps it from being built. VisionClaw then looks for the finished file and says where it is. Say "compile it and run it" to have it started too.</p>
+<p>A file that is in no project is copied into a new project first. Your own file stays as it is. A Python program needs PyInstaller to become an .exe. Where it is missing, Goose asks to install it from the internet, and you are asked first. An .exe made from Python is large and starts more slowly.</p>
+<h3 id="testing-status-of-this-part">Testing status of this part</h3>
+<p>How VisionClaw reads your words has been measured outside NVDA with Qwen3.5 9B: it chose rightly for 36 of 40 requests it had never seen. Commands were tried for real outside NVDA. A very small program in C, C++, C# and Rust was built and run with the tools that were on the developer's computer, but not by Goose. The downloads, Java, JavaScript, Go, Android apps, compiling by Goose, and NVDA add-ons written by Goose have not been tried with the real tools. None of this part has run inside NVDA yet.</p>
 <h2 id="goose-programs-written-for-you">Goose: programs written for you</h2>
 <p>Goose is a free AI agent that writes and changes programs in a folder on your computer. It is made by the Agentic AI Foundation and is a program of its own. VisionClaw can install it, set it up with VisionClaw's own model, hand it your tasks, and ask you in plain words before anything that matters. You do not need to read code.</p>
 <p>Goose uses only the model on this computer. Your requests and your programs are not sent to the internet. VisionClaw offers no cloud model for Goose and never asks for a key.</p>
@@ -3560,8 +3632,8 @@
 <p>When Goose has finished, VisionClaw says which files are new, changed or gone. It reads this from the folder itself. After that comes what Goose's model wrote.</p>
 <p>Goose can use six tools of VisionClaw: say something to you, ask you a question, hear which window you are in, check a window or web page for accessibility problems, ask about the look of the window in front, and look something up in NVDA's help. These tools only look or speak. In a private place, such as a password manager or a banking page, they tell nothing about the screen.</p>
 <h3 id="run-a-finished-program">Run a finished program</h3>
-<p>Say "run my Garden program", with the name of your project. You can also say "play my dice game", "run the program Goose made", or name one file: "run spring.py in my Garden project". Goose does not have to be running for this, and no model is used.</p>
-<p>VisionClaw finds the program in the project folder. Where there are several, you choose one. Then it asks before anything runs. The question names the file and says what the program says of itself. You have three answers: "Yes, run it", "Yes, and do not ask again until it is changed", and "No".</p>
+<p>Say "run my Garden program", with the name of your project. You can also say "play my dice game", "run the program Goose made", or name one file: "run spring.py in my Garden project". You can also give a file's whole path. Then exactly that file is run, whether it is in a project or not. Goose does not have to be running for this, and no model is used.</p>
+<p>VisionClaw finds the program in the project folder. Where there are several, you choose one. Then it asks before anything runs. The question names the file and says what the program says of itself. You have three answers: "Yes, run it", "Yes, and do not ask again until it is changed", and "No". If you let Goose run its commands without asking, a program of your own projects runs without this question. A file in no project is always asked about.</p>
 <table>
 <thead>
 <tr><th>The program</th><th>What happens</th></tr>
@@ -3572,6 +3644,7 @@
 <tr><td>Has a window of its own</td><td>Its window opens, and VisionClaw says which window is in front</td></tr>
 <tr><td>Is a web page</td><td>It opens in your web browser</td></tr>
 <tr><td>Is a PowerShell script</td><td>It is checked, explained and asked about like every PowerShell script</td></tr>
+<tr><td>Was built, such as an .exe made from C or Rust, or a Java program</td><td>It is run like the kinds above. If it has not been built yet, say "compile my Garden program"</td></tr>
 </tbody>
 </table>
 <p>When the program stops with an error, VisionClaw says the error and the words that have Goose correct it. A program that is still running after the time set for PowerShell scripts is ended, except where it has a window of its own. NVDA+Alt+X stops it at any time.</p>

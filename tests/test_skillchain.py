@@ -235,7 +235,7 @@ with open(os.path.join(HERE, "eval", "known.json"), encoding="utf-8") as f:
 	for found in json.load(f)["jobs"].values():
 		requests += [item if isinstance(item, str) else item.get("request", "") for item in found]
 for path in sorted(glob.glob(os.path.join(HERE, "eval", "requests*.json"))) + sorted(glob.glob(os.path.join(HERE, "eval", "answers*.json"))):
-	if os.path.basename(path).startswith(("requests-chain", "requests-use")):
+	if os.path.basename(path).startswith(("requests-chain", "requests-use", "requests-cmd", "requests-intent", "requests-mean")):
 		continue
 	with open(path, encoding="utf-8") as f:
 		data = json.load(f)

@@ -515,8 +515,9 @@ registry = instance.orchestrator.registry
 # (universaltools.py, 2026-12-12), which makes 155; and answer_speed, how fast the last answer was (claw/speed.py,
 # 2026-12-16), which makes 156; and the seven for the Janas-LLM engine and the best fit for this computer (janasupdate.py,
 # 2026-12-21), which make 163; and the twelve for Goose (goosetools.py), which make 175; and
-# take_apart (taketools.py, 2026-12-22), which makes 176.
-assert len(registry.names()) == 176, registry.names()
+# take_apart (taketools.py, 2026-12-22), which makes 176; and command_line, command_help (cmdtools.py) and just_talk
+# (talktools.py) of the same day, which make 179.
+assert len(registry.names()) == 179, registry.names()
 # Every tool that changes something says how it looks again afterwards (tests/test_readback.py), also one that the
 # reading of the source in that test could not see: the registry itself is asked.
 import test_readback
@@ -5268,6 +5269,8 @@ class AsInTheRun:
 
 	def chat(self, role, messages, maxTokens, onText=None, cancel=None, options=None, raw=False, info=None, context=None):
 		schema = options["response_format"]["json_schema"]["schema"]["properties"]
+		if "wants" in schema:
+			return json.dumps({"wants": "computer"})  # what is meant, asked first (claw/intent.py)
 		if "choice" in schema:
 			return json.dumps({"choice": "explain_keys"})
 		if "line" in schema:
@@ -7464,7 +7467,7 @@ streamedForChat = []
 
 
 class StreamedForCarry:
-	def __init__(self, onOpened, onAsk=None, record=None, onContinue=None):
+	def __init__(self, onOpened, onAsk=None, record=None, onContinue=None, onDo=None):
 		self.onContinue, self.final = onContinue, None
 		streamedForChat.append(self)
 

@@ -454,7 +454,8 @@ def wish(part):
 	engine = bool(_ENGINE.search(text)) and not _OTHER.search(text)
 	if not ff and not engine:
 		return None
-	if ff and _USE_FFMPEG.search(text):
+	# A sound or video file named by its ending is something FFmpeg is to be used on.
+	if ff and (_USE_FFMPEG.search(text) or re.search(r"\w\.(?:mp[34]|m4[av]|wav|flac|ogg|opus|wma|aac|avi|mkv|mov|webm|wmv)\b", text, re.IGNORECASE)):
 		return None
 	found = {"ffmpeg": ff, "all": bool(_ALL.search(text))}
 	if _REMOVE.search(text):

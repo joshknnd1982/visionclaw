@@ -73,7 +73,7 @@ import addonHandler
 from . import chatmore, chatproject, chatwork, meaningfinder
 from .claw import chat as chatModule
 from .claw import chatfront, chatfrom, chathints, chatkinds, chatphotos, chatprivate, chatsend, chatsound, chatstudy, chatsure
-from .claw import arithmetic, chatdata, chatdo, chatdocs, chatedit, chatfolder, chatpics, chatsave, chatscan, chatstore, debuglog, prompts, reading, websearch, worksheet
+from .claw import arithmetic, chatdata, chatdo, chatdocs, chatedit, chatfolder, chatpics, chatsave, chatscan, chatstore, debuglog, intent, prompts, reading, websearch, worksheet
 from .claw import tools as toolsModule
 from .claw import documents as documentsModule
 from .claw.documents import charts as chartsModule
@@ -859,6 +859,7 @@ class Session(chatwork.Work, chatmore.More, chatproject.Projects, meaningfinder.
 		task = taskModule.Task(message, reasoning=reasoning)
 		# A question about the attached files that plain code answers nothing of: the model is given their passages.
 		task.aboutFiles = way.kind == chatdo.FILE
+		task.way = way
 		self.task = task
 		self.record = speedWords.Record(speedWords.CHAT)
 		self.conversation.add(chatModule.YOU, message)
@@ -1152,6 +1153,9 @@ class Session(chatwork.Work, chatmore.More, chatproject.Projects, meaningfinder.
 						elif where == chatdo.ELSEWHERE:
 							# A question for the internet goes on as without files; one plain code took for the computer is talk.
 							act = None
+					if (act is None and web is None and pic is None and calc is None and found is None and frontItem is None
+							and compared is None and manyRead is None and not self.files and not small):
+						act = self._meaning(llm, task, message, getattr(task, "way", None))
 					if (act is None or act.kind == chatdo.FORM) and manyRead is None and compared is None:
 						self._noteOld(llm, ceiling, chosen, small)
 					if compared is not None:
@@ -1783,16 +1787,34 @@ class Session(chatwork.Work, chatmore.More, chatproject.Projects, meaningfinder.
 
 	# --- Doing things from the chat (Phase 6) ---
 
+	def _meaning(self, llm, task, message, way):
+		"""The chat's model is asked what a message means that plain code took for talk without being sure (claw/intent.py): a
+		Way for the orchestrator, or None: it is talk."""
+		registry = self._registry()
+		if not chatdo.openMeaning(message, way, registry):
+			return None
+		try:
+			if not intent.affordable(self.plugin.runtime.readingRate(VISION)):
+				return None
+		except Exception:
+			pass  # a runtime that cannot say: the model is asked
+		task.activity = "deciding what you mean"
+		offered, earlier = chatdo.intentWays(registry), self._earlier()[:-1]
+		answer = self._form(llm, intent.system(offered), intent.question(message, before=earlier[-1] if earlier else ""), intent.schema(offered), False)
+		return chatdo.meantWay(intent.read(answer, offered), message, registry)
+
 	def _doTurn(self, way, llm, task, record, message, reasoning, ceiling, chosen, small, show, sayOnly, turn):
 		"""Something to do, a question about the computer, or a message plain code is not sure of (claw/chatdo.py). Where
 		plain code is not sure, the model chosen for the chat answers one small form (answer, do, unsure), and where it is
 		not sure either the user is asked. Returns whether VisionClaw carried out a request (then the answer is the request's
 		own), else False: the chat's model answered, or nothing was done."""
 		request, looks = message, way.kind == chatdo.LOOK
-		if way.kind == chatdo.FORM:
-			task.activity = "deciding whether to do it"
-			answer = self._form(llm, chatdo.FORM_SYSTEM, chatdo.formQuestion(message, self._earlier()[:-1]), chatdo.formSchema(), small)
-			decided = chatdo.formWay(answer)
+		if way.kind in (chatdo.FORM, chatdo.UNSURE):
+			decided = way.kind
+			if way.kind == chatdo.FORM:
+				task.activity = "deciding whether to do it"
+				answer = self._form(llm, chatdo.FORM_SYSTEM, chatdo.formQuestion(message, self._earlier()[:-1]), chatdo.formSchema(), small)
+				decided = chatdo.formWay(answer)
 			if decided == chatdo.TALK:
 				self._answer(llm, task, message, reasoning, ceiling, chosen, small, show, turn)
 				return False

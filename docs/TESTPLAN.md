@@ -1982,6 +1982,17 @@ only when it says what the step describes.
 - [x] G7. At the end you hear which files are new or changed, and what Goose's model wrote. (Run 2026-12-22, 10:36.)
 - [ ] G7a. After a task that wrote a program, say "run my", the project's name, "program". The question names the file and says what it says
       of itself. Yes runs it and you hear what it says. A game that waits for typing opens in a window of its own; Enter closes it at the end.
+- [ ] G7c. In the Ask window type "ipconfig" and press Enter. No question. The answer begins with what ipconfig wrote. Then type "how do I see my IP address in the terminal": an
+  explanation, and nothing is run.
+- [ ] G7d. Type "tell me a joke", then "another one". Two different jokes; no question; nothing about commands or programs.
+- [ ] G7e. Describe the screen with a detailed description (press the key twice), then type "open my Documents folder" in the question box. The window closes and Documents opens. A question there,
+  "what is at the top", is still answered about the picture.
+- [ ] G7f. Type "write a dice game in Go" (Go is not on the owner's computer). A question says that Go is missing, with four answers. "Write it in Python instead" goes on; "Stop" ends it. Nothing is
+  downloaded without a second question that names the size.
+- [ ] G7g. Type "compile my Garden program". For a Python project Goose asks before it installs PyInstaller. At the end the finished file is named, or it is said that none was there.
+- [ ] G7h. Type "write an NVDA add-on that says the time when I press NVDA+Shift+T". A new project is named, Goose writes, VisionClaw checks, and the question before it is turned on says what it
+  does. Where Goose does not get it through the checks, that is said and VisionClaw's own writer goes on.
+- [ ] G7i. For other users: "make me an Android app that tells the time when I press a button", with an Android phone; a program in C#, Java, JavaScript, Rust, Go and C, each built and run.
 - [ ] G7b. Say "decompile" and the name of a small program's .exe. One question names the file, the missing tools and where the result goes. After
       a yes you hear how far it is, then what the program does. Then "rewrite", its name, "in Python", and the answer that lets the old
       program run: you hear "Your model writes function 1 of ...", then with how many inputs both did the same.

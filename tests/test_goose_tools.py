@@ -17,7 +17,7 @@ import types
 
 import harness
 from visionClaw import psrun
-from visionClaw.claw import changes, debuglog, gitjobs, goose, goosehome, gooserun, pscheck, psflow, tools
+from visionClaw.claw import changes, cmdline, debuglog, gitjobs, goose, goosehome, gooserun, pscheck, psflow, talk, tools
 from visionClaw.claw import task as taskModule
 
 folder = os.path.realpath(tempfile.mkdtemp(prefix="visionclaw-test-goosetools-"))
@@ -49,7 +49,7 @@ stand("visionClaw.tooltools", toolsFor=lambda plugin: types.SimpleNamespace(wing
 place = {"app": "notepad"}
 scripts = []
 
-from visionClaw import goosebridge, goosetools  # noqa: E402
+from visionClaw import cmdtools, goosebridge, goosetools, talktools  # noqa: E402
 from visionClaw.claw import acp  # noqa: E402
 
 environ = {"LOCALAPPDATA": os.path.join(folder, "local"), "APPDATA": os.path.join(folder, "roaming")}
@@ -188,6 +188,8 @@ def add(name, description, fn, fields, **options):
 
 
 goosetools.register(add, plugin, lambda what, **options: {"type": "string", "auto": options.get("auto")}, lambda fn, *args: fn(*args), confirm, confirm)
+cmdtools.register(add, plugin, lambda what, **options: {"type": "string", "auto": options.get("auto")}, lambda fn, *args: fn(*args), confirm, confirm)
+talktools.register(add, plugin, lambda what, **options: {"type": "string", "auto": options.get("auto")})
 
 
 def ask(words, *said, does=()):
@@ -197,12 +199,165 @@ def ask(words, *said, does=()):
 	answers[:] = said
 	Goose.does = list(does)
 	task = taskModule.Task(words)
-	job = goose.jobOf(words)
+	job = goose.jobOf(words) or cmdline.jobOf(words) or (talk.JOB if talk.may(words) or talk.goesOnWith(words) else None)
 	assert job, words
 	worked, result = registry.call(task, job, {"asked": words})
 	assert not answers, (words, "not asked for", answers, result)
 	task.said = [text for _at, kind, text in task.log if kind == taskModule.TALK]
 	return worked, result, task
+
+
+def runNamed(project):
+	"""A program's file named by its whole path (the owner, 2026-12-22: Documents was opened), or named without its project."""
+	aside = os.path.join(documents, "Downloaded things")
+	os.makedirs(aside, exist_ok=True)
+	for path, text in ((os.path.join(project, "spring.py"), "import sys\nprint('88 days', sys.argv[1:])\n"), (os.path.join(aside, "loose.py"), "print('loose')\n")):
+		with open(path, "w", encoding="utf-8", newline="\n") as f:
+			f.write(text)
+	spring, loose = os.path.join(project, "spring.py"), os.path.join(aside, "loose.py")
+	try:
+		worked, result, _task = ask(f'run "{spring}"', "Yes, run it")
+		assert worked and result == "spring.py says:\n88 days []" and "Run spring.py, the program of your project Dice Game?" in asked[0], (asked, result)
+		worked, result, _task = ask(f'run "{spring}" --days 3', "Yes, run it")
+		assert worked and "['--days', '3']" in result and "It is given: --days 3." in asked[0], (asked, result)
+		worked, result, _task = ask("run spring.py", "Yes, run it")
+		assert worked and "88 days" in result, result
+		# A file in no project is said to be that, and asked about every time.
+		worked, result, _task = ask(f"run {loose}", "Yes, run it")
+		assert worked and result == "loose.py says:\nloose" and "the file you named, in " + aside in asked[0] and "project" not in asked[0].split("?")[0], (asked, result)
+		worked, result, _task = ask(f"run {loose}", "No")
+		assert "nothing was run" in result
+		worked, result, _task = ask(f'run "{os.path.join(aside, "gone.py")}"')
+		assert not worked and "There is no file or folder" in result and "Nothing was opened or run" in result, result
+		# Where the user lets Goose's work run by itself, a program of their own project runs at once; any other file is still asked about.
+		conf["visionClaw"]["gooseAsk"] = "free"
+		worked, result, _task = ask(f'run "{spring}"')
+		assert worked and "88 days" in result and not asked, asked
+		worked, result, _task = ask(f"run {loose}", "Yes, run it")
+		assert worked and asked, result
+	finally:
+		conf["visionClaw"]["gooseAsk"] = "task"
+		os.remove(spring)
+		shutil.rmtree(aside)
+
+
+def commandLine():
+	"""Work on the command line (cmdtools.py): a command typed as one runs as it stands, for real, only looking and only in this
+	test's folder; anything else goes to Goose, with no question first."""
+	plugin.psFacts = types.SimpleNamespace(ensure=lambda cancel=None: None, has=lambda name: name.lower() in ("get-date", "ls", "remove-item"))
+	home = os.path.join(documents, "Projects", "Command line")
+	realRun = psrun.run
+
+	def onlyThese(script, **options):
+		"""Nothing runs for real here but what is on this list: it only looks, or is the test's own."""
+		assert script in ("Get-Date -Year 2000 -Format yyyy", 'python -c "print(7 * 6)"', "Get-Date -Nonsense 3") or documents in script and script.endswith("adb.cmd' devices"), script
+		return realRun(script, **options)
+
+	psrun.run = onlyThese
+	kept, where = cmdtools.elsewhere, []
+	cmdtools.elsewhere = lambda tool, cancel=None: (where.append(tool), None)[1]
+	try:
+		# Only looking: no question, and what it says is the answer, whole.
+		worked, result, task = ask("Get-Date -Year 2000 -Format yyyy")
+		assert worked and result == "2000" and not asked and os.path.isdir(home), (worked, result, asked)
+		# What plain code cannot explain is asked about where the user chose so, and runs at once where they let commands run.
+		worked, result, _task = ask('python -c "print(7 * 6)"', "No")
+		assert "nothing was run" in result and "print(7 * 6)" in asked[0] and "Goose" not in asked[0], (asked, result)
+		conf["visionClaw"]["gooseAsk"] = "free"
+		worked, result, _task = ask('python -c "print(7 * 6)"')
+		assert worked and result == "42" and not asked, (asked, result)
+		# What deletes, installs or changes a phone is asked about also then, and VisionClaw's own refusals stand.
+		worked, result, _task = ask("python -m pip install nothing.real", "No")
+		assert "nothing was run" in result and "install" in asked[0], (asked, result)
+		worked, result, _task = ask("winget install nothing.real")
+		assert not worked and result.startswith("You asked for a command that uses winget") and "did not allow it" in result and not asked, result
+		worked, result, _task = ask("Format-Volume -DriveLetter Q", "No")
+		assert "nothing was run" in result and "Format-Volume" in asked[0] and "Goose" not in asked[0], (asked, result)
+		# An error is said, in its own words.
+		worked, result, _task = ask("Get-Date -Nonsense 3")
+		assert not worked and "Nonsense" in result, result
+		# A tool that is nowhere here: said, nothing run, nothing downloaded. One found where it was unpacked is used from there.
+		worked, result, _task = ask("exiftool -ver")
+		assert not worked and result.startswith("exiftool is not on this computer") and "does not download it" in result and where == ["exiftool"], (result, where)
+		# Android's own tools are offered, with everything about them said (the owner's yes of 2026-12-22).
+		before = len(installs)
+		worked, result, _task = ask("adb devices", "No")
+		assert "Android's platform tools" in asked[0] and "winget" in asked[0] and "Google" in asked[0] and len(installs) == before, (asked, result, installs)
+		tool = os.path.join(documents, "platform-tools", "adb.cmd")
+		os.makedirs(os.path.dirname(tool))
+		with open(tool, "w", encoding="ascii") as f:
+			f.write("@echo List of devices attached: %1\n")
+		cmdtools.elsewhere = lambda name, cancel=None: kept(name, cancel, [documents])
+		worked, result, _task = ask("adb devices")
+		assert worked and result == "List of devices attached: devices" and not asked, (worked, result, asked)
+		shutil.rmtree(os.path.dirname(tool))
+		cmdtools.elsewhere = lambda name, cancel=None: None
+		# Said in other words: Goose works it out, at once, and what came out is said first.
+		worked, result, task = ask("in the terminal, find out how long this computer has been on", does=[("shell", {"command": "Get-Date"})])
+		assert worked and not asked and result.startswith("The game is ready.") and "Nothing in the project folder changed" not in result, (asked, result)
+		assert any(said.startswith("Doing this on the command line: ") and "Test model" in said for said in task.said), task.said
+		assert Goose.prompts[-1].startswith("in the terminal, find out how long this computer has been on\n\nThis is work on the command line") and "Windows PowerShell" in Goose.prompts[-1]
+		worked, result, task = ask("use pandoc to turn letter.md into a word document", does=[])
+		assert "Windows finds no program called pandoc" in Goose.prompts[-1] or "The program pandoc is on this computer" in Goose.prompts[-1], Goose.prompts[-1]
+		conf["visionClaw"]["gooseAsk"] = "task"
+		# Without Goose, what must be worked out says what is needed; nothing is offered to be installed.
+		ready, plugin.goose.home.ready = plugin.goose.home.ready, lambda: False
+		worked, result, _task = ask("in the terminal, find out how long this computer has been on")
+		assert not worked and "set up Goose" in result and not asked, (asked, result)
+		plugin.goose.home.ready = ready
+	finally:
+		conf["visionClaw"]["gooseAsk"] = "task"
+		cmdtools.elsewhere, psrun.run = kept, realRun
+
+
+def talking():
+	"""Plain talk and questions about commands: the model's words, and where they are from; nothing is run (talktools.py)."""
+	given = []
+
+	class Model:
+		said = "Forty-two."
+
+		def __init__(self, runtime, task):
+			pass
+
+		def text(self, role, system, user, **options):
+			given.append(user)
+			return "adb devices\nIt lists the phones."
+
+		def converse(self, role, messages, **options):
+			given.append(messages)
+			return Model.said
+
+	real, cmdtools.llm.LLM = cmdtools.llm.LLM, Model
+	talk.went(False)
+	try:
+		worked, result, _task = ask("how do i list my devices with adb")
+		assert worked and result.endswith("adb devices\nIt lists the phones. " + cmdline.FROM_MODEL) and "The user asked: how do i list my devices with adb" in given[-1] and not asked, result
+		worked, result, _task = ask("tell me a joke")
+		assert worked and result == "Forty-two." and [message["role"] for message in given[-1]] == ["system", "user"], (result, given[-1])
+		talk.went(True)
+		Model.said = "Because it is."
+		worked, result, _task = ask("why is that funny")
+		assert worked and [message["content"] for message in given[-1][1:]] == ["tell me a joke", "Forty-two.", "why is that funny"] and result == "Because it is.", (result, given[-1])
+		talk.went(False)
+		worked, result, _task = ask("who wrote dracula")
+		assert worked and result == "Because it is. " + talk.FROM_MODEL and len(given[-1]) == 2, result
+		# A sum is plain code's, what changes from day to day is not guessed, and a key the model made up is not said.
+		count = len(given)
+		worked, result, _task = ask("what's 15 times 12")
+		assert worked and "180" in result and len(given) == count, result
+		talk.meant("what's the weather like in Leeds")  # the user's model said that it is talk (claw/intent.py)
+		worked, result, _task = ask("what's the weather like in Leeds")
+		assert worked and "search the web for" in result and len(given) == count, result
+		Model.said = "Press Control+Shift+J to see it."
+		worked, result, _task = ask("why does the moon shine")
+		assert not worked and "Control" not in result, result
+		# A program to be written where Goose is not set up.
+		goose.setState(False)
+		worked, result = registry.call(taskModule.Task("write me a program that rolls dice"), talk.TOOL, {"asked": "write me a program that rolls dice"})
+		assert not worked and "set up Goose" in result, result
+	finally:
+		cmdtools.llm.LLM = real
 
 
 def runPrograms(project):
@@ -357,6 +512,10 @@ try:
 		assert "Goose is writing the new file dice.py, 1 line." in task.said and any("did not allow it" in said for said in task.said), task.said
 		assert "To run the program, say: run my Dice Game program." in result, result
 		runPrograms(project)
+		runNamed(project)
+		commandLine()
+		Goose.sessions[:] = [session for session in Goose.sessions if session[1].get("cwd") == project]
+		talking()
 		method, params = Goose.sessions[-1]
 		assert method == "session/new" and params["cwd"] == project and params["_meta"]["enabledExtensions"][0]["name"] == "developer"
 		assert params["_meta"]["enabledExtensions"][1]["server"]["url"].startswith("http://127.0.0.1:")

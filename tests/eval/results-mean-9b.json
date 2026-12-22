@@ -1,0 +1,676 @@
+{
+ "label": "mean-9b",
+ "models": {
+  "backend": "auto",
+  "visionModel": "qwen3.5-9b",
+  "coderModel": "qwen3.5-9b-coder"
+ },
+ "stepwise": "always",
+ "rows": [
+  {
+   "request": "my sister is visiting and i'm all nerves",
+   "got": [
+    "just_talk",
+    "just_talk"
+   ],
+   "asked": [],
+   "seconds": 14.1,
+   "state": "done",
+   "expect": [
+    [
+     "just_talk"
+    ]
+   ],
+   "chain": false,
+   "verdict": "wrong"
+  },
+  {
+   "request": "tell me how you'd cheer up a grumpy cat",
+   "got": [
+    "nvda_question"
+   ],
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done",
+   "expect": [
+    [
+     "just_talk",
+     "nvda_question"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "something to say to my boss when i ask for a day off",
+   "got": [
+    "just_talk"
+   ],
+   "asked": [],
+   "seconds": 1.0,
+   "state": "done",
+   "expect": [
+    [
+     "just_talk"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "i could do with a laugh",
+   "got": [
+    "just_talk"
+   ],
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done",
+   "expect": [
+    [
+     "just_talk"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "words that rhyme with orange",
+   "got": [
+    "just_talk"
+   ],
+   "asked": [],
+   "seconds": 1.6,
+   "state": "done",
+   "expect": [
+    [
+     "just_talk",
+     "nvda_question"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "a nice sentence for a thank you card to my teacher",
+   "got": [
+    "just_talk"
+   ],
+   "asked": [],
+   "seconds": 1.5,
+   "state": "done",
+   "expect": [
+    [
+     "just_talk"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "is it true that goldfish forget everything",
+   "got": [
+    "just_talk"
+   ],
+   "asked": [],
+   "seconds": 0.3,
+   "state": "done",
+   "expect": [
+    [
+     "just_talk",
+     "nvda_question"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "i can't sleep, keep me company for a bit",
+   "got": [
+    "just_talk",
+    "just_talk"
+   ],
+   "asked": [],
+   "seconds": 2.4,
+   "state": "done",
+   "expect": [
+    [
+     "just_talk"
+    ]
+   ],
+   "chain": false,
+   "verdict": "wrong"
+  },
+  {
+   "request": "how did people keep food cold before fridges",
+   "got": [
+    "just_talk"
+   ],
+   "asked": [],
+   "seconds": 1.5,
+   "state": "done",
+   "expect": [
+    [
+     "just_talk",
+     "nvda_question"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what would happen if the moon went away",
+   "got": [
+    "just_talk"
+   ],
+   "asked": [],
+   "seconds": 0.3,
+   "state": "done",
+   "expect": [
+    [
+     "just_talk",
+     "nvda_question"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "a little something for my nephew that asks him his times tables and keeps score",
+   "got": [
+    "goose_task"
+   ],
+   "asked": [],
+   "seconds": 1.9,
+   "state": "done",
+   "expect": [
+    [
+     "goose_task"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "i'd love to have my own thing that reminds me to drink water every hour, can you make it",
+   "got": [
+    "goose_task"
+   ],
+   "asked": [],
+   "seconds": 2.9,
+   "state": "done",
+   "expect": [
+    [
+     "goose_task"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "put together something in rust that tells me the size of the biggest file in a folder",
+   "got": [
+    "ps_look"
+   ],
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done",
+   "expect": [
+    [
+     "goose_task"
+    ]
+   ],
+   "chain": false,
+   "verdict": "wrong"
+  },
+  {
+   "request": "can you whip up a tip calculator with a window",
+   "got": [
+    "goose_task"
+   ],
+   "asked": [],
+   "seconds": 1.0,
+   "state": "done",
+   "expect": [
+    [
+     "goose_task"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "i want to be able to type a word and get it back in morse, build that",
+   "got": [
+    "type_text"
+   ],
+   "asked": [
+    "VisionClaw is not sure what you mean by \"i want to be able to type a word and get it back in morse and build that\". What should it do?"
+   ],
+   "seconds": 3.3,
+   "state": "done",
+   "expect": [
+    [
+     "goose_task"
+    ]
+   ],
+   "chain": false,
+   "verdict": "asked"
+  },
+  {
+   "request": "turn my idea into software: it draws a random name for our raffle",
+   "got": [
+    "goose_task"
+   ],
+   "asked": [],
+   "seconds": 1.0,
+   "state": "done",
+   "expect": [
+    [
+     "goose_task"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "see whether the server at home answers, 192.168.1.20",
+   "got": [
+    "command_line"
+   ],
+   "asked": [],
+   "seconds": 2.1,
+   "state": "done",
+   "expect": [
+    [
+     "command_line"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "have git tell me what i changed since yesterday",
+   "got": [
+    "command_line"
+   ],
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done",
+   "expect": [
+    [
+     "command_line"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "squash holiday.mp4 so it fits in an email, ffmpeg should do",
+   "got": [
+    "command_line"
+   ],
+   "asked": [],
+   "seconds": 1.0,
+   "state": "done",
+   "expect": [
+    [
+     "command_line"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "find out my public dns servers with a command",
+   "got": [
+    "command_line"
+   ],
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done",
+   "expect": [
+    [
+     "command_line"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what's eating port 8080, check it",
+   "got": [
+    "command_help"
+   ],
+   "asked": [],
+   "seconds": 1.9,
+   "state": "done",
+   "expect": [
+    [
+     "command_line"
+    ]
+   ],
+   "chain": false,
+   "verdict": "wrong"
+  },
+  {
+   "request": "list everything that npm has put in globally",
+   "got": [
+    "command_line"
+   ],
+   "asked": [],
+   "seconds": 0.9,
+   "state": "done",
+   "expect": [
+    [
+     "command_line"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "pull the newest photo off my android over usb",
+   "got": [
+    "look_picture"
+   ],
+   "asked": [],
+   "seconds": 0.4,
+   "state": "done",
+   "expect": [
+    [
+     "command_line"
+    ]
+   ],
+   "chain": false,
+   "verdict": "wrong"
+  },
+  {
+   "request": "what do i type to see hidden files in cmd",
+   "got": [
+    "ps_look"
+   ],
+   "asked": [],
+   "seconds": 0.3,
+   "state": "done",
+   "expect": [
+    [
+     "command_help"
+    ]
+   ],
+   "chain": false,
+   "verdict": "wrong"
+  },
+  {
+   "request": "which switch makes robocopy skip files that are already there",
+   "got": [
+    "command_help"
+   ],
+   "asked": [],
+   "seconds": 0.3,
+   "state": "done",
+   "expect": [
+    [
+     "command_help"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "remind me how to undo the last commit",
+   "got": [
+    "command_help"
+   ],
+   "asked": [],
+   "seconds": 1.5,
+   "state": "done",
+   "expect": [
+    [
+     "command_help"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "shut that chatty speech up for a second",
+   "got": [
+    "command_line"
+   ],
+   "asked": [],
+   "seconds": 1.5,
+   "state": "done",
+   "expect": [
+    [
+     "do_command",
+     "change_setting",
+     "system_volume"
+    ]
+   ],
+   "chain": false,
+   "verdict": "wrong"
+  },
+  {
+   "request": "get me into my mail",
+   "got": [
+    "open_thing"
+   ],
+   "asked": [],
+   "seconds": 23.5,
+   "state": "done",
+   "expect": [
+    [
+     "open_thing",
+     "open_website",
+     "window"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what am i sitting on right now",
+   "got": [
+    "about_focus"
+   ],
+   "asked": [],
+   "seconds": 0.4,
+   "state": "done",
+   "expect": [
+    [
+     "about_focus",
+     "where_am_i"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "the thing is reading way too fast",
+   "got": [
+    "change_setting"
+   ],
+   "asked": [],
+   "seconds": 2.0,
+   "state": "done",
+   "expect": [
+    [
+     "change_setting"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "is there any text in that picture",
+   "got": [
+    "nvda_question"
+   ],
+   "asked": [],
+   "seconds": 1.0,
+   "state": "done",
+   "expect": [
+    [
+     "describe",
+     "read_text",
+     "look_picture"
+    ]
+   ],
+   "chain": false,
+   "verdict": "wrong"
+  },
+  {
+   "request": "push the big continue button",
+   "got": [
+    "click"
+   ],
+   "asked": [],
+   "seconds": 1.3,
+   "state": "done",
+   "expect": [
+    [
+     "click"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "jump over to my spreadsheet window",
+   "got": [
+    "go_to_control"
+   ],
+   "asked": [],
+   "seconds": 0.3,
+   "state": "done",
+   "expect": [
+    [
+     "window",
+     "open_thing",
+     "files"
+    ]
+   ],
+   "chain": false,
+   "verdict": "wrong"
+  },
+  {
+   "request": "how much room is left on this disk",
+   "got": [
+    "computer_info"
+   ],
+   "asked": [],
+   "seconds": 1.3,
+   "state": "done",
+   "expect": [
+    [
+     "computer_info",
+     "ps_look"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "make capital letters beep",
+   "got": [
+    "change_setting"
+   ],
+   "asked": [],
+   "seconds": 1.1,
+   "state": "done",
+   "expect": [
+    [
+     "change_setting"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "what's the shortcut for reading from here to the end",
+   "got": [
+    "command_help"
+   ],
+   "asked": [],
+   "seconds": 1.5,
+   "state": "done",
+   "expect": [
+    [
+     "explain_keys",
+     "nvda_question"
+    ]
+   ],
+   "chain": false,
+   "verdict": "wrong"
+  },
+  {
+   "request": "take a look and tell me what's going on in this window",
+   "got": [
+    "describe"
+   ],
+   "asked": [],
+   "seconds": 2.0,
+   "state": "done",
+   "expect": [
+    [
+     "describe",
+     "learn_layout"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "rename report.docx to final.docx",
+   "got": [
+    "file_task"
+   ],
+   "asked": [],
+   "seconds": 0.4,
+   "state": "done",
+   "expect": [
+    [
+     "file_task"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "which of my add-ons does something with spelling",
+   "got": [
+    "addon_question"
+   ],
+   "asked": [],
+   "seconds": 1.4,
+   "state": "done",
+   "expect": [
+    [
+     "addon_question",
+     "nvda_info"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  },
+  {
+   "request": "put my cursor in the search box",
+   "got": [
+    "go_to_control"
+   ],
+   "asked": [],
+   "seconds": 0.4,
+   "state": "done",
+   "expect": [
+    [
+     "go_to_control",
+     "go_to",
+     "fill_field",
+     "click"
+    ]
+   ],
+   "chain": false,
+   "verdict": "right"
+  }
+ ]
+}

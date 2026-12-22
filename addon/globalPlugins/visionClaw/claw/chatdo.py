@@ -22,7 +22,7 @@
 
 import re
 
-from . import chataccess, chatcompare, chatdata, chatdocs, chatedit, chatfolder, chatform, chatfront, chatkinds, chatphotos, chatpics, chatproof, chatsave, chatscan, chatsend, chatsound, chatstudy, chattables, chattranslate, computer, guide, planner, takeapart, websearch
+from . import chataccess, chatcompare, chatdata, chatdocs, chatedit, chatfolder, chatform, chatfront, chatkinds, chatphotos, chatpics, chatproof, chatsave, chatscan, chatsend, chatsound, chatstudy, chattables, chattranslate, computer, guide, planner, cmdline, goose, intent, takeapart, talk, websearch
 from .documents.model import HEADING
 
 # Which way a message goes. CALC, PICTURE, FILE and SEARCH are the earlier phases' (claw/chatdata.py, chatpics.py,
@@ -206,7 +206,8 @@ _WINDOW_JOBS = frozenset((
 _NO_WINDOW_JOBS = frozenset((
 	"open_thing", "open_website", "change_setting", "system_volume", "power", "windows_part", "read_place", "empty_bin",
 	"recycle_bin", "file_task", "files", "version_info", "undo_change", "list_changes", "remember", "forget_memory",
-	"memories", "scratchpad", "ask_scratchpad", "switch_driver", "nvda_info", "computer_info", "do_command"))
+	"memories", "scratchpad", "ask_scratchpad", "switch_driver", "nvda_info", "computer_info", "do_command",
+	"command_line", "command_help", "just_talk") + goose.JOBS)
 
 
 def _clean(text):
@@ -273,10 +274,22 @@ def act(message, registry, files=()):
 	if not words or registry is None:
 		return Way(TALK, why="empty" if not words else "no tools")
 	question = isQuestion(words)
+	# A program to be written is Goose's work, also here (the owner, 2026-12-22: "smart enough to know that I want to code"); its
+	# question comes first. Without Goose the chat's own model writes it out as text.
+	if goose.unnamed(words) is not None and _available(goose.TASK, registry):
+		return Way(DO, recipe=goose.TASK, why="a program to be written", sure=True)
+	# A command, or work on the command line, is done at once ("just do it. then give user the results", the owner the same day).
+	if cmdline.jobOf(words) == cmdline.DO and _available(cmdline.DO, registry) and planner.hint(words) == cmdline.DO:
+		return Way(DO, recipe=cmdline.DO, why="work on the command line", sure=True)
+	# How something is done on the command line is talk: the chat's own model answers, and nothing is run.
+	if cmdline.jobOf(words) == cmdline.HELP:
+		return Way(TALK, question=True, why="a question about a command")
 	if _WRITING.search(words) and not _TYPED.match(words) or _WRITE_A_TEXT.match(words) and not _WRITE_WHERE.search(words):
 		return Way(TALK, question=question, why="writing")
 	if _OPINION.search(words):
 		return Way(TALK, question=question, why="an opinion")
+	if talk.wish(words):
+		return Way(TALK, question=question, why="plain talk")
 	if takeapart.maybe(words) and not planner.asksHowOrWhy(words):
 		return Way(FORM, recipe=takeapart.JOB, window=not takeapart.fileIn(words), why="may ask to take a program apart")
 	try:
@@ -523,6 +536,44 @@ FORM_SYSTEM = (
 	"You decide what the user wants from a message they sent in a chat with VisionClaw, which can also work their "
 	"computer, NVDA and its own settings for them. Answer with one word: answer, where they want to talk or to be told "
 	"something; do, where they want something done on their computer now; unsure, where it could be either.")
+
+
+# Longer than this a message is a text to talk about, not something to be told apart.
+INTENT_CHARS = 400
+
+
+def openMeaning(message, way, registry):
+	"""Whether the user's model is asked what a message means before it is taken for talk (claw/intent.py): plain code found nothing
+	in it, and is not sure of that either."""
+	words = _clean(message)
+	return bool(way is not None and way.kind == TALK and registry is not None and words and len(words) <= INTENT_CHARS and way.why not in ("plain talk", "writing", "an opinion", "a question about a command")
+		or way is not None and way.kind == TALK and way.why == "writing" and registry is not None and _HERE.search(words))
+
+
+def intentWays(registry):
+	return intent.ways([way for way, job in ((intent.TALK, talk.JOB), (intent.PROGRAM, goose.TASK), (intent.COMMAND, cmdline.DO))
+		if way == intent.TALK or _available(job, registry) and (way != intent.PROGRAM or goose.takes())], unsure=True)
+
+
+def meantWay(wants, message, registry):
+	"""The way a message goes after the model said what it means, or None: talk, as plain code had it."""
+	words = _clean(message)
+	question = isQuestion(words)
+	if wants == intent.COMMAND and cmdline.ofScreenReader(words):
+		wants = intent.COMPUTER
+	if wants == intent.PROGRAM:
+		return Way(DO, recipe=goose.TASK, why="the model: a program", sure=True)
+	if wants == intent.COMMAND:
+		return None if question or planner.asksHowOrWhy(words) else Way(DO, recipe=cmdline.DO, why="the model: a command", sure=True)
+	if wants == intent.COMPUTER:
+		try:
+			hint = planner.hint(words)
+		except Exception:
+			hint = planner.OTHER
+		recipe = hint if _available(hint, registry) else ""
+		kind = LOOK if question or _looks(recipe, registry) else DO
+		return Way(kind, recipe=recipe, window=needsWindow(words, recipe, registry) or recipe in ("", "nvda_question", "explain_keys"), question=question, why="the model: the computer")
+	return Way(UNSURE, why="the model: unsure") if wants == intent.UNSURE else None
 
 
 def formQuestion(message, earlier=()):

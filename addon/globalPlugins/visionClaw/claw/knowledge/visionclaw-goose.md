@@ -38,6 +38,22 @@ Say: what did Goose change. To put the project back as it was before the last ta
 
 Say: run my, the name, program, as in: run my Garden program. VisionClaw finds the program in the project folder, asks first, runs it and reads what it says. A program that waits for typing, or has a window, opens in a window of its own. Python must be on the computer for a Python program.
 
+## How to compile a program, or get an exe
+
+Say: compile my, the name, program, or: make this an exe. Goose builds it and corrects what stops it, and VisionClaw says where the finished file is. A source file is named with its ending, as in: compile hello.c. A Python program needs PyInstaller for this, and you are asked before it is installed.
+
+## Which programming languages there are, and what is downloaded for them
+
+Name the language in your request: Python, C, C++, C#, Java, JavaScript, Rust, Go, a web page, an Android app. Where its tool is missing, VisionClaw offers to download it, after a question that names its size, maker and licence. To hear which are ready here, say: is Goose installed.
+
+## How to get an Android app written, and put on your phone
+
+Say what the app should do, as in: make me an Android app that tells the time. VisionClaw gets Java and Google's build packages after its questions; you accept Google's licence yourself. Then you hear where app.apk is and which words put it on the phone, which needs USB debugging turned on.
+
+## How to run a command in the terminal or on the command line
+
+Type the command as it is, as in: ipconfig, or say what you want to find out. It runs without a question, and you hear what came out. You are asked before a command that deletes, installs, publishes, changes Windows' settings, or changes a phone or another computer.
+
 ## How to decompile or reverse-engineer a program, and rewrite it
 
 Say: decompile, and the name of the program's file, as in: decompile notes.exe. VisionClaw asks one question, gets the tools that are missing, reads the program without running it, puts its functions as C or C# into a coding project, and says what it does. To have it written again, say: rewrite notes.exe in Python.

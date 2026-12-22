@@ -4866,6 +4866,27 @@ keyboard and speech alone.
   - **A finished program is run by VisionClaw, not by Goose** ("run my Garden program"; `gooserun.py`, the job `goose_run`; his yes of 2026-12-22): only in the user's own
     project folders, only a project that is there or named as one, always after a question unless he said yes to the very same files. Never read a guess of what a
     program does as a fact. Not run inside NVDA.
+  - **What the user means is read from their own words, never from a mode they must choose** (the owner, 2026-12-22, his words in `docs/PLAN-goose.md`,
+    "VisionClaw code: say it in plain words"; `claw/intent.py`, `cmdline.py`, `talk.py`, `namedpath.py`, `languages.py`; `cmdtools.py`, `talktools.py`, `languagetools.py`): a program to be
+    written, a command to be run, a file to be opened or run, something on this computer, or plain talk, in the Ask window, the chat and the description window alike. Plain code decides where the
+    words are sure; where they are open, the user's own model gets one small question with four answers, never the very smallest models, never where the model reads slowly here
+    (`intent.affordable`). **Never add a feature for one tool where this reading can do it.** Measured with Qwen3.5 9B: 29 of 40, after corrections 36 of 40 on `requests-mean2.json`, written
+    first; every set `requests-cmd*`, `-intent*`, `-mean*` is spent: write `requests-mean3.json` before measuring a change.
+  - **A command runs without a question** ("just do it. then give user the results"): one the user typed runs as it stands (`cmdtools.typed`: judged by `goose.judge`, then `psrun.run`; a second way
+    beside `psflow`, for what the user typed themself and nothing else), any other is worked out by Goose in the project folder "Command line". **Asked about whatever the settings say**
+    (`goose._LASTING`, `reaches`): what deletes, installs, downloads, publishes, changes Windows' settings, disks, services or accounts, or a phone or another computer. **A command in no
+    table of the checker is "not explained", and "free" lets that through, so what can do harm must be named in `_LASTING`**: `Format-Volume -DriveLetter Q` really ran in a test on 2026-12-22 (no
+    such drive; an error, no harm). A test never runs a command that is not on its own short list (`onlyThese` in `tests/test_goose_tools.py`).
+  - **Plain talk is answered by the user's model** (`just_talk`): the last four turns in memory only; a question about the world is looked up first in what VisionClaw has, and an answer from the
+    model's own knowledge says so. It never says it did something, and never gives a key it made up.
+  - **Goose writes everything that is coded, NVDA add-ons too** (the owner, 2026-12-22), in the language the words name (`languages.named`) with the tools that are here (`languages.kit`, told to Goose
+    after the user's own words). A missing tool is offered with a question that names it: only the seven packages of `languages.PACKAGES` ("All seven") and Google's two for Android
+    (`ANDROID_PARTS`; only the user accepts Google's licence), pinned; `tests/test_languages.py` fails when one changes. **An NVDA add-on by Goose** (`languagetools.addon`) goes through
+    `microaddons.check`, `checkAgainst` and the review after every round and is asked about before it is turned on; VisionClaw's own writer (`codeplan`) is the fallback and is never taken away.
+  - **The user is an agentic vibe coder unless they say otherwise**: never asked about code, files, libraries or tools, never shown code to decide something, never told to type a command as the only way
+    on. "Compile my Garden program" and "make this an exe" are enough (`goose._compiles`, `goosetools.compileIt`); VisionClaw looks for the finished file itself and says where it is.
+  - **Built and never tried with the real tools, at his word** ("just implement the untested feature itself"): every download, every language but Python, Android, compiling, add-ons by Goose. Say so
+    until somebody did, and never claim more.
   - **A program taken apart and written again** (`claw/takeapart.py`, `revtools.py`, `taketools.py`, the job `take_apart`; built on 2026-12-22 at his
     word: "goose must be able to do what cloud coding models do, read assembly and rewrite in modern programming languages", and "visionclaw must
     always understand user intent ... no matter how the user words it"). Sure words are plain code's; wherever the words may mean it, the model
@@ -5140,6 +5161,10 @@ addon/
                              VisionClaw installed, and Remove, which asks first and goes through toolpacks' own removal
     goosetools.py            Goose as the user meets it: set up, removed, a project, a task, what changed, undo, publish
     taketools.py             a program taken apart as the user meets it: the file found, one question, the tools run, the pieces, Goose, the comparison
+    cmdtools.py              the command line as tools: a typed command run as it stands, any other handed to Goose, a question explained
+    talktools.py             plain talk as a tool: the user's model answers, the last four turns kept in memory
+    languagetools.py         what builds a program's language: looked for, offered, downloaded after a question; an Android app's first files; an NVDA
+                             add-on written by Goose and held against VisionClaw's own checks
     goosebridge.py           the bridge to Goose: VisionClaw's model and its looking tools offered to it, Goose as a child
     nativetools.py           native helpers, the last resort, as tools (native_look, native_info, native_remove,
                              native_build): the window in front, the gate with what was tried for the program, the
@@ -5269,6 +5294,11 @@ addon/
       takeapart.py           a program taken apart: what the words ask, the kind of file, its functions as pieces, what Goose is asked in rounds, both programs compared
       revtools.py            the tools for that (Ghidra, Java, ILSpy, Detect It Easy, Rizin): found on the computer, got after a yes, removed
       ghidra/                the script Ghidra runs to write a program's functions out
+      intent.py              what the user means, asked of their own model in one small question where the words are open; what the description window hands on
+      cmdline.py             the command line from the words: which tool, a command typed as one, what is asked and said
+      talk.py                plain talk: what is talk, what goes on with it, what is said about where an answer is from
+      namedpath.py           a file or folder written out by its whole path in a request
+      languages.py           the language of a program from the words, what builds it, the packages that may be offered, Android without Gradle, compiling, sentences
       gooserun.py            a finished program of a coding project run by its name: which file it is, how it is worked, the
                              question, what is said afterwards
       goosewindow.py         Goose Desktop's own window as plain logic: names for what has none, what Goose is doing, its
@@ -6466,6 +6496,9 @@ python tests/live_native.py              says what it would do; with --yes runs 
                                          owner without asking
 python tests/test_goose.py               Goose as plain logic, its protocol, the addresses; test_goose_tools.py the tools from words
                                          to answer with a scripted Goose; test_gitjobs.py restore points with real git
+python tests/test_intent.py              what is meant (code, a command, talk, the computer) on six sets, that nothing older is taken, the description window
+python tests/test_languages.py           languages read, the packages pinned, kits, compiling, finished programs found; nothing downloaded or built
+python tests/eval_cmd.py [held|third], eval_intent.py [held|third] [--misses]   those sets by plain code
 python tests/test_goosewindow.py         Goose's own window: 31 windows of the real Goose as read, and the app module with stand-ins for NVDA
 python -u tests/live_goosewindow.py [--write]   the real Goose on a hidden desktop with a stand-in for the model, read as NVDA reads it;
                                          every control's name, the question, stop, the focus, how long a look takes; needs Goose and NVDA

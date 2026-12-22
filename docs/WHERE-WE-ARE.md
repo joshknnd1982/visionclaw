@@ -31,7 +31,22 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Newest: the walk through goes on from G3 (2026-12-22, from about 15:05)
+## Newest: VisionClaw reads what is meant; 1.27.0 released (2026-12-22, evening)
+
+The session that began the walk at G3 ended up building, at Josh's word, what his questions showed was missing. What he said, what he answered and what is done and open is in
+`docs/PLAN-goose.md`, "VisionClaw code: say it in plain words": **read that part first.** What was measured and what was never tried is in `docs/STATUS.md`, "VisionClaw code: said in plain words".
+
+- **1.27.0 is released** as a full release marked Latest (tag `v1.27.0`), with everything since 1.26.0: the Janas engine and the best fit, Goose and its window, programs taken apart, and this evening's work.
+- **It was handed to his NVDA's installer** with his yes ("when all done, install it in my nvda too"). NVDA asks its own question, and it is his to answer; NVDA was not restarted by the session. Look first which build
+  runs (`addons\visionClaw\manifest.ini`).
+- **G3 and G4 passed** inside NVDA on `test-2026-12-22f`. G7a is next, and G7c to G7i are new.
+- **Nothing of this evening ran inside NVDA.** Downloads, Java, JavaScript, Go, Android, compiling by Goose and NVDA add-ons by Goose were tried by nobody, as he wanted: others test them and open issues and pull requests.
+- NVDA add-ons go through Goose, and the old writer stays the fallback (his words).
+- Of the graphics card he said yes to about 15 minutes for measuring that evening; about 4 were used. Ask again.
+
+**What to do first**: the prompt at the top of `next_prompt.md`. **Claude Opus 5.6, effort high.**
+
+## The walk through goes on from G3 (2026-12-22, from about 15:05)
 
 A new session (Claude Opus 5.6; Josh said to keep it at extra high effort: "Keep extra high") takes him through G3, G4, G7a, G7b and G8 to G12 on
 `test-2026-12-22f`. Before G3 was run it found two things by reading the code and corrected them, **in no build yet** (the end of `docs/STATUS.md`): a project made again

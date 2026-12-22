@@ -1,0 +1,155 @@
+# VisionClaw: AI screen descriptions and agentic control for NVDA
+# Copyright (C) 2026 Josh Kennedy
+# This file is licensed under the GNU General Public License, version 2 or later.
+# See LICENSE for the full terms.
+
+# VisionClaw - work on the command line, whatever the tool (claw/cmdline.py says why and what the words ask).
+#
+#   command_line   done without a question first, and what came out is said: a command typed as one is run as it stands, in Windows
+#                  PowerShell; anything said in other words is worked out by Goose in a project of its own, "Command line". Plain code
+#                  judges every command before it runs, as in any task of Goose's (goose.judge)
+#   command_help   a question about a command answered by the user's model; nothing is run
+#
+# Nothing is downloaded here: a tool that is not on this computer is said not to be.
+
+import os
+import time
+
+from . import computertools, goosebridge, languagetools, powershelltools, psrun
+from .claw import cmdline, debuglog, goose, llm, prompts, psabilities
+from .claw.task import TALK
+from .claw.tools import FILE, VERBATIM, Result, ToolError, notChosen
+
+# How long a tool is looked for outside the places Windows starts programs from, and how deep.
+LOOK_SECONDS, LOOK_DEPTH = 8.0, 4
+RUN, NOT = "Yes, run it", "No"
+
+
+def _builtIn(plugin, tool, cancel):
+	"""Whether a name is a command of PowerShell's own, or one of its short names, such as ls: then no program is looked for."""
+	try:
+		facts = plugin.psFacts
+		facts.ensure(cancel)
+		return bool(facts.has(tool))
+	except Exception as e:
+		debuglog.error("tools", "What PowerShell itself has could not be asked", e)
+		return False
+
+
+def elsewhere(tool, cancel=None, roots=None, clock=time.monotonic):
+	"""A tool's program where Windows does not look for it: the user's own folders (Android's tools are a folder one unpacks) and
+	where programs are installed; its path, or None."""
+	wanted, started = {tool.lower() + ending for ending in (".exe", ".cmd", ".bat")}, clock()
+	if roots is None:
+		env = os.environ
+		roots = [os.path.join(env.get("LOCALAPPDATA", ""), "Android", "Sdk"), *computertools.userFolders().values(), os.path.join(env.get("LOCALAPPDATA", ""), "Programs"),
+			env.get("ProgramFiles", ""), env.get("ProgramFiles(x86)", "")]
+		roots += [os.path.join(env.get("SystemDrive", "C:") + os.sep, name) for name in (tool, "platform-tools", "tools", "adb")]
+	for root in roots:
+		if not root or not os.path.isabs(root) or not os.path.isdir(root):
+			continue
+		for folder, subfolders, names in os.walk(root):
+			if clock() - started > LOOK_SECONDS or (cancel is not None and cancel.is_set()):
+				return None
+			if folder[len(root):].count(os.sep) >= LOOK_DEPTH:
+				subfolders[:] = []
+			subfolders[:] = [name for name in subfolders if not name.startswith((".", "$")) and name.lower() != "node_modules"]
+			for name in names:
+				if name.lower() in wanted:
+					return os.path.join(folder, name)
+	return None
+
+
+def register(add, plugin, text, onMain, confirm, mustAgree):
+	asked = text("what the user asked for, in their own words", maxLength=2000, auto=True)
+
+	def known(task, words, look=False):
+		"""(the wish, its file or None, whether it is PowerShell's own command)."""
+		wish = cmdline.wish(words) or cmdline.wish(getattr(task, "request", "") or "") or cmdline.wish(words, chosen=True)
+		if not wish:
+			raise ToolError("The request does not say what to do on the command line.")
+		tool = wish["tool"]
+		path = psabilities.programPath(tool) if tool else None
+		builtIn = bool(tool and not path and _builtIn(plugin, tool, task.cancel))
+		if tool and not path and not builtIn and look and not cmdline.isCmdlet(tool):
+			path = elsewhere(tool, task.cancel)
+			task.check()
+		return wish, path, builtIn
+
+	def place(bridge, task, tell=True):
+		"""The project folder this work is done in, made where it is not there yet."""
+		there = bridge.home.project(cmdline.PLACE)
+		if there is not None:
+			folder = there[0]
+		else:
+			folder, said = bridge.make(cmdline.PLACE)
+			if tell:
+				task.emit(TALK, said)
+		if not computertools.insideOwn(folder, computertools.userFolders()):
+			raise ToolError(f"{folder} is not in one of your own folders, so nothing is run there.")
+		return folder
+
+	def typed(task, bridge, command, tool, path):
+		"""A command the user typed, run as it stands."""
+		folder = place(bridge, task)
+		judged = goose.judge(goose.SHELL, {"command": command}, folder, bridge.checker(folder, task.cancel), True, True, False, goosebridge.free())
+		if judged.answer == goose.REFUSE:
+			raise ToolError(cmdline.typedRefusal(judged.why))
+		if judged.answer == goose.ASK and not judged.looks and not (judged.kind == "outside" and not judged.noFirst):
+			# What only looks is what the user typed it for, wherever it looks.
+			if plugin.clawAsk(cmdline.typedQuestion(judged, command), [RUN, NOT]) != 0:
+				return "You said no, so nothing was run."
+		if path and not psabilities.programPath(tool):
+			# It is not where Windows looks: named by its whole path when it runs; what is judged and said is what the user typed.
+			command = "& '" + path.replace("'", "''") + "'" + command[len(command.split()[0]):]
+		seconds = powershelltools.timeout()
+		board = getattr(plugin, "board", None)
+		job = board.begin(f"running {tool}", "Waiting for the command to end", cancel=task.cancel) if board is not None else None
+		try:
+			done = psrun.run(command, cancel=task.cancel, timeout=seconds, cwd=folder)
+		finally:
+			if job is not None:
+				board.end(job, said=False)
+		said = cmdline.came(command, done, seconds)
+		if done.ended == psrun.STOPPED:
+			task.emit(TALK, said)
+			task.check()
+		if not done.worked and not str(done.out or "").strip():
+			raise ToolError(said)
+		return Result(said, {"exit": done.exit, "ended": done.ended})
+
+	def run(task, asked):
+		wish, path, builtIn = known(task, str(asked or getattr(task, "request", "") or ""), look=True)
+		tool, bridge = wish["tool"], goosebridge.bridgeFor(plugin)
+		if tool and not path and not builtIn:
+			# Android's tools, Node.js and the like are offered, with a question that names everything (claw/languages.py).
+			path = languagetools.languagesFor(plugin).tool(task, tool)
+		if tool and not path and not builtIn and cmdline.onlyItself(tool):
+			raise ToolError(cmdline.missing(tool))
+		if wish.get("command") and (path or builtIn or cmdline.isCmdlet(wish["command"])):
+			return typed(task, bridge, wish["command"], tool, path)
+		if not bridge.home.ready():
+			raise ToolError(cmdline.NEEDS_GOOSE)
+		task.emit(TALK, cmdline.doing(wish["what"], bridge.modelName()))
+		folder = place(bridge, task)
+		return bridge.handOver(task, folder, cmdline.brief(wish["what"], tool, path, goosebridge.shell(), builtIn), wish["what"], plain=True)
+
+	def explain(task, asked):
+		wish, path, builtIn = known(task, str(asked or getattr(task, "request", "") or ""))
+		what, tool = wish["what"], wish["tool"]
+		role = goosebridge.bridgeFor(plugin).role()
+		if (plugin.runtime.entry(role) or {}).get("suggest") is False:
+			raise ToolError("The model you use is too small to answer a question about commands reliably. Choose a larger one with NVDA+Alt+M, and ask again.")
+		given = cmdline.helpFacts(tool, path, builtIn)
+		said = llm.LLM(plugin.runtime, task).text(
+			role, prompts.speaking(cmdline.HELP_TASK), f"The user asked: {what}" + (f"\nKnown on this computer: {given}" if given else "")
+			+ f"\n{goose.SHELL_WORDS.get(goosebridge.shell(), '')}.", maxTokens=500, reasoning=llm.OFF, exact=True).strip()
+		if not said:
+			raise ToolError("Your model gave no answer.")
+		return " ".join(part for part in (given if tool and not path and not builtIn else "", said, cmdline.FROM_MODEL) if part)
+
+	add(cmdline.DO, "do something on the command line of this computer with any command or tool, and say what came out",
+		run, {"asked": asked}, changes=True, title="Working on the command line", tell=VERBATIM, readback=FILE,
+		precheck=notChosen("it takes only the user's own words, which plain code reads; every command is judged by plain code before it runs"))
+	add(cmdline.HELP, "answer a question about a command, a command-line tool or the terminal; nothing is run",
+		explain, {"asked": asked}, looks=True, title="Answering about the command line", tell=VERBATIM)

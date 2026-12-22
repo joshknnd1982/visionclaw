@@ -1,0 +1,340 @@
+{
+ "requests": [
+  {
+   "request": "i had a rotten day at work",
+   "expect": [
+    [
+     "just_talk"
+    ]
+   ]
+  },
+  {
+   "request": "my dog just learned to shake hands and i'm so proud",
+   "expect": [
+    [
+     "just_talk"
+    ]
+   ]
+  },
+  {
+   "request": "give me three names for a grey kitten",
+   "expect": [
+    [
+     "just_talk"
+    ]
+   ]
+  },
+  {
+   "request": "what should i cook with chicken and rice",
+   "expect": [
+    [
+     "just_talk",
+     "nvda_question"
+    ]
+   ]
+  },
+  {
+   "request": "why do cats purr",
+   "expect": [
+    [
+     "just_talk",
+     "nvda_question"
+    ]
+   ]
+  },
+  {
+   "request": "write me a limerick about a lazy goat",
+   "expect": [
+    [
+     "just_talk"
+    ]
+   ]
+  },
+  {
+   "request": "help me word a text to my landlord about the broken heater",
+   "expect": [
+    [
+     "just_talk"
+    ]
+   ]
+  },
+  {
+   "request": "who invented the telephone",
+   "expect": [
+    [
+     "just_talk",
+     "nvda_question"
+    ]
+   ]
+  },
+  {
+   "request": "is seven a prime number",
+   "expect": [
+    [
+     "just_talk",
+     "nvda_question"
+    ]
+   ]
+  },
+  {
+   "request": "i feel like nobody listens to me",
+   "expect": [
+    [
+     "just_talk"
+    ]
+   ]
+  },
+  {
+   "request": "whip up a little program in c that prints the times tables",
+   "expect": [
+    [
+     "goose_task"
+    ]
+   ]
+  },
+  {
+   "request": "i want a stopwatch i can start and stop with the keyboard, make it",
+   "expect": [
+    [
+     "goose_task"
+    ]
+   ]
+  },
+  {
+   "request": "build me something that quizzes my daughter on state capitals",
+   "expect": [
+    [
+     "goose_task"
+    ]
+   ]
+  },
+  {
+   "request": "code a hangman game for me",
+   "expect": [
+    [
+     "goose_task"
+    ]
+   ]
+  },
+  {
+   "request": "an android app that tells me the time when i shake the phone, please",
+   "expect": [
+    [
+     "goose_task"
+    ]
+   ]
+  },
+  {
+   "request": "make a c# window with a button that says hello",
+   "expect": [
+    [
+     "goose_task"
+    ]
+   ]
+  },
+  {
+   "request": "i need a program that adds up my grocery list",
+   "expect": [
+    [
+     "goose_task"
+    ]
+   ]
+  },
+  {
+   "request": "compile my garden program",
+   "expect": [
+    [
+     "goose_task"
+    ]
+   ]
+  },
+  {
+   "request": "turn dice game into an exe",
+   "expect": [
+    [
+     "goose_task"
+    ]
+   ]
+  },
+  {
+   "request": "which git branch am i on, check for me",
+   "expect": [
+    [
+     "command_line"
+    ]
+   ]
+  },
+  {
+   "request": "ping google.com four times",
+   "expect": [
+    [
+     "command_line"
+    ]
+   ]
+  },
+  {
+   "request": "use ffmpeg to cut the first ten seconds off talk.mp3",
+   "expect": [
+    [
+     "command_line"
+    ]
+   ]
+  },
+  {
+   "request": "run ipconfig and tell me my address",
+   "expect": [
+    [
+     "command_line"
+    ]
+   ]
+  },
+  {
+   "request": "find out with a command what version of python i have",
+   "expect": [
+    [
+     "command_line"
+    ]
+   ]
+  },
+  {
+   "request": "copy the photos from my android phone over usb",
+   "expect": [
+    [
+     "command_line"
+    ]
+   ]
+  },
+  {
+   "request": "update all my pip packages",
+   "expect": [
+    [
+     "command_line"
+    ]
+   ]
+  },
+  {
+   "request": "how do i list files by size in powershell",
+   "expect": [
+    [
+     "command_help"
+    ]
+   ]
+  },
+  {
+   "request": "what does chkdsk do",
+   "expect": [
+    [
+     "command_help"
+    ]
+   ]
+  },
+  {
+   "request": "remind me how to see my git history",
+   "expect": [
+    [
+     "command_help"
+    ]
+   ]
+  },
+  {
+   "request": "read the title of this window",
+   "expect": [
+    [
+     "do_command",
+     "describe",
+     "about_focus",
+     "read_text",
+     "where_am_i",
+     "explain_keys"
+    ]
+   ]
+  },
+  {
+   "request": "make your voice slower",
+   "expect": [
+    [
+     "change_setting"
+    ]
+   ]
+  },
+  {
+   "request": "open my downloads",
+   "expect": [
+    [
+     "open_thing"
+    ]
+   ]
+  },
+  {
+   "request": "click ok",
+   "expect": [
+    [
+     "click"
+    ]
+   ]
+  },
+  {
+   "request": "is there a picture on this page",
+   "expect": [
+    [
+     "describe",
+     "look_picture",
+     "explore_page",
+     "ask_page"
+    ]
+   ]
+  },
+  {
+   "request": "what key reads the status bar",
+   "expect": [
+    [
+     "explain_keys",
+     "nvda_question"
+    ]
+   ]
+  },
+  {
+   "request": "turn off the beeps when i type capitals",
+   "expect": [
+    [
+     "change_setting"
+    ]
+   ]
+  },
+  {
+   "request": "how much battery is left",
+   "expect": [
+    [
+     "computer_info",
+     "explain_keys",
+     "do_command"
+    ]
+   ]
+  },
+  {
+   "request": "close this window",
+   "expect": [
+    [
+     "window"
+    ]
+   ]
+  },
+  {
+   "request": "what add-ons are running",
+   "expect": [
+    [
+     "nvda_info",
+     "addon_question"
+    ]
+   ]
+  },
+  {
+   "request": "scroll down a bit",
+   "expect": [
+    [
+     "scroll"
+    ]
+   ]
+  }
+ ]
+}

@@ -1,0 +1,229 @@
+{
+ "about": "Command-line work and questions about it, held out, written the same day before the code by the same hand; never write a rule from its misses. cmd: the job, or null for another request.",
+ "requests": [
+  {
+   "request": "can you get the battery level of my phone with adb",
+   "cmd": "command_line"
+  },
+  {
+   "request": "adb reboot my phone please",
+   "cmd": "command_line"
+  },
+  {
+   "request": "use ffmpeg to pull the sound out of lecture.mp4",
+   "cmd": "command_line"
+  },
+  {
+   "request": "join part1.mp3 and part2.mp3 together using ffmpeg",
+   "cmd": "command_line"
+  },
+  {
+   "request": "run netstat -an and tell me what is listening",
+   "cmd": "command_line"
+  },
+  {
+   "request": "with 7z, pack my Letters folder into one file",
+   "cmd": "command_line"
+  },
+  {
+   "request": "use scrcpy to put my phone's screen on this pc",
+   "cmd": "command_line"
+  },
+  {
+   "request": "do this in cmd: make a list of all files on my desktop",
+   "cmd": "command_line"
+  },
+  {
+   "request": "uninstall facebook from my android phone over adb",
+   "cmd": "command_line"
+  },
+  {
+   "request": "use the command line to find out what graphics card driver i have",
+   "cmd": "command_line"
+  },
+  {
+   "request": "run tracert to example.com",
+   "cmd": "command_line"
+  },
+  {
+   "request": "using imagemagick, shrink photo.png to half its size",
+   "cmd": "command_line"
+  },
+  {
+   "request": "run pip list",
+   "cmd": "command_line"
+  },
+  {
+   "request": "push book.epub to my phone's download folder with adb",
+   "cmd": "command_line"
+  },
+  {
+   "request": "in my terminal run systeminfo and read me the important parts",
+   "cmd": "command_line"
+  },
+  {
+   "request": "use nmap to look for devices on my network",
+   "cmd": "command_line"
+  },
+  {
+   "request": "help me with a shell command that counts the words in all my text files",
+   "cmd": "command_line"
+  },
+  {
+   "request": "use curl to check whether my website answers",
+   "cmd": "command_line"
+  },
+  {
+   "request": "how do i turn on usb debugging and connect with adb",
+   "cmd": "command_help"
+  },
+  {
+   "request": "whats the ffmpeg command for making a file louder",
+   "cmd": "command_help"
+  },
+  {
+   "request": "what does ls -la mean",
+   "cmd": "command_help"
+  },
+  {
+   "request": "explain what sfc /scannow does",
+   "cmd": "command_help"
+  },
+  {
+   "request": "how do i run a program from the command line",
+   "cmd": "command_help"
+  },
+  {
+   "request": "what are some useful terminal commands for a beginner",
+   "cmd": "command_help"
+  },
+  {
+   "request": "how do i copy text out of the command prompt",
+   "cmd": "command_help"
+  },
+  {
+   "request": "what is winget for",
+   "cmd": "command_help"
+  },
+  {
+   "request": "how do i stop a command that is running in the terminal",
+   "cmd": "command_help"
+  },
+  {
+   "request": "what command shows my ip address",
+   "cmd": "command_help"
+  },
+  {
+   "request": "why does cmd say access is denied",
+   "cmd": "command_help"
+  },
+  {
+   "request": "is there a command line way to change my volume",
+   "cmd": "command_help"
+  },
+  {
+   "request": "count the lines of report.txt with wc",
+   "cmd": null
+  },
+  {
+   "request": "which services are running",
+   "cmd": null
+  },
+  {
+   "request": "use powershell to find the largest files in Downloads",
+   "cmd": null
+  },
+  {
+   "request": "start my mail program",
+   "cmd": null
+  },
+  {
+   "request": "how do i run the spell checker in word",
+   "cmd": null
+  },
+  {
+   "request": "what is the nvda command for the elements list",
+   "cmd": null
+  },
+  {
+   "request": "run command prompt",
+   "cmd": null
+  },
+  {
+   "request": "start a terminal window",
+   "cmd": null
+  },
+  {
+   "request": "make a skill that starts with the word terminal",
+   "cmd": null
+  },
+  {
+   "request": "what does nvda+f7 do",
+   "cmd": null
+  },
+  {
+   "request": "what does the applications key do",
+   "cmd": null
+  },
+  {
+   "request": "use my new voice",
+   "cmd": null
+  },
+  {
+   "request": "close the terminal",
+   "cmd": null
+  },
+  {
+   "request": "read me the last lines of setup.log",
+   "cmd": null
+  },
+  {
+   "request": "tell me about the terminal at the airport",
+   "cmd": null
+  },
+  {
+   "request": "how do i make a phone call with teams",
+   "cmd": null
+  },
+  {
+   "request": "remember that i use adb a lot",
+   "cmd": null
+  },
+  {
+   "request": "add my phone number to this form",
+   "cmd": null
+  },
+  {
+   "request": "which tools did visionclaw download",
+   "cmd": null
+  },
+  {
+   "request": "learn about this program",
+   "cmd": null
+  },
+  {
+   "request": "run the installer for me",
+   "cmd": null
+  },
+  {
+   "request": "how do i use this program",
+   "cmd": null
+  },
+  {
+   "request": "write me a program that shows my phone's battery with adb",
+   "cmd": null
+  },
+  {
+   "request": "take me to the command bar",
+   "cmd": null
+  },
+  {
+   "request": "what is the weather",
+   "cmd": null
+  },
+  {
+   "request": "go to the run dialog",
+   "cmd": null
+  }
+ ]
+}

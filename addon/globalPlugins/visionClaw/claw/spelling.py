@@ -913,6 +913,19 @@ def _filesIn(folder, name=None, ending=".md"):
 	return sorted(found)
 
 
+# Everyday words people talk with and that VisionClaw's own text has no use for: real words, never what a mistake is read as. Without
+# Windows' spell checker "how far is the moon" was read as another word (2026-12-22).
+TALKED = (
+	"moon sun star stars sky planet earth sea ocean river lake mountain forest tree trees flower flowers garden grass rain snow wind storm summer winter spring autumn tired sleepy happy sad angry bored lonely "
+	"nervous proud scared worried sick ill well hungry thirsty love hate feel feeling feelings friend friends mother father mom dad mum sister brother son daughter wife husband baby child children kid kids aunt uncle "
+	"nephew niece cousin grandma grandpa neighbor neighbour boss teacher doctor nurse landlord dog cat cats kitten puppy goat horse cow pig sheep bird fish mouse rabbit lion tiger bear food cook cooking bake dinner "
+	"lunch breakfast supper chicken rice bread cheese milk egg eggs butter sugar salt soup cake cookies pizza pasta coffee tea water juice apple banana orange lemon potato tomato onion garlic kitchen bedroom bathroom "
+	"house home school work job office shop store church hospital city town country world war peace king queen president history science math maths poem poems poetry limerick haiku riddle joke jokes story stories tale song songs lyrics "
+	"guitar piano violin drum band singer actor movie movies film films football soccer baseball basketball tennis chess hangman dice quiz trivia birthday christmas easter holiday vacation wedding funeral party gift present "
+	"money rent bill bills bank tax taxes price cheap expensive car bus train plane bike road street bridge walk run swim dance sing laugh cry smile dream dreams sleep wake born died invented invention inventor "
+	"telephone calculator stopwatch timer converter tracker planner cleanup commit commits branch repository compile compiler terminal seven eight nine ten hundred thousand million prime sum product minus plus cutoff").split()
+
+
 def builtIn():
 	"""The words of VisionClaw's own text, made once: what people ask (the lines of words, the jobs' own words, the
 	concepts, the skills, the chains, the notes, the lenses, the table of programs) and what is only read (the
@@ -932,6 +945,7 @@ def builtIn():
 			lexicon.add(_read(path), asked=True)
 		for path in _filesIn(os.path.join(HERE, "shipped")) + _filesIn(os.path.join(HERE, "abilities"), "ABILITY.md"):
 			lexicon.add(_read(path), asked=False)
+		lexicon.add("\n".join(TALKED * 5), asked=False)
 		try:
 			from . import concepts, planner
 			for name, (said, wants, _tools) in planner.RECIPES.items():

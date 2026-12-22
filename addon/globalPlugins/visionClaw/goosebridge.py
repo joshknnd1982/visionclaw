@@ -147,10 +147,13 @@ class Bridge:
 
 		return check
 
-	def work(self, task, folder, what, ask, say, session="", tools=True, everyChange=False, doing=None, free=False, enough=None):
-		"""One task of Goose in a folder. Returns goosetask.Outcome."""
+	def work(self, task, folder, what, ask, say, session="", tools=True, everyChange=False, doing=None, free=False, enough=None, kit=None):
+		"""One task of Goose in a folder. kit: what builds the language of the program (claw/languages.py). Returns goosetask.Outcome."""
 		self.home.point(self.relay().port, self.context())
 		env = self.environment()
+		if kit is not None:
+			env.update(kit.env)
+			env["PATH"] = os.pathsep.join([*kit.path, env.get("PATH") or env.pop("Path", "")])
 		server = mcpserve.Server(self.tools(task)) if tools else None
 		try:
 			run = goosetask.Run(

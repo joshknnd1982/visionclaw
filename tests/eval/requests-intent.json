@@ -1,0 +1,277 @@
+{
+ "written": "2026-12-22, before any code for it",
+ "requests": [
+  {
+   "request": "write me a program that rolls dice",
+   "want": "code"
+  },
+  {
+   "request": "make me a game in python",
+   "want": "code"
+  },
+  {
+   "request": "code a website for my bakery",
+   "want": "code"
+  },
+  {
+   "request": "build an app that tracks my medicine",
+   "want": "code"
+  },
+  {
+   "request": "i want a little program that tells me when to water the plants",
+   "want": "code"
+  },
+  {
+   "request": "can you make a program that renames my photos by date",
+   "want": "code"
+  },
+  {
+   "request": "program a quiz about birds for me",
+   "want": "code"
+  },
+  {
+   "request": "create a python script that adds up my receipts",
+   "want": "code"
+  },
+  {
+   "request": "i need a tool that converts recipes from cups to grams, write it",
+   "want": "code"
+  },
+  {
+   "request": "write some code that prints the first hundred primes",
+   "want": "code"
+  },
+  {
+   "request": "make me a text adventure set on a ship",
+   "want": "code"
+  },
+  {
+   "request": "develop a small app for counting stitches",
+   "want": "code"
+  },
+  {
+   "request": "hello",
+   "want": "talk"
+  },
+  {
+   "request": "hi there",
+   "want": "talk"
+  },
+  {
+   "request": "good morning",
+   "want": "talk"
+  },
+  {
+   "request": "how are you today",
+   "want": "talk"
+  },
+  {
+   "request": "thanks",
+   "want": "talk"
+  },
+  {
+   "request": "thank you, that helped",
+   "want": "talk"
+  },
+  {
+   "request": "tell me a joke",
+   "want": "talk"
+  },
+  {
+   "request": "i'm bored",
+   "want": "talk"
+  },
+  {
+   "request": "i had a rough day",
+   "want": "talk"
+  },
+  {
+   "request": "let's chat",
+   "want": "talk"
+  },
+  {
+   "request": "write a poem about snow",
+   "want": "talk"
+  },
+  {
+   "request": "tell me a story about a lighthouse",
+   "want": "talk"
+  },
+  {
+   "request": "what do you think about cats",
+   "want": "talk"
+  },
+  {
+   "request": "write a short thank you note to my neighbour",
+   "want": "talk"
+  },
+  {
+   "request": "give me ideas for dinner with rice and eggs",
+   "want": "talk"
+  },
+  {
+   "request": "help me think of a name for my dog",
+   "want": "talk"
+  },
+  {
+   "request": "i feel a bit lonely tonight",
+   "want": "talk"
+  },
+  {
+   "request": "draft a birthday message for my sister",
+   "want": "talk"
+  },
+  {
+   "request": "suggest three board games for two people",
+   "want": "talk"
+  },
+  {
+   "request": "are you there",
+   "want": "talk"
+  },
+  {
+   "request": "what is the capital of france",
+   "want": "look"
+  },
+  {
+   "request": "who was ada lovelace",
+   "want": "look"
+  },
+  {
+   "request": "explain how tides work",
+   "want": "look"
+  },
+  {
+   "request": "why is the sky blue",
+   "want": "look"
+  },
+  {
+   "request": "how do i boil an egg",
+   "want": "look"
+  },
+  {
+   "request": "what's 15 times 12",
+   "want": "look"
+  },
+  {
+   "request": "how many legs does a lobster have",
+   "want": "look"
+  },
+  {
+   "request": "what does ubiquitous mean",
+   "want": "look"
+  },
+  {
+   "request": "who wrote dracula",
+   "want": "look"
+  },
+  {
+   "request": "how long does it take to fly to japan",
+   "want": "look"
+  },
+  {
+   "request": "open notepad",
+   "want": null
+  },
+  {
+   "request": "turn up the volume",
+   "want": null
+  },
+  {
+   "request": "what time is it",
+   "want": null
+  },
+  {
+   "request": "read me the title",
+   "want": null
+  },
+  {
+   "request": "what window is this",
+   "want": null
+  },
+  {
+   "request": "is my battery low",
+   "want": null
+  },
+  {
+   "request": "write my address in this document",
+   "want": null
+  },
+  {
+   "request": "type hello there",
+   "want": null
+  },
+  {
+   "request": "write an nvda add-on that says the time",
+   "want": null
+  },
+  {
+   "request": "write a powershell command that lists my downloads",
+   "want": null
+  },
+  {
+   "request": "click the ok button",
+   "want": null
+  },
+  {
+   "request": "tell me what's on the screen",
+   "want": null
+  },
+  {
+   "request": "say that again",
+   "want": null
+  },
+  {
+   "request": "thank you note.docx open it",
+   "want": null
+  },
+  {
+   "request": "remember that i like short answers",
+   "want": null
+  },
+  {
+   "request": "what's new in nvda",
+   "want": null
+  },
+  {
+   "request": "start the calculator app",
+   "want": null
+  },
+  {
+   "request": "make the speech slower",
+   "want": null
+  },
+  {
+   "request": "tell me the version of nvda",
+   "want": null
+  },
+  {
+   "request": "what's the weather like",
+   "want": null
+  },
+  {
+   "request": "make a folder called recipes",
+   "want": null
+  },
+  {
+   "request": "run my garden program",
+   "want": null
+  },
+  {
+   "request": "create a text file called shopping",
+   "want": null
+  },
+  {
+   "request": "make this program accessible",
+   "want": null
+  },
+  {
+   "request": "what have you got on me",
+   "want": null
+  },
+  {
+   "request": "how are the controls in this window laid out",
+   "want": null
+  }
+ ]
+}

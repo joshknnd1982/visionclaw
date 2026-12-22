@@ -155,6 +155,10 @@ HELP = {
 	"goose_changes": "what did goose change",
 	"goose_run": "run my garden program",
 	"take_apart": "decompile notes.exe",
+	# The command line, whatever the tool, and plain talk (claw/cmdline.py, claw/talk.py).
+	"command_line": "use ffmpeg to turn interview.wav into an mp3",
+	"command_help": "how do i list my devices with adb",
+	"just_talk": "tell me a joke",
 	"goose_undo": "undo what goose did",
 	"goose_keep": "keep what goose did",
 	"goose_publish": "publish my garden project to github",

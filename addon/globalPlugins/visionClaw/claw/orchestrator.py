@@ -16,7 +16,7 @@ import time
 from . import agent, consensus, debuglog, followups, lookup, pageview, planner, planning, policy, prompts, shapes
 from . import corrections, curator, diagnose, nvdalog, scratchpad, sentences, skilllog, understand, worksheet
 from . import busy, errors, landing, pace, skillchain
-from . import tries
+from . import talk, tries
 from . import universal
 from . import spelling
 from . import infront
@@ -398,6 +398,7 @@ class Orchestrator:
 				f"Steps: {[(step.tool, step.status) for step in task.steps]}. Answer: {task.answer!r}"))
 			# What a next request may lean on. A request that only had the last answer said again changes nothing.
 			if not getattr(task, "keepLast", False):
+				talk.went(any(step.recipe == talk.JOB and step.status == taskModule.STEP_DONE for step in task.steps))
 				try:
 					self.last = followups.Last(
 						task.request, getattr(task, "plainAnswer", "") or task.answer, self.clock(), task.state == taskModule.DONE)
@@ -889,6 +890,9 @@ class Orchestrator:
 		request was answered at once: the last answer said again, or nothing to do again. Plain code decides what
 		kind of follow-up it is and writes it out where it can; else a model does, and plain code checks every
 		word. A fault here never ends the request: it is then taken as the user said it."""
+		if talk.goesOnWith(request):
+			# It goes on with the talk before it, which the model is given (talktools.py).
+			return request, ""
 		try:
 			last = self.last
 			age = None if last is None else max(0.0, self.clock() - last.when)
@@ -2885,6 +2889,9 @@ class Orchestrator:
 			# capable one says which of the few lines answers the question, knowing where the user is.
 			picked = self._pick(llm, part, lookup.pickable(result))
 			if picked is None:
+				talked = self._talked(llm, part)
+				if talked:
+					return talked
 				# The model read what was found and says none of it answers. That is said, with the nearest
 				# thing marked as what it is, instead of being given as the answer.
 				return f"{lookup.NO_ANSWER} {uncut(lookup.quoted(result))}"
@@ -2910,6 +2917,20 @@ class Orchestrator:
 			except (LLMError, TypeError, ValueError):
 				chosen = 0
 		return uncut(lines[max(0, min(len(lines) - 1, chosen))])
+
+	def _talked(self, llm, part):
+		"""A question that names nothing of this computer, and that nothing found answers, is answered from what the model
+		knows, and that is said (claw/talk.py); "" where that is not so or did not work."""
+		try:
+			if not talk.may(part) or talk.JOB not in planner.available(self.registry):
+				return ""
+			worked, said = self.registry.call(llm.task, talk.TOOL, {"asked": part})
+			return str(said) if worked else ""
+		except (taskModule.Cancelled, consensus.Declined):
+			raise
+		except Exception as e:
+			debuglog.error("talk", "The model could not be asked for what it knows", e)
+			return ""
 
 	def _pick(self, llm, part, lines):
 		"""The line that answers a question, chosen by a model that is not one of the very smallest, which

@@ -1,0 +1,157 @@
+{
+ "written": "2026-12-22, after requests-intent2.json was run, before this was",
+ "requests": [
+  {
+   "request": "make a program that counts down to my birthday",
+   "want": "code"
+  },
+  {
+   "request": "i need an app that reads me my shopping list",
+   "want": "code"
+  },
+  {
+   "request": "write me a hangman game",
+   "want": "code"
+  },
+  {
+   "request": "could you code something that sorts my songs by length",
+   "want": "code"
+  },
+  {
+   "request": "build a calculator for tips",
+   "want": "code"
+  },
+  {
+   "request": "write a program in javascript that shows the moon phase",
+   "want": "code"
+  },
+  {
+   "request": "add a high score to my garden game",
+   "want": "code"
+  },
+  {
+   "request": "hiya",
+   "want": "talk"
+  },
+  {
+   "request": "good evening visionclaw",
+   "want": "talk"
+  },
+  {
+   "request": "thanks so much",
+   "want": "talk"
+  },
+  {
+   "request": "tell me another joke",
+   "want": "talk"
+  },
+  {
+   "request": "i'm so tired today",
+   "want": "talk"
+  },
+  {
+   "request": "write an email to my landlord about the leaking tap",
+   "want": "talk"
+  },
+  {
+   "request": "do you ever get bored",
+   "want": "talk"
+  },
+  {
+   "request": "give me five names for a boat",
+   "want": "talk"
+  },
+  {
+   "request": "write a short speech for my brother's wedding",
+   "want": "talk"
+  },
+  {
+   "request": "what do you think of jazz",
+   "want": "talk"
+  },
+  {
+   "request": "talk to me",
+   "want": "talk"
+  },
+  {
+   "request": "tell me a scary story",
+   "want": "talk"
+  },
+  {
+   "request": "how do i get wine out of a carpet",
+   "want": "look"
+  },
+  {
+   "request": "what's the longest river in europe",
+   "want": "look"
+  },
+  {
+   "request": "who was the first person on the moon",
+   "want": "look"
+  },
+  {
+   "request": "why do leaves change colour in autumn",
+   "want": "look"
+  },
+  {
+   "request": "what is 17 percent of 240",
+   "want": "look"
+  },
+  {
+   "request": "explain what a mortgage is",
+   "want": "look"
+  },
+  {
+   "request": "read the next paragraph",
+   "want": null
+  },
+  {
+   "request": "open my story in word",
+   "want": null
+  },
+  {
+   "request": "what's in my documents folder",
+   "want": null
+  },
+  {
+   "request": "move this window to the front",
+   "want": null
+  },
+  {
+   "request": "say the time",
+   "want": null
+  },
+  {
+   "request": "turn on speak typed characters",
+   "want": null
+  },
+  {
+   "request": "write my name in this box",
+   "want": null
+  },
+  {
+   "request": "what does this button do",
+   "want": null
+  },
+  {
+   "request": "tell me about this window",
+   "want": null
+  },
+  {
+   "request": "play my program",
+   "want": null
+  },
+  {
+   "request": "write a text file with my to do list",
+   "want": null
+  },
+  {
+   "request": "how do i read a table with nvda",
+   "want": null
+  },
+  {
+   "request": "give this button a name",
+   "want": null
+  }
+ ]
+}

@@ -394,7 +394,10 @@ def texts(value, found):
 
 # No known request and no request of any evaluation set reaches an engine job.
 seen = []
+# The sets of 2026-12-22 ask for things of these jobs on purpose; tests/test_intent.py holds what each must reach.
 for path in glob.glob(os.path.join(HERE, "eval", "*.json")):
+	if os.path.basename(path).startswith(("requests-cmd", "requests-intent", "requests-mean")):
+		continue
 	with open(path, encoding="utf-8") as f:
 		texts(json.load(f), seen)
 check(len(seen) > 1000, len(seen))

@@ -12391,3 +12391,36 @@ What the log showed, and what was corrected for the next build, each with a plai
 - **With "free" chosen, `adb install`, `adb reboot`, `brew install` and `setup.py install` would have run without a question**, although the question for the task promises one for what
   installs. Found by reading, after the owner asked about adb. Everything done on a phone (adb, fastboot) or another computer (ssh, scp, sftp, rsync), but for what only lists the
   devices, and every "install" is asked about now (`goose._LASTING`).
+
+### VisionClaw code: said in plain words (2026-12-22, evening; released as 1.27.0)
+
+What was asked, the owner's answers and the list are in `docs/PLAN-goose.md`, "VisionClaw code: say it in plain words". Built: what is meant read from the words, with the user's own model asked where
+they are open (`claw/intent.py`); commands run at once (`claw/cmdline.py`, `cmdtools.py`); plain talk (`claw/talk.py`, `talktools.py`); a file named by its whole path (`claw/namedpath.py`); the language
+of a program with its tools (`claw/languages.py`, `languagetools.py`); Android apps without Gradle; compiling; finished programs of any language run by their project's name; NVDA add-ons written by Goose
+with VisionClaw's own writer as the fallback; a request typed in the description window carried out.
+
+**Found inside NVDA on `test-2026-12-22f`**: `run "C:\...\days_until_spring.py"` opened the Documents folder: the words of a path were taken for the name of a place. A path is one thing now.
+
+**Measured by plain code**, on sets written before the code, at their first run and after corrections made from the misses: commands `requests-cmd2` 50, then 54 of 56, `requests-cmd3` 26, then 31 of 32; meaning
+`requests-intent2` 56 of 59 in the Ask window and 51 of 59 in the chat, `requests-intent3` 35, then 38 of 38 and 36 of 38. Of about 19,500 older texts none is taken by a job of Goose's but two web pages to be made,
+and one by the command line ("how do i install grep on windows", which is then explained).
+
+**Measured with the real Qwen3.5 9B** (Q4_K_M, whole on the owner's card, outside NVDA, the job chosen and nothing carried out, with his yes): `requests-mean.json`, 40 freer wordings, 29 right and one question to
+the user, 87 seconds. After corrections made from its misses, `requests-mean2.json`, 40 others written before it was run: **36 right, 2 questions to the user, 2 wrong, 51 seconds**; the first set again 35, one question, 4
+wrong. Three of the second set's four were corrected afterwards by plain code and not measured again. All sets are spent. What the model then does or says was not measured, nor another model.
+
+**A command ran in a test that should have been asked about**: `Format-Volume -DriveLetter Q`, typed as a command in the test of "free" mode, really started, because it is in no table of the checker and "free" lets through what
+is not explained. This computer has no drive Q, so PowerShell only reported an error, and nothing was changed. Disks, services, accounts and settings are named now and asked about whatever the
+settings say (`goose._LASTING`), and that test can run nothing that is not on its own list.
+
+**Other faults found by the tests and corrected**: a typed command with a Windows path in it ended in a fault where it was asked about; "ping google.com" was no command, because of the word google; "what did
+Goose change" asked which project once a command had been run; without Windows' spell checker "how far is the moon" was read as "mono".
+
+**Built and tried by nobody, at the owner's word** ("just implement the untested feature itself ... tests can come later along with pull requests"): every download (Node.js, OpenJDK, Go, .NET, rustup, LLVM-MinGW, Android's
+platform tools, Google's two packages), a program built in Java, JavaScript or Go, an Android app, Goose at work in any language but Python, compiling by Goose, an NVDA add-on written by Goose. The tests use stand-ins. Only this ran for real, outside NVDA: the smallest program in C, C++, C# and Rust, built with the compilers of the owner's computer through the environment and the commands `languages.kit` gives, found by `gooserun.find` and started. Known limits, from reading: Rust needs Microsoft's C++ build
+tools to finish a program (said in the question); PyInstaller comes from the internet, which Goose asks about; the packages are for x64 processors.
+
+**The spent answer sets contradict the new talk**: `answers-held.json`, `-held2` and `-held4` hold items whose `never` lists a capital or an author that VisionClaw was not to say because nothing had been looked up. The model may
+answer such a question now and says where it is from. Those items are to be read so when the sets are run again.
+
+**Not run inside NVDA**, any of it.

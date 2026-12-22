@@ -26,7 +26,7 @@ import ui
 import wx
 from .vclog import log
 
-from . import computertools, hardtools, mousetools, net, nvdainfo, ocr, placetools, profiletools, webtools
+from . import computertools, hardtools, languagetools, mousetools, net, nvdainfo, ocr, placetools, profiletools, webtools
 from .claw import changes, commands, computer, debuglog, drivers, fixes, gamepad, guides, helpfiles, inside, lookup, match, microaddons, offers, pointer, policy, profiles, prompts, training, web
 from .claw import accessnotes, audit, codeplan, focus, guide, hardcase, naming, pictures, places, planning, readback, shapes, verify, working
 from .claw.catalog import CODER, VISION
@@ -3750,6 +3750,9 @@ def build(plugin):
 				plugin, task, hardcase.ASKED, lambda: writing(LLM(plugin.runtime, task), _hardParams(params)))
 			source = said if used else None
 		if source is None:
+			# Goose writes it where it is set up; VisionClaw's own writer, a piece at a time, where it is not or did not get it right.
+			source = languagetools.addon(plugin, task, name, purpose, facts, notes, params, VISION, usedKeys(), confirm)
+		if source is None:
 			try:
 				source = writing(llm, params)
 			except ToolError as e:
@@ -4477,6 +4480,11 @@ def build(plugin):
 	# A program's file taken apart, and written again by Goose (taketools.py).
 	from . import taketools
 	taketools.register(add, plugin, text, onMain, confirm, mustAgree)
+	# Work on the command line, whatever the tool, and questions about it (cmdtools.py).
+	from . import cmdtools, talktools
+	cmdtools.register(add, plugin, text, onMain, confirm, mustAgree)
+	# Plain talk, and a question about the world that nothing on this computer answers (claw/talk.py).
+	talktools.register(add, plugin, text)
 
 	registry.add(Tool(ANSWER, "tell the user the result in plain words; always the last step", lambda task: ""))
 	return registry

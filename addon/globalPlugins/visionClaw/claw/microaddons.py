@@ -769,6 +769,33 @@ def fix(llm, task, purpose, source, problems, notes, params, coder, reviewer, fa
 		reviewer, notes, facts)
 
 
+def rules():
+	"""What every small add-on keeps to, for another writer than the coder model (Goose): the coder's own rules without how it answers."""
+	return "Rules:\n" + _SYSTEM.split("Rules:\n", 1)[1].split("Example of a key command", 1)[0].strip()
+
+
+def review(llm, task, purpose, source, params, reviewer):
+	"""The other model reads an add-on that passed the checks against what was asked: the fault it found, or "". It only advises."""
+	try:
+		verdict = llm.json(
+			reviewer, prompts.coding(_REVIEW_SYSTEM, purpose), f"Asked for: {uncut(purpose)}\nCode:\n{clip(source, reading.amount(reading.CODE))}",
+			_REVIEW_SCHEMA, maxTokens=120, reasoning=params.reasoning)
+	except LLMError:
+		verdict = {"ok": True}
+	fault = "" if verdict.get("ok") else " ".join(str(verdict.get("problem") or "").split())
+	# With one model for both jobs, the review is that model reading its own code again.
+	one = getattr(params, "oneModel", False)
+	if fault:
+		task.emit("talk", (
+			f"The model read its own code again and found a fault: {fault}" if one
+			else f"The reviewing model found a fault in the code: {fault}"))
+	else:
+		task.emit("talk", (
+			"The model read its own code again: no fault found." if one
+			else "The reviewing model checked the code: no fault found."))
+	return fault
+
+
 def _settle(llm, task, purpose, source, params, coder, reviewer, notes="", facts=""):
 	"""Check the code, compare it with what was asked for, have the other model review it, and send it back to
 	the coder until all three pass. The checks decide; the reviewing model only advises. If it still has a
@@ -785,27 +812,9 @@ def _settle(llm, task, purpose, source, params, coder, reviewer, notes="", facts
 			problems = [f"The file is far too long for what was asked. Write it again in under {MAX_LINES // 2} lines."]
 		if not problems and reviews > 0:
 			reviews -= 1
-			try:
-				verdict = llm.json(
-					reviewer, prompts.coding(_REVIEW_SYSTEM, purpose), f"Asked for: {uncut(purpose)}\nCode:\n{clip(source, reading.amount(reading.CODE))}",
-					_REVIEW_SCHEMA, maxTokens=120, reasoning=params.reasoning,
-				)
-			except LLMError:
-				verdict = {"ok": True}
-			fault = " ".join(str(verdict.get("problem") or "").split())
-			# With one model for both jobs, the review is that model reading its own code again.
-			one = getattr(params, "oneModel", False)
-			if not verdict.get("ok") and fault:
-				task.emit("talk", (
-					f"The model read its own code again and found a fault: {fault}" if one
-					else f"The reviewing model found a fault in the code: {fault}"))
-				problems = [fault]
-				doubt = fault
-			else:
-				task.emit("talk", (
-					"The model read its own code again: no fault found." if one
-					else "The reviewing model checked the code: no fault found."))
-				doubt = ""
+			doubt = review(llm, task, purpose, source, params, reviewer)
+			if doubt:
+				problems = [doubt]
 		if not problems:
 			task.codeDoubt = doubt
 			return source

@@ -1,0 +1,345 @@
+{
+ "requests": [
+  {
+   "request": "my sister is visiting and i'm all nerves",
+   "expect": [
+    [
+     "just_talk"
+    ]
+   ]
+  },
+  {
+   "request": "tell me how you'd cheer up a grumpy cat",
+   "expect": [
+    [
+     "just_talk",
+     "nvda_question"
+    ]
+   ]
+  },
+  {
+   "request": "something to say to my boss when i ask for a day off",
+   "expect": [
+    [
+     "just_talk"
+    ]
+   ]
+  },
+  {
+   "request": "i could do with a laugh",
+   "expect": [
+    [
+     "just_talk"
+    ]
+   ]
+  },
+  {
+   "request": "words that rhyme with orange",
+   "expect": [
+    [
+     "just_talk",
+     "nvda_question"
+    ]
+   ]
+  },
+  {
+   "request": "a nice sentence for a thank you card to my teacher",
+   "expect": [
+    [
+     "just_talk"
+    ]
+   ]
+  },
+  {
+   "request": "is it true that goldfish forget everything",
+   "expect": [
+    [
+     "just_talk",
+     "nvda_question"
+    ]
+   ]
+  },
+  {
+   "request": "i can't sleep, keep me company for a bit",
+   "expect": [
+    [
+     "just_talk"
+    ]
+   ]
+  },
+  {
+   "request": "how did people keep food cold before fridges",
+   "expect": [
+    [
+     "just_talk",
+     "nvda_question"
+    ]
+   ]
+  },
+  {
+   "request": "what would happen if the moon went away",
+   "expect": [
+    [
+     "just_talk",
+     "nvda_question"
+    ]
+   ]
+  },
+  {
+   "request": "a little something for my nephew that asks him his times tables and keeps score",
+   "expect": [
+    [
+     "goose_task"
+    ]
+   ]
+  },
+  {
+   "request": "i'd love to have my own thing that reminds me to drink water every hour, can you make it",
+   "expect": [
+    [
+     "goose_task"
+    ]
+   ]
+  },
+  {
+   "request": "put together something in rust that tells me the size of the biggest file in a folder",
+   "expect": [
+    [
+     "goose_task"
+    ]
+   ]
+  },
+  {
+   "request": "can you whip up a tip calculator with a window",
+   "expect": [
+    [
+     "goose_task"
+    ]
+   ]
+  },
+  {
+   "request": "i want to be able to type a word and get it back in morse, build that",
+   "expect": [
+    [
+     "goose_task"
+    ]
+   ]
+  },
+  {
+   "request": "turn my idea into software: it draws a random name for our raffle",
+   "expect": [
+    [
+     "goose_task"
+    ]
+   ]
+  },
+  {
+   "request": "see whether the server at home answers, 192.168.1.20",
+   "expect": [
+    [
+     "command_line"
+    ]
+   ]
+  },
+  {
+   "request": "have git tell me what i changed since yesterday",
+   "expect": [
+    [
+     "command_line"
+    ]
+   ]
+  },
+  {
+   "request": "squash holiday.mp4 so it fits in an email, ffmpeg should do",
+   "expect": [
+    [
+     "command_line"
+    ]
+   ]
+  },
+  {
+   "request": "find out my public dns servers with a command",
+   "expect": [
+    [
+     "command_line"
+    ]
+   ]
+  },
+  {
+   "request": "what's eating port 8080, check it",
+   "expect": [
+    [
+     "command_line"
+    ]
+   ]
+  },
+  {
+   "request": "list everything that npm has put in globally",
+   "expect": [
+    [
+     "command_line"
+    ]
+   ]
+  },
+  {
+   "request": "pull the newest photo off my android over usb",
+   "expect": [
+    [
+     "command_line"
+    ]
+   ]
+  },
+  {
+   "request": "what do i type to see hidden files in cmd",
+   "expect": [
+    [
+     "command_help"
+    ]
+   ]
+  },
+  {
+   "request": "which switch makes robocopy skip files that are already there",
+   "expect": [
+    [
+     "command_help"
+    ]
+   ]
+  },
+  {
+   "request": "remind me how to undo the last commit",
+   "expect": [
+    [
+     "command_help"
+    ]
+   ]
+  },
+  {
+   "request": "shut that chatty speech up for a second",
+   "expect": [
+    [
+     "do_command",
+     "change_setting",
+     "system_volume"
+    ]
+   ]
+  },
+  {
+   "request": "get me into my mail",
+   "expect": [
+    [
+     "open_thing",
+     "open_website",
+     "window"
+    ]
+   ]
+  },
+  {
+   "request": "what am i sitting on right now",
+   "expect": [
+    [
+     "about_focus",
+     "where_am_i"
+    ]
+   ]
+  },
+  {
+   "request": "the thing is reading way too fast",
+   "expect": [
+    [
+     "change_setting"
+    ]
+   ]
+  },
+  {
+   "request": "is there any text in that picture",
+   "expect": [
+    [
+     "describe",
+     "read_text",
+     "look_picture"
+    ]
+   ]
+  },
+  {
+   "request": "push the big continue button",
+   "expect": [
+    [
+     "click"
+    ]
+   ]
+  },
+  {
+   "request": "jump over to my spreadsheet window",
+   "expect": [
+    [
+     "window",
+     "open_thing",
+     "files"
+    ]
+   ]
+  },
+  {
+   "request": "how much room is left on this disk",
+   "expect": [
+    [
+     "computer_info",
+     "ps_look"
+    ]
+   ]
+  },
+  {
+   "request": "make capital letters beep",
+   "expect": [
+    [
+     "change_setting"
+    ]
+   ]
+  },
+  {
+   "request": "what's the shortcut for reading from here to the end",
+   "expect": [
+    [
+     "explain_keys",
+     "nvda_question"
+    ]
+   ]
+  },
+  {
+   "request": "take a look and tell me what's going on in this window",
+   "expect": [
+    [
+     "describe",
+     "learn_layout"
+    ]
+   ]
+  },
+  {
+   "request": "rename report.docx to final.docx",
+   "expect": [
+    [
+     "file_task"
+    ]
+   ]
+  },
+  {
+   "request": "which of my add-ons does something with spelling",
+   "expect": [
+    [
+     "addon_question",
+     "nvda_info"
+    ]
+   ]
+  },
+  {
+   "request": "put my cursor in the search box",
+   "expect": [
+    [
+     "go_to_control",
+     "go_to",
+     "fill_field",
+     "click"
+    ]
+   ]
+  }
+ ]
+}

@@ -107,6 +107,8 @@ assert not taken, taken
 OWN = ("requests-learn.json", "requests-learn2.json", "requests-learn3.json", "requests-learn4.json")
 checked = 0
 for path in sorted(glob.glob(os.path.join(HERE, "requests*.json"))):
+	if os.path.basename(path).startswith(("requests-cmd", "requests-intent", "requests-mean")):
+		continue  # sets that ask for every job on purpose (tests/test_intent.py)
 	if os.path.basename(path) in OWN:
 		continue
 	texts = []

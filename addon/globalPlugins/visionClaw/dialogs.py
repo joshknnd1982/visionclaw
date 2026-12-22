@@ -1120,15 +1120,16 @@ class ResultDialog(wx.Dialog):
 	With onAsk, it also has a box for questions about the image: onAsk(question, dialog).
 	record: how fast the model wrote the description (claw/speed.Record), shown in the read-only box "Tokens per second
 	of the last answer" once it is complete; then the same for each answer to a question about the picture (watchSpeed).
+	onDo(typed): whether what was typed is something to be done and was handed on as a request; the window then closes.
 	onContinue(typed, dialog): goes on in the VisionClaw chat with the picture, the description and the questions, and closes
 	this window where it did (Group 8b, idea 15 of docs/PLAN-chatbot.md); None for a window without the button."""
 
-	def __init__(self, parent, text, onAsk=None, record=None, onContinue=None):
+	def __init__(self, parent, text, onAsk=None, record=None, onContinue=None, onDo=None):
 		# Translators: Title of the window showing a detailed description.
 		super().__init__(parent, title=_("VisionClaw description"))
 		self._text = text
 		self._onAsk = onAsk
-		self._onContinue = onContinue
+		self._onContinue, self._onDo = onContinue, onDo
 		self.asking = False
 		main = wx.BoxSizer(wx.VERTICAL)
 		self.textCtrl = wx.TextCtrl(self, value=text, size=(600, 320), style=wx.TE_MULTILINE | wx.TE_READONLY)
@@ -1178,6 +1179,10 @@ class ResultDialog(wx.Dialog):
 			return
 		if not question or self.asking or self._onAsk is None:
 			return
+		if self._onDo is not None and self._onDo(question):
+			# "Open my Documents folder", typed here, is something to do: it goes the way a request of the Ask window goes.
+			self.Close()
+			return
 		self.question.Clear()
 		self.asking = True
 		self._onAsk(question, self)
@@ -1219,14 +1224,14 @@ class StreamingResult:
 
 	_FIRST = re.compile(r"[.!?。！？]\s")
 
-	def __init__(self, onOpened, onAsk=None, record=None, onContinue=None):
+	def __init__(self, onOpened, onAsk=None, record=None, onContinue=None, onDo=None):
 		self._text = ""
 		self._shown = 0
 		self._requested = False
 		self._dialog = None
 		self._onOpened = onOpened
 		self._onAsk = onAsk
-		self._onContinue = onContinue
+		self._onContinue, self._onDo = onContinue, onDo
 		# How fast the model wrote the description (claw/speed.Record), for the window's box of tokens per second.
 		self._record = record
 
@@ -1244,7 +1249,7 @@ class StreamingResult:
 
 	def _open(self):
 		self._dialog = ResultDialog(
-			gui.mainFrame, _streamClean(self._text), self._onAsk, self._record, self._onContinue)
+			gui.mainFrame, _streamClean(self._text), self._onAsk, self._record, self._onContinue, self._onDo)
 		self._shown = len(self._text)
 		show(self._dialog)
 		self._onOpened()

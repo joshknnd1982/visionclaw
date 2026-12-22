@@ -2553,7 +2553,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		window = dialogs.StreamingResult(
 			onOpened=started, onAsk=lambda question, dialog: self._askFollowUp(conversation, question, dialog),
 			record=record, onContinue=lambda typed, dialog: self._continueDescription(conversation, typed, dialog),
-		) if detailed else None
+			onDo=self._handOn) if detailed else None
 
 		def onText(delta):
 			if speaker is not None:
@@ -2623,6 +2623,15 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			onDone(text, mode)
 
 	# --- Follow-up questions in the detailed window ---
+
+	def _handOn(self, typed):
+		"""What was typed in the description window is something to be done, and no question about the picture (claw/intent.py): it is
+		carried out like a request of the Ask window, once that window has closed. Whether it was."""
+		if self.clawTask is not None and not self.clawTask.finished or not intent.handsOn(typed):
+			return False
+		self._cancel.set()
+		wx.CallLater(400, self.startClawTask, typed, conf()["reasoning"])
+		return True
 
 	def _askFollowUp(self, conversation, question, dialog):
 		sounds.play("send")

@@ -245,7 +245,7 @@ def testWishes():
 	taken = []
 	for name in sorted(os.listdir(EVAL)):
 		# The sets for chains of skills (Phase 7) were written with PowerShell jobs among their links, on purpose.
-		if not name.endswith(".json") or name.startswith(("results", "requests-ps", "requests-chain", "requests-use", "words")):
+		if not name.endswith(".json") or name.startswith(("results", "requests-ps", "requests-chain", "requests-use", "requests-cmd", "requests-intent", "requests-mean", "words")):
 			continue
 		data = json.load(open(os.path.join(EVAL, name), encoding="utf-8"))
 		requests = [text for texts in data["jobs"].values() for text in texts] if "jobs" in data else [item["request"] for item in data.get("requests", [])]
@@ -265,7 +265,7 @@ def testWishes():
 		right += got in item["expect"][0] and (got not in ("ps_look", "run_powershell") or not item["ability"] or named == item["ability"])
 	check(right >= 63, f"the PowerShell set by plain code: {right} of {total}, before 63")
 	check(planner.hint("I'm stuck, I want to list the printers in this printer utility") == "work_through", "someone who is stuck is led")
-	check(planner.hint("how do I list services with powershell") == "explain_keys", "a how-question is answered and nothing is run")
+	check(planner.hint("how do I list services with powershell") == "command_help", "a how-question is answered and nothing is run")
 	print(f"  what the words ask for: twelve jobs read, nineteen that are something else left alone, no request of the older sets taken, {right} of {total} of the new set")
 
 

@@ -9,6 +9,68 @@ session's own temporary folder, which is no part of this repository and was dele
 is what the owner says yes or no to, phase by phase. Phase G0 is his answers to the questions in the part "Questions
 for the owner"; no code is written before them.
 
+## VisionClaw code: say it in plain words (2026-12-22, the evening)
+
+**A session that lost its memory works from this part.** It holds what Josh asked for that evening, in his words, what is done and what is
+open. Tick a line only when it is true.
+
+### His words
+
+1. "visionclaw code should be smart enough to know that I want to code, run various terminal commands, or just chat, all based on user prompts,
+   just like how fronteer cloud models do." No feature for each tool: "you should not have to add this individual feature."
+2. "visionclaw code, chat, and all other prompt dialogs must really lean on the user's installed models to lean into user intent. this must be
+   easy to use like various fronteer cloud webUI models."
+3. "recognise when user wants to run some sort of termainl command, and just do it. then give user the results."
+4. "know via user prompt whether user wants to code in python, c, c++, c#, java, android, rust, etcetera, download needed headless tools or have
+   goose do it, and let user agentically vibe code, all locally, offline with local models. make it smart."
+5. "visionclaw code must use goose for all coding if possible, android, c, java, python, c++ rust, etcetera. we must make this easy for user,
+   while minimizing development time overall, testing is for remote github users, future pull requests etcetera."
+6. Of NVDA add-ons: "yes, I want those through goose too. whatever makes things easy for the end-user." And: "the old addon writer can always be
+   a fallback."
+7. "upon user request, visionclaw code plus goose must be able to compile all kinds of programs for the end-user, too, with minimal prompting.
+   visionclaw code must always assume unless explicitly told otherwise the user is an agentic vibe coder."
+8. "visionclaw code plus goose must never expect end-user to be able to read code, nor should it ever expect the user to know how to write or
+   understand code either."
+9. "when all done, push, commit, release to my github as a full release." "when all done, install it in my nvda too."
+
+### His answers
+
+- May VisionClaw offer the seven tools through winget (Node.js, Microsoft's OpenJDK 21, Go, .NET 10, rustup, LLVM-MinGW, Android's platform
+  tools)? "All seven (Recommended)": each only when it is needed and missing, and after a question every time.
+- Whole Android apps with Google's own tools? "Yes, before releasing", and: "but we won't test android apps or the various platform tools. other
+  users plus myself will test later ... I want the feature fully built and released as another full release, but untested because tests can come
+  later along with pull requests. just implement the **untested feature itself.**"
+- May the graphics card be used about 15 minutes to measure his Qwen3.5 9B? "Yes, go ahead (Recommended)".
+
+### What holds because of it
+
+- The user is never shown code to decide anything, never asked a question about code, files, libraries or tools, and never told to type a
+  command as the only way on. Goose is told so in AGENTS.md of every new project. Said in plain words: what the program does, where the
+  finished file is, the words that run it.
+- Plain code decides where the words are sure; where they are open the user's own model is asked one small question (`claw/intent.py`).
+- A command runs without a question; what deletes, installs, publishes, or reaches a phone or another computer is asked about.
+- An NVDA add-on is written by Goose where it is set up, checked by VisionClaw after every round, asked about before it is turned on; the old
+  writer takes over by itself where Goose is missing or did not get it through the checks.
+- No tool beyond those named above, Ghidra with Java, Detect It Easy, Rizin and ilspycmd without his yes to it.
+
+### The list
+
+- [x] Code, commands, talk and the computer told apart (`claw/cmdline.py`, `talk.py`, `intent.py`)
+- [x] A file named by its path is the file that is opened or run
+- [x] The language read from the words, its tools looked for, offered where missing (`claw/languages.py`, `languagetools.py`)
+- [x] Android apps: Google's packages, the first files, the build without Gradle (built, never tried)
+- [x] NVDA add-ons through Goose, the old writer as the fallback (built, never tried)
+- [x] "Compile my Garden program", "make this an exe", a source file by its path (built, never tried with a real compiler)
+- [x] Finished programs of any language run by the project's name
+- [x] The first measurement: 29 of 40 of `requests-mean.json` right with Qwen3.5 9B, one question to the user, 87 seconds
+- [x] The second measurement, on wordings written after the corrections: 36 of 40
+- [x] The description window hands on what is something to do
+- [x] The help, the notes, the skill, CLAUDE.md, STATUS, TESTPLAN, WHERE-WE-ARE
+- [ ] Every test passes
+- [ ] Commit, push, the full release 1.27.0 marked Latest; the notes say what was never tried
+- [ ] That build installed in his NVDA; NVDA restarted only when he says so
+- [ ] Then the walk through from G7a (`docs/TESTPLAN.md`)
+
 ## What was asked
 
 The owner, 2026-12-21:

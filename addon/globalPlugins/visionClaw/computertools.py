@@ -34,7 +34,7 @@ import api
 import config
 
 from . import ocr
-from .claw import computer, debuglog, policy, prompts, readback, scrolling
+from .claw import computer, debuglog, namedpath, policy, prompts, readback, scrolling
 from .claw.catalog import VISION
 from .claw.llm import uncut
 from .claw.tools import FILE, STATE, VERBATIM, WORDS, ToolError, notPossible
@@ -855,6 +855,15 @@ def register(add, plugin, text, onMain, confirm, mustAgree, Refused, screen):
 		asked = computer.wanted(words)
 		if not asked:
 			raise ToolError("The request does not say what to open. Say its name, as in: open the Recycle Bin.")
+		named = computer.pathSaid(asked)
+		if named is not None:
+			# Written out by its whole path: exactly that file or folder, and nothing else is looked for.
+			if not named.there:
+				raise ToolError(namedpath.notThere(named))
+			item = computer.thing("path", named.name, computer.FOLDER if named.isFolder else computer.FILE, named.path)
+			item["name"], item["starts"] = f"{named.name} in {os.path.dirname(named.path)}", named.ending in namedpath.STARTED
+			task.things, task.thingsBy = [item], asked
+			return computer.foundText([item])
 		found, sure = computer.find(asked, computer.places())
 		if not sure:
 			found, sure = computer.find(asked, gather())
@@ -946,9 +955,12 @@ def register(add, plugin, text, onMain, confirm, mustAgree, Refused, screen):
 		item, note = thingChecked(task, item, found, asked)
 		# Translators: Asked before VisionClaw opens a program, folder or file. {name} is its name, {kind} what it is.
 		question = _("Open {name}, {kind}?").format(name=item["name"], kind=item["kind"])
-		if note:
+		if item.get("starts"):
+			# Translators: Added to the question before a program's file is opened that the user named by its whole path.
+			question += " " + _("Opening it starts a program, and VisionClaw cannot say what it does.")
+		if note or item.get("starts"):
 			# A thing the model chose is asked about whatever the settings say, and the question says so.
-			mustAgree(f"{note} {question}")
+			mustAgree(f"{note} {question}".strip())
 		else:
 			confirm(question)
 		before = _safe(lambda: onMain(frontNow))

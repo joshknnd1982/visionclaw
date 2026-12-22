@@ -32,7 +32,7 @@
 import os
 import re
 
-from . import debuglog, goose, psforms, takeapart
+from . import cmdline, debuglog, goose, namedpath, psforms, takeapart
 from . import safewrite
 from . import spelling
 
@@ -320,6 +320,11 @@ def _trim(rules, text, changes):
 	return text
 
 
+def _exact(said):
+	"""Whether every letter of a request counts: work on the command line, or a file or folder written out by its whole path."""
+	return namedpath.find(said) is not None or cmdline.jobOf(said) is not None
+
+
 class Grammar:
 	"""VisionClaw's own lines and the user's own words. folder: VisionClaw's data folder, or None (then only the
 	lines that come with VisionClaw). The files are read again when they change, so a line the user writes into
@@ -433,14 +438,14 @@ class Grammar:
 		changes = []
 		nothing = [rule for rule in rules if rule.kind in NOTHING]
 		words = None
-		if self.spelling and not psforms.handsScript(said) and not goose.handsOver(said) and not takeapart.wish(said):
+		if self.spelling and not psforms.handsScript(said) and not goose.handsOver(said) and not takeapart.wish(said) and not _exact(said):
 			words = self.words(here, said)
 			# A word that decides what is kept as said, typed wrongly, is read first.
 			fixed = spelling.triggers(said, words, TRIGGERS, protect=_QUOTED)
 			if fixed.changes:
 				said = fixed.text
 				changes += [(typed, meant, GUESSED) for typed, meant, _how in fixed.changes]
-		if _OWN_WORDS.search(said) or psforms.handsScript(said) or goose.handsOver(said) or takeapart.wish(said):
+		if _OWN_WORDS.search(said) or psforms.handsScript(said) or goose.handsOver(said) or takeapart.wish(said) or _exact(said):
 			# What is remembered, a skill and a word taught keep the user's own words; only a greeting is taken away.
 			text = _trim(nothing, said, changes)
 			return Reading(text if text.strip() else said, changes)

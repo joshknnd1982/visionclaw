@@ -29,7 +29,8 @@ from . import janas
 from . import bestfit
 from . import universal
 from . import speed
-from . import takeapart
+from . import cmdline, takeapart
+from . import intent, talk
 from .llm import LLMError, clip, uncut
 from .task import Step
 from .tools import ANSWER
@@ -844,6 +845,23 @@ RECIPES = {
 		"run a program of a coding project",
 		"run the finished program of one of the user's coding projects, after a question, and say what it says",
 		(goose.RUN,)),
+	# Plain talk (claw/talk.py): sure where the words can hardly be anything else, offered where they name nothing of this
+	# computer, and the last way for a question that nothing on this computer answers (claw/planning.py, NEXT_WAYS).
+	talk.JOB: (
+		"answer from what the model knows",
+		"just talk: answer a greeting, tell a joke or story, write a text such as a letter or poem, give ideas or an opinion, or answer a question about the world that is not about this computer, "
+		"its programs, files, settings or screen",
+		(talk.TOOL,)),
+	# Command-line work, whatever the tool (claw/cmdline.py): done by Goose after one question, or a question about it answered. Sure
+	# where plain code reads it in the words; offered to the model that chooses wherever the words may mean it.
+	cmdline.DO: (
+		"do something on the command line",
+		"do something on the computer's command line or terminal with a command or a command-line tool, such as adb, ffmpeg or git, and say what came out",
+		(cmdline.DO,)),
+	cmdline.HELP: (
+		"answer a question about a command",
+		"answer how something is done on the command line or in a terminal, which command does something there, or what a command or command-line tool is and does; not for NVDA's own commands",
+		(cmdline.HELP,)),
 	# Taking a program apart (claw/takeapart.py). Sure where plain code reads it in the words; offered to the model that chooses
 	# wherever the words may mean it (router.GATES), because people say it in many ways.
 	takeapart.JOB: (
@@ -1349,6 +1367,10 @@ _WEAK = frozenset((_DESCRIBE_ANY, _QUESTION_ANY, _QUESTION_START))
 # every older job: tests/test_psabilities.py fails when a known or evaluation request of the older sets is taken.
 # Someone who is stuck and asks to be led through a program is led (work_through), whatever its words name.
 # A how-question or a why-question is answered, and nothing is run: it is no PowerShell job (asksHowOrWhy, below).
+# Command-line work and questions about it (claw/cmdline.py) come right after what VisionClaw's own abilities do: "run adb devices" was
+# a program to be opened, and "how do I use adb" a question about NVDA's keys. tests/test_cmdline.py fails when a request of the
+# older sets is taken.
+_HINTS = tuple((job, (lambda part, job=job: cmdline.jobOf(part) == job)) for job in cmdline.JOBS) + _HINTS
 _HINTS = tuple(
 	(job, (lambda part, job=job: psabilities.jobOf(part) == job and not guide.asks(part) and not asksHowOrWhy(part)))
 	for job in psabilities.JOBS) + _HINTS
@@ -1371,7 +1393,14 @@ _HINTS = tuple((job, (lambda part, job=job: janas.wish(part) == job)) for job in
 # how-question and everything that names neither Goose nor a coding project is left alone; tests/test_goose.py fails when
 # a known or evaluation request is taken.
 _HINTS = tuple((job, (lambda part, job=job: goose.jobOf(part) == job)) for job in goose.JOBS) + (
-	(takeapart.JOB, lambda part: takeapart.wish(part) is not None),) + _HINTS
+	(takeapart.JOB, lambda part: takeapart.wish(part) is not None),
+	# A file or folder written out by its whole path, to be opened: exactly that one (claw/namedpath.py).
+	("open_thing", lambda part: computer.pathSaid(part) is not None),
+	# Plain talk. Kept narrow: tests/test_talk.py fails when a request of the older sets is taken.
+	(talk.JOB, lambda part: talk.wish(part) or talk.goesOnWith(part)),
+	# Where the words name a tool as the means that no ability uses ("use exiftool to say when ..."), that tool is what is wanted,
+	# also FFmpeg, which is VisionClaw's engine's too (claw/engines.py).
+	(cmdline.DO, lambda part: cmdline.insists(part) == cmdline.DO), (cmdline.HELP, lambda part: cmdline.insists(part) == cmdline.HELP)) + _HINTS
 # A request about VisionClaw's own chains (claw/skillchain.py): which there are, what one does, a new one made in
 # words, one turned off or deleted. Before everything else: "make a chain that checks the recycle bin, then reads the
 # system tray" names other jobs in every clause, and must be kept, never run.
@@ -1476,7 +1505,10 @@ _ANSWERS = (
 	# "How does the chain find and read work": answered from the chain's own file.
 	"chain_info",
 	# "What did you learn", "how much do you learn by yourself", "what did you use for that": answered by these jobs.
-	"learned_info", "learn_level", "recall_explain", "learned_skills", "never_learn", "undo_learning")
+	"learned_info", "learn_level", "recall_explain", "learned_skills", "never_learn", "undo_learning",
+	# "How do I list the devices with adb", "why does the terminal say git is not recognized": answered by the model that knows
+	# commands, not from NVDA's keys (claw/cmdline.py).
+	cmdline.HELP, talk.JOB)
 
 
 _TURNED_THING = re.compile(r"\b(knobs?|dials?|faders?|sliders?|rotary)\b", re.IGNORECASE)
@@ -1500,6 +1532,8 @@ def hint(part, before=None):
 	"""The recipe a part's words point to, or OTHER. before: the recipe of the part before it, or None."""
 	text = part.lower()
 	found = OTHER
+	if goose.buildsThat(part):
+		return goose.TASK
 	for name, pattern in _HINTS:
 		if pattern(part) if callable(pattern) else re.search(pattern, text):
 			found = name
@@ -1668,7 +1702,7 @@ _REPORTS = re.compile(r"^\s*(?:please\s+)?(tell|say|read|describe|report|list|su
 # What only looks: a report joined to it by "and" is about what was looked at, and stays with it.
 _LOOKS = ("read_place", "describe", "read_text", "where_am_i", "about_focus", "check_access", "page_outline", "explore_page", "form_trouble", "web_page", "nvda_question", "explain_keys",
 	"look_picture", "check_layout", "ps_look", "ps_history", "ability_info", "tools_info", "native_look", "native_info",
-	"learn_layout", takeapart.JOB) + goose.LOOKING
+	"learn_layout", takeapart.JOB, cmdline.HELP, talk.JOB) + goose.LOOKING
 # Recipes whose words are the user's own text, which may hold commas and "and" of its own.
 _WHOLE = ("learn_app", "write_addon", "add_skill", "add_fix", "work_through", "teach_words", "step_through", "format_document", "pick_seat",
 	"human_check", "look_picture",
@@ -1705,7 +1739,7 @@ _WHOLE = ("learn_app", "write_addon", "add_skill", "add_fix", "work_through", "t
 	# "Update the engine and all the DLLs that go with it, including what decodes video" is one thing.
 	# "Get the Janas engine and test it with my model" too.
 	# What Goose is to do is the user's own text, whole: "ask Goose to write a timer, then add a sound" is one task.
-	) + engines.JOBS + janas.JOBS + (bestfit.JOB, takeapart.JOB) + goose.JOBS
+	) + engines.JOBS + janas.JOBS + (bestfit.JOB, takeapart.JOB, talk.JOB) + cmdline.JOBS + goose.JOBS
 # Recipes that are kept whole where plain rules find nothing to split: their tools read the whole of what was said.
 # Where plain rules do split ("click the Medium size swatch, select the dark blue colour option"), each part stands.
 _WHOLE_UNSPLIT = ("fill_blank", "pick_option", "check_layout", "form_trouble",
@@ -1940,6 +1974,10 @@ def split(llm, role, request, note=""):
 		mine = set(re.findall(r"[a-z0-9]{3,}", part.lower()))
 		if mine and len(mine & words) / len(mine) < 0.5:
 			return [request]
+	# "My sister is visiting and I'm all nerves": no part names anything to do, and it may be talk. One thing (measured with Qwen3.5 9B on
+	# 2026-12-22: split, it was answered twice).
+	if len(parts) > 1 and not talk.ofComputer(request) and all(hint(part) in (None, OTHER, talk.JOB) for part in parts):
+		return [request]
 	return settle(parts[:MAX_PARTS]) or [request]
 
 
@@ -2067,6 +2105,33 @@ def _choose(llm, role, part, context, recipes, names, guess, note, brief=""):
 	return llm.json(role, system, user, schema, maxTokens=40)["choice"]
 
 
+# The words these jobs are guessed from are everyday words too: there the user's model is first asked what is meant (claw/intent.py).
+_MEANING_OPEN = (OTHER, "nvda_question", "explain_keys", "type_text", "describe", "nvda_info", "read_text")
+
+
+# "Look at my screen" can mean nothing else, so the model is not asked what is meant.
+_SEEN_HERE = re.compile(r"\b(?:screen|window|dialog|desktop|page|picture|image|photo|screenshot)\b", re.IGNORECASE)
+
+
+def meant(llm, role, part, context, recipes, guess):
+	"""What the user means, asked of the user's model in one small form (claw/intent.py): one of its ways, or None where it
+	is not asked or gave no answer. recipes: the jobs that can be done here."""
+	there = [way for way, job in ((intent.TALK, talk.JOB), (intent.PROGRAM, goose.TASK), (intent.COMMAND, cmdline.DO)) if job in recipes]
+	if intent.TALK not in there or guess not in _MEANING_OPEN or guess in ("describe", "read_text") and _SEEN_HERE.search(part):
+		return None
+	try:
+		runtime = getattr(llm, "runtime", None)
+		if (runtime.entry(role) or {}).get("suggest") is False or not intent.affordable(runtime.readingRate(role)):
+			return None
+	except Exception:
+		pass  # a runtime that cannot say (a stand-in): the model is asked
+	offered = intent.ways(there)
+	try:
+		return intent.read(llm.json(role, intent.system(offered), intent.question(part, where=clip(context, 200) if context else ""), intent.schema(offered), maxTokens=20), offered)
+	except (LLMError, KeyError):
+		return None
+
+
 def classify(llm, role, part, context, registry, note="", before=None, facts=None, brief="", also=()):
 	"""The recipe that fits a part of the request, or OTHER. before: the recipe of the part before it.
 	facts: where the user is, for the router. The model is given only what fits there and what the words name;
@@ -2082,6 +2147,23 @@ def classify(llm, role, part, context, registry, note="", before=None, facts=Non
 	names = offered(part, registry, facts, before, also)
 	if guess != OTHER and guess not in names:
 		names.append(guess)
+	wants = meant(llm, role, part, context, recipes, guess)
+	if wants is not None:
+		debuglog.log("router", f"What the user means by {part!r}, asked of the model: {wants}.")
+	if wants == intent.TALK and not talk.ofComputer(part):
+		talk.meant(part)
+		# A question is still looked up first, in NVDA, the program, Windows and the user's own library and memories; where
+		# nothing there answers it, the model does (planning.NEXT_WAYS).
+		return "nvda_question" if "nvda_question" in recipes and (guess in ("nvda_question", "explain_keys") or _ASKED.match(computer.own(part))) else talk.JOB
+	if wants == intent.PROGRAM:
+		talk.meantProgram(part)
+		return goose.TASK if goose.takes() else talk.JOB
+	if wants == intent.COMMAND and cmdline.ofScreenReader(part):
+		wants = intent.COMPUTER  # a key, NVDA or its voice: never something for a command line
+	if wants == intent.COMMAND:
+		return cmdline.HELP if asksHowOrWhy(part) or _ASKED.match(computer.own(part)) else cmdline.DO
+	if wants == intent.COMPUTER:
+		names = [name for name in names if name not in (talk.JOB,) + cmdline.JOBS]
 	try:
 		choice = _choose(llm, role, part, context, recipes, names, guess, note, brief)
 		# Working a task out is never among the choices: it is what "none of the above" leads to.
@@ -2153,6 +2235,9 @@ _NEEDS.update({job: (lambda part, job=job: True if janas.wish(part) == job else 
 _NEEDS[bestfit.JOB] = lambda part: True if bestfit.wish(part) else None
 # Goose, likewise only where plain code finds it in the words (claw/goose.py).
 _NEEDS.update({job: (lambda part, job=job: True if goose.jobOf(part) == job else None) for job in goose.JOBS})
+_NEEDS[talk.JOB] = lambda part: True if talk.may(part) or talk.goesOnWith(part) else None
+# Command-line work: offered wherever the words may mean it, a question as a question (claw/cmdline.py, maybe).
+_NEEDS.update({job: (lambda part, job=job: True if cmdline.maybe(part) == job else None) for job in cmdline.JOBS})
 # VisionClaw's own chains, likewise only where plain code finds them in the words (claw/skillchain.py).
 _NEEDS.update({job: (lambda part, job=job: True if skillchain.jobOf(part) == job else None) for job in skillchain.JOBS.values()})
 # What VisionClaw learned by itself, likewise only where plain code finds it in the words (claw/learnrules.py).
@@ -2164,7 +2249,7 @@ _SURE = ("power", "windows_part", "read_place", "empty_bin", "recycle_bin", "sys
 	"teach_words", "step_through", "fill_blank", "format_document", "check_layout", "human_check", "pick_seat", "pick_option",
 	"look_picture", "about_focus", "version_info", "answer_speed", "scratchpad", "ask_scratchpad", "own_errors", "fix_self", "own_fixes",
 	"nvda_log", "program_access", "fix_program", "go_to_control", "learn_layout") + psabilities.JOBS + tuple(skillchain.JOBS.values()) + tuple(
-	learnrules.JOBS.values()) + lastresort.JOBS + engines.JOBS + janas.JOBS + (bestfit.JOB, takeapart.JOB) + goose.JOBS
+	learnrules.JOBS.values()) + lastresort.JOBS + engines.JOBS + janas.JOBS + (bestfit.JOB, takeapart.JOB, talk.JOB) + cmdline.JOBS + goose.JOBS
 
 
 # Words that only ask something, at the start: a question, or "tell me". Asked of nothing on the screen and fitting no

@@ -37,7 +37,7 @@ import re
 import threading
 import time
 
-from . import concepts, debuglog, lookup, places, readback, shapes
+from . import concepts, debuglog, lookup, places, readback, shapes, talk
 from .memory import wordList
 from . import safewrite
 
@@ -453,7 +453,7 @@ def unanswered(result):
 	"""Whether what a way of looking gave back says that it did not find what was asked: "I cannot see the system
 	tray in this image", "the bottom right corner is not visible", or plain code that found nothing there."""
 	text = str(result or "")
-	return any(pattern.search(text) for pattern in _UNANSWERED)
+	return text.startswith(lookup.NOTHING) or any(pattern.search(text) for pattern in _UNANSWERED)
 
 
 # The next way to find out what a part asks, when a way that only looks found nothing. Each row: (the ways that
@@ -471,6 +471,9 @@ NEXT_WAYS = (
 	# A thing that was asked for by name is not among what VisionClaw learned of the window's layout: NVDA, the
 	# program, its window, Windows and the scratchpads are asked, as for any question.
 	(("learn_layout",), "nvda_question", lambda part: True),
+	# Nothing on this computer says anything about a question that names nothing of it: the model answers from what it knows,
+	# and that is said (claw/talk.py; the owner, 2026-12-22).
+	(("nvda_question", "explain_keys"), talk.JOB, talk.may),
 )
 # How many other ways are tried for one part, at most.
 MAX_NEXT = 2
@@ -493,6 +496,8 @@ def nextWay(part, tried, available):
 
 def nextWayText(way, label=None):
 	"""What the user is told when another way is tried."""
+	if way == talk.JOB:
+		return "Nothing on this computer is about that."
 	named = label(way) if label else way
 	return f"That did not answer it, so VisionClaw tried another way, which only looks: {named}."
 
