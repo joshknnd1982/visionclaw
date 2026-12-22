@@ -903,3 +903,14 @@ this plan must leave the user with that choice turned off, and read it back.
 
    Here already on his computer: git, Python, dotnet, cmake, Rust, Visual Studio's build tools (dumpbin comes with them), ffprobe. Not here: Java, Node.js.
    To be read before one is offered: its installer, what it changes, whether its command line tool is in the package, and whether it goes online by itself.
+
+   **What it is for, in his words** (2026-12-22): "and what about gitra? goose must be able to do what cloud coding models do, read assembly and rewrite in modern programming
+   languages based on that reverse-engineered code." By "gitra" Ghidra was understood, and he was told so. Read that day, nothing downloaded:
+   - Ghidra 12.2 needs a Java development kit of version 25, 64-bit, 4 GB of memory and 1 GB on the drive. It is unpacked, not installed, and changes no setting of Windows.
+     Its own window is not needed: it has a way to work without one (`support/analyzeHeadless`), which writes a program's functions as C. That is the way VisionClaw uses.
+   - **How a local model does it**: never a whole program at once (16,384 tokens here). Plain code has the tool list the functions and what calls what; then one function at a
+     time, the decompiled C beside its assembly, is written in the new language, with the names found so far kept in a file of the project; each is built and tested before the
+     next. Where the old program can be run, its answers and the new one's are compared on the same input; without that, a rewrite is said to be unproven.
+   - **Measure first** on small programs written and compiled for the test, whose source is known: a sum, a loop, a text search, a small structure, a file format. Say how many
+     come out the same. Only then say what Goose with his model can do. A large program may be beyond a local model, and that is said, not hidden.
+   - A program being taken apart is only read, never run without a question.
