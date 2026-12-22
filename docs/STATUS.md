@@ -12172,3 +12172,9 @@ no event of Windows Defender names them, so Windows' own clean-up of temporary f
 
 **The owner's answer on 2026-12-22: "Leave it out".** `claw/magnitude.py` and its test, which nothing used, were taken out again (they are in commit
 08d3e1e); the plan and `tests/live_magnitude.py` stay.
+
+## No Automatic choice of engine (2026-12-22)
+
+The owner, after the three engines were compared for him in the chat from the measurements above: **"yes, leave it out."** So JQ8 of
+`docs/PLAN-janas-lookatmyquant.md` is closed without code: llama.cpp stays the default, Janas is the user's own choice, and what is suggested
+did not change. Only documents were changed. No issue and no pull request about any of it was on GitHub that day.

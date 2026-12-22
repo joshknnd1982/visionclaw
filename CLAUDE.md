@@ -582,8 +582,9 @@ keyboard and speech alone.
   - **What was measured decides what is suggested.** On the owner's computer (2026-12-21) a long request got its first word after 4
     seconds in llama.cpp and after 33 in Janas at its best, so Janas is suggested only on a computer with little memory, a
     fast drive and no card (`bestfit.suggest`), else never; every choice is still offered (rule 5 at the top). Where both were
-    timed on the user's own computer, that timing decides (`bestfit._measured`). `modelpick` and `advice` never choose it. An
-    Automatic choice of engine is offered only after J8 measured it ("Build it, llama.cpp stays default").
+    timed on the user's own computer, that timing decides (`bestfit._measured`). `modelpick` and `advice` never choose it. **There is no
+    Automatic choice of engine**: asked again once J8 had measured both, the owner said on 2026-12-22 "yes, leave it out." Never build
+    one without his word.
   - **Which model runs where is plain code's** (`runtime.inJanas`): a mixture of experts where the user chose Janas and its own
     check opens the file; a build in Janas's own format always; every dense model always in llama.cpp. Janas reads no
     pictures: a picture goes to a third slot (`runtime.EYES`), a small model that sees, in llama.cpp (the setting
@@ -5943,7 +5944,7 @@ outlives a session, never a reason to send him to it.
 - [ ] **3.80 Qwen 4 on any computer: the Janas-LLM engine and LookAtMyQuant's builds.** Planned on 2026-12-21 in
   `docs/PLAN-janas-lookatmyquant.md`, at the owner's word ("visionclaw must scan and detect the user's hardware and decide
   which qwen and build and headless runner will work best"). **J0 to J9 done on 2026-12-21; J8 in the short form he chose (244 of 255 right on both
-  engines, Janas 1.9 times slower), with the real engine through VisionClaw's own code outside NVDA; open: J10, inside NVDA, and the choice Automatic (JQ8).** The plan adds
+  engines, Janas 1.9 times slower), with the real engine through VisionClaw's own code outside NVDA; the choice Automatic (JQ8) was left out at his word on 2026-12-22 ("yes, leave it out."), so nothing is left to build; open: J10, what others report from NVDA.** The plan adds
   Janas-LLM (`prabanta-dev/janas`, C, GPL 3 or later, Windows x64 and ARM64) as a second engine beside llama.cpp, a scan
   of the computer, and a set-up that suggests one build and one engine and lets the user choose any other; LookAtMyQuant's
   own Python runtime is not put into VisionClaw. **The owner answered its questions JQ1 to JQ9 the same day** (the plan's
@@ -5952,7 +5953,7 @@ outlives a session, never a reason to send him to it.
   ("Both"); `prabanta-dev` may be a publisher of JNS files and nothing is taken from `shinmegamiboson`'s pages ("Yes,
   prabanta-dev only"); LookAtMyQuant's two converted builds may be offered, nothing below his floor for quants
   ("LookAtMyQuant yes, 1-bit no"); LookAtMyQuant's own runtime is left out; a small model that sees runs beside Qwen 4;
-  a calibration is asked about first; an Automatic choice is built and llama.cpp stays the default; and this plan comes
+  a calibration is asked about first; llama.cpp stays the default (an Automatic choice, his first answer, was dropped on 2026-12-22); and this plan comes
   before Magnitude's ("Janas first"). Measured in J0, Janas was slower than llama.cpp on his computer in every
   case but one; at the gate he said "Go on with Janas too". The rule "Janas-LLM is a second engine" and the fourteenth and
   fifteenth exceptions under "Local only" say what follows. It

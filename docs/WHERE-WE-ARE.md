@@ -31,7 +31,15 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Newest: the Magnitude engine measured and left out (2026-12-22)
+## Newest: no Automatic choice of engine; the Janas plan has nothing left to build (2026-12-22)
+
+After hearing the three engines compared (llama.cpp the best overall on his computer, Magnitude about as fast, Janas slower), the owner said of the choice
+Automatic (JQ8 of `docs/PLAN-janas-lookatmyquant.md`): **"yes, leave it out."** llama.cpp stays the default and Janas the user's own choice; no code
+changed. **What is left of that plan is only what others report** about steps J1 to J11 of `docs/TESTPLAN.md`; on 2026-12-22 there was no issue and no
+pull request on GitHub. The project is complete when those are dealt with or he closes it, and he is then told so in the chat. The prompt is the first in
+`next_prompt.md`. Goose's walk through is a line of work of its own, with a session at work on it.
+
+## Before that: the Magnitude engine measured and left out (2026-12-22)
 
 Phase M0 of `docs/PLAN-magnitude.md` was measured on 2026-12-21 with Qwen 4 only: about as fast as llama.cpp on his computer, not clearly faster, slower to get
 ready, and it went to huggingface.co by itself until its web requests were refused (the end of `docs/STATUS.md`). Asked whether the plan goes on, the owner said
@@ -45,7 +53,7 @@ this whole project is complete". So steps J1 to J11 of `docs/TESTPLAN.md` are no
 them (it holds a 1.26.0 without Janas and without Goose; the newest build on GitHub is `test-2026-12-21e`). **None of the steps has run.**
 **J8 is done** in the short form he chose ("Yes, short run"): 244 of 255 right on both engines, Janas 1.9 times slower; the real engine was got, tested,
 used and removed by VisionClaw's own code outside NVDA, and three faults were corrected (the end of `docs/STATUS.md`), published in `test-2026-12-21e`.
-What is left of `docs/PLAN-janas-lookatmyquant.md`: what the others report, and the choice Automatic (JQ8: he said build it once it was measured). The session that finishes tells him in the chat that
+What is left of `docs/PLAN-janas-lookatmyquant.md`: what the others report (the choice Automatic, open then, was dropped on 2026-12-22). The session that finishes tells him in the chat that
 the project is complete; none says it earlier. His words were about the Janas part; ask him before taking Goose's steps G1 to G12 the same way.
 
 ## Before that: the Janas-LLM engine and the best fit for Qwen 4 built (2026-12-21, at night)
