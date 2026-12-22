@@ -12424,3 +12424,5 @@ tools to finish a program (said in the question); PyInstaller comes from the int
 answer such a question now and says where it is from. Those items are to be read so when the sets are run again.
 
 **Not run inside NVDA**, any of it.
+
+Released as `v1.27.0` on 2026-12-22 and installed in the owner's NVDA 2026.3.3 at 17:25: 777 of 777 files as in the release, his 177 files of data kept. All 172 test files passed in the clean copy it was built from.

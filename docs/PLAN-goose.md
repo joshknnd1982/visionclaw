@@ -66,9 +66,9 @@ open. Tick a line only when it is true.
 - [x] The second measurement, on wordings written after the corrections: 36 of 40
 - [x] The description window hands on what is something to do
 - [x] The help, the notes, the skill, CLAUDE.md, STATUS, TESTPLAN, WHERE-WE-ARE
-- [ ] Every test passes
-- [ ] Commit, push, the full release 1.27.0 marked Latest; the notes say what was never tried
-- [ ] That build installed in his NVDA; NVDA restarted only when he says so
+- [x] Every test passes (172 test files, in a clean copy)
+- [x] Commit, push, the full release 1.27.0 marked Latest; the notes say what was never tried
+- [x] That build installed in his NVDA (17:25; he restarted NVDA himself)
 - [ ] Then the walk through from G7a (`docs/TESTPLAN.md`)
 
 ## What was asked

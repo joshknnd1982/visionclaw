@@ -37,8 +37,8 @@ The session that began the walk at G3 ended up building, at Josh's word, what hi
 `docs/PLAN-goose.md`, "VisionClaw code: say it in plain words": **read that part first.** What was measured and what was never tried is in `docs/STATUS.md`, "VisionClaw code: said in plain words".
 
 - **1.27.0 is released** as a full release marked Latest (tag `v1.27.0`), with everything since 1.26.0: the Janas engine and the best fit, Goose and its window, programs taken apart, and this evening's work.
-- **It was handed to his NVDA's installer** with his yes ("when all done, install it in my nvda too"). NVDA asks its own question, and it is his to answer; NVDA was not restarted by the session. Look first which build
-  runs (`addons\visionClaw\manifest.ini`).
+- **1.27.0 is installed in his NVDA** (2026.3.3) since 2026-12-22, 17:25, with his yes; he answered NVDA's own question and restarted it himself. Read afterwards: 777 of 777 files the same as in the release, his 177 files
+  of data with both models there.
 - **G3 and G4 passed** inside NVDA on `test-2026-12-22f`. G7a is next, and G7c to G7i are new.
 - **Nothing of this evening ran inside NVDA.** Downloads, Java, JavaScript, Go, Android, compiling by Goose and NVDA add-ons by Goose were tried by nobody, as he wanted: others test them and open issues and pull requests.
 - NVDA add-ons go through Goose, and the old writer stays the fallback (his words).

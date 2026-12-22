@@ -17,7 +17,7 @@ Written on 2026-12-22 by the session that made VisionClaw read what is meant and
 Read CLAUDE.md (the rule on Goose, and the thirteenth exception under "Local only"), the newest part of
 docs/WHERE-WE-ARE.md, then docs/PLAN-goose.md: its part "VisionClaw code: say it in plain words". You must be Claude Opus 5.6
 at high effort, and any subagent you start too; if you are not, tell me before you begin.
-VisionClaw 1.27.0 is released and was handed to my NVDA's installer on 2026-12-22 in the evening. Look first whether it is the one running.
+VisionClaw 1.27.0 is released, and it is in my NVDA since 2026-12-22, 17:25.
 (1) What is new in it was never run inside NVDA: my words read as code, a command, talk or something on the computer; programs in any language;
 compiling; Android apps; NVDA add-ons written by Goose; requests typed in the description window. Other people test the languages, the
 downloads and Android, so look first for issues and pull requests on joshknnd1982/visionclaw: gh issue list, gh pr list. Read every pull request
