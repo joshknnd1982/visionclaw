@@ -12222,3 +12222,6 @@ corrected with plain Python tests that failed on the old code, but for the last,
 
 Not measured: Goose with a model that thinks. The 8 of 8 that VisionClaw names were measured without thinking. None of the five corrections has run inside
 NVDA.
+
+**G3 (09:26, `test-2026-12-22b`) passed**: the project Garden, its AGENTS.md and git are there. **Found and not corrected yet**: the owner's Documents folder
+lies in OneDrive, so OneDrive, where it runs, copies a project to Microsoft's servers, and VisionClaw's question names the path but does not say so.
