@@ -43,9 +43,9 @@ What is next: the walk through G1 to G12 with G10 to G10g in his NVDA; its promp
 
 After hearing the three engines compared (llama.cpp the best overall on his computer, Magnitude about as fast, Janas slower), the owner said of the choice
 Automatic (JQ8 of `docs/PLAN-janas-lookatmyquant.md`): **"yes, leave it out."** llama.cpp stays the default and Janas the user's own choice; no code
-changed. **What is left of that plan is only what others report** about steps J1 to J11 of `docs/TESTPLAN.md`; on 2026-12-22 there was no issue and no
-pull request on GitHub. The project is complete when those are dealt with or he closes it, and he is then told so in the chat. The prompt is the first in
-`next_prompt.md`. Goose's walk through is a line of work of its own, with a session at work on it.
+changed. **He closed the project the same day ("Close it now") and was told in the chat that it is complete.** Steps J1 to J11 of
+`docs/TESTPLAN.md` were run by nobody, so it is not confirmed inside NVDA; there was no issue and no pull request on GitHub. Only what others report is
+left, corrected as it comes; the prompt for that is in `next_prompt.md`. Goose's walk through is a line of work of its own, with a session at work on it.
 
 ## Before that: the Magnitude engine measured and left out (2026-12-22)
 

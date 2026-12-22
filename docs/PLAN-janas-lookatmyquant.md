@@ -1,5 +1,8 @@
 # Plan: Qwen 4 on any computer, with LookAtMyQuant's builds and the Janas-LLM engine (2026-12-21)
 
+**CLOSED by the owner on 2026-12-22 ("Close it now"): the project is complete.** J0 to J9 are done, the choice Automatic was left out. **It is not
+confirmed inside NVDA**: the steps J1 to J11 of `docs/TESTPLAN.md` were run by nobody, and stay unticked. What others report is corrected as it comes.
+
 **Phase J0 was carried out on 2026-12-21 in the evening** (the part "What J0 measured" and `docs/STATUS.md`, "Janas-LLM measured"): Janas
 works as VisionClaw needs, and was slower than llama.cpp here in every case but one. At the decision gate the owner chose "Go on with Janas too" the same
 evening. **J1 to J7 and J9 were built the same night** and tested with stand-ins only (the part "What was built"). **J8 was done later that night in the short form

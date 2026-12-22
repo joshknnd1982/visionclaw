@@ -12196,3 +12196,9 @@ module in the visionclaw addon." No C or C++, nothing of NVDA or of Goose is cha
 - **For the changelog, when the version is bumped**: Goose's own window works with NVDA: its answers and questions are read as they come, its switches,
   fields and buttons have names, and Alt+1 to Alt+6 go to the message box, the question, the last answer, what Goose is doing, stop, and your chats. Alt+0
   in that window says these keys.
+
+## The Janas project closed (2026-12-22)
+
+The owner, asked whether to close it or wait for reports: **"Close it now."** `docs/PLAN-janas-lookatmyquant.md` is complete at his word. **What is
+confirmed**: the plain tests, and one run of the real engine through VisionClaw's own code on his computer outside NVDA (J8). **What is not**:
+anything inside NVDA (steps J1 to J11 were run by nobody), a computer with little memory, another model, a calibrated Janas.

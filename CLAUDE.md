@@ -5950,10 +5950,12 @@ outlives a session, never a reason to send him to it.
   at the owner's word that day** ("just tick off all of those, c1 c76. I will let others come back and fix bugs later. I want to get this
   project done."): the ticks of C1 to C76 in `docs/TESTPLAN.md` say that he closed them, not that they were run, so never say that the
   chat is confirmed inside NVDA because of them. Bugs that others report are fixed as they come.
-- [ ] **3.80 Qwen 4 on any computer: the Janas-LLM engine and LookAtMyQuant's builds.** Planned on 2026-12-21 in
+- [x] **3.80 Qwen 4 on any computer: the Janas-LLM engine and LookAtMyQuant's builds.** **Closed at the owner's word on 2026-12-22**
+  ("Close it now"): the tick says that he closed it, not that it was run, so never say it is confirmed inside NVDA; bugs that others
+  report are fixed as they come. Planned on 2026-12-21 in
   `docs/PLAN-janas-lookatmyquant.md`, at the owner's word ("visionclaw must scan and detect the user's hardware and decide
   which qwen and build and headless runner will work best"). **J0 to J9 done on 2026-12-21; J8 in the short form he chose (244 of 255 right on both
-  engines, Janas 1.9 times slower), with the real engine through VisionClaw's own code outside NVDA; the choice Automatic (JQ8) was left out at his word on 2026-12-22 ("yes, leave it out."), so nothing is left to build; open: J10, what others report from NVDA.** The plan adds
+  engines, Janas 1.9 times slower), with the real engine through VisionClaw's own code outside NVDA; the choice Automatic (JQ8) was left out at his word on 2026-12-22 ("yes, leave it out."), so nothing is left to build; J10, trying it inside NVDA, was done by nobody.** The plan adds
   Janas-LLM (`prabanta-dev/janas`, C, GPL 3 or later, Windows x64 and ARM64) as a second engine beside llama.cpp, a scan
   of the computer, and a set-up that suggests one build and one engine and lets the user choose any other; LookAtMyQuant's
   own Python runtime is not put into VisionClaw. **The owner answered its questions JQ1 to JQ9 the same day** (the plan's
