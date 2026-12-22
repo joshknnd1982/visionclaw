@@ -46,7 +46,8 @@ NVDA**. Test build `test-2026-12-22a` is **installed** in his NVDA 2026.3.3 sinc
 compared, NVDA's log without an error). **Steps G1 and G2 passed inside NVDA that morning**: Goose is set up with VisionClaw, its small test job took 45
 seconds. Five faults they showed are corrected, in test build `test-2026-12-22b` (`docs/STATUS.md`, "Goose inside NVDA, G1 and G2"), which is
 **installed** in his NVDA since 09:22 that day, with his yes (all 764 files compared, the data there; NVDA's log has one error, of its own add-on store). **G3 passed at 09:26. In G4** Goose's model thought without a limit and he stopped it after 45 minutes; the limit is in `test-2026-12-22c`
-(published, `docs/STATUS.md`, "The room for thinking in Goose's work"). He had Garden deleted. **Next: install it with his yes, then G3 and G4 again.** What is found, fixed and left is in `docs/PLAN-goose.md`, "The running window".
+(published, `docs/STATUS.md`, "The room for thinking in Goose's work"). He had Garden deleted. It is **installed** in his NVDA since 10:29 that day, with his yes
+(all 764 files compared, the data there, no error at the start; NVDA started twice, 20 seconds apart, as at 09:22: a normal exit each time, cause not known). **Next: G3 and G4 again.** What is found, fixed and left is in `docs/PLAN-goose.md`, "The running window".
 What is next: the walk through G1 to G12 with G10 to G10g in his NVDA; its prompt is the first in `next_prompt.md`.
 
 ## Before that: no Automatic choice of engine; the Janas plan has nothing left to build (2026-12-22)
