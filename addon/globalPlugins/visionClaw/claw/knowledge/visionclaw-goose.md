@@ -8,7 +8,7 @@ Goose is a free AI agent that writes and changes programs in a folder on this co
 
 ## How to set up Goose
 
-Say: set up Goose. VisionClaw asks first. Its question says the version, the size, where it comes from, what it changes and what Goose itself sends. After a yes it installs Goose through Windows' own package manager, winget, points it at your model, and has it do one small job to see that it works.
+Say: set up Goose. VisionClaw asks first. Its question says the version, the size, where it comes from, what it changes and what Goose itself sends. After a yes it installs Goose through Windows' own package manager, winget, points it at your model, and has it do one small job to see that it works. If you ask Goose for a task while it is missing, VisionClaw asks this question right then.
 
 ## How to start a coding project
 

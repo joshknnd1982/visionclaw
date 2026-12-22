@@ -1368,6 +1368,9 @@ class _Sorter:
 		said = " ".join(arguments)
 		rule = R.PROGRAMS.get(stem)
 		self.blockers.append("it runs a program that is not part of PowerShell")
+		if os.path.splitext(base)[1] in (".bat", ".cmd") and (rule is None or rule.startswith("_") or rule not in R.REFUSED):
+			# A script that bears the name of a known program is not that program.
+			return self.refuse(DYNAMIC, f"runs the script file {path}, which plain code has not read")
 		if isinstance(rule, str) and rule.startswith("_"):
 			return getattr(self, "p" + rule)(stem, [argument.lower() for argument in arguments], shown)
 		if rule is not None:
@@ -1399,6 +1402,12 @@ class _Sorter:
 		if arguments and not (stem == "route" and arguments == ["print"]):
 			return self.unknown(f"uses {stem} with words, which changes something plain code cannot name: {shown}")
 		self.look(R.PROGRAM_WORDS[READ].format(stem))
+
+	def p_version(self, stem, arguments, shown):
+		"""A language's program asked for nothing but its version, written out; anything else hands it a text to run."""
+		if arguments == ["--version"]:
+			return self.look(f"asks {stem}, which says its version")
+		self.programClass(stem, DYNAMIC, shown)
 
 	def p_ipconfig(self, stem, arguments, shown):
 		if set(arguments) <= {"/all", "/displaydns", "/allcompartments", "-all"}:

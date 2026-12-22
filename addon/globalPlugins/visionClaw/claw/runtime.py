@@ -591,6 +591,9 @@ class ModelRuntime:
 			kv = reading.kvBytes(self._fileFacts(model))
 			room = self._roomBytes(slot, entry, choice, split, model, mmproj, kv, running)
 			found = reading.ceilingTokens(top, kv, room, CONTEXT_SIZES, usual)
+			if running:
+				# What it runs with is in memory already; the context only grows while the engine runs (ensure).
+				found = max(found, min(int(engine.context or 0), top or int(engine.context or 0)))
 		except Exception as e:
 			debuglog.error("runtime", "How much context the model may have here could not be worked out", e)
 			try:

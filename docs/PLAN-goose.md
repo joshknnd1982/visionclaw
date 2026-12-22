@@ -463,7 +463,8 @@ store, so each should be found from the other side. Tried in G1.
 ## Installation and setup, done by VisionClaw
 
 The user says "set up Goose", or presses the button "Set up Goose for coding" in VisionClaw's settings. "What can you
-download for me" names it. From then on the user answers questions in plain words and types nothing.
+download for me" names it. Since 2026-12-22, at the owner's word ("Yes, offer it then"), a job for Goose or "open Goose" while it is
+missing brings the same question, and after a yes the job goes on (`goosetools.needGoose`). From then on the user answers questions in plain words and types nothing.
 
 1. **A look, which changes nothing.** Is this Windows on x64 (Goose has no build for ARM64: said, and nothing more is
    done)? Is Goose here already, and which version? Is Git here? Is there room on the drive? Which models are on the

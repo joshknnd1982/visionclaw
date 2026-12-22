@@ -12225,3 +12225,25 @@ NVDA.
 
 **G3 (09:26, `test-2026-12-22b`) passed**: the project Garden, its AGENTS.md and git are there. **Found and not corrected yet**: the owner's Documents folder
 lies in OneDrive, so OneDrive, where it runs, copies a project to Microsoft's servers, and VisionClaw's question names the path but does not say so.
+
+### Goose's first job in his NVDA (G4 and G5, 2026-12-22), and the install offered with a job
+
+The owner ran "ask Goose to write a program that says how many days are left until spring in my Garden project" on `test-2026-12-22b`; his thinking
+setting is Medium. What its log showed, each corrected with plain Python tests that failed on the old code:
+
+- **"Goose is running a command" for minutes while the model thought** (about 12,400 characters of thought before the first file, three and a half
+  minutes): after a tool has ended the status says "The model is working out what Goose does next." (`goosetask.WORKING`, `Run(doing=)`).
+- **"VisionClaw cannot explain what this command does"** for the project's own tests and program started in a row, or with `| Select-Object -Last 20`
+  after them: each part is said now, with No first as before (`goose.runsSeveral`). `python --version` only looks (`pscheck.p_version`: that one word
+  written out, nothing else).
+- **A gap in the checker, older than Goose**: a script file named after a known program, started by its full path (`whoami.bat`), was read as that program and said
+  to only look. A .bat or .cmd is a script file whatever its name (`pscheck.program`).
+- **"-427 MB free"** and 8,192 tokens for an engine that was running with 16,384: while it runs, a model has at least what it runs with
+  (`runtime.contextCeiling`).
+- A text opened with Goose's tool for pictures is no longer called a picture.
+
+**The install offered with a job** (the owner: "Yes, offer it then"): "ask Goose to ..." and "open Goose" while Goose is missing bring the whole question of
+"set up Goose" at once, and after a yes the request goes on (`goosetools.needGoose`). With stand-ins for winget and Goose only: VisionClaw's own code has
+never installed Goose on a real computer. None of this has run inside NVDA.
+
+**Open**: how long the model thinks between Goose's steps with the setting on Medium; no limit is given to it, and it was not measured.

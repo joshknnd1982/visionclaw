@@ -477,7 +477,7 @@ PROGRAMS = {
 	# Another shell or a script host: what it is handed is a text plain code has not read.
 	"cmd": DYNAMIC, "powershell": DYNAMIC, "pwsh": DYNAMIC, "powershell_ise": DYNAMIC, "wscript": DYNAMIC,
 	"cscript": DYNAMIC, "mshta": DYNAMIC, "rundll32": DYNAMIC, "regsvr32": DYNAMIC, "wmic": DYNAMIC, "bash": DYNAMIC,
-	"wsl": DYNAMIC, "python": DYNAMIC, "python3": DYNAMIC, "py": DYNAMIC, "pythonw": DYNAMIC, "node": DYNAMIC,
+	"wsl": DYNAMIC, "python": "_version", "python3": "_version", "py": "_version", "pythonw": DYNAMIC, "node": "_version",
 	"forfiles": DYNAMIC, "conhost": DYNAMIC, "wt": DYNAMIC, "msbuild": DYNAMIC, "installutil": DYNAMIC,
 	"regasm": DYNAMIC, "regsvcs": DYNAMIC, "csc": DYNAMIC, "odbcconf": DYNAMIC, "pcalua": DYNAMIC, "scriptrunner": DYNAMIC,
 	# The network.

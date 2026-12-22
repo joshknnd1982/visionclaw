@@ -268,6 +268,14 @@ rt = makeRuntime(SHARED, CARD, free=19.0, sizes=BIG)
 check(rt.contextCeiling(VISION) == 8192, rt.contextCeiling(VISION))
 rt = makeRuntime(SHARED, CARD._replace(dedicated=False), free=24.3, sizes=BIG)
 check(rt.contextCeiling(VISION) == 8192, rt.contextCeiling(VISION))
+# While it runs, Windows' free memory is what it left: it may have at least the context it already runs with (found inside NVDA
+# on 2026-12-22: "about -427 MB free" and 8192, of an engine that was running with 16384).
+rt = makeRuntime(SHARED, CARD, free=1.0, sizes=BIG)
+rt.engines[VISION].running, rt.engines[VISION].modelPath, rt.engines[VISION].context = True, nine, 16384
+rt.backends[VISION], rt.split[VISION] = backend.Backend(backend.DEDICATED, CARD), True
+check(rt.contextCeiling(VISION) == 16384, rt.contextCeiling(VISION))
+rt.engines[VISION].context = 8192
+check(rt.contextCeiling(VISION) == 8192, rt.contextCeiling(VISION))
 # The processor alone, with 2 GB free: what the engine starts it with.
 rt = makeRuntime(VISION_9B, None, choice="cpu", free=2.0)
 check(rt.contextCeiling(VISION) == 8192, rt.contextCeiling(VISION))

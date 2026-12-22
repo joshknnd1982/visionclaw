@@ -193,10 +193,28 @@ def ask(words, *said, does=()):
 
 try:
 	have = bool(gitjobs.find())
-	# Not here: said, and the words that get it. Nothing is asked and nothing installed.
+	# Not here: a job for Goose brings the whole question of "set up Goose" (the owner, 2026-12-22: "Yes, offer it then"), with
+	# what it is for said first. A no installs nothing and starts nothing.
 	for words in ("ask Goose to write a dice game", "open goose"):
-		worked, result, _task = ask(words)
-		assert not worked and "set up Goose" in result and not installs
+		worked, result, _task = ask(words, "no")
+		assert "You said no" in result and not installs and not Goose.prompts and len(asked) == 1, (words, result)
+		assert asked[0].startswith("Goose is not on this computer, and what you asked for needs it.") and "goes on with what you asked" in asked[0]
+		assert goose.setupQuestion(goose.PACKAGES[goose.GOOSE], gitHere=have) in asked[0], asked[0]
+	if have:
+		# A yes installs it, sets it up and tries it, and then the job goes on with its own question.
+		work = [("write", {"path": "ready.txt", "content": "ready"})]
+		worked, result, task = ask("ask Goose to write a dice game", "yes", "no", does=work)
+		assert len(installs) == 1 and plugin.goose.home.ready() and asked[1].startswith("Hand this to Goose: write a dice game"), (asked, result)
+		assert "You said no" in result and any("Goose is ready." in said for said in task.said) and not any("To begin, say" in said for said in task.said), task.said
+		# Here and not set up, as when it was installed another way: the shorter question, the same way.
+		plugin.goose.home.unconfigure()
+		assert not plugin.goose.home.ready()
+		ask("ask Goose to write a dice game", "no")
+		assert asked[0].startswith("What you asked for needs Goose.") and "is on this computer already. Set it up" in asked[0] and len(installs) == 1, asked
+		worked, result, _task = ask("remove goose", "yes")
+		assert not os.path.isfile(goose.program(environ)), result
+		installs.clear()
+		Goose.prompts.clear()
 	worked, result, _task = ask("is goose installed")
 	assert worked and "not on this computer" in result
 

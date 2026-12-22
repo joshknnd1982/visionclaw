@@ -71,11 +71,13 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 	asked = text("what the user asked for, in their own words", maxLength=2000, auto=True)
 	plugin.undoers[CHANGE] = lambda plugin_, change, confirm_: undoChange(change)
 
-	def needGoose():
-		if not home.present():
-			raise ToolError("Goose is not on this computer. To have VisionClaw install it and set it up, say: set up Goose.")
+	def needGoose(task):
+		"""Goose for what the user asked. Where it is missing or not set up, that is offered at once, with the whole question of
+		"set up Goose" (the owner, 2026-12-22: "Yes, offer it then"), and after a yes the request goes on."""
 		if not home.ready():
-			raise ToolError("Goose is on this computer, but VisionClaw has not set it up. Say: set up Goose.")
+			task.emit(TALK, makeReady(task, (
+				"What you asked for needs Goose." if home.present() else "Goose is not on this computer, and what you asked for needs it.")
+				+ " With a yes, VisionClaw goes on with what you asked once Goose is ready. "))
 
 	def needGit():
 		git = bridge.git()
@@ -117,6 +119,10 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		task.emit(TALK, said)
 
 	def setup(task, asked):
+		return makeReady(task) + " To begin, say: start a coding project called, and a name. Then say: ask Goose to, and what you want."
+
+	def makeReady(task, lead=""):
+		"""Goose installed where it is missing, set up and tried, after its question; lead: said before the question."""
 		if "arm" in (os.environ.get("PROCESSOR_ARCHITEW6432") or os.environ.get("PROCESSOR_ARCHITECTURE") or "").lower():
 			raise ToolError("Goose is made for Windows on x64 processors, and this computer has an ARM processor, so it cannot be installed here.")
 		bridge.model()
@@ -126,10 +132,10 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			free = shutil.disk_usage(os.path.dirname(goose.folder()) if os.path.isdir(os.path.dirname(goose.folder())) else os.path.expanduser("~")).free
 			if free < goose.INSTALLED_BYTES + package["size"] + 500 * 2 ** 20:
 				raise ToolError(f"Goose needs about {goose.megabytes(goose.INSTALLED_BYTES)}, and the drive has {goose.megabytes(free)} free. Nothing was downloaded.")
-			install(task, package, goose.setupQuestion(package, gitHere=bool(git)), home.present)
+			install(task, package, lead + goose.setupQuestion(package, gitHere=bool(git)), home.present)
 			parts.append(f"Goose {home.version(task.cancel) or 'of an unknown version'} is installed.")
 		elif not home.ready():
-			mustAgree(goose.connectQuestion(home.version(task.cancel)))
+			mustAgree(lead + goose.connectQuestion(home.version(task.cancel)))
 		if not git:
 			try:
 				uac = psrun.uacWords()
@@ -154,8 +160,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		home.save()
 		bridge.refresh()
 		parts.append(
-			f"Goose is ready. It did a small test job with the model {bridge.modelName()} in {took:.0f} seconds. {goose.measured(bridge.model())} "
-			"To begin, say: start a coding project called, and a name. Then say: ask Goose to, and what you want.")
+			f"Goose is ready. It did a small test job with the model {bridge.modelName()} in {took:.0f} seconds. {goose.measured(bridge.model())}")
 		return " ".join(parts)
 
 	def tryOut(task):
@@ -233,7 +238,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 
 	def openGoose(task, asked):
 		if not home.present():
-			raise ToolError("Goose is not on this computer. Say: set up Goose.")
+			needGoose(task)
 		env = None
 		if home.ready():
 			home.point(bridge.relay().port, bridge.context())
@@ -287,7 +292,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 	# --- A task ---
 
 	def run(task, asked):
-		needGoose()
+		needGoose(task)
 		wish = _wish(task, asked, goose.TASK)
 		what = str(wish.get("what") or _words(task, asked)).strip()
 		model = bridge.modelName()
@@ -341,7 +346,8 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				if job is not None:
 					job.now(step)
 				task.emit(TALK, step)
-			return bridge.work(task, folder, "Go on with the task where you stopped." if goOn and session else what, ask, say, session, everyChange=everyChange or not wayBack)
+			return bridge.work(task, folder, "Go on with the task where you stopped." if goOn and session else what, ask, say, session, everyChange=everyChange or not wayBack,
+				doing=job.setActivity if job is not None else None)
 
 		out = _job(plugin, task, "having Goose work", f"Goose works with the model {model}", follow)
 		facts = home.remember(folder, session=out.session)

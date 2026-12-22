@@ -142,7 +142,7 @@ class Bridge:
 
 		return check
 
-	def work(self, task, folder, what, ask, say, session="", tools=True, everyChange=False):
+	def work(self, task, folder, what, ask, say, session="", tools=True, everyChange=False, doing=None):
 		"""One task of Goose in a folder. Returns goosetask.Outcome."""
 		self.home.point(self.relay().port, self.context())
 		env = self.environment()
@@ -152,7 +152,7 @@ class Bridge:
 				folder, lambda: psrun.Talking(goose.program(), ["acp"], cwd=folder, env=env), ask, say=say,
 				think=lambda text: task.emit(THINK, text), heard=lambda text: task.emit(DETAIL, "Goose's model wrote: " + text),
 				check=self.checker(folder, task.cancel), psShell=shell() == goose.POWERSHELL,
-				looksToo=powershelltools.mode() == psflow.CHANGES, everyChange=everyChange)
+				looksToo=powershelltools.mode() == psflow.CHANGES, everyChange=everyChange, doing=doing)
 			return run.go(what, task.cancel, goose.sessionMeta(server.mcpServer() if server else None, what), session)
 		finally:
 			if server is not None:

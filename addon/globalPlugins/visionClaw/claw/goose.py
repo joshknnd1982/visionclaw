@@ -240,6 +240,8 @@ def handsOver(text):
 ALLOW, ASK, REFUSE = "allow", "ask", "refuse"
 WRITE, EDIT, SHELL, TREE, IMAGE, SKILL = "write", "edit", "shell", "tree", "read_image", "load_skill"
 OWN_SERVER = "visionclaw"
+# A model also asks the tool for pictures to open a text; then no picture is spoken of.
+PICTURES = frozenset((".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp", ".tif", ".tiff", ".svg", ".ico"))
 # What keeps a command from being explained, and is no reason to refuse it outright: the user decides, with No first.
 _UNEXPLAINED = frozenset((R.UNKNOWN, R.DYNAMIC))
 
@@ -295,6 +297,29 @@ def _inGit(full, project):
 _RUNS = re.compile(r"^\s*(?:&\s*)?(?P<by>python3?|pythonw|py|node|pwsh)(?:\.exe)?\s+(?:-3\s+|-u\s+|-B\s+)*(?P<rest>\S.*)$", re.IGNORECASE)
 
 
+# What only shortens what a program writes, after it.
+_SHORTENED = re.compile(r"\s*\|\s*(?:Select-Object\s+-(?:Last|First)\s+\d+|Out-String)\s*$", re.IGNORECASE)
+
+
+def runsSeveral(command, project, check=None):
+	"""Programs of the project started one after the other, each said; what stands between them may only look inside the
+	project. "" where one of them is something else."""
+	parts = [part.strip() for part in re.split(r"[;\n]", str(command or "")) if part.strip()]
+	found = []
+	for part in parts:
+		runs = runsProject(_SHORTENED.sub("", part), project)
+		if not runs and check is not None:
+			report = check(part)
+			if report is not None and not report.parseErrors and not report.refusals and report.readOnly and not looksOutside(report, project):
+				runs = "run a command that only looks"
+		if not runs:
+			return ""
+		found.append(runs)
+	if not any(runs != "run a command that only looks" for runs in found):
+		return ""
+	return found[0] if len(found) == 1 else f"do {len(found)} things, one after the other: " + "; ".join(found)
+
+
 def runsProject(command, project):
 	"""A command that only starts a program of the project itself, or its tests, said in words; "" where it is not that."""
 	if re.search(r"[;|&<>`\n$(){}]", re.sub(r"^\s*&\s*", "", str(command or "")).replace("2>&1", "")):
@@ -314,7 +339,8 @@ def runsProject(command, project):
 	if first.startswith("-"):
 		return ""
 	full, inside, said = placed(first, project)
-	return f"run {said}, a program in your project, with {language}" if inside and os.path.isfile(full) else ""
+	given = rest[len(rest.split()[0]):].strip()
+	return (f"run {said}, a program in your project, with {language}" + (f", given: {given}" if given else "")) if inside and os.path.isfile(full) else ""
 
 
 def judge(tool, given, project, check=None, psShell=True, looksToo=False, everyChange=False):
@@ -339,7 +365,8 @@ def judge(tool, given, project, check=None, psShell=True, looksToo=False, everyC
 			return Judged(REFUSE, why=f"Goose wanted to fetch a picture from the internet, {path}. VisionClaw does not let it go online.")
 		full, inside, said = placed(path, project)
 		if inside:
-			return Judged(ALLOW, f"Goose is looking at the picture {said}.", kind="look")
+			picture = os.path.splitext(said)[1].lower() in PICTURES
+			return Judged(ALLOW, f"Goose is looking at the {'picture' if picture else 'file'} {said}.", kind="look")
 		return Judged(ASK, f"Goose is looking at the picture {full}.", f"Goose wants to look at the picture {full}. It is outside your project folder.", kind="outside")
 	if tool == SKILL:
 		return Judged(ALLOW, "Goose is reading its own notes for this kind of job.", kind="look")
@@ -421,7 +448,7 @@ def _command(command, project, check, psShell, looksToo):
 	exact = command.strip()
 	if not exact:
 		return Judged(ALLOW, "", kind="command")
-	runs = runsProject(exact, project)
+	runs = runsSeveral(exact, project, check if psShell else None)
 	unclear = Judged(
 		ASK, "Goose is running a command." if not runs else f"Goose is about to {runs}.",
 		(f"Goose wants to {runs}. VisionClaw cannot say what that program does when it runs." if runs else

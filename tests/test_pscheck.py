@@ -32,7 +32,7 @@ DATA = os.path.join(BASE, "data")
 ADDON = os.path.join(BASE, "addon")
 for folder in (OWN, WORK, os.path.join(OWN, "folder"), os.path.join(ADDON, "claw"), os.path.join(DATA, "memories")):
 	os.makedirs(folder)
-for name in ("there.txt", "other.txt"):
+for name in ("there.txt", "other.txt", "whoami.bat", "python.cmd"):
 	with open(os.path.join(OWN, name), "w", encoding="utf-8") as f:
 		f.write("something\n")
 with open(os.path.join(ADDON, "claw", "tools.py"), "w", encoding="utf-8") as f:
@@ -81,6 +81,17 @@ CASES = [
 	("& 'Get-Date'", {R.READ}, RUNS, "only"),
 	("& { Get-Date }", {R.READ}, RUNS, "only"),
 	("Get-NetIPAddress", {R.READ}, RUNS, "only"),
+	# Which Python is here: only the version, written out. Anything else hands the program a text to run; -v starts it.
+	("python --version", {R.READ}, RUNS, "only"),
+	("python --version; where.exe python", {R.READ}, RUNS, "only"),
+	("python -v", {R.DYNAMIC}, NOT, None),
+	("python --version there.py", {R.DYNAMIC}, NOT, None),
+	("python there.py --version", {R.DYNAMIC}, NOT, None),
+	("python", {R.DYNAMIC}, NOT, None),
+	# A script that only bears the name of a known program is that script, whatever its name (2026-12-22).
+	(f"& '{OWN}\\whoami.bat'", {R.DYNAMIC}, NOT, None),
+	(f"& '{OWN}\\python.cmd' --version", {R.DYNAMIC}, NOT, None),
+	(r"& .\whoami.bat", {R.UNKNOWN}, NOT, None),
 	# A switch the file system adds (-File, -Raw and the like), where the place is written out in full: PowerShell's
 	# binder knows such a switch only beside a place written from the folder the script works in (Phase 3: found
 	# when VisionClaw's own abilities, which write every place in full, were refused).
@@ -555,7 +566,7 @@ def testNothingRan():
 	for name in ("there.txt", "other.txt"):
 		with open(os.path.join(OWN, name), encoding="utf-8") as f:
 			check(f.read() == "something\n", f"{name} is as it was")
-	check(sorted(os.listdir(OWN)) == ["folder"] + (["link"] if HAS_LINK else []) + ["other.txt", "there.txt"], "nothing was made, moved or deleted in the folder")
+	check(sorted(os.listdir(OWN)) == ["folder"] + (["link"] if HAS_LINK else []) + ["other.txt", "python.cmd", "there.txt", "whoami.bat"], "nothing was made, moved or deleted in the folder")
 	check(os.listdir(os.path.join(ADDON, "claw")) == ["tools.py"], "nothing was written through the link")
 	check(os.listdir(WORK) == [] and os.listdir(os.path.join(DATA, "memories")) == [], "nothing was written to VisionClaw's folders")
 	print("  after all of it, the test's folder is as it was: nothing ran")

@@ -144,6 +144,9 @@ def judged():
 	assert judge("write", {"path": ".git\\config", "content": "a"}).answer == goose.REFUSE
 	assert judge("tree", {"path": "."}).answer == goose.ALLOW and judge("tree", {"path": "C:\\"}).answer == goose.ASK
 	assert judge("read_image", {"path": "https://example.com/a.png"}).answer == goose.REFUSE
+	put("AGENTS.md", "# a\n")
+	assert judge("read_image", {"source": "AGENTS.md"}).step == "Goose is looking at the file AGENTS.md."
+	assert judge("read_image", {"source": "a.PNG"}).step == "Goose is looking at the picture a.PNG."
 	assert judge("visionclaw__tell_user", {"text": "hello"}).answer == goose.ALLOW
 	assert judge("something_new", {"a": 1}).noFirst
 	# Commands, read by PowerShell's own parser. A command that only looks is asked about unless the user chose otherwise.
@@ -151,6 +154,9 @@ def judged():
 	assert look.answer == goose.ASK and look.looks and "reads the file app.py" in look.question and "changes nothing" in look.question
 	assert judge("shell", {"command": "Get-Content app.py"}, looksToo=True).answer == goose.ALLOW
 	assert judge("shell", {"command": "Get-Content C:\\Users\\nobody\\notes.txt"}, looksToo=True).answer == goose.ASK
+	# What an agent asks first: which Python is here. It only looks (found inside NVDA on 2026-12-22, asked with No first).
+	first = judge("shell", {"command": "Get-Content AGENTS.md; python --version; where.exe python"})
+	assert first.answer == goose.ASK and first.looks and not first.noFirst and "says its version" in first.question, first.question
 	change = judge("shell", {"command": "Set-Content notes.txt hello"}, looksToo=True)
 	assert change.answer == goose.ASK and "puts this back too" in change.question
 	for command in ("Remove-Item app.py", "taskkill /im nvda.exe /f", "Remove-Item -Recurse -Force C:\\"):
@@ -158,6 +164,15 @@ def judged():
 		assert found.answer == goose.REFUSE and found.why, command
 	runs = judge("shell", {"command": "python app.py"}, looksToo=True)
 	assert runs.answer == goose.ASK and runs.noFirst and "run app.py, a program in your project, with Python" in runs.question and runs.exact
+	# Several of them one after the other, each said (found inside NVDA on 2026-12-22: "cannot explain", word for word).
+	several = judge("shell", {"command": "python -m unittest -q 2>&1 | Select-Object -Last 20; python app.py; python app.py --as-of 2026-03-19"}, looksToo=True)
+	assert several.noFirst and several.exact and several.question.startswith(
+		"Goose wants to do 3 things, one after the other: run the project's tests with Python; run app.py, a program in your project, with Python; "
+		"run app.py, a program in your project, with Python, given: --as-of 2026-03-19. VisionClaw cannot say"), several.question
+	mixed = judge("shell", {"command": "Get-Content app.py; python app.py"})
+	assert mixed.noFirst and "run a command that only looks; run app.py" in mixed.question, mixed.question
+	for command in ("python app.py; Set-Content x.txt hi", "python app.py; python -c \"a;b\"", "python app.py | Out-File x.txt", "Get-Content C:\\x.txt; python app.py", "python app.py; 'a; python app.py'"):
+		assert judge("shell", {"command": command}).question.startswith("VisionClaw cannot explain"), command
 	for command in ("cd ..; Set-Content x.txt hi", "python -c \"print(1)\"", "npm-not-known --all"):
 		found = judge("shell", {"command": command}, looksToo=True)
 		assert found.answer == goose.ASK and found.noFirst and found.question.startswith("VisionClaw cannot explain") and command in found.question, command
@@ -375,6 +390,11 @@ def tasks():
 		seen = []
 		task(fake, think=seen.append)
 		assert seen == ["The user wants a file.", "I write it."], seen
+	# After a tool has ended the model works on in silence: what is said then is that, not the tool that ended (found inside NVDA
+	# on 2026-12-22: "Goose is running a command" for four minutes of thinking).
+	doing = []
+	task(FakeGoose([("write", {"path": "a.py", "content": "a\n"})]), doing=doing.append)
+	assert doing == [goosetask.WORKING], doing
 	# A no goes back as a no; a question left without an answer is a no; the command is read out when asked for.
 	fake = FakeGoose([("shell", {"command": "do it"}), ("shell", {"command": "do it"})])
 	out, questions, _steps = task(fake, [None, goosetask.NO])

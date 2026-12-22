@@ -14,6 +14,8 @@ import threading
 
 from . import acp, debuglog, goose
 
+# What is said of a task between two tools, where the model thinks or writes and nothing else is heard.
+WORKING = "The model is working out what Goose does next."
 YES, YES_LOOKING, READ, NO, STOP = "yes", "looking", "read", "no", "stop"
 LABELS = {
 	YES: "Yes, allow this once", YES_LOOKING: "Yes, and whatever only looks for the rest of this task",
@@ -59,13 +61,14 @@ class Run:
 	problem() (what it wrote to its error output last). ask(question, labels): the index the user chose, or None.
 	say(text): one short step, said as it is done. think(text): what is kept to be read and not said. heard(text): whole
 	words of the model between two steps. check, psShell, everyChange: see goose.judge. looksToo: whether a
-	command that only looks may run without a question."""
+	command that only looks may run without a question. doing(text): what goes on now, for a status update, not said by
+	itself."""
 
 	def __init__(self, project, start, ask, say=None, think=None, heard=None, check=None, psShell=True,
-			looksToo=False, everyChange=False):
+			looksToo=False, everyChange=False, doing=None):
 		self.project, self.start, self.ask = project, start, ask
 		self.say, self.think, self.heard = say or (lambda text: None), think or (lambda text: None), heard or (lambda text: None)
-		self.check, self.psShell = check, psShell
+		self.check, self.psShell, self.doing = check, psShell, doing or (lambda text: None)
 		self.looksToo, self.everyChange = looksToo, everyChange
 		self.outcome = Outcome()
 		self._stop = None
@@ -162,6 +165,8 @@ class Run:
 				debuglog.log("goose", f"Goose used a tool without asking: {self._tools.get(ident, {}).get('title')}")
 				self.outcome.reason = "mode"
 				self._stop.set()
+			elif status in ("completed", "failed"):
+				self.doing(WORKING)
 		elif kind == "current_mode_update" and update.get("currentModeId") != goose.APPROVE:
 			if self.outcome.session:
 				self.outcome.reason = "mode"

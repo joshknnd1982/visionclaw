@@ -3954,6 +3954,8 @@ Say "set up Goose", or press the button Set up Goose for coding in the settings.
 3. VisionClaw sets Goose to use your model and to ask before every tool.
 4. Goose does one small job in VisionClaw's own work folder. VisionClaw looks at the result, and only then says that Goose is ready.
 
+You do not have to set Goose up first. If you ask Goose for a task, or say "open Goose", while Goose is not on this computer, VisionClaw asks the same question right then. After a yes it goes on with what you asked. After a no nothing is installed and the task is not started.
+
 Goose itself sends two requests that no setting stops. It asks the website models.dev for a list of AI models when it starts, and its own window asks GitHub whether there is a newer version. VisionClaw turns off Goose's usage statistics.
 
 ### What to say

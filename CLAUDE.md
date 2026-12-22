@@ -352,7 +352,8 @@ keyboard and speech alone.
   A thirteenth exception, which the owner said yes to on 2026-12-21 for the bridge to Goose Desktop (`docs/PLAN-goose.md`;
   asked whether VisionClaw's own code may install Goose for users, he chose "Yes, and say both requests (Recommended)"):
   Goose Desktop, the open-source AI agent of `aaif-goose/goose` (Apache 2.0), is installed **only when the user asks for
-  exactly this**, always after a question (`mustAgree`, whatever the settings say) that names the program, its version, its
+  exactly this, or asks Goose by name for a job while it is missing** (the owner, 2026-12-22: "Yes, offer it then";
+  `goosetools.needGoose`; never for a request that does not name Goose), always after a question (`mustAgree`, whatever the settings say) that names the program, its version, its
   size, where it comes from, its licence, what it changes on the computer, **the two requests Goose sends by itself that no
   setting stops** (to models.dev for a list of models, to GitHub for a newer version) and how it is removed; only through
   winget, the package `AgenticAIFoundation.gooseDesktop` at the version pinned in `goose.PACKAGES`, whose file and SHA-256

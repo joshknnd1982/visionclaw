@@ -1974,7 +1974,7 @@ only when it says what the step describes.
       (Run 2026-12-22, 09:26, test-2026-12-22b.)
 - [ ] G4. Say "ask Goose to write a program that says how many days are left until spring in my Garden project". One question names
       the folder and the model. Then you hear each step as it is made.
-- [ ] G5. Where Goose wants to run the program, the question says so and the first answer is No. Choose the answer to hear the
+- [ ] G5. Where Goose wants to run the program, the question says so, also where it runs several things in a row, and the first answer is No. Choose the answer to hear the
       command word for word, then allow it.
 - [ ] G6. NVDA+Alt+P while it works says what it is doing. NVDA+Alt+X in another task stops it, and that is said.
 - [ ] G7. At the end you hear which files are new or changed, and what Goose's model wrote.
@@ -1995,6 +1995,9 @@ only when it says what the step describes.
       Press Cancel. In the message box type /: arrow down says each item.
 - [ ] G10g. NVDA stays quick while Goose writes a long answer, and NVDA's log has no error that names goose.py.
 - [ ] G11. The three new choices and the button in the settings panel read well, and "Before every change" asks for each file.
+- [ ] G11a. Only where Goose is not installed, or was removed with "remove Goose": say "ask Goose to write a dice game". The question of G2 comes at
+      once and begins "Goose is not on this computer, and what you asked for needs it". After a yes Goose is installed and tried, and then
+      comes the question for the dice game. A no installs nothing.
 - [ ] G12. NVDA restarts without an error, and "is Goose installed" answers as before.
 
 ## The best fit for this computer, and the Janas engine (docs/PLAN-janas-lookatmyquant.md)
