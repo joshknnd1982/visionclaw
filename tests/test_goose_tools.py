@@ -280,6 +280,12 @@ try:
 		conf["visionClaw"]["gooseAsk"] = "every"
 		worked, result, _task = ask("ask Goose to fix it in my Dice Game project", "yes", "No, do not", does=[("write", {"path": "dice.py", "content": "2\n"})])
 		assert worked and "replaces the whole file dice.py" in asked[1] and "Nothing in the project folder changed" in result, (asked, result)
+		# "Once for the task; then without asking": the one yes says so, and no command is asked about.
+		conf["visionClaw"]["gooseAsk"] = "free"
+		worked, result, task = ask("ask Goose to fix it in my Dice Game project", "yes", does=[
+			("write", {"path": "dice.py", "content": "3\n"}), ("shell", {"command": "python dice.py"}), ("shell", {"command": "Remove-Item dice.py"})])
+		assert worked and len(asked) == 1 and "without asking, as you chose" in asked[0] and "every time before a command" not in asked[0], asked
+		assert any("run dice.py" in said for said in task.said) and any("did not allow it" in said for said in task.said), task.said
 		conf["visionClaw"]["gooseAsk"] = "task"
 		# "Stop the whole task".
 		worked, result, _task = ask("ask Goose to fix it in my Dice Game project", "yes", "Stop the whole task", does=[("shell", {"command": "python dice.py"})])

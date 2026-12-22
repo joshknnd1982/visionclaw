@@ -666,7 +666,11 @@ the answer he chose; "Recommended" stood in the answer's own text.
 - **Q15.** Taken as proposed: NVDA add-ons written with Goose are left for later.
 - **Q16.** "Once for the task (Recommended)": one yes names the task and the folder, then each change is said and undo
   takes all of it back; a setting changes it to before every change. A command that changes something, anything outside
-  the project folder and anything that cannot be undone is asked about every time.
+  the project folder and anything that cannot be undone is asked about every time. **Added on 2026-12-22**, after his first real
+  task asked five times about commands: "This is annoying. Give the user an option to turn this off, so goose just runs and
+  executes commands with minimal user input." So the setting has a third choice, in which commands run without a question
+  (`goose.freed`); what changes something outside the project folder, or says that it deletes, installs, downloads or publishes, is
+  still asked about, and what is refused stays refused.
 
 Q5, Q7, Q9 and Q11 to Q15 were put to him as one question with their proposals, and he answered "Yes, take all of them
 (Recommended)".

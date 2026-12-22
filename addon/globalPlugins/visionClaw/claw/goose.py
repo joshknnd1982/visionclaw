@@ -250,13 +250,14 @@ class Judged:
 	"""What becomes of one thing Goose asked for. answer: ALLOW, ASK or REFUSE. step: what is said as it is done, a
 	short sentence. question: what the user is asked, for ASK. why: for REFUSE, a sentence for the user. noFirst: the
 	first choice is No, because plain code cannot say what it does. looks: it only looks, so the user may allow
-	whatever only looks for the rest of the task. exact: the command word for word, offered to be read out."""
+	whatever only looks for the rest of the task. exact: the command word for word, offered to be read out. beyond: it
+	is known to change something that is not a file inside the project folder."""
 
-	__slots__ = ("answer", "step", "question", "why", "noFirst", "looks", "exact", "kind")
+	__slots__ = ("answer", "step", "question", "why", "noFirst", "looks", "exact", "kind", "beyond")
 
-	def __init__(self, answer, step="", question="", why="", noFirst=False, looks=False, exact="", kind=""):
+	def __init__(self, answer, step="", question="", why="", noFirst=False, looks=False, exact="", kind="", beyond=False):
 		self.answer, self.step, self.question, self.why = answer, step, question, why
-		self.noFirst, self.looks, self.exact, self.kind = noFirst, looks, exact, kind
+		self.noFirst, self.looks, self.exact, self.kind, self.beyond = noFirst, looks, exact, kind, beyond
 
 
 def toolOf(call):
@@ -343,7 +344,69 @@ def runsProject(command, project):
 	return (f"run {said}, a program in your project, with {language}" + (f", given: {given}" if given else "")) if inside and os.path.isfile(full) else ""
 
 
-def judge(tool, given, project, check=None, psShell=True, looksToo=False, everyChange=False):
+# Hands-off (the setting gooseAsk, "free"): what in a command plain code cannot explain is still a reason to ask, because
+# undoing the task would not put it back. Words to look for, not a reading of the command: it prevents accidents.
+_LASTING = re.compile(
+	r"\b(?:rmtree|unlink(?:Sync)?|os\.(?:remove|rmdir|removedirs)|rmSync|rmdirSync)\b|"
+	r"(?<![\w.-])(?:rm|rmdir|rd|ri|del|erase|rimraf|shred|remove-item|diskpart|format\s+[a-z]:|shutdown|schtasks|setx|sc|"
+	r"reg\s+(?:add|delete|import)|curl|wget|iwr|irm|iex|invoke-(?:webrequest|restmethod|expression|command|item|cimmethod|wmimethod)|git\s+(?:push|clean|reset|config)|gh|twine|npm\s+publish|msiexec|runas|"
+	r"(?:pip3?|npm|pnpm|yarn|winget|choco|scoop|gem|cargo|go|dotnet|conda|uv)\s+(?:pip\s+)?(?:install|uninstall|i|ci|add|remove|upgrade|update|get)|npx)(?![\w.-])",
+	re.IGNORECASE)
+_HOMES = re.compile(
+	r"(?<![\w])(?:~(?=[\\/])|\$HOME\b|\$\{?env:(?:USERPROFILE|HOMEPATH|APPDATA|LOCALAPPDATA|PROGRAMDATA|PROGRAMFILES|SYSTEMROOT|WINDIR|SYSTEMDRIVE|ONEDRIVE|PUBLIC)\b|"
+	r"%(?:USERPROFILE|HOMEPATH|APPDATA|LOCALAPPDATA|PROGRAMDATA|PROGRAMFILES|SYSTEMROOT|WINDIR|SYSTEMDRIVE|ONEDRIVE|PUBLIC)%)", re.IGNORECASE)
+# A place written out: from a drive on, on another computer, from the folder above on, and a drive as Git Bash writes it.
+_START = r"(?:(?<![A-Za-z])[A-Za-z]:[\\/]|\\\\\w|(?<![\w.])\.\.(?![\w.])|(?<![\w/.:])/[A-Za-z]/)"
+_PLACE = re.compile(rf"\"(?P<double>{_START}[^\"]*)\"|'(?P<single>{_START}[^']*)'|(?P<bare>{_START}[^\s\"'|;<>&),]*)")
+
+
+def reaches(command, project):
+	"""Why a command that cannot be explained is asked about although the user lets Goose run by itself, as the end of a
+	sentence, or "" where nothing in its words points beyond the project folder."""
+	text = str(command or "")
+	found = _LASTING.search(text)
+	if found:
+		return f"it says {found.group(0)}, which can delete, install, download, publish or change something that undoing does not put back"
+	found = _HOMES.search(text)
+	if found:
+		return f"it names {found.group(0)}, a place outside your project folder"
+	for found in _PLACE.finditer(text):
+		path = (found.group("double") or found.group("single") or found.group("bare")).strip()
+		if path.lower().endswith(".exe"):
+			continue  # The program that is run, such as Python by its full path.
+		full, inside, said = placed(re.sub(r"^/([A-Za-z])/", r"\1:/", path), project)
+		if not inside:
+			return f"it names {said}, which is outside your project folder"
+	return ""
+
+
+def freed(found, command, project):
+	"""A judgement where the user lets Goose run by itself: what would be asked is allowed and said, but for what is known
+	or looks to reach beyond the project folder, and for a tool VisionClaw does not know. What is refused stays refused."""
+	if found.answer != ASK or found.kind == "unknown" or (found.kind == "outside" and found.noFirst):
+		return found
+	if found.beyond:
+		return found
+	if found.kind == "unexplained":
+		why = reaches(command, project)
+		if why:
+			found.question += f" You let Goose run by itself, but this one is asked about, because {why}."
+			return found
+	found.answer = ALLOW
+	if found.kind == "unexplained" and not found.exact:
+		found.step = "Goose is running a command that VisionClaw cannot explain."
+	elif found.kind == "command" and not found.looks:
+		found.step = "Goose is running a command that works in the project folder."
+	return found
+
+
+def judge(tool, given, project, check=None, psShell=True, looksToo=False, everyChange=False, free=False):
+	"""What becomes of one tool call; see _judge. free: the user lets Goose run by itself after the one yes for the task."""
+	found = _judge(tool, given, project, check, psShell, looksToo, everyChange and not free)
+	return freed(found, given.get("command") if isinstance(given, dict) else "", project) if free else found
+
+
+def _judge(tool, given, project, check, psShell, looksToo, everyChange):
 	"""What becomes of one tool call. tool: its name; given: what the model filled in, a dictionary; project: the folder
 	the task works in. check(command): the checker's Report (claw/pscheck.py), or None where it could not be read.
 	psShell: Goose's shell is PowerShell, so a command can be read.
@@ -427,6 +490,11 @@ def looksOutside(report, project):
 	return False
 
 
+def _beyond(report, project):
+	"""What a command changes that is not a file or folder inside the project, from the checker's report."""
+	return [change for change in report.changes if not (change.get("path") and placed(change["path"], project)[1])]
+
+
 def describe(report, project):
 	"""What a command Goose wants to run does, in sentences made from the checker's report (claw/psdescribe.py), with the
 	project's own files named from the project folder on. What can be put back is said for this case: the restore point
@@ -436,7 +504,7 @@ def describe(report, project):
 		parts.append("It changes nothing.")
 	parts.extend(_near(" ".join(str(note).split()).rstrip(".") + ".", project) for note in report.notes)
 	if report.changes:
-		outside = [change for change in report.changes if not (change.get("path") and placed(change["path"], project)[1])]
+		outside = _beyond(report, project)
 		parts.append(
 			"Undoing what Goose did puts this back too." if not outside else
 			"VisionClaw cannot put this back afterwards." if len(outside) == len(report.changes) else
@@ -467,6 +535,7 @@ def _command(command, project, check, psShell, looksToo):
 				seen.add(why)
 				parts.append(why)
 		return Judged(REFUSE, why=" ".join(parts), exact=exact, kind="command")
+	unclear.beyond = bool(_beyond(report, project))
 	if report.refusals:
 		return unclear
 	said = describe(report, project)
@@ -478,7 +547,9 @@ def _command(command, project, check, psShell, looksToo):
 		if looksToo:
 			return Judged(ALLOW, step, looks=True, exact=exact, kind="command")
 		return Judged(ASK, step, f"Goose wants to run a command that only looks. {said}", looks=True, exact=exact, kind="command")
-	return Judged(ASK, "Goose is running the command you allowed.", f"Goose wants to run a command. {said}", exact=exact, kind="command")
+	return Judged(
+		ASK, "Goose is running the command you allowed.", f"Goose wants to run a command. {said}", exact=exact, kind="command",
+		beyond=unclear.beyond)
 
 
 def question(body, think=False):
@@ -727,7 +798,7 @@ def updateQuestion(package, version):
 		"Close Goose's window first. Your settings and projects stay.")
 
 
-def taskQuestion(what, projectSaid, model, expect="", everyChange=False, slow="", wayBack=True, unnamed=False, private=False):
+def taskQuestion(what, projectSaid, model, expect="", everyChange=False, slow="", wayBack=True, unnamed=False, private=False, free=False):
 	"""The one yes for a task."""
 	return " ".join(part for part in (
 		"This can be done by Goose, the AI agent that writes programs." if unnamed else "",
@@ -735,6 +806,9 @@ def taskQuestion(what, projectSaid, model, expect="", everyChange=False, slow=""
 		"You are asked before every change of a file." if everyChange else
 		"It may write and change files in that folder without asking again; each change is said, and afterwards \"undo what Goose did\" puts all of it back.",
 		"" if wayBack else "What it changes cannot be put back, because the state of this folder is not kept.",
+		"It also runs its commands and the programs it writes without asking, as you chose in VisionClaw's settings, and VisionClaw cannot say what "
+		"those programs do; undoing puts back only that folder. You are still asked where VisionClaw sees that something reaches outside "
+		"that folder, or deletes, installs, downloads or publishes." if free else
 		"You are asked every time before a command, and before anything outside that folder.",
 		"This chat is private, but Goose keeps a record of its own of what it was asked and did." if private else "",
 		expect, slow) if part)

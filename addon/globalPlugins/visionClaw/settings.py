@@ -45,7 +45,7 @@ PS_ROUNDS = ("3", "6", "10")
 PS_TIMEOUTS = ("30", "60", "120", "300")
 CHAIN_ASK = ("long", "always", "never")
 # How much is asked while a task is worked out step by step (claw/universal.py), and not at all.
-GOOSE_ASK = ("task", "every")
+GOOSE_ASK = ("task", "every", "free")
 WORK_ASK = universal.LEVELS + (universal.OFF,)
 TOOLS_BUDGETS = ("250", "500", "1000")
 
@@ -197,11 +197,12 @@ class VisionClawPanel(gui.settingsDialogs.SettingsPanel):
 			])
 		self.gooseShell.SetSelection(goose.SHELLS.index(c["gooseShell"]) if c["gooseShell"] in goose.SHELLS else 0)
 		self.gooseAsk = helper.addLabeledControl(
-			# Translators: Label of the choice of how often VisionClaw asks while Goose changes files of a project.
-			_("When Goose changes files in your project, ask:"), wx.Choice, choices=[
-				# Translators: Choices for how often VisionClaw asks while Goose changes files of a project.
-				_("Once for the task; then each change is said, and all of it can be undone"),
-				_("Before every change"),
+			# Translators: Label of the choice of how often VisionClaw asks while Goose works on a task.
+			_("While Goose works on a task, ask:"), wx.Choice, choices=[
+				# Translators: Choices for how often VisionClaw asks while Goose works on a task.
+				_("Once for the task, and before each command; changes of files are said"),
+				_("Before every change of a file, and before each command"),
+				_("Once for the task; then Goose runs its commands without asking"),
 			])
 		self.gooseAsk.SetSelection(GOOSE_ASK.index(c["gooseAsk"]) if c["gooseAsk"] in GOOSE_ASK else 0)
 		self.gooseOffer = helper.addLabeledControl(

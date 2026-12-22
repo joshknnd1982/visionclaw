@@ -4851,7 +4851,12 @@ keyboard and speech alone.
   - **Every tool call is judged by plain code** (`goose.judge`): files inside the project after the one yes for the task (or
     each, `gooseAsk`), a command read by `pscheck` and said from its report, refused where VisionClaw's own tables refuse it,
     asked with No first where it cannot be explained, and everything outside the project folder asked every time. "Always
-    allow" is never offered. What Goose's model writes is text, never an instruction. The reading prevents accidents; it is
+    allow" is never offered. **The user can turn the questions about commands off** (`gooseAsk` "free", `goose.freed`; the owner,
+    2026-12-22: "This is annoying. Give the user an option to turn this off, so goose just runs and executes commands with minimal
+    user input"): one yes for the task, then its commands and programs run, each step is said and each command kept word for word
+    in Last task. Never the default, and Goose stays in `approve`, so plain code still judges every call: what is refused stays
+    refused, what only looks passes, also outside the project, and what changes something outside it, or whose words delete,
+    install, download, publish or name a place outside (`goose.reaches`, words looked for, no reading), is still asked about. What Goose's model writes is text, never an instruction. The reading prevents accidents; it is
     no sandbox.
   - **What changed is read from the folder with git, never taken from the model** (`gitjobs`: restore points under
     `refs/visionclaw/points/`, raw bytes, no hooks, the user's branch and index untouched). Undo keeps what is there first.

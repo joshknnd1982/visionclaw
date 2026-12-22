@@ -22,6 +22,10 @@ Say: ask Goose to, and what you want, as in: ask Goose to write a dice game. Nam
 
 You are asked before a command, before anything outside the project folder, and before a program Goose wrote is run. The question says in plain words what the command does. Where VisionClaw cannot explain it, it says so, reads the command word for word, and No is the first answer. Commands that delete for good or change Windows' security are never allowed.
 
+## How to let Goose run without asking, with fewer questions
+
+In NVDA's settings, category VisionClaw, set "While Goose works on a task, ask" to "Once for the task; then Goose runs its commands without asking". Each step is still said. You are asked only where a command deletes, installs, downloads, publishes or reaches outside the project folder.
+
 ## How to stop Goose
 
 Press NVDA+Alt+X. In a question of VisionClaw's about Goose, the answer Stop the whole task does the same. What Goose changed until then stays, and you can put it back by saying: undo what Goose did.

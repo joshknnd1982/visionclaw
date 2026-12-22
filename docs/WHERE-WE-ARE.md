@@ -31,7 +31,13 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Newest: Goose's own window got an app module (2026-12-22)
+## Newest: Goose can run its commands without a question for each (2026-12-22, about 10:00)
+
+At Josh's word a third choice of the setting "While Goose works on a task, ask" (`docs/STATUS.md`, "Goose without a question for each command"). Tested with
+plain Python only; step G11b of `docs/TESTPLAN.md` is its first try inside NVDA. It comes with test build `test-2026-12-22c`, which the session just below makes. The walk
+through itself is that session's work.
+
+## The same morning: Goose's own window got an app module (2026-12-22)
 
 Josh asked for the accessibility problems of Goose's windows to be found and fixed "as an app module in the visionclaw addon". The running
 Goose 1.64.0 was read on a hidden desktop, 31 windows, and `addon/appModules/goose.py` with `claw/goosewindow.py` was built from it: names, browse

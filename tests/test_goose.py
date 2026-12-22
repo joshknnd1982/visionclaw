@@ -11,6 +11,7 @@ import http.client
 import http.server
 import io
 import json
+import concurrent.futures
 import os
 import queue
 import shutil
@@ -127,8 +128,18 @@ def _texts(found):
 def judged():
 	where = pscheck.Where(cwd=PROJECT, home=os.path.expanduser("~"), own=[PROJECT], env=psrun.childEnvironment())
 
+	reports = {}
+
 	def check(command):
-		return pscheck.check(command, psrun.program, where)[1]
+		if command not in reports:
+			reports[command] = pscheck.check(command, psrun.program, where)[1]
+		return reports[command]
+
+	def ahead(commands):
+		"""PowerShell's parser is started once for each command: a few at a time, to be quick."""
+		with concurrent.futures.ThreadPoolExecutor(4) as pool:
+			list(pool.map(check, commands))
+		return commands
 
 	def judge(tool, given, **options):
 		return goose.judge(tool, given, PROJECT, check, **options)
@@ -178,6 +189,34 @@ def judged():
 		assert found.answer == goose.ASK and found.noFirst and found.question.startswith("VisionClaw cannot explain") and command in found.question, command
 	# In a shell that is not PowerShell no command can be read, so each is asked about with No first.
 	assert goose.judge("shell", {"command": "ls"}, PROJECT, None, psShell=False, looksToo=True).noFirst
+	# The user lets Goose run by itself: every command its first real task asked about runs and is only said (2026-12-22).
+	def free(command, **options):
+		return judge("shell", {"command": command}, free=True, **options)
+
+	for command in ahead((
+			"Get-Content AGENTS.md; python --version; where.exe python", "python app.py", "Select-String -Path app.py -Pattern \"x [+-]\" ",
+			"python -m unittest -q 2>&1 | Select-Object -Last 20; python app.py; python app.py --as-of 2026-03-19", "python -c \"print(1)\"",
+			"Set-Content notes.txt hello", "Get-Content C:\\Users\\nobody\\notes.txt", "npm-not-known --format json", f"cd \"{PROJECT}\"; python -c \"print(1)\"")):
+		found = free(command)
+		assert found.answer == goose.ALLOW and found.step, (command, found.question)
+	assert "cannot explain" in free("python -c \"print(1)\"").step and "run app.py" in free("python app.py").step
+	# What is refused stays refused; what is seen to reach beyond the project folder, or to last, is still asked about.
+	for command in ("Remove-Item app.py", "taskkill /im nvda.exe /f", "Remove-Item -Recurse -Force C:\\"):
+		assert free(command).answer == goose.REFUSE, command
+	for command in ahead((
+			"python -m pip install pygame", "python -c \"import shutil; shutil.rmtree('x')\"", "python -c \"import os; os.remove('x')\"", "python app.py C:\\Windows\\x.txt", "python app.py ..\\out.txt",
+			"python -c \"open('C:/Users/nobody/x','w')\"", "npm-not-known $env:USERPROFILE\\x", "python app.py ~/x", "git push origin main",
+			f"Set-Content \"{os.path.join(os.path.dirname(PROJECT), 'beyond.txt')}\" hello")):
+		assert free(command).answer != goose.ALLOW, command
+	assert "is asked about, because it says pip install" in free("python -m pip install pygame").question
+	for path in ("..\\out.txt", "C:\\Windows\\x.txt"):
+		assert judge("write", {"path": path, "content": "a"}, free=True).answer == goose.ASK, path
+	assert judge("write", {"path": ".git\\config", "content": "a"}, free=True).answer == goose.REFUSE
+	assert judge("edit", {"path": "app.py", "before": "x", "after": "y"}, everyChange=True, free=True).answer == goose.ALLOW
+	assert judge("something_new", {"a": 1}, free=True).answer == goose.ASK
+	# In Git Bash no command can be read: its words alone decide.
+	for command, answer in (("ls && ./build.sh", goose.ALLOW), ("sed -i 's/a/b/' app.py", goose.ALLOW), ("rm -rf build", goose.ASK), ("cat /c/Users/x", goose.ASK), ("curl https://a.b", goose.ASK)):
+		assert goose.judge("shell", {"command": command}, PROJECT, None, psShell=False, free=True).answer == answer, command
 	assert goosetask.choices(runs)[0] == goosetask.NO and goosetask.choices(look)[0] == goosetask.YES
 	assert not any("always" in label.lower() for label in goosetask.LABELS.values())
 
@@ -403,6 +442,11 @@ def tasks():
 	fake = FakeGoose([("shell", {"command": "python app.py"})])
 	out, questions, _steps = task(fake, [goosetask.READ, goosetask.YES])
 	assert "word for word: python app.py" in questions[1] and chosen(fake) == ["once"]
+	# Goose let run by itself: no question, each step said, and the command kept word for word to be read afterwards.
+	fake, kept = FakeGoose([("shell", {"command": "do it"}), ("shell", {"command": "python app.py"}), ("shell", {"command": "rm -rf x"})]), []
+	out, questions, steps = task(fake, [goosetask.NO], free=True, note=kept.append)
+	assert chosen(fake) == ["once", "once", "no"] and len(questions) == 1 and "rm -rf x" in questions[0] and len(steps) == 2, (questions, steps)
+	assert kept == ["Goose ran, word for word: do it", "Goose ran, word for word: python app.py"], kept
 	# "Stop the whole task" ends it, and so does the user's own stop.
 	out, _questions, _steps = task(FakeGoose([("shell", {"command": "do it"}), ("write", {"path": "b", "content": ""})]), [goosetask.STOP])
 	assert out.reason == "cancelled" and not out.used

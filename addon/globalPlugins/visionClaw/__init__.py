@@ -287,7 +287,7 @@ confspec = {
 	# 2026-12-21): its shell; whether a task has one yes for all its files or a question before every change; and whether a
 	# request to write a program that names no tool goes to Goose.
 	"gooseShell": 'option("powershell", "bash", "cmd", default="powershell")',
-	"gooseAsk": 'option("task", "every", default="task")',
+	"gooseAsk": 'option("task", "every", "free", default="task")',
 	"gooseOffer": 'option("ask", "always", "named", default="ask")',
 	# Whether Goose's answers are read out as they come in Goose's own window (addon/appModules/goose.py).
 	"gooseSpeaks": "boolean(default=True)",

@@ -61,15 +61,17 @@ class Run:
 	problem() (what it wrote to its error output last). ask(question, labels): the index the user chose, or None.
 	say(text): one short step, said as it is done. think(text): what is kept to be read and not said. heard(text): whole
 	words of the model between two steps. check, psShell, everyChange: see goose.judge. looksToo: whether a
-	command that only looks may run without a question. doing(text): what goes on now, for a status update, not said by
+	command that only looks may run without a question. free: the user lets Goose run by itself (goose.freed). note(text): what is kept to be read
+	afterwards: a command that ran without a question. doing(text): what goes on now, for a status update, not said by
 	itself."""
 
 	def __init__(self, project, start, ask, say=None, think=None, heard=None, check=None, psShell=True,
-			looksToo=False, everyChange=False, doing=None):
+			looksToo=False, everyChange=False, doing=None, free=False, note=None):
 		self.project, self.start, self.ask = project, start, ask
 		self.say, self.think, self.heard = say or (lambda text: None), think or (lambda text: None), heard or (lambda text: None)
 		self.check, self.psShell, self.doing = check, psShell, doing or (lambda text: None)
-		self.looksToo, self.everyChange = looksToo, everyChange
+		self.looksToo, self.everyChange, self.free = looksToo, everyChange, free
+		self.note = note or (lambda text: None)
 		self.outcome = Outcome()
 		self._stop = None
 		self._text, self._thought, self._tools, self._judged = [], "", {}, set()
@@ -186,7 +188,7 @@ class Run:
 		if self._stop.is_set():
 			return acp.cancelled()
 		judged = goose.judge(
-			tool, given, self.project, self.check, self.psShell, self.looksToo, self.everyChange)
+			tool, given, self.project, self.check, self.psShell, self.looksToo, self.everyChange, self.free)
 		out = self.outcome
 		debuglog.log("goose", f"Goose asks to use {tool}: {given}; {judged.answer}")
 		if judged.answer == goose.REFUSE:
@@ -202,6 +204,9 @@ class Run:
 				out.declined += 1
 				return acp.answer(params, False)
 		out.used[tool] = out.used.get(tool, 0) + 1
+		if self.free and judged.answer == goose.ALLOW and tool == goose.SHELL and isinstance(given, dict):
+			# Nobody was asked, so the command itself is kept where the user can read it afterwards.
+			self.note("Goose ran, word for word: " + str(given.get("command") or ""))
 		if judged.step:
 			out.steps.append(judged.step)
 			self.say(judged.step)

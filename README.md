@@ -451,7 +451,7 @@ Open the NVDA menu, choose Preferences, choose Settings, and choose the category
 | Before a request of several steps, say the steps and ask | When there are four steps or more, and fewer are only said; Also for a shorter one that changes something; Never ask about the steps, only say them | The steps are always said first. Each step that changes something still asks for itself. The first choice at first. |
 | When no ready-made job fits a request and VisionClaw works it out step by step, ask | Once for the task, then it goes on and says each step; Only before what cannot be taken back, each step is said; Before every step; Do not work it out step by step, plan it ahead instead | How much is asked while a task is worked out step by step. What may not be possible to take back is always asked about. The first choice at first. |
 | Goose, which writes programs, runs its commands in | PowerShell, VisionClaw can say what most commands do; Git Bash, VisionClaw reads each command to you word for word and asks; The Windows command prompt, cmd, VisionClaw reads each command to you word for word and asks | The command shell Goose works with. The first choice at first. |
-| When Goose changes files in your project, ask | Once for the task, then each change is said, and all of it can be undone; Before every change | Commands, and anything outside the project folder, are asked about with both. The first choice at first. |
+| While Goose works on a task, ask | Once for the task, and before each command, changes of files are said; Before every change of a file, and before each command; Once for the task, then Goose runs its commands without asking | How many questions you get while Goose works. See "Let Goose run without asking". The first choice at first. |
 | Hand coding projects to Goose | Ask me, where I do not name Goose; Always, the task itself is still asked about; Only when I name Goose | What happens to a request such as "write me a small dice game" once Goose is set up. The first choice at first. |
 | Read Goose's answers in its own window as they come | On or off | On at first. Goose's questions for your permission are said with both. |
 | Set up Goose for coding | Button | The same as saying "set up Goose". VisionClaw asks before anything is installed. |
@@ -4001,6 +4001,29 @@ VisionClaw asks once for the task and names the folder and the model. Then it sa
 | Delete for good, change Windows' security, or end NVDA | Does not allow it, and says why |
 
 VisionClaw's reading of a command prevents accidents. It is not a guarantee that nothing can go wrong.
+
+### Let Goose run without asking
+
+If the questions about commands are too many for you, you can turn them off:
+
+1. Press NVDA+N, then P, then S, then the arrow keys to the category VisionClaw.
+2. Tab to "While Goose works on a task, ask".
+3. Choose "Once for the task; then Goose runs its commands without asking", and press OK.
+
+From the next task on you answer one question, the one that starts the task. Then Goose writes its files, runs its commands and tries the programs it wrote. VisionClaw says each step and does not wait for you. The commands themselves, word for word, are in the box Last task of the Ask VisionClaw window.
+
+A command that only looks runs without a question too, also where it looks outside the project folder.
+
+VisionClaw still asks in these cases, because "undo what Goose did" puts back only the project folder:
+
+- Goose wants to change something outside the project folder, or a command names a place outside it.
+- A command deletes, installs, downloads or publishes something, as far as its words say so.
+- Goose wants to use a tool that VisionClaw does not know.
+- Goose's model itself asks you something.
+
+What VisionClaw never allows stays that way, such as deleting for good or changing Windows' security.
+
+Know this before you choose it: VisionClaw cannot say what a program Goose wrote does when it runs, and with this choice nobody is asked before it runs. NVDA+Alt+X stops the task at any time.
 
 When Goose has finished, VisionClaw says which files are new, changed or gone. It reads this from the folder itself. After that comes what Goose's model wrote.
 

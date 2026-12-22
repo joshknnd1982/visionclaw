@@ -46,6 +46,11 @@ def everyChange():
 	return str(_conf("gooseAsk", "task")) == "every"
 
 
+def free():
+	"""Whether the user lets Goose run its commands by itself after the one yes for the task."""
+	return str(_conf("gooseAsk", "task")) == "free"
+
+
 def offer():
 	found = str(_conf("gooseOffer", goose.ASK_ME))
 	return found if found in goose.OFFERS else goose.ASK_ME
@@ -142,7 +147,7 @@ class Bridge:
 
 		return check
 
-	def work(self, task, folder, what, ask, say, session="", tools=True, everyChange=False, doing=None):
+	def work(self, task, folder, what, ask, say, session="", tools=True, everyChange=False, doing=None, free=False):
 		"""One task of Goose in a folder. Returns goosetask.Outcome."""
 		self.home.point(self.relay().port, self.context())
 		env = self.environment()
@@ -152,7 +157,8 @@ class Bridge:
 				folder, lambda: psrun.Talking(goose.program(), ["acp"], cwd=folder, env=env), ask, say=say,
 				think=lambda text: task.emit(THINK, text), heard=lambda text: task.emit(DETAIL, "Goose's model wrote: " + text),
 				check=self.checker(folder, task.cancel), psShell=shell() == goose.POWERSHELL,
-				looksToo=powershelltools.mode() == psflow.CHANGES, everyChange=everyChange, doing=doing)
+				looksToo=powershelltools.mode() == psflow.CHANGES, everyChange=everyChange, doing=doing, free=free,
+				note=lambda text: task.emit(DETAIL, text))
 			return run.go(what, task.cancel, goose.sessionMeta(server.mcpServer() if server else None, what), session)
 		finally:
 			if server is not None:

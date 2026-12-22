@@ -12247,3 +12247,19 @@ setting is Medium. What its log showed, each corrected with plain Python tests t
 never installed Goose on a real computer. None of this has run inside NVDA.
 
 **Open**: how long the model thinks between Goose's steps with the setting on Medium; no limit is given to it, and it was not measured.
+
+## Goose without a question for each command (2026-12-22)
+
+The owner, while his first real task ran inside NVDA: "visionclaw keeps asking me if I want to allow goose commands to run through visionclaw dialogs
+with choices. This is annoying. Give the user an option to turn this off, so goose just runs and executes commands with minimal user input." His log shows
+five questions about commands in about eight minutes of that task: the Python version, the tests, the program, and a search in a file.
+
+- **Built**: a third choice of the setting, now named "While Goose works on a task, ask": "Once for the task; then Goose runs its commands without
+  asking" (`gooseAsk` "free", `goose.freed`, `goose.reaches`). The default is unchanged. The one question for the task says it.
+- **Still asked about**: what changes something outside the project folder, a command whose words delete, install, download or publish or name a
+  place outside, and a tool VisionClaw does not know. **Still refused**: what was refused. Goose stays in its asking mode, so every call is judged.
+- **Tested with plain Python**: `tests/test_goose.py` (each kind of command he was asked about runs without a question; those that reach beyond do not) and
+  `tests/test_goose_tools.py` (a whole task with one question). **Not tried** with the real Goose or inside NVDA: step G11b of `docs/TESTPLAN.md`.
+- **What it cannot do**: the words of a command are looked for, not read. A program Goose wrote can do anything when it runs, and nobody is asked first.
+- **For the changelog, when the version is bumped**: to let Goose work with one question for each task, open NVDA's settings, VisionClaw, and set "While Goose
+  works on a task, ask" to "Once for the task; then Goose runs its commands without asking".

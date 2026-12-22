@@ -309,12 +309,12 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		else:
 			picked = pick(wish.get("project") or "", f"Which project is this for: {what.rstrip('.')}?", newName)
 		git = bridge.git()
-		everyChange = goosebridge.everyChange()
+		everyChange, free = goosebridge.everyChange(), goosebridge.free()
 		where = (
 			f"the project {picked[1].get('name')}, in {picked[0]}" if picked else
 			f"a new project called {newName}, in {os.path.join(bridge.root(), newName)}")
 		wayBack = git is not None
-		mustAgree(goose.taskQuestion(what, where, model, bridge.expect(), everyChange or not wayBack, bridge.slow(), wayBack, bool(wish.get("unnamed")), debuglog.isPrivate()))
+		mustAgree(goose.taskQuestion(what, where, model, bridge.expect(), everyChange or not (wayBack or free), bridge.slow(), wayBack, bool(wish.get("unnamed")), debuglog.isPrivate(), free))
 		# What is kept of the task's words: in the chat's own work a stand-in, never the words (scrub.request).
 		keptWords = scrub.request(what)
 		if picked is None:
@@ -346,8 +346,8 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				if job is not None:
 					job.now(step)
 				task.emit(TALK, step)
-			return bridge.work(task, folder, "Go on with the task where you stopped." if goOn and session else what, ask, say, session, everyChange=everyChange or not wayBack,
-				doing=job.setActivity if job is not None else None)
+			return bridge.work(task, folder, "Go on with the task where you stopped." if goOn and session else what, ask, say, session, everyChange=everyChange or not (wayBack or free),
+				doing=job.setActivity if job is not None else None, free=free)
 
 		out = _job(plugin, task, "having Goose work", f"Goose works with the model {model}", follow)
 		facts = home.remember(folder, session=out.session)
