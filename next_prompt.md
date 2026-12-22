@@ -9,7 +9,29 @@ that file wins; a session that changes where we are updates both.
 There are four prompts, one for each line of work. Josh chooses which session he starts. Brought up to date at
 22:30 the same evening, after Gemma 4 was measured: (C) is now what those measurements leave to do.
 
-## The Janas engine: what others report (newest, 2026-12-22)
+## The bridge to Goose and Goose's own window: try them in NVDA together (newest, 2026-12-22)
+
+Written on 2026-12-22 by the session that built the app module for Goose's window. **Use Claude Opus 5.6, thinking effort high (never
+max).**
+
+```
+Read CLAUDE.md (the rule on Goose, and the thirteenth exception under "Local only"), the newest part of
+docs/WHERE-WE-ARE.md, then docs/PLAN-goose.md: its status, "The owner's answers", "What was built" and "The running window, read
+on 2026-12-22". You must be Claude Opus 5.6 at high effort, and any subagent you start too; if you are not, tell me before you begin.
+The bridge to Goose and the app module for Goose's own window are built and tried outside NVDA. Nothing of it has run inside NVDA.
+(1) Ask me first whether you may install the newest test build in my NVDA and restart it. Without my yes, do nothing to my NVDA.
+(2) Walk through steps G1 to G12 of docs/TESTPLAN.md with me, one step at a time, G10 to G10g for Goose's own window. Check each key
+in the code before you tell me. Tell me what each question should say, and never tell me to answer Yes to something else.
+(3) After each step read VisionClaw's log and NVDA's log. Fix what breaks, each with a test that fails on the old code.
+(4) When a part of Goose's window is read wrongly, run python -u tests/live_goosewindow.py --write and read the real window again.
+(5) Then ask me whether to go on with G2, the accessibility fixes in my fork joshknnd1982/goose. Post nothing to another
+project's page without my yes for that very text.
+Never modify NVDA. Never let Goose run in its own automatic mode. Commit only your own files, because other sessions work in this
+folder; run every test before each commit (python tests/run_all.py -j 14). At the end bring docs/WHERE-WE-ARE.md, docs/STATUS.md and
+the plan up to date, write the next prompt into next_prompt.md as its first section, and print it whole in the chat.
+```
+
+## The Janas engine: what others report (2026-12-22)
 
 Written on 2026-12-21 after Josh said that others do the walk through remotely, and changed on 2026-12-22 when he left the choice Automatic out. Use it once
 somebody has reported something. **Use Claude Opus 5.6, thinking effort high (never
@@ -60,7 +82,7 @@ tests/run_all.py -j 14). At the end bring docs/WHERE-WE-ARE.md, docs/STATUS.md a
 next_prompt.md as its first section, and print it whole in the chat.
 ```
 
-## The bridge to Goose: try it in NVDA together (2026-12-21, about 21:30)
+## The bridge to Goose: try it in NVDA together (2026-12-21, about 21:30; replaced by the first prompt of this file)
 
 Written on 2026-12-21 by the session that built the bridge. **Use Claude Opus 5.6, thinking effort high (never max).**
 

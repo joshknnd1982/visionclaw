@@ -31,7 +31,15 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Newest: no Automatic choice of engine; the Janas plan has nothing left to build (2026-12-22)
+## Newest: Goose's own window got an app module (2026-12-22)
+
+Josh asked for the accessibility problems of Goose's windows to be found and fixed "as an app module in the visionclaw addon". The running
+Goose 1.64.0 was read on a hidden desktop, 31 windows, and `addon/appModules/goose.py` with `claw/goosewindow.py` was built from it: names, browse
+mode, answers and questions said by themselves, Alt+0 to Alt+6. Tried on the real Goose outside NVDA and tested with stand-ins; **never run inside
+NVDA**. Test build `test-2026-12-22a`, **not installed** in his NVDA. What is found, fixed and left is in `docs/PLAN-goose.md`, "The running window".
+What is next: the walk through G1 to G12 with G10 to G10g in his NVDA; its prompt is the first in `next_prompt.md`.
+
+## Before that: no Automatic choice of engine; the Janas plan has nothing left to build (2026-12-22)
 
 After hearing the three engines compared (llama.cpp the best overall on his computer, Magnitude about as fast, Janas slower), the owner said of the choice
 Automatic (JQ8 of `docs/PLAN-janas-lookatmyquant.md`): **"yes, leave it out."** llama.cpp stays the default and Janas the user's own choice; no code
