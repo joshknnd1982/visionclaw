@@ -111,7 +111,7 @@ def fakeClient(reader, writer, onUpdate, onRequest):
 						f.write(given["content"])
 				if answer["outcome"].get("outcome") == "cancelled":
 					return "cancelled"
-			onUpdate(session, {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": "The game is ready."}})
+			onUpdate(session, {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": "The game is ready. Run it with:\n\npython dice.py\n\nIt rolls once."}})
 			return "end_turn"
 
 	return Client()
@@ -193,6 +193,10 @@ def ask(words, *said, does=()):
 
 try:
 	have = bool(gitjobs.find())
+	# What Python and its test programs keep for themselves is no file the user is told of (found inside NVDA on 2026-12-22).
+	made = gitjobs.Changed([("__pycache__/a.cpython-315.pyc", None, None), ("a.py", 3, 0), (".pytest_cache/v/x", 1, 0), ("lib/__pycache__/b.pyc", None, None)])
+	assert made.files() == 1 and made.text() == "1 new file: a.py, 3 lines." and bool(made)
+	assert "cannot" not in gitjobs.Changed([("__pycache__/a.pyc", None, None)]).text() and not gitjobs.Changed([("__pycache__/a.pyc", None, None)])
 	# Not here: a job for Goose brings the whole question of "set up Goose" (the owner, 2026-12-22: "Yes, offer it then"), with
 	# what it is for said first. A no installs nothing and starts nothing.
 	for words in ("ask Goose to write a dice game", "open goose"):
@@ -240,7 +244,7 @@ try:
 		words = "ask Goose to write a dice game in my Dice Game project"
 		worked, result, task = ask(words, "yes", "Yes, allow this once", does=[
 			("write", {"path": "dice.py", "content": "print(6)\n"}), ("shell", {"command": "python dice.py"}), ("shell", {"command": "Remove-Item dice.py"})])
-		assert worked and "Goose finished." in result and "1 new file: dice.py, 1 line." in result and "The game is ready." in result and "undo what Goose did" in result, result
+		assert worked and "Goose finished." in result and "1 new file: dice.py, 1 line." in result and "The game is ready. Run it with:\n\npython dice.py.\n\nIt rolls once." in result and "undo what Goose did" in result, result
 		assert Goose.prompts[-1] == "write a dice game in my Dice Game project" and len(asked) == 2, (Goose.prompts, asked)
 		assert "Dice Game" in asked[0] and "Test model" in asked[0] and "run dice.py, a program in your project" in asked[1]
 		assert "Goose is writing the new file dice.py, 1 line." in task.said and any("did not allow it" in said for said in task.said), task.said

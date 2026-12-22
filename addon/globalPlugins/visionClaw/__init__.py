@@ -396,6 +396,11 @@ def _runtimeSettings():
 	return found
 
 
+def _engineSettings():
+	"""The settings that decide which model runs where, as they are saved."""
+	return tuple(conf()[key] for key in ("backend", "visionModel", "coderModel", "sideBySide", "engineKind", "picturesModel"))
+
+
 def _languageName():
 	"""The language answers are to be in, or "" for English or when the user did not ask for NVDA's."""
 	if not conf()["answerInNvdaLanguage"]:
@@ -724,6 +729,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		self._cancel = threading.Event()
 		self._speakingCancel = None
 		self._dataDialog = None
+		self._engineSettings = _engineSettings()
 		self._hasData = self.runtime.hasModel(VISION)
 		# Asking VisionClaw: the tools the models use, what they have learned, and the task that is running.
 		self.clawScreen = nvdatools.Screen(self)
@@ -1296,14 +1302,19 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		self._hasData = self.runtime.hasModel(VISION)
 		if not self._dataReady():
 			return
-		# A different graphics choice or model takes effect by starting the engines again.
-		self.runtime.stop()
+		# A different graphics choice or model takes effect by starting the engines again. Any other setting leaves a model that
+		# is answering alone (found inside NVDA on 2026-12-22: saving another setting stopped the model in the middle of Goose's work).
+		engine = _engineSettings()
+		if engine != self._engineSettings:
+			self._engineSettings = engine
+			self.runtime.stop()
 		if conf()["preload"]:
 			self._startEngineInBackground()
 
 	def _onDataInstalled(self):
 		self._hasData = self.runtime.hasModel(VISION)
 		self._autoCache.clear()
+		self._engineSettings = _engineSettings()
 		self.runtime.stop()  # another model may have been chosen
 		if self._dataReady() and conf()["preload"]:
 			self._startEngineInBackground()

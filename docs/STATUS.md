@@ -12277,3 +12277,16 @@ has run inside NVDA.
 Also corrected: "go to another folder; python app.py" was said to run the project's own program (pushed that morning, in no build); a step into the project
 folder itself is passed over, and going anywhere else leaves the command unexplained. `python -V` only looks. The Garden project was moved to the Recycle Bin
 at the owner's word.
+
+### Goose's first job that ended by itself inside NVDA (2026-12-22, `test-2026-12-22c`)
+
+The owner's spring job again, thinking on Medium: 290 seconds in all, five questions for him, `spring.py` (87 lines) and six tests. Run here on a copy: "88 days left
+until Spring", right, and the six tests pass. Three things its log and answer showed, each corrected with a plain Python test that failed on the old code:
+
+- **Saving any setting stopped the model**, here in the middle of Goose's work (it recovered, about a minute lost): the engines are started again only where a setting
+  that decides which model runs where was changed (`_engineSettings` in `__init__.py`).
+- **`__pycache__` files were told as new files**: what Python and its test programs keep for themselves is not told or counted (`gitjobs.Changed.told`).
+- **"python spring.py, It says"**: a line of the model's answer without a stop at its end gets one before it is spoken.
+
+**Open**: two of the five commands were still "cannot explain" (`python -c`, and a `-replace` over a file; `node --version` where Node is not here); the project folder lies in
+OneDrive and nothing says so; and a person who does not know a terminal is told "Run it with: python spring.py", which is no help to them.

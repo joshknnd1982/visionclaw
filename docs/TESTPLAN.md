@@ -1972,13 +1972,14 @@ only when it says what the step describes.
       model, asks before every tool and keeps your old settings. (Run 2026-12-22, 09:04: Goose was here already.) After a yes, you hear that Goose tries one small job, and then that it is ready and how long that took.
 - [x] G3. Say "start a coding project called Garden". The question names the folder in Documents, Projects. Yes makes it.
       (Run 2026-12-22, 09:26, test-2026-12-22b.)
-- [ ] G4. Say "ask Goose to write a program that says how many days are left until spring in my Garden project". One question names
+- [x] G4. Say "ask Goose to write a program that says how many days are left until spring in my Garden project". One question names
       the folder and the model. Then you hear each step as it is made. (2026-12-22 on test-2026-12-22b: the question and the steps came, but the
-      model thought without a limit and the owner stopped it after 45 minutes. To be tried again on test-2026-12-22c, from G3 on: Garden is deleted.)
-- [ ] G5. Where Goose wants to run the program, the question says so, also where it runs several things in a row, and the first answer is No. Choose the answer to hear the
-      command word for word, then allow it.
+      model thought without a limit and the owner stopped it after 45 minutes. Passed on
+      test-2026-12-22c, 10:31: it ended by itself after 4 minutes and 50 seconds.)
+- [x] G5. Where Goose wants to run the program, the question says so, also where it runs several things in a row, and the first answer is No. Choose the answer to hear the
+      command word for word, then allow it. (Run 2026-12-22, 10:34; the answer that reads the command was not chosen.)
 - [ ] G6. NVDA+Alt+P while it works says what it is doing. NVDA+Alt+X in another task stops it, and that is said.
-- [ ] G7. At the end you hear which files are new or changed, and what Goose's model wrote.
+- [x] G7. At the end you hear which files are new or changed, and what Goose's model wrote. (Run 2026-12-22, 10:36.)
 - [ ] G8. Say "what did Goose change", then "undo what Goose did". The question names the files. After a yes they are gone from
       the folder. "Bring back what I undid" brings them back.
 - [ ] G9. In the chat, NVDA+Alt+Q: "ask Goose to add a greeting in my Garden project". It is done the same way, and VisionClaw's log

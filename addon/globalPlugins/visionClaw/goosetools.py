@@ -369,7 +369,8 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			except gitjobs.GitError as e:
 				parts.append(f"What changed could not be read from the folder. {e}")
 		if out.answer:
-			parts.append("Goose's model says: " + chatsend.plainText(out.answer))
+			# A line without a stop at its end, such as a command to type, does not run into the next one when it is spoken.
+			parts.append("Goose's model says: " + re.sub(r"(?<=[^\s.,:;!?])\n\n", ".\n\n", chatsend.plainText(out.answer)))
 		if task.cancel.is_set():
 			# Stopped with NVDA+Alt+X: the request ends here, so what was done until then is said first.
 			task.emit(TALK, " ".join(parts))
@@ -563,7 +564,7 @@ def _number(version):
 def _putBack(back):
 	"""What going back does, from the difference between the point and the folder now, read the other way round."""
 	parts = []
-	for items, what in ((back.new, "goes away"), (back.gone, "comes back"), (back.changed, "gets back what it held")):
+	for items, what in ((back.told(back.new), "goes away"), (back.told(back.gone), "comes back"), (back.told(back.changed), "gets back what it held")):
 		if items:
 			names = ", ".join(path for path, _in, _out in items)
 			parts.append(f"{names}: " + (what if len(items) == 1 else {"goes away": "go away", "comes back": "come back", "gets back what it held": "get back what they held"}[what]) + ".")

@@ -5102,8 +5102,23 @@ try:
 	conf["visionClaw"]["debugLog"] = "brief"
 	instance.onSettingsSaved()
 	assert debuglog.level() == "brief" and not debuglog.detailed()
-	conf["visionClaw"]["debugLog"] = "detailed"
-	instance.onSettingsSaved()
+	# Saving settings stops a model only where a setting of the models changed: found inside NVDA on 2026-12-22, when saving another
+	# setting stopped the model in the middle of Goose's work.
+	stops, realStop, realReady = [], instance.runtime.stop, instance._dataReady
+	instance.runtime.stop, instance._dataReady = lambda *a, **k: stops.append(1), lambda: True
+	was = conf["visionClaw"]["backend"]
+	try:
+		conf["visionClaw"]["debugLog"] = "detailed"
+		instance.onSettingsSaved()
+		assert not stops, "saving the log's setting stopped the model"
+		conf["visionClaw"]["backend"] = "cpu" if was != "cpu" else "auto"
+		instance.onSettingsSaved()
+		instance.onSettingsSaved()
+		assert len(stops) == 1, stops
+	finally:
+		conf["visionClaw"]["backend"] = was
+		instance.onSettingsSaved()
+		instance.runtime.stop, instance._dataReady = realStop, realReady
 finally:
 	if realStartfile is not None:
 		os.startfile = realStartfile

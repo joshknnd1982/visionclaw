@@ -42,6 +42,9 @@ class GitError(Exception):
 	"""What git could not do, in a sentence for the user."""
 
 
+_KEPT_BY_PROGRAMS = re.compile(r"(?:^|/)(?:__pycache__|\.pytest_cache|\.mypy_cache|\.ruff_cache)/|\.pyc$")
+
+
 class Changed:
 	"""What differs between two states: new, changed and gone, each a list of (path, lines in, lines out); lines are
 	None for a file that is no text."""
@@ -49,23 +52,27 @@ class Changed:
 	def __init__(self, new=(), changed=(), gone=()):
 		self.new, self.changed, self.gone = list(new), list(changed), list(gone)
 
+	def told(self, items):
+		"""The files the user is told of: not what Python and its test programs keep for themselves."""
+		return [item for item in items if not _KEPT_BY_PROGRAMS.search(item[0])]
+
 	def __bool__(self):
-		return bool(self.new or self.changed or self.gone)
+		return bool(self.files())
 
 	def files(self):
-		return len(self.new) + len(self.changed) + len(self.gone)
+		return sum(len(self.told(items)) for items in (self.new, self.changed, self.gone))
 
 	def text(self, none="Nothing in the project folder changed."):
 		"""The whole list in sentences."""
 		if not self:
 			return none
 		parts = []
-		if self.new:
-			parts.append(_group("new file", self.new, lambda i, o: "" if i is None else f", {_lines(i)}"))
-		if self.changed:
-			parts.append(_group("changed file", self.changed, lambda i, o: "" if i is None else f", {_lines(i)} in and {o} out"))
-		if self.gone:
-			parts.append(_group("file gone", self.gone, lambda i, o: "", "files gone"))
+		if self.told(self.new):
+			parts.append(_group("new file", self.told(self.new), lambda i, o: "" if i is None else f", {_lines(i)}"))
+		if self.told(self.changed):
+			parts.append(_group("changed file", self.told(self.changed), lambda i, o: "" if i is None else f", {_lines(i)} in and {o} out"))
+		if self.told(self.gone):
+			parts.append(_group("file gone", self.told(self.gone), lambda i, o: "", "files gone"))
 		return " ".join(parts)
 
 
