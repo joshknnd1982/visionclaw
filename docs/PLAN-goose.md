@@ -143,6 +143,28 @@ what VisionClaw can do for the app as it comes.
 | 12 | Escape closes the whole Settings page; the list that opens for `@` and `/` does not say which item is chosen; messages have no heading to jump by; the window's title never changes; the page says no language; a message that pops up is gone after 3 to 5 seconds, with its buttons; the progress of a model download is silent | `settings/SettingsView.tsx`, `MentionPopover.tsx`, `MessageList.tsx`, `index.html`, `App.tsx` | One small fix each | The skill says the keys that do work |
 | 13 | Only with the mouse: the width of the sidebar, quoting a marked part of an answer, the order of waiting messages, a chat's details (shown only in a tooltip) | `Layout/AppLayout.tsx`, `BaseChat.tsx`, `MessageQueue.tsx` | Later | None needed for coding |
 
+**The running window, read on 2026-12-22.** The real Goose 1.64.0 was started on a Windows desktop of its own, with
+settings of its own and a stand-in for the model, and 31 of its windows were read through IAccessible2 with NVDA's own
+library, the way NVDA reads them (`tests/live_goosewindow.py`; what was read is in `tests/goosewindow.json`). It was not
+under NVDA. An app module for NVDA was built from it, `addon/appModules/goose.py` with the plain code
+`claw/goosewindow.py`.
+
+| Row | What the running window showed | What the app module does |
+|---|---|---|
+| 1 | Confirmed; after VisionClaw's setup the first screen is not shown | Both areas are buttons for NVDA; B and Enter reach them |
+| 2 | Confirmed: no live region in the conversation | The answer is said a paragraph at a time, and that Goose has finished |
+| 3 | Confirmed: the focus stays in the message box. While it waits, the tool's button already says "Tool status: success" | The question is said; Alt+2 reads it and goes to the answers; the button says it was not run yet |
+| 4 | Confirmed | Alt+5 presses Stop, Alt+4 says what Goose is doing |
+| 5 | Confirmed; their own default action opens them | Alt+6 lists the sidebar's chats; B reaches chats and cards |
+| 6 | Confirmed for the message box, the lists of Switch models, a new extension, a schedule's time. The fields of a new recipe and a schedule's name have names | Named by the text beside them; a list also says what is chosen |
+| 7 | Confirmed: no switch of App and Keyboard, no choice of the mode or the style has a name | Named by the heading of their row |
+| 8 | Confirmed; the actions of a chat in the history have names | Named by where they stand; "Edit", "Change", "Configure" are said with their row |
+| 9 | Not tried | Nothing |
+| 10 | Confirmed for diagnostics, a new recipe, a new schedule, a chat's name. The permission rules are a real dialog. The focus is put into the chat's name only | Said as a dialog with its title; the focus is put into it |
+| 11 | Seen: after an answer the focus is in the message box | Nothing |
+| 12 | The list of / and @: confirmed. Messages without a heading: confirmed | The item reached is said; D goes from message to message. Escape and the messages that pop up are as they were |
+| 13 | Not tried | Nothing |
+
 **What cannot be known without running it under NVDA** (the checklist of G1):
 
 - Whether NVDA sees the page at all without help, and reads it as a web document with browse mode.

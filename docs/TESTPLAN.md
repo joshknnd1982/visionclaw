@@ -1980,7 +1980,18 @@ only when it says what the step describes.
       the folder. "Bring back what I undid" brings them back.
 - [ ] G9. In the chat, NVDA+Alt+Q: "ask Goose to add a greeting in my Garden project". It is done the same way, and VisionClaw's log
       holds nothing of it.
-- [ ] G10. "Open Goose". The window opens. Say what NVDA reads in it (the audit in the plan needs this).
+- [ ] G10. "Open Goose". The window opens and the focus is in the message box: NVDA says "Message to Goose". Type a short
+      question, Enter: the answer is read by itself, a paragraph at a time, then "Goose has finished".
+- [ ] G10a. Alt+0 says the keys. Alt+3 reads the answer again, Alt+3 once more your question. Alt+4 says that Goose is ready.
+- [ ] G10b. Ask Goose there to list the files of its folder: NVDA says that Goose asks for your permission, and for what.
+      Alt+2 reads it again and goes to Allow Once. Tab to Deny, press Space: nothing is run.
+- [ ] G10c. Ask for something long; Alt+5 stops it. Do the same and go to another program: NVDA says when it has finished.
+- [ ] G10d. NVDA+Space for browse mode: D from message to message ("You message", "Goose message"); B to a chat in the sidebar,
+      Enter opens it. Alt+6 lists the chats.
+- [ ] G10e. Settings, the tab App: every switch has a name. The tab Keyboard: each Change button says what it changes.
+- [ ] G10f. The button Diagnostics: NVDA says the window's title and the focus is in it; its text can be read in browse mode.
+      Press Cancel. In the message box type /: arrow down says each item.
+- [ ] G10g. NVDA stays quick while Goose writes a long answer, and NVDA's log has no error that names goose.py.
 - [ ] G11. The three new choices and the button in the settings panel read well, and "Before every change" asks for each file.
 - [ ] G12. NVDA restarts without an error, and "is Goose installed" answers as before.
 

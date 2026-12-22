@@ -38,6 +38,14 @@ Say: keep what Goose did, to keep the work in Git's record. Say: publish my, the
 
 Goose asks the website models.dev for a list of AI models when it starts, and its own window asks GitHub whether there is a newer version. No setting stops these two. VisionClaw turns off its usage statistics. Your words and your programs go only to VisionClaw's model on this computer.
 
+## Which keys work in Goose's own window
+
+In Goose's window, Alt+1 goes to the message box. Alt+2 goes to its question, where it asks for your permission. Alt+3 reads its last answer. Alt+4 says what it is doing. Alt+5 stops it. Alt+6 lists your chats. Alt+0 says these keys. Goose's answers are read as they come; a setting of VisionClaw turns that off.
+
+## How to read Goose's window in browse mode
+
+In browse mode, D goes from message to message, and B goes to every button, also to chats and cards that only take a click. Enter opens them. NVDA+Space changes between browse mode and focus mode.
+
 ## How to remove Goose
 
 Say: remove Goose. VisionClaw asks first, puts back what stood in Goose's settings before, and uninstalls it. Your project folders stay, and so does Goose's own record of its sessions.

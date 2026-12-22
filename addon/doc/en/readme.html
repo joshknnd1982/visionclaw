@@ -98,7 +98,7 @@
 <p>VisionClaw asks before it changes a setting, clicks, presses keys or types, unless you turn that off. See the Settings chapter.</p>
 <h3 id="testing-status">Testing status</h3>
 <p>VisionClaw has been tested with plain Python, with stand-ins for NVDA, Windows, the mouse and the internet, and with the real models through the engine that comes with VisionClaw. Inside NVDA 2026.3.1, the developer has run part of the test plan in docs/TESTPLAN.md, in November and December 2026. The VisionClaw chat has been tested with plain Python, the real wxPython, a scripted model and the real model Qwen4 35B A3B, but which of its parts work inside NVDA has not been confirmed yet. The part of the test plan run inside NVDA found faults, and they were fixed. The last fixes, for choosing a page of NVDA's settings, for choosing an item in a combo box and for naming a program that Windows hides behind its own frame, were not run inside NVDA again. Most of the test plan has not been run inside NVDA yet. Working a task out step by step has been tested on programs made up by the tests, with a scripted model and with two real models, Qwen3.5 9B and Qwen4 35B A3B. It has not been run inside NVDA or in a real program.</p>
-<p>The work with Goose has been tested with stand-ins and with the real Goose 1.64.0 outside NVDA. It has not run inside NVDA yet.</p>
+<p>The work with Goose has been tested with stand-ins and with the real Goose 1.64.0 outside NVDA. It has not run inside NVDA yet. The same is true of what VisionClaw does in Goose's own window.</p>
 <p>Some features may therefore not work as described. Report problems at <a href="https://github.com/joshknnd1982/visionclaw/issues">the issues page</a>. The file <a href="https://github.com/joshknnd1982/visionclaw/blob/main/docs/STATUS.md">docs/STATUS.md</a> says exactly what was tested and how.</p>
 <h3 id="visionmate-and-smallclaw">VisionMate and SmallClaw</h3>
 <p>VisionClaw is a fork of <a href="https://github.com/athee06/VisionMate">VisionMate</a> by Athiban Vijay. It keeps what VisionMate does: image descriptions, the overlay for windows NVDA cannot read, photo descriptions in chat apps, and names for unlabelled buttons. To run both add-ons at once, see Using VisionClaw together with VisionMate.</p>
@@ -388,6 +388,7 @@
 <tr><td>Goose, which writes programs, runs its commands in</td><td>PowerShell, VisionClaw can say what most commands do; Git Bash, VisionClaw reads each command to you word for word and asks; The Windows command prompt, cmd, VisionClaw reads each command to you word for word and asks</td><td>The command shell Goose works with. The first choice at first.</td></tr>
 <tr><td>When Goose changes files in your project, ask</td><td>Once for the task, then each change is said, and all of it can be undone; Before every change</td><td>Commands, and anything outside the project folder, are asked about with both. The first choice at first.</td></tr>
 <tr><td>Hand coding projects to Goose</td><td>Ask me, where I do not name Goose; Always, the task itself is still asked about; Only when I name Goose</td><td>What happens to a request such as "write me a small dice game" once Goose is set up. The first choice at first.</td></tr>
+<tr><td>Read Goose's answers in its own window as they come</td><td>On or off</td><td>On at first. Goose's questions for your permission are said with both.</td></tr>
 <tr><td>Set up Goose for coding</td><td>Button</td><td>The same as saying "set up Goose". VisionClaw asks before anything is installed.</td></tr>
 <tr><td>How much room the tools VisionClaw downloads may take, in megabytes</td><td>250, 500 or 1000</td><td>500 at first.</td></tr>
 <tr><td>Tools VisionClaw downloaded</td><td>Button</td><td>Opens a window, read line by line, that says what VisionClaw installed, what was here already, how much room it takes and the words that remove it. Below are the list "Tools VisionClaw installed" and the button "Remove the chosen tool". The button always asks first, then winget uninstalls the tool. Only what VisionClaw installed is listed. Nothing is downloaded from this window.</td></tr>
@@ -3542,7 +3543,46 @@
 <h3 id="publishing-to-github">Publishing to GitHub</h3>
 <p>"Publish my Garden project to GitHub" puts the project on your own GitHub account. It is private unless you say "public". VisionClaw asks every time. It uses GitHub's own program, gh, and offers to install it where it is missing. The first time, GitHub's sign-in opens in a command window and in your browser. You sign in yourself. VisionClaw sees no password. Files whose names say that they often hold a password or a key are not published.</p>
 <h3 id="gooses-own-window">Goose's own window</h3>
-<p>"Open Goose" opens the window of Goose. In that window Goose asks its own questions, and VisionClaw does not say them. When you open Goose from the Start menu instead, it uses the same model and asks before every tool too, but its command shell is then the Windows command prompt. NVDA must be running, because VisionClaw provides the model. Some parts of the window may have no names or may not be reached with the keyboard. Giving Goose tasks through VisionClaw is the easier way.</p>
+<p>"Open Goose" opens the window of Goose. When you open Goose from the Start menu instead, it uses the same model and asks before every tool too, but its command shell is then the Windows command prompt. NVDA must be running, because VisionClaw provides the model.</p>
+<p>VisionClaw makes this window usable with NVDA. It works by itself as soon as Goose's window is in front, and only there. Nothing in Goose is changed. In this window Goose asks its own questions, and VisionClaw's rules for a task do not apply: you answer yourself.</p>
+<h4 id="keys-in-gooses-window">Keys in Goose's window</h4>
+<table>
+<thead>
+<tr><th>Key</th><th>What it does</th></tr>
+</thead>
+<tbody>
+<tr><td>Alt+1</td><td>Goes to the message box</td></tr>
+<tr><td>Alt+2</td><td>Reads Goose's question, where it asks for your permission, and goes to the first answer, Allow Once. Tab goes to the others</td></tr>
+<tr><td>Alt+3</td><td>Reads the last message. Pressed again within 15 seconds, the message before it</td></tr>
+<tr><td>Alt+4</td><td>Says what Goose is doing</td></tr>
+<tr><td>Alt+5</td><td>Stops what Goose is doing</td></tr>
+<tr><td>Alt+6</td><td>Lists your chats. Enter opens the chosen one</td></tr>
+<tr><td>Alt+0</td><td>Says these keys</td></tr>
+</tbody>
+</table>
+<p>You can change these keys in NVDA's Input gestures dialog, under VisionClaw in Goose, while Goose's window is in front.</p>
+<h4 id="what-nvda-says-there-by-itself">What NVDA says there by itself</h4>
+<ul>
+<li>Goose's answers, a paragraph at a time, as they come. The setting Read Goose's answers in its own window as they come turns this off.</li>
+<li>That Goose asks for your permission, for what, and what the answers are. If you are in another program, NVDA says that Goose asks.</li>
+<li>That Goose has finished.</li>
+<li>The name of a window Goose opens over its page. The focus is put into it.</li>
+<li>The item you reach with the arrow keys in the list that / and @ open in the message box.</li>
+</ul>
+<h4 id="in-browse-mode">In browse mode</h4>
+<ul>
+<li>B goes to buttons, and also to the areas that only take a click, such as the chats in the sidebar and the cards of the chat history. Enter opens them.</li>
+<li>D goes from message to message, and says whether it is yours or Goose's.</li>
+<li>Switches, fields, lists and buttons that Goose gives no name have one, taken from the text beside them. Buttons with the same name, such as Edit, are said with what they belong to.</li>
+</ul>
+<h4 id="what-stays-difficult">What stays difficult</h4>
+<ul>
+<li>The field that records a new keyboard shortcut in Goose's settings takes every key, Tab and Escape too.</li>
+<li>Escape closes the whole Settings page.</li>
+<li>Goose moves the focus into the message box after an answer.</li>
+<li>Changing the width of the sidebar, and quoting a marked part of an answer, need the mouse.</li>
+</ul>
+<p>The names and keys were made for Goose 1.64.0. In a newer Goose a part may have moved. It is then read as Goose gives it.</p>
 <h3 id="removing-goose">Removing Goose</h3>
 <p>Say "remove Goose". VisionClaw asks first, takes its own settings out of Goose, puts back what stood there before, and has winget uninstall it. Your projects stay. Goose's own record of its sessions stays too, and VisionClaw says where it is.</p>
 <h2 id="chains-of-steps">Chains of steps</h2>

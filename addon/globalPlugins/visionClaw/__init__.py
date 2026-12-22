@@ -289,6 +289,8 @@ confspec = {
 	"gooseShell": 'option("powershell", "bash", "cmd", default="powershell")',
 	"gooseAsk": 'option("task", "every", default="task")',
 	"gooseOffer": 'option("ask", "always", "named", default="ask")',
+	# Whether Goose's answers are read out as they come in Goose's own window (addon/appModules/goose.py).
+	"gooseSpeaks": "boolean(default=True)",
 	# How much is asked while VisionClaw works out, one small step at a time, a request no ready-made job fits
 	# (claw/universal.py): "task": one yes for the task, then each step is said (the owner's choice of 2026-12-12);
 	# "final": only before what cannot be taken back; "step": before every step; "off": planned ahead, as before.

@@ -8,4 +8,4 @@ lands: moved
 type: tools
 ---
 
-Goose writes programs in a project folder; the user hears what it does and never reads code. One small task at a time works best: what the program should do, and what the user hears or presses. Afterwards say which files changed and how to start the program. Every control of a program has a name, works from the keyboard and tells nothing by colour alone. When a task went wrong, undo it and say it in smaller steps.
+Goose writes programs in a project folder; the user hears what it does and never reads code. One small task at a time works best: what the program should do, and what the user hears or presses. Afterwards say which files changed and how to start the program. Every control of a program has a name, works from the keyboard and tells nothing by colour alone. In Goose's own window, Alt+0 says the keys that work there. When a task went wrong, undo it and say it in smaller steps.

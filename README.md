@@ -107,7 +107,7 @@ VisionClaw asks before it changes a setting, clicks, presses keys or types, unle
 
 VisionClaw has been tested with plain Python, with stand-ins for NVDA, Windows, the mouse and the internet, and with the real models through the engine that comes with VisionClaw. Inside NVDA 2026.3.1, the developer has run part of the test plan in docs/TESTPLAN.md, in November and December 2026. The VisionClaw chat has been tested with plain Python, the real wxPython, a scripted model and the real model Qwen4 35B A3B, but which of its parts work inside NVDA has not been confirmed yet. The part of the test plan run inside NVDA found faults, and they were fixed. The last fixes, for choosing a page of NVDA's settings, for choosing an item in a combo box and for naming a program that Windows hides behind its own frame, were not run inside NVDA again. Most of the test plan has not been run inside NVDA yet. Working a task out step by step has been tested on programs made up by the tests, with a scripted model and with two real models, Qwen3.5 9B and Qwen4 35B A3B. It has not been run inside NVDA or in a real program.
 
-The work with Goose has been tested with stand-ins and with the real Goose 1.64.0 outside NVDA. It has not run inside NVDA yet.
+The work with Goose has been tested with stand-ins and with the real Goose 1.64.0 outside NVDA. It has not run inside NVDA yet. The same is true of what VisionClaw does in Goose's own window.
 
 Some features may therefore not work as described. Report problems at [the issues page](https://github.com/joshknnd1982/visionclaw/issues). The file [docs/STATUS.md](https://github.com/joshknnd1982/visionclaw/blob/main/docs/STATUS.md) says exactly what was tested and how.
 
@@ -453,6 +453,7 @@ Open the NVDA menu, choose Preferences, choose Settings, and choose the category
 | Goose, which writes programs, runs its commands in | PowerShell, VisionClaw can say what most commands do; Git Bash, VisionClaw reads each command to you word for word and asks; The Windows command prompt, cmd, VisionClaw reads each command to you word for word and asks | The command shell Goose works with. The first choice at first. |
 | When Goose changes files in your project, ask | Once for the task, then each change is said, and all of it can be undone; Before every change | Commands, and anything outside the project folder, are asked about with both. The first choice at first. |
 | Hand coding projects to Goose | Ask me, where I do not name Goose; Always, the task itself is still asked about; Only when I name Goose | What happens to a request such as "write me a small dice game" once Goose is set up. The first choice at first. |
+| Read Goose's answers in its own window as they come | On or off | On at first. Goose's questions for your permission are said with both. |
 | Set up Goose for coding | Button | The same as saying "set up Goose". VisionClaw asks before anything is installed. |
 | How much room the tools VisionClaw downloads may take, in megabytes | 250, 500 or 1000 | 500 at first. |
 | Tools VisionClaw downloaded | Button | Opens a window, read line by line, that says what VisionClaw installed, what was here already, how much room it takes and the words that remove it. Below are the list "Tools VisionClaw installed" and the button "Remove the chosen tool". The button always asks first, then winget uninstalls the tool. Only what VisionClaw installed is listed. Nothing is downloaded from this window. |
@@ -4013,7 +4014,46 @@ Before each task, VisionClaw keeps the state of the project folder with Git. "Un
 
 ### Goose's own window
 
-"Open Goose" opens the window of Goose. In that window Goose asks its own questions, and VisionClaw does not say them. When you open Goose from the Start menu instead, it uses the same model and asks before every tool too, but its command shell is then the Windows command prompt. NVDA must be running, because VisionClaw provides the model. Some parts of the window may have no names or may not be reached with the keyboard. Giving Goose tasks through VisionClaw is the easier way.
+"Open Goose" opens the window of Goose. When you open Goose from the Start menu instead, it uses the same model and asks before every tool too, but its command shell is then the Windows command prompt. NVDA must be running, because VisionClaw provides the model.
+
+VisionClaw makes this window usable with NVDA. It works by itself as soon as Goose's window is in front, and only there. Nothing in Goose is changed. In this window Goose asks its own questions, and VisionClaw's rules for a task do not apply: you answer yourself.
+
+#### Keys in Goose's window
+
+| Key | What it does |
+|---|---|
+| Alt+1 | Goes to the message box |
+| Alt+2 | Reads Goose's question, where it asks for your permission, and goes to the first answer, Allow Once. Tab goes to the others |
+| Alt+3 | Reads the last message. Pressed again within 15 seconds, the message before it |
+| Alt+4 | Says what Goose is doing |
+| Alt+5 | Stops what Goose is doing |
+| Alt+6 | Lists your chats. Enter opens the chosen one |
+| Alt+0 | Says these keys |
+
+You can change these keys in NVDA's Input gestures dialog, under VisionClaw in Goose, while Goose's window is in front.
+
+#### What NVDA says there by itself
+
+- Goose's answers, a paragraph at a time, as they come. The setting Read Goose's answers in its own window as they come turns this off.
+- That Goose asks for your permission, for what, and what the answers are. If you are in another program, NVDA says that Goose asks.
+- That Goose has finished.
+- The name of a window Goose opens over its page. The focus is put into it.
+- The item you reach with the arrow keys in the list that / and @ open in the message box.
+
+#### In browse mode
+
+- B goes to buttons, and also to the areas that only take a click, such as the chats in the sidebar and the cards of the chat history. Enter opens them.
+- D goes from message to message, and says whether it is yours or Goose's.
+- Switches, fields, lists and buttons that Goose gives no name have one, taken from the text beside them. Buttons with the same name, such as Edit, are said with what they belong to.
+
+#### What stays difficult
+
+- The field that records a new keyboard shortcut in Goose's settings takes every key, Tab and Escape too.
+- Escape closes the whole Settings page.
+- Goose moves the focus into the message box after an answer.
+- Changing the width of the sidebar, and quoting a marked part of an answer, need the mouse.
+
+The names and keys were made for Goose 1.64.0. In a newer Goose a part may have moved. It is then read as Goose gives it.
 
 ### Removing Goose
 

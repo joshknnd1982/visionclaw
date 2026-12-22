@@ -213,6 +213,9 @@ class VisionClawPanel(gui.settingsDialogs.SettingsPanel):
 				_("Only when I name Goose"),
 			])
 		self.gooseOffer.SetSelection(goose.OFFERS.index(c["gooseOffer"]) if c["gooseOffer"] in goose.OFFERS else 0)
+		# Translators: Check box in settings: whether the answers of Goose are read out by themselves in Goose's own window.
+		self.gooseSpeaks = helper.addItem(wx.CheckBox(self, label=_("Read Goose's answers in its own window as they come")))
+		self.gooseSpeaks.SetValue(c["gooseSpeaks"])
 		# Translators: Button in settings that installs and sets up Goose, an AI agent that writes programs, after a question.
 		self.gooseBtn = helper.addItem(wx.Button(self, label=_("Set up Goose for coding...")))
 		self.gooseBtn.Bind(wx.EVT_BUTTON, lambda e: self.plugin.startClawTask("set up Goose", config.conf[CONF_SECTION]["reasoning"]) if self.plugin else None)
@@ -517,6 +520,7 @@ class VisionClawPanel(gui.settingsDialogs.SettingsPanel):
 		c["gooseShell"] = goose.SHELLS[max(0, self.gooseShell.GetSelection())]
 		c["gooseAsk"] = GOOSE_ASK[max(0, self.gooseAsk.GetSelection())]
 		c["gooseOffer"] = goose.OFFERS[max(0, self.gooseOffer.GetSelection())]
+		c["gooseSpeaks"] = self.gooseSpeaks.GetValue()
 		c["workAsk"] = WORK_ASK[max(0, self.workAsk.GetSelection())]
 		c["toolsBudget"] = TOOLS_BUDGETS[max(0, self.toolsBudget.GetSelection())]
 		c["controller"] = padtools.CHOICES[max(0, self.controller.GetSelection())]

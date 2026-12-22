@@ -12178,3 +12178,21 @@ no event of Windows Defender names them, so Windows' own clean-up of temporary f
 The owner, after the three engines were compared for him in the chat from the measurements above: **"yes, leave it out."** So JQ8 of
 `docs/PLAN-janas-lookatmyquant.md` is closed without code: llama.cpp stays the default, Janas is the user's own choice, and what is suggested
 did not change. Only documents were changed. No issue and no pull request about any of it was on GitHub that day.
+
+## Goose's own window made usable with NVDA (2026-12-22)
+
+Josh asked: "learn the goose windows and buttons, objects, controls, roles and states. find any accessibility issues, then fix them as an app
+module in the visionclaw addon." No C or C++, nothing of NVDA or of Goose is changed; everything is Python inside the add-on.
+
+- **Read**: 31 windows of the real Goose 1.64.0 through IAccessible2 with NVDA's own library, on a hidden Windows desktop, with a stand-in for the
+  model (`tests/live_goosewindow.py`, about 75 seconds). The findings row by row are in `docs/PLAN-goose.md`, after the audit's table.
+- **Built**: `addon/appModules/goose.py` (the first app module of the add-on) and `claw/goosewindow.py`; the setting `gooseSpeaks`.
+- **Tried on the real Goose, outside NVDA**: every control of the 31 windows has a name; the question found, the focus put on Allow Once, Deny pressed;
+  Stop pressed; the list of / followed; the focus put into a drawn window; a chat of the sidebar opened. A look at a chat takes about 30 ms; it took
+  220 before the children were read past comtypes' own way (`goosewindow.comChildren`: references counted, no memory lost over 600 calls).
+- **Tested with stand-ins**: the module itself (`tests/test_goosewindow.py`).
+- **Not run inside NVDA**: browse mode, quick navigation, the keys, the speech. Steps G10 to G10g of `docs/TESTPLAN.md`.
+- **Not fixed**: the shortcut recorder, Escape in Settings, the focus pulled into the message box, the messages that pop up, what needs the mouse.
+- **For the changelog, when the version is bumped**: Goose's own window works with NVDA: its answers and questions are read as they come, its switches,
+  fields and buttons have names, and Alt+1 to Alt+6 go to the message box, the question, the last answer, what Goose is doing, stop, and your chats. Alt+0
+  in that window says these keys.

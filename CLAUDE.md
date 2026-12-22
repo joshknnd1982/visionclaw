@@ -4859,6 +4859,12 @@ keyboard and speech alone.
   - **The words are plain code's** (`goose.wish`; first run of the sets 52 of 62 and, held out, 38 of 48; `requests-goose2.json`
     is run: write `requests-goose3.json` before measuring a change). What Goose is to do reaches it as the user said it
     (`understand`, `goose.handsOver`).
+  - **Goose's own window has an app module** (`addon/appModules/goose.py`, plain code in `claw/goosewindow.py`; Josh, 2026-12-22: "fix them
+    as an app module in the visionclaw addon"). A part is told by where it stands and its class names, read from the running Goose
+    (`tests/live_goosewindow.py --write` writes `tests/goosewindow.json`): read them again for a newer Goose, never write one from memory. What
+    is not recognised stays as NVDA has it. **A window Goose draws over its page is never given Role.DIALOG as an object**: NVDA leaves browse
+    mode in it (`browseMode.APPLICATION_ROLES`). The window is looked at on NVDA's main thread, so a look stays quick (about 30 ms, measured):
+    read children only with `goosewindow.comChildren`. Not run inside NVDA.
   - A newer Goose is another version in `goose.PACKAGES`, tried first: read its tools' names, its settings and its protocol
     again (`tests/live_goose.py`).
 - **Never commit** model files (`*.gguf`, `*.bin`), `dist/`, tokens, or the `SmallClaw/` reference clone.
@@ -4869,6 +4875,7 @@ keyboard and speech alone.
 addon/
   manifest.ini
   installTasks.py
+  appModules/goose.py        Goose Desktop's own window for NVDA: names, kinds, browse mode, what is said by itself, Alt+0 to Alt+6
   engine/                    llama.cpp server (vcengine.exe + DLLs); binaries are not in git, see BUILD.md;
                              engine.json says which build it is (tools/update_engine.py) and is in git
   native/                    the five native helpers as built, their MANIFEST.json and the source a helper is built
@@ -5226,6 +5233,8 @@ addon/
       lastresort.py          the last-resort gate: the ladder of simpler ways, what the user's words ask of native
                              helpers, when the gate opens, what a request's steps and the access notes say was tried
       goose.py               Goose as plain logic: the pinned packages, the words, every tool call judged, its settings
+      goosewindow.py         Goose Desktop's own window as plain logic: names for what has none, what Goose is doing, its
+                             question, what is new since the last look, every sentence
       goosetask.py           one task of Goose followed to its end, with every question it leads to
       goosehome.py           what is kept about Goose: port, key, projects; winget and its settings file read back
       gitjobs.py             git for a project folder: restore points, what changed, put back, kept, published
@@ -5971,7 +5980,8 @@ outlives a session, never a reason to send him to it.
   through winget; a task handed over after one yes, every tool call judged by plain code; restore points, undo and bring back;
   projects, GitHub; six looking tools for Goose; the settings, the help, a skill, a note. **Measured** with the real Goose and
   his Qwen4 35B A3B UD-Q4_K_XL outside NVDA on eight small coding tasks: 8 of 8 right with PowerShell in 238 seconds, 7 of 8
-  with Git Bash in 241, so PowerShell is the default. **Open**: everything inside NVDA (steps G1 to G12 of `docs/TESTPLAN.md`),
+  with Git Bash in 241, so PowerShell is the default. **Goose's own window** got an app module on 2026-12-22, tried on the real Goose
+  outside NVDA. **Open**: everything inside NVDA (steps G1 to G12, with G10a to G10g for the window, of `docs/TESTPLAN.md`),
   the audit under NVDA, a smaller model, the fork's accessibility fixes (G2), VisionClaw's tools used by the real Goose, a real
   publish to GitHub, a real install and removal through VisionClaw's own code. **Every session on this plan, and every subagent
   it starts, uses Claude Opus 5.6 at high effort, never max** (the owner, 2026-12-21: "I think opus 5.6 should be used for all
@@ -6416,6 +6426,9 @@ python tests/live_native.py              says what it would do; with --yes runs 
                                          owner without asking
 python tests/test_goose.py               Goose as plain logic, its protocol, the addresses; test_goose_tools.py the tools from words
                                          to answer with a scripted Goose; test_gitjobs.py restore points with real git
+python tests/test_goosewindow.py         Goose's own window: 31 windows of the real Goose as read, and the app module with stand-ins for NVDA
+python -u tests/live_goosewindow.py [--write]   the real Goose on a hidden desktop with a stand-in for the model, read as NVDA reads it;
+                                         every control's name, the question, stop, the focus, how long a look takes; needs Goose and NVDA
 python tests/eval_goose.py [held]        the two sets of requests about Goose by plain code
 python -u tests/live_goose.py MODELS ID LABEL [bash] [think] [task ...]   the real Goose with a real model does eight small
                                          coding tasks in a folder of its own; needs the graphics card to itself
