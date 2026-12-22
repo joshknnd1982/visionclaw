@@ -4,6 +4,12 @@
 works as VisionClaw needs, and was slower than llama.cpp here in every case but one. At the decision gate the owner chose "Go on with Janas too" the same
 evening. **J1 to J7 and J9 were built the same night** and tested with stand-ins only (the part "What was built"). Open: J8 and J10.
 
+**The owner decided two things more on 2026-12-21, late in the evening.** "I will have others do the walkthrough remotely later on,
+then they can make issues and pull requests": J10 is no longer done with him, nothing is installed in his NVDA for it, and nothing of
+this has run inside NVDA yet. And "tell me when this whole project is complete": the session that finishes it says so to him, in
+the chat, in so many words. It is complete when J8 is done, or he says it is not needed, and what the others reported about steps J1
+to J11 of `docs/TESTPLAN.md` is dealt with, or he closes it himself. Never tell him so before that.
+
 **Status before J0: planned only.** Nothing is built. Nothing was downloaded to keep, unpacked or run: the sources below were read
 as text and as lists of files, through Hugging Face's API, GitHub's API and two web pages. No model and no engine of this
 plan is on the owner's computer. The rule on the engine says: "Never add it, or another engine, without the owner's yes",
@@ -574,7 +580,12 @@ combo box, what each build is in plain words, what it cannot do (no pictures for
 needs an NVMe SSD), how to remove it. A note in `claw/knowledge` with a gate. The changelog's points with the words to
 say. The two exceptions and the rule on this engine written into `CLAUDE.md` in the owner's words.
 
-### J10. Inside NVDA with the owner, then other users
+### J10. Inside NVDA, by other users, remotely
+
+**Changed by the owner on 2026-12-21**: "I will have others do the walkthrough remotely later on, then they can make issues and pull
+requests." They follow `docs/TESTPLAN.md`; a session reads their issues, corrects what broke with a test that fails on the old code, and reads
+a pull request whole, as somebody else's code, before it runs or merges any of it. A step is ticked only from a report that says it was run,
+with who reported it. What stands below was the plan before that.
 
 Installed only with his yes; `docs/TESTPLAN.md` gets a section. A test build goes out as a full release marked Latest, for
 other NVDA users to try on the computers this plan is for and the owner does not have: 8 and 16 GB of memory, no card, a

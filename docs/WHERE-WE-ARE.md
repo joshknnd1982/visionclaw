@@ -31,13 +31,22 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Newest: the Janas-LLM engine and the best fit for Qwen 4 built (2026-12-21, at night)
+## Newest: others walk through the Janas part, remotely (2026-12-21, late in the evening)
+
+The owner's words: "I will have others do the walkthrough remotely later on, then they can make issues and pull requests", and "tell me when
+this whole project is complete". So steps J1 to J11 of `docs/TESTPLAN.md` are not done with him, and no build is installed in his NVDA for
+them (it holds a 1.26.0 without Janas and without Goose; the newest build on GitHub is `test-2026-12-21d`). **None of the steps has run.**
+What is left of `docs/PLAN-janas-lookatmyquant.md`: J8, measuring on the sets, only with his yes at that moment and with nobody else on the
+graphics card (about 5 to 8 hours, worked out from the one set measured in J0), and what the others report. The session that finishes tells him in the chat that
+the project is complete; none says it earlier. His words were about the Janas part; ask him before taking Goose's steps G1 to G12 the same way.
+
+## Before that: the Janas-LLM engine and the best fit for Qwen 4 built (2026-12-21, at night)
 
 Built by the session that measured Janas in phase J0 (Claude Opus 5.6, high effort) after the owner's "Go on with Janas
 too": phases J1 to J7 and J9 of `docs/PLAN-janas-lookatmyquant.md`. **Tested with stand-ins only**: VisionClaw's own code has never
 fetched the real engine, and nothing ran inside NVDA. Published in the test build `test-2026-12-21d`, which holds the Goose bridge
 too; it is not installed in his NVDA. llama.cpp stays the engine in use; the real Janas and its 22.7 GB model file of
-the measuring were deleted. Read the plan's part "What was built" and the end of `docs/STATUS.md`. **What is next**: the steps J1 to J11
+the measuring were deleted. Read the plan's part "What was built" and the end of `docs/STATUS.md`. **What was next then** (changed since, see above): the steps J1 to J11
 of `docs/TESTPLAN.md` in NVDA with him (J10 of the plan), then measuring on the sets (J8), each real download only with his yes. The
 prompt is the first in `next_prompt.md`. The Goose bridge, below, waits for its own walk; the Magnitude session has work in the main
 folder that is not committed: leave it alone. To add an engine, as Magnitude's plan will: a `Kind` in its module, a line in

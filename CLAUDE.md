@@ -5950,9 +5950,12 @@ outlives a session, never a reason to send him to it.
   case but one; at the gate he said "Go on with Janas too". The rule "Janas-LLM is a second engine" and the fourteenth and
   fifteenth exceptions under "Local only" say what follows. It
   shares one piece of work with `docs/PLAN-magnitude.md` (one way to talk to any engine, one combo box), which is built
-  here. **Every session on this plan, and every subagent it starts, uses Claude Opus 5.6 at high effort, never max** (the
-  owner, 2026-12-21: "I think opus 5.6 at high should be used for all this"). *Done when:* the plan's phases J0 to J10
-  are done and it was tried in NVDA with the owner.
+  here. **J10 is done by others, remotely** (the owner, 2026-12-21, late: "I will have others do the walkthrough remotely later on, then
+  they can make issues and pull requests"), so no session walks him through it or installs a build in his NVDA for it; and "tell me
+  when this whole project is complete": the session that finishes the plan tells him so in the chat, and none says it earlier.
+  **Every session on this plan, and every subagent it starts, uses Claude Opus 5.6 at high effort, never max** (the
+  owner, 2026-12-21: "I think opus 5.6 at high should be used for all this"). *Done when:* the plan's phases J0 to J9
+  are done and what others reported from trying it in NVDA is dealt with, or the owner closes it.
 - [ ] **3.81 A bridge between VisionClaw and Goose Desktop.** Planned on 2026-12-21 in `docs/PLAN-goose.md` at the owner's
   word ("claude must make a bridge, between visionclaw and goose desktop", "assume the user is an agentic vibe coder who
   cannot read code and who cannot write code") and, at his word the same day ("implement the feature"), built: his answers to

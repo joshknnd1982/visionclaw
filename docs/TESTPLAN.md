@@ -1986,6 +1986,12 @@ only when it says what the step describes.
 
 ## The best fit for this computer, and the Janas engine (docs/PLAN-janas-lookatmyquant.md)
 
+The owner does not walk through this part himself (his word, 2026-12-21): others try it on their own computers. If that is you, install the
+newest test build from https://github.com/joshknnd1982/visionclaw/releases and go through the steps in order. Report at
+https://github.com/joshknnd1982/visionclaw/issues, or send a pull request. Say the step, what you pressed or typed, what NVDA said, what you
+expected, your versions of VisionClaw, NVDA and Windows, and your memory, graphics chip and processor. VisionClaw's log can help; it holds
+what you asked and text from your screen, so read it before you share it.
+
 None of this has run inside NVDA. Use the Ask window, NVDA+Alt+C, unless a step says otherwise. In every question, answer yes
 only when it says what the step describes.
 
