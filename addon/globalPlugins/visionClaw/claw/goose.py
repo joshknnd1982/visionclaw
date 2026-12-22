@@ -404,7 +404,10 @@ _LASTING = re.compile(
 	r"\b(?:rmtree|unlink(?:Sync)?|os\.(?:remove|rmdir|removedirs)|rmSync|rmdirSync)\b|"
 	r"(?<![\w.-])(?:rm|rmdir|rd|ri|del|erase|rimraf|shred|remove-item|diskpart|format\s+[a-z]:|shutdown|schtasks|setx|sc|"
 	r"reg\s+(?:add|delete|import)|curl|wget|iwr|irm|iex|invoke-(?:webrequest|restmethod|expression|command|item|cimmethod|wmimethod)|git\s+(?:push|clean|reset|config)|gh|twine|npm\s+publish|msiexec|runas|"
-	r"(?:pip3?|npm|pnpm|yarn|winget|choco|scoop|gem|cargo|go|dotnet|conda|uv)\s+(?:pip\s+)?(?:install|uninstall|i|ci|add|remove|upgrade|update|get)|npx)(?![\w.-])",
+	r"(?:pip3?|npm|pnpm|yarn|winget|choco|scoop|gem|cargo|go|dotnet|conda|uv)\s+(?:pip\s+)?(?:install|uninstall|i|ci|add|remove|upgrade|update|get)|npx|"
+	# A phone or another computer: what is done there is in no project folder, so undoing puts none of it back. Only what lists is left out.
+	r"(?:adb|fastboot)(?:\.exe)?(?:\s+-(?:s\s+\S+|d|e))*\s+(?!(?:devices|version|help|get-state|get-serialno)\b)[a-z][\w-]*|"
+	r"(?:ssh|scp|sftp|rsync)(?:\.exe)?(?=\s)|(?:un)?install)(?![\w.-])",
 	re.IGNORECASE)
 # Keys and clicks sent to whatever window is in front: they go to the user's own work. Found inside NVDA on 2026-12-22, when Goose, let run
 # by itself, sent Escape and Control+Shift+F4 to the window in front to try its web page.
@@ -771,8 +774,14 @@ def projectName(text):
 	return "" if not name or _RESERVED.match(name) else name
 
 
-def agentsText(name, asked=""):
-	"""AGENTS.md of a new project: what Goose reads at the start of every session in it."""
+# How commands are written here, by the user's choice of Goose's shell. Found inside NVDA on 2026-12-22: Qwen3.5 9B tried bash's ways first,
+# was told by "python3" that Python is not there, and needed four more commands to find it.
+SHELL_WORDS = {
+	POWERSHELL: "Commands run in Windows PowerShell, not in bash", BASH: "Commands run in Git Bash on Windows", CMD: "Commands run in the Windows command prompt, cmd, not in bash"}
+
+
+def agentsText(name, asked="", shell=""):
+	"""AGENTS.md of a new project: what Goose reads at the start of every session in it. shell: which one runs its commands."""
 	return (
 		f"# {name}\n\n"
 		"This file is yours: VisionClaw wrote it when it made this project, and you may change or delete any line. Goose reads\n"
@@ -791,6 +800,7 @@ def agentsText(name, asked=""):
 		"- Work only inside this folder. Nothing is installed and nothing goes online without the person asking for it.\n"
 		"- Never press keys, click or bring windows to the front from a command: the person is using this computer.\n"
 		"- Make small changes, run the program or its tests after each, and stop when what was asked works.\n"
+		+ (f"- {SHELL_WORDS[shell]}. Python is started with the word python, never python3.\n" if shell in SHELL_WORDS else "")
 		+ (f"\n## What the person asked for\n\n{asked.strip()}\n" if asked.strip() else ""))
 
 

@@ -228,6 +228,18 @@ def judged():
 			f"Set-Content \"{os.path.join(os.path.dirname(PROJECT), 'beyond.txt')}\" hello")):
 		assert free(command).answer != goose.ALLOW, command
 	assert "is asked about, because it says pip install" in free("python -m pip install pygame").question
+	# Whatever installs, and what works on a phone or another computer: undoing the task puts none of it back (2026-12-22).
+	for command in ("adb install app.apk", "adb -s 0123 uninstall com.example.app", "C:\\tools\\platform-tools\\adb.exe push a.txt /sdcard/", "adb reboot", "adb shell pm clear com.example.app",
+			"fastboot flash boot boot.img", "ssh me@server ls", "scp a.txt me@server:", "brew install x", "python setup.py install", "adb.exe -d shell input tap 1 1"):
+		# What the checker refuses, as it does ssh, stays refused; Git Bash, whose commands it cannot read, goes by the words.
+		assert free(command).answer != goose.ALLOW and "undoing does not put back" in goose.reaches(command, PROJECT), (command, free(command).answer)
+		found = goose.judge("shell", {"command": command}, PROJECT, None, psShell=False, free=True)
+		assert found.answer == goose.ASK and "is asked about, because it says" in found.question, (command, found.question)
+	for command in ("adb devices", "adb devices -l", "adb version", "python adb_list.py", "python installer_check.py", "git status --short"):
+		assert "undoing does not put back" not in goose.reaches(command, PROJECT), command
+	# Goose's file of a new project says which shell runs its commands, so that a model does not begin with bash's ways.
+	for shell, says in ((goose.POWERSHELL, "Windows PowerShell, not in bash"), (goose.BASH, "in Git Bash"), (goose.CMD, "cmd, not in bash"), ("", "")):
+		assert says in goose.agentsText("Garden", shell=shell) and ("never python3" in goose.agentsText("Garden", shell=shell)) == bool(says), shell
 	for path in ("..\\out.txt", "C:\\Windows\\x.txt"):
 		assert judge("write", {"path": path, "content": "a"}, free=True).answer == goose.ASK, path
 	assert judge("write", {"path": ".git\\config", "content": "a"}, free=True).answer == goose.REFUSE

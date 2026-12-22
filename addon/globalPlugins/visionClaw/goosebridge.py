@@ -264,7 +264,7 @@ class Bridge:
 		os.makedirs(folder)
 		path = os.path.join(folder, goose.AGENTS)
 		with open(path, "x", encoding="utf-8", newline="\n") as f:
-			f.write(goose.agentsText(name, asked))
+			f.write(goose.agentsText(name, asked, shell()))
 		if not os.path.isfile(path):
 			raise ToolError(f"The folder {folder} was made, but it was read again and its file {goose.AGENTS} is not there.")
 		git, said = self.git(), ""

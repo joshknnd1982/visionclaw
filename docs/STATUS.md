@@ -12378,3 +12378,16 @@ Two things corrected, each with a plain Python test that failed on the old code 
   copies it to Microsoft's servers whenever it runs (`goosehome.Home.inOneDrive`, from Windows' own names for these folders; `goose.IN_ONEDRIVE`).
 
 Not run inside NVDA.
+
+### G3 and G4 again with Qwen3.5 9B (2026-12-22, 16:03 to 16:07, `test-2026-12-22f`)
+
+Both passed inside NVDA. G3's question came as written. In G4 Qwen3.5 9B (Q4_K_M, thinking on High, "free" chosen) wrote `days_until_spring.py` in 58 seconds, corrected its own
+mistake before it ran the program, and gave 88 days, which is right. No question came after the first. The new Garden did carry the deleted one's notes, as expected (corrected above).
+
+What the log showed, and what was corrected for the next build, each with a plain Python test that failed on the old code:
+
+- The model began with bash's ways (`python3`, `which`, `/usr/bin`), was told by `python3` that Python is not there, and needed four more commands. AGENTS.md of a new project now
+  says which shell runs the commands and that Python is started with `python`. Not measured with a model.
+- **With "free" chosen, `adb install`, `adb reboot`, `brew install` and `setup.py install` would have run without a question**, although the question for the task promises one for what
+  installs. Found by reading, after the owner asked about adb. Everything done on a phone (adb, fastboot) or another computer (ssh, scp, sftp, rsync), but for what only lists the
+  devices, and every "install" is asked about now (`goose._LASTING`).
