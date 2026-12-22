@@ -143,7 +143,7 @@ class ModelRuntime:
 
 	# --- Janas-LLM, a second engine (claw/janas.py) ---
 
-	def useJanas(self, here, root="", gpu=True, opens=None, tooLate=None):
+	def useJanas(self, here, root="", gpu=True, opens=None):
 		"""Which Janas-LLM a model may run in from now on (janasupdate.py). here: its record with "dir" (janas.installed), or
 		None where none is here; root: the folder engine of VisionClaw's data; gpu: whether its own check found the graphics
 		chip to compute rightly; opens(path): whether it can open a model file, None where that was not asked. A model that
@@ -318,6 +318,11 @@ class ModelRuntime:
 			if coder and vision and self.catalog.paths(coder)[0] == self.catalog.paths(vision)[0]:
 				return VISION
 		return role
+
+	def otherEngine(self, role):
+		"""The name of the engine the model for a role runs in where that is not llama.cpp, else ""."""
+		entry = self.entry(role)
+		return janas.NAME if entry is not None and self.inJanas(entry) else ""
 
 	def loaded(self, role):
 		"""Whether the model for a role is in memory now and answers without being started first. For what is said

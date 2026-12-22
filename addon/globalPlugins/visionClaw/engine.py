@@ -482,6 +482,19 @@ class Engine:
 	def _url(self, path):
 		return f"http://127.0.0.1:{self._port}{path}"
 
+	def api(self, path, method="GET", timeout=30):
+		"""What another address of the engine answers, as data: Janas-LLM's calibration (janasupdate.py). Raises EngineError."""
+		if not self.running:
+			raise EngineError("The engine is not running.")
+		conn = http.client.HTTPConnection("127.0.0.1", self._port, timeout=timeout)
+		try:
+			conn.request(method, path, headers=self.kind.headers(self._key))
+			return json.loads(conn.getresponse().read() or b"{}")
+		except (http.client.HTTPException, OSError, ValueError) as e:
+			raise EngineError(f"The engine did not answer: {e}")
+		finally:
+			conn.close()
+
 	def describe(self, jpegBytes, prompt, maxTokens, onText=None, cancel=None, system=None):
 		"""Send one image and prompt. Calls onText(delta) as text streams in.
 		Returns the full text, or None if cancelled."""

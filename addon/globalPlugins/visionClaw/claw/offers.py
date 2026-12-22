@@ -48,7 +48,8 @@ ASK_FFMPEG = "get FFmpeg for video"
 ABOUT_DOWNLOADS = frozenset((
 	"downloads_info", "update_guides", "guides_info", "remove_guides", "update_training", "training_info", "remove_training",
 	"learn_app", "update_visionclaw", "voice_info", "get_voice", "remove_voice", "tools_info", "get_tool", "remove_tool",
-	"engine_info", "update_engine", "engine_back", "get_ffmpeg", "remove_engine"))
+	"engine_info", "update_engine", "engine_back", "get_ffmpeg", "remove_engine",
+	"janas_info", "get_janas", "use_janas", "use_llama", "calibrate_janas", "remove_janas", "best_fit"))
 WRITES_ADDONS = frozenset(("write_addon", "fix_addon"))
 QUESTIONS = frozenset(("explain_keys", "nvda_question", "addon_question", "coach"))
 _OTHER_READER = re.compile(r"\b(jaws|window[- ]?eyes)\b", re.IGNORECASE)

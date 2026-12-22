@@ -273,6 +273,23 @@ assert small._hardSelected() is None and "no larger model is suggested" in small
 assert small._selected()[CODER]["id"] == "qwen2.5-coder-1.5b", small._selected()[CODER]["id"]
 assert len(window._purposeLabels()) == len(__import__("visionClaw.claw.advice", fromlist=["x"]).PURPOSES)
 
+# The window of the best fit (bestfitui.py) opens from a button of its own, and a build that only Janas-LLM runs is not
+# downloaded without that engine: the text at the top says which button gets both.
+opened = []
+fit = dialogs.ModelsDialog(None, shelf, {"visionModel": "qwen3.5-2b", "coderModel": ""}, suggested, _quiet,
+	bestFit=lambda: opened.append(True), janasHere=lambda: False)
+assert fit.fitBtn.GetLabel() == "&Find the best fit for this computer..." and window.fitBtn is None
+fit._choices[VISION].SetSelection(where(VISION, "qwen4-35b-a3b-lamq-147gb", fit))
+fit._modelChanged(VISION)
+fit._start()
+assert not fit._working and "Find the best fit for this computer" in fit.text.GetValue() and "Nothing was downloaded" in fit.text.GetValue()
+fit._otherButtons(False)
+assert not fit.fitBtn.IsShown() and not fit.lookBtn.IsShown()
+fit._otherButtons(True)
+assert fit.fitBtn.IsShown() and fit.suggestBtn is None
+fit.fitBtn.GetEventHandler().ProcessEvent(wx.CommandEvent(wx.wxEVT_BUTTON, fit.fitBtn.GetId()))
+assert opened == [True]
+
 # The question before models are suggested is a list of check boxes NVDA reads (the owner, 2026-11-19: "It won't let
 # me check and uncheck items in the listbox"). wx.MultiChoiceDialog's list tells NVDA nothing about its check boxes,
 # so it is NVDA's own CustomCheckListBox, with the question as its label and the first choice selected.

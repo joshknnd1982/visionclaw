@@ -803,6 +803,9 @@ def undoEngine(plugin, change, confirm):
 	"""Put back what an engine change did (registered in plugin.undoers for claw/changes.ENGINE): go back to the engine
 	before, or take that FFmpeg away again. confirm raises where the user says no."""
 	keeper = plugin.engines
+	if change.get("what") in ("janas", "engineKind"):
+		from . import janasupdate
+		return janasupdate.undo(plugin, change, confirm)
 	if change.get("what") == "ffmpeg":
 		found = [item for item in keeper.ffmpegs() if os.path.basename(item["dir"]) == change.get("to")]
 		if not found:

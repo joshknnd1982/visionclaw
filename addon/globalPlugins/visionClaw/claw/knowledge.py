@@ -36,6 +36,9 @@ ONLY_FOR = {
 	"visionclaw-powershell": re.compile(r"\bpower\s?shell\b|\bcmdlets?\b|\babilit(y|ies)\b", re.IGNORECASE),
 	# The notes on tools that can be downloaded speak of commands and installing: only where tools are named.
 	"visionclaw-tools": re.compile(r"\b(grep|coreutils|winget|command[- ]line tools?)\b", re.IGNORECASE),
+	# The notes on the Janas engine speak of models, memory and drives: only where it, or the best fit, is named.
+	"visionclaw-engines": re.compile(
+		r"\bjanas\b|\blook ?at ?my ?quant\b|\bbest fit for (?:this|my) (?:computer|pc)\b|\bqwen ?-?4\b.{0,40}\b(?:fits?|computer|pc)\b", re.IGNORECASE),
 	# The notes on native helpers speak of programs, building and compilers: only where a native helper is named.
 	"visionclaw-native": re.compile(r"\b(native|c\s?\+\+) (deep[- ]query )?helpers?\b|\blast resort\b", re.IGNORECASE),
 	# The notes on learning how a window is laid out speak of windows, parts, buttons and shortcuts, which a request for

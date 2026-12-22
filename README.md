@@ -286,6 +286,53 @@ In the settings, the choice "Look for a newer engine, llama.cpp" can be set to "
 
 When a newer engine knows newer kinds of model, the button "Look for newer models" in the models window can offer them without a newer VisionClaw.
 
+### The Janas-LLM engine
+
+Janas-LLM is a second engine, beside llama.cpp. It keeps the parts of a mixture of experts that are used most in memory and reads the others from the drive. It is made by Prabanta, under the GNU General Public License, version 3 or later, and VisionClaw does not include it. llama.cpp runs your models unless you choose otherwise.
+
+It can help on a computer with about 16 GB of memory, a fast drive and no graphics card of its own. On a computer with a graphics card, llama.cpp is usually much faster. It needs Windows 10, version 1903, or later, on an x64 or ARM processor. It runs mixtures of experts only, such as Qwen4 35B A3B; every other model stays in llama.cpp.
+
+| What you want | What to say |
+|---|---|
+| To hear whether it is here and in use | "is the Janas engine here" |
+| To download it, or a newer release of it | "get the Janas engine" or "update Janas" |
+| To run your model in it | "switch to Janas" |
+| To run your models in llama.cpp again | "use llama.cpp again" |
+| To have it measure how your model runs fastest here | "calibrate Janas" |
+| To delete it | "remove Janas" |
+
+#### Getting it
+
+VisionClaw asks before it goes online, and asks again before the download. The second question names the release, the size (about 75 MB on x64 and 46 MB on ARM), the source (github.com/prabanta-dev/janas) and the licence. The file is checked against the SHA-256 that GitHub gives and the one the release itself gives. This shows that the file arrived whole, not who made it.
+
+Then VisionClaw tests it: its version, its options, its own check of your graphics chip, and an answer from a model that is on your computer. It times a long request in both engines and says both times. A release that fails is deleted and not offered again. When a newer release has passed, the older one is deleted.
+
+#### Using it
+
+"switch to Janas" asks first. The setting "Engine the models run in" is the same choice. Janas-LLM reads no pictures, so a question about a picture goes to another model on your computer, in llama.cpp. The setting "Model for pictures while another runs in Janas-LLM" says which one. "undo that" goes back to the engine before.
+
+The engine runs only while VisionClaw uses it, only on this computer, and below normal priority. VisionClaw starts it with its web search and its store of conversations turned off.
+
+#### Calibrating it
+
+"calibrate Janas" takes about 5 to 15 minutes, and VisionClaw's models answer nothing meanwhile. VisionClaw asks first. NVDA+Alt+P says how far it is, and NVDA+Alt+X stops it. Afterwards you hear how long the first word of a long request took before and takes now. Without a calibration the model works as it is.
+
+### The best fit for this computer
+
+Say "set up Qwen 4 for this computer", or press the button Find the best fit for this computer in the models window. VisionClaw reads your processor, memory, graphics chip, the kind and speed of your drive and your version of Windows. Reading the speed of the drive takes up to two seconds. Nothing is sent anywhere.
+
+A window opens with three parts:
+
+- What VisionClaw found: a read-only box. Its first line is the suggestion and the reason for it.
+- Choices, the suggested one first: every build of Qwen4 35B A3B with each engine that can run it. Each line says about how fast it would write here, how long the first word of a long request would take, and how much there is to download. Where Qwen 4 is too large for the computer, a smaller Qwen model is suggested and stands first.
+- Download and use the chosen one: asks first, and names every download, its size, its source and its licence. After your yes, VisionClaw downloads what is missing, tests it, and uses it for planning, answering and writing. NVDA+Alt+P says how far it is, and NVDA+Alt+X stops it. A stopped download goes on from there the next time.
+
+Closing the window does not stop the work. Your earlier models stay on the disk.
+
+Two builds in the list, 14.7 GB and 19.1 GB, were quantized with the LookAtMyQuant tool. They come from the maker of Janas-LLM on Hugging Face, under the Apache 2.0 licence, run in Janas-LLM only and read text only. How good their answers are was not measured with VisionClaw, so they are never suggested.
+
+The Janas-LLM engine has been run on one computer, outside NVDA, and the set-up has been tested with stand-ins only.
+
 ### Taking VisionClaw along: a portable copy
 
 You can make a copy of VisionClaw with everything in it, for a flash drive or another computer. In the settings, press "Make a portable copy of VisionClaw with everything in it, for a flash drive or another computer" (Alt+X). The window says what goes in, part by part with its size. It offers two ways:
@@ -438,6 +485,8 @@ Open the NVDA menu, choose Preferences, choose Settings, and choose the category
 | The engine that runs the models | Read-only text | Which build of llama.cpp runs the models, where it is, and FFmpeg for video. |
 | Look for a newer engine, llama.cpp | Only when I ask, with the button below or in words; When NVDA starts, at most once a day, and tell me | The first choice at first. |
 | Look for a newer engine now | Button | Looks for a newer engine now. |
+| Engine the models run in | llama.cpp: every model, pictures too; Janas-LLM: a mixture of experts on a computer with little memory, text only | llama.cpp at first. Janas-LLM can be chosen once it is on this computer; see The Janas-LLM engine. |
+| Model for pictures while another runs in Janas-LLM | The one VisionClaw suggests; each model on this computer that sees pictures | Used only while your model runs in Janas-LLM. |
 | VisionClaw's own log, for finding out why something went wrong (debug log) | Detailed: every request, step, question to a model, answer and error; Brief: requests, steps, results and errors; Off | Detailed at first. |
 | Open VisionClaw's log | Button | Opens VisionClaw's own log. |
 | Skills: read, make, change, turn off or delete them | Button | Opens the skills window. |
@@ -2101,7 +2150,7 @@ You can choose one model for both jobs: for example Qwen3.5 9B in the vision lis
 
 Press NVDA+Alt+M. With no model on the computer, this opens the window VisionClaw models, where you choose and download models. Otherwise it opens the list of models on this computer; see Seeing, removing and swapping models. Its button Choose or download other models opens the VisionClaw models window. NVDA's settings, in the VisionClaw category, have the same two buttons: See, remove or swap models and Choose or download models.
 
-The VisionClaw models window has a read-only box about your computer and the lists Vision model, Vision model quant, Coder model, Coder model quant and Model for hard cases. Its buttons are Download or Use these models, Suggest models for what I want to do, Look for newer models and Later. Each model in a list says whether it is on your computer or how much there is to download, whether it is suggested, and what kind it is.
+The VisionClaw models window has a read-only box about your computer and the lists Vision model, Vision model quant, Coder model, Coder model quant and Model for hard cases. Its buttons are Download or Use these models, Suggest models for what I want to do, Find the best fit for this computer, Look for newer models and Later. Each model in a list says whether it is on your computer or how much there is to download, whether it is suggested, and what kind it is.
 
 ### Models offered
 

@@ -24,6 +24,8 @@ from . import skillchain
 from . import learnrules
 from . import lastresort
 from . import engines
+from . import janas
+from . import bestfit
 from . import universal
 from . import speed
 from .llm import LLMError, clip, uncut
@@ -299,6 +301,36 @@ RECIPES = {
 		"remove old engines or FFmpeg",
 		"remove engines VisionClaw downloaded and no longer uses, or the FFmpeg it downloaded, after a question",
 		("remove_engine",)),
+	# The Janas-LLM engine, a second one beside llama.cpp, and the set-up of Qwen 4 (claw/janas.py, bestfit.py, janasupdate.py):
+	# read from the user's own words by plain code, and nothing is downloaded or switched without a question.
+	"janas_info": (
+		"say whether the Janas engine is here",
+		"say whether the Janas-LLM engine is on this computer and in use, and what it is for",
+		("janas_info",)),
+	"get_janas": (
+		"download the Janas engine, after asking",
+		"look for the Janas-LLM engine's newest release and get it, after a question",
+		("get_janas",)),
+	"use_janas": (
+		"run your model in the Janas engine",
+		"run the user's mixture-of-experts model in the Janas-LLM engine from now on, after a question",
+		("use_janas",)),
+	"use_llama": (
+		"run your models in llama.cpp again",
+		"run the models in llama.cpp again instead of the Janas-LLM engine",
+		("use_llama",)),
+	"calibrate_janas": (
+		"measure how the Janas engine runs fastest, after asking",
+		"have the Janas-LLM engine measure how the model runs fastest on this computer, after a question",
+		("calibrate_janas",)),
+	"remove_janas": (
+		"remove the Janas engine",
+		"remove the Janas-LLM engine VisionClaw downloaded, after a question",
+		("remove_janas",)),
+	"best_fit": (
+		"find which Qwen 4 fits this computer",
+		"look at this computer and suggest which build of Qwen 4 and which engine fit it best, with every other choice",
+		("best_fit",)),
 	"update_guides": (
 		"download the latest NVDA developer guides",
 		"download the latest NVDA developer guide and add-on development guide from the internet, for the models "
@@ -1271,6 +1303,11 @@ _HINTS = tuple((job, (lambda part, job=job: lastresort.jobOf(part) == job)) for 
 # off, and before the tools that can be downloaded, which "download ffmpeg" names. Kept narrow: tests/test_engines.py
 # fails when a known or evaluation request is taken.
 _HINTS = tuple((job, (lambda part, job=job: engines.jobOf(part) == job)) for job in engines.JOBS) + _HINTS
+# A request about the Janas-LLM engine, or to find which build of Qwen 4 fits this computer: before the engine's own, which
+# "get the janas engine" names too. Kept narrow: tests/test_janas.py and test_bestfit.py fail when a known or evaluation
+# request is taken.
+_HINTS = tuple((job, (lambda part, job=job: janas.wish(part) == job)) for job in janas.JOBS) + (
+	(bestfit.JOB, bestfit.wish),) + _HINTS
 # A request about VisionClaw's own chains (claw/skillchain.py): which there are, what one does, a new one made in
 # words, one turned off or deleted. Before everything else: "make a chain that checks the recycle bin, then reads the
 # system tray" names other jobs in every clause, and must be kept, never run.
@@ -1602,7 +1639,8 @@ _WHOLE = ("learn_app", "write_addon", "add_skill", "add_fix", "work_through", "t
 	# "Forget what you learned about notepad, and about the tray" is one thing to forget, said in two clauses.
 	"learned_info", "undo_learning", "learn_level", "never_learn", "learned_skills", "recall_explain",
 	# "Update the engine and all the DLLs that go with it, including what decodes video" is one thing.
-	) + engines.JOBS
+	# "Get the Janas engine and test it with my model" too.
+	) + engines.JOBS + janas.JOBS + (bestfit.JOB,)
 # Recipes that are kept whole where plain rules find nothing to split: their tools read the whole of what was said.
 # Where plain rules do split ("click the Medium size swatch, select the dark blue colour option"), each part stands.
 _WHOLE_UNSPLIT = ("fill_blank", "pick_option", "check_layout", "form_trouble",
@@ -2046,6 +2084,8 @@ _NEEDS.update({
 _NEEDS.update({job: (lambda part, job=job: True if lastresort.jobOf(part) == job else None) for job in lastresort.JOBS})
 # The engine and FFmpeg, likewise only where plain code finds them in the words (claw/engines.py).
 _NEEDS.update({job: (lambda part, job=job: True if engines.jobOf(part) == job else None) for job in engines.JOBS})
+_NEEDS.update({job: (lambda part, job=job: True if janas.wish(part) == job else None) for job in janas.JOBS})
+_NEEDS[bestfit.JOB] = lambda part: True if bestfit.wish(part) else None
 # VisionClaw's own chains, likewise only where plain code finds them in the words (claw/skillchain.py).
 _NEEDS.update({job: (lambda part, job=job: True if skillchain.jobOf(part) == job else None) for job in skillchain.JOBS.values()})
 # What VisionClaw learned by itself, likewise only where plain code finds it in the words (claw/learnrules.py).
@@ -2057,7 +2097,7 @@ _SURE = ("power", "windows_part", "read_place", "empty_bin", "recycle_bin", "sys
 	"teach_words", "step_through", "fill_blank", "format_document", "check_layout", "human_check", "pick_seat", "pick_option",
 	"look_picture", "about_focus", "version_info", "answer_speed", "scratchpad", "ask_scratchpad", "own_errors", "fix_self", "own_fixes",
 	"nvda_log", "program_access", "fix_program", "go_to_control", "learn_layout") + psabilities.JOBS + tuple(skillchain.JOBS.values()) + tuple(
-	learnrules.JOBS.values()) + lastresort.JOBS + engines.JOBS
+	learnrules.JOBS.values()) + lastresort.JOBS + engines.JOBS + janas.JOBS + (bestfit.JOB,)
 
 
 # Words that only ask something, at the start: a question, or "tell me". Asked of nothing on the screen and fitting no

@@ -903,6 +903,22 @@ def makeRegistry(rt, state):
 	simple("remove_tool", "remove a command-line tool that VisionClaw downloaded or installed, after a question",
 		"VisionClaw has not downloaded or installed any tool on this computer, so there is nothing to remove.",
 		"Looking at the tool to remove", dict(askedField), changes=True, tell=V)
+	# The Janas-LLM engine and the best fit for this computer (janasupdate.py): nothing is downloaded or switched here.
+	simple("janas_info", "say whether the Janas-LLM engine, a second engine beside llama.cpp, is on this computer and in use",
+		"Janas-LLM is not on this computer. Your models run in llama.cpp.", "Looking at the Janas engine", dict(askedField), looks=True, tell=V)
+	for name, about, said in (
+			("get_janas", "look for the Janas-LLM engine's newest release and get it, after a question", "You said no, so VisionClaw did not go online."),
+			("use_janas", "run the user's mixture-of-experts model in the Janas-LLM engine from now on, after a question",
+				"Janas-LLM is not on this computer. Say \"get the Janas engine\" to download it, after a question. Nothing was changed."),
+			("use_llama", "run the models in llama.cpp again instead of Janas-LLM", "Your models run in llama.cpp already. Nothing was changed."),
+			("calibrate_janas", "have the Janas-LLM engine measure how the model runs fastest on this computer, after a question",
+				"You said no, so nothing was measured. The model works as it is."),
+			("remove_janas", "remove the Janas-LLM engine VisionClaw downloaded, after a question",
+				"Janas-LLM is not on this computer, so there is nothing to remove.")):
+		simple(name, about, said, "Looking at the Janas engine", dict(askedField), changes=True, tell=V)
+	simple("best_fit", "look at this computer and suggest which build of Qwen 4 and which engine fit it best",
+		"Qwen4 35B A3B UD-Q4_K_XL in llama.cpp, suggested. A window shows every other choice. Nothing was changed or downloaded.",
+		"Looking at this computer", dict(askedField), looks=True, tell=V)
 	# Native deep-query helpers, the last resort (Phase 8b of docs/skillschain.md): nothing is run or built here.
 	simple("native_look", "run one of VisionClaw's small native helper programs on the window in front, as a last resort, "
 		"after a question: it looks deeper through UI Automation, MSAA and the window's own controls and changes nothing",

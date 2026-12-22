@@ -10,11 +10,12 @@ import os
 import addonHandler
 import config
 import gui
+import ui
 import wx
 from gui import guiHelper
 
 from . import clawui, padtools
-from .claw import appaccess, backend, busy, debuglog, learnrules, llm, memories, modelpick, policy, universal, updates, windowlearn
+from .claw import appaccess, backend, busy, catalog, debuglog, enginekinds, janas, learnrules, llm, memories, modelpick, policy, universal, updates, windowlearn
 from .claw import voice as voiceWords
 
 addonHandler.initTranslation()
@@ -38,6 +39,8 @@ def chatSearchLabels():
 # The values of the settings for PowerShell, chains and tools, in the order their choices are shown (the same
 # values as the add-on's configuration takes; docs/skillschain.md, Part 08, section 10).
 PS_ASK = ("every", "changes")
+# The engines the models can run in, in the order their choices are shown (claw/enginekinds.py).
+ENGINE_KINDS = (enginekinds.LLAMA_ID, enginekinds.JANAS_ID)
 PS_ROUNDS = ("3", "6", "10")
 PS_TIMEOUTS = ("30", "60", "120", "300")
 CHAIN_ASK = ("long", "always", "never")
@@ -320,6 +323,22 @@ class VisionClawPanel(gui.settingsDialogs.SettingsPanel):
 		# Translators: Button in settings that looks for a newer build of VisionClaw's engine now, and offers it.
 		self.engineBtn = helper.addItem(wx.Button(self, label=_("Look for a newer engine now...")))
 		self.engineBtn.Bind(wx.EVT_BUTTON, lambda e: self.plugin.engines.check() if self.plugin else None)
+		self.engineKind = helper.addLabeledControl(
+			# Translators: Label of the choice of the engine VisionClaw's models run in.
+			_("Engine the models run in:"), wx.Choice, choices=[
+				# Translators: The two engines VisionClaw's models can run in.
+				_("llama.cpp: every model, pictures too"),
+				_("Janas-LLM: a mixture of experts on a computer with little memory, text only"),
+			])
+		self.engineKind.SetSelection(ENGINE_KINDS.index(c["engineKind"]) if c["engineKind"] in ENGINE_KINDS else 0)
+		self._picturesModels = [None] + self._seeing()
+		self.picturesModel = helper.addLabeledControl(
+			# Translators: Label of the choice of the model that looks at pictures while the others run in Janas-LLM.
+			_("Model for pictures while another runs in Janas-LLM:"), wx.Choice, choices=[
+				# Translators: The first choice of the model for pictures: VisionClaw's own suggestion.
+				_("The one VisionClaw suggests")] + [catalog.displayName(entry) for entry in self._picturesModels[1:]])
+		at = [entry["id"] if entry else "" for entry in self._picturesModels]
+		self.picturesModel.SetSelection(at.index(c["picturesModel"]) if c["picturesModel"] in at else 0)
 		self.debugLog = helper.addLabeledControl(
 			# Translators: Label of the choice of how much VisionClaw writes into its own log.
 			_("VisionClaw's own log, for finding out why something went wrong (debu&g log):"), wx.Choice, choices=[
@@ -414,6 +433,23 @@ class VisionClawPanel(gui.settingsDialogs.SettingsPanel):
 		except OSError as e:
 			debuglog.error("settings", f"The folder {which} could not be opened", e)
 
+	def _seeing(self):
+		"""The models on this computer that see pictures, for the one that looks at them while another runs in Janas-LLM."""
+		try:
+			return [e for e in self.plugin.models.installed(catalog.VISION) if catalog.PICTURES in catalog.loadedInputs(e)]
+		except Exception:
+			return []
+
+	def _saveEngine(self, c):
+		"""Keep the engine chosen. Janas-LLM only where it is here: otherwise the user is told how to get it."""
+		kind = ENGINE_KINDS[max(0, self.engineKind.GetSelection())]
+		if kind == enginekinds.JANAS_ID and kind != c["engineKind"]:
+			keeper = getattr(self.plugin, "janas", None)
+			if keeper is None or keeper.using() is None:
+				wx.CallLater(1500, ui.message, janas.NOT_HERE)
+				return
+		c["engineKind"] = kind
+
 	def _engineText(self):
 		"""Which engine runs the models, in the words the user is told when they ask (claw/engines.py)."""
 		try:
@@ -436,6 +472,9 @@ class VisionClawPanel(gui.settingsDialogs.SettingsPanel):
 		c["modelPick"] = modelpick.CHOICES[max(0, self.modelPick.GetSelection())]
 		c["updateCheck"] = updates.MODES[max(0, self.updateCheck.GetSelection())]
 		c["engineCheck"] = updates.MODES[max(0, self.engineCheck.GetSelection())]
+		self._saveEngine(c)
+		picked = self._picturesModels[max(0, self.picturesModel.GetSelection())]
+		c["picturesModel"] = picked["id"] if picked else ""
 		c["debugLog"] = debuglog.LEVELS[max(0, self.debugLog.GetSelection())]
 		c["remember"] = memories.WHEN[max(0, self.remember.GetSelection())]
 		c["learnLevel"] = learnrules.LEVELS[max(0, self.learnLevel.GetSelection())]

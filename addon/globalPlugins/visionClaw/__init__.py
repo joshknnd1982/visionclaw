@@ -37,7 +37,7 @@ from speech import extensions as speechExtensions
 from . import autodescribe, clawui, controlkeys, curtain, dialogs, explorer, followup, hardware, helpers, imaging, labels, localmedia, mousetools, nvdatools, ocr, sounds, updater, viewers, winzapp
 from . import asktools, memorytools, nametools, ownvoice, padtools, scratchtools, touchinput, voiceui
 from . import chatfiles, chattools, chatui, frontreader
-from . import engineupdate
+from . import bestfitui, engineupdate, janasupdate
 from .claw import busy, catalog, chatfrom, direct, drivers, guides, learn, meaning, offers, planning, policy, portable, prompts, training, understand, worksheet
 from .claw import fitcheck, modelpick, naming, scratchpad, sentences, verify, windowlearn
 from .claw import speed as speedWords
@@ -50,7 +50,7 @@ from .claw.library import Library
 from .claw.memories import Memories
 from .claw.memory import Memory
 from .claw.orchestrator import Orchestrator
-from .claw.runtime import ModelRuntime
+from .claw.runtime import EYES, ModelRuntime
 from .claw.planner import RECIPES
 from .claw import planner
 from .claw.skills import Skills
@@ -228,6 +228,11 @@ confspec = {
 	# day when NVDA starts. The owner chose "Only when asked, daily as a choice" on 2026-11-23.
 	"engineCheck": 'option("manual", "auto", default="manual")',
 	"engineLastCheck": 'string(default="")',
+	# The engine the models run in (claw/enginekinds.py): llama.cpp, or Janas-LLM for a mixture of experts where the user
+	# got it and chose it; and which model is asked about pictures while the others run in Janas-LLM ("": VisionClaw's
+	# suggestion among those here). The owner, 2026-12-21: "Go on with Janas too".
+	"engineKind": 'option("llama", "janas", default="llama")',
+	"picturesModel": 'string(default="")',
 	# VisionClaw's own log, in its data folder: everything, the main events only, or nothing.
 	"debugLog": 'option("detailed", "brief", "off", default="detailed")',
 	# When VisionClaw keeps a memory: when asked or when the user says something lasting, only when asked, never.
@@ -376,7 +381,7 @@ _PICKED = {}
 
 def _runtimeSettings():
 	c = conf()
-	found = {key: c[key] for key in ("backend", "visionModel", "coderModel", "sideBySide", "gemmaThinking")}
+	found = {key: c[key] for key in ("backend", "visionModel", "coderModel", "sideBySide", "gemmaThinking", "engineKind", "picturesModel")}
 	if c["modelPick"] == modelpick.AUTO and _PICKED.get(VISION):
 		found["visionModel"] = _PICKED[VISION]
 		found["coderModel"] = _PICKED.get(CODER) or found["coderModel"]
@@ -691,6 +696,12 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		self.runtime.useEngine(engineDir, engineExtra, engineName)
 		# Where a model starts on no choice, the engine in use is named, and an older one here is offered (S5).
 		self.runtime.olderEngine = self.engines.olderName
+		# The Janas-LLM engine, where the user got it (janasupdate.py): which is here, and what of it a stopped download left.
+		self.janas = janasupdate.Keeper(self, DATA_DIR)
+		try:
+			self.janas.start()
+		except Exception as e:
+			debuglog.error("engine", "What there is of the Janas-LLM engine could not be read; llama.cpp is used", e)
 		self._engine = _VisionEngine(self.runtime)
 		# How fast the model answered, for the boxes "Tokens per second of the last answer" and for "how fast was the last
 		# answer": the last answer of each kind, in memory only (claw/speed.py).
@@ -1239,6 +1250,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		while not self._stopped.wait(IDLE_CHECK_SECONDS):
 			if self.clawTask is None or self.clawTask.finished:
 				self.runtime.unloadIdle(CODER, CODER_IDLE_SECONDS)
+				self.runtime.unloadIdle(EYES, CODER_IDLE_SECONDS)
 			try:
 				free = hardware.freeMemoryGb()
 			except Exception:
@@ -1283,6 +1295,11 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		if self._dataReady() and conf()["preload"]:
 			self._startEngineInBackground()
 
+	def modelsChanged(self):
+		"""Other models or another engine were chosen outside the models window (janasupdate.py): they start with the next
+		request. Called from a thread of its own."""
+		wx.CallAfter(self._onDataInstalled)
+
 	def devicesText(self):
 		"""The graphics chips the engine can use, for the settings panel."""
 		devices = self.runtime.devices()
@@ -1324,7 +1341,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			log.debugWarning("VisionClaw: the facts of this computer for the models window could not be read", exc_info=True)
 		self._dataDialog = dialogs.ModelsDialog(
 			gui.mainFrame, self.models, conf(), suggested, self._onDataInstalled, notes, self._offerCleanup,
-			machine=lambda: (dedicated, memory), here=here)
+			machine=lambda: (dedicated, memory), here=here, bestFit=lambda: bestfitui.ask(self),
+			janasHere=lambda: self.janas.using() is not None)
 		dialogs.show(self._dataDialog)
 
 	# --- The models on this computer ---

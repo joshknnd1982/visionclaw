@@ -4350,6 +4350,9 @@ def build(plugin):
 	# The engine the models run in, llama.cpp, kept up to date when the user asks, and FFmpeg for it (engineupdate.py).
 	from . import engineupdate
 	engineupdate.register(plugin, add, text, onMain, confirm, mustAgree)
+	# The Janas-LLM engine beside it, and the set-up that finds which build and which engine fit this computer.
+	from . import janasupdate
+	janasupdate.register(plugin, add, text, onMain, confirm, mustAgree)
 	# Skills: making, listing, reading, turning off and deleting them, in words.
 	from . import skilltools
 	skilltools.register(plugin, add, text, onMain, confirm, mustAgree, ownWords)

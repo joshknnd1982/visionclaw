@@ -214,4 +214,10 @@ with tempfile.TemporaryDirectory() as folder:
 	assert models.missingBytes(small[0]) == 21740654592 + 926146560
 	rows = [row for row in models._rows() if row["dir"] == "qwen4-35b-a3b-lamq-jns"]
 	assert len(rows) == 2 and all(row["shared"] == ["qwen4-35b-a3b-lamq-mtp-q8.jns"] for row in rows)
+# While the user waits, the engine is named where it is not llama.cpp.
+from visionClaw.claw import llm  # noqa: E402
+waits = llm.LLM.__new__(llm.LLM)
+waits.runtime = type("Runtime", (), {"otherEngine": lambda self, role: "Janas-LLM", "loaded": lambda self, role: False, "entry": lambda self, role: None})()
+assert waits.waiting(VISION).endswith("in Janas-LLM.") and waits.waiting(VISION).startswith("Starting the "), waits.waiting(VISION)
+
 print("test_janas_runtime: all passed. OK")

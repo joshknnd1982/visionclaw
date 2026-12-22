@@ -313,7 +313,8 @@ def fileOk(text):
 # --- What the user's words ask ---
 
 INFO_JOB, GET_JOB, USE_JOB, LEAVE_JOB, REMOVE_JOB = "janas_info", "get_janas", "use_janas", "use_llama", "remove_janas"
-JOBS = (INFO_JOB, GET_JOB, USE_JOB, LEAVE_JOB, REMOVE_JOB)
+TUNE_JOB = "calibrate_janas"
+JOBS = (INFO_JOB, GET_JOB, USE_JOB, LEAVE_JOB, REMOVE_JOB, TUNE_JOB)
 
 # "Janus" is how the speech model may write it down; alone it is also a god and a picture model, so only with "engine".
 _JANAS = re.compile(r"\bjanas(?:[- ]?llm)?\b|\bjanus(?:[- ]llm| engine)\b|\b(?:the )?engine janus\b", re.IGNORECASE)
@@ -325,6 +326,7 @@ _LEAVE = re.compile(
 	r"(?:llama[ .-]?cpp|llama ?c\+\+)|\b(?:stop|quit) using janas\b|\b(?:switch|go|change) (?:away |back )from janas\b"
 	r"|\b(?:switch|turn) (?:janas(?:-llm)? off|off janas)\b", re.IGNORECASE)
 _GET = re.compile(r"\b(?:get|download|install|fetch|add|update|upgrade|newer|newest|latest|set ?up|up[- ]to[- ]date)\b", re.IGNORECASE)
+_TUNE = re.compile(r"\b(?:re-?)?calibrat\w*\b", re.IGNORECASE)
 _USE = re.compile(r"\b(?:use|switch|change|run|turn on|go (?:over )?to|start|try|activate)\b", re.IGNORECASE)
 _ASKS = re.compile(r"^\W*(?:what|which|is|are|do|does|have|has|did|who|where|when|can|tell me|say)\b|\?\s*$", re.IGNORECASE)
 
@@ -345,6 +347,8 @@ def wish(part):
 		return REMOVE_JOB
 	if _ASKS.search(text) and not re.match(r"^\W*(?:can|could|would|will) you\b", text, re.IGNORECASE):
 		return INFO_JOB
+	if _TUNE.search(text):
+		return TUNE_JOB
 	if _GET.search(text):
 		return GET_JOB
 	if _USE.search(text):
@@ -456,9 +460,11 @@ def faster(test):
 
 
 def adoptedText(engine, testText, removedText=""):
+	"""Said once a release is here and passed. Measuring how a model runs fastest is a job of its own, asked about first."""
 	return " ".join(part for part in (
 		f"{named(engine)} is on this computer and passed its test.", testText,
-		"Your models still run in llama.cpp. Say \"switch to Janas\" to use it.", removedText) if part)
+		"Your models still run in llama.cpp. Say \"switch to Janas\" to use it, and \"calibrate Janas\" to have it measure how your "
+		"model runs fastest here.", removedText) if part)
 
 
 def switchQuestion(engine, model, pictures):
@@ -472,6 +478,27 @@ def switchQuestion(engine, model, pictures):
 		"Say \"use llama.cpp again\" to go back."))
 
 
+# How long a calibration took on the owner's computer on 2026-12-21 (336 seconds with Qwen4 35B A3B), as the rough range said.
+CALIBRATE_MINUTES = "about 5 to 15 minutes"
+
+
+def calibrateQuestion(model, jns=False):
+	"""Asked before the engine measures how a model runs fastest here (the owner, 2026-12-21: "Ask first, say how long")."""
+	return (f"Let {NAME} measure how {model} runs fastest on this computer? It takes {CALIBRATE_MINUTES}, and VisionClaw's models "
+		"answer nothing meanwhile. Press NVDA+Alt+P to hear how far it is and NVDA+Alt+X to stop it. Without it the model works "
+		"as it is. On one computer it made the wait before a long answer a quarter shorter"
+		+ (", but with the models in Janas's own format it made that wait longer." if jns else "."))
+
+
+def calibratedText(model, seconds, before, after):
+	"""What a calibration did, from the timings before and after it (timingText's figures), or None where not timed."""
+	text = f"{NAME} measured how {model} runs fastest here, in {max(1, round(seconds / 60))} minutes."
+	if before and after:
+		text += (f" The first word of an answer to a long request came after {before['wait']:.0f} seconds before and after "
+			f"{after['wait']:.0f} seconds now, and it writes about {after['wrote']:.0f} words a second, before {before['wrote']:.0f}.")
+	return text
+
+
 def switchedText(engine, model):
 	return f"{model} runs in {named(engine)} from now on. It starts with your next request. Say \"use llama.cpp again\" to go back."
 
@@ -479,6 +506,11 @@ def switchedText(engine, model):
 NOT_HERE = f"{NAME} is not on this computer. Say \"get the Janas engine\" to download it, after a question. Nothing was changed."
 LEFT = "Your models run in llama.cpp again from the next request on."
 ALREADY_LLAMA = "Your models run in llama.cpp already. Nothing was changed."
+
+
+def needsText(model):
+	return (f"{model} runs in the {NAME} engine only, and that is not on this computer. The button \"Find the best fit for this "
+		"computer\" gets both, after a question. Nothing was downloaded.")
 
 
 def notStartedText(model, why):

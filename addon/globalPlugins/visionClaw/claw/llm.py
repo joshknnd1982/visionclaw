@@ -466,6 +466,13 @@ class LLM:
 		first, or answering. A large model can take a minute to start and longer to think; this says which."""
 		from . import policy  # policy imports this module
 		name = policy.roleName(role, policy.isOneModel(self.runtime))
+		try:
+			# Named only where it is not llama.cpp: Janas-LLM, which is slower to start and to read (claw/runtime.py).
+			where = self.runtime.otherEngine(role)
+		except Exception:
+			where = ""
+		if where:
+			name += f" in {where}"
 		if not self._loaded(role):
 			return f"Starting the {name}."
 		if thinking in _THOUGHT_CHARS:

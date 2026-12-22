@@ -513,8 +513,9 @@ registry = instance.orchestrator.registry
 # tools for the engine that another session added on 2026-11-23 (engine_info, check_engine, engine_back, get_ffmpeg,
 # remove_engine), which make 154; and work_out, the one general loop for what no other tool is made for
 # (universaltools.py, 2026-12-12), which makes 155; and answer_speed, how fast the last answer was (claw/speed.py,
-# 2026-12-16), which makes 156.
-assert len(registry.names()) == 156, registry.names()
+# 2026-12-16), which makes 156; and the seven for the Janas-LLM engine and the best fit for this computer (janasupdate.py,
+# 2026-12-21), which make 163.
+assert len(registry.names()) == 163, registry.names()
 # Every tool that changes something says how it looks again afterwards (tests/test_readback.py), also one that the
 # reading of the source in that test could not see: the registry itself is asked.
 import test_readback

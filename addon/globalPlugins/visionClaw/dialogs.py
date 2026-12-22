@@ -16,7 +16,7 @@ import wx
 from .vclog import log
 
 from . import checklist, net, sounds, speedui
-from .claw import advice, catalog, chatfrom, fitcheck, hardcase
+from .claw import advice, catalog, chatfrom, fitcheck, hardcase, janas
 
 addonHandler.initTranslation()
 
@@ -388,17 +388,21 @@ class ModelsDialog(wx.Dialog):
 	Enter starts, Space reads the progress while working. Every model is always offered: the computer only
 	decides which one is suggested."""
 
-	def __init__(self, parent, models, conf, suggested, onInstalled, notes=(), onChosen=None, machine=None, here=None):
+	def __init__(self, parent, models, conf, suggested, onInstalled, notes=(), onChosen=None, machine=None, here=None,
+			bestFit=None, janasHere=None):
 		"""models: the catalog. conf: the add-on's settings. suggested: {role: model id}.
 		notes: sentences about this computer, shown under the welcome text.
 		onChosen(keys) is called with the stored models the new choice uses, once they are ready.
 		machine() gives (dedicated graphics memory in MB, memory in GB), for the suggestion by what the user wants to
 		do; without it that button is not shown.
 		here: what VisionClaw found about this computer (fitcheck.Machine): with it, each quant says about how fast it
-		would write here, and a model too heavy for this computer is asked about before it is downloaded or used."""
+		would write here, and a model too heavy for this computer is asked about before it is downloaded or used.
+		bestFit(): opens the window that finds the best fit for this computer; janasHere(): whether the Janas-LLM engine is
+		on this computer."""
 		self._suggested = suggested
 		self._machine = machine
 		self._here = here
+		self._janasHere = janasHere
 		self._looking = False
 		# Translators: Title of the window for choosing and downloading the models.
 		super().__init__(parent, title=_("VisionClaw models"))
@@ -506,6 +510,14 @@ class ModelsDialog(wx.Dialog):
 			self.suggestBtn = wx.Button(self, label=_("&Suggest models for what I want to do..."))
 			buttons.Add(self.suggestBtn, flag=wx.LEFT, border=10)
 			self.suggestBtn.Bind(wx.EVT_BUTTON, lambda e: self._suggest())
+		self.fitBtn = None
+		if bestFit is not None:
+			# Translators: Button that looks at this computer and opens a window with the build of Qwen 4 and the engine
+			# suggested for it, and every other choice.
+			self.fitBtn = wx.Button(self, label=_("&Find the best fit for this computer..."))
+			buttons.Add(self.fitBtn, flag=wx.LEFT, border=10)
+			# This window closes first: both choose the models.
+			self.fitBtn.Bind(wx.EVT_BUTTON, lambda e: (self.Close(), bestFit()))
 		buttons.Add(self.lookBtn, flag=wx.LEFT, border=10)
 		buttons.Add(self.closeBtn, flag=wx.LEFT, border=10)
 		main.Add(buttons, flag=wx.ALL | wx.ALIGN_RIGHT, border=10)
@@ -519,6 +531,21 @@ class ModelsDialog(wx.Dialog):
 		self.Bind(wx.EVT_CLOSE, self._onClose)
 		self.Bind(wx.EVT_CHAR_HOOK, self._onKey)
 		self.text.SetFocus()
+
+	def _otherButtons(self, shown):
+		"""Show or hide the buttons besides Download and Close: hidden while something is downloaded, and when it is done."""
+		for button in (self.lookBtn, self.suggestBtn, self.fitBtn):
+			if button is not None:
+				button.Show(shown)
+
+	def _janasOk(self, chosen):
+		"""Whether the engine the chosen models need is here: a model in Janas-LLM's own format runs in that engine only, so
+		without it the user is told which button gets both, and nothing is downloaded."""
+		needs = [entry for entry in chosen if entry is not None and catalog.isJns(entry)]
+		if not needs or self._janasHere is None or self._janasHere():
+			return True
+		self._setText(janas.needsText(catalog.displayName(needs[0])))
+		return False
 
 	def _hardAt(self, setting):
 		"""Where the list of models for hard cases starts: the one chosen before, else the first on this computer when
@@ -831,7 +858,7 @@ class ModelsDialog(wx.Dialog):
 			return
 		wanted = self._toDownload()
 		chosen = list(self._selected().values()) + [self._hardSelected()]
-		if not self._heavyOk(chosen, self._missingBytes(wanted)):
+		if not self._janasOk(chosen) or not self._heavyOk(chosen, self._missingBytes(wanted)):
 			return
 		if not wanted:
 			self._finished()
@@ -839,9 +866,7 @@ class ModelsDialog(wx.Dialog):
 		self._working = True
 		self._cancel.clear()
 		self.startBtn.Hide()
-		self.lookBtn.Hide()
-		if self.suggestBtn is not None:
-			self.suggestBtn.Hide()
+		self._otherButtons(False)
 		for choice in list(self._choices.values()) + list(self._quantChoices.values()) + [self.hardChoice, self.hardAsk]:
 			choice.Disable()
 		# Translators: Button that cancels the download.
@@ -896,9 +921,7 @@ class ModelsDialog(wx.Dialog):
 		self._conf["hardCases"] = hardcase.ASK if self.hardAsk.GetValue() else hardcase.ALWAYS
 		self.gauge.Hide()
 		self.startBtn.Hide()
-		self.lookBtn.Hide()
-		if self.suggestBtn is not None:
-			self.suggestBtn.Hide()
+		self._otherButtons(False)
 		for choice in list(self._choices.values()) + list(self._quantChoices.values()) + [self.hardChoice, self.hardAsk]:
 			choice.Disable()
 		self.closeBtn.SetLabel(_("&Close"))
@@ -918,9 +941,7 @@ class ModelsDialog(wx.Dialog):
 		# Translators: Button to retry a failed download.
 		self.startBtn.SetLabel(_("&Try again"))
 		self.startBtn.Show()
-		self.lookBtn.Show()
-		if self.suggestBtn is not None:
-			self.suggestBtn.Show()
+		self._otherButtons(True)
 		self.closeBtn.SetLabel(_("&Close"))
 		if "CERTIFICATE_VERIFY_FAILED" in error:
 			# Translators: Shown when the download fails because the secure connection can't be checked.

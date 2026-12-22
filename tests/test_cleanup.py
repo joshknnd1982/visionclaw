@@ -325,6 +325,7 @@ REPLACING = {
 	"claw/curator.py": "a learned thing moved to the folder aside: a rename, nothing is written",
 	"engineupdate.py": "a downloaded engine put in its place: a rename of what was downloaded and tested; an old engine or FFmpeg "
 		"renamed with engines.LEAVING before it is deleted, and what a file in use kept of it swept at the next start",
+	"janasupdate.py": "the Janas engine put in its place once it passed its test: a rename of what was unpacked, taken away however else it ends",
 	"net.py": "a download put in its place: the .part file is kept on purpose, so that the download can go on",
 }
 found = {}
