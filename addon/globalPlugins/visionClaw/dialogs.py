@@ -176,6 +176,9 @@ def modelLabel(models, entry, suggestedId):
 		# Translators: Added to a mixture-of-experts model in the list. {total} and {active} are billions of parameters.
 		label += _(", mixture of experts: {total}B in all, {active}B at a time").format(
 			total=_billions(entry.get("totalB")), active=_billions(entry.get("activeB")))
+	if catalog.isJns(entry):
+		# Translators: Added to a model in the list that only the Janas-LLM engine can run. LookAtMyQuant and Janas-LLM are names.
+		label += _(", needs the Janas-LLM engine, quantized with LookAtMyQuant, not measured with VisionClaw, not suggested")
 	if catalog.isAbliterated(entry):
 		# Translators: Added to a model in the list whose habit of refusing was taken out.
 		label += _(", abliterated: refusals taken out, not suggested")
@@ -203,6 +206,9 @@ def inputsLabel(entry):
 		catalog.VIDEO: _("video"),
 	}
 	makers, loaded = catalog.makersInputs(entry), catalog.loadedInputs(entry)
+	if catalog.isJns(entry):
+		# Translators: Added to a model in the list that reads and writes text only.
+		return _(", text only")
 	if makers is None:
 		# Translators: Added to a model in the list that has a picture file, where what else it takes in was not read.
 		return _(", takes in pictures") if catalog.PICTURES in loaded else ""

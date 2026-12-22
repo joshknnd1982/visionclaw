@@ -108,7 +108,7 @@ TESTS = ("test_speaker.py", "test_busy.py", "test_core.py", "test_one_model.py",
 	# stand-ins for GitHub, the engine's programs and the models. Nothing goes online and nothing is run.
 	"test_engines.py", "test_engine_update.py", "test_processor.py",
 	# Janas-LLM, a second engine (docs/PLAN-janas-lookatmyquant.md), and one way to talk to any engine: stand-ins only.
-	"test_janas.py", "test_enginekinds.py",
+	"test_janas.py", "test_enginekinds.py", "test_janas_runtime.py", "test_scan.py", "test_bestfit.py",
 	# A window, a program or a page learned quick or deep (claw/windowlearn.py): the words, the parts, the relations, the
 	# sentences, the file, the lenses and the small questions' checks, with plain Python and a made-up window.
 	"test_windowlearn.py",

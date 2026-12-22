@@ -360,6 +360,10 @@ class Engine:
 		return self._exe
 
 	@property
+	def engineDir(self):
+		return os.path.dirname(self._exe)
+
+	@property
 	def present(self):
 		"""Whether the engine's program is in its folder (claw/runtime.py says so in words where it is not)."""
 		return os.path.isfile(self._exe)

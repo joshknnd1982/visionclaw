@@ -12,8 +12,8 @@ import os
 import threading
 import time
 
-from . import backend, engines as enginesModule, gguf, pace, reading, speed
-from .catalog import CODER, VISION, displayName, inputsText
+from . import backend, enginekinds, engines as enginesModule, gguf, janas, pace, reading, speed
+from .catalog import CODER, PICTURES as SEES, VISION, displayName, expertsGb, inputsText, isJns, isMoe, loadedInputs
 from . import debuglog
 from ..engine import Engine, EngineError, imageMessages
 
@@ -24,7 +24,17 @@ except ImportError:
 	log = logging.getLogger("visionClaw")
 	log.debugWarning = log.warning
 
-DEFAULT_CONTEXT = {VISION: 4096, CODER: 8192}
+# The engine that reads pictures while the model for looking and planning runs in an engine that gives it text only
+# (Janas-LLM; the owner, 2026-12-21: "A small seeing model beside it"): a model that sees, in llama.cpp.
+EYES = "pictures"
+SLOTS = (VISION, CODER, EYES)
+DEFAULT_CONTEXT = {VISION: 4096, CODER: 8192, EYES: 4096}
+# The context a model in Janas starts with, and the most a question gets there: a start again for more context empties its
+# memory, and the next question waits (docs/STATUS.md, "Janas-LLM measured").
+JANAS_CONTEXT, JANAS_MOST = 16384, 32768
+# A model for pictures that needs more memory than this, in GB, is passed over where a smaller one is here: it stays beside a
+# model that takes most of the memory. Qwen3.5 4B in Q4_K_M fits, the 9B does not.
+EYES_GB = 4.5
 # Said where the engine's program is not on this computer (Engine.present): what happened, and the words that get one.
 ENGINE_MISSING = (
 	"VisionClaw's engine is not on this computer: its program vcengine.exe is missing, so no model can start. Say "
@@ -55,6 +65,20 @@ def contextFor(tokens):
 	return CONTEXT_SIZES[-1]
 
 
+def _isJanas(engine):
+	return getattr(engine, "kind", enginekinds.LLAMA).ident == enginekinds.JANAS_ID
+
+
+def _hasPicture(messages):
+	return any(isinstance(part, dict) and part.get("type") == "image_url" for message in messages or ()
+		if isinstance(message.get("content"), list) for part in message["content"])
+
+
+NO_EYES = (
+	"No model that sees pictures is on this computer, and the Janas-LLM engine gives a model text only. Download a small one, "
+	"such as Qwen3.5 2B, in the models window, NVDA+Alt+M. It is then used for pictures by itself.")
+
+
 class ModelRuntime:
 	"""settings() returns the user's choices: {"backend", "visionModel", "coderModel"}.
 	freeMemoryGb() returns the memory Windows still has free, or None."""
@@ -64,11 +88,15 @@ class ModelRuntime:
 		self.catalog = catalog
 		self._settings = settings
 		self._freeMemoryGb = freeMemoryGb or (lambda: None)
-		self.engines = {VISION: Engine(engineDir, logPaths.get(VISION)), CODER: Engine(engineDir, logPaths.get(CODER))}
+		self.engines = {slot: Engine(engineDir, logPaths.get(slot)) for slot in SLOTS}
+		# llama.cpp's folder and extra arguments, for a slot that ran in another engine; and Janas-LLM where it is here
+		# (useJanas), or None.
+		self._llama = (engineDir, ())
+		self._janas = None
 		self._lock = threading.RLock()
 		self._idle = threading.Condition()
-		self._busy = {VISION: 0, CODER: 0}
-		self._lastUse = {VISION: time.monotonic(), CODER: time.monotonic()}
+		self._busy = {slot: 0 for slot in SLOTS}
+		self._lastUse = {slot: time.monotonic() for slot in SLOTS}
 		self._failed = set()
 		self._devices = None
 		# The most context each model may have here, as last worked out, so that a change is written to the log once.
@@ -76,8 +104,8 @@ class ModelRuntime:
 		# The model a hard case uses for this thread's request alone (hardCase), or None.
 		self._local = threading.local()
 		# The backend each engine is running on, and whether its model is split between a chip and the processor.
-		self.backends = {VISION: None, CODER: None}
-		self.split = {VISION: False, CODER: False}
+		self.backends = {slot: None for slot in SLOTS}
+		self.split = {slot: False for slot in SLOTS}
 		# How fast each model really answers here, timed with every question (claw/pace.py). In memory only.
 		self.pace = pace.Pace()
 		# The engine the models run in, in words ("llama.cpp build 12651"), as the add-on read it (engineupdate.py), for
@@ -101,11 +129,123 @@ class ModelRuntime:
 		return chain or [backend.Backend(backend.CPU, None)]
 
 	def entry(self, role):
+		if role == EYES:
+			return self.eyes()
 		over = getattr(self._local, "over", None)
 		if over is not None:
 			return over
 		preferred = self._settings().get("visionModel" if role == VISION else "coderModel")
 		return self.catalog.selected(role, preferred)
+
+	def slots(self):
+		"""The engines there are, by the job each serves."""
+		return [slot for slot in SLOTS if slot in self.engines]
+
+	# --- Janas-LLM, a second engine (claw/janas.py) ---
+
+	def useJanas(self, here, root="", gpu=True, opens=None, tooLate=None):
+		"""Which Janas-LLM a model may run in from now on (janasupdate.py). here: its record with "dir" (janas.installed), or
+		None where none is here; root: the folder engine of VisionClaw's data; gpu: whether its own check found the graphics
+		chip to compute rightly; opens(path): whether it can open a model file, None where that was not asked. A model that
+		runs in the one before is stopped once no answer is being written."""
+		with self._idle:
+			while any(self._busy[slot] for slot in self.slots() if _isJanas(self.engines[slot])):
+				self._idle.wait(0.2)
+			for slot in self.slots():
+				if _isJanas(self.engines[slot]):
+					self._llamaAgain(slot)
+			self._janas = dict(here, root=root, gpu=gpu, opens=opens) if here else None
+
+	def _llamaAgain(self, slot):
+		"""The engine of a slot is llama.cpp's again; what ran in it is stopped."""
+		self.engines[slot].useDir(*self._llama, kind=enginekinds.LLAMA)
+		self.backends[slot] = None
+		self.split[slot] = False
+
+	def inJanas(self, entry):
+		"""Whether this model runs in Janas-LLM: a model in Janas's own format always; a mixture of experts, the kind of model
+		Janas is made for, where the user chose Janas, it is here, and it can open the file. Every other model runs in
+		llama.cpp whatever the choice."""
+		if isJns(entry):
+			return True
+		if not entry or not isMoe(entry) or self._janas is None:
+			return False
+		if self._settings().get("engineKind", enginekinds.LLAMA_ID) != enginekinds.JANAS_ID:
+			return False
+		opens = self._janas.get("opens")
+		return opens is None or opens(self.catalog.paths(entry)[0]) is not False
+
+	def eyes(self):
+		"""The model that is asked about pictures while the model for looking and planning runs in Janas: the one the user
+		chose (picturesModel), else the largest model that sees, is on this computer, is no mixture of experts and is small
+		enough to stay beside it (EYES_GB), else the smallest one that sees; the model itself in llama.cpp, where no other
+		sees. None where no model here sees."""
+		found = [e for e in self.catalog.installed(VISION) if SEES in loadedInputs(e)]
+		wanted = self._settings().get("picturesModel") or ""
+		for entry in found:
+			if entry["id"] == wanted:
+				return entry
+		beside = [e for e in found if not isMoe(e) and e["memoryGb"] <= EYES_GB]
+		if beside:
+			return max(beside, key=lambda e: e["memoryGb"])
+		return min(found, key=lambda e: (isMoe(e), e["memoryGb"]), default=None)
+
+	def _roleFor(self, role, messages):
+		"""The role that answers these messages: a picture for a model that runs in Janas goes to the model for pictures."""
+		if role != VISION or not _hasPicture(messages) or not self.inJanas(self.entry(VISION)):
+			return role
+		if self.eyes() is None:
+			raise EngineError(NO_EYES)
+		return EYES
+
+	def _stopIdle(self, slots, why):
+		"""Unload these slots where they run and no answer is being written there. Returns whether any was unloaded."""
+		found = False
+		for slot in slots:
+			if self.engines[slot].running and not self._busy[slot]:
+				debuglog.log("runtime", f"Unloading the {slot} model to make room for {why}.")
+				self.stop(slot)
+				found = True
+		return found
+
+	def _ensureJanas(self, slot, entry, model, want, cancel):
+		"""Start a model in Janas-LLM, always with a limit for its memory from what is free now (janas.cacheGb), or give the
+		one that runs. Never tries another engine by itself: what went wrong is said with the words that go back."""
+		name = displayName(entry).split(", used for")[0]
+		here, engine = self._janas, self.engines[slot]
+		if here is None:
+			raise EngineError(f"{name} needs an engine that is not here. {janas.NOT_HERE}")
+		if engine.running and _isJanas(engine) and engine.modelPath == model and engine.context >= min(want, entry["maxContext"]):
+			return engine
+		want = min(max(want, JANAS_CONTEXT), entry["maxContext"], JANAS_MOST)
+		with self._idle:
+			while self._busy[slot]:
+				if cancel is not None and cancel.is_set():
+					raise EngineError("Cancelled.")
+				self._idle.wait(0.2)
+		if not _isJanas(engine) or engine.engineDir != here["dir"]:
+			engine.useDir(here["dir"], (), janas.KIND)
+		if not engine.present:
+			raise EngineError(janas.NOT_HERE)
+		engine.stop()
+		experts, dense = expertsGb(entry, gguf.expertBytes(model))
+		cache = janas.cacheGb(self._freeMemoryGb(), experts, dense)
+		if (cache is None or cache < experts) and self._stopIdle([s for s in self.slots() if s != slot], name):
+			cache = janas.cacheGb(self._freeMemoryGb(), experts, dense)
+		if cache is None:
+			raise EngineError(janas.notStartedText(name, janas.tooLittleText(name, self._freeMemoryGb() or 0)))
+		chain = self.chain()
+		choice = chain[0] if here.get("gpu") else backend.Backend(backend.CPU, None)
+		gpu = choice.kind != backend.CPU
+		try:
+			engine.ensure(model, None, janas.engineArgs(cache, os.path.join(here["root"], janas.FOLDER, janas.CACHE), gpu), want,
+				env=janas.environment(here["root"]))
+		except EngineError as e:
+			debuglog.error("runtime", f"The {slot} model did not start in {janas.named(here)}", e)
+			raise EngineError(janas.notStartedText(name, e)) from e
+		debuglog.log("runtime", f"{name} runs in {janas.named(here)}, with at most {cache:g} of {experts:.1f} GB of experts in memory.")
+		self.backends[slot], self.split[slot] = choice, gpu
+		return engine
 
 	@contextlib.contextmanager
 	def hardCase(self, entry):
@@ -117,7 +257,7 @@ class ModelRuntime:
 		self._local.over = entry
 		try:
 			with self._idle:
-				for slot in (VISION, CODER):
+				for slot in self.slots():
 					engine = self.engines[slot]
 					if engine.running and engine.modelPath != path and not self._busy[slot]:
 						debuglog.log("runtime", f"Unloading the {slot} model to make room for the model for hard cases.")
@@ -126,7 +266,7 @@ class ModelRuntime:
 		finally:
 			self._local.over = None
 			with self._idle:
-				for slot in (VISION, CODER):
+				for slot in self.slots():
 					if self.engines[slot].running and self.engines[slot].modelPath == path and not self._busy[slot]:
 						self.stop(slot)
 
@@ -215,10 +355,10 @@ class ModelRuntime:
 				if cancel is not None and cancel.is_set():
 					raise EngineError("Cancelled.")
 				self._idle.wait(0.2)
-			for slot in (VISION, CODER):
-				self.engines[slot].useDir(engineDir, extraArgs)
-				self.backends[slot] = None
-				self.split[slot] = False
+			self._llama = (engineDir, tuple(extraArgs))
+			for slot in self.slots():
+				if not _isJanas(self.engines[slot]):
+					self._llamaAgain(slot)
 			self.resetFailures()
 			self.engineName = name or self.engineName
 		debuglog.log("runtime", f"The models now run with the engine in {engineDir}" + (f", {name}" if name else "") + ".")
@@ -251,7 +391,18 @@ class ModelRuntime:
 			# second time as soon as the other job came up: several gigabytes read twice for the first request.
 			usual = max(DEFAULT_CONTEXT.values())
 		want = min(context or usual, entry["maxContext"])
+		if self.inJanas(entry) and slot != EYES:
+			with self._lock:
+				return self._ensureJanas(slot, entry, model, want, cancel)
 		with self._lock:
+			if _isJanas(engine):
+				# The model ran in another engine and the user went back, or another model was chosen.
+				with self._idle:
+					while self._busy[slot]:
+						if cancel is not None and cancel.is_set():
+							raise EngineError("Cancelled.")
+						self._idle.wait(0.2)
+				self._llamaAgain(slot)
 			if engine.running and engine.modelPath == model:
 				want = max(want, engine.context)  # the context only grows while the engine runs
 				if engine.context == want:
@@ -272,16 +423,12 @@ class ModelRuntime:
 				# this is reached only where the one in use was taken away afterwards.
 				raise EngineError(ENGINE_MISSING)
 			chain = self.chain()
-			other = CODER if slot == VISION else VISION
-			if self.engines[other].running:
+			others = [s for s in self.slots() if s != slot and self.engines[s].running]
+			if others:
 				if self._placeBeside(engine, slot, entry, model, mmproj, want, chain, cancel):
 					return engine
-				# There is no room beside the other model anywhere, so the two take turns.
-				if not self._busy[other]:
-					log.debug(f"VisionClaw: unloading the {other} model to make room for the {slot} model")
-					debuglog.log("runtime", f"Unloading the {other} model to make room for the {slot} model.")
-					self.engines[other].stop()
-					self.backends[other] = None
+				# There is no room beside the other models anywhere, so they take turns.
+				self._stopIdle(others, f"the {slot} model")
 			last = None
 			for choice in chain:
 				if cancel is not None and cancel.is_set():
@@ -392,11 +539,11 @@ class ModelRuntime:
 			return None
 		weights = sum(sizes)
 		if choice.device is not None and not split:
-			other = CODER if slot == VISION else VISION
 			beside = 0.0
-			where = self.backends.get(other)
-			if self.engines[other].running and where is not None and backend.key(where) == backend.key(choice):
-				beside = float((self.entry(other) or {}).get("memoryGb") or 0) * 2 ** 30
+			for other in self.slots():
+				where = self.backends.get(other)
+				if other != slot and self.engines[other].running and where is not None and backend.key(where) == backend.key(choice):
+					beside += float((self.entry(other) or {}).get("memoryGb") or 0) * 2 ** 30
 			return choice.device.totalMb * 2 ** 20 - weights - beside - (GPU_SPARE_GB + COMPUTE_GB) * 2 ** 30
 		free = self._freeMemoryGb()
 		if free is None:
@@ -417,6 +564,8 @@ class ModelRuntime:
 			if slot != role:
 				entry = self.entry(VISION)
 			top = entry.get("maxContext")
+			if slot != EYES and self.inJanas(entry):
+				return min(top or JANAS_MOST, JANAS_MOST)
 			usual = self._usual(role, slot)
 			model, mmproj = self.catalog.paths(entry)
 			engine = self.engines[slot]
@@ -449,13 +598,18 @@ class ModelRuntime:
 	def whereText(self):
 		"""Where each loaded model is running, in a sentence, or ""."""
 		found = []
-		for slot in (VISION, CODER):
+		for slot in self.slots():
 			choice = self.backends[slot]
 			if self.engines[slot].running and choice is not None:
-				shared = ", shared with the processor because it is larger than the chip" if self.split.get(slot) else ""
-				found.append(f"The {slot} model runs on {backend.describe(choice)}{shared}.")
+				inJanas = _isJanas(self.engines[slot])
+				shared = ((", shared with the processor" if inJanas else ", shared with the processor because it is larger than the chip")
+					if self.split.get(slot) else "")
+				name = "model for pictures" if slot == EYES else f"{slot} model"
+				found.append(f"The {name} runs on {backend.describe(choice)}{shared}"
+					+ (f", in {janas.named(self._janas)}." if inJanas else "."))
 		if self.oneModel() and found:
-			found = [found[0].replace("The vision model runs", "One model does both jobs and runs")]
+			found = [found[0].replace("The vision model runs", "One model does both jobs and runs")] + [
+				line for line in found[1:] if line.startswith("The model for pictures")]
 		return " ".join(found)
 
 	def aboutText(self):
@@ -506,7 +660,19 @@ class ModelRuntime:
 			lines.append(where)
 		elif vision or coder:
 			lines.append("No model is loaded at the moment. A model is loaded when it is needed.")
-		if self.engineName:
+		inJanas = []
+		for entry in (vision, coder):
+			if entry and self.inJanas(entry) and named(entry) not in inJanas:
+				inJanas.append(named(entry))
+		if inJanas:
+			lines.append(f"{' and '.join(inJanas)} runs in " + (f"{janas.named(self._janas)}." if self._janas else
+				f"{janas.NAME}, which is not on this computer. Say \"get the Janas engine\" to download it, after a question."))
+			if self.inJanas(vision):
+				eyes = self.eyes()
+				lines.append(f"Questions about pictures go to {named(eyes)}, in llama.cpp." if eyes else NO_EYES)
+			if self.engineName:
+				lines.append(f"Every other model runs in {self.engineName}.")
+		elif self.engineName:
 			lines.append(f"The models run in VisionClaw's engine, {self.engineName}.")
 		return " ".join(lines)
 
@@ -514,12 +680,12 @@ class ModelRuntime:
 		"""The backend a role runs on stopped working mid-request. The next request uses the next one."""
 		slot = self._slot(role)
 		current = self.backends[slot]
-		if current is not None and current.kind != backend.CPU:
+		if current is not None and current.kind != backend.CPU and not _isJanas(self.engines[slot]):
 			self._failed.add(backend.key(current))
 		self.stop(slot)
 
 	def stop(self, role=None):
-		for slot in ((VISION, CODER) if role is None else (role,)):
+		for slot in (self.slots() if role is None else (role,)):
 			self.engines[slot].stop()
 			self.backends[slot] = None
 
@@ -553,6 +719,7 @@ class ModelRuntime:
 	def chat(self, role, messages, maxTokens, onText=None, cancel=None, options=None, raw=False, info=None,
 			context=None):
 		"""One request to the model of a role. Returns the answer, or None if cancelled."""
+		role = self._roleFor(role, messages)
 		engine = self.ensure(role, context, cancel)
 		info = {} if info is None else info
 		with self._use(self._slot(role)):

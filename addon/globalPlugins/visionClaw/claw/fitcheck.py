@@ -23,7 +23,7 @@ import collections
 import math
 
 from . import backend
-from .catalog import entrySize, isDynamic, isMoe, modelName, quantOf, suggestedQuant
+from .catalog import entrySize, isDynamic, isJns, isMoe, modelName, quantOf, suggestedQuant
 
 # How fast each kind of chip reads memory, in GB a second, as (slow, fast) for an everyday computer: a dedicated graphics
 # card reads its own memory (most cards of 4 to 16 GB); a graphics chip built into the processor, used through Vulkan, and
@@ -99,6 +99,13 @@ MEASURED = {
 	"qwen4-35b-a3b": [(16.1, _OWNER_CARD, 31.3, "auto", "2026-12-06")],
 	"qwen4-35b-a3b-coder": [(16.1, _OWNER_CARD, 31.3, "auto", "2026-12-06")],
 }
+# A model in the Janas-LLM engine (claw/janas.py): words written a second and pieces of a request read a second, as (slow,
+# fast), over everything measured with Qwen4 35B A3B on 2026-12-21 on the owner's computer, with its card, without it, and
+# with memory locked away to stand in for computers of 24 and 16 GB (docs/STATUS.md, "Janas-LLM measured"): 5.2 to 15.2
+# pieces written, 23 to 74 read. The models in Janas's own format wrote 7.1 to 8.9 and read 24 to 35. One computer's
+# figures, so a rough guess anywhere else.
+JANAS_WORDS, JANAS_READS = (3.9, 11.4), (28.0, 74.0)
+JNS_WORDS, JNS_READS = (5.3, 6.7), (24.0, 35.0)
 # How near the memory must be for a computer to count as like the one a model was measured on, in GB.
 MEASURED_RAM_GB = 4.0
 
@@ -159,6 +166,8 @@ def wordsRange(entry, here):
 	measured = measuredHere(entry, here)
 	if measured is not None:
 		return measured[0], measured[0]
+	if isJns(entry):
+		return JNS_WORDS
 	kind, _device, share = place(entry, here)
 	read = perWordGb(entry)
 	if read <= 0:
@@ -186,6 +195,8 @@ def readsRange(entry, here):
 	measured = measuredHere(entry, here, READ_MEASURED)
 	if measured is not None:
 		return measured[0], measured[0]
+	if isJns(entry):
+		return JNS_READS
 	kind, _device, share = place(entry, here)
 	active = _activeB(entry)
 	cpuShare = MOE_READ_SHARE if isMoe(entry) else 1.0

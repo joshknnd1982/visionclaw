@@ -30,7 +30,7 @@ import re
 import time
 
 from .. import net
-from . import gguf, safewrite, unsloth
+from . import gguf, janasbuilds, safewrite, unsloth
 
 VISION, CODER = "vision", "coder"
 _HF = "https://huggingface.co/{repo}/resolve/{rev}/{name}"
@@ -847,6 +847,9 @@ def inputsText(entry, checked=None, name=None):
 		return ""
 	name = name or modelName(entry).split(", used for")[0]
 	makers, loaded = makersInputs(entry), loadedInputs(entry)
+	if isJns(entry):
+		return (f"{name} is in the format of the Janas-LLM engine, which gives it text only; pictures go to another model, in "
+			"llama.cpp.")
 	lines = []
 	if makers is None:
 		if PICTURES in loaded:
@@ -919,7 +922,7 @@ def suggestable(entry):
 	"""Whether VisionClaw may suggest a model by itself: not for hard cases, nothing abliterated, nothing found and nothing
 	of another family, and of the mixtures of experts only those measured and said yes to (SUGGESTED_MOE). The user can
 	always choose any of them."""
-	if not entry or isEdge(entry) or isAbliterated(entry) or isFound(entry) or isOtherFamily(entry):
+	if not entry or isEdge(entry) or isAbliterated(entry) or isFound(entry) or isOtherFamily(entry) or isJns(entry):
 		return False
 	return not isMoe(entry) or _modelOf(entry) in SUGGESTED_MOE
 
@@ -1030,6 +1033,8 @@ def checkEntry(raw):
 	follow: a Qwen model under the Apache 2.0 licence, every file a .gguf from Hugging Face, from a known
 	publisher, pinned to one revision, with its size and SHA-256."""
 	_need(isinstance(raw, dict), "not an entry")
+	if "engine" in raw or any(str(f.get("name", "")).lower().endswith(".jns") for f in raw.get("files") or () if isinstance(f, dict)):
+		return _checkJns(raw)
 	ident, folder = raw.get("id"), raw.get("dir")
 	# A model of another family (Gemma) as it is built in, or as "Look for newer models" found it on Hugging Face's own
 	# lists (found, from that family's own publishers); a fetched list can never add one (readList).
@@ -1778,6 +1783,77 @@ def readFound(raw, known):
 	return entries
 
 
+# Models in Janas's own format (.jns), run by the Janas-LLM engine and by no other (docs/PLAN-janas-lookatmyquant.md, J4).
+# The owner said yes on 2026-12-21 to files of prabanta-dev alone, to the two builds quantized with LookAtMyQuant, marked as
+# not measured and never suggested, and to no Q4_K_M in this format. They read text only: a picture goes to a model in
+# llama.cpp (claw/runtime.py). Built in and nowhere else: not in models.json, and no fetched list can add one (checkEntry).
+JANAS = "janas"
+JANAS_PUBLISHERS = ("prabanta-dev",)
+_JNS_NAME = re.compile(r"^[a-z0-9][a-z0-9._-]{1,100}\.jns$")
+# What each build holds in memory by its makers' page, in GB, with about 1 GB for the block and the work; and how much of it
+# are the experts, whose share in memory VisionClaw limits (claw/janas.py, cacheGb).
+_JNS_MEMORY = {"14.7 GB": (15.9, 12.3), "19.1 GB": (20.3, 16.7)}
+
+
+def _jnsEntries():
+	repo, rev = janasbuilds.REPO, janasbuilds.REVISION
+	block = _file(repo, rev, *janasbuilds.BLOCK, kind="block")
+	made = []
+	for build, facts in janasbuilds.BUILDS.items():
+		memory, experts = _JNS_MEMORY[build]
+		ident = "qwen4-35b-a3b-lamq-" + quantSuffix(build)
+		common = {
+			"quant": build, "dir": "qwen4-35b-a3b-lamq-jns", "small": False, "thinking": True, "moe": True,
+			"activeB": 3.0, "totalB": 56.4, "memoryGb": memory, "expertsGb": experts, "maxContext": 32768, "licence": LICENCE,
+			"source": repo, "engine": JANAS, "files": [_file(repo, rev, *facts), block]}
+		made.append(dict(common, id=ident, role=VISION, name="Qwen4 35B A3B by LookAtMyQuant"))
+		made.append(dict(common, id=ident + "-coder", role=CODER, name="Qwen4 35B A3B by LookAtMyQuant, used for coding"))
+	return made
+
+
+def isJns(entry):
+	"""Whether a model is in Janas's own format, which only the Janas-LLM engine reads, and reads text only."""
+	return bool(entry) and entry.get("engine") == JANAS
+
+
+# How much of a mixture of experts' model files that stay in memory are the experts, where the file was not read yet: 20.4 of
+# 23.0 GB in Qwen4 35B A3B UD-Q4_K_XL, read in its file (gguf.expertBytes) on 2026-12-21.
+EXPERTS_SHARE = 0.89
+
+
+def expertsGb(entry, expertBytes=None):
+	"""(GB of experts, GB of everything else that stays in memory) of a mixture of experts, without its picture file: what
+	Janas-LLM keeps as much of in memory as it is given room for. expertBytes: gguf.expertBytes of its file, where read."""
+	if entry.get("expertsGb"):
+		return entry["expertsGb"], max(0.0, entry["memoryGb"] - entry["expertsGb"])
+	whole = _inMemory(entry["files"], "model") / 2 ** 30
+	experts = min(whole, expertBytes / 2 ** 30) if expertBytes else whole * EXPERTS_SHARE
+	return experts, whole - experts
+
+
+JNS = _jnsEntries()
+
+
+def withJns():
+	"""The built-in models with those in Janas's own format, each right after Qwen4 35B A3B and its abliterations."""
+	last = {role: max((i for i, e in enumerate(CATALOG) if e["role"] == role and e["dir"].startswith("qwen4-35b-a3b")),
+		default=len(CATALOG) - 1) for role in (VISION, CODER)}
+	return [one for i, e in enumerate(CATALOG) for one in [e] + [j for j in JNS if last[j["role"]] == i]]
+
+
+def _checkJns(raw):
+	"""A model in Janas's own format, only as it is built in, with every file from the one publisher the owner said yes to,
+	at a pinned revision, with its size and SHA-256. Raises ValueError."""
+	_need(any(raw == entry for entry in JNS), "a model in Janas's own format is only offered built in")
+	_need(raw["source"].split("/")[0] in JANAS_PUBLISHERS, "the publisher is not known")
+	for f in raw["files"]:
+		found = _FILE_URL.match(f["url"])
+		_need(_JNS_NAME.match(f["name"]) and found is not None and f"{found.group(1)}/{found.group(2)}" == raw["source"]
+			and found.group(4) == f["name"], "a file's address does not fit the entry")
+		_need(50 * 2 ** 20 <= f["size"] <= 40 * 2 ** 30 and _SHA256.match(f["sha256"]), "a file's size or SHA-256 is not allowed")
+	return dict(raw)
+
+
 def publishedList():
 	"""The list as it is published on VisionClaw's page: every built-in model, so that an older VisionClaw is
 	offered the models a newer one has built in. models.json in the repository must be exactly this. A mixture of experts
@@ -1844,7 +1920,7 @@ class Catalog:
 
 	def all(self):
 		"""Every model that can be offered: the built-in ones, then those of the fetched list."""
-		return CATALOG + self.offered()
+		return withJns() + self.offered()
 
 	def look(self, version="", fetch=None):
 		"""Fetch the list of offered models from VisionClaw's page and keep it. Only ever called when the user
@@ -1937,6 +2013,8 @@ class Catalog:
 		for entry in installed:
 			if entry["id"] == preferredId:
 				return entry
+		# A model that needs an engine of its own is never used unless the user chose it.
+		installed = [entry for entry in installed if not isJns(entry)]
 		return installed[0] if installed else None
 
 	def paths(self, entry):
