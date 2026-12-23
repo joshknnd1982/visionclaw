@@ -15,6 +15,7 @@
 # Goose's own facts (its tools' names and fields, its settings) were read in its source at version 1.64.0 and tried
 # against that program on 2026-12-21; read them again for a newer one. No NVDA dependencies.
 
+import ast
 import json
 import os
 import re
@@ -190,7 +191,11 @@ _FENCE = re.compile(r"^[ \t]*(```+|~~~+)[ \t]*([\w+#.-]*)[^\n]*\n(.*?)^[ \t]*\1[
 CODE_LINES = 2
 _ENDINGS = {
 	languages.PYTHON: (("python", "py", "python3"), "main.py"), languages.NODE: (("javascript", "js", "node"), "main.js"), languages.C: (("c",), "main.c"), languages.CPP: (("cpp", "c++", "cc"), "main.cpp"),
-	languages.CSHARP: (("csharp", "cs", "c#"), "Program.cs"), languages.GO: (("go", "golang"), "main.go"), languages.WEB: (("html",), "index.html")}
+	languages.CSHARP: (("csharp", "cs", "c#"), "Program.cs"), languages.GO: (("go", "golang"), "main.go"), languages.WEB: (("html",), "index.html"),
+	# No file name: what is shown is noticed, and where it goes is the model's.
+	languages.JAVA: (("java",), ""), languages.KOTLIN: (("kotlin", "kt"), ""), languages.RUST: (("rust", "rs"), ""), languages.ANDROID: (("java", "kotlin", "xml"), ""), languages.SHELL: (("powershell", "ps1"), "")}
+# "# ... the rest is as before": a piece, whatever else is in it.
+_LEFT_OUT = re.compile(r"^\s*(?:#|//).*(?:\.\.\.|\u2026|\brest of\b|\bunchanged\b|\bas before\b|\bexisting (?:code|methods?|functions?)\b|\bsame as\b)", re.IGNORECASE | re.MULTILINE)
 _ASKS_ONLY = re.compile(r"^(?:how|what|why|which|where|who|when|explain|tell|show|describe|look|read|list|check|find|count|compare|does|do|is|are|can|could|would|should)\b", re.IGNORECASE)
 WRITE_IT = (
 	"Write the program now, whole, into a file in this folder with the tool write: the person hears nothing of code in an answer, and a program that is not in a file is not there. "
@@ -203,8 +208,11 @@ def codeIn(answer):
 
 
 def spoken(answer):
-	"""A model's answer without the code in it: the user never has to hear or read code, and what counts is in the files."""
-	return re.sub(r"\n{3,}", "\n\n", _FENCE.sub(lambda match: "" if sum(1 for line in match.group(3).splitlines() if line.strip()) > CODE_LINES else match.group(0), str(answer or ""))).strip()
+	"""A model's answer without the code in it, and without the words that only lead to it ("Here's the corrected code:"): the user never has to
+	hear or read code, and what counts is in the files."""
+	text = _FENCE.sub(lambda match: "\0" if sum(1 for line in match.group(3).splitlines() if line.strip()) > CODE_LINES else match.group(0), str(answer or "").replace("\0", ""))
+	text = re.sub(r"[^\n.!?]*:[ \t*_]*\s*\0", "", text).replace("\0", "")
+	return re.sub(r"\n{3,}", "\n\n", text).strip()
 
 
 def changes(what):
@@ -225,6 +233,74 @@ def shownFile(answer, ident):
 		except (SyntaxError, ValueError):
 			return None
 	return name, text
+
+
+def newCode(answer, ident, texts):
+	"""The pieces of the project's language in an answer that are in none of its files: what a model shows and did not write. texts: {a file: its
+	text}. Pieces of another kind, such as what a program prints, are none."""
+	words = _ENDINGS.get(ident or languages.PYTHON, ((), ""))[0]
+	bare = lambda text: "\n".join(line.strip() for line in str(text).splitlines() if line.strip())
+	there = [bare(text) for text in texts.values()]
+	return [text for word, text in codeIn(answer) if word in words and not any(bare(text) in one for one in there)]
+
+
+def replacing(answer, ident, texts):
+	"""(a file of the project, its new text) where the answer shows a whole new version of the one Python file there is, else None: it is valid, has
+	every class and function the file has at its top, starts itself where the file does, and is no mere piece of it. Found inside NVDA on
+	2026-12-22: Qwen3 14B told of four improvements to a dice game and wrote none of them."""
+	found, files = newCode(answer, ident, texts), [name for name in texts if name.lower().endswith((".py", ".pyw"))]
+	if (ident or languages.PYTHON) != languages.PYTHON or len(found) != 1 or len(files) != 1 or not wholeVersion(files[0], texts[files[0]], found[0]):
+		return None
+	return files[0], found[0]
+
+
+def _top(text):
+	"""(the classes and functions at the top of a Python file, whether it starts itself)."""
+	names, starts = set(), False
+	for node in ast.parse(text).body:
+		if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+			names.add(node.name)
+		elif isinstance(node, (ast.If, ast.While, ast.For, ast.With, ast.Try)) or isinstance(node, ast.Expr) and isinstance(node.value, ast.Call):
+			starts = True
+	return names, starts
+
+
+def wholeVersion(name, old, new):
+	"""Whether a new text of a file is a whole version of the old one and no piece of it: nothing in it is said to be left out, it is at least half
+	as long, and of Python it is valid, has every class and function the old one has at its top, and starts itself where that does."""
+	lines = lambda text: sum(1 for line in text.splitlines() if line.strip())
+	if _LEFT_OUT.search(new) and not _LEFT_OUT.search(old) or lines(new) * 2 < lines(old):
+		return False
+	if not name.lower().endswith((".py", ".pyw")):
+		return True
+	try:
+		made, itself = _top(new)
+	except (SyntaxError, ValueError, RecursionError):
+		return False
+	try:
+		had, starts = _top(old)
+	except (SyntaxError, ValueError, RecursionError):
+		return True  # the old one was none
+	return had <= made and (itself or not starts)
+
+
+# How long a file may be that a model is handed whole and writes again whole, in characters.
+WHOLE_CHARS = 12000
+
+
+def writeAgain(name, text):
+	"""Added to a correction of one short file: the model is handed the file and has one thing to do. Asked to find its own way, the real
+	Qwen3 14B looked around twice and corrected nothing (2026-12-22, tests/live_goosewrites.py)."""
+	return (
+		f"This is the file {name} as it is now:\n\n```\n{text.rstrip()}\n```\n\nWrite all of it again with the tool write, to the path {name}: change what is asked for above, keep everything else, "
+		"and leave nothing out.")
+
+
+def claims(answer):
+	"""Whether a model's answer says that it changed something."""
+	return re.search(
+		r"\bI(?:'ve|\u2019ve| have| just)?\s+(?:now\s+|also\s+|successfully\s+)?(?:\w+ed\b[^.\n]{0,60}\band\s+)?(?:added|changed|fixed|corrected|improved|updated|made|replaced|removed|rewrote|rewritten|modified|implemented|enhanced|adjusted)\b"
+		r"|\b(?:has|have) (?:now )?been (?:added|changed|fixed|corrected|improved|updated|replaced|removed|rewritten|modified|implemented|enhanced|adjusted)\b", str(answer or ""), re.IGNORECASE) is not None
 
 
 def mended(text):

@@ -251,15 +251,51 @@ def onlyTalk():
 		with open(os.path.join(folder, "main.py"), encoding="utf-8") as f:
 			assert f.read() == game
 		assert worked and Goose.must == ["", ""] and "The file main.py in this folder is a first version" in Goose.prompts[1] and any("VisionClaw put it into a file" in said for said in task.said), (Goose.must, Goose.prompts, task.said)
-		assert "import random" not in result and "It works. This is what it does:" in result and "Press Enter to end it." in result and "The finished program is " in result, result
+		assert "import random" not in result and "It works." in result and "what it does:" not in result and "Press Enter to end it." in result and "The finished program is " in result, result
+		# A program with a window: Goose cannot work one, so plain code reads it and Goose is not started again for it. Its button is heard by
+		# nobody: Goose is asked, only shows what it changed and says that it made it, as inside NVDA on 2026-12-22, and plain code puts it in.
+		silent = "import random\nimport wx\n\n\nclass Game(wx.Frame):\n\tdef __init__(self):\n\t\tsuper().__init__(None)\n\t\tself.score = wx.StaticText(self, label='0')\n\t\tself.roll = wx.Button(self, label='Roll')\n\t\tself.roll.Bind(wx.EVT_BUTTON, self.onRoll)\n\n\tdef onRoll(self, event):\n\t\tself.score.SetLabel(str(random.randint(1, 6)))\n\n\nif __name__ == '__main__':\n\tapp = wx.App()\n\tGame().Show()\n\tapp.MainLoop()\n"
+		heard = silent.replace("\t\tself.score.SetLabel(str(random.randint(1, 6)))\n", "\t\twx.MessageBox(str(random.randint(1, 6)))\n")
+		for shown, rounds in ((heard, 2), (silent.replace("'Roll'", "'Roll it'"), 3)):
+			Goose.prompts.clear()
+			Goose.must.clear()
+			Goose.says[:] = ["A game with one button.\n\n```python\n" + silent + "```", "I've made these improvements:\n\n1. The roll is heard.\n\nHere's the corrected code:\n\n```python\n" + shown + "```", "I improved it again."]
+			worked, result, task = ask("write a spinner game")
+			folder = plugin.goose.home.projects()[0][0]
+			with open(os.path.join(folder, "main.py"), encoding="utf-8") as f:
+				assert f.read() == shown
+			assert worked and len(Goose.prompts) == rounds and "first version" not in "".join(Goose.prompts) and "only self.score changes in onRoll" in Goose.prompts[1], (len(Goose.prompts), Goose.prompts[1:])
+			assert any("only showed what it changed. VisionClaw put it into the file" in said for said in task.said) and "corrected code" not in result and "The roll is heard." in result and "improved it again" not in result, (task.said, result)
+			assert ("Goose corrected it: what a button does is shown but never spoken" in result) == (rounds == 2) and ("still there: what a button does" in result) == (rounds == 3), result
+		# Asked for accessibility: the model is handed the one short file with what is wrong in it, and has to write it again whole. What
+		# comes back as a piece of the program, or as no Python, is not kept.
+		path = os.path.join(folder, "main.py")
+		for wrote, kept in ((heard, True), (heard.split("if __name__")[0], False), (heard + "x = = 1\n", False)):
+			with open(path, "w", encoding="utf-8", newline="\r\n") as f:
+				f.write(silent)
+			Goose.prompts.clear()
+			Goose.must.clear()
+			Goose.says[:] = ["I made the roll heard."] * 4
+			worked, result, task = ask(f"ask Goose to make my {plugin.goose.home.projects()[0][1]['name']} project accessible", does=[("write", {"path": "main.py", "content": wrote})])
+			assert worked and Goose.must[0] == "write" and "only self.score changes in onRoll" in Goose.prompts[0] and "This is the file main.py as it is now:\n\n```\nimport random" in Goose.prompts[0], Goose.prompts
+			with open(path, encoding="utf-8", newline="") as f:
+				assert f.read() == (heard if kept else silent.replace("\n", "\r\n")), wrote[-60:]
+			assert ("Goose corrected it: what a button does is shown" in result and len(Goose.prompts) == 1) if kept else (
+				"still there: what a button does is shown" in result and "I made the roll heard" not in result and any("put the file back" in said for said in task.said)), (result, task.said)
+		# It says that it changed something, wrote nothing and shows nothing: it has to write, and what it says is not passed on.
+		Goose.prompts.clear()
+		Goose.must.clear()
+		Goose.says[:] = ["I've added a sound to every roll."] * 3
+		worked, result, task = ask("ask Goose to add a sound in my Marble game project")
+		assert Goose.must == ["", "write"] and "wrote nothing" in result and "added a sound" not in result, (Goose.must, result)
 		# What it writes with a broken line in the quotes is mended at once; what is no valid Python is its next task, with the line.
 		Goose.prompts.clear()
 		Goose.says[:] = []
-		Goose.later[:] = [None, [("write", {"path": "main.py", "content": "print('\nright')\n"})]]
+		Goose.later[:] = [None, [("write", {"path": "main.py", "content": "print('\nright')\nprint(2)\n"})]]
 		worked, result, task = ask("write a domino game", does=[("write", {"path": "main.py", "content": "print('a\nb')\nx = = 1\n"})])
 		folder = plugin.goose.home.projects()[0][0]
 		with open(os.path.join(folder, "main.py"), encoding="utf-8") as f:
-			assert f.read() == "print('\\nright')\n"
+			assert f.read() == "print('\\nright')\nprint(2)\n"
 		assert worked and len(Goose.prompts) == 2 and "main.py, line 1: unterminated string literal" in Goose.prompts[1] and "The finished program is " in result, (Goose.prompts, result)
 		# It never writes: nothing is called finished, and the request did not go well.
 		Goose.prompts.clear()
@@ -441,7 +477,7 @@ def accessibility():
 		said = result.split("say: ")[-1] if "make my Page Maker project accessible" in result.split("say: ")[-1] else "ask Goose to make my Page Maker project accessible."
 		assert said in result, result
 		worked, result, _task = ask(said, does=page(good))
-		assert "What VisionClaw found in the files already:\n- index.html, line 1" in Goose.prompts[-1] and "found nothing in a screen reader's way; that is no proof" in result, (Goose.prompts[-1], result)
+		assert "What VisionClaw found in the files already:\n- index.html, line 1" in Goose.prompts[-1] and "Goose corrected it: a button has no name in index.html." in result and "Give html a lang" in Goose.prompts[-1] and "wx." not in Goose.prompts[-1], (Goose.prompts[-1], result)
 	finally:
 		conf["visionClaw"]["gooseAsk"] = "task"
 		Goose.later[:] = []
@@ -626,7 +662,7 @@ def runPrograms(project):
 		worked, result, _task = ask("run my dice game program", "No")
 		assert "nothing was run" in result and "Run roll.py, the program of your project Dice Game? It says of itself: Rolls one die." in asked[0] and "cannot say for certain" in asked[0], (asked, result)
 		worked, result, _task = ask("run my dice game program", "Yes, run it")
-		assert worked and result == "roll.py says:\nYou rolled a six. \u00e9", result
+		assert worked and result == "Your Dice Game program says:\nYou rolled a six. \u00e9", result
 		assert not os.path.exists(os.path.join(project, "__pycache__"))
 		# Not asked again for the very same programs; asked again once one of them changed.
 		worked, result, _task = ask("play the dice game", "do not ask again")
@@ -657,7 +693,7 @@ def runPrograms(project):
 			Popen=lambda args, **options: (starts.append((args, options)), child)[1], DEVNULL=-3, PIPE=-1)
 		try:
 			worked, result, _task = ask("run my dice game", "Yes, run it")
-			assert worked and "other.py is running." in result and "Enter closes the window" in result and starts[0][0][1] == "-c" and starts[0][1]["creationflags"] == goosetools.CREATE_NEW_CONSOLE, (result, starts)
+			assert worked and result.startswith("Your Dice Game program is running.") and "Enter closes the window" in result and starts[0][0][1] == "-c" and starts[0][1]["creationflags"] == goosetools.CREATE_NEW_CONSOLE, (result, starts)
 			assert "waits for what you type" in asked[0]
 			put("other.py", "import tkinter\ntkinter.Tk()\n")
 			worked, result, _task = ask("run my dice game", "Yes, run it")
@@ -853,7 +889,7 @@ try:
 		worked, result, _task = ask("what did goose change in my Dice Game project")
 		assert "Goose has changed nothing in the project Dice Game yet" in result, result
 		# Where Documents lies in OneDrive, each question that makes a project or takes a folder as one says who else gets a copy.
-		plugin.goose.home.environ = {"OneDrive": os.path.join(folder, "other"), "OneDriveConsumer": documents.upper()}
+		plugin.goose.home.environ = dict(environ, OneDrive=os.path.join(folder, "other"), OneDriveConsumer=documents.upper())
 		worked, result, _task = ask("start a coding project called Cloudy", "no")
 		assert "copies what is in it to Microsoft's servers" in asked[0], asked
 		os.makedirs(os.path.join(documents, "Projects", "There"))
@@ -863,7 +899,7 @@ try:
 		assert "a new project called Timer rings" in asked[0] and "copies what is in it to Microsoft's servers" in asked[0], asked
 		worked, result, _task = ask("ask Goose to add a sound in my Dice Game project", "no")
 		assert "Microsoft" not in asked[0], asked
-		plugin.goose.home.environ = {"OneDrive": documents + "2"}
+		plugin.goose.home.environ = dict(environ, OneDrive=documents + "2")
 		worked, result, _task = ask("start a coding project called Cloudy", "no")
 		assert "Microsoft" not in asked[0], asked
 

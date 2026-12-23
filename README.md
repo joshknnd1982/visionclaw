@@ -4010,7 +4010,7 @@ You do not have to ask for the finished program. When Goose has finished its tas
 | Android | app.apk, for a phone |
 | A web page | The page itself, which opens in any web browser |
 
-A small model sometimes only talks about the program and writes no file. VisionClaw notices that and has it write the file, up to two times. If there is still no program, VisionClaw says "Nothing was written" and the words that go on.
+A small model sometimes only talks about the program and writes no file. VisionClaw notices that and has it write the file, up to two times. If there is still no program, VisionClaw says "Nothing was written" and the words that go on. When the model only shows an improved version of a small Python program, VisionClaw puts it into the file. When the model says that it changed something and the files are as they were, you are not told that it did.
 
 If the program cannot be built, the error goes back to Goose, which corrects it, up to two times. If that does not help, VisionClaw says so in plain words. You never have to read what a compiler wrote.
 
@@ -4155,8 +4155,8 @@ Goose can use six tools of VisionClaw: say something to you, ask you a question,
 In every programming language, VisionClaw puts accessibility before looks and extra features. You do not have to ask for it.
 
 1. With every task, VisionClaw tells Goose how a program in that language is made readable for a screen reader and workable from the keyboard. Web pages follow the Web Content Accessibility Guidelines, WCAG 2.2.
-2. When Goose has finished, VisionClaw reads the program's files. It looks for what certainly stands in the way, such as a field without a label, a button without a name, or a window whose contents a screen reader cannot find. In a program that only writes text, it looks for a screen that is cleared and for pictures drawn out of signs, because a screen reader says every sign.
-3. What this task brought in goes back to Goose, up to two times.
+2. When Goose has finished, VisionClaw reads the program's files. It looks for what certainly stands in the way, such as a field without a label, a button without a name, or a window whose contents a screen reader cannot find. In a program that only writes text, it looks for a screen that is cleared and for pictures drawn out of signs, because a screen reader says every sign. It also looks for a button whose result is only shown and never spoken, because NVDA does not read a text that changes somewhere else in the window.
+3. What this task brought in goes back to Goose, up to two times. Where it is in one short file, the model gets that file and writes it again. If what it writes is not the whole program, VisionClaw puts the old file back.
 4. You hear what was corrected and what is still there.
 
 Where a program opens a window of its own, VisionClaw also says how many of its controls have no name for NVDA.

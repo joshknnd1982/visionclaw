@@ -30,7 +30,9 @@ Read on 2026-12-22, and to be read again before a line here is changed:
 Measured the same day through MSAA, which NVDA uses for such windows, on a desktop of their own: Tk 9.0.4 of Python 3.15 gives no name for
 any control, not for a button with a text on it, and calls a check box a button; wxPython 4.3.2 gives them all, a field by the wx.StaticText
 right before it and a picture button by SetLabel or SetToolTip, and SetName or name= gives nothing; Windows Forms gives a field the text of
-the Label before it. No NVDA imports.
+the Label before it. When a wx.StaticText is changed, Windows tells of a changed name of a thing without the focus, and NVDA says a changed name
+only of what has the focus (NVDAObjects/__init__.py, event_nameChange, release-2026.3.1): the user hears nothing. A read-only wx.TextCtrl that is
+given the focus is told of as the focus, and is spoken. Found with the real Qwen3 14B, whose dice game rolled without a word. No NVDA imports.
 """
 import ast
 import html.parser
@@ -48,17 +50,20 @@ CONSOLE = (
 PAGE = (
 	"In a web page, use HTML's own elements for what they are: button, a, label, h1 to h6 in order, ul, table with th. Give html a lang and the page a title, every field a label tied to it with "
 	"for and id, every picture an alt text. Never make a div or span do a button's work. Tell what changes in an element with role=\"status\". Use ARIA only where HTML has nothing for it.")
+_HEARD = (
+	" What comes after a key or a button must be heard: a screen reader says only what has the focus, so put a result or a score into a read-only {field} with its label before it and give that the focus "
+	"({focus}), or show it with {box}; a {label} that changes says nothing.")
 _NO_TOOLKIT = "{name} has no windows of its own, so make a console program, or where a window is wanted one web page that opens in the browser. "
 _FORMS = (
 	"Make a window with the standard controls of Windows Forms, which tell a screen reader what they are: put a Label right before each field, list and combo box in the tab order, with an & before its "
-	"key letter, and set AccessibleName on what shows no text. Never draw a control yourself in Paint.")
+	"key letter, and set AccessibleName on what shows no text. Never draw a control yourself in Paint." + _HEARD.format(field="TextBox", focus="Focus", box="MessageBox.Show", label="Label"))
 
 _BY_LANGUAGE = {
 	L.JAVA: "Make a window with Swing's standard components, which speak through the Java Accessibility API: tie each label to its field with setLabelFor, give buttons a setMnemonic, and call "
-		"getAccessibleContext().setAccessibleName on what shows no text. Never paint a component yourself.",
+		"getAccessibleContext().setAccessibleName on what shows no text. Never paint a component yourself." + _HEARD.format(field="JTextField", focus="requestFocusInWindow", box="JOptionPane", label="JLabel"),
 	L.CSHARP: _FORMS, L.SHELL: _FORMS,
 	L.C: "Make a window with the standard controls of Windows, which tell a screen reader what they are: a STATIC with the label is made right before each EDIT, COMBOBOX and LISTBOX, every control that is worked "
-		"has WS_TABSTOP, and the message loop calls IsDialogMessage so that Tab moves between them. Never draw a control yourself.",
+		"has WS_TABSTOP, and the message loop calls IsDialogMessage so that Tab moves between them. Never draw a control yourself." + _HEARD.format(field="EDIT", focus="SetFocus", box="MessageBox", label="STATIC"),
 	L.NODE: _NO_TOOLKIT.format(name="Node.js") + PAGE, L.GO: _NO_TOOLKIT.format(name="Go") + PAGE, L.RUST: _NO_TOOLKIT.format(name="Rust") + PAGE, L.WEB: PAGE,
 	L.ANDROID: "Use the platform's own widgets, which speak through Android's accessibility API to TalkBack: a TextView before each EditText with android:labelFor naming it, android:contentDescription on every "
 		"ImageButton and on every picture that says something, android:accessibilityLiveRegion=\"polite\" on what changes by itself, and at least 48dp by 48dp for what is touched. Never draw a control yourself in onDraw.",
@@ -68,7 +73,8 @@ _BY_LANGUAGE[L.CPP] = _BY_LANGUAGE[L.C]
 _BY_LANGUAGE[L.KOTLIN] = _BY_LANGUAGE[L.JAVA]
 _WX = (
 	"Make a window with wxPython, which is on this computer and whose controls are Windows' own: a wx.StaticText is made right before each field, list and choice, which gives it its name, and SetLabel names a "
-	"picture button (SetName does not reach a screen reader). Never use tkinter, pygame or turtle for a window: a screen reader finds nothing in it.")
+	"picture button (SetName does not reach a screen reader). Never use tkinter, pygame or turtle for a window: a screen reader finds nothing in it."
+	+ _HEARD.format(field="wx.TextCtrl", focus="SetFocus", box="wx.MessageBox", label="wx.StaticText"))
 _NO_WX = (
 	"wxPython is not on this computer, so make a console program, or where a window is wanted one web page that opens in the browser. Never use tkinter, pygame or turtle for a window: a screen reader finds "
 	"nothing in it. ")
@@ -189,8 +195,128 @@ class _Page(html.parser.HTMLParser):
 		return sorted(self.found, key=lambda item: item[0])
 
 
-def _page(source, _whole):
-	return _Page(source).finish()
+def _page(source, whole):
+	return sorted(_Page(source).finish() + _pageUnheard(source, whole), key=lambda item: item[0])
+
+
+# --- What a button does and nobody hears ---
+
+_UNHEARD = "what a button does is shown but never spoken"
+# A call that tells: the focus is put somewhere, a message box, a sound, a voice.
+_TELLS = re.compile(
+	r"SetFocus|[Mm]essageBox|^message$|MessageDialog|ShowModal|NotifyEvent|NotificationMessage|PlaySound|^Play$|Bell$|[Bb]eep|(?:^|_|[a-z])(?:[Ss]peak|[Aa]nnounce|[Nn]otify|[Aa]lert)|^_*(?:say|tell)(?:_|[A-Z]|$)")
+_PRESSED = ("EVT_BUTTON", "EVT_TOGGLEBUTTON", "EVT_TEXT_ENTER", "EVT_MENU", "EVT_KEY_DOWN", "EVT_CHAR", "EVT_CHAR_HOOK")
+
+
+# How many buttons of a file are read, and how many of its functions one button is followed into.
+MAX_HANDLERS, MAX_FOLLOWED = 200, 30
+
+
+def _pythonUnheard(tree, whole):
+	"""A handler of a button in a wxPython program that changes only what a screen reader does not say. A call into another file that is not
+	known is taken for one that says nothing only where its name does not tell of speaking."""
+	if _SPEAKS.search(whole):
+		return []
+	silent, fields = set(), set()
+	for node in ast.walk(tree):
+		if isinstance(node, ast.Assign) and isinstance(node.value, ast.Call):
+			made = ast.unparse(node.value.func)
+			if made.endswith("StaticText"):
+				silent.update(ast.unparse(target) for target in node.targets)
+			elif made.endswith("TextCtrl") and "TE_READONLY" in ast.unparse(node.value):
+				fields.update(ast.unparse(target) for target in node.targets)
+	bound = 0
+	functions = {node.name: node for node in ast.walk(tree) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))}
+	for node in ast.walk(tree):
+		if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "Bind" and len(node.args) > 1 and ast.unparse(node.args[0]).split(".")[-1] in _PRESSED):
+			continue
+		handler, name = node.args[1], ast.unparse(node.args[1]).split(".")[-1]
+		bound += 1
+		if bound > MAX_HANDLERS:
+			break
+		reach, seen, changed, told = [handler if isinstance(handler, ast.Lambda) else functions.get(name)], set(), None, False
+		while reach and not told:
+			body = reach.pop()
+			if body is None or id(body) in seen:
+				continue
+			if len(seen) >= MAX_FOLLOWED:
+				told = True  # not followed to its end, so nothing is said of it
+				break
+			seen.add(id(body))
+			for call in ast.walk(body):
+				if not isinstance(call, ast.Call):
+					continue
+				last, on = ast.unparse(call.func).split(".")[-1], ast.unparse(call.func.value) if isinstance(call.func, ast.Attribute) else ""
+				if last in functions:
+					reach.append(functions[last])
+				elif last in ("SetLabel", "SetLabelText") and on not in silent or _TELLS.search(last):
+					# The button's own label, which has the focus, is said when it changes.
+					told = True
+				elif last in ("SetLabel", "SetLabelText") or last == "SetStatusText" or on in fields and last in ("SetValue", "ChangeValue", "AppendText", "WriteText") and ast.unparse(call.args[0] if call.args else call) not in ("''", '""'):
+					changed = changed or (call.lineno, on if last != "SetStatusText" else "the status bar")
+		if changed and not told:
+			where = "" if isinstance(handler, ast.Lambda) else f" in {name}"
+			return [(changed[0], "unheard", f"after a button only {changed[1]} changes{where}, which a screen reader does not say because it has no focus: put what came out into a read-only wx.TextCtrl made right after a "
+				"wx.StaticText and call SetFocus on it there, or show it with wx.MessageBox", _UNHEARD)]
+	return []
+
+
+def _block(source, at):
+	"""The text between the brace at this place and the one that closes it."""
+	deep = 0
+	for match in re.compile(r"\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])*'|[{}]").finditer(source, at):
+		if match.group(0) in "{}":
+			deep += 1 if match.group(0) == "{" else -1
+			if deep == 0:
+				return source[at:match.end()]
+	return source[at:]
+
+
+def _unheard(source, whole, handlers, made, sets, tells, text):
+	"""The same for a language with braces: handlers finds where the body of a button's handler begins, made gives the names of the labels, sets
+	(with {names}) the change of one to something worked out, tells what is heard."""
+	names = {name for groups in re.findall(made, source) for name in (groups if isinstance(groups, tuple) else (groups,)) if name}
+	# A label that is told of by itself, set in a layout or another file, is heard.
+	if not names or _SPEAKS.search(whole) or re.search(r"[Ll]iveRegion|LiveSetting", whole):
+		return []
+	change = re.compile(sets.format(names="|".join(sorted(re.escape(name) for name in names))))
+	own = {}
+	for found in re.finditer(r"\b(?:void|int|bool|boolean|String|string|private|public)\s+(\w+)\s*\([^(){};]*\)\s*\{", source):
+		own.setdefault(found.group(1), found.end() - 1)
+	for number, found in enumerate(re.finditer(handlers, source)):
+		if number >= MAX_HANDLERS:
+			break
+		at, reach, seen, first, told = found.end(), [], set(), None, False
+		brace = source.find("{", found.start(), found.end())
+		reach.append((brace, _block(source, brace)) if brace >= 0 else (at, re.split(r"[;\n]", source[at:], maxsplit=1)[0]))
+		while reach and not told:
+			start, body = reach.pop()
+			told = re.search(tells, body) is not None
+			hit = change.search(body)
+			if hit and first is None:
+				first = (source.count("\n", 0, start + hit.start()) + 1, next(name for name in hit.groups() if name))
+			for name in set(re.findall(r"\b(\w+)\s*\(", body)) - seen:
+				seen.add(name)
+				if name in own:
+					reach.append((own[name], _block(source, own[name])))
+			told = told or len(seen) > MAX_FOLLOWED * 10
+		if first and not told:
+			return [(first[0], "unheard", text.format(name=first[1]), _UNHEARD)]
+	return []
+
+
+def _pageUnheard(source, whole):
+	"""A page whose script changes a text after a press, and nothing in the project's pages or scripts tells a screen reader of it."""
+	if re.search(r"role\s*=\s*[\"']?(?:status|alert|log|timer)|\"role\"|'role'|aria-live|ariaLive|ariaNotify|<output\b|\.focus\s*\(|\balert\s*\(|speechSynthesis|\.showModal\s*\(|\bsetInterval\s*\(", whole):
+		return []
+	if not re.search(r"\bonclick\b|\bonsubmit\b|addEventListener\s*\(\s*[\"'](?:click|submit|key\w+)", whole):
+		return []
+	names = dict(re.findall(r"\b(?:const|let|var)\s+(\w+)\s*=\s*document\s*\.\s*(?:getElementById|querySelector)\s*\(\s*[\"']#?([\w-]+)[\"']\s*\)", source))
+	for match in re.finditer(r"(?:document\s*\.\s*(?:getElementById|querySelector)\s*\(\s*[\"']#?([\w-]+)[\"']\s*\)|\b(\w+))\s*\.\s*(?:textContent|innerText|innerHTML)\s*\+?=(?!=)(?!\s*(?:\"[^\"\n]*\"|'[^'\n]*'|`[^`$]*`)\s*(?:[;\n}]|$))", source):
+		ident = match.group(1) or names.get(match.group(2))
+		if ident:
+			return [(source.count("\n", 0, match.start()) + 1, "unheard", f"the script changes the element {ident} after a press, and a screen reader says nothing of it: give that element role=\"status\" in the page", _UNHEARD)]
+	return []
 
 
 # A line of a picture made of signs, as small models draw dice and boards: no word in it, and a bar or a corner of a box. The line under
@@ -223,6 +349,10 @@ def _plainConsole(source, _whole):
 	return _console(_bare(source))
 
 
+def _script(source, whole):
+	return _console(_bare(source)) + _pageUnheard(source, whole)
+
+
 def _python(source, whole):
 	try:
 		tree = ast.parse(source)
@@ -249,7 +379,7 @@ def _python(source, whole):
 	# "StaticText" anywhere: labels made by a helper, as in NVDA's own gui/guiHelper.py, are labels too.
 	if made and not labels and not re.search(r"StaticText|StaticBox|Labell?ed", whole):
 		found.append((made[0][0], "label", f"wx.{made[0][1]} and the other fields have no wx.StaticText made right before them, so they have no name", "its fields have no labels"))
-	return found
+	return found + _pythonUnheard(tree, whole)
 
 
 def _any(source, whole, fields, names, text, plain="its fields have no labels", kind="label"):
@@ -270,20 +400,36 @@ def _java(source, whole):
 	source = _bare(source)
 	if "android." in source:
 		return _any(source, whole, r"\bnew\s+EditText\s*\(", r"\b(?:setHint|setLabelFor|setContentDescription)\s*\(", "an EditText is made without setHint, and no TextView names it with setLabelFor") + _any(
-			source, whole, r"\bnew\s+ImageButton\s*\(", r"\bsetContentDescription\s*\(", "an ImageButton is made without setContentDescription", "a picture button has no name", "alt")
+			source, whole, r"\bnew\s+ImageButton\s*\(", r"\bsetContentDescription\s*\(", "an ImageButton is made without setContentDescription", "a picture button has no name", "alt") + _unheard(
+			source, whole, r"\bonClick\s*\(\s*(?:final\s+)?View\s+\w+\s*\)\s*\{|\bsetOnClickListener\s*\(\s*\(?\s*\w+\s*\)?\s*->\s*\{?", r"\bTextView\s+(\w+)|\b(\w+)\s*=\s*new\s+TextView\b",
+			_SETS, r"announceForAccessibility|\bToast\b|Dialog\b|\.requestFocus|sendAccessibilityEvent|TextToSpeech|\.speak\s*\(",
+			"after a button only the TextView {name} changes, and TalkBack does not say it: call setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE) on it")
 	return _console(source) + _any(source, whole, r"\bnew\s+J(?:TextField|TextArea|PasswordField|FormattedTextField|ComboBox|List|Table|Tree|Spinner|Slider)\b", r"\b(?:setLabelFor|setAccessibleName)\s*\(",
-		"the fields have no name: no label is tied to them with setLabelFor, and nothing calls setAccessibleName")
+		"the fields have no name: no label is tied to them with setLabelFor, and nothing calls setAccessibleName") + _unheard(
+			source, whole, r"\bactionPerformed\s*\([^)]*\)\s*\{|\baddActionListener\s*\(\s*\(?\s*\w+\s*\)?\s*->\s*\{?", r"\bJLabel\s+(\w+)|\b(\w+)\s*=\s*new\s+JLabel\b", _SETS,
+			r"\.requestFocus|\bJOptionPane\b|firePropertyChange|\.beep\s*\(|\.speak\s*\(", "after a button only the JLabel {name} changes, which a screen reader does not say because it has no focus: put what came out into a JTextField "
+			"with setEditable(false) and call requestFocusInWindow on it there, or show it with JOptionPane")
+
+
+_SETS = r"\b({names})\s*\.\s*setText\s*\((?!\s*\"[^\"\n]*\"\s*\))"
+_TOLD_NET = r"\.(?:Focus|Select)\s*\(|\bActiveControl\b|\bMessageBox\b|RaiseAutomationNotification|RaiseLiveRegionChanged|AccessibilityNotifyClients|\bLiveSetting\b|SystemSounds|\bBeep\b|\.Speak\w*\s*\("
+_FORMS_UNHEARD = (
+	"after a button only the Label {name} changes, which a screen reader does not say because it has no focus: put what came out into a TextBox with ReadOnly set and call Focus on it there, or show it with MessageBox.Show")
 
 
 def _csharp(source, whole):
 	source = _bare(source)
 	return _console(source, r"\bConsole\s*\.\s*(?:Clear|SetCursorPosition)\s*\(") + _any(source, whole, r"\bnew\s+(?:[\w.]+\.)?(?:TextBox|RichTextBox|MaskedTextBox|ComboBox|ListBox|CheckedListBox|ListView|TreeView|NumericUpDown|TrackBar|DataGridView)\s*[({]",
-		r"\bnew\s+(?:[\w.]+\.)?(?:Label|GroupBox)\s*[({]|\bAccessibleName\b|\bAutomationProperties\b", "the fields have no name: no Label comes right before them in the tab order, and no AccessibleName is set")
+		r"\bnew\s+(?:[\w.]+\.)?(?:Label|GroupBox)\s*[({]|\bAccessibleName\b|\bAutomationProperties\b", "the fields have no name: no Label comes right before them in the tab order, and no AccessibleName is set") + _unheard(
+			source, whole, r"\(\s*object\??\s+\w+\s*,\s*(?:System\.)?(?:Routed)?EventArgs\s+\w+\s*\)\s*\{|\bClick\s*\+=\s*(?:async\s*)?(?:delegate\s*(?:\([^)]*\))?|\([^)]*\)\s*=>)\s*\{?",
+			r"\bLabel\??\s+(\w+)|\b(\w+)\s*=\s*new\s+(?:[\w.]+\.)?Label\b", r"\b({names})\s*\.\s*Text\s*\+?=(?!=)(?!\s*\"[^\"\n]*\"\s*;)", _TOLD_NET, _FORMS_UNHEARD)
 
 
 def _powershell(source, whole):
 	return _any(source, whole, r"(?i)System\.Windows\.Forms\.(?:TextBox|RichTextBox|ComboBox|ListBox|CheckedListBox|ListView|TreeView|NumericUpDown|TrackBar)\b", r"(?i)System\.Windows\.Forms\.(?:Label|GroupBox)\b|\bAccessibleName\b",
-		"the fields have no name: no Label comes right before them in the tab order, and no AccessibleName is set")
+		"the fields have no name: no Label comes right before them in the tab order, and no AccessibleName is set") + _unheard(
+			source, whole, r"(?i)\.Add_Click\s*\(\s*\{", r"(?i)\$(\w+)\s*=\s*New-Object\s+(?:-TypeName\s+)?['\"]?System\.Windows\.Forms\.Label\b|\$(\w+)\s*=\s*\[System\.Windows\.Forms\.Label\]::new",
+			r"(?i)\$(?:script:|global:)?({names})\.Text\s*\+?=(?!\s*'[^'\n]*'\s*(?:[;\n}}]|$)|\s*\"[^\"$\n]*\"\s*(?:[;\n}}]|$))", "(?i)" + _TOLD_NET, _FORMS_UNHEARD)
 
 
 def _windows(source, whole):
@@ -320,7 +466,7 @@ def _markup(source, whole):
 
 _READERS = {
 	".html": _page, ".htm": _page, ".py": _python, ".pyw": _python, ".java": _java, ".cs": _csharp, ".ps1": _powershell, ".c": _windows, ".cc": _windows, ".cpp": _windows, ".cxx": _windows,
-	".xaml": _markup, ".xml": _markup, ".go": _plainConsole, ".rs": _plainConsole, ".js": _plainConsole}
+	".xaml": _markup, ".xml": _markup, ".go": _plainConsole, ".rs": _plainConsole, ".js": _script}
 
 
 def _files(folder):
@@ -331,7 +477,7 @@ def _files(folder):
 				yield os.path.join(at, name)
 
 
-def _read(path):
+def read(path):
 	try:
 		if os.path.getsize(path) > MAX_BYTES:
 			return ""
@@ -347,7 +493,7 @@ def problems(folder):
 	for path in _files(folder):
 		if len(texts) >= MAX_FILES:
 			break
-		texts[path] = _read(path)
+		texts[path] = read(path)
 	whole, found = "\n".join(texts.values()), []
 	for path, source in texts.items():
 		name = os.path.relpath(path, folder).replace(os.sep, "/")
@@ -421,7 +567,7 @@ def report(first, left, old, name, looked=True):
 def shows(folder):
 	"""Whether a project has a window or a page of its own, as far as its files say."""
 	return any(path.lower().endswith((".html", ".htm", ".xaml")) or re.search(
-		r"^\s*(?:import|from)\s+(?:wx|PyQt\d|PySide\d|tkinter|customtkinter|pygame|kivy)\b|\bjavax\.swing\b|\bSystem\.Windows\b|\bCreateWindow(?:Ex)?[AW]?\s*\(|\bandroid\.app\b", _read(path), re.MULTILINE) for path in _files(folder))
+		r"^\s*(?:import|from)\s+(?:wx|PyQt\d|PySide\d|tkinter|customtkinter|pygame|kivy)\b|\bjavax\.swing\b|\bSystem\.Windows\b|\bCreateWindow(?:Ex)?[AW]?\s*\(|\bandroid\.app\b", read(path), re.MULTILINE) for path in _files(folder))
 
 
 # --- When it runs ---

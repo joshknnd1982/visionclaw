@@ -12525,3 +12525,20 @@ The quote is taken off now too, and that very file is valid Python then; the cle
 
 **1.28.1** is released with these corrections (2026-12-22, 22:52), installed in his NVDA first and published after it was seen to start: the very same file, SHA-256 502e8d270fff8dc8015869ea78b7d68e16eb85b9727857d0906c0df005c09f05. All 179 test
 files passed at that version. The source at the tag was downloaded again and holds all 2,433 files. Only its start was seen inside NVDA.
+
+### G7f passed inside NVDA, and what its log showed (2026-12-22, 22:51 to 23:01, 1.28.1)
+
+He typed "write a dice game in Go", chose "Write it in Python instead", and said that it went as said. Qwen3 14B on his graphics card, 496 seconds: 180 for a first round in which it only showed the program, 295 for a second in which Goose was to
+try it, 11 for the .exe. The game ran ("run my Dice game program") and NVDA was on its button "Roll Dice". NVDA's log has no error of VisionClaw's. Read in the log and in the file, not heard by him:
+
+- **The second round wrote nothing.** The model told of four improvements and showed them as code; the code was left out of what is read, and the improvements were read as done. Now a new version of the one Python file that is only shown is put
+  into the file where plain code is certain that it is a whole one (`goose.replacing`), else the model has to write it; and what it says it changed is passed on only from a round in which something was written (`goose.claims`).
+- **Rolling said nothing.** The game changes a wx.StaticText. Measured with a hook for Windows' own events on a desktop of its own: a changed name of a thing without the focus; NVDA says a changed name only of what has the focus (its source,
+  2026.3.1). A read-only field that gets the focus is told of as the focus. So Goose is told that in every language with windows, and plain code finds it (wxPython, Swing, Windows Forms, PowerShell, Android, web pages; not C). Of 1,646 files on this
+  computer it names one, that game; two false alarms in VisionClaw's own windows were taken out.
+- The second round itself is left out for a program with a window: Goose cannot work a window. Here that would have saved 295 of the 496 seconds.
+- "Here's the corrected code:" was read with nothing after it; "main.py is running" is now "Your Dice game program is running".
+
+**With the real Goose and the real Qwen3 14B on the processor alone** (`tests/live_goosewrites.py MODEL ENGINE heard`; the graphics card untouched): asked to make that game accessible and left to find its own way ("alone"), it read Goose's notes and the
+list of files in two rounds (101 and 45 seconds) and corrected nothing. Handed the file, with only the tool write for its first step, it wrote it whole and right at once (155 seconds with the model's reading): a read-only field that gets the score and
+the focus. So every correction of one file up to 12,000 characters is asked that way, and a piece that comes back is not kept. Each correction has a test that fails on 1.28.1. Not tried: any of it inside NVDA; another language with a real model.

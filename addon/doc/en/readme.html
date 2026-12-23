@@ -3535,7 +3535,7 @@
 <tr><td>A web page</td><td>The page itself, which opens in any web browser</td></tr>
 </tbody>
 </table>
-<p>A small model sometimes only talks about the program and writes no file. VisionClaw notices that and has it write the file, up to two times. If there is still no program, VisionClaw says "Nothing was written" and the words that go on.</p>
+<p>A small model sometimes only talks about the program and writes no file. VisionClaw notices that and has it write the file, up to two times. If there is still no program, VisionClaw says "Nothing was written" and the words that go on. When the model only shows an improved version of a small Python program, VisionClaw puts it into the file. When the model says that it changed something and the files are as they were, you are not told that it did.</p>
 <p>If the program cannot be built, the error goes back to Goose, which corrects it, up to two times. If that does not help, VisionClaw says so in plain words. You never have to read what a compiler wrote.</p>
 <p>A Python program needs PyInstaller to become an .exe. Where it is missing, VisionClaw asks once whether to install it. The question names its version, size, maker and licence, and how to remove it. If you say no, the program still runs with "run my Garden program", and you are not asked again until you say "compile".</p>
 <p>To have an older project built, say "compile my Garden program", "make this an exe" or "turn my dice game into an exe". "This" and "it" mean the project you worked on last. You can also name a file, such as "compile hello.c". A file that is in no project is copied into a new project first, and your own file stays as it is. Say "compile it and run it" to have it started too.</p>
@@ -3653,8 +3653,8 @@
 <p>In every programming language, VisionClaw puts accessibility before looks and extra features. You do not have to ask for it.</p>
 <ol>
 <li>With every task, VisionClaw tells Goose how a program in that language is made readable for a screen reader and workable from the keyboard. Web pages follow the Web Content Accessibility Guidelines, WCAG 2.2.</li>
-<li>When Goose has finished, VisionClaw reads the program's files. It looks for what certainly stands in the way, such as a field without a label, a button without a name, or a window whose contents a screen reader cannot find. In a program that only writes text, it looks for a screen that is cleared and for pictures drawn out of signs, because a screen reader says every sign.</li>
-<li>What this task brought in goes back to Goose, up to two times.</li>
+<li>When Goose has finished, VisionClaw reads the program's files. It looks for what certainly stands in the way, such as a field without a label, a button without a name, or a window whose contents a screen reader cannot find. In a program that only writes text, it looks for a screen that is cleared and for pictures drawn out of signs, because a screen reader says every sign. It also looks for a button whose result is only shown and never spoken, because NVDA does not read a text that changes somewhere else in the window.</li>
+<li>What this task brought in goes back to Goose, up to two times. Where it is in one short file, the model gets that file and writes it again. If what it writes is not the whole program, VisionClaw puts the old file back.</li>
 <li>You hear what was corrected and what is still there.</li>
 </ol>
 <p>Where a program opens a window of its own, VisionClaw also says how many of its controls have no name for NVDA.</p>

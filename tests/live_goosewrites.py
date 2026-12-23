@@ -8,6 +8,9 @@ NVDA on 2026-12-22): whether the file is really there afterwards. Outside NVDA, 
   python -u tests/live_goosewrites.py                     a scripted model: about ten seconds, no model is loaded
   python -u tests/live_goosewrites.py MODEL.gguf ENGINE   the round after such an answer with a real model on the processor alone (no
                                                           graphics card); ENGINE is the folder with vcengine.exe; some minutes
+  python -u tests/live_goosewrites.py MODEL.gguf ENGINE heard   a game whose button nobody hears (tests/test_accessible.py, SILENT) is corrected
+                                                          by the real model, asked as VisionClaw asks it; with "alone" after it, the model finds
+                                                          its own way with all of Goose's tools
 
 Goose works with settings of its own under that folder (GOOSE_PATH_ROOT), in the mode that asks before every tool; only writing inside the
 project is allowed, everything else gets a no. It needs Goose on this computer."""
@@ -31,6 +34,8 @@ from visionClaw.claw import accessible, goose, goosetask, languages, modelrelay
 # As the real 14B wrote it: a line break inside the quotes, which goose.mend puts right as soon as the file is there.
 GAME = "import random\n\nprint('\nYou rolled', random.randint(1, 6))\ninput('Press Enter\nto end the game.')\n"
 asked = []
+# The end the game of the test has not: it starts itself.
+STARTS = "\n\nif __name__ == \"__main__\":\n\tapp = wx.App(False)\n\tDiceGame().Show()\n\tapp.MainLoop()\n"
 
 
 class Scripted(http.server.BaseHTTPRequestHandler):
@@ -107,6 +112,34 @@ def main():
 				wrote=lambda given: print("  mended: " + str(goose.mend(folder, given)), flush=True)).go(what, None, goose.sessionMeta(title="dice"), timeout=600.0)
 			print(f"  {out.reason} {out.detail} after {time.monotonic() - started:.0f} s; used {out.used}; says: {' '.join(out.answer.split())[:200]}; there: {os.listdir(folder)}", flush=True)
 			return out
+
+		if "heard" in sys.argv[3:]:
+			import test_accessible
+			path = os.path.join(folder, "main.py")
+			with open(path, "w", encoding="utf-8", newline="\n") as f:
+				f.write(test_accessible.SILENT + STARTS)
+			task = "\n\n".join(("make my Dice game project accessible", accessible.says(languages.PYTHON, True), accessible.there(accessible.problems(folder))))
+			for _round in range(2):
+				before = accessible.read(path)
+				if "alone" not in sys.argv[3:]:
+					# As VisionClaw asks it: the file is handed over, and the model has to write it again.
+					task, must[0] = task + "\n\n" + goose.writeAgain("main.py", before), goose.WRITE
+				out = go(task)
+				print(f"  a whole version: {goose.wholeVersion('main.py', before, accessible.read(path))}", flush=True)
+				shown = goose.replacing(out.answer, languages.PYTHON, {"main.py": before})
+				if accessible.read(path) == before and shown:
+					print("  it only showed its new version; plain code puts it in", flush=True)
+					with open(path, "w", encoding="utf-8", newline="\n") as f:
+						f.write(shown[1])
+				left = accessible.problems(folder)
+				if not left:
+					break
+				task = accessible.task(left)
+			text = accessible.read(path)
+			print("\n".join("    " + line for line in text.splitlines()), flush=True)
+			compile(text, path, "exec")
+			print("STILL THERE: " + "; ".join(item.text for item in left) if left else f"ALL AS WANTED: what the button does is heard, {_round + 1} rounds.")
+			return
 
 		if child is None:
 			print("First round, only talk:", flush=True)

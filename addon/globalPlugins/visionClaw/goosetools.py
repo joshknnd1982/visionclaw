@@ -32,7 +32,7 @@ import time
 
 from . import builder as buildertools
 from . import computertools, goosebridge, languagetools, powershelltools, psrun
-from .claw import accessible, building, busy, changes, chatsend, cmdline, debuglog, gitjobs, goose, goosehome, gooserun, goosetask, languages, namedpath, psabilities, readback, scrub
+from .claw import accessible, building, busy, changes, chatsend, cmdline, codeplan, debuglog, gitjobs, goose, goosehome, gooserun, goosetask, languages, namedpath, psabilities, readback, scrub
 from .claw.task import TALK
 from .claw.tools import FILE, STATE, VERBATIM, WORDS, Result, ToolError, notChosen
 
@@ -519,7 +519,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		started = time.monotonic()
 		access = {
 			"before": accessible.problems(folder) if handed is None else [], "asked": handed is None and accessible.asks(what), "left": ACCESS_ROUNDS, "first": [], "finished": False, "session": "",
-			"answer": "", "write": WRITE_ROUNDS}
+			"answer": "", "write": WRITE_ROUNDS, "wrote": False, "told": None, "no": False, "now": "", "rounds": 0, "handed": None, "bare": "", "back": False}
 
 		def ask(question, labels):
 			index = plugin.clawAsk(question, labels)
@@ -531,52 +531,111 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 					job.now(step)
 				task.emit(TALK, step)
 			def work(now):
+				was = building.stateOf(folder)
 				out = bridge.work(task, folder, now, ask, say, session, everyChange=everyChange or not (wayBack or free),
 					doing=job.setActivity if job is not None else None, free=free, enough=handed["enough"] if handed else None, kit=kit)
 				access["finished"], access["session"], access["answer"] = out.finished, access["session"] or out.session, out.answer
 				bridge.mustUse = ""
+				access["back"] = False
+				if access["handed"]:
+					name, old = access["handed"]
+					access["handed"], new = None, accessible.read(os.path.join(folder, name))
+					if new != old and not goose.wholeVersion(name, old, new):
+						# What came out lacks a part of the program or does not read as one: the file is put back as it was.
+						with open(os.path.join(folder, name), "wb") as f:
+							f.write(access["bytes"])
+						os.utime(os.path.join(folder, name), ns=access["times"])  # as it was, so it is no change
+						access["back"] = True
+						say("What Goose's model wrote was not the whole program, so VisionClaw put the file back.")
+				access["wrote"], access["no"], access["now"] = building.stateOf(folder) != was, access["no"] or bool(out.declined or out.refused), access["bare"] or now
+				access["bare"] = ""
+				access["rounds"] += 1
+				if access["wrote"] or access["told"] is None:
+					access["told"] = out.answer
 				return out
 
+			def withFile(correction, names):
+				"""A correction with the one short file it is about, which the model then has to write again; else the correction as it is."""
+				names = list(dict.fromkeys(names))
+				path = os.path.join(folder, names[0]) if len(names) == 1 else ""
+				text = accessible.read(path) if path else ""
+				if not text.strip() or len(text) > goose.WHOLE_CHARS or not point:
+					return correction
+				with open(path, "rb") as f:
+					access["bytes"] = f.read()
+				was, access["bare"] = os.stat(path), correction
+				access["times"], access["handed"], bridge.mustUse = (was.st_atime_ns, was.st_mtime_ns), (names[0], text), goose.WRITE
+				return correction + "\n\n" + goose.writeAgain(names[0].replace(os.sep, "/"), text)
+
+			def put(name, text, mode):
+				with open(os.path.join(folder, name), mode, encoding="utf-8", newline="\n") as f:
+					f.write(text)
+				access["wrote"], access["told"] = True, access["answer"]
+
 			def unwritten():
-				"""The model only talked about the program, or showed it in its answer, and wrote nothing: found inside NVDA on 2026-12-22 with
-				Qwen3 14B. Plain code puts what it showed into a file where that is certain; else it is asked again, and has to write."""
-				if access["write"] <= 0 or building.stateOf(folder) != begun or not (fresh or builds and goose.changes(what) and goose.codeIn(access["answer"])):
+				"""The model only talked about the program, or showed it or a change to it in its answer, and wrote nothing in this round: found
+				inside NVDA on 2026-12-22 with Qwen3 14B, twice. Plain code puts what it showed into the file where that is certain; else it is
+				asked again, and has to write. Never where the user or plain code said no to something in between."""
+				if access["write"] <= 0 or access["wrote"] or access["no"] or access["back"]:
+					return ""
+				answer, sources = access["answer"], gooserun.sourcesOf(folder)
+				ident = kit.ident if kit is not None else (languages.ofFiles(sources) or [""])[0]
+				texts = {os.path.relpath(path, folder): accessible.read(path) for path in sources}
+				nothing = fresh and building.stateOf(folder) == begun
+				if not nothing and not (goose.changes(what) and (goose.newCode(answer, ident, texts) or access["rounds"] == 1 and goose.claims(answer))):
 					return ""
 				access["write"] -= 1
-				shown = goose.shownFile(access["answer"], kit.ident if kit is not None else "") if fresh else None
+				shown = goose.shownFile(answer, ident) if nothing else None
 				if shown and not os.path.lexists(os.path.join(folder, shown[0])):
-					with open(os.path.join(folder, shown[0]), "x", encoding="utf-8", newline="\n") as f:
-						f.write(shown[1])
+					put(*shown, "x")
+					program = gooserun.programOf(os.path.join(folder, shown[0]), folder)
+					if finish is not None and program.kind == gooserun.WINDOW and shown[0].endswith(".py") and not codeplan.undefinedNames(shown[1]):
+						# Goose cannot work a window, so its trying shows nothing: it cost five of eight minutes. Plain code reads it, as after every round.
+						say("Goose's model only showed the program. VisionClaw put it into a file.")
+						return ""
 					say("Goose's model only showed the program. VisionClaw put it into a file, and Goose tries it now.")
-					return whole + "\n\n" + goose.tryIt(shown[0])
+					return access["now"] + "\n\n" + goose.tryIt(shown[0])
+				better = goose.replacing(answer, ident, texts) if point and not nothing else None
+				if better:
+					put(*better, "w")
+					say("Goose's model only showed what it changed. VisionClaw put it into the file.")
+					return ""
 				say("Goose's model only talked about it and wrote nothing. It is asked again, and has to write it now.")
 				bridge.mustUse = goose.WRITE
-				return whole + "\n\n" + goose.WRITE_IT
+				again = access["now"] + "\n\n" + goose.WRITE_IT
+				return again if nothing else withFile(again, list(texts))
 
 			def corrected():
 				"""After each round of a task of the user's: what stands in a screen reader's way in the files is Goose's next task."""
-				found = accessible.problems(folder)
-				new = accessible.wanted(found if access["asked"] else accessible.more(found, access["before"]), what)
 				if not access["finished"]:
 					return ""
 				again = unwritten()
 				if again:
 					return again
+				found = accessible.problems(folder)
+				new = accessible.wanted(found if access["asked"] else accessible.more(found, access["before"]), what)
 				if not new or access["left"] <= 0:
 					# Then the finished program is built; where the source keeps it from that, the error is Goose's next task.
-					return finish.build(task, say) if finish is not None else ""
+					wrong = finish.build(task, say) if finish is not None else ""
+					return withFile(wrong, [os.path.relpath(path, folder) for path in gooserun.sourcesOf(folder)]) if wrong else ""
 				access["left"] -= 1
 				access["first"] = access["first"] or new
 				say("VisionClaw read the files and found something in a screen reader's way; Goose corrects it now.")
-				return accessible.task(new)
+				return withFile(accessible.task(new), [item.file for item in new])
 
 			toDo = "Go on with the task where you stopped." if goOn and session else what
 			if handed is None:
 				# Accessibility goes with every task, in every language (the owner, 2026-12-22).
 				ident = kit.ident if kit is not None else (languages.ofFiles(gooserun.sourcesOf(folder)) or [""])[0]
+				if not ident and any(item.kind == gooserun.PAGE for item in gooserun.find(folder, project=facts.get("name") or "")):
+					ident = languages.WEB  # a page, which is told how pages speak and not how windows do
 				toDo = "\n\n".join(part for part in (
 					toDo, accessible.says(ident, ident in (languages.PYTHON, "") and tongues.hasWx(folder)), accessible.there(access["before"]) if access["asked"] else "", kit.says if kit is not None else "") if part)
-			whole = toDo
+				if access["asked"] and access["before"]:
+					# The task is what plain code found: with one short file, the first round corrects it at once.
+					access["first"] = access["before"]
+					toDo = withFile(toDo, [item.file for item in access["before"]])
+
 			def rebuilt():
 				return finish.build(task, say) if access["finished"] else ""
 
@@ -597,11 +656,13 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 						CHANGE + folder, f"what Goose changed in the project {facts.get('name')}", point, after,
 						"as it was before", f"{changed.files()} file" + ("" if changed.files() == 1 else "s") + " changed", _words(task, asked),
 						more={"said": f"Goose changed {changed.files()} file" + ("" if changed.files() == 1 else "s") + f" in the project {facts.get('name')}"})
-					if handed is None:
-						now = accessible.problems(folder)
-						new = now if access["asked"] else accessible.more(now, access["before"])
-						kept = {id(item) for item in new}
-						parts.append(accessible.report(access["first"], new, [item for item in now if id(item) not in kept], facts.get("name"), accessible.shows(folder)))
+				if handed is None and (changed or access["first"]):
+					# Also where nothing changed in the end, if something was to be corrected.
+					now = accessible.problems(folder)
+					new = now if access["asked"] else accessible.more(now, access["before"])
+					kept = {id(item) for item in new}
+					parts.append(accessible.report(access["first"], new, [item for item in now if id(item) not in kept], facts.get("name"), accessible.shows(folder)))
+				if changed:
 					# The model says how a program is started from a command line; here are words that start it.
 					if finish is not None and (finish.path or finish.why):
 						pass
@@ -628,6 +689,12 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			# Never "finished" where there is no program, and nothing of what the model only talked about.
 			parts = ["Nothing was written: Goose's model only talked about the program, also when it was asked again. To try once more, say: tell Goose to continue."]
 		if handed is None:
+			# What the model says it changed is passed on only from a round in which something was written.
+			if not nothing and building.stateOf(folder) == begun and goose.claims(out.answer):
+				out.answer = ""
+				parts.append("Goose's model said that it changed something, but it wrote nothing.")
+			elif not access["wrote"] and goose.claims(out.answer):
+				out.answer = access["told"] or ""
 			out.answer = goose.spoken(out.answer)
 		if out.answer and not nothing:
 			# A line without a stop at its end, such as a command to type, does not run into the next one when it is spoken.
@@ -769,8 +836,8 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			done.exit, done.err = child.returncode, b"".join(wrote).decode("utf-8", "replace")
 			if done.exit:
 				raise ToolError(gooserun.outcome(program, done, name, 0))
-			return f"{program.name} started and has ended already, without an error."
-		return f"{program.name} is running. {said} " + (
+			return f"{program.saying()} started and has ended already, without an error."
+		return f"{program.saying()} is running. {said} " + (
 			"Its words and your typing are in that window. When it has ended, Enter closes the window." if typed else ("Alt+Tab goes between it and your other windows. " + (
 				inFront(task, name) if changed else "")).strip())
 
@@ -836,6 +903,8 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			if index is None or not 0 <= index < len(choices) - 1:
 				raise ToolError("You chose none, so nothing was run.")
 			program = found[index]
+		elif not path and not wanted.get("file"):
+			program.called = f"Your {name} program"
 		if program.kind == gooserun.SCRIPT:
 			# A PowerShell script goes the one way every script goes: checked, said in plain words, asked about, run.
 			with open(program.path, encoding="utf-8-sig", errors="replace") as f:

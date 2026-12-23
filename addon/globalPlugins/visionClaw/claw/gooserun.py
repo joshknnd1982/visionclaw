@@ -56,13 +56,19 @@ HOLDER = (
 
 
 class Program:
-	"""One file of a project that can be run. name: as it is said. kind: how it is worked. about: its own first line, or ""."""
+	"""One file of a project that can be run. name: its file as it is said. called: what the user hears of it once it runs; "" means its file. kind: how it is worked. about: its own first line, or ""."""
 
-	__slots__ = ("path", "name", "kind", "about", "starts", "uses", "main")
+	__slots__ = ("path", "name", "kind", "about", "starts", "uses", "main", "called")
 
 	def __init__(self, path, name, kind, about="", starts=False, uses=(), main=""):
 		self.main = main  # Java: the class that is started
+		self.called = ""
 		self.path, self.name, self.kind, self.about, self.starts, self.uses = path, name, kind, about, starts, frozenset(uses)
+
+
+	def saying(self, first=True):
+		"""How it is called in a sentence: the user asked for their program and never has to know its files. first: at the start of it."""
+		return self.name if not self.called else self.called if first else self.called[:1].lower() + self.called[1:]
 
 
 def _text(path):
@@ -295,20 +301,20 @@ def outcome(program, done, project, seconds):
 	"""What is said after a program that only says something has run: its own words whole, and how it ended.
 	done: psrun.Done."""
 	said, wrong = done.out.replace("\r\n", "\n").strip(), done.err.replace("\r\n", "\n").strip()
-	text = f"{program.name} says:\n{said}" if said else f"{program.name} said nothing."
+	text = f"{program.saying()} says:\n{said}" if said else f"{program.saying()} said nothing."
 	if done.ended == "stopped":
-		return f"You stopped {program.name}." + (f" Until then it said:\n{said}" if said else "")
+		return f"You stopped {program.saying(False)}." + (f" Until then it said:\n{said}" if said else "")
 	if done.ended == "timeout":
-		return f"{program.name} was still running after {seconds} seconds, so VisionClaw ended it." + (f" Until then it said:\n{said}" if said else " It had said nothing.")
+		return f"{program.saying()} was still running after {seconds} seconds, so VisionClaw ended it." + (f" Until then it said:\n{said}" if said else " It had said nothing.")
 	if done.ended == "too-much":
-		return f"{program.name} wrote more than VisionClaw takes, so it was ended. It began:\n{said}"
+		return f"{program.saying()} wrote more than VisionClaw takes, so it was ended. It began:\n{said}"
 	if done.ended:
-		return f"{program.name} did not start. {done.problem}".strip()
+		return f"{program.saying()} did not start. {done.problem}".strip()
 	if done.exit:
 		last = wrong.split("\n")[-1].strip() if wrong else ""
 		if "Traceback (most recent call last)" in wrong:
 			at = re.findall(r'File "([^"]+)", line (\d+)', wrong)
 			where = next(((os.path.basename(path), line) for path, line in reversed(at) if os.path.dirname(path).lower().startswith(os.path.dirname(program.path).lower())), None)
-			return f"{program.name} stopped with an error: {last}" + (f", in line {where[1]} of {where[0]}" if where else "") + ". " + (f"Before that it said:\n{said}\n" if said else "") + toRepair(project)
+			return f"{program.saying()} stopped with an error: {last}" + (f", in line {where[1]} of {where[0]}" if where else "") + ". " + (f"Before that it said:\n{said}\n" if said else "") + toRepair(project)
 		return f"{text}\n" + (f"It also reported:\n{wrong}\n" if wrong else "") + f"It ended with the number {done.exit}, which mostly means that something went wrong."
 	return text + (f"\nIt also reported:\n{wrong}" if wrong else "")

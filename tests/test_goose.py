@@ -589,8 +589,21 @@ def thinking():
 		shutil.rmtree(place, ignore_errors=True)
 	# Code in an answer is found and never said; a command or two is no code.
 	shown = "Here:\n\n```go\npackage main\n\nfunc main() {\n\tx()\n}\n```\n\nRun it with:\n\n```\ngo run .\n```\n"
-	assert [word for word, _text in goose.codeIn(shown)] == ["go"] and goose.spoken(shown) == "Here:\n\nRun it with:\n\n```\ngo run .\n```"
+	assert [word for word, _text in goose.codeIn(shown)] == ["go"] and goose.spoken(shown) == "Run it with:\n\n```\ngo run .\n```"
 	assert goose.shownFile(shown, languages.GO)[0] == "main.go" and goose.shownFile(shown, languages.PYTHON) is None and goose.shownFile("```python\na = (\nb\nc\nd\n```", languages.PYTHON) is None
+	# A new version of the one file, shown and not written; a piece of it, or one with something left out, is none.
+	old = "import wx\n\nclass Game:\n\tdef roll(self):\n\t\tself.label.SetLabel('4')\n\nif __name__ == '__main__':\n\tGame()\n"
+	new = old.replace("self.label.SetLabel('4')", "self.field.SetValue('4')\n\t\tself.field.SetFocus()")
+	told = "I've analyzed the code and made these improvements:\n\n1. Named it.\n\nHere's the corrected code:\n\n```python\n{}```\n\nIt speaks now."
+	assert goose.spoken(told.format(new)) == "I've analyzed the code and made these improvements:\n\n1. Named it.\n\nIt speaks now." and goose.spoken("It has two buttons. Here is the code:\n```python\n" + new + "```") == "It has two buttons."
+	assert goose.replacing(told.format(new), "", {"main.py": old}) == ("main.py", new) and goose.newCode(told.format(old), "", {"main.py": old}) == [] and goose.newCode(told.format(new), languages.GO, {"main.py": old}) == []
+	for piece in ("def roll(self):\n\tself.field.SetValue('4')\n\tself.field.SetFocus()\n", new.replace("import wx", "# ... the imports are as before"), new.replace("class Game", "class Other"), new.split("if __name__")[0], new + "x = = 1\n"):
+		assert goose.replacing(told.format(piece), "", {"main.py": old}) is None and goose.newCode(told.format(piece), "", {"main.py": old}), piece
+	assert goose.replacing(told.format(new), "", {"main.py": old, "b.py": "x = 1\n"}) is None and goose.newCode("It prints:\n\n```\nYou rolled 4\nYou rolled 2\nBye\n```", "", {"main.py": old}) == []
+	for text in (told, "I added a sound.", "I have now fixed the error.", "The labels have been improved."):
+		assert goose.claims(text), text
+	for text in ("It works. Press Enter to end it.", "The game rolls a die.", "I ran it and it works.", "I would begin with a window."):
+		assert not goose.claims(text), text
 	assert goose.changes("add a score") and goose.changes("write a dice game") and not goose.changes("explain the game") and not goose.changes("how does it roll")
 	assert llm.thinkRoom(llm.MEDIUM) == 700 and llm.thinkRoom(llm.HIGH) == 1800 and llm.thinkRoom(llm.LOW) == llm.thinkRoom("auto") == 0
 

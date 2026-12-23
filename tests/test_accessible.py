@@ -110,6 +110,69 @@ def programs():
 	assert kinds(notes__xml="<notes><ImageButton/><TextBox/></notes>") == []
 
 
+# As the real Qwen3 14B wrote it inside NVDA on 2026-12-22: rolling changes a text on the window, and NVDA says nothing.
+SILENT = """import wx
+import random
+
+class DiceGame(wx.Frame):
+	def __init__(self):
+		super().__init__(None)
+		panel = wx.Panel(self)
+		self.score_label = wx.StaticText(panel, label="Current Score: 0")
+		self.roll_button = wx.Button(panel, label="Roll Dice")
+		self.roll_button.Bind(wx.EVT_BUTTON, self.on_roll)
+		self.score = 0
+
+	def on_roll(self, event):
+		self.score += random.randint(1, 6)
+		self.score_label.SetLabel(f"Current Score: {self.score}")
+		self.score_label.Refresh()
+"""
+
+
+def unheard():
+	"""What a button does is heard: found where it certainly is not, and every way that is heard is left alone."""
+	found = look(main__py=SILENT)
+	assert [(item.kind, item.line) for item in found] == [("unheard", 15)] and "only self.score_label changes in on_roll" in found[0].text and "SetFocus" in found[0].text and "shown but never spoken" in found[0].plain, found
+	refresh = "\t\tself.score_label.Refresh()\n"
+	field = SILENT.replace("self.score_label = wx.StaticText(panel, label=\"Current Score: 0\")", "label = wx.StaticText(panel, label=\"Score\")\n\t\tself.score_label = wx.TextCtrl(panel, style=wx.TE_READONLY)").replace(".SetLabel(", ".SetValue(")
+	assert kinds(main__py=field) == ["unheard"] and kinds(main__py=field.replace(refresh, "\t\tself.score_label.SetFocus()\n")) == []  # half corrected, corrected
+	helper = SILENT.replace(refresh, "") .replace("self.score_label.SetLabel(f\"Current Score: {self.score}\")", "self.show()\n\n\tdef show(self):\n\t\tself.score_label.SetLabel(str(self.score))")
+	assert kinds(main__py=helper) == ["unheard"] and kinds(main__py=helper + "\t\twx.MessageBox(str(self.score))\n") == []
+	for line in ("wx.MessageBox('4')", "self.result.SetFocus()", "self.roll_button.SetLabel('Roll again, 4')", "self.sound.Play()", "speech.speak('4')", "say('4')", "self._say('4')", "ui.message('4')", "announce('4')"):
+		assert kinds(main__py=SILENT.replace(refresh, f"\t\t{line}\n")) == [], line
+	assert kinds(main__py=SILENT, voice__py="import accessible_output2\n") == [] and kinds(main__py=SILENT.replace("EVT_BUTTON", "EVT_TIMER")) == []
+	assert kinds(main__py=SILENT.replace("self.score_label.SetLabel(f\"Current Score: {self.score}\")", "self.SetStatusText('4')")) == ["unheard"]
+	clear = SILENT.replace("self.score_label.SetLabel(f\"Current Score: {self.score}\")", "self.name.SetValue('')").replace(refresh, "")
+	assert kinds(main__py=clear) == []
+	# Java, C#, PowerShell, Android: the same, by name.
+	java = "JLabel score = new JLabel(\"0\");\nbutton.addActionListener(e -> { points += 1; %s });\n"
+	assert kinds(A__java=java % "score.setText(\"Score: \" + points);") == ["unheard"] and kinds(A__java=java % "roll();" + "void roll() { score.setText(text()); }") == ["unheard"]
+	for right in ("score.setText(\"Rolled\");", "score.setText(\"\" + points); JOptionPane.showMessageDialog(this, points);", "field.setText(\"\" + points);", "score.setText(\"\" + points); field.requestFocusInWindow();"):
+		assert kinds(A__java=java % right) == [], right
+	sharp = "Label score = new Label();\nvoid Roll(object sender, EventArgs e) { points++; %s }\n"
+	assert kinds(P__cs=sharp % "score.Text = $\"Score {points}\";") == ["unheard"] and look(P__cs=sharp % "score.Text = \"Score \" + points;")[0].line == 2
+	assert kinds(P__cs="var score = new Label();\nroll.Click += (s, e) => { score.Text = points.ToString(); };") == ["unheard"]
+	for right in ("score.Text = \"Rolled\";", "score.Text = points.ToString(); MessageBox.Show(score.Text);", "result.Text = points.ToString(); result.Focus();", "if (score.Text == name) return;"):
+		assert kinds(P__cs="Label Make(string text) { var label = new Label(); label.Text = text; return label; }\n" + sharp % right) == [], right
+	shell = "$score = New-Object System.Windows.Forms.Label\n$roll.Add_Click({ $n = Get-Random -Min 1 -Max 7; %s })\n"
+	assert kinds(p__ps1=shell % "$score.Text = \"Score $n\"") == ["unheard"] and kinds(p__ps1=shell % "$score.Text = 'Rolled'") == [] and kinds(p__ps1=shell % "$score.Text = \"$n\"; $field.Focus()") == []
+	droid = "import android.widget.TextView;\nTextView score = new TextView(this);\nroll.setOnClickListener(v -> { score.setText(\"Score \" + n); });\n"
+	assert kinds(M__java=droid) == ["unheard"] and kinds(M__java=droid + "score.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);") == []
+	assert kinds(M__java=droid, main__xml="<TextView xmlns:android=\"http://schemas.android.com/apk/res/android\" android:accessibilityLiveRegion=\"polite\"/>") == []
+	# A web page and its script, also in a file of its own.
+	page = PAGE.format("<button id='roll'>Roll</button><p id='score'%s>0</p><script>document.getElementById('roll').addEventListener('click', () => { %s });</script>")
+	assert kinds(index__html=page % ("", "document.getElementById('score').textContent = 'Score ' + n;")) == ["unheard"] and kinds(index__html=page % ("", "const s = document.querySelector('#score'); s.innerText = `You rolled ${n}`;")) == ["unheard"]
+	for at, right in ((" role='status'", "document.getElementById('score').textContent = 'Score ' + n;"), (" aria-live=polite", "document.getElementById('score').textContent = n;"), ("", "document.getElementById('score').textContent = 'Rolled';"),
+			("", "document.getElementById('score').textContent = n; document.getElementById('score').focus();"), ("", "item.textContent = n; list.append(item);"), ("", "alert(n);")):
+		assert kinds(index__html=page % (at, right)) == [], (at, right)
+	assert kinds(index__html=PAGE.format("<button id='roll'>Roll</button><p id='score'>0</p><script src='a.js'></script>"), a__js="roll.addEventListener('click', () => { document.getElementById('score').textContent = n; });") == ["unheard"]
+	assert kinds(index__html=PAGE.format("<button id='roll'>Roll</button><p id='score' role='status'>0</p><script src='a.js'></script>"), a__js="roll.addEventListener('click', () => { document.getElementById('score').textContent = n; });") == []
+	for ident, word in ((L.CSHARP, "MessageBox.Show"), (L.SHELL, "read-only TextBox"), (L.JAVA, "requestFocusInWindow"), (L.C, "read-only EDIT")):
+		assert "must be heard" in A.says(ident) and word in A.says(ident), ident
+	assert "read-only wx.TextCtrl" in A.says(L.PYTHON, wx=True) and "must be heard" not in A.says(L.WEB)
+
+
 def goesBack():
 	before = look(app__py="print(1)\n", old__html=PAGE.format("<img src='a.png'>"))
 	after = look(app__py="import tkinter\n", old__html="\n\n" + PAGE.format("<img src='a.png'>"))
@@ -145,6 +208,7 @@ try:
 	told()
 	pages()
 	programs()
+	unheard()
 	goesBack()
 finally:
 	shutil.rmtree(folder, ignore_errors=True)

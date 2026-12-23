@@ -36,7 +36,7 @@ Say: what did Goose change. To put the project back as it was before the last ta
 
 ## How programs Goose writes are made accessible
 
-In every language, VisionClaw tells Goose how to make the program readable with a screen reader, and reads its files afterwards for fields and buttons without a name. What is wrong goes back to Goose. To have an older project corrected, say: ask Goose to make my, the name, project accessible.
+In every language, VisionClaw tells Goose how to make the program readable with a screen reader, and reads its files afterwards for fields without a name and results that are not spoken. What is wrong goes back to Goose. To have an older project corrected, say: ask Goose to make my, the name, project accessible.
 
 ## How to run a program Goose wrote, or play the game it made
 
