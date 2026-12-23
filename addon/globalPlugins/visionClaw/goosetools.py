@@ -47,6 +47,8 @@ START_SECONDS = 6
 ACCESS_ROUNDS = 2
 # How often Goose is asked to correct what keeps its program from being built into a finished one.
 BUILD_ROUNDS = 2
+# How often a model that only talked about the program is asked again to write it.
+WRITE_ROUNDS = 2
 # How long a window that came up is given before its controls are read.
 SETTLE_SECONDS = 1.0
 # How many projects a question offers.
@@ -467,6 +469,10 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			facts = picked[1] if picked else {}
 			target, installer = building.windowsWanted(what) or facts.get("windows") or "", building.installerWanted(what) or bool(facts.get("installer"))
 			kit, target = kitFor(task, "" if goOn else what, facts.get("language"), target)
+			other = languages.named(what)[0]
+			if kit is not None and other not in ("", kit.ident, languages.WEB, languages.IOS, languages.ANDROID, languages.SHELL):
+				# The user chose another language than the words name: the words Goose is handed say so too, or its model takes the first one.
+				what = languages.instead(what, kit.name)
 		else:
 			kit = handed.get("kit")
 		builds = handed is None and not building.leftAlone(what)
@@ -506,10 +512,14 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				home.remember(folder, points=True)
 			except gitjobs.GitError as e:
 				raise ToolError(f"The state of the project could not be kept first, so Goose was not started. {e}")
+		begun = building.stateOf(folder)
+		# A program that is not there yet: then something has to be written, whatever the model says.
+		fresh = builds and not gooserun.sourcesOf(folder) and not gooserun.find(folder, project=facts.get("name") or "") and (goOn or picked is None or goose.makesNew(what))
 		session = str(facts.get("session") or "") if goOn else ""
 		started = time.monotonic()
 		access = {
-			"before": accessible.problems(folder) if handed is None else [], "asked": handed is None and accessible.asks(what), "left": ACCESS_ROUNDS, "first": [], "finished": False, "session": ""}
+			"before": accessible.problems(folder) if handed is None else [], "asked": handed is None and accessible.asks(what), "left": ACCESS_ROUNDS, "first": [], "finished": False, "session": "",
+			"answer": "", "write": WRITE_ROUNDS}
 
 		def ask(question, labels):
 			index = plugin.clawAsk(question, labels)
@@ -523,8 +533,25 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			def work(now):
 				out = bridge.work(task, folder, now, ask, say, session, everyChange=everyChange or not (wayBack or free),
 					doing=job.setActivity if job is not None else None, free=free, enough=handed["enough"] if handed else None, kit=kit)
-				access["finished"], access["session"] = out.finished, access["session"] or out.session
+				access["finished"], access["session"], access["answer"] = out.finished, access["session"] or out.session, out.answer
+				bridge.mustUse = ""
 				return out
+
+			def unwritten():
+				"""The model only talked about the program, or showed it in its answer, and wrote nothing: found inside NVDA on 2026-12-22 with
+				Qwen3 14B. Plain code puts what it showed into a file where that is certain; else it is asked again, and has to write."""
+				if access["write"] <= 0 or building.stateOf(folder) != begun or not (fresh or builds and goose.changes(what) and goose.codeIn(access["answer"])):
+					return ""
+				access["write"] -= 1
+				shown = goose.shownFile(access["answer"], kit.ident if kit is not None else "") if fresh else None
+				if shown and not os.path.lexists(os.path.join(folder, shown[0])):
+					with open(os.path.join(folder, shown[0]), "x", encoding="utf-8", newline="\n") as f:
+						f.write(shown[1])
+					say("Goose's model only showed the program. VisionClaw put it into a file, and Goose tries it now.")
+					return whole + "\n\n" + goose.tryIt(shown[0])
+				say("Goose's model only talked about it and wrote nothing. It is asked again, and has to write it now.")
+				bridge.mustUse = goose.WRITE
+				return whole + "\n\n" + goose.WRITE_IT
 
 			def corrected():
 				"""After each round of a task of the user's: what stands in a screen reader's way in the files is Goose's next task."""
@@ -532,6 +559,9 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				new = accessible.wanted(found if access["asked"] else accessible.more(found, access["before"]), what)
 				if not access["finished"]:
 					return ""
+				again = unwritten()
+				if again:
+					return again
 				if not new or access["left"] <= 0:
 					# Then the finished program is built; where the source keeps it from that, the error is Goose's next task.
 					return finish.build(task, say) if finish is not None else ""
@@ -546,6 +576,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				ident = kit.ident if kit is not None else (languages.ofFiles(gooserun.sourcesOf(folder)) or [""])[0]
 				toDo = "\n\n".join(part for part in (
 					toDo, accessible.says(ident, ident in (languages.PYTHON, "") and tongues.hasWx(folder)), accessible.there(access["before"]) if access["asked"] else "", kit.says if kit is not None else "") if part)
+			whole = toDo
 			def rebuilt():
 				return finish.build(task, say) if access["finished"] else ""
 
@@ -592,7 +623,13 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			data["finished"] = finish.setup or finish.path
 		if handed and handed["after"] is not None:
 			parts.append(handed["after"]())
-		if out.answer:
+		nothing = fresh and out.finished and building.stateOf(folder) == begun
+		if nothing:
+			# Never "finished" where there is no program, and nothing of what the model only talked about.
+			parts = ["Nothing was written: Goose's model only talked about the program, also when it was asked again. To try once more, say: tell Goose to continue."]
+		if handed is None:
+			out.answer = goose.spoken(out.answer)
+		if out.answer and not nothing:
 			# A line without a stop at its end, such as a command to type, does not run into the next one when it is spoken.
 			parts.append("Goose's model says: " + re.sub(r"(?<=[^\s.,:;!?])\n\n", ".\n\n", chatsend.plainText(out.answer)))
 		if handed and handed["plain"] and out.finished and out.answer:

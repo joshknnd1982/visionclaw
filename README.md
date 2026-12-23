@@ -4013,6 +4013,8 @@ You do not have to ask for the finished program. When Goose has finished its tas
 | Android | app.apk, for a phone |
 | A web page | The page itself, which opens in any web browser |
 
+A small model sometimes only talks about the program and writes no file. VisionClaw notices that and has it write the file, up to two times. If there is still no program, VisionClaw says "Nothing was written" and the words that go on.
+
 If the program cannot be built, the error goes back to Goose, which corrects it, up to two times. If that does not help, VisionClaw says so in plain words. You never have to read what a compiler wrote.
 
 A Python program needs PyInstaller to become an .exe. Where it is missing, VisionClaw asks once whether to install it. The question names its version, size, maker and licence, and how to remove it. If you say no, the program still runs with "run my Garden program", and you are not asked again until you say "compile".
@@ -4156,7 +4158,7 @@ Goose can use six tools of VisionClaw: say something to you, ask you a question,
 In every programming language, VisionClaw puts accessibility before looks and extra features. You do not have to ask for it.
 
 1. With every task, VisionClaw tells Goose how a program in that language is made readable for a screen reader and workable from the keyboard. Web pages follow the Web Content Accessibility Guidelines, WCAG 2.2.
-2. When Goose has finished, VisionClaw reads the program's files. It looks for what certainly stands in the way, such as a field without a label, a button without a name, or a window whose contents a screen reader cannot find.
+2. When Goose has finished, VisionClaw reads the program's files. It looks for what certainly stands in the way, such as a field without a label, a button without a name, or a window whose contents a screen reader cannot find. In a program that only writes text, it looks for a screen that is cleared and for pictures drawn out of signs, because a screen reader says every sign.
 3. What this task brought in goes back to Goose, up to two times.
 4. You hear what was corrected and what is still there.
 
@@ -4164,7 +4166,7 @@ Where a program opens a window of its own, VisionClaw also says how many of its 
 
 What was wrong before the task is said and left as it is. To have it corrected, say "ask Goose to make my Garden project accessible".
 
-VisionClaw reads web pages, and programs in Python, Java, C#, C, C++ and PowerShell, and the screens of Android apps. Programs in other languages get the instructions but are not read afterwards. This reading finds only certain faults. When it finds nothing, that is no proof that the program is easy to use. Windows of Python programs are made with wxPython where it is on your computer; without it, Goose is asked for a program that only writes text, or a web page.
+VisionClaw reads web pages, and programs in Python, Java, C#, C, C++ and PowerShell, and the screens of Android apps. In Go, Rust and JavaScript it reads only what such a program writes. Programs in other languages get the instructions but are not read afterwards. This reading finds only certain faults. When it finds nothing, that is no proof that the program is easy to use. Windows of Python programs are made with wxPython where it is on your computer; without it, Goose is asked for a program that only writes text, or a web page.
 
 This part has been tested outside NVDA with stand-ins. It has not been tried with a real model or inside NVDA.
 

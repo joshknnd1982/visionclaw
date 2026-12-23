@@ -183,6 +183,100 @@ def begins(where, model, expect="", slow="", private=False, cloud=""):
 		"This chat is private, but Goose keeps a record of its own of what it was asked and did." if private else "", expect, slow, "NVDA+Alt+X stops it.") if part)
 
 
+# --- A model that only talks about the program ---
+
+_FENCE = re.compile(r"^[ \t]*(```+|~~~+)[ \t]*([\w+#.-]*)[^\n]*\n(.*?)^[ \t]*\1[ \t]*$", re.MULTILINE | re.DOTALL)
+# More lines than this between two fences are code and no command to type.
+CODE_LINES = 2
+_ENDINGS = {
+	languages.PYTHON: (("python", "py", "python3"), "main.py"), languages.NODE: (("javascript", "js", "node"), "main.js"), languages.C: (("c",), "main.c"), languages.CPP: (("cpp", "c++", "cc"), "main.cpp"),
+	languages.CSHARP: (("csharp", "cs", "c#"), "Program.cs"), languages.GO: (("go", "golang"), "main.go"), languages.WEB: (("html",), "index.html")}
+_ASKS_ONLY = re.compile(r"^(?:how|what|why|which|where|who|when|explain|tell|show|describe|look|read|list|check|find|count|compare|does|do|is|are|can|could|would|should)\b", re.IGNORECASE)
+WRITE_IT = (
+	"Write the program now, whole, into a file in this folder with the tool write: the person hears nothing of code in an answer, and a program that is not in a file is not there. "
+	"Then run it, and correct what fails.")
+
+
+def codeIn(answer):
+	"""The code a model shows in its answer: [(the language it names, the text)], without what is only a command or two."""
+	return [(match.group(2).lower(), match.group(3)) for match in _FENCE.finditer(str(answer or "")) if sum(1 for line in match.group(3).splitlines() if line.strip()) > CODE_LINES]
+
+
+def spoken(answer):
+	"""A model's answer without the code in it: the user never has to hear or read code, and what counts is in the files."""
+	return re.sub(r"\n{3,}", "\n\n", _FENCE.sub(lambda match: "" if sum(1 for line in match.group(3).splitlines() if line.strip()) > CODE_LINES else match.group(0), str(answer or ""))).strip()
+
+
+def changes(what):
+	"""Whether a task asks for something to be written or changed, and not only for something to be told."""
+	return not _ASKS_ONLY.match(str(what or "").strip())
+
+
+def shownFile(answer, ident):
+	"""(a file's name, its text) where the answer shows the whole program as one piece of code in the language asked for, else None."""
+	words, name = _ENDINGS.get(ident or languages.PYTHON, ((), ""))
+	found = codeIn(answer)
+	if not name or len(found) != 1 or found[0][0] not in words:
+		return None
+	text = found[0][1]
+	if name.endswith(".py"):
+		try:
+			compile(text, name, "exec", dont_inherit=True)
+		except (SyntaxError, ValueError):
+			return None
+	return name, text
+
+
+def mended(text):
+	"""A Python file in which a line break stands where the model meant the sign for one: print("\\n1: Roll") arrives with a real new line after the
+	quote, because the model wrote one backslash too few for its tool. Python says for certain where that is; the lines are joined with the sign, and
+	the result counts only where all of it is valid then. A single quote left over at the end of the file goes too. None where nothing was to be mended. Found with the real Qwen3 14B on 2026-12-22."""
+	lines = str(text or "").replace("\r\n", "\n").split("\n")
+	joined = 0
+	while True:
+		try:
+			compile("\n".join(lines), "file", "exec", dont_inherit=True)
+			return "\n".join(lines) if joined else None
+		except (SyntaxError, ValueError) as e:
+			at = getattr(e, "lineno", 0) or 0
+			if not re.match(r"unterminated (?:f-|t-)?string literal", str(getattr(e, "msg", ""))) or joined >= 400:
+				return None
+			if at == len(lines) and lines[-1][-1:] in ("\"", "'"):
+				# A quote too many at the very end: the one that closed the tool's text.
+				lines[-1] = lines[-1][:-1]
+				joined += 1
+				continue
+			if not 0 < at < len(lines):
+				return None
+		lines[at - 1:at + 1] = [lines[at - 1] + "\\n" + lines[at]]
+		joined += 1
+
+
+def mend(folder, given):
+	"""A file Goose wrote or changed in the project, mended where it is Python and broken that way. Returns whether it was."""
+	path = str((given or {}).get("path") or "") if isinstance(given, dict) else ""
+	full = os.path.realpath(os.path.join(folder, path))
+	if not path.lower().endswith((".py", ".pyw")) or not os.path.normcase(full).startswith(os.path.normcase(os.path.realpath(folder)) + os.sep):
+		return False
+	try:
+		if os.path.getsize(full) > 500000:
+			return False
+		with open(full, encoding="utf-8", newline="") as f:
+			text = f.read()
+		made = mended(text)
+		if made is None:
+			return False
+		with open(full, "w", encoding="utf-8", newline="") as f:
+			f.write(made)
+	except (OSError, UnicodeError):
+		return False
+	return True
+
+
+def tryIt(name):
+	return f"The file {name} in this folder is a first version of it, which nobody has run yet. Read it, run it, and correct in the file what fails or is missing."
+
+
 def plain(text):
 	"""The request without its greeting and polite beginning, its spaces and its last full stop."""
 	text = " ".join(str(text or "").split())
@@ -744,6 +838,17 @@ def _command(command, project, check, psShell, looksToo):
 	return Judged(
 		ASK, "Goose is running the command you allowed.", f"Goose wants to run a command. {said}", exact=exact, kind="command",
 		beyond=unclear.beyond)
+
+
+def onlyTool(body, tool):
+	"""A question of Goose's in which the model has to use one tool: only that one is offered, a use of it is required (the engine holds the
+	model to it with a grammar), and nothing is thought first. For the question after an answer that only talked about the program."""
+	kept = [item for item in body.get("tools") or () if str((item.get("function") or {}).get("name") or "").split("__")[-1] == tool]
+	if not kept:
+		return body
+	made = dict(body, tools=kept, tool_choice="required", chat_template_kwargs=dict(body.get("chat_template_kwargs") or {}, enable_thinking=False))
+	made.pop("thinking_budget_tokens", None)
+	return made
 
 
 def question(body, think=False, room=0):

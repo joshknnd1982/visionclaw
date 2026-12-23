@@ -107,6 +107,12 @@ class Builder:
 			plan = building.plan(ident, project, folder, work, self.tongues.look, tools, target, program)
 			if plan is None or any(not step.program for step in plan.steps):
 				return "", "", "VisionClaw knows no way to build it by itself", False
+			for step in building.checkSteps(ident, folder, self.tongues.look):
+				done = psrun.native(step.program, step.args, cancel=cancel, timeout=60, cwd=work)
+				if done.exit == 1:
+					said = str(done.err or done.out or "")
+					debuglog.log("build", f"The program is not valid: {said[-600:]}")
+					return "", "", said, True
 			if plan.needs == "PyInstaller":
 				if self.refused and not asked and not self._python.get(plan.steps[0].program):
 					return "", "", "", False

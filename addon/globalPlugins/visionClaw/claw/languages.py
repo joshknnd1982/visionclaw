@@ -94,6 +94,40 @@ def named(text):
 	return "", ""
 
 
+def _mention(text):
+	"""Where the words name a language: (start, end, whether a word such as "in" leads to it, the word for a program after it), or None."""
+	words = str(text or "")
+	ident, name = named(words)
+	if not ident:
+		return None
+	patterns = [pattern for found, pattern in _NAMED if found == ident] if ident != OTHER else [_said(says) for says, _program, said in OTHERS if said == name]
+	found = next((match for match in (pattern.search(words) for pattern in patterns) if match), None)
+	if found is None:
+		return None
+	start, end = found.span()
+	after = re.search(_AFTER + "$", words[start:end], re.IGNORECASE)
+	if after:
+		end = start + after.start()
+	before = re.search(r"(?:\b(?:written|coded|made)\s+)?\b" + _BEFORE + "$", words[:start], re.IGNORECASE)
+	inside = re.match(_BEFORE, words[start:end], re.IGNORECASE)
+	return (before.start() if before else start), end, bool(before or inside)
+
+
+def instead(text, name):
+	"""The words with another language in place of the one they name: what a model is told where the user chose another one. Found inside
+	NVDA on 2026-12-22: told "in Go" and, further down, that Python was chosen, Qwen3 14B wrote Go."""
+	place = _mention(text)
+	if place is None:
+		return str(text or "")
+	return text[:place[0]] + ("in " if place[2] else "") + name + text[place[1]:]
+
+
+def without(text):
+	"""The words without the language they name, for a project's name."""
+	place = _mention(text)
+	return str(text or "") if place is None else " ".join((text[:place[0]] + " " + text[place[1]:]).split())
+
+
 # What a finished program that is put on a computer by itself is called: for the words of claw/goose.py and claw/building.py.
 INSTALLER = r"(?:installers?|setup(?:\s+(?:program|file|wizard))?|install(?:ation)?\s+(?:program|file|package|wizard)|msi)"
 

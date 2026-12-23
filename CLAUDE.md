@@ -4894,6 +4894,13 @@ keyboard and speech alone.
     the project brings** (`runsMore`: a build script of Rust, a step in a C# project; cargo, Go and NuGet offline; the Android build script written again by VisionClaw first): such a project is Goose's, whose commands are judged. Both
     wishes are kept with the project. A new language gets its plan in `building.plan`, a case in `tests/test_building.py`, and a real build in `tests/live_build.py` where its tools are here. Built for real on 2026-12-22,
     outside NVDA: C, C++, C#, Rust, Python and the installer; Go, Java, Node.js, Android and any older Windows were not tried. Say so.
+  - **A model that only talks about the program has written nothing, and that is never called finished** (found inside NVDA on 2026-12-22 with Qwen3 14B, "write a dice game in Go" after "Write it in Python instead":
+    228 seconds, no file, and the code read out). Whether anything was written is read from the folder (`building.stateOf`), never from the answer. Then plain code puts a whole program shown in the right language into a file
+    (`goose.shownFile`), or the model is asked again with only the tool write offered and its use required (`goose.onlyTool`, the engine's `tool_choice`, once, without thinking; tried with the real Qwen3 14B on the processor:
+    a whole working game in 41 seconds), at most `WRITE_ROUNDS` times; else "Nothing was written". **What the user chose replaces what they said in the words Goose is handed** (`languages.instead`): never send a model two
+    languages with a note which one counts. **No code is ever read out** (`goose.spoken`); a command or two stays.
+    **A line break inside the quotes of a Python file**, the 14B's habit when it writes through a tool, is put right by plain code the moment the file is written (`goose.mend`: only where all of the file is valid afterwards), and Python
+    reads its files before anything is packed (`building.checkSteps`). A new habit of this kind that breaks a program gets its correction there, exact, with a test, never a longer prompt.
   - **A finished program is run by VisionClaw, not by Goose** ("run my Garden program"; `gooserun.py`, the job `goose_run`; his yes of 2026-12-22): only in the user's own
     project folders, only a project that is there or named as one, always after a question unless he said yes to the very same files. Never read a guess of what a
     program does as a fact. Not run inside NVDA.
@@ -4920,7 +4927,7 @@ keyboard and speech alone.
     program's window that comes up is looked at with NVDA's own facts (`accesstools.namesNow`); a Java window is started with the Access Bridge for that run alone (`JAVA_BRIDGE`). **No model is asked whether
     something is accessible, and a reader reports only what is certain**: each has a case that must be found and one that must be left alone (`tests/test_accessible.py`). A new language gets its sentence in
     `_BY_LANGUAGE`, and a reader where something certain can be read. Never write a toolkit's behaviour from memory: Tk names nothing up to 9.0, and wxPython's SetName reaches no screen reader, both measured
-    through MSAA. An NVDA add-on and a command line task keep their own rules. Not tried with a real model, nor inside NVDA.
+    through MSAA. A console program that clears the screen or draws a picture out of signs is found too (`_console`; the real 14B did both in its dice game). An NVDA add-on and a command line task keep their own rules. Not tried with a real model, nor inside NVDA.
   - **What a command or a program wrote is said as it was written** (`llm.AsWritten`, a result's fact `asWritten`): its lines stay lines and no sign of it is taken for Markdown.
   - **The user is an agentic vibe coder unless they say otherwise**: never asked about code, files, libraries or tools, never shown code to decide something, never told to type a command as the only way
     on. "Compile my Garden program" and "make this an exe" are enough (`goose._compiles`, `goosetools.compileIt`); VisionClaw looks for the finished file itself and says where it is.
@@ -6550,6 +6557,8 @@ python tests/test_addon_install.py       add-ons installed in NVDA, against a st
 python tests/test_oldnvda.py             an add-on made for older versions of NVDA, run in a stand-in for a 2016 one and for today's
 python -u tests/live_build.py            the real compilers of this computer build, run and check a small program each, and the installer
                                          installs, updates and removes one in a folder of its own; about 25 seconds; not in run_all
+python -u tests/live_goosewrites.py [MODEL.gguf ENGINE]   the real Goose where its model only talked and is then held to the tool write:
+                                         a scripted model in ten seconds, or a real one on the processor alone, no graphics card
 python tests/test_languages.py           languages read, the packages pinned, kits, compiling, finished programs found; nothing downloaded or built
 python tests/eval_cmd.py [held|third], eval_intent.py [held|third] [--misses]   those sets by plain code
 python tests/test_goosewindow.py         Goose's own window: 31 windows of the real Goose as read, and the app module with stand-ins for NVDA

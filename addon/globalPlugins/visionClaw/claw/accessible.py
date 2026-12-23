@@ -193,12 +193,45 @@ def _page(source, _whole):
 	return _Page(source).finish()
 
 
+# A line of a picture made of signs, as small models draw dice and boards: no word in it, and a bar or a corner of a box. The line under
+# the headings of a Markdown table is none.
+_SIGNS = re.compile(r"^(?!\s*\|?[\s:|-]*--[\s:|-]*$)(?=.*[|\u2500-\u257f])(?=(?:.*\S){4}|\s*[|\u2502\u2551].{2,}[|\u2502\u2551]\s*$)[\s|+\-_=*#oO./\\\\()@\u2500-\u259f\u25a0-\u25cf\u2022\u00b7]+$")
+_DRAWING = (
+	"drawing", "a picture is drawn out of signs such as - and |, and a screen reader says every single sign: take the picture out and say in words what it shows", "it draws pictures out of signs")
+_CLEARING = (
+	"clear", "the program clears the screen or moves the cursor, so a screen reader loses what was said: take that out and write each new line below the one before", "it clears the screen")
+_ESCAPES = re.compile(r"\x1b\[(?:[0-3]?J|\d*;?\d*[Hf]|\d*[A-D])")
+
+
+def _drawn(texts):
+	"""The line of the first of three or more such lines. texts: [(line, a text of the source as the program writes it)]."""
+	lines = [at for at, text in texts for line in text.split("\n") if _SIGNS.match(line)]
+	return [(lines[0], *_DRAWING)] if len(lines) >= 3 else []
+
+
+def _console(source, clears=r"\bsystem\s*\(\s*\"(?:cls|clear)\b"):
+	"""What a console program in a language with quotes and backslashes writes: the screen cleared, a picture of signs."""
+	texts, first = [], re.search(clears, source)
+	for match in re.finditer(r"\"((?:\\.|[^\"\\\n])*)\"|`([^`]*)`", source):
+		text = match.group(1) if match.group(1) is not None else match.group(2)
+		texts.append((source.count("\n", 0, match.start()) + 1, re.sub(r"\\(?:033|x1[bB]|u001[bB]|u\{1[bB]\}|e)(?=\[)", "\x1b", text).replace("\\n", "\n").replace("\\\\", "\\")))
+	at = [source.count("\n", 0, first.start()) + 1] if first else [line for line, text in texts if _ESCAPES.search(text)][:1]
+	return [(line, *_CLEARING) for line in at] + _drawn(texts)
+
+
+def _plainConsole(source, _whole):
+	return _console(_bare(source))
+
+
 def _python(source, whole):
 	try:
 		tree = ast.parse(source)
 	except (SyntaxError, ValueError, RecursionError):
 		return []
 	found, seen, made, labels = [], set(), [], 0
+	texts = sorted((node.lineno, node.value) for node in ast.walk(tree) if isinstance(node, ast.Constant) and isinstance(node.value, str))
+	clears = [node.lineno for node in ast.walk(tree) if isinstance(node, ast.Call) and node.args and re.search(r"(?:^|\.)(?:system|run|call|Popen)$", ast.unparse(node.func)) and re.search(r"['\"](?:cls|clear)\b", ast.unparse(node.args[0]))]
+	found += [(line, *_CLEARING) for line in sorted(clears + [line for line, text in texts if _ESCAPES.search(text)])[:1]] + _drawn(texts)
 	for node in ast.walk(tree):
 		names = [item.name for item in node.names] if isinstance(node, ast.Import) else [node.module or ""] if isinstance(node, ast.ImportFrom) and not node.level else []
 		for name in names:
@@ -238,13 +271,13 @@ def _java(source, whole):
 	if "android." in source:
 		return _any(source, whole, r"\bnew\s+EditText\s*\(", r"\b(?:setHint|setLabelFor|setContentDescription)\s*\(", "an EditText is made without setHint, and no TextView names it with setLabelFor") + _any(
 			source, whole, r"\bnew\s+ImageButton\s*\(", r"\bsetContentDescription\s*\(", "an ImageButton is made without setContentDescription", "a picture button has no name", "alt")
-	return _any(source, whole, r"\bnew\s+J(?:TextField|TextArea|PasswordField|FormattedTextField|ComboBox|List|Table|Tree|Spinner|Slider)\b", r"\b(?:setLabelFor|setAccessibleName)\s*\(",
+	return _console(source) + _any(source, whole, r"\bnew\s+J(?:TextField|TextArea|PasswordField|FormattedTextField|ComboBox|List|Table|Tree|Spinner|Slider)\b", r"\b(?:setLabelFor|setAccessibleName)\s*\(",
 		"the fields have no name: no label is tied to them with setLabelFor, and nothing calls setAccessibleName")
 
 
 def _csharp(source, whole):
 	source = _bare(source)
-	return _any(source, whole, r"\bnew\s+(?:[\w.]+\.)?(?:TextBox|RichTextBox|MaskedTextBox|ComboBox|ListBox|CheckedListBox|ListView|TreeView|NumericUpDown|TrackBar|DataGridView)\s*[({]",
+	return _console(source, r"\bConsole\s*\.\s*(?:Clear|SetCursorPosition)\s*\(") + _any(source, whole, r"\bnew\s+(?:[\w.]+\.)?(?:TextBox|RichTextBox|MaskedTextBox|ComboBox|ListBox|CheckedListBox|ListView|TreeView|NumericUpDown|TrackBar|DataGridView)\s*[({]",
 		r"\bnew\s+(?:[\w.]+\.)?(?:Label|GroupBox)\s*[({]|\bAccessibleName\b|\bAutomationProperties\b", "the fields have no name: no Label comes right before them in the tab order, and no AccessibleName is set")
 
 
@@ -256,7 +289,7 @@ def _powershell(source, whole):
 def _windows(source, whole):
 	source = _bare(source)
 	if not re.search(r"\bCreateWindow(?:Ex)?[AW]?\s*\(", source):
-		return []
+		return _console(source)
 	found = _any(source, whole, r"(?i)\"(?:EDIT|COMBOBOX|LISTBOX|RICHEDIT\w*|SysListView32|SysTreeView32|msctls_trackbar32)\"|\bWC_(?:EDIT|COMBOBOX|LISTBOX|LISTVIEW|TREEVIEW)[AW]?\b", r"(?i)\"STATIC\"|\bWC_STATIC[AW]?\b",
 		"the fields have no name: no STATIC with a label is made right before them")
 	if re.search(r"\bIsDialogMessage|\bDialogBox|\bCreateDialog", whole):  # it may be in another file
@@ -287,7 +320,7 @@ def _markup(source, whole):
 
 _READERS = {
 	".html": _page, ".htm": _page, ".py": _python, ".pyw": _python, ".java": _java, ".cs": _csharp, ".ps1": _powershell, ".c": _windows, ".cc": _windows, ".cpp": _windows, ".cxx": _windows,
-	".xaml": _markup, ".xml": _markup}
+	".xaml": _markup, ".xml": _markup, ".go": _plainConsole, ".rs": _plainConsole, ".js": _plainConsole}
 
 
 def _files(folder):

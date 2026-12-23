@@ -63,6 +63,8 @@ class Bridge:
 			os.path.join(plugin.dataDir, FOLDER), psrun.native, lambda: tooltools.toolsFor(plugin).winget(), psrun.childEnvironment())
 		self._relay = None
 		self._lock = threading.Lock()
+		# The tool Goose's model has to use in its next question, or "" (goose.onlyTool).
+		self.mustUse = ""
 
 	def close(self):
 		with self._lock:
@@ -100,7 +102,10 @@ class Bridge:
 	def _change(self, body):
 		"""What plain code adds to a question of Goose's before the model gets it."""
 		reasoning = str(_conf("reasoning", policy.AUTO))
-		return goose.question(body, bool(llm.thinkRoom(reasoning)), llm.thinkRoom(reasoning))
+		made = goose.question(body, bool(llm.thinkRoom(reasoning)), llm.thinkRoom(reasoning))
+		if self.mustUse and body.get("tools"):
+			made, self.mustUse = goose.onlyTool(made, self.mustUse), ""
+		return made
 
 	def relay(self):
 		"""The address of VisionClaw's model for Goose, opened where it is not. The port stays the same as long as it is
@@ -158,13 +163,18 @@ class Bridge:
 			env.update(kit.env)
 			env["PATH"] = os.pathsep.join([*kit.path, env.get("PATH") or env.pop("Path", "")])
 		server = mcpserve.Server(self.tools(task)) if tools else None
+
+		def wrote(given):
+			if goose.mend(folder, given):
+				task.emit(DETAIL, "VisionClaw put line breaks right that the model had written wrongly into " + str(given.get("path")) + ".")
+
 		try:
 			run = goosetask.Run(
 				folder, lambda: psrun.Talking(goose.program(), ["acp"], cwd=folder, env=env), ask, say=say,
 				think=lambda text: task.emit(THINK, text), heard=lambda text: task.emit(DETAIL, "Goose's model wrote: " + text),
 				check=self.checker(folder, task.cancel), psShell=shell() == goose.POWERSHELL,
 				looksToo=powershelltools.mode() == psflow.CHANGES, everyChange=everyChange, doing=doing, free=free,
-				note=lambda text: task.emit(DETAIL, text), enough=enough)
+				note=lambda text: task.emit(DETAIL, text), enough=enough, wrote=wrote)
 			return run.go(what, task.cancel, goose.sessionMeta(server.mcpServer() if server else None, what), session)
 		finally:
 			if server is not None:

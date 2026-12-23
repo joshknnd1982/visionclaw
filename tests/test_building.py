@@ -8,6 +8,8 @@ compiled here: tests/live_build.py runs the real compilers of a computer."""
 import json
 import os
 import shutil
+import subprocess
+import sys
 import tempfile
 import time
 
@@ -71,6 +73,15 @@ args = made.steps[0].args
 assert program.path.endswith("main.py") and made.needs == "PyInstaller" and args[:2] == ["-m", "PyInstaller"] and "--console" in args and args[args.index("--specpath") + 1] == work and args[-1] == program.path
 assert made.steps[0].at == work, "run in the project's folder, a file there called random.py would be taken for Python's own"
 assert plan(L.PYTHON, folder) is None and B.main(project("pair", one__py="print(1)", two__py="print(2)")) is None
+# Python reads its files first, and says where one is not valid; nothing of the program runs.
+steps = B.checkSteps(L.PYTHON, folder, lambda name: sys.executable)
+assert len(steps) == 1 and {os.path.basename(arg) for arg in steps[0].args[2:]} == {"main.py", "helper.py"} and B.checkSteps(L.C, folder, look) == []
+broken = project("broken", main__py="print('it ran')\nx = = 1\n")
+for where, code in ((folder, 0), (broken, 1)):
+	step = B.checkSteps(L.PYTHON, where, lambda name: sys.executable)[0]
+	done = subprocess.run([step.program, *step.args], capture_output=True, text=True, timeout=60)
+	assert done.returncode == code and "it ran" not in done.stdout and (not code or "main.py, line 2: invalid syntax" in done.stderr), done
+	assert not code or "line 2: invalid syntax" in B.failed("Python", done.stderr)
 # Node.js, by its own way of making one program.
 folder = project("js", main__js="console.log(1)")
 made = plan(L.NODE, folder, program=B.main(folder))

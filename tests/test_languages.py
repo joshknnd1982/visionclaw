@@ -118,4 +118,9 @@ def addons():
 for part in (words, packages, kits, compiling, programs, addons):
 	part()
 	print("ok", part.__name__)
+for words, other, less in (
+		("write a dice game in Go", "write a dice game in Python", "write a dice game"), ("make a Go program that counts", "make a Python program that counts", "make a program that counts"),
+		("write a C# window with a button", "write a Python window with a button", "write a window with a button"), ("build a timer in plain C", "build a timer in Python", "build a timer"),
+		("a game written in Java with cards", "a game written in Python with cards", "a game written with cards"), ("write a dice game", "write a dice game", "write a dice game"), ("go to the shop", "go to the shop", "go to the shop")):
+	assert L.instead(words, "Python") == other and L.without(words) == less, (words, L.instead(words, "Python"), L.without(words))
 print("OK")

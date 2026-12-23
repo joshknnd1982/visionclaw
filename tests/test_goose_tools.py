@@ -9,6 +9,7 @@ are left out and that is said. Nothing is installed, no window opens, nothing go
 import contextlib
 import io
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -89,6 +90,7 @@ class Goose:
 	"""The scripted Goose: does[...] is what the next task does, each (tool, fields); what is allowed is really done."""
 
 	does, prompts, sessions, later = [], [], [], []  # later: what it does in the rounds after the first of a task
+	says, must = [], []  # what its model says at the end of each round, else the usual; the tool it had to use then
 
 	def __init__(self, cwd):
 		self.cwd = cwd
@@ -108,6 +110,7 @@ def fakeClient(reader, writer, onUpdate, onRequest):
 
 		def prompt(self, session, text, cancel=None):
 			Goose.prompts.append(text)
+			Goose.must.append(plugin.goose.mustUse)
 			does = Goose.later.pop(0) if Goose.later and Goose.later[0] is not None else Goose.does
 			if Goose.later and Goose.later[0] is None:
 				Goose.later.pop(0)  # the first round does what "does" says
@@ -119,9 +122,10 @@ def fakeClient(reader, writer, onUpdate, onRequest):
 				if answer["outcome"].get("optionId") == "once" and tool == "write":
 					with open(os.path.join(made.cwd, given["path"]), "w", encoding="utf-8", newline="\n") as f:
 						f.write(given["content"])
+					onUpdate(session, {"sessionUpdate": "tool_call_update", "toolCallId": str(number), "status": "completed"})
 				if answer["outcome"].get("outcome") == "cancelled":
 					return "cancelled"
-			onUpdate(session, {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": "The game is ready. Run it with:\n\npython dice.py\n\nIt rolls once."}})
+			onUpdate(session, {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": Goose.says.pop(0) if Goose.says else "The game is ready. Run it with:\n\npython dice.py\n\nIt rolls once."}})
 			return "end_turn"
 
 	return Client()
@@ -216,6 +220,60 @@ def add(name, description, fn, fields, **options):
 goosetools.register(add, plugin, lambda what, **options: {"type": "string", "auto": options.get("auto")}, lambda fn, *args: fn(*args), confirm, confirm)
 cmdtools.register(add, plugin, lambda what, **options: {"type": "string", "auto": options.get("auto")}, lambda fn, *args: fn(*args), confirm, confirm)
 talktools.register(add, plugin, lambda what, **options: {"type": "string", "auto": options.get("auto")})
+
+
+def onlyTalk():
+	"""A model that talks about the program and writes nothing, as Qwen3 14B did inside NVDA on 2026-12-22 for "write a dice game in Go" after
+	"Write it in Python instead": the words it gets name Python, it is asked again and has to write, and nobody hears code."""
+	root = os.path.join(documents, "Projects")
+	conf["visionClaw"]["gooseAsk"] = "free"
+	inGo = "I'll create a dice game in Go. Here's my implementation:\n\n```go\npackage main\n\nimport \"fmt\"\n\nfunc main() {\n\tfmt.Println(6)\n}\n```\n\nWould you like me to run this program?"
+	game = "import random\n\nprint('You rolled', random.randint(1, 6))\ninput('Press Enter.')\n"
+	try:
+		Goose.prompts.clear()
+		Goose.must.clear()
+		Goose.says[:] = [inGo]
+		Goose.later[:] = [None, [("write", {"path": "dice.py", "content": game})]]
+		worked, result, task = ask("write a coin toss in Go", "Write it in Python instead")
+		folder = plugin.goose.home.projects()[0][0]
+		assert worked and os.path.basename(folder) == "Coin toss" and "It is not" not in result, folder
+		assert Goose.prompts[0].startswith("write a coin toss in Python\n") and not re.search(r"\bGo\b", Goose.prompts[0]), Goose.prompts[0]
+		with open(os.path.join(folder, "AGENTS.md"), encoding="utf-8") as f:
+			assert "write a coin toss in Python" in f.read()
+		assert Goose.must == ["", "write"] and Goose.prompts[1].startswith(Goose.prompts[0]) and "Write the program now, whole, into a file" in Goose.prompts[1], (Goose.must, Goose.prompts)
+		assert any("wrote nothing. It is asked again" in said for said in task.said) and "The finished program is " in result and "package main" not in result, (task.said, result)
+		# It showed the whole program in the language that was asked for: plain code puts it into a file, and Goose tries it.
+		Goose.prompts.clear()
+		Goose.must.clear()
+		Goose.says[:] = ["Here it is:\n\n```python\n" + game + "```\n\nShall I run it?", "It works. This is what it does:\n\n```python\n" + game + "```\n\nPress Enter to end it."]
+		worked, result, task = ask("write a marble game")
+		folder = plugin.goose.home.projects()[0][0]
+		with open(os.path.join(folder, "main.py"), encoding="utf-8") as f:
+			assert f.read() == game
+		assert worked and Goose.must == ["", ""] and "The file main.py in this folder is a first version" in Goose.prompts[1] and any("VisionClaw put it into a file" in said for said in task.said), (Goose.must, Goose.prompts, task.said)
+		assert "import random" not in result and "It works. This is what it does:" in result and "Press Enter to end it." in result and "The finished program is " in result, result
+		# What it writes with a broken line in the quotes is mended at once; what is no valid Python is its next task, with the line.
+		Goose.prompts.clear()
+		Goose.says[:] = []
+		Goose.later[:] = [None, [("write", {"path": "main.py", "content": "print('\nright')\n"})]]
+		worked, result, task = ask("write a domino game", does=[("write", {"path": "main.py", "content": "print('a\nb')\nx = = 1\n"})])
+		folder = plugin.goose.home.projects()[0][0]
+		with open(os.path.join(folder, "main.py"), encoding="utf-8") as f:
+			assert f.read() == "print('\\nright')\n"
+		assert worked and len(Goose.prompts) == 2 and "main.py, line 1: unterminated string literal" in Goose.prompts[1] and "The finished program is " in result, (Goose.prompts, result)
+		# It never writes: nothing is called finished, and the request did not go well.
+		Goose.prompts.clear()
+		Goose.says[:] = ["I would begin with a window."] * 3
+		worked, result, task = ask("write a chess clock program")
+		assert result.startswith("Nothing was written: ") and "tell Goose to continue" in result and "finished" not in result and "I would begin" not in result and len(Goose.prompts) == 3, (result, Goose.prompts)
+		# A question about a project is only answered, and nothing has to be written for it.
+		Goose.prompts.clear()
+		Goose.says[:] = ["It rolls once."]
+		worked, result, task = ask("ask Goose to look at the rolls in my Marble game project")
+		assert worked and len(Goose.prompts) == 1 and "It rolls once." in result, (Goose.prompts, result)
+	finally:
+		Goose.says[:], Goose.later[:] = [], []
+		conf["visionClaw"]["gooseAsk"] = "task"
 
 
 def finishedPrograms():
@@ -829,6 +887,7 @@ try:
 
 		accessibility()
 		finishedPrograms()
+		onlyTalk()
 
 		# Removed after a question; the projects stay.
 		worked, result, _task = ask("remove goose", "yes")

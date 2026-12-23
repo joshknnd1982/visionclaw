@@ -196,7 +196,6 @@ class Languages:
 			if chosen == languages.OLDER:
 				return older
 			if chosen == languages.IN_PYTHON:
-				python.says = f"The person first asked for {name}, which cannot be built on this computer, and then chose Python. " + python.says
 				return python
 			if chosen == languages.ANYWAY:
 				return languages.Kit(ident, name, languages.untried(name), "")

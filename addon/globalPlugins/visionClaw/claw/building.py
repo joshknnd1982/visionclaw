@@ -136,6 +136,23 @@ def products(folder, name):
 	return [path for path in (program, program + ".config", setup, setup + ".config") if os.path.isfile(path)]
 
 
+def stateOf(folder):
+	"""Every file of a project but git's record, the finished programs and what tells Goose about the project: {path: (size, time)}. Two of them
+	that are the same say that nothing was written in between."""
+	found = {}
+	for root, folders, names in os.walk(folder):
+		folders[:] = [name for name in folders if name not in (".git", DIST, "node_modules", "target", "__pycache__")]
+		for name in names[:5000]:
+			if name == "AGENTS.md":
+				continue
+			try:
+				facts = os.stat(os.path.join(root, name))
+			except OSError:
+				continue
+			found[os.path.relpath(os.path.join(root, name), folder)] = (facts.st_size, facts.st_mtime_ns)
+	return found
+
+
 def newest(folder):
 	"""When a project's source was changed last, in seconds, or 0.0."""
 	times = [0.0]
@@ -362,6 +379,22 @@ def notBuilt(name, why=""):
 
 
 # --- PyInstaller, for Python ---
+
+# Python reads its own files, and runs none of them: what is no valid Python is Goose's next task before anything is packed.
+CHECK = (
+	"import ast, sys\n"
+	"for path in sys.argv[1:]:\n"
+	"	try:\n"
+	"		ast.parse(open(path, 'rb').read(), path)\n"
+	"	except (SyntaxError, ValueError) as e:\n"
+	"		sys.exit('error: %s, line %s: %s' % (path, getattr(e, 'lineno', '?'), getattr(e, 'msg', None) or e))\n")
+
+
+def checkSteps(ident, folder, look):
+	"""What is done before a project is built, and before anything is asked for it."""
+	files = _files(folder, ".py", ".pyw")[:200] if ident == languages.PYTHON else []
+	python = look("python") or look("py")
+	return [Step(python, ["-c", CHECK, *files], "reading the program")] if files and python else []
 
 PYINSTALLER = {"name": "PyInstaller", "version": "6.22.3", "module": "PyInstaller"}
 

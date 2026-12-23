@@ -12503,3 +12503,22 @@ computer since; no newer build was taken, because none was tried with his models
 
 **1.28.0 inside NVDA** (2026-12-22, 21:54): installed first and published after it was seen to start, the very same file (SHA-256 b219443e34522e550f18ea66d2ed9871dce7b108d49ecc26ed4c3f4cef92879d). NVDA started twice within ten
 seconds, both times cleanly, with "NVDA exit" at the end of the first log and no new crash file, as after the install of 1.27.1. Loading is all that was seen: none of what is new was used.
+
+### G7f inside NVDA: a model that only talked (2026-12-22, 22:05, 1.28.0)
+
+"Write a dice game in Go", then "Write it in Python instead". The question, its answers and the start were as written. Then Qwen3 14B thought for two minutes, took the task for one in Go, showed a program in Go in its answer, used no
+tool, and asked whether it should run it. VisionClaw said "Goose finished. Nothing in the project folder changed." and read all the code out; the request was counted as gone well. 228 seconds. Four faults, each with a test that fails on
+the old code (`tests/test_goose_tools.py`, `onlyTalk`; `tests/test_goose.py`; `tests/test_languages.py`):
+
+- The words Goose got still said "in Go", with a note further down that Python was chosen. Now the words themselves name the language that was chosen.
+- Nothing noticed that no file was written. Now the folder is read; a whole program shown in the right language is put into a file by plain code, else the model is asked again and can only use its tool for writing.
+- Code was read out. Now it never is; a command to type stays.
+- "Finished" and "gone well" were said of nothing. Now it says "Nothing was written", and it counts as not well.
+- Besides: the project was called "Dice game go"; the language is no part of a project's name any more.
+
+**Tried with the real models, on the processor alone, the graphics card untouched**: the question after such an answer with stand-ins for Goose's tools (Qwen3 14B wrote a whole dice game that compiles in 41 seconds; Qwen3.5 9B was writing
+its file with the tool when the script's own limit of 900 tokens cut it), and then the **real Goose** (`python -u tests/live_goosewrites.py`): with a scripted model the file is there in a second; with the real Qwen3 14B it was there after
+the first question, 68 lines, and **was no valid Python**: real line breaks stood inside the quotes of its texts, because the model had written one backslash too few for its tool. So a fifth thing was built: plain code joins such
+lines the moment the file is written, where all of the file is valid afterwards (`goose.mend`), and Python reads its files before anything is packed, so that any other mistake goes back to Goose with its line (`building.checkSteps`).
+Written a third time and looked at, the same file also ended with a quote too many, cleared the screen and drew its dice out of bars and dashes, against what Goose is told.
+The quote is taken off now too, and that very file is valid Python then; the cleared screen and the drawing are found by `claw/accessible.py` and go back to Goose. That last step was tried on the file only, not with the model. Not tried: the same for C#, Java, Go and JavaScript, whose compilers report it to Goose; anything of it inside NVDA.

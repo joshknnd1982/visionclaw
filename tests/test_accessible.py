@@ -77,6 +77,15 @@ def programs():
 	assert kinds(app__py="import wx\nx = wx.TextCtrl(p)\n") == ["label"]
 	assert kinds(app__py="import wx\nl = wx.StaticText(p, label='Name')\nx = wx.TextCtrl(p)\n") == [] and kinds(app__py="import wx\nx = wx.Button(p, label='Roll')\n") == []
 	# A label made by a helper in another file is a label (found with NVDA's own gui/guiHelper.py on 2026-12-22).
+	# A console program: the screen cleared, and dice drawn out of signs, as the real Qwen3 14B wrote them on 2026-12-22.
+	dice = "import os\n\ndef clear():\n\tos.system('cls' if os.name == 'nt' else 'clear')\n\nart = {1: '\\n-------\\n|     |\\n|  *  |\\n|     |\\n-------'}\n"
+	assert kinds(dice__py=dice) == ["clear", "drawing"], kinds(dice__py=dice)
+	assert kinds(dice__py="print('\\033[2J')\n") == ["clear"] and kinds(a__py="print('+-----+')\nprint('| o o |')\nprint('| o o |')\nprint('|  o  |')\n") == ["drawing"]
+	assert kinds(P__cs='class P { static void Main() { System.Console.Clear(); } }') == ["clear"] and kinds(m__c='int main(void) { system("cls"); }') == ["clear"]
+	assert kinds(m__go='func main() { fmt.Print("\\033[H\\033[2J"); fmt.Println(`\n+---+\n| * |\n| * |\n| * |`) }') == ["clear", "drawing"]
+	assert kinds(a__py="print('-----')\nprint('Name | Points')\nprint('a | b')\nx = 'clear the table'\nprint('Press - or +')\n") == [] and kinds(m__c='// system("cls")\nint main(void) { puts("----"); puts("a | b"); }') == []
+	assert kinds(a__py="t = '| A | B |\\n|---|---|\\n| 1 | 2 |\\n|---|:-:|\\n|---|---|\\n| --- | --- |'\n") == []
+	assert kinds(a__py="scores.clear()\nos.system('clear_scores.exe')\nrows = ['|', '|', '|', ' | ']\n") == []
 	assert kinds(app__py="import wx\nx = wx.TextCtrl(p)\n", help__py="import wx\ndef named(p, t):\n\treturn wx.StaticText(p, label=t)\n") == []
 	assert kinds(A__cs="var t = new TextBox();", B__cs="Label Make() { return new Label(); }") == []
 	assert kinds(App__java="JTextField f = new JTextField(20);") == ["label"] and kinds(App__java="JTextField f = new JTextField(20); l.setLabelFor(f);") == []

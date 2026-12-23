@@ -286,5 +286,5 @@ def nameFrom(what):
 	named = re.search(r"\b(?:called|named)\s+[\"\u201c']?([A-Za-z0-9][\w -]{0,40}?)[\"\u201d']?(?=$|[,.;:]|\s+(?:that|which|with|for|and|in)\b)", str(what or ""))
 	if named and "." not in named.group(1):
 		return goose.projectName(named.group(1))
-	words = [word for word in re.findall(r"[A-Za-z0-9]+", str(what or "")) if word.lower() not in _FILLER]
+	words = [word for word in re.findall(r"[A-Za-z0-9]+", languages.without(what)) if word.lower() not in _FILLER]
 	return goose.projectName(" ".join(words[:3]).capitalize()) or "Coding project"

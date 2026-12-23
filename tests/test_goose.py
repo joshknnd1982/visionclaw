@@ -21,7 +21,7 @@ import types
 
 import harness
 from visionClaw import psrun
-from visionClaw.claw import acp, goose, goosehome, goosetask, llm, mcpserve, modelrelay, planner, pscheck, understand
+from visionClaw.claw import acp, goose, goosehome, goosetask, languages, llm, mcpserve, modelrelay, planner, pscheck, understand
 
 folder = tempfile.mkdtemp(prefix="visionclaw-test-goose-")
 PROJECT = os.path.join(os.path.realpath(folder), "Garden")
@@ -567,6 +567,31 @@ def thinking():
 	body = {"messages": [], "chat_template_kwargs": {"a": 1}}
 	assert goose.question(body, True, 700) == dict(body, chat_template_kwargs={"a": 1, "enable_thinking": True}, thinking_budget_tokens=700)
 	assert goose.question(body, False, 700) == dict(body, chat_template_kwargs={"a": 1, "enable_thinking": False})
+	# After an answer that only talked: one tool, and a use of it is required, without thinking first.
+	tools = [{"type": "function", "function": {"name": name}} for name in ("developer__shell", "developer__write", "tell_user")]
+	made = goose.onlyTool(goose.question(dict(body, tools=tools), True, 700), goose.WRITE)
+	assert [item["function"]["name"] for item in made["tools"]] == ["developer__write"] and made["tool_choice"] == "required" and "thinking_budget_tokens" not in made and made["chat_template_kwargs"]["enable_thinking"] is False, made
+	assert goose.onlyTool(dict(body, tools=tools[:1]), goose.WRITE) == dict(body, tools=tools[:1])
+	# A line break where the model meant the sign for one: joined by plain code, and only where all of it is valid afterwards.
+	assert goose.mended('def menu():\n\tprint("\n1: Roll\n2: Quit")\n\tx = input(f"\nYour choice {1}: ")\n') == 'def menu():\n\tprint("\\n1: Roll\\n2: Quit")\n\tx = input(f"\\nYour choice {1}: ")\n'
+	assert goose.mended('print("a")\n') is None and goose.mended("print('it\nis')\nx = (\n") is None and goose.mended('print("abc') is None and goose.mended('x = """a\nb"""\n') is None
+	place = tempfile.mkdtemp()
+	try:
+		os.makedirs(os.path.join(place, "in"))
+		for name in ("in/a.py", "b.py", "in/c.txt"):
+			with open(os.path.join(place, name), "w", encoding="utf-8", newline="") as f:
+				f.write("print('a\nb')\n")
+		inside = os.path.join(place, "in")
+		assert goose.mend(inside, {"path": "a.py"}) and not goose.mend(inside, {"path": "a.py"}) and not goose.mend(inside, {"path": "../b.py"}) and not goose.mend(inside, {"path": "c.txt"}) and not goose.mend(inside, {"path": "none.py"}) and not goose.mend(inside, None)
+		with open(os.path.join(inside, "a.py"), encoding="utf-8") as f:
+			assert f.read() == "print('a\\nb')\n"
+	finally:
+		shutil.rmtree(place, ignore_errors=True)
+	# Code in an answer is found and never said; a command or two is no code.
+	shown = "Here:\n\n```go\npackage main\n\nfunc main() {\n\tx()\n}\n```\n\nRun it with:\n\n```\ngo run .\n```\n"
+	assert [word for word, _text in goose.codeIn(shown)] == ["go"] and goose.spoken(shown) == "Here:\n\nRun it with:\n\n```\ngo run .\n```"
+	assert goose.shownFile(shown, languages.GO)[0] == "main.go" and goose.shownFile(shown, languages.PYTHON) is None and goose.shownFile("```python\na = (\nb\nc\nd\n```", languages.PYTHON) is None
+	assert goose.changes("add a score") and goose.changes("write a dice game") and not goose.changes("explain the game") and not goose.changes("how does it roll")
 	assert llm.thinkRoom(llm.MEDIUM) == 700 and llm.thinkRoom(llm.HIGH) == 1800 and llm.thinkRoom(llm.LOW) == llm.thinkRoom("auto") == 0
 
 
