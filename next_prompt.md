@@ -17,7 +17,7 @@ Written on 2026-12-23 in the afternoon by the session that corrected the talking
 Read CLAUDE.md (the rule on Goose, the rule "Any command-line tool the user names", the rule on add-ons VisionClaw wrote, and the seventh and thirteenth
 exceptions under "Local only"), "Start here" in docs/WHERE-WE-ARE.md, then the last part of docs/PLAN-goose.md and the end of docs/STATUS.md. You must be
 Claude Opus 5.6 at high effort, and any subagent you start too; if you are not, tell me before you begin.
-VisionClaw 1.30.0 is released and in my NVDA since 2026-12-23, 17:30. New in it: "install adb" or any other command-line tool that winget has
+VisionClaw 1.30.0 is released; test-2026-12-23e, the same with one more correction, is in my NVDA since 2026-12-23, 18:35. New in 1.30.0: "install adb" or any other command-line tool that winget has
 works by asking, and the model is watched while Goose works: one that goes in circles is stopped, told what went wrong and asked again, and I am told why.
 G7q went through on 1.30.0: my Qwen3 14B wrote the talking timer in five and a half minutes. Where the keyboard goes in such a window is corrected in
 test-2026-12-23e. I may use a Gemma 4 model for coding next; Goose was never tried with one.
