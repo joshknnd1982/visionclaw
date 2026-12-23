@@ -1272,6 +1272,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			if self.clawTask is None or self.clawTask.finished:
 				self.runtime.unloadIdle(CODER, CODER_IDLE_SECONDS)
 				self.runtime.unloadIdle(EYES, CODER_IDLE_SECONDS)
+				self.runtime.moveBack(IDLE_CHECK_SECONDS)
 			try:
 				free = hardware.freeMemoryGb()
 			except Exception:

@@ -488,6 +488,9 @@ for wrong in ("fast", "250"):
 assert match.toBool("On") is True and match.toBool("disabled") is False and match.toBool("maybe") is None
 assert match.toOption("ALL", ["none", "some", "most", "all"]) == "all"
 assert match.label("speakTypedWords") == "speak typed words"
+# A sentence that ends inside quotes has its full stop already (a joke inside NVDA, 2026-12-22).
+assert plainSpeech('He whispers, "Over there."') == 'He whispers, "Over there."' and plainSpeech('"Really?"\n(Yes.)') == '"Really?" (Yes.)'
+assert plainSpeech('- The "Save" button\n- One (new)') == 'The "Save" button, One (new).'
 assert plainSpeech("Seen:\n- A **game** menu\n- Four buttons") == "Seen: A game menu, Four buttons."
 
 # --- The web: addresses, searches, and the passages of a page that matter ---

@@ -2429,7 +2429,7 @@ instance.clawAsk = lambda question, choices: 0
 # A nameless button the code cannot name is named from its picture, and the user is told it is a guess. The model
 # that sees answers in a form of one short field (working.NAME_SCHEMA).
 instance.runtime = types.SimpleNamespace(
-	describe=lambda image, prompt, maxTokens, cancel=None: "Settings", unloadIdle=lambda *args: None,
+	describe=lambda image, prompt, maxTokens, cancel=None: "Settings", unloadIdle=lambda *args: None, moveBack=lambda *args: False,
 	chat=lambda *args, **kwargs: '{"name": "Settings"}', oneModel=lambda: True)
 lonely = documentClass(sys.modules["virtualBuffers"].VirtualBuffer)(
 	__import__("pagestandin").El("DOCUMENT", __import__("pagestandin").El("BUTTON", ident="btn-primary")), "https://lonely.example/", "Lonely")
@@ -2764,7 +2764,7 @@ sys.modules["ui"].message = lambda text: None
 pictures = [shot(0, 0.5)] * 3
 instance._grab = lambda box: pictures[0]
 realRuntime, instance.runtime = instance.runtime, types.SimpleNamespace(
-	describe=lambda image, prompt, maxTokens, cancel=None: "A volume slider at the top right.", unloadIdle=lambda *args: None)
+	describe=lambda image, prompt, maxTokens, cancel=None: "A volume slider at the top right.", unloadIdle=lambda *args: None, moveBack=lambda *args: False)
 worked, result = registry.call(taskModule.Task("test"), "check_access", {"target": "window", "depth": "deep"})
 assert worked and "Its picture shows a scrollbar at the right, 50 percent down" in result, result
 assert "The vision model, which can be wrong, sees these things that are worked with the mouse: A volume slider at the top right." in result
@@ -3451,7 +3451,7 @@ pointerFacts.update(showing=False, confined=True, inside=True)
 pictures = [shot(0, 0.5)] * 3
 instance._grab = lambda box: pictures[0]
 realRuntime, instance.runtime = instance.runtime, types.SimpleNamespace(
-	describe=lambda image, prompt, maxTokens, cancel=None: "Nothing that is worked with the mouse.", unloadIdle=lambda *args: None)
+	describe=lambda image, prompt, maxTokens, cancel=None: "Nothing that is worked with the mouse.", unloadIdle=lambda *args: None, moveBack=lambda *args: False)
 worked, result = registry.call(taskModule.Task("test"), "check_access", {"target": "window", "depth": "deep"})
 assert worked and "This program hides Windows' mouse pointer and keeps it inside its own window" in result, result
 assert "this game has its own pointer" in result and "A game controller is connected: in controller mode (NVDA+Alt+J)" in result, result
@@ -4075,7 +4075,7 @@ effects = thing("DIALOG", "Effects", box=(0, 0, 800, 600), children=[
 sys.modules["api"].getForegroundObject = lambda: prefs
 sys.modules["api"].getFocusObject = lambda: okButton
 instance.runtime = types.SimpleNamespace(
-	describe=lambda image, prompt, maxTokens, cancel=None: "none", unloadIdle=lambda *args: None,
+	describe=lambda image, prompt, maxTokens, cancel=None: "none", unloadIdle=lambda *args: None, moveBack=lambda *args: False,
 	chat=lambda *args, **kwargs: '{"name": "Gear"}', oneModel=lambda: True)
 instance._grab = lambda box: "picture"
 questions = []
@@ -4253,6 +4253,9 @@ class _LayoutRuntime:
 
 	def oneModel(self):
 		return True
+
+	def moveBack(self, *args):
+		return False
 
 	def unloadIdle(self, *args):
 		pass
@@ -5520,7 +5523,7 @@ assert instance._answersDialog._values["user"] == "" and instance._answersDialog
 systems = []
 instance.runtime = types.SimpleNamespace(
 	describe=lambda image, prompt, maxTokens, cancel=None, system=None: systems.append(system) or "A menu.",
-	unloadIdle=lambda *args: None)
+	unloadIdle=lambda *args: None, moveBack=lambda *args: False)
 instance._grab = lambda box: Image.new("RGB", (64, 64), "white")
 worked, result = registry.call(taskModule.Task("t"), "look", {"target": "screen", "question": "What is shown?"})
 assert worked and result == "A menu." and "Call me Sam" in systems[0] and "Say the colours of everything." in systems[0]
@@ -7547,7 +7550,7 @@ computertools.prepareImage = lambda image, size: b"jpeg"
 asked = []
 realRuntime, instance.runtime = instance.runtime, types.SimpleNamespace(
 	describe=lambda image, prompt, maxTokens, cancel=None, system=None: asked.append(prompt) or "Yes, at the top left.",
-	unloadIdle=lambda *args: None, oneModel=lambda: False)
+	unloadIdle=lambda *args: None, moveBack=lambda *args: False, oneModel=lambda: False)
 worked, result = registry.call(taskModule.Task("x"), "check_seen", {"what": "recycle bin", "asked": "If you see recycle bin, open it"})
 assert worked and computer.says(result) and "says it sees recycle bin on the screen: Yes, at the top left." in result, result
 assert result.endswith("a model can be wrong.") and "Begin your answer with the one word yes or the one word no" in asked[0], result

@@ -83,4 +83,27 @@ except EngineError as e:
 	assert "No model that sees pictures" in str(e) and "Janas" not in str(e), e
 # Never used unless the user chose it.
 assert world(OWNER).entry(VISION)["id"] == "qwen3.5-9b" and world({"qwen3-14b", "qwen3-14b-planner"}).entry(VISION) is None
+# A model that had to start on another chip because the better one was taken goes back once that one is free: found inside NVDA
+# on 2026-12-22, when Qwen3.5 9B stayed on the built-in chip after Qwen3 14B had left the graphics card.
+DEVICES.append(backend.Device("Vulkan1", "A built-in chip", 16000, 15000, False))
+run = world(OWNER, visionModel="qwen3.5-9b", coderModel="qwen3-14b")
+run.chat(CODER, WORDS, 10)
+run.engines[CODER].running = True
+run.chat(VISION, WORDS, 10)
+assert run.backends[VISION].device.id == "Vulkan1", run.backends
+assert not run.moveBack(0), "the other model is still on the card"
+run.stop(CODER)
+assert not run.moveBack(60), "it was used a moment ago"
+run._busy[VISION] = 1
+assert not run.moveBack(0), "an answer is being written"
+run._busy[VISION] = 0
+count = len(FakeEngine.started)
+assert run.moveBack(0) and run.backends[VISION].device.id == "Vulkan0" and run.engines[VISION].running and len(FakeEngine.started) == count + 1
+assert not run.moveBack(0) and len(FakeEngine.started) == count + 1, "it is where it belongs"
+# A card that another program uses is left alone, and a model that is not loaded stays so.
+DEVICES[0] = backend.Device("Vulkan0", "A card", 8151, 2000, True)
+run.backends[VISION] = backend.Backend(backend.VULKAN, DEVICES[1])
+assert not run.moveBack(0) and run.engines[VISION].running
+run.stop(VISION)
+assert not run.moveBack(0) and not run.engines[VISION].running
 print("OK")

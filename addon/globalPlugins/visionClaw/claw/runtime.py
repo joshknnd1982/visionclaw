@@ -36,6 +36,8 @@ JANAS_CONTEXT, JANAS_MOST = 16384, 32768
 # A model for pictures that needs more memory than this, in GB, is passed over where a smaller one is here: it stays beside a
 # model that takes most of the memory. Qwen3.5 4B in Q4_K_M fits, the 9B does not.
 EYES_GB = 4.5
+# How much of a graphics card must be free before a model goes back to it (moveBack): then no other program uses it for much.
+FREE_CARD = 0.8
 # Said where the engine's program is not on this computer (Engine.present): what happened, and the words that get one.
 ENGINE_MISSING = (
 	"VisionClaw's engine is not on this computer: its program vcengine.exe is missing, so no model can start. Say "
@@ -723,6 +725,36 @@ class ModelRuntime:
 			if time.monotonic() - self._lastUse[role] < seconds:
 				return False
 		self.stop(role)
+		return True
+
+	def moveBack(self, seconds):
+		"""The model for looking and planning goes back to the best graphics chip, where it runs on another one or on the processor
+		because that chip was taken when it was started, the chip is free now, and nobody has used the model for this long. It is
+		loaded again, which takes seconds, so that the next answers come faster. Returns whether it was moved."""
+		with self._idle:
+			engine, now = self.engines[VISION], self.backends[VISION]
+			if self._busy[VISION] or not engine.running or _isJanas(engine) or now is None or time.monotonic() - self._lastUse[VISION] < seconds:
+				return False
+		best, entry = self.chain()[0], self.entry(VISION)
+		if best.device is None or backend.key(best) == backend.key(now) or entry is None or backend.splits(entry["memoryGb"], best):
+			return False
+		if any(self.engines[slot].running for slot in self.slots() if slot != VISION):
+			return False
+		device = next((d for d in self.devices(refresh=True) if d.id == best.device.id), None)
+		if device is None or device.freeMb < device.totalMb * FREE_CARD:
+			return False
+		context = engine.context
+		with self._lock:
+			if self._busy[VISION]:
+				return False
+			debuglog.log("runtime", f"The vision model moves to {backend.describe(best)}, which is free again.")
+			self.stop(VISION)
+			try:
+				self.ensure(VISION, context)
+			except EngineError as e:
+				# It is started with the next request then, which says what is wrong.
+				debuglog.error("runtime", "The vision model did not start again after it was moved", e)
+				return False
 		return True
 
 	# --- Using a model ---

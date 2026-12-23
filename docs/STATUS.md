@@ -12453,3 +12453,6 @@ where plain code reads those words as such a job. Tested with a scripted model; 
 
 **Qwen3 14B as "vision model"**: it reads text only and was therefore in the coder list alone. It is offered for planning now (`catalog.PLANNERS`), and pictures go to a model that sees, by the way that was built for Janas-LLM. Tested with
 stand-in engines and the real window; no real model was run so, its planning is not measured, and none of it has run inside NVDA.
+
+**G7c and G7d on `test-2026-12-22h`** passed. The log of G7d showed Qwen3.5 9B started on the built-in chip (14.5 seconds to load, 21 to warm up with a picture), because Qwen3 14B held the graphics card, and still there after the 14B
+had been unloaded. `runtime.moveBack` loads it again on the card once that is free, the model has not been used for 30 seconds and no other program uses much of the card. Tested with stand-in engines; what it gains was not measured.

@@ -130,6 +130,10 @@ class AsWritten(str):
 	"""What a command or a program wrote: no Markdown, so its lines stay lines and every sign in it is its own."""
 
 
+# A line that ends a clause already, also inside quotes or brackets: He whispers, "Over there."
+_ENDED = re.compile(r"[.,:;!?][\"'\u201d\u2019)\]]*$")
+
+
 def plainSpeech(text):
 	"""Text as it should be spoken: one flowing line, without Markdown marks or list bullets."""
 	if isinstance(text, AsWritten):
@@ -139,7 +143,7 @@ def plainSpeech(text):
 		line = " ".join(_MARKUP.sub("", line).split())
 		if line:
 			# A list item or heading becomes a clause of its own, so items are not run together.
-			lines.append(line if line[-1] in ".,:;!?" else line + ",")
+			lines.append(line if _ENDED.search(line) else line + ",")
 	spoken = " ".join(lines)
 	return spoken[:-1] + "." if spoken.endswith(",") else spoken
 

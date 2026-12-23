@@ -1984,10 +1984,10 @@ only when it says what the step describes.
       question, because the owner lets Goose run by itself. The game that waits for typing was not run yet: it comes with G7f.)
       After a task that wrote a program, say "run my", the project's name, "program". The question names the file and says what it says
       of itself; with the setting "Once for the task; then Goose runs its commands without asking" no question comes. Yes runs it and you hear what it says. A game that waits for typing opens in a window of its own; Enter closes it at the end.
-- [ ] G7c. In the Ask window type "ipconfig" and press Enter. No question. The answer begins with what ipconfig wrote. Then type "how do I see my IP address in the terminal": an
-  explanation, and nothing is run. (Run 2026-12-22, 19:40, on build g: nothing was run, but the answer was the bare command; corrected in build h, so say it again there. The first part, ipconfig, was not run yet.)
+- [x] G7c. In the Ask window type "ipconfig" and press Enter. No question. The answer begins with what ipconfig wrote. Then type "how do I see my IP address in the terminal": an
+  explanation, and nothing is run. (Run 2026-12-22, 19:40, on build g: nothing was run, but the answer was the bare command; corrected in build h. Run again on build h at 20:03: the command, two sentences on what it does, and the words that have it done, in 14 seconds. ipconfig at 20:05: no question, the project Command line made, its lines read, in two seconds.)
 - [ ] G7c2. In the models window choose "Qwen3 14B, used for planning" as vision model and press Use these models. Then ask something in words, and then describe the screen: the picture is looked at by Qwen3.5 9B.
-- [ ] G7d. Type "tell me a joke", then "another one". Two different jokes; no question; nothing about commands or programs.
+- [x] G7d. Type "tell me a joke", then "another one". Two different jokes; no question; nothing about commands or programs. (Run 2026-12-22, 20:07, on build h: 43 seconds for the first, because the 14B still held the graphics card, 3 for the second.)
 - [ ] G7e. Describe the screen with a detailed description (press the key twice), then type "open my Documents folder" in the question box. The window closes and Documents opens. A question there,
   "what is at the top", is still answered about the picture.
 - [ ] G7f. Type "write a dice game in Go" (Go is not on the owner's computer). A question says that Go is missing, with four answers. "Write it in Python instead" goes on; "Stop" ends it. Nothing is

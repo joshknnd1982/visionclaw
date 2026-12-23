@@ -31,11 +31,11 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Newest: accessibility first in every language; the walk stands before G7c (2026-12-22, night)
+## Newest: accessibility first in every language; the walk stands before G7e (2026-12-22, night)
 
-- **G7a passed** inside NVDA on 1.27.0 at 18:54. **G7c is next**: "ipconfig", then "how do I see my IP address in the terminal". The part of G7a about a game that waits for typing comes with G7f.
+- **G7a passed** inside NVDA on 1.27.0 at 18:54. **G7c and G7d passed** on build h, at 20:05 and 20:08. **G7e is next.** Since build h, in no build yet: a model that had to start on a slower chip goes back to the graphics card once it is free (`runtime.moveBack`), and no second full stop after a closing quote. The part of G7a about a game that waits for typing comes with G7f.
 - **On build g, G7c's second part** answered with a bare command; corrected, and **Qwen3 14B can be chosen for planning** too, with pictures going to Qwen3.5 9B (`docs/STATUS.md`, its end). Both are in test build `test-2026-12-22h`.
-  Look in his NVDA which build is there. G7c's first part, ipconfig, was not run yet.
+  **Installed in his NVDA** since 20:02 that day, with his yes. 
 - **Issues and pull requests on GitHub: none** were there that evening, open or closed.
 - **Accessibility comes first in every program, whatever its language**, at Josh's word (`CLAUDE.md`, the rule on Goose; `claw/accessible.py`; `docs/PLAN-goose.md`, its last part). Tested with plain Python and a scripted
   Goose. Not tried: a real model under it (needs the graphics card: ask him), and anything of it inside NVDA.

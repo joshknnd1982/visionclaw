@@ -9,7 +9,7 @@ that file wins; a session that changes where we are updates both.
 There are four prompts, one for each line of work. Josh chooses which session he starts. Brought up to date at
 22:30 the same evening, after Gemma 4 was measured: (C) is now what those measurements leave to do.
 
-## VisionClaw and Goose: go on with the walk inside NVDA from G7c (newest, 2026-12-22, night)
+## VisionClaw and Goose: go on with the walk inside NVDA from G7e (newest, 2026-12-22, night)
 
 Written on 2026-12-22 by the session that put accessibility first in every language. **Use Claude Opus 5.6, thinking effort high (never max).**
 
@@ -22,7 +22,7 @@ VisionClaw 1.27.0 is released. The newest test build is test-2026-12-22h. Look w
 compiling; Android apps; NVDA add-ons written by Goose; requests typed in the description window. Other people test the languages, the
 downloads and Android, so look first for issues and pull requests on joshknnd1982/visionclaw: gh issue list, gh pr list. Read every pull request
 whole before you say anything about it, and merge none without my yes.
-(2) Then walk through docs/TESTPLAN.md with me from G7c, one step at a time (G7a passed): G7c, G7d, G7e, G7h, G7f, G7g, G7b, G8, then G9 to G12, with G10 to G10g for
+(2) Then walk through docs/TESTPLAN.md with me from G7e, one step at a time (G7a, G7c and G7d passed): G7e, G7h, G7f, G7g, G7b, G8, then G9 to G12, with G10 to G10g for
 Goose's own window. Check each key in the code before you tell me. Tell me what each question should say, and never tell me to answer Yes to
 something else.
 (3) After each step read VisionClaw's log and NVDA's log. Fix what breaks, each with a test that fails on the old code.
