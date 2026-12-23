@@ -33,7 +33,7 @@ corrects this file (see "Keeping this file true" at the end).
 
 ## Start here: G7q corrected, tools installed by asking; both wait to be tried inside NVDA (2026-12-23, afternoon)
 
-- **In his NVDA**: test build `test-2026-12-23c` since 2026-12-23, 14:35. **Released**: 1.29.1. **Test build `test-2026-12-23d`** came after it, with a model that is watched (next line); not in his NVDA unless a later line says so.
+- **In his NVDA**: test build `test-2026-12-23c` since 2026-12-23, 14:35. **Released on 2026-12-23 at his word** ("make it a full release on my github"): **1.30.0**, which is test build `test-2026-12-23d` with the new number and what is new. He said yes to installing it the same evening; whether it arrived is in the next line, or was not looked at.
 - **G7q failed again on 23c** (14:37 to 16:55, stopped by him): one answer without an end, for two hours and a quarter. Corrected in 23d; `docs/STATUS.md`, its end, has why. He may run it with a Gemma 4 model next: none is on his computer, and Goose was never tried with one. His folder Projects is empty on purpose: restore nothing.
 - **Of 23c**: No open issues or pull requests on his two repositories (looked at that day; his fork has issues turned off).
 - **G7q was read and corrected before that** (`docs/STATUS.md`, "G7q corrected, and any command-line tool installed by asking"): a new program with a window is written once, its timer counts, and it says what it counts. The real Goose with a scripted model did as wanted. The real Qwen3 14B was not run with it.

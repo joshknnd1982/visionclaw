@@ -1,4 +1,4 @@
-<!-- NVDA Developer Guide, by NV Access and contributors. GNU General Public License, version 2 or later. From https://download.nvaccess.org/documentation/developerGuide.html on 2026-12-22, turned into Markdown by VisionClaw. -->
+<!-- NVDA Developer Guide, by NV Access and contributors. GNU General Public License, version 2 or later. From https://download.nvaccess.org/documentation/developerGuide.html on 2026-12-23, turned into Markdown by VisionClaw. -->
 
 # NVDA 2026.3.3 Developer Guide
 

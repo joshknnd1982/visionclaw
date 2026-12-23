@@ -6,8 +6,8 @@ VisionClaw is an add-on for the NVDA screen reader. You type or say a request in
 
 <!-- contents: written by tools/write_help_html.py from the headings of this file; do not change it by hand -->
 - [Introduction](#introduction)
-- [What is new in 1.29.1](#what-is-new-in-1291)
-- [What was new in 1.29.0](#what-was-new-in-1290)
+- [What is new in 1.30.0](#what-is-new-in-1300)
+- [What was new in 1.29.1](#what-was-new-in-1291)
 - [System requirements](#system-requirements)
 - [Installing and starting VisionClaw](#installing-and-starting-visionclaw)
 - [The keys of VisionClaw](#the-keys-of-visionclaw)
@@ -119,23 +119,23 @@ VisionClaw is a fork of [VisionMate](https://github.com/athee06/VisionMate) by A
 [SmallClaw](https://github.com/XposeMarket/SmallClaw) by XposeMarket is a Node.js program for the Ollama model server. An NVDA add-on runs inside NVDA's own Python, so SmallClaw cannot be put inside one. VisionClaw has a Python agent core that follows SmallClaw's design: small steps, a second model that advises and checks, handling of loops and failures, knowledge chosen by keywords, and lessons kept between sessions. No SmallClaw code is included. The credits are in the last chapter.
 
 <!-- news: written by tools/write_help.py from manifest.ini; do not change it by hand -->
-This README is for VisionClaw 1.29.1.
+This README is for VisionClaw 1.30.0.
 
-## What is new in 1.29.1
+## What is new in 1.30.0
+
+- Command-line tools are installed by asking: say "install adb", "install pandoc", "install yt-dlp", or the name of any other command-line tool that winget has. VisionClaw always asks first, and names the tool, its version, its maker, its licence, where it comes from and how to remove it. "Is adb installed", "update yt-dlp" and "remove yt-dlp" work too. Where a command needs a tool that is missing, VisionClaw offers it before it runs the command.
+- Commands for an Android phone: say "list my phones with adb", "open an adb shell", "play my phone's sound on this computer" or "use my phone with this keyboard". Where no phone is found, you hear how to turn on USB debugging. Not tried with a phone.
+- A command that waits for your typing, or goes on until you end it, opens in a window of its own that NVDA reads: say "open an adb shell", or type "ping -t" and an address.
+- VisionClaw watches the model while Goose writes a program. A model that writes the same text over and over, never ends its answer, gives no sign, or does the same step again and again is stopped. You hear what happened, and the model is told what went wrong and is asked again, at most three times. If that does not help, you hear why and what else you can do. NVDA+Alt+P says how much of a long answer is written.
+- A new program with a window is written once, and a timer in it counts and says what it counts: say "write a talking countdown timer in Python". Before, a small model wrote it again and again.
+- In a Python program with a window, VisionClaw puts in the button Speech settings by itself, and opens a number field that nobody could type into.
+- "Run my countdown timer program" starts the newest one where you have several with the same name, also where you say only a part of the name.
+- Goose follows your setting "Gemma 4's own thinking" when you use a Gemma 4 model for coding. Not tried with Goose.
+- "Install the printer driver" no longer starts the steps for printing.
+
+## What was new in 1.29.1
 
 - Windows now knows a finished program and its installer by their names, such as "Garden" and "Install Garden", for example in Task Manager. A program you have already gets its name when it is built again: say "install my Garden program", with the name of your project.
-
-## What was new in 1.29.0
-
-- A program that only writes text no longer closes before you can read it. The finished program opens in a small window that stays open: read its text with the arrow keys, type into it where the program waits for typing, and close it with Escape. Your screen reader, or a SAPI 5 voice, says every new line. For an older project say "give my Garden program a window".
-- A program that talks by itself has speech settings: engine, voice, variant, rate, pitch and volume, each a control with a name, kept for the next time. For a program you have already, say "add speech settings to my dice game".
-- A new Python program with a window is started once where nobody sees it, and its buttons are pressed, before you get it. If it stops with an error, Goose corrects it first. You do not have to do anything; it needs the setting "While Goose works on a task, ask" at "Only before what cannot be put back; Goose writes and runs its commands by itself".
-- An installer puts the program into C:\Program Files, for everyone who uses the computer, and offers to start it. Say "install my Garden program". If Windows does not allow it, you can install it only for yourself.
-- Accessibility comes first in every coding task, also where a program is taken apart and written again, and in the add-ons VisionClaw writes. A field without a name in a Python program or an add-on gets one by itself, and a button whose result is only shown and never spoken is corrected. For an older project say "ask Goose to make my Garden project accessible".
-- Programs for Linux that work with the screen reader Orca: say "write a program for Linux that says the date". You copy the folder to the Linux computer and start the file start.sh. Not tried with Orca.
-- Apps for iPhone and iPad can be written here and built on a Mac later: say "write an iPhone app that reads my notes aloud". Not tried.
-- More of what you say about your own programs is understood, such as "my Garden program closes too fast", "make my dice game talk with SAPI 5" and "open my Garden program".
-- What a command or a program wrote is read without colour codes, frames drawn of signs, and progress lines that were written over.
 
 How to use each of these is explained in its own part of this README, further down.
 <!-- /news -->
