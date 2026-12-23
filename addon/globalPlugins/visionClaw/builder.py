@@ -17,7 +17,7 @@ import tempfile
 import time
 
 from . import psrun
-from .claw import building, debuglog, languages
+from .claw import building, debuglog, gooserun, languages, safewrite
 from .claw.tools import ToolError
 
 SECONDS = 600
@@ -89,9 +89,10 @@ class Builder:
 
 	# --- Building ---
 
-	def build(self, ident, name, folder, cancel=None, say=lambda text: None, target="", asked=False):
+	def build(self, ident, name, folder, cancel=None, say=lambda text: None, target="", asked=False, console=False):
 		"""Build a project. Returns (the finished file or "", the folder that belongs to it or "", what went wrong or "", whether the
-		program's own source is at fault). asked: the user asked for exactly this, so a no from before is not kept."""
+		program's own source is at fault). asked: the user asked for exactly this, so a no from before is not kept. console: a program for the
+		command line, which gets no window of VisionClaw's."""
 		project = os.path.basename(os.path.normpath(folder)) if not name else name
 		tools, env, folders = self.tools(ident, target)
 		program = building.main(folder, project) if ident in (languages.PYTHON, languages.NODE) else None
@@ -141,7 +142,8 @@ class Builder:
 					said = "\n".join(part for part in (str(done.out or ""), str(done.err or "")) if part.strip()) or str(done.problem or "it ended without a word")
 					debuglog.log("build", f"{os.path.basename(step.program)} ended with {done.exit}: {said[-1500:]}")
 					return "", "", said, done.exit is not None and not done.ended
-			return self._kept(plan, project, folder, started)
+			made = self._kept(plan, project, folder, started)
+			return self._around(made, ident, project, folder, program, target, work, cancel, say) if made[0] and not console else made
 		finally:
 			shutil.rmtree(work, ignore_errors=True)
 
@@ -150,7 +152,7 @@ class Builder:
 		if plan.folder:
 			# What the program itself kept there, such as a list of scores, stays.
 			shutil.copytree(plan.out, plan.folder, dirs_exist_ok=True)
-			made = [path for path in glob.glob(os.path.join(plan.folder, "*.exe"))]
+			made = [os.path.join(plan.folder, os.path.basename(path)) for path in sorted(glob.glob(os.path.join(plan.out, "*.exe")))]
 			return (made[0], plan.folder, "", False) if made else ("", "", "no program was there when VisionClaw looked", False)
 		path = plan.out
 		if "*" in path:
@@ -170,6 +172,45 @@ class Builder:
 			with open(beside, "w", encoding="utf-8", newline="") as f:
 				f.write(text)
 		return path, "", "", False
+
+	def _around(self, made, ident, project, folder, program, target, work, cancel, say):
+		"""VisionClaw's window around a finished program that only writes text (claw/window.cs.txt), so that whoever opens it can read what it says and close
+		it. Returns what build() does. Where no window can be made, the program stays as it is, which is written to the log."""
+		path, whole, _why, _own = made
+		if not path.lower().endswith(".exe") or gooserun.windowed(path):
+			return made
+		csc = (self._framework("v3.5") if target else "") or self._framework("v4.0.30319")
+		if not csc:
+			debuglog.log("build", "Windows' own C# compiler is not here, so the program has no window around it.")
+			return made
+		name = building.fileName(project)
+		source, window = os.path.join(work, "window.cs"), os.path.join(work, "window.exe")
+		with open(source, "w", encoding="utf-8-sig") as f:
+			f.write(building.windowSource(name, *building.typing(folder, ident, program)))
+		for step in building.windowSteps(csc, source, window):
+			say(f"VisionClaw is {step.what}.")
+			done = psrun.native(step.program, step.args, cancel=cancel, timeout=SECONDS, cwd=work)
+			if done.exit != 0 or not os.path.isfile(window):
+				debuglog.log("build", f"The window failed: {done.out} {done.err} {done.problem}")
+				return made
+		if whole:
+			# The program needs the files around it, so it stays among them, and the window beside it starts it.
+			inner, first, path = os.path.join(whole, name + building.INNER + ".exe"), path, os.path.join(whole, name + ".exe")
+			if os.path.normcase(first) != os.path.normcase(inner):
+				shutil.copy2(first, inner)
+			building.wrap(window, beside=os.path.basename(inner))
+		else:
+			building.wrap(window, path)
+			first = inner = path
+		# Put in the program's place in one go: a window without its program would start nothing.
+		with open(window, "rb") as ready, safewrite.atomic(path, mode="wb") as f:
+			shutil.copyfileobj(ready, f)
+		if os.path.normcase(first) not in (os.path.normcase(inner), os.path.normcase(path)):
+			os.remove(first)
+		if "v3.5" in csc:
+			with open(path + ".config", "w", encoding="utf-8", newline="") as f:
+				f.write(building.APP_CONFIG)
+		return path, whole, "", False
 
 	# --- An installer ---
 

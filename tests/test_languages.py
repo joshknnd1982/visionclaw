@@ -74,6 +74,13 @@ def compiling():
 	assert L.ofFiles(["a.rs", "b.rs", "c.py"]) == [L.RUST, "Rust"] and L.ofFiles(["index.html"]) is None
 
 
+def phones():
+	"""An app for iPhone is written here and built on a Mac: offered, and said (the owner, 2026-12-23)."""
+	question, choices = L.missing(L.IOS, L.NAMES[L.IOS], python=True)[:2]
+	assert "only a Mac" in question and choices[0] == L.IN_SWIFT and choices[-1] == L.STOP, (question, choices)
+	assert "VoiceOver" in L.onMac("x") and "README.md" in L.onMac("x") and "Xcode" in L.IPHONE_SAYS
+
+
 def exe(path, windowed):
 	head = bytearray(400)
 	head[60:64] = struct.pack("<I", 128)
@@ -115,7 +122,7 @@ def addons():
 	assert "a; b" not in L.addonAgain("addon.py", ["a", "b"]) and "a b" in L.addonAgain("addon.py", ["a", "b"])
 
 
-for part in (words, packages, kits, compiling, programs, addons):
+for part in (words, packages, kits, phones, compiling, programs, addons):
 	part()
 	print("ok", part.__name__)
 for words, other, less in (

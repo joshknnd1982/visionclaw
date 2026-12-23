@@ -26,6 +26,7 @@
 #     Windows 10, Rust 1.78 and later Windows 10.
 import os
 import re
+import shutil
 
 from . import accessible, gooserun, languages
 
@@ -103,6 +104,37 @@ def installerWanted(text):
 		and not re.search(r"\bwithout\s+(?:an?\s+)?(?:installer|setup)\b|\b(?:installer|setup)\s+that\s+(?:installs|downloads)\b", said, re.IGNORECASE))
 
 
+# "A command line tool" is worked from a command line, with words after its name and into other programs: it stays as it is. Every other program that
+# writes text gets a window (claw/window.cs.txt).
+_COMMAND_LINE = re.compile(
+	r"\b(?:command[- ]?line|console|terminal|cli|text[- ]mode|headless)[- ]+(?:only[- ]+)?(?:tool|program|app|application|utility|command|interface|version|game|script)s?\b|\b(?:for|from|in|on|at) (?:the|a|my) (?:command[- ]?line|terminal|console|command prompt)\b|"
+	r"\b(?:without|with no|no) (?:an? |any )?(?:window|gui|graphical (?:user )?interface)\b", re.IGNORECASE)
+_A_WINDOW = re.compile(r"(?<!command )\b(?:with|in|give (?:it|my [^.]{1,60}?)|has|have|having|needs?|wants?|and|into|open(?:s|ing)?) (?:an? |its own |the )?(?:own )?(?:small |little |simple |accessible |graphical )*(?:window|gui|user interface)\b", re.IGNORECASE)
+
+
+def consoleWanted(text):
+	"""Whether the words ask for a program of the command line, without a window: True; for one with a window: False; None where they say neither."""
+	said = " ".join(str(text or "").split())
+	if _COMMAND_LINE.search(said):
+		return True
+	return False if _A_WINDOW.search(said) else None
+
+
+# Words for Linux. "From Linux to Windows" is about Windows, and a command of Linux is no program to be written (claw/cmdline.py).
+_LINUX = re.compile(
+	r"(?<!from )\b(?:(?:gnu/)?linux|ubuntu|debian|fedora|arch linux|linux mint|raspberry ?pi(?: os)?|raspbian|gnome|kde|at[- ]?spi2?|speech[- ]?dispatcher|gtk ?[34]?)\b(?! commands?\b(?![- ]?line))|"
+	r"(?<!\ban )(?<!\bthe )\borca\b(?=\s*(?:screen ?reader|[,.;]|and|or|on|can|$))", re.IGNORECASE)
+_ON_WINDOWS = re.compile(r"\b(?:windows(?! manager)|nvda|jaws|sapi)\b", re.IGNORECASE)
+
+
+def linuxWanted(text):
+	"""Whether the words ask for a program for Linux: "only", "too" where they name Windows as well, or ""."""
+	said = " ".join(str(text or "").split())
+	if not _LINUX.search(said):
+		return ""
+	return "too" if _ON_WINDOWS.search(re.sub(r"\bfrom windows\b", " ", said, flags=re.IGNORECASE)) else "only"
+
+
 _NOT_BUILT = re.compile(r"\b(?:do not|don'?t|no need to|without)\s+(?:compil\w+|build\w*|making an? exe|make an? exe)\b", re.IGNORECASE)
 
 
@@ -165,10 +197,23 @@ def newest(folder):
 	return max(times)
 
 
+INNER = " text"  # what the program itself is called where the window stands beside it
+
+
+def typing(folder, ident, program=None):
+	"""(whether a project's program waits for typed lines or keys, whether it waits for single keys and does not tell the console so). program:
+	main()'s, for Python and Node.js."""
+	if program is not None:
+		return program.kind == gooserun.TYPED, False
+	text = _text(_files(folder, *sorted(gooserun.SOURCES)))
+	keys = ident == languages.CSHARP and _ONLY_KEYS.search(text) is not None and _LINES.search(text) is None
+	return keys or gooserun.waits(text), keys
+
+
 def finished(folder, name, ident):
 	"""The finished file of a project that is as new as its source, or ""."""
 	path = os.path.join(folder, "build", "app.apk") if ident == languages.ANDROID else distOf(folder, name)
-	if ident == languages.JAVA:
+	if ident == languages.JAVA or ident == languages.CSHARP and not os.path.isfile(path):
 		path = os.path.join(folder, DIST, fileName(name), fileName(name) + ".exe")
 	try:
 		return path if os.path.getmtime(path) >= newest(folder) else ""
@@ -247,9 +292,10 @@ def plan(ident, name, folder, work, look, tools, target="", program=None):
 	if ident == languages.PYTHON and program is not None:
 		python = look("python") or look("py")
 		windows = program.kind == gooserun.WINDOW
+		first = os.path.join(work, "vc_home.py")
 		return Plan([Step(python, [
-			"-m", "PyInstaller", "--noconfirm", "--clean", "--onefile", "--windowed" if windows else "--console", "--name", stem, "--distpath", os.path.join(folder, DIST),
-			"--workpath", os.path.join(work, "work"), "--specpath", work, program.path], "making one program of the Python files", at=work)], out, needs="PyInstaller")
+			"-m", "PyInstaller", *(["--runtime-hook", first] if windows else []), "--noconfirm", "--clean", "--onefile", "--windowed" if windows else "--console", "--name", stem, "--distpath", os.path.join(folder, DIST),
+			"--workpath", os.path.join(work, "work"), "--specpath", work, program.path], "making one program of the Python files", at=work)], out, needs="PyInstaller", writes={first: homeSource(stem)} if windows else None)
 	if ident == languages.NODE and program is not None and os.path.splitext(program.path)[1].lower() in (".js", ".cjs", ".mjs"):
 		config = os.path.join(work, "sea-config.json")
 		return Plan([Step(look("node"), ["--build-sea", config], "making one program of the script and Node.js")], out, writes={config: seaConfig(program.path, out)})
@@ -298,17 +344,37 @@ def plan(ident, name, folder, work, look, tools, target="", program=None):
 		javac = look("javac")
 		tool = lambda word: os.path.join(os.path.dirname(javac), word + ".exe")  # noqa: E731
 		classes, jars = os.path.join(work, "classes"), os.path.join(work, "jar")
+		# A program without a window of its own gets one beside it, under the project's name (wrap).
+		called = stem if started.kind == gooserun.WINDOW else stem + INNER
 		return Plan([
 			Step(javac, ["-encoding", "UTF-8", "-proc:none", "-cp", classes, "-d", classes, *sources], "compiling the program"),
 			Step(tool("jar"), ["--create", "--file", os.path.join(jars, stem + ".jar"), "--main-class", started.main, "-C", classes, "."], "packing the program"),
 			# The .exe brings Java with it, and Java's bridge to screen readers is turned on for it (claw/accessible.py).
-			Step(tool("jpackage"), ["--type", "app-image", "--name", stem, "--input", jars, "--main-jar", stem + ".jar", "--main-class", started.main, "--dest", os.path.join(work, "image"),
+			Step(tool("jpackage"), ["--type", "app-image", "--name", called, "--input", jars, "--main-jar", stem + ".jar", "--main-class", started.main, "--dest", os.path.join(work, "image"),
 				"--java-options", accessible.JAVA_BRIDGE, *([] if started.kind == gooserun.WINDOW else ["--win-console"])], "making a Windows program with Java in it"),
-		], os.path.join(work, "image", stem), folder=os.path.join(folder, DIST, stem))
+		], os.path.join(work, "image", called), folder=os.path.join(folder, DIST, stem))
 	if ident == languages.ANDROID and os.path.isfile(os.path.join(folder, "build.cmd")):
 		shell = os.path.join(os.environ.get("SystemRoot") or r"C:\Windows", "System32", "cmd.exe")
 		return Plan([Step(shell, ["/d", "/c", "build.cmd"], "building the app")], os.path.join(folder, "build", "app.apk"))
 	return None
+
+
+def homeSource(name):
+	"""What a Python program with a window of its own does first: it works beside its file as long as it may write there, else in a folder of its own in the
+	user's data. Installed in C:\\Program Files it may not, and its scores would be lost."""
+	return (
+		"import os, sys, tempfile\n"
+		"def home():\n"
+		"	beside = os.path.dirname(sys.executable)\n"
+		"	try:\n"
+		"		with tempfile.TemporaryFile(dir=beside):\n"
+		"			return beside\n"
+		"	except OSError:\n"
+		f"		own = os.path.join(os.environ.get('APPDATA') or os.path.expanduser('~'), {name!r})\n"
+		"		os.makedirs(own, exist_ok=True)\n"
+		"		return own\n"
+		"if len(sys.argv) < 2:\n"
+		"	os.chdir(home())\n")
 
 
 def runsMore(folder, ident):
@@ -352,6 +418,60 @@ def size(path):
 def ready(path, folder=""):
 	"""Said when the finished program is there. folder: where the program is a folder that belongs together, that folder."""
 	return f"The finished program is {path}" + (f", {size(path)}." if not folder else f". It belongs together with the rest of the folder {folder}, so pass on the whole folder.")
+
+
+def inWindow(name):
+	"""Said of a program that got VisionClaw's window."""
+	return (
+		"It opens in a small window: a text field with all that it says, which the arrow keys read, and the buttons Run it again, Copy all of it, Speech settings and Close. Your screen reader says every new line by itself; "
+		"where none is running, a SAPI 5 voice does. Escape closes it.")
+
+
+def onCommandLine(name):
+	return f"It is a program for the command line, so it has no window. To give it one, say: give my {name} program a window."
+
+
+# What starts a program on Linux, by its language: (what has to be there, how it is called there, the lines that start it).
+_ON_LINUX = {
+	languages.PYTHON: ("python3", "Python 3", 'exec python3 "{file}" "$@"'), languages.NODE: ("node", "Node.js", 'exec node "{file}" "$@"'),
+	languages.JAVA: ("javac", "Java's development kit, JDK", 'mkdir -p build && find src . -maxdepth 6 -name "*.java" -not -path "./build/*" | sort -u > build/sources.txt && javac -encoding UTF-8 -d build @build/sources.txt || exit 1\nexec java -cp build {file} "$@"'),
+	languages.GO: ("go", "Go", 'go build -o build/program . || exit 1\nexec ./build/program "$@"'), languages.RUST: ("cargo", "Rust", 'cargo build --release || exit 1\nexec cargo run --release --quiet -- "$@"'),
+	languages.C: ("cc", "a C compiler, such as gcc", 'mkdir -p build && if [ -f Makefile ]; then make || exit 1; exec make run; fi\ncc -O2 -o build/program {files} || exit 1\nexec ./build/program "$@"'),
+	languages.CPP: ("c++", "a C++ compiler, such as g++", 'mkdir -p build && if [ -f Makefile ]; then make || exit 1; exec make run; fi\nc++ -O2 -std=c++17 -o build/program {files} || exit 1\nexec ./build/program "$@"')}
+START = "start.sh"
+
+
+def linuxStart(folder, ident, name):
+	"""The text of a file that starts a project's program on Linux, building it first where it has to be, or "" where plain code cannot tell what is started. It says in
+	plain words what is missing, and stays until Enter where its window would close with it."""
+	if ident not in _ON_LINUX:
+		return ""
+	needs, called, lines = _ON_LINUX[ident]
+	program = main(folder, name) if ident in (languages.PYTHON, languages.NODE) else None
+	if ident in (languages.PYTHON, languages.NODE):
+		if program is None:
+			return ""
+		lines = lines.format(file=os.path.relpath(program.path, folder).replace(os.sep, "/"))
+	elif ident == languages.JAVA:
+		starts = [path for path in _files(folder, ".java") if re.search(r"\bstatic\s+(?:public\s+)?void\s+main\s*\(", _text([path]))]
+		if len(starts) != 1:
+			return ""
+		lines = lines.format(file=gooserun.programOf(starts[0], folder).main)
+	else:
+		lines = lines.replace("{files}", " ".join('"' + os.path.relpath(path, folder).replace(os.sep, "/") + '"' for path in _files(folder, ".c", ".cc", ".cpp", ".cxx")))
+	return (
+		"#!/bin/sh\n# Written by VisionClaw. It starts this program on Linux.\n"
+		'cd "$(dirname "$0")" || exit 1\n'
+		f'if ! command -v {needs} >/dev/null 2>&1; then\n	echo "This program needs {called}, and it is not on this computer. Install it with the software manager of your Linux, then start this again."\n'
+		'	printf "Press Enter to close. "; read -r _ignored\n	exit 1\nfi\n' + lines + "\n")
+
+
+def onLinux(folder, there):
+	"""Said of a program for Linux, which cannot be started or tried here."""
+	return (
+		f"The program for Linux is ready in the folder {folder}. " + (
+			f"Copy the whole folder to the Linux computer and start the file {START} in it; it says in plain words what is still missing there. " if there else "Copy the whole folder to the Linux computer. ")
+		+ "VisionClaw could not start it or try it with Orca, because this computer runs Windows.")
 
 
 def asked(target="", installer=False):
@@ -406,6 +526,59 @@ def pyInstallerQuestion(python):
 		"To remove it later, say: python -m pip uninstall pyinstaller.")
 
 
+# --- A window around a program that writes text ---
+
+WINDOW_MARK = b"VisionClawWindow"
+_ONLY_KEYS = re.compile(r"\bConsole\s*\.\s*ReadKey\b")
+_LINES = re.compile(r"\bConsole\s*\.\s*Read(?:Line)?\s*\(")
+
+
+def _own(name):
+	with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), name), encoding="utf-8") as f:
+		return f.read()
+
+
+def windowSource(name, typed, keys=False):
+	"""The window as one C# file: claw/window.cs.txt with its speech, claw/speech.cs.txt. typed: whether the program waits for typed lines;
+	keys: whether it only waits for single keys and does not tell the console so."""
+	window, speech = _own("window.cs.txt"), _own("speech.cs.txt")
+	# C# wants what both use named once, at the top.
+	uses = sorted(set(re.findall(r"^using [\w.]+;$", window + "\n" + speech, re.MULTILINE)))
+	bodies = [re.sub(r"^using [\w.]+;\n", "", text, flags=re.MULTILINE) for text in (window, speech)]
+	return "\n".join(uses + bodies).replace('"@NAME@"', csharpText(name)).replace("@TYPED@", "true" if typed else "false").replace("@KEYS@", "true" if keys else "false")
+
+
+def windowSteps(csc, source, out):
+	# 32-bit, because many a SAPI 5 voice is only there for such programs; what the window starts can be either.
+	return [Step(csc, [
+		"/nologo", "/optimize+", "/utf8output", "/codepage:65001", "/nowarn:162,429", "/target:winexe", "/platform:x86", "/out:" + out, "/r:System.dll", "/r:System.Drawing.dll", "/r:System.Windows.Forms.dll", source],
+		"putting a window around the program")]
+
+
+def wrap(window, program="", beside=""):
+	"""A compiled window made complete: the program behind it in the same file, or the name of the program that stands beside it."""
+	with open(window, "ab") as f:
+		if beside:
+			data = beside.encode("utf-8")
+			f.write(data)
+			size = len(data)
+		else:
+			size = os.path.getsize(program)
+			with open(program, "rb") as g:
+				shutil.copyfileobj(g, f)
+		f.write(size.to_bytes(8, "little") + (b"\1" if beside else b"\0") + WINDOW_MARK)
+
+
+def wrapped(path):
+	"""Whether a finished program has VisionClaw's window around it."""
+	try:
+		with open(path, "rb") as f:
+			f.seek(-len(WINDOW_MARK), os.SEEK_END)
+			return f.read() == WINDOW_MARK
+	except OSError:
+		return False
+
+
 # --- An installer ---
 
 def setupOf(folder, name):
@@ -414,8 +587,8 @@ def setupOf(folder, name):
 
 def installed(path, target=""):
 	return (
-		f"The installer is {path}, {size(path)}. Whoever opens it is asked whether to install the program, for their own account only, without administrator rights; it puts the program into the Start menu and into Windows' list "
-		"of installed apps, where it is also removed. Because it is not signed, Windows may warn about an unknown publisher the first time.")
+		f"The installer is {path}, {size(path)}. Whoever opens it is asked whether to install the program. It goes into C:\\Program Files, for everyone who uses that computer, so Windows may ask for permission; it is then in the Start menu "
+		"and in Windows' list of installed apps, where it is also removed. Because it is not signed, Windows may warn about an unknown publisher the first time.")
 
 
 def csharpText(text):

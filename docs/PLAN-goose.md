@@ -1006,3 +1006,15 @@ His words are in `docs/STATUS.md`, "Finished programs, installers, add-ons insta
 - [x] Built for real outside NVDA: C, C++, C#, Rust, Python, the installer.
 - [ ] Tried inside NVDA (G7f, G7g, G7j to G7m of `docs/TESTPLAN.md`).
 - [ ] Tried by others: Go, Java, Node.js, Android, an older Windows, an older NVDA (G7i, G7n).
+
+## Added by the owner on 2026-12-23: a window that stays open, speech settings, and accessibility in every coding task
+
+His words are in `CLAUDE.md`, the rule on Goose, and in `docs/STATUS.md`, its end.
+
+- [x] A finished program that only writes text gets a window that stays open and can be closed (`claw/window.cs.txt`), in every language; not a tool of the command line.
+- [x] Installed programs go into C:\Program Files (`claw/setup.cs.txt`), with an install for one person where Windows refuses; "install my Garden program".
+- [x] A program that talks has settings for engine, voice, variant, rate, pitch and volume: ready for Python and C#, asked of Goose elsewhere, checked by plain code.
+- [x] The rules for Linux (Orca, AT-SPI, Speech Dispatcher), Android, iPhone, web pages, programs written again, command output, and NVDA add-ons by both writers.
+- [x] The same rules in Goose's own instructions, in the fork `joshknnd1982/goose`.
+- [x] Tried outside NVDA: the window and both settings windows on a hidden desktop, and real builds in C, C++, C#, Rust and Python.
+- [ ] Tried inside NVDA (G7o to G7q of `docs/TESTPLAN.md`), with a real model, on Linux with Orca, on a Mac, on a phone.

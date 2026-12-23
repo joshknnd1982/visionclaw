@@ -328,6 +328,21 @@ def buildScript(java, jar, tools):
 		"del /q build\\raw.apk build\\aligned.apk 2>nul", "echo Built: build\\app.apk", "exit /b 0", ":failed", "echo The build stopped at this step.", "exit /b 1", ""))
 
 
+# --- iPhone and iPad ---
+
+IPHONE_SAYS = (
+	"This is an app for iPhone and iPad, written in Swift with SwiftUI and with nothing but what Apple's own system has. It is built on a Mac and not on this computer, so do not try to build or run it: read your files again carefully instead. "
+	"Put every Swift file into one folder with the app's name; the first is the one with @main. Write a file README.md that says in plain sentences how the app is made on the Mac: in Xcode a new project of the kind App with the same name, "
+	"then these files in place of the ones it made, then Run.")
+
+
+def onMac(folder):
+	"""Said after an app for iPhone was written: what is missing, and where it goes on."""
+	return (
+		f"The app for iPhone is written in Swift, in the folder {folder}. It is no finished app yet: only a Mac with Apple's Xcode can build it, so VisionClaw could not try it with VoiceOver. Copy the folder to the Mac; "
+		"the file README.md in it says in plain words what to do there.")
+
+
 def onPhone(folder):
 	"""Said after an Android app was built: how it gets on the phone."""
 	apk = os.path.join(folder, "build", "app.apk")
@@ -336,13 +351,16 @@ def onPhone(folder):
 
 # --- What is asked and said where something is missing ---
 
+IN_SWIFT = "Write the app; it is built on a Mac later"
 GET, OLDER, IN_PYTHON, ANYWAY, AS_PAGE, STOP = "Download it and go on", "Use the C# compiler that comes with Windows", "Write it in Python instead", "Write it all the same; it cannot be tried here", "Make it a web page", "Stop"
 
 
 def missing(ident, name, older=False, python=True):
 	"""(the question, its answers) where what builds a language is not on this computer. older: Windows' own C# compiler is here."""
 	if ident == IOS:
-		return "An app for iPhone or iPad can only be built on a Mac, so it cannot be made on this computer. A web page works on a phone too. What do you want?", [AS_PAGE] + ([IN_PYTHON] if python else []) + [STOP]
+		return (
+			"An app for iPhone or iPad can be written here, but only a Mac can build the finished app, so it cannot be tried on this computer. A web page is ready at once and works on a phone too. What do you want?",
+			[IN_SWIFT, AS_PAGE] + ([IN_PYTHON] if python else []) + [STOP])
 	package = PACKAGES.get(ident) or (PACKAGES[JAVA] if ident == ANDROID else None)
 	needs = "An Android app needs Java and two packages of Google's to be built" if ident == ANDROID else f"A program in {name} needs a tool that builds and runs it"
 	what = (f"{needs}, and that is not all on this computer." if ident == ANDROID else f"{needs}, and it is not on this computer.") + (
@@ -372,11 +390,11 @@ def overview(found):
 
 # --- An NVDA add-on for Goose ---
 
-def addonTask(file, purpose, rules, facts="", notes="", key=""):
+def addonTask(file, purpose, rules, facts="", notes="", key="", user=""):
 	"""What Goose is asked for an NVDA add-on. rules: what every small add-on keeps to (microaddons.rules)."""
 	return "\n".join(part for part in (
 		f"Write one small add-on for the NVDA screen reader: the single Python file {file} in this folder, and nothing else. It does this: {purpose}",
-		rules,
+		rules, user,
 		f"Where the request names no key and the add-on needs one, use {key}." if key else "",
 		f"What is known:\n{facts}" if facts else "", f"Notes about NVDA that may help:\n{notes}" if notes else "",
 		"NVDA's modules are only there inside NVDA, so do not try to run or import the file. Read it again when it is written, and stop when it does what was asked. "

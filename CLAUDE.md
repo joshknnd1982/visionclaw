@@ -4887,13 +4887,20 @@ keyboard and speech alone.
     compiled programs, complete with installers when user asks. I should not have to have built this feature in separately, because visionclaw should be smart enough to know this already."; `claw/building.py`
     what is run, `builder.py` runs it, `goosetools.Finish`). **Plain code builds, never a model**: into the folder dist of the project, in a work folder of its own that is deleted; the file is looked at before it is
     said to be there. An error of the source goes to Goose, at most `BUILD_ROUNDS` times; the user never hears what a compiler wrote. "Compile my Garden program" does the same without Goose. What git keeps never holds
-    dist; "undo" takes the finished program away with the work. An **installer** where the words ask (`claw/setup.cs.txt`: VisionClaw's own, Windows' message boxes only, one user, no administrator rights; not signed, and that
-    is said). An **older Windows** where the words name one (`windowsWanted`; "backwards compatible for windows 10, 8, 7, vista, xp"): C# with the compiler of Windows (`oldKit`), or a question where the language asked for
+    dist; "undo" takes the finished program away with the work. An **installer** where the words ask (`claw/setup.cs.txt`: VisionClaw's own, into C:\Program Files; not signed, and that
+    is said; the next rule). An **older Windows** where the words name one (`windowsWanted`; "backwards compatible for windows 10, 8, 7, vista, xp"): C# with the compiler of Windows (`oldKit`), or a question where the language asked for
     does not reach (`tooOld`). How far a compiler's programs reach is a fact read on Microsoft Learn and at each maker (`least`), never from memory. PyInstaller 6.22.3 from pypi.org, pinned, after a question of VisionClaw's own that names it (until then Goose
     asked for the same with a command; the owner was told on 2026-12-22 and asked for a yes or no, and said to release it, with no separate word); a no is no end of the task. **A build never downloads anything and never runs a program or a command
     the project brings** (`runsMore`: a build script of Rust, a step in a C# project; cargo, Go and NuGet offline; the Android build script written again by VisionClaw first): such a project is Goose's, whose commands are judged. Both
     wishes are kept with the project. A new language gets its plan in `building.plan`, a case in `tests/test_building.py`, and a real build in `tests/live_build.py` where its tools are here. Built for real on 2026-12-22,
     outside NVDA: C, C++, C#, Rust, Python and the installer; Go, Java, Node.js, Android and any older Windows were not tried. Say so.
+  - **A program that only writes text stays open in an accessible window, and an installed program is in C:\Program Files** (the owner, 2026-12-23: "programs like garden must pause and always offer a way for screen reader users to read their
+    output, and a way to close the program. a small accessible gui must always be offered", "all installed programs should go into c:\program files\ where other 64-bit programs live", "visionclaw code plus goose must be smart enough to
+    know this. I emphasize **always understand user intent.**"). Plain code puts the window (`claw/window.cs.txt`) around every finished program without one (`builder.Builder._around`, `building.wrap`), whatever its language: the program is in the
+    same file or beside it, gets a console nobody sees, and into a pipe it is the program itself. Not where the words ask for a tool of the command line (`consoleWanted`, kept with the project; "give my Garden program a window" gives it one, without
+    Goose). A project's own name is left out before its words are read (`goosetools.about`). The installer asks first and starts only its copying part as administrator, which asks Windows (`setup.cs.txt`; a no there offers an install for the
+    user alone); what a program keeps goes beside its file where it may write there, else into %APPDATA%. Try a change to the window with `tests/live_window.py`, also with `nvda`: started as VisionClaw starts it, it had said that the program
+    wrote nothing.
   - **A model that only talks about the program has written nothing, and that is never called finished** (found inside NVDA on 2026-12-22 with Qwen3 14B, "write a dice game in Go" after "Write it in Python instead":
     228 seconds, no file, and the code read out). Whether anything was written is read from the folder (`building.stateOf`), never from the answer. Then plain code puts a whole program shown in the right language into a file
     (`goose.shownFile`), or the model is asked again with only the tool write offered and its use required (`goose.onlyTool`, the engine's `tool_choice`, once, without thinking; tried with the real Qwen3 14B on the processor:
@@ -4921,6 +4928,14 @@ keyboard and speech alone.
     after the user's own words). A missing tool is offered with a question that names it: only the seven packages of `languages.PACKAGES` ("All seven") and Google's two for Android
     (`ANDROID_PARTS`; only the user accepts Google's licence), pinned; `tests/test_languages.py` fails when one changes. **An NVDA add-on by Goose** (`languagetools.addon`) goes through
     `microaddons.check`, `checkAgainst` and the review after every round and is asked about before it is installed; VisionClaw's own writer (`codeplan`) is the fallback and is never taken away.
+  - **It holds for every coding task there is, and a program that talks has speech settings** (the owner, 2026-12-23: "visionclaw plus goose must understand accessibility and implement it by default no matter the kind of program the user wants, and no
+    matter the programming language ... no matter the task, no matter the reverse-engineering task or headless command output. **screen reader or sapi5 tts accessibility must be a priority,** universally across all coding tasks"; "where a program
+    talks by itself with sapi5, it must implement accessible speech controls, rate, pitch, volume, engine, voice variant"; "this goes for nvda-addon writing, too", "and for all android and iphone apps, too", and for Linux: "orca,
+    speech-dispatcher, liinux-atspi and other linux accessibility frameworks"). `accessible.says` tells Goose so for each system and `accessible.talks` reads from the words whether a program talks. For Python with wxPython and for C# VisionClaw puts
+    its own part into the project (`speech.py.txt`, `speech.cs.txt`; `gooserun.ours`: never judged, never run): to the screen reader by a live region, else SAPI 5, with a settings window of ten labelled controls. A program with a voice of its own
+    and no control for its rate, pitch, volume or voice goes back to Goose (`_voiceless`). What a command wrote is read without colour codes, frames and overwritten progress lines (`gooserun.readable`). Add-ons: `prompts.CODE_WINDOW`,
+    `CODE_VOICE`, `accessible.addonProblems`, and `microaddons.tidy` writes a missing label. A program for Linux gets `start.sh` and is never built or tried here; an iPhone app is written here and built on a Mac: say both. Not measured: what a real
+    model makes of these texts.
   - **Accessibility comes first in every program, whatever its language** (the owner, 2026-12-22: "no matter what programming language end-user chooses to code in, accessibility apis and accessibility
     guidelines must always be a priority for visionclaw code plus goose."; `claw/accessible.py`, whose head names every page and measurement it stands on). Goose is told it with every task, in the terms of the
     language (`says`); plain code reads the files after each round (`problems`), and what the task brought in goes back to Goose, at most `goosetools.ACCESS_ROUNDS` times; what was there before is said and left; a
@@ -5350,7 +5365,9 @@ addon/
       namedpath.py           a file or folder written out by its whole path in a request
       building.py            a finished program as plain logic: which older Windows and whether an installer is asked for, the commands for
                              each language, whether the file is as new as its source, how far back it runs, every sentence
-      setup.cs.txt           the installer VisionClaw makes: C# as every Windows since Vista builds and runs it
+      setup.cs.txt           the installer VisionClaw makes: C# as every Windows since Vista builds and runs it; into C:\Program Files
+      window.cs.txt          the window around a finished program that only writes text: its words in a text field, typing, run again, close
+      speech.cs.txt, speech.py.txt   VisionClaw's part for a program that talks: to the screen reader or a SAPI 5 voice, and its settings window
       oldnvda.py             an add-on's code written so that older versions of NVDA run it too, and which version that reaches
       languages.py           the language of a program from the words, what builds it, the packages that may be offered, Android without Gradle, compiling, sentences
       gooserun.py            a finished program of a coding project run by its name: which file it is, how it is worked, the
@@ -6557,6 +6574,8 @@ python tests/test_addon_install.py       add-ons installed in NVDA, against a st
 python tests/test_oldnvda.py             an add-on made for older versions of NVDA, run in a stand-in for a 2016 one and for today's
 python -u tests/live_build.py            the real compilers of this computer build, run and check a small program each, and the installer
                                          installs, updates and removes one in a folder of its own; about 25 seconds; not in run_all
+python -u tests/live_window.py [nvda] [speech] [Garden Asker ...]   the window around a program and the speech settings on a hidden desktop:
+                                         what a screen reader is told, read from Windows; nothing is spoken; not in run_all
 python -u tests/live_goosewrites.py [MODEL.gguf ENGINE]   the real Goose where its model only talked and is then held to the tool write:
                                          a scripted model in ten seconds, or a real one on the processor alone, no graphics card
 python tests/test_languages.py           languages read, the packages pinned, kits, compiling, finished programs found; nothing downloaded or built

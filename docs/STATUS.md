@@ -12580,3 +12580,32 @@ One thing was wrong, and he heard it when the game came up: "1 control in it has
 - An old fault of one of the tests' runs: the two addresses Goose uses refused a wrong question without taking it off the line, and Windows then broke the answer off now and then. Corrected in both (`modelrelay.py`, `mcpserve.py`).
 
 **With the real Goose and the real Qwen3 14B on the processor alone** (`tests/live_goosewrites.py MODEL ENGINE heard` and `heard half`): both right after one round (91 and 95 seconds), the label by plain code. The corrected game itself, on a hidden desktop: the field is called "Result", has the focus after Roll Dice and says "You rolled a 4! Current Score: 4", after Reset Game "Current Score: 0". Each correction has a test that fails on test build 23a. Not tried: any of it inside NVDA.
+
+## A window that stays open, speech settings, C:\Program Files, and accessibility in every coding task (2026-12-23)
+
+**G7f3 and G7j passed inside NVDA on `test-2026-12-23b`** (the owner: "everything worked as planned"). Then he asked, in his words: "programs like garden must pause and always offer a way for screen reader users to read their output, and a way to
+close the program. a small accessible gui must always be offered"; "all installed programs should go into c:\program files\ where other 64-bit programs live"; "**always understand user intent.**"; "visionclaw plus goose must understand accessibility and
+implement it by default no matter the kind of program the user wants, and no matter the programming language the user chooses to have it written in, no matter the task, no matter the reverse-engineering task or headless command output. **screen reader or
+sapi5 tts accessibility must be a priority,** universally across all coding tasks"; "where a program talks by itself with sapi5, it must implement accessible speech controls, rate, pitch, volume, engine, voice variant"; "if you need to modify my github goose
+fork plus visionclaw code to make all this possible, do so"; "this goes for nvda-addon writing, too"; "and for all android and iphone apps, too"; "and this also goes for the user wanting to make accessible programs for liinux, orca, speech-dispatcher,
+liinux-atspi and other linux accessibility frameworks"; and: "when you are all done implementing all requested changes and features, release on my github as a new full release, same for my fork of goose."
+
+**Built.**
+
+- The window (`claw/window.cs.txt`) around every finished program that only writes text, put there by `builder.py`; not around a tool of the command line, which "give my Garden program a window" changes, without Goose and without a question.
+- VisionClaw's part for speech (`claw/speech.cs.txt`, `speech.py.txt`): to the screen reader by Windows' event for a live region, else SAPI 5; the settings window; kept in the registry under the program's name.
+- The installer (`claw/setup.cs.txt`) into C:\Program Files, only its copying part as administrator; for one person where Windows refuses. "Install my Garden program" builds and opens it.
+- What Goose is told for every system (`claw/accessible.py`), the check for a program with a voice of its own that cannot be set, the first field of a window named by plain code, command output without colour codes and frames.
+- Linux: `start.sh`, nothing built here. iPhone: written here, for a Mac. Add-ons: `prompts.CODE_WINDOW`, `CODE_VOICE`, and a missing label written by plain code for both writers.
+- Words about the user's own programs: "my garden program closes too fast", "make my dice game talk with sapi 5", "open my garden program", "install my garden program", "write a linux command line tool that ...". A project's own name no longer counts as a wish:
+  the project "Command line tool" asked for no window for ever.
+
+**Tested with plain Python** (179 of 179 test files), the new cases in `tests/test_building.py`, `test_accessible.py`, `test_goose_tools.py`, `test_languages.py`. One of them found that a Python program with a window of its own would not have been built at all
+(PyInstaller's option stood before its name).
+
+**Tried for real outside NVDA**, on a hidden desktop, with what a screen reader is told read from Windows (`tests/live_window.py`): nine small programs in the window (typed lines, single keys, 3,000 lines, a cleared screen, a progress line, an error, silence, words
+given to it); both settings windows, C# and Python, ten controls each, every one with its name and value; 390 voices of 21 engines sorted. Started the way VisionClaw starts a program, the window first said "Garden wrote nothing": the program behind it had been
+given VisionClaw's own closed output. Corrected (`SetStdHandle`), and tried again. Real builds (`tests/live_build.py`): Python, C, C++, C#, C# for Windows XP and Rust with the window, a wxPython program and two Windows Forms programs with VisionClaw's part for speech,
+and the installer, which installed, updated and removed a program in a folder of the script's own.
+
+**Not tried**: any of it inside NVDA; the installer really writing into C:\Program Files; a voice really heard; a real model with the new instructions; anything on Linux, with Orca, on a Mac, an iPhone or an Android phone.

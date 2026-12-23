@@ -1,16 +1,24 @@
 // Copyright (C) 2026 Josh Kennedy
 // The installer VisionClaw puts around a finished program. This text is free to use with any program, without a condition.
 //
-// It installs for the person's own account only, without administrator rights: the program's files into the folder Programs of their
-// local application data, one entry in the Start menu, one in Windows' list of installed apps. It speaks through Windows' own message
-// boxes, which every screen reader reads. Written in C# 2 for .NET 2.0, so that it also runs on Windows 7 and older.
+// The owner, 2026-12-23: "all installed programs should go into c:\program files\ where other 64-bit programs live." So the program's files
+// go into a folder of its own there, for everyone who uses the computer, with one entry in the Start menu and one in Windows' list of
+// installed apps. Only the copying needs administrator rights, so only that part asks Windows for them: the questions, and the program when
+// it is started right away, stay with the person's own rights (Microsoft Learn, "User Account Control for Game Developers": a setup is
+// marked asInvoker, and what needs more is a process of its own). Where Windows gives no permission, such as on a computer of work or of a
+// school, it offers to install for this person only, in the folder Programs of their local application data. It speaks through Windows' own
+// message boxes, which every screen reader reads. Written in C# 2 for .NET 2.0, so that it also runs on Windows 7 and older.
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Diagnostics;
+using System.Drawing;
 using System.IO;
 using System.IO.Compression;
 using System.Reflection;
+using System.Security.Principal;
 using System.Text;
+using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
@@ -21,24 +29,44 @@ static class Setup
 	const string Version = "@VERSION@";
 	const string Remover = "uninstall.exe";
 
-	static string Folder { get { return Path.Combine(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs"), Name); } }
-	static string Link { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), Name + ".lnk"); } }
+	const int Declined = 1223;  // what Windows says where the person gave no permission
+	// For everyone, in C:\Program Files; or, with /me, for this person only.
+	static bool all = true;
+
+	static string Programs { get { return all ? Sixty() : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs"); } }
+	static string Menu { get { return Special(all ? "AllUsersPrograms" : "Programs"); } }
+	static RegistryKey Hive { get { return all ? Registry.LocalMachine : Registry.CurrentUser; } }
+	static bool Allowed { get { return !all || new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator); } }
+	static string Folder { get { return Path.Combine(Programs, Name); } }
+	static string Link { get { return Path.Combine(Menu, Name + ".lnk"); } }
 	static string Key { get { return @"Software\Microsoft\Windows\CurrentVersion\Uninstall\" + Name + " (made with VisionClaw)"; } }
+	// Where the program keeps what is the person's own, such as scores: it may not write into C:\Program Files.
+	static string Data { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Name); } }
+
+	// The folder of the 64-bit programs, also where this very program should be a 32-bit one.
+	static string Sixty()
+	{
+		string root = Environment.GetEnvironmentVariable("ProgramW6432");
+		return string.IsNullOrEmpty(root) ? Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles) : root;
+	}
 
 	[STAThread]
 	static int Main(string[] args)
 	{
-		bool quiet = false, remove = false;
+		bool quiet = false, remove = false, work = false;
 		foreach (string arg in args)
 		{
 			if (arg == "/quiet") quiet = true;
 			if (arg == "/uninstall") remove = true;
+			if (arg == "/me") all = false;
+			if (arg == "/work") work = true;
 		}
 		Application.EnableVisualStyles();
 		while (true)
 		{
 			try
 			{
+				if (work) { Work(remove); return 0; }
 				return remove ? Uninstall(quiet) : Install(quiet);
 			}
 			catch (Exception e)
@@ -55,9 +83,106 @@ static class Setup
 		bool there = File.Exists(Path.Combine(Folder, Remover));
 		if (!quiet && MessageBox.Show(
 			(there ? Name + " is installed already. Install version " + Version + " in its place?" : "Install " + Name + ", version " + Version + "?")
-			+ "\n\nIt is installed for you only, in " + Folder + ". You find it in the Start menu afterwards, and remove it in Windows Settings under Apps.",
+			+ "\n\n" + (all ? "It goes into " + Folder + ", for everyone who uses this computer. Windows may ask for permission first." : "It is installed for you only, in " + Folder + ".")
+			+ " You find it in the Start menu afterwards, and remove it in Windows Settings under Apps.",
 			"Install " + Name, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return 1;
-		List<string> before = there ? Installed() : new List<string>();
+		int number = Carry(false, quiet, "Installing " + Name);
+		if (number == Declined)
+		{
+			all = false;
+			if (quiet || MessageBox.Show(
+				"Windows gave no permission to install " + Name + " for everyone.\n\nInstall it for you only, in " + Folder + "? That needs no permission.",
+				"Install " + Name, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return 1;
+			number = Carry(false, quiet, "Installing " + Name);
+		}
+		if (number != 0) return number;
+		Directory.CreateDirectory(Data);
+		if (all) Older();
+		if (!quiet && MessageBox.Show(Name + " is installed. It is in the Start menu.\n\nStart it now?", Name, MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
+		{
+			ProcessStartInfo info = new ProcessStartInfo(Path.Combine(Folder, Start));
+			info.WorkingDirectory = Data;
+			info.UseShellExecute = true;
+			Process.Start(info);
+		}
+		return 0;
+	}
+
+	static int Uninstall(bool quiet)
+	{
+		if (!quiet && MessageBox.Show("Remove " + Name + " from this computer?", "Remove " + Name, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return 1;
+		int number = Carry(true, quiet, "Removing " + Name);
+		if (number == Declined && !quiet) MessageBox.Show("Windows gave no permission, so " + Name + " was not removed.", Name, MessageBoxButtons.OK, MessageBoxIcon.Information);
+		if (number != 0) return number;
+		if (Directory.Exists(Data) && Directory.GetFileSystemEntries(Data).Length == 0) Directory.Delete(Data);
+		string kept = Directory.Exists(Data) ? Data : "";
+		if (kept.Length == 0 && Directory.Exists(Folder))
+			foreach (string path in Directory.GetFileSystemEntries(Folder)) if (!Path.GetFileName(path).StartsWith(Remover)) kept = Folder;
+		if (!quiet) MessageBox.Show(Name + " is removed." + (kept.Length > 0 ? "\n\nFiles it made itself are still in " + kept + "." : ""), Name, MessageBoxButtons.OK, MessageBoxIcon.Information);
+		return 0;
+	}
+
+	// The part that needs rights: done here where they are here, else by this very program started again with them, for which Windows asks.
+	// Meanwhile a small window says what is going on, so that the person is not left in silence and the next question comes up in front.
+	static int Carry(bool remove, bool quiet, string doing)
+	{
+		if (quiet) return Carried(remove, quiet);
+		int number = 0;
+		Exception wrong = null;
+		using (Form wait = new Form())
+		{
+			Label label = new Label();
+			label.Text = doing + ". This takes a moment.";
+			label.AutoSize = true;
+			label.Location = new Point(20, 20);
+			wait.Controls.Add(label);
+			wait.Text = doing;
+			wait.Font = SystemFonts.MessageBoxFont;
+			wait.AccessibleRole = AccessibleRole.Dialog;
+			wait.ClientSize = new Size(420, 70);
+			wait.FormBorderStyle = FormBorderStyle.FixedDialog;
+			wait.ControlBox = false;
+			wait.StartPosition = FormStartPosition.CenterScreen;
+			bool over = false;
+			wait.FormClosing += delegate(object from, FormClosingEventArgs how) { how.Cancel = !over; };
+			wait.Shown += delegate
+			{
+				Thread thread = new Thread(delegate()
+				{
+					try { number = Carried(remove, quiet); } catch (Exception e) { wrong = e; }
+					wait.BeginInvoke(new MethodInvoker(delegate { over = true; wait.Close(); }));
+				});
+				thread.SetApartmentState(ApartmentState.STA);
+				thread.Start();
+			};
+			wait.ShowDialog();
+		}
+		if (wrong != null) throw new IOException(wrong.Message);
+		return number;
+	}
+
+	static int Carried(bool remove, bool quiet)
+	{
+		if (Allowed) { Work(remove); return 0; }
+		ProcessStartInfo info = new ProcessStartInfo(Assembly.GetExecutingAssembly().Location, "/work" + (remove ? " /uninstall" : "") + (quiet ? " /quiet" : ""));
+		info.UseShellExecute = true;
+		info.Verb = "runas";
+		try
+		{
+			using (Process more = Process.Start(info)) { more.WaitForExit(); return more.ExitCode; }
+		}
+		catch (Win32Exception e)
+		{
+			if (e.NativeErrorCode == Declined) return Declined;
+			throw;
+		}
+	}
+
+	static void Work(bool remove) { if (remove) Take(); else Put(); }
+
+	static void Put()
+	{
+		List<string> before = Installed();
 		List<string> now = new List<string>();
 		long size = 0;
 		Directory.CreateDirectory(Folder);
@@ -81,47 +206,45 @@ static class Setup
 		foreach (string old in before) if (!now.Contains(old)) File.Delete(Path.Combine(Folder, old));
 		File.WriteAllText(Path.Combine(Folder, "installed.txt"), string.Join("\r\n", now.ToArray()), Encoding.UTF8);
 		Shortcut(Path.Combine(Folder, Start));
-		using (RegistryKey key = Registry.CurrentUser.CreateSubKey(Key))
+		using (RegistryKey key = Hive.CreateSubKey(Key))
 		{
+			string how = "\"" + remover + "\" /uninstall" + (all ? "" : " /me");
 			key.SetValue("DisplayName", Name);
 			key.SetValue("DisplayVersion", Version);
+			key.SetValue("DisplayIcon", Path.Combine(Folder, Start));
 			key.SetValue("InstallLocation", Folder);
-			key.SetValue("UninstallString", "\"" + remover + "\" /uninstall");
-			key.SetValue("QuietUninstallString", "\"" + remover + "\" /uninstall /quiet");
+			key.SetValue("UninstallString", how);
+			key.SetValue("QuietUninstallString", how + " /quiet");
 			key.SetValue("EstimatedSize", (int)(size / 1024), RegistryValueKind.DWord);
 			key.SetValue("NoModify", 1, RegistryValueKind.DWord);
 			key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
 		}
-		if (!quiet && MessageBox.Show(Name + " is installed. It is in the Start menu.\n\nStart it now?", Name, MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
-		{
-			ProcessStartInfo info = new ProcessStartInfo(Path.Combine(Folder, Start));
-			info.WorkingDirectory = Folder;
-			info.UseShellExecute = true;
-			Process.Start(info);
-		}
-		return 0;
 	}
 
-	static int Uninstall(bool quiet)
+	static void Take()
 	{
-		if (!quiet && MessageBox.Show("Remove " + Name + " from this computer?", "Remove " + Name, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return 1;
 		// Only what the installer put there. What the program itself kept, such as scores or notes, stays.
 		foreach (string file in Installed()) File.Delete(Path.Combine(Folder, file));
 		File.Delete(Path.Combine(Folder, "installed.txt"));
 		File.Delete(Link);
-		Registry.CurrentUser.DeleteSubKey(Key, false);
+		Hive.DeleteSubKey(Key, false);
 		Empty(Folder);
-		bool kept = false;
-		foreach (string path in Directory.GetFileSystemEntries(Folder)) if (!Path.GetFileName(path).StartsWith(Remover)) kept = true;
-		if (!quiet) MessageBox.Show(Name + " is removed." + (kept ? "\n\nFiles it made itself are still in " + Folder + "." : ""), Name, MessageBoxButtons.OK, MessageBoxIcon.Information);
-		// This very file can only go once it has ended.
+		// This very file can only go once every window of it is closed: tried once a second, for ten minutes at most.
+		string remover = Path.Combine(Folder, Remover);
 		ProcessStartInfo info = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"),
-			"/d /c \"ping -n 3 127.0.0.1 >nul & del \"" + Path.Combine(Folder, Remover) + "\" \"" + Path.Combine(Folder, Remover) + ".config\" & rmdir \"" + Folder + "\"\"");
+			"/d /c \"for /l %i in (1,1,600) do @(ping -n 2 127.0.0.1 >nul & del /q \"" + remover + "\" \"" + remover + ".config\" 2>nul & if not exist \"" + remover + "\" (rmdir \"" + Folder + "\" 2>nul & exit))\"");
 		info.CreateNoWindow = true;
 		info.UseShellExecute = false;
 		info.WorkingDirectory = Path.GetTempPath();
 		Process.Start(info);
-		return 0;
+	}
+
+	// A version from before programs went into C:\Program Files, in this person's own folder: its own remover takes it away.
+	static void Older()
+	{
+		string path = Path.Combine(Path.Combine(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs"), Name), Remover);
+		using (RegistryKey key = Registry.CurrentUser.OpenSubKey(Key)) if (key == null || !File.Exists(path)) return;
+		try { using (Process old = Process.Start(path, "/uninstall /me /quiet")) old.WaitForExit(20000); } catch (Exception) { }
 	}
 
 	static void Empty(string folder)
@@ -164,12 +287,20 @@ static class Setup
 
 	static void Shortcut(string target)
 	{
-		Type type = Type.GetTypeFromProgID("WScript.Shell");
-		object shell = Activator.CreateInstance(type);
-		object link = type.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, shell, new object[] { Link });
+		object shell = Shell();
+		object link = shell.GetType().InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, shell, new object[] { Link });
 		Type kind = link.GetType();
 		kind.InvokeMember("TargetPath", BindingFlags.SetProperty, null, link, new object[] { target });
-		kind.InvokeMember("WorkingDirectory", BindingFlags.SetProperty, null, link, new object[] { Path.GetDirectoryName(target) });
+		kind.InvokeMember("WorkingDirectory", BindingFlags.SetProperty, null, link, new object[] { all ? @"%APPDATA%\" + Name : Data });
 		kind.InvokeMember("Save", BindingFlags.InvokeMethod, null, link, null);
+	}
+
+	static object Shell() { return Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell")); }
+
+	// The Start menu's folders: the name of the one for everyone is only known to .NET since version 4.
+	static string Special(string name)
+	{
+		object shell = Shell(), folders = shell.GetType().InvokeMember("SpecialFolders", BindingFlags.GetProperty, null, shell, null);
+		return (string)folders.GetType().InvokeMember("Item", BindingFlags.InvokeMethod, null, folders, new object[] { name });
 	}
 }

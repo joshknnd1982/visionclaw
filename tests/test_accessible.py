@@ -13,7 +13,7 @@ import shutil
 import tempfile
 
 import harness  # noqa: F401
-from visionClaw.claw import accessible as A, goose, languages as L
+from visionClaw.claw import accessible as A, goose, gooserun, languages as L, microaddons, prompts
 
 folder = tempfile.mkdtemp(prefix="visionclaw-test-accessible-")
 
@@ -69,11 +69,76 @@ def pages():
 	assert look(index__html=PAGE.format("\n\n<img src='a.png'>"))[0].line == 4
 
 
+def speech():
+	"""What a program says by itself, on every system (the owner, 2026-12-23: "where a program talks by itself with sapi5, it must implement accessible speech controls")."""
+	for words, wanted in (
+			("write a dice game", True), ("a countdown timer", True), ("make it read the text out loud", True), ("use sapi 5", True), ("a notes program", False), ("write a program that says the days until spring", False),
+			("a list of my books", False)):
+		assert A.talks(words) is wanted, words
+	for ident, wx, linux, wanted in (
+			(L.PYTHON, True, "", ("speech.settings(self)", "speech.alert")), (L.CSHARP, False, "", ("Speech.Settings(this)", "Speech.Alert")), (L.C, False, "", ("SAPI 5", "SPI_GETSCREENREADER")), (L.PYTHON, False, "only", ("Speech Dispatcher", "set_output_module")),
+			(L.ANDROID, False, "", ("getEngines", "setPitch")), (L.IOS, False, "", ("AVSpeechSynthesizer", "pitchMultiplier")), (L.WEB, False, "", ("speechSynthesis",))):
+		text = A.says(ident, wx, linux, True)
+		assert all(word in text for word in wanted), (ident, linux, text)
+		for control in ("voice", "rate", "pitch", "volume") + (() if ident in (L.WEB, L.IOS) else ("engine", "variant")):
+			assert control in text, (ident, linux, control)
+	assert "AT-SPI" in A.says(L.C, linux="only") and "Tkinter tells Orca nothing" in A.says(L.PYTHON, linux="only") and "AT-SPI" in A.says(L.PYTHON, linux="too") and "AT-SPI" not in A.says(L.PYTHON)
+	assert A.AROUND in A.says(L.C) and A.AROUND not in A.says(L.C, console=True) and A.AROUND not in A.says(L.C, linux="only")
+	# A voice of its own without a word for its rate, pitch, volume or voice anywhere.
+	talks = "import win32com.client\nv = win32com.client.Dispatch('SAPI.SpVoice')\nv.Speak('ten')\n"
+	found = look(app__py=talks)
+	assert [item.kind for item in found] == ["voice"] and found[0].line == 2 and "no control for its rate, pitch, volume and voice" in found[0].text and found[0].plain == "the program talks, and its rate, pitch, volume and voice cannot be set", found
+	assert "for its pitch:" in look(app__py=talks + "v.Rate = 3\nv.Volume = 90\nv.Voice = one\n")[0].text
+	assert kinds(app__py=talks + "v.Rate = rate\nv.Volume = volume\nv.Voice = voice\nsay('<pitch middle=\"3\">')\n") == []
+	assert kinds(App__java="import android.speech.tts.TextToSpeech;\nclass A { TextToSpeech t; }") == ["voice"] and kinds(index__html=PAGE.format("<script>speechSynthesis.speak(new SpeechSynthesisUtterance('a'))</script>")) == ["voice"]
+	assert kinds(app__py="print('the voice of the people')\n") == []
+	# With VisionClaw's part for speech in the project, its window of settings only has to be opened from somewhere; that part itself is judged by nobody.
+	for ident, name, file, call, opens in ((L.PYTHON, "speech.py", "app__py", "import speech\nspeech.say('ten')\n", "speech.settings(None)\n"), (L.CSHARP, "Speech.cs", "App__cs", 'class P { void A() { Speech.Say("ten"); } }\n', "// \nclass Q { void B() { Speech.Settings(this); } }\n")):
+		given, text = A.speechFile(ident, wx=True)
+		assert given == name and gooserun.ours(write(name, text)), name
+		both = {name.replace(".", "__"): text}
+		assert kinds(**{file: call}, **both) == ["voice"] and kinds(**{file: call + opens}, **both) == [], (name, look(**{file: call}, **both))
+	assert A.speechFile(L.PYTHON) == ("", "") and A.speechFile(L.PYTHON, True, "only") == ("", "") and A.speechFile(L.C) == ("", "")
+	# What VisionClaw's part says is heard: the button that calls it is not silent.
+	assert "silent" not in " ".join(kinds(app__py=SILENT)) or kinds(app__py=SILENT) != kinds(app__py=SILENT.replace("import random", "import random\nimport speech").replace("self.score_label.Refresh()", "speech.say(str(self.score))"))
+
+
+def write(name, text):
+	path = os.path.join(folder, name)
+	os.makedirs(folder, exist_ok=True)
+	with open(path, "w", encoding="utf-8", newline="\n") as f:
+		f.write(text)
+	return path
+
+
+def addons():
+	"""The same for an NVDA add-on (the owner, 2026-12-23: "this goes for nvda-addon writing, too")."""
+	source = 'import globalPluginHandler, wx, gui\nfrom scriptHandler import script\n\n\nclass GlobalPlugin(globalPluginHandler.GlobalPlugin):\n\t@script(gesture="kb:NVDA+alt+z", description="Notes")\n\tdef script_notes(self, gesture):\n\t\twx.CallAfter(self.show)\n\n' \
+		'\tdef show(self):\n\t\td = wx.Dialog(gui.mainFrame, title="Notes")\n\t\td.text = wx.TextCtrl(d)\n\t\td.ShowModal()\n'
+	assert len(A.addonProblems(source)) == 1 and "no name" in A.addonProblems(source)[0]
+	assert any("no name" in text for text in microaddons.checkAgainst(source, "open a window with a text field for notes when I press NVDA+alt+z"))
+	made = microaddons.tidy(source, "open a window with a text field for notes when I press NVDA+alt+z")
+	assert "wx.StaticText(d" in made and A.addonProblems(made) == [], made
+	assert "its rate" in A.addonProblems(source.replace("d.ShowModal()", "CreateObject('SAPI.SpVoice').Speak('x')").replace("wx.TextCtrl(d)", "1"))[0]
+	assert A.addonProblems("import ui\nui.message('hello')\n") == []
+	for words, part in (("an add-on that opens a window with my notes", "codeWindow"), ("an add-on that speaks with sapi 5", "codeVoice"), ("an add-on that says the time", "")):
+		assert (part in prompts.codeKinds(words)) if part else not {"codeWindow", "codeVoice"} & set(prompts.codeKinds(words)), words
+	assert "wx.StaticText is made right before" in prompts.addonSays("opens a window") and "ui.message" in prompts.addonSays("speaks with sapi 5")
+
+
+def output():
+	"""What a command or a program without a window wrote, as lines that can be heard: every word and number stays."""
+	for text, wanted in (
+			("\x1b[32mok\x1b[0m\n", "ok\n"), ("10%\r20%\r100% done\r\n", "100% done\n"), ("\u2502 Name \u2502 Size \u2502\n\u251c\u2500\u2500\u253c\u2500\u2500\u2524\n\u2502 a    \u2502 3    \u2502", "Name  Size\na  3"), ("ab\b\bcd", "cd"),
+			("a   b\n\n---\n+1", "a   b\n\n---\n+1"), ("\u280b working\r\u2819 working\rready", "ready"), ("", "")):
+		assert gooserun.readable(text) == wanted, (text, gooserun.readable(text))
+
+
 def programs():
 	assert kinds(app__py="import tkinter as tk\nfrom tkinter import ttk\n") == ["toolkit"] and kinds(app__py="from turtle import *\n") == ["toolkit"]
 	assert kinds(app__py="# import tkinter\nprint('tkinter')\n") == [] and kinds(app__py="def broken(:\n") == []
 	# A game that speaks is played by ear.
-	assert kinds(game__py="import pygame\n") == ["toolkit"] and kinds(game__py="import pygame\nimport speech\n", speech__py="import pyttsx3\n") == []
+	assert kinds(game__py="import pygame\n") == ["toolkit"] and kinds(game__py="import pygame\nimport speech\n", speech__py="import pyttsx3\n") == ["voice"]
 	assert kinds(app__py="import wx\nx = wx.TextCtrl(p)\n") == ["label"]
 	assert kinds(app__py="import wx\nl = wx.StaticText(p, label='Name')\nx = wx.TextCtrl(p)\n") == [] and kinds(app__py="import wx\nx = wx.Button(p, label='Roll')\n") == []
 	# A label made by a helper in another file is a label (found with NVDA's own gui/guiHelper.py on 2026-12-22).
@@ -349,6 +414,9 @@ def goesBack():
 
 try:
 	told()
+	speech()
+	addons()
+	output()
 	pages()
 	programs()
 	unlabelled()

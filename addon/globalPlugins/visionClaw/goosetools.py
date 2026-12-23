@@ -194,8 +194,8 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		"""The finished program of one task in a project: built once Goose's source is ready, given back to Goose where that fails, and what
 		is said about it."""
 
-		def __init__(self, folder, kit, target="", installer=False, since=0.0, wanted=False):
-			self.folder, self.kit, self.target, self.installer, self.since, self.wanted = folder, kit, target, installer, since, wanted
+		def __init__(self, folder, kit, target="", installer=False, since=0.0, wanted=False, console=False, linux=""):
+			self.folder, self.kit, self.target, self.installer, self.since, self.wanted, self.console, self.linux = folder, kit, target, installer, since, wanted, console, linux
 			self.path = self.whole = self.why = self.setup = self.noSetup = ""
 			self.left, self.own = BUILD_ROUNDS, False
 
@@ -207,13 +207,23 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			"""Built now. Returns what Goose is asked where its source kept it from being built, else ""."""
 			ident, name = self.language()
 			self.path = self.why = ""
-			if not ident or ident in (languages.WEB, languages.SHELL, languages.IOS) or self.kit is not None and self.kit.what == "":
+			if not ident or ident in (languages.WEB, languages.SHELL, languages.IOS):
 				return ""
 			if not self.wanted and building.newest(self.folder) < self.since:
 				return ""
+			if self.linux:
+				# What starts it there is plain code's; an .exe is made besides only where the words name Windows too.
+				start = building.linuxStart(self.folder, ident, nameOf(self.folder))
+				if start:
+					with open(os.path.join(self.folder, building.START), "w", encoding="utf-8", newline="\n") as f:
+						f.write(start)
+				if self.linux == "only":
+					return ""
+			if self.kit is not None and self.kit.what == "":
+				return ""
 			try:
 				self.path, self.whole, self.why, self.own = make.build(
-					ident, nameOf(self.folder), self.folder, cancel=task.cancel, say=say, target=self.target, asked=self.wanted)
+					ident, nameOf(self.folder), self.folder, cancel=task.cancel, say=say, target=self.target, asked=self.wanted, console=self.console)
 			except Exception as e:
 				if type(e).__name__ != "UserSaidNo":
 					raise
@@ -232,12 +242,18 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			project = nameOf(self.folder)
 			if self.path and ident == languages.ANDROID:
 				return languages.onPhone(self.folder)
+			if ident == languages.IOS:
+				return languages.onMac(self.folder)
+			there = building.onLinux(self.folder, os.path.isfile(os.path.join(self.folder, building.START))) if self.linux and gooserun.sourcesOf(self.folder) else ""
+			if self.linux == "only":
+				return there
 			if self.path:
 				old = make.tools(ident, self.target)[0].get("target", "") if self.target else ""
 				return " ".join(part for part in (
-					building.ready(self.path, self.whole), building.runsOn(ident, self.target, old, os.path.isfile(self.path + ".config")),
+					building.ready(self.path, self.whole), building.inWindow(project) if building.wrapped(self.path) else building.onCommandLine(project) if self.console and not gooserun.windowed(self.path) else "",
+					building.runsOn(ident, self.target, old, os.path.isfile(self.path + ".config")),
 					building.installed(self.setup, self.target) if self.setup else f"There is no installer: {self.noSetup}." if self.noSetup else "",
-					f"To run it, say: run my {project} program.") if part)
+					f"To run it, say: run my {project} program.", there) if part)
 			if self.why:
 				# What a compiler wrote is for Goose; the user hears that it failed and the words that go on.
 				short = "the tool that builds it reported an error that Goose did not get out" if self.own else self.why
@@ -246,7 +262,8 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 
 	def finished(task, folder):
 		"""The finished program of a project that VisionClaw itself had written (taketools.py), in a sentence."""
-		finish = Finish(folder, None, wanted=True)
+		facts = home.data()["projects"].get(folder) or {}
+		finish = Finish(folder, None, wanted=True, console=bool(facts.get("console")), linux=str(facts.get("linux") or ""))
 		finish.left = 0
 		_job(plugin, task, f"building {nameOf(folder)}", "Building the finished program", lambda _job_: finish.build(task, lambda step: task.emit(TALK, step)))
 		return finish.text()
@@ -437,6 +454,18 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 
 	bridge.handOver, bridge.needGoose = handOver, needGoose
 
+	def about(words, name):
+		"""The words of a request without the name of the project it is for: "add a tune to my Command line tool project" asks for no program of the command line."""
+		return re.sub(rf"(?<!\w){re.escape(name)}(?!\w)", " ", words, flags=re.IGNORECASE) if str(name or "").strip() else words
+
+	def speechFile(folder, ident, linux):
+		"""VisionClaw's part for speech put into a project, or brought up to date there; a file of that name that is not VisionClaw's stays."""
+		name, text = accessible.speechFile(ident, ident == languages.PYTHON and tongues.hasWx(folder), linux)
+		path = os.path.join(folder, name)
+		if name and (not os.path.lexists(path) or gooserun.ours(path) and accessible.read(path) != text):
+			with open(path, "w", encoding="utf-8", newline="\n") as f:
+				f.write(text)
+
 	def run(task, asked, handed=None, project=""):
 		needGoose(task)
 		wish = {"what": asked, "project": project} if project else _wish(task, asked, goose.TASK) if handed is None else {}
@@ -464,11 +493,21 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		git = bridge.git()
 		everyChange, free = goosebridge.everyChange(), goosebridge.free()
 		# Which language the words name, or the project has, and what builds it here; what is missing is offered first.
-		target = installer = ""
+		target = installer = linux = ""
+		console, wants = False, what
 		if handed is None:
 			facts = picked[1] if picked else {}
-			target, installer = building.windowsWanted(what) or facts.get("windows") or "", building.installerWanted(what) or bool(facts.get("installer"))
-			kit, target = kitFor(task, "" if goOn else what, facts.get("language"), target)
+			wants = about(what, facts.get("name"))
+			target, installer = building.windowsWanted(wants) or facts.get("windows") or "", building.installerWanted(wants) or bool(facts.get("installer"))
+			linux, console = building.linuxWanted(wants) or str(facts.get("linux") or ""), building.consoleWanted(wants)
+			console = bool(facts.get("console")) if console is None else console
+			if linux == "only":
+				# It is built and tried on the Linux computer: nothing is missing here for that, and nothing is offered to be downloaded.
+				ident, name = languages.named(what)
+				ident, name = (ident, name) if ident else tuple(facts.get("language") or (languages.PYTHON, languages.NAMES[languages.PYTHON]))
+				kit, target = tongues.kit(ident, name) or languages.Kit(ident, name, languages.untried(name), ""), ""
+			else:
+				kit, target = kitFor(task, "" if goOn else what, facts.get("language"), target)
 			other = languages.named(what)[0]
 			if kit is not None and other not in ("", kit.ident, languages.WEB, languages.IOS, languages.ANDROID, languages.SHELL):
 				# The user chose another language than the words name: the words Goose is handed say so too, or its model takes the first one.
@@ -498,12 +537,15 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			folder, facts = picked
 		if not computertools.insideOwn(folder, computertools.userFolders()):
 			raise ToolError(f"{folder} is not in one of your own folders, so Goose does not work there.")
+		if kit is not None and handed is None and accessible.talks(wants) and not console:
+			# A program that talks gets VisionClaw's part for it, with every setting of the voice (the owner, 2026-12-23).
+			speechFile(folder, kit.ident, linux)
 		if kit is not None:
 			tongues.place(kit, folder)
 			facts = home.remember(folder, language=[kit.ident, kit.name])
 		if handed is None:
-			facts = home.remember(folder, windows=target, installer=installer)
-		finish = (handed or {}).get("finish") or (Finish(folder, kit, target, installer, time.time() - 1) if builds else None)
+			facts = home.remember(folder, windows=target, installer=installer, console=console, linux=linux)
+		finish = (handed or {}).get("finish") or (Finish(folder, kit, target, installer, time.time() - 1, console=console, linux=linux) if builds else None)
 		point = ""
 		if wayBack:
 			try:
@@ -649,6 +691,9 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 					return withFile(wrong, [os.path.relpath(path, folder) for path in gooserun.sourcesOf(folder)]) if wrong else ""
 				access["left"] -= 1
 				access["first"] = access["first"] or new
+				if any(item.kind == "voice" for item in new):
+					speechFile(folder, kit.ident if kit is not None else (languages.ofFiles(gooserun.sourcesOf(folder)) or [""])[0], linux)
+					new = left(accessible.problems(folder)) or new
 				say("VisionClaw read the files and found something in a screen reader's way; Goose corrects it now.")
 				return withFile(accessible.task(new), [item.file for item in new])
 
@@ -665,7 +710,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				if not ident and any(item.kind == gooserun.PAGE for item in gooserun.find(folder, project=facts.get("name") or "")):
 					ident = languages.WEB  # a page, which is told how pages speak and not how windows do
 				toDo = "\n\n".join(part for part in (
-					toDo, accessible.says(ident, ident in (languages.PYTHON, "") and tongues.hasWx(folder)), accessible.there(access["before"]) if access["asked"] else "", kit.says if kit is not None else "") if part)
+					toDo, accessible.says(ident, ident in (languages.PYTHON, "") and tongues.hasWx(folder), linux, accessible.talks(wants), console), accessible.there(access["before"]) if access["asked"] else "", kit.says if kit is not None else "") if part)
 				if access["asked"] and access["before"]:
 					# The task is what plain code found: with one short file, the first round corrects it at once.
 					access["first"] = access["before"]
@@ -778,21 +823,24 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		if not kept:
 			raise ToolError(f"The project {nameOf(folder)} holds no program that can be compiled. A web page or a PowerShell program needs no compiling. To run it, say: run my {nameOf(folder)} program.")
 		started, said = time.time(), str(wish.get("what") or "")
-		target, installer = building.windowsWanted(said) or facts.get("windows") or "", building.installerWanted(said) or bool(facts.get("installer"))
+		wants = about(said, nameOf(folder))
+		target, installer = building.windowsWanted(wants) or facts.get("windows") or "", bool(wish.get("install")) or building.installerWanted(wants) or bool(facts.get("installer"))
 		was = kept[0]
 		kit, target = kitFor(task, "", kept, target)
 		if kit.ident != was:
 			# The Windows asked for needs another language: that is a task of its own for Goose, in the same project.
 			home.remember(folder, windows=target, installer=installer, language=[kit.ident, kit.name])
 			return run(task, f"Write the program of this project again in {kit.name}, so that it does exactly the same, and delete the files of the old one.", project=nameOf(folder))
-		home.remember(folder, windows=target, installer=installer)
+		console, linux = building.consoleWanted(wants), building.linuxWanted(wants) or str(facts.get("linux") or "")
+		console = bool(facts.get("console")) if console is None else console
+		home.remember(folder, windows=target, installer=installer, console=console, linux=linux)
 		try:
 			# A project from before VisionClaw built programs by itself: git is told that the folder dist is no part of its record.
 			if bridge.git() is not None and bridge.git().isProject(folder):
 				bridge.git().init(folder, task.cancel)
 		except gitjobs.GitError as e:
 			debuglog.log("goose", f"Git could not be told of the finished programs: {e}")
-		finish = Finish(folder, kit, target, installer, wanted=True)
+		finish = Finish(folder, kit, target, installer, wanted=True, console=console, linux="too" if linux == "only" and not building.linuxWanted(wants) else linux)
 		fault = _job(plugin, task, f"building {nameOf(folder)}", "Building the finished program", lambda job: finish.build(
 			task, lambda step: (job.now(step) if job is not None else None, task.emit(TALK, step))))
 		if finish.path or not fault and finish.why != "VisionClaw knows no way to build it by itself":
@@ -800,6 +848,15 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			if finish.path and wish.get("run"):
 				task.emit(TALK, lead)
 				return runProgram(task, f"run my {nameOf(folder)} program")
+			if finish.path and wish.get("install") and finish.setup:
+				task.emit(TALK, lead)
+				before = onMain(computertools.frontNow)
+				try:
+					computertools.shellOpen(finish.setup)
+				except OSError as e:
+					raise ToolError(f"The installer {finish.setup} did not open: {e}")
+				_changed, front = readback.openedText(before, computertools.watchFront(before, onMain, task.cancel))
+				return Result(f"VisionClaw opened the installer of your {nameOf(folder)} program, which asks you whether to install it. {front}", {"finished": finish.setup})
 			if not finish.path:
 				raise ToolError(lead)
 			return Result(lead, {"finished": finish.setup or finish.path})
@@ -951,6 +1008,15 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			program = found[index]
 		elif not path and not wanted.get("file"):
 			program.called = f"Your {name} program"
+		around = ""
+		if program.kind in (gooserun.TYPED, gooserun.SAYS) and facts is not None and not given:
+			# What waits for typing runs in its finished window, where every new line is said, and not in Windows' console; what only says something is said in the
+			# answer, and is opened in that window where the words ask for it.
+			made = building.finished(folder, name, (facts.get("language") or languages.ofFiles(gooserun.sourcesOf(folder)) or [""])[0])
+			around = made if made and building.wrapped(made) else ""
+			if around and (program.kind == gooserun.TYPED or wanted.get("window")):
+				called, program = program.called, gooserun.programOf(made, folder)
+				program.called, program.kind = called, gooserun.WINDOW
 		if program.kind == gooserun.SCRIPT:
 			# A PowerShell script goes the one way every script goes: checked, said in plain words, asked about, run.
 			with open(program.path, encoding="utf-8-sig", errors="replace") as f:
@@ -993,7 +1059,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		data = {"exit": done.exit, "ended": done.ended, "asWritten": True}
 		if done.ended or done.exit:
 			raise ToolError(said, data)
-		return Result(said, data)
+		return Result(said + (f"\n\n{gooserun.opens(name)}" if around else ""), data)
 
 	# --- What changed, and the way back ---
 

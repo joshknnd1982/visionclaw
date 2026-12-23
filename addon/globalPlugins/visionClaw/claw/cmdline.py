@@ -25,7 +25,7 @@ import os
 import re
 import struct
 
-from . import goose, namedpath, psalike, toolpacks
+from . import goose, gooserun, namedpath, psalike, toolpacks
 
 DO, HELP = "command_line", "command_help"
 JOBS = (DO, HELP)
@@ -64,7 +64,7 @@ _ONLY_OPENS = re.compile(
 	r"^(?:open|start|launch|run|show(?: me)?|bring up|close|quit|exit|switch to|go to|minimi[sz]e|maximi[sz]e|restore|focus|find)\s+(?:up\s+)?(?:an?\s+|the\s+|my\s+|(?:new|another|windows|developer|admin|administrator|elevated|git)\s+)*"
 	r"(?:command prompt|terminal|cmd(?:\.exe)?|console|shell|powershell|command line)(?:\s+(?:window|tab|app|program))?(?:\s+(?:as (?:an )?admin(?:istrator)?|for me|now|again))*$", re.IGNORECASE)
 # A program to be written is Goose's or the script writer's own job.
-_WRITES = re.compile(r"^(?:write|make|build|create|code|develop)\s+(?:me\s+)?(?:an?|another|the)?\s*(?:[\w#+'-]+\s+){0,4}(?:program|app|application|game|script|website|utility)\b", re.IGNORECASE)
+_WRITES = re.compile(r"^(?:write|make|build|create|code|develop)\s+(?:me\s+)?(?:an?|another|the)?\s*(?:[\w#+'-]+\s+){0,4}(?:program|app|application|game|script|website|utility|tool)\b", re.IGNORECASE)
 # Said of a tool that VisionClaw's own tools answer: whether it is here, getting it, what does the same job.
 _ABOUT_HAVING = re.compile(
 	r"^(?:is|are|do|have|does|which|what|get|download|install|fetch|find|remove|uninstall|delete|show|list)\b.*\b(?:on (?:this|my) (?:computer|pc|machine|laptop)|installed)\W*$|\b(?:like|download|install|get|remove|uninstall)\W*$|"
@@ -308,8 +308,8 @@ def typedRefusal(why):
 
 def came(command, done, seconds):
 	"""What a typed command gave, whole, and how it ended. done: psrun.Done."""
-	out = str(done.out or "").replace("\r\n", "\n").strip("\n")
-	wrong = "\n".join(dict.fromkeys(str(text).strip() for text in [one.get("message", "") for one in done.errors] + list(done.native) + [done.err] if str(text or "").strip()))
+	out = gooserun.readable(done.out).strip("\n")
+	wrong = "\n".join(dict.fromkeys(gooserun.readable(text).strip() for text in [one.get("message", "") for one in done.errors] + list(done.native) + [done.err] if str(text or "").strip()))
 	if done.ended == "stopped":
 		return "You stopped the command." + (f" Until then it said:\n{out}" if out.strip() else "")
 	if done.ended == "timeout":

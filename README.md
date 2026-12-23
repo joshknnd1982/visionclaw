@@ -6,8 +6,8 @@ VisionClaw is an add-on for the NVDA screen reader. You type or say a request in
 
 <!-- contents: written by tools/write_help_html.py from the headings of this file; do not change it by hand -->
 - [Introduction](#introduction)
-- [What is new in 1.28.1](#what-is-new-in-1281)
-- [What was new in 1.28.0](#what-was-new-in-1280)
+- [What is new in 1.29.0](#what-is-new-in-1290)
+- [What was new in 1.28.1](#what-was-new-in-1281)
 - [System requirements](#system-requirements)
 - [Installing and starting VisionClaw](#installing-and-starting-visionclaw)
 - [The keys of VisionClaw](#the-keys-of-visionclaw)
@@ -119,25 +119,26 @@ VisionClaw is a fork of [VisionMate](https://github.com/athee06/VisionMate) by A
 [SmallClaw](https://github.com/XposeMarket/SmallClaw) by XposeMarket is a Node.js program for the Ollama model server. An NVDA add-on runs inside NVDA's own Python, so SmallClaw cannot be put inside one. VisionClaw has a Python agent core that follows SmallClaw's design: small steps, a second model that advises and checks, handling of loops and failures, knowledge chosen by keywords, and lessons kept between sessions. No SmallClaw code is included. The credits are in the last chapter.
 
 <!-- news: written by tools/write_help.py from manifest.ini; do not change it by hand -->
-This README is for VisionClaw 1.28.1.
+This README is for VisionClaw 1.29.0.
 
-## What is new in 1.28.1
+## What is new in 1.29.0
+
+- A program that only writes text no longer closes before you can read it. The finished program opens in a small window that stays open: read its text with the arrow keys, type into it where the program waits for typing, and close it with Escape. Your screen reader, or a SAPI 5 voice, says every new line. For an older project say "give my Garden program a window".
+- A program that talks by itself has speech settings: engine, voice, variant, rate, pitch and volume, each a control with a name, kept for the next time. For a program you have already, say "add speech settings to my dice game".
+- An installer puts the program into C:\Program Files, for everyone who uses the computer, and offers to start it. Say "install my Garden program". If Windows does not allow it, you can install it only for yourself.
+- Accessibility comes first in every coding task, also where a program is taken apart and written again, and in the add-ons VisionClaw writes. A field without a name in a Python program or an add-on gets one by itself, and a button whose result is only shown and never spoken is corrected. For an older project say "ask Goose to make my Garden project accessible".
+- Programs for Linux that work with the screen reader Orca: say "write a program for Linux that says the date". You copy the folder to the Linux computer and start the file start.sh. Not tried with Orca.
+- Apps for iPhone and iPad can be written here and built on a Mac later: say "write an iPhone app that reads my notes aloud". Not tried.
+- More of what you say about your own programs is understood, such as "my Garden program closes too fast", "make my dice game talk with SAPI 5" and "open my Garden program".
+- What a command or a program wrote is read without colour codes, frames drawn of signs, and progress lines that were written over.
+
+## What was new in 1.28.1
 
 - A program you ask for is really written. In 1.28.0, after "write a dice game", a small model sometimes only talked about the game and wrote no file, and VisionClaw still said "Goose finished". Now the model has to write it. If there is still no program, you hear "Nothing was written"; then say "tell Goose to continue".
 - When you ask for a language whose tools are missing, as in "write a dice game in Go", and choose "Write it in Python instead", the program is written in Python.
 - No code is read out any more when Goose has finished. Say "run my Dice game program" to use what it wrote.
 - Broken lines that small models often write into a Python program are put right by themselves, and any other mistake goes back to Goose before the finished program is built.
 - A program that clears the screen, or draws pictures out of signs such as dashes and bars, is corrected, because a screen reader says every sign. For an older project say "ask Goose to make my Garden project accessible".
-
-## What was new in 1.28.0
-
-- Every coding project ends in a finished program: say "write a dice game", and when Goose has written it, VisionClaw builds it by itself and tells you first where the file is. You get an .exe for C, C++, C#, Rust, Go, JavaScript and Python, a folder with an .exe for Java, and app.apk for Android. For an older project say "compile my Garden program".
-- An installer for your program: say "make an installer for my Garden program", or "write a dice game with an installer". You get one file that other people can open. It puts the program into the Start menu, and into Windows' list of installed apps, where it is removed again.
-- Programs for older versions of Windows: say "write a dice game that runs on Windows 7, Vista and XP". Not tried on a Windows older than 11.
-- The NVDA add-ons VisionClaw writes are installed in NVDA like any other add-on, after one question. They work at once, and NVDA's Add-on Store lists them after NVDA restarts. For one that was made before, say "install the add-on Time Announcer", with its name.
-- Add-ons for older versions of NVDA: say "write an add-on for NVDA 2017.1 and later that says the date with NVDA+Shift+D". Not tried in an old NVDA.
-- Fewer questions while you program: a new program gets a project of its own. In VisionClaw's settings, set "While Goose works on a task, ask" to "Only before what cannot be put back; Goose writes and runs its commands by itself", and a task begins as soon as you have asked. You are still asked before anything is downloaded or installed.
-- To hear why an add-on VisionClaw wrote is not in the Add-on Store, and which ones there are, say "list what you have made".
 
 How to use each of these is explained in its own part of this README, further down.
 <!-- /news -->
@@ -3693,6 +3694,8 @@ VisionClaw also tells you what the add-on cannot do before you install it. An ad
 
 After you answer "Install it", the add-on works at once. NVDA does not have to restart for that. VisionClaw also makes the `.nvda-addon` file and hands it to NVDA. From NVDA's next start on, the add-on is in the list of installed add-ons in NVDA's Add-on Store, where you can turn it off or remove it.
 
+An add-on speaks through NVDA, with your own voice and settings. If it opens a window, every field has a name, Tab reaches everything, and Escape closes it. If you ask for a voice of its own beside NVDA's, the add-on gets controls for engine, voice, variant, rate, pitch and volume. A field without a label gets one from VisionClaw, whichever model wrote the add-on.
+
 ### An add-on for older versions of NVDA
 
 An add-on is made for NVDA 2024.1 and later. To have it work in older versions too, name the oldest one. For example, say "write an add-on for NVDA 2017.1 and later that says the time with NVDA+Shift+T".
@@ -3983,7 +3986,7 @@ Say what the program should do. You do not have to name a language, and you neve
 
 Before every download, a question names the tool, its version, size, maker and licence, and how to remove it. Windows' own package manager, winget, does the installing. If you do not want the download, choose Python instead, have the program written without trying it, or stop. After a tool is on your computer, programs are written and built without the internet.
 
-An app for an iPhone can only be built on a Mac. VisionClaw offers a web page instead, which also works on a phone.
+An app for an iPhone or iPad can be written here, but only a Mac can build it. See "iPhone and iPad apps".
 
 To hear which languages are ready on your computer, say "is Goose installed".
 
@@ -3998,6 +4001,24 @@ Say "make me an Android app that tells the time when I press a button". The app 
 
 Needed on the phone: USB debugging, turned on. VisionClaw cannot run an Android app on the computer. Google's packages are kept in the folder android of VisionClaw's data. To remove them, delete that folder.
 
+### iPhone and iPad apps
+
+Say "write an iPhone app that reads my notes aloud". VisionClaw says that only a Mac with Apple's Xcode can build the finished app, and asks what you want:
+
+- "Write the app; it is built on a Mac later". Goose writes the app in Swift. Copy the project folder to the Mac. The file README.md in it says in plain words what to do there.
+- "Make it a web page instead". It is ready at once and works on a phone too.
+- "Stop".
+
+VisionClaw cannot try the app with VoiceOver, the screen reader of the iPhone.
+
+### Programs for Linux
+
+Say "write a program for Linux that says the date and works with Orca". Goose is told what Orca, the screen reader for Linux, needs: a window made with GTK 4 or Qt, whose controls tell Orca what they are through AT-SPI, or plain lines of text in a terminal. A program that talks by itself uses Speech Dispatcher.
+
+VisionClaw does not build the program or start it, because this computer runs Windows. It puts a file called start.sh into the project folder. Copy the whole folder to the Linux computer and start that file there. It builds the program where that is needed, starts it, and says in plain words what is missing. Nobody has tried such a program with Orca yet.
+
+If you name Windows as well, as in "for Windows and Linux", you get both: the finished program for Windows, and start.sh.
+
 ### The finished program
 
 You do not have to ask for the finished program. When Goose has finished its task, VisionClaw builds the program by itself and says first where the finished file is. It is in the folder dist of your project.
@@ -4009,6 +4030,42 @@ You do not have to ask for the finished program. When Goose has finished its tas
 | Java | A folder with an .exe that brings its own Java. Pass on the whole folder |
 | Android | app.apk, for a phone |
 | A web page | The page itself, which opens in any web browser |
+
+### The window of a program that only writes text
+
+Many programs only write a few lines and end. Started from File Explorer, such a program would close before you can read it. VisionClaw therefore puts a small window around it. You do not have to ask for it. The window works for every programming language, and it stays open.
+
+| In the window | What it is for |
+|---|---|
+| What the program says | A text field with all that the program wrote. Read it with the arrow keys |
+| Type here, then press Enter | Only in a program that waits for typing. Type your answer and press Enter |
+| Run it again | Starts the program once more |
+| Copy all of it | Copies the text to the clipboard |
+| Speech settings | See "The voice of a program" |
+| Close, or Escape | Closes the window. While the program waits for your typing, you are asked first |
+
+Your screen reader says every new line by itself. Where no screen reader is running, a SAPI 5 voice says it. When the program has ended, the window says so.
+
+If you ask for a tool for the command line, as in "write a command line tool that counts words", the program stays without a window, because such a tool is worked from a command prompt. To give it a window later, say "give my Garden program a window".
+
+### The voice of a program
+
+Some programs talk by themselves, such as a game or a talking timer. Every such program for Windows gets a window called Speech settings, with these controls:
+
+| Control | What it sets |
+|---|---|
+| Speak through | The screen reader, or a SAPI 5 voice where none is running; always a SAPI 5 voice; or nothing |
+| Engine | The maker of the voice |
+| Voice | The voice |
+| Variant | Another form of the same voice, where the engine has them |
+| Rate, Pitch, Volume | Sliders. The arrow keys change them |
+| Test the voice | Says a sentence with these settings |
+
+OK keeps the settings for the next time, and Cancel does not. A new program begins with the settings you chose last in another one.
+
+For Python and C#, VisionClaw has this window ready and puts it into the project. In other languages Goose is asked to write it. An Android app, an iPhone app, a web page and a program for Linux get the controls their system has. An iPhone does not let an app choose the engine. When VisionClaw finds a program that talks and has no control for its rate, pitch, volume or voice, the program goes back to Goose.
+
+To add this to a program you have, say "add speech settings to my dice game".
 
 A small model sometimes only talks about the program and writes no file. VisionClaw notices that and has it write the file, up to two times. If there is still no program, VisionClaw says "Nothing was written" and the words that go on. When the model only shows an improved version of a small Python program, VisionClaw puts it into the file. When the model says that it changed something and the files are as they were, you are not told that it did.
 
@@ -4024,7 +4081,13 @@ If you do not want a finished program, add "don't compile it" to your request.
 
 Say it with the task, as in "write a dice game with an installer", or afterwards, as in "make an installer for my Garden program". VisionClaw remembers it for that project and makes the installer again after each change.
 
-The installer is one file. Its name ends in "Setup.exe". You can give it to other people. When it is opened, it asks whether to install the program. After a yes it puts the program into the Start menu and into Windows' list of installed apps, where it is also removed. It installs for one user and needs no administrator rights. All of its windows are Windows' own message boxes, which NVDA reads.
+The installer is one file. Its name ends in "Setup.exe". You can give it to other people. When it is opened, it asks whether to install the program. After a yes it puts the program into the folder C:\Program Files, for everyone who uses the computer, and Windows may ask for permission first. The program is then in the Start menu and in Windows' list of installed apps, where it is also removed. At the end the installer asks whether to start the program. All of its windows can be read with NVDA.
+
+If you say no when Windows asks for permission, the installer offers to install the program only for you, in your own folder. An older version of the program that was installed only for you is removed.
+
+To install a program on this computer, say "install my Garden program". VisionClaw makes the installer where it is missing, and opens it.
+
+A program in C:\Program Files may not write into its own folder. What it keeps, such as the scores of a game, is in a folder with its name in your application data folder, %APPDATA%.
 
 The installer is not signed, because a signature costs money. Windows may therefore warn about an unknown publisher the first time it is opened.
 
@@ -4046,7 +4109,7 @@ A small file that ends in .config belongs beside such a program. The installer p
 
 ### Testing status of this part
 
-How VisionClaw reads your words has been measured outside NVDA with Qwen3.5 9B: it chose rightly for 36 of 40 requests it had never seen. Commands were tried for real outside NVDA. A very small program in C, C++, C# and Rust was built and run with the tools that were on the developer's computer, but not by Goose. The finished program was built outside NVDA by the real tools for C, C++, C#, Rust and Python, and the installer installed, updated and removed a program there. The downloads, Java, JavaScript, Go and Android apps have not been tried with the real tools. No finished program was tried on a Windows older than 11, and no add-on in an NVDA older than 2026.3.1. Inside NVDA, a typed command, a question about a command, plain talk, a request typed in the description window, and an NVDA add-on written by Goose have worked. The rest of this part has not run inside NVDA yet.
+How VisionClaw reads your words has been measured outside NVDA with Qwen3.5 9B: it chose rightly for 36 of 40 requests it had never seen. Commands were tried for real outside NVDA. A very small program in C, C++, C# and Rust was built and run with the tools that were on the developer's computer, but not by Goose. The finished program was built outside NVDA by the real tools for C, C++, C#, Rust and Python, and the installer installed, updated and removed a program there. The downloads, Java, JavaScript, Go and Android apps have not been tried with the real tools. No finished program was tried on a Windows older than 11, and no add-on in an NVDA older than 2026.3.1. Inside NVDA, a typed command, a question about a command, plain talk, a request typed in the description window, and an NVDA add-on written by Goose have worked. The window around a program that only writes text, the speech settings and the installer were tried outside NVDA, with programs in C#, Python, C, C++ and Rust: what a screen reader is told was read from Windows. The installation into C:\Program Files itself, programs for Linux, and apps for the iPhone have not been tried. The rest of this part has not run inside NVDA yet.
 
 ## Goose: programs written for you
 
@@ -4152,10 +4215,10 @@ Goose can use six tools of VisionClaw: say something to you, ask you a question,
 
 ### Accessibility of the programs Goose writes
 
-In every programming language, VisionClaw puts accessibility before looks and extra features. You do not have to ask for it.
+In every programming language, VisionClaw puts accessibility before looks and extra features. You do not have to ask for it. It holds for programs with and without a window, for web pages, phone apps, programs for Linux, NVDA add-ons, and programs that are taken apart and written again.
 
 1. With every task, VisionClaw tells Goose how a program in that language is made readable for a screen reader and workable from the keyboard. Web pages follow the Web Content Accessibility Guidelines, WCAG 2.2.
-2. When Goose has finished, VisionClaw reads the program's files. It looks for what certainly stands in the way, such as a field with no label right before it, a button without a name, or a window whose contents a screen reader cannot find. In a program that only writes text, it looks for a screen that is cleared and for pictures drawn out of signs, because a screen reader says every sign. It also looks for a button whose result is only shown and never spoken, because NVDA does not read a text that changes somewhere else in the window. In Python programs this includes a button that says one thing and only shows another, such as a game that says the roll and not the score.
+2. When Goose has finished, VisionClaw reads the program's files. It looks for what certainly stands in the way, such as a field with no label right before it, a button without a name, or a window whose contents a screen reader cannot find. In a program that only writes text, it looks for a screen that is cleared and for pictures drawn out of signs, because a screen reader says every sign. It also looks for a button whose result is only shown and never spoken, because NVDA does not read a text that changes somewhere else in the window. In Python programs this includes a button that says one thing and only shows another, such as a game that says the roll and not the score. A program that talks with a voice of its own needs controls for its rate, pitch, volume and voice.
 3. What this task brought in goes back to Goose, up to two times. Where it is in one short file, the model gets that file and writes it again, and VisionClaw goes on as soon as the file is written. If what it writes is not the whole program, VisionClaw puts the old file back. A field with no label in a Python program is no work for the model: VisionClaw writes the label itself, named after what the program calls the field. Where nothing else is wrong, no model is used and it takes only seconds.
 4. You hear what was corrected and what is still there.
 
@@ -4175,8 +4238,8 @@ VisionClaw finds the program in the project folder. Where there are several, you
 
 | The program | What happens |
 |---|---|
-| Only says something | VisionClaw runs it and reads what it said |
-| Waits for what you type, as many games do | It opens in a window of its own. NVDA reads that window. When the program has ended, Enter closes it |
+| Only says something | VisionClaw runs it and reads what it said. To have it in its own window, say "open my Garden program" |
+| Waits for what you type, as many games do | It opens in its window, see "The window of a program that only writes text". Before it is built, it opens in Windows' own console window, where Enter closes it at the end |
 | Has a window of its own | Its window opens, and VisionClaw says which window is in front |
 | Is a web page | It opens in your web browser |
 | Is a PowerShell script | It is checked, explained and asked about like every PowerShell script |

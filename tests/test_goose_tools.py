@@ -173,8 +173,11 @@ def native(path, arguments, cancel=None, timeout=None, **options):
 		builds.append((os.path.basename(path).lower(), arguments))
 		if buildErrors:
 			return types.SimpleNamespace(out=buildErrors.pop(0), err="", exit=1, ended="", problem="")
+		# Its header says, as a real one's does, whether it has windows of its own.
+		head = bytearray(b"MZ" + bytes(4000))
+		head[60:64], head[128:132], head[220] = (128).to_bytes(4, "little"), b"PE\0\0", 2 if "--windowed" in arguments or "/target:winexe" in arguments else 3
 		with open(made, "wb") as f:
-			f.write(b"MZ" + bytes(4000))
+			f.write(head)
 		return types.SimpleNamespace(out="", err="", exit=0, ended="", problem="")
 	if options.get("cwd") is None and list(arguments) == ["--version"] or os.path.basename(path).lower() == "python.exe":
 		# A program of a project really runs, in the test's folder only.
@@ -361,6 +364,54 @@ def onlyTalk():
 		conf["visionClaw"]["gooseAsk"] = "task"
 
 
+def wishes():
+	"""What the words mean decides what is made (the owner, 2026-12-23: "always understand user intent"): a program that talks, one for the command line, one for Linux,
+	an app for iPhone."""
+	newest = lambda: plugin.goose.home.projects()[0]  # noqa: E731
+	# A program that talks gets VisionClaw's part for speech with every setting of the voice, and Goose is told how it is used.
+	Goose.prompts.clear()
+	worked, result, _task = ask("write a talking countdown timer in Python", does=[("write", {"path": "main.py", "content": "import speech\nspeech.say('ten')\nspeech.settings(None)\n"})])
+	folder = newest()[0]
+	assert worked and gooserun.ours(os.path.join(folder, "speech.py")) and "speech.settings(self)" in Goose.prompts[0] and "rate, pitch and volume" in Goose.prompts[0], (result, Goose.prompts)
+	assert [item.name for item in gooserun.find(folder, project=os.path.basename(folder))] == ["main.py"], "VisionClaw's part is no program of the project"
+	# One that talks with SAPI 5 by itself and has no settings for it goes back to Goose, now with that part in the project.
+	Goose.prompts.clear()
+	worked, result, _task = ask("write a program in Python that lists my words", does=[("write", {"path": "main.py", "content": "import win32com.client\nwin32com.client.Dispatch('SAPI.SpVoice').Speak('a')\n"})])
+	assert len(Goose.prompts) > 1 and "speech.settings(self)" in Goose.prompts[1] and gooserun.ours(os.path.join(newest()[0], "speech.py")), Goose.prompts
+	# For the command line: no window around it, said with the words that give it one; and then it gets one.
+	builds.clear()
+	worked, result, _task = ask("write a command line tool in Python that counts words", does=[("write", {"path": "main.py", "content": "print(1)\n"})])
+	folder, facts = newest()
+	name = os.path.basename(folder)
+	assert worked and facts["console"] is True and [tool for tool, _arguments in builds] == ["python.exe"] and f"give my {name} program a window" in result, (builds, result)
+	assert "puts an accessible window around" not in Goose.prompts[-1]
+	builds.clear()
+	Goose.prompts.clear()
+	worked, result, _task = ask(f"give my {name} program a window")
+	assert worked and not asked and not Goose.prompts and [tool for tool, _arguments in builds] == ["python.exe", "csc.exe"] and "It opens in a small window" in result, (asked, builds, result)
+	# What it says is said in the answer, with the words that open its window; "open" opens that window.
+	worked, result, _task = ask(f"run my {name} program")
+	assert worked and f"Your {name} program says:\n1" in result and f"say: open my {name} program" in result, result
+	started, real = [], goosetools.subprocess
+	goosetools.subprocess = types.SimpleNamespace(Popen=lambda args, **options: (started.append(args), types.SimpleNamespace(poll=lambda: None, stderr=io.BytesIO(b""), returncode=None))[1], DEVNULL=-3, PIPE=-1)
+	try:
+		worked, result, _task = ask(f"open my {name} program")
+	finally:
+		goosetools.subprocess = real
+	assert worked and started and started[0][0] == os.path.join(folder, "dist", name + ".exe") and "is running" in result, (started, result)
+	# For Linux: nothing is built or offered here; it says how it is started there, and that nobody tried it with Orca.
+	builds.clear()
+	worked, result, _task = ask("write a program for Linux in Python that says the date and works with Orca", does=[("write", {"path": "main.py", "content": "print(1)\n"})])
+	folder = newest()[0]
+	assert worked and not builds and not asked and "Orca" in result and "could not start it" in result and "AT-SPI" in Goose.prompts[-1], (asked, result)
+	with open(os.path.join(folder, "start.sh"), encoding="utf-8", newline="") as f:
+		text = f.read()
+	assert text.startswith("#!") and "\r" not in text and "main.py" in text, text
+	# For iPhone: written here, built on a Mac, and said so.
+	worked, result, _task = ask("write an iPhone app that reads my notes aloud", "Write the app", does=[("write", {"path": "NotesApp.swift", "content": "import SwiftUI\n"})])
+	assert worked and "Mac" in result and "VoiceOver" in result and "AVSpeechSynthesizer" in Goose.prompts[-1] and "SwiftUI" in Goose.prompts[-1], (asked, result)
+
+
 def finishedPrograms():
 	"""Every coding project ends in a finished program, with an installer where the words ask for one, also for an older Windows, and with
 	no question that needs no answer (the owner, 2026-12-22). What compiles is stood in for."""
@@ -399,11 +450,12 @@ def finishedPrograms():
 			assert f.read().split() == ["/dist/"]
 		setup = os.path.join(folder, "dist", name + " Setup.exe")
 		assert worked and not asked and not Goose.prompts and [tool for tool, _arguments in builds] == ["python.exe", "csc.exe"], (asked, builds, result)
-		assert os.path.isfile(setup) and f"The installer is {setup}, " in result and "without administrator rights" in result, result
+		assert os.path.isfile(setup) and f"The installer is {setup}, " in result and "C:\\Program Files" in result, result
 		assert plugin.goose.home.project(name)[1]["installer"] is True
 		builds.clear()
 		worked, result, _task = ask(f"ask Goose to add a joke in my {name} project", does=[("write", {"path": "main.py", "content": "import tkinter\nprint(4)\n"})])
 		assert [tool for tool, _arguments in builds] == ["python.exe", "csc.exe"] and "The installer is " in result, (builds, result)
+		wishes()
 		# Nothing of the source changed: nothing is built.
 		builds.clear()
 		worked, result, _task = ask(f"ask Goose to look at the colours in my {name} project")
@@ -411,6 +463,14 @@ def finishedPrograms():
 		# The user says that nothing is to be built.
 		worked, result, _task = ask(f"ask Goose to add a tune in my {name} project, don't compile it", does=[("write", {"path": "main.py", "content": "import tkinter\nprint(5)\n"})])
 		assert worked and not builds and f"To run the program, say: run my {name} program." in result, result
+		# "Install it": the installer is built where it is not there, and opened; it asks its own question.
+		opened, real = [], computertoolsModule().__dict__.get("shellOpen")
+		computertoolsModule().shellOpen = opened.append
+		try:
+			worked, result, _task = ask(f"install my {name} program")
+			assert worked and not asked and opened == [setup] and "opened the installer" in result, (asked, opened, result)
+		finally:
+			computertoolsModule().shellOpen = real
 		# Undone: the finished program built from it goes with it.
 		worked, result, _task = ask("undo what Goose did", "yes")
 		assert worked and not os.path.isdir(os.path.join(folder, "dist")) and "The finished program built from it is gone too" in result, result
@@ -440,7 +500,7 @@ def finishedPrograms():
 		worked, result, _task = ask("write a memory game in Python that runs on Windows 7", "Stop")
 		assert "programs in Python made with the tools on this computer need Windows 10 or later" in asked[0] and "nothing was started" in result, (asked, result)
 		worked, result, _task = ask("write a memory game in Python that runs on Windows 7", "Go on", does=[("write", {"path": "main.py", "content": "print(1)\n"})])
-		assert worked and builds[-1][0] == "python.exe" and "Windows 7" not in result, result
+		assert worked and [tool for tool, _arguments in builds[-2:]] == ["python.exe", "csc.exe"] and "Windows 7" not in result, result
 	finally:
 		buildErrors.clear()
 		pyInstaller[0] = True
@@ -853,7 +913,9 @@ try:
 			("write", {"path": "dice.py", "content": "print(6)\n"}), ("shell", {"command": "python dice.py"}), ("shell", {"command": "Remove-Item dice.py"})])
 		assert worked and "Goose finished." in result and "1 new file: dice.py, 1 line." in result and "The game is ready. Run it with:\n\npython dice.py.\n\nIt rolls once." in result and "undo what Goose did" in result, result
 		assert Goose.prompts[-1].startswith("write a dice game in my Dice Game project\n\nAccessibility comes first") and len(asked) == 2, (Goose.prompts, asked)
-		assert "screen reader" not in result, result  # a program without a window or page of its own
+		assert "screen reader's way" not in result, result  # a program without a window or page of its own
+		# It gets VisionClaw's window, which stays open and has a way out (the owner, 2026-12-23).
+		assert "It opens in a small window" in result and "Escape closes it." in result, result
 		assert "Dice Game" in asked[0] and "Test model" in asked[0] and "run dice.py, a program in your project" in asked[1]
 		assert "Goose is writing the new file dice.py, 1 line." in task.said and any("did not allow it" in said for said in task.said), task.said
 		assert result.startswith("Goose finished. The finished program is " + os.path.join(project, "dist", "Dice Game.exe") + ", ") and "To run it, say: run my Dice Game program." in result, result

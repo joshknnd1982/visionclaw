@@ -259,6 +259,8 @@ def order(functions):
 _STARTS_MAIN = re.compile(r"^(?:_+scrt_common_main\w*|invoke_main|_+tmainCRTStartup|_*mainCRTStartup|_+libc_start_\w+|_start|entry)$", re.IGNORECASE)
 _COOKIE = re.compile(r"^/\* WARNING: [^\n]*\*/\n+|^\s*\w+ = \w+ \^ \(\w+\)\w+;\n|^\s*__security_check_cookie\(.*\);\n", re.MULTILINE)
 _CONVERSION = re.compile(r"%[-+ #0]*\d*(?:\.\d+)?(?:ll?|h|z|I64)?[diouxXeEfgGcsp]")
+# What a program with windows of its own calls, in C as Ghidra writes it and in C# as ILSpy does.
+SHOWS_WINDOWS = re.compile(r"\b(?:CreateWindowEx[AW]?|CreateDialog\w*|DialogBox\w*|InitializeComponent|System\.Windows|Application\s*\.\s*Run)\b")
 READS_TYPED = re.compile(r"\b(?:getchar|fgetc|getc|gets|fgets|scanf|fscanf|fread|getline|read_typed\w*|Console\.(?:Read\w*|In))\b")
 
 

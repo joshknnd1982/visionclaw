@@ -331,6 +331,8 @@ confspec = {
 	"promptNvdaLogHelp": 'string(default="")',
 	"promptCodeLog": 'string(default="")',
 	"promptCodeFocus": 'string(default="")',
+	"promptCodeWindow": 'string(default="")',
+	"promptCodeVoice": 'string(default="")',
 	"promptProgramHelp": 'string(default="")',
 	"promptLayoutHelp": 'string(default="")',
 	"promptPs": 'string(default="")',
@@ -419,6 +421,7 @@ def _languageInstruction():
 PROMPT_KEYS = {
 	"user": "promptUser", "speaking": "promptSpeaking", "seeing": "promptSeeing", "addon": "promptAddon",
 	"codeKey": "promptCodeKey", "codeAuto": "promptCodeAuto", "codeProgram": "promptCodeProgram", "codeFocus": "promptCodeFocus",
+	"codeWindow": "promptCodeWindow", "codeVoice": "promptCodeVoice",
 	"codeGuide": "promptCodeGuide", "devGuide": "promptDevGuide", "addonHelp": "promptAddonHelp",
 	"trainingHelp": "promptTrainingHelp", "padHelp": "promptPadHelp", "codePad": "promptCodePad",
 	"nvdaLogHelp": "promptNvdaLogHelp", "codeLog": "promptCodeLog", "programHelp": "promptProgramHelp", "layoutHelp": "promptLayoutHelp",
@@ -1440,6 +1443,10 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			("codeAuto", _("Add-ons that work by themselves")),
 			("codeProgram", _("Add-ons for one program or game")),
 			("codeFocus", _("Add-ons that move the focus")),
+			# Translators: One of the instructions the user can change: for add-ons that open a window.
+			("codeWindow", _("Add-ons that open a window")),
+			# Translators: One of the instructions the user can change: for add-ons that talk with a voice of their own.
+			("codeVoice", _("Add-ons with a voice of their own")),
 			("codeGuide", _("Add-ons written with lines from the developer guides")),
 			("codePad", _("Add-ons written with lines from a program's scratchpad")),
 			("codeLog", _("Add-ons written with the developer info NVDA logged about an object")),

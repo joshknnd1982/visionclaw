@@ -1,0 +1,416 @@
+// Copyright (C) 2026 Josh Kennedy
+// Speech for a program made with VisionClaw. This text is free to use with any program, without a condition.
+//
+// Speech.Say("...") is all a program calls. The words go to the screen reader that is running; where none is, a SAPI 5 voice says them.
+// Speech.Alert("...") is for what has to be heard also while the person is in another program, such as a timer that is over.
+// Speech.Settings(this) opens the window of its settings: what speaks, engine, voice, variant, rate, pitch and volume, each a standard
+// control with a label, kept for the next time. Nothing has to be installed for it. Written so that every C# compiler since .NET 2.0 takes it.
+//
+// How a screen reader is told: Windows' event for a live region (EVENT_OBJECT_LIVEREGIONCHANGED, Microsoft Learn, "Event Constants"), on a
+// small label that holds the words; NVDA says the name of what the event is about (NVDAObjects/__init__.py, event_liveRegionChange,
+// release-2026.3.1). Whether one is running: SPI_GETSCREENREADER, which Windows' own Narrator does not set.
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Windows.Forms;
+using Microsoft.Win32;
+
+static class Speech
+{
+	const string Kept = @"Software\Made with VisionClaw\";
+	const int Reader = 0, Voices = 1, Silent = 2;
+
+	[DllImport("user32.dll")] static extern bool SystemParametersInfo(int action, int param, ref int value, int change);
+	[DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+	[DllImport("user32.dll")] static extern int GetWindowThreadProcessId(IntPtr window, out int process);
+	[DllImport("user32.dll")] static extern void NotifyWinEvent(int number, IntPtr window, int thing, int child);
+
+	class Voice
+	{
+		public string Id = "", Engine = "", Name = "", Variant = "";
+	}
+
+	static string program = "";
+	static object voice;
+	static List<Voice> voices;
+	static bool read;
+	static int through, rate, pitch, volume = 100;
+	static string id = "";
+
+	/// Whose settings these are: the program's name.
+	public static string Program { get { return program.Length > 0 ? program : Application.ProductName; } set { program = value; } }
+
+	public static bool ScreenReader
+	{
+		get
+		{
+			int on = 0;
+			return SystemParametersInfo(0x46, 0, ref on, 0) && on != 0;
+		}
+	}
+
+	/// Whether the words go to the screen reader now.
+	public static bool ByReader { get { Read(); return through == Reader && ScreenReader; } }
+
+	/// Say something: through the screen reader, or with a SAPI 5 voice where none is running or the user chose that.
+	public static void Say(string text) { Say(text, false); }
+
+	/// interrupt: what is still being said is dropped. Only a SAPI 5 voice knows of that.
+	public static void Say(string text, bool interrupt)
+	{
+		if (string.IsNullOrEmpty(text) || text.Trim().Length == 0) return;
+		Read();
+		if (through == Silent) return;
+		if (through == Reader && ScreenReader && Tell(text)) return;
+		Speak(text, interrupt);
+	}
+
+	/// Say something that has to be heard now. A screen reader only says what happens in the window in front, so that while the person is in
+	/// another program a SAPI 5 voice says it.
+	public static void Alert(string text)
+	{
+		Read();
+		if (InFront || through != Reader) { Say(text, true); return; }
+		Speak(text, true);
+	}
+
+	public static bool InFront
+	{
+		get
+		{
+			int process;
+			GetWindowThreadProcessId(GetForegroundWindow(), out process);
+			return process == System.Diagnostics.Process.GetCurrentProcess().Id;
+		}
+	}
+
+	public static void Stop()
+	{
+		if (voice == null) return;
+		try { Call(voice, "Speak", "", 3); } catch (Exception) { }
+	}
+
+	// --- The screen reader ---
+
+	static bool Tell(string text)
+	{
+		Form form = Form.ActiveForm;
+		if (form == null) foreach (Form open in Application.OpenForms) if (open.Visible) form = open;
+		if (form == null) return false;
+		if (form.InvokeRequired) { form.BeginInvoke(new Said(Raise), form, text); return true; }
+		Raise(form, text);
+		return true;
+	}
+
+	delegate void Said(Form form, string text);
+
+	static void Raise(Form form, string text)
+	{
+		Label label = form.Controls["VisionClawSaid"] as Label;
+		if (label == null)
+		{
+			label = new Label();
+			label.Name = "VisionClawSaid";
+			label.AutoSize = false;
+			label.UseMnemonic = false;
+			label.Size = new Size(1, 1);
+			label.TabIndex = 10000;
+			form.Controls.Add(label);
+		}
+		label.Text = text;
+		NotifyWinEvent(0x8019, label.Handle, -4, 0);
+	}
+
+	// --- A SAPI 5 voice ---
+
+	static object Call(object on, string what, params object[] given) { return on.GetType().InvokeMember(what, BindingFlags.InvokeMethod, null, on, given); }
+	static object Get(object of, string what) { return of.GetType().InvokeMember(what, BindingFlags.GetProperty, null, of, null); }
+	static void Set(object of, string what, object value) { of.GetType().InvokeMember(what, BindingFlags.SetProperty, null, of, new object[] { value }); }
+
+	static void Speak(string text, bool interrupt)
+	{
+		try
+		{
+			if (voice == null)
+			{
+				Type type = Type.GetTypeFromProgID("SAPI.SpVoice");
+				if (type == null) return;
+				voice = Activator.CreateInstance(type);
+				Apply();
+			}
+			text = text.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
+			// 1: do not wait. 2: drop what is still being said. 8: the text has marks, here the one for the pitch.
+			Call(voice, "Speak", "<pitch absmiddle=\"" + pitch + "\">" + text + "</pitch>", 1 | 8 | (interrupt ? 2 : 0));
+		}
+		catch (Exception) { }
+	}
+
+	static void Apply()
+	{
+		if (voice == null) return;
+		try
+		{
+			Set(voice, "Rate", rate);
+			Set(voice, "Volume", volume);
+			if (id.Length == 0) return;
+			object all = Call(voice, "GetVoices");
+			int count = (int)Get(all, "Count");
+			for (int at = 0; at < count; at++)
+			{
+				object one = Call(all, "Item", at);
+				if ((string)Get(one, "Id") == id) { voice.GetType().InvokeMember("Voice", BindingFlags.PutRefDispProperty, null, voice, new object[] { one }); return; }
+			}
+		}
+		catch (Exception) { }
+	}
+
+	static List<Voice> Known()
+	{
+		if (voices != null) return voices;
+		voices = new List<Voice>();
+		try
+		{
+			object sapi = Activator.CreateInstance(Type.GetTypeFromProgID("SAPI.SpVoice"));
+			object all = Call(sapi, "GetVoices");
+			int count = (int)Get(all, "Count");
+			for (int at = 0; at < count; at++)
+			{
+				object one = Call(all, "Item", at);
+				Voice found = new Voice();
+				found.Id = (string)Get(one, "Id");
+				found.Name = (string)Call(one, "GetDescription");
+				try { found.Engine = (string)Call(one, "GetAttribute", "Vendor"); } catch (Exception) { }
+				if (string.IsNullOrEmpty(found.Engine)) found.Engine = "Other voices";
+				voices.Add(found);
+			}
+		}
+		catch (Exception) { }
+		Sort(voices);
+		return voices;
+	}
+
+	// Voices of an engine that share all but the last word, or all but what stands in brackets or after a plus sign, are variants of one voice:
+	// "American English Child" and "American English Giant", "Betty (v1.8)" and "Betty (v2.0)". The engine's own name before them is left out.
+	static void Sort(List<Voice> all)
+	{
+		Dictionary<string, int> shared = new Dictionary<string, int>();
+		foreach (Voice one in all)
+		{
+			string[] engine = one.Engine.Split(' ');
+			string name = one.Name.Trim();
+			foreach (string word in engine)
+			{
+				if (!name.StartsWith(word + " ", StringComparison.OrdinalIgnoreCase)) break;
+				name = name.Substring(word.Length + 1).TrimStart();
+			}
+			one.Name = name;
+			string stem = Stem(name);
+			string key = one.Engine + "\n" + stem;
+			if (stem.Length > 0) shared[key] = shared.ContainsKey(key) ? shared[key] + 1 : 1;
+		}
+		foreach (Voice one in all)
+		{
+			string stem = Stem(one.Name);
+			if (stem.Length > 0 && shared[one.Engine + "\n" + stem] > 1)
+			{
+				one.Variant = one.Name.Substring(stem.Length).Trim(' ', '(', ')', '+', '-', ',');
+				one.Name = stem;
+			}
+		}
+		// "Roger" beside "Roger Bright": the voice without a word after it.
+		foreach (Voice one in all) if (one.Variant.Length == 0) one.Variant = "standard";
+	}
+
+	static string Stem(string name)
+	{
+		int at = name.EndsWith(")") ? name.LastIndexOf('(') : name.LastIndexOf('+');
+		if (at <= 0) at = name.LastIndexOf(' ');
+		return at <= 0 ? "" : name.Substring(0, at).TrimEnd(' ', '-', ',');
+	}
+
+	// --- What is kept ---
+
+	static void Read()
+	{
+		if (read) return;
+		read = true;
+		// A program's own choice, else the one made last in any program made with VisionClaw.
+		foreach (string name in new string[] { Program, "Speech" })
+		{
+			try
+			{
+				using (RegistryKey key = Registry.CurrentUser.OpenSubKey(Kept + name))
+				{
+					if (key == null || key.GetValue("Rate") == null) continue;
+					through = Between((int)key.GetValue("Through", 0), 0, 2);
+					rate = Between((int)key.GetValue("Rate", 0), -10, 10);
+					pitch = Between((int)key.GetValue("Pitch", 0), -10, 10);
+					volume = Between((int)key.GetValue("Volume", 100), 0, 100);
+					id = (string)key.GetValue("Voice", "");
+					return;
+				}
+			}
+			catch (Exception) { }
+		}
+	}
+
+	static void Keep()
+	{
+		foreach (string name in new string[] { Program, "Speech" })
+			using (RegistryKey key = Registry.CurrentUser.CreateSubKey(Kept + name))
+			{
+				key.SetValue("Through", through);
+				key.SetValue("Rate", rate);
+				key.SetValue("Pitch", pitch);
+				key.SetValue("Volume", volume);
+				key.SetValue("Voice", id);
+			}
+	}
+
+	static int Between(int value, int least, int most) { return Math.Max(least, Math.Min(most, value)); }
+
+	// --- The window of its settings ---
+
+	/// The window with every setting. Returns whether the user chose OK.
+	public static bool Settings(IWin32Window owner)
+	{
+		Read();
+		using (Choices window = new Choices())
+		{
+			return window.ShowDialog(owner) == DialogResult.OK;
+		}
+	}
+
+	class Choices : Form
+	{
+		ComboBox speaks = new ComboBox(), engines = new ComboBox(), names = new ComboBox(), variants = new ComboBox();
+		TrackBar fast = new TrackBar(), high = new TrackBar(), loud = new TrackBar();
+		TableLayoutPanel table = new TableLayoutPanel();
+		bool filling;
+
+		public Choices()
+		{
+			Text = "Speech settings of " + Program;
+			Font = SystemFonts.MessageBoxFont;
+			AccessibleRole = AccessibleRole.Dialog;
+			FormBorderStyle = FormBorderStyle.FixedDialog;
+			MinimizeBox = MaximizeBox = ShowInTaskbar = false;
+			StartPosition = FormStartPosition.CenterParent;
+			AutoSize = true;
+			AutoSizeMode = AutoSizeMode.GrowAndShrink;
+			Padding = new Padding(10);
+			table.ColumnCount = 2;
+			table.AutoSize = true;
+			Row("&Speak through:", speaks);
+			Row("&Engine:", engines);
+			Row("&Voice:", names);
+			Row("V&ariant:", variants);
+			Row("&Rate:", fast);
+			Row("&Pitch:", high);
+			Row("V&olume:", loud);
+			foreach (ComboBox box in new ComboBox[] { speaks, engines, names, variants }) { box.DropDownStyle = ComboBoxStyle.DropDownList; box.Width = 380; }
+			foreach (TrackBar bar in new TrackBar[] { fast, high }) { bar.Minimum = -10; bar.Maximum = 10; bar.LargeChange = 4; bar.Width = 380; }
+			loud.Maximum = 100; loud.SmallChange = 5; loud.LargeChange = 20; loud.TickFrequency = 10; loud.Width = 380;
+			fast.Value = rate; high.Value = pitch; loud.Value = volume;
+			speaks.Items.AddRange(new object[] { "The screen reader, or a SAPI 5 voice when none is running", "Always a SAPI 5 voice", "Nothing" });
+			speaks.SelectedIndex = through;
+			foreach (Voice one in Known()) if (!engines.Items.Contains(one.Engine)) engines.Items.Add(one.Engine);
+			engines.SelectedIndexChanged += delegate { Fill(names, null); };
+			names.SelectedIndexChanged += delegate { Fill(variants, null); };
+			Voice now = Now();
+			if (now != null)
+			{
+				filling = true;
+				engines.SelectedItem = now.Engine;
+				filling = false;
+				Fill(names, now.Name);
+				Fill(variants, now.Variant);
+			}
+			FlowLayoutPanel row = new FlowLayoutPanel();
+			row.AutoSize = true;
+			row.Dock = DockStyle.Bottom;
+			Button test = Press("&Test the voice", row), ok = Press("OK", row), no = Press("Cancel", row);
+			test.Click += delegate { Try(); };
+			ok.DialogResult = DialogResult.OK;
+			no.DialogResult = DialogResult.Cancel;
+			ok.Click += delegate { Take(); Keep(); };
+			AcceptButton = ok;
+			CancelButton = no;
+			row.TabIndex = 100;
+			Controls.Add(table);
+			Controls.Add(row);
+			FormClosed += delegate { Stop(); Apply(); };
+		}
+
+		// The label is made right before its control, which gives it its name.
+		void Row(string text, Control control)
+		{
+			Label label = new Label();
+			label.Text = text;
+			label.AutoSize = true;
+			label.Anchor = AnchorStyles.Left;
+			label.TabIndex = table.Controls.Count;
+			table.Controls.Add(label);
+			control.TabIndex = table.Controls.Count;
+			table.Controls.Add(control);
+		}
+
+		static Button Press(string text, Control row)
+		{
+			Button button = new Button();
+			button.Text = text;
+			button.AutoSize = true;
+			button.TabIndex = row.Controls.Count;
+			row.Controls.Add(button);
+			return button;
+		}
+
+		Voice Now()
+		{
+			string wanted = id;
+			if (wanted.Length == 0)
+			{
+				try { wanted = (string)Get(Get(Activator.CreateInstance(Type.GetTypeFromProgID("SAPI.SpVoice")), "Voice"), "Id"); } catch (Exception) { }
+			}
+			foreach (Voice one in Known()) if (one.Id == wanted) return one;
+			return Known().Count > 0 ? Known()[0] : null;
+		}
+
+		void Fill(ComboBox box, string wanted)
+		{
+			if (filling) return;
+			filling = true;
+			box.Items.Clear();
+			foreach (Voice one in Known())
+			{
+				if (one.Engine != (string)engines.SelectedItem || box == variants && one.Name != (string)names.SelectedItem) continue;
+				string text = box == names ? one.Name : one.Variant;
+				if (!box.Items.Contains(text)) box.Items.Add(text);
+			}
+			if (box.Items.Count > 0) box.SelectedIndex = Math.Max(0, wanted == null ? 0 : box.Items.IndexOf(wanted));
+			filling = false;
+			if (box == names) Fill(variants, null);
+		}
+
+		void Take()
+		{
+			through = speaks.SelectedIndex;
+			rate = fast.Value; pitch = high.Value; volume = loud.Value;
+			foreach (Voice one in Known())
+				if (one.Engine == (string)engines.SelectedItem && one.Name == (string)names.SelectedItem && one.Variant == (string)variants.SelectedItem) { id = one.Id; break; }
+		}
+
+		// As it would be, and back to what it was: only OK keeps it.
+		void Try()
+		{
+			int wasThrough = through, wasRate = rate, wasPitch = pitch, wasVolume = volume;
+			string wasId = id;
+			Take();
+			Apply();
+			Speak("This is how " + Program + " sounds with these settings.", true);
+			through = wasThrough; rate = wasRate; pitch = wasPitch; volume = wasVolume; id = wasId;
+		}
+	}
+}

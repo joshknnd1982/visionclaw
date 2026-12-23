@@ -152,7 +152,7 @@ _UNNAMED = re.compile(
 	re.IGNORECASE)
 # The same said in other ways: "i want a little program that ...", "code me a timer", "make a morse code trainer in python", "write
 # some code that ...", "can you program something that ..." (the owner, 2026-12-22: "smart enough to know that I want to code").
-_NOT_CODE = re.compile(r"\b(?:nvda|add-?ons?|powershell|skills?|chains?|hot ?keys?|visionclaw|commands?|excel|formula|macro|helper)\b", re.IGNORECASE)
+_NOT_CODE = re.compile(r"\b(?:nvda|add-?ons?|powershell|skills?|chains?|hot ?keys?|visionclaw|commands?(?![- ]?line)|excel|formula|macro|helper)\b", re.IGNORECASE)
 # "A script that chimes when a check box is reached" is an add-on for NVDA, unless a language is named that no add-on is written in.
 _FOR_NVDA = re.compile(r"\bwhen(?:ever)?\b.*\b(?:check ?box\w*|button|link|dialog|window|control|combo ?box|heading|focus|field)\b", re.IGNORECASE)
 _PROGRAMS = r"(?:program|app|application|game|website|web ?site|web ?page|calculator|utility|script|tool|quiz)"
@@ -160,6 +160,7 @@ _CODES = re.compile(
 	r"^(?:(?:code|program)\s+(?:me\s+)?(?:up\s+)?(?:a|an|another|some|something)\b(?!\s+(?:is|was|that is|has|and)\b)"
 	r"|(?:build|code|program|make|create)\s+(?:me\s+|us\s+)?something\s+(?:that|which)\s+(?!i can (?:eat|cook|read|wear))"
 	r"|(?:write|make|create|build)\s+(?:me\s+)?(?:some\s+|the\s+)?code\s+(?:that|to|for|which|in)\b"
+	r"|(?:write|make|create|build|develop)\s+(?:me\s+)?(?:an?|another)\s+(?:[\w-]+\s+){0,3}?(?:command[- ]?line|console|terminal|cli|text[- ]mode|linux|windows|desktop)\s+(?:[\w-]+\s+){0,2}?(?:program|app|application|game|tool|utility|script)\b"
 	r"|(?:write|make|create|build|design)\s+(?:me\s+)?(?:an?|another)\s+(?:[\w-]+\s+){0,3}?web ?(?:page|site)\s+(?:for|about|that|which|where)\b(?!.*\b(?:chat|conversation|answers?|talk|this|above)\b)"
 	r"|(?:write|make|build|create|develop)\s+(?:me\s+)?(?:a|an|another|some|something)\b[^.?!]{0,80}\bin\s+(?:python|java ?script|html|typescript|java|c\+\+|c#|c|rust|go|ruby|kotlin|swift|visual basic|lua)\b"
 	rf"|i(?:'d like| want| need| would like)\s+(?:to have |you to (?:write|make|build|code) )?(?:a|an)\s+(?:[\w-]+\s+){{0,3}}{_PROGRAMS}\s+(?:that|to|for|which|where|with)\b)", re.IGNORECASE)
@@ -168,6 +169,18 @@ _MAKES = re.compile(r"^(?:write|make|build|create|code|program|develop|design|pu
 _BUILD_THAT = re.compile(r"^i(?:'d| would)?\s+(?:want|like|love|need|wish)\b.*\b(?:build|make|code|program|write|create) (?:that|it|this|one)(?: for me| please)*$", re.IGNORECASE)
 # A change to the program of one of the user's own projects: "fix the bug in my garden program", "add sound to my dice game".
 _CHANGES_PROGRAM = r"^(?:fix|correct|debug|improve|extend|finish|rewrite|update|change|add)\b.*\bmy\s+(?P<name>{names})\s+(?:program|app|game|script|website|quiz)\b"
+
+# The same said as a wish or a complaint about a program of the user's own: "give my Garden program a window", "make my dice game talk with SAPI 5", "my Garden program closes too fast"
+# (the owner, 2026-12-23: "always understand user intent"). {noun} may be missing only where the project's own name says what it is, such as "Dice game": "make my garden look nice" is no program.
+_NOUN = r"(?:program|app|application|game|script|web ?site|web ?page|quiz|tool|utility|calculator|project)"
+_WISHES_PROGRAM = (
+	r"^(?:(?:let me|help me|i (?:want|need|would like|'d like) (?:you )?to)\s+)?(?:give|make|let|have|get|put|teach|allow|keep|add|set|change|fix|remove|take|turn|stop|speed|slow|translate|adapt|port|improve|rewrite)\b.*\b(?:my|the|our)\s+(?P<name>{names})(?P<noun>\s+NOUN)?\b"
+	r"|^(?:my|the|our)\s+(?P<name2>{names})(?P<noun2>\s+NOUN)?\s+(?:always |still |just |often |sometimes )?(?:closes|vanishes|disappears|crashes|freezes|hangs|stops|fails|needs|should|must|does ?n[o']t|won'?t|can'?t|cannot|never|"
+	r"says (?:nothing|the wrong)|shows (?:nothing|the wrong)|is (?:too|not|wrong|broken|silent|inaccessible|missing))\b").replace("NOUN", _NOUN)
+
+_OF_A_PROGRAM = re.compile(
+	r"\b(?:windows?|buttons?|menus?|speech|speaks?|talks?|voices?|sapi ?5?|sounds?|scores?|bugs?|errors?|crash\w*|features?|options?|settings?|accessib\w+|screen reader|nvda|orca|faster|slower|louder|quieter|keys?|keyboard|installer|closes?|"
+	r"exe|languages?|levels?|timer|closed|starts?|works?)\b", re.IGNORECASE)
 
 
 def makesNew(what):
@@ -383,7 +396,7 @@ _SHOWS = r"(?:open|show me|let me see)"
 _THING = r"(?:program|app|application|game|script|website|web ?site|web ?page|page|tool|utility)"
 _FILE = r"[\"\u201c']?(?P<file>[\w-][\w./\\-]*\.(?:pyw?|html?|ps1|js))[\"\u201d']?"
 _BY_GOOSE = re.compile(rf"^(?:{_STARTS}|{_SHOWS})\s+(?:the|that|my|this)?\s*(?:{_THING}\s+)?(?:that\s+|which\s+|what\s+)?{_G}\s+(?:has\s+|just\s+)*(?:made|wrote|written|built|created)$", re.IGNORECASE)
-_ENDING = r"(?:\s+(?:again|for me|once|once more|and (?:tell me|say|read(?: me)?|let me hear) what it (?:says|said|writes|prints)))*$"
+_ENDING = r"(?:\s+(?:again|for me|once|once more|in (?:its|a|the)(?: own)?(?: small| little)? window|and (?:tell me|say|read(?: me)?|let me hear) what it (?:says|said|writes|prints)))*$"
 _ANY_PROJECT = r"[A-Za-z0-9][\w+-]*(?: [\w+-]+){0,3}?"
 
 
@@ -420,7 +433,9 @@ def _runs(said):
 		found = re.match(pattern, said, re.IGNORECASE)
 		if found:
 			got = found.groupdict()
-			return {"job": RUN, "project": " ".join((got.get("after") or got.get("before") or got.get("name") or "").split()), "file": got.get("file") or ""}
+			# "Open my Garden program" and "in its window" want the program's own window; "run" and "what does it say" want its words said.
+			return {"job": RUN, "project": " ".join((got.get("after") or got.get("before") or got.get("name") or "").split()), "file": got.get("file") or "",
+				"window": re.search(r"^(?:open|launch|start)\b|\bwindow\b", said, re.IGNORECASE) is not None}
 	return None
 
 
@@ -442,13 +457,19 @@ def _compiles(said):
 	target = (rf"(?:(?:(?:my|the|our)\s+)?(?P<name>{known or '(?!)'})(?:\s+(?:{_THING}|project|code))?|(?P<last>it|this|that|(?:(?:my|the|this|that)\s+)(?:last\s+)?(?:{_THING}|project|code))|(?:the\s+|my\s+)?(?:file\s+)?{_SOURCE})")
 	tail = r"(?:\s+(?:and (?:then )?run it|then run it|for me|please|now|again|so (?:that )?.*|for (?:my|a|older|old|windows|win ?\d+|xp|vista)\b.*|(?:to|that|which|so (?:that )?it) (?:can )?(?:give|send|share|runs?|works?)\b.*|with an? " + languages.INSTALLER + r"))*$"
 	for pattern in (
+			# "Give my Garden program a window": VisionClaw's own, around the program as it is (claw/building.py). A window with buttons for this and that is Goose's work.
+			rf"^(?:give|put|show|open|run)\s+{target}\s+(?:in(?:to|side)?\s+)?(?:an?|its|the)\s+(?:(?:own|small|little|accessible|simple|proper|real|reading)\s+)*window{tail}",
+			rf"^(?:make|let|have)\s+{target}\s+(?:open|run|show|stay)\s+(?:up\s+)?in\s+(?:an?|its)\s+(?:(?:own|small|little|accessible)\s+)*window{tail}",
+			# "Install my Garden program": its installer is built, then opened, and asks its own question.
+			rf"^install\s+{target}(?:\s+(?:on|onto) (?:this|my) (?:computer|pc|laptop|machine))?{tail}",
 			rf"^(?:re-?)?compile\s+{target}(?:\s+(?:into|to|as)\s+{_FINISHED})?{tail}", rf"^re-?build\s+{target}{tail}",
 			rf"^(?:build|make|turn|convert|package|bundle|pack)\s+{target}\s+(?:(?:into|to|as)\s+)?{_FINISHED}{tail}",
 			rf"^(?:build|make|create|give me|get me|i (?:want|need))\s+(?:me\s+)?{_FINISHED}\s+(?:of|from|out of|for)\s+{target}{tail}"):
 		found = re.match(pattern, said, re.IGNORECASE)
 		if found:
 			got = found.groupdict()
-			return {"job": TASK, "what": said, "project": " ".join((got.get("name") or "").split()), "file": got.get("file") or "", "last": bool(got.get("last")), "compile": True, "run": bool(re.search(r"\brun it\b", said, re.IGNORECASE))}
+			return {"job": TASK, "what": said, "project": " ".join((got.get("name") or "").split()), "file": got.get("file") or "", "last": bool(got.get("last")), "compile": True,
+				"run": bool(re.search(r"\brun it\b", said, re.IGNORECASE)), "install": said.lower().startswith("install")}
 	return None
 
 
@@ -531,9 +552,22 @@ def buildsThat(text):
 
 def _ofProject(said):
 	"""The project whose program the words ask to change, or ""."""
-	names = [name for name in _state["projects"] if name]
-	found = re.match(_CHANGES_PROGRAM.replace("{names}", "|".join(re.escape(name) for name in names)), said, re.IGNORECASE) if names else None
-	return next((name for name in names if found and name.lower() == found.group("name").lower()), "")
+	names = sorted((name for name in _state["projects"] if name.strip()), key=len, reverse=True)
+	if not names:
+		return ""
+	known = "|".join(re.escape(name) for name in names)
+	found, got = re.match(_CHANGES_PROGRAM.replace("{names}", known), said, re.IGNORECASE), ""
+	if found:
+		got = found.group("name")
+	else:
+		found = re.match(_WISHES_PROGRAM.replace("{names}", known), said, re.IGNORECASE)
+		if found:
+			got = found.group("name") or found.group("name2")
+			noun = (found.group("noun") or found.group("noun2") or "").strip().lower()
+			# "Add the seed list to my Garden project" is about the project and not about its program.
+			if (not noun or noun == "project" and not _OF_A_PROGRAM.search(said)) and not re.search(rf"\b{_NOUN}\b", got, re.IGNORECASE):
+				return ""
+	return next((name for name in names if got and name.lower() == got.lower()), "")
 
 
 def unnamed(text):
@@ -1117,6 +1151,11 @@ def agentsText(name, asked="", shell=""):
 		"  control by hand, and use no toolkit that does: tkinter, pygame and turtle tell a screen reader nothing.\n"
 		"- A web page follows the Web Content Accessibility Guidelines, WCAG 2.2, level AA.\n"
 		"- A program in a console writes plain lines, one thing to a line, and never draws, clears or redraws the screen.\n"
+		"  VisionClaw puts an accessible window around the finished program, which stays open.\n"
+		"- A program that talks by itself has settings with a labelled control for engine, voice, variant, rate, pitch and volume,\n"
+		"  as far as its system has them, and leaves the talking to a screen reader that is running.\n"
+		"- What the program keeps goes into the user's own data folder or a file named without a folder, never beside its own file:\n"
+		"  an installed program is in C:\\Program Files, where it may not write.\n"
 		"- Before the work is called done, check a window or page with the tool check_accessibility where it is offered, and\n"
 		"  correct what it finds.\n"
 		"\n## What always holds\n\n"

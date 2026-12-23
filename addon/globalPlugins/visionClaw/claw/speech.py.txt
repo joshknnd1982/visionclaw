@@ -1,0 +1,298 @@
+# Copyright (C) 2026 Josh Kennedy
+# Speech for a Python program with a window, made with VisionClaw. This text is free to use with any program, without a condition.
+#
+# speech.say("...") says something: through the screen reader that is running, or with a SAPI 5 voice where none is.
+# speech.alert("...") is for what has to be heard also while the person is in another program, such as a timer that is over.
+# speech.settings(window) opens the window of its settings (wxPython): what speaks, engine, voice, variant, rate, pitch and volume, each
+# with a label, kept for the next time. speech.stop() ends what a voice is saying. Nothing has to be installed for it.
+#
+# How a screen reader is told: Windows' event for a live region (EVENT_OBJECT_LIVEREGIONCHANGED, Microsoft Learn, "Event Constants"), on a
+# small control that holds the words. The voices: SAPI 5's own interfaces, their places read in sapi53.h of the Windows SDK 10.0.26100.
+import ctypes
+import os
+import sys
+import winreg
+from ctypes import wintypes
+
+PROGRAM = os.path.splitext(os.path.basename(sys.executable if getattr(sys, "frozen", False) else os.path.dirname(os.path.abspath(sys.argv[0] or "."))))[0] or "Program"
+_KEPT = "Software\\Made with VisionClaw\\"
+READER, VOICE, SILENT = 0, 1, 2
+_user32, _ole32 = ctypes.WinDLL("user32"), ctypes.OleDLL("ole32")
+for _name, _given, _back in (
+		("GetActiveWindow", [], wintypes.HWND), ("GetForegroundWindow", [], wintypes.HWND), ("SetWindowTextW", [wintypes.HWND, wintypes.LPCWSTR], wintypes.BOOL), ("IsWindow", [wintypes.HWND], wintypes.BOOL),
+		("GetWindowThreadProcessId", [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)], wintypes.DWORD), ("NotifyWinEvent", [wintypes.DWORD, wintypes.HWND, wintypes.LONG, wintypes.LONG], None),
+		("CreateWindowExW", [wintypes.DWORD, wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.DWORD] + [ctypes.c_int] * 4 + [wintypes.HWND, wintypes.HMENU, wintypes.HINSTANCE, wintypes.LPVOID], wintypes.HWND),
+		("SystemParametersInfoW", [wintypes.UINT, wintypes.UINT, ctypes.c_void_p, wintypes.UINT], wintypes.BOOL)):
+	getattr(_user32, _name).argtypes, getattr(_user32, _name).restype = _given, _back
+_kept, _said, _voice, _voices = None, {}, None, None
+
+
+def screenReader():
+	"""Whether a screen reader is running. Windows' own Narrator does not say so."""
+	on = wintypes.BOOL()
+	return bool(_user32.SystemParametersInfoW(0x46, 0, ctypes.byref(on), 0) and on.value)
+
+
+def inFront():
+	process = wintypes.DWORD()
+	_user32.GetWindowThreadProcessId(_user32.GetForegroundWindow(), ctypes.byref(process))
+	return process.value == os.getpid()
+
+
+def say(text, interrupt=False):
+	text = str(text or "").strip()
+	kept = _read()
+	if not text or kept["Through"] == SILENT:
+		return
+	if kept["Through"] == READER and screenReader():
+		# While the person is in another program, a screen reader says nothing of this one.
+		_tell(text)
+		return
+	_speak(text, interrupt)
+
+
+def alert(text):
+	if _read()["Through"] != READER or inFront():
+		say(text, True)
+	else:
+		_speak(str(text or "").strip(), True)
+
+
+def stop():
+	if _voice is not None:
+		_speak("", True)
+
+
+def _tell(text):
+	window = _user32.GetActiveWindow()
+	if not window:
+		return
+	label = _said.get(window)
+	if not label or not _user32.IsWindow(label):
+		# A child of its own, which a window's layout knows nothing of.
+		label = _said[window] = _user32.CreateWindowExW(0, "Static", "", 0x50000000 | 0x80, 0, 0, 1, 1, window, None, None, None)
+	_user32.SetWindowTextW(label, text)
+	_user32.NotifyWinEvent(0x8019, label, -4, 0)
+
+
+# --- SAPI 5 ---
+
+class _Guid(ctypes.Structure):
+	_fields_ = [("bytes", ctypes.c_ubyte * 16)]
+
+	def __init__(self, text):
+		super().__init__()
+		_ole32.CLSIDFromString(ctypes.c_wchar_p("{" + text + "}"), ctypes.byref(self))
+
+
+def _make(kind, interface):
+	_ole32.CoInitialize(None)
+	made = ctypes.c_void_p()
+	_ole32.CoCreateInstance(ctypes.byref(_Guid(kind)), None, 23, ctypes.byref(_Guid(interface)), ctypes.byref(made))
+	return made
+
+
+def _call(thing, place, kinds, *given):
+	"""The function at a place of a COM object's table."""
+	table = ctypes.cast(thing, ctypes.POINTER(ctypes.POINTER(ctypes.c_void_p))).contents
+	return ctypes.WINFUNCTYPE(ctypes.HRESULT, ctypes.c_void_p, *kinds)(table[place])(thing, *given)
+
+
+def _string(key, name):
+	found = ctypes.c_void_p()
+	try:
+		_call(key, 6, (ctypes.c_wchar_p, ctypes.c_void_p), name, ctypes.byref(found))
+	except OSError:
+		return ""
+	text = ctypes.wstring_at(found)
+	_ole32.CoTaskMemFree(found)
+	return text
+
+
+def _known():
+	"""Every voice of this computer: [{"token", "id", "engine", "name", "variant"}]."""
+	global _voices
+	if _voices is not None:
+		return _voices
+	_voices = []
+	try:
+		category = _make("A910187F-0C7A-45AC-92CC-59EDAFB77B53", "2D3D3845-39AF-4850-BBF9-40B49780011D")
+		_call(category, 15, (ctypes.c_wchar_p, wintypes.BOOL), "HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Speech\\Voices", False)
+		every, count = ctypes.c_void_p(), wintypes.ULONG()
+		_call(category, 18, (ctypes.c_wchar_p, ctypes.c_wchar_p, ctypes.c_void_p), None, None, ctypes.byref(every))
+		_call(every, 8, (ctypes.c_void_p,), ctypes.byref(count))
+		for at in range(count.value):
+			token, ident, more = ctypes.c_void_p(), ctypes.c_void_p(), ctypes.c_void_p()
+			_call(every, 7, (wintypes.ULONG, ctypes.c_void_p), at, ctypes.byref(token))
+			_call(token, 16, (ctypes.c_void_p,), ctypes.byref(ident))
+			engine = ""
+			try:
+				_call(token, 9, (ctypes.c_wchar_p, ctypes.c_void_p), "Attributes", ctypes.byref(more))
+				engine = _string(more, "Vendor")
+			except OSError:
+				pass
+			_voices.append({"token": token, "id": ctypes.wstring_at(ident), "engine": engine or "Other voices", "name": _string(token, None).strip(), "variant": ""})
+			_ole32.CoTaskMemFree(ident)
+	except OSError:
+		pass
+	_sort(_voices)
+	return _voices
+
+
+def _usual():
+	"""The voice Windows takes where none is chosen."""
+	try:
+		category, ident = _make("A910187F-0C7A-45AC-92CC-59EDAFB77B53", "2D3D3845-39AF-4850-BBF9-40B49780011D"), ctypes.c_void_p()
+		_call(category, 15, (ctypes.c_wchar_p, wintypes.BOOL), "HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Speech\\Voices", False)
+		_call(category, 20, (ctypes.c_void_p,), ctypes.byref(ident))
+		text = ctypes.wstring_at(ident)
+		_ole32.CoTaskMemFree(ident)
+		return text
+	except OSError:
+		return ""
+
+
+def _stem(name):
+	at = name.rfind("(") if name.endswith(")") else name.rfind("+")
+	at = at if at > 0 else name.rfind(" ")
+	return name[:at].rstrip(" -,") if at > 0 else ""
+
+
+def _sort(voices):
+	"""Voices of an engine that share all but the last word, or all but what stands in brackets or after a plus sign, are variants of one voice."""
+	shared = {}
+	for one in voices:
+		for word in one["engine"].split(" "):
+			if not one["name"].lower().startswith(word.lower() + " "):
+				break
+			one["name"] = one["name"][len(word) + 1:].lstrip()
+		key = (one["engine"], _stem(one["name"]))
+		shared[key] = shared.get(key, 0) + 1
+	for one in voices:
+		stem = _stem(one["name"])
+		if stem and shared[(one["engine"], stem)] > 1:
+			one["variant"], one["name"] = one["name"][len(stem):].strip(" ()+-,"), stem
+	for one in voices:
+		one["variant"] = one["variant"] or "standard"
+
+
+def _speak(text, interrupt, kept=None):
+	global _voice
+	kept = kept or _read()
+	try:
+		if _voice is None:
+			_voice = _make("96749377-3391-11D2-9EE3-00C04F797396", "6C44DF74-72B9-4992-A1EC-EF996E0422D4")
+		_call(_voice, 28, (wintypes.LONG,), kept["Rate"])
+		_call(_voice, 30, (wintypes.USHORT,), kept["Volume"])
+		if kept["Voice"] and kept["Voice"] != _said.get("voice"):
+			for one in _known():
+				if one["id"] == kept["Voice"]:
+					_call(_voice, 18, (ctypes.c_void_p,), one["token"])
+					_said["voice"] = one["id"]
+		text = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+		# 1: do not wait. 2: drop what is still being said. 8: the text has marks, here the one for the pitch.
+		_call(_voice, 20, (ctypes.c_wchar_p, wintypes.DWORD, ctypes.c_void_p), f'<pitch absmiddle="{kept["Pitch"]}">{text}</pitch>', 9 | (2 if interrupt else 0), None)
+	except OSError:
+		pass
+
+
+# --- What is kept ---
+
+_LIMITS = {"Through": (0, 2, 0), "Rate": (-10, 10, 0), "Pitch": (-10, 10, 0), "Volume": (0, 100, 100)}
+
+
+def _read():
+	"""A program's own choice, else the one made last in any program made with VisionClaw."""
+	global _kept
+	if _kept is not None:
+		return _kept
+	_kept = dict({name: usual for name, (_least, _most, usual) in _LIMITS.items()}, Voice="")
+	for place in (PROGRAM, "Speech"):
+		try:
+			with winreg.OpenKey(winreg.HKEY_CURRENT_USER, _KEPT + place) as key:
+				winreg.QueryValueEx(key, "Rate")
+				for name in list(_kept):
+					try:
+						value = winreg.QueryValueEx(key, name)[0]
+					except OSError:
+						continue
+					if name == "Voice":
+						_kept[name] = str(value)
+					else:
+						value = value - (1 << 32) if value > 0x7FFFFFFF else value
+						_kept[name] = max(_LIMITS[name][0], min(_LIMITS[name][1], value))
+				break
+		except OSError:
+			pass
+	return _kept
+
+
+def _keep(kept):
+	global _kept
+	_kept = kept
+	for place in (PROGRAM, "Speech"):
+		with winreg.CreateKey(winreg.HKEY_CURRENT_USER, _KEPT + place) as key:
+			for name, value in kept.items():
+				winreg.SetValueEx(key, name, 0, winreg.REG_SZ if name == "Voice" else winreg.REG_DWORD, value if name == "Voice" else value & 0xFFFFFFFF)
+
+
+# --- The window of its settings ---
+
+def settings(parent=None):
+	"""The window with every setting. Returns whether the user chose OK."""
+	import wx
+	kept = _read()
+	window = wx.Dialog(parent, title=f"Speech settings of {PROGRAM}")
+	grid = wx.FlexGridSizer(cols=2, vgap=6, hgap=8)
+
+	def row(label, make):
+		# The label is made right before its control, which gives it its name.
+		grid.Add(wx.StaticText(window, label=label), 0, wx.ALIGN_CENTER_VERTICAL)
+		control = make()
+		grid.Add(control, 1, wx.EXPAND)
+		return control
+	voices = _known()
+	engines = list(dict.fromkeys(one["engine"] for one in voices))
+	speaks = row("&Speak through:", lambda: wx.Choice(window, choices=["The screen reader, or a SAPI 5 voice when none is running", "Always a SAPI 5 voice", "Nothing"]))
+	engine = row("&Engine:", lambda: wx.Choice(window, choices=engines))
+	name = row("&Voice:", lambda: wx.Choice(window))
+	variant = row("V&ariant:", lambda: wx.Choice(window))
+	rate = row("&Rate:", lambda: wx.Slider(window, value=kept["Rate"], minValue=-10, maxValue=10))
+	pitch = row("&Pitch:", lambda: wx.Slider(window, value=kept["Pitch"], minValue=-10, maxValue=10))
+	volume = row("V&olume:", lambda: wx.Slider(window, value=kept["Volume"], minValue=0, maxValue=100))
+	volume.SetLineSize(5)
+	speaks.SetSelection(kept["Through"])
+
+	def fill(box, key, wanted=None):
+		fits = [one for one in voices if one["engine"] == engine.GetStringSelection() and (box is name or one["name"] == name.GetStringSelection())]
+		box.Set(list(dict.fromkeys(one[key] for one in fits)))
+		if box.GetCount() and not (wanted and box.SetStringSelection(wanted)):
+			box.SetSelection(0)
+		if box is name:
+			fill(variant, "variant", None)
+
+	def chosen():
+		ident = next((one["id"] for one in voices if (one["engine"], one["name"], one["variant"]) == (engine.GetStringSelection(), name.GetStringSelection(), variant.GetStringSelection())), kept["Voice"])
+		return {"Through": speaks.GetSelection(), "Rate": rate.GetValue(), "Pitch": pitch.GetValue(), "Volume": volume.GetValue(), "Voice": ident}
+	wanted = kept["Voice"] or _usual()
+	now = next((one for one in voices if one["id"] == wanted), voices[0] if voices else None)
+	if now:
+		engine.SetStringSelection(now["engine"])
+		fill(name, "name", now["name"])
+		fill(variant, "variant", now["variant"])
+	engine.Bind(wx.EVT_CHOICE, lambda _event: fill(name, "name"))
+	name.Bind(wx.EVT_CHOICE, lambda _event: fill(variant, "variant"))
+	test = wx.Button(window, label="&Test the voice")
+	test.Bind(wx.EVT_BUTTON, lambda _event: _speak(f"This is how {PROGRAM} sounds with these settings.", True, chosen()))
+	whole = wx.BoxSizer(wx.VERTICAL)
+	whole.Add(grid, 1, wx.EXPAND | wx.ALL, 10)
+	whole.Add(test, 0, wx.LEFT, 10)
+	whole.Add(window.CreateButtonSizer(wx.OK | wx.CANCEL), 0, wx.EXPAND | wx.ALL, 10)
+	window.SetSizerAndFit(whole)
+	speaks.SetFocus()
+	done = window.ShowModal() == wx.ID_OK
+	if done:
+		_keep(chosen())
+	stop()
+	window.Destroy()
+	return done

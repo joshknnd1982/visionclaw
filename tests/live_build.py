@@ -20,13 +20,19 @@ import types
 
 import harness  # noqa: F401
 from visionClaw import builder, languagetools, psrun
-from visionClaw.claw import building, languages
+from visionClaw.claw import accessible, building, languages
 
 HOME = tempfile.mkdtemp(prefix="vc-build-live-")
+_FORMS = {"Program.cs": "using System;\nusing System.Windows.Forms;\nclass P { [STAThread] static void Main(string[] given) { Form f = new Form(); if (given.Length > 0) Application.Run(f); System.IO.File.WriteAllText(\"said.txt\", \"Hello from a form, \" + Speech.InFront); } }\n",
+	"Speech.cs": accessible.speechFile(languages.CSHARP)[1]}
 PROGRAMS = {
 	"python": (languages.PYTHON, "", {"main.py": "import sys\nprint('Hello from', 'Python', *sys.argv[1:])\n", "helper.py": "x = 1\n",
 		# Names of Python's own modules, as people give them: what builds the program must not take them for its own.
 		"random.py": "raise SystemExit('the wrong random')\n", "calendar.py": "raise SystemExit('the wrong calendar')\n"}),
+	# Programs with a window of their own, which open none here: they say into a file that VisionClaw's part for speech came along and knows the voices.
+	"python-window": (languages.PYTHON, "", {"main.py": "import wx\nimport speech\nwith open('said.txt', 'w') as f:\n\tf.write(f'Hello from wx {wx.VERSION[0]}, voices {len(speech._known()) > 0}, {speech.PROGRAM}')\n",
+		"speech.py": accessible.speechFile(languages.PYTHON, True)[1]}),
+	"csharp-window": (languages.CSHARP, "", dict(_FORMS)), "csharp-window-old": (languages.CSHARP, "xp", dict(_FORMS)),
 	"c": (languages.C, "7", {"main.c": "#include <stdio.h>\nint main(void) { printf(\"Hello from C\\n\"); return 0; }\n"}),
 	"cpp": (languages.CPP, "", {"src/main.cpp": "#include <iostream>\nint main() { std::cout << \"Hello from C++\" << std::endl; }\n"}),
 	"csharp": (languages.CSHARP, "", {"Program.cs": "using System;\nclass P { static void Main() { Console.WriteLine(\"Hello from C#\"); } }\n"}),
@@ -80,8 +86,16 @@ try:
 			bad += 1
 			print(f"{which}: NOT BUILT in {took:.1f} s: {why[-600:]}")
 			continue
-		said = subprocess.run([path], capture_output=True, text=True, timeout=60).stdout.strip()
-		bad += not said.startswith("Hello from")
+		said = subprocess.run([path], capture_output=True, text=True, timeout=60, cwd=os.path.dirname(path)).stdout.strip()
+		beside = os.path.join(os.path.dirname(path), "said.txt")
+		if "window" in which:
+			until = time.monotonic() + 20
+			while not os.path.isfile(beside) and time.monotonic() < until:
+				time.sleep(0.2)
+			with open(beside, encoding="utf-8") as f:
+				said = f.read()
+			bad += "voices False" in said
+		bad += not said.startswith("Hello from") or building.wrapped(path) != ("window" not in which)
 		tools = built.tools(ident, target)[0].get("target", "")
 		print(f"{which}: {took:.1f} s, says {said!r}, {building.size(path)}, header {header(path)}, left in dist: {sorted(os.listdir(os.path.dirname(path)))}, as new as its source: "
 			f"{building.finished(folder, 'Hello ' + which, ident) == path}\n  {building.runsOn(ident, target, tools, os.path.isfile(path + '.config'))}")
@@ -96,11 +110,14 @@ try:
 		real = building.setupSource
 
 		def moved(name, start, version, window=True):
+			"""The installer with every place of the computer's changed to one in this script's folder, and nothing it would ask Windows for."""
 			text = real(name, start, version, window)
-			for getter, there in (("Folder", place + "\\App"), ("Link", place + "\\App.lnk")):
-				text, count = re.subn(r"static string " + getter + r" \{ get \{.*\} \}\n", lambda _m: f"static string {getter} {{ get {{ return {building.csharpText(there)}; }} }}\n", text)
+			for getter, there in (("string Folder", building.csharpText(place + "\\App")), ("string Menu", building.csharpText(place)), ("string Data", building.csharpText(place + "\\Data")),
+					("RegistryKey Hive", "Registry.CurrentUser"), ("bool Allowed", "true")):
+				text, count = re.subn(r"static " + getter + r" \{ get \{.*\} \}\n", lambda _m: f"static {getter} {{ get {{ return {there}; }} }}\n", text)
 				assert count == 1, getter
-			return text.replace(r"CurrentVersion\Uninstall", r"CurrentVersion\VisionClawTest")
+			assert "LocalApplicationData), \"Programs\"), Name), Remover)" in text
+			return text.replace(r"CurrentVersion\Uninstall", r"CurrentVersion\VisionClawTest").replace("SpecialFolder.LocalApplicationData), \"Programs\"), Name)", "SpecialFolder.LocalApplicationData), \"no such folder\"), Name)")
 		building.setupSource = moved
 		for old in ("", "7"):
 			setup, why = built.installer("Hello " + which, folder, path, target=old)
@@ -118,6 +135,11 @@ try:
 			print(f"setup{' for Windows 7' if old else ''}: {building.size(setup)}, header {header(setup)}, ends {first}, {again}, {gone}; there: {there}; the program says {said!r}; after removing: {left}; registry left: {key!r}")
 			bad += not (first == again == gone == 0 and said.startswith("Hello") and left == ["App\\scores.txt"])
 			shutil.rmtree(os.path.join(place, "App"), ignore_errors=True)
+		# What is installed for this person only, with the same places.
+		only = [subprocess.run([*command, "/quiet", "/me"], timeout=60).returncode for command in ([setup], [os.path.join(place, "App", "uninstall.exe"), "/uninstall"])]
+		time.sleep(3)
+		print("for one person only:", only, "left:", os.listdir(place))
+		bad += only != [0, 0] or os.listdir(place) != []
 		subprocess.run(["reg", "delete", r"HKCU\Software\Microsoft\Windows\CurrentVersion\VisionClawTest", "/f"], capture_output=True)
 finally:
 	shutil.rmtree(HOME, ignore_errors=True)

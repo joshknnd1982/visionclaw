@@ -91,7 +91,10 @@ _TOOLS = re.compile(
 # Goose, the AI agent for programs (claw/goose.py): only where the question names it, and never the bird.
 _GOOSE = re.compile(
 	r"(?<!mother )(?<!wild )(?<!canada )(?<!roast )(?<!a )(?<!snow )\bgoose\b(?! (?:bumps?|chase|egg|feathers?|fat|down|step)\b)|\bcoding projects?\b"
-	r"|\bdecompil\w*|\bdisassembl\w*|\breverse[- ]?engineer\w*|\bghidra\b|\brizin\b|\bilspy\w*|\bdetect it easy\b|\btake (?:a|this|the|that) (?:program|exe|dll)\b.*\bapart\b",
+	r"|\bdecompil\w*|\bdisassembl\w*|\breverse[- ]?engineer\w*|\bghidra\b|\brizin\b|\bilspy\w*|\bdetect it easy\b|\btake (?:a|this|the|that) (?:program|exe|dll)\b.*\bapart\b"
+	# How a program of the user's own is made, given to others, installed or made to talk: "how do I make an installer for a program I made".
+	r"|\bprograms? (?:that )?(?:i|you|visionclaw)(?: have|'ve)? (?:made|wrote|written|built)\b|\bspeech settings of (?:a|my|the)\b|\b(?:make|write|build|create) (?:me )?(?:an? )?(?:iphone|ipad|ios|android|linux) (?:app|program)s?\b"
+	r"|\b(?:make|write|build|create) (?:an? )?(?:program|app)s? for (?:an? |my )?(?:iphone|ipad|android|linux)\b",
 	re.IGNORECASE)
 _POWERSHELL = re.compile(
 	r"\bpower\s?shell\b|\bcmdlets?\b|\b(your|visionclaw'?s?) (abilities|commands|own tools?)\b|\babilit(y|ies)\b"

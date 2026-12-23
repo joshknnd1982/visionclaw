@@ -119,6 +119,17 @@ CODE_FOCUS = (
 	"It moves the focus: afterwards it reads where NVDA's focus really is, and says that with ui.message; where the "
 	"focus did not move there, it says so and does nothing else."
 )
+# The owner, 2026-12-23, of accessibility in all that is coded: "this goes for nvda-addon writing, too", and of a program that talks
+# by itself with SAPI 5: "it must implement accessible speech controls, rate, pitch, volume, engine, voice variant".
+CODE_WINDOW = (
+	"It opens a window: it is opened with wx.CallAfter over gui.mainFrame; a wx.StaticText is made right before each field, list, choice and slider, "
+	"because that gives it its name; Tab reaches everything, the first control gets the focus, and Escape and a Close button close it."
+)
+CODE_VOICE = (
+	"It speaks through NVDA, with ui.message, so that the user's own voice and settings are used. Only where the user asked for a voice of its "
+	"own beside NVDA's does it use one, and then it has a window of settings with a labelled control for engine, voice, variant, rate, pitch and "
+	"volume, and keeps them in config.conf."
+)
 # Added when lines of the downloaded developer guides come with the request (claw/guides.py): plain code found
 # them by what the add-on is for, and the model is told what they are for. The owner asked on 2026-11-18 that
 # the guides, once downloaded, be used with fitting skills, notes, memories and system prompts.
@@ -332,6 +343,11 @@ CODE_KINDS = (
 	("codeFocus", re.compile(
 		r"\b(focus|cursor|caret|put me|take me|move me|jump(s|ing)? to|go(es)? to|moves? to|lands? on|navigat\w*)\b",
 		re.IGNORECASE)),
+	("codeWindow", re.compile(
+		r"\b(?:opens?|shows?|pops? up|brings? up|with|in|has|have) (?:an? |its own |the )?(?:\w+ ){0,2}(?:window|dialog(?:ue)?(?: box)?|form|gui|list box|text box|edit (?:box|field)|combo box|settings (?:panel|screen))\b",
+		re.IGNORECASE)),
+	("codeVoice", re.compile(
+		r"\bsapi ?5?\b|\btts\b|\btext[- ]to[- ]speech\b|\b(?:own|another|different|second|separate|other) (?:voice|synthesi[sz]er|speech)\b", re.IGNORECASE)),
 )
 # The instructions every answer or description gets, the requests of the three kinds of description, and what
 # each kind of add-on must be.
@@ -350,6 +366,7 @@ PARTS = GLOBAL + REQUESTS + CODE + ANSWERS + POWERSHELL + NATIVE + CHAT
 DEFAULTS = {
 	"user": USER, "speaking": SPEAKING, "seeing": SEEING, "addon": ADDON, "quick": QUICK, "detailed": DETAILED,
 	"brief": BRIEF, "codeKey": CODE_KEY, "codeAuto": CODE_AUTO, "codeProgram": CODE_PROGRAM, "codeFocus": CODE_FOCUS,
+	"codeWindow": CODE_WINDOW, "codeVoice": CODE_VOICE,
 	"codeGuide": CODE_GUIDE,
 	"devGuide": DEV_GUIDE, "addonHelp": ADDON_HELP, "trainingHelp": TRAINING_HELP, "padHelp": PAD_HELP, "codePad": CODE_PAD, "codeLog": CODE_LOG,
 	"nvdaLogHelp": NVDA_LOG_HELP, "programHelp": PROGRAM_HELP, "layoutHelp": LAYOUT_HELP,
@@ -533,6 +550,11 @@ def coding(task, purpose="", guided=False, given=""):
 	logged = LOG_HEAD in str(given or "")
 	return _build(task, ("addon",) + codeKinds(purpose) + (("codeGuide",) if guided else ())
 		+ (("codePad",) if scratched else ()) + (("codeLog",) if logged else ()), code=True)
+
+
+def addonSays(purpose):
+	"""What another writer than the coder model (Goose) is told of an add-on for this user: the add-on's own part and those of its kinds, as sentences."""
+	return " ".join(part(name) for name in ("addon",) + codeKinds(purpose))
 
 
 def psKinds(purpose):

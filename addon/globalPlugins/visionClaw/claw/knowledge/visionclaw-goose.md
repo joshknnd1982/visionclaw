@@ -46,9 +46,25 @@ Say: run my, the name, program, as in: run my Garden program. VisionClaw finds t
 
 VisionClaw builds the finished program by itself after every task and says where the file is, in the folder dist of the project. For an older project say: compile my, the name, program, or: make this an exe. What stops it goes back to Goose. A Python program needs PyInstaller for this, and you are asked before it is installed.
 
-## How to get an installer or setup program for a program you made
+## How to get an installer or setup program for a program you made, and install it
 
-Say it with the task, as in: write a dice game with an installer, or later: make an installer for my, the name, program. The file ends in Setup.exe. It asks whether to install, needs no administrator rights, and puts the program into the Start menu and into Windows' list of installed apps, where it is removed.
+Say it with the task, as in: write a dice game with an installer, or later: make an installer for my, the name, program. The file ends in Setup.exe. It asks first, puts the program into C:\Program Files for everyone, and into the Start menu. To install it here, say: install my Garden program. Windows may ask for permission.
+
+## How to read what a program says that closes too fast, and how to close it
+
+A finished program that only writes text opens in a small window that stays open. Read its text with the arrow keys. Tab goes to Run it again, Copy all of it, Speech settings and Close; Escape closes it. For an older project say: give my Garden program a window.
+
+## How to change the voice, rate, pitch, volume or engine of a program you made
+
+A program that talks by itself has a button Speech settings. There you choose what speaks, the engine, voice, variant, rate, pitch and volume, test them, and press OK. For a program without it, say: add speech settings to my dice game.
+
+## How to make a program for Linux and the Orca screen reader
+
+Say: write a program for Linux that, and what it should do. Copy the project folder to the Linux computer and start the file start.sh in it. VisionClaw cannot start it here or try it with Orca, because this computer runs Windows.
+
+## How to make an app for an iPhone or iPad
+
+Say: write an iPhone app that, and what it should do. It is written here in Swift, but only a Mac with Xcode can build it. The file README.md in the project says what to do on the Mac. A web page is ready at once and works on a phone too.
 
 ## How to make a program for older versions of Windows, such as 7, Vista or XP
 

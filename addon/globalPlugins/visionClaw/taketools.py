@@ -18,8 +18,8 @@ import shutil
 import tempfile
 import time
 
-from . import chatfiles, computertools, goosebridge, goosetools, net, psrun, tooltools
-from .claw import busy, debuglog, goose, llm, prompts, reading, revtools, takeapart
+from . import chatfiles, computertools, goosebridge, goosetools, languagetools, net, psrun, tooltools
+from .claw import accessible, busy, debuglog, goose, languages, llm, prompts, reading, revtools, takeapart
 from .claw.task import TALK
 from .claw.tools import FILE, VERBATIM, ToolError, notChosen
 
@@ -374,9 +374,15 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			rewriting.why = "There is no Python on this computer to run the new program with."
 		def told():
 			# The new program is given back as a finished one too, as every coding project is.
-			return " ".join(part for part in (rewriting.text(), bridge.finished(task, project) if getattr(bridge, "finished", None) else "") if part)
+			return " ".join(part for part in (
+				rewriting.text(), bridge.finished(task, project) if getattr(bridge, "finished", None) else "", accessible.handed(project, os.path.basename(project))) if part)
 
-		return bridge.handOver(task, project, rewriting.begin(), f"write {name} again in {wanted['language']}", rewriting.again, told, rewriting.enough)
+		first = rewriting.begin()
+		if first and takeapart.SHOWS_WINDOWS.search(code):
+			# A program with windows is written again with windows a screen reader reads, whatever the old one had (the owner, 2026-12-23).
+			ident = languages.named(f"in {wanted['language']}")[0]
+			first += "\n\n" + accessible.says(ident, ident == languages.PYTHON and languagetools.languagesFor(plugin).hasWx(project))
+		return bridge.handOver(task, project, first, f"write {name} again in {wanted['language']}", rewriting.again, told, rewriting.enough)
 
 	add(takeapart.JOB, "take a program's file apart (decompile, disassemble, reverse-engineer it): say what it was made with and how it works, get source code from it, and write it again in another language",
 		run, {"asked": asked}, changes=True, title="Looking at the program to take apart", tell=VERBATIM, readback=FILE, precheck=notChosen(

@@ -18,7 +18,7 @@ import tempfile
 import zipfile
 
 from . import net, psrun
-from .claw import busy, debuglog, fixes, goose, languages, microaddons, psabilities
+from .claw import busy, debuglog, fixes, goose, languages, microaddons, prompts, psabilities
 from .claw.llm import LLM, clip
 from .claw.task import TALK
 from .claw.tools import ToolError
@@ -197,6 +197,8 @@ class Languages:
 				return older
 			if chosen == languages.IN_PYTHON:
 				return python
+			if chosen == languages.IN_SWIFT:
+				return languages.Kit(ident, name, languages.IPHONE_SAYS, "")
 			if chosen == languages.ANYWAY:
 				return languages.Kit(ident, name, languages.untried(name), "")
 			if chosen == languages.AS_PAGE:
@@ -282,7 +284,7 @@ def addon(plugin, task, name, purpose, facts, notes, params, reviewer, keys, con
 		return languages.addonAgain(ADDON_FILE, problems)
 
 	try:
-		bridge.handOver(task, folder, languages.addonTask(ADDON_FILE, purpose, microaddons.rules(), clip(facts, 900), clip(notes, 1600), key), purpose, again=again)
+		bridge.handOver(task, folder, languages.addonTask(ADDON_FILE, purpose, microaddons.rules(), clip(facts, 900), clip(notes, 1600), key, prompts.addonSays(purpose)), purpose, again=again)
 	except ToolError as e:
 		debuglog.log("goose", f"The add-on was not written by Goose: {e}")
 	task.check()

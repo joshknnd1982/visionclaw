@@ -15,7 +15,7 @@ import shutil
 import time
 import zipfile
 
-from . import guides, prompts, reading
+from . import accessible, guides, prompts, reading
 from .llm import LLMError, clip, uncut
 from .tools import ToolError
 
@@ -172,6 +172,7 @@ def checkAgainst(source, purpose, facts=""):
 					problems.append(
 						f"The request does not say it is only for the program {program}. Remove the appName check, "
 						"or the add-on will not work anywhere else.")
+	problems += accessible.addonProblems(source)
 	# The other way round: the request is for one program, but the code works everywhere.
 	program = _programAsked(purpose, facts)
 	if program and program.lower() not in limited:
@@ -309,7 +310,9 @@ def tidy(source, purpose, facts=""):
 	program = _programAsked(purpose, facts)
 	if program and program.lower() not in _limits(source):
 		source = _limitTo(source, program)
-	return _addImports(_passEventsOn(source))
+	source = _addImports(_passEventsOn(source))
+	# A field of a window without a name gets its label (claw/accessible.py; the owner, 2026-12-23: "this goes for nvda-addon writing, too").
+	return accessible.labelled(source) or source
 
 
 # Names of a control's or a program's title that small models make up, and what NVDA has. Measured with Qwen3.5 9B on

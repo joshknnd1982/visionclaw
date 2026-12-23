@@ -81,6 +81,17 @@ def _text(path):
 		return ""
 
 
+def ours(path):
+	"""Whether a file is VisionClaw's own part for speech (claw/accessible.py), which is no program and none of the user's."""
+	if os.path.basename(path).lower() not in ("speech.py", "speech.cs"):
+		return False
+	try:
+		with open(path, encoding="utf-8", errors="replace") as f:
+			return "made with VisionClaw" in f.read(600)
+	except OSError:
+		return False
+
+
 def files(folder):
 	"""Every file of the project that could be a program, as paths; what tools keep for themselves and tests left out."""
 	found = []
@@ -88,7 +99,7 @@ def files(folder):
 		deep = os.path.relpath(at, folder).count(os.sep) + (at != folder)
 		folders[:] = sorted(name for name in folders if name.lower() not in SKIPPED and not name.startswith(".")) if deep < DEEP else []
 		for name in sorted(names):
-			if os.path.splitext(name)[1].lower() in KINDS:
+			if os.path.splitext(name)[1].lower() in KINDS and not ours(os.path.join(at, name)):
 				found.append(os.path.join(at, name))
 				if len(found) >= MAX_FILES:
 					return found
@@ -130,7 +141,9 @@ def _python(path, folder, seen=None):
 def programOf(path, folder):
 	name, ending = os.path.relpath(path, folder).replace(os.sep, "/"), os.path.splitext(path)[1].lower()
 	if ending == ".exe":
-		return Program(path, name, WINDOW if _windowed(path) else TYPED if _WAITS.search(_sources(folder)) else SAYS, starts=True)
+		# With VisionClaw's window around it (claw/building.py) it writes its words into a pipe where it is started with one, and waits for typing in that window.
+		around, typed = _wrapped(path), _WAITS.search(_sources(folder)) is not None
+		return Program(path, name, WINDOW if (typed if around else windowed(path)) else TYPED if typed else SAYS, starts=True)
 	if ending == ".java":
 		text = _text(path)
 		package = re.search(r"^\s*package\s+([\w.]+)\s*;", text, re.MULTILINE)
@@ -148,7 +161,17 @@ def programOf(path, folder):
 	return Program(path, name, PAGE, " ".join(title.group(1).split()) if title else "", True)
 
 
-def _windowed(path):
+def waits(text):
+	"""Whether a program's source, in a language that is built, waits for something typed."""
+	return _WAITS.search(text) is not None
+
+
+def _wrapped(path):
+	from . import building
+	return building.wrapped(path)
+
+
+def windowed(path):
 	"""Whether a built program has windows of its own (its header says which kind it is: 2 a window, 3 a console)."""
 	try:
 		with open(path, "rb") as f:
@@ -182,7 +205,8 @@ def _sources(folder):
 	return text
 
 
-_SETUP = re.compile(r" setup\.exe$", re.IGNORECASE)
+# VisionClaw's installer, and the program that stands beside VisionClaw's window (building.INNER).
+_SETUP = re.compile(r" (?:setup|text)\.exe$", re.IGNORECASE)
 
 
 def _finished(path, folder):
@@ -297,10 +321,34 @@ def toRepair(project):
 	return "" if not project else f"To have it corrected, say: ask Goose to correct the error in my {project} project."
 
 
+# What a screen reader cannot make sense of in the output of a command or program: colours and movements of the cursor, frames, bars and spinners drawn of signs.
+_ESCAPES = re.compile(r"\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\)|[PX^_][^\x1b]*\x1b\\|[@-Z\\-_])")
+_DRAWN = re.compile(r"[\u2500-\u259f\u2800-\u28ff\ue0a0-\ue0d4]+")
+
+
+def readable(text):
+	"""The output of a command or program as lines that can be heard: of a line that was written over again and again, such as a progress bar, what stood there last;
+	no colours, and no frames or bars. Every word and number stays."""
+	lines = []
+	for line in _ESCAPES.sub("", str(text or "").replace("\r\n", "\n")).split("\n"):
+		line = next((part for part in reversed(line.split("\r")) if part.strip()), "")
+		while "\b" in line:
+			line = re.sub(r"[^\b]\x08|^\x08+", "", line)
+		bare = _DRAWN.sub(" ", line) if _DRAWN.search(line) else line
+		if bare.strip() or not line.strip():
+			lines.append(re.sub(r"[ \t]{2,}", "  ", bare).strip() if bare != line else line)
+	return "\n".join(lines)
+
+
+def opens(project):
+	"""Said after a finished program whose words VisionClaw said: that it has a window of its own to read them in."""
+	return f"To read it in its own window, which stays open, say: open my {project} program."
+
+
 def outcome(program, done, project, seconds):
 	"""What is said after a program that only says something has run: its own words whole, and how it ended.
 	done: psrun.Done."""
-	said, wrong = done.out.replace("\r\n", "\n").strip(), done.err.replace("\r\n", "\n").strip()
+	said, wrong = readable(done.out).strip(), readable(done.err).strip()
 	text = f"{program.saying()} says:\n{said}" if said else f"{program.saying()} said nothing."
 	if done.ended == "stopped":
 		return f"You stopped {program.saying(False)}." + (f" Until then it said:\n{said}" if said else "")

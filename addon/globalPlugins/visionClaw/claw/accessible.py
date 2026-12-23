@@ -6,7 +6,11 @@
 """Accessibility comes first in every program that is written, whatever its language, as plain logic.
 
 The owner, 2026-12-22: "no matter what programming language end-user chooses to code in, accessibility apis and accessibility guidelines
-must always be a priority for visionclaw code plus goose." So, in every language:
+must always be a priority for visionclaw code plus goose." On 2026-12-23 he widened it: "visionclaw plus goose must understand accessibility and
+implement it by default no matter the kind of program the user wants, and no matter the programming language ... no matter the task, no matter the
+reverse-engineering task or headless command output. screen reader or sapi5 tts accessibility must be a priority, universally across all coding
+tasks"; "where a program talks by itself with sapi5, it must implement accessible speech controls, rate, pitch, volume, engine, voice variant"; and that it
+goes for NVDA add-ons, for all Android and iPhone apps, and for programs for "linux, orca, speech-dispatcher, linux-atspi". So, in every language:
 
   says        what Goose is told with every task: accessibility before looks, and how the language's own controls reach a screen reader
   problems    what plain code finds in the files afterwards that certainly stands in a screen reader's way; it goes back to Goose
@@ -36,14 +40,21 @@ given the focus is told of as the focus, and is spoken. Found with the real Qwen
 
 Measured on 2026-12-23 the same way (wxPython 4.3.2): a text field, list, choice, combo box, tree or slider has the text of the wx.StaticText or
 wx.StaticBox made right before it on the same parent as its name; made right after a button, check box, another such field, a picture or a line, or
-first on its parent, it has none. A panel or a gauge in between changes nothing. A label of no size, or a hidden one, names it too. No NVDA imports.
+first on its parent, it has none. A panel or a gauge in between changes nothing. A label of no size, or a hidden one, names it too.
+
+Read on 2026-12-23: Windows' event for a live region (Microsoft Learn, "Event Constants": EVENT_OBJECT_LIVEREGIONCHANGED, 0x8019), of which NVDA says the name of
+the control it is about (NVDAObjects/__init__.py, event_liveRegionChange, release-2026.3.1); SPI_GETSCREENREADER; GTK 4, "Accessibility" and
+gtk_accessible_announce (since 4.14); Speech Dispatcher's Python client (speechd/client.py: set_rate, set_pitch, set_volume, set_output_module,
+set_synthesis_voice, list_synthesis_voices with name, language and variant); Android's TextToSpeech and View.setAccessibilityLiveRegion
+(announceForAccessibility is deprecated since API 36); Apple's AVSpeechUtterance (rate, pitchMultiplier, volume, prefersAssistiveTechnologySettings) and
+UIAccessibility. No NVDA imports.
 """
 import ast
 import html.parser
 import os
 import re
 
-from . import languages as L
+from . import gooserun, languages as L
 
 FIRST = (
 	"Accessibility comes first, before looks and before extra features: the person who uses this program is blind and works it with a screen reader and the keyboard alone. "
@@ -51,6 +62,12 @@ FIRST = (
 	"changes by itself is told where a screen reader says it.")
 CONSOLE = (
 	"In a console, write plain lines from top to bottom, one thing to a line: never clear the screen, move the cursor, draw boxes or pictures of letters, or redraw a progress bar.")
+# VisionClaw's window around a program that writes text (claw/window.cs.txt): the simplest program is the most accessible one.
+AROUND = (
+	"VisionClaw puts an accessible window around a finished program that writes text: it stays open, and the screen reader or a SAPI 5 voice says each new line. So print what has to be heard when it happens, load nothing for "
+	"speech, and never wait for a key at the end.")
+KEEPS = (
+	"What it keeps, such as scores, goes into a file named without a folder, never beside its own file: it may be in C:\\Program Files.")
 PAGE = (
 	"In a web page, use HTML's own elements for what they are: button, a, label, h1 to h6 in order, ul, table with th. Give html a lang and the page a title, every field a label tied to it with "
 	"for and id, every picture an alt text. Never make a div or span do a button's work. Tell what changes in an element with role=\"status\". Use ARIA only where HTML has nothing for it.")
@@ -62,6 +79,15 @@ _FORMS = (
 	"Make a window with the standard controls of Windows Forms, which tell a screen reader what they are: put a Label right before each field, list and combo box in the tab order, with an & before its "
 	"key letter, and set AccessibleName on what shows no text. Never draw a control yourself in Paint." + _HEARD.format(field="TextBox", focus="Focus", box="MessageBox.Show", label="Label"))
 
+LINUX = (
+	"This program is for Linux, and its user works it with the screen reader Orca, which reads what the accessibility interface AT-SPI tells it. Make a window with GTK 4 (in Python with gi, PyGObject) or with Qt, whose standard "
+	"controls tell AT-SPI what they are: give each field a label tied to it (in GTK Gtk.Label and set_mnemonic_widget, in Qt QLabel and setBuddy), give a button with a picture a name (in GTK update_property with "
+	"Gtk.AccessibleProperty.LABEL, in Qt setAccessibleName), and never draw a control yourself. Tkinter tells Orca nothing. Say what changes by itself with the announce method of GTK's accessible interface (GTK 4.14 or later), "
+	"or put it into a control that gets the focus. A program without a window writes plain lines, which Orca reads in the terminal. This computer runs Windows, so such a window cannot be opened here: read the files again instead, and install nothing. File names have / between folders, and nothing of Windows is used.")
+IPHONE = (
+	"Every control is SwiftUI's or UIKit's own, which VoiceOver, the screen reader of the phone, knows: Button, Toggle, TextField, List, Slider. Give a button or image that shows only a picture an accessibilityLabel, hide a picture that says "
+	"nothing with accessibilityHidden, mark titles with the trait isHeader, use text styles so that the letters grow with the user's setting, and say what changes by itself with AccessibilityNotification.Announcement or "
+	"UIAccessibility.post. Never make a tap on a plain view do a button's work.")
 _BY_LANGUAGE = {
 	L.JAVA: "Make a window with Swing's standard components, which speak through the Java Accessibility API: tie each label to its field with setLabelFor, give buttons a setMnemonic, and call "
 		"getAccessibleContext().setAccessibleName on what shows no text. Never paint a component yourself." + _HEARD.format(field="JTextField", focus="requestFocusInWindow", box="JOptionPane", label="JLabel"),
@@ -71,6 +97,7 @@ _BY_LANGUAGE = {
 	L.NODE: _NO_TOOLKIT.format(name="Node.js") + PAGE, L.GO: _NO_TOOLKIT.format(name="Go") + PAGE, L.RUST: _NO_TOOLKIT.format(name="Rust") + PAGE, L.WEB: PAGE,
 	L.ANDROID: "Use the platform's own widgets, which speak through Android's accessibility API to TalkBack: a TextView before each EditText with android:labelFor naming it, android:contentDescription on every "
 		"ImageButton and on every picture that says something, android:accessibilityLiveRegion=\"polite\" on what changes by itself, and at least 48dp by 48dp for what is touched. Never draw a control yourself in onDraw.",
+	L.IOS: IPHONE,
 	L.OTHER: "Where it has a window, use only a toolkit whose controls are Windows' own and give each a name; else make a console program or a web page.",
 }
 _BY_LANGUAGE[L.CPP] = _BY_LANGUAGE[L.C]
@@ -84,15 +111,70 @@ _NO_WX = (
 	"nothing in it. ")
 
 
-def says(ident="", wx=False):
+# Words that say that a program talks, or does something by itself that has to be heard.
+_TALKS = re.compile(
+	r"\b(?:games?|quiz|trivia|timers?|stop ?watch|alarms?|reminders?|remind|count(?:s|ing)? ?down|metronome|chat ?bot|talk(?:s|ing)?|speaks?|speaking|speech|announc\w+|read(?:s|ing)? (?:it |them |out |text |\w+ )?aloud|"
+	r"read(?:s|ing)? out|out ?loud|voices?|tts|text[- ]to[- ]speech|sapi ?5?|synthesi[sz]ers?|narrat\w+|audio|by itself|automatically|monitors?|watch(?:es)? (?:for|over))\b", re.IGNORECASE)
+_CONTROLS = "for the engine, the voice, its variant, rate, pitch and volume"
+_VOICES = {
+	L.ANDROID: "Where the app talks by itself, use android.speech.tts.TextToSpeech, and give it a screen with settings, each a standard control with a label: engine (getEngines), voice and variant (getVoices, setVoice), rate (setSpeechRate), pitch "
+		"(setPitch) and volume (KEY_PARAM_VOLUME in the Bundle of speak), kept in SharedPreferences. While TalkBack runs, tell it through a live region instead.",
+	L.IOS: "Where the app talks by itself, use AVSpeechSynthesizer, and give it a screen with settings, each a standard control with a label: voice and variant (AVSpeechSynthesisVoice.speechVoices), rate, pitch (pitchMultiplier) and volume, kept in "
+		"UserDefaults. An iPhone has one engine and lets no app choose another. While VoiceOver runs (UIAccessibility.isVoiceOverRunning), post an announcement instead, so that two voices never talk at once.",
+	L.WEB: "Where the page talks by itself, use the browser's own speech (speechSynthesis, SpeechSynthesisUtterance), off until the user turns it on, because a screen reader is mostly running, and give it labelled controls for the voice, its rate, pitch and "
+		"volume, kept in localStorage."}
+_VOICE_LINUX = (
+	"Where the program talks by itself, use Speech Dispatcher (in Python the module speechd, class SSIPClient, else the program spd-say), and give it a window with settings, each a standard control with a label: engine (set_output_module), voice "
+	"and variant (set_synthesis_voice, from list_synthesis_voices), rate (set_rate), pitch (set_pitch) and volume (set_volume), kept in a file in the user's folder .config.")
+_VOICE_OWN = (
+	"Where a program with a window talks by itself, use SAPI 5, which every Windows has, and only while no screen reader runs or the user wants it (SystemParametersInfo with SPI_GETSCREENREADER); give it a window Speech settings with a standard "
+	"control and a label for each: engine (the attribute Vendor of the voices), voice, variant, rate, pitch and volume, kept for the next time.")
+_VOICE_HERE = {
+	L.PYTHON: "The file speech.py in this folder is VisionClaw's and is ready; do not change it. After import speech, call speech.say(text) for what has to be heard though nothing got the focus, such as what happens in a game, and speech.alert(text) "
+		"for what must be heard in another window too, such as a timer that is over: it goes to the screen reader, or to a SAPI 5 voice where none runs. Put a button Speech settings into the window that calls speech.settings(self), which opens the "
+		"controls " + _CONTROLS + ". Use nothing else for speech.",
+	L.CSHARP: "The file Speech.cs in this folder is VisionClaw's and is ready; do not change it. Call Speech.Say(text) for what has to be heard though nothing got the focus, such as what happens in a game, and Speech.Alert(text) for what must be heard "
+		"in another window too, such as a timer that is over: it goes to the screen reader, or to a SAPI 5 voice where none runs. Put a button Speech settings into the window that calls Speech.Settings(this), which opens the controls "
+		+ _CONTROLS + ". Use nothing else for speech."}
+_HERE = {L.PYTHON: ("speech.py", "speech.py.txt"), L.CSHARP: ("Speech.cs", "speech.cs.txt")}
+
+
+def talks(words):
+	"""Whether the user's own words ask for a program that talks or that does something by itself which has to be heard."""
+	return _TALKS.search(str(words or "")) is not None
+
+
+def speechFile(ident, wx=False, linux=""):
+	"""(name, text) of the file with which a program with a window of its own talks, where VisionClaw has one for its language: else ("", "")."""
+	if linux == "only" or ident not in _HERE or ident == L.PYTHON and not wx:
+		return "", ""
+	name, kept = _HERE[ident]
+	with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), kept), encoding="utf-8") as f:
+		return name, f.read()
+
+
+def voice(ident, wx=False, linux=""):
+	"""What Goose is told about speech of a program's own."""
+	if linux == "only":
+		return _VOICE_LINUX
+	if ident in _VOICES:
+		return _VOICES[ident]
+	return _VOICE_HERE[ident] if speechFile(ident, wx, linux)[0] else _VOICE_OWN
+
+
+def says(ident="", wx=False, linux="", talk=False, console=False):
 	"""What Goose is told about accessibility with a task. ident: the language (claw/languages.py), "" where none is named: Goose mostly takes
-	Python then. wx: whether wxPython is on this computer."""
+	Python then. wx: whether wxPython is on this computer. linux: building.linuxWanted's. talk: whether the program talks (talks). console: a program for the
+	command line, which gets no window of VisionClaw's."""
 	own = _WX if wx else _NO_WX + PAGE
+	more = [voice(ident or L.PYTHON, wx, linux)] if talk else []
+	if linux == "only" and ident not in (L.WEB, L.ANDROID, L.IOS):
+		return " ".join([FIRST, CONSOLE, LINUX] + more)
 	if ident == L.WEB:
-		return f"{FIRST} {PAGE}"
-	if ident == L.ANDROID:
-		return f"{FIRST} {_BY_LANGUAGE[ident]}"
-	return f"{FIRST} {CONSOLE} " + (own if ident in (L.PYTHON, "") else _BY_LANGUAGE.get(ident, _BY_LANGUAGE[L.OTHER]))
+		return " ".join([FIRST, PAGE] + more)
+	if ident in (L.ANDROID, L.IOS):
+		return " ".join([FIRST, _BY_LANGUAGE[ident], voice(ident)])
+	return " ".join([FIRST, CONSOLE] + ([] if console or ident == L.SHELL else [AROUND]) + [own if ident in (L.PYTHON, "") else _BY_LANGUAGE.get(ident, _BY_LANGUAGE[L.OTHER])] + more + [KEEPS] + ([LINUX] if linux else []))
 
 
 # --- What plain code finds in the files ---
@@ -120,7 +202,11 @@ _SKIPPED = frozenset(("node_modules", "__pycache__", "venv", ".venv", "env", "bu
 # Toolkits that draw their controls themselves and tell Windows nothing of them. Tk is measured; the others draw into one surface.
 _DRAWN = {"tkinter": "Tkinter", "customtkinter": "CustomTkinter", "turtle": "turtle graphics", "pygame": "pygame", "pyglet": "pyglet", "arcade": "Arcade", "kivy": "Kivy", "dearpygui": "Dear PyGui"}
 # A game drawn as a picture can still be played by ear, where it speaks.
-_SPEAKS = re.compile(r"\b(?:accessible_output[23]?|cytolk|pyttsx3|SAPI\.SpVoice|nvdaControllerClient|SpeechSynthesizer|win32com)\b", re.IGNORECASE)
+_SPEAKS = re.compile(r"\b(?:accessible_output[23]?|cytolk|pyttsx3|SAPI\.SpVoice|nvdaControllerClient|SpeechSynthesizer|win32com|speechd|NotifyWinEvent)\b|\bspeech\.(?:say|alert)\s*\(", re.IGNORECASE)
+# A program that talks with a voice of its own, and what its settings have to have. A word that is nowhere in its files certainly has no control.
+_OWN_VOICE = re.compile(r"\bSAPI\.SpVoice\b|\bpyttsx[34]\b|\bSystem\.Speech\b|\bSpeechSynthesizer\b|\bISpVoice\b|\bspeechd\b|\bspd-say\b|\bSSIPClient\b|\bTextToSpeech\b|\bAVSpeechSynthesizer\b|\bSpeechSynthesisUtterance\b|\bspeechSynthesis\b")
+_SETTINGS = (("rate", r"rate|speed|tempo"), ("pitch", r"pitch"), ("volume", r"volume|loud"), ("voice", r"voices?(?!name)"))
+_OPENS = re.compile(r"\bspeech\s*\.\s*settings\b", re.IGNORECASE)
 _GAMES = ("pygame", "pyglet", "arcade")
 _NO_TEXT_INPUTS = frozenset(("hidden", "submit", "reset", "button", "image"))
 _NATIVE = frozenset(("a", "button", "input", "select", "textarea", "summary", "option", "label", "area", "video", "audio", "body", "html", "form", "details", "dialog"))
@@ -492,6 +578,8 @@ _NEED_LABEL = frozenset(("TextCtrl", "ListBox", "CheckListBox", "Choice", "Combo
 _LABELS = frozenset(("StaticText", "StaticBox", "StaticBoxSizer"))
 _NO_LABELS = _NEED_LABEL | frozenset(("Button", "ToggleButton", "BitmapButton", "CheckBox", "StaticBitmap", "StaticLine"))
 _NO_CHANGE = frozenset(("Panel", "Gauge"))
+# What holds controls: the first one on it has nothing before it that could name it.
+_HOLDERS = frozenset(("Dialog", "Frame", "Panel"))
 _NAMELESS = "a field has no name"
 # What the name of a field in the code says of its kind and not of what it holds, and the label where nothing else is left.
 _KIND_WORDS = frozenset("self text txt ctrl control field box edit list lst listbox choice combo cb tree slider widget view area panel readonly read only wx tc lb the my".split())
@@ -506,7 +594,7 @@ def _unlabelled(tree, whole):
 
 def _namelessText(target, kind, last):
 	field = target or "the wx." + kind
-	return f"{field} is made right after a wx.{last}, so it has no name for a screen reader: make a wx.StaticText that says what {field} holds in the line right before it, on the same parent"
+	return f"{field} is made {'first on its' if last in _HOLDERS else 'right after a'} wx.{last}, so it has no name for a screen reader: make a wx.StaticText that says what {field} holds in the line right before it, on the same parent"
 
 
 def _nameless(tree, whole):
@@ -541,7 +629,7 @@ def _nameless(tree, whole):
 					if not parent:
 						last = {}
 						continue
-					if kind in _NEED_LABEL and last.get(parent) in _NO_LABELS:
+					if kind in _NEED_LABEL and last.get(parent) in _NO_LABELS | _HOLDERS:
 						found.append((statement, call, ast.unparse(statement.targets[0]) if isinstance(statement, ast.Assign) and statement.value is call else "", kind, last[parent], parent))
 					last[parent] = kind
 				elif kind not in _NO_CHANGE:
@@ -549,6 +637,8 @@ def _nameless(tree, whole):
 					for given in [*call.args, *(word.value for word in call.keywords)]:
 						if isinstance(given, (ast.Name, ast.Attribute)):
 							last.pop(ast.unparse(given), None)
+				if kind in _HOLDERS and isinstance(statement, ast.Assign) and statement.value is call and len(statement.targets) == 1:
+					last[ast.unparse(statement.targets[0])] = kind
 
 	block(tree.body)
 	return found
@@ -711,7 +801,8 @@ def _files(folder):
 	for at, folders, names in os.walk(folder):
 		folders[:] = sorted(name for name in folders if name.lower() not in _SKIPPED and not name.startswith("."))
 		for name in sorted(names):
-			if os.path.splitext(name)[1].lower() in _READERS:
+			# VisionClaw's own part for speech is no part of what is judged.
+			if os.path.splitext(name)[1].lower() in _READERS and not gooserun.ours(os.path.join(at, name)):
 				yield os.path.join(at, name)
 
 
@@ -725,6 +816,28 @@ def read(path):
 		return ""
 
 
+def _voiceless(texts, whole, folder, helped):
+	"""A program that talks with a voice of its own and has no control for its rate, pitch, volume or voice (the owner, 2026-12-23). helped: VisionClaw's own file
+	for speech is in the project: then its window of settings only has to be opened from somewhere."""
+	calls = re.search(r"\bspeech\s*\.\s*(?:say|alert)\s*\(", whole, re.IGNORECASE)
+	if helped and _OPENS.search(whole):
+		return []
+	for path, source in texts.items():
+		at = (re.search(r"\bspeech\s*\.\s*(?:say|alert)\s*\(", source, re.IGNORECASE) if helped and calls else None) or _OWN_VOICE.search(source)
+		if at is None:
+			continue
+		name, line = os.path.relpath(path, folder).replace(os.sep, "/"), source.count("\n", 0, at.start()) + 1
+		if helped:
+			opener = "Speech.Settings(this)" if path.lower().endswith(".cs") else "speech.settings(self)"
+			return [Problem(name, line, "voice", f"the program talks, and nothing in its window opens the settings of the voice: add a button with the label Speech settings that calls {opener}", "the program talks, and its voice cannot be set")]
+		missing = [said for said, words in _SETTINGS if not re.search(rf"(?i)(?:{words})", _OWN_VOICE.sub(" ", whole))]
+		if missing:
+			listed = ", ".join(missing[:-1]) + (" and " if len(missing) > 1 else "") + missing[-1]
+			return [Problem(name, line, "voice", f"the program talks with a voice of its own and has no control for its {listed}: give it settings with a standard control and a label for each of engine, voice, variant, rate, pitch and volume, and keep them for the "
+				"next time", f"the program talks, and its {listed} cannot be set")]
+	return []
+
+
 def problems(folder):
 	"""What certainly stands in a screen reader's way in a project's files, as Problems. Nothing is run and nothing changed."""
 	texts = {}
@@ -732,7 +845,8 @@ def problems(folder):
 		if len(texts) >= MAX_FILES:
 			break
 		texts[path] = read(path)
-	whole, found = "\n".join(texts.values()), []
+	whole = "\n".join(texts.values())
+	found = _voiceless(texts, whole, folder, any(gooserun.ours(os.path.join(folder, name)) for name, _kept in _HERE.values()))
 	for path, source in texts.items():
 		name = os.path.relpath(path, folder).replace(os.sep, "/")
 		for line, kind, text, plain in _READERS[os.path.splitext(path)[1].lower()](source, whole) if source else ():
@@ -754,6 +868,19 @@ def more(found, before):
 def wanted(found, words):
 	"""The problems Goose is asked to correct: a toolkit the user themself named stays, and is only told of."""
 	return [item for item in found if not (item.kind == "toolkit" and any(re.search(rf"\b{re.escape(name)}\b", str(words or ""), re.IGNORECASE) for name in (*_DRAWN, "tk", "turtle")))]
+
+
+def addonProblems(source):
+	"""What stands in the user's way in an NVDA add-on that VisionClaw or Goose writes, as sentences a model can act on: a field of a window without a name, a voice
+	of its own that cannot be set. What an add-on says with NVDA is heard anyway."""
+	return [text for _line, kind, text, _short in _python(source, source) if kind == "label"] + [item.text for item in _voiceless({"addon.py": source}, source, ".", False)]
+
+
+def handed(folder, name):
+	"""Said of a program written without the rounds that correct such things, for example one that was taken apart and written again (claw/takeapart.py): what is
+	in a screen reader's way in it, with the words that have it corrected, or ""."""
+	found = problems(folder)
+	return f"VisionClaw read the new program for what stands in a screen reader's way: {_plain(found)}. To have it corrected, say: ask Goose to make my {name} project accessible." if found else ""
 
 
 def asks(words):

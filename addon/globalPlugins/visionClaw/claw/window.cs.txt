@@ -1,0 +1,654 @@
+// Copyright (C) 2026 Josh Kennedy
+// The window VisionClaw puts around a program that writes text. This text is free to use with any program, without a condition.
+//
+// The owner, 2026-12-23: "programs like garden must pause and always offer a way for screen reader users to read their output, and a way
+// to close the program. a small accessible gui must always be offered." The program itself, in whatever language, only writes lines and
+// waits for typed ones. This window starts it with a console nobody sees, shows what stands in that console in a read-only text field,
+// says every new line (speech.cs.txt), hands on what is typed, and stays open until it is closed.
+//
+// A console and no pipe: a program then writes at once instead of in blocks, letters come as they are, single keys work (getch), and what
+// is typed is shown, the same for every language. The program stands behind this one in the same file, or beside it.
+// Read on Microsoft Learn on 2026-12-23: AttachConsole, SetStdHandle, SetHandleInformation, CREATE_NO_WINDOW, ReadConsoleOutputCharacter, SetConsoleScreenBufferSize,
+// WriteConsoleInput, INPUT_RECORD, GetConsoleMode, GetConsoleProcessList. C# 3 for .NET 2.0, so that it also runs on Windows 7.
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading;
+using System.Windows.Forms;
+
+static class Program
+{
+	const string Name = "@NAME@";
+	// Whether the program waits for typed lines, as far as its source tells.
+	const bool Typed = @TYPED@;
+	// Whether it only ever waits for single keys. Most programs say so themselves while they wait; those of .NET do not.
+	public const bool OnlyKeys = @KEYS@;
+	const string Mark = "VisionClawWindow";
+
+	[DllImport("kernel32.dll")] static extern IntPtr GetStdHandle(int which);
+	[DllImport("kernel32.dll")] static extern int GetFileType(IntPtr handle);
+
+	[STAThread]
+	static int Main(string[] given)
+	{
+		string temporary = "";
+		try
+		{
+			string path = Inner(ref temporary);
+			// Its output goes into a file or to another program: then it is the program itself, without a window.
+			int kind = GetFileType(GetStdHandle(-11));
+			if (kind == 1 || kind == 3) return Through(path, given);
+			Application.EnableVisualStyles();
+			Speech.Program = Name;
+			Reading window = new Reading(Name, path, given, Typed);
+			Application.Run(window);
+			return window.Ended;
+		}
+		catch (Exception e)
+		{
+			MessageBox.Show(Name + " could not be started: " + e.Message, Name, MessageBoxButtons.OK, MessageBoxIcon.Error);
+			return 2;
+		}
+		finally
+		{
+			for (int left = 20; temporary.Length > 0 && Directory.Exists(temporary) && left > 0; left--)
+			{
+				try { Directory.Delete(temporary, true); }
+				catch (Exception) { Thread.Sleep(100); }
+			}
+		}
+	}
+
+	// The program: from the end of this very file, or the file beside it that is named there. The last bytes are its length, what it is
+	// (0 the program, 1 a file's name) and Mark.
+	static string Inner(ref string temporary)
+	{
+		string me = Application.ExecutablePath;
+		using (FileStream file = new FileStream(me, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+		using (BinaryReader reader = new BinaryReader(file))
+		{
+			file.Position = file.Length - Mark.Length - 9;
+			long length = reader.ReadInt64();
+			int kind = reader.ReadByte();
+			if (Encoding.ASCII.GetString(reader.ReadBytes(Mark.Length)) != Mark || length <= 0 || length > file.Length) throw new IOException("its file is not whole. Get it again.");
+			file.Position = file.Length - Mark.Length - 9 - length;
+			if (kind == 1) return Path.Combine(Path.GetDirectoryName(me), Encoding.UTF8.GetString(reader.ReadBytes((int)length)));
+			string root = Path.GetTempPath(), start = Name + " running ";
+			// What a run left that was cut short.
+			foreach (string old in Directory.GetDirectories(root, start + "*"))
+				try { File.Delete(Path.Combine(old, Name + ".exe")); Directory.Delete(old, true); } catch (Exception) { }
+			temporary = Path.Combine(root, start + Guid.NewGuid().ToString("N").Substring(0, 8));
+			Directory.CreateDirectory(temporary);
+			string path = Path.Combine(temporary, Name + ".exe");
+			using (FileStream to = new FileStream(path, FileMode.CreateNew))
+			{
+				byte[] bytes = new byte[1 << 20];
+				while (length > 0)
+				{
+					int count = reader.Read(bytes, 0, (int)Math.Min(length, bytes.Length));
+					if (count <= 0) throw new IOException("its file is not whole. Get it again.");
+					to.Write(bytes, 0, count);
+					length -= count;
+				}
+			}
+			// What tells an older program of .NET which version it takes stands beside this file, and has to stand beside it too.
+			if (File.Exists(me + ".config")) File.Copy(me + ".config", path + ".config");
+			return path;
+		}
+	}
+
+	// Where the program works: beside its file, as long as it may write there. Installed in C:\Program Files it may not: then in a folder of
+	// its own in the user's data, so that what it keeps, such as scores, is kept. Where files are handed to it, it stays where it was started.
+	public static string Home(bool given)
+	{
+		string beside = Path.GetDirectoryName(Application.ExecutablePath);
+		foreach (string folder in given ? new string[] { Environment.CurrentDirectory, beside } : new string[] { beside })
+			if (Writable(folder)) return folder;
+		string own = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Name);
+		Directory.CreateDirectory(own);
+		return own;
+	}
+
+	static bool Writable(string folder)
+	{
+		try
+		{
+			string test = Path.Combine(folder, "~" + Guid.NewGuid().ToString("N"));
+			using (new FileStream(test, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1, FileOptions.DeleteOnClose)) { }
+			return true;
+		}
+		catch (Exception) { return false; }
+	}
+
+	public static string Quoted(string[] given)
+	{
+		StringBuilder all = new StringBuilder();
+		foreach (string one in given)
+		{
+			if (all.Length > 0) all.Append(' ');
+			if (one.Length > 0 && one.IndexOfAny(new char[] { ' ', '\t', '"' }) < 0) { all.Append(one); continue; }
+			// Backslashes count double before a quotation mark (Microsoft Learn, "Parsing C++ command-line arguments").
+			all.Append('"');
+			int back = 0;
+			foreach (char letter in one)
+			{
+				if (letter == '\\') { back++; continue; }
+				all.Append('\\', letter == '"' ? back * 2 + 1 : back);
+				back = 0;
+				all.Append(letter);
+			}
+			all.Append('\\', back * 2).Append('"');
+		}
+		return all.ToString();
+	}
+
+	static int Through(string path, string[] given)
+	{
+		ProcessStartInfo info = new ProcessStartInfo(path, Quoted(given));
+		info.UseShellExecute = false;
+		info.CreateNoWindow = true;
+		info.RedirectStandardInput = info.RedirectStandardOutput = info.RedirectStandardError = true;
+		using (Process child = Process.Start(info))
+		{
+			Thread input = Copy(Console.OpenStandardInput(), child.StandardInput.BaseStream, true), said = Copy(child.StandardOutput.BaseStream, Console.OpenStandardOutput(), false),
+				wrong = Copy(child.StandardError.BaseStream, Console.OpenStandardError(), false);
+			child.WaitForExit();
+			said.Join();
+			wrong.Join();
+			return child.ExitCode;
+		}
+	}
+
+	static Thread Copy(Stream from, Stream to, bool close)
+	{
+		Thread thread = new Thread(delegate()
+		{
+			try
+			{
+				byte[] bytes = new byte[8192];
+				int count;
+				while ((count = from.Read(bytes, 0, bytes.Length)) > 0) { to.Write(bytes, 0, count); to.Flush(); }
+			}
+			catch (Exception) { }
+			if (close) try { to.Close(); } catch (Exception) { }
+		});
+		thread.IsBackground = true;
+		thread.Start();
+		return thread;
+	}
+}
+
+// A console without a window, with the program in it.
+class Hidden
+{
+	[StructLayout(LayoutKind.Sequential)] struct Place { public short X, Y; }
+	[StructLayout(LayoutKind.Sequential)] struct Facts { public Place Size, Cursor; public short Colours, Left, Top, Right, Bottom; public Place Most; }
+	// INPUT_RECORD with a KEY_EVENT_RECORD in it: two bytes for its kind, two of nothing, then the key.
+	[StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] struct Key { public short Kind, Gap; public int Down; public short Times, Code, Scan; public char Letter; public int State; }
+
+	[DllImport("kernel32.dll", SetLastError = true)] static extern bool AttachConsole(int process);
+	[DllImport("kernel32.dll")] static extern bool SetStdHandle(int which, IntPtr handle);
+	[DllImport("kernel32.dll")] static extern bool SetHandleInformation(IntPtr handle, int which, int flags);
+	[DllImport("kernel32.dll")] static extern bool FreeConsole();
+	[DllImport("kernel32.dll")] static extern bool SetConsoleCtrlHandler(IntPtr handler, bool add);
+	[DllImport("kernel32.dll")] static extern bool SetConsoleOutputCP(int page);
+	[DllImport("kernel32.dll")] static extern int GetConsoleProcessList(int[] list, int size);
+	[DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern IntPtr CreateFile(string name, uint access, int share, IntPtr security, int how, int flags, IntPtr like);
+	[DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr handle);
+	[DllImport("kernel32.dll")] static extern bool GetConsoleScreenBufferInfo(IntPtr output, out Facts facts);
+	[DllImport("kernel32.dll")] static extern bool SetConsoleScreenBufferSize(IntPtr output, Place size);
+	[DllImport("kernel32.dll")] static extern bool GetConsoleMode(IntPtr handle, out int mode);
+	[DllImport("kernel32.dll")] static extern bool SetConsoleMode(IntPtr handle, int mode);
+	[DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool ReadConsoleOutputCharacter(IntPtr output, [Out] char[] text, int length, Place from, out int count);
+	[DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool FillConsoleOutputCharacter(IntPtr output, char with, int length, Place from, out int count);
+	[DllImport("kernel32.dll")] static extern bool SetConsoleCursorPosition(IntPtr output, Place at);
+	[DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool WriteConsoleInput(IntPtr input, Key[] keys, int length, out int count);
+	[DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern short VkKeyScan(char letter);
+
+	// So wide that hardly a line is broken, and so long that hardly a text is cut: Windows keeps no longer console than 32767 lines.
+	const short Wide = 400, Long = 9000;
+	IntPtr output, input;
+	Process program;
+	List<string> lines = new List<string>();
+	int settled;
+	public bool Cut;
+
+	public Hidden()
+	{
+		// The console belongs to a process of its own that only waits, until this one is in it too: a program without a console cannot make
+		// one that nobody sees.
+		ProcessStartInfo info = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"), "/d /c pause >nul");
+		info.UseShellExecute = false;
+		info.CreateNoWindow = true;
+		info.WorkingDirectory = Environment.SystemDirectory;
+		using (Process holder = Process.Start(info))
+		{
+			FreeConsole();
+			bool there = false;
+			for (int left = 300; left > 0 && !(there = AttachConsole(holder.Id)); left--) Thread.Sleep(10);
+			if (!there) throw new Win32Exception();
+			SetConsoleCtrlHandler(IntPtr.Zero, true);
+			output = Open("CONOUT$");
+			input = Open("CONIN$");
+			// Whoever started this window may have handed its output nowhere, as VisionClaw does: the program behind it gets this console all the same.
+			SetHandleInformation(output, 1, 1);
+			SetHandleInformation(input, 1, 1);
+			SetStdHandle(-10, input);
+			SetStdHandle(-11, output);
+			SetStdHandle(-12, output);
+			holder.Kill();
+			holder.WaitForExit();
+		}
+		// 65001 is UTF-8, which programs in most languages write. Marks for colours are obeyed and not shown.
+		SetConsoleOutputCP(65001);
+		int mode, count;
+		if (GetConsoleMode(output, out mode)) SetConsoleMode(output, mode | 4);
+		// Typed lines, shown and with Control+C, as in every new console: what waited had asked for single keys.
+		SetConsoleMode(input, 0xA7);
+		Place size, start = new Place();
+		size.X = Wide; size.Y = Long;
+		SetConsoleScreenBufferSize(output, size);
+		FillConsoleOutputCharacter(output, ' ', Wide * 60, start, out count);
+		SetConsoleCursorPosition(output, start);
+	}
+
+	static IntPtr Open(string name)
+	{
+		// To read and to write, shared with the program.
+		IntPtr handle = CreateFile(name, 0xC0000000, 3, IntPtr.Zero, 3, 0, IntPtr.Zero);
+		if (handle == new IntPtr(-1)) throw new Win32Exception();
+		return handle;
+	}
+
+	public void Start(string path, string[] given)
+	{
+		ProcessStartInfo info = new ProcessStartInfo(path, Program.Quoted(given));
+		info.UseShellExecute = false;
+		info.WorkingDirectory = Program.Home(given.Length > 0);
+		program = Process.Start(info);
+	}
+
+	public bool Running { get { return program != null && !program.HasExited; } }
+	public int Ended { get { return program == null || !program.HasExited ? 0 : program.ExitCode; } }
+
+	// Whether the program waits for single keys and not for a line.
+	public bool Keys { get { int mode; return Program.OnlyKeys || GetConsoleMode(input, out mode) && (mode & 2) == 0; } }
+
+	// All that stands in the console, as lines.
+	public string Text()
+	{
+		Facts facts;
+		if (!GetConsoleScreenBufferInfo(output, out facts)) return string.Join("\n", lines.ToArray());
+		int wide = facts.Size.X, last = facts.Cursor.Y;
+		if (last < settled) settled = 0;
+		if (last >= facts.Size.Y - 1) { settled = 0; Cut = true; }
+		if (lines.Count > settled) lines.RemoveRange(settled, lines.Count - settled);
+		char[] row = new char[wide];
+		Place at = new Place();
+		for (int number = settled; number <= last; number++)
+		{
+			int count;
+			at.Y = (short)number;
+			lines.Add(ReadConsoleOutputCharacter(output, row, wide, at, out count) ? Plain(new string(row, 0, count)) : "");
+		}
+		// What stands above the line that is written now does not change any more, but for a program that goes back up.
+		settled = Math.Max(0, last - 2);
+		StringBuilder all = new StringBuilder();
+		foreach (string line in lines)
+		{
+			// A line that fills all of the width goes on in the next one.
+			if (line.Length == wide && line[wide - 1] != ' ') { all.Append(line); continue; }
+			all.Append(line.TrimEnd()).Append('\n');
+		}
+		return all.ToString().TrimEnd('\n', ' ');
+	}
+
+	// A console keeps no signs such as pictures of faces: what stands there instead says nothing.
+	static string Plain(string line) { return line.Replace("\uFFFD ", "").Replace("\uFFFD", "").Replace('\0', ' '); }
+
+	public void Type(string text, bool enter)
+	{
+		List<Key> keys = new List<Key>();
+		foreach (char letter in enter ? text + "\r" : text)
+		{
+			short code = VkKeyScan(letter);
+			Add(keys, letter == '\r' ? (short)13 : code == -1 ? (short)0 : (short)(code & 255), letter, code != -1 && (code & 256) != 0 ? 16 : 0);
+		}
+		Send(keys);
+	}
+
+	// A key without a letter, such as an arrow key. Those count as keys of the larger part of the keyboard (ENHANCED_KEY).
+	public void Press(short code)
+	{
+		List<Key> keys = new List<Key>();
+		Add(keys, code, '\0', 256);
+		Send(keys);
+	}
+
+	[DllImport("user32.dll")] static extern int MapVirtualKey(int code, int how);
+
+	static void Add(List<Key> keys, short code, char letter, int state)
+	{
+		Key key = new Key();
+		key.Kind = 1; key.Down = 1; key.Times = 1; key.Code = code; key.Scan = (short)MapVirtualKey(code, 0); key.Letter = letter; key.State = state;
+		keys.Add(key);
+		key.Down = 0;
+		keys.Add(key);
+	}
+
+	void Send(List<Key> keys)
+	{
+		int count;
+		WriteConsoleInput(input, keys.ToArray(), keys.Count, out count);
+	}
+
+	// Everything that is still in this console ends with it. A program with a window that was started from it is not in it, and stays.
+	public void Close()
+	{
+		int[] list = new int[64];
+		int count = Math.Min(GetConsoleProcessList(list, list.Length), list.Length), me = Process.GetCurrentProcess().Id;
+		for (int at = 0; at < count; at++)
+			if (list[at] != me) try { using (Process one = Process.GetProcessById(list[at])) { one.Kill(); one.WaitForExit(2000); } } catch (Exception) { }
+		CloseHandle(output);
+		CloseHandle(input);
+		FreeConsole();
+	}
+}
+
+class Reading : Form
+{
+	// A text up to this long is said whole when it comes; of a longer one only how long it is.
+	const int Whole = 1200;
+	readonly string name, path;
+	readonly string[] given;
+	readonly bool typed;
+	Hidden console;
+	Label about = new Label(), asking = new Label();
+	TextBox text = new TextBox(), answer = new TextBox();
+	Button again, copy, speech, close;
+	System.Windows.Forms.Timer look = new System.Windows.Forms.Timer();
+	string shown = "", fresh = "", sent = "", ending = "";
+	int started, changed, first;
+	bool over, up;
+	public int Ended;
+
+	[DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr window);
+
+	public Reading(string name, string path, string[] given, bool typed)
+	{
+		this.name = name; this.path = path; this.given = given; this.typed = typed;
+		Text = name;
+		Font = SystemFonts.MessageBoxFont;
+		ClientSize = new Size(700, 460);
+		MinimumSize = new Size(420, 260);
+		StartPosition = FormStartPosition.CenterScreen;
+		Padding = new Padding(8);
+		try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch (Exception) { }
+		about.Text = "&What " + name.Replace("&", "&&") + " says:";
+		about.AutoSize = true;
+		about.Dock = DockStyle.Top;
+		about.TabIndex = 0;
+		text.Multiline = text.ReadOnly = text.WordWrap = true;
+		text.ScrollBars = ScrollBars.Vertical;
+		text.MaxLength = 0;
+		text.HideSelection = false;
+		text.Dock = DockStyle.Fill;
+		text.TabIndex = 1;
+		text.KeyDown += delegate(object from, KeyEventArgs key) { if (key.KeyData == (Keys.Control | Keys.A)) { text.SelectAll(); key.SuppressKeyPress = true; } };
+		asking.Text = "&Type here, then press Enter:";
+		asking.AutoSize = true;
+		asking.Dock = DockStyle.Bottom;
+		asking.TabIndex = 2;
+		answer.Dock = DockStyle.Bottom;
+		answer.TabIndex = 3;
+		answer.KeyDown += Typing;
+		answer.KeyPress += Letter;
+		FlowLayoutPanel row = new FlowLayoutPanel();
+		row.Dock = DockStyle.Bottom;
+		row.AutoSize = true;
+		row.TabIndex = 4;
+		again = Press("&Run it again", row);
+		copy = Press("&Copy all of it", row);
+		speech = Press("&Speech settings...", row);
+		close = Press("C&lose", row);
+		again.Click += delegate { Start(); };
+		copy.Click += delegate { if (shown.Length > 0) { Clipboard.SetText(shown.Replace("\n", "\r\n")); Speech.Say("Copied."); } };
+		speech.Click += delegate { Speech.Settings(this); };
+		close.Click += delegate { Close(); };
+		CancelButton = close;
+		// The last one added is laid out first, at the edge.
+		Controls.Add(text);
+		Controls.Add(about);
+		Controls.Add(asking);
+		Controls.Add(answer);
+		Controls.Add(row);
+		asking.Visible = answer.Visible = false;
+		look.Interval = 50;
+		look.Tick += delegate { Look(); };
+		FormClosing += Leaving;
+		Start();
+	}
+
+	static Button Press(string text, Control row)
+	{
+		Button button = new Button();
+		button.Text = text;
+		button.AutoSize = true;
+		button.TabIndex = row.Controls.Count;
+		row.Controls.Add(button);
+		return button;
+	}
+
+	// The window comes up once there is something to read in it, so that the first thing that is heard is the program's.
+	protected override void SetVisibleCore(bool value) { base.SetVisibleCore(value && up); }
+
+	void Start()
+	{
+		if (console != null) console.Close();
+		shown = fresh = sent = ending = "";
+		text.Text = "";
+		over = false;
+		again.Enabled = false;
+		started = first = changed = Environment.TickCount;
+		try
+		{
+			console = new Hidden();
+			console.Start(path, given);
+		}
+		catch (Exception e)
+		{
+			ending = name + " could not be started: " + e.Message + " Windows security can keep a new program from running.";
+			Finish(1);
+			return;
+		}
+		look.Start();
+	}
+
+	void Look()
+	{
+		int now = Environment.TickCount;
+		bool running = console.Running;
+		string all = console.Text();
+		if (all != shown) Take(all, now);
+		if (!running)
+		{
+			all = console.Text();
+			if (all != shown) Take(all, now);
+			Finish(console.Ended);
+			return;
+		}
+		// Quiet for a moment: what came is whole. A program that never stops writing is said every one and a half seconds.
+		if (fresh.Length > 0 && (now - changed > 250 || now - first > 1500))
+		{
+			if (!up) Come();
+			else Say(Taken());
+		}
+		if (!up && now - started > 2500) Come();
+		if (up && !answer.Visible && (typed || now - started > 4000))
+		{
+			asking.Visible = answer.Visible = true;
+			if (typed && !text.Focused) answer.Focus();
+		}
+	}
+
+	void Take(string all, int now)
+	{
+		if (fresh.Length == 0) first = now;
+		changed = now;
+		if (all.StartsWith(shown, StringComparison.Ordinal))
+		{
+			string more = all.Substring(shown.Length);
+			fresh += more;
+			Add(more);
+		}
+		else
+		{
+			// The screen was cleared, or a line was written over: what is new begins with the first line that differs.
+			int same = 0, line = 0;
+			while (same < all.Length && same < shown.Length && all[same] == shown[same]) { same++; if (all[same - 1] == '\n') line = same; }
+			fresh = all.Substring(line);
+			int at = text.SelectionStart;
+			text.Text = all.Replace("\n", "\r\n");
+			text.Select(Math.Min(at, text.TextLength), 0);
+		}
+		shown = all;
+	}
+
+	void Add(string more)
+	{
+		// The cursor stays where the user reads.
+		int at = text.SelectionStart, length = text.SelectionLength;
+		text.Select(text.TextLength, 0);
+		text.SelectedText = more.Replace("\n", "\r\n");
+		text.Select(at, length);
+	}
+
+	string Taken()
+	{
+		string said = fresh.TrimStart('\n', ' ');
+		fresh = "";
+		// What the user typed is in the console too, and is not said back.
+		if (sent.Length > 0 && said.StartsWith(sent, StringComparison.Ordinal)) said = said.Substring(sent.Length);
+		sent = "";
+		return said.Trim();
+	}
+
+	static string Heard(string said)
+	{
+		string[] lines = said.Split('\n');
+		if (said.Length > Whole) return lines.Length + " new lines. The arrow keys read them.";
+		StringBuilder all = new StringBuilder();
+		foreach (string line in lines)
+		{
+			string one = line.Trim();
+			if (one.Length == 0) continue;
+			if (all.Length > 0) all.Append('\n');
+			// A line without a stop at its end does not run into the next one when it is spoken.
+			all.Append(one);
+			if (char.IsLetterOrDigit(one[one.Length - 1])) all.Append('.');
+		}
+		return all.ToString();
+	}
+
+	void Say(string said) { if (said.Length > 0) Speech.Say(Heard(said), true); }
+
+	// The window comes up. With the focus in the text, a screen reader says the line it is on; the rest is said right after that.
+	void Come()
+	{
+		string said = Taken();
+		text.Select(0, 0);
+		// Where something is to be typed, the focus is there at once, and all that the program said so far is said after it.
+		if (typed) asking.Visible = answer.Visible = true;
+		Up(typed ? answer : text);
+		Soon(typed ? Heard(said) : Later(said, true));
+	}
+
+	void Up(Control focus)
+	{
+		up = true;
+		ActiveControl = focus;
+		Show();
+		Activate();
+		SetForegroundWindow(Handle);
+	}
+
+	// What is left to be said of a text once the focus is on its first line: a screen reader has said that one, a SAPI 5 voice nothing.
+	static string Later(string said, bool focused)
+	{
+		if (!focused || !Speech.ByReader || said.Length > Whole) return Heard(said);
+		int end = said.IndexOf('\n');
+		return end < 0 ? "" : Heard(said.Substring(end + 1));
+	}
+
+	void Soon(string later)
+	{
+		later = later.Trim();
+		if (later.Length == 0) return;
+		System.Windows.Forms.Timer soon = new System.Windows.Forms.Timer();
+		soon.Interval = 300;
+		soon.Tick += delegate { soon.Dispose(); if (over) Speech.Alert(later); else Speech.Say(later); };
+		soon.Start();
+	}
+
+	void Finish(int number)
+	{
+		look.Stop();
+		over = true;
+		Ended = number;
+		if (ending.Length == 0)
+			ending = (shown.Length == 0 ? name + " wrote nothing." : name + " has finished.") + (number == 0 ? "" : " It ended with the number " + number + ", which mostly means that something went wrong.");
+		ending += " Escape closes this window.";
+		if (console != null && console.Cut) ending = "The beginning is missing: it was more than this window keeps. " + ending;
+		again.Enabled = true;
+		string said = Taken(), last = said;
+		// The cursor goes to the last words, or where there are none to the line that says that it is over.
+		int at = said.Length > 0 ? text.Text.LastIndexOf(said.Replace("\n", "\r\n"), StringComparison.Ordinal) : -1;
+		Add((shown.Length > 0 ? "\n\n" : "") + ending);
+		if (at < 0) { at = text.TextLength - ending.Length; last = ending; }
+		// Somebody who is in another program meanwhile hears the last words too, and all of them.
+		bool moved = !up || answer.Focused, front = !up || Speech.InFront;
+		if (moved) text.Select(at, 0);
+		if (!up) Up(text);
+		else if (moved) { text.ScrollToCaret(); text.Focus(); }
+		asking.Visible = answer.Visible = false;
+		string later = Later(last, moved && front);
+		Soon(last == ending ? later : later + "\n" + ending);
+	}
+
+	void Typing(object from, KeyEventArgs key)
+	{
+		if (over) return;
+		if (console.Keys)
+		{
+			// The program waits for a key and not for a line: arrow keys and the like go to it as they are.
+			if (key.KeyCode >= Keys.PageUp && key.KeyCode <= Keys.Down || key.KeyCode == Keys.Insert || key.KeyCode == Keys.Delete) { console.Press((short)key.KeyCode); key.SuppressKeyPress = true; }
+			return;
+		}
+		if (key.KeyCode != Keys.Enter) return;
+		key.SuppressKeyPress = true;
+		sent = answer.Text;
+		console.Type(answer.Text, true);
+		answer.Text = "";
+	}
+
+	void Letter(object from, KeyPressEventArgs key)
+	{
+		if (over || !console.Keys) return;
+		console.Type(key.KeyChar.ToString(), false);
+		key.Handled = true;
+	}
+
+	void Leaving(object from, FormClosingEventArgs how)
+	{
+		if (!over && typed && how.CloseReason == CloseReason.UserClosing
+			&& MessageBox.Show(this, name + " is still running. Close it?", name, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) { how.Cancel = true; return; }
+		look.Stop();
+		Speech.Stop();
+		if (console != null) console.Close();
+	}
+}

@@ -29,6 +29,14 @@ for words, wanted in (
 		("write a dice game with an installer", True), ("make an installer for my Garden program", True), ("and give me a setup program too", True), ("turn it into an installer", True), ("compile it and make a setup.exe", True),
 		("write a dice game", False), ("write a program that sets up my printer", False), ("write a dice game without an installer", False), ("a tool that explains installers", False)):
 	assert B.installerWanted(words) is wanted, words
+for words, wanted in (
+		("write a command line tool that counts words", True), ("a script for the terminal", True), ("a program without a window", True), ("a game with a window", False), ("give my Garden program a window", False),
+		("write a dice game", None), ("a program that closes a window", None), ("a tool that lists open windows", None)):
+	assert B.consoleWanted(words) is wanted, words
+for words, wanted in (
+		("write a program for linux that works with orca", "only"), ("a notes app for Ubuntu", "only"), ("write a linux command line tool", "only"), ("a gtk 4 program with speech-dispatcher", "only"), ("make it run on Windows and Linux", "too"),
+		("a program that works with NVDA and Orca on Linux", "too"), ("write a dice game", ""), ("a program that explains linux commands", ""), ("bring my program from Linux to Windows", ""), ("a quiz about an orca", "")):
+	assert B.linuxWanted(words) == wanted, (words, B.linuxWanted(words))
 assert B.leftAlone("add a tune, don't compile it") and B.leftAlone("without building it") and not B.leftAlone("build a birdhouse game")
 
 
@@ -114,6 +122,27 @@ assert B.finished(folder, "fresh", L.C) == out and [item.path for item in gooser
 assert B.products(folder, "fresh") == [out, B.setupOf(folder, "fresh")]
 os.utime(os.path.join(folder, "main.c"), (now + 100, now + 100))
 assert B.finished(folder, "fresh", L.C) == "" and [os.path.basename(item.path) for item in gooserun.find(folder)] == ["old.exe"], "one that is older than its source is not run"
+
+# VisionClaw's window around a program that only writes text: the program is in the same file, or beside it.
+inner, window = os.path.join(HOME, "inner.exe"), os.path.join(HOME, "window.exe")
+for path, size in ((inner, 500), (window, 300)):
+	with open(path, "wb") as f:
+		f.write(b"MZ" + bytes(size))
+assert not B.wrapped(window) and not B.wrapped(os.path.join(HOME, "nothere.exe"))
+B.wrap(window, inner)
+with open(window, "rb") as f:
+	whole = f.read()
+with open(inner, "rb") as f:
+	assert B.wrapped(window) and f.read() in whole and int.from_bytes(whole[-len(B.WINDOW_MARK) - 9:-len(B.WINDOW_MARK) - 1], "little") == 502
+source = B.windowSource('Say "hi"', True, False)
+assert "@NAME@" not in source and "@TYPED@" not in source and "@KEYS@" not in source and B.csharpText('Say "hi"') in source
+for button in ("Run it again", "Copy all of it", "Speech settings", "Close"):
+	assert button in B.inWindow("Garden") and button.split(" ")[0] in source.replace("&", ""), button
+assert "give my Garden program a window" in B.onCommandLine("Garden") and "Orca" in B.onLinux("x", True)
+start = B.linuxStart(project("tux", main__py="print(1)\n"), L.PYTHON, "tux")
+assert start.startswith("#!") and 'exec python3 "main.py"' in start and "\r" not in start and B.linuxStart(HOME, L.CSHARP, "x") == ""
+# Installed programs go where Windows keeps programs, for everyone (the owner, 2026-12-23).
+assert "C:\\Program Files" in B.installed(inner) and "SpecialFolder.ProgramFiles" in B.setupSource("Game", "Game.exe", "1")
 
 # How far back.
 assert B.reaches(L.C, "7", "14.44.1") and not B.reaches(L.C, "7", "14.50.1") and not B.reaches(L.C, "xp", "14.44.1") and not B.reaches(L.PYTHON, "8.1") and B.reaches(L.PYTHON, "10") and B.reaches(L.CSHARP, "xp", B.OLD_CSHARP)
