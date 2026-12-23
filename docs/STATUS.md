@@ -12522,3 +12522,6 @@ the first question, 68 lines, and **was no valid Python**: real line breaks stoo
 lines the moment the file is written, where all of the file is valid afterwards (`goose.mend`), and Python reads its files before anything is packed, so that any other mistake goes back to Goose with its line (`building.checkSteps`).
 Written a third time and looked at, the same file also ended with a quote too many, cleared the screen and drew its dice out of bars and dashes, against what Goose is told.
 The quote is taken off now too, and that very file is valid Python then; the cleared screen and the drawing are found by `claw/accessible.py` and go back to Goose. That last step was tried on the file only, not with the model. Not tried: the same for C#, Java, Go and JavaScript, whose compilers report it to Goose; anything of it inside NVDA.
+
+**1.28.1** is released with these corrections (2026-12-22, 22:52), installed in his NVDA first and published after it was seen to start: the very same file, SHA-256 502e8d270fff8dc8015869ea78b7d68e16eb85b9727857d0906c0df005c09f05. All 179 test
+files passed at that version. The source at the tag was downloaded again and holds all 2,433 files. Only its start was seen inside NVDA.
