@@ -1,0 +1,255 @@
+{
+ "about": "Requests about command-line tools and an Android phone in casual words, written on 2026-12-23 before anything was run on them. job: what the first pattern of the planner must name, or null where it must be none of the jobs about tools and the command line; tool: the tool. Spent for the rules made from its misses.",
+ "requests": [
+  {
+   "request": "hey can you put adb on this computer for me",
+   "job": "get_tool",
+   "tool": "adb"
+  },
+  {
+   "request": "i need the android debug bridge",
+   "job": "get_tool",
+   "tool": "adb"
+  },
+  {
+   "request": "get me the android sdk platform tools please",
+   "job": "get_tool",
+   "tool": "adb"
+  },
+  {
+   "request": "could you install youtube-dl",
+   "job": "get_tool",
+   "tool": "yt-dlp"
+  },
+  {
+   "request": "download and install pandoc",
+   "job": "get_tool",
+   "tool": "pandoc"
+  },
+  {
+   "request": "i'd like to have 7-zip",
+   "job": "get_tool",
+   "tool": "7z"
+  },
+  {
+   "request": "set up scrcpy so i can hear my phone",
+   "job": "get_tool",
+   "tool": "scrcpy"
+  },
+  {
+   "request": "install tesseract ocr",
+   "job": "get_tool",
+   "tool": "tesseract"
+  },
+  {
+   "request": "go ahead and install ripgrep and jq",
+   "job": "get_tool",
+   "tool": "rg"
+  },
+  {
+   "request": "install a command line tool called btop",
+   "job": "get_tool",
+   "tool": "btop"
+  },
+  {
+   "request": "use winget to install fzf",
+   "job": "get_tool",
+   "tool": "fzf"
+  },
+  {
+   "request": "install neovim with winget",
+   "job": "get_tool",
+   "tool": "neovim"
+  },
+  {
+   "request": "install hyperfine",
+   "job": "get_tool",
+   "tool": "hyperfine"
+  },
+  {
+   "request": "is yt-dlp up to date",
+   "job": "get_tool",
+   "tool": "yt-dlp"
+  },
+  {
+   "request": "bring yt-dlp up to date",
+   "job": "get_tool",
+   "tool": "yt-dlp"
+  },
+  {
+   "request": "update pandoc to the newest version",
+   "job": "get_tool",
+   "tool": "pandoc"
+  },
+  {
+   "request": "do i have exiftool",
+   "job": "tools_info",
+   "tool": "exiftool"
+  },
+  {
+   "request": "is rclone on my pc",
+   "job": "tools_info",
+   "tool": "rclone"
+  },
+  {
+   "request": "check if adb is installed",
+   "job": "tools_info",
+   "tool": "adb"
+  },
+  {
+   "request": "what command line tools did you install",
+   "job": "tools_info",
+   "tool": ""
+  },
+  {
+   "request": "which cli tools can you get me",
+   "job": "tools_info",
+   "tool": ""
+  },
+  {
+   "request": "take adb off this computer",
+   "job": "remove_tool",
+   "tool": "adb"
+  },
+  {
+   "request": "uninstall pandoc please",
+   "job": "remove_tool",
+   "tool": "pandoc"
+  },
+  {
+   "request": "i don't want scrcpy any more, remove it",
+   "job": "remove_tool",
+   "tool": "scrcpy"
+  },
+  {
+   "request": "list my phones with adb",
+   "job": "command_line",
+   "tool": "adb"
+  },
+  {
+   "request": "is my phone connected to adb",
+   "job": "command_line",
+   "tool": "adb"
+  },
+  {
+   "request": "play my phone's sound on this computer",
+   "job": "command_line",
+   "tool": "scrcpy"
+  },
+  {
+   "request": "let me hear my android phone through my computer speakers",
+   "job": "command_line",
+   "tool": "scrcpy"
+  },
+  {
+   "request": "use my phone with this keyboard",
+   "job": "command_line",
+   "tool": "scrcpy"
+  },
+  {
+   "request": "open an adb shell",
+   "job": "command_line",
+   "tool": "adb"
+  },
+  {
+   "request": "show me the adb logcat",
+   "job": "command_line",
+   "tool": "adb"
+  },
+  {
+   "request": "install this apk on my phone with adb",
+   "job": "command_line",
+   "tool": "adb"
+  },
+  {
+   "request": "copy the newest photo off my phone with adb",
+   "job": "command_line",
+   "tool": "adb"
+  },
+  {
+   "request": "how do i turn on usb debugging",
+   "job": null,
+   "tool": ""
+  },
+  {
+   "request": "install the newest version of nvda",
+   "job": null,
+   "tool": ""
+  },
+  {
+   "request": "install my add-on weather plus",
+   "job": null,
+   "tool": ""
+  },
+  {
+   "request": "install the voices from microsoft",
+   "job": null,
+   "tool": ""
+  },
+  {
+   "request": "remove the last memory",
+   "job": null,
+   "tool": ""
+  },
+  {
+   "request": "update visionclaw",
+   "job": null,
+   "tool": ""
+  },
+  {
+   "request": "update the guides",
+   "job": null,
+   "tool": ""
+  },
+  {
+   "request": "i want a quieter voice",
+   "job": null,
+   "tool": ""
+  },
+  {
+   "request": "get the text of this window",
+   "job": null,
+   "tool": ""
+  },
+  {
+   "request": "add a comma after hello",
+   "job": null,
+   "tool": ""
+  },
+  {
+   "request": "delete the file called jq.txt",
+   "job": null,
+   "tool": ""
+  },
+  {
+   "request": "is the start menu open",
+   "job": null,
+   "tool": ""
+  },
+  {
+   "request": "do i have mail",
+   "job": null,
+   "tool": ""
+  },
+  {
+   "request": "is my battery ok",
+   "job": null,
+   "tool": ""
+  },
+  {
+   "request": "i need a break",
+   "job": null,
+   "tool": ""
+  },
+  {
+   "request": "install updates tonight",
+   "job": null,
+   "tool": ""
+  },
+  {
+   "request": "play some music on my computer",
+   "job": null,
+   "tool": ""
+  }
+ ]
+}

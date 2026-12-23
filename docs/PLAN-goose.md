@@ -1020,3 +1020,13 @@ His words are in `CLAUDE.md`, the rule on Goose, and in `docs/STATUS.md`, its en
 - [x] Released: VisionClaw 1.29.0.
 - [x] Tried outside NVDA: the window and both settings windows on a hidden desktop, and real builds in C, C++, C#, Rust and Python.
 - [ ] Tried inside NVDA (G7o to G7q of `docs/TESTPLAN.md`), on Linux with Orca, on a Mac, on a phone. With a real model so far one talking timer, on the processor alone.
+
+## Added by the owner on 2026-12-23, midday: terminal commands and tools
+
+His words: "visionclaw plus goose must be able to help the user easily run terminal commands such as android ADB, and install such tools as well, among other useful headless cli tools." His choice: "Any tool in winget (Recommended)", and all thirteen offered by VisionClaw itself.
+
+- [x] Install, update, remove any command-line tool by its name, after a question each time (`claw/anytool.py`, `tooltools.py`).
+- [x] A tool that a command needs is offered before it runs; a job whose words name no tool gets the one that does it.
+- [x] Android phones: what is wrong said in plain words; the phone's sound and keyboard through scrcpy; a shell in a window of its own.
+- [ ] Tried inside NVDA (G7r and G7s of `docs/TESTPLAN.md`), with a real phone (G7t).
+- [ ] Programs with windows, such as Zoom, through winget: not covered by his yes. Ask him before building it.

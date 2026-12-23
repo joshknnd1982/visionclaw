@@ -116,7 +116,8 @@ def _bare(name):
 
 def _known(name):
 	low = _bare(name).lower()
-	return low in TOOLS or (low in psalike.names() and low not in psalike.AMBIGUOUS and low not in psalike.SOFT and low not in _EVERYDAY)
+	from . import anytool
+	return low in TOOLS or anytool.mine(low) or (low in psalike.names() and low not in psalike.AMBIGUOUS and low not in psalike.SOFT and low not in _EVERYDAY)
 
 
 def _typed(rest):
@@ -168,6 +169,10 @@ def wish(text, chosen=False, locate=_locate):
 	said = goose.plain(text)
 	if not said:
 		return None
+	if toolpacks.wish(text) is not None:
+		return None  # a tool that is to be installed, updated or removed, or which there are: no command to be run
+	if ready(text):
+		return {"job": DO, "tool": ready(text).split()[0], "what": said, "command": ready(text), "ready": True}
 	# "Which git branch am I on, check for me" is no question about git: it is to be looked at.
 	asks = bool(_ASKS.match(said)) and not _CHECK.search(said)
 	if not asks and literal(text, locate) and not _NOT.search(said) and not _ONLY_OPENS.match(said):
@@ -203,6 +208,9 @@ def ofScreenReader(text):
 def insists(text):
 	"""The job, where the words name as the means a tool that none of VisionClaw's own abilities uses, or ask for its command; None else."""
 	said = goose.plain(text)
+	from . import anytool
+	if anytool.wish(text) is not None:
+		return None
 	means = {_bare(found.group("name")).lower() for found in _MEANS.finditer(said)}
 	if literal(text) and not _NOT.search(said) and not _ONLY_OPENS.match(said):
 		return DO
@@ -270,6 +278,101 @@ def onlyItself(tool):
 	return tool.lower() in TOOLS and tool.lower() not in psalike.names()
 
 
+# --- What plain code knows of a phone's tools, read on developer.android.com/tools/adb, /studio/debug/dev-options and /studio/run/win-usb, and in the
+# pages audio.md and keyboard.md of scrcpy 5.1, on 2026-12-23. None of it was tried with a phone.
+
+_MY_PHONE = r"(?:my |the |this )?(?:android(?:'s)? )?(?:phone|tablet|device)(?:'s)?"
+_HERE_ON = r"(?:on|through|from|over|to) (?:this |my |the )?(?:computer|pc|laptop|speakers?|headphones?)(?:(?:'s)? (?:speakers?|headphones?))?"
+_READY = (
+	(re.compile(r"^(?:list|show|which|what|find|check(?: for)?)\b(?: me)? (?:my |the |all )?(?:connected |android )*(?:phones?|devices?|tablets?)(?: (?:are|is) connected| that are connected)?(?: (?:with|using|through|over|by) (?:adb|usb))+$", re.IGNORECASE), "adb devices -l"),
+	(re.compile(rf"^(?:play|hear|listen to|get|send|forward|let me hear)\b.*\b{_MY_PHONE} (?:sound|audio|talkback)\b.*\b{_HERE_ON}$|^(?:play|hear|listen to|let me hear)\b.*\b(?:sound|audio|talkback)\b.*\b(?:from|of|on) {_MY_PHONE} {_HERE_ON}$", re.IGNORECASE), "scrcpy --no-window"),
+	(re.compile(rf"^(?:play|hear|listen to|let me hear)\b {_MY_PHONE} {_HERE_ON}$", re.IGNORECASE), "scrcpy --no-window"),
+	(re.compile(r"^(?:is|are) (?:my |the |any )?(?:android )?(?:phones?|tablets?|devices?) (?:connected|there|ready|found|seen)(?: (?:to|with|by|in|over|through) (?:adb|usb))+\W*$|^(?:does|can) adb (?:see|find|reach) (?:my |the |any )?(?:android )?(?:phones?|tablets?|devices?)\W*$", re.IGNORECASE), "adb devices -l"),
+	(re.compile(r"^(?:open|start|give me|get me|show(?: me)?|launch|run)\s+(?:up\s+)?(?:an?\s+|the\s+|my\s+)?adb shell(?: on my (?:phone|tablet))?$", re.IGNORECASE), "adb shell"),
+	(re.compile(r"^(?:open|start|give me|get me|show(?: me)?|run)\s+(?:an?\s+|the\s+|my\s+)?adb logcat$", re.IGNORECASE), "adb logcat"),
+	(re.compile(rf"^(?:work|control|use|operate|type on|drive)\b {_MY_PHONE} (?:with|from|using) (?:this |my |the )?(?:(?:computer|pc|laptop)(?:'s)?(?: keyboard)?|keyboard)$", re.IGNORECASE), "scrcpy --keyboard=uhid"),
+)
+
+
+def ready(text):
+	"""The whole command for a few everyday wishes about a phone, or "": then no model has to work it out."""
+	said = goose.plain(text)
+	return next((command for pattern, command in _READY if pattern.search(said)), "")
+
+
+# What waits for typing when it is run with nothing after its name, and what takes a place to go to and then waits.
+_TALKS = frozenset("python python3 py node sqlite3 ftp nslookup powershell pwsh cmd bash wsl irb ghci gdb".split())
+_GOES_IN = frozenset(("ssh", "sftp", "telnet"))
+TYPING, RUNS = "typing", "runs"
+
+
+def stays(command):
+	"""Whether a typed command needs a window of its own: TYPING where it waits for what the user types, RUNS where it goes on until it is ended, "" else."""
+	words = str(command or "").split()
+	if not words:
+		return ""
+	name, rest = _bare(words[0]).lower(), words[1:]
+	if name in _TALKS and not rest:
+		return TYPING
+	if name in _GOES_IN and len([word for word in rest if not word.startswith("-")]) == 1 and not re.search(r"\s-(?:V|Q)\b", command):
+		return TYPING
+	if name == "ping" and any(word.lower() in ("-t", "/t") for word in rest):
+		return RUNS
+	if name == "scrcpy":
+		return "" if any(re.match(r"--(?:help|version|list-)|-[hv]\Z", word) for word in rest) else RUNS
+	if name == "adb":
+		while rest and rest[0].startswith("-"):
+			rest = rest[2 if rest[0] in ("-s", "-t", "-H", "-P", "-L") else 1:]
+		if rest[:1] == ["shell"] and all(word.startswith("-") for word in rest[1:]):
+			return TYPING
+		if rest[:1] == ["logcat"] and not any(re.match(r"-(?:d|t|T|c|g|G|S|h|L)\Z|--(?:help|clear|last|statistics)", word) for word in rest):
+			return RUNS
+	return ""
+
+
+def opened(command, kind):
+	"""Said once such a command has its window."""
+	tool = command.split()[0]
+	if kind == TYPING:
+		return f"{command} waits for what you type, so it is open in a window of its own now. Type there and press Enter; NVDA reads what it answers. To leave it, type exit and press Enter, or close the window with Alt+F4."
+	more = " Its sound comes out of this computer, and no longer out of the phone." if command == "scrcpy --no-window" else (
+		" The phone's own window comes up beside it: while that is in front, what you press on this keyboard goes to the phone, as from a keyboard connected to it." if tool == "scrcpy" and "--no-window" not in command else "")
+	return f"{command} runs in a window of its own until you end it.{more} To end it, go to that window with Alt+Tab, press Control+C, and close it with Alt+F4."
+
+
+PHONE_TOOLS = ("adb", "scrcpy")
+NO_PHONE = (
+	"adb finds no phone. On the phone, turn on USB debugging first. Open Settings, then About phone, and press Build number seven times, until it says that you are a developer; on a Samsung phone, Build number is under "
+	"Software information. Go back, open System and then Developer options, and turn on USB debugging. Then connect the phone with a USB cable, unlock it, and choose Allow when it asks about this computer. Some phones also need a "
+	"driver from their maker before Windows lets adb reach them.")
+NOT_ALLOWED = "The phone is connected, but it has not allowed this computer yet. Unlock the phone: it asks whether to allow USB debugging. Choose Allow, and then ask again."
+OFFLINE = "The phone is connected, but it does not answer. Unlock it, take the cable out and put it in again, and then ask again."
+SEVERAL = "More than one phone is connected. Take one out, or name the one you mean in the command: adb -s, then its name from the list of adb devices, then the rest."
+# What needs no phone, or is there to connect one.
+_NO_PHONE_NEEDED = re.compile(r"\b(?:pair|connect|wireless(?:ly)?|wi-?fi|version|help|start-server|kill-server|install adb|server)\b", re.IGNORECASE)
+
+
+def phoneTrouble(text):
+	"""What plain code can say about why a phone's tool did not reach the phone, from what it wrote; "" where it says nothing of the kind."""
+	said = str(text or "")
+	listed = re.search(r"List of devices attached[^\n]*\n(?P<rest>.*)", said.replace("\r", "") + "\n", re.DOTALL)
+	states = re.findall(r"^\S+[ \t]+(device|unauthorized|offline|no permissions|recovery|sideload|authorizing)\b", listed.group("rest"), re.MULTILINE) if listed else []
+	if re.search(r"device unauthorized|\bunauthorized\b", said) and "device" not in states:
+		return NOT_ALLOWED
+	if re.search(r"device offline", said) or states and set(states) == {"offline"}:
+		return OFFLINE
+	if "more than one device" in said:
+		return SEVERAL
+	if re.search(r"no devices(?:/emulators)? found|Could not find any ADB device|device '[^']*' not found", said) or listed and not states:
+		return NO_PHONE
+	return ""
+
+
+def wantsPhone(what):
+	"""Whether a job for adb needs a phone that is connected."""
+	return _NO_PHONE_NEEDED.search(str(what or "")) is None
+
+
 def jobOf(text):
 	found = wish(text)
 	return found["job"] if found else None
@@ -279,6 +382,8 @@ def jobOf(text):
 
 def missing(tool):
 	"""Said where the words name a tool that is nowhere on this computer: nothing is run, and nothing is downloaded."""
+	if tool.lower() in ("ffmpeg", "ffprobe"):
+		return f"{tool} is not on this computer. VisionClaw can download FFmpeg, after a question: say, get FFmpeg for video. Then ask for this again. Nothing was run."
 	return (
 		f"{tool} is not on this computer: Windows finds no program of that name, and it is not in your own folders or where programs are installed. Nothing was run, and VisionClaw does "
 		f"not download it by itself. To read how to get it, say: search the web for {tool} download.")
@@ -327,11 +432,11 @@ def came(command, done, seconds):
 	return "\n".join(part for part in parts if part)
 
 
-def brief(what, tool, path, shell, builtIn=False):
-	"""What Goose is handed: the user's own words, whole, and the facts plain code knows. No example."""
+def brief(what, tool, path, shell, builtIn=False, use=""):
+	"""What Goose is handed: the user's own words, whole, and the facts plain code knows. use: what a tool that plain code chose is for. No example."""
 	facts = [goose.SHELL_WORDS.get(shell, "Commands run in Windows PowerShell, not in bash") + "."]
 	if tool and path:
-		facts.append(f"The program {tool} is on this computer: {path}")
+		facts.append(f"The program {tool} is on this computer: {path}" + (f" It is there to {use}, so use it for this." if use else ""))
 	elif tool and not builtIn:
 		facts.append(f"Windows finds no program called {tool}. Look once whether it is here under another name; if it is not, stop and say so. Install and download nothing.")
 	return (
@@ -372,7 +477,8 @@ def doIt(what):
 	"""The words that have VisionClaw do what a question asks about, said after the answer; "" where they would not lead there."""
 	found = _HOW_TO.match(goose.plain(what))
 	rest = found.group("rest").strip() if found else ""
-	return f"To have VisionClaw do it, say: {rest}." if rest and (wish(rest) or {}).get("job") == DO else ""
+	from . import anytool
+	return f"To have VisionClaw do it, say: {rest}." if rest and ((wish(rest) or {}).get("job") == DO or anytool.wish(rest) is not None) else ""
 
 
 def helpFacts(tool, path, builtIn=False):

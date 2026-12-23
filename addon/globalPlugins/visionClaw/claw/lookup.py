@@ -85,7 +85,7 @@ _NATIVE_NOTES = re.compile(
 _ENGINES = re.compile(
 	r"\bjanas\b|\blook ?at ?my ?quant\b|\bbest fit for (?:this|my) (?:computer|pc)\b|\bqwen ?-?4\b.{0,40}\b(?:fits?|computer|pc)\b", re.IGNORECASE)
 _TOOLS = re.compile(
-	r"\b(grep|coreutils|winget|command[- ]line tools?)\b|\btools? (you|visionclaw) (can |could |have |has )?(download|install|get|remove)(ed|s)?\b"
+	r"\b(grep|coreutils|winget|command[- ]line tools?|adb|scrcpy|yt-dlp|pandoc|exiftool|usb debugging)\b|\btools? (you|visionclaw) (can |could |have |has )?(download|install|get|remove)(ed|s)?\b"
 	r"|\b(download|install|remove|uninstall)(ed|ing)? (a |the |any |some )?(command[- ]line )?tools?\b|\bclosest (tool|command)\b"
 	r"|\b(unix|linux) (tools?|commands?)\b", re.IGNORECASE)
 # Goose, the AI agent for programs (claw/goose.py): only where the question names it, and never the bird.

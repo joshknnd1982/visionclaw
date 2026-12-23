@@ -1026,6 +1026,10 @@ def wish(request):
 	text = " ".join(str(request or "").split())
 	if not text or _HOW.match(text):
 		return None
+	from . import anytool  # any tool by its name, through winget; it uses this module
+	named = anytool.wish(text)
+	if named is not None:
+		return named
 	low = text.lower()
 	if _REMOVE_THEM.search(low):
 		return {"job": REMOVE_TOOL, "tool": "", "pack": True, "all": True}

@@ -282,8 +282,9 @@ assert "It is not on this computer yet. Say: get the free NVDA training material
 for said in ("JAWS", "American Foundation for the Blind", "Hadley", "learn about this program", "check for updates"):
 	assert said in told, said
 # Short enough to be listened to: 1,400 characters until 2026-11-23, when the line for a newer engine and FFmpeg
-# (claw/engines.py) made it about 1,500; with the line for search by meaning (2026-12-21) about 1,570.
-assert len(told) < 1750 and "Both are on this computer" in offers.overview({"devGuide": True, "addonGuide": True, "training": True})
+# (claw/engines.py) made it about 1,500; with the line for search by meaning (2026-12-21) about 1,570, and with Goose and any tool of winget's
+# (2026-12-23) about 1,800.
+assert len(told) < 1900 and "Both are on this computer" in offers.overview({"devGuide": True, "addonGuide": True, "training": True})
 # Every sentence the user is told to say is sent where it says.
 for words, recipe in (
 		(offers.ASK_OVERVIEW, "downloads_info"), (offers.ASK_GUIDES, "update_guides"), (offers.ASK_TRAINING, "update_training"),
@@ -291,7 +292,7 @@ for words, recipe in (
 		("which developer guides do I have", "guides_info"), ("which training material do I have", "training_info"),
 		("What guides can VisionClaw download?", "downloads_info"), ("what help can you get for me from the internet", "downloads_info"),
 		# Tools that can be downloaded (claw/toolpacks.py): the overview's own words lead to the question about them.
-		(offers.ASK_TOOLS, "get_tool"),
+		(offers.ASK_TOOLS, "get_tool"), (offers.ASK_TOOL, "get_tool"),
 		# The engine that runs the models, and FFmpeg for its video (claw/engines.py).
 		(offers.ASK_ENGINE, "update_engine"), (offers.ASK_FFMPEG, "get_ffmpeg")):
 	assert planner.hint(words) == recipe, (words, planner.hint(words))

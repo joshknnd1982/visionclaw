@@ -1,0 +1,255 @@
+{
+ "about": "A second set of requests about command-line tools and an Android phone, written on 2026-12-23 after the first set's misses were read and before it was run itself. Spent once a rule is made from its misses.",
+ "requests": [
+  {
+   "request": "would you mind installing adb for me",
+   "job": "get_tool",
+   "tool": "adb"
+  },
+  {
+   "request": "put pandoc on my pc",
+   "job": "get_tool",
+   "tool": "pandoc"
+  },
+  {
+   "request": "i need adb and fastboot on this machine",
+   "job": "get_tool",
+   "tool": "adb"
+  },
+  {
+   "request": "grab yt-dlp",
+   "job": "get_tool",
+   "tool": "yt-dlp"
+  },
+  {
+   "request": "install espeak ng",
+   "job": "get_tool",
+   "tool": "espeak-ng"
+  },
+  {
+   "request": "please get exiftool onto this laptop",
+   "job": "get_tool",
+   "tool": "exiftool"
+  },
+  {
+   "request": "install seven zip",
+   "job": "get_tool",
+   "tool": "7z"
+  },
+  {
+   "request": "install the github cli",
+   "job": "get_tool",
+   "tool": "gh"
+  },
+  {
+   "request": "install qpdf so that i can split pdfs",
+   "job": "get_tool",
+   "tool": "qpdf"
+  },
+  {
+   "request": "add rclone",
+   "job": "get_tool",
+   "tool": "rclone"
+  },
+  {
+   "request": "install the terminal tool micro",
+   "job": "get_tool",
+   "tool": "micro"
+  },
+  {
+   "request": "get the utility called bat with winget",
+   "job": "get_tool",
+   "tool": "bat"
+  },
+  {
+   "request": "winget install sharkdp.fd",
+   "job": "get_tool",
+   "tool": "sharkdp.fd"
+  },
+  {
+   "request": "i want mediainfo, download it",
+   "job": "get_tool",
+   "tool": "mediainfo"
+  },
+  {
+   "request": "upgrade adb to the latest version",
+   "job": "get_tool",
+   "tool": "adb"
+  },
+  {
+   "request": "is scrcpy still up to date",
+   "job": "get_tool",
+   "tool": "scrcpy"
+  },
+  {
+   "request": "have you got jq",
+   "job": "tools_info",
+   "tool": "jq"
+  },
+  {
+   "request": "is node.js installed on this computer",
+   "job": "tools_info",
+   "tool": "node"
+  },
+  {
+   "request": "do i have sqlite here",
+   "job": "tools_info",
+   "tool": "sqlite3"
+  },
+  {
+   "request": "which command line tools can you install for me",
+   "job": "tools_info",
+   "tool": ""
+  },
+  {
+   "request": "get rid of yt-dlp",
+   "job": "remove_tool",
+   "tool": "yt-dlp"
+  },
+  {
+   "request": "delete the tool ripgrep",
+   "job": "remove_tool",
+   "tool": "rg"
+  },
+  {
+   "request": "i no longer need tesseract, uninstall it",
+   "job": "remove_tool",
+   "tool": "tesseract"
+  },
+  {
+   "request": "take pandoc off my pc again",
+   "job": "remove_tool",
+   "tool": "pandoc"
+  },
+  {
+   "request": "can adb see my phone",
+   "job": "command_line",
+   "tool": "adb"
+  },
+  {
+   "request": "show connected devices with adb",
+   "job": "command_line",
+   "tool": "adb"
+  },
+  {
+   "request": "listen to my phone on this pc",
+   "job": "command_line",
+   "tool": "scrcpy"
+  },
+  {
+   "request": "play talkback from my phone through my headphones",
+   "job": "command_line",
+   "tool": "scrcpy"
+  },
+  {
+   "request": "control my tablet with my computer keyboard",
+   "job": "command_line",
+   "tool": "scrcpy"
+  },
+  {
+   "request": "restart my phone with adb",
+   "job": "command_line",
+   "tool": "adb"
+  },
+  {
+   "request": "use adb to list the apps on my phone",
+   "job": "command_line",
+   "tool": "adb"
+  },
+  {
+   "request": "give me an adb shell on my phone",
+   "job": "command_line",
+   "tool": "adb"
+  },
+  {
+   "request": "how do i install adb",
+   "job": null,
+   "tool": ""
+  },
+  {
+   "request": "why do i need ffmpeg",
+   "job": null,
+   "tool": ""
+  },
+  {
+   "request": "put a comma here",
+   "job": null,
+   "tool": ""
+  },
+  {
+   "request": "take the number lock off",
+   "job": null,
+   "tool": ""
+  },
+  {
+   "request": "bring notepad to the front",
+   "job": null,
+   "tool": ""
+  },
+  {
+   "request": "is nvda up to date",
+   "job": null,
+   "tool": ""
+  },
+  {
+   "request": "is this document the latest version",
+   "job": null,
+   "tool": ""
+  },
+  {
+   "request": "get me out of this menu",
+   "job": null,
+   "tool": ""
+  },
+  {
+   "request": "add my name to the notes",
+   "job": null,
+   "tool": ""
+  },
+  {
+   "request": "i have a phone call, mute it",
+   "job": null,
+   "tool": ""
+  },
+  {
+   "request": "install the printer driver",
+   "job": null,
+   "tool": ""
+  },
+  {
+   "request": "set up a reminder",
+   "job": null,
+   "tool": ""
+  },
+  {
+   "request": "have a nice day",
+   "job": null,
+   "tool": ""
+  },
+  {
+   "request": "remove the speech history",
+   "job": null,
+   "tool": ""
+  },
+  {
+   "request": "update my skills",
+   "job": null,
+   "tool": ""
+  },
+  {
+   "request": "read my phone number",
+   "job": null,
+   "tool": ""
+  },
+  {
+   "request": "i saw the file, delete it",
+   "job": null,
+   "tool": ""
+  },
+  {
+   "request": "is it raining",
+   "job": null,
+   "tool": ""
+  }
+ ]
+}

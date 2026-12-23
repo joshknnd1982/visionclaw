@@ -19,7 +19,7 @@ import types
 
 import harness
 from visionClaw import psrun
-from visionClaw.claw import changes, cmdline, debuglog, gitjobs, goose, goosehome, gooserun, pscheck, psflow, talk, tools
+from visionClaw.claw import changes, cmdline, debuglog, gitjobs, goose, goosehome, gooserun, psabilities, pscheck, psflow, talk, tools
 from visionClaw.claw import task as taskModule
 
 folder = os.path.realpath(tempfile.mkdtemp(prefix="visionclaw-test-goosetools-"))
@@ -49,15 +49,34 @@ stand("visionClaw.computertools", userFolders=lambda: {"documents": documents}, 
 stand("visionClaw.powershelltools", mode=lambda: psflow.EVERY, timeout=lambda: 30,
 	flowFor=lambda plugin, agree: types.SimpleNamespace(attempt=lambda task, script, words: (scripts.append(script), types.SimpleNamespace(worked=True, text="The script ran."))[1]), whereNow=lambda plugin: pscheck.Where(cwd=documents, home=folder, own=[documents], env=psrun.childEnvironment()))
 stand("visionClaw.accesstools", namesNow=lambda task: (3, 9))
-stand("visionClaw.tooltools", toolsFor=lambda plugin: types.SimpleNamespace(winget=lambda: "winget.exe"))
 place = {"app": "notepad"}
 scripts = []
 
-from visionClaw import cmdtools, goosebridge, goosetools, talktools  # noqa: E402
-from visionClaw.claw import acp  # noqa: E402
+from visionClaw import cmdtools, goosebridge, goosetools, talktools, tooltools  # noqa: E402
+from visionClaw.claw import acp, toolpacks  # noqa: E402
 
 environ = {"LOCALAPPDATA": os.path.join(folder, "local"), "APPDATA": os.path.join(folder, "roaming")}
 asked, answers, installs = [], [], []
+WINGET = os.path.join(folder, "local", "Microsoft", "WindowsApps", "winget.exe")
+os.makedirs(os.path.dirname(WINGET))
+open(WINGET, "w").close()
+# What the stand-in for winget has: a package's name, and what `winget show` says of it.
+offered = {"Google.PlatformTools": "Found Android SDK Platform-Tools [Google.PlatformTools]\nVersion: 37.0.4\nPublisher: Google LLC\nHomepage: https://developer.android.com/tools\nLicense: Apache-2.0\nInstaller:\n"
+	"  Installer Type: portable (zip)\n  Installer Url: https://dl.google.com/android/repository/x.zip\n  Installer SHA256: " + "0a" * 32 + "\n"}
+for ident, name in (("JohnMacFarlane.Pandoc", "Pandoc"), ("QPDF.QPDF", "QPDF")):
+	offered[ident] = f"Found {name} [{ident}]\nVersion: 3.15\nPublisher: Someone\nHomepage: https://example.org/\nLicense: GPL-2.0\nInstaller:\n  Installer Type: wix\n  Installer Url: https://example.org/x.msi\n  Installer SHA256: " + "0b" * 32 + "\n"
+
+
+class Windows(toolpacks.System):
+	"""The real files, in folders of the test's own; no PATH, so that no tool of this computer is found by it."""
+
+	def env(self, name):
+		return {"LOCALAPPDATA": os.path.join(folder, "local"), "ProgramFiles": os.path.join(folder, "programs"), "SystemRoot": os.path.join(folder, "windows")}.get(name, "")
+
+	def machinePath(self):
+		return []
+
+	userPath = processPath = machinePath
 
 
 class Plugin:
@@ -66,6 +85,7 @@ class Plugin:
 
 	def __init__(self):
 		self.undoers, self.changes = {}, changes.ChangeLog(os.path.join(folder, "data", "changes.json"))
+		self.tools = toolpacks.Tools(os.path.join(folder, "data", "tools"), system=Windows(), run=lambda path, arguments, **options: psrun.native(path, arguments, **options))
 		self.psKeep = types.SimpleNamespace(workFolder=lambda: os.path.join(folder, "work"))
 		self.runtime = types.SimpleNamespace(
 			entry=lambda role: {"id": "m", "name": "Test model, used for coding", "small": False, "quant": "Q4_K_M"}, hasModel=lambda role: True, contextCeiling=lambda role: 16384,
@@ -155,7 +175,18 @@ class Talking:
 def native(path, arguments, cancel=None, timeout=None, **options):
 	"""psrun.native: git really runs, in the test's folder; winget and Goose are stood in for."""
 	program = goose.program(environ)
-	if path == "winget.exe":
+	if path == WINGET and arguments[0] in ("show", "search"):
+		return types.SimpleNamespace(out=offered.get(arguments[2], ""), err="", exit=0, ended="")
+	if path == WINGET and arguments[2] in offered:
+		installs.append(list(arguments))
+		tool = os.path.join(folder, "local", "Microsoft", "WinGet", "Packages", arguments[2] + "_test", "platform-tools", "adb.exe")
+		os.makedirs(os.path.dirname(tool))
+		open(tool, "w").close()
+		return types.SimpleNamespace(out="", err="", exit=0, ended="")
+	if os.path.basename(path) == "adb.exe":
+		assert arguments in (["devices"], ["kill-server"]), arguments
+		return types.SimpleNamespace(out=phone[0], err="", exit=0, ended="")
+	if path == WINGET:
 		installs.append(list(arguments))
 		if arguments[0] == "install":
 			os.makedirs(os.path.dirname(program), exist_ok=True)
@@ -196,6 +227,7 @@ def native(path, arguments, cancel=None, timeout=None, **options):
 
 
 pyInstaller, builds, buildErrors = [True], [], []
+phone = ["List of devices attached\n\n"]  # what the stand-in for adb says when it is asked for the phones
 realNative = psrun.native
 kept = {name: getattr(module, name) for module, name in ((goose, "program"), (goose, "folder"), (goose, "configFolder"))}
 psrun.native, psrun.Talking = native, Talking
@@ -230,6 +262,7 @@ def add(name, description, fn, fields, **options):
 
 
 goosetools.register(add, plugin, lambda what, **options: {"type": "string", "auto": options.get("auto")}, lambda fn, *args: fn(*args), confirm, confirm)
+tooltools.register(add, plugin, lambda what, **options: {"type": "string", "auto": options.get("auto")}, lambda fn, *args: fn(*args), confirm, confirm)
 cmdtools.register(add, plugin, lambda what, **options: {"type": "string", "auto": options.get("auto")}, lambda fn, *args: fn(*args), confirm, confirm)
 talktools.register(add, plugin, lambda what, **options: {"type": "string", "auto": options.get("auto")})
 
@@ -757,37 +790,53 @@ def commandLine():
 		# What deletes, installs or changes a phone is asked about also then, and VisionClaw's own refusals stand.
 		worked, result, _task = ask("python -m pip install nothing.real", "No")
 		assert "nothing was run" in result and "install" in asked[0], (asked, result)
-		worked, result, _task = ask("winget install nothing.real")
+		worked, result, _task = ask("winget upgrade nothing.real")
 		assert not worked and result.startswith("You asked for a command that uses winget") and "did not allow it" in result and not asked, result
+		assert goose.jobOf("winget install nothing.real") is None and cmdline.jobOf("winget install nothing.real") is None and toolpacks.wish("winget install nothing.real")["tool"] == "nothing.real"
 		worked, result, _task = ask("Format-Volume -DriveLetter Q", "No")
 		assert "nothing was run" in result and "Format-Volume" in asked[0] and "Goose" not in asked[0], (asked, result)
 		# An error is said, in its own words.
 		worked, result, _task = ask("Get-Date -Nonsense 3")
 		assert not worked and "Nonsense" in result, result
 		explaining()
-		# A tool that is nowhere here: said, nothing run, nothing downloaded. One found where it was unpacked is used from there.
+		# A tool that is nowhere here, and that winget does not have either: said, nothing run, nothing downloaded. One found where it was unpacked is used from there.
 		worked, result, _task = ask("exiftool -ver")
-		assert not worked and result.startswith("exiftool is not on this computer") and "does not download it" in result and where == ["exiftool"], (result, where)
-		# Android's own tools are offered, with everything about them said (the owner's yes of 2026-12-22).
+		assert not worked and result.startswith("winget said nothing about ExifTool") and where == ["exiftool"], (result, where)
+		worked, result, _task = ask("ffprobe -version") if not psabilities.programPath("ffprobe") else (False, "get FFmpeg for video", None)
+		assert not worked and "get FFmpeg for video" in result, result
+		# Android's own tools are offered, with everything about them said (the owner's yes of 2026-12-22, and for any tool of 2026-12-23).
 		before = len(installs)
 		worked, result, _task = ask("adb devices", "No")
-		assert "Android's platform tools" in asked[0] and "winget" in asked[0] and "Google" in asked[0] and len(installs) == before, (asked, result, installs)
+		assert "What you asked for needs Android's platform tools" in asked[0] and "winget" in asked[0] and "Google LLC" in asked[0] and "Apache-2.0" in asked[0] and len(installs) == before, (asked, result, installs)
+		assert not worked and result == "You said no, so nothing was downloaded, and nothing was run.", result
 		tool = os.path.join(documents, "platform-tools", "adb.cmd")
 		os.makedirs(os.path.dirname(tool))
 		with open(tool, "w", encoding="ascii") as f:
 			f.write("@echo List of devices attached: %1\n")
 		cmdtools.elsewhere = lambda name, cancel=None: kept(name, cancel, [documents])
 		worked, result, _task = ask("adb devices")
-		assert worked and result == "List of devices attached: devices" and not asked, (worked, result, asked)
+		assert worked and result.startswith("List of devices attached: devices\nadb finds no phone.") and not asked, (worked, result, asked)
 		shutil.rmtree(os.path.dirname(tool))
 		cmdtools.elsewhere = lambda name, cancel=None: None
+		phones()
 		# Said in other words: Goose works it out, at once, and what came out is said first.
 		worked, result, task = ask("in the terminal, find out how long this computer has been on", does=[("shell", {"command": "Get-Date"})])
 		assert worked and not asked and result.startswith("The game is ready.") and "Nothing in the project folder changed" not in result, (asked, result)
 		assert any(said.startswith("Doing this on the command line: ") and "Test model" in said for said in task.said), task.said
 		assert Goose.prompts[-1].startswith("in the terminal, find out how long this computer has been on\n\nThis is work on the command line") and "Windows PowerShell" in Goose.prompts[-1]
-		worked, result, task = ask("use pandoc to turn letter.md into a word document", does=[])
-		assert "Windows finds no program called pandoc" in Goose.prompts[-1] or "The program pandoc is on this computer" in Goose.prompts[-1], Goose.prompts[-1]
+		if not psabilities.programPath("pandoc") and not psabilities.programPath("qpdf"):
+			# A tool the words name is offered; a no ends it before a model is loaded.
+			count = len(Goose.prompts)
+			worked, result, task = ask("use pandoc to turn letter.md into a word document", "No")
+			assert not worked and "What you asked for needs Pandoc" in asked[0] and "44 MB" in asked[0] and result.endswith("and nothing was run.") and len(Goose.prompts) == count, (asked, result)
+			# One that plain code knows for the job, though the words name none: a no lets Goose go on with what is here; where it is here, Goose is told to use it.
+			worked, result, task = ask("on the command line, split report.pdf into single pages", "No")
+			assert "QPDF does what you asked for" in asked[0] and len(Goose.prompts) == count + 1 and "qpdf" not in Goose.prompts[-1], (asked, Goose.prompts[-1])
+			tool = os.path.join(folder, "programs", "qpdf 12.4.4", "bin", "qpdf.exe")
+			os.makedirs(os.path.dirname(tool))
+			open(tool, "w").close()
+			worked, result, task = ask("on the command line, split report.pdf into single pages")
+			assert not asked and f"The program qpdf is on this computer: {tool} It is there to split, join, turn and repair PDF files, so use it for this." in Goose.prompts[-1], (asked, Goose.prompts[-1])
 		conf["visionClaw"]["gooseAsk"] = "task"
 		# Without Goose, what must be worked out says what is needed; nothing is offered to be installed.
 		ready, plugin.goose.home.ready = plugin.goose.home.ready, lambda: False
@@ -797,6 +846,44 @@ def commandLine():
 	finally:
 		conf["visionClaw"]["gooseAsk"] = "task"
 		cmdtools.elsewhere, psrun.run = kept, realRun
+
+
+def phones():
+	"""An Android phone from the command line: adb got after one question, no model asked where no phone is there, and what goes on or waits for typing in a window of its own."""
+	started, real = [], cmdtools.subprocess
+	cmdtools.subprocess = types.SimpleNamespace(DEVNULL=-3, TimeoutExpired=real.TimeoutExpired, Popen=lambda args, **options: (started.append((args, options)), types.SimpleNamespace(wait=lambda seconds: 0))[1])
+	run, ran = psrun.run, []
+	psrun.run = lambda script, **options: (ran.append(script), types.SimpleNamespace(out=phone[0], err="", errors=[], native=[], exit=0, nativeExit=0, ended="", worked=True, problem=""))[1]
+	try:
+		# Installed because the job needs it; its own server is started for itself, so that it outlives the command; no phone: said what to do on the phone.
+		worked, result, task = ask("list my phones with adb", "Yes, install it")
+		assert worked and ["install", "--id", "Google.PlatformTools", "--exact", "--source", "winget", "--version", "37.0.4"] == installs[-1][:8] and any("is installed. Its command is adb." in said for said in task.said), (installs, task.said)
+		assert ran[-1].endswith("adb.exe' devices -l") and started[0][0][1:] == ["start-server"] and "turn on USB debugging" in result and "seven times" in result, (ran, started, result)
+		# The next time it is there and nothing is asked; the phone that is there is said as adb says it.
+		phone[0] = "List of devices attached\nR5CT12ABC device product:x model:Pixel_9\n"
+		worked, result, _task = ask("is my phone connected to adb")
+		assert worked and not asked and "Pixel_9" in result and "USB debugging" not in result, result
+		phone[0] = "List of devices attached\nR5CT12ABC\tunauthorized\n"
+		worked, result, _task = ask("adb devices")
+		assert "has not allowed this computer yet" in result, result
+		# Goose is not started, and no model loaded, for a phone that is not there; pairing one needs none.
+		count = len(Goose.prompts)
+		worked, result, _task = ask("copy the newest photo off my phone with adb")
+		assert not worked and "has not allowed this computer yet" in result and len(Goose.prompts) == count, result
+		worked, result, _task = ask("use adb to pair my phone over wifi")
+		assert len(Goose.prompts) == count + 1 and "The program adb is on this computer: " in Goose.prompts[-1], Goose.prompts[-1]
+		# What waits for typing, and what goes on until it is ended.
+		started.clear()
+		worked, result, _task = ask("open an adb shell")
+		args, options = started[-1]
+		assert worked and args[-1] == "adb shell" and "-NoExit" in args and options["creationflags"] == cmdtools.CREATE_NEW_CONSOLE and os.path.dirname(goose.program(environ)) not in options["env"]["PATH"].split(os.pathsep)[0], started
+		assert "waits for what you type" in result and "Alt+F4" in result, result
+		# "Which tools", "is it here", "update", "remove": what VisionClaw installed, and only that.
+		worked, result = registry.call(taskModule.Task("is adb installed"), "tools_info", {"asked": "is adb installed"})
+		assert worked and result.startswith("Yes, adb is on this computer, at ") and result.endswith("adb.exe."), result
+	finally:
+		cmdtools.subprocess, psrun.run = real, run
+		phone[0] = "List of devices attached\n\n"
 
 
 def talking():
@@ -1011,13 +1098,12 @@ try:
 		assert result.startswith("Goose finished. The finished program is " + os.path.join(project, "dist", "Dice Game.exe") + ", ") and "To run it, say: run my Dice Game program." in result, result
 		assert "VisionClaw then builds the finished program by itself." in asked[0] and builds[0][1][-1] == os.path.join(project, "dice.py") and "--console" in builds[0][1], (asked, builds)
 		assert "dist" not in result.split("1 new file")[1].split("Goose's model")[0], result
-		if os.environ.get("VC_PART") == "countdown":
-			# tests/test_goose_timer.py: only this part, so that it runs beside the rest.
-			countdown()
+		if os.environ.get("VC_PART"):
+			# tests/test_goose_timer.py and test_goose_commands.py: only one part each, so that they run beside the rest.
+			{"countdown": countdown, "commands": commandLine}[os.environ["VC_PART"]]()
 			raise Done()
 		runPrograms(project)
 		runNamed(project)
-		commandLine()
 		Goose.sessions[:] = [session for session in Goose.sessions if session[1].get("cwd") == project]
 		talking()
 		method, params = Goose.sessions[-1]

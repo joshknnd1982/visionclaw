@@ -9,9 +9,10 @@
 #
 #   tools_info   say what VisionClaw downloaded or installed, how much room it takes, when it was last used, what
 #                was here already, and what it can download; only looks
-#   get_tool     download and install a tool pack of VisionClaw's own catalog, after a question that names the tool,
-#                its size, where it comes from, what it changes on the computer and how to remove it
-#   remove_tool  remove a tool pack VisionClaw installed, after a question
+#   get_tool     download and install a tool pack of VisionClaw's own catalog, or any command-line tool the user names that winget has
+#                (claw/anytool.py; the owner, 2026-12-23: "Any tool in winget"), after a question that names the tool, its maker, version
+#                and licence, where it comes from, what it changes on the computer and how to remove it; or update one of those
+#   remove_tool  remove a tool or tool pack VisionClaw installed, after a question
 #
 # The work is in claw/toolpacks.py (the catalog, finding what is here, the question, the manifest tools.json,
 # installing and removing through winget and reading back what really happened) and claw/psalike.py (the closest
@@ -20,7 +21,7 @@
 #
 # Nothing here downloads or installs by itself: never at start-up, never after an error, never because a model or
 # a fetched text named a tool. The command line is built by plain code from the catalog entry and from nothing
-# else, and is run by its full path with a list of arguments and no shell (psrun.native). The question is asked
+# else, or from what winget says of the tool, and is run by its full path with a list of arguments and no shell (psrun.native). The question is asked
 # whatever the settings say, with the user's own choice of answers; a no downloads nothing.
 
 import os
@@ -28,7 +29,8 @@ import os
 import config
 
 from . import psrun
-from .claw import busy, debuglog, psalike, revtools, toolpacks
+from .claw import anytool, busy, debuglog, psalike, revtools, scrub, toolpacks
+from .claw.task import TALK
 from .claw.tools import STATE, VERBATIM, ToolError
 
 BUDGETS = (250, 500, 1000)
@@ -49,6 +51,7 @@ def startUp(plugin):
 	plugin.tools = toolpacks.Tools(
 		os.path.join(plugin.dataDir, toolpacks.FOLDER),
 		run=lambda path, arguments, **options: psrun.native(path, arguments, **options), budget=budget)
+	anytool.Shelf(plugin.tools).tell()
 
 
 def toolsFor(plugin):
@@ -120,6 +123,94 @@ def getTool(plugin, task, tool, request, closest):
 	return offerAndInstall(plugin, task, entry, request, tool, closest)
 
 
+# --- Any tool the user names, through winget (claw/anytool.py) ---
+
+def shelfFor(plugin):
+	return anytool.Shelf(toolsFor(plugin))
+
+
+def getAny(plugin, task, name, request="", why="", update=False, guess=False):
+	"""One command-line tool by its name: looked for here, then asked about with what winget says of it, and installed or updated after a yes. why: said first, where a
+	job needs it. guess: only the word install pointed at a tool. Returns (its program's path or None, what is said)."""
+	shelf, tool = shelfFor(plugin), anytool.known(name)
+	said = tool.name if tool is not None else name
+	path = shelf.find(name, tool)
+	entry = shelf.oursOf(name)
+	if path and not update:
+		return path, anytool.here(said, path)
+	if path and entry is None:
+		return path, anytool.notOurs(said, path)
+	if not shelf.tools.winget():
+		raise ToolError(anytool.NO_WINGET)
+	task.emit(TALK, anytool.asking(said))
+	facts = shelf.facts(tool.source if tool is not None else name, task.cancel) if tool is not None or anytool.isIdent(name) else None
+	if facts is None and tool is None:
+		sure, near = anytool.fitting(shelf.search(name, task.cancel), name)
+		task.check()
+		if not sure and (guess or not near):
+			raise ToolError(anytool.nothing(name))
+		if len(sure) == 1:
+			row = sure[0]
+		else:
+			question, choices = anytool.pick(name, sure, near)
+			index = plugin.clawAsk(question, choices)
+			if index is None or not 0 <= index < len(choices) - 1:
+				return None, "You chose none of them, so nothing was downloaded."
+			row = (sure or near)[index]
+		facts = shelf.facts(row["id"], task.cancel)
+		if facts is not None:
+			facts["name"] = row["name"]
+	task.check()
+	if facts is None:
+		raise ToolError(anytool.noFacts(said))
+	if guess and not facts["line"]:
+		raise ToolError(anytool.noTool(facts))
+	old = str((entry or {}).get("version") or "") if path else ""
+	if old and old == facts["version"]:
+		return path, anytool.newest(said, old)
+	room = shelf.tools.system.diskFree(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"))
+	if room is not None and room < (toolpacks.NEEDS_FREE_MB + 3 * (tool.mb if tool is not None else 0)) * 1024 * 1024:
+		raise ToolError(f"The drive Windows keeps programs on has only {toolpacks.megabytes(room)} free, so nothing was downloaded.")
+	uac = ""
+	if "portable" not in facts["type"].lower():
+		try:
+			uac = psrun.uacWords()
+		except Exception as e:
+			debuglog.error("tools", "What Windows does about administrator rights could not be read", e)
+	if plugin.clawAsk(anytool.question(facts, tool, why, uac, old), [anytool.UPDATE if old else anytool.YES, anytool.NO]) != 0:
+		return None, anytool.SAID_NO
+	worked, told = _job(
+		plugin, task, busy.INSTALL.format(what=said), "Waiting for winget to download and install it; that can take a few minutes",
+		lambda: shelf.install(facts, tool, scrub.request(request), task.cancel, bool(old)))
+	if not worked:
+		raise ToolError(told)
+	return shelf.find(anytool.called(facts, tool), tool), told
+
+
+def forCommand(plugin, task, name, request):
+	"""A tool a job on the command line needs and that is not here: offered, and its path afterwards. A no ends the job, and nothing is run."""
+	tool = anytool.known(name)
+	path, told = getAny(plugin, task, name, request, why=anytool.needs(tool.name if tool is not None else name))
+	if not path:
+		raise ToolError(told.rstrip(".") + ", and nothing was run.")
+	task.emit(TALK, told)
+	return path
+
+
+def removeAny(plugin, task, name, mustAgree):
+	"""One tool that VisionClaw installed through winget removed after a question; None where it is none of those."""
+	shelf = shelfFor(plugin)
+	entry = shelf.oursOf(name)
+	if entry is None:
+		path, tool = shelf.find(name), anytool.known(name)
+		return anytool.notOurs(tool.name if tool is not None else name, path) + " Nothing was removed." if path else None
+	mustAgree(shelf.removeQuestion(entry))
+	if "adb" in (entry.get("commands") or ()) and entry.get("path"):
+		# Its own server would keep the files in use.
+		psrun.native(entry["path"], ["kill-server"], cancel=task.cancel, timeout=15)
+	return _job(plugin, task, f"removing {entry['name']}", "Waiting for winget to uninstall it", lambda: shelf.remove(entry, task.cancel))[1]
+
+
 def register(add, plugin, text, onMain, confirm, mustAgree):
 	"""Build the tools. add(name, description, fn, fields, **options) puts one into the registry it is for."""
 	from . import taketools
@@ -127,9 +218,17 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 	asked = text("what the user asked for, in their own words", maxLength=300, auto=True)
 
 	def info(task, asked):
-		tools = toolsFor(plugin)
+		tools, shelf = toolsFor(plugin), shelfFor(plugin)
 		tools.forget()
-		return tools.infoText(asked or getattr(task, "request", "")) + "\n" + taketools.kitFor(plugin).infoText()
+		wish = anytool.wish(str(asked or getattr(task, "request", "") or ""))
+		if wish is not None and wish["job"] == toolpacks.TOOLS_INFO:
+			# "Is adb installed": that tool, and nothing more.
+			said = []
+			for name in wish["tools"]:
+				path = shelf.find(name)
+				said.append(f"Yes, {name} is on this computer, at {path}." if path else "No, " + anytool.notHere(name))
+			return " ".join(said)
+		return "\n".join((tools.infoText(asked or getattr(task, "request", "")), shelf.infoText(), taketools.kitFor(plugin).infoText()))
 
 	def get(task, asked):
 		tools = toolsFor(plugin)
@@ -138,16 +237,28 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		name = (wish or {}).get("tool") or psalike.mentioned(request) or ""
 		if not name:
 			raise ToolError("Which tool? Say its name, as in: download grep. Nothing was downloaded.")
+		if (wish or {}).get("tools"):
+			said = []
+			for one in wish["tools"]:
+				# Where it does not come: what does the same job and is here already.
+				closest = psalike.said(tools.suggestion(one, _facts(plugin))) if psalike.familyOf(one)[0] is not None else ""
+				try:
+					path, told = getAny(plugin, task, one, request, update=wish["update"], guess=wish["guess"])
+				except ToolError as e:
+					raise ToolError(" ".join(part for part in said + [str(e), closest] if part))
+				said.append(told if path or not closest else told + " " + closest)
+			return "\n".join(said)
 		if name in revtools.CATALOG:
 			return getForApart(task, name, request)
 		entry = toolpacks.packOf(name)
 		tools.forget()
 		if entry is None:
-			# Not in the catalog: the closest that is here, and plainly that VisionClaw does not download it.
-			found = psalike.said(tools.suggestion(name, _facts(plugin)))
-			return (
-				f"{found} VisionClaw downloads only what its own catalog holds, and that is {toolpacks.CATALOG[0]['name']}; "
-				f"{name} is not in it. Nothing was downloaded.")
+			# In no pack: what is closest and here is said, and winget is asked about it.
+			found = "" if shelfFor(plugin).find(name) else psalike.said(tools.suggestion(name, _facts(plugin)))
+			try:
+				return getAny(plugin, task, name, request, why=found)[1]
+			except ToolError as e:
+				raise ToolError(" ".join(part for part in (str(e), found) if part))
 		wanted = name if name in entry["tools"] else ""
 		if tools.present(entry):
 			where = tools.resolve(wanted) if wanted else None
@@ -180,6 +291,8 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		wish = toolpacks.wish(request) or toolpacks.wish(str(getattr(task, "request", "") or "")) or {}
 		name = wish.get("tool") or ""
 		tools.forget()
+		if wish.get("tools"):
+			return "\n".join(removeAny(plugin, task, one, mustAgree) or f"{one} is not on this computer, and VisionClaw did not install it. Nothing was removed." for one in wish["tools"])
 		kit, apart = taketools.kitFor(plugin), []
 		if name in revtools.CATALOG or wish.get("all") or not name:
 			apart = [name] if name in revtools.CATALOG else [ident for ident in revtools.CATALOG if kit.ours(ident)]
@@ -191,6 +304,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				return " ".join(apart)
 		if wish.get("all") or not name:
 			ours = [entry for entry in toolpacks.CATALOG if tools.ours(entry)]
+			apart += [removeAny(plugin, task, entry["source"], mustAgree) for entry in shelfFor(plugin).ours()]
 			if not ours and apart:
 				return " ".join(apart)
 			if not ours:
@@ -200,6 +314,8 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			entry = toolpacks.packOf(name)
 			if entry is None:
 				found = tools.resolve(name)
+				if shelfFor(plugin).oursOf(name):
+					return removeAny(plugin, task, name, mustAgree)
 				return (
 					(f"{name} is on this computer, at {found.path}, but it did not come from VisionClaw, so VisionClaw does not remove it."
 						if found else f"{name} is not on this computer, and VisionClaw did not download it.") + " Nothing was removed.")

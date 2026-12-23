@@ -30,7 +30,7 @@ older, taken = 0, []
 expected = {"tell me a joke"}
 goose.setState(True, goose.ASK_ME, ["Garden", "Dice Game"])
 for name in sorted(os.listdir(EVAL)):
-	if not name.startswith(("requests", "answers", "known", "words")) or name.startswith(("requests-cmd", "requests-intent", "requests-goose", "requests-mean")):
+	if not name.startswith(("requests", "answers", "known", "words")) or name.startswith(("requests-cmd", "requests-intent", "requests-goose", "requests-mean", "requests-tools")):
 		continue
 	with open(os.path.join(EVAL, name), encoding="utf-8") as f:
 		data = json.load(f)

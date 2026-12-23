@@ -9,7 +9,39 @@ that file wins; a session that changes where we are updates both.
 There are four prompts, one for each line of work. Josh chooses which session he starts. Brought up to date at
 22:30 the same evening, after Gemma 4 was measured: (C) is now what those measurements leave to do.
 
-## VisionClaw and Goose: correct the talking timer, then go on with the walk (newest, 2026-12-23, 12:25)
+## VisionClaw and Goose: try the timer and the command-line tools inside NVDA, then go on with the walk (newest, 2026-12-23, afternoon)
+
+Written on 2026-12-23 in the afternoon by the session that corrected the talking timer (G7q) and had VisionClaw install command-line tools by asking. **Use Claude Opus 5.6, thinking effort high (never max).**
+
+```
+Read CLAUDE.md (the rule on Goose, the rule "Any command-line tool the user names", the rule on add-ons VisionClaw wrote, and the seventh and thirteenth
+exceptions under "Local only"), "Start here" in docs/WHERE-WE-ARE.md, then the last part of docs/PLAN-goose.md and the end of docs/STATUS.md. You must be
+Claude Opus 5.6 at high effort, and any subagent you start too; if you are not, tell me before you begin.
+VisionClaw 1.29.1 is released, and the test build test-2026-12-23c has what came after it: a new program with a window is written once and its timer
+counts and speaks, and "install adb" or any other command-line tool that winget has works by asking.
+(1) Look which version is in my NVDA, and ask me before you install anything. Look for issues and pull requests on joshknnd1982/visionclaw and
+joshknnd1982/goose: gh issue list, gh pr list. Read every pull request whole before you say anything about it, and merge none without my yes.
+(2) Walk through docs/TESTPLAN.md with me, one step at a time: G7q again with "run my countdown timer program", G7r, G7s, G7t if I have an Android phone at
+hand, then G7k, G7l, G7m, G7b, G8, then G9 to G12 with G10 to G10g for Goose's own window, and G7c2. Check each key in the code before you tell me.
+Tell me what each question should say, and never tell me to answer Yes to something else.
+(3) After each step read VisionClaw's log and NVDA's log. Fix what breaks, each with a test that fails on the old code.
+(4) I am an agentic vibe coder: never expect me or any user to read, write or understand code. It must be easy and mostly automated: ask only before a
+download, an install, or what cannot be put back. Always understand user intent. NVDA add-ons go through Goose, and the old writer stays the fallback.
+Accessibility comes first in every coding task, whatever the language, the system or the kind of program, and a program that talks by itself has
+accessible controls for rate, pitch, volume, engine, voice and variant.
+(5) I deleted my folder Projects and Qwen 4 on purpose on 2026-12-22; restore neither. My models are Qwen3.5 9B and Qwen3 14B, both Q4_K_M. Install
+anything, or restart NVDA, only after my yes. Ask me before you use my graphics card.
+(6) When a part of Goose's window is read wrongly, run python -u tests/live_goosewindow.py --write and read the real window again.
+(7) When the walk is done, ask me whether to release what was corrected, whether to go on with G2, the accessibility fixes of Goose Desktop's own window in
+my fork, and whether programs with windows, such as Zoom, may be installed through winget too. Post nothing to another project's page without my yes for
+that very text. VisionClaw may install any command-line tool in winget after a question each time; by itself it offers only the ones in claw/anytool.py, and
+beside them only Ghidra with Java, Detect It Easy, Rizin and ilspycmd. Never modify NVDA. Never let Goose run in its own automatic mode. Commit only
+your own files, because other sessions work in this folder; run every test before each commit (python tests/run_all.py -j 12). Push every change and
+test build. At the end bring docs/WHERE-WE-ARE.md, docs/STATUS.md and the plan up to date, write the next prompt into next_prompt.md as its first
+section, and print it whole in the chat.
+```
+
+## VisionClaw and Goose: correct the talking timer, then go on with the walk (2026-12-23, 12:25; used)
 
 Written on 2026-12-23 at 12:25 by the session that gave every program a window that stays open and speech settings, while G7q was still running. **Use Claude Opus 5.6, thinking effort high (never max).**
 

@@ -221,17 +221,6 @@ class Languages:
 			with open(path, "w", encoding="utf-8", newline="") as f:
 				f.write(text)
 
-	def tool(self, task, name):
-		"""For the command line: a missing tool that one of the packages holds is offered; its path afterwards, or None."""
-		key = languages.TOOL_PACKAGE.get(str(name or "").lower())
-		if key is None:
-			return None
-		path = self.look(name)
-		if path is None:
-			self.get(task, key, name)
-			path = self.look(name)
-		return path
-
 
 def languagesFor(plugin):
 	if getattr(plugin, "languages", None) is None:

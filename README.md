@@ -3657,9 +3657,38 @@ VisionClaw installs the tools so that the system PATH, and what the commands fin
 
 After an install, VisionClaw looks at what really happened and says it: how many commands there are, whether the PATH is as it was, what the first tool answered when it was run once, and how much room the tools take. A stop during an install ends winget. An installer that already runs as administrator cannot be ended by VisionClaw and may still finish. VisionClaw says so and looks again.
 
+### Installing any command-line tool
+
+To have a tool installed, say "install" and its name, as in "install adb" or "install pandoc". VisionClaw looks for it in winget, Windows' own package manager. "Is adb installed" tells you whether a tool is here and where.
+
+VisionClaw knows what these tools are for, and offers one by itself when a command needs it and it is missing:
+
+| Say | What the tool does | Download |
+|---|---|---|
+| "install adb" | Lets this computer talk to an Android phone | 8 MB |
+| "install scrcpy" | Plays an Android phone's sound on this computer, and lets this keyboard work the phone | 11 MB |
+| "install yt-dlp" | Saves video and sound from many websites | 23 MB, and about 240 MB of helper programs |
+| "install espeak-ng" | Speaks text, or turns it into a sound file | 12 MB |
+| "install mediainfo" | Says what is in a sound or video file | 5 MB |
+| "install pandoc" | Converts documents from one kind into another | 44 MB |
+| "install tesseract" | Reads the text in a picture and writes it into a file | 48 MB |
+| "install qpdf" | Splits, joins, turns and repairs PDF files | 11 MB |
+| "install exiftool" | Reads and changes the facts kept in photos | 11 MB |
+| "install 7-zip" | Packs and unpacks archives | 2 MB |
+| "install ripgrep" | Searches the text of many files very fast | 2 MB |
+| "install jq" | Reads and changes data files in the form called JSON | 1 MB |
+| "install sqlite" | Reads and changes databases kept in one file | 5 MB |
+| "install rclone" | Copies files to and from cloud storage that you set up | 30 MB |
+
+The tools that build programs, such as Node.js and Java, are installed the same way. So is any other command-line tool that winget has: say "install the command line tool lazygit", or type winget's own name for it, as in "install jqlang.jq". Where winget has several tools of that name, you choose one.
+
+VisionClaw always asks first, whatever your settings say. The question names the tool, its version, its maker, its website, its licence, where it is downloaded from, what comes along with it and how to remove it. For a tool that is not in the table, it says that VisionClaw's makers have not checked it, and what winget's list says of it. winget compares each download with the checksum in its list. That shows that the file arrived whole, not what the program does.
+
+To get a newer version, say "update yt-dlp". To remove a tool, say "remove yt-dlp". VisionClaw updates and removes only the tools it installed itself. A program with windows, such as a browser, is not installed this way.
+
 ### Tools you have downloaded
 
-To hear what was downloaded, say "what tools did you download". VisionClaw names each set of tools it installed, its version, the day, the request that led to it, the room it takes, when a tool of it was last used, and how to remove it.
+To hear what was downloaded, say "what tools did you download". VisionClaw names each set of tools it installed, its version, the day, the request that led to it, the room it takes, when a tool of it was last used, and how to remove it. After that come the tools it installed through winget, and the ones it can install.
 
 The same is in the window Tools VisionClaw downloaded, which opens from the button "Tools VisionClaw downloaded" in the settings. Choose a tool in the list Tools VisionClaw installed and press Remove the chosen tool.
 
@@ -3671,8 +3700,9 @@ To remove tools, say "remove grep", "remove Coreutils" or "remove the tools you 
 
 ### Limits of tools
 
-- Only Microsoft Coreutils and the tools for taking programs apart can be downloaded (see "Take a program apart, and write it again"). A tool that is in no list of VisionClaw's is never downloaded.
-- The tools are used only through VisionClaw's own abilities. A script that names one of them, yours or one a model wrote, is not run.
+- A tool is installed only when you ask for it, or say yes where a command needs it. A command or a script that a model wrote never installs anything.
+- Only tools that winget has can be installed, and the tools for taking programs apart (see "Take a program apart, and write it again"). Without winget nothing is installed.
+- The tools of Microsoft Coreutils are used only through VisionClaw's own abilities. A script that names one of them, yours or one a model wrote, is not run.
 - Tools that delete, such as rm, or that run other commands, such as xargs, are never run.
 
 ## Add-ons written by VisionClaw
@@ -3956,7 +3986,34 @@ A command runs without a question first. VisionClaw asks before a command that d
 
 Commands run in a folder called Command line, inside Documents, Projects. Needed: Goose, for everything but a command you type yourself. An explanation comes from what your model knows, so it can be wrong.
 
-Where a tool is missing, VisionClaw says so. For the tools in the table under Programming languages, it offers to download the tool.
+Where a command needs a tool that is not on this computer, VisionClaw offers to install it, and then runs the command. See Installing any command-line tool. If you say no, nothing is installed and nothing is run.
+
+A command that waits for what you type, such as `adb shell`, or that goes on until you end it, such as `ping -t`, opens in a window of its own. NVDA reads what is written there. To leave a program that waits for typing, type exit and press Enter. To end one that goes on, press Control+C. Alt+F4 closes the window.
+
+### Your Android phone
+
+adb is Google's tool for working with an Android phone from a computer. scrcpy brings the phone's sound and keyboard control to the computer. The first time you ask for something that needs one of them, VisionClaw offers to install it.
+
+Before the first use, turn on USB debugging on the phone:
+
+1. Open Settings, then About phone. On a Samsung phone, open Software information after that.
+2. Press Build number seven times, until the phone says that you are a developer.
+3. Go back, open System and then Developer options, and turn on USB debugging.
+4. Connect the phone to the computer with a USB cable and unlock it.
+5. The phone asks whether this computer may use USB debugging. Choose Allow.
+
+If no phone is found, or the phone has not allowed the computer yet, VisionClaw says so and what to do. Some phones also need a driver from their maker on Windows.
+
+| What you say | What happens |
+|---|---|
+| "list my phones with adb" | You hear which phones are connected |
+| "copy the newest photo off my phone with adb" | Goose works out the commands with your model and runs them |
+| "install garden.apk on my phone with adb" | The same, and VisionClaw asks first, because it changes the phone |
+| "open an adb shell" | A window opens where you type commands for the phone |
+| "play my phone's sound on this computer" | scrcpy starts in a window of its own. The sound comes out of the computer and no longer out of the phone. This needs Android 11 or later |
+| "use my phone with this keyboard" | scrcpy opens the phone's window. While it is in front, your keys go to the phone, as from a keyboard connected to it |
+
+adb keeps a small server running in the background. To end it, type the command `adb kill-server`.
 
 ### Just talking
 
@@ -4898,7 +4955,7 @@ VisionClaw's own code connects to the internet only for the things in this list.
 - Learning about a program: when you ask VisionClaw to learn about a program and say yes, it reads about that program on Wikipedia, Wikidata and the program's own website. It sends the program's name and nothing about you.
 - Training material: VisionClaw names the sites and the number of requests, asks, and then downloads pages from the NVDA wiki, the American Foundation for the Blind and Hadley.
 - Newer versions: VisionClaw reads the list of its own versions from GitHub, and llama.cpp's list of releases, when you ask it to look. A new version, a new engine or FFmpeg is downloaded only after a question. If you turn it on in the settings, VisionClaw looks by itself when NVDA starts, at most once a day.
-- Tools: when you ask for a tool and say yes, Windows' own package manager, winget, downloads Microsoft Coreutils from Microsoft.
+- Tools: when you ask for a command-line tool, or a command needs one, VisionClaw asks winget, Windows' own package manager, about it. winget looks in Microsoft's list, and downloads the tool from its maker after you say yes. Some tools go online themselves when they are used, such as yt-dlp and rclone.
 
 When you ask VisionClaw to open or search the web, it hands the address to your own browser, which goes online as usual. A web search sends your search words to the search engine you chose.
 

@@ -1495,7 +1495,7 @@ _KEY_QUESTION = re.compile(
 _HOW = re.compile(
 	rf"(?:^|[.!?]\s+){computer._POLITE}(?:how (?:do|can|would|should|could|might) (?:i|we|you|one)\b|how to\b"
 	r"|what(?:'s| is| are)? (?:the )?(?:keyboard )?(?:key|keys|shortcut|shortcuts|hot ?key|command) (?:to|for)\b"
-	r"|which (?:key|keys|command|shortcut)\b)", re.IGNORECASE)
+	r"|which (?:key|keys|command(?![- ]line tools?)|shortcut)\b)", re.IGNORECASE)
 _WHY = re.compile(rf"(?:^|[.!?]\s+){computer._POLITE}why (?:does|do|is|are|did|can't|won't|doesn't|isn't|is it)\b", re.IGNORECASE)
 # What a how-question may still be: a question of its own kind, or being led through the task.
 _ANSWERS = (

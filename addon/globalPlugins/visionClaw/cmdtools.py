@@ -10,19 +10,24 @@
 #                  judges every command before it runs, as in any task of Goose's (goose.judge)
 #   command_help   a question about a command answered by the user's model; nothing is run
 #
-# Nothing is downloaded here: a tool that is not on this computer is said not to be.
+# A tool that is not on this computer is offered through winget, after a question that names everything (claw/anytool.py; the owner, 2026-12-23: "visionclaw plus goose
+# must be able to help the user easily run terminal commands such as android ADB, and install such tools as well"). A command that waits for typing, or goes on
+# until it is ended, gets a window of its own. Where a phone's tool finds no phone, plain code says what to do on the phone.
 
 import os
+import subprocess
 import time
 
-from . import computertools, goosebridge, languagetools, powershelltools, psrun
-from .claw import cmdline, debuglog, goose, llm, prompts, psabilities
+from . import computertools, goosebridge, powershelltools, psrun, tooltools
+from .claw import anytool, cmdline, debuglog, goose, llm, prompts, psabilities
 from .claw.task import TALK
 from .claw.tools import FILE, VERBATIM, Result, ToolError, notChosen
 
 # How long a tool is looked for outside the places Windows starts programs from, and how deep.
 LOOK_SECONDS, LOOK_DEPTH = 8.0, 4
 RUN, NOT = "Yes, run it", "No"
+CREATE_NEW_CONSOLE = 0x00000010
+ADB_SECONDS = 15
 
 
 def _builtIn(plugin, tool, cancel):
@@ -70,11 +75,44 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			raise ToolError("The request does not say what to do on the command line.")
 		tool = wish["tool"]
 		path = psabilities.programPath(tool) if tool else None
+		if tool and not path:
+			# Installed while NVDA runs, or put where its installer does not tell Windows.
+			path = tooltools.shelfFor(plugin).find(tool) or ownFfmpeg(tool)
 		builtIn = bool(tool and not path and _builtIn(plugin, tool, task.cancel))
 		if tool and not path and not builtIn and look and not cmdline.isCmdlet(tool):
 			path = elsewhere(tool, task.cancel)
 			task.check()
 		return wish, path, builtIn
+
+	def ownFfmpeg(tool):
+		"""FFmpeg as VisionClaw got it for the engine (engineupdate.py), or None."""
+		keeper = getattr(plugin, "engines", None)
+		try:
+			folder = keeper.ffmpegDir() if keeper is not None and tool.lower() in ("ffmpeg", "ffprobe") else ""
+		except Exception as e:
+			debuglog.error("tools", "VisionClaw's own FFmpeg could not be looked for", e)
+			folder = ""
+		path = os.path.join(folder or "", tool.lower() + ".exe")
+		return path if folder and os.path.isfile(path) else None
+
+	def adbServer(path):
+		"""adb's own server started outside the job a command runs in: it would end with the command, and with it every connection to a phone."""
+		try:
+			subprocess.Popen(
+				[path, "start-server"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=psrun.CREATE_NO_WINDOW, close_fds=True).wait(ADB_SECONDS)
+		except (OSError, subprocess.TimeoutExpired) as e:
+			debuglog.error("tools", "adb's server did not start", e)
+
+	def inWindow(task, folder, command, kind, path):
+		"""A command in a console window of its own, which stays open after it so that what it wrote can be read."""
+		env = psrun.childEnvironment()
+		if path:
+			env["PATH"] = os.path.dirname(path) + os.pathsep + env.get("PATH", "")
+		try:
+			subprocess.Popen([psrun.powershellPath(), "-NoLogo", "-NoProfile", "-NoExit", "-Command", command], cwd=folder, env=env, creationflags=CREATE_NEW_CONSOLE, close_fds=True)
+		except OSError as e:
+			raise ToolError(f"Windows did not open a window for it: {e}. Nothing was run.")
+		return cmdline.opened(command, kind)
 
 	def place(bridge, task, tell=True):
 		"""The project folder this work is done in, made where it is not there yet."""
@@ -89,19 +127,23 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			raise ToolError(f"{folder} is not in one of your own folders, so nothing is run there.")
 		return folder
 
-	def typed(task, bridge, command, tool, path):
-		"""A command the user typed, run as it stands."""
-		folder = place(bridge, task)
+	def typed(task, bridge, command, tool, path, ready=False):
+		"""A command the user typed, run as it stands. ready: it is plain code's own, for one of a few wishes, and needs no question."""
+		folder, shown = place(bridge, task), command
+		if path and tool.lower() == "adb":
+			adbServer(path)
 		judged = goose.judge(goose.SHELL, {"command": command}, folder, bridge.checker(folder, task.cancel), True, True, False, goosebridge.free())
 		if judged.answer == goose.REFUSE:
 			raise ToolError(cmdline.typedRefusal(judged.why))
-		if judged.answer == goose.ASK and not judged.looks and not (judged.kind == "outside" and not judged.noFirst):
+		if not ready and judged.answer == goose.ASK and not judged.looks and not (judged.kind == "outside" and not judged.noFirst):
 			# What only looks is what the user typed it for, wherever it looks.
 			if plugin.clawAsk(cmdline.typedQuestion(judged, command), [RUN, NOT]) != 0:
 				return "You said no, so nothing was run."
 		if path and not psabilities.programPath(tool):
 			# It is not where Windows looks: named by its whole path when it runs; what is judged and said is what the user typed.
 			command = "& '" + path.replace("'", "''") + "'" + command[len(command.split()[0]):]
+		if cmdline.stays(shown):
+			return inWindow(task, folder, shown, cmdline.stays(shown), path)
 		seconds = powershelltools.timeout()
 		board = getattr(plugin, "board", None)
 		job = board.begin(f"running {tool}", "Waiting for the command to end", cancel=task.cancel) if board is not None else None
@@ -110,7 +152,9 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		finally:
 			if job is not None:
 				board.end(job, said=False)
-		said = cmdline.came(command, done, seconds)
+		said = cmdline.came(shown, done, seconds)
+		if tool.lower() in cmdline.PHONE_TOOLS and cmdline.phoneTrouble(said):
+			said += "\n" + cmdline.phoneTrouble(said)
 		if done.ended == psrun.STOPPED:
 			task.emit(TALK, said)
 			task.check()
@@ -122,17 +166,36 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		wish, path, builtIn = known(task, str(asked or getattr(task, "request", "") or ""), look=True)
 		tool, bridge = wish["tool"], goosebridge.bridgeFor(plugin)
 		if tool and not path and not builtIn:
-			# Android's tools, Node.js and the like are offered, with a question that names everything (claw/languages.py).
-			path = languagetools.languagesFor(plugin).tool(task, tool)
-		if tool and not path and not builtIn and cmdline.onlyItself(tool):
-			raise ToolError(cmdline.missing(tool))
+			if tool.lower() in ("ffmpeg", "ffprobe"):
+				raise ToolError(cmdline.missing(tool))  # VisionClaw has a way of its own to get it
+			if anytool.known(tool) is not None or cmdline.onlyItself(tool):
+				# Offered with a question that names everything; for grep and the like Goose takes what is closest here.
+				path = tooltools.forCommand(plugin, task, tool, wish["what"])
+		if tool:
+			tooltools.shelfFor(plugin).used(tool)
 		if wish.get("command") and (path or builtIn or cmdline.isCmdlet(wish["command"])):
-			return typed(task, bridge, wish["command"], tool, path)
+			return typed(task, bridge, wish["command"], tool, path, bool(wish.get("ready")))
+		use, suited = "", anytool.suited(wish["what"]) if not tool else None
+		if suited is not None:
+			# The words name no tool, and plain code knows the one that does this. Without it Goose works with what is here.
+			path = tooltools.shelfFor(plugin).find(suited.commands[0], suited)
+			if path is None and bridge.home.ready():
+				path, told = tooltools.getAny(plugin, task, suited.commands[0], wish["what"], why=f"{suited.name} does what you asked for, and it is not on this computer.")
+				task.emit(TALK, told)
+			tool, use = (suited.commands[0], suited.what) if path else ("", "")
 		if not bridge.home.ready():
 			raise ToolError(cmdline.NEEDS_GOOSE)
+		if tool.lower() == "adb" and path:
+			adbServer(path)
+			if cmdline.wantsPhone(wish["what"]):
+				# Looked at before a model is loaded: without a phone nothing can come of it.
+				trouble = cmdline.phoneTrouble(psrun.native(path, ["devices"], cancel=task.cancel, timeout=ADB_SECONDS).out)
+				task.check()
+				if trouble:
+					raise ToolError(trouble)
 		task.emit(TALK, cmdline.doing(wish["what"], bridge.modelName()))
 		folder = place(bridge, task)
-		return bridge.handOver(task, folder, cmdline.brief(wish["what"], tool, path, goosebridge.shell(), builtIn), wish["what"], plain=True)
+		return bridge.handOver(task, folder, cmdline.brief(wish["what"], tool, path, goosebridge.shell(), builtIn, use), wish["what"], plain=True)
 
 	def explain(task, asked):
 		wish, path, builtIn = known(task, str(asked or getattr(task, "request", "") or ""))

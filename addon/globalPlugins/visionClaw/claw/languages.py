@@ -155,9 +155,8 @@ PACKAGES = {
 		"why": "They let this computer talk to an Android phone."},
 }
 PACKAGES[CPP] = PACKAGES[C]
-# The program that shows that a language's package is here, and which package holds a tool of the command line.
+# The program that shows that a language's package is here.
 PROGRAMS = {NODE: "node", JAVA: "javac", GO: "go", CSHARP: "dotnet", RUST: "cargo", C: "clang", CPP: "clang"}
-TOOL_PACKAGE = {"adb": "adb", "fastboot": "adb", "node": NODE, "npm": NODE, "npx": NODE, "java": JAVA, "javac": JAVA, "go": GO, "dotnet": CSHARP, "cargo": RUST, "rustc": RUST, "rustup": RUST, "clang": C, "clang++": C}
 # Google's own packages for building an Android app: size and SHA-1 as Google's list gives them.
 ANDROID_HOST = "dl.google.com"
 ANDROID_LIST = "https://dl.google.com/android/repository/repository2-3.xml"

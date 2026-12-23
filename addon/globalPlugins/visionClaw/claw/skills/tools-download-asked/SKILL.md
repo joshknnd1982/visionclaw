@@ -1,7 +1,7 @@
 ---
 name: A tool downloaded only after a question
 description: For downloading a command-line tool: the question that names every change, a no that downloads nothing, and what was read back afterwards.
-when: download grep, download the tool, download a tool, download coreutils, install coreutils, get coreutils, download needed tools
+when: download grep, download the tool, download a tool, download coreutils, install coreutils, get coreutils, download needed tools, install adb, install a command line tool, install the tool
 uses: get_tool, tools_info, ps_look
 log: errors
 lands: moved

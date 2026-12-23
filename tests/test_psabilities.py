@@ -245,7 +245,7 @@ def testWishes():
 	taken = []
 	for name in sorted(os.listdir(EVAL)):
 		# The sets for chains of skills (Phase 7) were written with PowerShell jobs among their links, on purpose.
-		if not name.endswith(".json") or name.startswith(("results", "requests-ps", "requests-chain", "requests-use", "requests-cmd", "requests-intent", "requests-mean", "words")):
+		if not name.endswith(".json") or name.startswith(("results", "requests-ps", "requests-chain", "requests-use", "requests-cmd", "requests-intent", "requests-mean", "requests-tools", "words")):
 			continue
 		data = json.load(open(os.path.join(EVAL, name), encoding="utf-8"))
 		requests = [text for texts in data["jobs"].values() for text in texts] if "jobs" in data else [item["request"] for item in data.get("requests", [])]

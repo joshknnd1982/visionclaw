@@ -529,7 +529,9 @@ _MORE = re.compile(
 	r"click|type|read|find|turn|set|make|delete|go|switch"
 	# "is the windows update service started" asks about the service of that name, not for the steps of looking
 	# after Windows updates (found by tests/eval/requests-ps2.json, 2026-11-20).
-	r"|service|services)\b", re.IGNORECASE)
+	r"|service|services"
+	# "Install the printer driver" would have pressed Control+P (found by tests/eval/requests-tools-held2.json, 2026-12-23).
+	r"|install|uninstall|remove|update)\b", re.IGNORECASE)
 
 
 def planned(chosen, request):

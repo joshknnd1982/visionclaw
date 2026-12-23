@@ -9394,9 +9394,9 @@ worked, result = registry.call(toolTask, "get_tool", {"asked": "download grep"})
 assert worked and "is on this computer already" in result and len(toolAsked) == count, result
 worked, result = registry.call(toolTask, "tools_info", {"asked": "what tools did you download"})
 assert worked and "VisionClaw installed one set of tools" in result and "\"download grep\"" in result and "remove coreutils" in result, result
-# What is not in the catalog is not downloaded, and what is closest is said.
+# A tool of no pack is asked of winget, which says nothing here: nothing is downloaded, and what is closest is said.
 worked, result = registry.call(toolTask, "get_tool", {"asked": "download jq"})
-assert worked and "jq is not on this computer" in result and "ConvertFrom-Json" in result and "is not in it. Nothing was downloaded." in result and len(toolAsked) == count, result
+assert not worked and "jq is not on this computer" in result and "ConvertFrom-Json" in result and "winget said nothing about jq." in result and "Nothing was downloaded." in result and len(toolAsked) == count, result
 # Removal: asked, said that one tool means all of them, uninstalled by the stand-in, read back.
 toolTask.request = "remove grep"
 toolAnswer[0] = lambda choices: 1

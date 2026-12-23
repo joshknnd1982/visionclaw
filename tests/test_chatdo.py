@@ -77,6 +77,8 @@ for message, expect in (
 		("close this window", chatdo.DO),
 		("is the volume muted?", chatdo.LOOK),
 		("my speech is too fast", chatdo.FORM),
+		# A command-line tool by its name: "is adb installed" had been left to the model's own knowledge or its form (2026-12-23).
+		("install adb", chatdo.DO), ("update yt-dlp", chatdo.DO), ("is adb installed", chatdo.LOOK), ("what tools did you download", chatdo.LOOK),
 		("hello there", chatdo.TALK),
 		("", chatdo.TALK)):
 	way = chatdo.act(message, registry)

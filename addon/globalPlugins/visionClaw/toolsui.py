@@ -17,7 +17,7 @@ import gui
 import ui
 import wx
 
-from .claw import debuglog, toolpacks
+from .claw import anytool, debuglog, toolpacks
 
 addonHandler.initTranslation()
 
@@ -83,7 +83,7 @@ class ToolsDialog(wx.Dialog):
 		try:
 			if tools is not None:
 				tools.forget()
-				text = tools.infoText()
+				text = tools.infoText() + "\n" + anytool.Shelf(tools).infoText()
 		except Exception as e:
 			debuglog.error("tools", "The list of tools could not be made", e)
 			text = ""
@@ -91,12 +91,12 @@ class ToolsDialog(wx.Dialog):
 		text = text or _("The list of tools could not be made. Ask: what tools did you download.")
 		# Translators: The last lines of the window that says which tools VisionClaw downloaded.
 		text += "\n\n" + _(
-			"Nothing is downloaded from this window. To get a tool, ask for it in words, as download grep: VisionClaw says "
-			"what is closest and already here, and asks before anything is downloaded. To remove a tool VisionClaw "
+			"Nothing is downloaded from this window. To get a tool, ask for it in words, as install adb: VisionClaw says "
+			"what it is and where it comes from, and asks before anything is downloaded. To remove a tool VisionClaw "
 			"installed, choose it in the list below and press Remove, or say remove and its name; it asks first.")
 		self.text.SetValue(text)
 		try:
-			self._entries = [entry for entry in toolpacks.CATALOG if tools is not None and tools.ours(entry)]
+			self._entries = [entry for entry in toolpacks.CATALOG if tools is not None and tools.ours(entry)] + (anytool.Shelf(tools).ours() if tools is not None else [])
 		except Exception as e:
 			debuglog.error("tools", "Which tools VisionClaw installed could not be read", e)
 			self._entries = []
@@ -114,6 +114,8 @@ class ToolsDialog(wx.Dialog):
 		if self._busy or tools is None or at == wx.NOT_FOUND or at >= len(self._entries):
 			return
 		entry = self._entries[at]
+		if str(entry.get("id") or "").startswith(anytool.PREFIX):
+			tools = anytool.Shelf(tools)  # one of winget's tools, and no pack of the catalog
 		# Translators: Title of the question before a tool VisionClaw installed is removed.
 		if not _ask(tools.removeQuestion(entry), _("Remove a tool"), self):
 			# Translators: Said when the user answers no to removing a tool.

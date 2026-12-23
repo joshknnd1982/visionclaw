@@ -42,6 +42,18 @@ class Tools:
 	def __init__(self):
 		self.installed = {PACK["id"]}
 		self.removed = []
+		self.system = types.SimpleNamespace(env=lambda name: "")
+		# One of winget's own tools beside the pack (claw/anytool.py).
+		self.kept = {"tools": [{"id": "winget:junegunn.fzf", "source": "junegunn.fzf", "name": "fzf", "version": "1", "when": "2026-12-23", "commands": ["fzf"], "state": "installed"}]}
+
+	def data(self):
+		return self.kept
+
+	def resolve(self, name):
+		return None
+
+	def winget(self):
+		return ""
 
 	def forget(self):
 		pass
@@ -68,8 +80,8 @@ plugin = types.SimpleNamespace(tools=tools, board=board)
 app = wx.App(False)
 dialog = toolsui.ToolsDialog(None, plugin, runner=lambda work: work(), after=lambda fn, *args: fn(*args))
 # What the window says, and the one pack VisionClaw installed, chosen, with Remove ready.
-assert dialog.text.GetValue().startswith(f"VisionClaw installed {PACK['name']}.") and "press Remove" in dialog.text.GetValue()
-assert dialog.packs.GetCount() == 1 and dialog.packs.GetString(0) == PACK["name"] and dialog.packs.GetSelection() == 0
+assert dialog.text.GetValue().startswith(f"VisionClaw installed {PACK['name']}.") and "adb, to let this computer talk to an Android phone" in dialog.text.GetValue() and "press Remove" in dialog.text.GetValue()
+assert dialog.packs.GetCount() == 2 and dialog.packs.GetString(1) == "fzf" and dialog.packs.GetString(0) == PACK["name"] and dialog.packs.GetSelection() == 0
 assert dialog.removeBtn.IsEnabled()
 # A no to the question removes nothing, and says so.
 answers.append(wx.NO)
@@ -82,8 +94,14 @@ del said[:]
 dialog._remove()
 assert tools.removed == [PACK["id"]] and jobs == [f"removing {PACK['name']}"], (tools.removed, jobs)
 assert said == [f"Removed {PACK['name']}. The PATH is as before."], said
+assert dialog.packs.GetCount() == 1 and dialog.text.GetValue().startswith("VisionClaw has installed no tools.") and "VisionClaw installed fzf, version 1" in dialog.text.GetValue()
+# winget's own tool goes by winget's own way, which is not here: said, and it stays in the list.
+answers.append(wx.YES)
+dialog._remove()
+assert asked[-1].startswith("Remove fzf from this computer? VisionClaw installed it on 2026-12-23.") and "winget is not on this computer" in said[-1] and dialog.packs.GetCount() == 1, (asked, said)
+tools.kept["tools"].clear()
+dialog.refresh()
 assert dialog.packs.GetCount() == 0 and not dialog.removeBtn.IsEnabled()
-assert dialog.text.GetValue().startswith("VisionClaw has installed no tools.")
 # Nothing chosen, nothing asked.
 del asked[:]
 dialog._remove()

@@ -31,28 +31,18 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Start here: G7q was still running when the session ended (2026-12-23, 12:25)
+## Start here: G7q corrected, tools installed by asking; both wait to be tried inside NVDA (2026-12-23, afternoon)
 
-The owner runs `/clear` once Goose is done, and goes on with the prompt at the top of `next_prompt.md`. Nothing is uncommitted, and there are no open issues or pull requests on his two repositories (looked at 12:24; his fork has issues turned off).
-
-- **In his NVDA**: VisionClaw 1.29.0. **Released**: 1.29.1 (Latest). G7o and G7p passed on 1.29.0. **G7q has not passed.**
-- **What he did**: at 12:06:34 he typed "write a talking countdown timer in python." After 19 minutes Goose was still at work with Qwen3 14B. How it ended is not known here: read `data/logs/visionclaw.log` of the add-on from 12:06:34 on, and the project folder `Talking countdown timer`.
-- **What went wrong, read in the log** (all times 2026-12-23):
-  1. 12:06 to 12:10: the first round only talked and wrote nothing (3 and a half minutes), as in G7f.
-  2. 12:11:51: made to write, the 14B wrote a whole wxPython window of 84 lines: every field labelled, VisionClaw's `speech.settings`, a Speech settings button. Tried afterwards outside NVDA: plain code finds nothing to correct, and it starts without an error (`trystart` is content).
-     **But it never counts**: it makes `self.timer = wx.Timer(self)` and then `self.timer.Bind(wx.EVT_TIMER, ...)`. A wx.Timer with an owner sends its events to the owner, so nothing happens after Start. With `self.Bind(wx.EVT_TIMER, self.on_timer, self.timer)` it counted to the end (tried).
-  3. 12:12 to 12:26: the round was not over. The model went on thinking, ran the window itself with a limit of 10 seconds, took "still running when the time was up" for a failure, and wrote it again four times: as a console program that asks with input() (which fails there), as one that wants the
-     seconds on the command line, and as one with `win32com` in place of VisionClaw's speech.py, because it believed that `speech` is a package that is not installed; the last, at 12:25:40, only prints and says nothing at all.
-- **What to correct first, before G7q is run again** (each with a test that fails on the old code):
-  1. A round ends when a new program with a window is written whole, as it does already for a correction (`written` in `goosetools.py`, the reason `enough`). Goose cannot work a window; VisionClaw starts it itself afterwards (`claw/trystart.py`) and hands back its error.
-  2. Plain code binds a timer to its owner (`claw/pyorder.py`, beside `parented`): only where the timer was made with an owner and is bound on itself; hold it against every wx file on this computer.
-  3. `trystart` should notice a timer that never does anything, if that can be told for certain; else leave it.
-  4. A new program could be asked for with the tool write required from the first round on (`goose.onlyTool`): the 14B has now talked for three minutes first in every new program. Measure it on the processor alone, or ask before the graphics card.
-  5. Goose is told that speech.py is a file in this folder and no package, and that a program still running when a command's time is up is working. Look also at whether AGENTS.md's line on console programs made the model think that a window is not wanted: it said so several times.
+- **In his NVDA**: VisionClaw 1.29.0, unless a later line says so. **Released**: 1.29.1. **Test build `test-2026-12-23c`** has what is described here. No open issues or pull requests on his two repositories (looked at that day; his fork has issues turned off).
+- **G7q was read and corrected** (`docs/STATUS.md`, "G7q corrected, and any command-line tool installed by asking"): a new program with a window is written once, its timer counts, and it says what it counts. The real Goose with a scripted model did as wanted. The real Qwen3 14B was not run with it.
+- **At his word that day** ("visionclaw plus goose must be able to help the user easily run terminal commands such as android ADB, and install such tools as well, among other useful headless cli tools"): "install adb", "install pandoc", or any other command-line tool winget has, after a question each time ("Any tool in winget (Recommended)");
+  commands for an Android phone, with what is wrong said in plain words; commands that wait for typing in a window of their own. **Nothing was installed by this way for real, no phone was connected, and none of it ran inside NVDA.** No phone, adb, scrcpy, jq or pandoc is on his computer.
+- **What to do first**: look which version is in his NVDA, and ask before installing. Then the walk in `docs/TESTPLAN.md`: G7q again (and "run my countdown timer program"), G7r, G7s, G7t if he has an Android phone, then G7k, G7l, G7m, G7b, G8, G9 to G12 with G10 to G10g, and G7c2.
+- **To ask him one day**: whether programs with windows, such as Zoom, may be installed through winget too. His yes was for command-line tools.
 - **How to install a build in his NVDA** (only after his yes): list the files of `data` first; `Start-Process 'C:\Program Files\NVDA\nvda_slave.exe' -ArgumentList 'addons_installAddonPackage', '"<file>"'`; he answers NVDA's own three questions; he always starts NVDA twice, so wait for the second start; then compare the files and
   the data, and read both logs. **How to build**: `git archive HEAD` into an empty folder, copy `addon/engine` and `addon/native` of this checkout into it without overwriting (`cp -rn`), `python build.py`.
 
-## Newest: programs that stay open, speech settings, C:\Program Files, accessibility in every coding task (2026-12-23)
+## Before that: programs that stay open, speech settings, C:\Program Files, accessibility in every coding task (2026-12-23)
 
 - **G7f3 and G7j passed** inside NVDA on `test-2026-12-23b`, installed there since 09:34 that day.
 - At his word everything in `docs/STATUS.md`, its end ("A window that stays open ..."), was built and tried **outside NVDA only**.

@@ -12,7 +12,7 @@ stand between this comment and the first heading but the title. -->
 ## What winget is
 winget is Windows' own command-line tool for finding, installing, upgrading and removing programs. It comes with
 Windows 11 and newer Windows 10 as part of App Installer. Each thing it does is a word after its name: search,
-show, install, list, uninstall. VisionClaw uses it only for the tools in its own short list.
+show, install, list, uninstall. VisionClaw uses it for the command-line tools you ask for, each after a question.
 
 ## How winget search finds a program to install
 winget search and some words looks for programs whose name, id or short name has those words in it; capital and

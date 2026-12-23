@@ -22,7 +22,7 @@
 
 import re
 
-from . import chataccess, chatcompare, chatdata, chatdocs, chatedit, chatfolder, chatform, chatfront, chatkinds, chatphotos, chatpics, chatproof, chatsave, chatscan, chatsend, chatsound, chatstudy, chattables, chattranslate, computer, guide, planner, cmdline, goose, intent, takeapart, talk, websearch
+from . import chataccess, chatcompare, chatdata, chatdocs, chatedit, chatfolder, chatform, chatfront, chatkinds, chatphotos, chatpics, chatproof, chatsave, chatscan, chatsend, chatsound, chatstudy, chattables, chattranslate, computer, guide, planner, cmdline, goose, intent, takeapart, talk, toolpacks, websearch
 from .documents.model import HEADING
 
 # Which way a message goes. CALC, PICTURE, FILE and SEARCH are the earlier phases' (claw/chatdata.py, chatpics.py,
@@ -281,6 +281,10 @@ def act(message, registry, files=()):
 	# A command, or work on the command line, is done at once ("just do it. then give user the results", the owner the same day).
 	if cmdline.jobOf(words) == cmdline.DO and _available(cmdline.DO, registry) and planner.hint(words) == cmdline.DO:
 		return Way(DO, recipe=cmdline.DO, why="work on the command line", sure=True)
+	# A tool to be installed, updated or removed, or whether one is here, by its name (claw/anytool.py): asked about before anything is changed.
+	tools = toolpacks.wish(words)
+	if tools is not None and _available(tools["job"], registry) and planner.hint(words) == tools["job"]:
+		return Way(LOOK if tools["job"] == toolpacks.TOOLS_INFO else DO, recipe=tools["job"], question=question, why="a command-line tool", sure=True)
 	# How something is done on the command line is talk: the chat's own model answers, and nothing is run.
 	if cmdline.jobOf(words) == cmdline.HELP:
 		return Way(TALK, question=True, why="a question about a command")

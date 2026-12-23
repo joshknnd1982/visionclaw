@@ -12631,3 +12631,29 @@ PyInstaller, still has no such name.
 **G7p passed at 12:03** (1 and 4 seconds). **G7q, begun at 12:06 on 1.29.0 with Qwen3 14B, did not pass**: after 19 minutes Goose was still writing the timer again. Read in the log: the first round only talked; the second wrote a whole window with every label and VisionClaw's speech
 settings (12:11:51), which starts without an error but never counts, because its `wx.Timer` is bound on itself and not on its owner; then the model ran the window itself, took a time limit for a failure, and wrote four worse programs, the last without any speech. Tried outside NVDA: that window with the timer
 bound to its owner counts to the end. What to correct is listed in `docs/WHERE-WE-ARE.md`, "Start here". Nothing of it is corrected yet.
+
+## G7q corrected, and any command-line tool installed by asking (2026-12-23, afternoon)
+
+**How G7q ended** (read in VisionClaw's log, Goose's own record of its sessions and the project folder): by itself at 12:33:24, after 27 minutes, called finished. The program that was left said nothing aloud and wanted the seconds typed after its name on a command line, so its
+window only said "Please provide a duration in seconds as a command line argument"; the model's last words told the owner to open a terminal. At 12:55 "run my countdown timer program" went to the job that opens things, with one question, because the project is called "Talking countdown timer".
+
+**Why.** The model's second round was a good window. It ran that window with Goose's 10 second limit, read "(no output)" and "Command timed out" as a failure (Python holds its output back into a pipe), took the `EOFError` of `input()` for another, and read the lines on console programs as the owner's wish.
+
+**Corrected**, each with a test that fails on the old code: the round ends once a new program with a window is whole, or once one that Goose ran was still running without an error; what Goose is told of such a command is explained; a timer's event is bound where it arrives, and what a timer
+shows is spoken, by plain code; a timer nobody listens to is noticed when the program is tried unseen, whose buttons are now pressed a second time with a number typed; a program that wants its input on a command line goes back to Goose; a model that only talks about new programs writes from
+its first step; only the way that is meant is told; the words "run my countdown timer program" find the project; the place the user is in is said in whole words. Also found: a corrected version much shorter than a program of a few lines was taken for a piece and put back.
+
+Tried: the 84-line window the 14B wrote gets exactly two edits by plain code and is right then. On 14,504 Python files of this computer, 76 with a wxPython timer, neither rule about timers had a wrong hit. The real Goose with a scripted model (`tests/live_goosewrites.py`): it says "Command
+timed out after 3 seconds" with the lines the program had written, and the round ends there. **Not tried**: the real Qwen3 14B with these corrections, and anything inside NVDA.
+
+**Command-line tools.** His words, in the middle of this work: "visionclaw plus goose must be able to help the user easily run terminal commands such as android ADB, and install such tools as well, among other useful headless cli tools." adb was among the seven packages he had said yes to, but
+"install adb" was not understood, and any other tool ended in "is not in its catalog". Asked which tools VisionClaw may install, he chose "Any tool in winget (Recommended)", and all three groups of tools it may offer by itself (scrcpy, yt-dlp, eSpeak NG, MediaInfo; Pandoc, Tesseract, QPDF, ExifTool;
+7-Zip, ripgrep, jq, SQLite, rclone).
+
+- **Built** (`claw/anytool.py`, `tooltools.py`, `cmdtools.py`, `claw/cmdline.py`): install, update, remove and "is it here" by name; the question with winget's own facts, read in every language winget speaks; an unknown tool looked for by its name and said to be unchecked; a tool a command needs offered before it runs;
+  commands that wait for typing or go on, in a window of their own; an Android phone's troubles said in plain words before a model is loaded; adb's server started so that it outlives a command; the window of tools and the notes. Typing "winget install ..." does the same.
+- **Facts read that day**: `winget show` of every tool on the list, the size of each download from its server's header, winget's labels in microsoft/winget-cli, developer.android.com and scrcpy's documentation.
+- **Measured by plain code**: two sets of 50 casual wordings, each written before it was run: 35 of 50 and 41 of 50 at their first runs, 50 and 48 now, so both are spent. No request of the older sets is taken, and the three sets for the command line score as before.
+- A held-out wording found an older fault: "install the printer driver" would have started the skill for printing, which presses Control+P. Corrected.
+- **Real**: only `winget show` and `winget search`, which read. **Not tried**: a real install, update or removal by this way, a phone, scrcpy, another language of Windows, and anything inside NVDA.
+- **Tested**: 183 of 183 test files pass; the new ones fail on the code before this work.

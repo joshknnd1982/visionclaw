@@ -227,6 +227,11 @@ keyboard and speech alone.
   tool by its full path, and its question offers the PATH change as the user's own choice. Everything
   downloaded is written to `data/tools/tools.json` and can be removed in words. Never add a catalog entry
   without the owner's yes; `tests/test_toolpacks.py` must fail when the catalog or its servers change.
+  **Widened by him on 2026-12-23** ("visionclaw plus goose must be able to help the user easily run terminal commands such
+  as android ADB, and install such tools as well, among other useful headless cli tools"): asked which tools VisionClaw may
+  install, he chose **"Any tool in winget (Recommended)"**, and said yes to all thirteen it may offer by itself where a job
+  needs one that is missing (`claw/anytool.py`, `KNOWN`; the rule "Any command-line tool the user names" below says what
+  binds it). winget itself goes online, to Microsoft's list and the tool's own server; VisionClaw's code does not.
   An eighth exception, which the owner asked for on 2026-11-21 ("have visionclaw look for new qwen mmoe models too
   so when a new one comes out, user can easily download it right from visionclaw"): the same button, "Look for
   newer models", after the same question, also reads Hugging Face's own lists of models (`catalog.HF_LISTINGS`:
@@ -3503,6 +3508,25 @@ keyboard and speech alone.
     looking tasks right (12 to 14 in four runs) and 4 of 4 changing tasks, which were never run. No other
     model, and no model for hard cases, has written a script. No script that changes something has run for
     real, and none of it has run inside NVDA.
+- **Any command-line tool the user names can be installed through winget, after a question every time** (`claw/anytool.py`,
+  `tooltools.getAny`, `removeAny`; the owner, 2026-12-23, the seventh exception under "Local only"). What follows from it:
+  - **Never without a question** that names the tool, its version, maker, website, licence, where it comes from, what comes along
+    and how to remove it (`anytool.question`, `plugin.clawAsk`, whatever the settings say). A tool that is not in `KNOWN` is said not to be
+    checked, with what winget's list says of it. The version that was asked about is the one installed.
+  - **Never because a model asked for it**: only the user's own words name a tool (`anytool.wish`), or plain code sees that a command they
+    asked for needs one (`cmdtools.run`: the tool named, else `anytool.suited`). Goose is still told to install nothing.
+  - **Only command-line tools**: where nothing but the word install points at one, winget's own list has to say that it is one
+    (`facts["line"]`), else nothing is asked and that is said. Programs with windows, such as Zoom, are not covered by his yes.
+  - **What `winget show` writes is read in every language winget speaks** (`_LABELS`, from microsoft/winget-cli's own files). A new fact is
+    read by its label there or by its form, never by the English word alone.
+  - **Everything installed is in `tools.json`** (`winget:` entries); only that is updated or removed. `KNOWN` holds what plain code cannot read
+    from winget: what a tool is for, its size, what it brings, that it goes online by itself, where its installer puts it.
+    A new entry is one VisionClaw offers by itself: read its facts on the day and ask the owner.
+  - **A command that waits for typing or goes on until it is ended gets a window of its own** (`cmdline.stays`). A few everyday wishes about
+    a phone are plain code's commands (`cmdline.ready`); where adb finds no phone, plain code says what to do on the phone, before a model is loaded (`phoneTrouble`).
+  - Measured by plain code: `requests-tools-held.json` 35 of 50 and `requests-tools-held2.json` 41 of 50 at their first runs, both **spent**; write a third before
+    changing `anytool.wish`. Real on the owner's computer: only `winget show` and `search`, which read. **Nothing was installed by this way for real,
+    no phone was ever connected, and none of it ran inside NVDA**: say so until somebody did.
 - **A tool is used where the user names it, what is closest is said where it is missing, and nothing is downloaded
   without a question that names every change** (Phase 5 of `docs/skillschain.md`, built on 2026-11-20; what the code
   is, and where it is narrower than the plan, is in the box "Built in Phase 5" at the top of
@@ -4908,6 +4932,12 @@ keyboard and speech alone.
     languages with a note which one counts. **No code is ever read out** (`goose.spoken`); a command or two stays. **The same holds for every later round** (found in the log of the G7f that passed): a new version the model only shows is put into the file where plain code is certain (`goose.replacing`), and what it says it changed is passed on only from a round in which something was written (`goose.claims`). **A correction of one short file hands the model the file and has it write it again, whole** (`goose.writeAgain`, `wholeVersion`): left to find its own way, the real 14B looked around in two rounds and corrected nothing; handed the file, it was right at its first step. What comes back as a piece is put back as it was. **Such a round is over the moment the file is written** (`written` in `goosetools.py`, the reason `enough`): inside NVDA on 2026-12-23 the model thought and talked for seven of nearly twelve minutes after its writes, and nothing came of it; plain code reads the file and says what was corrected. **Where the words ask for accessibility and nothing else** (`accessible.only`), the first round is asked in the words of a correction (`accessible.task`): in the user's words with all the rules beside them, the real 14B wrote its game again and corrected nothing. Where more is asked for, the user's words go first and its answer is waited for, without thinking again (`Bridge.brief`).
     **A line break inside the quotes of a Python file**, the 14B's habit when it writes through a tool, is put right by plain code the moment the file is written (`goose.mend`: only where all of the file is valid afterwards), and Python
     reads its files before anything is packed (`building.checkSteps`). A new habit of this kind that breaks a program gets its correction there, exact, with a test, never a longer prompt.
+  - **A new program with a window is written once** (found inside NVDA on 2026-12-23, G7q: Qwen3 14B wrote a good talking timer in its second round, ran it, took the end of the
+    command's time for a fault and `EOFError` at input() for another, and wrote it again five times, each worse, for 27 minutes). So the round ends the moment a new program is whole and has a window (`gooserun.wholeWindow`), or was
+    still running without an error when its time was up (`goose.stillRan`); what the model is told of a command that ended so is explained (`goose.explained`), and a program's words reach it at once (`PYTHONUNBUFFERED`).
+    What the model does not see, plain code corrects or finds: a wx.Timer bound where its event never arrives (`pyorder.timed`; 0 wrong hits in 14,504 Python files), a talking program that only shows what it counts (`accessible._voiced`), a timer
+    nobody listens to (`trystart`), a program that wants its input on a command line (`building.given`). A model that only talked about new programs twice, and Qwen3 14B always, writes from its first step (`goose.holds`).
+    Told of a window and of a console, the 14B took the lines about the console for the user's wish: tell a model only the way that is meant (`accessible.says(window=)`). The user is never told to open a terminal for a finished program (`goose.withoutCommands`).
   - **A finished program is run by VisionClaw, not by Goose** ("run my Garden program"; `gooserun.py`, the job `goose_run`; his yes of 2026-12-22): only in the user's own
     project folders, only a project that is there or named as one, always after a question unless he said yes to the very same files. Never read a guess of what a
     program does as a fact. Not run inside NVDA.
@@ -5364,6 +5394,7 @@ addon/
       revtools.py            the tools for that (Ghidra, Java, ILSpy, Detect It Easy, Rizin): found on the computer, got after a yes, removed
       ghidra/                the script Ghidra runs to write a program's functions out
       intent.py              what the user means, asked of their own model in one small question where the words are open; what the description window hands on
+      anytool.py             any command-line tool through winget: the tools plain code knows, what winget says of one, the words, the question, install, update, remove
       cmdline.py             the command line from the words: which tool, a command typed as one, what is asked and said
       accessible.py          accessibility in every program that is written: what Goose is told for each language, what plain code finds in
                              the files that stands in a screen reader's way, what goes back to Goose, what the user hears
@@ -6573,6 +6604,9 @@ python tests/live_native.py              says what it would do; with --yes runs 
                                          --lines MODELS [--set held|third] [--facts was] builds and runs twelve helpers
                                          the model wrote, each held against the window's tree; never run it for the
                                          owner without asking
+python tests/test_anytool.py             any tool through winget: its words in seven languages, questions, installing, updating and removing with a stand-in for winget, a phone's troubles
+python tests/eval_tools.py [requests-tools-held2] [--misses]   the wordings about tools and a phone, by plain code
+python tests/test_goose_timer.py, test_goose_commands.py   two parts of test_goose_tools.py on their own: the talking timer of G7q; the command line, a missing tool, a phone
 python tests/test_goose.py               Goose as plain logic, its protocol, the addresses; test_goose_tools.py the tools from words
                                          to answer with a scripted Goose; test_gitjobs.py restore points with real git
 python tests/test_intent.py              what is meant (code, a command, talk, the computer) on six sets, that nothing older is taken, the description window

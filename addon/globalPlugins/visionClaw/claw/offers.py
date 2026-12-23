@@ -42,6 +42,7 @@ ASK_GUIDES = "get the latest NVDA developer guides"
 ASK_TRAINING = "get the free NVDA training material"
 ASK_VOICE = "download the speech model"
 ASK_TOOLS = "download grep"
+ASK_TOOL = "install adb"
 ASK_ENGINE = "update the engine"
 ASK_FFMPEG = "get FFmpeg for video"
 ASK_GOOSE = "set up Goose"
@@ -109,6 +110,7 @@ def overview(have):
 			"They are on this computer." if have.get("tools")
 			else "They are not on this computer; VisionClaw's own tools search and count without them.")
 		+ f" Say: {ASK_TOOLS}.",
+		f"Any other command-line tool that winget has, such as adb, yt-dlp or Pandoc. Say: {ASK_TOOL}, or install and its name.",
 		f"A newer engine for the models, tested before it is used, and FFmpeg for video. Say: {ASK_ENGINE}, or: {ASK_FFMPEG}.",
 		f"Goose, a free AI agent that writes programs for you with VisionClaw's own model; about 600 MB. Say: {ASK_GOOSE}.",
 		"To hear what is on this computer already, say: which developer guides do I have, or: which training material "
