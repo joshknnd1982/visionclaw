@@ -20,7 +20,7 @@ Say: switch to Janas. VisionClaw asks first and says which model looks at pictur
 
 ## What happens to pictures while a model runs in Janas
 
-Janas reads no pictures. A question about a picture goes to another model that sees, in llama.cpp. The settings have a list for it, called Model for pictures while another runs in Janas-LLM.
+Janas reads no pictures. A question about a picture goes to another model that sees, in llama.cpp. The settings have a list for it, called Model for pictures while the vision model reads text only.
 
 ## How to calibrate the Janas engine
 

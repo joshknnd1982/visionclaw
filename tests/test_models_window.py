@@ -86,7 +86,8 @@ assert [items(models[VISION])[where(VISION, ident)] for ident in ("qwen3.5-0.8b"
 # 17 Qwen models in the vision list (Qwen4 35B A3B since 2026-12-06, its abliterations by gbuzhf and Qwara since
 # 2026-12-15) and 10 of Gemma 4 (the owner, 2026-12-04; 12B and 31B since 2026-12-12); and Qwen4 35B A3B quantized with
 # LookAtMyQuant, in the format of the Janas-LLM engine (the owner, 2026-12-21).
-assert len(items(models[VISION])) == 28 and where(VISION, "qwen3.5-9b-abliterated") == where(VISION, "qwen3.5-9b") + 1
+# The model for hard cases and its abliterated twin, for planning (the owner, 2026-12-22), at the end.
+assert len(items(models[VISION])) == 30 and [e["id"] for e in dialog._shown[VISION][-2:]] == ["qwen3-14b-planner", "qwen3-14b-abliterated-planner"] and where(VISION, "qwen3.5-9b-abliterated") == where(VISION, "qwen3.5-9b") + 1
 # Abliterated models in Unsloth's dynamic quants made by others (the owner, 2026-12-15) name their publisher, right
 # after Qwen4 35B A3B; groxaxo's quants of Gemma 4 31B abliterated join its twin and the label says whose they are.
 assert items(models[VISION])[where(VISION, "qwen4-35b-a3b-abliterated-gbuzhf-udq4kxl")] == (
@@ -238,6 +239,11 @@ found14 = dialogs.ModelsDialog(None, Shelf([("qwen3-14b", f["name"]) for f in fo
 assert found14._shown[CODER][0]["id"] == "qwen3-14b" and found14._choices[CODER].GetSelection() == 0, [e and e["id"] for e in found14._shown[CODER]][:3]
 assert items(found14._choices[CODER])[0].startswith("Qwen3 14B, Q4_K_M on this computer"), items(found14._choices[CODER])[0]
 assert [e["id"] for e in found14._shown[CODER][1:] if e] == [e["id"] for e in catalog.models(shelf.entries(CODER)) if e["id"] != "qwen3-14b"]
+# And in the list Vision model, where he looked for it next: it says that pictures go elsewhere, and it can be chosen.
+assert items(found14._choices[VISION])[0].startswith("Qwen3 14B, used for planning, Q4_K_M on this computer") and "text only" in items(found14._choices[VISION])[0] and "pictures go to another model that sees them" in items(found14._choices[VISION])[0], items(found14._choices[VISION])[0]
+found14._choices[VISION].SetSelection(0)
+found14._fillQuants(VISION)
+assert found14._selected()[VISION]["id"] == "qwen3-14b-planner" and found14._selected()[VISION]["files"] == found14._selected()[CODER]["files"]
 assert found14._shown[CODER][-1] is None and found14._selected()[CODER]["id"] == "qwen3-14b"
 assert again._choices[VISION].GetSelection() == where(VISION, "qwen3.5-9b", again) and again._quantChoices[VISION].GetSelection() == SIX
 assert again._selected()[CODER]["id"] == "qwen2.5-coder-7b-q6k"

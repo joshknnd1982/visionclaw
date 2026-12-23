@@ -13,7 +13,7 @@ import threading
 import time
 
 from . import backend, enginekinds, engines as enginesModule, gguf, janas, pace, reading, speed
-from .catalog import CODER, PICTURES as SEES, VISION, displayName, expertsGb, inputsText, isJns, isMoe, loadedInputs
+from .catalog import CODER, PICTURES as SEES, VISION, displayName, expertsGb, inputsText, isJns, isMoe, isPlanner, loadedInputs
 from . import debuglog
 from ..engine import Engine, EngineError, imageMessages
 
@@ -76,7 +76,7 @@ def _hasPicture(messages):
 
 
 NO_EYES = (
-	"No model that sees pictures is on this computer, and the Janas-LLM engine gives a model text only. Download a small one, "
+	"No model that sees pictures is on this computer, and the model chosen for planning is given text only. Download a small one, "
 	"such as Qwen3.5 2B, in the models window, NVDA+Alt+M. It is then used for pictures by itself.")
 
 
@@ -176,8 +176,12 @@ class ModelRuntime:
 		opens = self._janas.get("opens")
 		return opens is None or opens(self.catalog.paths(entry)[0]) is not False
 
+	def blind(self, entry):
+		"""Whether the model chosen for looking and planning is given no pictures, so that they go to another (eyes)."""
+		return isPlanner(entry) or self.inJanas(entry)
+
 	def eyes(self):
-		"""The model that is asked about pictures while the model for looking and planning runs in Janas: the one the user
+		"""The model that is asked about pictures while the model for looking and planning is given none (blind): the one the user
 		chose (picturesModel), else the largest model that sees, is on this computer, is no mixture of experts and is small
 		enough to stay beside it (EYES_GB), else the smallest one that sees; the model itself in llama.cpp, where no other
 		sees. None where no model here sees."""
@@ -192,8 +196,8 @@ class ModelRuntime:
 		return min(found, key=lambda e: (isMoe(e), e["memoryGb"]), default=None)
 
 	def _roleFor(self, role, messages):
-		"""The role that answers these messages: a picture for a model that runs in Janas goes to the model for pictures."""
-		if role != VISION or not _hasPicture(messages) or not self.inJanas(self.entry(VISION)):
+		"""The role that answers these messages: a picture for a model that is given none goes to the model for pictures."""
+		if role != VISION or not _hasPicture(messages) or not self.blind(self.entry(VISION)):
 			return role
 		if self.eyes() is None:
 			raise EngineError(NO_EYES)
@@ -496,6 +500,10 @@ class ModelRuntime:
 		candidates = chain if self._settings().get("sideBySide", True) else chain[:1]
 		# A model that is only being restarted, for a larger context, already has its place.
 		current = backend.key(self.backends[slot]) if engine.running and self.backends[slot] else None
+		if chain[0].kind != backend.CPU and isPlanner(self.entry(VISION)) and (slot == EYES or self.engines[EYES].running):
+			# The planner and the model for its pictures take turns on the graphics chip rather than one of them working on the
+			# processor alone: loading takes seconds, and every answer from the processor would be slower.
+			candidates = [choice for choice in candidates if choice.kind != backend.CPU]
 		for choice in candidates:
 			if cancel is not None and cancel.is_set():
 				raise EngineError("Cancelled.")
@@ -689,6 +697,9 @@ class ModelRuntime:
 				lines.append(f"Every other model runs in {self.engineName}.")
 		elif self.engineName:
 			lines.append(f"The models run in VisionClaw's engine, {self.engineName}.")
+		if isPlanner(vision):
+			eyes = self.eyes()
+			lines.append(f"Questions about pictures go to {named(eyes)}." if eyes else NO_EYES)
 		return " ".join(lines)
 
 	def markFailed(self, role):

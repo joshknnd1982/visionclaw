@@ -287,6 +287,39 @@ def accessibility():
 				os.remove(os.path.join(project, name))
 
 
+def explaining():
+	"""A question about a command is answered in words: Qwen3 14B gave the owner the bare command on 2026-12-22 (G7c)."""
+	given, asks = [], []
+
+	class Model:
+		def __init__(self, runtime, task):
+			pass
+
+		def text(self, role, system, user, **options):
+			asks.append((system, user))
+			return given.pop(0)
+
+	real, cmdtools.llm.LLM = cmdtools.llm.LLM, Model
+	question = "How do I see my ip address in the terminal?"
+	try:
+		given[:] = ['```powershell\nipconfig | findstr "IPv4"\n```', "It lists your network connections. Your address is the number after IPv4 Address."]
+		worked, result, task = ask(question)
+		assert worked and result.split("\n") == [
+			'ipconfig | findstr "IPv4"', "It lists your network connections. Your address is the number after IPv4 Address.",
+			"This is from what your model knows; nothing was run or looked up. To have VisionClaw do it, say: see my ip address in the terminal."], result
+		assert len(asks) == 2 and 'ipconfig | findstr "IPv4"' in asks[1][1] and not asked and tools.lastResult(task).data["asWritten"], asks
+		# An answer that explains is asked for once, and no sign of its command is lost.
+		given[:], asks[:] = ["`git log __init__.py`\nThis shows every change of that file, the newest first."], []
+		worked, result, _task = ask("what does git log do")
+		assert result.split("\n")[:2] == ["git log __init__.py", "This shows every change of that file, the newest first."] and len(asks) == 1 and "To have VisionClaw" not in result, result
+		# A model that gives no words the second time either: said, never passed on as an answer.
+		given[:] = ["ipconfig", "ipconfig /all"]
+		worked, result, _task = ask(question)
+		assert "Your model gave only the command and did not say what it does." in result and "/all" not in result, result
+	finally:
+		cmdtools.llm.LLM = real
+
+
 def commandLine():
 	"""Work on the command line (cmdtools.py): a command typed as one runs as it stands, for real, only looking and only in this
 	test's folder; anything else goes to Goose, with no question first."""
@@ -323,6 +356,7 @@ def commandLine():
 		# An error is said, in its own words.
 		worked, result, _task = ask("Get-Date -Nonsense 3")
 		assert not worked and "Nonsense" in result, result
+		explaining()
 		# A tool that is nowhere here: said, nothing run, nothing downloaded. One found where it was unpacked is used from there.
 		worked, result, _task = ask("exiftool -ver")
 		assert not worked and result.startswith("exiftool is not on this computer") and "does not download it" in result and where == ["exiftool"], (result, where)
@@ -382,7 +416,7 @@ def talking():
 		worked, result, _task = ask("how do i list my devices with adb")
 		# Only answered in words: the coding model the user chose is not loaded for it, as it is for what Goose does.
 		assert before and plugin.ownCoders == before, (before, plugin.ownCoders)
-		assert worked and result.endswith("adb devices\nIt lists the phones. " + cmdline.FROM_MODEL) and "The user asked: how do i list my devices with adb" in given[-1] and not asked, result
+		assert worked and result.endswith("adb devices\nIt lists the phones.\n" + cmdline.FROM_MODEL + " To have VisionClaw do it, say: list my devices with adb.") and "The user asked: how do i list my devices with adb" in given[-1] and not asked, result
 		worked, result, _task = ask("tell me a joke")
 		assert worked and result == "Forty-two." and [message["role"] for message in given[-1]] == ["system", "user"], (result, given[-1])
 		talk.went(True)

@@ -34,12 +34,14 @@ corrects this file (see "Keeping this file true" at the end).
 ## Newest: accessibility first in every language; the walk stands before G7c (2026-12-22, night)
 
 - **G7a passed** inside NVDA on 1.27.0 at 18:54. **G7c is next**: "ipconfig", then "how do I see my IP address in the terminal". The part of G7a about a game that waits for typing comes with G7f.
+- **On build g, G7c's second part** answered with a bare command; corrected, and **Qwen3 14B can be chosen for planning** too, with pictures going to Qwen3.5 9B (`docs/STATUS.md`, its end). Both are in test build `test-2026-12-22h`.
+  Look in his NVDA which build is there. G7c's first part, ipconfig, was not run yet.
 - **Issues and pull requests on GitHub: none** were there that evening, open or closed.
 - **Accessibility comes first in every program, whatever its language**, at Josh's word (`CLAUDE.md`, the rule on Goose; `claw/accessible.py`; `docs/PLAN-goose.md`, its last part). Tested with plain Python and a scripted
   Goose. Not tried: a real model under it (needs the graphics card: ask him), and anything of it inside NVDA.
 - **The coder he chose is used for Goose** also under "VisionClaw picks". He has set "Which model does each job" to "The models I chose" himself; his coder is Qwen3 14B, his other model Qwen3.5 9B.
 - **What a command or a program writes is said as it was written**, with its lines and signs.
-- All of it is in test build `test-2026-12-22g`, version 1.27.0. **It is installed in his NVDA only after his yes**: look in his NVDA before you trust this line. On the older 1.27.0 there G7c works too, but signs such as * and _ are lost.
+- All of it is in test build `test-2026-12-22g`, version 1.27.0. **Installed in his NVDA** (2026.3.3) since 19:38 that day, with his yes: 778 of 778 files as in the release, all 177 files of his data there, and no error of VisionClaw's at the start.
 
 **What to do first**: the prompt at the top of `next_prompt.md`. **Claude Opus 5.6, effort high.**
 

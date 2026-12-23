@@ -269,7 +269,7 @@
 <p>VisionClaw asks before it goes online, and asks again before the download. The second question names the release, the size (about 75 MB on x64 and 46 MB on ARM), the source (github.com/prabanta-dev/janas) and the licence. The file is checked against the SHA-256 that GitHub gives and the one the release itself gives. This shows that the file arrived whole, not who made it.</p>
 <p>Then VisionClaw tests it: its version, its options, its own check of your graphics chip, and an answer from a model that is on your computer. It times a long request in both engines and says both times. A release that fails is deleted and not offered again. When a newer release has passed, the older one is deleted.</p>
 <h4 id="using-it">Using it</h4>
-<p>"switch to Janas" asks first. The setting "Engine the models run in" is the same choice. Janas-LLM reads no pictures, so a question about a picture goes to another model on your computer, in llama.cpp. The setting "Model for pictures while another runs in Janas-LLM" says which one. "undo that" goes back to the engine before.</p>
+<p>"switch to Janas" asks first. The setting "Engine the models run in" is the same choice. Janas-LLM reads no pictures, so a question about a picture goes to another model on your computer, in llama.cpp. The setting "Model for pictures while the vision model reads text only" says which one. "undo that" goes back to the engine before.</p>
 <p>The engine runs only while VisionClaw uses it, only on this computer, and below normal priority. VisionClaw starts it with its web search and its store of conversations turned off.</p>
 <h4 id="calibrating-it">Calibrating it</h4>
 <p>"calibrate Janas" takes about 5 to 15 minutes, and VisionClaw's models answer nothing meanwhile. VisionClaw asks first. NVDA+Alt+P says how far it is, and NVDA+Alt+X stops it. Afterwards you hear how long the first word of a long request took before and takes now. Without a calibration the model works as it is.</p>
@@ -452,7 +452,7 @@
 <tr><td>Look for a newer engine, llama.cpp</td><td>Only when I ask, with the button below or in words; When NVDA starts, at most once a day, and tell me</td><td>The first choice at first.</td></tr>
 <tr><td>Look for a newer engine now</td><td>Button</td><td>Looks for a newer engine now.</td></tr>
 <tr><td>Engine the models run in</td><td>llama.cpp: every model, pictures too; Janas-LLM: a mixture of experts on a computer with little memory, text only</td><td>llama.cpp at first. Janas-LLM can be chosen once it is on this computer; see The Janas-LLM engine.</td></tr>
-<tr><td>Model for pictures while another runs in Janas-LLM</td><td>The one VisionClaw suggests; each model on this computer that sees pictures</td><td>Used only while your model runs in Janas-LLM.</td></tr>
+<tr><td>Model for pictures while the vision model reads text only</td><td>The one VisionClaw suggests; each model on this computer that sees pictures</td><td>Used while your model runs in Janas-LLM, or while the model you chose as vision model reads text only, as Qwen3 14B does.</td></tr>
 <tr><td>VisionClaw's own log, for finding out why something went wrong (debug log)</td><td>Detailed: every request, step, question to a model, answer and error; Brief: requests, steps, results and errors; Off</td><td>Detailed at first.</td></tr>
 <tr><td>Open VisionClaw's log</td><td>Button</td><td>Opens VisionClaw's own log.</td></tr>
 <tr><td>Skills: read, make, change, turn off or delete them</td><td>Button</td><td>Opens the skills window.</td></tr>
@@ -2155,6 +2155,11 @@
 </ul>
 <p>Then VisionClaw asks: "... VisionClaw has a larger model for hard cases on this computer ... Try once more with it?" Loading it and its answer may take a few minutes. The everyday models are unloaded meanwhile and come back with the next request. NVDA+Alt+X stops it. It reads and writes text only, and its work goes through the same checks as any other.</p>
 <p>Choose it in the models window, in the list Model for hard cases: None, Qwen3 14B Q4_K_M (suggested), Qwen3 14B Q6_K or one of Unsloth's six dynamic quants of it, and the abliterated version in Q4_K_M and Q6_K. None is chosen until you choose otherwise, so nothing of 9 GB is downloaded unasked. The check box Ask me before the model for hard cases is used is checked at first. Unchecked, VisionClaw uses the model without asking.</p>
+<p>You can also choose Qwen3 14B for every day. It is in both lists of the models window:</p>
+<ul>
+<li>As your coder model it writes programs and add-ons.</li>
+<li>As your vision model it plans your requests and words the answers. It cannot see pictures, so each picture goes to another model on your computer that can, such as Qwen3.5 9B. Keep one there. The setting "Model for pictures while the vision model reads text only" says which one. Where both do not fit on the graphics card, they take turns, and a question about a picture takes longer. How well Qwen3 14B plans has not been measured.</li>
+</ul>
 <p>To use it at once, say "fix my add-on Beeper with the model for hard cases". When it is not on your computer, the answer to a hard case says where to get it. Nothing is downloaded by itself.</p>
 <h3 id="the-smallest-models">The smallest models</h3>
 <p>Qwen3.5 0.8B and Qwen2.5 Coder 0.5B are for computers that can run nothing larger. They are fast, and they are often wrong when they fill in a whole form at once. VisionClaw offers them and never suggests them. It treats them differently:</p>
@@ -3500,7 +3505,7 @@
 <tr><td>"ipconfig", "git status", "ping google.com"</td><td>The command runs as you typed it, and you hear what came out</td></tr>
 <tr><td>"use ffmpeg to turn interview.wav into an mp3"</td><td>Goose works out the commands with your model, runs them, and you hear the result</td></tr>
 <tr><td>"what's using port 8080, check it in the terminal"</td><td>The same</td></tr>
-<tr><td>"how do I list my devices with adb"</td><td>Your model explains it. Nothing is run</td></tr>
+<tr><td>"how do I list my devices with adb"</td><td>You hear the command and what it does. Nothing is run. After that come the words that have VisionClaw do it</td></tr>
 </tbody>
 </table>
 <p>A command runs without a question first. VisionClaw asks before a command that deletes, installs or downloads something, publishes something, changes Windows' own settings, disks, services or accounts, or changes something on a phone or another computer. It refuses what it refuses in every PowerShell script.</p>

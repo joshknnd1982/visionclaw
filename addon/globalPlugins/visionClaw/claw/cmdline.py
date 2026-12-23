@@ -342,9 +342,37 @@ def brief(what, tool, path, shell, builtIn=False):
 
 HELP_TASK = (
 	"The user asks about a command, a command-line tool or the terminal of their computer. They work it by keyboard and hear it through a screen reader. "
-	"Answer in a few short sentences. Where a command answers it, say the command whole on a line of its own, then what it does. Say it plainly where a command "
+	"Answer in a few short sentences. Where a command answers it, write the command whole on a line of its own, and then always say in one or two sentences what it does and which part of "
+	"what it writes answers the question: a command alone is no answer. Say it plainly where a command "
 	"deletes or changes something. Where you are not sure, say so.")
+# Asked once more where the model gave the bare command: Qwen3 14B did, inside NVDA on 2026-12-22, though it was told to say what it does.
+HELP_MORE = (
+	"The user asks about a command, and hears your answer through a screen reader. You are given the command that answers their question. Say in one or two short sentences what it does, and "
+	"which part of what it writes answers the question. Say it plainly where it deletes or changes something. Do not write the command again.")
+ONLY_COMMAND = "Your model gave only the command and did not say what it does."
 FROM_MODEL = "This is from what your model knows; nothing was run or looked up."
+
+
+def unmarked(text):
+	"""What a model wrote about a command, without Markdown's marks for code and with every sign of the command itself."""
+	lines = [re.sub(r"(?<!`)`([^`\n]+)`(?!`)", r"\1", line).strip() for line in str(text or "").splitlines() if not line.strip().startswith("```")]
+	return "\n".join(line for line in lines if line)
+
+
+def explains(text):
+	"""Whether an answer about a command has a sentence in it, and is not the command alone."""
+	return any(len(line.split()) >= 4 and re.search(r"\w[\"')\u201d]?[.!?\u3002\u061f\u0964]", line) is not None and re.search(r"[.!?\u3002\u061f\u0964][\"')\u201d]?$", line) is not None for line in str(text or "").splitlines()) or re.search(
+		r"[\u3040-\u30ff\u4e00-\u9fff]{4}", str(text or "")) is not None
+
+
+_HOW_TO = re.compile(r"^(?:how (?:do|can|could|would|should) (?:i|we|you)|what(?:'s| is) the (?:command|way) (?:to|for))\s+(?P<rest>.+)$", re.IGNORECASE)
+
+
+def doIt(what):
+	"""The words that have VisionClaw do what a question asks about, said after the answer; "" where they would not lead there."""
+	found = _HOW_TO.match(goose.plain(what))
+	rest = found.group("rest").strip() if found else ""
+	return f"To have VisionClaw do it, say: {rest}." if rest and (wish(rest) or {}).get("job") == DO else ""
 
 
 def helpFacts(tool, path, builtIn=False):

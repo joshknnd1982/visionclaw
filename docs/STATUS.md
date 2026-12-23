@@ -12444,3 +12444,12 @@ at 19:02; now his choice of coder also holds under "VisionClaw picks", the model
 
 **Found by reading, before he ran a command**: the final answer took the signs of a command's or program's output for Markdown and joined its lines: the star before the branch in `git branch`, the underscores of `__init__.py`, the
 number sign. It is said as it was written now.
+
+### G7c, part 2, inside NVDA, and Qwen3 14B for planning (2026-12-22, 19:40 and later)
+
+**G7c, part 2 on `test-2026-12-22g`**: "How do I see my ip address in the terminal?" went to the right job in 16 seconds, 10 of them loading Qwen3 14B, and nothing was run. The answer was the bare command, although the model was told to say
+what it does. Now plain code sees a command alone (`cmdline.explains`), asks the model once more for what it does, says so where it still does not, and ends with the words that have VisionClaw do it (`cmdline.doIt`), only
+where plain code reads those words as such a job. Tested with a scripted model; not measured with a real one. Part 1, ipconfig, was not run yet.
+
+**Qwen3 14B as "vision model"**: it reads text only and was therefore in the coder list alone. It is offered for planning now (`catalog.PLANNERS`), and pictures go to a model that sees, by the way that was built for Janas-LLM. Tested with
+stand-in engines and the real window; no real model was run so, its planning is not measured, and none of it has run inside NVDA.

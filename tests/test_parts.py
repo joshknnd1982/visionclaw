@@ -427,12 +427,12 @@ for wrong in ({"format": 2, "models": []}, {"format": 1}, [], "list", {"format":
 folder = tempfile.mkdtemp()
 asked = []
 shelf = catalog.Catalog(folder)
-assert shelf.offered() == [] and len(shelf.entries(VISION)) - 2 == len([e for e in catalog.CATALOG if e["role"] == VISION]) == 50 + 77 + 9  # 2 in Janas's own format (2026-12-21) besides, 30 of Qwen models, 20 of Gemma 4 (12B and 31B since 2026-12-12), 77 of Unsloth's dynamic quants (2026-12-15), 9 of the abliterations of others in them
+assert shelf.offered() == [] and len(shelf.entries(VISION)) - 2 - len(catalog.PLANNERS) == len([e for e in catalog.CATALOG if e["role"] == VISION]) == 50 + 77 + 9  # 2 in Janas's own format (2026-12-21) besides, 30 of Qwen models, 20 of Gemma 4 (12B and 31B since 2026-12-12), 77 of Unsloth's dynamic quants (2026-12-15), 9 of the abliterations of others in them
 found = shelf.look("0.4.0", lambda url: asked.append(url) or copy.deepcopy(later))
 assert asked == [catalog.LIST_URL]
 assert found == {"new": ["Qwen9 1B"], "tooNew": 1, "refused": 0, "updated": "2027-03-01"}, found
 assert [e["id"] for e in catalog.models(shelf.entries(VISION))] == [
-	e["id"] for e in catalog.models(catalog.withJns()) if e["role"] == VISION] + ["qwen9-1b"]
+	e["id"] for e in catalog.models(catalog.withJns() + catalog.PLANNERS) if e["role"] == VISION] + ["qwen9-1b"]
 assert shelf.get("qwen9-1b") == good and catalog.recommend(VISION, 8, 0) == "qwen3.5-2b"
 assert shelf.look("0.4.0", lambda url: copy.deepcopy(later))["new"] == []  # nothing is new the second time
 again = catalog.Catalog(folder)

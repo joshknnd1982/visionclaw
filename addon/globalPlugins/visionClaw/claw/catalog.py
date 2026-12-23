@@ -858,7 +858,7 @@ def inputsText(entry, checked=None, name=None):
 			lines.append(f"{name} has no picture file, so VisionClaw gives it text only; whether its makers made it "
 				"multimodal was not read.")
 	elif makers == (TEXT,):
-		return f"{name} is not multimodal: it reads and writes text only."
+		return f"{name} is not multimodal: it reads and writes text only." + (" While it plans, pictures go to another model." if isPlanner(entry) else "")
 	else:
 		lines.append(f"{name} is multimodal: by its makers' own words it takes in {_listed(makers)}"
 			+ ("; a video is read as pictures in a row." if VIDEO in makers else "."))
@@ -1834,6 +1834,26 @@ def expertsGb(entry, expertBytes=None):
 JNS = _jnsEntries()
 
 
+# The larger model for hard cases, chosen for planning as well (the owner, 2026-12-22: "visionclaw is not letting me choose qwen
+# 3 14b as a vision model"). It reads text only, so while it plans, a picture goes to a model that sees (claw/runtime.py, eyes), as
+# with a model in Janas-LLM. The same files as its entry for coding: chosen for both jobs it is loaded once. Not measured for
+# planning, never suggested, never used unless the user chose it, and not in models.json, whose readers want a projector.
+PLANNER = "-planner"
+
+
+def _plannerEntries():
+	return [dict(entry, id=baseId(entry) + PLANNER + entry["id"][len(baseId(entry)):], role=VISION, planner=True, name=f"{entry['name']}, used for planning")
+		for entry in CATALOG if isEdge(entry)]
+
+
+def isPlanner(entry):
+	"""Whether this is a model that reads text only, offered for planning beside a model that sees pictures."""
+	return bool(entry) and entry.get("planner") is True
+
+
+PLANNERS = _plannerEntries()
+
+
 def withJns():
 	"""The built-in models with those in Janas's own format, each right after Qwen4 35B A3B and its abliterations."""
 	last = {role: max((i for i, e in enumerate(CATALOG) if e["role"] == role and e["dir"].startswith("qwen4-35b-a3b")),
@@ -1920,7 +1940,7 @@ class Catalog:
 
 	def all(self):
 		"""Every model that can be offered: the built-in ones, then those of the fetched list."""
-		return withJns() + self.offered()
+		return withJns() + PLANNERS + self.offered()
 
 	def look(self, version="", fetch=None):
 		"""Fetch the list of offered models from VisionClaw's page and keep it. Only ever called when the user
@@ -2013,8 +2033,8 @@ class Catalog:
 		for entry in installed:
 			if entry["id"] == preferredId:
 				return entry
-		# A model that needs an engine of its own is never used unless the user chose it.
-		installed = [entry for entry in installed if not isJns(entry)]
+		# A model that needs an engine of its own, or that sees nothing, is never used unless the user chose it.
+		installed = [entry for entry in installed if not isJns(entry) and not isPlanner(entry)]
 		return installed[0] if installed else None
 
 	def paths(self, entry):

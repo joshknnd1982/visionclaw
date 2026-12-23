@@ -223,7 +223,7 @@ def pick(purpose, entries, dedicatedMb, ramGb, chosen=None, oneModel=False):
 def hardPick(entries, dedicatedMb, ramGb):
 	"""The model for hard cases in the suggested quant, and how it would run here, as (entry, why); (None, why) when this
 	computer cannot hold it."""
-	models = [entry for entry in entries if isEdge(entry) and quantOf(entry) == DEFAULT_QUANT and not isAbliterated(entry)]
+	models = [entry for entry in entries if isEdge(entry) and entry["role"] == CODER and quantOf(entry) == DEFAULT_QUANT and not isAbliterated(entry)]
 	if not models:
 		return None, "there is no model for hard cases in the list"
 	entry = models[0]

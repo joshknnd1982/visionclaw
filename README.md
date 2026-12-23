@@ -324,7 +324,7 @@ Then VisionClaw tests it: its version, its options, its own check of your graphi
 
 #### Using it
 
-"switch to Janas" asks first. The setting "Engine the models run in" is the same choice. Janas-LLM reads no pictures, so a question about a picture goes to another model on your computer, in llama.cpp. The setting "Model for pictures while another runs in Janas-LLM" says which one. "undo that" goes back to the engine before.
+"switch to Janas" asks first. The setting "Engine the models run in" is the same choice. Janas-LLM reads no pictures, so a question about a picture goes to another model on your computer, in llama.cpp. The setting "Model for pictures while the vision model reads text only" says which one. "undo that" goes back to the engine before.
 
 The engine runs only while VisionClaw uses it, only on this computer, and below normal priority. VisionClaw starts it with its web search and its store of conversations turned off.
 
@@ -508,7 +508,7 @@ Open the NVDA menu, choose Preferences, choose Settings, and choose the category
 | Look for a newer engine, llama.cpp | Only when I ask, with the button below or in words; When NVDA starts, at most once a day, and tell me | The first choice at first. |
 | Look for a newer engine now | Button | Looks for a newer engine now. |
 | Engine the models run in | llama.cpp: every model, pictures too; Janas-LLM: a mixture of experts on a computer with little memory, text only | llama.cpp at first. Janas-LLM can be chosen once it is on this computer; see The Janas-LLM engine. |
-| Model for pictures while another runs in Janas-LLM | The one VisionClaw suggests; each model on this computer that sees pictures | Used only while your model runs in Janas-LLM. |
+| Model for pictures while the vision model reads text only | The one VisionClaw suggests; each model on this computer that sees pictures | Used while your model runs in Janas-LLM, or while the model you chose as vision model reads text only, as Qwen3 14B does. |
 | VisionClaw's own log, for finding out why something went wrong (debug log) | Detailed: every request, step, question to a model, answer and error; Brief: requests, steps, results and errors; Off | Detailed at first. |
 | Open VisionClaw's log | Button | Opens VisionClaw's own log. |
 | Skills: read, make, change, turn off or delete them | Button | Opens the skills window. |
@@ -2319,6 +2319,11 @@ Then VisionClaw asks: "... VisionClaw has a larger model for hard cases on this 
 
 Choose it in the models window, in the list Model for hard cases: None, Qwen3 14B Q4_K_M (suggested), Qwen3 14B Q6_K or one of Unsloth's six dynamic quants of it, and the abliterated version in Q4_K_M and Q6_K. None is chosen until you choose otherwise, so nothing of 9 GB is downloaded unasked. The check box Ask me before the model for hard cases is used is checked at first. Unchecked, VisionClaw uses the model without asking.
 
+You can also choose Qwen3 14B for every day. It is in both lists of the models window:
+
+- As your coder model it writes programs and add-ons.
+- As your vision model it plans your requests and words the answers. It cannot see pictures, so each picture goes to another model on your computer that can, such as Qwen3.5 9B. Keep one there. The setting "Model for pictures while the vision model reads text only" says which one. Where both do not fit on the graphics card, they take turns, and a question about a picture takes longer. How well Qwen3 14B plans has not been measured.
+
 To use it at once, say "fix my add-on Beeper with the model for hard cases". When it is not on your computer, the answer to a hard case says where to get it. Nothing is downloaded by itself.
 
 ### The smallest models
@@ -3962,7 +3967,7 @@ Say what you want to find out or do, or type the command itself.
 | "ipconfig", "git status", "ping google.com" | The command runs as you typed it, and you hear what came out |
 | "use ffmpeg to turn interview.wav into an mp3" | Goose works out the commands with your model, runs them, and you hear the result |
 | "what's using port 8080, check it in the terminal" | The same |
-| "how do I list my devices with adb" | Your model explains it. Nothing is run |
+| "how do I list my devices with adb" | You hear the command and what it does. Nothing is run. After that come the words that have VisionClaw do it |
 
 A command runs without a question first. VisionClaw asks before a command that deletes, installs or downloads something, publishes something, changes Windows' own settings, disks, services or accounts, or changes something on a phone or another computer. It refuses what it refuses in every PowerShell script.
 

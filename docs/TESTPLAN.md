@@ -1985,7 +1985,8 @@ only when it says what the step describes.
       After a task that wrote a program, say "run my", the project's name, "program". The question names the file and says what it says
       of itself; with the setting "Once for the task; then Goose runs its commands without asking" no question comes. Yes runs it and you hear what it says. A game that waits for typing opens in a window of its own; Enter closes it at the end.
 - [ ] G7c. In the Ask window type "ipconfig" and press Enter. No question. The answer begins with what ipconfig wrote. Then type "how do I see my IP address in the terminal": an
-  explanation, and nothing is run.
+  explanation, and nothing is run. (Run 2026-12-22, 19:40, on build g: nothing was run, but the answer was the bare command; corrected in build h, so say it again there. The first part, ipconfig, was not run yet.)
+- [ ] G7c2. In the models window choose "Qwen3 14B, used for planning" as vision model and press Use these models. Then ask something in words, and then describe the screen: the picture is looked at by Qwen3.5 9B.
 - [ ] G7d. Type "tell me a joke", then "another one". Two different jokes; no question; nothing about commands or programs.
 - [ ] G7e. Describe the screen with a detailed description (press the key twice), then type "open my Documents folder" in the question box. The window closes and Documents opens. A question there,
   "what is at the top", is still answered about the picture.
@@ -2045,7 +2046,7 @@ only when it says what the step describes.
 - [ ] J4. Say "set up Qwen 4 for this computer". The same window opens. Say where the focus is.
 - [ ] J5. Say "is the Janas engine here". It says that it is not, what it is for, and the words that get it.
 - [ ] J6. Say "switch to Janas". It says that the engine is not here, and changes nothing.
-- [ ] J7. In the VisionClaw settings, "Engine the models run in" and "Model for pictures while another runs in Janas-LLM" read well.
+- [ ] J7. In the VisionClaw settings, "Engine the models run in" and "Model for pictures while the vision model reads text only" read well.
 - [ ] J8. Only if you want the download, about 75 MB: say "get the Janas engine". The first question is about going online. The second
       names the release, the size, github.com and the licence. NVDA+Alt+P says how far it is. At the end you hear both engines' times.
 - [ ] J9. After J8: say "switch to Janas", then ask something. It answers, slower than before. Describe the screen with NVDA+Alt+F: the

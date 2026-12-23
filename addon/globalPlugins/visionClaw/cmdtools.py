@@ -141,12 +141,17 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		if (plugin.runtime.entry(role) or {}).get("suggest") is False:
 			raise ToolError("The model you use is too small to answer a question about commands reliably. Choose a larger one with NVDA+Alt+M, and ask again.")
 		given = cmdline.helpFacts(tool, path, builtIn)
-		said = llm.LLM(plugin.runtime, task).text(
+		model = llm.LLM(plugin.runtime, task)
+		said = cmdline.unmarked(model.text(
 			role, prompts.speaking(cmdline.HELP_TASK), f"The user asked: {what}" + (f"\nKnown on this computer: {given}" if given else "")
-			+ f"\n{goose.SHELL_WORDS.get(goosebridge.shell(), '')}.", maxTokens=500, reasoning=llm.OFF, exact=True).strip()
+			+ f"\n{goose.SHELL_WORDS.get(goosebridge.shell(), '')}.", maxTokens=500, reasoning=llm.OFF, exact=True))
 		if not said:
 			raise ToolError("Your model gave no answer.")
-		return " ".join(part for part in (given if tool and not path and not builtIn else "", said, cmdline.FROM_MODEL) if part)
+		if not cmdline.explains(said):
+			more = cmdline.unmarked(model.text(role, prompts.speaking(cmdline.HELP_MORE), f"The user asked: {what}\nThe command: {said}", maxTokens=300, reasoning=llm.OFF, exact=True))
+			said += "\n" + (more if cmdline.explains(more) else cmdline.ONLY_COMMAND)
+		last = " ".join(part for part in (cmdline.FROM_MODEL, cmdline.doIt(what)) if part)
+		return Result("\n".join(part for part in (given if tool and not path and not builtIn else "", said, last) if part), {"asWritten": True})
 
 	add(cmdline.DO, "do something on the command line of this computer with any command or tool, and say what came out",
 		run, {"asked": asked}, changes=True, title="Working on the command line", tell=VERBATIM, readback=FILE,

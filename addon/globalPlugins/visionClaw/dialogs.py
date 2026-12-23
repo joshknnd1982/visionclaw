@@ -172,6 +172,9 @@ def modelLabel(models, entry, suggestedId):
 	if catalog.isEdge(entry):
 		# Translators: Added to the larger model in the list that VisionClaw keeps for hard cases.
 		label += _(", for hard cases: larger and slower")
+	if catalog.isPlanner(entry):
+		# Translators: Added to a model in the list Vision model that reads text only. Another model is then asked about pictures.
+		label += _(", pictures go to another model that sees them, not measured for planning")
 	if catalog.isMoe(entry):
 		# Translators: Added to a mixture-of-experts model in the list. {total} and {active} are billions of parameters.
 		label += _(", mixture of experts: {total}B in all, {active}B at a time").format(

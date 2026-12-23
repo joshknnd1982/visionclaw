@@ -367,8 +367,8 @@ class VisionClawPanel(gui.settingsDialogs.SettingsPanel):
 		self.engineKind.SetSelection(ENGINE_KINDS.index(c["engineKind"]) if c["engineKind"] in ENGINE_KINDS else 0)
 		self._picturesModels = [None] + self._seeing()
 		self.picturesModel = helper.addLabeledControl(
-			# Translators: Label of the choice of the model that looks at pictures while the others run in Janas-LLM.
-			_("Model for pictures while another runs in Janas-LLM:"), wx.Choice, choices=[
+			# Translators: Label of the choice of the model that looks at pictures while the model for planning reads text only.
+			_("Model for pictures while the vision model reads text only:"), wx.Choice, choices=[
 				# Translators: The first choice of the model for pictures: VisionClaw's own suggestion.
 				_("The one VisionClaw suggests")] + [catalog.displayName(entry) for entry in self._picturesModels[1:]])
 		at = [entry["id"] if entry else "" for entry in self._picturesModels]

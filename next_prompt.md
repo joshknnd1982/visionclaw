@@ -17,7 +17,7 @@ Written on 2026-12-22 by the session that put accessibility first in every langu
 Read CLAUDE.md (the rule on Goose, and the thirteenth exception under "Local only"), the newest part of
 docs/WHERE-WE-ARE.md, then docs/PLAN-goose.md: its part "VisionClaw code: say it in plain words" and its last part, on accessibility. You must be Claude Opus 5.6
 at high effort, and any subagent you start too; if you are not, tell me before you begin.
-VisionClaw 1.27.0 is released. The newest test build is test-2026-12-22g. Look which of the two is in my NVDA, and ask me before you install anything.
+VisionClaw 1.27.0 is released. The newest test build is test-2026-12-22h. Look which build is in my NVDA, and ask me before you install anything.
 (1) What is new in it was never run inside NVDA: my words read as code, a command, talk or something on the computer; programs in any language;
 compiling; Android apps; NVDA add-ons written by Goose; requests typed in the description window. Other people test the languages, the
 downloads and Android, so look first for issues and pull requests on joshknnd1982/visionclaw: gh issue list, gh pr list. Read every pull request

@@ -2240,6 +2240,9 @@ keyboard and speech alone.
     another can do the job. Of two quants of one model: the one loaded, the one the user chose, else Q4_K_M.
   - **The coder the user chose stays theirs for code** (`modelpick.ownCoder`, `plugin.useOwnCoder`; found on 2026-12-22, when the owner had chosen Qwen3 14B and "VisionClaw picks" gave Goose the 9B): one that
     is on the disk and that VisionClaw never picks by itself (hard cases, abliterated, found, Gemma) does the coding and Goose's work, and the models window says which setting is on.
+  - **A model that reads text only can plan** (`catalog.PLANNERS`, `isPlanner`; `runtime.blind`, `eyes`; the owner, 2026-12-22: "visionclaw is not letting me choose qwen 3 14b as a vision model for some reason. fix
+    this if possible."): the models for hard cases are in the list Vision model too, with the files of their coder entry, and a picture then goes to a model that sees, taking turns on the graphics chip. Never
+    suggested, never picked, not in `models.json`, not measured. `tests/test_planner.py`.
   - **Never** a model that is not on the disk, never a download, never by itself an entry marked `edge` (the model for hard
     cases), and never "the vision model" or "the coder model" in what the user hears.
   - Tests: `tests/test_modelpick.py` on made-up computers, `tests/test_nvda_stub.py` for the setting. Not run in NVDA.

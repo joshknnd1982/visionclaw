@@ -89,7 +89,7 @@ from .claw import recall as recallModule
 from .claw import skills as skillsModule
 from .claw import speed as speedWords
 from .claw import task as taskModule
-from .claw.catalog import PICTURES, VISION, displayName, isAbliterated, isEdge, loadedInputs
+from .claw.catalog import PICTURES, VISION, displayName, isAbliterated, isEdge, isPlanner, loadedInputs
 from .claw.llm import LLM, CHAT_TOKENS, LLMError
 from .claw.runtime import ModelMissing
 from .engine import EngineError, prepareImage
@@ -219,7 +219,7 @@ def modelChoices(models, runtime=None):
 	except Exception:
 		entries = []
 	# The model that sees first, so that a file shared by both jobs is listed under it.
-	entries.sort(key=lambda entry: 0 if entry.get("role") == VISION else 1)
+	entries.sort(key=lambda entry: 2 if isPlanner(entry) else 0 if entry.get("role") == VISION else 1)
 	for entry in entries:
 		try:
 			key = models.paths(entry)[0]
