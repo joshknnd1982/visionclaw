@@ -17,7 +17,7 @@ Written on 2026-12-22 by the session that had every coding project end in a fini
 Read CLAUDE.md (the rule on Goose, the rule on add-ons VisionClaw wrote, and the thirteenth exception under "Local only"), the newest part of
 docs/WHERE-WE-ARE.md, then the last two parts of docs/PLAN-goose.md and the end of docs/STATUS.md. You must be Claude Opus 5.6 at high effort, and
 any subagent you start too; if you are not, tell me before you begin.
-Look which version is in my NVDA (test-2026-12-22j is the newest), and ask me before you install anything.
+VisionClaw 1.28.0 is released. Look which version is in my NVDA, and ask me before you install anything.
 (1) What is new was never run inside NVDA: every coding project built into a finished program by itself, installers, programs for Windows 7, Vista and
 XP, add-ons installed in NVDA, add-ons for NVDA 2017.1. Other people test the languages, the downloads, Android and older Windows, so look first for
 issues and pull requests on joshknnd1982/visionclaw: gh issue list, gh pr list. Read every pull request whole before you say anything about it, and
@@ -32,7 +32,7 @@ every program, whatever its language. Ask me whether you may measure that, and t
 (5) I deleted my folder Projects and Qwen 4 on purpose; restore neither. My models are Qwen3.5 9B and Qwen3 14B, both Q4_K_M. Install anything, or
 restart NVDA, only after my yes. Ask me before you use my graphics card.
 (6) When a part of Goose's window is read wrongly, run python -u tests/live_goosewindow.py --write and read the real window again.
-(7) When the walk is done, ask me whether to release it as 1.28.0, and whether to go on with G2, the accessibility fixes in my fork
+(7) When the walk is done, ask me whether to release what was corrected, and whether to go on with G2, the accessibility fixes in my fork
 joshknnd1982/goose. Post nothing to another project's page without my yes for that very text. No tool beyond Ghidra with Java, Detect It Easy, Rizin,
 ilspycmd and the ones in claw/languages.py is offered without my yes to it. Never modify NVDA. Never let Goose run in its own automatic
 mode. Commit only your own files, because other sessions work in this folder; run every test before each commit (python tests/run_all.py -j 12). Push

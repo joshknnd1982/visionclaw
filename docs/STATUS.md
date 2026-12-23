@@ -12496,3 +12496,7 @@ release-2026.3.1), an add-on for old NVDA run in a stand-in for a 2016 one and f
 
 **For the changelog of the next release**: finished programs by themselves; "make an installer for my Garden program"; "write a dice game that runs on Windows 7, Vista and XP"; add-ons installed in NVDA and "install the add-on
 Time Announcer"; "write an add-on for NVDA 2017.1 and later that ..."; the setting's third choice, renamed "Only before what cannot be put back; Goose writes and runs its commands by itself".
+
+**1.28.0** is released with all of this at his word the same night ("Yes, install it and put it on my github as the next full release"). It carries llama.cpp b13581, taken in that same day for 1.27.0 and in use on his
+computer since; no newer build was taken, because none was tried with his models. Before it was published, two more things were closed: a build never downloads anything and never runs a script the project brings
+(`building.runsMore`), and a Python project with a file called random.py is built rightly (tried with the real PyInstaller).

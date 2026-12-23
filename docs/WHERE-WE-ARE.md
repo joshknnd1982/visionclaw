@@ -31,14 +31,15 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Newest: finished programs, installers and add-ons installed in NVDA; in `test-2026-12-22j` (2026-12-22, late)
+## Newest: 1.28.0 released: finished programs, installers and add-ons installed in NVDA (2026-12-22, late)
+
+- **1.28.0 is released** (tag `v1.28.0`), at his word ("put it on my github as the next full release"): test build `test-2026-12-22j` with the new number and what is new.
 
 - At his word (his words are in `docs/STATUS.md`, its end): **every coding project ends in the finished program by itself**, with an installer where the words ask, also for Windows 7, Vista and XP; **every add-on VisionClaw writes is
   installed in NVDA** like any other, also for older versions of NVDA; and fewer questions: with his setting a task begins at once.
 - The real compilers built, and the installer installed, updated and removed, outside NVDA (C, C++, C#, Rust, Python). **Nothing of it ran inside NVDA, and no real model ran under it.**
 - **What to do first**: look which version is in his NVDA. Then the walk in `docs/TESTPLAN.md`: G7f, G7g, G7j to G7m, G7b, G8, G9 to G12 with G10 to G10g, and G7c2.
-- **Put to him, not answered yet**: whether VisionClaw may offer PyInstaller itself (from pypi.org, for Python programs). It is on his computer already.
-- After that, a release (1.28.0): the points for its changelog are in `docs/STATUS.md`, its end. Only at his word.
+- **PyInstaller**: he was told that this build offers to download it from pypi.org for Python programs, after a question that names it, and was asked for his yes or no; he said to release it and gave no separate word. It is on his computer already.
 
 ## Before that: 1.27.1 released; accessibility first in every language; the walk stands before G7f (2026-12-22, night)
 
