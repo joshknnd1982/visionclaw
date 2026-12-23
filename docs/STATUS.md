@@ -12622,3 +12622,8 @@ failed, both because they expect Linux. With VisionClaw's scripted run it did al
 `tests/live_goosewindow.py`: 12 things right, and that one other. Nothing went to the original Goose project.
 
 **Not tried**: any of it inside NVDA; the installer really writing into C:\Program Files; a voice really heard; anything on Linux, with Orca, on a Mac, an iPhone or an Android phone; the fork's Goose with a real model.
+
+**Inside NVDA on 1.29.0 (2026-12-23, 11:49): G7o passed.** "Install my garden program" took 9 seconds without a question; the installer's window was read, Garden went into C:\Program Files\Garden, into the Start menu and into Windows' list of installed apps, and its
+window opened and stayed open with what Garden says. VisionClaw's log had no fault. NVDA's log had one line: the installer had no product name. **Corrected in 1.29.1** (`building._called`, a test that fails on the old code): a finished program and its installer tell Windows
+their names, and the day as their version. Tried with the real compilers (`tests/live_build.py`, all as wanted: C, C++, C#, C# for Windows XP, Rust, Python and the installers) and the real windows (`tests/live_window.py`). A Python program with a window of its own, made by
+PyInstaller, still has no such name.

@@ -206,6 +206,9 @@ with open(window, "rb") as f:
 with open(inner, "rb") as f:
 	assert B.wrapped(window) and f.read() in whole and int.from_bytes(whole[-len(B.WINDOW_MARK) - 9:-len(B.WINDOW_MARK) - 1], "little") == 502
 source = B.windowSource('Say "hi"', True, False)
+# What it tells Windows of itself (found in NVDA's log on 2026-12-23: the installer had no product name): after what is used, before the first type.
+assert '[assembly: System.Reflection.AssemblyTitle("Say \\u0022hi\\u0022")]' in source and '[assembly: System.Reflection.AssemblyProduct("Say \\u0022hi\\u0022")]' in source, source[:900]
+assert source.rindex("\nusing ") < source.index("[assembly:") < source.rindex("[assembly:") < source.index("static class Program")
 assert "@NAME@" not in source and "@TYPED@" not in source and "@KEYS@" not in source and B.csharpText('Say "hi"') in source
 for button in ("Run it again", "Copy all of it", "Speech settings", "Close"):
 	assert button in B.inWindow("Garden") and button.split(" ")[0] in source.replace("&", ""), button
@@ -225,6 +228,8 @@ said = B.failed("C", "x.c\n" + "noise\n" * 900 + "main.c(3): error C2065: 'foo':
 assert "C2065" in said and len(said) < 900 and "change nothing else" in said
 # The installer's own source: names are texts of C#, whatever is in them.
 source = B.setupSource('Say "hi" \\ {0} é', "My Game.exe", "2026.12.22")
+assert '[assembly: System.Reflection.AssemblyTitle("Install Say ' in source and '[assembly: System.Reflection.AssemblyProduct("Say ' in source and '[assembly: System.Reflection.AssemblyFileVersion("2026.12.22")]' in source
+assert source.rindex("\nusing ") < source.index("[assembly:") < source.rindex("[assembly:") < source.index("static class Setup")
 assert '"Say \\u0022hi\\u0022 \\u005c \\u007b0\\u007d \\u00e9"' in source and "@NAME@" not in source and "@START@" not in source and "@VERSION@" not in source
 assert B.csharpText("\U0001f600") == '"\\ud83d\\ude00"'
 for name, wanted in (("Game", "Game"), ('a<b>:"c"/d', "abcd"), (" . ", "Program")):

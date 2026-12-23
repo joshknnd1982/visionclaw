@@ -8,6 +8,7 @@ folder of this script's own, installed and removed again. Nothing is downloaded 
 deleted at the end. Not part of run_all.py.
 
 	python -u tests/live_build.py [python] [c] [cpp] [csharp] [csharp-old] [rust] [setup]"""
+import ctypes
 import os
 import re
 import shutil
@@ -50,6 +51,19 @@ def compiler():
 		found, why = native.toolchain((done.stdout.strip().splitlines() or [""])[0], winreg.QueryValueEx(key, "InstallationFolder")[0])
 	print("C++ tools:", found.version if found else why)
 	return (os.path.dirname(found.cl), {"INCLUDE": ";".join(found.include), "LIB": ";".join(found.lib)}) if found else None
+
+
+def called(path):
+	"""What a program tells Windows of itself: its description, its product and its version."""
+	version = ctypes.WinDLL("version")
+	size = version.GetFileVersionInfoSizeW(path, None)
+	data = ctypes.create_string_buffer(size or 1)
+	found = []
+	for key in ("FileDescription", "ProductName", "FileVersion"):
+		text, length = ctypes.c_wchar_p(), ctypes.c_uint()
+		there = size and version.GetFileVersionInfoW(path, 0, size, data) and version.VerQueryValueW(data, "\\StringFileInfo\\000004b0\\" + key, ctypes.byref(text), ctypes.byref(length))
+		found.append(text.value if there else "")
+	return tuple(found)
 
 
 def header(path):
@@ -99,6 +113,9 @@ try:
 		tools = built.tools(ident, target)[0].get("target", "")
 		print(f"{which}: {took:.1f} s, says {said!r}, {building.size(path)}, header {header(path)}, left in dist: {sorted(os.listdir(os.path.dirname(path)))}, as new as its source: "
 			f"{building.finished(folder, 'Hello ' + which, ident) == path}\n  {building.runsOn(ident, target, tools, os.path.isfile(path + '.config'))}")
+		if building.wrapped(path):
+			print("  Windows calls it", called(path))
+			bad += called(path)[:2] != ("Hello " + which, "Hello " + which)
 		last = (which, folder, path, target)
 	if os.path.isdir(os.path.join(HOME, "work")) and os.listdir(os.path.join(HOME, "work")):
 		bad += 1
@@ -122,6 +139,8 @@ try:
 		for old in ("", "7"):
 			setup, why = built.installer("Hello " + which, folder, path, target=old)
 			assert setup, why
+			print("  Windows calls the installer", called(setup))
+			bad += called(setup)[:2] != ("Install Hello " + which, "Hello " + which)
 			first = subprocess.run([setup, "/quiet"], timeout=60).returncode
 			there = sorted(os.path.relpath(os.path.join(at, name), place) for at, _f, names in os.walk(place) for name in names)
 			said = subprocess.run([os.path.join(place, "App", os.path.basename(path))], capture_output=True, text=True).stdout.strip()

@@ -210,7 +210,7 @@ class Builder:
 		name = building.fileName(project)
 		source, window = os.path.join(work, "window.cs"), os.path.join(work, "window.exe")
 		with open(source, "w", encoding="utf-8-sig") as f:
-			f.write(building.windowSource(name, *building.typing(folder, ident, program)))
+			f.write(building.windowSource(name, *building.typing(folder, ident, program), version=time.strftime("%Y.%m.%d")))
 		for step in building.windowSteps(csc, source, window):
 			say(f"VisionClaw is {step.what}.")
 			done = psrun.native(step.program, step.args, cancel=cancel, timeout=SECONDS, cwd=work)

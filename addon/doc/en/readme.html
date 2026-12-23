@@ -8,8 +8,8 @@
 <!-- contents: written by tools/write_help_html.py from the headings of this file; do not change it by hand -->
 <ul>
 <li><a href="#introduction">Introduction</a></li>
-<li><a href="#what-is-new-in-1290">What is new in 1.29.0</a></li>
-<li><a href="#what-was-new-in-1281">What was new in 1.28.1</a></li>
+<li><a href="#what-is-new-in-1291">What is new in 1.29.1</a></li>
+<li><a href="#what-was-new-in-1290">What was new in 1.29.0</a></li>
 <li><a href="#system-requirements">System requirements</a></li>
 <li><a href="#installing-and-starting-visionclaw">Installing and starting VisionClaw</a></li>
 <li><a href="#the-keys-of-visionclaw">The keys of VisionClaw</a></li>
@@ -105,8 +105,12 @@
 <p>VisionClaw is a fork of <a href="https://github.com/athee06/VisionMate">VisionMate</a> by Athiban Vijay. It keeps what VisionMate does: image descriptions, the overlay for windows NVDA cannot read, photo descriptions in chat apps, and names for unlabelled buttons. To run both add-ons at once, see Using VisionClaw together with VisionMate.</p>
 <p><a href="https://github.com/XposeMarket/SmallClaw">SmallClaw</a> by XposeMarket is a Node.js program for the Ollama model server. An NVDA add-on runs inside NVDA's own Python, so SmallClaw cannot be put inside one. VisionClaw has a Python agent core that follows SmallClaw's design: small steps, a second model that advises and checks, handling of loops and failures, knowledge chosen by keywords, and lessons kept between sessions. No SmallClaw code is included. The credits are in the last chapter.</p>
 <!-- news: written by tools/write_help.py from manifest.ini; do not change it by hand -->
-<p>This help is for VisionClaw 1.29.0.</p>
-<h2 id="what-is-new-in-1290">What is new in 1.29.0</h2>
+<p>This help is for VisionClaw 1.29.1.</p>
+<h2 id="what-is-new-in-1291">What is new in 1.29.1</h2>
+<ul>
+<li>Windows now knows a finished program and its installer by their names, such as "Garden" and "Install Garden", for example in Task Manager. A program you have already gets its name when it is built again: say "install my Garden program", with the name of your project.</li>
+</ul>
+<h2 id="what-was-new-in-1290">What was new in 1.29.0</h2>
 <ul>
 <li>A program that only writes text no longer closes before you can read it. The finished program opens in a small window that stays open: read its text with the arrow keys, type into it where the program waits for typing, and close it with Escape. Your screen reader, or a SAPI 5 voice, says every new line. For an older project say "give my Garden program a window".</li>
 <li>A program that talks by itself has speech settings: engine, voice, variant, rate, pitch and volume, each a control with a name, kept for the next time. For a program you have already, say "add speech settings to my dice game".</li>
@@ -117,14 +121,6 @@
 <li>Apps for iPhone and iPad can be written here and built on a Mac later: say "write an iPhone app that reads my notes aloud". Not tried.</li>
 <li>More of what you say about your own programs is understood, such as "my Garden program closes too fast", "make my dice game talk with SAPI 5" and "open my Garden program".</li>
 <li>What a command or a program wrote is read without colour codes, frames drawn of signs, and progress lines that were written over.</li>
-</ul>
-<h2 id="what-was-new-in-1281">What was new in 1.28.1</h2>
-<ul>
-<li>A program you ask for is really written. In 1.28.0, after "write a dice game", a small model sometimes only talked about the game and wrote no file, and VisionClaw still said "Goose finished". Now the model has to write it. If there is still no program, you hear "Nothing was written"; then say "tell Goose to continue".</li>
-<li>When you ask for a language whose tools are missing, as in "write a dice game in Go", and choose "Write it in Python instead", the program is written in Python.</li>
-<li>No code is read out any more when Goose has finished. Say "run my Dice game program" to use what it wrote.</li>
-<li>Broken lines that small models often write into a Python program are put right by themselves, and any other mistake goes back to Goose before the finished program is built.</li>
-<li>A program that clears the screen, or draws pictures out of signs such as dashes and bars, is corrected, because a screen reader says every sign. For an older project say "ask Goose to make my Garden project accessible".</li>
 </ul>
 <p>How to use each of these is explained in its own part of this page, further down.</p>
 <!-- /news -->

@@ -6,8 +6,8 @@ VisionClaw is an add-on for the NVDA screen reader. You type or say a request in
 
 <!-- contents: written by tools/write_help_html.py from the headings of this file; do not change it by hand -->
 - [Introduction](#introduction)
-- [What is new in 1.29.0](#what-is-new-in-1290)
-- [What was new in 1.28.1](#what-was-new-in-1281)
+- [What is new in 1.29.1](#what-is-new-in-1291)
+- [What was new in 1.29.0](#what-was-new-in-1290)
 - [System requirements](#system-requirements)
 - [Installing and starting VisionClaw](#installing-and-starting-visionclaw)
 - [The keys of VisionClaw](#the-keys-of-visionclaw)
@@ -119,9 +119,13 @@ VisionClaw is a fork of [VisionMate](https://github.com/athee06/VisionMate) by A
 [SmallClaw](https://github.com/XposeMarket/SmallClaw) by XposeMarket is a Node.js program for the Ollama model server. An NVDA add-on runs inside NVDA's own Python, so SmallClaw cannot be put inside one. VisionClaw has a Python agent core that follows SmallClaw's design: small steps, a second model that advises and checks, handling of loops and failures, knowledge chosen by keywords, and lessons kept between sessions. No SmallClaw code is included. The credits are in the last chapter.
 
 <!-- news: written by tools/write_help.py from manifest.ini; do not change it by hand -->
-This README is for VisionClaw 1.29.0.
+This README is for VisionClaw 1.29.1.
 
-## What is new in 1.29.0
+## What is new in 1.29.1
+
+- Windows now knows a finished program and its installer by their names, such as "Garden" and "Install Garden", for example in Task Manager. A program you have already gets its name when it is built again: say "install my Garden program", with the name of your project.
+
+## What was new in 1.29.0
 
 - A program that only writes text no longer closes before you can read it. The finished program opens in a small window that stays open: read its text with the arrow keys, type into it where the program waits for typing, and close it with Escape. Your screen reader, or a SAPI 5 voice, says every new line. For an older project say "give my Garden program a window".
 - A program that talks by itself has speech settings: engine, voice, variant, rate, pitch and volume, each a control with a name, kept for the next time. For a program you have already, say "add speech settings to my dice game".
@@ -132,14 +136,6 @@ This README is for VisionClaw 1.29.0.
 - Apps for iPhone and iPad can be written here and built on a Mac later: say "write an iPhone app that reads my notes aloud". Not tried.
 - More of what you say about your own programs is understood, such as "my Garden program closes too fast", "make my dice game talk with SAPI 5" and "open my Garden program".
 - What a command or a program wrote is read without colour codes, frames drawn of signs, and progress lines that were written over.
-
-## What was new in 1.28.1
-
-- A program you ask for is really written. In 1.28.0, after "write a dice game", a small model sometimes only talked about the game and wrote no file, and VisionClaw still said "Goose finished". Now the model has to write it. If there is still no program, you hear "Nothing was written"; then say "tell Goose to continue".
-- When you ask for a language whose tools are missing, as in "write a dice game in Go", and choose "Write it in Python instead", the program is written in Python.
-- No code is read out any more when Goose has finished. Say "run my Dice game program" to use what it wrote.
-- Broken lines that small models often write into a Python program are put right by themselves, and any other mistake goes back to Goose before the finished program is built.
-- A program that clears the screen, or draws pictures out of signs such as dashes and bars, is corrected, because a screen reader says every sign. For an older project say "ask Goose to make my Garden project accessible".
 
 How to use each of these is explained in its own part of this README, further down.
 <!-- /news -->

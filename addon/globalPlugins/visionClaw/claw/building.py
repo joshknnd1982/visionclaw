@@ -552,14 +552,22 @@ def _own(name):
 		return f.read()
 
 
-def windowSource(name, typed, keys=False):
+def _called(title, product, version):
+	"""What a program tells Windows of itself, as C#: Task Manager shows it, and NVDA reads it. Without it both only have the file's name."""
+	facts = [("Title", title), ("Product", product), ("Description", "Made with VisionClaw")]
+	if re.fullmatch(r"\d{1,4}(?:\.\d{1,4}){1,3}", version or ""):
+		facts += [("Version", version), ("FileVersion", version)]
+	return "\n".join(f"[assembly: System.Reflection.Assembly{fact}({csharpText(text)})]" for fact, text in facts) + "\n"
+
+
+def windowSource(name, typed, keys=False, version=""):
 	"""The window as one C# file: claw/window.cs.txt with its speech, claw/speech.cs.txt. typed: whether the program waits for typed lines;
 	keys: whether it only waits for single keys and does not tell the console so."""
 	window, speech = _own("window.cs.txt"), _own("speech.cs.txt")
 	# C# wants what both use named once, at the top.
 	uses = sorted(set(re.findall(r"^using [\w.]+;$", window + "\n" + speech, re.MULTILINE)))
 	bodies = [re.sub(r"^using [\w.]+;\n", "", text, flags=re.MULTILINE) for text in (window, speech)]
-	return "\n".join(uses + bodies).replace('"@NAME@"', csharpText(name)).replace("@TYPED@", "true" if typed else "false").replace("@KEYS@", "true" if keys else "false")
+	return "\n".join(uses + ["", _called(name, name, version)] + bodies).replace('"@NAME@"', csharpText(name)).replace("@TYPED@", "true" if typed else "false").replace("@KEYS@", "true" if keys else "false")
 
 
 def windowSteps(csc, source, out):
@@ -620,7 +628,8 @@ def setupSource(name, start, version, window=True):
 	start: the file that is started, inside the folder it is installed into."""
 	with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "setup.cs.txt"), encoding="utf-8") as f:
 		text = f.read()
-	return text.replace('"@NAME@"', csharpText(name)).replace('"@START@"', csharpText(start)).replace('"@VERSION@"', csharpText(version))
+	return text.replace("\nstatic class Setup\n", "\n" + _called(f"Install {name}", name, version) + "\nstatic class Setup\n", 1).replace('"@NAME@"', csharpText(name)).replace('"@START@"', csharpText(start)).replace(
+		'"@VERSION@"', csharpText(version))
 
 
 def setupSteps(csc, source, pack, out, icon=""):
