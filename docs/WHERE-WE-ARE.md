@@ -37,7 +37,7 @@ corrects this file (see "Keeping this file true" at the end).
 - At his word everything in `docs/STATUS.md`, its end ("A window that stays open ..."), was built and tried **outside NVDA only**.
 - **Released on 2026-12-23 at his word**: VisionClaw **1.29.0** (Latest), and in his fork `joshknnd1982/goose` the release `accessible-1.64.0-1`, "Goose 1.64.0, accessibility first" (Latest), built from the branch `accessible-1.64.0`; the same change is on the fork's main.
   The fork's goose.exe is not signed and has no local models of its own. VisionClaw does not use the fork: it installs the official Goose. GitHub's automatic jobs (Actions) are not enabled in the fork, and nothing was sent to the original project.
-- 1.29.0 is **not in his NVDA** unless a later line says so: `test-2026-12-23b` was, and installing waits for his yes.
+- **1.29.0 is in his NVDA** since 2026-12-23, 11:47, with his yes: all 788 files as built, his 181 data files there, both logs without a fault of VisionClaw's. Nothing new was run on it yet: begin with G7o. He always starts NVDA twice, so two starts in the logs a few seconds apart are no fault.
 - **What to do first**: look which version is in his NVDA, and ask before installing. Then the walk in `docs/TESTPLAN.md`: G7o, G7p, G7q (all new), G7k, G7l, G7m, G7b, G8, G9 to G12 with G10 to G10g, and G7c2.
 
 ## Before that: 1.28.0 released: finished programs, installers and add-ons installed in NVDA (2026-12-22, late)

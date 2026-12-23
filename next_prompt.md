@@ -17,7 +17,7 @@ Written on 2026-12-23 by the session that gave every program a window that stays
 Read CLAUDE.md (the rule on Goose, the rule on add-ons VisionClaw wrote, and the thirteenth exception under "Local only"), the newest part of
 docs/WHERE-WE-ARE.md, then the last part of docs/PLAN-goose.md and the end of docs/STATUS.md. You must be Claude Opus 5.6 at high effort, and
 any subagent you start too; if you are not, tell me before you begin.
-VisionClaw 1.29.0 is released, and so is my Goose fork, joshknnd1982/goose. Look which version is in my NVDA, and ask me before you install anything.
+VisionClaw 1.29.0 is released, and so is my Goose fork, joshknnd1982/goose. 1.29.0 is in my NVDA since 2026-12-23, 11:47; ask me before you install anything.
 (1) What is new in 1.29.0 was never run inside NVDA: the window around a program that only writes text, the speech settings, the installer into
 C:\Program Files, a new Python program started once where nobody sees it, and accessibility in every coding task. Other people test the languages, Linux with Orca, iPhone, Android and older Windows, so look
 first for issues and pull requests on joshknnd1982/visionclaw and joshknnd1982/goose: gh issue list, gh pr list. Read every pull request whole before
