@@ -28,7 +28,7 @@ import os
 import re
 import shutil
 
-from . import accessible, gooserun, languages
+from . import accessible, gooserun, languages, pyorder, trystart
 
 DIST = "dist"
 # The folder of VisionClaw's work folder in which a build puts what nobody needs afterwards.
@@ -359,6 +359,15 @@ def plan(ident, name, folder, work, look, tools, target="", program=None):
 	return None
 
 
+def stops(folder):
+	"""What stops a Python program of a project as soon as it is started, though its files are valid (claw/pyorder.py), for Goose, or ""."""
+	for path in _files(folder, ".py", ".pyw"):
+		said = pyorder.stops(_text([path]))
+		if said:
+			return f"{os.path.relpath(path, folder).replace(os.sep, '/')}: error: {said}"
+	return ""
+
+
 def homeSource(name):
 	"""What a Python program with a window of its own does first: it works beside its file as long as it may write there, else in a folder of its own in the
 	user's data. Installed in C:\\Program Files it may not, and its scores would be lost."""
@@ -403,6 +412,11 @@ def failed(name, said):
 	lines = [line.rstrip() for line in str(said or "").splitlines() if line.strip()]
 	telling = [line for line in lines if re.search(r"\berror\b|\bfehler\b|cannot|undefined|not found|missing|Traceback|Error:", line, re.IGNORECASE)] or lines[-12:]
 	text = "\n".join(telling)[:MAX_SAID]
+	if trystart.STARTED in str(said or ""):
+		# It was built or may be, and it stops when it is used (claw/trystart.py): the whole of what Python said, with its lines.
+		return (
+			f"The program in this folder, which is written in {name}, does not work yet. {said[said.index(trystart.STARTED) + len('error: '):][:MAX_SAID]}\n"
+			"Correct in the source files what causes this, everywhere it occurs, and change nothing else of what the program does. Then stop; VisionClaw starts it again.")
 	return (
 		f"VisionClaw built the program in this folder, which is written in {name}, into a finished one, and that failed. This is what the tool said:\n{text}\n"
 		"Correct in the source files only what keeps it from being built, and change nothing else of what the program does. Then stop; VisionClaw builds it again.")

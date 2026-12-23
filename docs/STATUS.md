@@ -12608,4 +12608,17 @@ given to it); both settings windows, C# and Python, ten controls each, every one
 given VisionClaw's own closed output. Corrected (`SetStdHandle`), and tried again. Real builds (`tests/live_build.py`): Python, C, C++, C#, C# for Windows XP and Rust with the window, a wxPython program and two Windows Forms programs with VisionClaw's part for speech,
 and the installer, which installed, updated and removed a program in a folder of the script's own.
 
-**Not tried**: any of it inside NVDA; the installer really writing into C:\Program Files; a voice really heard; a real model with the new instructions; anything on Linux, with Orca, on a Mac, an iPhone or an Android phone.
+**With the real Goose and the real Qwen3 14B on the processor alone** (`tests/live_goosewrites.py MODEL ENGINE talks`): asked for a countdown timer that talks, it used VisionClaw's part for speech and put in a button Speech settings (121 and 109 seconds); one
+field got its label from plain code. The file was valid Python and stopped with an error at its start, twice over. It used a button before it was made: `claw/pyorder.py` now moves such a call (0 wrong hits in 7,384 working Python files). Then a label was made on a
+panel and put into the window's own sizer, which wxPython refuses: given that error and the whole file, the 14B wrote the same again three times out of three (136, 169 and 113 seconds), so plain code gives such a control the right window too (`pyorder.parented`, 0 wrong
+hits in the 205 files with sizers on this computer). With both, its timer starts and its buttons work. It says only the end and not the last ten seconds, which were asked for: that is the model's misreading, and nothing here notices it.
+
+**So a new Python program with a window is started once where nobody sees it** (`claw/trystart.py`, `tests/test_trystart.py`): a copy, a few seconds, its buttons pressed once, the first error to Goose with the file; only with the setting "Only before what cannot be put
+back", only wxPython, never a program that deletes, sends, downloads, starts another or talks with a voice of its own. Tried on four real programs of wxPython: a good one, one with a wrong button, one that stops at its start, one that is over at once. 180 of 180 test files pass.
+
+**The Goose fork** (`joshknnd1982/goose`): goose's own instructions to its model (the system text for the main agent, for helpers and for small models, and the two for web apps) now say that what it makes must work with a screen reader and the keyboard, for every kind of
+program and system. On main, and on the branch `accessible-1.64.0` made from Goose 1.64.0, from which its release was built: goose.exe built here with Rust, put into the official Goose Desktop 1.64.0 (its SHA-256 checked). Goose's own tests about these texts: 97 passed and 2
+failed, both because they expect Linux. With VisionClaw's scripted run it did all as wanted. Its goose.exe is not signed, and has no local models of its own, because a tool they need is not on this computer; so its first screen lacks that choice. Read with
+`tests/live_goosewindow.py`: 12 things right, and that one other. Nothing went to the original Goose project.
+
+**Not tried**: any of it inside NVDA; the installer really writing into C:\Program Files; a voice really heard; anything on Linux, with Orca, on a Mac, an iPhone or an Android phone; the fork's Goose with a real model.

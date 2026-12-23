@@ -40,7 +40,7 @@ def inFront():
 
 
 def say(text, interrupt=False):
-	text = str(text or "").strip()
+	text = "" if os.environ.get("VISIONCLAW_TRY") else str(text or "").strip()
 	kept = _read()
 	if not text or kept["Through"] == SILENT:
 		return
@@ -52,6 +52,8 @@ def say(text, interrupt=False):
 
 
 def alert(text):
+	if os.environ.get("VISIONCLAW_TRY"):
+		return  # VisionClaw starts a new program once, unseen, to notice errors
 	if _read()["Through"] != READER or inFront():
 		say(text, True)
 	else:

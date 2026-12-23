@@ -20,7 +20,7 @@ import json
 import os
 import re
 
-from . import languages, namedpath, psdescribe
+from . import languages, namedpath, psdescribe, pyorder
 from . import psrules as R
 
 # --- The programs, each installed only through winget, only after a question, at the version that was tried ---
@@ -358,6 +358,9 @@ def mend(folder, given):
 		with open(full, encoding="utf-8", newline="") as f:
 			text = f.read()
 		made = mended(text)
+		# Valid, and it would stop as soon as it is started all the same (claw/pyorder.py).
+		for better in (pyorder.ordered, pyorder.parented):
+			made = better(made if made is not None else text) or made
 		if made is None:
 			return False
 		with open(full, "w", encoding="utf-8", newline="") as f:

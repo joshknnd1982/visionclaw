@@ -15,7 +15,8 @@ import time
 
 import harness  # noqa: F401
 from visionClaw.claw import building as B
-from visionClaw.claw import gooserun
+from visionClaw.claw import goose, gooserun
+from visionClaw.claw import pyorder
 from visionClaw.claw import languages as L
 
 HOME = tempfile.mkdtemp(prefix="vc-building-")
@@ -108,6 +109,76 @@ made = plan(L.JAVA, project("java", **{"src/app/Game__java": "package app;\npubl
 assert [os.path.basename(step.program) for step in made.steps] == ["javac.exe", "jar.exe", "jpackage.exe"] and "app.Game" in made.steps[2].args and "--win-console" in made.steps[2].args and made.folder.endswith(os.path.join("dist", "My Game"))
 assert "-proc:none" in made.steps[0].args and any("AccessBridge" in arg for arg in made.steps[2].args), "a Java program brings the bridge to screen readers"
 assert plan(L.ANDROID, project("apk", build__cmd="x")).out.endswith(os.path.join("build", "app.apk")) and plan(L.WEB, folder) is None
+
+# A window that uses a button before it is made: valid Python that stops as soon as it is started, as the real Qwen3 14B wrote it on 2026-12-23 (claw/pyorder.py).
+TIMER = '''import wx
+
+class Timer(wx.Frame):
+	def __init__(self, *args):
+		super().__init__(*args)
+		self.InitUI()
+		self.count = 10
+		self.text = wx.TextCtrl(self)
+		self.go = wx.Button(self, label="Go")
+		self.go.Bind(wx.EVT_BUTTON, self.OnGo)
+
+	def InitUI(self):
+		box = wx.BoxSizer(wx.VERTICAL)
+		box.Add(self.text)
+		self.Fill(box)
+		self.SetSizer(box)
+
+	def Fill(self, box):
+		box.Add(self.go)
+
+	def OnGo(self, event):
+		self.done = self.count
+'''
+said = pyorder.stops(TIMER)
+assert "In line 6, the class Timer calls self.InitUI() before self.go and self.text are made" in said and "make them first" in said, said
+better = pyorder.ordered(TIMER)
+assert better.index("self.InitUI()") > better.index("self.go = ") and better.index("self.InitUI()") < better.index("self.go.Bind") and sorted(better.split("\n")) == sorted(TIMER.split("\n")) and not pyorder.stops(better), better
+assert "main.py: error: In line 6" in B.stops(project("stops", main__py=TIMER)) and B.stops(project("goes", main__py=better)) == ""
+assert "In line 6" in B.failed("Python", B.stops(os.path.join(HOME, "stops")))
+for right in (
+		TIMER.replace("		self.InitUI()\n", "").replace("		self.go.Bind", "		self.InitUI()\n		self.go.Bind"),  # in the right order
+		TIMER.replace("wx.Frame)", "Base)"),  # what another class makes is not known
+		TIMER.replace("box.Add(self.text)\n		self.Fill(box)", "wx.CallAfter(self.Fill, box)"),  # named only, runs later
+		TIMER.replace("box.Add(self.text)\n		self.Fill(box)", "if self.IsShown():\n			box.Add(self.text)"),  # perhaps never
+		TIMER.replace("class Timer(wx.Frame):\n", "class Timer(wx.Frame):\n	text = go = None\n"), TIMER.replace("		super()", "		self.text = self.go = None\n		super()"),
+		"def broken(:\n", "print(1)\n"):
+	assert pyorder.stops(right) == "" and pyorder.ordered(right) is None, right
+# What is made in between with something the call makes: it is told, and never moved.
+needs = TIMER.replace("wx.TextCtrl(self)", "wx.TextCtrl(self.panel)").replace("		box = wx", "		self.panel = wx.Panel(self)\n		box = wx")
+assert pyorder.stops(needs) and pyorder.ordered(needs) is None
+
+# Controls on another window than the sizer they are put into: wxPython stops at that; the same timer, a second time.
+MIXED = '''import wx
+
+class Timer(wx.Frame):
+	def __init__(self):
+		super().__init__(None)
+		panel = wx.Panel(self)
+		rows, buttons = 1, 2
+		box = wx.BoxSizer(wx.VERTICAL)
+		row = wx.BoxSizer(wx.HORIZONTAL)
+		self.label = wx.StaticText(panel, label="\u00e9 Text:")
+		box.Add(self.label)
+		self.text = wx.TextCtrl(self)
+		box.Add(self.text, 1)
+		go = wx.Button(panel, label="Go")
+		row.Add(go)
+		box.Add(row)
+		self.SetSizer(box)
+'''
+better = pyorder.parented(MIXED)
+assert better == MIXED.replace("wx.StaticText(panel", "wx.StaticText(self").replace("wx.Button(panel", "wx.Button(self"), better
+# All of them on the panel, and the sizer given to the window: it is given to the panel.
+assert pyorder.parented(MIXED.replace("wx.TextCtrl(self)", "wx.TextCtrl(panel)")) == MIXED.replace("wx.TextCtrl(self)", "wx.TextCtrl(panel)").replace("self.SetSizer", "panel.SetSizer")
+assert pyorder.parented(MIXED.replace("self.SetSizer", "panel.SetSizer")) == MIXED.replace("self.SetSizer", "panel.SetSizer").replace("wx.TextCtrl(self)", "wx.TextCtrl(panel)")
+for right in (better, MIXED.replace("wx.TextCtrl(self)", "wx.TextCtrl(panel)").replace("self.SetSizer", "panel.SetSizer"), MIXED.replace("wx.BoxSizer(wx.VERTICAL)", "wx.StaticBoxSizer(wx.VERTICAL, self)"), MIXED.replace("self.SetSizer(box)", "return box"), "x = (\n", "print(1)\n"):
+	assert pyorder.parented(right) is None, right
+assert goose.mend(project("mixed", main__py=TIMER.replace("wx.TextCtrl(self)", "wx.TextCtrl(self)\n		self.panel = 1") + MIXED.replace("class Timer", "class Other").replace("import wx\n", "")), {"path": "main.py"})
 
 # When a finished program is one, and which program is run.
 folder = project("fresh", main__c="int main(void) { return 0; }")

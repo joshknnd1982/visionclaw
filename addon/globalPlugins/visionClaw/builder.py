@@ -17,7 +17,7 @@ import tempfile
 import time
 
 from . import psrun
-from .claw import building, debuglog, gooserun, languages, safewrite
+from .claw import building, debuglog, gooserun, languages, safewrite, trystart
 from .claw.tools import ToolError
 
 SECONDS = 600
@@ -89,10 +89,11 @@ class Builder:
 
 	# --- Building ---
 
-	def build(self, ident, name, folder, cancel=None, say=lambda text: None, target="", asked=False, console=False):
+	def build(self, ident, name, folder, cancel=None, say=lambda text: None, target="", asked=False, console=False, tries=False):
 		"""Build a project. Returns (the finished file or "", the folder that belongs to it or "", what went wrong or "", whether the
 		program's own source is at fault). asked: the user asked for exactly this, so a no from before is not kept. console: a program for the
-		command line, which gets no window of VisionClaw's."""
+		command line, which gets no window of VisionClaw's. tries: the user lets programs run by themselves, so a new one may be started unseen first
+		(claw/trystart.py)."""
 		project = os.path.basename(os.path.normpath(folder)) if not name else name
 		tools, env, folders = self.tools(ident, target)
 		program = building.main(folder, project) if ident in (languages.PYTHON, languages.NODE) else None
@@ -114,6 +115,13 @@ class Builder:
 					said = str(done.err or done.out or "")
 					debuglog.log("build", f"The program is not valid: {said[-600:]}")
 					return "", "", said, True
+			stops = building.stops(folder) if ident == languages.PYTHON else ""
+			if stops:
+				debuglog.log("build", stops)
+				return "", "", stops, True
+			fault = self._tried(plan.steps[0].program, folder, program, work, cancel, say) if tries and ident == languages.PYTHON else ""
+			if fault:
+				return "", "", fault, True
 			if plan.needs == "PyInstaller":
 				if self.refused and not asked and not self._python.get(plan.steps[0].program):
 					return "", "", "", False
@@ -146,6 +154,22 @@ class Builder:
 			return self._around(made, ident, project, folder, program, target, work, cancel, say) if made[0] and not console else made
 		finally:
 			shutil.rmtree(work, ignore_errors=True)
+
+	def _tried(self, python, folder, program, work, cancel, say):
+		"""A Python program with a window started for a few seconds where nobody sees it, from a copy (claw/trystart.py). Returns what it reported, or ""."""
+		if not trystart.mayTry(folder, program):
+			return ""
+		target, launcher = os.path.join(work, "try"), os.path.join(work, "vc_try.py")
+		if not trystart.copy(folder, target):
+			return ""
+		with open(launcher, "w", encoding="utf-8") as f:
+			f.write(trystart.launcher())
+		say("VisionClaw is starting the program for a moment where nobody sees it, to notice errors.")
+		done = psrun.native(python, [launcher, os.path.join(target, os.path.relpath(program.path, folder))], cancel=cancel, timeout=trystart.SECONDS + 6, cwd=target,
+			env=dict(psrun.childEnvironment(), PYTHONIOENCODING="utf-8", PYTHONDONTWRITEBYTECODE="1", VISIONCLAW_TRY="1"))
+		fault = trystart.wrong(done.err, done.exit, target)
+		debuglog.log("build", f"Started unseen: it ended with {done.exit} {done.ended or ''}. {fault}")
+		return fault
 
 	def _kept(self, plan, project, folder, started):
 		"""What a build made, put where the finished program belongs and looked at again."""

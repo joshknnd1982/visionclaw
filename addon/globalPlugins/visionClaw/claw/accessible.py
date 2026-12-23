@@ -816,6 +816,11 @@ def read(path):
 		return ""
 
 
+def ownVoice(text):
+	"""Where a program talks with a voice of its own, or None."""
+	return _OWN_VOICE.search(text)
+
+
 def _voiceless(texts, whole, folder, helped):
 	"""A program that talks with a voice of its own and has no control for its rate, pitch, volume or voice (the owner, 2026-12-23). helped: VisionClaw's own file
 	for speech is in the project: then its window of settings only has to be opened from somewhere."""

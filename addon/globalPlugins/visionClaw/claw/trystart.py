@@ -1,0 +1,136 @@
+# Copyright (C) 2026 Josh Kennedy
+# This file is licensed under the GNU General Public License, version 2 or later.
+# See LICENSE for the full terms.
+
+"""VisionClaw - a new Python program with a window started once, unseen, to notice that it stops with an error.
+
+Found on 2026-12-23 with the real Qwen3 14B: its talking timer was valid Python, passed every reading, and stopped with an error as soon as it
+was started, because a label was made on another part of the window than wxPython allows. No reading of a file finds all of that, and the
+user must never be the one who finds it. So the program is started for a few seconds on a Windows desktop nobody sees (CreateDesktop and
+SetThreadDesktop, read on Microsoft Learn on 2026-12-23), from a copy of its project, and its buttons are pressed once; what it reports goes to
+Goose. Nothing of it is seen, takes the focus or is spoken.
+
+Only where the user lets Goose run programs by itself (the setting gooseAsk, "free"), only for a program with a window of wxPython, and never
+where its source names something that deletes, sends, downloads or reaches outside its folder (goose.reaches) or talks with a voice of its
+own. This prevents accidents; it is no sandbox. No NVDA imports.
+"""
+import os
+import re
+
+from . import accessible, goose, gooserun
+
+SECONDS = 9
+STILL, NOTHING = 77, 78  # how the launcher ends a program that was still running, as it must be, and one that showed nothing and was over
+MAX_BYTES = 30 * 1048576
+_LEFT_OUT = {".git", "dist", "build", "__pycache__", "node_modules", ".venv", "venv"}
+# Buttons that end the program, or do something with files, other people or the outside, are not pressed.
+_NOT_PRESSED = r"close|exit|quit|cancel|delete|remove|erase|save|open|browse|load|import|export|print|send|mail|upload|download|install|buy|pay|shut|restart|log ?(?:in|out|off)|sign|speech settings|link|web"
+
+STARTED = "error: VisionClaw started the program and pressed its buttons, and "
+
+LAUNCH = '''# Written by VisionClaw: starts a program on a desktop nobody sees, presses its buttons once, and ends it.
+import ctypes, os, re, runpy, sys, threading, time
+from ctypes import wintypes
+user32 = ctypes.WinDLL("user32", use_last_error=True)
+user32.CreateDesktopW.restype = wintypes.HANDLE
+user32.CreateDesktopW.argtypes = [wintypes.LPCWSTR, ctypes.c_void_p, ctypes.c_void_p, wintypes.DWORD, wintypes.DWORD, ctypes.c_void_p]
+user32.SetThreadDesktop.argtypes = [wintypes.HANDLE]
+desktop = user32.CreateDesktopW("VisionClawTry%d" % os.getpid(), None, None, 0, 0x10000000, None)
+if not desktop or not user32.SetThreadDesktop(desktop):
+	os._exit(@STILL@)
+def end(code=@STILL@):
+	sys.stderr.flush()
+	os._exit(code)
+late = threading.Timer(@SECONDS@, end)
+late.daemon = True
+late.start()
+try:
+	import winsound
+	winsound.Beep = winsound.PlaySound = winsound.MessageBeep = lambda *a, **k: None
+except ImportError:
+	pass
+import wx
+wx.Bell = lambda *a, **k: None
+real = wx.App.MainLoop
+def everything(window):
+	for child in window.GetChildren():
+		yield child
+		yield from everything(child)
+def press(app):
+	todo = [item for top in wx.GetTopLevelWindows() for item in everything(top) if isinstance(item, wx.Button) and item.IsEnabled() and not re.search(@NOT@, item.GetLabelText(), re.I)][:12]
+	def step():
+		if not todo:
+			wx.CallLater(700, end)
+			return
+		button = todo.pop(0)
+		wx.CallLater(120, step)
+		if button:
+			event = wx.CommandEvent(wx.wxEVT_BUTTON, button.GetId())
+			event.SetEventObject(button)
+			button.GetEventHandler().ProcessEvent(event)
+	step()
+entered = []
+def loop(app, *a, **k):
+	entered.append(app)
+	wx.CallLater(700, press, app)
+	return real(app, *a, **k)
+wx.App.MainLoop = loop
+path = sys.argv[1]
+sys.argv = sys.argv[1:]
+sys.path[0] = os.path.dirname(path)
+runpy.run_path(path, run_name="__main__")
+end(0 if entered else @NOTHING@)
+'''
+
+
+def launcher():
+	return LAUNCH.replace("@STILL@", str(STILL)).replace("@NOTHING@", str(NOTHING)).replace("@SECONDS@", str(SECONDS - 3)).replace("@NOT@", repr(rf"\b(?:{_NOT_PRESSED})"))
+
+
+def mayTry(folder, program):
+	"""Whether a Python program of a project may be started unseen: a window of wxPython, and nothing in any of its files that reaches outside or talks by itself."""
+	if program is None or program.kind != gooserun.WINDOW or "wx" not in program.uses or not program.path.lower().endswith((".py", ".pyw")):
+		return False
+	text = "\n".join(accessible.read(path) for path in gooserun.files(folder) if path.lower().endswith((".py", ".pyw")))
+	return bool(text) and not goose.reaches(text, folder) and accessible.ownVoice(text) is None and not re.search(r"\b(?:subprocess|socket|requests|urllib|smtplib|webbrowser|ctypes|winreg|shutil|keyboard|pyautogui|os\.system|os\.startfile)\b", text)
+
+
+def copy(folder, target):
+	"""The project's own files copied for the trial. Returns whether they are few enough."""
+	import shutil
+	total = 0
+	for at, folders, names in os.walk(folder):
+		folders[:] = [name for name in folders if name.lower() not in _LEFT_OUT]
+		for name in names:
+			path = os.path.join(at, name)
+			total += os.path.getsize(path)
+			if total > MAX_BYTES:
+				return False
+			there = os.path.join(target, os.path.relpath(path, folder))
+			os.makedirs(os.path.dirname(there), exist_ok=True)
+			shutil.copyfile(path, there)
+	return True
+
+
+def wrong(err, code, target):
+	"""What the program reported, as Python wrote it, for Goose, or "" where nothing went wrong. target: the folder of the trial's copy, which is left out."""
+	text = str(err or "").replace("\r\n", "\n")
+	if code == NOTHING and "Traceback" not in text:
+		return STARTED + "it was over at once, because nothing keeps its window open: start wxPython's main loop at the end, with app.MainLoop()."
+	if "Traceback (most recent call last)" not in text and (code in (0, STILL, None) or not re.search(r"\b\w*(?:Error|Exception)\b", text)):
+		return ""
+	at = text.find("Traceback (most recent call last)")
+	block = text[max(at, 0):]
+	# The first error only: what follows it mostly comes from it. The lines of the launcher and of Python's own files say nothing about the program.
+	block = re.split(r"\n(?=Traceback \(most recent call last\))", block)[0]
+	kept, lines = [], block.split("\n")
+	keep = True
+	for line in lines:
+		if line.startswith("  File "):
+			keep = os.path.normcase(target) in os.path.normcase(line)
+		elif not line.startswith("    "):
+			keep = True
+		if keep:
+			kept.append(line)
+	short = "\n".join(kept).replace(target + os.sep, "").strip()
+	return STARTED + f"it stopped with this error:\n{short[-1500:]}" if short else ""

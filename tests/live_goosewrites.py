@@ -12,6 +12,10 @@ NVDA on 2026-12-22): whether the file is really there afterwards. Outside NVDA, 
   python -u tests/live_goosewrites.py MODEL.gguf ENGINE heard   a game with two buttons nobody hears (tests/test_accessible.py, HALF without its field)
                                                           is corrected by the real model, asked as VisionClaw asks it; with "half" after it, the game
                                                           that says half of it; with "alone", the model finds its own way with all of Goose's tools
+  python -u tests/live_goosewrites.py MODEL.gguf ENGINE talks   a countdown timer that says its numbers is written by the real model with VisionClaw's
+                                                          part for speech in the project; what is wrong goes back to it as VisionClaw does it. The
+                                                          program is then started unseen (claw/trystart.py), and what stops it goes back to the model too;
+                                                          with a file's path after it, that file is the first version
 
 Goose works with settings of its own under that folder (GOOSE_PATH_ROOT), in the mode that asks before every tool; only writing inside the
 project is allowed, everything else gets a no. It needs Goose on this computer."""
@@ -30,7 +34,7 @@ import urllib.request
 
 import harness  # noqa: F401
 from visionClaw import psrun
-from visionClaw.claw import accessible, goose, goosetask, languages, modelrelay
+from visionClaw.claw import accessible, building, goose, gooserun, goosetask, languages, modelrelay, pyorder, trystart
 
 # As the real 14B wrote it: a line break inside the quotes, which goose.mend puts right as soon as the file is there.
 GAME = "import random\n\nprint('\nYou rolled', random.randint(1, 6))\ninput('Press Enter\nto end the game.')\n"
@@ -119,11 +123,48 @@ def main():
 			print(f"  {out.reason} {out.detail} after {time.monotonic() - started:.0f} s; used {out.used}; says: {' '.join(out.answer.split())[:200]}; there: {os.listdir(folder)}", flush=True)
 			return out
 
+		name = "main.py"
+		if "talks" in sys.argv[3:]:
+			with open(os.path.join(folder, "speech.py"), "w", encoding="utf-8", newline="\n") as f:
+				f.write(accessible.speechFile(languages.PYTHON, True)[1])
+			first = sys.argv[sys.argv.index("talks") + 1] if sys.argv[-1] != "talks" else ""
+			if first:
+				shutil.copyfile(first, os.path.join(folder, "main.py"))
+			must[0] = "" if first else goose.WRITE
+			first or go("write a countdown timer in Python with a window, that says the last ten seconds and the end by itself\n\n" + accessible.says(languages.PYTHON, True, talk=True) + "\n\n" + goose.WRITE_IT,
+				lambda tool, given, done: done and tool == goose.WRITE)
+			name = next(item for item in os.listdir(folder) if item.endswith(".py") and item != "speech.py")
+			print("\n".join("    " + line for line in accessible.read(os.path.join(folder, name)).splitlines()), flush=True)
+			goose.mend(folder, {"path": name})
+			print(f"  plain code itself: {len(accessible.correct(folder, accessible.problems(folder)))} field(s) labelled", flush=True)
+			for number in range(4):
+				left, target = accessible.problems(folder), os.path.join(base, f"try{number}")
+				program = gooserun.programOf(os.path.join(folder, name), folder)
+				assert trystart.mayTry(folder, program), "it is not one that may be started unseen"
+				trystart.copy(folder, target)
+				with open(os.path.join(base, "vc_try.py"), "w", encoding="utf-8") as f:
+					f.write(trystart.launcher())
+				done = psrun.native(sys.executable, [os.path.join(base, "vc_try.py"), os.path.join(target, name)], timeout=20, cwd=target, env=dict(psrun.childEnvironment(), VISIONCLAW_TRY="1"))
+				fault = trystart.wrong(done.err, done.exit, target)
+				if not left and not fault:
+					print("\n".join("    " + line for line in accessible.read(os.path.join(folder, name)).splitlines()), flush=True)
+					print(f"ALL AS WANTED after {number} corrections: it starts, its buttons work, it talks, and its voice can be set.")
+					return
+				correction = accessible.task(left) if left else building.failed("Python", fault)
+				print(correction, flush=True)
+				if number == 3:
+					break
+				must[0] = goose.WRITE
+				go(correction + "\n\n" + goose.writeAgain(name, accessible.read(os.path.join(folder, name))), lambda tool, given, done: done and tool == goose.WRITE)
+				accessible.correct(folder, accessible.problems(folder))
+			print("STILL WRONG after three corrections.")
+			return
 		if "heard" in sys.argv[3:]:
 			import test_accessible
-			path = os.path.join(folder, "main.py")
-			with open(path, "w", encoding="utf-8", newline="\n") as f:
-				f.write((test_accessible.HALF if "half" in sys.argv[3:] else "".join(line for line in test_accessible.HALF.splitlines(True) if "result_text" not in line)) + STARTS.replace("DiceGame()", "DiceGame(None)"))
+			path = os.path.join(folder, name)
+			if "heard" in sys.argv[3:]:
+				with open(path, "w", encoding="utf-8", newline="\n") as f:
+					f.write((test_accessible.HALF if "half" in sys.argv[3:] else "".join(line for line in test_accessible.HALF.splitlines(True) if "result_text" not in line)) + STARTS.replace("DiceGame()", "DiceGame(None)"))
 			if "alone" not in sys.argv[3:]:
 				print(f"  plain code itself: {len(accessible.correct(folder, accessible.problems(folder)))} field(s) labelled", flush=True)
 			task = accessible.task(accessible.problems(folder))
@@ -132,10 +173,10 @@ def main():
 				before = accessible.read(path)
 				if "alone" not in sys.argv[3:]:
 					# As VisionClaw asks it: the file is handed over, and the model has to write it again.
-					task, must[0] = task + "\n\n" + goose.writeAgain("main.py", before), goose.WRITE
+					task, must[0] = task + "\n\n" + goose.writeAgain(name, before), goose.WRITE
 				out = go(task, None if "alone" in sys.argv[3:] else lambda tool, given, done: done and tool == goose.WRITE)
-				print(f"  a whole version: {goose.wholeVersion('main.py', before, accessible.read(path))}", flush=True)
-				shown = goose.replacing(out.answer, languages.PYTHON, {"main.py": before})
+				print(f"  a whole version: {goose.wholeVersion(name, before, accessible.read(path))}", flush=True)
+				shown = goose.replacing(out.answer, languages.PYTHON, {name: before})
 				if accessible.read(path) == before and shown:
 					print("  it only showed its new version; plain code puts it in", flush=True)
 					with open(path, "w", encoding="utf-8", newline="\n") as f:
@@ -150,6 +191,7 @@ def main():
 			text = accessible.read(path)
 			print("\n".join("    " + line for line in text.splitlines()), flush=True)
 			compile(text, path, "exec")
+			assert not pyorder.stops(text), pyorder.stops(text)
 			print("STILL THERE: " + "; ".join(item.text for item in left) if left else f"ALL AS WANTED: what the button does is heard, {_round + 1} rounds.")
 			return
 

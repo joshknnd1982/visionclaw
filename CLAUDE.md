@@ -4928,6 +4928,12 @@ keyboard and speech alone.
     after the user's own words). A missing tool is offered with a question that names it: only the seven packages of `languages.PACKAGES` ("All seven") and Google's two for Android
     (`ANDROID_PARTS`; only the user accepts Google's licence), pinned; `tests/test_languages.py` fails when one changes. **An NVDA add-on by Goose** (`languagetools.addon`) goes through
     `microaddons.check`, `checkAgainst` and the review after every round and is asked about before it is installed; VisionClaw's own writer (`codeplan`) is the fallback and is never taken away.
+  - **A new Python program with a window is started once, unseen, before the user gets it** (`claw/trystart.py`, `builder.Builder._tried`; 2026-12-23). The real Qwen3 14B wrote a talking timer that was valid Python, passed every reading and stopped
+    with an error at its start, twice over: a button used before it was made (`claw/pyorder.py` moves such a call by itself, 0 wrong hits in 7,384 working files), and a label made on another part of the window than its sizer belongs to. Told that
+    error in wxPython's own words with the whole file, the 14B wrote the same again three times out of three, so plain code gives such a control the right window too (`pyorder.parented`, 0 wrong hits in 205 files with sizers). What else stops a
+    program no reading finds. So a copy of the project is started for a few seconds on a desktop nobody sees, its buttons are pressed once, and the first error goes to Goose with the file. **Only under `gooseAsk` "free"**, where Goose's programs run without a question
+    anyway, only wxPython, never where the source names something that deletes, sends, downloads, starts another program or talks with its own voice (`mayTry`), and buttons that close, save, open, print or send are not pressed. Nothing is spoken
+    (`VISIONCLAW_TRY`). It prevents accidents and is no sandbox. Never widen it to a program that only writes text: that one would do its whole work.
   - **It holds for every coding task there is, and a program that talks has speech settings** (the owner, 2026-12-23: "visionclaw plus goose must understand accessibility and implement it by default no matter the kind of program the user wants, and no
     matter the programming language ... no matter the task, no matter the reverse-engineering task or headless command output. **screen reader or sapi5 tts accessibility must be a priority,** universally across all coding tasks"; "where a program
     talks by itself with sapi5, it must implement accessible speech controls, rate, pitch, volume, engine, voice variant"; "this goes for nvda-addon writing, too", "and for all android and iphone apps, too", and for Linux: "orca,
@@ -5366,6 +5372,8 @@ addon/
       building.py            a finished program as plain logic: which older Windows and whether an installer is asked for, the commands for
                              each language, whether the file is as new as its source, how far back it runs, every sentence
       setup.cs.txt           the installer VisionClaw makes: C# as every Windows since Vista builds and runs it; into C:\Program Files
+      trystart.py            a new Python program with a window started once where nobody sees it, its buttons pressed, its error for Goose
+      pyorder.py             a window that uses something before it is made, found and put in order by plain code
       window.cs.txt          the window around a finished program that only writes text: its words in a text field, typing, run again, close
       speech.cs.txt, speech.py.txt   VisionClaw's part for a program that talks: to the screen reader or a SAPI 5 voice, and its settings window
       oldnvda.py             an add-on's code written so that older versions of NVDA run it too, and which version that reaches
@@ -6570,6 +6578,7 @@ python tests/test_goose.py               Goose as plain logic, its protocol, the
 python tests/test_intent.py              what is meant (code, a command, talk, the computer) on six sets, that nothing older is taken, the description window
 python tests/test_accessible.py          accessibility in every language: what Goose is told, faults found and right files left alone
 python tests/test_building.py            finished programs as plain logic: the words, the commands, the newest file, how far back
+python tests/test_trystart.py            a new program started unseen: which may be, what is made of its error, four real wxPython programs
 python tests/test_addon_install.py       add-ons installed in NVDA, against a stand-in written from its addonHandler (tests/nvdaaddons.py)
 python tests/test_oldnvda.py             an add-on made for older versions of NVDA, run in a stand-in for a 2016 one and for today's
 python -u tests/live_build.py            the real compilers of this computer build, run and check a small program each, and the installer

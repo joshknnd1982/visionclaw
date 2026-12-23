@@ -32,7 +32,7 @@ import time
 
 from . import builder as buildertools
 from . import computertools, goosebridge, languagetools, powershelltools, psrun
-from .claw import accessible, building, busy, changes, chatsend, cmdline, codeplan, debuglog, gitjobs, goose, goosehome, gooserun, goosetask, languages, namedpath, psabilities, readback, scrub
+from .claw import accessible, building, busy, changes, chatsend, cmdline, codeplan, debuglog, gitjobs, goose, goosehome, gooserun, goosetask, languages, namedpath, psabilities, readback, scrub, trystart
 from .claw.task import TALK
 from .claw.tools import FILE, STATE, VERBATIM, WORDS, Result, ToolError, notChosen
 
@@ -223,7 +223,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				return ""
 			try:
 				self.path, self.whole, self.why, self.own = make.build(
-					ident, nameOf(self.folder), self.folder, cancel=task.cancel, say=say, target=self.target, asked=self.wanted, console=self.console)
+					ident, nameOf(self.folder), self.folder, cancel=task.cancel, say=say, target=self.target, asked=self.wanted, console=self.console, tries=goosebridge.free())
 			except Exception as e:
 				if type(e).__name__ != "UserSaidNo":
 					raise
@@ -231,7 +231,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			task.check()
 			if self.why and self.own and self.left > 0:
 				self.left -= 1
-				say("The finished program could not be built yet; Goose corrects what keeps it from that.")
+				say("The program stops with an error; Goose corrects it." if trystart.STARTED in self.why else "The finished program could not be built yet; Goose corrects what keeps it from that.")
 				return building.failed(name, self.why)
 			if self.path and self.installer and ident != languages.ANDROID:
 				self.setup, self.noSetup = make.installer(nameOf(self.folder), self.folder, self.path, self.whole, self.target, cancel=task.cancel, say=say)
@@ -256,7 +256,8 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 					f"To run it, say: run my {project} program.", there) if part)
 			if self.why:
 				# What a compiler wrote is for Goose; the user hears that it failed and the words that go on.
-				short = "the tool that builds it reported an error that Goose did not get out" if self.own else self.why
+				short = ("it stops with an error when it is started, and Goose did not get that out" if trystart.STARTED in self.why else
+					"the tool that builds it reported an error that Goose did not get out") if self.own else self.why
 				return building.notBuilt(project, short) + f" To try again, say: compile my {project} program."
 			return ""
 
@@ -637,7 +638,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				asked again, and has to write. Never where the user or plain code said no to something in between."""
 				if access["write"] <= 0 or access["wrote"] or access["no"] or access["back"]:
 					return ""
-				answer, sources = access["answer"], gooserun.sourcesOf(folder)
+				answer, sources = access["answer"], [path for path in gooserun.sourcesOf(folder) if not gooserun.ours(path)]
 				ident = kit.ident if kit is not None else (languages.ofFiles(sources) or [""])[0]
 				texts = {os.path.relpath(path, folder): accessible.read(path) for path in sources}
 				nothing = fresh and building.stateOf(folder) == begun
@@ -688,7 +689,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				if not new or access["left"] <= 0:
 					# Then the finished program is built; where the source keeps it from that, the error is Goose's next task.
 					wrong = finish.build(task, say) if finish is not None else ""
-					return withFile(wrong, [os.path.relpath(path, folder) for path in gooserun.sourcesOf(folder)]) if wrong else ""
+					return withFile(wrong, [os.path.relpath(path, folder) for path in gooserun.sourcesOf(folder) if not gooserun.ours(path)]) if wrong else ""
 				access["left"] -= 1
 				access["first"] = access["first"] or new
 				if any(item.kind == "voice" for item in new):

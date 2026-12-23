@@ -7,6 +7,7 @@ the model, GitHub's program and Goose itself (the scripted one of tests/test_goo
 files into a folder of the test's own). Git is the real one, only in that folder; without Git on the computer those parts
 are left out and that is said. Nothing is installed, no window opens, nothing goes online."""
 import contextlib
+import importlib.util
 import io
 import os
 import re
@@ -374,6 +375,19 @@ def wishes():
 	folder = newest()[0]
 	assert worked and gooserun.ours(os.path.join(folder, "speech.py")) and "speech.settings(self)" in Goose.prompts[0] and "rate, pitch and volume" in Goose.prompts[0], (result, Goose.prompts)
 	assert [item.name for item in gooserun.find(folder, project=os.path.basename(folder))] == ["main.py"], "VisionClaw's part is no program of the project"
+	# A window that stops with an error is started unseen where the user lets programs run by themselves, and Goose gets the error with the file; the user hears neither.
+	if importlib.util.find_spec("wx"):
+		bad = "import wx\napp = wx.App()\nw = wx.Frame(None)\nb = wx.Button(w, label='Go')\nb.Bind(wx.EVT_BUTTON, lambda e: w.nothing())\nw.Show()\napp.MainLoop()\n"
+		Goose.prompts.clear()
+		builds.clear()
+		worked, result, task = ask("write a notes window in Python", does=[("write", {"path": "main.py", "content": bad})])
+		assert worked and len(Goose.prompts) > 1 and "AttributeError" in Goose.prompts[1] and "does not work yet" in Goose.prompts[1] and "nothing()" in Goose.prompts[1], (Goose.prompts, result)
+		assert not builds and "it stops with an error when it is started" in result and "AttributeError" not in result and any("Goose corrects it" in said for said in task.said), (builds, result, task.said)
+		Goose.prompts.clear()
+		conf["visionClaw"]["gooseAsk"] = "task"
+		worked, result, task = ask("ask Goose to add a light in my Notes window project", "yes", does=[("write", {"path": "main.py", "content": bad + "# 2\n"})])
+		conf["visionClaw"]["gooseAsk"] = "free"
+		assert len(Goose.prompts) == 1 and builds and not any("nobody sees it" in said for said in task.said), "never started where the user is asked about programs"
 	# One that talks with SAPI 5 by itself and has no settings for it goes back to Goose, now with that part in the project.
 	Goose.prompts.clear()
 	worked, result, _task = ask("write a program in Python that lists my words", does=[("write", {"path": "main.py", "content": "import win32com.client\nwin32com.client.Dispatch('SAPI.SpVoice').Speak('a')\n"})])
