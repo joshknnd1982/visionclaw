@@ -1989,7 +1989,7 @@ only when it says what the step describes.
 - [ ] G7c2. In the models window choose "Qwen3 14B, used for planning" as vision model and press Use these models. Then ask something in words, and then describe the screen: the picture is looked at by Qwen3.5 9B.
 - [x] G7d. Type "tell me a joke", then "another one". Two different jokes; no question; nothing about commands or programs. (Run 2026-12-22, 20:07, on build h: 43 seconds for the first, because the 14B still held the graphics card, 3 for the second.)
 - [ ] G7e. Describe the screen with a detailed description (press the key twice), then type "open my Documents folder" in the question box. The window closes and Documents opens. A question there,
-  "what is at the top", is still answered about the picture.
+  "what is at the top", is still answered about the picture. (Run 2026-12-22, 20:16, on build h: the description came, and then every question typed there did nothing, an import was missing. Corrected in build i.)
 - [ ] G7f. Type "write a dice game in Go" (Go is not on the owner's computer). A question says that Go is missing, with four answers. "Write it in Python instead" goes on; "Stop" ends it. Nothing is
   downloaded without a second question that names the size.
 - [ ] G7g. Type "compile my Garden program". For a Python project Goose asks before it installs PyInstaller. At the end the finished file is named, or it is said that none was there.

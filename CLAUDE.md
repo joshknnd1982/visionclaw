@@ -6568,6 +6568,7 @@ python tests/test_versions.py            which version the words ask about, the 
                                          stand-ins for NVDA is in tests/test_nvda_stub.py
 python tools/write_nvda_objects.py SRC VERSION   writes docs/NVDA-OBJECTS.md and tests/nvda_objects.json from NVDA's
                                          source
+python tests/test_names.py               every name a file of the add-on uses is imported or made in it (a missing import ends in NVDA only)
 python tests/test_nvda_stdlib.py         every standard module the add-on imports is one NVDA's Python ships
 python tools/write_nvda_stdlib.py [FOLDER] VERSION   writes tests/nvda_stdlib.json from an installed NVDA's library.zip
 python tests/test_ten.py                 colours and places measured in drawn pictures, a form that is only a picture, a

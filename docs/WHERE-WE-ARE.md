@@ -33,7 +33,7 @@ corrects this file (see "Keeping this file true" at the end).
 
 ## Newest: accessibility first in every language; the walk stands before G7e (2026-12-22, night)
 
-- **G7a passed** inside NVDA on 1.27.0 at 18:54. **G7c and G7d passed** on build h, at 20:05 and 20:08. **G7e is next.** Since build h, in no build yet: a model that had to start on a slower chip goes back to the graphics card once it is free (`runtime.moveBack`), and no second full stop after a closing quote. The part of G7a about a game that waits for typing comes with G7f.
+- **G7a passed** inside NVDA on 1.27.0 at 18:54. **G7c and G7d passed** on build h, at 20:05 and 20:08. **G7e failed**: every question typed in the description window did nothing, also in the released 1.27.0 (`intent` was not imported); corrected in build `test-2026-12-22i`, so G7e is next again. New in build i besides: a model that had to start on a slower chip goes back to the graphics card once it is free (`runtime.moveBack`), and no second full stop after a closing quote. The part of G7a about a game that waits for typing comes with G7f.
 - **On build g, G7c's second part** answered with a bare command; corrected, and **Qwen3 14B can be chosen for planning** too, with pictures going to Qwen3.5 9B (`docs/STATUS.md`, its end). Both are in test build `test-2026-12-22h`.
   **Installed in his NVDA** since 20:02 that day, with his yes. 
 - **Issues and pull requests on GitHub: none** were there that evening, open or closed.

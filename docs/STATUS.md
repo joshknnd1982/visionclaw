@@ -12456,3 +12456,7 @@ stand-in engines and the real window; no real model was run so, its planning is 
 
 **G7c and G7d on `test-2026-12-22h`** passed. The log of G7d showed Qwen3.5 9B started on the built-in chip (14.5 seconds to load, 21 to warm up with a picture), because Qwen3 14B held the graphics card, and still there after the 14B
 had been unloaded. `runtime.moveBack` loads it again on the card once that is free, the model has not been used for 30 seconds and no other program uses much of the card. Tested with stand-in engines; what it gains was not measured.
+
+**G7e on `test-2026-12-22h` failed, and in 1.27.0 as released too**: every question typed in the description window ended in `NameError: name 'intent' is not defined`, before it was asked, so Enter and the button Ask did nothing.
+`__init__.py` used `claw/intent.py` without importing it; the tests had a stand-in in that place. Corrected, and `tests/test_names.py` reads every file of the add-on for a name that nothing in it makes or imports: it finds this one on the
+old code and no other.

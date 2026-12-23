@@ -7482,7 +7482,7 @@ streamedForChat = []
 
 class StreamedForCarry:
 	def __init__(self, onOpened, onAsk=None, record=None, onContinue=None, onDo=None):
-		self.onContinue, self.final = onContinue, None
+		self.onContinue, self.onDo, self.final = onContinue, onDo, None
 		streamedForChat.append(self)
 
 	def feed(self, delta):
@@ -7504,6 +7504,14 @@ frontForPicture = instance._frontNow()
 instance._describeNow(pictureForCarry, plugin.DETAILED, threading.Event(), None, (), onDone=None, what="the photo",
 	path="C:\\Pictures\\Dog.jpg", front=frontForPicture)
 assert streamedForChat and streamedForChat[-1].final == "A dog on a lawn.", streamedForChat and streamedForChat[-1].final
+# What is typed there: a question about the picture is asked, something to be done is handed on as a request (every question ended
+# in a NameError inside NVDA on 2026-12-22: nothing tried this function itself).
+handedOn, realCallLater, realStart = [], plugin.wx.CallLater, instance.startClawTask
+plugin.wx.CallLater = lambda wait, call, *args: call(*args)
+instance.startClawTask = lambda typed, reasoning, **more: handedOn.append(typed)
+assert streamedForChat[-1].onDo("what is at the top") is False and handedOn == []
+assert streamedForChat[-1].onDo("open my Documents folder") is True and handedOn == ["open my Documents folder"]
+plugin.wx.CallLater, instance.startClawTask = realCallLater, realStart
 windowForCarry = DescriptionForCarry()
 streamedForChat[-1].onContinue("what breed is it", windowForCarry)
 carriedPicture = carriedNow[-1]

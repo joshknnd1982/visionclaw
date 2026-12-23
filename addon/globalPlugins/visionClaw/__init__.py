@@ -38,7 +38,7 @@ from . import autodescribe, clawui, controlkeys, curtain, dialogs, explorer, fol
 from . import asktools, memorytools, nametools, ownvoice, padtools, scratchtools, touchinput, voiceui
 from . import chatfiles, chattools, chatui, frontreader
 from . import bestfitui, engineupdate, janasupdate
-from .claw import busy, catalog, chatfrom, direct, drivers, guides, learn, meaning, offers, planning, policy, portable, prompts, training, understand, worksheet
+from .claw import busy, catalog, chatfrom, direct, drivers, guides, intent, learn, meaning, offers, planning, policy, portable, prompts, training, understand, worksheet
 from .claw import fitcheck, modelpick, naming, scratchpad, sentences, verify, windowlearn
 from .claw import speed as speedWords
 from .claw.changes import ChangeLog
