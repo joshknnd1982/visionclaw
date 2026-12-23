@@ -106,9 +106,15 @@ def wildcard():
 		patterns=patterns + ";" + sounds, sounds=sounds)
 
 
+def _documents():
+	"""The user's Documents folder where Windows has it, also where it was moved to OneDrive."""
+	from . import computertools
+	return computertools.userFolders().get("documents") or ""
+
+
 def _chooseFiles(parent):
 	"""The paths chosen in Windows' own window for opening files, or []."""
-	start = os.path.join(os.path.expanduser("~"), "Documents")
+	start = _documents()
 	# Translators: Title of the window that attaches files to the VisionClaw chat.
 	dialog = wx.FileDialog(parent, _("Attach files to the chat"), defaultDir=start if os.path.isdir(start) else "",
 		wildcard=wildcard(), style=wx.FD_OPEN | wx.FD_MULTIPLE | wx.FD_FILE_MUST_EXIST)
@@ -1209,7 +1215,7 @@ def _projectText(parent, question, value, lines):
 
 def _chooseFolder(parent):
 	"""A folder chosen in Windows' own window, or ""."""
-	start = os.path.join(os.path.expanduser("~"), "Documents")
+	start = _documents()
 	# Translators: Title of the window that chooses a folder for a project of the VisionClaw chat.
 	dialog = wx.DirDialog(parent, _("Choose a folder for the project"), start if os.path.isdir(start) else "", wx.DD_DIR_MUST_EXIST)
 	try:

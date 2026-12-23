@@ -3303,13 +3303,19 @@
 </table>
 <p>When the add-on is about something on screen, VisionClaw first describes what the window shows. NVDA supplies the exact details of the focused control: program, kind, window class and control number. The fix is then written for that control.</p>
 <h3 id="managing-the-add-ons-visionclaw-wrote">Managing the add-ons VisionClaw wrote</h3>
-<p>Generated add-ons load without restarting NVDA and come back after a restart.</p>
+<p>Generated add-ons load without restarting NVDA and come back after a restart. VisionClaw runs them itself, so they are not in the list of installed add-ons in NVDA's Add-on Store.</p>
+<p>To have one in that list, and to keep it without VisionClaw:</p>
+<ol>
+<li>Say "save the add-on Time Announcer as a file", with the name of your add-on.</li>
+<li>Open the file. It is in your Documents folder, under "VisionClaw add-ons". NVDA asks whether to install it, and restarts.</li>
+<li>Say "remove the add-on Time Announcer", so that it does not run twice.</li>
+</ol>
 <table>
 <thead>
 <tr><th>What you want</th><th>What to say</th></tr>
 </thead>
 <tbody>
-<tr><td>See the add-ons VisionClaw made</td><td>"list what you have made"</td></tr>
+<tr><td>See the add-ons VisionClaw made</td><td>"list what you have made" or "what add-ons did VisionClaw make"</td></tr>
 <tr><td>Remove one</td><td>"remove the add-on" and its name</td></tr>
 <tr><td>Correct one</td><td>"fix the add-on" and what it does wrong</td></tr>
 <tr><td>Keep one as a file</td><td>"save the add-on ... as a file", with its name where the dots are</td></tr>

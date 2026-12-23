@@ -1993,8 +1993,9 @@ only when it says what the step describes.
 - [ ] G7f. Type "write a dice game in Go" (Go is not on the owner's computer). A question says that Go is missing, with four answers. "Write it in Python instead" goes on; "Stop" ends it. Nothing is
   downloaded without a second question that names the size.
 - [ ] G7g. Type "compile my Garden program". For a Python project Goose asks before it installs PyInstaller. At the end the finished file is named, or it is said that none was there.
-- [ ] G7h. Type "write an NVDA add-on that says the time when I press NVDA+Shift+T". A new project is named, Goose writes, VisionClaw checks, and the question before it is turned on says what it
+- [x] G7h. Type "write an NVDA add-on that says the time when I press NVDA+Shift+T". A new project is named, Goose writes, VisionClaw checks, and the question before it is turned on says what it
   does. Where Goose does not get it through the checks, that is said and VisionClaw's own writer goes on.
+  (Run 2026-12-22, 20:38, on 1.27.1: Qwen3 14B through Goose, one round, no correction, 4 minutes and 41 seconds in all, one question at the end, and NVDA+Shift+T says the time.)
 - [ ] G7i. For other users: "make me an Android app that tells the time when I press a button", with an Android phone; a program in C#, Java, JavaScript, Rust, Go and C, each built and run.
 - [ ] G7b. Say "decompile" and the name of a small program's .exe. One question names the file, the missing tools and where the result goes. After
       a yes you hear how far it is, then what the program does. Then "rewrite", its name, "in Python", and the answer that lets the old

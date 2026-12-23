@@ -1194,7 +1194,7 @@ _HINTS = (
 	("inside_nvda", r"\b(function|method|class|module|python object)s?\b.*\b(nvda|add-?on)('s)?\b"
 		r"|\b(nvda|add-?on)('s)?\b.*\b(functions?|methods?|class(es)?|modules?|python objects?|source code)\b"
 		r"|\b[a-z_]\w*\.(get|is|has|set)[a-z_]\w+|\binside nvda('s)? (code|program)\b"),
-	("save_addon", r"\b(save|export|package|share)\b.*\badd-?on"),
+	("save_addon", r"\b(save|export|package|share)\b.*\badd-?on|\binstall\b.*\badd-?on\b.*\b(you|visionclaw|goose)\b.*\b(wrote|made|written)\b"),
 	("list_changes", r"\bwhat\b.*\b(did|have|has)\b.*\b(you|visionclaw)\b.*\bchanged?\b|\bwhich settings\b.*\bchanged\b"),
 	("undo_change", r"\b(undo|revert|restore)\b|\b(put|change|set|turn)\b.*\bback\b|\bback to (what|how|the way)\b"
 		r"|\bas it was\b|\bwhat it was before\b"),
@@ -1230,7 +1230,7 @@ _HINTS = (
 		r"|\b(click|tap|hit)\b.*\bevery (\d+ |few |other |half a )?(second|seconds|minute|minutes|beat)\b"),
 	("fix_addon", r"\b(fix|repair|correct|debug)\b.*\badd-?on|\badd-?on\b.*\b(does(n't| not) work|is broken|stopped working|fails|wrong)\b"),
 	("remove_made", r"\b(remove|delete|get rid of)\b.*\b(helper|hot ?key|add-?on)"),
-	("list_made", r"\b(list|show|which|what)\b.*\b(helpers?|add-?ons?)\b.*\b(you|visionclaw)\b.*\b(made?|wrote|writes?|written|created?|built|build)\b"
+	("list_made", r"\bwhy\b(?=.*(?:\bnot\b|n['\u2019]?t\b|\bmissing\b))(?=.*\b(?:my|you|your|visionclaw|goose)\b).*\badd-?on\b.*\b(store|list)\b|\b(list|show|which|what)\b.*\b(helpers?|add-?ons?)\b.*\b(you|visionclaw|goose)\b.*\b(ma[dk]e|wrote|writes?|written|created?|built|build)\b"
 		r"|\b(list|show|which|what)\b.*\b(you|visionclaw)\b.*\b(made|wrote|written|created|built)\b"),
 	("write_addon", r"\b(write|make|create|build|code|program)\b.*\b(add-?on|plug-?in|code|script)\b|every time|whenever|automatically|when (a|an|the|i) .* (gets?|gains?|changes?|appears?|opens?)"),
 	("make_hotkey", r"hot ?key|shortcut (key )?(for|to|that)|\bkey (for|to|that)\b"),
@@ -1502,6 +1502,8 @@ _ANSWERS = (
 	"nvda_log",
 	# "What are the keys of this window", "how are the controls in this window related": answered from the window's layout.
 	"learn_layout",
+	# "Why is my add-on not in the add-on store": answered with what VisionClaw made and who runs it.
+	"list_made",
 	# "How does the chain find and read work": answered from the chain's own file.
 	"chain_info",
 	# "What did you learn", "how much do you learn by yourself", "what did you use for that": answered by these jobs.

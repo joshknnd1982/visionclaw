@@ -31,11 +31,11 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Newest: 1.27.1 released; accessibility first in every language; the walk stands before G7h (2026-12-22, night)
+## Newest: 1.27.1 released; accessibility first in every language; the walk stands before G7f (2026-12-22, night)
 
-- **1.27.1 is released** (tag `v1.27.1`), at his word, with everything below and a crash of NVDA corrected (`docs/STATUS.md`, its end). Look in his NVDA whether it is installed; it is only with his yes.
+- **1.27.1 is released** (tag `v1.27.1`), at his word, with everything below and a crash of NVDA corrected (`docs/STATUS.md`, its end). **Installed in his NVDA** since 20:37 that day, with his yes: every file as released, his data there.
 
-- **G7a passed** inside NVDA on 1.27.0 at 18:54. **G7c and G7d passed** on build h, at 20:05 and 20:08. **G7e failed**: every question typed in the description window did nothing, also in the released 1.27.0 (`intent` was not imported); corrected in build `test-2026-12-22i`, installed in his NVDA since 20:24 that day with his yes, and **G7e passed** there at 20:26. **G7h is next.** New in build i besides: a model that had to start on a slower chip goes back to the graphics card once it is free (`runtime.moveBack`), and no second full stop after a closing quote. The part of G7a about a game that waits for typing comes with G7f.
+- **G7a passed** inside NVDA on 1.27.0 at 18:54. **G7c and G7d passed** on build h, at 20:05 and 20:08. **G7e failed**: every question typed in the description window did nothing, also in the released 1.27.0 (`intent` was not imported); corrected in build `test-2026-12-22i`, installed in his NVDA since 20:24 that day with his yes, and **G7e passed** there at 20:26. **G7h passed** on 1.27.1 at 20:43. **G7f is next.** Since 1.27.1, in no build yet: an add-on turned on says that VisionClaw runs it and that NVDA's list does not have it, and one saved as a file goes to Documents where Windows has it. New in build i besides: a model that had to start on a slower chip goes back to the graphics card once it is free (`runtime.moveBack`), and no second full stop after a closing quote. The part of G7a about a game that waits for typing comes with G7f.
 - **On build g, G7c's second part** answered with a bare command; corrected, and **Qwen3 14B can be chosen for planning** too, with pictures going to Qwen3.5 9B (`docs/STATUS.md`, its end). Both are in test build `test-2026-12-22h`.
   **Installed in his NVDA** since 20:02 that day, with his yes. 
 - **Issues and pull requests on GitHub: none** were there that evening, open or closed.

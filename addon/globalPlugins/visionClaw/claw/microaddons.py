@@ -1011,6 +1011,10 @@ def describe(source):
 	return list(dict.fromkeys(facts))
 
 
+# Said where an add-on was turned on or the add-ons are listed: the owner looked for one in the store's list (2026-12-22).
+WHERE = "VisionClaw runs it, now and each time NVDA starts, so it is not in the list of NVDA's Add-on Store."
+
+
 class Store:
 	"""Generated add-ons on disk: one folder each, with plugin.py and meta.json."""
 

@@ -61,7 +61,7 @@ WEB_WAIT_SECONDS = 25
 ENTER_WAIT_SECONDS = 6
 # An add-on about something on screen is written with the vision model's view of the window.
 _ABOUT_SCREEN = re.compile(
-	r"\b(this|these|that|current|focused|unlabell?ed|no name|button|window|program|app|game|screen|control)\b", re.IGNORECASE)
+	r"\b(this|these|that(?=\s*(?:[.,;!?]|$))|current|focused|unlabell?ed|no name|button|window|program|app|game|screen|control)\b", re.IGNORECASE)
 # The browser's own keys for moving between pages.
 _PAGE_KEYS = {"back": "alt+leftArrow", "forward": "alt+rightArrow", "reload": "f5"}
 _PAGE_DONE = {"back": "Went back", "forward": "Went forward", "reload": "Reloaded the page"}
@@ -3819,8 +3819,10 @@ def build(plugin):
 					raise ToolError(
 						f"The add-on {ident} was turned on, but it was not running in NVDA when VisionClaw looked again, "
 						"so it does nothing now. Ask VisionClaw to list its add-ons, or to turn it on again.")
-				said = f"The add-on {ident} is on.{keyText}"
-				if not kept:
+				said = f"The add-on {name} is on.{keyText}"
+				if kept:
+					said += f" {microaddons.WHERE} To have it there, say: save the add-on {name} as a file."
+				else:
 					said += (" But when its file was read again it did not hold what was written, so it may not start the "
 						"next time NVDA starts.")
 				return said
@@ -3847,7 +3849,7 @@ def build(plugin):
 		}, changes=True, title="Writing the add-on", readback=STATE, precheck=WORDS)
 
 	add("list_helpers", "list the app helpers and add-ons VisionClaw has made on this computer",
-		lambda task: "\n".join(part for part in (plugin.helpers.listText(), "\n".join(plugin.appWays.lines())) if part)
+		lambda task: "\n".join(part for part in (plugin.helpers.listText(), microaddons.WHERE if plugin.helpers.store.list() else "", "\n".join(plugin.appWays.lines())) if part)
 		or "VisionClaw has not made any helpers or add-ons yet.", looks=True,
 		title="Listing what VisionClaw made", tell=VERBATIM)
 
@@ -3911,10 +3913,10 @@ def build(plugin):
 		index = match.best(name, names)
 		if index is None:
 			raise ToolError(f"There is no add-on called \"{name}\". Use a name from list_helpers.")
-		folder = os.path.join(os.path.expanduser("~"), "Documents", "VisionClaw add-ons")
+		folder = os.path.join(computertools.userFolders().get("documents") or os.path.join(os.path.expanduser("~"), "Documents"), "VisionClaw add-ons")
 		path = plugin.helpers.export(names[index], folder)
 		return (
-			f"Saved the add-on {names[index]} as the file {path}. Open that file to install it in NVDA for good, or "
+			f"Saved the add-on {names[index]} as the file {path}. Open that file to install it in NVDA for good, so that NVDA's own list has it, or "
 			"share it. After installing it, remove it from VisionClaw so that it does not run twice."
 		)
 

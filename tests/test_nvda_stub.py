@@ -1038,7 +1038,10 @@ instance.clawAsk = lambda question, choices: 0
 addonTask = taskModule.Task("write an add-on that says hello on NVDA+shift+h")
 addonTask.params = types.SimpleNamespace(codeRepairs=0)
 worked, result = registry.call(addonTask, "create_addon", {"name": "Hello Key", "purpose": "say hello on NVDA+shift+h"})
-assert worked and result == "The add-on hello_key is on. Keys: NVDA+shift+h (Says hello).", result
+# Where it is said to be: VisionClaw runs it, and NVDA's own list does not have it (the owner looked for one there, 2026-12-22).
+assert worked and result.startswith("The add-on Hello Key is on. Keys: NVDA+shift+h (Says hello). VisionClaw runs it"), result
+assert "not in the list of NVDA's Add-on Store" in result and result.endswith("say: save the add-on Hello Key as a file."), result
+assert "not in the list of NVDA's Add-on Store" in registry.call(task, "list_helpers", {})[1]
 assert helpers._loaded["hello_key"] in running
 assert helpers.remove("hello_key") and not running
 # Turned on without a fault, but not running when it is looked at again: that is said, and the step fails.
@@ -1050,7 +1053,8 @@ del helpers.loadAddon
 realSourceOf = helpers.store.source
 helpers.store.source = lambda name: source if sys._getframe(1).f_code.co_name == "loadAddon" else ""
 worked, result = registry.call(addonTask, "create_addon", {"name": "Hello Key", "purpose": "say hello on NVDA+shift+h"})
-assert worked and result.startswith("The add-on hello_key is on.") and "may not start the next time NVDA starts" in result, result
+assert worked and result.startswith("The add-on Hello Key is on.") and "may not start the next time NVDA starts" in result, result
+assert "each time NVDA starts" not in result, result
 del helpers.store.source
 assert helpers.remove("hello_key") and not running
 # Checked before the step (the owner's "Give each its check" of 2026-12-12): the add-on's name is held against the
@@ -1069,20 +1073,20 @@ def caTask(request, filled):
 # (The requests here have none of the words that make the writer look at the window first, which is not set up here.)
 sayHello = "write an add-on called greeter: say hello on NVDA+shift+h"
 worked, result = registry.call(caTask(sayHello, ("purpose",)), "create_addon", {"name": "Hello Key", "purpose": sayHello})
-assert worked and result == "The add-on greeter is on. Keys: NVDA+shift+h (Says hello).", result
+assert worked and result.startswith("The add-on greeter is on. Keys: NVDA+shift+h (Says hello). "), result
 assert caQuestions[-1].startswith("VisionClaw wrote an add-on called greeter. ") and helpers.store.meta("hello_key") is None
 # The request gives no name, and the model's is not made of its words: the question says that the model chose it. On the
 # code before it, the question did not say so.
 sayHello = "write an add-on to say hello on NVDA+shift+h"
 worked, result = registry.call(caTask(sayHello, ("purpose",)), "create_addon", {"name": "Morning Star", "purpose": sayHello})
-assert worked and result.startswith("The add-on morning_star is on."), result
+assert worked and result.startswith("The add-on Morning Star is on."), result
 assert caQuestions[-1].startswith("Your request gives the add-on no name; the model chose the name Morning Star. "
 	"VisionClaw wrote an add-on called Morning Star."), caQuestions[-1]
 # A name the model chose never replaces an add-on that exists: plain code adds a number, and the question says so. On
 # the code before it, the add-on of that name was written over.
 beeps = "write an add-on to beep when a link gets the focus"
 worked, result = registry.call(caTask(beeps, ("purpose",)), "create_addon", {"name": "Morning Star", "purpose": beeps})
-assert worked and result.startswith("The add-on morning_star_2 is on."), result
+assert worked and result.startswith("The add-on Morning Star 2 is on."), result
 assert helpers.store.meta("morning_star")["purpose"] == sayHello and helpers.store.meta("morning_star_2")["purpose"] == beeps
 assert "An add-on called morning_star exists already, so this one is called Morning Star 2." in caQuestions[-1], caQuestions[-1]
 # The user's own name of an add-on that exists: it takes its place, and the question says so.
@@ -1100,7 +1104,7 @@ assert worked and "You asked for: write an add-on to say hello on NVDA+shift+h. 
 both = "write an add-on called first one: say hello on NVDA+shift+h, and write an add-on called second one: say hello on NVDA+shift+j"
 part = "write an add-on called second one: say hello on NVDA+shift+j"
 worked, result = registry.call(caTask(both, ("purpose",)), "create_addon", {"name": "Hello", "purpose": part})
-assert worked and result.startswith("The add-on second_one is on."), result
+assert worked and result.startswith("The add-on second one is on."), result
 for made in ("greeter", "morning_star", "morning_star_2", "hello_key", "second_one"):
 	assert helpers.remove(made), made
 assert not running
@@ -1256,10 +1260,16 @@ helpers.store.remove("focus_key")
 helpers.errors.clear()
 instance.runtime = realRuntime
 
+# A vision model is only asked about the window where the add-on is about something in it.
+assert not nvdatools._ABOUT_SCREEN.search("write an NVDA add-on that says the time when I press NVDA+Shift+T")
+assert all(nvdatools._ABOUT_SCREEN.search(words) for words in ("read that", "beep on this button", "fix that.", "in this program", "say its name when the unlabeled icon gets focus in that window"))
 # A generated add-on is saved as a normal add-on file, to install for good or to share.
 helpers.store.save("Hello Key", source, "say hello on NVDA+shift+h")
+# In Documents as Windows has it, also where that was moved to OneDrive.
+foldersBefore, computertools.userFolders = computertools.userFolders, lambda: {"documents": os.path.join(CONFIG_DIR, "OneDrive", "Documents")}
 worked, result = registry.call(task, "export_addon", {"name": "hello key"})
-saved = os.path.join(CONFIG_DIR, "Documents", "VisionClaw add-ons", "visionClaw_hello_key.nvda-addon")
+computertools.userFolders = foldersBefore
+saved = os.path.join(CONFIG_DIR, "OneDrive", "Documents", "VisionClaw add-ons", "visionClaw_hello_key.nvda-addon")
 assert worked and os.path.isfile(saved) and saved in result, result
 worked, result = registry.call(task, "export_addon", {"name": "nothing like it"})
 assert not worked and "Use a name from list_helpers" in result

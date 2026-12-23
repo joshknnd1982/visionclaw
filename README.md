@@ -3741,11 +3741,17 @@ When the add-on is about something on screen, VisionClaw first describes what th
 
 ### Managing the add-ons VisionClaw wrote
 
-Generated add-ons load without restarting NVDA and come back after a restart.
+Generated add-ons load without restarting NVDA and come back after a restart. VisionClaw runs them itself, so they are not in the list of installed add-ons in NVDA's Add-on Store.
+
+To have one in that list, and to keep it without VisionClaw:
+
+1. Say "save the add-on Time Announcer as a file", with the name of your add-on.
+2. Open the file. It is in your Documents folder, under "VisionClaw add-ons". NVDA asks whether to install it, and restarts.
+3. Say "remove the add-on Time Announcer", so that it does not run twice.
 
 | What you want | What to say |
 |---|---|
-| See the add-ons VisionClaw made | "list what you have made" |
+| See the add-ons VisionClaw made | "list what you have made" or "what add-ons did VisionClaw make" |
 | Remove one | "remove the add-on" and its name |
 | Correct one | "fix the add-on" and what it does wrong |
 | Keep one as a file | "save the add-on ... as a file", with its name where the dots are |

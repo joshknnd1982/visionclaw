@@ -134,7 +134,7 @@ _SIMPLE = (
 	(OPEN, rf"^(?:open|start|launch|run|show(?: me)?|bring up)\s+(?:the\s+|up\s+)?{_G}(?:'s)?(?:\s+(?:own|window|for me|now))*$"),
 	(INFO, rf"^(?:is|do i have|do we have|have i got|tell me (?:if|whether|about)|say (?:if|whether))\b.*\b{_G}\b.*$|^(?:what|which)\b.*\b(?:version|model|shell|mode|settings?)\b.*\b{_G}\b.*$"
 		rf"|^{_G}\s+(?:status|info|information|version|settings?)$|^what (?:is|can|does|are) {_G}\b.*$|^(?:test|check)\s+(?:the\s+)?{_G}$"),
-	(CHANGES, rf"^(?:tell me |say |show me )?(?:what|which)\b.*\b(?:(?:did|has|have)\s+)?{_G}\s+(?:do|did|done|did|change[ds]?|make|made|write|written|add(?:ed)?|touch(?:ed)?)\b.*$|^what (?:changed|is new|is different)\b.*\bproject\b.*$"),
+	(CHANGES, rf"^(?:tell me |say |show me )?(?:what|which)\b(?!\s+add-?ons?\b).*\b(?:(?:did|has|have)\s+)?{_G}\s+(?:do|did|done|did|change[ds]?|make|made|write|written|add(?:ed)?|touch(?:ed)?)\b.*$|^what (?:changed|is new|is different)\b.*\bproject\b.*$"),
 	(UNDO, rf"^(?:undo|reverse|revert|take back|put back|roll back)\s+(?:all\s+|everything\s+)?(?:that\s+|what\s+)?{_G}(?:'?s)?\b.*$|^put\b.*\bback\b.*\bbefore {_G}\b.*$|^bring back (?:what|everything|all) (?:i|you|we) (?:undid|took back|put back)\b.*$"),
 	(KEEP, rf"^(?:keep|save|accept)\s+(?:all\s+|everything\s+)?(?:that\s+|what\s+)?{_G}(?:'?s)?\s+(?:did|has done|made|changed|wrote|work|changes?)\b.*$"),
 	(PUBLISH, r"^(?:publish|put|upload|push|share|send)\b.*\bproject\b.*\b(?:to|on|onto)\s+(?:my\s+)?git\s?hub\b.*$|^(?:publish|put|upload|push)\s+(?:it|this)\s+(?:to|on|onto)\s+(?:my\s+)?git\s?hub\b.*$"),

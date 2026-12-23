@@ -12467,3 +12467,7 @@ Python's tidying could free it while Windows was still reading. `ocr._working` k
 happen again in NVDA.
 
 **1.27.1** carries llama.cpp b13581, as 1.27.0 of the same day; newer builds were there (b13638) and were not taken for a release of corrections.
+
+**G7h on 1.27.1 passed**: the first NVDA add-on written by the real Goose, with Qwen3 14B, inside NVDA: "says the time when I press NVDA+Shift+T". One round, no correction by VisionClaw's checks, no fault found by the reviewing model, no question
+of Goose's; 281 seconds, 219 of them Goose's. The owner then looked for it in the list of the Add-on Store. It is not there by design, and nothing said so: it is said now, and listed so, with the words that save it as a file. Two faults found by
+reading on the way: that file went to the folder Documents in the user's own folder, also where Windows has Documents in OneDrive, as here; and the word "that" in "an add-on that says the time" had the vision model describe the window in front for nothing.
