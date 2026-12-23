@@ -9,20 +9,21 @@ that file wins; a session that changes where we are updates both.
 There are four prompts, one for each line of work. Josh chooses which session he starts. Brought up to date at
 22:30 the same evening, after Gemma 4 was measured: (C) is now what those measurements leave to do.
 
-## VisionClaw and Goose: walk through windows, speech settings and installing (newest, 2026-12-23)
+## VisionClaw and Goose: correct the talking timer, then go on with the walk (newest, 2026-12-23, 12:25)
 
-Written on 2026-12-23 by the session that gave every program a window that stays open and speech settings. **Use Claude Opus 5.6, thinking effort high (never max).**
+Written on 2026-12-23 at 12:25 by the session that gave every program a window that stays open and speech settings, while G7q was still running. **Use Claude Opus 5.6, thinking effort high (never max).**
 
 ```
-Read CLAUDE.md (the rule on Goose, the rule on add-ons VisionClaw wrote, and the thirteenth exception under "Local only"), the newest part of
+Read CLAUDE.md (the rule on Goose, the rule on add-ons VisionClaw wrote, and the thirteenth exception under "Local only"), "Start here" and "Newest" in
 docs/WHERE-WE-ARE.md, then the last part of docs/PLAN-goose.md and the end of docs/STATUS.md. You must be Claude Opus 5.6 at high effort, and
 any subagent you start too; if you are not, tell me before you begin.
 VisionClaw 1.29.1 is released, and so is my Goose fork, joshknnd1982/goose. 1.29.0 is in my NVDA since 2026-12-23, 11:47; ask me before you install anything.
-(1) The window around a program that only writes text and the installer into C:\Program Files passed inside NVDA (G7o, G7p). Never run there: the speech
-settings, a new Python program started once where nobody sees it, and accessibility in every coding task. Other people test the languages, Linux with Orca, iPhone, Android and older Windows, so look
-first for issues and pull requests on joshknnd1982/visionclaw and joshknnd1982/goose: gh issue list, gh pr list. Read every pull request whole before
+(1) Begin with G7q. I typed "write a talking countdown timer in python" on 2026-12-23 at 12:06, and Goose wrote it again and again for more than 19 minutes.
+Read VisionClaw's log from then to its end, and the folder of that project, and correct what "Start here" lists. Then give me a test build, ask me whether to
+install it, and have me run G7q again. The window around a program that only writes text and the installer into C:\Program Files passed (G7o, G7p). Other people
+test the languages, Linux with Orca, iPhone, Android and older Windows, so look also for issues and pull requests on joshknnd1982/visionclaw and joshknnd1982/goose: gh issue list, gh pr list. Read every pull request whole before
 you say anything about it, and merge none without my yes.
-(2) Then walk through docs/TESTPLAN.md with me, one step at a time: G7q, G7k, G7l, G7m, G7b, G8, then G9 to G12 with G10 to G10g for
+(2) Then walk on through docs/TESTPLAN.md with me, one step at a time: G7k, G7l, G7m, G7b, G8, then G9 to G12 with G10 to G10g for
 Goose's own window, and G7c2. Check each key in the code before you tell me. Tell me what each question should say, and never tell me to answer Yes to
 something else.
 (3) After each step read VisionClaw's log and NVDA's log. Fix what breaks, each with a test that fails on the old code.

@@ -12627,3 +12627,7 @@ failed, both because they expect Linux. With VisionClaw's scripted run it did al
 window opened and stayed open with what Garden says. VisionClaw's log had no fault. NVDA's log had one line: the installer had no product name. **Corrected in 1.29.1** (`building._called`, a test that fails on the old code): a finished program and its installer tell Windows
 their names, and the day as their version. Tried with the real compilers (`tests/live_build.py`, all as wanted: C, C++, C#, C# for Windows XP, Rust, Python and the installers) and the real windows (`tests/live_window.py`). A Python program with a window of its own, made by
 PyInstaller, still has no such name.
+
+**G7p passed at 12:03** (1 and 4 seconds). **G7q, begun at 12:06 on 1.29.0 with Qwen3 14B, did not pass**: after 19 minutes Goose was still writing the timer again. Read in the log: the first round only talked; the second wrote a whole window with every label and VisionClaw's speech
+settings (12:11:51), which starts without an error but never counts, because its `wx.Timer` is bound on itself and not on its owner; then the model ran the window itself, took a time limit for a failure, and wrote four worse programs, the last without any speech. Tried outside NVDA: that window with the timer
+bound to its owner counts to the end. What to correct is listed in `docs/WHERE-WE-ARE.md`, "Start here". Nothing of it is corrected yet.
