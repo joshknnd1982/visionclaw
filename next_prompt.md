@@ -17,7 +17,7 @@ Written on 2026-12-22 by the session that had every coding project end in a fini
 Read CLAUDE.md (the rule on Goose, the rule on add-ons VisionClaw wrote, and the thirteenth exception under "Local only"), the newest part of
 docs/WHERE-WE-ARE.md, then the last two parts of docs/PLAN-goose.md and the end of docs/STATUS.md. You must be Claude Opus 5.6 at high effort, and
 any subagent you start too; if you are not, tell me before you begin.
-VisionClaw 1.28.0 is released. Look which version is in my NVDA, and ask me before you install anything.
+VisionClaw 1.28.1 is released. Look which version is in my NVDA, and ask me before you install anything. G7f failed on 1.28.0 and was corrected: begin with it.
 (1) What is new was never run inside NVDA: every coding project built into a finished program by itself, installers, programs for Windows 7, Vista and
 XP, add-ons installed in NVDA, add-ons for NVDA 2017.1. Other people test the languages, the downloads, Android and older Windows, so look first for
 issues and pull requests on joshknnd1982/visionclaw: gh issue list, gh pr list. Read every pull request whole before you say anything about it, and

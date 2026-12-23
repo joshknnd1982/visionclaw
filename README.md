@@ -6,8 +6,8 @@ VisionClaw is an add-on for the NVDA screen reader. You type or say a request in
 
 <!-- contents: written by tools/write_help_html.py from the headings of this file; do not change it by hand -->
 - [Introduction](#introduction)
-- [What is new in 1.28.0](#what-is-new-in-1280)
-- [What was new in 1.27.1](#what-was-new-in-1271)
+- [What is new in 1.28.1](#what-is-new-in-1281)
+- [What was new in 1.28.0](#what-was-new-in-1280)
 - [System requirements](#system-requirements)
 - [Installing and starting VisionClaw](#installing-and-starting-visionclaw)
 - [The keys of VisionClaw](#the-keys-of-visionclaw)
@@ -119,9 +119,17 @@ VisionClaw is a fork of [VisionMate](https://github.com/athee06/VisionMate) by A
 [SmallClaw](https://github.com/XposeMarket/SmallClaw) by XposeMarket is a Node.js program for the Ollama model server. An NVDA add-on runs inside NVDA's own Python, so SmallClaw cannot be put inside one. VisionClaw has a Python agent core that follows SmallClaw's design: small steps, a second model that advises and checks, handling of loops and failures, knowledge chosen by keywords, and lessons kept between sessions. No SmallClaw code is included. The credits are in the last chapter.
 
 <!-- news: written by tools/write_help.py from manifest.ini; do not change it by hand -->
-This README is for VisionClaw 1.28.0.
+This README is for VisionClaw 1.28.1.
 
-## What is new in 1.28.0
+## What is new in 1.28.1
+
+- A program you ask for is really written. In 1.28.0, after "write a dice game", a small model sometimes only talked about the game and wrote no file, and VisionClaw still said "Goose finished". Now the model has to write it. If there is still no program, you hear "Nothing was written"; then say "tell Goose to continue".
+- When you ask for a language whose tools are missing, as in "write a dice game in Go", and choose "Write it in Python instead", the program is written in Python.
+- No code is read out any more when Goose has finished. Say "run my Dice game program" to use what it wrote.
+- Broken lines that small models often write into a Python program are put right by themselves, and any other mistake goes back to Goose before the finished program is built.
+- A program that clears the screen, or draws pictures out of signs such as dashes and bars, is corrected, because a screen reader says every sign. For an older project say "ask Goose to make my Garden project accessible".
+
+## What was new in 1.28.0
 
 - Every coding project ends in a finished program: say "write a dice game", and when Goose has written it, VisionClaw builds it by itself and tells you first where the file is. You get an .exe for C, C++, C#, Rust, Go, JavaScript and Python, a folder with an .exe for Java, and app.apk for Android. For an older project say "compile my Garden program".
 - An installer for your program: say "make an installer for my Garden program", or "write a dice game with an installer". You get one file that other people can open. It puts the program into the Start menu, and into Windows' list of installed apps, where it is removed again.
@@ -130,17 +138,6 @@ This README is for VisionClaw 1.28.0.
 - Add-ons for older versions of NVDA: say "write an add-on for NVDA 2017.1 and later that says the date with NVDA+Shift+D". Not tried in an old NVDA.
 - Fewer questions while you program: a new program gets a project of its own. In VisionClaw's settings, set "While Goose works on a task, ask" to "Only before what cannot be put back; Goose writes and runs its commands by itself", and a task begins as soon as you have asked. You are still asked before anything is downloaded or installed.
 - To hear why an add-on VisionClaw wrote is not in the Add-on Store, and which ones there are, say "list what you have made".
-
-## What was new in 1.27.1
-
-- Questions in the description window work again: press NVDA+Alt+F twice, then Alt+Q, type "what is at the top" and press Enter. In 1.27.0 nothing typed there did anything.
-- A crash of NVDA is corrected that could happen, rarely, while the text of a picture or of the screen was being read, as when you press NVDA+Alt+F twice.
-- Accessibility comes first in every program Goose writes, in every language, without your asking for it. Afterwards VisionClaw reads the files, has Goose correct what stands in a screen reader's way, and tells you what is left. For an older project say "ask Goose to make my Garden project accessible". Not tried with a real model.
-- Qwen3 14B can be chosen as your vision model: in the models window (NVDA+Alt+M), choose "Qwen3 14B, used for planning". It plans and answers, and each picture goes to another model on your computer that sees, such as Qwen3.5 9B. How well it plans has not been measured.
-- The coder model you chose writes your programs and add-ons also where "Which model does each job" is set to "VisionClaw picks". The models window lists the models on this computer first.
-- "How do I see my IP address in the terminal" is answered with the command, what it does, and the words that have VisionClaw do it for you.
-- What a command or a program writes is said as it was written, with its lines and signs. Type "ipconfig" to hear it.
-- Faster answers after a program was written: the model for looking and planning goes back to your graphics card once the coder model has left it.
 
 How to use each of these is explained in its own part of this README, further down.
 <!-- /news -->

@@ -39,7 +39,7 @@ corrects this file (see "Keeping this file true" at the end).
 - At his word (his words are in `docs/STATUS.md`, its end): **every coding project ends in the finished program by itself**, with an installer where the words ask, also for Windows 7, Vista and XP; **every add-on VisionClaw writes is
   installed in NVDA** like any other, also for older versions of NVDA; and fewer questions: with his setting a task begins at once.
 - The real compilers built, and the installer installed, updated and removed, outside NVDA (C, C++, C#, Rust, Python). **Nothing of it ran inside NVDA, and no real model ran under it.**
-- **G7f failed on 1.28.0** at 22:05: after "Write it in Python instead" Qwen3 14B only talked about a game in Go and wrote nothing, and VisionClaw called it finished. Corrected in `test-2026-12-22k` (`docs/STATUS.md`, its end); run G7f again there.
+- **G7f failed on 1.28.0** at 22:05: after "Write it in Python instead" Qwen3 14B only talked about a game in Go and wrote nothing, and VisionClaw called it finished. Corrected in `test-2026-12-22k` (`docs/STATUS.md`, its end) and **released as 1.28.1** at his word the same night; run G7f again there.
 - **What to do first**: look which version is in his NVDA. Then the walk in `docs/TESTPLAN.md`: G7f, G7g, G7j to G7m, G7b, G8, G9 to G12 with G10 to G10g, and G7c2.
 - **PyInstaller**: he was told that this build offers to download it from pypi.org for Python programs, after a question that names it, and was asked for his yes or no; he said to release it and gave no separate word. It is on his computer already.
 
