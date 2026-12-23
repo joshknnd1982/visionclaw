@@ -9,7 +9,38 @@ that file wins; a session that changes where we are updates both.
 There are four prompts, one for each line of work. Josh chooses which session he starts. Brought up to date at
 22:30 the same evening, after Gemma 4 was measured: (C) is now what those measurements leave to do.
 
-## VisionClaw and Goose: go on with the walk inside NVDA from G7f (newest, 2026-12-22, night)
+## VisionClaw and Goose: walk through finished programs, installers and installed add-ons (newest, 2026-12-22, late)
+
+Written on 2026-12-22 by the session that had every coding project end in a finished program. **Use Claude Opus 5.6, thinking effort high (never max).**
+
+```
+Read CLAUDE.md (the rule on Goose, the rule on add-ons VisionClaw wrote, and the thirteenth exception under "Local only"), the newest part of
+docs/WHERE-WE-ARE.md, then the last two parts of docs/PLAN-goose.md and the end of docs/STATUS.md. You must be Claude Opus 5.6 at high effort, and
+any subagent you start too; if you are not, tell me before you begin.
+Look which version is in my NVDA (test-2026-12-22j is the newest), and ask me before you install anything.
+(1) What is new was never run inside NVDA: every coding project built into a finished program by itself, installers, programs for Windows 7, Vista and
+XP, add-ons installed in NVDA, add-ons for NVDA 2017.1. Other people test the languages, the downloads, Android and older Windows, so look first for
+issues and pull requests on joshknnd1982/visionclaw: gh issue list, gh pr list. Read every pull request whole before you say anything about it, and
+merge none without my yes.
+(2) Then walk through docs/TESTPLAN.md with me, one step at a time: G7f, G7g, G7j, G7k, G7l, G7m, G7b, G8, then G9 to G12 with G10 to G10g for Goose's
+own window, and G7c2. Check each key in the code before you tell me. Tell me what each question should say, and never tell me to answer Yes to
+something else.
+(3) After each step read VisionClaw's log and NVDA's log. Fix what breaks, each with a test that fails on the old code.
+(4) I am an agentic vibe coder: never expect me or any user to read, write or understand code. It must be easy and mostly automated: ask only before a
+download, an install, or what cannot be put back. NVDA add-ons go through Goose, and the old writer stays the fallback. Accessibility comes first in
+every program, whatever its language. Ask me whether you may measure that, and the finished programs, with my two models on my graphics card.
+(5) I deleted my folder Projects and Qwen 4 on purpose; restore neither. My models are Qwen3.5 9B and Qwen3 14B, both Q4_K_M. Install anything, or
+restart NVDA, only after my yes. Ask me before you use my graphics card.
+(6) When a part of Goose's window is read wrongly, run python -u tests/live_goosewindow.py --write and read the real window again.
+(7) When the walk is done, ask me whether to release it as 1.28.0, and whether to go on with G2, the accessibility fixes in my fork
+joshknnd1982/goose. Post nothing to another project's page without my yes for that very text. No tool beyond Ghidra with Java, Detect It Easy, Rizin,
+ilspycmd and the ones in claw/languages.py is offered without my yes to it. Never modify NVDA. Never let Goose run in its own automatic
+mode. Commit only your own files, because other sessions work in this folder; run every test before each commit (python tests/run_all.py -j 12). Push
+every change and test build. At the end bring docs/WHERE-WE-ARE.md, docs/STATUS.md and the plan up to date, write the next prompt into next_prompt.md
+as its first section, and print it whole in the chat.
+```
+
+## VisionClaw and Goose: go on with the walk inside NVDA from G7f (2026-12-22, night; used)
 
 Written on 2026-12-22 by the session that put accessibility first in every language. **Use Claude Opus 5.6, thinking effort high (never max).**
 

@@ -126,6 +126,9 @@ TESTS = ("test_speaker.py", "test_busy.py", "test_core.py", "test_one_model.py",
 	"test_accessible.py", "test_goose.py",
 	"test_goose_tools.py",
 	"test_languages.py",
+	# Every coding project ends in a finished program, and every add-on VisionClaw writes is installed like any other
+	# (the owner, 2026-12-22): the builds as plain logic, the add-on handed to NVDA against a stand-in, older versions of NVDA.
+	"test_building.py", "test_addon_install.py", "test_oldnvda.py",
 	"test_intent.py",
 	"test_takeapart.py",
 	# VisionClaw cleans up after itself (the owner, 2026-11-23): a safe write that fails leaves no file beside the real

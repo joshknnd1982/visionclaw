@@ -1,0 +1,122 @@
+# Copyright (C) 2026 Josh Kennedy
+# This file is licensed under the GNU General Public License, version 2 or later.
+# See LICENSE for the full terms.
+
+"""A coding project turned into the finished thing, as plain logic: what the words ask of an older Windows and an installer, the commands
+for each language, where the finished file is and when it is out of date, how far back it runs, what goes back to Goose. Nothing is
+compiled here: tests/live_build.py runs the real compilers of a computer."""
+import json
+import os
+import shutil
+import tempfile
+import time
+
+import harness  # noqa: F401
+from visionClaw.claw import building as B
+from visionClaw.claw import gooserun
+from visionClaw.claw import languages as L
+
+HOME = tempfile.mkdtemp(prefix="vc-building-")
+for words, wanted in (
+		("write a dice game that runs on windows 10, 8, 7, vista, and xp", "xp"), ("a calculator for Windows 7", "7"), ("make it compatible with Windows 8.1 and 10", "8.1"), ("it must work on Vista", "vista"),
+		("a timer for older versions of Windows", "7"), ("a notes program for old computers", "7"), ("a game for windows 10 and 11", "10"), ("write it so that it also runs on win7", "7"), ("backwards compatible, please", "7"),
+		("write a dice game", ""), ("a program that lists open windows", ""), ("make a program that shows 7 windows", ""), ("a tool that says which Windows I have", ""), ("a quiz about Windows history", ""),
+		("it does not have to run on Windows 7", ""), ("a game for Windows 11", "")):
+	assert B.windowsWanted(words) == wanted, (words, B.windowsWanted(words))
+for words, wanted in (
+		("write a dice game with an installer", True), ("make an installer for my Garden program", True), ("and give me a setup program too", True), ("turn it into an installer", True), ("compile it and make a setup.exe", True),
+		("write a dice game", False), ("write a program that sets up my printer", False), ("write a dice game without an installer", False), ("a tool that explains installers", False)):
+	assert B.installerWanted(words) is wanted, words
+assert B.leftAlone("add a tune, don't compile it") and B.leftAlone("without building it") and not B.leftAlone("build a birdhouse game")
+
+
+def project(name, **files):
+	folder = os.path.join(HOME, name)
+	for file, text in files.items():
+		path = os.path.join(folder, *file.replace("__", ".").split("/"))
+		os.makedirs(os.path.dirname(path), exist_ok=True)
+		with open(path, "w", encoding="utf-8") as f:
+			f.write(text)
+	return folder
+
+
+look = lambda program: rf"C:\tools\{program}.exe"  # noqa: E731
+work = os.path.join(HOME, "work")
+
+
+def plan(ident, folder, tools=None, target="", program=None):
+	return B.plan(ident, "My: Game", folder, work, look, tools or {}, target, program)
+
+
+# C and C++: everything goes into the program, the header asks for no newer Windows than the tools reach.
+folder = project("c", main__c="int main(void) { return 0; }", **{"src/more__c": "int x;", "tests/test__c": "int y;"})
+made = plan(L.C, folder, {"cl": r"C:\vc\cl.exe", "target": "14.44.35207"}, "7")
+args = made.steps[0].args
+assert made.out == os.path.join(folder, "dist", "My Game.exe") and "/MT" in args and "/SUBSYSTEM:CONSOLE,6.01" in args and "/D_WIN32_WINNT=0x0601" in args and not any("test.c" in arg for arg in args), args
+assert "/SUBSYSTEM:WINDOWS" in plan(L.CPP, project("w", main__cpp="int WINAPI wWinMain(HINSTANCE h) {}"), {"cl": "cl", "target": "14.50.1"}).steps[0].args
+assert "-static" in plan(L.CPP, project("g", main__cpp="int main() {}"), {"clang++": "clang++"}).steps[0].args and plan(L.C, folder, {}) is None
+assert plan(L.C, project("cm", main__c="int main(void) {}", CMakeLists__txt="x"), {"cl": "cl"}) is None, "a project with a build of its own is Goose's"
+# C#: the compiler of Windows, and the older one with the small file beside the program where an older Windows is asked for.
+folder = project("cs", Game__cs="class G { static void Main() { Application.Run(new Form()); } }")
+tools = {"csc": r"C:\v4\csc.exe", "oldcsc": r"C:\v3.5\csc.exe"}
+made = plan(L.CSHARP, folder, tools)
+assert made.steps[0].program == tools["csc"] and "/target:winexe" in made.steps[0].args and not made.beside
+made = plan(L.CSHARP, folder, tools, "xp")
+assert made.steps[0].program == tools["oldcsc"] and list(made.beside) == [made.out + ".config"] and "v4.0" in made.beside[made.out + ".config"]
+# Python: one file, with or without a console; what PyInstaller leaves goes into the work folder.
+folder = project("py", main__py="import helper\nprint(helper.x)\n", helper__py="x = 1\n")
+program = B.main(folder)
+made = plan(L.PYTHON, folder, program=program)
+args = made.steps[0].args
+assert program.path.endswith("main.py") and made.needs == "PyInstaller" and args[:2] == ["-m", "PyInstaller"] and "--console" in args and args[args.index("--specpath") + 1] == work and args[-1] == program.path
+assert made.steps[0].at == work, "run in the project's folder, a file there called random.py would be taken for Python's own"
+assert plan(L.PYTHON, folder) is None and B.main(project("pair", one__py="print(1)", two__py="print(2)")) is None
+# Node.js, by its own way of making one program.
+folder = project("js", main__js="console.log(1)")
+made = plan(L.NODE, folder, program=B.main(folder))
+assert made.steps[0].args == ["--build-sea", os.path.join(work, "sea-config.json")] and json.loads(list(made.writes.values())[0])["output"] == made.out
+# Rust, Go, Java, Android.
+assert plan(L.RUST, project("rs", Cargo__toml="[package]")).out.endswith(os.path.join("release", "*.exe")) and plan(L.GO, project("go", go__mod="module x")).steps[0].args[-1] == "."
+# A build that would run a program or a command of the project's own is never VisionClaw's, and nothing is downloaded.
+assert "--offline" in plan(L.RUST, project("rs2", Cargo__toml='[package]\nname = "x"\n[[bin]]\nname = "x"\npath = "src/main.rs"\n')).steps[0].args
+for name, files in (("a", {"build__rs": "fn main() {}"}), ("b", {"Cargo__toml": '[package]\nbuild = "make.rs"'}), ("c", {".cargo/config__toml": "x"}), ("d", {"Cargo__toml": '[dependencies]\nx = { path = "x" }'})):
+	assert plan(L.RUST, project("rust-" + name, **dict({"Cargo__toml": "[package]"}, **files))) is None, name
+made = plan(L.CSHARP, project("net", net__csproj="<Project><PropertyGroup/></Project>", P__cs="class P {}"))
+assert made.steps[0].args[0] == "build" and made.steps[0].args[made.steps[0].args.index("--source") + 1] == work
+for text in ('<Project><Target Name="x"><Exec Command="calc"/></Target></Project>', "<Project><PropertyGroup><PostBuildEvent>calc</PostBuildEvent></PropertyGroup></Project>", '<Project><Import Project="x"/></Project>'):
+	assert plan(L.CSHARP, project("net", net__csproj=text)) is None, text
+made = plan(L.JAVA, project("java", **{"src/app/Game__java": "package app;\npublic class Game { public static void main(String[] a) {} }"}))
+assert [os.path.basename(step.program) for step in made.steps] == ["javac.exe", "jar.exe", "jpackage.exe"] and "app.Game" in made.steps[2].args and "--win-console" in made.steps[2].args and made.folder.endswith(os.path.join("dist", "My Game"))
+assert "-proc:none" in made.steps[0].args and any("AccessBridge" in arg for arg in made.steps[2].args), "a Java program brings the bridge to screen readers"
+assert plan(L.ANDROID, project("apk", build__cmd="x")).out.endswith(os.path.join("build", "app.apk")) and plan(L.WEB, folder) is None
+
+# When a finished program is one, and which program is run.
+folder = project("fresh", main__c="int main(void) { return 0; }")
+out = B.distOf(folder, "fresh")
+os.makedirs(os.path.dirname(out))
+for path in (out, os.path.join(folder, "old.exe"), B.setupOf(folder, "fresh")):
+	with open(path, "wb") as f:
+		f.write(b"MZ" + bytes(100))
+now = time.time()
+os.utime(os.path.join(folder, "main.c"), (now - 100, now - 100))
+assert B.finished(folder, "fresh", L.C) == out and [item.path for item in gooserun.find(folder)] == [out], "the finished program stands for the others, and an installer is no program"
+assert B.products(folder, "fresh") == [out, B.setupOf(folder, "fresh")]
+os.utime(os.path.join(folder, "main.c"), (now + 100, now + 100))
+assert B.finished(folder, "fresh", L.C) == "" and [os.path.basename(item.path) for item in gooserun.find(folder)] == ["old.exe"], "one that is older than its source is not run"
+
+# How far back.
+assert B.reaches(L.C, "7", "14.44.1") and not B.reaches(L.C, "7", "14.50.1") and not B.reaches(L.C, "xp", "14.44.1") and not B.reaches(L.PYTHON, "8.1") and B.reaches(L.PYTHON, "10") and B.reaches(L.CSHARP, "xp", B.OLD_CSHARP)
+assert "Windows XP it needs" in B.runsOn(L.CSHARP, "xp", B.OLD_CSHARP, True) and "Windows XP" not in B.runsOn(L.CSHARP, "7", B.OLD_CSHARP) and B.runsOn(L.C, "") == ""
+question, choices = B.tooOld("Rust", L.RUST, "vista")
+assert "run on Windows Vista, and programs in Rust made with the tools on this computer need Windows 10 or later" in question and len(choices) == 3
+# What goes back to Goose: the lines that tell, never all of it.
+said = B.failed("C", "x.c\n" + "noise\n" * 900 + "main.c(3): error C2065: 'foo': undeclared identifier\n")
+assert "C2065" in said and len(said) < 900 and "change nothing else" in said
+# The installer's own source: names are texts of C#, whatever is in them.
+source = B.setupSource('Say "hi" \\ {0} é', "My Game.exe", "2026.12.22")
+assert '"Say \\u0022hi\\u0022 \\u005c \\u007b0\\u007d \\u00e9"' in source and "@NAME@" not in source and "@START@" not in source and "@VERSION@" not in source
+assert B.csharpText("\U0001f600") == '"\\ud83d\\ude00"'
+for name, wanted in (("Game", "Game"), ('a<b>:"c"/d', "abcd"), (" . ", "Program")):
+	assert B.fileName(name) == wanted, B.fileName(name)
+shutil.rmtree(HOME, ignore_errors=True)
+print("OK")

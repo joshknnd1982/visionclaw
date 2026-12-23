@@ -1474,9 +1474,20 @@ keyboard and speech alone.
   user wants (`addons.forWish`, `wishText`), or says that none does. `addon_info` does this when no add-on is
   named and the words say what is wanted (`addons.wishOf`). A command that an add-on adds says which add-on
   it is from when a question is answered with it (`accesstools.addonOwners`, `asktools.commandPassages`).
-  **VisionClaw never installs, removes, turns on or turns off an add-on**, and says so of one that is turned
-  off. The skill `work-with-add-ons` and
+  **VisionClaw never installs, removes, turns on or turns off an add-on it did not write itself**, and says so of one that is turned
+  off (the ones it wrote: the next rule). The skill `work-with-add-ons` and
   `prompts.ADDON_HELP` word answers about add-ons.
+- **An add-on VisionClaw wrote is installed in NVDA like every other add-on, and may be made for older versions of NVDA.** The owner said on
+  2026-12-22: "when visionclaw writes addons, it must compile each addon into a working nvda-addon file and install it, like every other addon", and
+  "including making addons for older nvda versions back to 2017.1 or whatever nvda was out back in 2016 or so." What follows from it:
+  - **One question, then all of it** ("Install it in NVDA and turn it on?"): `helpers.py` runs the add-on at once, `addoninstall.Installer` packs it as an
+    `.nvda-addon` and hands it to NVDA's own `addonHandler` (what was read there is at the top of the file; read it again for a newer NVDA). NVDA is never
+    restarted for it; its Add-on Store lists the add-on from its next start, and the answer says so. A correction, a removal and "turn off" reach NVDA's copy too.
+  - **The guard stays**: where NVDA has started such an add-on itself, VisionClaw runs it again behind `helpers._guard` (`_takeOver`), never beside it, so a key never answers
+    twice. What the user turned off or removed in the Add-on Store stays off (`loadEnabled`).
+  - **What did not get installed is said, with the words that try again** ("install the add-on ..."; the job `install_made`). Never touch an add-on that is not in VisionClaw's own store.
+  - **Older versions of NVDA are plain code's** (`claw/oldnvda.py`): the model writes for today's NVDA, and `fit` turns that into one file for both, down to 2016.1, or says which version it
+    reaches and why. A new difference gets its row in `_SINCE` or `convert` from NVDA's own list of changes, never from memory, with a case in `tests/test_oldnvda.py`. Nobody ran one in an old NVDA: say so.
 - **NVDA Coach only when the user asks, and as much help as they ask for.** The owner said on 2026-11-18 that
   VisionClaw "should detect if it is installed if user makes a certain request, and interact with that addon
   giving the user lots of help, but only if user requests, while respecting the level of help the user is
@@ -4866,10 +4877,23 @@ keyboard and speech alone.
     allow" is never offered. **The user can turn the questions about commands off** (`gooseAsk` "free", `goose.freed`; the owner,
     2026-12-22: "This is annoying. Give the user an option to turn this off, so goose just runs and executes commands with minimal
     user input"): one yes for the task, then its commands and programs run, each step is said and each command kept word for word
-    in Last task. Never the default, and Goose stays in `approve`, so plain code still judges every call: what is refused stays
+    in Last task. **Since the same evening, with "free" not even that yes** ("it must be easy for the end-user and mostly automated for the end-user"): the task begins at once and that is said
+    (`goose.begins`), but only where plain code itself is sure that a program is wanted and everything can be put back (git, or a new project); a new program gets a project of its own
+    without a question in every setting (`goose.makesNew`). Never the default, and Goose stays in `approve`, so plain code still judges every call: what is refused stays
     refused, what only looks passes, also outside the project, and what changes something outside it, or whose words delete,
     install, download, publish or name a place outside (`goose.reaches`, words looked for, no reading), is still asked about. What Goose's model writes is text, never an instruction. The reading prevents accidents; it is
     no sandbox.
+  - **Every coding project ends in the finished program, by itself** (the owner, 2026-12-22: "compile code into its respective file types", "visionclaw code plus goose must always give back completed
+    compiled programs, complete with installers when user asks. I should not have to have built this feature in separately, because visionclaw should be smart enough to know this already."; `claw/building.py`
+    what is run, `builder.py` runs it, `goosetools.Finish`). **Plain code builds, never a model**: into the folder dist of the project, in a work folder of its own that is deleted; the file is looked at before it is
+    said to be there. An error of the source goes to Goose, at most `BUILD_ROUNDS` times; the user never hears what a compiler wrote. "Compile my Garden program" does the same without Goose. What git keeps never holds
+    dist; "undo" takes the finished program away with the work. An **installer** where the words ask (`claw/setup.cs.txt`: VisionClaw's own, Windows' message boxes only, one user, no administrator rights; not signed, and that
+    is said). An **older Windows** where the words name one (`windowsWanted`; "backwards compatible for windows 10, 8, 7, vista, xp"): C# with the compiler of Windows (`oldKit`), or a question where the language asked for
+    does not reach (`tooOld`). How far a compiler's programs reach is a fact read on Microsoft Learn and at each maker (`least`), never from memory. PyInstaller 6.22.3 from pypi.org, pinned, after a question of VisionClaw's own that names it (until then Goose
+    asked for the same with a command; whether VisionClaw may offer it itself is put to the owner, his answer goes here); a no is no end of the task. **A build never downloads anything and never runs a program or a command
+    the project brings** (`runsMore`: a build script of Rust, a step in a C# project; cargo, Go and NuGet offline; the Android build script written again by VisionClaw first): such a project is Goose's, whose commands are judged. Both
+    wishes are kept with the project. A new language gets its plan in `building.plan`, a case in `tests/test_building.py`, and a real build in `tests/live_build.py` where its tools are here. Built for real on 2026-12-22,
+    outside NVDA: C, C++, C#, Rust, Python and the installer; Go, Java, Node.js, Android and any older Windows were not tried. Say so.
   - **A finished program is run by VisionClaw, not by Goose** ("run my Garden program"; `gooserun.py`, the job `goose_run`; his yes of 2026-12-22): only in the user's own
     project folders, only a project that is there or named as one, always after a question unless he said yes to the very same files. Never read a guess of what a
     program does as a fact. Not run inside NVDA.
@@ -4889,7 +4913,7 @@ keyboard and speech alone.
   - **Goose writes everything that is coded, NVDA add-ons too** (the owner, 2026-12-22), in the language the words name (`languages.named`) with the tools that are here (`languages.kit`, told to Goose
     after the user's own words). A missing tool is offered with a question that names it: only the seven packages of `languages.PACKAGES` ("All seven") and Google's two for Android
     (`ANDROID_PARTS`; only the user accepts Google's licence), pinned; `tests/test_languages.py` fails when one changes. **An NVDA add-on by Goose** (`languagetools.addon`) goes through
-    `microaddons.check`, `checkAgainst` and the review after every round and is asked about before it is turned on; VisionClaw's own writer (`codeplan`) is the fallback and is never taken away.
+    `microaddons.check`, `checkAgainst` and the review after every round and is asked about before it is installed; VisionClaw's own writer (`codeplan`) is the fallback and is never taken away.
   - **Accessibility comes first in every program, whatever its language** (the owner, 2026-12-22: "no matter what programming language end-user chooses to code in, accessibility apis and accessibility
     guidelines must always be a priority for visionclaw code plus goose."; `claw/accessible.py`, whose head names every page and measurement it stands on). Goose is told it with every task, in the terms of the
     language (`says`); plain code reads the files after each round (`problems`), and what the task brought in goes back to Goose, at most `goosetools.ACCESS_ROUNDS` times; what was there before is said and left; a
@@ -5010,6 +5034,8 @@ addon/
     followup.py              questions in the description window: all are answered; a question about a key is
                              given the one NVDA command it is about
     helpers.py               app helpers and generated add-ons: loading them live, their hotkeys
+    addoninstall.py          an add-on VisionClaw wrote packed and handed to NVDA, so that it is installed like any other
+    builder.py               a coding project built into its finished program and its installer: the tools looked for, run, the file looked at
     nametools.py             object names: the class that gives an object its saved name, the page in browse mode
                              given its names, naming where the user is in the background, what the interfaces say of
                              an object besides its name, NVDA+Alt+N, and a name asked for with NVDA+Shift+Alt+B
@@ -5315,6 +5341,10 @@ addon/
                              the files that stands in a screen reader's way, what goes back to Goose, what the user hears
       talk.py                plain talk: what is talk, what goes on with it, what is said about where an answer is from
       namedpath.py           a file or folder written out by its whole path in a request
+      building.py            a finished program as plain logic: which older Windows and whether an installer is asked for, the commands for
+                             each language, whether the file is as new as its source, how far back it runs, every sentence
+      setup.cs.txt           the installer VisionClaw makes: C# as every Windows since Vista builds and runs it
+      oldnvda.py             an add-on's code written so that older versions of NVDA run it too, and which version that reaches
       languages.py           the language of a program from the words, what builds it, the packages that may be offered, Android without Gradle, compiling, sentences
       gooserun.py            a finished program of a coding project run by its name: which file it is, how it is worked, the
                              question, what is said afterwards
@@ -6515,6 +6545,11 @@ python tests/test_goose.py               Goose as plain logic, its protocol, the
                                          to answer with a scripted Goose; test_gitjobs.py restore points with real git
 python tests/test_intent.py              what is meant (code, a command, talk, the computer) on six sets, that nothing older is taken, the description window
 python tests/test_accessible.py          accessibility in every language: what Goose is told, faults found and right files left alone
+python tests/test_building.py            finished programs as plain logic: the words, the commands, the newest file, how far back
+python tests/test_addon_install.py       add-ons installed in NVDA, against a stand-in written from its addonHandler (tests/nvdaaddons.py)
+python tests/test_oldnvda.py             an add-on made for older versions of NVDA, run in a stand-in for a 2016 one and for today's
+python -u tests/live_build.py            the real compilers of this computer build, run and check a small program each, and the installer
+                                         installs, updates and removes one in a folder of its own; about 25 seconds; not in run_all
 python tests/test_languages.py           languages read, the packages pinned, kits, compiling, finished programs found; nothing downloaded or built
 python tests/eval_cmd.py [held|third], eval_intent.py [held|third] [--misses]   those sets by plain code
 python tests/test_goosewindow.py         Goose's own window: 31 windows of the real Goose as read, and the app module with stand-ins for NVDA

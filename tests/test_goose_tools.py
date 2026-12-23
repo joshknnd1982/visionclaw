@@ -152,6 +152,24 @@ def native(path, arguments, cancel=None, timeout=None, **options):
 		return types.SimpleNamespace(out="", err="", exit=0, ended="")
 	if path == program:
 		return types.SimpleNamespace(out="1.64.0", err="", exit=0, ended="")
+	arguments = [str(argument) for argument in arguments]
+	if arguments[:1] == ["-c"] and "PyInstaller" in arguments[1]:
+		return types.SimpleNamespace(out=str(pyInstaller[0]), err="", exit=0, ended="")
+	if arguments[:2] == ["-m", "pip"]:
+		installs.append(arguments)
+		pyInstaller[0] = True
+		return types.SimpleNamespace(out="", err="", exit=0, ended="")
+	made = next((argument[5:] for argument in arguments if argument.startswith("/out:")), "") or next((argument[3:] for argument in arguments if argument.startswith("/Fe")), "")
+	if arguments[:2] == ["-m", "PyInstaller"]:
+		made = os.path.join(arguments[arguments.index("--distpath") + 1], arguments[arguments.index("--name") + 1] + ".exe")
+	if made:
+		# What builds a finished program is stood in for: the file it would make, or the error the test wants.
+		builds.append((os.path.basename(path).lower(), arguments))
+		if buildErrors:
+			return types.SimpleNamespace(out=buildErrors.pop(0), err="", exit=1, ended="", problem="")
+		with open(made, "wb") as f:
+			f.write(b"MZ" + bytes(4000))
+		return types.SimpleNamespace(out="", err="", exit=0, ended="", problem="")
 	if options.get("cwd") is None and list(arguments) == ["--version"] or os.path.basename(path).lower() == "python.exe":
 		# A program of a project really runs, in the test's folder only.
 		assert list(arguments) == ["--version"] or os.path.realpath(options["cwd"]).startswith(folder), (path, options)
@@ -161,6 +179,7 @@ def native(path, arguments, cancel=None, timeout=None, **options):
 	return realNative(path, arguments, cancel=cancel, timeout=timeout, **options)
 
 
+pyInstaller, builds, buildErrors = [True], [], []
 realNative = psrun.native
 kept = {name: getattr(module, name) for module, name in ((goose, "program"), (goose, "folder"), (goose, "configFolder"))}
 psrun.native, psrun.Talking = native, Talking
@@ -197,6 +216,92 @@ def add(name, description, fn, fields, **options):
 goosetools.register(add, plugin, lambda what, **options: {"type": "string", "auto": options.get("auto")}, lambda fn, *args: fn(*args), confirm, confirm)
 cmdtools.register(add, plugin, lambda what, **options: {"type": "string", "auto": options.get("auto")}, lambda fn, *args: fn(*args), confirm, confirm)
 talktools.register(add, plugin, lambda what, **options: {"type": "string", "auto": options.get("auto")})
+
+
+def finishedPrograms():
+	"""Every coding project ends in a finished program, with an installer where the words ask for one, also for an older Windows, and with
+	no question that needs no answer (the owner, 2026-12-22). What compiles is stood in for."""
+	root = os.path.join(documents, "Projects")
+	conf["visionClaw"]["gooseAsk"] = "free"
+	make = plugin.goose.builder
+	try:
+		# A new program: a project of its own, nothing asked, built, the finished file said first.
+		builds.clear()
+		worked, result, task = ask("write a coin flip game", does=[("write", {"path": "main.py", "content": "import tkinter\ntkinter.Tk().mainloop()\n"})])
+		folder = os.path.join(root, os.path.basename(plugin.goose.home.projects()[0][0]))
+		name = os.path.basename(folder)
+		assert worked and not asked and len(builds) == 1 and "--windowed" in builds[0][1], (asked, builds, result)
+		assert result.startswith(f"Goose finished. The finished program is {os.path.join(folder, 'dist', name + '.exe')}, "), result
+		assert not [entry for entry in os.listdir(os.path.join(plugin.dataDir, "work")) if entry.startswith("vc-build-")]
+		# The program that runs is still the source, where an error can be read.
+		assert [item.name for item in gooserun.find(folder, project=name)] == ["main.py"]
+		# The build fails because of the source: Goose gets the error, and it is built again.
+		buildErrors.append("main.py: error: something is missing")
+		Goose.prompts.clear()
+		worked, result, task = ask(f"ask Goose to add a sound in my {name} project", does=[("write", {"path": "main.py", "content": "import tkinter\nprint(2)\n"})])
+		assert worked and len(Goose.prompts) == 2 and "error: something is missing" in Goose.prompts[1] and "Correct in the source files only" in Goose.prompts[1], Goose.prompts
+		assert "The finished program is " in result and any("Goose corrects what keeps it" in said for said in task.said), (result, task.said)
+		# It never builds: said in words, never with the compiler's own.
+		buildErrors[:] = ["x: error: E99 again"] * 5
+		worked, result, _task = ask(f"ask Goose to add a light in my {name} project", does=[("write", {"path": "main.py", "content": "import tkinter\nprint(3)\n"})])
+		assert worked and f"There is no finished program of {name} yet" in result and "E99" not in result and f"say: compile my {name} program" in result, result
+		buildErrors.clear()
+		# "Compile" is plain code's: no Goose, no question. With an installer, kept for the next time too.
+		Goose.prompts.clear()
+		builds.clear()
+		exclude = os.path.join(folder, ".git", "info", "exclude")
+		os.remove(exclude)  # a project from before there were finished programs
+		worked, result, _task = ask(f"make an installer for my {name} program")
+		with open(exclude, encoding="utf-8") as f:
+			assert f.read().split() == ["/dist/"]
+		setup = os.path.join(folder, "dist", name + " Setup.exe")
+		assert worked and not asked and not Goose.prompts and [tool for tool, _arguments in builds] == ["python.exe", "csc.exe"], (asked, builds, result)
+		assert os.path.isfile(setup) and f"The installer is {setup}, " in result and "without administrator rights" in result, result
+		assert plugin.goose.home.project(name)[1]["installer"] is True
+		builds.clear()
+		worked, result, _task = ask(f"ask Goose to add a joke in my {name} project", does=[("write", {"path": "main.py", "content": "import tkinter\nprint(4)\n"})])
+		assert [tool for tool, _arguments in builds] == ["python.exe", "csc.exe"] and "The installer is " in result, (builds, result)
+		# Nothing of the source changed: nothing is built.
+		builds.clear()
+		worked, result, _task = ask(f"ask Goose to look at the colours in my {name} project")
+		assert worked and not builds and "finished program" not in result, result
+		# The user says that nothing is to be built.
+		worked, result, _task = ask(f"ask Goose to add a tune in my {name} project, don't compile it", does=[("write", {"path": "main.py", "content": "import tkinter\nprint(5)\n"})])
+		assert worked and not builds and f"To run the program, say: run my {name} program." in result, result
+		# Undone: the finished program built from it goes with it.
+		worked, result, _task = ask("undo what Goose did", "yes")
+		assert worked and not os.path.isdir(os.path.join(folder, "dist")) and "The finished program built from it is gone too" in result, result
+
+		# No PyInstaller: offered with where it is from; a no is no end of the task, and is not asked again until the user wants it compiled.
+		pyInstaller[0], make._python = False, {}
+		worked, result, _task = ask("write a word game", "no", does=[("write", {"path": "main.py", "content": "print(1)\n"})])
+		assert worked and "Goose finished." in result and "you said no to PyInstaller" in result and "pypi.org" in asked[0] and len(asked) == 1, (asked, result)
+		words = os.path.basename(plugin.goose.home.projects()[0][0])
+		worked, result, _task = ask(f"ask Goose to add a hint in my {words} project", does=[("write", {"path": "main.py", "content": "print(2)\n"})])
+		assert worked and not asked and "PyInstaller" not in result, (asked, result)
+		installs.clear()
+		worked, result, _task = ask(f"compile my {words} program", "yes")
+		assert worked and installs[0][-1] == "pyinstaller==6.22.3" and "The finished program is " in result, (installs, result)
+
+		# For an older Windows: C# with the compiler of Windows, which reaches back that far; its small file goes along.
+		builds.clear()
+		Goose.prompts.clear()
+		worked, result, task = ask("write a number game that runs on Windows 10, 8, 7, Vista and XP", does=[("write", {"path": "Game.cs", "content": "class P { static void Main() { } }\n"})])
+		folder = plugin.goose.home.projects()[0][0]
+		assert worked and not asked and "C# as the language was in version 3" in Goose.prompts[0] and builds[0][0] == "csc.exe", (asked, builds)
+		assert "On Windows XP it needs Microsoft's .NET Framework 2.0" in result and "Keep the small file that ends in .config" in result, result
+		config = os.path.join(folder, "dist", os.path.basename(folder) + ".exe.config")
+		with open(config, encoding="utf-8") as f:
+			assert 'version="v2.0.50727"' in f.read()
+		# A language whose programs do not reach that far: the user chooses.
+		worked, result, _task = ask("write a memory game in Python that runs on Windows 7", "Stop")
+		assert "programs in Python made with the tools on this computer need Windows 10 or later" in asked[0] and "nothing was started" in result, (asked, result)
+		worked, result, _task = ask("write a memory game in Python that runs on Windows 7", "Go on", does=[("write", {"path": "main.py", "content": "print(1)\n"})])
+		assert worked and builds[-1][0] == "python.exe" and "Windows 7" not in result, result
+	finally:
+		buildErrors.clear()
+		pyInstaller[0] = True
+		conf["visionClaw"]["gooseAsk"] = "task"
 
 
 def ask(words, *said, does=()):
@@ -263,21 +368,21 @@ def accessibility():
 	try:
 		before = len(Goose.prompts)
 		Goose.later[:] = [None, page(good)]
-		worked, result, task = ask(words, "yes", does=page(bad))
+		worked, result, task = ask(words, does=page(bad))
 		assert worked and len(Goose.prompts) == before + 2 and "- index.html, line 1: a button has no text" in Goose.prompts[-1], Goose.prompts[before:]
 		assert "Goose corrected it: a button has no name in index.html." in result and any("Goose corrects it now" in said for said in task.said), (result, task.said)
 		assert plugin.goose.home.data()["projects"][project]["session"] == "s1"
 		# It is tried twice, and then said to be there still, with words that get it corrected.
 		before = len(Goose.prompts)
-		worked, result, _task = ask(words, "yes", does=page(bad.replace("Dice", "Die")))
+		worked, result, _task = ask(words, does=page(bad.replace("Dice", "Die")))
 		assert len(Goose.prompts) == before + 1 + goosetools.ACCESS_ROUNDS and "this is still there: a button has no name in index.html" in result, result
 		# What was there before is left, and said; the words VisionClaw gives for it make it the task.
 		before = len(Goose.prompts)
-		worked, result, _task = ask("ask Goose to add a note in my Page Maker project", "yes", does=[("write", {"path": "note.html", "content": good})])
+		worked, result, _task = ask("ask Goose to add a note in my Page Maker project", does=[("write", {"path": "note.html", "content": good})])
 		assert len(Goose.prompts) == before + 1 and "left as it was: a button has no name in index.html" in result, result
 		said = result.split("say: ")[-1] if "make my Page Maker project accessible" in result.split("say: ")[-1] else "ask Goose to make my Page Maker project accessible."
 		assert said in result, result
-		worked, result, _task = ask(said, "yes", does=page(good))
+		worked, result, _task = ask(said, does=page(good))
 		assert "What VisionClaw found in the files already:\n- index.html, line 1" in Goose.prompts[-1] and "found nothing in a screen reader's way; that is no proof" in result, (Goose.prompts[-1], result)
 	finally:
 		conf["visionClaw"]["gooseAsk"] = "task"
@@ -597,7 +702,9 @@ try:
 		assert "screen reader" not in result, result  # a program without a window or page of its own
 		assert "Dice Game" in asked[0] and "Test model" in asked[0] and "run dice.py, a program in your project" in asked[1]
 		assert "Goose is writing the new file dice.py, 1 line." in task.said and any("did not allow it" in said for said in task.said), task.said
-		assert "To run the program, say: run my Dice Game program." in result, result
+		assert result.startswith("Goose finished. The finished program is " + os.path.join(project, "dist", "Dice Game.exe") + ", ") and "To run it, say: run my Dice Game program." in result, result
+		assert "VisionClaw then builds the finished program by itself." in asked[0] and builds[0][1][-1] == os.path.join(project, "dice.py") and "--console" in builds[0][1], (asked, builds)
+		assert "dist" not in result.split("1 new file")[1].split("Goose's model")[0], result
 		runPrograms(project)
 		runNamed(project)
 		commandLine()
@@ -630,7 +737,7 @@ try:
 		count = len(Goose.prompts)
 		worked, result, _task = ask("ask Goose to add a sound in my Dice Game project", "no")
 		assert "You said no" in result and len(Goose.prompts) == count
-		worked, result, _task = ask("ask Goose to make a calculator that speaks", "A new project", "yes", does=[("write", {"path": "calc.py", "content": "1\n"})])
+		worked, result, _task = ask("ask Goose to make a calculator that speaks", "yes", does=[("write", {"path": "calc.py", "content": "1\n"})])
 		assert worked and os.path.isfile(os.path.join(documents, "Projects", "Calculator speaks", "calc.py")), result
 		# Going on with the last task uses Goose's own session of it.
 		worked, result, _task = ask("tell goose to continue", "yes")
@@ -641,9 +748,9 @@ try:
 		assert worked and "replaces the whole file dice.py" in asked[1] and "Nothing in the project folder changed" in result, (asked, result)
 		# "Once for the task; then without asking": the one yes says so, and no command is asked about.
 		conf["visionClaw"]["gooseAsk"] = "free"
-		worked, result, task = ask("ask Goose to fix it in my Dice Game project", "yes", does=[
+		worked, result, task = ask("ask Goose to fix it in my Dice Game project", does=[
 			("write", {"path": "dice.py", "content": "3\n"}), ("shell", {"command": "python dice.py"}), ("shell", {"command": "Remove-Item dice.py"})])
-		assert worked and len(asked) == 1 and "without asking, as you chose" in asked[0] and "every time before a command" not in asked[0], asked
+		assert worked and not asked and any(said.startswith("Goose writes it now, in the project Dice Game") and "NVDA+Alt+X stops it" in said for said in task.said), (asked, task.said)
 		assert any("run dice.py" in said for said in task.said) and any("did not allow it" in said for said in task.said), task.said
 		conf["visionClaw"]["gooseAsk"] = "task"
 		# "Stop the whole task".
@@ -694,8 +801,8 @@ try:
 		os.makedirs(os.path.join(documents, "Projects", "There"))
 		worked, result, _task = ask("start a coding project called There", "no")
 		assert "copies what is in it to Microsoft's servers" in asked[0], asked
-		worked, result, _task = ask("ask Goose to make a timer that rings", "A new project", "no")
-		assert "copies what is in it to Microsoft's servers" in asked[1], asked
+		worked, result, _task = ask("ask Goose to make a timer that rings", "no")
+		assert "a new project called Timer rings" in asked[0] and "copies what is in it to Microsoft's servers" in asked[0], asked
 		worked, result, _task = ask("ask Goose to add a sound in my Dice Game project", "no")
 		assert "Microsoft" not in asked[0], asked
 		plugin.goose.home.environ = {"OneDrive": documents + "2"}
@@ -721,6 +828,7 @@ try:
 		assert task.log[-1][2] == "Goose's model says: Hello"
 
 		accessibility()
+		finishedPrograms()
 
 		# Removed after a question; the projects stay.
 		worked, result, _task = ask("remove goose", "yes")

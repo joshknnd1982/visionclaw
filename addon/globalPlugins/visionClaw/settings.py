@@ -202,7 +202,7 @@ class VisionClawPanel(gui.settingsDialogs.SettingsPanel):
 				# Translators: Choices for how often VisionClaw asks while Goose works on a task.
 				_("Once for the task, and before each command; changes of files are said"),
 				_("Before every change of a file, and before each command"),
-				_("Once for the task; then Goose runs its commands without asking"),
+				_("Only before what cannot be put back; Goose writes and runs its commands by itself"),
 			])
 		self.gooseAsk.SetSelection(GOOSE_ASK.index(c["gooseAsk"]) if c["gooseAsk"] in GOOSE_ASK else 0)
 		self.gooseOffer = helper.addLabeledControl(

@@ -94,6 +94,9 @@ def named(text):
 	return "", ""
 
 
+# What a finished program that is put on a computer by itself is called: for the words of claw/goose.py and claw/building.py.
+INSTALLER = r"(?:installers?|setup(?:\s+(?:program|file|wizard))?|install(?:ation)?\s+(?:program|file|package|wizard)|msi)"
+
 # --- What may be downloaded ---
 
 PACKAGES = {

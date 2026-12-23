@@ -10,6 +10,7 @@ import functools
 import importlib.util
 import json
 import os
+import sys
 import threading
 import traceback
 
@@ -24,6 +25,7 @@ import addonHandler
 
 from .claw import dragcontrol, gamepad, match, microaddons, pointer
 from .claw import safewrite
+from .addoninstall import Installer
 
 addonHandler.initTranslation()
 
@@ -43,6 +45,8 @@ class Helpers:
 		self._plugin = plugin
 		self._path = os.path.join(folder, "helpers.json")
 		self.store = microaddons.Store(os.path.join(folder, "addons"))
+		# The same add-ons as NVDA has them: every one VisionClaw writes is installed in NVDA too.
+		self.installer = Installer(self.store)
 		self._lock = threading.Lock()
 		# {program name: {normalized key: {"key", "action", "item"}}}
 		self._bindings = {}
@@ -115,7 +119,7 @@ class Helpers:
 		"""Looked at again after a remove: whether the add-on's files, or a helper with this key in the file of helpers,
 		are still on the disk."""
 		ident = microaddons.slug(name)
-		if self.store.meta(ident) is not None or os.path.isfile(self.store.path(ident)):
+		if self.store.meta(ident) is not None or os.path.isfile(self.store.path(ident)) or self.installer.where(ident) != "own":
 			return True
 		keyId = self.keyId(name)
 		for bindings in (self._onDisk() or {}).values():
@@ -284,9 +288,48 @@ class Helpers:
 		if problems:
 			raise ValueError(" ".join(problems))
 		self.unloadAddon(ident)
-		spec = importlib.util.spec_from_file_location("visionClawAddon_" + ident, self.store.path(ident))
+		# Under the name NVDA gives it once it is installed, so that a key the user changes in Input Gestures stays theirs.
+		where = "globalPlugins." + microaddons.packageName(ident)
+		spec = importlib.util.spec_from_file_location(where, self.store.path(ident))
 		module = importlib.util.module_from_spec(spec)
-		spec.loader.exec_module(module)
+		sys.modules[where] = module
+		try:
+			spec.loader.exec_module(module)
+		except BaseException:
+			sys.modules.pop(where, None)
+			raise
+		return self._start(module, ident)
+
+	def _nvdas(self, ident):
+		"""The running instance that NVDA itself started of an add-on it has installed, or None."""
+		where = "globalPlugins." + microaddons.packageName(ident)
+		mine = self._loaded.get(ident)
+		return next((plugin for plugin in list(globalPluginHandler.runningPlugins) if type(plugin).__module__ == where and plugin is not mine), None)
+
+	def _stop(self, instance):
+		running = globalPluginHandler.runningPlugins
+		try:
+			running.discard(instance) if hasattr(running, "discard") else running.remove(instance)
+		except (KeyError, ValueError):
+			pass
+		try:
+			instance.terminate()
+		except Exception:
+			log.debugWarning("VisionClaw: an add-on did not stop cleanly", exc_info=True)
+
+	def _takeOver(self, ident):
+		"""An add-on NVDA started is started again behind VisionClaw's guard, so that an error in it is still caught and
+		corrected. The same module, so that everything NVDA knows of it stays true."""
+		instance = self._nvdas(ident)
+		module = sys.modules[type(instance).__module__]
+		self._stop(instance)
+		return self._start(module, ident)
+
+	def install(self, name):
+		"""Pack a stored add-on and install it in NVDA. Main thread. Returns "" or why it could not be done."""
+		return self.installer.install(microaddons.slug(name))
+
+	def _start(self, module, ident):
 		self._guard(module.GlobalPlugin, ident)
 		# A class of NVDA's controls the add-on adds (an overlay class, claw/codeplan.py): its own key commands and events
 		# are guarded too, and never what it has from NVDA's own classes.
@@ -378,34 +421,35 @@ class Helpers:
 		"""Stop an add-on and keep it off after a restart. Main thread."""
 		self.unloadAddon(name)
 		self.store.setEnabled(microaddons.slug(name), False)
+		self.installer.disable(microaddons.slug(name))
 
 	def unloadAddon(self, name):
-		instance = self._loaded.pop(microaddons.slug(name), None)
-		if instance is None:
-			return False
-		running = globalPluginHandler.runningPlugins
-		try:
-			running.discard(instance) if hasattr(running, "discard") else running.remove(instance)
-		except (KeyError, ValueError):
-			pass
-		try:
-			instance.terminate()
-		except Exception:
-			log.debugWarning("VisionClaw: an add-on did not stop cleanly", exc_info=True)
-		return True
+		ident = microaddons.slug(name)
+		# One that NVDA started itself, before VisionClaw took it over, is the same add-on.
+		found = [instance for instance in (self._loaded.pop(ident, None), self._nvdas(ident)) if instance is not None]
+		for instance in found:
+			self._stop(instance)
+		return bool(found)
 
 	def loadEnabled(self):
 		"""Start the add-ons that were on when NVDA last ran."""
 		for meta in self.store.list():
-			if meta.get("enabled"):
+			ident = meta["name"]
+			started = self._nvdas(ident) is not None
+			if self.installer.disabled(ident) or self.installer.takenOut(ident):
+				# Turned off, or removed, by the user in NVDA's Add-on Store: what they did there counts.
+				self.unloadAddon(ident)
+				self.store.setEnabled(ident, False)
+			elif meta.get("enabled") or started:
 				try:
-					instance = self.loadAddon(meta["name"])
+					instance = self._takeOver(ident) if started and self.installer.same(ident) else self.loadAddon(ident)
 				except Exception as e:
 					# An add-on that no longer starts, for example after an NVDA update, is debugged like one
 					# that fails while running.
-					self._failed(meta["name"], "starting", e, traceback.format_exc())
+					self._failed(ident, "starting", e, traceback.format_exc())
 					continue
-				if self._nvdaStarted:
+				# One that NVDA started has done what it does at NVDA's start already.
+				if self._nvdaStarted and not started:
 					self._runStart(instance)
 
 	def _onNvdaStarted(self):
@@ -453,7 +497,8 @@ class Helpers:
 			state = "on" if meta["name"] in self._loaded else "off"
 			keys = microaddons.gestures(self.store.source(meta["name"]) or "")
 			keyText = " Keys: " + ", ".join(k for k, _d in keys) + "." if keys else ""
-			lines.append(f"Add-on {meta['name']} ({state}): {meta.get('purpose', '')}.{keyText}")
+			title = meta.get("title") or meta["name"]
+			lines.append(f"Add-on {title} ({state}): {str(meta.get('purpose', '')).rstrip('.')}.{keyText} {microaddons.whereText(title, self.installer.where(meta['name']), state == 'on')}")
 		return "\n".join(lines)
 
 	def madeNames(self):
@@ -477,6 +522,7 @@ class Helpers:
 		ident = microaddons.slug(name)
 		if self.store.meta(ident) is not None:
 			self.unloadAddon(ident)
+			self.installer.remove(ident)
 			return self.store.remove(ident)
 		keyId = self.keyId(name)
 		with self._lock:

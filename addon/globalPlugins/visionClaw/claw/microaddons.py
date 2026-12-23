@@ -11,6 +11,7 @@ import ast
 import json
 import os
 import re
+import shutil
 import time
 import zipfile
 
@@ -729,6 +730,14 @@ def gestures(source):
 			keys = {k.arg: k.value.value for k in node.keywords if isinstance(k.value, ast.Constant)}
 			if keys.get("gesture"):
 				found.append((str(keys["gesture"]).replace("kb:", ""), str(keys.get("description", ""))))
+		if isinstance(node, ast.ClassDef):
+			# As an add-on for older versions of NVDA names its keys (claw/oldnvda.py).
+			table = next((item.value for item in node.body if isinstance(item, ast.Assign) and getattr(item.targets[0], "id", "") == "__gestures" and isinstance(item.value, ast.Dict)), None)
+			docs = {item.targets[0].value.id: item.value.value for item in node.body if isinstance(item, ast.Assign) and getattr(item.targets[0], "attr", "") == "__doc__"
+				and isinstance(getattr(item.targets[0], "value", None), ast.Name) and isinstance(item.value, ast.Constant)}
+			for key, name in zip(table.keys, table.values) if table is not None else ():
+				if isinstance(key, ast.Constant) and isinstance(name, ast.Constant):
+					found.append((str(key.value).replace("kb:", ""), str(docs.get(f"script_{name.value}", ""))))
 	return found
 
 
@@ -1011,8 +1020,28 @@ def describe(source):
 	return list(dict.fromkeys(facts))
 
 
-# Said where an add-on was turned on or the add-ons are listed: the owner looked for one in the store's list (2026-12-22).
-WHERE = "VisionClaw runs it, now and each time NVDA starts, so it is not in the list of NVDA's Add-on Store."
+LAST_TESTED = "2026.3"
+
+
+def packageName(name):
+	"""The name NVDA knows an add-on of VisionClaw's by."""
+	return "visionClaw_" + slug(name)
+
+
+def installedText(name, why):
+	"""Said after an add-on was turned on: that NVDA has it now, or why not (addoninstall.py)."""
+	if not why:
+		return "It is installed in NVDA: it works now, and NVDA's Add-on Store lists it after NVDA restarts."
+	return (
+		f"It works now, but it could not be installed in NVDA: {str(why).rstrip('.')}. So VisionClaw runs it itself each time NVDA starts. "
+		f"To try again, say: install the add-on {name}.")
+
+
+def whereText(name, where, on=True):
+	"""Where an add-on is, for the list of what VisionClaw made. where: installed, waiting or own (addoninstall.py)."""
+	return {
+		"installed": "Installed in NVDA.", "waiting": "Installed in NVDA; its Add-on Store lists it after NVDA restarts.",
+	}.get(where, ("Only VisionClaw runs it." if on else "It is not installed in NVDA.") + f" To have it in NVDA's Add-on Store, say: install the add-on {name}.")
 
 
 class Store:
@@ -1027,16 +1056,33 @@ class Store:
 	def path(self, name):
 		return os.path.join(self._dir(name), "plugin.py")
 
+	def folderOf(self, name):
+		return self._dir(name)
+
 	def save(self, name, source, purpose="", enabled=True, repairs=0):
 		"""repairs counts how often the add-on was corrected after failing in NVDA."""
 		os.makedirs(self._dir(name), exist_ok=True)
 		with open(self.path(name), "w", encoding="utf-8") as f:
 			f.write(source)
-		meta = {"name": slug(name), "title": str(name), "purpose": purpose, "enabled": enabled,
+		before = self.meta(name) or {}
+		# A correction is saved under the add-on's short name; the name the user knows it by stays.
+		title = before.get("title") if before and str(name) == slug(name) else ""
+		meta = {"name": slug(name), "title": title or str(name), "purpose": purpose, "enabled": enabled,
 			"created": time.time(), "repairs": repairs}
+		# What NVDA has of it (addoninstall.py) stays known when its code changes.
+		meta.update({key: before[key] for key in ("version", "installedIn", "minimum") if key in before})
+		self._keep(name, meta)
+		return meta
+
+	def _keep(self, name, meta):
 		with open(os.path.join(self._dir(name), "meta.json"), "w", encoding="utf-8") as f:
 			json.dump(meta, f, indent=1)
-		return meta
+
+	def note(self, name, **facts):
+		"""Keep more about an add-on that is there."""
+		meta = self.meta(name)
+		if meta is not None:
+			self._keep(name, {**meta, **facts})
 
 	def meta(self, name):
 		try:
@@ -1069,16 +1115,16 @@ class Store:
 		if meta is None:
 			return False
 		meta["enabled"] = bool(enabled)
-		with open(os.path.join(self._dir(name), "meta.json"), "w", encoding="utf-8") as f:
-			json.dump(meta, f, indent=1)
+		self._keep(name, meta)
 		return True
 
 	def remove(self, name):
 		folder = self._dir(name)
 		if not os.path.isdir(folder):
 			return False
+		shutil.rmtree(os.path.join(folder, "__pycache__"), ignore_errors=True)
 		for item in os.listdir(folder):
-			if item in ("plugin.py", "meta.json") or item.endswith(".pyc"):
+			if item in ("plugin.py", "meta.json") or item.endswith((".pyc", ".nvda-addon")):
 				os.remove(os.path.join(folder, item))
 		try:
 			os.rmdir(folder)
@@ -1086,18 +1132,23 @@ class Store:
 			pass
 		return True
 
-	def package(self, name, outFolder, lastTested="2026.2"):
+	def package(self, name, outFolder, lastTested=LAST_TESTED, version=""):
 		"""Write a generated add-on as a normal .nvda-addon file that can be installed or shared."""
 		meta, source = self.meta(name), self.source(name)
 		if meta is None or source is None:
 			return None
-		ident = "visionClaw_" + meta["name"]
-		summary = (meta.get("title") or meta["name"]).replace('"', "'")
-		description = (meta.get("purpose") or summary).replace('"""', "'")
+		ident = packageName(meta["name"])
+		version = version or f"1.{max(int(meta.get('version') or 1) - 1, 0)}"
+
+		def plain(text):
+			# NVDA reads the manifest with ConfigObj, which would take %(word)s for a value to fill in.
+			return " ".join(str(text).split()).replace('"', "'").replace("%(", "% (")
+		summary = plain(meta.get("title") or meta["name"])
+		description = plain(meta.get("purpose") or summary)
 		manifest = (
 			f"name = {ident}\nsummary = \"{summary}\"\ndescription = \"\"\"{description}\n"
 			"Written by the VisionClaw add-on with a local AI model. Check it before sharing it.\"\"\"\n"
-			"author = \"VisionClaw\"\nversion = 1.0\nminimumNVDAVersion = 2024.1\n"
+			f"author = \"VisionClaw\"\nversion = {version}\nminimumNVDAVersion = {meta.get('minimum') or '2024.1'}\n"
 			f"lastTestedNVDAVersion = {lastTested}\n"
 		)
 		os.makedirs(outFolder, exist_ok=True)

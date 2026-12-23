@@ -878,7 +878,7 @@ def install(plugin, task, inspection, new, notes=(), drop=(), lead=""):
 		# Translators: Added to the question when fixes for this website or program exist already.
 		question += _("They join the {count} fixes already made for it. ").format(count=len(old))
 	# Translators: The end of the question asked before accessibility fixes are turned on.
-	question += _("Turn them on?")
+	question += _("Install them in NVDA and turn them on?")
 	# Translators: The choices when accessibility fixes are ready.
 	if plugin.clawAsk(question, [_("Turn them on"), _("Do not make them")]) != 0:
 		raise UserSaidNo()
@@ -914,13 +914,14 @@ def install(plugin, task, inspection, new, notes=(), drop=(), lead=""):
 			raise ToolError(
 				f"The fixes were not made: {lostText} when the add-on {ident} was read again, so the writing did not take.")
 		notes.append(f"When the add-on {ident} was read again, {lostText}, so only these were made.")
+	why = onMain(plugin.helpers.install, ident)
 	inspection.made = kept
 	made = " ".join(fixes.describeFix(fix) for fix in kept[:6])
 	more = f" And {len(kept) - 6} more." if len(kept) > 6 else ""
 	return (
 		f"Made {len(kept)} {'fix' if len(kept) == 1 else 'fixes'} for {where}. {made}{more} "
 		+ (" ".join(notes) + " " if notes else "")
-		+ f"They are in the add-on {ident} and stay until you ask VisionClaw to remove that add-on."
+		+ f"They are in the add-on {ident} and stay until you ask VisionClaw to remove that add-on. " + microaddons.installedText(ident, why)
 	)
 
 

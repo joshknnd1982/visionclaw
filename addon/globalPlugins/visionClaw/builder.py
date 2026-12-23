@@ -1,0 +1,208 @@
+# Copyright (C) 2026 Josh Kennedy
+# This file is licensed under the GNU General Public License, version 2 or later.
+# See LICENSE for the full terms.
+
+# VisionClaw - builds a coding project into the finished thing on this computer: the compilers run, PyInstaller offered where Python
+# needs it, the installer put around the program. What is built how, what the words ask and every sentence are claw/building.py.
+#
+# Every tool runs by its full path with a list of arguments and no shell (psrun.native), in a job that ends with the request, and only
+# writes into the project's folder dist, or into a folder of VisionClaw's own that is deleted afterwards. The finished file is only
+# said to be there after it was looked at again.
+import glob
+import gzip
+import os
+import shutil
+import struct
+import tempfile
+import time
+
+from . import psrun
+from .claw import building, debuglog, languages
+from .claw.tools import ToolError
+
+SECONDS = 600
+MAX_PACK = 900 * 1024 * 1024
+
+
+class Builder:
+	"""The compilers of this computer for one languagetools.Languages. agree(question): asks, and raises where the answer is no."""
+
+	def __init__(self, tongues, agree, work, environ=None):
+		self.tongues, self.agree, self._work = tongues, agree, work
+		self.environ = environ if environ is not None else os.environ
+		self._python = {}
+		# Said no to PyInstaller while NVDA runs: not asked again until the user asks for a program to be compiled.
+		self.refused = False
+
+	def clean(self):
+		"""What a build left that NVDA's end cut short."""
+		for path in glob.glob(os.path.join(self._work(), building.WORK + "*")):
+			shutil.rmtree(path, ignore_errors=True)
+
+	# --- What is here ---
+
+	def _framework(self, version):
+		root = os.path.join(self.environ.get("SystemRoot") or r"C:\Windows", "Microsoft.NET")
+		return next((path for path in (os.path.join(root, kind, version, "csc.exe") for kind in ("Framework64", "Framework")) if os.path.isfile(path)), "")
+
+	def tools(self, ident, target=""):
+		"""(what plan() may use, the commands' environment, what the tools build for)."""
+		found, env, folders = {}, {}, []
+		if ident in (languages.C, languages.CPP):
+			compiler = self.tongues.compiler()
+			if compiler:
+				folder, env = compiler
+				found["cl"] = os.path.join(folder, "cl.exe")
+				folders.append(folder)
+				# ...\VC\Tools\MSVC\14.44.35207\bin\Hostx64\x64
+				found["target"] = next((part for part in folder.split(os.sep) if part[:3] == "14."), "")
+			else:
+				for name in ("clang", "clang++", "gcc", "g++"):
+					path = self.tongues.look(name)
+					if path:
+						found[name] = path
+						folders.append(os.path.dirname(path))
+		if ident == languages.CSHARP:
+			found["csc"], found["oldcsc"] = self._framework("v4.0.30319"), self._framework("v3.5")
+			found["target"] = building.OLD_CSHARP if target and found["oldcsc"] else ""
+		return found, env, folders
+
+	def oldKit(self, target):
+		"""What Goose is told for a C# program that reaches an old Windows, or None where Windows has no such compiler here."""
+		path = self._framework("v3.5") or self._framework("v4.0.30319")
+		return languages.Kit(languages.CSHARP, languages.NAMES[languages.CSHARP], building.oldSays(target), "the C# compiler that comes with Windows", [os.path.dirname(path)]) if path else None
+
+	def _pyInstaller(self, python, cancel, say):
+		"""PyInstaller in a Python: offered, and installed after a yes, where it is not there."""
+		def there():
+			done = psrun.native(python, ["-c", "import importlib.util as u; print(bool(u.find_spec('PyInstaller')))"], timeout=30)
+			return done.exit == 0 and "True" in str(done.out or "")
+		if self._python.get(python) or there():
+			self._python[python] = True
+			return
+		self.agree(building.pyInstallerQuestion(os.path.dirname(python)))
+		say("Python's installer fetches PyInstaller.")
+		done = psrun.native(python, ["-m", "pip", "install", "--disable-pip-version-check", "--no-input", f"pyinstaller=={building.PYINSTALLER['version']}"], cancel=cancel, timeout=SECONDS)
+		if not there():
+			raise ToolError("PyInstaller could not be installed: " + (str(done.err or done.out or done.problem or "").strip().splitlines() or ["pip said nothing"])[-1])
+		self._python[python] = True
+
+	# --- Building ---
+
+	def build(self, ident, name, folder, cancel=None, say=lambda text: None, target="", asked=False):
+		"""Build a project. Returns (the finished file or "", the folder that belongs to it or "", what went wrong or "", whether the
+		program's own source is at fault). asked: the user asked for exactly this, so a no from before is not kept."""
+		project = os.path.basename(os.path.normpath(folder)) if not name else name
+		tools, env, folders = self.tools(ident, target)
+		program = building.main(folder, project) if ident in (languages.PYTHON, languages.NODE) else None
+		os.makedirs(self._work(), exist_ok=True)
+		work = tempfile.mkdtemp(prefix=building.WORK, dir=self._work())
+		try:
+			if ident == languages.ANDROID:
+				# Only the build script VisionClaw wrote is run, never one a model changed.
+				kit = self.tongues.kit(languages.ANDROID, languages.NAMES[languages.ANDROID])
+				if kit is None:
+					return "", "", "Java or Google's build tools are not on this computer", False
+				self.tongues.place(kit, folder)
+			plan = building.plan(ident, project, folder, work, self.tongues.look, tools, target, program)
+			if plan is None or any(not step.program for step in plan.steps):
+				return "", "", "VisionClaw knows no way to build it by itself", False
+			if plan.needs == "PyInstaller":
+				if self.refused and not asked and not self._python.get(plan.steps[0].program):
+					return "", "", "", False
+				try:
+					self._pyInstaller(plan.steps[0].program, cancel, say)
+				except ToolError as e:
+					return "", "", str(e), False
+				except Exception:
+					# The user's no (agree raises it): said once, and the task itself goes on without the .exe.
+					self.refused = True
+					raise
+			os.makedirs(os.path.join(folder, building.DIST), exist_ok=True)
+			for path, text in plan.writes.items():
+				with open(path, "w", encoding="utf-8", newline="") as f:
+					f.write(text)
+			started = time.time()
+			environment = dict(psrun.childEnvironment(folders), PYTHONDONTWRITEBYTECODE="1", DOTNET_CLI_TELEMETRY_OPTOUT="1", DOTNET_NOLOGO="1",
+				# Nothing is downloaded while a program is built.
+				CARGO_NET_OFFLINE="true", GOFLAGS="-mod=mod", GOPROXY="off", GOTOOLCHAIN="local", **env)
+			for step in plan.steps:
+				say(f"VisionClaw is {step.what}.")
+				done = psrun.native(step.program, step.args, cancel=cancel, timeout=SECONDS, cwd=step.at or folder, env=environment)
+				if done.ended == psrun.STOPPED:
+					return "", "", "you stopped it", False
+				if done.exit != 0:
+					said = "\n".join(part for part in (str(done.out or ""), str(done.err or "")) if part.strip()) or str(done.problem or "it ended without a word")
+					debuglog.log("build", f"{os.path.basename(step.program)} ended with {done.exit}: {said[-1500:]}")
+					return "", "", said, done.exit is not None and not done.ended
+			return self._kept(plan, project, folder, started)
+		finally:
+			shutil.rmtree(work, ignore_errors=True)
+
+	def _kept(self, plan, project, folder, started):
+		"""What a build made, put where the finished program belongs and looked at again."""
+		if plan.folder:
+			# What the program itself kept there, such as a list of scores, stays.
+			shutil.copytree(plan.out, plan.folder, dirs_exist_ok=True)
+			made = [path for path in glob.glob(os.path.join(plan.folder, "*.exe"))]
+			return (made[0], plan.folder, "", False) if made else ("", "", "no program was there when VisionClaw looked", False)
+		path = plan.out
+		if "*" in path:
+			made = [item for item in glob.glob(path)]
+			if not made:
+				return "", "", "no program was there when VisionClaw looked", False
+			path = building.distOf(folder, project)
+			os.makedirs(os.path.dirname(path), exist_ok=True)
+			shutil.copy2(max(made, key=os.path.getmtime), path)
+			os.utime(path)
+		# A compiler that found nothing changed leaves the file as it is: then it is as new as the source.
+		if not os.path.isfile(path) or not os.path.getsize(path):
+			return "", "", "no program was there when VisionClaw looked; Windows security can take a new program away", False
+		if os.path.getmtime(path) < started:
+			os.utime(path)
+		for beside, text in plan.beside.items():
+			with open(beside, "w", encoding="utf-8", newline="") as f:
+				f.write(text)
+		return path, "", "", False
+
+	# --- An installer ---
+
+	def installer(self, name, folder, program, whole="", target="", cancel=None, say=lambda text: None):
+		"""An installer around a finished program. whole: the folder that belongs to it. Returns (the installer or "", why not)."""
+		csc = (self._framework("v3.5") if target else "") or self._framework("v4.0.30319")
+		if not csc:
+			return "", "Windows' own C# compiler, which makes the installer, is not on this computer"
+		if whole:
+			files = [os.path.join(at, item) for at, _folders, items in os.walk(whole) for item in items]
+			root = whole
+		else:
+			files, root = [path for path in (program, program + ".config") if os.path.isfile(path)], os.path.dirname(program)
+		out = building.setupOf(folder, name)
+		os.makedirs(os.path.dirname(out), exist_ok=True)
+		work = tempfile.mkdtemp(prefix=building.WORK, dir=self._work())
+		try:
+			if sum(os.path.getsize(path) for path in files) > MAX_PACK:
+				return "", "the program is too large for one file"
+			pack, source = os.path.join(work, "pack"), os.path.join(work, "setup.cs")
+			with gzip.open(pack, "wb") as f:
+				f.write(struct.pack("<i", len(files)))
+				for path in files:
+					inner = os.path.relpath(path, root).encode("utf-8")
+					f.write(struct.pack("<i", len(inner)) + inner + struct.pack("<i", os.path.getsize(path)))
+					with open(path, "rb") as g:
+						shutil.copyfileobj(g, f)
+			with open(source, "w", encoding="utf-8-sig") as f:
+				f.write(building.setupSource(building.fileName(name), os.path.relpath(program, root), time.strftime("%Y.%m.%d")))
+			started = time.time()
+			for step in building.setupSteps(csc, source, pack, out):
+				say(f"VisionClaw is {step.what}.")
+				done = psrun.native(step.program, step.args, cancel=cancel, timeout=SECONDS, cwd=work)
+				if done.exit != 0 or not os.path.isfile(out) or os.path.getmtime(out) < started - 2:
+					debuglog.log("build", f"The installer failed: {done.out} {done.err} {done.problem}")
+					return "", "the compiler did not make it"
+			if "v3.5" in csc:
+				with open(out + ".config", "w", encoding="utf-8", newline="") as f:
+					f.write(building.APP_CONFIG)
+			return out, ""
+		finally:
+			shutil.rmtree(work, ignore_errors=True)

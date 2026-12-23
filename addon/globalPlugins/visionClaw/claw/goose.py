@@ -169,6 +169,20 @@ _BUILD_THAT = re.compile(r"^i(?:'d| would)?\s+(?:want|like|love|need|wish)\b.*\b
 _CHANGES_PROGRAM = r"^(?:fix|correct|debug|improve|extend|finish|rewrite|update|change|add)\b.*\bmy\s+(?P<name>{names})\s+(?:program|app|game|script|website|quiz)\b"
 
 
+def makesNew(what):
+	"""Whether the words are of a program that is not there yet: "write a dice game", never "add a score to it" or "rewrite my game"."""
+	return re.match(r"^(?!port|translate|convert|rewrite)", what, re.IGNORECASE) is not None and re.match(
+		_MAKES.pattern.replace("|my|the|this", ""), what, re.IGNORECASE) is not None or bool(_CODES.match(what)) or bool(_BUILD_THAT.match(what))
+
+
+def begins(where, model, expect="", slow="", private=False, cloud=""):
+	"""Said in place of the question where the user lets Goose work by itself (the setting gooseAsk, "free") and everything it does can be
+	put back. The owner, 2026-12-22: "visionclaw is for agentic vibe coders, it must be easy for the end-user and mostly automated"."""
+	return " ".join(part for part in (
+		f"Goose writes it now, in {where}, with the model {model}. VisionClaw then builds the finished program by itself.", cloud,
+		"This chat is private, but Goose keeps a record of its own of what it was asked and did." if private else "", expect, slow, "NVDA+Alt+X stops it.") if part)
+
+
 def plain(text):
 	"""The request without its greeting and polite beginning, its spaces and its last full stop."""
 	text = " ".join(str(text or "").split())
@@ -238,7 +252,7 @@ def _runs(said):
 # "Compile my Garden program", "make this an exe", "compile C:\\code\\hello.c" (the owner, 2026-12-22: "able to compile all kinds of programs
 # for the end-user, too, with minimal prompting").
 _SOURCE = r"[\"\u201c']?(?P<file>[\w-][\w./\\-]*\.(?:c|cc|cpp|cxx|cs|rs|go|java|kt|py|pyw|js|ts|zig|pas))[\"\u201d']?"
-_FINISHED = r"(?:an?\s+|one\s+)?(?:(?:single|real|proper|standalone|stand-?alone|finished|windows|windows'|normal)\s+)*(?:\.?exe(?:\s+file)?|executable(?:\s+file)?|stand-?alone\s+(?:program|app)|windows\s+(?:program|app)|apk)"
+_FINISHED = r"(?:an?\s+|one\s+)?(?:(?:single|real|proper|standalone|stand-?alone|finished|windows|windows'|normal)\s+)*(?:\.?exe(?:\s+file)?|executable(?:\s+file)?|stand-?alone\s+(?:program|app)|windows\s+(?:program|app)|apk|(?:windows\s+)?" + languages.INSTALLER + ")"
 
 
 def _compiles(said):
@@ -251,7 +265,7 @@ def _compiles(said):
 		return None
 	known = "|".join(re.escape(name).replace("\\ ", r"\s+") for name in sorted(_state["projects"], key=len, reverse=True) if name.strip())
 	target = (rf"(?:(?:(?:my|the|our)\s+)?(?P<name>{known or '(?!)'})(?:\s+(?:{_THING}|project|code))?|(?P<last>it|this|that|(?:(?:my|the|this|that)\s+)(?:last\s+)?(?:{_THING}|project|code))|(?:the\s+|my\s+)?(?:file\s+)?{_SOURCE})")
-	tail = r"(?:\s+(?:and (?:then )?run it|then run it|for me|please|now|again|so (?:that )?.*|for (?:my|a) .*|to (?:give|send|share) .*))*$"
+	tail = r"(?:\s+(?:and (?:then )?run it|then run it|for me|please|now|again|so (?:that )?.*|for (?:my|a|older|old|windows|win ?\d+|xp|vista)\b.*|(?:to|that|which|so (?:that )?it) (?:can )?(?:give|send|share|runs?|works?)\b.*|with an? " + languages.INSTALLER + r"))*$"
 	for pattern in (
 			rf"^(?:re-?)?compile\s+{target}(?:\s+(?:into|to|as)\s+{_FINISHED})?{tail}", rf"^re-?build\s+{target}{tail}",
 			rf"^(?:build|make|turn|convert|package|bundle|pack)\s+{target}\s+(?:(?:into|to|as)\s+)?{_FINISHED}{tail}",

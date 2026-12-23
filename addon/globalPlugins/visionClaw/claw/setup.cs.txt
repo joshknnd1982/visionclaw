@@ -1,0 +1,175 @@
+// Copyright (C) 2026 Josh Kennedy
+// The installer VisionClaw puts around a finished program. This text is free to use with any program, without a condition.
+//
+// It installs for the person's own account only, without administrator rights: the program's files into the folder Programs of their
+// local application data, one entry in the Start menu, one in Windows' list of installed apps. It speaks through Windows' own message
+// boxes, which every screen reader reads. Written in C# 2 for .NET 2.0, so that it also runs on Windows 7 and older.
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.IO.Compression;
+using System.Reflection;
+using System.Text;
+using System.Windows.Forms;
+using Microsoft.Win32;
+
+static class Setup
+{
+	const string Name = "@NAME@";
+	const string Start = "@START@";
+	const string Version = "@VERSION@";
+	const string Remover = "uninstall.exe";
+
+	static string Folder { get { return Path.Combine(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs"), Name); } }
+	static string Link { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), Name + ".lnk"); } }
+	static string Key { get { return @"Software\Microsoft\Windows\CurrentVersion\Uninstall\" + Name + " (made with VisionClaw)"; } }
+
+	[STAThread]
+	static int Main(string[] args)
+	{
+		bool quiet = false, remove = false;
+		foreach (string arg in args)
+		{
+			if (arg == "/quiet") quiet = true;
+			if (arg == "/uninstall") remove = true;
+		}
+		Application.EnableVisualStyles();
+		while (true)
+		{
+			try
+			{
+				return remove ? Uninstall(quiet) : Install(quiet);
+			}
+			catch (Exception e)
+			{
+				if (quiet) return 2;
+				string said = (remove ? Name + " could not be removed: " : Name + " could not be installed: ") + e.Message + "\n\nIf " + Name + " is running, close it and choose Retry.";
+				if (MessageBox.Show(said, Name, MessageBoxButtons.RetryCancel, MessageBoxIcon.Error) != DialogResult.Retry) return 2;
+			}
+		}
+	}
+
+	static int Install(bool quiet)
+	{
+		bool there = File.Exists(Path.Combine(Folder, Remover));
+		if (!quiet && MessageBox.Show(
+			(there ? Name + " is installed already. Install version " + Version + " in its place?" : "Install " + Name + ", version " + Version + "?")
+			+ "\n\nIt is installed for you only, in " + Folder + ". You find it in the Start menu afterwards, and remove it in Windows Settings under Apps.",
+			"Install " + Name, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return 1;
+		List<string> before = there ? Installed() : new List<string>();
+		List<string> now = new List<string>();
+		long size = 0;
+		Directory.CreateDirectory(Folder);
+		foreach (KeyValuePair<string, byte[]> file in Pack())
+		{
+			string path = Path.Combine(Folder, file.Key);
+			Directory.CreateDirectory(Path.GetDirectoryName(path));
+			File.WriteAllBytes(path, file.Value);
+			now.Add(file.Key);
+			size += file.Value.Length;
+		}
+		string me = Assembly.GetExecutingAssembly().Location;
+		string remover = Path.Combine(Folder, Remover);
+		if (string.Compare(me, remover, true) != 0)
+		{
+			File.Copy(me, remover, true);
+			if (File.Exists(me + ".config")) File.Copy(me + ".config", remover + ".config", true);
+		}
+		size += new FileInfo(remover).Length;
+		// What the version before had and this one has no more.
+		foreach (string old in before) if (!now.Contains(old)) File.Delete(Path.Combine(Folder, old));
+		File.WriteAllText(Path.Combine(Folder, "installed.txt"), string.Join("\r\n", now.ToArray()), Encoding.UTF8);
+		Shortcut(Path.Combine(Folder, Start));
+		using (RegistryKey key = Registry.CurrentUser.CreateSubKey(Key))
+		{
+			key.SetValue("DisplayName", Name);
+			key.SetValue("DisplayVersion", Version);
+			key.SetValue("InstallLocation", Folder);
+			key.SetValue("UninstallString", "\"" + remover + "\" /uninstall");
+			key.SetValue("QuietUninstallString", "\"" + remover + "\" /uninstall /quiet");
+			key.SetValue("EstimatedSize", (int)(size / 1024), RegistryValueKind.DWord);
+			key.SetValue("NoModify", 1, RegistryValueKind.DWord);
+			key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
+		}
+		if (!quiet && MessageBox.Show(Name + " is installed. It is in the Start menu.\n\nStart it now?", Name, MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
+		{
+			ProcessStartInfo info = new ProcessStartInfo(Path.Combine(Folder, Start));
+			info.WorkingDirectory = Folder;
+			info.UseShellExecute = true;
+			Process.Start(info);
+		}
+		return 0;
+	}
+
+	static int Uninstall(bool quiet)
+	{
+		if (!quiet && MessageBox.Show("Remove " + Name + " from this computer?", "Remove " + Name, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return 1;
+		// Only what the installer put there. What the program itself kept, such as scores or notes, stays.
+		foreach (string file in Installed()) File.Delete(Path.Combine(Folder, file));
+		File.Delete(Path.Combine(Folder, "installed.txt"));
+		File.Delete(Link);
+		Registry.CurrentUser.DeleteSubKey(Key, false);
+		Empty(Folder);
+		bool kept = false;
+		foreach (string path in Directory.GetFileSystemEntries(Folder)) if (!Path.GetFileName(path).StartsWith(Remover)) kept = true;
+		if (!quiet) MessageBox.Show(Name + " is removed." + (kept ? "\n\nFiles it made itself are still in " + Folder + "." : ""), Name, MessageBoxButtons.OK, MessageBoxIcon.Information);
+		// This very file can only go once it has ended.
+		ProcessStartInfo info = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"),
+			"/d /c \"ping -n 3 127.0.0.1 >nul & del \"" + Path.Combine(Folder, Remover) + "\" \"" + Path.Combine(Folder, Remover) + ".config\" & rmdir \"" + Folder + "\"\"");
+		info.CreateNoWindow = true;
+		info.UseShellExecute = false;
+		info.WorkingDirectory = Path.GetTempPath();
+		Process.Start(info);
+		return 0;
+	}
+
+	static void Empty(string folder)
+	{
+		foreach (string inner in Directory.GetDirectories(folder))
+		{
+			Empty(inner);
+			if (Directory.GetFileSystemEntries(inner).Length == 0) Directory.Delete(inner);
+		}
+	}
+
+	static List<string> Installed()
+	{
+		List<string> found = new List<string>();
+		string list = Path.Combine(Folder, "installed.txt");
+		if (File.Exists(list))
+			foreach (string line in File.ReadAllLines(list, Encoding.UTF8))
+				if (line.Length > 0 && !Path.IsPathRooted(line) && line.IndexOf("..") < 0) found.Add(line);
+		return found;
+	}
+
+	// The files inside this program: how many, then for each its name and its length before its bytes.
+	static IEnumerable<KeyValuePair<string, byte[]>> Pack()
+	{
+		using (Stream raw = Assembly.GetExecutingAssembly().GetManifestResourceStream("pack"))
+		using (GZipStream open = new GZipStream(raw, CompressionMode.Decompress))
+		using (BinaryReader reader = new BinaryReader(open, Encoding.UTF8))
+		{
+			int count = reader.ReadInt32();
+			for (int at = 0; at < count; at++)
+			{
+				string name = Encoding.UTF8.GetString(reader.ReadBytes(reader.ReadInt32()));
+				int length = reader.ReadInt32();
+				byte[] bytes = reader.ReadBytes(length);
+				if (bytes.Length != length) throw new IOException("The installer is not whole. Get it again.");
+				yield return new KeyValuePair<string, byte[]>(name, bytes);
+			}
+		}
+	}
+
+	static void Shortcut(string target)
+	{
+		Type type = Type.GetTypeFromProgID("WScript.Shell");
+		object shell = Activator.CreateInstance(type);
+		object link = type.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, shell, new object[] { Link });
+		Type kind = link.GetType();
+		kind.InvokeMember("TargetPath", BindingFlags.SetProperty, null, link, new object[] { target });
+		kind.InvokeMember("WorkingDirectory", BindingFlags.SetProperty, null, link, new object[] { Path.GetDirectoryName(target) });
+		kind.InvokeMember("Save", BindingFlags.InvokeMethod, null, link, null);
+	}
+}

@@ -1172,6 +1172,8 @@ def makeRegistry(rt, state):
 		{"name": text("the name, from list_helpers", maxLength=80)}, changes=True, before="list_helpers", tell=V)
 	simple("export_addon", "save an add-on VisionClaw wrote as a file", "Saved {name} as a file on your desktop.", "Saving the add-on",
 		{"name": text("the name, from list_helpers", maxLength=80)}, before="list_helpers", tell=V)
+	simple("install_addon", "install an add-on VisionClaw wrote in NVDA, like any other add-on", "Installed {name} in NVDA. NVDA's Add-on Store lists it after NVDA restarts.", "Installing the add-on",
+		{"name": text("the name, from list_helpers", maxLength=80)}, changes=True, before="list_helpers", tell=V)
 	# A whole program made accessible (appaccesstools.py, 1.19.0): the stand-ins say what would be learned and made.
 	# They were missing until Phase 7 of docs/skillschain.md, so that the jobs program_access and fix_program were
 	# never offered in a live test, and the chain that uses them could not be made ready.

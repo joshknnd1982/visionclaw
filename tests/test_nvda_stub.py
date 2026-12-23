@@ -164,12 +164,15 @@ def script(**kwargs):
 builtins._ = lambda text: text
 log = Anything()
 log.isEnabledFor = lambda level: False
-stub("addonHandler", initTranslation=lambda: None, getAvailableAddons=lambda: [])
 stub("logHandler", log=log)
 conf = Conf()
 stub("config", conf=conf)
 stub("globalVars", appArgs=types.SimpleNamespace(configPath=CONFIG_DIR, secure=False))
 running = set()
+import nvdaaddons
+nvdaAddons = nvdaaddons.Handler(os.path.join(CONFIG_DIR, "addons"), running)
+stub("addonHandler", initTranslation=lambda: None, getAvailableAddons=nvdaAddons.getAvailableAddons, state=nvdaAddons.state,
+	AddonStateCategory=nvdaaddons.AddonStateCategory, AddonBundle=nvdaAddons.AddonBundle, installAddonBundle=nvdaAddons.installAddonBundle)
 stub("globalPluginHandler", GlobalPlugin=GlobalPlugin, runningPlugins=running)
 stub("scriptHandler", script=script)
 synth = Synth()
@@ -517,7 +520,7 @@ registry = instance.orchestrator.registry
 # 2026-12-21), which make 163; and the twelve for Goose (goosetools.py), which make 175; and
 # take_apart (taketools.py, 2026-12-22), which makes 176; and command_line, command_help (cmdtools.py) and just_talk
 # (talktools.py) of the same day, which make 179.
-assert len(registry.names()) == 179, registry.names()
+assert len(registry.names()) == 180, registry.names()
 # Every tool that changes something says how it looks again afterwards (tests/test_readback.py), also one that the
 # reading of the source in that test could not see: the registry itself is asked.
 import test_readback
@@ -1020,7 +1023,7 @@ source = (
 helpers.store.save("Hello Key", source, "say hello on NVDA+shift+h")
 loaded = helpers.loadAddon("Hello Key")
 assert loaded in running and type(loaded).__name__ == "GlobalPlugin" and hasattr(loaded, "script_hello")
-assert "Add-on hello_key (on): say hello on NVDA+shift+h. Keys: NVDA+shift+h." in helpers.listText()
+assert "Add-on Hello Key (on): say hello on NVDA+shift+h. Keys: NVDA+shift+h. Only VisionClaw runs it." in helpers.listText()
 assert helpers.remove("hello_key") and loaded not in running and helpers.store.list() == []
 # Code that fails the check is never run.
 helpers.store.save("Bad One", "import subprocess\n" + source, "x")
@@ -1038,12 +1041,24 @@ instance.clawAsk = lambda question, choices: 0
 addonTask = taskModule.Task("write an add-on that says hello on NVDA+shift+h")
 addonTask.params = types.SimpleNamespace(codeRepairs=0)
 worked, result = registry.call(addonTask, "create_addon", {"name": "Hello Key", "purpose": "say hello on NVDA+shift+h"})
-# Where it is said to be: VisionClaw runs it, and NVDA's own list does not have it (the owner looked for one there, 2026-12-22).
-assert worked and result.startswith("The add-on Hello Key is on. Keys: NVDA+shift+h (Says hello). VisionClaw runs it"), result
-assert "not in the list of NVDA's Add-on Store" in result and result.endswith("say: save the add-on Hello Key as a file."), result
-assert "not in the list of NVDA's Add-on Store" in registry.call(task, "list_helpers", {})[1]
+# Like every other add-on it is packed and installed in NVDA, and works at once (the owner, 2026-12-22).
+assert worked and result.startswith("The add-on Hello Key is on. Keys: NVDA+shift+h (Says hello). It is installed in NVDA: it works now"), result
+assert nvdaAddons.names() == {"visionClaw_hello_key": "1.0"}, nvdaAddons.names()
+assert "Installed in NVDA; its Add-on Store lists it after NVDA restarts." in registry.call(task, "list_helpers", {})[1]
+
 assert helpers._loaded["hello_key"] in running
 assert helpers.remove("hello_key") and not running
+# For older versions of NVDA too: plain code writes it so that they run it, the question says so, and the file NVDA gets names them.
+olderAsked = []
+instance.clawAsk = lambda question, choices: olderAsked.append(question) or 0
+olderTask = taskModule.Task("write an add-on for NVDA 2017.1 and later that says hello on NVDA+shift+h")
+olderTask.params = types.SimpleNamespace(codeRepairs=0)
+worked, result = registry.call(olderTask, "create_addon", {"name": "Hello Key", "purpose": olderTask.request})
+assert worked and "It is made for NVDA 2017.1 and later. VisionClaw could only try it in the NVDA that runs now." in olderAsked[0] and "NVDA+shift+h" in result, (olderAsked, result)
+assert "__gestures" in helpers.store.source("hello_key") and "@script" not in helpers.store.source("hello_key") and helpers.store.meta("hello_key")["minimum"] == "2017.1"
+assert [addon.manifest["minimumNVDAVersion"] for addon in nvdaAddons.available.values()] == ["2017.1"] and helpers._loaded["hello_key"] in running
+assert helpers.remove("hello_key") and not running and not nvdaAddons.names()
+instance.clawAsk = lambda question, choices: 0
 # Turned on without a fault, but not running when it is looked at again: that is said, and the step fails.
 helpers.loadAddon = lambda name: None
 worked, result = registry.call(addonTask, "create_addon", {"name": "Hello Key", "purpose": "say hello on NVDA+shift+h"})
@@ -1054,7 +1069,7 @@ realSourceOf = helpers.store.source
 helpers.store.source = lambda name: source if sys._getframe(1).f_code.co_name == "loadAddon" else ""
 worked, result = registry.call(addonTask, "create_addon", {"name": "Hello Key", "purpose": "say hello on NVDA+shift+h"})
 assert worked and result.startswith("The add-on Hello Key is on.") and "may not start the next time NVDA starts" in result, result
-assert "each time NVDA starts" not in result, result
+assert "installed in NVDA" not in result, result
 del helpers.store.source
 assert helpers.remove("hello_key") and not running
 # Checked before the step (the owner's "Give each its check" of 2026-12-12): the add-on's name is held against the
@@ -1248,7 +1263,7 @@ assert passed == [1, 2, 3] and failures == ["focus_key", "focus_key"]  # it no l
 assert instance.memory.search("NVDA add-on code mistake NameError missingName")
 # The user can also ask for a fix in words; what they say goes to the coder.
 worked, result = registry.call(taskModule.Task("fix"), "repair_addon", {"name": "focus key", "problem": "It should say the name too."})
-assert worked and result == "The add-on focus_key was corrected and is on again.", result
+assert worked and result.startswith("The add-on focus_key was corrected and is on again. It is installed in NVDA"), result
 assert "The user says: It should say the name too." in CoderRuntime.prompts[-1]
 # After several corrections that did not hold, it is turned off instead of being corrected for ever.
 helpers.store.save("Focus Key", FAILING, "say the focus on NVDA+shift+j, and say the name when the focus moves", repairs=3)
@@ -2223,7 +2238,7 @@ assert worked and result == "You said no, so nothing was changed." and instance.
 assert questions[0].startswith(
 	"VisionClaw can make these fixes for the website example-feed.com, as an add-on that stays until you have it "
 	"removed. It works only on the website example-feed.com, in any browser NVDA reads in browse mode."), questions[0]
-assert "NVDA+alt+pageDown moves to the next post" in questions[0] and questions[0].endswith("Turn them on?")
+assert "NVDA+alt+pageDown moves to the next post" in questions[0] and questions[0].endswith("Install them in NVDA and turn them on?")
 instance.clawAsk = lambda question, choices: 0
 instance.helpers.add("firefox", "NVDA+alt+1", "kb:nvda+alt+1", "click", "Reload")
 worked, result = registry.call(task, "fix_access", {"which": "fix all of it"})
@@ -2239,7 +2254,7 @@ assert scope == {"site": "example-feed.com"} and len(made) == 8 and fixes.isFixe
 assert [fix["keys"] for fix in made if fix["kind"] == "press"] == [["NVDA+alt+2"], ["NVDA+alt+3"]], made
 loaded = instance.helpers._loaded["fixes_example_feed_com"]
 assert loaded in running
-assert "Add-on fixes_example_feed_com (on): Accessibility fixes for the website example-feed.com" in instance.helpers.listText()
+assert "(on): Accessibility fixes for the website example-feed.com" in instance.helpers.listText()
 
 # The loaded add-on works: the next-post key moves NVDA's reading position to the first post.
 feed.caret = 0

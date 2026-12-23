@@ -993,3 +993,16 @@ His words: "before we go on: no matter what programming language end-user choose
 - [x] A program's own window that comes up is looked at with NVDA's own facts; a Java window is started with the Access Bridge for that run alone.
 - [ ] Measured with a real model writing windows, pages and console programs (needs the graphics card: ask him first).
 - [ ] Tried inside NVDA (G7f, and a program with a window of its own).
+
+## Added by the owner on 2026-12-22, night: finished programs by themselves
+
+His words are in `docs/STATUS.md`, "Finished programs, installers, add-ons installed in NVDA, older Windows and older NVDA", and in `CLAUDE.md`, the rule on Goose and the rule on add-ons.
+
+- [x] Every coding project ends in the finished program, built by plain code (`claw/building.py`, `builder.py`); an error of the source goes back to Goose.
+- [x] An installer where the words ask for one (`claw/setup.cs.txt`), kept with the project.
+- [x] Programs for Windows 7, 8, 8.1, 10, Vista and XP (C# and the compiler of Windows), or a question where the language asked for does not reach that far.
+- [x] Every add-on VisionClaw writes is installed in NVDA like any other (`addoninstall.py`), also one Goose wrote, and may be made for NVDA 2016.1 and later (`claw/oldnvda.py`).
+- [x] Fewer questions: a new program gets its project unasked; with "Only before what cannot be put back" the task begins at once where everything can be put back.
+- [x] Built for real outside NVDA: C, C++, C#, Rust, Python, the installer.
+- [ ] Tried inside NVDA (G7f, G7g, G7j to G7m of `docs/TESTPLAN.md`).
+- [ ] Tried by others: Go, Java, Node.js, Android, an older Windows, an older NVDA (G7i, G7n).

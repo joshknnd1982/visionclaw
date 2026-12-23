@@ -78,7 +78,7 @@ GATES = {
 	"visionclaw_models": (None, r"\b(models?|qwen|llms?|ai|a\.i\.)\b"),
 	"model_advice": (None, r"\b(models?|qwen|llms?|ai|a\.i\.|quants?)\b"),
 	"inside_nvda": (None, _DEVELOPER), "audit_nvda": (None, _DEVELOPER), "object_facts": (None, _DEVELOPER),
-	"list_made": (None, _MADE), "remove_made": (None, _MADE), "fix_addon": (None, _MADE), "save_addon": (None, _MADE),
+	"list_made": (None, _MADE), "remove_made": (None, _MADE), "fix_addon": (None, _MADE), "save_addon": (None, _MADE), "install_made": (None, _MADE),
 	"addon_question": (None, r"\badd-?ons?\b"),
 	"make_hotkey": (None, r"\b(hot ?keys?|shortcuts?|keys?|buttons?)\b"),
 	"name_button": (None, r"\b(name|label|call|unlabell?ed|unnamed)\b"),

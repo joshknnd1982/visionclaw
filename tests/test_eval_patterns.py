@@ -66,6 +66,6 @@ assert planner.challenger("what windows do I have open", "nvda_question") is Non
 assert planner.challenger("click the attack button every second", "timed_click") is None
 assert planner.challenger("send control s to this program", "do_command") == "press_keys"
 for words, job in (("what add-ons did visionclaw make", "list_made"), ("which add-ons did Goose write", "list_made"), ("why is my time add-on not in the add-on store", "list_made"),
-		("why don't I see the add-on you wrote in the list of add-ons", "list_made"), ("install the add-on you wrote", "save_addon"), ("list my add-ons", "nvda_info")):
+		("why don't I see the add-on you wrote in the list of add-ons", "list_made"), ("install the add-on you wrote", "install_made"), ("install the add-on Time Announcer", "install_made"), ("save the time add-on as a file", "save_addon"), ("list my add-ons", "nvda_info")):
 	assert planner.hint(words) == job, (words, planner.hint(words))
 print("OK")

@@ -131,6 +131,17 @@ class Git:
 			self.git(folder, ["init", "--quiet", "--initial-branch=main", "--template="], cancel=cancel)
 		if not self.isProject(folder):
 			raise GitError("Git did not make its record in the folder.")
+		# The finished programs VisionClaw builds are made again from the source: they are no part of what is kept, put back or published.
+		path = os.path.join(folder, ".git", "info", "exclude")
+		try:
+			with open(path, encoding="utf-8") as f:
+				there = f.read()
+		except OSError:
+			there = ""
+		if os.path.isdir(os.path.join(folder, ".git")) and "/dist/" not in there.split():
+			os.makedirs(os.path.dirname(path), exist_ok=True)
+			with open(path, "a", encoding="utf-8", newline="\n") as f:
+				f.write("/dist/\n")
 
 	def _files(self, folder, cancel=None):
 		"""Every file git would take, with its size: [(path with /, full path, mode)]."""

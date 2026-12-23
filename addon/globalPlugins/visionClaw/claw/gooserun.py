@@ -176,6 +176,13 @@ def _sources(folder):
 	return text
 
 
+_SETUP = re.compile(r" setup\.exe$", re.IGNORECASE)
+
+
+def _finished(path, folder):
+	return os.path.relpath(path, folder).split(os.sep)[0].lower() == "dist"
+
+
 def built(folder):
 	"""The programs of a project that were built: of each name the newest .exe, and Java's classes with a start of their own."""
 	newest = {}
@@ -187,7 +194,17 @@ def built(folder):
 			continue
 		if stem not in newest or when > newest[stem][0]:
 			newest[stem] = (when, path)
-	found = [programOf(path, folder) for _when, path in newest.values() if not _TEST.match(os.path.splitext(os.path.basename(path))[0])]
+	paths = [(when, path) for when, path in newest.values() if not _TEST.match(os.path.splitext(os.path.basename(path))[0]) and not _SETUP.search(path)]
+	# The finished program VisionClaw built (claw/building.py) stands for all the others while it is as new as the source. Python and
+	# Node.js programs are run from their source, which starts faster and says more where something fails.
+	sources = [path for path in _walk(folder, SOURCES) if not _finished(path, folder)]
+	made = [(when, path) for when, path in paths if _finished(path, folder)]
+	fresh = made if sources and made and max(made)[0] >= max(os.path.getmtime(path) for path in sources) else []
+	if made:
+		paths = fresh or [item for item in paths if item not in made]
+	found = [programOf(path, folder) for _when, path in paths]
+	if fresh:
+		return found
 	for path in _walk(folder, (".java",)):
 		if _JAVA_MAIN.search(_text(path)):
 			program = programOf(path, folder)

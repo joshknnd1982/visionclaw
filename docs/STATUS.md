@@ -12471,3 +12471,28 @@ happen again in NVDA.
 **G7h on 1.27.1 passed**: the first NVDA add-on written by the real Goose, with Qwen3 14B, inside NVDA: "says the time when I press NVDA+Shift+T". One round, no correction by VisionClaw's checks, no fault found by the reviewing model, no question
 of Goose's; 281 seconds, 219 of them Goose's. The owner then looked for it in the list of the Add-on Store. It is not there by design, and nothing said so: it is said now, and listed so, with the words that save it as a file. Two faults found by
 reading on the way: that file went to the folder Documents in the user's own folder, also where Windows has Documents in OneDrive, as here; and the word "that" in "an add-on that says the time" had the vision model describe the window in front for nothing.
+
+### Finished programs, installers, add-ons installed in NVDA, older Windows and older NVDA (2026-12-22, night; `test-2026-12-22j`)
+
+His words that evening: "when visionclaw writes addons, it must compile each addon into a working nvda-addon file and install it, like every other addon."; "same with every other coding project. compile code into its
+respective file types"; "visionclaw code plus goose must always give back completed compiled programs, complete with installers when user asks. I should not have to have built this feature in separately, because visionclaw
+should be smart enough to know this already."; "if user wants any program to be backwards compatible for windows 10, 8, 7, vista, xp, etcetera, it must do this too ... including making addons for older nvda versions back
+to 2017.1 or whatever nvda was out back in 2016 or so."; "it must be easy for the end-user and mostly automated for the end-user."
+
+**Built**: `addoninstall.py` (an add-on VisionClaw wrote is packed and handed to NVDA after one yes, corrected and removed there too), `claw/oldnvda.py` (its code written by plain code so that NVDA 2016.1 and later run the same
+file), `claw/building.py` and `builder.py` (every coding project built by plain code after Goose's work, an error handed back to Goose at most twice), `claw/setup.cs.txt` (VisionClaw's own installer), an older Windows
+through C# and the compiler of Windows, and fewer questions: a new program gets its own project unasked, and with the setting the owner uses the task begins at once where everything can be put back.
+
+**Really run on his computer, outside NVDA** (`python -u tests/live_build.py`, twice): a small program in C (0.5 s, 137 KB), C++ (0.8 s, 208 KB), C# (0.2 s), C# for older Windows (0.2 s, a CLR 2 program with its .config), Rust (1.0 s,
+128 KB) and Python (8.6 s, 8.9 MB) built, started and read; the C and C++ files' own header names Windows 6.1 (Windows 7) as the least; the installer, for today's Windows and for older ones, installed, updated
+and removed a program in a folder of the test's own, left only the file the "user" had made there, and left nothing in the registry.
+
+**Tested with stand-ins only**: all of it from the words to the answer with a scripted Goose (`tests/test_goose_tools.py`), the add-ons in NVDA (`tests/test_addon_install.py`, a stand-in written from NVDA's addonHandler,
+release-2026.3.1), an add-on for old NVDA run in a stand-in for a 2016 one and for today's (`tests/test_oldnvda.py`), the plans for each language (`tests/test_building.py`). Each new behaviour's test fails on the old code.
+
+**Not tried by anybody**: any of it inside NVDA; a real model under it; Go, Java, Node.js, Android, .NET 10; any Windows older than 11; any NVDA older than 2026.3.1; an installer opened by hand and read with NVDA.
+
+**Held against 9,649 known sentences**: the job the words point to changed for one, "which helpers did you make for this program", which now goes to the list of what VisionClaw made, where it belongs.
+
+**For the changelog of the next release**: finished programs by themselves; "make an installer for my Garden program"; "write a dice game that runs on Windows 7, Vista and XP"; add-ons installed in NVDA and "install the add-on
+Time Announcer"; "write an add-on for NVDA 2017.1 and later that ..."; the setting's third choice, renamed "Only before what cannot be put back; Goose writes and runs its commands by itself".

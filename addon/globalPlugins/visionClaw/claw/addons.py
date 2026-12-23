@@ -418,7 +418,7 @@ def coachText(lessons, done, asked, key=""):
 
 def coachMissing(known):
 	"""What is said when the user asks for NVDA Coach and it is not installed, or not on. known: its state, or
-	None when it is not installed. VisionClaw never installs or turns on an add-on."""
+	None when it is not installed. VisionClaw installs and turns on only add-ons it wrote itself."""
 	if known is None:
 		return (
 			"NVDA Coach is not installed in NVDA. It is a free add-on with lessons that teach NVDA step by step, and "

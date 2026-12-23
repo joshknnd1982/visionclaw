@@ -372,7 +372,11 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			found.get("own") or (), writer(plugin.runtime, bridge.role(), task), namer(plugin.runtime, bridge.role(), task), chooser(plugin.runtime, bridge.role(), task))
 		if mayRun and noPython:
 			rewriting.why = "There is no Python on this computer to run the new program with."
-		return bridge.handOver(task, project, rewriting.begin(), f"write {name} again in {wanted['language']}", rewriting.again, rewriting.text, rewriting.enough)
+		def told():
+			# The new program is given back as a finished one too, as every coding project is.
+			return " ".join(part for part in (rewriting.text(), bridge.finished(task, project) if getattr(bridge, "finished", None) else "") if part)
+
+		return bridge.handOver(task, project, rewriting.begin(), f"write {name} again in {wanted['language']}", rewriting.again, told, rewriting.enough)
 
 	add(takeapart.JOB, "take a program's file apart (decompile, disassemble, reverse-engineer it): say what it was made with and how it works, get source code from it, and write it again in another language",
 		run, {"asked": asked}, changes=True, title="Looking at the program to take apart", tell=VERBATIM, readback=FILE, precheck=notChosen(

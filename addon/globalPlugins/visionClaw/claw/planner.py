@@ -214,6 +214,10 @@ RECIPES = {
 		"delete the NVDA settings one program has for itself, its configuration profile, so that NVDA behaves there "
 		"as it does everywhere else",
 		("remove_program_settings",)),
+	"install_made": (
+		"install an add-on VisionClaw wrote in NVDA",
+		"install an add-on VisionClaw wrote in NVDA, like any other add-on, so that NVDA's Add-on Store lists it",
+		("list_helpers", "install_addon")),
 	"save_addon": (
 		"save an add-on as a file",
 		"save an add-on VisionClaw wrote as a file that can be installed for good or shared",
@@ -1194,7 +1198,8 @@ _HINTS = (
 	("inside_nvda", r"\b(function|method|class|module|python object)s?\b.*\b(nvda|add-?on)('s)?\b"
 		r"|\b(nvda|add-?on)('s)?\b.*\b(functions?|methods?|class(es)?|modules?|python objects?|source code)\b"
 		r"|\b[a-z_]\w*\.(get|is|has|set)[a-z_]\w+|\binside nvda('s)? (code|program)\b"),
-	("save_addon", r"\b(save|export|package|share)\b.*\badd-?on|\binstall\b.*\badd-?on\b.*\b(you|visionclaw|goose)\b.*\b(wrote|made|written)\b"),
+	("save_addon", r"\b(save|export|package|share)\b.*\badd-?on"),
+	("install_made", r"^\W*(?:please |can you |could you )*(?:re-?)?install\b(?!.*\b(?:from|store)\b).*\badd-?on\b"),
 	("list_changes", r"\bwhat\b.*\b(did|have|has)\b.*\b(you|visionclaw)\b.*\bchanged?\b|\bwhich settings\b.*\bchanged\b"),
 	("undo_change", r"\b(undo|revert|restore)\b|\b(put|change|set|turn)\b.*\bback\b|\bback to (what|how|the way)\b"
 		r"|\bas it was\b|\bwhat it was before\b"),

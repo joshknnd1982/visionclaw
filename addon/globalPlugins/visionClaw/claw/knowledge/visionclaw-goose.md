@@ -16,7 +16,7 @@ Say: start a coding project called, and a name. VisionClaw makes a folder for it
 
 ## How to have Goose write or change a program
 
-Say: ask Goose to, and what you want, as in: ask Goose to write a dice game. Name the project if you have several: in my dice game project. VisionClaw asks once for the task, then says each change as Goose makes it. To go on with the last task, say: tell Goose to continue.
+Say: ask Goose to, and what you want, as in: ask Goose to write a dice game. A new program gets a project of its own. To change one, name it: in my dice game project. VisionClaw asks once for the task, says each change, and at the end where the finished program is. To go on with the last task, say: tell Goose to continue.
 
 ## What VisionClaw asks while Goose works
 
@@ -24,7 +24,7 @@ You are asked before a command, before anything outside the project folder, and 
 
 ## How to let Goose run without asking, with fewer questions
 
-In NVDA's settings, category VisionClaw, set "While Goose works on a task, ask" to "Once for the task; then Goose runs its commands without asking". Each step is still said. You are asked only where a command deletes, installs, downloads, publishes or reaches outside the project folder.
+In NVDA's settings, category VisionClaw, set "While Goose works on a task, ask" to "Only before what cannot be put back; Goose writes and runs its commands by itself". Each step is still said. You are asked only where something is deleted, installed, downloaded, published, or changed outside the project folder.
 
 ## How to stop Goose
 
@@ -44,7 +44,15 @@ Say: run my, the name, program, as in: run my Garden program. VisionClaw finds t
 
 ## How to compile a program, or get an exe
 
-Say: compile my, the name, program, or: make this an exe. Goose builds it and corrects what stops it, and VisionClaw says where the finished file is. A source file is named with its ending, as in: compile hello.c. A Python program needs PyInstaller for this, and you are asked before it is installed.
+VisionClaw builds the finished program by itself after every task and says where the file is, in the folder dist of the project. For an older project say: compile my, the name, program, or: make this an exe. What stops it goes back to Goose. A Python program needs PyInstaller for this, and you are asked before it is installed.
+
+## How to get an installer or setup program for a program you made
+
+Say it with the task, as in: write a dice game with an installer, or later: make an installer for my, the name, program. The file ends in Setup.exe. It asks whether to install, needs no administrator rights, and puts the program into the Start menu and into Windows' list of installed apps, where it is removed.
+
+## How to make a program for older versions of Windows, such as 7, Vista or XP
+
+Name the oldest Windows, as in: write a dice game that runs on Windows 7, Vista and XP. It is then written in C# and built with the compiler that comes with Windows. On XP it needs Microsoft's .NET Framework 2.0 or later. VisionClaw can try it only on this computer.
 
 ## Which programming languages there are, and what is downloaded for them
 

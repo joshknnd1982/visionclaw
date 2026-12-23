@@ -1991,8 +1991,18 @@ only when it says what the step describes.
 - [x] G7e. Describe the screen with a detailed description (press the key twice), then type "open my Documents folder" in the question box. The window closes and Documents opens. A question there,
   "what is at the top", is still answered about the picture. (Run 2026-12-22, 20:16, on build h: the description came, and then every question typed there did nothing, an import was missing. Corrected in build i, and run again there at 20:26: the question answered in three seconds, Documents open after the usual question.)
 - [ ] G7f. Type "write a dice game in Go" (Go is not on the owner's computer). A question says that Go is missing, with four answers. "Write it in Python instead" goes on; "Stop" ends it. Nothing is
-  downloaded without a second question that names the size.
-- [ ] G7g. Type "compile my Garden program". For a Python project Goose asks before it installs PyInstaller. At the end the finished file is named, or it is said that none was there.
+  downloaded without a second question that names the size. (Since `test-2026-12-22j`: after "Write it in Python instead" no other question comes with the owner's setting. You hear "Goose writes it now, in a new
+  project called ...", then each step, and the answer begins "Goose finished. The finished program is ...", with a file in the folder dist that ends in .exe.)
+- [ ] G7g. Type "compile my Garden program". No question; PyInstaller is on the owner's computer. In about 15 seconds: "The finished program is ... Garden.exe", its size, and "To run it, say: run my Garden program."
+- [ ] G7j. Type "make an installer for my Garden program". No question. The answer names "Garden Setup.exe". Open it from File Explorer (Documents, Projects, Garden, dist): Windows may say first that the publisher is unknown;
+  then a message box that NVDA reads asks whether to install Garden. Yes: it says that it is installed. The Start menu has Garden. In Windows' Settings, Apps, Installed apps, Garden can be uninstalled again.
+- [ ] G7k. Type "install the add-on Time Announcer" (made on 1.27.1, before add-ons were installed in NVDA). A question; after "yes" it says that it is installed and that the Add-on Store lists it after NVDA restarts.
+  Restart NVDA: NVDA+Shift+T says the time once, not twice; NVDA menu, Tools, Add-on Store, has Time Announcer under Installed add-ons.
+- [ ] G7l. Type "write an NVDA add-on for NVDA 2017.1 and later that says the date when I press NVDA+Shift+D". The question ends "Install it in NVDA and turn it on?" and says "It is made for NVDA 2017.1 and later."
+  After "Install it" the key says the date at once.
+- [ ] G7m. Type "write a number guessing game that runs on Windows 7, Vista and XP". No question. The answer names the .exe, says that it is made for those versions, what XP needs, and that it was tried only on this computer.
+  "Run my" and its name starts it.
+- [ ] G7n. For other users: an .exe of G7m on a real Windows 7, 8, Vista or XP; an add-on of G7l in an old NVDA; a finished program in Go, Java, JavaScript, and an Android app.
 - [x] G7h. Type "write an NVDA add-on that says the time when I press NVDA+Shift+T". A new project is named, Goose writes, VisionClaw checks, and the question before it is turned on says what it
   does. Where Goose does not get it through the checks, that is said and VisionClaw's own writer goes on.
   (Run 2026-12-22, 20:38, on 1.27.1: Qwen3 14B through Goose, one round, no correction, 4 minutes and 41 seconds in all, one question at the end, and NVDA+Shift+T says the time.)
@@ -2018,7 +2028,7 @@ only when it says what the step describes.
 - [ ] G10g. NVDA stays quick while Goose writes a long answer, and NVDA's log has no error that names goose.py.
 - [ ] G11. The three new choices and the button in the settings panel read well, and "Before every change" asks for each file.
 - [x] G11b. (Run 2026-12-22, 11:02 to 11:05: Goose worked with no question after the first.) NVDA's settings, VisionClaw, "While Goose works on a task, ask": choose "Once for the task; then Goose runs its commands without
-      asking", OK. Then "ask Goose to add a test in my Garden project": one question starts it and says that commands run without asking;
+      asking" (since `test-2026-12-22j` it is called "Only before what cannot be put back; Goose writes and runs its commands by itself", and no question starts the task), OK. Then "ask Goose to add a test in my Garden project": one question starts it and says that commands run without asking;
       after your yes no question comes for running Python or the tests, and each step is said.
 - [ ] G11a. Only where Goose is not installed, or was removed with "remove Goose": say "ask Goose to write a dice game". The question of G2 comes at
       once and begins "Goose is not on this computer, and what you asked for needs it". After a yes Goose is installed and tried, and then

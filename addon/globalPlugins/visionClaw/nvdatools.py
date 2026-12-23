@@ -28,7 +28,7 @@ from .vclog import log
 
 from . import computertools, hardtools, languagetools, mousetools, net, nvdainfo, ocr, placetools, profiletools, webtools
 from .claw import changes, commands, computer, debuglog, drivers, fixes, gamepad, guides, helpfiles, inside, lookup, match, microaddons, offers, pointer, policy, profiles, prompts, training, web
-from .claw import accessnotes, audit, codeplan, focus, guide, hardcase, naming, pictures, places, planning, readback, shapes, verify, working
+from .claw import accessnotes, audit, codeplan, focus, guide, hardcase, naming, oldnvda, pictures, places, planning, readback, shapes, verify, working
 from .claw.catalog import CODER, VISION
 from .claw.llm import LLM, clip, uncut
 from .claw.memory import score, wordList, words as wordsOf
@@ -1581,6 +1581,17 @@ def debugFacts(error):
 	return facts
 
 
+def _older(source, minimum):
+	"""An add-on's code made to run in older versions of NVDA too (claw/oldnvda.py): (the code, the oldest it reaches, why not the one
+	asked for). Where what comes of it does not pass VisionClaw's own check, it stays as it was."""
+	made, reached, why = oldnvda.fit(source, minimum)
+	problems = microaddons.check(made)
+	if problems:
+		debuglog.log("addon", f"The code for older versions of NVDA did not pass the check: {problems}")
+		return source, oldnvda.USUAL, why or "the code could not be written for it"
+	return made, reached, why
+
+
 def fixAddon(plugin, task, name, said=""):
 	"""Have the models debug and correct an add-on VisionClaw wrote. said is what the user says is wrong; the
 	errors NVDA reported while the add-on ran are added. Returns a sentence for the user."""
@@ -1639,6 +1650,10 @@ def fixAddon(plugin, task, name, said=""):
 				raise ToolError(" ".join(part for part in (str(e), said) if part))
 			fixed = said
 	repairs = meta.get("repairs", 0) + 1
+	if meta.get("minimum"):
+		# Made for older versions of NVDA too: the correction is written so that they run it as well.
+		fixed, reached, _why = _older(fixed, oldnvda.version(meta["minimum"]))
+		store.note(ident, minimum=oldnvda.said(reached))
 	store.save(ident, fixed, purpose, repairs=repairs)
 	try:
 		onMain(plugin.helpers.loadAddon, ident)
@@ -1648,7 +1663,7 @@ def fixAddon(plugin, task, name, said=""):
 	plugin.helpers.errors.pop(ident, None)
 	for mistake in mistakes:
 		plugin.memory.add(f"NVDA add-on code mistake to avoid: {mistake}", topic="add-on code")
-	return f"The add-on {ident} was corrected and is on again."
+	return f"The add-on {ident} was corrected and is on again. {microaddons.installedText(ident, onMain(plugin.helpers.install, ident))}"
 
 
 def _members(obj):
@@ -3762,14 +3777,20 @@ def build(plugin):
 				if not used:
 					raise ToolError(" ".join(part for part in (str(e), said) if part))
 				source = said
+		# What the code really does is read from it as it was written, before it is made to fit older versions of NVDA.
+		does = microaddons.describe(source)
+		minimum, madeFor = oldnvda.wanted(getattr(task, "request", "") or purpose) or oldnvda.wanted(purpose), ""
+		if minimum:
+			source, reached, why = _older(source, minimum)
+			minimum, madeFor = reached, " " + oldnvda.madeFor(reached, minimum, why)
 		keys = microaddons.gestures(source)
 		keyText = " Keys: " + "; ".join(f"{k} ({d})" if d else k for k, d in keys) + "." if keys else ""
 		# What the code really does, found by checking it, in plain words: nobody has to read code.
-		checked = " ".join(microaddons.describe(source) + list(getattr(task, "codeLimits", [])))
+		checked = " ".join(does + list(getattr(task, "codeLimits", []))) + madeFor
 		# Translators: Asked before a newly written add-on is turned on. {facts} are plain sentences about it.
 		question = _(
 			"VisionClaw wrote an add-on called {name}. You asked for: {purpose}. "
-			"Checking the code shows: {facts} Turn it on?"
+			"Checking the code shows: {facts} Install it in NVDA and turn it on?"
 		).format(name=name, purpose=purpose.rstrip("."), facts=checked)
 		if nameLead:
 			question = f"{nameLead} {question}"
@@ -3781,11 +3802,11 @@ def build(plugin):
 				# Translators: Added to the question when the reviewing model is not sure about the code.
 				question = _("The reviewing model has a doubt about it: {doubt} ").format(doubt=task.codeDoubt) + question
 		# Translators: Choices when a newly written add-on is ready.
-		choices = [_("Turn it on"), _("Do not use it"), _("Show me the code first")]
+		choices = [_("Install it"), _("Do not use it"), _("Show me the code first")]
 		choice = plugin.clawAsk(question, choices)
 		if choice == 2:
 			wx.CallAfter(ui.browseableMessage, source, name)
-			choice = plugin.clawAsk(_("Turn the add-on {name} on?").format(name=name), choices[:2])
+			choice = plugin.clawAsk(_("Install the add-on {name} in NVDA and turn it on?").format(name=name), choices[:2])
 		if choice != 0:
 			raise UserSaidNo()
 		state = {"source": source, "error": ""}
@@ -3803,8 +3824,9 @@ def build(plugin):
 						fixed = microaddons.repair(llm, CODER, purpose, fixed, problems, params)
 					if microaddons.check(fixed):
 						return None
-					state["source"] = fixed
+					state["source"] = _older(fixed, minimum)[0] if minimum else fixed
 				plugin.helpers.store.save(name, state["source"], purpose)
+				plugin.helpers.store.note(name, minimum=oldnvda.said(minimum) if minimum else "")
 				try:
 					onMain(plugin.helpers.loadAddon, name)
 				except Exception as e:
@@ -3821,7 +3843,8 @@ def build(plugin):
 						"so it does nothing now. Ask VisionClaw to list its add-ons, or to turn it on again.")
 				said = f"The add-on {name} is on.{keyText}"
 				if kept:
-					said += f" {microaddons.WHERE} To have it there, say: save the add-on {name} as a file."
+					# Like every other add-on (the owner, 2026-12-22): packed as an .nvda-addon file and installed in NVDA.
+					said += " " + microaddons.installedText(name, onMain(plugin.helpers.install, name))
 				else:
 					said += (" But when its file was read again it did not hold what was written, so it may not start the "
 						"next time NVDA starts.")
@@ -3849,7 +3872,7 @@ def build(plugin):
 		}, changes=True, title="Writing the add-on", readback=STATE, precheck=WORDS)
 
 	add("list_helpers", "list the app helpers and add-ons VisionClaw has made on this computer",
-		lambda task: "\n".join(part for part in (plugin.helpers.listText(), microaddons.WHERE if plugin.helpers.store.list() else "", "\n".join(plugin.appWays.lines())) if part)
+		lambda task: "\n".join(part for part in (plugin.helpers.listText(), "\n".join(plugin.appWays.lines())) if part)
 		or "VisionClaw has not made any helpers or add-ons yet.", looks=True,
 		title="Listing what VisionClaw made", tell=VERBATIM)
 
@@ -3888,13 +3911,14 @@ def build(plugin):
 			mustAgree(f"{note} {question}")
 		else:
 			confirm(question)
+		inNvda = onMain(plugin.helpers.installer.where, name) == "installed"
 		if not onMain(plugin.helpers.remove, name):
 			raise ToolError(f"Nothing called \"{name}\" was found. Use a name or key from list_helpers.")
 		# Looked at again: the add-on's files and the file of helpers are read from the disk.
 		if onMain(plugin.helpers.stillThere, name):
 			raise ToolError(f"{name} was taken out of what runs now, but when the disk was read again it was still there, "
 				"so it may come back after NVDA restarts.")
-		return f"Removed {name}."
+		return f"Removed {name}." + (" NVDA's Add-on Store may still list it until NVDA restarts." if inNvda else "")
 
 	add("remove_helper", "remove an app helper hotkey or an add-on that VisionClaw made", removeHelper,
 		{"name": text("the add-on's name or the helper's key, from list_helpers", maxLength=60)},
@@ -3916,11 +3940,45 @@ def build(plugin):
 		folder = os.path.join(computertools.userFolders().get("documents") or os.path.join(os.path.expanduser("~"), "Documents"), "VisionClaw add-ons")
 		path = plugin.helpers.export(names[index], folder)
 		return (
-			f"Saved the add-on {names[index]} as the file {path}. Open that file to install it in NVDA for good, so that NVDA's own list has it, or "
-			"share it. After installing it, remove it from VisionClaw so that it does not run twice."
+			f"Saved the add-on {names[index]} as the file {path}. Anyone with NVDA can install it by opening that file."
 		)
 
-	add("export_addon", "save an add-on VisionClaw wrote as an .nvda-addon file, to install for good or to share",
+	def installAddon(task, name):
+		names = [meta["name"] for meta in plugin.helpers.store.list()]
+		if not names:
+			raise ToolError("VisionClaw has written no add-on that could be installed. Other add-ons are installed from NVDA's Add-on Store: press NVDA+N, then T for Tools.")
+		# Before the step: the add-on a model chose is held against the user's own words, as before a removal (helperChosen).
+		name, note = helperChosen(task, name)
+		index = match.best(name, names)
+		if index is None:
+			raise ToolError(f"VisionClaw has written no add-on called {name}. It wrote: {', '.join(names)}. Other add-ons are installed from NVDA's Add-on Store: press NVDA+N, then T for Tools.")
+		ident = names[index]
+		title = (plugin.helpers.store.meta(ident) or {}).get("title") or ident
+		where = onMain(plugin.helpers.installer.where, ident)
+		if where != "own" and onMain(plugin.helpers.runningNow, ident)[0]:
+			return f"The add-on {title} is there already. {microaddons.whereText(title, where)}"
+		# Translators: Asked before an add-on VisionClaw wrote is installed in NVDA. {name} is its name.
+		question = _("Install the add-on {name} in NVDA and turn it on?").format(name=title)
+		if note:
+			mustAgree(note.replace(ident, title) + " " + question)
+		else:
+			confirm(question)
+		if not onMain(plugin.helpers.runningNow, ident)[0]:
+			try:
+				onMain(plugin.helpers.loadAddon, ident)
+			except Exception as e:
+				raise ToolError(f"The add-on {title} did not start, so it was not installed: {type(e).__name__}: {e}")
+		why = onMain(plugin.helpers.install, ident)
+		if why:
+			raise ToolError(f"The add-on {title} could not be installed in NVDA: {why.rstrip('.')}. VisionClaw runs it itself, as before.")
+		return f"The add-on {title} is on. {microaddons.installedText(title, '')}"
+
+	add("install_addon", "install an add-on VisionClaw wrote in NVDA, like any other add-on",
+		installAddon, {"name": text("the add-on's name, from list_helpers", maxLength=60)},
+		# Afterwards the add-on's own code is read in the folder NVDA unpacked it into (addoninstall.py).
+		changes=True, before="list_helpers", title="Installing the add-on", tell=VERBATIM, readback=FILE, precheck=WORDS)
+
+	add("export_addon", "save an add-on VisionClaw wrote as an .nvda-addon file, to share",
 		exportAddon, {"name": text("the add-on's name, from list_helpers", maxLength=60)},
 		before="list_helpers", title="Saving the add-on as a file", tell=VERBATIM)
 

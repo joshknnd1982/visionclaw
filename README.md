@@ -141,7 +141,7 @@ This README is for VisionClaw 1.27.1.
 - The command line: type a command, such as "ipconfig" or "git status", or say "use ffmpeg to turn interview.wav into an mp3", and hear the result. Commands run without a question first; VisionClaw asks before one that deletes, installs, publishes, or changes Windows' settings, a phone or another computer. "How do I list my devices with adb" is explained and runs nothing.
 - Just talk: say "tell me a joke" or "help me word a text to my landlord". Your model answers, and says so when nothing was looked up.
 - Goose, a free AI agent that writes programs, driven by VisionClaw: say "set up Goose", then "start a coding project called Garden" and "ask Goose to write a dice game". You are asked in plain words, hear each step, and put everything back with "undo what Goose did". It uses only the model on your computer. "Run my Garden program" starts the finished program.
-- Goose's questions are your choice: in VisionClaw's settings, "While Goose works on a task, ask" has a new choice, "Once for the task; then Goose runs its commands without asking".
+- Goose's questions are your choice: in VisionClaw's settings, "While Goose works on a task, ask" has a new choice, "Only before what cannot be put back; Goose writes and runs its commands by itself".
 - Goose's own window works with NVDA: say "open Goose". Its buttons have names, its answers and questions are said as they come, and Alt+0 says its keys.
 - NVDA add-ons you ask for are written by Goose where it is set up, and by VisionClaw's own writer where it is not or where Goose's add-on does not pass VisionClaw's checks. You are still asked before one is turned on.
 - A program taken apart: say "take apart oldcalc.exe and tell me what it does", or "rewrite oldcalc.exe in Python". VisionClaw gets the tools for it after a question, and says how often the new program did the same as the old one.
@@ -441,7 +441,7 @@ Open the NVDA menu, choose Preferences, choose Settings, and choose the category
 | Before a request of several steps, say the steps and ask | When there are four steps or more, and fewer are only said; Also for a shorter one that changes something; Never ask about the steps, only say them | The steps are always said first. Each step that changes something still asks for itself. The first choice at first. |
 | When no ready-made job fits a request and VisionClaw works it out step by step, ask | Once for the task, then it goes on and says each step; Only before what cannot be taken back, each step is said; Before every step; Do not work it out step by step, plan it ahead instead | How much is asked while a task is worked out step by step. What may not be possible to take back is always asked about. The first choice at first. |
 | Goose, which writes programs, runs its commands in | PowerShell, VisionClaw can say what most commands do; Git Bash, VisionClaw reads each command to you word for word and asks; The Windows command prompt, cmd, VisionClaw reads each command to you word for word and asks | The command shell Goose works with. The first choice at first. |
-| While Goose works on a task, ask | Once for the task, and before each command, changes of files are said; Before every change of a file, and before each command; Once for the task, then Goose runs its commands without asking | How many questions you get while Goose works. See "Let Goose run without asking". The first choice at first. |
+| While Goose works on a task, ask | Once for the task, and before each command, changes of files are said; Before every change of a file, and before each command; Only before what cannot be put back, Goose writes and runs its commands by itself | How many questions you get while Goose works. See "Let Goose run without asking". The first choice at first. |
 | Hand coding projects to Goose | Ask me, where I do not name Goose; Always, the task itself is still asked about; Only when I name Goose | What happens to a request such as "write me a small dice game" once Goose is set up. The first choice at first. |
 | Read Goose's answers in its own window as they come | On or off | On at first. Goose's questions for your permission are said with both. |
 | Set up Goose for coding | Button | The same as saying "set up Goose". VisionClaw asks before anything is installed. |
@@ -3334,7 +3334,7 @@ Answers come from what the add-on says about itself, its commands and keys where
 
 An add-on's commands are NVDA commands, so VisionClaw can find and run them for you. VisionClaw can also change an add-on's settings when the add-on keeps them in NVDA's configuration. The help texts of the add-ons that are on are read up on like NVDA's own user guide.
 
-VisionClaw never installs, removes, turns on or turns off an add-on.
+VisionClaw installs, removes and turns off only the add-ons it wrote for you. It never does that with any other add-on.
 
 ### NVDA Coach
 
@@ -3689,7 +3689,7 @@ To remove tools, say "remove grep", "remove Coreutils" or "remove the tools you 
 
 ## Add-ons written by VisionClaw
 
-You never have to read, write or debug code. You say what you need, and VisionClaw writes a small NVDA add-on. Where Goose is set up, Goose writes it, in a project of its own. VisionClaw checks it after every round and asks you before it is turned on. Where Goose is not set up, or its add-on does not pass the checks, VisionClaw's own writer writes it.
+You never have to read, write or debug code. You say what you need, and VisionClaw writes a small NVDA add-on. Where Goose is set up, Goose writes it, in a project of its own. VisionClaw checks it after every round. It asks you once, and then installs the add-on in NVDA like any other add-on. Where Goose is not set up, or its add-on does not pass the checks, VisionClaw's own writer writes it.
 
 ### Asking for an add-on
 
@@ -3699,7 +3699,17 @@ Each piece is one key command or one thing that happens by itself. VisionClaw wr
 
 To name the add-on, say "write an add-on called link beeper that beeps when a link gets the focus". If you give no name, the model names it, and the question before the add-on is turned on says that the model chose the name. A name the model chose never replaces an add-on VisionClaw wrote before: VisionClaw adds a number to it and says so. If you give the name of an add-on that exists, the new one takes its place, and the question says so first.
 
-VisionClaw also tells you what the add-on cannot do before you turn it on. An add-on for headings that get the focus works in a program and in focus mode, but in browse mode on a web page, moving to a heading does not move the focus.
+VisionClaw also tells you what the add-on cannot do before you install it. An add-on for headings that get the focus works in a program and in focus mode, but in browse mode on a web page, moving to a heading does not move the focus.
+
+After you answer "Install it", the add-on works at once. NVDA does not have to restart for that. VisionClaw also makes the `.nvda-addon` file and hands it to NVDA. From NVDA's next start on, the add-on is in the list of installed add-ons in NVDA's Add-on Store, where you can turn it off or remove it.
+
+### An add-on for older versions of NVDA
+
+An add-on is made for NVDA 2024.1 and later. To have it work in older versions too, name the oldest one. For example, say "write an add-on for NVDA 2017.1 and later that says the time with NVDA+Shift+T".
+
+VisionClaw writes the code so that the same file works in the old version and in the one you use now. The oldest version it can reach is 2016.1. Some things did not exist in older versions, such as a page of its own in NVDA's settings, which needs 2018.2. The question then says which version the add-on reaches, and why.
+
+VisionClaw can try the add-on only in the NVDA you are running, not in an old one.
 
 ### What an add-on can react to
 
@@ -3721,7 +3731,7 @@ Something that cannot be read into pieces for certain, such as something "every 
 - The code must be valid. It must not start programs, use the network, or delete or write files, and it must follow NVDA's rules for events and key commands.
 - The code is compared with what you asked for. An event or a key nobody asked for is taken out, and a limit to a program you did not name is removed. VisionClaw corrects some mistakes itself: a forgotten import, an event that forgot to hand the event on to NVDA, a control's kind written the wrong way.
 - The code is reviewed once more, unless the setting How much the models think before acting is Off. If the review still has a doubt, you are told the doubt.
-- You are always asked whether to turn the add-on on. You are told in plain words what the code does: the keys it adds, what it reacts to, which programs it works in, and whether it speaks, beeps, presses keys or clicks. Showing the code is offered too.
+- You are always asked whether to install the add-on. The answers are "Install it", "Do not use it" and "Show me the code first". You are told in plain words what the code does: the keys it adds, what it reacts to, which programs it works in, and whether it speaks, beeps, presses keys or clicks. You do not have to look at the code.
 
 The check prevents accidents. It is not a sandbox. Once you say yes, the code runs inside NVDA like any other add-on. Small models make mistakes. If an add-on matters to you, listen to what VisionClaw says the code does before you say yes.
 
@@ -3729,7 +3739,7 @@ The check prevents accidents. It is not a sandbox. Once you say yes, the code ru
 
 Every add-on that VisionClaw wrote runs behind a guard. An error in it never reaches NVDA. NVDA keeps working, and events are still handed on.
 
-When an add-on fails, it is paused and you hear that it had a problem and is being corrected. The model that writes code is given the exact error, the failing line, and what NVDA really offers where the code used something that does not exist. Only the methods that failed are sent, one at a time. The correction is checked and reviewed like a new add-on and loaded again, and you hear when the add-on is on again. An add-on that stops starting after an NVDA update is corrected the same way.
+When an add-on fails, it is paused and you hear that it had a problem and is being corrected. The model that writes code is given the exact error, the failing line, and what NVDA really offers where the code used something that does not exist. Only the methods that failed are sent, one at a time. The correction is checked and reviewed like a new add-on and loaded again, and you hear when the add-on is on again. The corrected add-on also takes the place of the older one in NVDA. An add-on that stops starting after an NVDA update is corrected the same way.
 
 After three corrections that did not hold, the add-on is turned off and you are told. Say "fix the add-on" and say in words what it does wrong, and VisionClaw tries again with that. The mistake is remembered, so that the model is warned about it next time.
 
@@ -3741,22 +3751,21 @@ When the add-on is about something on screen, VisionClaw first describes what th
 
 ### Managing the add-ons VisionClaw wrote
 
-Generated add-ons load without restarting NVDA and come back after a restart. VisionClaw runs them itself, so they are not in the list of installed add-ons in NVDA's Add-on Store.
+The add-ons VisionClaw writes are installed in NVDA. They keep working if you remove VisionClaw. While VisionClaw runs, it stands guard over them and corrects them when they fail.
 
-To have one in that list, and to keep it without VisionClaw:
+An add-on VisionClaw wrote before it installed them in NVDA is run by VisionClaw alone and is not in the Add-on Store. To have it there, say "install the add-on Time Announcer", with its name.
 
-1. Say "save the add-on Time Announcer as a file", with the name of your add-on.
-2. Open the file. It is in your Documents folder, under "VisionClaw add-ons". NVDA asks whether to install it, and restarts.
-3. Say "remove the add-on Time Announcer", so that it does not run twice.
+If you turn such an add-on off or remove it in the Add-on Store, VisionClaw respects that and does not start it again.
 
 | What you want | What to say |
 |---|---|
 | See the add-ons VisionClaw made | "list what you have made" or "what add-ons did VisionClaw make" |
-| Remove one | "remove the add-on" and its name |
+| Install one in NVDA that is not there yet | "install the add-on" and its name |
+| Remove one, from NVDA too | "remove the add-on" and its name |
 | Correct one | "fix the add-on" and what it does wrong |
 | Keep one as a file | "save the add-on ... as a file", with its name where the dots are |
 
-A saved file is a normal `.nvda-addon` file in your Documents folder, under "VisionClaw add-ons". You can install it like any other add-on or share it with someone who has the same problem.
+A saved file is a normal `.nvda-addon` file in your Documents folder, under "VisionClaw add-ons". You need it only to give the add-on to someone else.
 
 Before an add-on or an app helper is removed, VisionClaw checks what the model chose against your own words. Where your words name one thing VisionClaw made, an add-on by its name or a helper by its key or the item it works, that one is removed, whatever the model chose. Where the model chose something your request does not name, VisionClaw asks first, whatever your settings say. The question begins "Your request does not name", gives the name, and says that the model chose it. Answer No, leave it, and nothing is removed.
 
@@ -3999,17 +4008,53 @@ Say "make me an Android app that tells the time when I press a button". The app 
 
 Needed on the phone: USB debugging, turned on. VisionClaw cannot run an Android app on the computer. Google's packages are kept in the folder android of VisionClaw's data. To remove them, delete that folder.
 
-### Compiling a program
+### The finished program
 
-Say "compile my Garden program", "make this an exe" or "turn my dice game into an exe". "This" and "it" mean the project you worked on last. You can also name a file, such as "compile hello.c".
+You do not have to ask for the finished program. When Goose has finished its task, VisionClaw builds the program by itself and says first where the finished file is. It is in the folder dist of your project.
 
-Goose builds the finished program and corrects what keeps it from being built. VisionClaw then looks for the finished file and says where it is. Say "compile it and run it" to have it started too.
+| Written in | What you get |
+|---|---|
+| C, C++, C#, Rust, Go, JavaScript | One .exe file that needs nothing else |
+| Python | One .exe file. It is about 9 MB or more and starts more slowly |
+| Java | A folder with an .exe that brings its own Java. Pass on the whole folder |
+| Android | app.apk, for a phone |
+| A web page | The page itself, which opens in any web browser |
 
-A file that is in no project is copied into a new project first. Your own file stays as it is. A Python program needs PyInstaller to become an .exe. Where it is missing, Goose asks to install it from the internet, and you are asked first. An .exe made from Python is large and starts more slowly.
+If the program cannot be built, the error goes back to Goose, which corrects it, up to two times. If that does not help, VisionClaw says so in plain words. You never have to read what a compiler wrote.
+
+A Python program needs PyInstaller to become an .exe. Where it is missing, VisionClaw asks once whether to install it. The question names its version, size, maker and licence, and how to remove it. If you say no, the program still runs with "run my Garden program", and you are not asked again until you say "compile".
+
+To have an older project built, say "compile my Garden program", "make this an exe" or "turn my dice game into an exe". "This" and "it" mean the project you worked on last. You can also name a file, such as "compile hello.c". A file that is in no project is copied into a new project first, and your own file stays as it is. Say "compile it and run it" to have it started too.
+
+If you do not want a finished program, add "don't compile it" to your request.
+
+### An installer for your program
+
+Say it with the task, as in "write a dice game with an installer", or afterwards, as in "make an installer for my Garden program". VisionClaw remembers it for that project and makes the installer again after each change.
+
+The installer is one file. Its name ends in "Setup.exe". You can give it to other people. When it is opened, it asks whether to install the program. After a yes it puts the program into the Start menu and into Windows' list of installed apps, where it is also removed. It installs for one user and needs no administrator rights. All of its windows are Windows' own message boxes, which NVDA reads.
+
+The installer is not signed, because a signature costs money. Windows may therefore warn about an unknown publisher the first time it is opened.
+
+An Android app needs no installer: app.apk is one. The program itself can also be passed on without an installer.
+
+### Programs for older versions of Windows
+
+Name the oldest Windows the program should work on. For example, say "write a dice game that runs on Windows 10, 8, 7, Vista and XP". "For older computers" means Windows 7 and later.
+
+Such a program is written in C#, and the compiler that comes with every Windows builds it. If you asked for another language that does not reach back that far, VisionClaw asks whether to use C# instead or to leave out the older Windows.
+
+| Windows | What the program needs there |
+|---|---|
+| 11, 10, 8.1, 8 and 7 | Nothing |
+| Vista | Nothing |
+| XP | Microsoft's .NET Framework 2.0 or later, which XP came without |
+
+A small file that ends in .config belongs beside such a program. The installer puts it there by itself. VisionClaw can try the program only on your computer, not on an older Windows.
 
 ### Testing status of this part
 
-How VisionClaw reads your words has been measured outside NVDA with Qwen3.5 9B: it chose rightly for 36 of 40 requests it had never seen. Commands were tried for real outside NVDA. A very small program in C, C++, C# and Rust was built and run with the tools that were on the developer's computer, but not by Goose. The downloads, Java, JavaScript, Go, Android apps, compiling by Goose, and NVDA add-ons written by Goose have not been tried with the real tools. Inside NVDA, a typed command, a question about a command, plain talk, and a request typed in the description window have worked. The rest of this part has not run inside NVDA yet.
+How VisionClaw reads your words has been measured outside NVDA with Qwen3.5 9B: it chose rightly for 36 of 40 requests it had never seen. Commands were tried for real outside NVDA. A very small program in C, C++, C# and Rust was built and run with the tools that were on the developer's computer, but not by Goose. The finished program was built outside NVDA by the real tools for C, C++, C#, Rust and Python, and the installer installed, updated and removed a program there. The downloads, Java, JavaScript, Go and Android apps have not been tried with the real tools. No finished program was tried on a Windows older than 11, and no add-on in an NVDA older than 2026.3.1. Inside NVDA, a typed command, a question about a command, plain talk, a request typed in the description window, and an NVDA add-on written by Goose have worked. The rest of this part has not run inside NVDA yet.
 
 ## Goose: programs written for you
 
@@ -4063,13 +4108,13 @@ You can also ask for these in the VisionClaw chat.
 
 Each project is a folder in Documents, Projects. VisionClaw puts a file called AGENTS.md in it. Goose reads this file at every task. It says that the program is for a blind person who uses NVDA and the keyboard, and that accessibility comes first in whatever language it is written. The file is yours, and you can change it.
 
-When you give a task and name no project, VisionClaw asks which project it is for, or offers a new one. A folder that is there already can become a project too. VisionClaw then tells you if it holds instructions for Goose that somebody else may have written.
+A new program, as in "write a dice game", gets a new project by itself. When you ask for a change and name no project, VisionClaw asks which project it is for. A folder that is there already can become a project too. VisionClaw then tells you if it holds instructions for Goose that somebody else may have written.
 
 Many computers keep the Documents folder in OneDrive. OneDrive then copies your projects to Microsoft's servers whenever it runs. The question before a new project says so where that is the case.
 
 ### While Goose works
 
-VisionClaw asks once for the task and names the folder and the model. Then it says each step, such as "Goose is writing the new file dice.py, 12 lines". A task can take several minutes. NVDA+Alt+P says how far it is, and NVDA+Alt+X stops it.
+VisionClaw asks once for the task and names the folder and the model. You can turn this question off, see "Let Goose run without asking". Then VisionClaw says each step, such as "Goose is writing the new file dice.py, 12 lines". A task can take several minutes. NVDA+Alt+P says how far it is, and NVDA+Alt+X stops it.
 
 | What Goose wants to do | What VisionClaw does |
 |---|---|
@@ -4090,14 +4135,16 @@ If the questions about commands are too many for you, you can turn them off:
 
 1. Press NVDA+N, then P, then S, then the arrow keys to the category VisionClaw.
 2. Tab to "While Goose works on a task, ask".
-3. Choose "Once for the task; then Goose runs its commands without asking", and press OK.
+3. Choose "Only before what cannot be put back; Goose writes and runs its commands by itself", and press OK.
 
-From the next task on you answer one question, the one that starts the task. Then Goose writes its files, runs its commands and tries the programs it wrote. VisionClaw says each step and does not wait for you. The commands themselves, word for word, are in the box Last task of the Ask VisionClaw window.
+From the next task on, Goose begins as soon as you have asked. It writes its files, runs its commands and tries the programs it wrote. VisionClaw says each step and does not wait for you. The commands themselves, word for word, are in the box Last task of the Ask VisionClaw window.
 
 A command that only looks runs without a question too, also where it looks outside the project folder.
 
 VisionClaw still asks in these cases, because "undo what Goose did" puts back only the project folder:
 
+- Your words did not say for certain that you want a program written, or Git is not on this computer, so that nothing could be put back.
+- Something is to be downloaded or installed, such as a compiler or PyInstaller.
 - Goose wants to change something outside the project folder, or a command names a place outside it.
 - A command deletes, installs, downloads or publishes something, as far as its words say so.
 - Goose wants to use a tool that VisionClaw does not know.
@@ -4107,7 +4154,7 @@ What VisionClaw never allows stays that way, such as deleting for good or changi
 
 Know this before you choose it: VisionClaw cannot say what a program Goose wrote does when it runs, and with this choice nobody is asked before it runs. NVDA+Alt+X stops the task at any time.
 
-When Goose has finished, VisionClaw says which files are new, changed or gone. It reads this from the folder itself. After that comes what Goose's model wrote.
+When Goose has finished, VisionClaw builds the finished program, says where it is, and says which files are new, changed or gone. It reads this from the folder itself. After that comes what Goose's model wrote.
 
 Goose can use six tools of VisionClaw: say something to you, ask you a question, hear which window you are in, check a window or web page for accessibility problems, ask about the look of the window in front, and look something up in NVDA's help. These tools only look or speak. In a private place, such as a password manager or a banking page, they tell nothing about the screen.
 
