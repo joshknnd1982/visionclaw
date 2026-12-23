@@ -12500,3 +12500,6 @@ Time Announcer"; "write an add-on for NVDA 2017.1 and later that ..."; the setti
 **1.28.0** is released with all of this at his word the same night ("Yes, install it and put it on my github as the next full release"). It carries llama.cpp b13581, taken in that same day for 1.27.0 and in use on his
 computer since; no newer build was taken, because none was tried with his models. Before it was published, two more things were closed: a build never downloads anything and never runs a script the project brings
 (`building.runsMore`), and a Python project with a file called random.py is built rightly (tried with the real PyInstaller).
+
+**1.28.0 inside NVDA** (2026-12-22, 21:54): installed first and published after it was seen to start, the very same file (SHA-256 b219443e34522e550f18ea66d2ed9871dce7b108d49ecc26ed4c3f4cef92879d). NVDA started twice within ten
+seconds, both times cleanly, with "NVDA exit" at the end of the first log and no new crash file, as after the install of 1.27.1. Loading is all that was seen: none of what is new was used.

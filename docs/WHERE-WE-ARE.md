@@ -33,7 +33,8 @@ corrects this file (see "Keeping this file true" at the end).
 
 ## Newest: 1.28.0 released: finished programs, installers and add-ons installed in NVDA (2026-12-22, late)
 
-- **1.28.0 is released** (tag `v1.28.0`), at his word ("put it on my github as the next full release"): test build `test-2026-12-22j` with the new number and what is new.
+- **1.28.0 is released** (tag `v1.28.0`), at his word ("put it on my github as the next full release"): test build `test-2026-12-22j` with the new number and what is new. **Installed in his NVDA** (2026.3.3) since 21:54 on 2026-12-22, with his yes: 783 of 783 files as released, all 180 files
+  of his data there, both starts without an error of VisionClaw's. Nothing was asked of it there yet.
 
 - At his word (his words are in `docs/STATUS.md`, its end): **every coding project ends in the finished program by itself**, with an installer where the words ask, also for Windows 7, Vista and XP; **every add-on VisionClaw writes is
   installed in NVDA** like any other, also for older versions of NVDA; and fewer questions: with his setting a task begins at once.
