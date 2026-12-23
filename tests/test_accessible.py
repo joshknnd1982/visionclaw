@@ -130,6 +130,79 @@ class DiceGame(wx.Frame):
 """
 
 
+# As the real Qwen3 14B corrected its game inside NVDA on 2026-12-23, in the end: the roll is heard and the score is not, and after a reset the
+# focus goes to an empty field.
+HALF = """import wx
+import random
+
+class DiceGame(wx.Frame):
+	def __init__(self, *args, **kwargs):
+		super(DiceGame, self).__init__(*args, **kwargs)
+		panel = wx.Panel(self)
+		self.score_label = wx.StaticText(panel, label="Current Score: 0")
+		self.roll_button = wx.Button(panel, label="Roll Dice")
+		self.reset_button = wx.Button(panel, label="Reset Game")
+		self.result_text = wx.TextCtrl(panel, style=wx.TE_READONLY | wx.TE_CENTER)
+		self.roll_button.Bind(wx.EVT_BUTTON, self.on_roll)
+		self.reset_button.Bind(wx.EVT_BUTTON, self.on_reset)
+		self.current_score = 0
+
+	def on_roll(self, event):
+		roll = random.randint(1, 6)
+		self.current_score += roll
+		self.score_label.SetLabel(f"Current Score: {self.current_score}")
+		self.result_text.SetValue(f"You rolled a {roll}!")
+		self.result_text.SetFocus()
+		self.score_label.Refresh()
+
+	def on_reset(self, event):
+		self.current_score = 0
+		self.score_label.SetLabel("Current Score: 0")
+		self.result_text.SetValue("")
+		self.result_text.SetFocus()
+"""
+
+
+def halfHeard():
+	"""Something is said after the button, and not what counts: both buttons are told of at once, and only what is certain."""
+	found = look(main__py=HALF)
+	assert [(item.kind, item.line) for item in found] == [("unheard", 19), ("unheard", 26)], found
+	assert "self.score_label changes in on_roll" in found[0].text and "give it to self.result_text in a single SetValue" in found[0].text, found[0].text
+	assert "on_reset" in found[1].text and "while that is empty" in found[1].text, found[1].text
+	assert A.report(found, [], [], "Dice").count("never spoken, 2 times in main.py") == 1
+	roll, reset = 'f"You rolled a {roll}!"', 'self.result_text.SetValue("")'
+	right = HALF.replace(reset, 'self.result_text.SetValue("Current Score: 0")')
+	# Every way that says the score: in the text itself, through a name, through the label, in a message, in a text made elsewhere.
+	for text in ('f"You rolled a {roll}! Score {self.current_score}"', 'f"You rolled a {roll}. " + self.score_label.GetLabel()', '"You rolled a {}, {}".format(roll, self.current_score)', "self.told()", 'str(self.current_score)'):
+		assert kinds(main__py=right.replace(roll, text)) == [], text
+	named = right.replace("\t\tself.score_label.SetLabel(f", "\t\ttext = f\"Score {self.current_score}\"\n\t\tself.score_label.SetLabel(f")
+	assert kinds(main__py=named.replace(roll, "text")) == [] and kinds(main__py=named) == ["unheard"]
+	copied = right.replace("self.current_score += roll", "total = self.total + roll\n\t\tself.current_score = total")
+	assert kinds(main__py=copied.replace(roll, 'f"Total {total}"')) == [] and kinds(main__py=copied) == ["unheard"]
+	box = right.replace('self.result_text.SetFocus()\n\t\tself.score_label.Refresh()', 'wx.MessageBox(f"%s")')
+	assert kinds(main__py=box % "{roll}, score {self.current_score}") == [] and "self.result_text changes in on_roll" in look(main__py=box % "Score {self.current_score}")[0].text
+	helper = right.replace("self.result_text.SetValue(" + roll + ")\n\t\tself.result_text.SetFocus()", "self.tell(f'{roll}, {self.current_score}')") + "\n\tdef tell(self, text):\n\t\tself.result_text.SetValue(text)\n\t\tself.result_text.SetFocus()\n"
+	assert kinds(main__py=helper) == []
+	# The same in the languages with braces, for a read-only field that is only emptied.
+	java = "JTextField out = new JTextField();\nout.setEditable(false);\nJLabel score = new JLabel();\nscore.setLabelFor(out);\nbutton.addActionListener(e -> { score.setText(\"Score: 0\"); %s out.requestFocusInWindow(); });\n"
+	assert kinds(A__java=java % "out.setText(\"\");") == ["unheard"] and "out while that is empty" in look(A__java=java % "out.setText(\"\");")[0].text
+	assert kinds(A__java=java % "out.setText(\"Score: 0\");") == [] and kinds(A__java=(java % "out.setText(\"\");").replace("out.setEditable(false);", "")) == []
+	sharp = "Label score = new Label();\nTextBox result = new TextBox { Left = 5, ReadOnly = true };\nvoid Reset(object sender, EventArgs e) { points = 0; score.Text = $\"Score {points}\"; %s result.Focus(); }\n"
+	assert kinds(P__cs=sharp % "result.Clear();") == ["unheard"] and kinds(P__cs=sharp % "result.Text = \"\";") == ["unheard"] and kinds(P__cs=sharp % "result.Text = string.Empty;") == ["unheard"]
+	assert kinds(P__cs=sharp % "result.Text = score.Text;") == [] and kinds(P__cs=sharp % "result.Clear(); result.AppendText(score.Text);") == [] and kinds(P__cs=(sharp % "result.Clear();").replace(", ReadOnly = true", "")) == []
+	shell = "$score = New-Object System.Windows.Forms.Label\n$out = New-Object System.Windows.Forms.TextBox\n$out.ReadOnly = $true\n$reset.Add_Click({ $score.Text = \"Score $n\"; %s; $out.Focus() })\n"
+	assert kinds(p__ps1=shell % "$out.Text = ''") == ["unheard"] and kinds(p__ps1=shell % "$out.Text = \"Score $n\"") == []
+	# A request for this and nothing else, and one for more.
+	for words in ("make my Dice game project accessible.", "Ask Goose to make my dice game accessible with NVDA", "fix the accessibility problems in my Dice game", "please make it work better with a screen reader"):
+		assert A.only(words, "Dice game"), words
+	for words in ("make my Dice game accessible and add a second die", "make an accessible calculator", "add a sound to my Dice game", "make my Dice game project"):
+		assert not A.only(words, "Dice game"), words
+	# A field that is emptied to be typed into again, or filled somewhere else, is no fault of this kind.
+	assert kinds(main__py=right.replace("style=wx.TE_READONLY | wx.TE_CENTER", "value='1'").replace('self.result_text.SetValue("Current Score: 0")', 'self.result_text.SetValue("")')) == []
+	assert kinds(main__py=HALF.replace(roll, "self.told()").replace("\t\t" + reset + "\n", "")) == []
+	assert kinds(main__py=HALF.replace(roll, "self.told()").replace(reset, 'self.result_text.SetValue("" if self.quiet else "Reset")')) == []
+
+
 def unheard():
 	"""What a button does is heard: found where it certainly is not, and every way that is heard is left alone."""
 	found = look(main__py=SILENT)
@@ -139,12 +212,13 @@ def unheard():
 	assert kinds(main__py=field) == ["unheard"] and kinds(main__py=field.replace(refresh, "\t\tself.score_label.SetFocus()\n")) == []  # half corrected, corrected
 	helper = SILENT.replace(refresh, "") .replace("self.score_label.SetLabel(f\"Current Score: {self.score}\")", "self.show()\n\n\tdef show(self):\n\t\tself.score_label.SetLabel(str(self.score))")
 	assert kinds(main__py=helper) == ["unheard"] and kinds(main__py=helper + "\t\twx.MessageBox(str(self.score))\n") == []
-	for line in ("wx.MessageBox('4')", "self.result.SetFocus()", "self.roll_button.SetLabel('Roll again, 4')", "self.sound.Play()", "speech.speak('4')", "say('4')", "self._say('4')", "ui.message('4')", "announce('4')"):
+	for line in ("wx.MessageBox(str(self.score))", "self.result.SetFocus()", "self.roll_button.SetLabel('Roll again, 4')", "self.sound.Play()", "speech.speak('4')", "say('4')", "self._say('4')", "ui.message('4')", "announce('4')"):
 		assert kinds(main__py=SILENT.replace(refresh, f"\t\t{line}\n")) == [], line
 	assert kinds(main__py=SILENT, voice__py="import accessible_output2\n") == [] and kinds(main__py=SILENT.replace("EVT_BUTTON", "EVT_TIMER")) == []
 	assert kinds(main__py=SILENT.replace("self.score_label.SetLabel(f\"Current Score: {self.score}\")", "self.SetStatusText('4')")) == ["unheard"]
 	clear = SILENT.replace("self.score_label.SetLabel(f\"Current Score: {self.score}\")", "self.name.SetValue('')").replace(refresh, "")
 	assert kinds(main__py=clear) == []
+	halfHeard()
 	# Java, C#, PowerShell, Android: the same, by name.
 	java = "JLabel score = new JLabel(\"0\");\nbutton.addActionListener(e -> { points += 1; %s });\n"
 	assert kinds(A__java=java % "score.setText(\"Score: \" + points);") == ["unheard"] and kinds(A__java=java % "roll();" + "void roll() { score.setText(text()); }") == ["unheard"]

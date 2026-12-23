@@ -574,6 +574,9 @@ def thinking():
 	assert goose.onlyTool(dict(body, tools=tools[:1]), goose.WRITE) == dict(body, tools=tools[:1])
 	# A line break where the model meant the sign for one: joined by plain code, and only where all of it is valid afterwards.
 	assert goose.mended('def menu():\n\tprint("\n1: Roll\n2: Quit")\n\tx = input(f"\nYour choice {1}: ")\n') == 'def menu():\n\tprint("\\n1: Roll\\n2: Quit")\n\tx = input(f"\\nYour choice {1}: ")\n'
+	assert goose.mended("def a():\n\tprint(1)}\n\nif a:\n\ta())\n") == "def a():\n\tprint(1)\n\nif a:\n\ta()\n" and goose.mended("\u00e9 = '\u00fc'}  \n") == "\u00e9 = '\u00fc'\n"
+	# A bracket inside a line, or one of the wrong kind, says nothing certain about what was meant.
+	assert goose.mended("a = 1) + 2\n") is None and goose.mended("print((1}\n") is None and goose.mended("a = 1}\nb = = 2\n") is None
 	assert goose.mended('print("a")\n') is None and goose.mended("print('it\nis')\nx = (\n") is None and goose.mended('print("abc') is None and goose.mended('x = """a\nb"""\n') is None
 	place = tempfile.mkdtemp()
 	try:

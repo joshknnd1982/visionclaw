@@ -5,12 +5,13 @@
 """The real Goose where its model only talks about the program and is then held to the tool write (goose.onlyTool, found necessary inside
 NVDA on 2026-12-22): whether the file is really there afterwards. Outside NVDA, in a folder of the script's own that is deleted.
 
-  python -u tests/live_goosewrites.py                     a scripted model: about ten seconds, no model is loaded
+  python -u tests/live_goosewrites.py                     a scripted model: about ten seconds, no model is loaded; also that a round ends as soon as
+                                                          the file the model was handed is written, and that the same session goes on afterwards
   python -u tests/live_goosewrites.py MODEL.gguf ENGINE   the round after such an answer with a real model on the processor alone (no
                                                           graphics card); ENGINE is the folder with vcengine.exe; some minutes
-  python -u tests/live_goosewrites.py MODEL.gguf ENGINE heard   a game whose button nobody hears (tests/test_accessible.py, SILENT) is corrected
-                                                          by the real model, asked as VisionClaw asks it; with "alone" after it, the model finds
-                                                          its own way with all of Goose's tools
+  python -u tests/live_goosewrites.py MODEL.gguf ENGINE heard   a game with two buttons nobody hears (tests/test_accessible.py, HALF without its field)
+                                                          is corrected by the real model, asked as VisionClaw asks it; with "half" after it, the game
+                                                          that says half of it; with "alone", the model finds its own way with all of Goose's tools
 
 Goose works with settings of its own under that folder (GOOSE_PATH_ROOT), in the mode that asks before every tool; only writing inside the
 project is allowed, everything else gets a no. It needs Goose on this computer."""
@@ -34,6 +35,8 @@ from visionClaw.claw import accessible, goose, goosetask, languages, modelrelay
 # As the real 14B wrote it: a line break inside the quotes, which goose.mend puts right as soon as the file is there.
 GAME = "import random\n\nprint('\nYou rolled', random.randint(1, 6))\ninput('Press Enter\nto end the game.')\n"
 asked = []
+# How long the scripted model takes to answer after it wrote, once a round is to end by itself: nobody waits for that.
+slow = [0]
 # The end the game of the test has not: it starts itself.
 STARTS = "\n\nif __name__ == \"__main__\":\n\tapp = wx.App(False)\n\tDiceGame().Show()\n\tapp.MainLoop()\n"
 
@@ -53,6 +56,8 @@ class Scripted(http.server.BaseHTTPRequestHandler):
 			end = "tool_calls"
 		else:
 			wrote = any(message.get("role") == "tool" for message in body["messages"])
+			if wrote:
+				time.sleep(slow[0])
 			delta, end = {"content": "It is written." if wrote else "Here is my idea for a dice game."}, "stop"
 		self.send_response(200)
 		self.send_header("Content-Type", "text/event-stream")
@@ -105,11 +110,12 @@ def main():
 		os.makedirs(folder)
 		task = "write a dice game in Python\n\n" + accessible.says(languages.PYTHON, False)
 
-		def go(what):
+		def go(what, enough=None, session=""):
 			started = time.monotonic()
 			out = goosetask.Run(folder, lambda: psrun.Talking(goose.program(), ["acp"], cwd=folder, env=env), lambda question, labels: labels.index(goosetask.LABELS[goosetask.NO]),
 				say=lambda text: print("  " + text, flush=True), free=False,
-				wrote=lambda given: print("  mended: " + str(goose.mend(folder, given)), flush=True)).go(what, None, goose.sessionMeta(title="dice"), timeout=600.0)
+				enough=enough, wrote=lambda given: print("  mended: " + str(goose.mend(folder, given)), flush=True)).go(what, None, goose.sessionMeta(title="dice"), session, timeout=600.0)
+			out.seconds = time.monotonic() - started
 			print(f"  {out.reason} {out.detail} after {time.monotonic() - started:.0f} s; used {out.used}; says: {' '.join(out.answer.split())[:200]}; there: {os.listdir(folder)}", flush=True)
 			return out
 
@@ -117,14 +123,15 @@ def main():
 			import test_accessible
 			path = os.path.join(folder, "main.py")
 			with open(path, "w", encoding="utf-8", newline="\n") as f:
-				f.write(test_accessible.SILENT + STARTS)
-			task = "\n\n".join(("make my Dice game project accessible", accessible.says(languages.PYTHON, True), accessible.there(accessible.problems(folder))))
-			for _round in range(2):
+				f.write((test_accessible.HALF if "half" in sys.argv[3:] else "".join(line for line in test_accessible.HALF.splitlines(True) if "result_text" not in line)) + STARTS.replace("DiceGame()", "DiceGame(None)"))
+			task = accessible.task(accessible.problems(folder))
+			print(task, flush=True)
+			for _round in range(3):
 				before = accessible.read(path)
 				if "alone" not in sys.argv[3:]:
 					# As VisionClaw asks it: the file is handed over, and the model has to write it again.
 					task, must[0] = task + "\n\n" + goose.writeAgain("main.py", before), goose.WRITE
-				out = go(task)
+				out = go(task, None if "alone" in sys.argv[3:] else lambda tool, given, done: done and tool == goose.WRITE)
 				print(f"  a whole version: {goose.wholeVersion('main.py', before, accessible.read(path))}", flush=True)
 				shown = goose.replacing(out.answer, languages.PYTHON, {"main.py": before})
 				if accessible.read(path) == before and shown:
@@ -132,6 +139,7 @@ def main():
 					with open(path, "w", encoding="utf-8", newline="\n") as f:
 						f.write(shown[1])
 				left = accessible.problems(folder)
+				print("\n".join("    still: " + item.text for item in left) or "    nothing is left", flush=True)
 				if not left:
 					break
 				task = accessible.task(left)
@@ -154,6 +162,15 @@ def main():
 			text = f.read()
 		print("\n".join("    " + line for line in text.splitlines()), flush=True)
 		compile(text, there[0], "exec")
+		if child is None:
+			print("A file it was handed is written, and the model would talk for half a minute more:", flush=True)
+			slow[0], must[0] = 30, goose.WRITE
+			out = go("correct it\n\n" + goose.writeAgain("dice.py", text), lambda tool, given, done: done and tool == goose.WRITE)
+			slow[0] = 0
+			assert out.reason == "enough" and out.used == {"write": 1} and not out.answer and out.seconds < 20 and accessible.read(os.path.join(folder, "dice.py")) == text, (out.reason, out.used, out.answer, out.seconds)
+			print("Going on in the same session:", flush=True)
+			again = go("go on", None, out.session)
+			assert again.finished and again.answer == "It is written." and again.session == out.session, (again.reason, again.detail, again.answer)
 		print(f"ALL AS WANTED: {there[0]} is there, {len(text.splitlines())} lines, and it is valid Python.")
 	finally:
 		if relay is not None:

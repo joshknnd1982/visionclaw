@@ -519,7 +519,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		started = time.monotonic()
 		access = {
 			"before": accessible.problems(folder) if handed is None else [], "asked": handed is None and accessible.asks(what), "left": ACCESS_ROUNDS, "first": [], "finished": False, "session": "",
-			"answer": "", "write": WRITE_ROUNDS, "wrote": False, "told": None, "no": False, "now": "", "rounds": 0, "handed": None, "bare": "", "back": False}
+			"answer": "", "write": WRITE_ROUNDS, "wrote": False, "told": None, "no": False, "now": "", "rounds": 0, "handed": None, "bare": "", "back": False, "quick": True}
 
 		def ask(question, labels):
 			index = plugin.clawAsk(question, labels)
@@ -532,10 +532,16 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				task.emit(TALK, step)
 			def work(now):
 				was = building.stateOf(folder)
-				out = bridge.work(task, folder, now, ask, say, session, everyChange=everyChange or not (wayBack or free),
-					doing=job.setActivity if job is not None else None, free=free, enough=handed["enough"] if handed else None, kit=kit)
-				access["finished"], access["session"], access["answer"] = out.finished, access["session"] or out.session, out.answer
-				bridge.mustUse = ""
+				bridge.brief = access["handed"] is not None
+				try:
+					out = bridge.work(task, folder, now, ask, say, session, everyChange=everyChange or not (wayBack or free),
+						doing=job.setActivity if job is not None else None, free=free, enough=handed["enough"] if handed else written, kit=kit)
+				finally:
+					bridge.mustUse, bridge.brief = "", False
+				quick = handed is None and out.reason == "enough"
+				access["finished"], access["session"] = out.finished or quick, access["session"] or out.session
+				if not quick:
+					access["answer"] = out.answer
 				access["back"] = False
 				if access["handed"]:
 					name, old = access["handed"]
@@ -550,9 +556,16 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				access["wrote"], access["no"], access["now"] = building.stateOf(folder) != was, access["no"] or bool(out.declined or out.refused), access["bare"] or now
 				access["bare"] = ""
 				access["rounds"] += 1
-				if access["wrote"] or access["told"] is None:
+				if (access["wrote"] or access["told"] is None) and not quick:
 					access["told"] = out.answer
 				return out
+
+			def written(tool, given, done):
+				"""The one file the model was handed is written: the round ends here, and plain code reads it. What the model thinks and says
+				after that changes nothing: seven of nearly twelve minutes inside NVDA on 2026-12-23."""
+				path = str(given.get("path") or "")
+				return bool(access["handed"] and access["quick"] and done and tool == goose.WRITE and os.path.normcase(os.path.normpath(os.path.join(folder, path))) == os.path.normcase(
+					os.path.normpath(os.path.join(folder, access["handed"][0]))))
 
 			def withFile(correction, names):
 				"""A correction with the one short file it is about, which the model then has to write again; else the correction as it is."""
@@ -609,6 +622,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				"""After each round of a task of the user's: what stands in a screen reader's way in the files is Goose's next task."""
 				if not access["finished"]:
 					return ""
+				access["quick"] = True
 				again = unwritten()
 				if again:
 					return again
@@ -634,7 +648,12 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				if access["asked"] and access["before"]:
 					# The task is what plain code found: with one short file, the first round corrects it at once.
 					access["first"] = access["before"]
-					toDo = withFile(toDo, [item.file for item in access["before"]])
+					# Where nothing else is wanted, it is asked in the words of the later rounds: in the user's own with all the rules beside them, the real
+					# Qwen3 14B wrote its game again and corrected nothing (2026-12-23).
+					access["quick"] = accessible.only(what, facts.get("name"))
+					short = accessible.task(access["before"])
+					given = withFile(short if access["quick"] else toDo, [item.file for item in access["before"]])
+					toDo = given if given != short else toDo
 
 			def rebuilt():
 				return finish.build(task, say) if access["finished"] else ""
@@ -689,6 +708,8 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			# Never "finished" where there is no program, and nothing of what the model only talked about.
 			parts = ["Nothing was written: Goose's model only talked about the program, also when it was asked again. To try once more, say: tell Goose to continue."]
 		if handed is None:
+			if out.reason == "enough":
+				out.answer = access["told"] or ""  # the last round was over once its file was written
 			# What the model says it changed is passed on only from a round in which something was written.
 			if not nothing and building.stateOf(folder) == begun and goose.claims(out.answer):
 				out.answer = ""

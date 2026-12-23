@@ -51,8 +51,8 @@ PAGE = (
 	"In a web page, use HTML's own elements for what they are: button, a, label, h1 to h6 in order, ul, table with th. Give html a lang and the page a title, every field a label tied to it with "
 	"for and id, every picture an alt text. Never make a div or span do a button's work. Tell what changes in an element with role=\"status\". Use ARIA only where HTML has nothing for it.")
 _HEARD = (
-	" What comes after a key or a button must be heard: a screen reader says only what has the focus, so put a result or a score into a read-only {field} with its label before it and give that the focus "
-	"({focus}), or show it with {box}; a {label} that changes says nothing.")
+	" What comes after a key or a button must be heard: a screen reader says only what has the focus, so put all that changed, the result and the new score, into one read-only {field} with its label before it "
+	"and give that the focus ({focus}), or show all of it with {box}; a {label} that changes says nothing, and an empty field says only that it is blank.")
 _NO_TOOLKIT = "{name} has no windows of its own, so make a console program, or where a window is wanted one web page that opens in the browser. "
 _FORMS = (
 	"Make a window with the standard controls of Windows Forms, which tell a screen reader what they are: put a Label right before each field, list and combo box in the tab order, with an & before its "
@@ -212,9 +212,51 @@ _PRESSED = ("EVT_BUTTON", "EVT_TOGGLEBUTTON", "EVT_TEXT_ENTER", "EVT_MENU", "EVT
 MAX_HANDLERS, MAX_FOLLOWED = 200, 30
 
 
+# How many buttons of one file are told of at once, so that Goose corrects them in one round.
+MAX_UNHEARD = 5
+# What only makes a text out of what it is given: the names in it are all it says.
+_TEXT_ONLY = frozenset(("str", "int", "float", "len", "round", "format", "join", "sum", "min", "max", "abs", "strip", "upper", "lower", "title", "capitalize", "GetLabel", "GetLabelText", "GetValue"))
+
+
+def _names(node, unknown=()):
+	"""The names a text is made from, or None where it asks a function for something or has a name whose value is not known here."""
+	if isinstance(node, (ast.Name, ast.Attribute)):
+		name = ast.unparse(node)
+		return None if name.split(".")[0] in unknown else {name}
+	found = set()
+	if isinstance(node, ast.Call):
+		if ast.unparse(node.func).split(".")[-1] not in _TEXT_ONLY:
+			return None
+		inside = node.args + [word.value for word in node.keywords] + ([node.func.value] if isinstance(node.func, ast.Attribute) else [])
+	else:
+		inside = ast.iter_child_nodes(node)
+	for item in inside:
+		names = _names(item, unknown)
+		if names is None:
+			return None
+		found |= names
+	return found
+
+
+def _linked(names, bodies):
+	"""The names with those they are a copy of or a text made from in the same functions: a text named first is the same as what is in it."""
+	names = set(names)
+	links = [
+		(ast.unparse(target), _names(node.value) or set(), isinstance(node.value, (ast.Name, ast.Attribute))) for body in bodies for node in ast.walk(body) if isinstance(node, ast.Assign) for target in node.targets
+		if isinstance(node.value, (ast.Name, ast.Attribute)) or any(isinstance(item, ast.JoinedStr) or isinstance(item, ast.Constant) and isinstance(item.value, str) for item in ast.walk(node.value))]
+	for _step in links:
+		for target, made, copied in links:
+			if target in names:
+				names |= made
+			elif copied and made & names:
+				names.add(target)
+	return names
+
+
 def _pythonUnheard(tree, whole):
-	"""A handler of a button in a wxPython program that changes only what a screen reader does not say. A call into another file that is not
-	known is taken for one that says nothing only where its name does not tell of speaking."""
+	"""The handlers of buttons in a wxPython program after which something that changed is not said by a screen reader: nothing that is heard
+	comes of the button, the focus goes to a field that the handler only empties, or what is heard has nothing of what a label shows. Only what
+	is certain: a call into another file, or a text that is not made here, is taken for one that tells everything."""
 	if _SPEAKS.search(whole):
 		return []
 	silent, fields = set(), set()
@@ -225,40 +267,75 @@ def _pythonUnheard(tree, whole):
 				silent.update(ast.unparse(target) for target in node.targets)
 			elif made.endswith("TextCtrl") and "TE_READONLY" in ast.unparse(node.value):
 				fields.update(ast.unparse(target) for target in node.targets)
-	bound = 0
+	found, bound = [], 0
 	functions = {node.name: node for node in ast.walk(tree) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))}
 	for node in ast.walk(tree):
 		if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "Bind" and len(node.args) > 1 and ast.unparse(node.args[0]).split(".")[-1] in _PRESSED):
 			continue
 		handler, name = node.args[1], ast.unparse(node.args[1]).split(".")[-1]
 		bound += 1
-		if bound > MAX_HANDLERS:
+		if bound > MAX_HANDLERS or len(found) >= MAX_UNHEARD:
 			break
-		reach, seen, changed, told = [handler if isinstance(handler, ast.Lambda) else functions.get(name)], set(), None, False
-		while reach and not told:
-			body = reach.pop()
-			if body is None or id(body) in seen:
+		wrong = _handlerUnheard(handler if isinstance(handler, ast.Lambda) else functions.get(name), "" if isinstance(handler, ast.Lambda) else name, functions, silent, fields)
+		if wrong and wrong not in found:
+			found.append(wrong)
+	return found
+
+
+def _handlerUnheard(handler, name, functions, silent, fields):
+	"""One handler of _pythonUnheard, with the functions of the file it calls: what is wrong, or None."""
+	reach, bodies = [handler], []
+	# shown: what changes and is only seen, as (line, where, names); put: what is put into the read-only fields; given: those that get the focus.
+	shown, put, given, boxes = [], {}, [], []
+	while reach:
+		body = reach.pop()
+		if body is None or any(body is other for other in bodies):
+			continue
+		if len(bodies) >= MAX_FOLLOWED:
+			return None  # not followed to its end, so nothing is said of it
+		bodies.append(body)
+		unknown = {item.arg for item in body.args.args + body.args.kwonlyargs} - {"self"}
+		for call in ast.walk(body):
+			if not isinstance(call, ast.Call):
 				continue
-			if len(seen) >= MAX_FOLLOWED:
-				told = True  # not followed to its end, so nothing is said of it
-				break
-			seen.add(id(body))
-			for call in ast.walk(body):
-				if not isinstance(call, ast.Call):
-					continue
-				last, on = ast.unparse(call.func).split(".")[-1], ast.unparse(call.func.value) if isinstance(call.func, ast.Attribute) else ""
-				if last in functions:
-					reach.append(functions[last])
-				elif last in ("SetLabel", "SetLabelText") and on not in silent or _TELLS.search(last):
-					# The button's own label, which has the focus, is said when it changes.
-					told = True
-				elif last in ("SetLabel", "SetLabelText") or last == "SetStatusText" or on in fields and last in ("SetValue", "ChangeValue", "AppendText", "WriteText") and ast.unparse(call.args[0] if call.args else call) not in ("''", '""'):
-					changed = changed or (call.lineno, on if last != "SetStatusText" else "the status bar")
-		if changed and not told:
-			where = "" if isinstance(handler, ast.Lambda) else f" in {name}"
-			return [(changed[0], "unheard", f"after a button only {changed[1]} changes{where}, which a screen reader does not say because it has no focus: put what came out into a read-only wx.TextCtrl made right after a "
-				"wx.StaticText and call SetFocus on it there, or show it with wx.MessageBox", _UNHEARD)]
-	return []
+			last, on = ast.unparse(call.func).split(".")[-1], ast.unparse(call.func.value) if isinstance(call.func, ast.Attribute) else ""
+			text = call.args[0] if call.args else None
+			if last in functions:
+				reach.append(functions[last])
+			elif last in ("SetLabel", "SetLabelText") and on in silent or last == "SetStatusText":
+				shown.append((call.lineno, on if last != "SetStatusText" else "the status bar", _names(text, unknown) if text is not None else None))
+			elif on in fields and last in ("SetValue", "ChangeValue", "AppendText", "WriteText", "Clear"):
+				put.setdefault(on, []).append((call.lineno, text is not None and ast.unparse(text) not in ("''", '""'), _names(text, unknown) if text is not None else set()))
+			elif on in fields and last.startswith("SetFocus"):
+				given.append(on)
+			elif last == "MessageBox" and text is not None:
+				boxes.append(_names(text, unknown))
+			elif last in ("SetLabel", "SetLabelText") or _TELLS.search(last):
+				return None  # a button's own label, which has the focus, is said when it changes
+	if any(on not in put for on in given):
+		return None  # its text is set somewhere else
+	where, spoken = f" in {name}" if name else "", [on for on in given if any(filled for _line, filled, _made in put[on])]
+	shown += [(line, on, made) for on, texts in put.items() if on not in given for line, filled, made in texts if filled]
+	if not shown:
+		return None
+	line, first, _made = min(shown, key=lambda item: item[0])
+	if not spoken and not boxes:
+		if given:
+			return (line, "unheard", f"after a button {first} changes{where}, and the focus goes to {given[0]} while that is empty, so a screen reader says only that it is blank: put the new text of {first} into {given[0]} "
+				"before SetFocus", _UNHEARD)
+		return (line, "unheard", f"after a button only {first} changes{where}, which a screen reader does not say because it has no focus: put what came out, with the new text of {first}, into a read-only wx.TextCtrl made right after "
+			"a wx.StaticText and call SetFocus on it there, or show it with wx.MessageBox", _UNHEARD)
+	heard = boxes + [made for on in spoken for _line, filled, made in put[on] if filled]
+	if None in heard:
+		return None
+	heard = _linked(set().union(*heard), bodies)
+	left = [(line, on) for line, on, made in shown if made and on not in heard and not _linked(made, bodies) & heard]
+	if not left:
+		return None
+	labels, place = " and ".join(dict.fromkeys(on for _line, on in left)), spoken[0] if spoken else "the message"
+	# One text with both: told to put it there "too", the real Qwen3 14B set the field twice, and the first text was gone (2026-12-23).
+	return (min(left)[0], "unheard", f"after a button {labels} change{'' if ' and ' in labels else 's'}{where}, and a screen reader never says the new text, because only {place} is heard: make one text of what {place} says now "
+		f"followed by the new text of {labels}, and " + (f"give it to {place} in a single SetValue before SetFocus" if spoken else "show that in the message"), _UNHEARD)
 
 
 def _block(source, at):
@@ -272,6 +349,21 @@ def _block(source, at):
 	return source[at:]
 
 
+_EMPTY = r"(?:\"\"|''|\[?[Ss]tring\]?(?:\.|::)Empty)"
+
+
+def _blanked(body, fixed):
+	"""A handler without the focus it gives to a read-only field that it only empties, and that field or "": a screen reader says then that it is
+	blank. Whether anything else puts a text into the field is read from the same handler only."""
+	for name in fixed:
+		field = rf"(?i:\b{re.escape(name)}\s*\.\s*)"
+		focus = field + r"(?i:Focus|Select|requestFocus\w*)\s*\(\s*\)"
+		if re.search(focus, body) and re.search(rf"{field}(?:(?i:Clear)\s*\(\s*\)|setText\s*\(\s*\"\"\s*\)|(?i:Text)\s*=\s*{_EMPTY})", body) and not re.search(
+				rf"{field}(?:(?i:append\w*)\s*\(|setText\s*\((?!\s*\"\"\s*\))|(?i:Text)\s*\+?=(?!=)(?!\s*{_EMPTY}\s*(?:[;\n}}]|$)))", body):
+			return re.sub(focus, "", body), name
+	return body, ""
+
+
 def _unheard(source, whole, handlers, made, sets, tells, text):
 	"""The same for a language with braces: handlers finds where the body of a button's handler begins, made gives the names of the labels, sets
 	(with {names}) the change of one to something worked out, tells what is heard."""
@@ -280,18 +372,22 @@ def _unheard(source, whole, handlers, made, sets, tells, text):
 	if not names or _SPEAKS.search(whole) or re.search(r"[Ll]iveRegion|LiveSetting", whole):
 		return []
 	change = re.compile(sets.format(names="|".join(sorted(re.escape(name) for name in names))))
+	fixed = sorted(set(re.findall(r"(\w+)\s*\.\s*(?:(?i:ReadOnly)\s*=\s*\$?(?i:true)|setEditable\s*\(\s*false)|(\w+)\s*=\s*new\s+(?:[\w.]+\.)?TextBox\s*(?:\(\s*\)\s*)?\{[^{}]*\bReadOnly\s*=\s*true", source)))
+	fixed = [name for groups in fixed for name in groups if name]
 	own = {}
 	for found in re.finditer(r"\b(?:void|int|bool|boolean|String|string|private|public)\s+(\w+)\s*\([^(){};]*\)\s*\{", source):
 		own.setdefault(found.group(1), found.end() - 1)
 	for number, found in enumerate(re.finditer(handlers, source)):
 		if number >= MAX_HANDLERS:
 			break
-		at, reach, seen, first, told = found.end(), [], set(), None, False
+		at, reach, seen, first, told, blank = found.end(), [], set(), None, False, ""
 		brace = source.find("{", found.start(), found.end())
 		reach.append((brace, _block(source, brace)) if brace >= 0 else (at, re.split(r"[;\n]", source[at:], maxsplit=1)[0]))
 		while reach and not told:
 			start, body = reach.pop()
-			told = re.search(tells, body) is not None
+			left, name = _blanked(body, fixed)
+			blank = blank or name
+			told = re.search(tells, left) is not None
 			hit = change.search(body)
 			if hit and first is None:
 				first = (source.count("\n", 0, start + hit.start()) + 1, next(name for name in hit.groups() if name))
@@ -300,6 +396,9 @@ def _unheard(source, whole, handlers, made, sets, tells, text):
 				if name in own:
 					reach.append((own[name], _block(source, own[name])))
 			told = told or len(seen) > MAX_FOLLOWED * 10
+		if blank and not told:
+			return [(first[0] if first else source.count("\n", 0, at) + 1, "unheard", f"after a button the focus goes to {blank} while that is empty, so a screen reader says only that it is blank: put what came out into it "
+				"before it gets the focus", _UNHEARD)]
 		if first and not told:
 			return [(first[0], "unheard", text.format(name=first[1]), _UNHEARD)]
 	return []
@@ -521,6 +620,20 @@ def wanted(found, words):
 def asks(words):
 	"""Whether the user's own words ask for accessibility itself: then what was there before is the task too."""
 	return re.search(r"\b(?:in)?accessib|\bscreen ?readers?\b|\bnvda\b|\bjaws\b|\btalk ?back\b|\bnarrator\b|\bunlabel|\bwithout (?:a )?(?:labels?|names?)\b", str(words or ""), re.IGNORECASE) is not None
+
+
+# The words of a request for accessibility and nothing else.
+_ONLY = frozenset(
+	"ask tell have get let make can could would you please goose visionclaw to so that it is be the a an my this that all of its in for with by and me i we us want need project program app application game tool page "
+	"site website window windows file files code button buttons control controls field fields everything fully completely more better properly work works working usable use used read reads reading say says speak speaks spoken "
+	"heard hear blind people person persons user users someone anyone screen reader readers screenreader screenreaders keyboard nvda jaws narrator talkback accessible accessibility inaccessible accessibly problem "
+	"problems issue issues fault faults error errors bug bugs fix fixes correct improve solve repair remove check now again".split())
+
+
+def only(words, name=""):
+	"""Whether the user's words ask for a project (name) to be made accessible and for nothing else: then what plain code found is the task."""
+	named = set(re.findall(r"\w+", str(name or "").lower()))
+	return asks(words) and all(word in _ONLY or word in named for word in re.findall(r"[^\W_]+", str(words or "").lower()))
 
 
 def _listed(found):

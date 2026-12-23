@@ -12542,3 +12542,21 @@ try it, 11 for the .exe. The game ran ("run my Dice game program") and NVDA was 
 **With the real Goose and the real Qwen3 14B on the processor alone** (`tests/live_goosewrites.py MODEL ENGINE heard`; the graphics card untouched): asked to make that game accessible and left to find its own way ("alone"), it read Goose's notes and the
 list of files in two rounds (101 and 45 seconds) and corrected nothing. Handed the file, with only the tool write for its first step, it wrote it whole and right at once (155 seconds with the model's reading): a read-only field that gets the score and
 the focus. So every correction of one file up to 12,000 characters is asked that way, and a piece that comes back is not kept. Each correction has a test that fails on 1.28.1. Not tried: any of it inside NVDA; another language with a real model.
+
+### G7f2 inside NVDA: the correction worked, half of it (2026-12-23, 07:52 to 08:04, test build 2026-12-22l)
+
+`test-2026-12-22l` is in his NVDA since 23:51 on 2026-12-22, with his yes (783 of 783 files as built, all his data there, no error of VisionClaw's at the start). He typed "ask Goose to make my Dice game project accessible" and sent what the box
+Last task had. No question came, the file was corrected, "Dice game.exe" was built and the answer was right as far as VisionClaw knew. It took 703 seconds on his graphics card. NVDA's log has no error of VisionClaw's. Read in the log and in the file:
+
+- **The first round corrected nothing** (340 seconds): asked in his words, with all the rules of accessibility and what plain code had found beside them, Qwen3 14B wrote the file again with four comments changed. Asked in the second round in the
+  short words of a correction, it was right at once. Now the first round is asked in those words where nothing else is wanted (`accessible.only`).
+- **Seven of the nearly twelve minutes came after the writes** (260, 98 and 80 seconds of thinking and an answer about a file that was written already). Now such a round ends the moment the file is written (`enough`, which rewriting a program had
+  already); where more was asked for than accessibility, the answer is waited for and not thought about.
+- **The score was still not heard.** "You rolled a 4!" got the focus, "Current Score" only changed in its label. And after Reset Game the focus went to an empty field, of which NVDA says that it is blank. The check took both for heard. Now it holds
+  what is said against what a label shows, and a read-only field that is empty is not heard (also in Java, C# and PowerShell). Both buttons are told of at once, where each took a round. On 267 files with wxPython on this computer (NVDA's own, VisionClaw's
+  and the other add-ons in his NVDA) it names what the old check named and nothing new, only each button and not the first alone.
+- The real 14B then left a "}" at the end of a line: a closing bracket there that closes nothing is taken out where the whole file is valid afterwards (`goose.mended`).
+
+**With the real Goose and the real Qwen3 14B on the processor alone** (`tests/live_goosewrites.py MODEL ENGINE heard`, and `heard half` for the game as it is in his folder; the graphics card untouched): the silent game with two buttons, both right in one
+round (102 seconds, nearly all of it the writing); the half-heard one, right in one round (91 seconds, with a stray bracket that was taken out). In a first try the model set the field twice, so that the roll was gone: the instruction now asks for one text with both. With a scripted model the round ended
+within a second where the model would have talked for half a minute, and "go on" in the same session worked afterwards. Each correction has a test that fails on test build l. Not tried: any of it inside NVDA; another language with a real model.

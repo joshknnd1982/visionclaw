@@ -123,6 +123,8 @@ def fakeClient(reader, writer, onUpdate, onRequest):
 					with open(os.path.join(made.cwd, given["path"]), "w", encoding="utf-8", newline="\n") as f:
 						f.write(given["content"])
 					onUpdate(session, {"sessionUpdate": "tool_call_update", "toolCallId": str(number), "status": "completed"})
+					if cancel is not None and cancel.is_set():
+						raise acp.Stopped("stopped")  # VisionClaw ended the round once this was written
 				if answer["outcome"].get("outcome") == "cancelled":
 					return "cancelled"
 			onUpdate(session, {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": Goose.says.pop(0) if Goose.says else "The game is ready. Run it with:\n\npython dice.py\n\nIt rolls once."}})
@@ -278,10 +280,38 @@ def onlyTalk():
 			Goose.says[:] = ["I made the roll heard."] * 4
 			worked, result, task = ask(f"ask Goose to make my {plugin.goose.home.projects()[0][1]['name']} project accessible", does=[("write", {"path": "main.py", "content": wrote})])
 			assert worked and Goose.must[0] == "write" and "only self.score changes in onRoll" in Goose.prompts[0] and "This is the file main.py as it is now:\n\n```\nimport random" in Goose.prompts[0], Goose.prompts
+			# In the words of a correction, and over once the file is written: what the model would say after it is not waited for.
+			assert Goose.prompts[0].startswith("VisionClaw read the files of this folder") and "Accessibility comes first" not in Goose.prompts[0] and len(Goose.says) == 4 and "I made the roll heard" not in result, (Goose.prompts[0], result)
 			with open(path, encoding="utf-8", newline="") as f:
 				assert f.read() == (heard if kept else silent.replace("\n", "\r\n")), wrote[-60:]
 			assert ("Goose corrected it: what a button does is shown" in result and len(Goose.prompts) == 1) if kept else (
 				"still there: what a button does is shown" in result and "I made the roll heard" not in result and any("put the file back" in said for said in task.said)), (result, task.said)
+		# More is asked for than that: the user's own words go first, and what the model says it did is waited for and passed on.
+		with open(path, "w", encoding="utf-8", newline="\n") as f:
+			f.write(silent)
+		Goose.prompts.clear()
+		Goose.must.clear()
+		Goose.says[:] = ["The game has a second button now."]
+		worked, result, task = ask(f"ask Goose to make my {plugin.goose.home.projects()[0][1]['name']} project accessible and add a button that rolls twice", does=[("write", {"path": "main.py", "content": heard})])
+		assert worked and Goose.must == ["write"] and "a button that rolls twice" in Goose.prompts[0].split("\n")[0] and "Accessibility comes first" in Goose.prompts[0] and "has a second button now" in result, (Goose.prompts, result)
+		# Another file than the one it was handed: the round goes on.
+		with open(path, "w", encoding="utf-8", newline="\n") as f:
+			f.write(silent)
+		Goose.prompts.clear()
+		Goose.says[:] = ["It is in another file."]
+		Goose.later[:] = [None, [("write", {"path": path, "content": heard})]]
+		worked, result, task = ask(f"make my {plugin.goose.home.projects()[0][1]['name']} project accessible with Goose", does=[("write", {"path": "other.txt", "content": "heard"}), ("write", {"path": "notes.txt", "content": "heard"})])
+		assert worked and Goose.says == [] and len(Goose.prompts) == 2 and "Goose corrected it: what a button does" in result and os.path.isfile(os.path.join(folder, "notes.txt")), (Goose.prompts, result)
+		for name in ("other.txt", "notes.txt"):
+			os.remove(os.path.join(folder, name))
+		# Once it was held to writing the file it was handed, the model does not think again before it answers.
+		body, bridge = {"messages": [], "tools": [{"type": "function", "function": {"name": name}} for name in ("write", "shell")]}, plugin.goose
+		conf["visionClaw"]["reasoning"] = "high"
+		bridge.mustUse, bridge.brief = "write", True
+		first, then = bridge._change(body), bridge._change(body)
+		bridge.brief = False
+		usual = bridge._change(body)
+		assert [made["chat_template_kwargs"]["enable_thinking"] for made in (first, then, usual)] == [False, False, True] and first["tool_choice"] == "required" and "tool_choice" not in then and len(then["tools"]) == 2, (first, then, usual)
 		# It says that it changed something, wrote nothing and shows nothing: it has to write, and what it says is not passed on.
 		Goose.prompts.clear()
 		Goose.must.clear()
@@ -477,6 +507,11 @@ def accessibility():
 		said = result.split("say: ")[-1] if "make my Page Maker project accessible" in result.split("say: ")[-1] else "ask Goose to make my Page Maker project accessible."
 		assert said in result, result
 		worked, result, _task = ask(said, does=page(good))
+		assert Goose.prompts[-1].startswith("VisionClaw read the files of this folder") and "- index.html, line 1: a button has no text" in Goose.prompts[-1] and "Goose corrected it: a button has no name in index.html." in result, (Goose.prompts[-1], result)
+		# Where more is asked for, the user's words come first, with the rules for a page and what was found.
+		with open(os.path.join(project, "index.html"), "w", encoding="utf-8") as f:
+			f.write(bad)
+		worked, result, _task = ask("ask Goose to make my Page Maker project accessible and add a heading", does=page(good))
 		assert "What VisionClaw found in the files already:\n- index.html, line 1" in Goose.prompts[-1] and "Goose corrected it: a button has no name in index.html." in result and "Give html a lang" in Goose.prompts[-1] and "wx." not in Goose.prompts[-1], (Goose.prompts[-1], result)
 	finally:
 		conf["visionClaw"]["gooseAsk"] = "task"

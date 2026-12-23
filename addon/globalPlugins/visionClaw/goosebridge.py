@@ -65,6 +65,8 @@ class Bridge:
 		self._lock = threading.Lock()
 		# The tool Goose's model has to use in its next question, or "" (goose.onlyTool).
 		self.mustUse = ""
+		# Whether a round is about one short file its model was handed: once it was held to writing it, it thinks no more before it answers.
+		self.brief = False
 
 	def close(self):
 		with self._lock:
@@ -101,8 +103,8 @@ class Bridge:
 
 	def _change(self, body):
 		"""What plain code adds to a question of Goose's before the model gets it."""
-		reasoning = str(_conf("reasoning", policy.AUTO))
-		made = goose.question(body, bool(llm.thinkRoom(reasoning)), llm.thinkRoom(reasoning))
+		room = 0 if self.brief and not self.mustUse else llm.thinkRoom(str(_conf("reasoning", policy.AUTO)))
+		made = goose.question(body, bool(room), room)
 		if self.mustUse and body.get("tools"):
 			made, self.mustUse = goose.onlyTool(made, self.mustUse), ""
 		return made

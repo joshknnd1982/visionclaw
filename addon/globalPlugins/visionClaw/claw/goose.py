@@ -306,7 +306,8 @@ def claims(answer):
 def mended(text):
 	"""A Python file in which a line break stands where the model meant the sign for one: print("\\n1: Roll") arrives with a real new line after the
 	quote, because the model wrote one backslash too few for its tool. Python says for certain where that is; the lines are joined with the sign, and
-	the result counts only where all of it is valid then. A single quote left over at the end of the file goes too. None where nothing was to be mended. Found with the real Qwen3 14B on 2026-12-22."""
+	the result counts only where all of it is valid then. A single quote left over at the end of the file goes too, and so does a closing bracket at the
+	end of a line that closes nothing. None where nothing was to be mended. Found with the real Qwen3 14B on 2026-12-22 and 23."""
 	lines = str(text or "").replace("\r\n", "\n").split("\n")
 	joined = 0
 	while True:
@@ -314,7 +315,11 @@ def mended(text):
 			compile("\n".join(lines), "file", "exec", dont_inherit=True)
 			return "\n".join(lines) if joined else None
 		except (SyntaxError, ValueError) as e:
-			at = getattr(e, "lineno", 0) or 0
+			at, place = getattr(e, "lineno", 0) or 0, (getattr(e, "offset", 0) or 0) - 1
+			if re.match(r"unmatched '[)\]}]'", str(getattr(e, "msg", ""))) and 0 < at <= len(lines) and joined < 400 and place >= 0 and re.fullmatch(r"[)\]}]\s*", lines[at - 1][place:]):
+				lines[at - 1] = lines[at - 1][:place]
+				joined += 1
+				continue
 			if not re.match(r"unterminated (?:f-|t-)?string literal", str(getattr(e, "msg", ""))) or joined >= 400:
 				return None
 			if at == len(lines) and lines[-1][-1:] in ("\"", "'"):
