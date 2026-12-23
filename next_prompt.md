@@ -18,11 +18,11 @@ Read CLAUDE.md (the rule on Goose, the rule on add-ons VisionClaw wrote, and the
 docs/WHERE-WE-ARE.md, then the last part of docs/PLAN-goose.md and the end of docs/STATUS.md. You must be Claude Opus 5.6 at high effort, and
 any subagent you start too; if you are not, tell me before you begin.
 VisionClaw 1.29.1 is released, and so is my Goose fork, joshknnd1982/goose. 1.29.0 is in my NVDA since 2026-12-23, 11:47; ask me before you install anything.
-(1) The window around a program that only writes text and the installer into C:\Program Files passed inside NVDA (G7o). Never run there: the speech
+(1) The window around a program that only writes text and the installer into C:\Program Files passed inside NVDA (G7o, G7p). Never run there: the speech
 settings, a new Python program started once where nobody sees it, and accessibility in every coding task. Other people test the languages, Linux with Orca, iPhone, Android and older Windows, so look
 first for issues and pull requests on joshknnd1982/visionclaw and joshknnd1982/goose: gh issue list, gh pr list. Read every pull request whole before
 you say anything about it, and merge none without my yes.
-(2) Then walk through docs/TESTPLAN.md with me, one step at a time: G7p, G7q, G7k, G7l, G7m, G7b, G8, then G9 to G12 with G10 to G10g for
+(2) Then walk through docs/TESTPLAN.md with me, one step at a time: G7q, G7k, G7l, G7m, G7b, G8, then G9 to G12 with G10 to G10g for
 Goose's own window, and G7c2. Check each key in the code before you tell me. Tell me what each question should say, and never tell me to answer Yes to
 something else.
 (3) After each step read VisionClaw's log and NVDA's log. Fix what breaks, each with a test that fails on the old code.
