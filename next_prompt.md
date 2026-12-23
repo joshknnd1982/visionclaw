@@ -17,7 +17,7 @@ Written on 2026-12-23 in the afternoon by the session that corrected the talking
 Read CLAUDE.md (the rule on Goose, the rule "Any command-line tool the user names", the rule on add-ons VisionClaw wrote, and the seventh and thirteenth
 exceptions under "Local only"), "Start here" in docs/WHERE-WE-ARE.md, then the last part of docs/PLAN-goose.md and the end of docs/STATUS.md. You must be
 Claude Opus 5.6 at high effort, and any subagent you start too; if you are not, tell me before you begin.
-VisionClaw 1.30.0 is released, which was the test build test-2026-12-23d: "install adb" or any other command-line tool that winget has
+VisionClaw 1.30.0 is released and in my NVDA since 2026-12-23, 17:30. New in it: "install adb" or any other command-line tool that winget has
 works by asking, and the model is watched while Goose works: one that goes in circles is stopped, told what went wrong and asked again, and I am told why.
 On test-2026-12-23c my Qwen3 14B had written one answer for more than two hours. I may use a Gemma 4 model for coding next; Goose was never tried with one.
 (1) Look which version is in my NVDA, and ask me before you install anything. Look for issues and pull requests on joshknnd1982/visionclaw and
