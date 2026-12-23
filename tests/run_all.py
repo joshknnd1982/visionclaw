@@ -153,7 +153,7 @@ TESTS = ("test_speaker.py", "test_busy.py", "test_core.py", "test_one_model.py",
 	"test_refix.py",
 	# Every module of Python's own the add-on imports is one NVDA's Python ships (tests/nvda_stdlib.json). VisionClaw
 	# 1.23.0 and 1.23.1 imported symtable, which NVDA leaves out, and NVDA loaded none of VisionClaw.
-	"test_nvda_stdlib.py", "test_names.py")
+	"test_nvda_stdlib.py", "test_names.py", "test_ocr_alive.py")
 
 
 APART = "VC_TESTS_APART"

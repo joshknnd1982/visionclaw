@@ -615,6 +615,8 @@ keyboard and speech alone.
   through `claw/drivers.py`: refuse what is certain to, always ask first, switch back unless the user confirms
   that it works, and remember what failed. New tools that touch speech, braille, audio or NVDA's own running
   must use `mustAgree`, never the optional `confirm`.
+- **What Windows calls back later must be kept until it did** (`ocr._working`; NVDA crashed on 2026-12-22 because of it): a ctypes function, or an NVDA object that owns one, that is given to something that answers after
+  the call has returned is held by a list of VisionClaw's own until the answer came, and is let go afterwards, never inside the function itself. After an NVDA restart nobody asked for, look at `%TEMP%\nvda_crash.dmp`.
 - **Never break the screen reader.** Do not install, enable, disable or reload add-ons in the user's running
   NVDA, and do not restart NVDA, without asking first in chat. Test with plain Python and the stub harness.
 - **NVDA's own source is on this computer for reading, and NVDA itself is never modified.** The owner said on
@@ -6568,6 +6570,7 @@ python tests/test_versions.py            which version the words ask about, the 
                                          stand-ins for NVDA is in tests/test_nvda_stub.py
 python tools/write_nvda_objects.py SRC VERSION   writes docs/NVDA-OBJECTS.md and tests/nvda_objects.json from NVDA's
                                          source
+python tests/test_ocr_alive.py           a text recognition is kept in memory until Windows has given its result (NVDA crashed without that)
 python tests/test_names.py               every name a file of the add-on uses is imported or made in it (a missing import ends in NVDA only)
 python tests/test_nvda_stdlib.py         every standard module the add-on imports is one NVDA's Python ships
 python tools/write_nvda_stdlib.py [FOLDER] VERSION   writes tests/nvda_stdlib.json from an installed NVDA's library.zip

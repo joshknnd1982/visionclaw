@@ -9,7 +9,7 @@ that file wins; a session that changes where we are updates both.
 There are four prompts, one for each line of work. Josh chooses which session he starts. Brought up to date at
 22:30 the same evening, after Gemma 4 was measured: (C) is now what those measurements leave to do.
 
-## VisionClaw and Goose: go on with the walk inside NVDA from G7e (newest, 2026-12-22, night)
+## VisionClaw and Goose: go on with the walk inside NVDA from G7h (newest, 2026-12-22, night)
 
 Written on 2026-12-22 by the session that put accessibility first in every language. **Use Claude Opus 5.6, thinking effort high (never max).**
 
@@ -17,12 +17,12 @@ Written on 2026-12-22 by the session that put accessibility first in every langu
 Read CLAUDE.md (the rule on Goose, and the thirteenth exception under "Local only"), the newest part of
 docs/WHERE-WE-ARE.md, then docs/PLAN-goose.md: its part "VisionClaw code: say it in plain words" and its last part, on accessibility. You must be Claude Opus 5.6
 at high effort, and any subagent you start too; if you are not, tell me before you begin.
-VisionClaw 1.27.0 is released. The newest test build is test-2026-12-22i. Look which build is in my NVDA, and ask me before you install anything.
+VisionClaw 1.27.1 is released. Look which version is in my NVDA, and ask me before you install anything.
 (1) What is new in it was never run inside NVDA: my words read as code, a command, talk or something on the computer; programs in any language;
 compiling; Android apps; NVDA add-ons written by Goose; requests typed in the description window. Other people test the languages, the
 downloads and Android, so look first for issues and pull requests on joshknnd1982/visionclaw: gh issue list, gh pr list. Read every pull request
 whole before you say anything about it, and merge none without my yes.
-(2) Then walk through docs/TESTPLAN.md with me from G7e, one step at a time (G7a, G7c and G7d passed): G7e, G7h, G7f, G7g, G7b, G8, then G9 to G12, with G10 to G10g for
+(2) Then walk through docs/TESTPLAN.md with me from G7h, one step at a time (G7a, G7c, G7d and G7e passed): G7h, G7f, G7g, G7b, G8, then G9 to G12, with G10 to G10g for
 Goose's own window. Check each key in the code before you tell me. Tell me what each question should say, and never tell me to answer Yes to
 something else.
 (3) After each step read VisionClaw's log and NVDA's log. Fix what breaks, each with a test that fails on the old code.

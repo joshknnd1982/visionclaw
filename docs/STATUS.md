@@ -12460,3 +12460,10 @@ had been unloaded. `runtime.moveBack` loads it again on the card once that is fr
 **G7e on `test-2026-12-22h` failed, and in 1.27.0 as released too**: every question typed in the description window ended in `NameError: name 'intent' is not defined`, before it was asked, so Enter and the button Ask did nothing.
 `__init__.py` used `claw/intent.py` without importing it; the tests had a stand-in in that place. Corrected, and `tests/test_names.py` reads every file of the add-on for a name that nothing in it makes or imports: it finds this one on the
 old code and no other.
+
+**NVDA crashed at 20:15 on `test-2026-12-22h`**, at the first try of G7e, so that VisionClaw's log had nothing of it. Read in `nvda_crash.dmp` with plain Python: an illegal instruction at an address in no module, called from
+`nvdaHelperLocalWin10.dll` on a thread of `Windows.Media.Ocr`. NVDA's recognizer holds the function Windows calls back only through a circle of references, and `ocr.recognizeAsync`, since version 0.1.0 and in VisionMate before it, kept nothing, so
+Python's tidying could free it while Windows was still reading. `ocr._working` keeps each one until its result came. `tests/test_ocr_alive.py` fails on the old code. The cause follows from the code and the crash file; it was not made to
+happen again in NVDA.
+
+**1.27.1** carries llama.cpp b13581, as 1.27.0 of the same day; newer builds were there (b13638) and were not taken for a release of corrections.

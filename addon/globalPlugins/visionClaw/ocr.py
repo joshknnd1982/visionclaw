@@ -16,6 +16,10 @@ UPSCALE_BELOW_PIXELS = 1500000
 TIMEOUT_SECONDS = 5
 # The most OCR text added to a prompt.
 MAX_PROMPT_CHARS = 1500
+# The recognitions Windows is working on, each [recognizer, whether its result came]. Windows calls back a function that belongs to the
+# recognizer (NVDA's contentRecog/uwpOcr.py keeps it in self._callback) and holds only its address: whoever starts a recognition must
+# keep the recognizer. Without this Python could free it before the result came, and NVDA crashed (2026-12-22, read in its crash file).
+_working = []
 
 
 def _recognizer():
@@ -47,7 +51,11 @@ def recognizeAsync(image, onLines):
 	pixels = (ctypes.c_ubyte * len(data)).from_buffer_copy(data)
 	info = RecogImageInfo(0, 0, w * factor, h * factor, 1)
 
+	mine = [recognizer, False]
+
 	def onResult(result):
+		# Let go with the next recognition, never here: this runs inside the very function Windows called.
+		mine[1] = True
 		lines = getattr(result, "data", None)
 		if isinstance(result, Exception) or lines is None:
 			log.debugWarning(f"VisionClaw: OCR failed: {result!r}")
@@ -58,9 +66,11 @@ def recognizeAsync(image, onLines):
 				height=word["height"] // factor) for word in line] for line in lines]
 		onLines(lines)
 
+	_working[:] = [one for one in _working if not one[1]] + [mine]
 	try:
 		recognizer.recognize(pixels, info, onResult)
 	except Exception:
+		mine[1] = True
 		log.debugWarning("VisionClaw: OCR could not start", exc_info=True)
 		onLines(None)
 		return None
