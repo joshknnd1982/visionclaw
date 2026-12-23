@@ -123,7 +123,7 @@ TESTS = ("test_speaker.py", "test_busy.py", "test_core.py", "test_one_model.py",
 	# the planner's sure job, and whole requests with a scripted model.
 	"test_infront.py",
 	"test_gitjobs.py",
-	"test_goose.py",
+	"test_accessible.py", "test_goose.py",
 	"test_goose_tools.py",
 	"test_languages.py",
 	"test_intent.py",

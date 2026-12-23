@@ -577,7 +577,9 @@ class ModelsDialog(wx.Dialog):
 	def _fill(self, role, chosen):
 		"""Fill a role's two lists from the catalog, with this entry chosen (any quant of a model), or the first."""
 		self._entries[role] = self._models.entries(role) + ([None] if role == catalog.CODER else [])
-		self._shown[role] = catalog.models(self._entries[role])
+		# The models on this computer first: among 47 the owner did not find the one he had (2026-12-22).
+		here = lambda model: model is not None and any(self._models.isInstalled(kind) for kind in catalog.variants(self._entries[role], model))
+		self._shown[role] = sorted(catalog.models(self._entries[role]), key=lambda model: not here(model))
 		suggestedId = self._suggested.get(role)
 		self._choices[role].Set([modelLabel(self._models, e, suggestedId) for e in self._shown[role]])
 		at = 0

@@ -2238,7 +2238,9 @@ keyboard and speech alone.
     loaded). The second job otherwise: the twin, else a coder already loaded, else the smallest suggested. A model whose
     requests went badly here (`planning.Outcomes`, Laplace's rule below `POOR` after `LEAST_SEEN`) is passed over while
     another can do the job. Of two quants of one model: the one loaded, the one the user chose, else Q4_K_M.
-  - **Never** a model that is not on the disk, never a download, never an entry marked `edge` (the model for hard
+  - **The coder the user chose stays theirs for code** (`modelpick.ownCoder`, `plugin.useOwnCoder`; found on 2026-12-22, when the owner had chosen Qwen3 14B and "VisionClaw picks" gave Goose the 9B): one that
+    is on the disk and that VisionClaw never picks by itself (hard cases, abliterated, found, Gemma) does the coding and Goose's work, and the models window says which setting is on.
+  - **Never** a model that is not on the disk, never a download, never by itself an entry marked `edge` (the model for hard
     cases), and never "the vision model" or "the coder model" in what the user hears.
   - Tests: `tests/test_modelpick.py` on made-up computers, `tests/test_nvda_stub.py` for the setting. Not run in NVDA.
 - **How fast answers should come is kept without being asked** (`memories._LIKES`, `_COMPUTER`): "the 9B is too slow for
@@ -4883,6 +4885,14 @@ keyboard and speech alone.
     after the user's own words). A missing tool is offered with a question that names it: only the seven packages of `languages.PACKAGES` ("All seven") and Google's two for Android
     (`ANDROID_PARTS`; only the user accepts Google's licence), pinned; `tests/test_languages.py` fails when one changes. **An NVDA add-on by Goose** (`languagetools.addon`) goes through
     `microaddons.check`, `checkAgainst` and the review after every round and is asked about before it is turned on; VisionClaw's own writer (`codeplan`) is the fallback and is never taken away.
+  - **Accessibility comes first in every program, whatever its language** (the owner, 2026-12-22: "no matter what programming language end-user chooses to code in, accessibility apis and accessibility
+    guidelines must always be a priority for visionclaw code plus goose."; `claw/accessible.py`, whose head names every page and measurement it stands on). Goose is told it with every task, in the terms of the
+    language (`says`); plain code reads the files after each round (`problems`), and what the task brought in goes back to Goose, at most `goosetools.ACCESS_ROUNDS` times; what was there before is said and left; a
+    program's window that comes up is looked at with NVDA's own facts (`accesstools.namesNow`); a Java window is started with the Access Bridge for that run alone (`JAVA_BRIDGE`). **No model is asked whether
+    something is accessible, and a reader reports only what is certain**: each has a case that must be found and one that must be left alone (`tests/test_accessible.py`). A new language gets its sentence in
+    `_BY_LANGUAGE`, and a reader where something certain can be read. Never write a toolkit's behaviour from memory: Tk names nothing up to 9.0, and wxPython's SetName reaches no screen reader, both measured
+    through MSAA. An NVDA add-on and a command line task keep their own rules. Not tried with a real model, nor inside NVDA.
+  - **What a command or a program wrote is said as it was written** (`llm.AsWritten`, a result's fact `asWritten`): its lines stay lines and no sign of it is taken for Markdown.
   - **The user is an agentic vibe coder unless they say otherwise**: never asked about code, files, libraries or tools, never shown code to decide something, never told to type a command as the only way
     on. "Compile my Garden program" and "make this an exe" are enough (`goose._compiles`, `goosetools.compileIt`); VisionClaw looks for the finished file itself and says where it is.
   - **Built and never tried with the real tools, at his word** ("just implement the untested feature itself"): every download, every language but Python, Android, compiling, add-ons by Goose. Say so
@@ -5296,6 +5306,8 @@ addon/
       ghidra/                the script Ghidra runs to write a program's functions out
       intent.py              what the user means, asked of their own model in one small question where the words are open; what the description window hands on
       cmdline.py             the command line from the words: which tool, a command typed as one, what is asked and said
+      accessible.py          accessibility in every program that is written: what Goose is told for each language, what plain code finds in
+                             the files that stands in a screen reader's way, what goes back to Goose, what the user hears
       talk.py                plain talk: what is talk, what goes on with it, what is said about where an answer is from
       namedpath.py           a file or folder written out by its whole path in a request
       languages.py           the language of a program from the words, what builds it, the packages that may be offered, Android without Gradle, compiling, sentences
@@ -6497,6 +6509,7 @@ python tests/live_native.py              says what it would do; with --yes runs 
 python tests/test_goose.py               Goose as plain logic, its protocol, the addresses; test_goose_tools.py the tools from words
                                          to answer with a scripted Goose; test_gitjobs.py restore points with real git
 python tests/test_intent.py              what is meant (code, a command, talk, the computer) on six sets, that nothing older is taken, the description window
+python tests/test_accessible.py          accessibility in every language: what Goose is told, faults found and right files left alone
 python tests/test_languages.py           languages read, the packages pinned, kits, compiling, finished programs found; nothing downloaded or built
 python tests/eval_cmd.py [held|third], eval_intent.py [held|third] [--misses]   those sets by plain code
 python tests/test_goosewindow.py         Goose's own window: 31 windows of the real Goose as read, and the app module with stand-ins for NVDA

@@ -12426,3 +12426,21 @@ answer such a question now and says where it is from. Those items are to be read
 **Not run inside NVDA**, any of it.
 
 Released as `v1.27.0` on 2026-12-22 and installed in the owner's NVDA 2026.3.3 at 17:25: 777 of 777 files as in the release, his 177 files of data kept. All 172 test files passed in the clean copy it was built from.
+
+### Accessibility first in every language, the coder the user chose, and output as it was written (2026-12-22, night)
+
+**Inside NVDA, 1.27.0**: G7a passed at 18:54: "run my garden program" ran in one second and said 88 days; no question came, because the owner's setting lets Goose and his own programs run without one.
+
+**Measured on the owner's computer through MSAA, on a hidden desktop**: Tkinter (Python 3.15.2, Tk 9.0.4) gives no name for any control, not for a button with a text, and reports a check box as a push button. wxPython
+4.3.2 names a text field, list, spin box and slider by the StaticText made right before it; a picture button by SetLabel or SetToolTip, not by SetName or name=. Windows Forms names a text box by the Label before it; a
+combo box without one has no name. What each language is told, and its sources, are in `claw/accessible.py`.
+
+**Built** (`claw/accessible.py`, `goosetools.py`): the rule in `CLAUDE.md` says what. Tested with plain Python and the scripted Goose: each kind of fault found, right files left alone, corrected by a second round, still there after
+three, there before the task. A program taken apart and written again, and one that is only compiled, do not get these instructions: their own questions were measured
+without them. **Not tried**: a real model writing any of it, a Java window with the Access Bridge, the look at a real window's names inside NVDA.
+
+**Found by the owner**: he could not have Qwen3 14B as his coding model. "Which model does each job" was on "VisionClaw picks", which passes over a model for hard cases, so Goose got the 9B. He changed the setting himself
+at 19:02; now his choice of coder also holds under "VisionClaw picks", the models window says that this setting is on, and models on the computer come first in its lists.
+
+**Found by reading, before he ran a command**: the final answer took the signs of a command's or program's output for Markdown and joined its lines: the star before the branch in `git branch`, the underscores of `__init__.py`, the
+number sign. It is said as it was written now.

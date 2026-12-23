@@ -132,6 +132,12 @@ def _windowNodes(task, root):
 	return nodes
 
 
+def namesNow(task):
+	"""audit.nameless of the window in front, as NVDA knows it now. Only reads."""
+	_focus, window, _document, _app, _title = onMain(_situation)
+	return audit.nameless(_windowNodes(task, window))
+
+
 def _drawn(plugin, box):
 	"""The lines of text in a picture of the page or window, for finding text NVDA cannot read."""
 	if not config.conf["visionClaw"]["useOcr"] or box is None:

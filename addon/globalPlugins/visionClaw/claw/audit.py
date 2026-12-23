@@ -240,6 +240,13 @@ def isUnnamed(node):
 	return not plainText(node.get("name"))
 
 
+def nameless(nodes):
+	"""(how many controls that need a name have none, how many things in a window tell anything at all: a control's kind or a text)."""
+	controls = [node for node in nodes if node.get("role") in _NEED_NAMES and not node.get("hidden")]
+	return sum(isUnnamed(node) for node in controls), len(controls) + sum(
+		node.get("role") not in _NEED_NAMES and node.get("role") not in ("WINDOW", "FRAME", "TITLEBAR") and bool(plainText(node.get("name"))) for node in nodes[1:])
+
+
 def _ruleKey(rule):
 	return json.dumps(rule, sort_keys=True)
 

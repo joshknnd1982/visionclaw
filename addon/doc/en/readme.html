@@ -2142,10 +2142,11 @@
 <ul>
 <li>For planning and pictures, the largest model that fits your graphics card with room to spare. With no card that holds one, the largest that fits your memory.</li>
 <li>For writing an add-on, the largest model for code that fits on the card beside it, or the same model when it writes code too.</li>
+<li>A model for coding that you chose yourself and that VisionClaw never picks by itself, such as Qwen3 14B, is used for add-ons and for Goose.</li>
 <li>A faster model only when you said you want speed, such as "the 9B is too slow for me". It must be a request that is not hard and has no picture and no code in it.</li>
 <li>A model with which your requests went badly on this computer is passed over while another can do the job.</li>
 </ul>
-<p>VisionClaw never downloads anything, never picks a model you have not downloaded, and never picks the model for hard cases. It says nothing while it picks. Press NVDA+Alt+P to hear what it picked, or ask "which model are you using". To go back, choose the first choice again. With the first choice, "which model are you using" also says which models VisionClaw would pick, but only where they differ from yours. Nothing changes until you choose.</p>
+<p>VisionClaw never downloads anything, never picks a model you have not downloaded, and picks a model for hard cases only for coding, where you chose it as your coder model. It says nothing while it picks. Press NVDA+Alt+P to hear what it picked, or ask "which model are you using". To go back, choose the first choice again. With the first choice, "which model are you using" also says which models VisionClaw would pick, but only where they differ from yours. Nothing changes until you choose.</p>
 <h3 id="the-model-for-hard-cases">The model for hard cases</h3>
 <p>One larger model, Qwen3 14B, is kept for what the everyday models could not do:</p>
 <ul>
@@ -3590,7 +3591,7 @@
 </table>
 <p>You can also ask for these in the VisionClaw chat.</p>
 <h3 id="projects-1">Projects</h3>
-<p>Each project is a folder in Documents, Projects. VisionClaw puts a file called AGENTS.md in it. Goose reads this file at every task. It says that the program is for a blind person who uses NVDA and the keyboard, so every control needs a name. The file is yours, and you can change it.</p>
+<p>Each project is a folder in Documents, Projects. VisionClaw puts a file called AGENTS.md in it. Goose reads this file at every task. It says that the program is for a blind person who uses NVDA and the keyboard, and that accessibility comes first in whatever language it is written. The file is yours, and you can change it.</p>
 <p>When you give a task and name no project, VisionClaw asks which project it is for, or offers a new one. A folder that is there already can become a project too. VisionClaw then tells you if it holds instructions for Goose that somebody else may have written.</p>
 <p>Many computers keep the Documents folder in OneDrive. OneDrive then copies your projects to Microsoft's servers whenever it runs. The question before a new project says so where that is the case.</p>
 <h3 id="while-goose-works">While Goose works</h3>
@@ -3631,6 +3632,18 @@
 <p>Know this before you choose it: VisionClaw cannot say what a program Goose wrote does when it runs, and with this choice nobody is asked before it runs. NVDA+Alt+X stops the task at any time.</p>
 <p>When Goose has finished, VisionClaw says which files are new, changed or gone. It reads this from the folder itself. After that comes what Goose's model wrote.</p>
 <p>Goose can use six tools of VisionClaw: say something to you, ask you a question, hear which window you are in, check a window or web page for accessibility problems, ask about the look of the window in front, and look something up in NVDA's help. These tools only look or speak. In a private place, such as a password manager or a banking page, they tell nothing about the screen.</p>
+<h3 id="accessibility-of-the-programs-goose-writes">Accessibility of the programs Goose writes</h3>
+<p>In every programming language, VisionClaw puts accessibility before looks and extra features. You do not have to ask for it.</p>
+<ol>
+<li>With every task, VisionClaw tells Goose how a program in that language is made readable for a screen reader and workable from the keyboard. Web pages follow the Web Content Accessibility Guidelines, WCAG 2.2.</li>
+<li>When Goose has finished, VisionClaw reads the program's files. It looks for what certainly stands in the way, such as a field without a label, a button without a name, or a window whose contents a screen reader cannot find.</li>
+<li>What this task brought in goes back to Goose, up to two times.</li>
+<li>You hear what was corrected and what is still there.</li>
+</ol>
+<p>Where a program opens a window of its own, VisionClaw also says how many of its controls have no name for NVDA.</p>
+<p>What was wrong before the task is said and left as it is. To have it corrected, say "ask Goose to make my Garden project accessible".</p>
+<p>VisionClaw reads web pages, and programs in Python, Java, C#, C, C++ and PowerShell, and the screens of Android apps. Programs in other languages get the instructions but are not read afterwards. This reading finds only certain faults. When it finds nothing, that is no proof that the program is easy to use. Windows of Python programs are made with wxPython where it is on your computer; without it, Goose is asked for a program that only writes text, or a web page.</p>
+<p>This part has been tested outside NVDA with stand-ins. It has not been tried with a real model or inside NVDA.</p>
 <h3 id="run-a-finished-program">Run a finished program</h3>
 <p>Say "run my Garden program", with the name of your project. You can also say "play my dice game", "run the program Goose made", or name one file: "run spring.py in my Garden project". You can also give a file's whole path. Then exactly that file is run, whether it is in a project or not. Goose does not have to be running for this, and no model is used.</p>
 <p>VisionClaw finds the program in the project folder. Where there are several, you choose one. Then it asks before anything runs. The question names the file and says what the program says of itself. You have three answers: "Yes, run it", "Yes, and do not ask again until it is changed", and "No". If you let Goose run its commands without asking, a program of your own projects runs without this question. A file in no project is always asked about.</p>

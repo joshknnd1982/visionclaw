@@ -983,3 +983,13 @@ this plan must leave the user with that choice turned off, and read it back.
    - **Measured on 2026-12-22** with his two models on nine small programs (`docs/STATUS.md`, "A program written again, measured with two models"). The way described above, one function at a
      time, is what it became; VisionClaw compares, and Goose corrects.
    - A program being taken apart is only read, never run without a question.
+
+## Added by the owner on 2026-12-22, evening: accessibility first, in every language
+
+His words: "before we go on: no matter what programming language end-user chooses to code in, accessibility apis and accessibility guidelines must always be a priority for visionclaw code plus goose."
+
+- [x] Goose is told it with every task, in old projects too, in the terms of the language (`claw/accessible.py`, `says`); AGENTS.md of a new project has it as a part of its own.
+- [x] Plain code reads the files after each round; what the task brought in goes back to Goose, at most twice; what was there before is said, with the words that have it corrected.
+- [x] A program's own window that comes up is looked at with NVDA's own facts; a Java window is started with the Access Bridge for that run alone.
+- [ ] Measured with a real model writing windows, pages and console programs (needs the graphics card: ask him first).
+- [ ] Tried inside NVDA (G7f, and a program with a window of its own).

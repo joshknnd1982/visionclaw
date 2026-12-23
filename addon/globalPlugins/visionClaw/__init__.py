@@ -1356,6 +1356,10 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 				"same keys for them. Both add-ons can stay enabled if their commands have different keys: change them in "
 				"NVDA's Input gestures dialog, as the help explains."
 			))
+		if conf()["modelPick"] == modelpick.AUTO:
+			# So that a choice made here is not wondered about: another setting decides what the chosen models do.
+			own = self.ownCoder()
+			notes.append(modelpick.settingText(modelpick.AUTO, modelpick.name(own) if own else ""))
 		here = None
 		try:
 			# What VisionClaw found about this computer, for the speed each model would have here and the question before
@@ -1949,6 +1953,24 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			request, entries, installed, dedicated, hardware.memoryGb(), clawPlanner.quickTriage(request) if request else {},
 			loaded, (conf()["visionModel"], conf()["coderModel"]), outcomes, remembered)
 
+	def ownCoder(self):
+		"""The coding model the user chose that writes code also where VisionClaw picks the models (modelpick.ownCoder), or None."""
+		if conf()["modelPick"] != modelpick.AUTO:
+			return None
+		entries = list(self.models.entries())
+		return modelpick.ownCoder(entries, {entry["id"] for entry in entries if self.models.isInstalled(entry)}, conf()["coderModel"])
+
+	def useOwnCoder(self):
+		"""Before Goose works: from here to the next pick the user's own coding model does the coding. What Goose does was not known
+		when the models for the request were picked, and its own window asks at any time."""
+		try:
+			own = self.ownCoder()
+			if own is not None and _PICKED.get(VISION) and _PICKED.get(CODER) != own["id"]:
+				_PICKED[CODER] = own["id"]
+				debuglog.log("modelpick", f"For coding: {modelpick.name(own)}, the model you chose yourself.")
+		except Exception as e:
+			debuglog.error("modelpick", "The coding model you chose could not be used for this", e)
+
 	def modelPickText(self):
 		"""For the answer about VisionClaw's models (a tool, so never on NVDA's main thread): when VisionClaw picks, that
 		it does and what it picked last time; when the user chose, which models on this computer VisionClaw would pick
@@ -1956,7 +1978,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		try:
 			if conf()["modelPick"] == modelpick.AUTO:
 				last = modelpick.pickedText(getattr(self, "lastPick", None))
-				return " ".join(part for part in (modelpick.settingText(modelpick.AUTO), last and f"Last time: {last}") if part)
+				return " ".join(part for part in (modelpick.settingText(modelpick.AUTO, modelpick.name(self.ownCoder()) if self.ownCoder() else ""), last and f"Last time: {last}") if part)
 			chosen = {role: (self.runtime.entry(role) or {}).get("id", "") for role in (VISION, CODER)}
 			return modelpick.suggestionText(self._pickFor(""), self._pickFor("write an add-on"), chosen)
 		except Exception as e:

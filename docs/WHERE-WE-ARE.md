@@ -31,7 +31,19 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Newest: VisionClaw reads what is meant; 1.27.0 released (2026-12-22, evening)
+## Newest: accessibility first in every language; the walk stands before G7c (2026-12-22, night)
+
+- **G7a passed** inside NVDA on 1.27.0 at 18:54. **G7c is next**: "ipconfig", then "how do I see my IP address in the terminal". The part of G7a about a game that waits for typing comes with G7f.
+- **Issues and pull requests on GitHub: none** were there that evening, open or closed.
+- **Accessibility comes first in every program, whatever its language**, at Josh's word (`CLAUDE.md`, the rule on Goose; `claw/accessible.py`; `docs/PLAN-goose.md`, its last part). Tested with plain Python and a scripted
+  Goose. Not tried: a real model under it (needs the graphics card: ask him), and anything of it inside NVDA.
+- **The coder he chose is used for Goose** also under "VisionClaw picks". He has set "Which model does each job" to "The models I chose" himself; his coder is Qwen3 14B, his other model Qwen3.5 9B.
+- **What a command or a program writes is said as it was written**, with its lines and signs.
+- All of it is in test build `test-2026-12-22g`, version 1.27.0. **It is installed in his NVDA only after his yes**: look in his NVDA before you trust this line. On the older 1.27.0 there G7c works too, but signs such as * and _ are lost.
+
+**What to do first**: the prompt at the top of `next_prompt.md`. **Claude Opus 5.6, effort high.**
+
+## The same evening: VisionClaw reads what is meant; 1.27.0 released (2026-12-22)
 
 The session that began the walk at G3 ended up building, at Josh's word, what his questions showed was missing. What he said, what he answered and what is done and open is in
 `docs/PLAN-goose.md`, "VisionClaw code: say it in plain words": **read that part first.** What was measured and what was never tried is in `docs/STATUS.md`, "VisionClaw code: said in plain words".

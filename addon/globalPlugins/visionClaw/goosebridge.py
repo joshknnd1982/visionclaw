@@ -76,10 +76,13 @@ class Bridge:
 
 	# --- The model ---
 
-	def role(self):
+	def role(self, coding=True):
 		"""Which of the user's models Goose is given: the one that writes code, unless that is a small one and the other
-		is not. Goose's work is one long job with many tools, where a small model loses its way."""
+		is not. Goose's work is one long job with many tools, where a small model loses its way. coding: the coding model the user
+		chose is used also where VisionClaw picks the models; False for a question only answered in words."""
 		runtime = self.plugin.runtime
+		if coding:
+			self.plugin.useOwnCoder()
 		coder, vision = runtime.entry(CODER), runtime.entry(VISION)
 		if coder is None or (vision is not None and coder.get("small") and not vision.get("small")):
 			return VISION

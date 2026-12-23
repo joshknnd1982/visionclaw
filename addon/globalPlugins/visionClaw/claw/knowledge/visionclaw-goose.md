@@ -34,6 +34,10 @@ Press NVDA+Alt+X. In a question of VisionClaw's about Goose, the answer Stop the
 
 Say: what did Goose change. To put the project back as it was before the last task, say: undo what Goose did. VisionClaw asks first and names the files. To have the work back after that, say: bring back what I undid. This needs Git, which VisionClaw offers to install when it sets Goose up.
 
+## How programs Goose writes are made accessible
+
+In every language, VisionClaw tells Goose how to make the program readable with a screen reader, and reads its files afterwards for fields and buttons without a name. What is wrong goes back to Goose. To have an older project corrected, say: ask Goose to make my, the name, project accessible.
+
 ## How to run a program Goose wrote, or play the game it made
 
 Say: run my, the name, program, as in: run my Garden program. VisionClaw finds the program in the project folder, asks first, runs it and reads what it says. A program that waits for typing, or has a window, opens in a window of its own. Python must be on the computer for a Python program.

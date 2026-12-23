@@ -605,4 +605,17 @@ assert "Step 1 facts: now: 50" in state["sheet"] and "## Passed on between steps
 assert "- setting (text, from step 1, Finding the setting): speech.rate" in state["sheet"]
 assert os.listdir(os.path.join(TEMP, "work2")) == [], "the work sheet is deleted when the request ends, as before"
 
+# What a command or a program wrote is said as it was written: its lines stay lines, and no sign is taken for Markdown. Found on
+# 2026-12-22 by reading the code before the owner ran ipconfig: git branch lost the star that marks the branch, and __init__.py its lines.
+WROTE = "  dev\n* main\n# branch.head main\n\n- 3 `x` __init__.py  \n**/*.py"
+output = makeRegistry(state)
+output.add(tools.Tool("set_setting2", "", lambda task: "", {}))
+output.get("set_setting").fn = lambda task, setting, value: tools.Result(WROTE, data={"asWritten": True})
+output.get("set_setting").tell = tools.VERBATIM
+orch = orchestrator.Orchestrator(FakeRuntime(script), output, lambda question, options: 0, lambda: "Program: notepad.")
+orch.workFolder = os.path.join(TEMP, "work3")
+whole = taskModule.Task("Set the speech rate to 70")
+orch.run(whole)
+assert whole.answer.startswith("dev\n* main\n# branch.head main\n- 3 `x` __init__.py\n**/*.py"), whole.answer
+
 print("OK")

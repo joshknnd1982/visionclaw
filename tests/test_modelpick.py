@@ -142,6 +142,20 @@ edge = dict(next(entry for entry in ALL if entry["id"] == "qwen2.5-coder-7b"), i
 found = modelpick.pick("write an add-on that beeps", ALL + [edge], {"qwen3.5-2b", "hard-case-coder", "qwen2.5-coder-1.5b"},
 	12288, 16, planner.quickTriage("write an add-on that beeps"))
 assert ids(found) == ("qwen3.5-2b", "qwen2.5-coder-1.5b"), found
+# A coding model that only the user chooses, once they chose it, is the one that writes code, also where VisionClaw picks (the owner,
+# 2026-12-22: "I cannot choose the qwen3 14b model as a coding model, even though it is installed"; the 9B had written his program).
+hard = {"qwen3.5-9b", "qwen3.5-9b-coder", "qwen3-14b"}
+found = picked("write an add-on that beeps", hard, 8151, 31, chosen={"qwen3.5-9b", "qwen3-14b"})
+assert ids(found) == ("qwen3.5-9b", "qwen3-14b"), found
+assert "For writing code, Qwen3 14B: the model for coding that you chose yourself." in modelpick.pickedText(found), modelpick.pickedText(found)
+# It is not loaded only to look a plan over, and not used where the user did not choose it or it is not here.
+assert ids(picked("speak faster", hard, 8151, 31, chosen={"qwen3.5-9b", "qwen3-14b"})) == ("qwen3.5-9b", "qwen3.5-9b-coder")
+assert ids(picked("write an add-on that beeps", hard, 8151, 31, chosen={"qwen3.5-9b"})) == ("qwen3.5-9b", "qwen3.5-9b-coder")
+assert modelpick.ownCoder(ALL, hard, "qwen3-14b")["id"] == "qwen3-14b"
+assert modelpick.ownCoder(ALL, owner, "qwen3-14b") is None and modelpick.ownCoder(ALL, hard, "") is None
+# One VisionClaw may pick itself is picked as before.
+assert modelpick.ownCoder(ALL, hard, "qwen3.5-9b-coder") is None
+assert "what writes code is the coder model you chose" in modelpick.settingText(modelpick.AUTO, "Qwen3 14B")
 # Nothing to plan with on the disk: nothing is picked, and the user's own choice stays.
 assert not picked("speak faster", {"qwen2.5-coder-1.5b"}, 8151)
 assert modelpick.pickedText(picked("speak faster", set(), 8151)) == ""

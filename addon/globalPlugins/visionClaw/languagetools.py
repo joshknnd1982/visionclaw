@@ -34,7 +34,7 @@ class Languages:
 
 	def __init__(self, plugin, environ=None):
 		self.plugin, self.environ = plugin, environ if environ is not None else os.environ
-		self._cl = None
+		self._cl = self._wx = None
 		self.install = None  # goosetools.py: (task, package, question, there)
 		self.show = self._show
 
@@ -57,6 +57,14 @@ class Languages:
 					if os.path.isfile(os.path.join(folder, program + ending)):
 						return os.path.join(folder, program + ending)
 		return None
+
+	def hasWx(self, folder):
+		"""Whether the Python that runs a project has wxPython, whose windows a screen reader reads (claw/accessible.py). Asked once."""
+		if self._wx is None:
+			path = next((path for path in (self.look("python"), self.look("py")) if path), "")
+			done = psrun.native(path, ["-c", "import importlib.util as u; print(bool(u.find_spec('wx')))"], timeout=20, cwd=folder) if path else None
+			self._wx = done is not None and done.exit == 0 and "True" in str(done.out or "")
+		return self._wx
 
 	def sdks(self):
 		path = self.look("dotnet")

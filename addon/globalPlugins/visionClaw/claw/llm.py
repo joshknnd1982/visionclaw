@@ -126,8 +126,14 @@ def uncut(text):
 _MARKUP = re.compile(r"\*\*|__|`|^\s*#+\s*|^\s*[-*\u2022]\s+", re.MULTILINE)
 
 
+class AsWritten(str):
+	"""What a command or a program wrote: no Markdown, so its lines stay lines and every sign in it is its own."""
+
+
 def plainSpeech(text):
 	"""Text as it should be spoken: one flowing line, without Markdown marks or list bullets."""
+	if isinstance(text, AsWritten):
+		return "\n".join(line.rstrip() for line in text.splitlines() if line.strip())
 	lines = []
 	for line in str(text or "").splitlines():
 		line = " ".join(_MARKUP.sub("", line).split())

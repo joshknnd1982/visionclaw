@@ -1980,8 +1980,10 @@ only when it says what the step describes.
       command word for word, then allow it. (Run 2026-12-22, 10:34; the answer that reads the command was not chosen.)
 - [x] G6. (Run 2026-12-22, 11:05.) NVDA+Alt+P while it works says what it is doing. NVDA+Alt+X in another task stops it, and that is said.
 - [x] G7. At the end you hear which files are new or changed, and what Goose's model wrote. (Run 2026-12-22, 10:36.)
-- [ ] G7a. After a task that wrote a program, say "run my", the project's name, "program". The question names the file and says what it says
-      of itself. Yes runs it and you hear what it says. A game that waits for typing opens in a window of its own; Enter closes it at the end.
+- [x] G7a. (Run 2026-12-22, 18:54, 1.27.0, for a program that only says something: "run my garden program" said its two lines in a second, without a
+      question, because the owner lets Goose run by itself. The game that waits for typing was not run yet: it comes with G7f.)
+      After a task that wrote a program, say "run my", the project's name, "program". The question names the file and says what it says
+      of itself; with the setting "Once for the task; then Goose runs its commands without asking" no question comes. Yes runs it and you hear what it says. A game that waits for typing opens in a window of its own; Enter closes it at the end.
 - [ ] G7c. In the Ask window type "ipconfig" and press Enter. No question. The answer begins with what ipconfig wrote. Then type "how do I see my IP address in the terminal": an
   explanation, and nothing is run.
 - [ ] G7d. Type "tell me a joke", then "another one". Two different jokes; no question; nothing about commands or programs.

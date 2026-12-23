@@ -178,8 +178,12 @@ def plain(text):
 
 def projectIn(text):
 	"""The name of the project the words point at ("in my Garden project"), or ""."""
-	found = _IN_PROJECT.search(" ".join(str(text or "").split()))
+	text = " ".join(str(text or "").split())
+	found = _IN_PROJECT.search(text)
 	name = (found.group("after") or found.group("before") or "").strip() if found else ""
+	if not name:
+		# "Make my Garden project accessible": without a word like "in", only a project the user has.
+		name = next((name for name in sorted(_state["projects"], key=len, reverse=True) if name.strip() and re.search(rf"\b(?:my|the|our)\s+{re.escape(name)}\s+(?:coding\s+)?project\b", text, re.IGNORECASE)), "")
 	return "" if name.lower() in ("new", "current", "last", "same", "whole", "coding", "goose", "this", "that", "") else name
 
 
@@ -902,14 +906,20 @@ def agentsText(name, asked="", shell=""):
 		"who asks for changes does not read or write code, unless they say that they do. So decide everything technical yourself, the\n"
 		"usual and simplest way, never ask about code, files, libraries or tools, finish the work so that it can be used at once, and\n"
 		"say what you did in short plain sentences without code.\n\n"
-		"## What always holds\n\n"
+		"## Accessibility comes first\n\n"
+		"In whatever language this program is written, accessibility goes before looks and before extra features, and a program that\n"
+		"a screen reader cannot read is not finished.\n\n"
 		"- Every control has a name that a screen reader says, and every field has a label.\n"
 		"- Everything can be reached and worked with the keyboard, in an order that makes sense.\n"
 		"- Nothing is told by colour, position or a picture alone.\n"
 		"- What changes while the program runs is put where a screen reader notices it.\n"
-		"- Prefer standard controls of the system or of HTML to controls drawn by hand.\n"
+		"- Use the standard controls of the system or of HTML, which tell the accessibility interfaces what they are. Never draw a\n"
+		"  control by hand, and use no toolkit that does: tkinter, pygame and turtle tell a screen reader nothing.\n"
+		"- A web page follows the Web Content Accessibility Guidelines, WCAG 2.2, level AA.\n"
+		"- A program in a console writes plain lines, one thing to a line, and never draws, clears or redraws the screen.\n"
 		"- Before the work is called done, check a window or page with the tool check_accessibility where it is offered, and\n"
 		"  correct what it finds.\n"
+		"\n## What always holds\n\n"
 		"- Work only inside this folder. Nothing is installed and nothing goes online without the person asking for it.\n"
 		"- Never press keys, click or bring windows to the front from a command: the person is using this computer.\n"
 		"- Make small changes, run the program or its tests after each, and stop when what was asked works.\n"

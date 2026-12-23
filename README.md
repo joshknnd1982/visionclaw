@@ -2302,10 +2302,11 @@ With the second choice, VisionClaw picks among the models you have downloaded be
 
 - For planning and pictures, the largest model that fits your graphics card with room to spare. With no card that holds one, the largest that fits your memory.
 - For writing an add-on, the largest model for code that fits on the card beside it, or the same model when it writes code too.
+- A model for coding that you chose yourself and that VisionClaw never picks by itself, such as Qwen3 14B, is used for add-ons and for Goose.
 - A faster model only when you said you want speed, such as "the 9B is too slow for me". It must be a request that is not hard and has no picture and no code in it.
 - A model with which your requests went badly on this computer is passed over while another can do the job.
 
-VisionClaw never downloads anything, never picks a model you have not downloaded, and never picks the model for hard cases. It says nothing while it picks. Press NVDA+Alt+P to hear what it picked, or ask "which model are you using". To go back, choose the first choice again. With the first choice, "which model are you using" also says which models VisionClaw would pick, but only where they differ from yours. Nothing changes until you choose.
+VisionClaw never downloads anything, never picks a model you have not downloaded, and picks a model for hard cases only for coding, where you chose it as your coder model. It says nothing while it picks. Press NVDA+Alt+P to hear what it picked, or ask "which model are you using". To go back, choose the first choice again. With the first choice, "which model are you using" also says which models VisionClaw would pick, but only where they differ from yours. Nothing changes until you choose.
 
 ### The model for hard cases
 
@@ -4071,7 +4072,7 @@ You can also ask for these in the VisionClaw chat.
 
 ### Projects
 
-Each project is a folder in Documents, Projects. VisionClaw puts a file called AGENTS.md in it. Goose reads this file at every task. It says that the program is for a blind person who uses NVDA and the keyboard, so every control needs a name. The file is yours, and you can change it.
+Each project is a folder in Documents, Projects. VisionClaw puts a file called AGENTS.md in it. Goose reads this file at every task. It says that the program is for a blind person who uses NVDA and the keyboard, and that accessibility comes first in whatever language it is written. The file is yours, and you can change it.
 
 When you give a task and name no project, VisionClaw asks which project it is for, or offers a new one. A folder that is there already can become a project too. VisionClaw then tells you if it holds instructions for Goose that somebody else may have written.
 
@@ -4120,6 +4121,23 @@ Know this before you choose it: VisionClaw cannot say what a program Goose wrote
 When Goose has finished, VisionClaw says which files are new, changed or gone. It reads this from the folder itself. After that comes what Goose's model wrote.
 
 Goose can use six tools of VisionClaw: say something to you, ask you a question, hear which window you are in, check a window or web page for accessibility problems, ask about the look of the window in front, and look something up in NVDA's help. These tools only look or speak. In a private place, such as a password manager or a banking page, they tell nothing about the screen.
+
+### Accessibility of the programs Goose writes
+
+In every programming language, VisionClaw puts accessibility before looks and extra features. You do not have to ask for it.
+
+1. With every task, VisionClaw tells Goose how a program in that language is made readable for a screen reader and workable from the keyboard. Web pages follow the Web Content Accessibility Guidelines, WCAG 2.2.
+2. When Goose has finished, VisionClaw reads the program's files. It looks for what certainly stands in the way, such as a field without a label, a button without a name, or a window whose contents a screen reader cannot find.
+3. What this task brought in goes back to Goose, up to two times.
+4. You hear what was corrected and what is still there.
+
+Where a program opens a window of its own, VisionClaw also says how many of its controls have no name for NVDA.
+
+What was wrong before the task is said and left as it is. To have it corrected, say "ask Goose to make my Garden project accessible".
+
+VisionClaw reads web pages, and programs in Python, Java, C#, C, C++ and PowerShell, and the screens of Android apps. Programs in other languages get the instructions but are not read afterwards. This reading finds only certain faults. When it finds nothing, that is no proof that the program is easy to use. Windows of Python programs are made with wxPython where it is on your computer; without it, Goose is asked for a program that only writes text, or a web page.
+
+This part has been tested outside NVDA with stand-ins. It has not been tried with a real model or inside NVDA.
 
 ### Run a finished program
 

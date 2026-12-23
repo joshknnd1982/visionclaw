@@ -25,7 +25,10 @@
 #   - The user's own review counts: a model with which requests went badly on this computer (planning.Outcomes) is
 #     passed over while another can do the job.
 #   - Nothing is downloaded, and a model the user has not downloaded is never picked. A model that is only for hard
-#     cases (catalog entries marked "edge") is never picked here: it is used only after a question, for a hard case.
+#     cases (catalog entries marked "edge") is never picked here by itself: it is used after a question, for a hard case.
+#   - A coding model that VisionClaw never picks by itself and that the user chose in the models window writes code all the
+#     same (ownCoder): nobody else could have chosen it (the owner, 2026-12-22, whose program the 9B had written though he had
+#     chosen Qwen3 14B). It is not loaded only to look a plan over.
 #   - Of one model in two quants, the quant the user chose wins; else Q4_K_M, which is suggested.
 # Nothing is hidden or taken away: every model stays in the models window, and the user can go back to their own
 # choice at any time. No NVDA dependencies.
@@ -132,6 +135,14 @@ def _usable(entries, installed, role):
 	return [entry for entry in entries
 		if entry.get("role") == role and entry.get("id") in installed and not entry.get("edge")
 		and not isAbliterated(entry) and not isFound(entry) and not isOtherFamily(entry) and "memoryGb" in entry]
+
+
+def ownCoder(entries, installed, chosen):
+	"""The coding model the user chose (chosen: its id), where it is here and is one VisionClaw never picks by itself, else None."""
+	for entry in entries:
+		if chosen and entry.get("id") == chosen and entry.get("role") == CODER and entry.get("id") in (installed or ()):
+			return None if _usable([entry], installed, CODER) else entry
+	return None
 
 
 def _oneQuant(models, chosen, loaded):
@@ -270,7 +281,10 @@ def pick(request, entries, installed, dedicatedMb, ramGb, triage=None, loaded=()
 	planner, planWhy = _planner(planners, dedicatedMb, ramGb, outcomes, fast, _passedOver(entries, installed, VISION))
 	why = {VISION: planWhy}
 	coder = None
-	if coders:
+	own = next((entry for entry in (ownCoder(entries, installed, ident) for ident in sorted(chosen)) if entry is not None), None)
+	if own is not None and (CODE in jobs or not coders):
+		coder, why[CODER] = own, "the model for coding that you chose yourself"
+	elif coders:
 		coder, codeWhy = _coder(coders, planner, CODE in jobs, dedicatedMb, ramGb, outcomes, loaded)
 		why[CODER] = codeWhy
 	return Pick(planner, coder, why, jobs)
@@ -315,13 +329,16 @@ def suggestionText(everyday, forCode, chosen):
 		"VisionClaw's settings; nothing changes until you do.")
 
 
-def settingText(choice):
-	"""How the models are picked now, in one sentence, for the answer about VisionClaw's models."""
+def settingText(choice, own=""):
+	"""How the models are picked now, in a sentence or two, for the answer about VisionClaw's models and the models window. own: the
+	name of the coding model the user chose that writes code all the same (ownCoder), or ""."""
 	if choice == AUTO:
-		return ("VisionClaw picks the model for each job itself, from the models on this computer, without asking; "
+		return (f"VisionClaw picks the model for each job itself, but what writes code is the coder model you chose, {own}. "
+			"To use the models you chose for everything, change \"Which model does each job\" in VisionClaw's settings." if own else
+			"VisionClaw picks the model for each job itself, from the models on this computer, without asking; "
 			"to use the models you chose instead, change \"Which model does each job\" in VisionClaw's settings.")
 	return ""
 
 
-__all__ = ["MINE", "AUTO", "CHOICES", "Pick", "pick", "pickedText", "suggestionText", "settingText", "jobsOf", "wantsSpeed",
+__all__ = ["MINE", "AUTO", "CHOICES", "Pick", "pick", "ownCoder", "pickedText", "suggestionText", "settingText", "jobsOf", "wantsSpeed",
 	"sameFile"]

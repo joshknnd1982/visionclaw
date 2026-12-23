@@ -231,6 +231,14 @@ dialog.Destroy()
 
 # Opened again, the window shows what was chosen.
 again = dialogs.ModelsDialog(None, shelf, conf, suggested, _quiet)
+# The models on this computer come first in both lists, the rest in the catalog's order; the choice stays on the chosen one (the owner,
+# 2026-12-22, of Qwen3 14B among 47: "in the coding combo box, it does not appear").
+fourteen = catalog.Catalog("nowhere").get("qwen3-14b")
+found14 = dialogs.ModelsDialog(None, Shelf([("qwen3-14b", f["name"]) for f in fourteen["files"]]), {"visionModel": "", "coderModel": "qwen3-14b"}, suggested, _quiet)
+assert found14._shown[CODER][0]["id"] == "qwen3-14b" and found14._choices[CODER].GetSelection() == 0, [e and e["id"] for e in found14._shown[CODER]][:3]
+assert items(found14._choices[CODER])[0].startswith("Qwen3 14B, Q4_K_M on this computer"), items(found14._choices[CODER])[0]
+assert [e["id"] for e in found14._shown[CODER][1:] if e] == [e["id"] for e in catalog.models(shelf.entries(CODER)) if e["id"] != "qwen3-14b"]
+assert found14._shown[CODER][-1] is None and found14._selected()[CODER]["id"] == "qwen3-14b"
 assert again._choices[VISION].GetSelection() == where(VISION, "qwen3.5-9b", again) and again._quantChoices[VISION].GetSelection() == SIX
 assert again._selected()[CODER]["id"] == "qwen2.5-coder-7b-q6k"
 # Each list has a label before it, which NVDA reads, with a key of its own.

@@ -31,7 +31,7 @@ import threading
 import time
 
 from . import computertools, goosebridge, languagetools, powershelltools, psrun
-from .claw import busy, changes, chatsend, cmdline, debuglog, gitjobs, goose, goosehome, gooserun, goosetask, languages, namedpath, psabilities, readback, scrub
+from .claw import accessible, busy, changes, chatsend, cmdline, debuglog, gitjobs, goose, goosehome, gooserun, goosetask, languages, namedpath, psabilities, readback, scrub
 from .claw.task import TALK
 from .claw.tools import FILE, STATE, VERBATIM, WORDS, Result, ToolError, notChosen
 
@@ -42,6 +42,10 @@ GH_SECONDS = 180
 CREATE_NEW_CONSOLE = 0x00000010
 # How long a program with a window of its own is watched for an error right after its start.
 START_SECONDS = 6
+# How often Goose is asked to correct what stands in a screen reader's way, after a task.
+ACCESS_ROUNDS = 2
+# How long a window that came up is given before its controls are read.
+SETTLE_SECONDS = 1.0
 # How many projects a question offers.
 OFFERED = 6
 # How many source files beside a named one are taken along when it is compiled.
@@ -385,6 +389,8 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				raise ToolError(f"The state of the project could not be kept first, so Goose was not started. {e}")
 		session = str(facts.get("session") or "") if goOn else ""
 		started = time.monotonic()
+		access = {
+			"before": accessible.problems(folder) if handed is None else [], "asked": handed is None and accessible.asks(what), "left": ACCESS_ROUNDS, "first": [], "finished": False, "session": ""}
 
 		def ask(question, labels):
 			index = plugin.clawAsk(question, labels)
@@ -396,13 +402,32 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 					job.now(step)
 				task.emit(TALK, step)
 			def work(now):
-				return bridge.work(task, folder, now, ask, say, session, everyChange=everyChange or not (wayBack or free),
+				out = bridge.work(task, folder, now, ask, say, session, everyChange=everyChange or not (wayBack or free),
 					doing=job.setActivity if job is not None else None, free=free, enough=handed["enough"] if handed else None, kit=kit)
+				access["finished"], access["session"] = out.finished, access["session"] or out.session
+				return out
+
+			def corrected():
+				"""After each round of a task of the user's: what stands in a screen reader's way in the files is Goose's next task."""
+				found = accessible.problems(folder)
+				new = accessible.wanted(found if access["asked"] else accessible.more(found, access["before"]), what)
+				if not new or not access["finished"] or access["left"] <= 0:
+					return ""
+				access["left"] -= 1
+				access["first"] = access["first"] or new
+				say("VisionClaw read the files and found something in a screen reader's way; Goose corrects it now.")
+				return accessible.task(new)
+
 			toDo = "Go on with the task where you stopped." if goOn and session else what
-			return goosetask.rounds(work, f"{toDo}\n\n{kit.says}" if handed is None and kit is not None and kit.says else toDo, handed["again"] if handed else None)
+			if handed is None:
+				# Accessibility goes with every task, in every language (the owner, 2026-12-22).
+				ident = kit.ident if kit is not None else (languages.ofFiles(gooserun.sourcesOf(folder)) or [""])[0]
+				toDo = "\n\n".join(part for part in (
+					toDo, accessible.says(ident, ident in (languages.PYTHON, "") and tongues.hasWx(folder)), accessible.there(access["before"]) if access["asked"] else "", kit.says if kit is not None else "") if part)
+			return goosetask.rounds(work, toDo, handed["again"] if handed else corrected)
 
 		out = _job(plugin, task, "having Goose work", f"Goose works with the model {model}", follow)
-		facts = home.remember(folder, session=out.session)
+		facts = home.remember(folder, session=access["session"] or out.session)
 		parts, data = [goose.ended(out.reason, out.detail)], {"reason": out.reason, "seconds": round(time.monotonic() - started), "used": out.used}
 		if point:
 			try:
@@ -416,6 +441,11 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 						CHANGE + folder, f"what Goose changed in the project {facts.get('name')}", point, after,
 						"as it was before", f"{changed.files()} file" + ("" if changed.files() == 1 else "s") + " changed", _words(task, asked),
 						more={"said": f"Goose changed {changed.files()} file" + ("" if changed.files() == 1 else "s") + f" in the project {facts.get('name')}"})
+					if handed is None:
+						now = accessible.problems(folder)
+						new = now if access["asked"] else accessible.more(now, access["before"])
+						kept = {id(item) for item in new}
+						parts.append(accessible.report(access["first"], new, [item for item in now if id(item) not in kept], facts.get("name"), accessible.shows(folder)))
 					# The model says how a program is started from a command line; here are words that start it.
 					if kit is not None and kit.ident == languages.ANDROID:
 						if os.path.isfile(os.path.join(folder, "build", "app.apk")):
@@ -507,7 +537,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		path = tongues.look(tool)
 		if not path:
 			raise ToolError(f"{program.name} is written for {language}, and {language} is not on this computer. Nothing was run.")
-		return [path, "-cp", os.path.join(folder, "build"), program.main] if ending == ".java" else [path, program.path]
+		return [path] + ([accessible.JAVA_BRIDGE] if program.kind == gooserun.WINDOW else []) + ["-cp", os.path.join(folder, "build"), program.main] if ending == ".java" else [path, program.path]
 
 	def inWindow(task, program, folder, name, given=()):
 		"""A program with a window of its own, or one that waits for typing: started, and what is in front then."""
@@ -544,7 +574,19 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				raise ToolError(gooserun.outcome(program, done, name, 0))
 			return f"{program.name} started and has ended already, without an error."
 		return f"{program.name} is running. {said} " + (
-			"Its words and your typing are in that window. When it has ended, Enter closes the window." if typed else "Alt+Tab goes between it and your other windows.")
+			"Its words and your typing are in that window. When it has ended, Enter closes the window." if typed else ("Alt+Tab goes between it and your other windows. " + (
+				inFront(task, name) if changed else "")).strip())
+
+	def inFront(task, name):
+		"""What NVDA itself finds of the names in a program's window that just came up, or "". Only looks, and never fails what ran."""
+		task.cancel.wait(SETTLE_SECONDS)
+		try:
+			from . import accesstools
+			return accessible.windowText(*accesstools.namesNow(task), name)
+		except Exception as e:
+			task.check()
+			debuglog.error("goose", "The controls of the program's window could not be read", e)
+			return ""
 
 	def nameOf(folder):
 		return str((home.data()["projects"].get(folder) or {}).get("name") or os.path.basename(folder))
@@ -636,7 +678,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		if done.ended == psrun.STOPPED:
 			task.emit(TALK, said)
 			task.check()
-		data = {"exit": done.exit, "ended": done.ended}
+		data = {"exit": done.exit, "ended": done.ended, "asWritten": True}
 		if done.ended or done.exit:
 			raise ToolError(said, data)
 		return Result(said, data)

@@ -1497,6 +1497,17 @@ try:
 	assert any("For writing code, Qwen2.5 Coder 1.5B" in str(entry) for entry in pickTask.log), pickTask.log
 	said = instance.modelPickText()
 	assert said.startswith("VisionClaw picks the model for each job itself") and "Last time: For planning what to do" in said, said
+	# A coding model only the user chooses, chosen by them, writes code all the same, and does what Goose does also where the request
+	# named no code (the owner, 2026-12-22: Goose had worked with the 9B though he had chosen Qwen3 14B).
+	chosenCoder = instance.models.get("nine-coder")
+	chosenCoder["edge"] = True
+	instance._pickModels(taskModule.Task("write an add-on that beeps when a link gets the focus"))
+	assert plugin._runtimeSettings()["coderModel"] == "nine-coder", plugin._PICKED
+	instance._pickModels(taskModule.Task("what time is it"))
+	assert plugin._runtimeSettings()["coderModel"] == "coder", plugin._PICKED
+	instance.useOwnCoder()
+	assert plugin._runtimeSettings()["coderModel"] == "nine-coder" and "the coder model you chose, Qwen3.5 9B" in instance.modelPickText(), instance.modelPickText()
+	del chosenCoder["edge"]
 	conf["visionClaw"]["modelPick"] = "mine"
 	assert plugin._runtimeSettings()["coderModel"] == "nine-coder" and instance.runtime.entry(CODER)["id"] == "nine-coder"
 	plugin._PICKED.clear()

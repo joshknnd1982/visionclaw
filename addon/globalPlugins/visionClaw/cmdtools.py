@@ -116,7 +116,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			task.check()
 		if not done.worked and not str(done.out or "").strip():
 			raise ToolError(said)
-		return Result(said, {"exit": done.exit, "ended": done.ended})
+		return Result(said, {"exit": done.exit, "ended": done.ended, "asWritten": True})
 
 	def run(task, asked):
 		wish, path, builtIn = known(task, str(asked or getattr(task, "request", "") or ""), look=True)
@@ -137,7 +137,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 	def explain(task, asked):
 		wish, path, builtIn = known(task, str(asked or getattr(task, "request", "") or ""))
 		what, tool = wish["what"], wish["tool"]
-		role = goosebridge.bridgeFor(plugin).role()
+		role = goosebridge.bridgeFor(plugin).role(coding=False)
 		if (plugin.runtime.entry(role) or {}).get("suggest") is False:
 			raise ToolError("The model you use is too small to answer a question about commands reliably. Choose a larger one with NVDA+Alt+M, and ask again.")
 		given = cmdline.helpFacts(tool, path, builtIn)

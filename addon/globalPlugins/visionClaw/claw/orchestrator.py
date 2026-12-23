@@ -31,7 +31,7 @@ from . import memories as memoriesModule
 from . import skills as skillsModule
 from . import task as taskModule
 from .catalog import CODER, VISION
-from .llm import LLM, LLMError, clip, factsNotFound, keysNotFound, nvdaKeys, plainSpeech, uncut, unframed
+from .llm import AsWritten, LLM, LLMError, clip, factsNotFound, keysNotFound, nvdaKeys, plainSpeech, uncut, unframed
 from .runtime import ModelMissing
 from .tools import ANSWER, SUMMARIZE, VERBATIM
 from ..engine import EngineError
@@ -2770,7 +2770,7 @@ class Orchestrator:
 			elif tool.tell == VERBATIM and (tool.changes or lastOfPart or declinedAfter(i)):
 				# Two parts answered by the same look are said once: "how big is the model, and is it loaded".
 				if tool.changes or step.result not in told:
-					told.append(step.result)
+					told.append(AsWritten(step.result) if (getattr(step, "data", None) or {}).get("asWritten") else step.result)
 			elif tool.tell == SUMMARIZE and lastOfPart:
 				info.append((step.part or task.request, step.result))
 				task.infoTools.append(step.tool)
@@ -2875,7 +2875,7 @@ class Orchestrator:
 			pieces.append("This could not be done: " + "; ".join(uncut(f).rstrip(" .?!") for f in failed) + ".")
 			if spoken is not None:
 				spoken.say(pieces[-1])
-		answer = " ".join(plainSpeech(p) for p in pieces if p) or "Nothing was done."
+		answer = ("\n" if any(isinstance(p, AsWritten) for p in pieces) else " ").join(plainSpeech(p) for p in pieces if p) or "Nothing was done."
 		steps[last].status, steps[last].result = taskModule.STEP_DONE, answer
 		return answer
 

@@ -45,6 +45,7 @@ stand("visionClaw.computertools", userFolders=lambda: {"documents": documents}, 
 	insideOwn=lambda path, folders: os.path.normcase(path).startswith(os.path.normcase(documents) + os.sep), watchFront=lambda before, onMain, cancel: (2, "Goose"))
 stand("visionClaw.powershelltools", mode=lambda: psflow.EVERY, timeout=lambda: 30,
 	flowFor=lambda plugin, agree: types.SimpleNamespace(attempt=lambda task, script, words: (scripts.append(script), types.SimpleNamespace(worked=True, text="The script ran."))[1]), whereNow=lambda plugin: pscheck.Where(cwd=documents, home=folder, own=[documents], env=psrun.childEnvironment()))
+stand("visionClaw.accesstools", namesNow=lambda task: (3, 9))
 stand("visionClaw.tooltools", toolsFor=lambda plugin: types.SimpleNamespace(winget=lambda: "winget.exe"))
 place = {"app": "notepad"}
 scripts = []
@@ -67,6 +68,9 @@ class Plugin:
 			entry=lambda role: {"id": "m", "name": "Test model, used for coding", "small": False, "quant": "Q4_K_M"}, hasModel=lambda role: True, contextCeiling=lambda role: 16384,
 			readingRate=lambda role: None, serving=self._serving)
 
+	def useOwnCoder(self):
+		self.ownCoders = getattr(self, "ownCoders", 0) + 1
+
 	@contextlib.contextmanager
 	def _serving(self, role, context, cancel):
 		yield "127.0.0.1", 1
@@ -84,7 +88,7 @@ class Plugin:
 class Goose:
 	"""The scripted Goose: does[...] is what the next task does, each (tool, fields); what is allowed is really done."""
 
-	does, prompts, sessions = [], [], []
+	does, prompts, sessions, later = [], [], [], []  # later: what it does in the rounds after the first of a task
 
 	def __init__(self, cwd):
 		self.cwd = cwd
@@ -104,7 +108,10 @@ def fakeClient(reader, writer, onUpdate, onRequest):
 
 		def prompt(self, session, text, cancel=None):
 			Goose.prompts.append(text)
-			for number, (tool, given) in enumerate(Goose.does):
+			does = Goose.later.pop(0) if Goose.later and Goose.later[0] is not None else Goose.does
+			if Goose.later and Goose.later[0] is None:
+				Goose.later.pop(0)  # the first round does what "does" says
+			for number, (tool, given) in enumerate(does):
 				call = {"toolCallId": str(number), "title": tool, "rawInput": given, "_meta": {"goose": {"toolCall": {"toolName": tool}}}}
 				onUpdate(session, dict(call, sessionUpdate="tool_call"))
 				answer = onRequest("session/request_permission", {"toolCall": call, "options": [
@@ -241,6 +248,45 @@ def runNamed(project):
 		shutil.rmtree(aside)
 
 
+def accessibility():
+	"""Every task: what stands in a screen reader's way goes back to Goose, also what the user never asked about (the owner, 2026-12-22)."""
+	ask("start a coding project called Page Maker", "yes")
+	project = os.path.join(documents, "Projects", "Page Maker")
+	good = "<html lang='en'><title>Dice</title><button>Roll</button></html>"
+	bad = good.replace("Roll", "")
+	words = "ask Goose to add a page in my Page Maker project"
+
+	def page(text):
+		return [("write", {"path": "index.html", "content": text})]
+
+	conf["visionClaw"]["gooseAsk"] = "free"
+	try:
+		before = len(Goose.prompts)
+		Goose.later[:] = [None, page(good)]
+		worked, result, task = ask(words, "yes", does=page(bad))
+		assert worked and len(Goose.prompts) == before + 2 and "- index.html, line 1: a button has no text" in Goose.prompts[-1], Goose.prompts[before:]
+		assert "Goose corrected it: a button has no name in index.html." in result and any("Goose corrects it now" in said for said in task.said), (result, task.said)
+		assert plugin.goose.home.data()["projects"][project]["session"] == "s1"
+		# It is tried twice, and then said to be there still, with words that get it corrected.
+		before = len(Goose.prompts)
+		worked, result, _task = ask(words, "yes", does=page(bad.replace("Dice", "Die")))
+		assert len(Goose.prompts) == before + 1 + goosetools.ACCESS_ROUNDS and "this is still there: a button has no name in index.html" in result, result
+		# What was there before is left, and said; the words VisionClaw gives for it make it the task.
+		before = len(Goose.prompts)
+		worked, result, _task = ask("ask Goose to add a note in my Page Maker project", "yes", does=[("write", {"path": "note.html", "content": good})])
+		assert len(Goose.prompts) == before + 1 and "left as it was: a button has no name in index.html" in result, result
+		said = result.split("say: ")[-1] if "make my Page Maker project accessible" in result.split("say: ")[-1] else "ask Goose to make my Page Maker project accessible."
+		assert said in result, result
+		worked, result, _task = ask(said, "yes", does=page(good))
+		assert "What VisionClaw found in the files already:\n- index.html, line 1" in Goose.prompts[-1] and "found nothing in a screen reader's way; that is no proof" in result, (Goose.prompts[-1], result)
+	finally:
+		conf["visionClaw"]["gooseAsk"] = "task"
+		Goose.later[:] = []
+		for name in ("index.html", "note.html"):
+			if os.path.exists(os.path.join(project, name)):
+				os.remove(os.path.join(project, name))
+
+
 def commandLine():
 	"""Work on the command line (cmdtools.py): a command typed as one runs as it stands, for real, only looking and only in this
 	test's folder; anything else goes to Goose, with no question first."""
@@ -260,6 +306,7 @@ def commandLine():
 		# Only looking: no question, and what it says is the answer, whole.
 		worked, result, task = ask("Get-Date -Year 2000 -Format yyyy")
 		assert worked and result == "2000" and not asked and os.path.isdir(home), (worked, result, asked)
+		assert tools.lastResult(task).data["asWritten"] is True, "what a command wrote is said as it was written"
 		# What plain code cannot explain is asked about where the user chose so, and runs at once where they let commands run.
 		worked, result, _task = ask('python -c "print(7 * 6)"', "No")
 		assert "nothing was run" in result and "print(7 * 6)" in asked[0] and "Goose" not in asked[0], (asked, result)
@@ -331,7 +378,10 @@ def talking():
 	real, cmdtools.llm.LLM = cmdtools.llm.LLM, Model
 	talk.went(False)
 	try:
+		before = getattr(plugin, "ownCoders", 0)
 		worked, result, _task = ask("how do i list my devices with adb")
+		# Only answered in words: the coding model the user chose is not loaded for it, as it is for what Goose does.
+		assert before and plugin.ownCoders == before, (before, plugin.ownCoders)
 		assert worked and result.endswith("adb devices\nIt lists the phones. " + cmdline.FROM_MODEL) and "The user asked: how do i list my devices with adb" in given[-1] and not asked, result
 		worked, result, _task = ask("tell me a joke")
 		assert worked and result == "Forty-two." and [message["role"] for message in given[-1]] == ["system", "user"], (result, given[-1])
@@ -415,6 +465,8 @@ def runPrograms(project):
 			put("other.py", "import tkinter\ntkinter.Tk()\n")
 			worked, result, _task = ask("run my dice game", "Yes, run it")
 			assert worked and "Alt+Tab" in result and "-c" not in starts[1][0], (result, starts)
+			# What NVDA finds in the window that came up is said, by NVDA's own facts.
+			assert "3 controls in it have no name for NVDA. To have it corrected, say: ask Goose to make my Dice Game project accessible." in result, result
 			child.poll, child.returncode, child.stderr = (lambda: 1), 1, io.BytesIO(b"ImportError: no screen\n")
 			worked, result, _task = ask("run my dice game", "Yes, run it")
 			assert not worked and "ImportError: no screen" in result and "went wrong" in result, result
@@ -507,7 +559,8 @@ try:
 		worked, result, task = ask(words, "yes", "Yes, allow this once", does=[
 			("write", {"path": "dice.py", "content": "print(6)\n"}), ("shell", {"command": "python dice.py"}), ("shell", {"command": "Remove-Item dice.py"})])
 		assert worked and "Goose finished." in result and "1 new file: dice.py, 1 line." in result and "The game is ready. Run it with:\n\npython dice.py.\n\nIt rolls once." in result and "undo what Goose did" in result, result
-		assert Goose.prompts[-1] == "write a dice game in my Dice Game project" and len(asked) == 2, (Goose.prompts, asked)
+		assert Goose.prompts[-1].startswith("write a dice game in my Dice Game project\n\nAccessibility comes first") and len(asked) == 2, (Goose.prompts, asked)
+		assert "screen reader" not in result, result  # a program without a window or page of its own
 		assert "Dice Game" in asked[0] and "Test model" in asked[0] and "run dice.py, a program in your project" in asked[1]
 		assert "Goose is writing the new file dice.py, 1 line." in task.said and any("did not allow it" in said for said in task.said), task.said
 		assert "To run the program, say: run my Dice Game program." in result, result
@@ -632,6 +685,8 @@ try:
 		assert offered["ask_user"].run({"question": "Which colour?", "choices": ["Red", "Blue"]}) == "The user chose: Blue" and asked[-1].startswith("Goose's model asks:")
 		offered["tell_user"].run({"text": "Hello"})
 		assert task.log[-1][2] == "Goose's model says: Hello"
+
+		accessibility()
 
 		# Removed after a question; the projects stay.
 		worked, result, _task = ask("remove goose", "yes")

@@ -1,0 +1,142 @@
+# Copyright (C) 2026 Josh Kennedy
+# This file is licensed under the GNU General Public License, version 2 or later.
+# See LICENSE for the full terms.
+
+"""Accessibility in every program that is written, whatever its language (claw/accessible.py): what Goose is told for each language, what
+plain code finds in a project's files and what it must leave alone, what goes back to Goose and what the user hears. Plain Python: no model,
+nothing is run.
+
+  python tests/test_accessible.py
+"""
+import os
+import shutil
+import tempfile
+
+import harness  # noqa: F401
+from visionClaw.claw import accessible as A, goose, languages as L
+
+folder = tempfile.mkdtemp(prefix="visionclaw-test-accessible-")
+
+
+def look(**files):
+	"""The kinds of problem in a project of these files (name with __ for the dot)."""
+	shutil.rmtree(folder, ignore_errors=True)
+	for name, text in files.items():
+		path = os.path.join(folder, name.replace("__", "."))
+		os.makedirs(os.path.dirname(path), exist_ok=True)
+		with open(path, "w", encoding="utf-8", newline="\n") as f:
+			f.write(text)
+	return A.problems(folder)
+
+
+def kinds(**files):
+	return [item.kind for item in look(**files)]
+
+
+def told():
+	"""Every language there is gets accessibility first, in its own terms, and only in its own."""
+	for ident in list(L.NAMES) + [L.OTHER, ""]:
+		text = A.says(ident)
+		assert text.startswith("Accessibility comes first") and "screen reader" in text and "keyboard" in text, ident
+		assert len(text) < 1700, (ident, len(text))  # it goes with every task to a small model
+	for ident, word in ((L.JAVA, "setLabelFor"), (L.CSHARP, "AccessibleName"), (L.C, "IsDialogMessage"), (L.CPP, "STATIC"), (L.ANDROID, "labelFor"), (L.WEB, "role=\"status\""), (L.SHELL, "Label"), (L.RUST, "web page"),
+			(L.GO, "web page"), (L.NODE, "web page"), (L.KOTLIN, "setAccessibleName")):
+		assert word in A.says(ident), (ident, word)
+	assert "wx.StaticText" in A.says(L.PYTHON, wx=True) and "Never use tkinter" in A.says(L.PYTHON, wx=True)
+	assert "wxPython is not on this computer" in A.says(L.PYTHON) and "Never use tkinter" in A.says("") and "console" not in A.says(L.WEB)
+	text = goose.agentsText("Garden", shell=goose.POWERSHELL)
+	assert text.index("Accessibility comes first") < text.index("## What always holds") and "whatever language" in text and "WCAG 2.2" in text
+
+
+PAGE = "<!DOCTYPE html>\n<html lang=\"en\"><head><title>Dice</title></head><body>{}</body></html>"
+
+
+def pages():
+	assert kinds(index__html="<html><body><p>Hi</p></body></html>") == ["lang", "title"]
+	for wrong, kind in (
+			("<img src='a.png'>", "alt"), ("<input type='text' id='n'>", "label"), ("<label>Name</label><input id='n'>", "label"), ("<select><option>1</select>", "label"), ("<button></button>", "empty"),
+			("<button><img src='x.png' alt=''></button>", "empty"), ("<button>\u00d7</button>", "empty"), ("<a href='b.html'><i class='icon'></i></a>", "empty"), ("<div onclick='go()'>Roll</div>", "click"),
+			("<button tabindex='3'>Roll</button>", "tabindex"), ("<iframe src='x'></iframe>", "frame")):
+		assert kinds(index__html=PAGE.format(wrong)) == [kind], (wrong, look(index__html=PAGE.format(wrong)))
+	for right in (
+			"<img src='a.png' alt=''>", "<label for='n'>Name</label><input id='n'>", "<input id='n'><label for='n'>Name</label>", "<label>Name <input></label>", "<input aria-label='Name'>", "<input type='hidden'>",
+			"<input type='submit'>", "<button>Roll</button>", "<button aria-label='Close'>\u00d7</button>", "<button><img src='x.png' alt='Roll'></button>", "<button><span>Roll</span></button>",
+			"<div onclick='go()' role='button' tabindex='0'>Roll</div>", "<a id='top'></a>", "<button tabindex='-1'>Roll</button>", "<svg aria-hidden='true' onclick='x()'></svg>",
+			"<button id='roll'></button><script>document.getElementById('roll').textContent = 'Roll'</script>", "<script>var s = \"<img src='a.png'>\";</script>", "<!-- <img src='a.png'> -->"):
+		assert kinds(index__html=PAGE.format(right)) == [], (right, look(index__html=PAGE.format(right)))
+	# A piece of a page has no head of its own.
+	assert kinds(part__html="<p>Hello</p>") == []
+	assert look(index__html=PAGE.format("\n\n<img src='a.png'>"))[0].line == 4
+
+
+def programs():
+	assert kinds(app__py="import tkinter as tk\nfrom tkinter import ttk\n") == ["toolkit"] and kinds(app__py="from turtle import *\n") == ["toolkit"]
+	assert kinds(app__py="# import tkinter\nprint('tkinter')\n") == [] and kinds(app__py="def broken(:\n") == []
+	# A game that speaks is played by ear.
+	assert kinds(game__py="import pygame\n") == ["toolkit"] and kinds(game__py="import pygame\nimport speech\n", speech__py="import pyttsx3\n") == []
+	assert kinds(app__py="import wx\nx = wx.TextCtrl(p)\n") == ["label"]
+	assert kinds(app__py="import wx\nl = wx.StaticText(p, label='Name')\nx = wx.TextCtrl(p)\n") == [] and kinds(app__py="import wx\nx = wx.Button(p, label='Roll')\n") == []
+	# A label made by a helper in another file is a label (found with NVDA's own gui/guiHelper.py on 2026-12-22).
+	assert kinds(app__py="import wx\nx = wx.TextCtrl(p)\n", help__py="import wx\ndef named(p, t):\n\treturn wx.StaticText(p, label=t)\n") == []
+	assert kinds(A__cs="var t = new TextBox();", B__cs="Label Make() { return new Label(); }") == []
+	assert kinds(App__java="JTextField f = new JTextField(20);") == ["label"] and kinds(App__java="JTextField f = new JTextField(20); l.setLabelFor(f);") == []
+	assert kinds(App__java="// new JTextField(20)\nString s = \"new JTextField(\";\nJButton b = new JButton(\"Roll\");") in ([], ["label"])  # a text in quotes may fool it
+	assert kinds(App__java="// new JTextField(20)\nJButton b = new JButton(\"Roll\");") == []
+	assert kinds(MainActivity__java="import android.widget.EditText;\nEditText e = new EditText(this);") == ["label"]
+	assert kinds(MainActivity__java="import android.widget.EditText;\nEditText e = new EditText(this); e.setHint(\"Name\");") == []
+	assert kinds(MainActivity__java="import android.widget.ImageButton;\nImageButton b = new ImageButton(this);") == ["alt"]
+	assert kinds(MainActivity__java="import android.widget.ImageButton;\nImageButton b = new ImageButton(this); b.setContentDescription(\"Roll\");") == []
+	assert kinds(P__cs="var t = new TextBox();") == ["label"] and kinds(P__cs="var l = new Label(); var t = new TextBox();") == [] and kinds(P__cs="Console.WriteLine(\"Hi\");") == []
+	assert kinds(p__ps1="$t = New-Object System.Windows.Forms.TextBox") == ["label"] and kinds(p__ps1="$l = New-Object System.Windows.Forms.Label\n$t = New-Object System.Windows.Forms.TextBox") == []
+	made = "CreateWindowW(L\"EDIT\", L\"\", WS_CHILD, 0, 0, 9, 9, h, 0, 0, 0);"
+	assert kinds(main__c=made) == ["label", "tab"], look(main__c=made)
+	assert kinds(main__c="CreateWindowW(L\"STATIC\", L\"Name\", 0);" + made + "while (GetMessage(&m, 0, 0, 0)) if (!IsDialogMessage(h, &m)) DispatchMessage(&m);") == []
+	assert kinds(main__c="CreateWindowW(L\"STATIC\", L\"Name\", 0);" + made, loop__c="IsDialogMessage(h, &m);") == [] and kinds(main__c="printf(\"Hi\");") == []
+	android = "<LinearLayout xmlns:android=\"http://schemas.android.com/apk/res/android\">{}</LinearLayout>"
+	assert kinds(main__xml=android.format("<ImageButton android:id=\"@+id/a\"/>")) == ["alt"] and kinds(main__xml=android.format("<EditText android:id=\"@+id/a\"/>")) == ["label"]
+	assert kinds(main__xml=android.format("<TextView android:labelFor=\"@+id/a\" android:text=\"Name\"/><EditText android:id=\"@+id/a\"/><ImageButton android:contentDescription=\"Roll\"/>")) == []
+	wpf = "<Window xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\">{}</Window>"
+	assert kinds(M__xaml=wpf.format("<TextBox Name=\"n\"/>")) == ["label"]
+	assert kinds(M__xaml=wpf.format("<Label Target=\"{Binding ElementName=n}\">Name</Label><TextBox Name=\"n\"/>")) == [] and kinds(M__xaml=wpf.format("<TextBox AutomationProperties.Name=\"Name\"/>")) == []
+	assert kinds(notes__xml="<notes><ImageButton/><TextBox/></notes>") == []
+
+
+def goesBack():
+	before = look(app__py="print(1)\n", old__html=PAGE.format("<img src='a.png'>"))
+	after = look(app__py="import tkinter\n", old__html="\n\n" + PAGE.format("<img src='a.png'>"))
+	new = A.more(after, before)
+	assert [item.kind for item in new] == ["toolkit"], new  # the old one moved two lines and is still the old one
+	assert A.more(look(old__html=PAGE.format("<img src='a.png'><img src='a.png'>")), before)[0].kind == "alt"
+	asked = A.task(new)
+	assert "app.py, line 1: Tkinter draws its controls itself" in asked and "keep everything else" in asked
+	# What the user named themself stays, and they are told.
+	assert A.wanted(new, "write a dice game with tkinter") == [] and A.wanted(new, "write a dice game") == new
+	assert A.asks("make my Garden project accessible") and A.asks("the buttons are unlabelled") and A.asks("fix it for NVDA") and not A.asks("write a dice game")
+	said = A.report(new, new, [], "Garden")
+	assert "still there: its window is drawn in a way that tells a screen reader nothing in app.py" in said and "ask Goose to make my Garden project accessible" in said, said
+	assert A.report(new, [], [], "Garden").endswith("Goose corrected it: its window is drawn in a way that tells a screen reader nothing in app.py.")
+	assert "left as it was: a picture has no description in old.html." in A.report([], [], before, "Garden")
+	assert "no proof" in A.report([], [], [], "Garden") and A.report([], [], [], "Garden", looked=False) == ""
+	# The words the user is told to say reach Goose, and count as a wish for accessibility.
+	goose.setState(True, projects=("Garden",))
+	wish = goose.wish("ask Goose to make my Garden project accessible")
+	assert wish and wish["job"] == goose.TASK and wish["project"] == "Garden" and A.asks(wish["what"]), wish
+	goose.setState(False)
+	for text in (said, A.report(new, [], before, "Garden"), A.windowText(3, 9, "Garden"), A.windowText(0, 0, "Garden")):
+		for code in ("tkinter", "Tkinter", "alt attribute", "wx.", "aria", "onclick"):
+			assert code not in text, (code, text)  # the user is never told of code
+	assert A.windowText(0, 5, "Garden") == "" and A.windowText(1, 5, "").startswith("1 control in it has no name for NVDA.")
+	look(app__py="import wx\n")
+	assert A.shows(folder)
+	look(app__py="print(1)\n")
+	assert not A.shows(folder)
+
+
+try:
+	told()
+	pages()
+	programs()
+	goesBack()
+finally:
+	shutil.rmtree(folder, ignore_errors=True)
+print("OK")
