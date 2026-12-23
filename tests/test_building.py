@@ -180,6 +180,42 @@ for right in (better, MIXED.replace("wx.TextCtrl(self)", "wx.TextCtrl(panel)").r
 	assert pyorder.parented(right) is None, right
 assert goose.mend(project("mixed", main__py=TIMER.replace("wx.TextCtrl(self)", "wx.TextCtrl(self)\n		self.panel = 1") + MIXED.replace("class Timer", "class Other").replace("import wx\n", "")), {"path": "main.py"})
 
+# A timer whose event is bound on itself, though it was made with an owner: it starts without an error and never counts. The file is the one the real Qwen3 14B wrote inside NVDA on 2026-12-23.
+with open(os.path.join(harness.ROOT, "tests", "goosetimer.txt"), encoding="utf-8") as f:
+	COUNTS = f.read()
+better = pyorder.timed(COUNTS)
+assert better == COUNTS.replace("self.timer.Bind(wx.EVT_TIMER, self.on_timer)", "self.Bind(wx.EVT_TIMER, self.on_timer, source=self.timer)") and pyorder.timed(better) is None, better
+SMALL = "import wx\nclass A(wx.Frame):\n\tdef __init__(self):\n\t\tself.p = wx.Panel(self)\n\t\tself.t = wx.Timer(%s)\n\t\t%s\n\t\tself.t.Start(5)\n\tdef go(self, event):\n\t\tpass\n"
+for owner, bound, wanted in (
+		("self", "self.p.Bind(wx.EVT_TIMER, self.go, self.t)", "self.Bind(wx.EVT_TIMER, self.go, self.t)"),  # it goes no further than its owner
+		("self.p", "self.Bind(wx.EVT_TIMER, self.go)", "self.p.Bind(wx.EVT_TIMER, self.go)"), ("owner=self", "self.t.Bind(wx.EVT_TIMER, handler=self.go)", "self.Bind(wx.EVT_TIMER, handler=self.go, source=self.t)")):
+	assert pyorder.timed(SMALL % (owner, bound)) == SMALL % (owner, wanted), (owner, bound, pyorder.timed(SMALL % (owner, bound)))
+assert pyorder.timed(SMALL % ("", "self.Bind(wx.EVT_TIMER, self.go, self.t)")) == SMALL % ("self", "self.Bind(wx.EVT_TIMER, self.go, self.t)"), "one without an owner sends its event to itself"
+for owner, bound in (
+		("self", "self.Bind(wx.EVT_TIMER, self.go, self.t)"), ("self", "self.Bind(wx.EVT_TIMER, self.go)"), ("", "self.t.Bind(wx.EVT_TIMER, self.go)"), ("self.p", "self.p.Bind(wx.EVT_TIMER, self.go)"),
+		("self", "self.Bind(wx.EVT_TIMER, self.go, id=self.t.GetId())"), ("window(self)", "self.t.Bind(wx.EVT_TIMER, self.go)"), ("self", "self.t.SetOwner(self.t); self.t.Bind(wx.EVT_TIMER, self.go)"),
+		("self", "self.q = self; self.q.Bind(wx.EVT_TIMER, self.go, self.t)"), ("self", "wx.EVT_TIMER(self, -1, self.go)")):
+	assert pyorder.timed(SMALL % (owner, bound)) is None and not pyorder.idle(SMALL % (owner, bound)), (owner, bound, pyorder.timed(SMALL % (owner, bound)))
+assert "In line 7, self.t is started and nothing happens" in pyorder.idle(SMALL % ("self", "pass")) and "main.py: error: In line 7" in B.stops(project("idle", main__py=SMALL % ("self", "pass")))
+assert not pyorder.idle((SMALL % ("self", "pass")).replace("self.t.Start(5)", "pass")) and pyorder.timed("x = (") is None and not pyorder.idle("x = (wx.Timer")
+assert goose.mend(project("counts", main__py=COUNTS), {"path": "main.py"})
+
+# A program that only works with something typed after its name on a command line: whoever opens it by its name gets nothing.
+BY_WORD = "import sys\n\ndef main():\n\ttry:\n\t\tif len(sys.argv) < 2:\n\t\t\tprint('Please provide a duration in seconds as a command line argument.')\n\t\t\tsys.exit(1)\n\t\tduration = int(sys.argv[1])\n\texcept KeyboardInterrupt:\n\t\tpass\n\nmain()\n"
+for number, (ident, name, text, wanted) in enumerate((
+		(L.PYTHON, "main__py", BY_WORD, True), (L.PYTHON, "main__py", "import sys\nprint(int(sys.argv[1]) * 2)\n", True), (L.PYTHON, "main__py", "import sys\nif not sys.argv[1:]:\n\traise SystemExit('how many?')\n", True),
+		(L.PYTHON, "main__py", "import argparse\np = argparse.ArgumentParser()\np.add_argument('seconds', type=int)\np.parse_args()\n", True),
+		(L.PYTHON, "main__py", "import argparse\np = argparse.ArgumentParser()\np.add_argument('--loud', action='store_true')\np.add_argument('seconds', nargs='?', default=10)\np.parse_args()\n", False),
+		(L.PYTHON, "main__py", BY_WORD.replace("sys.exit(1)", "sys.argv.append(input('How long? '))"), False), (L.PYTHON, "main__py", "import sys\nif len(sys.argv) > 1:\n\tn = int(sys.argv[1])\nelse:\n\tn = int(input())\n", False),
+		(L.PYTHON, "main__py", "import sys\nn = int(sys.argv[1]) if len(sys.argv) > 1 else 10\nprint(n)\n", False), (L.PYTHON, "main__py", "print(1)\n", False),
+		(L.CSHARP, "App__cs", "class A { static void Main(string[] args) { if (args.Length < 1) { System.Console.WriteLine(\"how many?\"); return; } } }", True),
+		(L.CSHARP, "App__cs", "class A { static void Main(string[] args) { if (args.Length == 0) { args = new [] { System.Console.ReadLine() }; return; } } }", False),
+		(L.C, "main__c", "int main(int argc, char **argv) { if (argc != 2) { puts(\"how many?\"); return 1; } return 0; }", True), (L.GO, "main__go", "func main() {\n\tif len(os.Args) < 2 {\n\t\tos.Exit(1)\n\t}\n}\n", True),
+		(L.RUST, "main__rs", "fn main() { let args: Vec<String> = env::args().collect(); if args.len() < 2 { std::process::exit(1); } }", True), (L.NODE, "main__js", "if (process.argv.length < 3) { console.log('how many?'); process.exit(1); }", True),
+		(L.JAVA, "App__java", "class App { public static void main(String[] args) { if (args.length > 0) { return; } } }", False))):
+	said = B.given(project(f"given{number}", **{name: text}), ident)
+	assert bool(said) is wanted and (not wanted or "opens it by its name alone" in said and "line " in said), (name, text, said)
+
 # When a finished program is one, and which program is run.
 folder = project("fresh", main__c="int main(void) { return 0; }")
 out = B.distOf(folder, "fresh")

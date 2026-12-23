@@ -251,6 +251,12 @@ class Home:
 		return any(path.startswith(os.path.normcase(os.path.abspath(cloud)) + os.sep) for cloud in (
 			self.environ.get(name) for name in ("OneDrive", "OneDriveConsumer", "OneDriveCommercial")) if cloud)
 
+	def talked(self, model):
+		"""Keep that a model only talked about a new program and wrote nothing, or tell how often it did (goose.holds). model: its id."""
+		kept = self.data().setdefault("talked", {})
+		kept[model] = int(kept.get(model) or 0) + 1
+		self.save()
+
 	def remember(self, folder, **facts):
 		"""Keep facts about a project, and that it was used now."""
 		projects = self.data()["projects"]

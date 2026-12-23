@@ -10,6 +10,9 @@ user must never be the one who finds it. So the program is started for a few sec
 SetThreadDesktop, read on Microsoft Learn on 2026-12-23), from a copy of its project, and its buttons are pressed once; what it reports goes to
 Goose. Nothing of it is seen, takes the focus or is spoken.
 
+The same day, inside NVDA: a timer that started without an error and never counted. So the buttons are pressed a second time with a number in every empty
+field, because a program that is given nothing mostly only says so, and a timer that runs out with nothing bound to its event is told of too.
+
 Only where the user lets Goose run programs by itself (the setting gooseAsk, "free"), only for a program with a window of wxPython, and never
 where its source names something that deletes, sends, downloads or reaches outside its folder (goose.reaches) or talks with a voice of its
 own. This prevents accidents; it is no sandbox. No NVDA imports.
@@ -19,8 +22,9 @@ import re
 
 from . import accessible, goose, gooserun
 
-SECONDS = 9
-STILL, NOTHING = 77, 78  # how the launcher ends a program that was still running, as it must be, and one that showed nothing and was over
+SECONDS = 13
+# How the launcher ends a program that was still running, as it must be, one that showed nothing and was over, and one with a timer nothing answers.
+STILL, NOTHING, IDLE = 77, 78, 79
 MAX_BYTES = 30 * 1048576
 _LEFT_OUT = {".git", "dist", "build", "__pycache__", "node_modules", ".venv", "venv"}
 # Buttons that end the program, or do something with files, other people or the outside, are not pressed.
@@ -40,7 +44,7 @@ if not desktop or not user32.SetThreadDesktop(desktop):
 	os._exit(@STILL@)
 def end(code=@STILL@):
 	sys.stderr.flush()
-	os._exit(code)
+	os._exit(@IDLE@ if silent and code == @STILL@ else code)
 late = threading.Timer(@SECONDS@, end)
 late.daemon = True
 late.start()
@@ -51,16 +55,35 @@ except ImportError:
 	pass
 import wx
 wx.Bell = lambda *a, **k: None
+silent, heard, binds = [], [], wx.EVT_TIMER.Bind
+def bound(target, *a, **k):
+	heard.append(target)
+	return binds(target, *a, **k)
+wx.EVT_TIMER.Bind = bound
+class Timer(wx.Timer):
+	def Notify(self):
+		owner = self.GetOwner()
+		if not any(owner is one for one in heard):
+			silent.append(self)
+		return super().Notify()
+wx.Timer = Timer
 real = wx.App.MainLoop
 def everything(window):
 	for child in window.GetChildren():
 		yield child
 		yield from everything(child)
-def press(app):
-	todo = [item for top in wx.GetTopLevelWindows() for item in everything(top) if isinstance(item, wx.Button) and item.IsEnabled() and not re.search(@NOT@, item.GetLabelText(), re.I)][:12]
+def press(app, again=True):
+	every = [item for top in wx.GetTopLevelWindows() for item in everything(top)]
+	todo = [item for item in every if isinstance(item, wx.Button) and item.IsEnabled() and not re.search(@NOT@, item.GetLabelText(), re.I)][:12]
 	def step():
 		if not todo:
-			wx.CallLater(700, end)
+			empty = [item for item in every if item and isinstance(item, wx.TextCtrl) and item.IsEditable() and item.IsEnabled() and not item.GetValue()] if again else []
+			for item in empty:
+				item.ChangeValue("3")
+			if empty:
+				press(app, False)
+			else:
+				wx.CallLater(700 if again else 4500, end)
 			return
 		button = todo.pop(0)
 		wx.CallLater(120, step)
@@ -84,7 +107,7 @@ end(0 if entered else @NOTHING@)
 
 
 def launcher():
-	return LAUNCH.replace("@STILL@", str(STILL)).replace("@NOTHING@", str(NOTHING)).replace("@SECONDS@", str(SECONDS - 3)).replace("@NOT@", repr(rf"\b(?:{_NOT_PRESSED})"))
+	return LAUNCH.replace("@STILL@", str(STILL)).replace("@NOTHING@", str(NOTHING)).replace("@IDLE@", str(IDLE)).replace("@SECONDS@", str(SECONDS - 3)).replace("@NOT@", repr(rf"\b(?:{_NOT_PRESSED})"))
 
 
 def mayTry(folder, program):
@@ -117,6 +140,10 @@ def wrong(err, code, target):
 	text = str(err or "").replace("\r\n", "\n")
 	if code == NOTHING and "Traceback" not in text:
 		return STARTED + "it was over at once, because nothing keeps its window open: start wxPython's main loop at the end, with app.MainLoop()."
+	if code == IDLE and "Traceback (most recent call last)" not in text:
+		return STARTED + (
+			"a timer of it runs out and nothing happens, so what the program is to do by itself never happens: a wx.Timer sends its event only to the window it was made with. Bind wx.EVT_TIMER on that window, with "
+			"the timer as the source, and never on the timer itself.")
 	if "Traceback (most recent call last)" not in text and (code in (0, STILL, None) or not re.search(r"\b\w*(?:Error|Exception)\b", text)):
 		return ""
 	at = text.find("Traceback (most recent call last)")

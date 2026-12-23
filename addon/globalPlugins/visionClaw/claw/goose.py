@@ -212,7 +212,7 @@ _LEFT_OUT = re.compile(r"^\s*(?:#|//).*(?:\.\.\.|\u2026|\brest of\b|\bunchanged\
 _ASKS_ONLY = re.compile(r"^(?:how|what|why|which|where|who|when|explain|tell|show|describe|look|read|list|check|find|count|compare|does|do|is|are|can|could|would|should)\b", re.IGNORECASE)
 WRITE_IT = (
 	"Write the program now, whole, into a file in this folder with the tool write: the person hears nothing of code in an answer, and a program that is not in a file is not there. "
-	"Then run it, and correct what fails.")
+	"Then stop where it has a window, because VisionClaw starts that itself; else run it, and correct what fails.")
 
 
 def codeIn(answer):
@@ -226,6 +226,34 @@ def spoken(answer):
 	text = _FENCE.sub(lambda match: "\0" if sum(1 for line in match.group(3).splitlines() if line.strip()) > CODE_LINES else match.group(0), str(answer or "").replace("\0", ""))
 	text = re.sub(r"[^\n.!?]*:[ \t*_]*\s*\0", "", text).replace("\0", "")
 	return re.sub(r"\n{3,}", "\n\n", text).strip()
+
+
+# How a program is started from a command line, and what may be wrong there.
+_BY_COMMAND = re.compile(
+	r"\b(?:terminal|command (?:prompt|line)|console window|powershell window|navigate to|change (?:to|into) the (?:project )?(?:folder|directory)|execut(?:e|ion) permissions?|(?:python3?|py|node)\s+[\w./\\-]+\.\w+|pip install)\b|"
+	r"\b(?:python|node(?:\.js)?|wxpython) (?:is|are) (?:properly |correctly )?installed\b", re.IGNORECASE)
+_ITEM = re.compile(r"^\s*(?:[-*+\u2022]|\d+[.)])\s+")
+
+
+def withoutCommands(answer):
+	"""A model's answer without how its program is started from a command line: VisionClaw has built the finished program and says itself how it is opened, and nobody is
+	sent to a terminal. Found inside NVDA on 2026-12-23. The rest stays word for word."""
+	sentences = re.compile(r"(?<=[.!?:])\s+(?=[A-Z])")
+	lines = [(line, line if _ITEM.match(line) and not _BY_COMMAND.search(line) or not line.strip() else "" if _ITEM.match(line) else " ".join(
+		one for one in sentences.split(line) if not _BY_COMMAND.search(one))) for line in str(answer or "").split("\n")]
+	kept, after, lost = [], "", False  # from the end on: the next line that is left, and whether something between was taken out
+	for was, line in reversed(lines):
+		if not was.strip():
+			kept.append("")
+			continue
+		if line.rstrip().endswith(":") and lost and not _ITEM.match(after):
+			# It only led to what is gone: "To use it:".
+			line = " ".join(sentences.split(line)[:-1])
+		lost = not line.strip()
+		if line.strip():
+			after = line
+			kept.append(line)
+	return re.sub(r"\n{3,}", "\n\n", "\n".join(reversed(kept))).strip()
 
 
 def changes(what):
@@ -278,11 +306,16 @@ def _top(text):
 	return names, starts
 
 
+FEW_LINES = 10
+
+
 def wholeVersion(name, old, new):
 	"""Whether a new text of a file is a whole version of the old one and no piece of it: nothing in it is said to be left out, it is at least half
-	as long, and of Python it is valid, has every class and function the old one has at its top, and starts itself where that does."""
+	as long, and of Python it is valid, has every class and function the old one has at its top, and starts itself where that does. How long it is says
+	nothing of a valid Python program of a few lines: one that asks for a number is shorter than one that reads it from its command line."""
 	lines = lambda text: sum(1 for line in text.splitlines() if line.strip())
-	if _LEFT_OUT.search(new) and not _LEFT_OUT.search(old) or lines(new) * 2 < lines(old):
+	few = name.lower().endswith((".py", ".pyw")) and lines(old) <= FEW_LINES and lines(new)
+	if _LEFT_OUT.search(new) and not _LEFT_OUT.search(old) or lines(new) * 2 < lines(old) and not few:
 		return False
 	if not name.lower().endswith((".py", ".pyw")):
 		return True
@@ -358,8 +391,8 @@ def mend(folder, given):
 		with open(full, encoding="utf-8", newline="") as f:
 			text = f.read()
 		made = mended(text)
-		# Valid, and it would stop as soon as it is started all the same (claw/pyorder.py).
-		for better in (pyorder.ordered, pyorder.parented):
+		# Valid, and it would stop as soon as it is started, or do nothing, all the same (claw/pyorder.py).
+		for better in (pyorder.ordered, pyorder.parented, pyorder.timed):
 			made = better(made if made is not None else text) or made
 		if made is None:
 			return False
@@ -407,6 +440,25 @@ _RUNS_FILE = re.compile(
 	rf"^\W*(?:{_STARTS}\s*(?:the |my |this )?(?:{_THING}|file)?\s*(?:called|at|in|named)?|(?:run\s+)?(?:python3?|py|node|powershell|pwsh)(?:\s+-file)?)?\W*$", re.IGNORECASE)
 # Options for a program, as they are typed after its name.
 _GIVEN = re.compile(r"^\W*?(?:with (?:the options? )?)?(?P<given>--?[A-Za-z][^\r\n]*)$")
+
+
+def _wholeName(said):
+	"""A request with the whole name of a project in place of a part of it, where it is one project's alone: "run my countdown timer program" means Talking countdown timer, and "my
+	dice program" the Dice game. Found inside NVDA on 2026-12-23: a project was opened as a file, after both models had been asked and in 42 seconds."""
+	split = lambda text: re.findall(r"\w+", text.lower())  # noqa: E731
+	names = [name for name in _state["projects"] if name.strip()]
+
+	def whole(match):
+		part, noun, rest = split(match.group("part")), match.group("noun"), split(said[match.start("part"):])
+		found = []
+		for name in names:
+			own = split(name)
+			if rest[:len(own)] == own:
+				return match.group(0)
+			if noun and part == [word for word in own if not re.fullmatch(_THING, word)] or len(part) > 1 and any(own[at:at + len(part)] == part for at in range(len(own))):
+				found.append(name)
+		return match.group("lead") + found[0] + (noun or "") if len(found) == 1 else match.group(0)
+	return re.sub(rf"(?P<lead>\b(?:my|our)\s+)(?P<part>[\w+'-]+(?:\s+[\w+'-]+){{0,4}}?)(?:(?P<noun>\s+{_THING})\b|(?=\s*$))", whole, said, count=1, flags=re.IGNORECASE)
 
 
 def _runs(said):
@@ -482,7 +534,7 @@ def wish(text):
 	words. "project": the project the words name. "name": a new project's name. "again": what was undone is brought
 	back. "public": the words ask for a public place."""
 	whole = " ".join(str(text or "").split())
-	said = plain(whole)
+	said = _wholeName(plain(whole))
 	low = said.lower()
 	named = re.search(r"\bgoose\b", low) is not None
 	if named and _BIRD.search(said):
@@ -579,7 +631,7 @@ def unnamed(text):
 	if not _state["ready"] or _state["offer"] == NAMED:
 		return None
 	said = plain(text)
-	own = "" if re.search(r"\bgoose\b", said, re.IGNORECASE) else _ofProject(said)
+	own = "" if re.search(r"\bgoose\b", said, re.IGNORECASE) else _ofProject(_wholeName(said))
 	if not own and not codes(said):
 		return None
 	return {"job": TASK, "what": said, "project": own or projectIn(said), "unnamed": True}
@@ -958,6 +1010,18 @@ def _command(command, project, check, psShell, looksToo):
 		beyond=unclear.beyond)
 
 
+# Models that only talked about every new program they were asked for, until they were held to writing it: three of three inside NVDA (2026-12-22 and 23),
+# each after two to four minutes of thinking.
+TALKS_FIRST = ("qwen3-14b",)
+TALKED = 2
+
+
+def holds(model, talked):
+	"""Whether a model is held to the tool write from its first step on in a new program: what it wrote so was as good, and it is there minutes sooner. model: its id;
+	talked: {a model's id: how often it only talked about a new program here} (goosehome.Home.talked)."""
+	return str(model or "").startswith(TALKS_FIRST) or int((talked or {}).get(model) or 0) >= TALKED
+
+
 def onlyTool(body, tool):
 	"""A question of Goose's in which the model has to use one tool: only that one is offered, a use of it is required (the engine holds the
 	model to it with a grammar), and nothing is thought first. For the question after an answer that only talked about the program."""
@@ -969,10 +1033,45 @@ def onlyTool(body, tool):
 	return made
 
 
+# What Goose's shell says of a command that was ended because its time was up, and what Python says where a program asks for something typed.
+_TIME_UP = re.compile(r"\bCommand timed out after \d+(?:\.\d+)? seconds?\b")
+_NOBODY_TYPES = re.compile(r"^EOFError: EOF when reading a line\s*$", re.MULTILINE)
+STILL_RAN = (
+	"VisionClaw says: this is no error. The program was still running when the time for the command was up, as every program is that counts, waits or shows a window, and it was ended then. "
+	"Nothing is missing on this computer, and the program is not to be written again because of it.")
+NO_TYPING = (
+	"VisionClaw says: this is no error of the program. Nobody can type into a command here, so every program that asks for something ends this way; the person types when they open the finished "
+	"program. Leave the way it asks as it is. To try it, hand it its lines through a pipe.")
+
+
+def explained(body):
+	"""A question of Goose's with a sentence of plain code after each result a model takes for a fault though it is none. Found inside NVDA on 2026-12-23:
+	Qwen3 14B wrote a good timer with a window, tried it with a limit of ten seconds, took "timed out" for a failure, and wrote it again five times, each
+	time worse. The same result always gets the same sentence, so that what the engine has read already stays the same."""
+	def more(text):
+		said = STILL_RAN if stillRan(text) else NO_TYPING if _NOBODY_TYPES.search(text) else ""
+		return text if not said or said in text else text.rstrip() + "\n\n" + said
+	messages = []
+	for message in body.get("messages") or ():
+		if isinstance(message, dict) and message.get("role") == "tool":
+			content = message.get("content")
+			if isinstance(content, str):
+				message = dict(message, content=more(content))
+			elif isinstance(content, list):
+				message = dict(message, content=[dict(part, text=more(part["text"])) if isinstance(part, dict) and isinstance(part.get("text"), str) else part for part in content])
+		messages.append(message)
+	return dict(body, messages=messages) if messages else body
+
+
+def stillRan(said):
+	"""Whether a command was ended only because its time was up, and had reported no error until then."""
+	return _TIME_UP.search(str(said or "")) is not None and "Traceback (most recent call last)" not in str(said)
+
+
 def question(body, think=False, room=0):
 	"""A question of Goose's as it goes on to the model: whether the model thinks in words of its own first, and in how many
 	tokens at most. Goose asks many questions and keeps what was thought, so thinking without a limit fills the context."""
-	made = dict(body, chat_template_kwargs=dict(body.get("chat_template_kwargs") or {}, enable_thinking=bool(think)))
+	made = dict(explained(body), chat_template_kwargs=dict(body.get("chat_template_kwargs") or {}, enable_thinking=bool(think)))
 	return dict(made, thinking_budget_tokens=int(room)) if think and room else made
 
 
@@ -1019,7 +1118,9 @@ def environment(base, model, shell=POWERSHELL, turns=MAX_TURNS):
 		"GOOSE_PROVIDER": PROVIDER, "GOOSE_MODEL": model, "GOOSE_MODE": APPROVE, "GOOSE_TELEMETRY_OFF": "1",
 		"GOOSE_TELEMETRY_ENABLED": "false", "GOOSE_DISABLE_SESSION_NAMING": "true", "GOOSE_SHELL": shell,
 		"GOOSE_MAX_TURNS": str(int(turns)), "GOOSE_DISABLE_AUTO_DOWNLOAD": "true", "SECURITY_PROMPT_ENABLED": "true",
-		"SECURITY_PROMPT_CLASSIFIER_ENABLED": "false", "GOOSE_DISABLE_KEYRING": "1"})
+		"SECURITY_PROMPT_CLASSIFIER_ENABLED": "false", "GOOSE_DISABLE_KEYRING": "1",
+		# Python keeps what a program prints into a pipe until the program ends: of one that was still running, the model was shown nothing at all.
+		"PYTHONUNBUFFERED": "1"})
 	return env
 
 
@@ -1153,8 +1254,8 @@ def agentsText(name, asked="", shell=""):
 		"- Use the standard controls of the system or of HTML, which tell the accessibility interfaces what they are. Never draw a\n"
 		"  control by hand, and use no toolkit that does: tkinter, pygame and turtle tell a screen reader nothing.\n"
 		"- A web page follows the Web Content Accessibility Guidelines, WCAG 2.2, level AA.\n"
-		"- A program in a console writes plain lines, one thing to a line, and never draws, clears or redraws the screen.\n"
-		"  VisionClaw puts an accessible window around the finished program, which stays open.\n"
+		"- A window and a program without one are both right. One without a window writes plain lines, one thing to a line, and never\n"
+		"  draws, clears or redraws the screen; VisionClaw puts an accessible window around the finished program, which stays open.\n"
 		"- A program that talks by itself has settings with a labelled control for engine, voice, variant, rate, pitch and volume,\n"
 		"  as far as its system has them, and leaves the talking to a screen reader that is running.\n"
 		"- What the program keeps goes into the user's own data folder or a file named without a folder, never beside its own file:\n"
@@ -1165,6 +1266,8 @@ def agentsText(name, asked="", shell=""):
 		"- Work only inside this folder. Nothing is installed and nothing goes online without the person asking for it.\n"
 		"- Never press keys, click or bring windows to the front from a command: the person is using this computer.\n"
 		"- Make small changes, run the program or its tests after each, and stop when what was asked works.\n"
+		"- Never start a program with a window from a command: VisionClaw starts it itself afterwards and tells what is wrong.\n"
+		"- A command that is ended because its time was up is no error: the program was still running.\n"
 		+ (f"- {SHELL_WORDS[shell]}. Python is started with the word python, never python3.\n" if shell in SHELL_WORDS else "")
 		+ (f"\n## What the person asked for\n\n{asked.strip()}\n" if asked.strip() else ""))
 

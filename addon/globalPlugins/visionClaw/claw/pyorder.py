@@ -10,9 +10,14 @@ error only when they started the program. Plain code reads for certain where tha
 nothing in between needs the call; else Goose is told (builder.py).
 
 The same timer then stopped a second time: labels made on a panel were put into a sizer of the window itself, which wxPython refuses. Told so in
-wxPython's own words, the real 14B wrote the same again. Plain code gives such controls the right window (parented). No NVDA imports.
+wxPython's own words, the real 14B wrote the same again. Plain code gives such controls the right window (parented).
+
+A third one, inside NVDA the same day: self.timer = wx.Timer(self) and then self.timer.Bind(wx.EVT_TIMER, ...). A wx.Timer that was given an owner sends its
+event to the owner and never to itself, and the event of a timer goes no further up, so the program started without an error and never counted. Plain
+code binds it where the event arrives (timed), and says where nothing is bound at all (idle). No NVDA imports.
 """
 import ast
+import re
 
 _NESTED = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)
 
@@ -244,3 +249,109 @@ def parented(text):
 		return made if not list(_mismatched(ast.parse(made))) else None
 	except (SyntaxError, ValueError, RecursionError):
 		return None
+
+
+# --- Timers whose event arrives nowhere ---
+
+_TIMER, _EVENT = "wx.Timer", "EVT_TIMER"
+
+
+def _timerParts(tree):
+	"""(timers, binds, plain) of each class, and of what stands outside of classes. timers: {name: [(its owner's name, "" for none; the call; the
+	function it is in)]}; binds: [(the call to Bind, the name it is bound on, the source's name or None, the function)]; plain: the names made
+	by a call, which are no second name of another thing. A name is as it is meant in the whole class: self.x everywhere, a local name in its function."""
+	outside = [node for node in tree.body if not isinstance(node, ast.ClassDef)]
+	for body in [one.body for one in ast.walk(tree) if isinstance(one, ast.ClassDef)] + [outside]:
+		functions = [("", node) for node in body if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))] + [
+			(node.name, node) for node in body if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))]
+		timers, binds, plain, copied = {}, [], set(), set()
+		for where, function in functions:
+			me = function.args.args[0].arg if where and body is not outside and function.args.args else ""
+			own = {node.id for node in ast.walk(function) if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store)} | ({item.arg for item in function.args.args} if where else set())
+
+			def called(expression, me=me, own=own, where=where):
+				if isinstance(expression, ast.Name):
+					return "self" if me and expression.id == me else f"{where}:{expression.id}" if expression.id in own else f":{expression.id}"
+				return "self." + expression.attr if me and _own(expression, me) else ""
+			for node in ast.walk(function):
+				if isinstance(node, (ast.Assign, ast.AnnAssign)) and node.value is not None:
+					for target in node.targets if isinstance(node, ast.Assign) else [node.target]:
+						name = called(target)
+						if not name:
+							continue
+						(plain if isinstance(node.value, ast.Call) else copied if not isinstance(node.value, ast.Constant) else set()).add(name)
+						if isinstance(node.value, ast.Call) and ast.unparse(node.value.func) == _TIMER:
+							given = node.value.args[0] if node.value.args else next((word.value for word in node.value.keywords if word.arg == "owner"), None)
+							timers.setdefault(name, []).append(("" if given is None else called(given) or "?", node.value, where))
+				elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "Bind" and node.args and ast.unparse(node.args[0]).endswith(_EVENT):
+					source = node.args[2] if len(node.args) > 2 else next((word.value for word in node.keywords if word.arg == "source"), None)
+					sure = len(node.args) <= 3 and not any(word.arg not in ("source", "handler") for word in node.keywords)
+					binds.append((node, called(node.func.value) if sure else "", None if source is None else called(source) or "?", where))
+		if timers:
+			yield timers, binds, plain - copied
+
+
+def _arrives(name, here):
+	"""How a thing is called in a function, from its name in the whole class, or "" where it is not known there."""
+	where, _sign, rest = name.rpartition(":")
+	return name if name == "self" or name.startswith("self.") else rest if not where or where == here else ""
+
+
+def timed(text):
+	"""The file with the event of each timer bound where it arrives, or None where nothing was to be done or it is not certain."""
+	text = str(text or "")
+	if _EVENT not in text or re.search(r"\bSetOwner\b|\bEVT_TIMER\s*\(|\bwx\.Timer\s*=", text):
+		return None
+	try:
+		parts = list(_timerParts(ast.parse(text)))
+	except (SyntaxError, ValueError, RecursionError):
+		return None
+	edits = {}  # (line, start, end), counted in bytes: the new text
+	for timers, binds, plain in parts:
+		sure = lambda name: name == "self" or name in plain
+		for call, on, source, where in binds:
+			name = on if on in timers else source if source in timers else next(iter(timers)) if source is None and len(timers) == 1 else ""
+			owners = {owner for owner, _made, _where in timers.get(name, ())}
+			if not on or len(owners) != 1 or not sure(on):
+				continue
+			owner, spot = next(iter(owners)), call.func.value
+			if owner == "" and on != name and source == name:
+				# Made without an owner, so its event comes to the timer itself: it is given the one it is bound on.
+				made = [(made, _arrives(on, there)) for _owner, made, there in timers[name]]
+				if all(to for _made, to in made):
+					edits.update({(node.func.end_lineno, node.func.end_col_offset, node.func.end_col_offset + 2): f"({to})" for node, to in made if not node.args and not node.keywords and node.end_col_offset == node.func.end_col_offset + 2})
+				continue
+			to = _arrives(owner, where) if owner and owner != name and sure(owner) else ""
+			if not to or on == owner or spot.lineno != spot.end_lineno or not sure(name):
+				continue
+			edits[(spot.lineno, spot.col_offset, spot.end_col_offset)] = to
+			if source is None and on == name:
+				last = max((call.args[-1:] + [word.value for word in call.keywords]), key=lambda node: (node.end_lineno, node.end_col_offset))
+				edits[(last.end_lineno, last.end_col_offset, last.end_col_offset)] = f", source={ast.unparse(spot)}"
+	if not edits:
+		return None
+	lines = text.split("\n")
+	for (line, start, end), new in sorted(edits.items(), reverse=True):
+		raw = lines[line - 1].encode("utf-8")
+		lines[line - 1] = (raw[:start] + new.encode("utf-8") + raw[end:]).decode("utf-8")
+	made = "\n".join(lines)
+	try:
+		ast.parse(made)
+	except (SyntaxError, ValueError, RecursionError):
+		return None
+	return made
+
+
+def idle(text):
+	"""A timer that is started though nothing in the file is bound to its event, as a sentence for the model, or ""."""
+	text = str(text or "")
+	if _TIMER not in text or re.search(r"EVT_TIMER|\bNotify\b|\bSetOwner\b|\bwxEVT_TIMER\b", text):
+		return ""
+	try:
+		tree = ast.parse(text)
+		names = {ast.unparse(target) for node in ast.walk(tree) if isinstance(node, ast.Assign) and isinstance(node.value, ast.Call) and ast.unparse(node.value.func) == _TIMER for target in node.targets}
+		started = next((node for node in ast.walk(tree) if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in ("Start", "StartOnce") and ast.unparse(node.func.value) in names), None)
+	except (SyntaxError, ValueError, RecursionError):
+		return ""
+	return "" if started is None else (
+		f"In line {started.lineno}, {ast.unparse(started.func.value)} is started and nothing happens each time it runs out, because nothing is bound to its event: bind wx.EVT_TIMER on the window the timer was made with, with the timer as the source.")

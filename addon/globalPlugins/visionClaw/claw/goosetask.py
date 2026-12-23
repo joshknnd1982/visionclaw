@@ -94,8 +94,8 @@ class Run:
 	words of the model between two steps. check, psShell, everyChange: see goose.judge. looksToo: whether a
 	command that only looks may run without a question. free: the user lets Goose run by itself (goose.freed). note(text): what is kept to be read
 	afterwards: a command that ran without a question. doing(text): what goes on now, for a status update, not said by
-	itself. enough(tool, given, done): whether the round ends once this has been done, or could not be done, so that plain code looks at it before the
-	next step. wrote(given): called once a file was written or changed, with what the tool was given."""
+	itself. enough(tool, given, done, said): whether the round ends once this has been done, or could not be done, so that plain code looks at it before the
+	next step; said: what the tool answered. wrote(given): called once a file was written or changed, with what the tool was given."""
 
 	def __init__(self, project, start, ask, say=None, think=None, heard=None, check=None, psShell=True,
 			looksToo=False, everyChange=False, doing=None, free=False, note=None, enough=None, wrote=None):
@@ -206,7 +206,8 @@ class Run:
 				given = self._given.get(ident)
 				if self.wrote is not None and status == "completed" and goose.toolOf(call) in (goose.WRITE, goose.EDIT):
 					self.wrote(given)
-				if self.enough is not None and given is not None and self.enough(goose.toolOf(call), given, status == "completed"):
+				said = "\n".join(acp.textOf(item.get("content")) for item in update.get("content") or () if isinstance(item, dict))
+				if self.enough is not None and given is not None and self.enough(goose.toolOf(call), given, status == "completed", said):
 					self.outcome.reason = "enough"
 					self._stop.set()
 		elif kind == "current_mode_update" and update.get("currentModeId") != goose.APPROVE:

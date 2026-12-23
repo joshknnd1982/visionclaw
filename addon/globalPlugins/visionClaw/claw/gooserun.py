@@ -13,6 +13,7 @@ import ast
 import hashlib
 import os
 import re
+import sys
 
 from . import goose
 
@@ -133,7 +134,8 @@ def _python(path, folder, seen=None):
 	about = (ast.get_docstring(tree) or "").strip().split("\n")[0].strip()
 	for name in sorted(used):
 		own = next((p for p in (os.path.join(os.path.dirname(path), name + ".py"), os.path.join(folder, name + ".py")) if os.path.isfile(p)), None)
-		if own and os.path.normcase(own) not in seen and len(seen) < MAX_FILES:
+		# VisionClaw's part for speech has a window of settings, which gives a program without one none.
+		if own and not ours(own) and os.path.normcase(own) not in seen and len(seen) < MAX_FILES:
 			used |= _python(own, folder, seen)[0]
 	return used, starts, about
 
@@ -159,6 +161,33 @@ def programOf(path, folder):
 		return Program(path, name, TYPED if _WAITS.search(_text(path)) else NODE, starts=True)
 	title = re.search(r"<title[^>]*>([^<]{1,120})</title>", _text(path), re.IGNORECASE)
 	return Program(path, name, PAGE, " ".join(title.group(1).split()) if title else "", True)
+
+
+# A program with a window of its own in a language that is built: where it starts, and what shows its window.
+_STARTS = {
+	".cs": (re.compile(r"\bstatic\s+(?:async\s+)?(?:void|int|Task(?:<int>)?)\s+Main\s*\("), re.compile(r"\bApplication\s*\.\s*Run\s*\(")), ".java": (_JAVA_MAIN, re.compile(r"\bjavax\.swing\b")),
+	**{ending: (re.compile(r"\bw?WinMain\s*\("), re.compile(r"\bCreateWindow(?:Ex)?[AW]?\s*\(|\bDialogBox\w*\s*\(")) for ending in (".c", ".cc", ".cpp", ".cxx")}}
+
+
+def wholeWindow(path, folder):
+	"""Whether a file that was just written is a whole program with a window of its own: it starts itself, and uses nothing that is not there. Goose cannot work a
+	window, and VisionClaw starts such a program itself (claw/trystart.py), so there is nothing left for Goose to try. Only what is certain."""
+	ending, text = os.path.splitext(path)[1].lower(), _text(path)
+	if ending in _STARTS:
+		return all(found.search(text) for found in _STARTS[ending]) and text.count("{") == text.count("}")
+	if ending not in PYTHON:
+		return False
+	try:
+		tree = ast.parse(text)
+	except (SyntaxError, ValueError, RecursionError):
+		return False
+	for node in ast.walk(tree):
+		for name in [item.name for item in node.names] if isinstance(node, ast.Import) else [node.module or ""] if isinstance(node, ast.ImportFrom) else ():
+			name = name.split(".")[0]
+			if name != "wx" and name not in sys.stdlib_module_names and not any(os.path.exists(os.path.join(at, name + end)) for at in (os.path.dirname(path), folder) for end in (".py", "")):
+				return False
+	program = programOf(path, folder)
+	return program.kind == WINDOW and "wx" in program.uses and program.starts
 
 
 def waits(text):

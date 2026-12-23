@@ -99,6 +99,36 @@ def speech():
 		both = {name.replace(".", "__"): text}
 		assert kinds(**{file: call}, **both) == ["voice"] and kinds(**{file: call + opens}, **both) == [], (name, look(**{file: call}, **both))
 	assert A.speechFile(L.PYTHON) == ("", "") and A.speechFile(L.PYTHON, True, "only") == ("", "") and A.speechFile(L.C) == ("", "")
+	# Words that ask for a program that talks: with VisionClaw's part for speech there, one way is told and no other. Told of both, the real Qwen3 14B gave a good window up (2026-12-23).
+	for words, wanted in (("write a talking countdown timer in python", True), ("a clock that announces the hours", True), ("a game that reads the cards out loud", True), ("write a dice game", False), ("a countdown timer", False)):
+		assert A.aloud(words) is wanted, words
+	for ident in (L.PYTHON, L.CSHARP):
+		one, both = A.says(ident, True, talk=True, window=True), A.says(ident, True, talk=True)
+		assert "no package" in one and "every time it changes" in one and A.CONSOLE not in one and A.AROUND not in one and A.CONSOLE in both and A.AROUND in both and "every time it changes" not in both, one
+	assert A.CONSOLE in A.says(L.C, talk=True, window=True) and A.AROUND in A.says(L.PYTHON, False, talk=True, window=True) and A.AROUND not in A.says(L.PYTHON, True, talk=True, console=True, window=True)
+	# What it shows each second and never says: plain code lets it say that too. The file is the one the model wrote.
+	with open(os.path.join(harness.ROOT, "tests", "goosetimer.txt"), encoding="utf-8") as f:
+		counts = f.read()
+	home = os.path.dirname(write("timer.py", counts))
+	write("speech.py", A.speechFile(L.PYTHON, True)[1])
+	try:
+		found = A.problems(home, True)
+		assert [item.kind for item in found] == ["mute"] and "f'{self.remaining_time} seconds remaining' is only shown" in found[0].text and A.problems(home) == [], found
+		assert A.correct(home, found) == found and A.problems(home, True) == []
+		shown = "        self.result_text.SetValue(f\"{self.remaining_time} seconds remaining\")\n"
+		assert A.read(os.path.join(home, "timer.py")) == counts.replace(shown, shown + "        speech.say(f\"{self.remaining_time} seconds remaining\")\n")
+		# Oftener than once in a second, or two texts at once: that is Goose's. What is said already is left alone.
+		for text, kind in ((counts.replace("Start(1000)", "Start(100)"), "mute"), (counts.replace(shown, shown + shown.replace("result_text", "time_input")), "mute"), (counts.replace(shown, shown + "        self.tell(str(self.remaining_time))\n"), "")):
+			write("timer.py", text)
+			found = A.problems(home, True)
+			assert [item.kind for item in found] == [kind] * bool(kind) and not A.correct(home, found) and A.read(os.path.join(home, "timer.py")) == text, (kind, found)
+		# Speech that comes out of a window, in a program that has none: nobody would hear it, and it needs no button for settings.
+		write("timer.py", "import speech\nspeech.say('ten')\n")
+		found = A.problems(home, True)
+		assert [item.kind for item in found] == ["mute"] and "print each of these lines instead" in found[0].text and "button" not in found[0].text, found
+	finally:
+		for name in ("timer.py", "speech.py"):
+			os.remove(os.path.join(home, name))
 	# What VisionClaw's part says is heard: the button that calls it is not silent.
 	assert "silent" not in " ".join(kinds(app__py=SILENT)) or kinds(app__py=SILENT) != kinds(app__py=SILENT.replace("import random", "import random\nimport speech").replace("self.score_label.Refresh()", "speech.say(str(self.score))"))
 

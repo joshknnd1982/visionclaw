@@ -29,7 +29,7 @@ import api
 import config
 
 from . import computertools, controltools, fixruntime, focustools, mousetools, webtools
-from .claw import colours, debuglog, focus as focusWords, placing, planning, verify
+from .claw import colours, debuglog, focus as focusWords, landing, placing, planning, verify
 from .claw.llm import uncut
 from .claw.tools import VERBATIM, ToolError
 
@@ -144,13 +144,13 @@ def spot(count=True):
 			"focusRoleText": _safe(lambda: shown.role.displayString, "") or "",
 			"focusName": " ".join(str(_safe(lambda: shown.name, "") or "").split()),
 			"focusStates": [getattr(state, "name", str(state)) for state in (_safe(lambda: shown.states, ()) or ())],
-			"focusValue": " ".join(str(_safe(lambda: shown.value, "") or "").split())[:80],
+			"focusValue": landing.shown(_safe(lambda: shown.value, "")),
 			"focusDescription": " ".join(str(_safe(lambda: shown.description, "") or "").split())[:150],
 		})
 		if box is not None:
 			# What the box shows is the item of its list that has the focus: the box's own value may follow late
 			# (controltools.shownNow, read inside NVDA on 2026-12-01).
-			facts["focusValue"] = controltools._listItemName(focus)[:80] or facts["focusValue"]
+			facts["focusValue"] = landing.shown(controltools._listItemName(focus)) or facts["focusValue"]
 		document = webtools.page()
 		facts["browse"] = None if document is None else not bool(getattr(document, "passThrough", False))
 		if document is not None:

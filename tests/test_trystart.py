@@ -13,11 +13,14 @@ import shutil
 import sys
 import tempfile
 
-import harness  # noqa: F401
+import harness
 from visionClaw import psrun
-from visionClaw.claw import accessible, building, gooserun, languages, trystart as T
+from visionClaw.claw import accessible, building, gooserun, languages, pyorder, trystart as T
 
 HOME = tempfile.mkdtemp(prefix="visionclaw-test-trystart-")
+# The talking timer the real Qwen3 14B wrote inside NVDA on 2026-12-23: it starts without an error, and its timer does nothing.
+with open(os.path.join(harness.ROOT, "tests", "goosetimer.txt"), encoding="utf-8") as f:
+	COUNTS = f.read()
 GOOD = '''import wx, speech
 class Window(wx.Frame):
 	def __init__(self):
@@ -84,6 +87,7 @@ try:
 	said = T.wrong(trace + trace.replace("txt", "other"), T.STILL, target)
 	assert said.startswith(T.STARTED) and 'File "main.py", line 15, in roll' in said and "AttributeError: no txt" in said and "runpy" not in said and "other" not in said and HOME not in said, said
 	assert "app.MainLoop()" in T.wrong("", T.NOTHING, target)
+	assert "nothing happens" in T.wrong("a warning\n", T.IDLE, target) and "KeyError" in T.wrong(trace.replace("AttributeError", "KeyError"), T.IDLE, target)
 	asked = building.failed("Python", said)
 	assert 'File "main.py", line 15' in asked and "does not work yet" in asked and "error: VisionClaw" not in asked, asked
 	if importlib.util.find_spec("wx"):
@@ -95,6 +99,12 @@ try:
 		assert "wxAssertionError" in said and ended == 1, (said, ended)
 		said, ended, _wrote = tried("over at once", GOOD.replace("app.MainLoop()\n", ""))
 		assert "over at once" in said and ended == T.NOTHING, (said, ended)
+		# Told of a number, the timer runs: nothing answers it as it was written; bound where its event arrives, it counts to the end; and an error in what it does each second is noticed.
+		right = pyorder.timed(COUNTS)
+		for name, text, wanted, code in (("silent timer", COUNTS, "a timer of it runs out and nothing happens", T.IDLE), ("right timer", right, "", T.STILL), ("bad timer", right.replace("self.remaining_time -= 1", "self.remaining -= 1"), "AttributeError", T.STILL),
+				("bad end", right.replace("self.timer.Stop()", "self.timer.Halt()"), "AttributeError", T.STILL)):
+			said, ended, _wrote = tried(name, text)
+			assert (wanted in said and (bool(said) is bool(wanted))) and ended == code, (name, said, ended)
 	else:
 		print("wxPython is not here, so no real program was started.")
 finally:

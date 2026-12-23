@@ -24,6 +24,7 @@
 #   docs.oracle.com/en/java/javase/21/docs/specs/man/jpackage.html: --type app-image makes a folder with an .exe, with no other tool.
 #   What Python, Go and Rust programs need is each language's own statement: Python 3.13 and later Windows 10, Go 1.21 and later
 #     Windows 10, Rust 1.78 and later Windows 10.
+import ast
 import os
 import re
 import shutil
@@ -359,12 +360,76 @@ def plan(ident, name, folder, work, look, tools, target="", program=None):
 	return None
 
 
+def scaffolded(folder):
+	"""Whether what a language's own tool begins a project with is there: its own file about how the program is built."""
+	return any(item.lower().endswith((".csproj", ".sln")) or item.lower() in ("cargo.toml", "go.mod") for item in os.listdir(folder))
+
+
 def stops(folder):
-	"""What stops a Python program of a project as soon as it is started, though its files are valid (claw/pyorder.py), for Goose, or ""."""
+	"""What stops a Python program of a project as soon as it is started, or has it do nothing, though its files are valid (claw/pyorder.py), for Goose, or ""."""
 	for path in _files(folder, ".py", ".pyw"):
-		said = pyorder.stops(_text([path]))
+		said = pyorder.stops(_text([path])) or pyorder.idle(_text([path]))
 		if said:
 			return f"{os.path.relpath(path, folder).replace(os.sep, '/')}: error: {said}"
+	return ""
+
+
+# --- A program that wants something typed after its name ---
+
+# The test for that in the languages with braces: how many words came with the program's name.
+_WORDS_GIVEN = re.compile(
+	r"\bif\s*\(?\s*(?:args\s*\.\s*[Ll]ength|argc|len\(\s*os\.Args\s*\)|args\s*\.\s*len\(\)|(?:process\.argv|args|argv)\.length)\s*(?:<=?|!==?|===?)\s*\d\s*\)?\s*(?=\{|return\b|throw\b)")
+_ENDS = re.compile(r"\breturn\b|\b(?:[Ee]xit|panic|throw|ExitProcess)\b")
+_ASKS_THEN = re.compile(r"\bRead(?:Line|Key)?\b|\bscanf|\bgets\b|\bgetline\b|\bcin\b|\bnextLine\b|\bread_line\b|\bScan\w*\b|\bstdin\b|\bquestion\s*\(")
+
+
+def _pythonGiven(text):
+	"""The line in which a Python program ends because nothing was typed after its name, or 0."""
+	try:
+		tree = ast.parse(text)
+	except (SyntaxError, ValueError, RecursionError):
+		return 0
+	many = lambda node: isinstance(node, ast.Call) and ast.unparse(node.func) == "len" and node.args and ast.unparse(node.args[0]) in ("sys.argv", "argv", "sys.argv[1:]", "args")  # noqa: E731
+	if "argv" not in text and "ArgumentParser" not in text:
+		return 0
+	for node in ast.walk(tree):
+		if isinstance(node, ast.If) and isinstance(node.test, (ast.Compare, ast.UnaryOp)) and "argv" in ast.unparse(node.test):
+			test = node.test
+			few = isinstance(test, ast.UnaryOp) and isinstance(test.op, ast.Not) or many(getattr(test, "left", None)) and isinstance(test.ops[0], (ast.Lt, ast.LtE, ast.Eq, ast.NotEq))
+			inside = [item for part in node.body for item in ast.walk(part)]
+			if few and not any(isinstance(item, ast.Call) and ast.unparse(item.func) == "input" for item in inside) and any(
+					isinstance(item, (ast.Return, ast.Raise)) or isinstance(item, ast.Call) and re.search(r"(?:^|\.)_?exit$|^quit$", ast.unparse(item.func)) for item in inside):
+				return node.lineno
+		if isinstance(node, ast.Call) and ast.unparse(node.func).endswith(".add_argument") and node.args and "ArgumentParser" in text:
+			words = {word.arg: ast.unparse(word.value) for word in node.keywords}
+			named = isinstance(node.args[0], ast.Constant) and str(node.args[0].value).startswith("-")
+			if words.get("required") == "True" or not named and "default" not in words and words.get("nargs", "").strip("'\"") not in ("?", "*"):
+				return node.lineno
+	if re.search(r"len\(\s*sys\.argv", text):
+		return 0
+	# Taken without a look whether it is there: then it stops with an error.
+	guarded = {id(item) for node in ast.walk(tree) if isinstance(node, (ast.If, ast.IfExp, ast.Try, ast.While)) for item in ast.walk(node)}
+	taken = (node for node in ast.walk(tree) if isinstance(node, ast.Subscript) and ast.unparse(node.value) == "sys.argv" and isinstance(node.slice, ast.Constant) and id(node) not in guarded)
+	return next((node.lineno for node in taken if isinstance(node.slice.value, int) and node.slice.value > 0), 0)
+
+
+def given(folder, ident):
+	"""What Goose is asked where a program does nothing unless something is typed after its name on a command line, or "". The person opens it from the Start menu or by
+	saying its name, and has nothing to type it into. Found inside NVDA on 2026-12-23: a countdown timer that only said "Please provide a duration in seconds as
+	a command line argument"."""
+	for path in _files(folder, ".py", ".pyw") if ident == languages.PYTHON else _files(folder, *sorted(gooserun.SOURCES), *gooserun.JAVASCRIPT):
+		text = _text([path])
+		line = _pythonGiven(text) if ident == languages.PYTHON else 0
+		if ident != languages.PYTHON:
+			found = _WORDS_GIVEN.search(text)
+			brace = found is not None and text[found.end():found.end() + 1] == "{"
+			body = accessible._block(text, found.end()) if brace else text[found.end():].split("\n")[0] if found else ""
+			line = text.count("\n", 0, found.start()) + 1 if found and _ENDS.search(body) and not _ASKS_THEN.search(body) else 0
+		if line:
+			return (
+				f"The program in this folder does nothing unless something is typed after its name on a command line ({os.path.relpath(path, folder).replace(os.sep, '/')}, line {line}). The person who uses it opens it by its name alone and "
+				"cannot type anything there. Let the program itself ask for what it needs while it runs: with a labelled field where it has a window, else by reading a typed line, one question at a time. "
+				"Change nothing else of what it does. Then stop.")
 	return ""
 
 

@@ -1508,7 +1508,7 @@ class Rewriting:
 			+ ("\n\nWhat your program writes must be the same, letter for letter, and so must the number it ends with. Write the program; VisionClaw then runs it with these inputs and "
 				"others, and tells you what differs. Write no tests." if self.old else "\n\nWrite no tests that only repeat what you believe."))
 
-	def enough(self, tool, given, done=True):
+	def enough(self, tool, given, done=True, said=""):
 		"""A round is one change of the new program: then both are run, before the next. Left to itself, Qwen3 14B wrote the same file ten
 		times over without a look (2026-12-22). A program that has to be built first is not looked at in between. done: whether Goose made the
 		change; where it did not, because the text to be replaced is not in the file letter for letter, plain code makes it, and else a second try ends the round."""

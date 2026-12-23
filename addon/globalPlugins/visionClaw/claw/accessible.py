@@ -47,7 +47,8 @@ the control it is about (NVDAObjects/__init__.py, event_liveRegionChange, releas
 gtk_accessible_announce (since 4.14); Speech Dispatcher's Python client (speechd/client.py: set_rate, set_pitch, set_volume, set_output_module,
 set_synthesis_voice, list_synthesis_voices with name, language and variant); Android's TextToSpeech and View.setAccessibilityLiveRegion
 (announceForAccessibility is deprecated since API 36); Apple's AVSpeechUtterance (rate, pitchMultiplier, volume, prefersAssistiveTechnologySettings) and
-UIAccessibility. No NVDA imports.
+UIAccessibility. The same day: NVDA says nothing when a program changes the text of an edit field, whether or not that has the focus
+(NVDAObjects/window/edit.py and NVDAObjects/IAccessible/__init__.py, event_valueChange, release-2026.3.1). No NVDA imports.
 """
 import ast
 import html.parser
@@ -115,6 +116,9 @@ _NO_WX = (
 _TALKS = re.compile(
 	r"\b(?:games?|quiz|trivia|timers?|stop ?watch|alarms?|reminders?|remind|count(?:s|ing)? ?down|metronome|chat ?bot|talk(?:s|ing)?|speaks?|speaking|speech|announc\w+|read(?:s|ing)? (?:it |them |out |text |\w+ )?aloud|"
 	r"read(?:s|ing)? out|out ?loud|voices?|tts|text[- ]to[- ]speech|sapi ?5?|synthesi[sz]ers?|narrat\w+|audio|by itself|automatically|monitors?|watch(?:es)? (?:for|over))\b", re.IGNORECASE)
+# Words that ask for a program that talks, and not only for one, such as a game, that has something to say.
+_ALOUD = re.compile(
+	r"\b(?:talk(?:s|ing)?|speaks?|speaking|spoken|says?|saying|announc\w+|read(?:s|ing)? (?:it |them |out |text |\w+ )?aloud|read(?:s|ing)? out|out ?loud|voices?|tts|text[- ]to[- ]speech|sapi ?5?|narrat\w+)\b", re.IGNORECASE)
 _CONTROLS = "for the engine, the voice, its variant, rate, pitch and volume"
 _VOICES = {
 	L.ANDROID: "Where the app talks by itself, use android.speech.tts.TextToSpeech, and give it a screen with settings, each a standard control with a label: engine (getEngines), voice and variant (getVoices, setVoice), rate (setSpeechRate), pitch "
@@ -130,18 +134,25 @@ _VOICE_OWN = (
 	"Where a program with a window talks by itself, use SAPI 5, which every Windows has, and only while no screen reader runs or the user wants it (SystemParametersInfo with SPI_GETSCREENREADER); give it a window Speech settings with a standard "
 	"control and a label for each: engine (the attribute Vendor of the voices), voice, variant, rate, pitch and volume, kept for the next time.")
 _VOICE_HERE = {
-	L.PYTHON: "The file speech.py in this folder is VisionClaw's and is ready; do not change it. After import speech, call speech.say(text) for what has to be heard though nothing got the focus, such as what happens in a game, and speech.alert(text) "
+	L.PYTHON: "A program with a window talks through the file speech.py, which is in this folder already: it is VisionClaw's own part and no package, so nothing has to be installed for it; do not change it. After import speech, call speech.say(text) for what has to be heard though nothing got the focus, such as what happens in a game, and speech.alert(text) "
 		"for what must be heard in another window too, such as a timer that is over: it goes to the screen reader, or to a SAPI 5 voice where none runs. Put a button Speech settings into the window that calls speech.settings(self), which opens the "
 		"controls " + _CONTROLS + ". Use nothing else for speech.",
-	L.CSHARP: "The file Speech.cs in this folder is VisionClaw's and is ready; do not change it. Call Speech.Say(text) for what has to be heard though nothing got the focus, such as what happens in a game, and Speech.Alert(text) for what must be heard "
+	L.CSHARP: "A program with a window talks through the file Speech.cs, which is in this folder already: it is VisionClaw's own part and no package, so nothing has to be installed for it; do not change it. Call Speech.Say(text) for what has to be heard though nothing got the focus, such as what happens in a game, and Speech.Alert(text) for what must be heard "
 		"in another window too, such as a timer that is over: it goes to the screen reader, or to a SAPI 5 voice where none runs. Put a button Speech settings into the window that calls Speech.Settings(this), which opens the controls "
 		+ _CONTROLS + ". Use nothing else for speech."}
+# Said with it where the words ask for a program that talks.
+_SAID = "The person wants to hear this program: whatever it shows while it runs, such as a number that counts, it also says with this, every time it changes."
 _HERE = {L.PYTHON: ("speech.py", "speech.py.txt"), L.CSHARP: ("Speech.cs", "speech.cs.txt")}
 
 
 def talks(words):
 	"""Whether the user's own words ask for a program that talks or that does something by itself which has to be heard."""
 	return _TALKS.search(str(words or "")) is not None
+
+
+def aloud(words):
+	"""Whether the user's own words ask for a program that talks: then what it shows has to be said, and it is made with a window, where every setting of the voice is."""
+	return _ALOUD.search(str(words or "")) is not None
 
 
 def speechFile(ident, wx=False, linux=""):
@@ -162,10 +173,11 @@ def voice(ident, wx=False, linux=""):
 	return _VOICE_HERE[ident] if speechFile(ident, wx, linux)[0] else _VOICE_OWN
 
 
-def says(ident="", wx=False, linux="", talk=False, console=False):
+def says(ident="", wx=False, linux="", talk=False, console=False, window=False):
 	"""What Goose is told about accessibility with a task. ident: the language (claw/languages.py), "" where none is named: Goose mostly takes
 	Python then. wx: whether wxPython is on this computer. linux: building.linuxWanted's. talk: whether the program talks (talks). console: a program for the
-	command line, which gets no window of VisionClaw's."""
+	command line, which gets no window of VisionClaw's. window: the words ask for a program that talks (aloud): where VisionClaw's part for speech is there, only that way is
+	told. Told of both, the real Qwen3 14B took the lines about a console for the user's wish, and gave its good window up (2026-12-23)."""
 	own = _WX if wx else _NO_WX + PAGE
 	more = [voice(ident or L.PYTHON, wx, linux)] if talk else []
 	if linux == "only" and ident not in (L.WEB, L.ANDROID, L.IOS):
@@ -174,6 +186,8 @@ def says(ident="", wx=False, linux="", talk=False, console=False):
 		return " ".join([FIRST, PAGE] + more)
 	if ident in (L.ANDROID, L.IOS):
 		return " ".join([FIRST, _BY_LANGUAGE[ident], voice(ident)])
+	if window and talk and not console and not linux and speechFile(ident or L.PYTHON, wx, linux)[0]:
+		return " ".join([FIRST, own if ident in (L.PYTHON, "") else _BY_LANGUAGE[ident]] + more + [_SAID, KEEPS])
 	return " ".join([FIRST, CONSOLE] + ([] if console or ident == L.SHELL else [AROUND]) + [own if ident in (L.PYTHON, "") else _BY_LANGUAGE.get(ident, _BY_LANGUAGE[L.OTHER])] + more + [KEEPS] + ([LINUX] if linux else []))
 
 
@@ -690,9 +704,20 @@ def labelled(source, wanted=None):
 
 
 def correct(folder, found):
-	"""What plain code corrects by itself of the problems found: the fields without a label, in the files they are in. Returns the problems that
-	are gone then."""
+	"""What plain code corrects by itself of the problems found: the fields without a label, and what a timer shows and a talking program does not say, in the
+	files they are in. Returns the problems that are gone then."""
 	done = []
+	for item in [item for item in found if item.plain == _MUTE]:
+		path = os.path.join(folder, item.file)
+		try:
+			with open(path, encoding="utf-8", newline="") as f:
+				made = _voiced(f.read())
+			if made is not None:
+				with open(path, "w", encoding="utf-8", newline="") as f:
+					f.write(made)
+				done.append(item)
+		except (OSError, UnicodeError):
+			continue
 	for name in dict.fromkeys(item.file for item in found if item.plain == _NAMELESS and item.file.lower().endswith((".py", ".pyw"))):
 		path = os.path.join(folder, name)
 		try:
@@ -843,15 +868,102 @@ def _voiceless(texts, whole, folder, helped):
 	return []
 
 
-def problems(folder):
-	"""What certainly stands in a screen reader's way in a project's files, as Problems. Nothing is run and nothing changed."""
+_MUTE = "what it shows while it runs is never spoken"
+_SETS_TEXT = frozenset(("SetValue", "ChangeValue", "SetLabel", "SetLabelText", "SetStatusText"))
+
+
+def _ticking(tree):
+	"""The functions of a wxPython file that a timer calls, with those of the file they call."""
+	functions = {node.name: node for node in ast.walk(tree) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))}
+	todo = [ast.unparse(node.args[1]).split(".")[-1] for node in ast.walk(tree) if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "Bind" and len(node.args) > 1 and ast.unparse(node.args[0]).endswith("EVT_TIMER")]
+	found = []
+	while todo and len(found) < MAX_FOLLOWED:
+		body = functions.get(todo.pop(0))
+		if body is not None and body not in found:
+			found.append(body)
+			todo += [ast.unparse(node.func).split(".")[-1] for node in ast.walk(body) if isinstance(node, ast.Call)]
+	return found
+
+
+def _unsaid(tree):
+	"""What a timer changes and nothing says, though the program is to talk: [(the statement that shows it, the text)], or [] where something that changes is said."""
+	shown = []
+	for body in _ticking(tree):
+		for node in ast.walk(body):
+			if not isinstance(node, ast.Call):
+				continue
+			name, text = ast.unparse(node.func), node.args[0] if node.args else None
+			if re.search(r"(?i)(?:^|\.)_*(?:say|alert|speak|announce|output|tell)\w*$", name) and not isinstance(text, ast.Constant):
+				return []
+		shown += [(node, node.value.args[0]) for node in ast.walk(body) if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call) and node.value.args and isinstance(node.value.func, ast.Attribute)
+			and node.value.func.attr in _SETS_TEXT and not isinstance(node.value.args[0], ast.Constant)]
+	return shown
+
+
+def _silent(texts, folder):
+	"""A Python program that is to talk and does not say what it shows. Only where VisionClaw's part for speech is in the project."""
+	for path, source in texts.items():
+		if not path.lower().endswith((".py", ".pyw")):
+			continue
+		try:
+			tree = ast.parse(source)
+		except (SyntaxError, ValueError, RecursionError):
+			continue
+		name = os.path.relpath(path, folder).replace(os.sep, "/")
+		calls = [node for node in ast.walk(tree) if isinstance(node, ast.Call) and re.fullmatch(r"speech\.(?:say|alert)", ast.unparse(node.func))]
+		windows = re.search(r"^\s*(?:import|from)\s+wx\b", source, re.MULTILINE)
+		if calls and not windows and gooserun.programOf(path, folder).starts:
+			return [Problem(name, calls[0].lineno, "mute", "speech.py speaks only out of a program with a window, and this one has none: take import speech out and print each of these lines instead; VisionClaw puts a window around "
+				"the program that says every line it prints", "it would say nothing")]
+		shown = _unsaid(tree) if windows else []
+		if shown:
+			return [Problem(name, shown[0][0].lineno, "mute", f"the person wants to hear this program, and each time the timer runs out the text {ast.unparse(shown[0][1])} is only shown: call speech.say with the same text in the line after it", _MUTE)]
+	return []
+
+
+def _voiced(source):
+	"""A wxPython file in which what a timer shows is said too, with VisionClaw's part for speech, or None where it is not certain how."""
+	try:
+		tree = ast.parse(source)
+	except (SyntaxError, ValueError, RecursionError):
+		return None
+	shown = _unsaid(tree)
+	# Oftener than once in a second nobody can listen to it.
+	paces = [node.args[0].value for node in ast.walk(tree) if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "Start" and node.args and isinstance(node.args[0], ast.Constant)]
+	if len(shown) != 1 or not paces or any(not isinstance(pace, (int, float)) or pace < 1000 for pace in paces):
+		return None
+	statement, text = shown[0]
+	lines = source.split("\n")
+	line = lines[statement.lineno - 1]
+	said = ast.get_source_segment(source, text)
+	if statement.lineno != statement.end_lineno or line[:statement.col_offset].strip() or line.encode("utf-8")[statement.end_col_offset:].strip() or not said:
+		return None
+	ending = "\r" if line.endswith("\r") else ""
+	lines.insert(statement.lineno, f"{line[:statement.col_offset]}speech.say({said}){ending}")
+	if not re.search(r"^import speech\b", source, re.MULTILINE):
+		first = next((node for node in tree.body if isinstance(node, (ast.Import, ast.ImportFrom)) and getattr(node, "module", "") != "__future__"), None)
+		if first is None or re.search(r"\bspeech\s*=|\bas speech\b", source):
+			return None
+		lines.insert(first.lineno - 1, "import speech" + ending)
+	made = "\n".join(lines)
+	try:
+		return made if not _unsaid(ast.parse(made)) else None
+	except (SyntaxError, ValueError, RecursionError):
+		return None
+
+
+def problems(folder, talking=False):
+	"""What certainly stands in a screen reader's way in a project's files, as Problems. Nothing is run and nothing changed. talking: the words ask for a program that talks (aloud)."""
 	texts = {}
 	for path in _files(folder):
 		if len(texts) >= MAX_FILES:
 			break
 		texts[path] = read(path)
 	whole = "\n".join(texts.values())
-	found = _voiceless(texts, whole, folder, any(gooserun.ours(os.path.join(folder, name)) for name, _kept in _HERE.values()))
+	helped = any(gooserun.ours(os.path.join(folder, name)) for name, _kept in _HERE.values())
+	mute = _silent(texts, folder) if helped and talking else []
+	# One without a window needs no button for settings: the window VisionClaw puts around it has one.
+	found = mute if mute and mute[0].plain != _MUTE else mute + _voiceless(texts, whole, folder, helped)
 	for path, source in texts.items():
 		name = os.path.relpath(path, folder).replace(os.sep, "/")
 		for line, kind, text, plain in _READERS[os.path.splitext(path)[1].lower()](source, whole) if source else ():

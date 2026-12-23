@@ -98,6 +98,10 @@ class Bridge:
 			raise ToolError("VisionClaw has no model on this computer yet, and Goose needs one. Press NVDA+Alt+M to choose one.")
 		return entry
 
+	def holds(self):
+		"""Whether the model that does Goose's work is held to writing a new program from its first step on (goose.holds)."""
+		return goose.holds(self.model().get("id"), self.home.data().get("talked"))
+
 	def context(self):
 		return int(self.plugin.runtime.contextCeiling(self.role()) or 0) or 16384
 

@@ -17,6 +17,7 @@
 #     the user is told the ways VisionClaw has to read and work it, and the way back.
 # What each skill expects is its "lands:" line (claw/skills.py): stay (the job only looks), moved (said when the focus
 # moved, the default), told (always said: the job leaves the user where they go on working). No NVDA dependencies.
+import re
 
 STAY, MOVED, TOLD = "stay", "moved", "told"
 LANDS = (STAY, MOVED, TOLD)
@@ -106,7 +107,20 @@ def placeText(facts):
 	value = facts.get("focusValue") or ""
 	if value and value != name:
 		text += f"; it shows {value}"
-	return text + "."
+	return text + ("" if text.endswith((".", "!", "?")) else ".")
+
+
+SHOWN_CHARS = 200
+
+
+def shown(value):
+	"""What a control shows, as it is said: whole, and of a long text whole sentences, or else whole words, with that there is more. Cut in the middle of a word until 2026-12-23."""
+	value = " ".join(str(value or "").split())
+	if len(value) <= SHOWN_CHARS:
+		return value
+	begun = value[:SHOWN_CHARS + 1]
+	ends = [match.end() for match in re.finditer(r"[.!?](?=\s)", begun)]
+	return (begun[:ends[-1]] if ends else begun.rsplit(" ", 1)[0]) + " There is more."
 
 
 def dialogText(before, after):

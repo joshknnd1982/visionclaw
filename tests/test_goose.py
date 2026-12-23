@@ -122,6 +122,20 @@ def words():
 	for text in ("run windows update", "what is in my Garden project", "delete my Garden project", "run disk cleanup"):
 		# These are other jobs of VisionClaw's.
 		assert goose.wish(text) is None, (text, goose.wish(text))
+	# A part of a project's name, where it is that one's alone: found inside NVDA on 2026-12-23, when the program was opened as a file, by two models in 42 seconds.
+	goose.setState(True, goose.ASK_ME, ["Talking countdown timer", "Dice game", "Garden", "Word count in books"])
+	for text, project in (("run my countdown timer program.", "Talking countdown timer"), ("open my countdown timer", "Talking countdown timer"), ("run my dice program", "Dice game"), ("run my dice game", "Dice game"),
+			("what does my countdown timer program say", "Talking countdown timer"), ("run my talking countdown timer program", "talking countdown timer"), ("play our dice game", "dice game"), ("run my garden program", "garden")):
+		found = goose.wish(text)
+		assert found and found["job"] == goose.RUN and found["project"].lower() == project.lower(), (text, found)
+	assert goose.wish("install my countdown timer program")["project"].lower() == "talking countdown timer" and goose.wish("compile my dice program")["project"].lower() == "dice game"
+	found = goose.unnamed("make my countdown timer program louder")
+	assert found["project"] == "Talking countdown timer" and found["what"] == "make my countdown timer program louder", found
+	# One word of several, words that are no part of the name one after the other, and a name that fits two projects: left as they are.
+	for text in ("run my timer program", "run my talking timer program", "open my books app", "run my mail program", "run the countdown timer program", "start my backup program"):
+		assert goose.wish(text) is None, (text, goose.wish(text))
+	goose.setState(True, goose.ASK_ME, ["Talking countdown timer", "Kitchen countdown timer"])
+	assert goose.wish("run my countdown timer program") is None and goose.wish("run my kitchen countdown timer program")["project"].lower() == "kitchen countdown timer"
 	goose.setState(True, goose.ASK_ME)
 	assert goose.wish("run my garden program") is None, "a project that is not there"
 	goose.setState(False)
@@ -282,6 +296,28 @@ def settings():
 	assert left == ["GOOSE_MODE"]
 	env = goose.environment({"PATH": "p", "OPENAI_API_KEY": "sk", "GITHUB_TOKEN": "t", "GOOSE_MODE": "auto", "GOOSE_PROVIDER": "openai"}, "m")
 	assert env["GOOSE_MODE"] == "approve" and env["GOOSE_PROVIDER"] == "visionclaw" and "OPENAI_API_KEY" not in env and "GITHUB_TOKEN" not in env
+	assert env["PYTHONUNBUFFERED"] == "1", "what a program printed before its time was up is shown"
+	# What Goose's shell really wrote on 2026-12-23, which the real Qwen3 14B took for a fault of its program, five times over.
+	still, typed = "(no output)\n\nCommand timed out after 10 seconds", 'Traceback (most recent call last):\n  File "a.py", line 8, in main\n    x = input("Enter time in seconds: ")\nEOFError: EOF when reading a line\nEnter time in seconds: \n\nCommand exited with code 1'
+	body = {"messages": [{"role": "user", "content": still}, {"role": "tool", "tool_call_id": "1", "content": still}, {"role": "tool", "content": [{"type": "text", "text": typed}]}, {"role": "tool", "content": "Created a.py (3 lines)"}], "tools": []}
+	made = goose.question(body, True, 500)["messages"]
+	assert made[0] == body["messages"][0] and made[3] == body["messages"][3] and made[1]["content"] == still + "\n\n" + goose.STILL_RAN and made[1]["tool_call_id"] == "1", made
+	assert made[2]["content"][0]["text"].startswith(typed) and goose.NO_TYPING in made[2]["content"][0]["text"] and goose.explained(dict(body, messages=made))["messages"] == made, "said once"
+	assert goose.stillRan(still) and not goose.stillRan("Traceback (most recent call last):\n  x\n\nCommand timed out after 10 seconds") and not goose.stillRan("The timer timed out after 10 seconds")
+	# A version that asks for its number is shorter than the one that read it from the command line; of a longer program such a piece is not kept.
+	counted = "import sys\nif len(sys.argv) != 2:\n\tprint('a number is needed')\n\tsys.exit(1)\nfor left in range(int(sys.argv[1]), 0, -1):\n\tprint(left)\n"
+	asking = "for left in range(int(input('Seconds? ')), 0, -1):\n\tprint(left)\n"
+	assert goose.wholeVersion("main.py", counted, asking) and not goose.wholeVersion("main.py", counted + "print(1)\n" * 9, asking) and not goose.wholeVersion("main.py", counted, "") and not goose.wholeVersion("main.js", counted, asking)
+	assert goose.holds("qwen3-14b", {}) and goose.holds("m", {"m": 2}) and not goose.holds("m", {"m": 1}) and not goose.holds("qwen3.5-9b", None)
+	# How a program is started from a command line is not passed on: the words of that day.
+	answer = (
+		"The script is now correctly written to use standard console output with immediate flushing. To use it:\n\n1. Open a terminal window\n2. Navigate to the project folder\n3. Run the command: `python countdown_timer.py 10` (replace 10 with your "
+		"desired duration)\n\nThe script will:\n- Print countdown updates to the console\n- Work with any standard terminal that supports accessibility features\n\nIf you still don't see output, please check:\n1. That your terminal is properly "
+		"configured for accessibility\n2. That the script has execute permissions\n3. That Python is properly installed in your environment\n\nThe final script is now complete.")
+	assert goose.withoutCommands(answer) == (
+		"The script is now correctly written to use standard console output with immediate flushing.\n\nThe script will:\n- Print countdown updates to the console\n\nThe final script is now complete."), goose.withoutCommands(answer)
+	for text in ("It counts down and says:\n\n- each number\n- the end", "Two things changed: the score, and the sound.", "It keeps this:", ""):
+		assert goose.withoutCommands(text) == text, text
 	provider = json.loads(goose.providerText(5000, "k", "m", 8192))
 	assert provider["base_url"].startswith("http://127.0.0.1:5000/") and provider["requires_auth"] is False
 
@@ -490,7 +526,7 @@ def tasks():
 	assert out.reason == "repeats" and len(questions) == 1 and "again and again after your no" in goose.ended(out.reason), (out.reason, questions)
 	# A round that ends once a file was changed, so that plain code looks at it first.
 	fake = FakeGoose([("write", {"path": "b.txt", "content": "a"}), ("write", {"path": "a.py", "content": "a"}), ("write", {"path": "c.py", "content": "a"})])
-	out, _questions, _steps = task(fake, enough=lambda tool, given, done: done and tool == "write" and given["path"] == "a.py")
+	out, _questions, _steps = task(fake, enough=lambda tool, given, done, said: done and tool == "write" and given["path"] == "a.py")
 	assert out.reason == "enough" and out.used == {"write": 2} and goose.ended(out.reason) == "Goose finished.", (out.reason, out.used)
 	# A task in rounds: what each did is counted together, and a round the user stopped is the last.
 	outs, asks = [goosetask.Outcome() for _one in range(3)], iter(["more", "and more"])

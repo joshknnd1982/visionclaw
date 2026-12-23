@@ -39,6 +39,7 @@ def stand(name, **what):
 
 
 saidNo = type("UserSaidNo", (Exception,), {})
+Done = type("Done", (Exception,), {})
 stand("config", conf=conf)
 stand("visionClaw.asktools", programNow=lambda: {"app": "notepad"})
 stand("visionClaw.learnedtools", placeNow=lambda plugin: place)
@@ -115,7 +116,7 @@ def fakeClient(reader, writer, onUpdate, onRequest):
 			does = Goose.later.pop(0) if Goose.later and Goose.later[0] is not None else Goose.does
 			if Goose.later and Goose.later[0] is None:
 				Goose.later.pop(0)  # the first round does what "does" says
-			for number, (tool, given) in enumerate(does):
+			for number, (tool, given, *came) in enumerate(does):
 				call = {"toolCallId": str(number), "title": tool, "rawInput": given, "_meta": {"goose": {"toolCall": {"toolName": tool}}}}
 				onUpdate(session, dict(call, sessionUpdate="tool_call"))
 				answer = onRequest("session/request_permission", {"toolCall": call, "options": [
@@ -126,6 +127,11 @@ def fakeClient(reader, writer, onUpdate, onRequest):
 					onUpdate(session, {"sessionUpdate": "tool_call_update", "toolCallId": str(number), "status": "completed"})
 					if cancel is not None and cancel.is_set():
 						raise acp.Stopped("stopped")  # VisionClaw ended the round once this was written
+				if came:
+					# What a command said, as Goose hands it on.
+					onUpdate(session, {"sessionUpdate": "tool_call_update", "toolCallId": str(number), "status": "failed", "content": [{"type": "content", "content": {"type": "text", "text": came[0]}}]})
+					if cancel is not None and cancel.is_set():
+						raise acp.Stopped("stopped")
 				if answer["outcome"].get("outcome") == "cancelled":
 					return "cancelled"
 			onUpdate(session, {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": Goose.says.pop(0) if Goose.says else "The game is ready. Run it with:\n\npython dice.py\n\nIt rolls once."}})
@@ -424,6 +430,76 @@ def wishes():
 	# For iPhone: written here, built on a Mac, and said so.
 	worked, result, _task = ask("write an iPhone app that reads my notes aloud", "Write the app", does=[("write", {"path": "NotesApp.swift", "content": "import SwiftUI\n"})])
 	assert worked and "Mac" in result and "VoiceOver" in result and "AVSpeechSynthesizer" in Goose.prompts[-1] and "SwiftUI" in Goose.prompts[-1], (asked, result)
+
+
+def countdown():
+	"""The talking countdown timer of 2026-12-23: inside NVDA the real Qwen3 14B wrote a good window in its second round, then ran it, took the end of the time a
+	command gets for a fault, and wrote it again five times, each worse, for 27 minutes; what was left spoke nothing and wanted the seconds on a command line."""
+	conf["visionClaw"]["gooseAsk"] = "free"
+	kept = plugin.goose.home.data().get("talked")
+	with open(os.path.join(os.path.dirname(os.path.abspath(harness.__file__)), "goosetimer.txt"), encoding="utf-8") as f:
+		timer = f.read()
+	worse = "import sys\nif len(sys.argv) != 2:\n\tprint('Please provide a duration in seconds as a command line argument')\n\tsys.exit(1)\nfor left in range(int(sys.argv[1]), 0, -1):\n\tprint(left)\n"
+	newest = lambda: plugin.goose.home.projects()[0]  # noqa: E731
+	try:
+		if importlib.util.find_spec("wx"):
+			# The round ends with the window, though VisionClaw's own speech.py is in the project already; plain code corrects what the model does not see.
+			Goose.prompts.clear()
+			builds.clear()
+			worked, result, task = ask("write a talking countdown timer in python", does=[
+				("write", {"path": "countdown_timer.py", "content": timer}), ("shell", {"command": "python countdown_timer.py"}, "(no output)\n\nCommand timed out after 10 seconds"),
+				("write", {"path": "countdown_timer.py", "content": worse})])
+			folder, facts = newest()
+			with open(os.path.join(folder, "countdown_timer.py"), encoding="utf-8") as f:
+				text = f.read()
+			assert worked and not asked and len(Goose.prompts) == 1 and len(builds) == 1 and "The finished program is " in result, (len(Goose.prompts), builds, result)
+			assert "self.Bind(wx.EVT_TIMER, self.on_timer, source=self.timer)" in text and "self.timer.Bind" not in text, text
+			assert 'speech.say(f"{self.remaining_time} seconds remaining")' in text and any("lets the program say what it only showed" in said for said in task.said), (text, task.said)
+			assert "command line" not in Goose.prompts[0] and "nothing has to be installed for it" in Goose.prompts[0] and "still there" not in result, (Goose.prompts[0], result)
+			# The project's name has one word more than the user says.
+			started, real = [], goosetools.subprocess
+			goosetools.subprocess = types.SimpleNamespace(Popen=lambda args, **options: (started.append(args), types.SimpleNamespace(poll=lambda: None, stderr=io.BytesIO(b""), returncode=None))[1], DEVNULL=-3, PIPE=-1)
+			try:
+				worked, result, _task = ask("run my countdown timer program.")
+			finally:
+				goosetools.subprocess = real
+			assert worked and started and "Your Talking countdown timer program is running" in result, (started, result)
+		# A program without a window that Goose ran and that was still counting when its time was up: that is no fault, and the round ends there.
+		counts = "import time\nfor left in range(60, 0, -1):\n\tprint(left)\n\ttime.sleep(1)\n"
+		Goose.prompts.clear()
+		worked, result, _task = ask("write a slow counter in Python", does=[
+			("write", {"path": "main.py", "content": counts}), ("shell", {"command": "python main.py"}, "60\n59\n58\n\nCommand timed out after 10 seconds"), ("write", {"path": "main.py", "content": worse})])
+		with open(os.path.join(newest()[0], "main.py"), encoding="utf-8") as f:
+			assert f.read() == counts
+		assert worked and len(Goose.prompts) == 1 and "The finished program is " in result, (Goose.prompts, result)
+		# One that wants something typed after its name goes back to Goose; where it stays so, that is said.
+		asks = "for left in range(int(input('Seconds? ')), 0, -1):\n\tprint(left)\n"
+		for then, rounds in ((asks, 2), (worse + "# 2\n", 3)):
+			Goose.prompts.clear()
+			Goose.later[:] = [None] + [[("write", {"path": "main.py", "content": then})]] * 3
+			worked, result, task = ask("write an egg counter in Python", does=[("write", {"path": "main.py", "content": worse})])
+			Goose.later[:] = []
+			assert worked and "does nothing unless something is typed after its name on a command line (main.py, line 2)" in Goose.prompts[1], Goose.prompts
+			assert len(Goose.prompts) == rounds and any("has it ask for that itself" in said for said in task.said), (len(Goose.prompts), task.said)
+			assert ("It only works with something typed after its name" in result) == (then != asks), result
+		# For the command line that is right.
+		Goose.prompts.clear()
+		worked, result, _task = ask("write a command line tool in Python that counts down", does=[("write", {"path": "main.py", "content": worse})])
+		assert worked and len(Goose.prompts) == 1 and "It only works with" not in result, (Goose.prompts, result)
+		# A model that only talked about a new program twice is held to writing from its first step the next time, and Qwen3 14B always is.
+		plugin.goose.home.data()["talked"] = {}
+		for must in (["", "write"], ["", "write"], ["write"]):
+			Goose.must.clear()
+			Goose.prompts.clear()
+			Goose.says[:] = ["I would begin with a window."]
+			Goose.later[:] = [None, [("write", {"path": "main.py", "content": asks})]] if len(must) == 2 else []
+			worked, result, _task = ask("write a tea counter in Python", does=[] if len(must) == 2 else [("write", {"path": "main.py", "content": asks})])
+			assert worked and Goose.must == must and ("Write the program now, whole, into a file" in Goose.prompts[0]) == (len(must) == 1), (must, Goose.must, Goose.prompts[0])
+		assert goose.holds("qwen3-14b", {}) and not goose.holds("qwen3.5-9b", {}) and not goose.holds("m", {"m": 1})
+	finally:
+		Goose.says[:], Goose.later[:] = [], []
+		plugin.goose.home.data()["talked"] = kept or {}
+		conf["visionClaw"]["gooseAsk"] = "task"
 
 
 def finishedPrograms():
@@ -925,7 +1001,7 @@ try:
 		words = "ask Goose to write a dice game in my Dice Game project"
 		worked, result, task = ask(words, "yes", "Yes, allow this once", does=[
 			("write", {"path": "dice.py", "content": "print(6)\n"}), ("shell", {"command": "python dice.py"}), ("shell", {"command": "Remove-Item dice.py"})])
-		assert worked and "Goose finished." in result and "1 new file: dice.py, 1 line." in result and "The game is ready. Run it with:\n\npython dice.py.\n\nIt rolls once." in result and "undo what Goose did" in result, result
+		assert worked and "Goose finished." in result and "1 new file: dice.py, 1 line." in result and "The game is ready.\n\nIt rolls once." in result and "python dice.py" not in result and "undo what Goose did" in result, result
 		assert Goose.prompts[-1].startswith("write a dice game in my Dice Game project\n\nAccessibility comes first") and len(asked) == 2, (Goose.prompts, asked)
 		assert "screen reader's way" not in result, result  # a program without a window or page of its own
 		# It gets VisionClaw's window, which stays open and has a way out (the owner, 2026-12-23).
@@ -935,6 +1011,10 @@ try:
 		assert result.startswith("Goose finished. The finished program is " + os.path.join(project, "dist", "Dice Game.exe") + ", ") and "To run it, say: run my Dice Game program." in result, result
 		assert "VisionClaw then builds the finished program by itself." in asked[0] and builds[0][1][-1] == os.path.join(project, "dice.py") and "--console" in builds[0][1], (asked, builds)
 		assert "dist" not in result.split("1 new file")[1].split("Goose's model")[0], result
+		if os.environ.get("VC_PART") == "countdown":
+			# tests/test_goose_timer.py: only this part, so that it runs beside the rest.
+			countdown()
+			raise Done()
 		runPrograms(project)
 		runNamed(project)
 		commandLine()
@@ -1066,6 +1146,8 @@ try:
 		assert worked and "Goose is removed" in result and installs[-1][0] == "uninstall" and os.path.isdir(project) and not goose._state["ready"], result
 	else:
 		print("Git is not on this computer: the parts with a project were left out.")
+except Done:
+	pass
 finally:
 	plugin.goose.close()
 	psrun.native, psrun.childEnvironment = realNative, realChild

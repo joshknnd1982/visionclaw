@@ -41,6 +41,8 @@ GAME = "import random\n\nprint('\nYou rolled', random.randint(1, 6))\ninput('Pre
 asked = []
 # How long the scripted model takes to answer after it wrote, once a round is to end by itself: nobody waits for that.
 slow = [0]
+# A command the scripted model has run first, as the tool shell takes it; None for none.
+runs = [None]
 # The end the game of the test has not: it starts itself.
 STARTS = "\n\nif __name__ == \"__main__\":\n\tapp = wx.App(False)\n\tDiceGame().Show()\n\tapp.MainLoop()\n"
 
@@ -55,7 +57,10 @@ class Scripted(http.server.BaseHTTPRequestHandler):
 		body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
 		names = [tool["function"]["name"] for tool in body.get("tools") or ()]
 		asked.append((names, body.get("tool_choice")))
-		if body.get("tool_choice") == "required":
+		if runs[0] and "shell" in names:
+			delta, end = {"tool_calls": [{"index": 0, "id": "call2", "type": "function", "function": {"name": "shell", "arguments": json.dumps(runs[0])}}]}, "tool_calls"
+			runs[0] = None
+		elif body.get("tool_choice") == "required":
 			delta = {"tool_calls": [{"index": 0, "id": "call1", "type": "function", "function": {"name": names[0], "arguments": json.dumps({"path": "dice.py", "content": GAME})}}]}
 			end = "tool_calls"
 		else:
@@ -114,10 +119,10 @@ def main():
 		os.makedirs(folder)
 		task = "write a dice game in Python\n\n" + accessible.says(languages.PYTHON, False)
 
-		def go(what, enough=None, session=""):
+		def go(what, enough=None, session="", free=False):
 			started = time.monotonic()
 			out = goosetask.Run(folder, lambda: psrun.Talking(goose.program(), ["acp"], cwd=folder, env=env), lambda question, labels: labels.index(goosetask.LABELS[goosetask.NO]),
-				say=lambda text: print("  " + text, flush=True), free=False,
+				say=lambda text: print("  " + text, flush=True), free=free,
 				enough=enough, wrote=lambda given: print("  mended: " + str(goose.mend(folder, given)), flush=True)).go(what, None, goose.sessionMeta(title="dice"), session, timeout=600.0)
 			out.seconds = time.monotonic() - started
 			print(f"  {out.reason} {out.detail} after {time.monotonic() - started:.0f} s; used {out.used}; says: {' '.join(out.answer.split())[:200]}; there: {os.listdir(folder)}", flush=True)
@@ -132,7 +137,7 @@ def main():
 				shutil.copyfile(first, os.path.join(folder, "main.py"))
 			must[0] = "" if first else goose.WRITE
 			first or go("write a countdown timer in Python with a window, that says the last ten seconds and the end by itself\n\n" + accessible.says(languages.PYTHON, True, talk=True) + "\n\n" + goose.WRITE_IT,
-				lambda tool, given, done: done and tool == goose.WRITE)
+				lambda tool, given, done, said: done and tool == goose.WRITE)
 			name = next(item for item in os.listdir(folder) if item.endswith(".py") and item != "speech.py")
 			print("\n".join("    " + line for line in accessible.read(os.path.join(folder, name)).splitlines()), flush=True)
 			goose.mend(folder, {"path": name})
@@ -155,7 +160,7 @@ def main():
 				if number == 3:
 					break
 				must[0] = goose.WRITE
-				go(correction + "\n\n" + goose.writeAgain(name, accessible.read(os.path.join(folder, name))), lambda tool, given, done: done and tool == goose.WRITE)
+				go(correction + "\n\n" + goose.writeAgain(name, accessible.read(os.path.join(folder, name))), lambda tool, given, done, said: done and tool == goose.WRITE)
 				accessible.correct(folder, accessible.problems(folder))
 			print("STILL WRONG after three corrections.")
 			return
@@ -174,7 +179,7 @@ def main():
 				if "alone" not in sys.argv[3:]:
 					# As VisionClaw asks it: the file is handed over, and the model has to write it again.
 					task, must[0] = task + "\n\n" + goose.writeAgain(name, before), goose.WRITE
-				out = go(task, None if "alone" in sys.argv[3:] else lambda tool, given, done: done and tool == goose.WRITE)
+				out = go(task, None if "alone" in sys.argv[3:] else lambda tool, given, done, said: done and tool == goose.WRITE)
 				print(f"  a whole version: {goose.wholeVersion(name, before, accessible.read(path))}", flush=True)
 				shown = goose.replacing(out.answer, languages.PYTHON, {name: before})
 				if accessible.read(path) == before and shown:
@@ -211,9 +216,17 @@ def main():
 		if child is None:
 			print("A file it was handed is written, and the model would talk for half a minute more:", flush=True)
 			slow[0], must[0] = 30, goose.WRITE
-			out = go("correct it\n\n" + goose.writeAgain("dice.py", text), lambda tool, given, done: done and tool == goose.WRITE)
+			out = go("correct it\n\n" + goose.writeAgain("dice.py", text), lambda tool, given, done, said: done and tool == goose.WRITE)
 			slow[0] = 0
 			assert out.reason == "enough" and out.used == {"write": 1} and not out.answer and out.seconds < 20 and accessible.read(os.path.join(folder, "dice.py")) == text, (out.reason, out.used, out.answer, out.seconds)
+			print("A program that still counts when the time for its command is up: Goose says so, in words claw/goose.py knows, and the round ends there:", flush=True)
+			with open(os.path.join(folder, "counts.py"), "w", encoding="utf-8", newline="\n") as f:
+				f.write("import time\nfor left in range(60, 0, -1):\n\tprint(left)\n\ttime.sleep(1)\n")
+			heard, runs[0] = [], {"command": "python counts.py", "timeout_secs": 3}
+			ran = go("run it", lambda tool, given, done, said: tool == goose.SHELL and (heard.append((done, said)), goose.stillRan(said))[1], free=True)
+			print(f"  {heard}", flush=True)
+			assert ran.reason == "enough" and heard and heard[0][1].startswith("60\n59\n"), (ran.reason, ran.detail, heard)
+			os.remove(os.path.join(folder, "counts.py"))
 			print("Going on in the same session:", flush=True)
 			again = go("go on", None, out.session)
 			assert again.finished and again.answer == "It is written." and again.session == out.session, (again.reason, again.detail, again.answer)

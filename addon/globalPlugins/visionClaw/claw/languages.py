@@ -220,7 +220,9 @@ def places(program, environ):
 	return [pattern.format(**parts) for pattern in PLACES.get(program, ()) if parts[re.search(r"{(\w+)}", pattern).group(1)]]
 
 
-_ALWAYS = " Use only what comes with the language: no packages from the internet, because this computer works offline. Build it, run it and correct what fails before you stop."
+_ALWAYS = (
+	" Use only what comes with the language and what you are told is here already: no packages from the internet, because this computer works offline. Build it, run it and correct what fails before you stop; "
+	"one with a window you do not run, because VisionClaw starts it itself afterwards.")
 
 
 def kit(ident, name, look, sdks=lambda: False, compiler=lambda: None, android=lambda: None):
