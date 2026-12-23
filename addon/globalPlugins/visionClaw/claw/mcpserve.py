@@ -30,6 +30,7 @@ VERSIONS = ("2025-06-18", "2025-03-26", "2025-11-25")
 PATH = "/mcp"
 # The largest message taken, in bytes: a tool's form is small.
 MAX_BODY = 256 * 1024
+CHUNK = 16384
 # JSON-RPC's own numbers.
 PARSE_ERROR, INVALID, NO_METHOD, BAD_PARAMS = -32700, -32600, -32601, -32602
 
@@ -109,17 +110,26 @@ class Server:
 					self.wfile.write(data)
 
 			def _refused(self):
-				"""Whether this request is not Goose's: a web page's, another address, or without the key."""
+				"""Whether this request is not Goose's: a web page's, another address, or without the key. What was sent with it is taken off the
+				line first: Windows would otherwise break the answer off too."""
+				code = self._wrong()
+				if code:
+					try:
+						self.rfile.read(max(0, min(int(self.headers.get("Content-Length") or 0), CHUNK)))
+					except ValueError:
+						pass
+					self._reply(code)
+				return bool(code)
+
+			def _wrong(self):
 				if self.headers.get("Origin") is not None:
-					self._reply(403)
+					return 403
 				elif self.path.split("?")[0] != PATH:
-					self._reply(404)
+					return 404
 				elif not hmac.compare_digest(
 						(self.headers.get("Authorization") or "").encode("utf-8", "replace"), f"Bearer {outer.token}".encode()):
-					self._reply(401)
-				else:
-					return False
-				return True
+					return 401
+				return 0
 
 			def do_GET(self):
 				if not self._refused():

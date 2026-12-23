@@ -17,6 +17,7 @@ import queue
 import shutil
 import tempfile
 import threading
+import time
 import types
 
 import harness
@@ -532,9 +533,20 @@ def tasks():
 
 # --- VisionClaw's tools and its model, on addresses of this computer ---
 
-def _post(port, path, body, headers):
+def _post(port, path, body, headers, wait=0):
 	conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
-	conn.request("POST", path, json.dumps(body), dict({"Content-Type": "application/json"}, **headers))
+	if wait:
+		# What is asked comes a moment after the headers, as on a busy computer.
+		data = json.dumps(body).encode()
+		conn.putrequest("POST", path)
+		for name, value in dict({"Content-Type": "application/json", "Content-Length": str(len(data))}, **headers).items():
+			conn.putheader(name, value)
+		conn.endheaders()
+		time.sleep(wait)
+		conn.send(data)
+		time.sleep(wait)
+	else:
+		conn.request("POST", path, json.dumps(body), dict({"Content-Type": "application/json"}, **headers))
 	answer = conn.getresponse()
 	data = answer.read()
 	conn.close()
@@ -550,7 +562,7 @@ def served():
 		port = int(address["url"].split(":")[2].split("/")[0])
 		assert address["url"].startswith("http://127.0.0.1:")
 		call = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "tell_user", "arguments": {"text": "hi"}}}
-		assert _post(port, "/mcp", call, {})[0] == 401 and not said
+		assert _post(port, "/mcp", call, {})[0] == 401 and _post(port, "/mcp", call, {}, wait=0.2)[0] == 401 and _post(port, "/other", call, headers, wait=0.2)[0] == 404 and not said
 		assert _post(port, "/mcp", call, dict(headers, Origin="http://example.com"))[0] == 403 and not said
 		status, data = _post(port, "/mcp", call, headers)
 		assert status == 200 and b"heard" in data and said == ["hi"]
@@ -648,7 +660,8 @@ def relayed():
 		assert status == 200 and b"data: one" in data and b"[DONE]" in data, (status, data)
 		assert seen[0]["messages"] == question["messages"] and seen[0]["chat_template_kwargs"] == {"enable_thinking": False}
 		assert inside == ["in", "out"] and relay.asked == 1
-		assert _post(relay.port, "/v1/embeddings", question, {modelrelay.HEADER: "secret"})[0] == 404
+		# The question is taken off the line before it is refused: else Windows breaks the answer off (once in the tests, on 2026-12-23).
+		assert _post(relay.port, "/v1/embeddings", question, {modelrelay.HEADER: "secret"}, wait=0.2)[0] == 404
 	finally:
 		relay.close()
 		engine.shutdown()

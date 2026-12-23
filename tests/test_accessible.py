@@ -165,13 +165,18 @@ class DiceGame(wx.Frame):
 
 def halfHeard():
 	"""Something is said after the button, and not what counts: both buttons are told of at once, and only what is certain."""
+	# Its field is made after a button, so NVDA has no name for it ("1 control in it has no name", inside NVDA the same day).
 	found = look(main__py=HALF)
-	assert [(item.kind, item.line) for item in found] == [("unheard", 19), ("unheard", 26)], found
+	assert [(item.kind, item.line) for item in found] == [("label", 11), ("unheard", 19), ("unheard", 26)] and found[0].text.startswith("self.result_text is made right after a wx.Button"), found
+	field = "\t\tself.result_text = wx.TextCtrl"
+	labelled = HALF.replace(field, "\t\twx.StaticText(panel, label=\"Result\")\n" + field)
+	found = look(main__py=labelled)
+	assert [(item.kind, item.line) for item in found] == [("unheard", 20), ("unheard", 27)], found
 	assert "self.score_label changes in on_roll" in found[0].text and "give it to self.result_text in a single SetValue" in found[0].text, found[0].text
 	assert "on_reset" in found[1].text and "while that is empty" in found[1].text, found[1].text
 	assert A.report(found, [], [], "Dice").count("never spoken, 2 times in main.py") == 1
 	roll, reset = 'f"You rolled a {roll}!"', 'self.result_text.SetValue("")'
-	right = HALF.replace(reset, 'self.result_text.SetValue("Current Score: 0")')
+	right = labelled.replace(reset, 'self.result_text.SetValue("Current Score: 0")')
 	# Every way that says the score: in the text itself, through a name, through the label, in a message, in a text made elsewhere.
 	for text in ('f"You rolled a {roll}! Score {self.current_score}"', 'f"You rolled a {roll}. " + self.score_label.GetLabel()', '"You rolled a {}, {}".format(roll, self.current_score)', "self.told()", 'str(self.current_score)'):
 		assert kinds(main__py=right.replace(roll, text)) == [], text
@@ -199,8 +204,72 @@ def halfHeard():
 		assert not A.only(words, "Dice game"), words
 	# A field that is emptied to be typed into again, or filled somewhere else, is no fault of this kind.
 	assert kinds(main__py=right.replace("style=wx.TE_READONLY | wx.TE_CENTER", "value='1'").replace('self.result_text.SetValue("Current Score: 0")', 'self.result_text.SetValue("")')) == []
-	assert kinds(main__py=HALF.replace(roll, "self.told()").replace("\t\t" + reset + "\n", "")) == []
-	assert kinds(main__py=HALF.replace(roll, "self.told()").replace(reset, 'self.result_text.SetValue("" if self.quiet else "Reset")')) == []
+	assert kinds(main__py=labelled.replace(roll, "self.told()").replace("\t\t" + reset + "\n", "")) == []
+	assert kinds(main__py=labelled.replace(roll, "self.told()").replace(reset, 'self.result_text.SetValue("" if self.quiet else "Reset")')) == []
+
+
+def unlabelled():
+	"""A field made with something else than a label right before it, in a window that has labels: as measured on 2026-12-23."""
+	start = "import wx\n\nclass W(wx.Frame):\n\tdef __init__(self):\n\t\tsuper().__init__(None)\n\t\tpanel = wx.Panel(self)\n\t\twx.StaticText(panel, label='Name')\n"
+
+	def made(*lines):
+		return look(main__py=start + "".join(f"\t\t{line}\n" for line in lines))
+
+	for before in ("wx.Button(panel, label='Go')", "wx.CheckBox(panel, label='On')", "wx.TextCtrl(panel)", "wx.StaticLine(panel)", "wx.Choice(panel, choices=[])"):
+		found = made(before, "self.list = wx.ListBox(panel)")
+		assert [(item.kind, item.line, item.plain) for item in found] == [("label", 9, "a field has no name")] and "self.list" in found[0].text and before.split("(")[0] in found[0].text, (before, found)
+	assert len(made("a = wx.TextCtrl(panel)", "b = wx.TextCtrl(panel)", "c = wx.TextCtrl(panel)")) == 2
+	assert "the wx.TextCtrl" in made("wx.Button(panel)", "row.Add(wx.TextCtrl(panel), 0, wx.ALL)")[0].text
+	# Every one of these has a name, or it is not certain that it has none.
+	for right in (
+		("a = wx.TextCtrl(panel)",), ("wx.Button(panel)", "wx.StaticText(panel, label='B')", "b = wx.TextCtrl(panel)"), ("wx.Button(panel)", "wx.StaticBox(panel, label='B')", "b = wx.ListBox(panel)"),
+		("wx.StaticText(panel)", "wx.Gauge(panel)", "b = wx.Slider(panel)"), ("wx.Button(panel)", "row.Add(wx.StaticText(panel, label='B'))", "row.Add(wx.TextCtrl(panel))"),
+		("wx.Button(other)", "b = wx.TextCtrl(panel)"), ("wx.Button(panel)", "self.label('B')", "b = wx.TextCtrl(panel)", "", "\tdef label(self, text):", "\t\twx.StaticText(self.panel, label=text)"),
+		("wx.Button(panel)", "Label(panel, 'B')", "b = wx.TextCtrl(panel)"), ("wx.Button(panel)", "for text in names:", "\twx.StaticText(panel, label=text)", "\twx.TextCtrl(panel)"),
+		("wx.Button(panel)", "if self.old:", "\twx.StaticText(panel, label='B')", "b = wx.TextCtrl(panel)"), ("wx.Button(panel)", "b = wx.TextCtrl(panel)", "b.MoveAfterInTabOrder(label)"),
+		("wx.Button(panel)", "b = wx.SpinCtrl(panel)"), ("wx.Button(panel)", "b = wx.SearchCtrl(panel)"), ("sHelper = guiHelper.BoxSizerHelper(panel)", "wx.Button(panel)", "b = wx.TextCtrl(panel)")):
+		assert made(*right) == [], (right, made(*right))
+	assert [item.line for item in made("if self.old:", "\twx.Button(panel)", "\twx.TextCtrl(panel)")] == [10]
+
+
+def byItself():
+	"""A label put before a field by plain code: shown in a plain row, of no size elsewhere, named after what the code calls the field."""
+	start = "import wx\n\nclass W(wx.Frame):\n\tdef __init__(self):\n\t\tpanel = wx.Panel(self)\n\t\twx.StaticText(panel, label='A')\n\t\twx.Button(panel)\n"
+	half = A.labelled(HALF)
+	assert "\t\tself.result_text_label = wx.StaticText(panel, label=\"Result\", size=(0, 0))\n\t\tself.result_text = wx.TextCtrl(" in half and [item.kind for item in look(main__py=half)] == ["unheard", "unheard"], half
+	row = start + "\t\tself.userNames = wx.ListBox(panel, choices=[\n\t\t\t'a'])\n\t\trow = wx.BoxSizer(wx.HORIZONTAL)\n\t\trow.Add(self.userNames, 1, wx.EXPAND)\n"
+	made = A.labelled(row)
+	assert "label=\"User names\")\n\t\tself.userNames = " in made and "\t\trow.Add(self.userNames_label, 0, wx.LEFT | wx.TOP, 5)\n\t\trow.Add(self.userNames, 1" in made, made
+	assert "size=(0, 0)" in A.labelled(row.replace("wx.BoxSizer(wx.HORIZONTAL)", "wx.GridSizer(2)")) and "GridSizer" in A.labelled(row.replace("wx.BoxSizer(wx.HORIZONTAL)", "wx.GridSizer(2)"))
+	for name, kind, label in (("self.tc2", "TextCtrl(panel)", "Text"), ("self.output_text", "TextCtrl(panel, style=wx.TE_READONLY)", "Output"), ("box", "TextCtrl(panel, style=wx.TE_READONLY)", "Result"), ("self.lst", "ListCtrl(panel)", "List"), ("self.difficulty_choice", "Choice(panel)", "Difficulty")):
+		assert f"label=\"{label}\"" in A.labelled(f"{start}\t\t{name} = wx.{kind}\n"), (name, A.labelled(f"{start}\t\t{name} = wx.{kind}\n"))
+	# Not certain how, or nothing to do: the file stays as it is.
+	for source in (start, start + "\t\trow.Add(wx.TextCtrl(panel))\n", start + "\t\ta = 1; b = wx.TextCtrl(panel)\n", start + "\t\ta = b = wx.TextCtrl(panel)\n", "x = = 1\n"):
+		assert A.labelled(source) is None, source
+	assert A.labelled(HALF, {"something else"}) is None
+	# In the project's file, with its own line ends; what was there before the task and is not told of stays.
+	path = os.path.join(folder, "main.py")
+	two = (start + "\t\ta_box = wx.TextCtrl(panel)\n\t\tnew_box = wx.TextCtrl(panel)\n").replace("\n", "\r\n")
+	look(main__py="")
+	with open(path, "w", encoding="utf-8", newline="") as f:
+		f.write(two)
+	found = A.problems(folder)
+	done = A.correct(folder, found[1:])
+	with open(path, encoding="utf-8", newline="") as f:
+		text = f.read()
+	assert done == found[1:] and len(A.problems(folder)) == 1 and text.replace("\r\n", "").count("\n") == 0 and text.count("_label") == 1, text
+	assert A.report([], [], [], "Garden", own=done) == "VisionClaw found this in a screen reader's way and corrected it itself: a field has no name in main.py."
+
+
+def seenRunning():
+	"""What NVDA counted when a program ran is known to the next task: the words the user was given for it lead to something, in every language."""
+	noticed = A.seen([2, 9], "App.java")
+	assert noticed.file == "App.java" and "2 of the controls in its window had no name" in A.task([noticed]) and A.seen([0, 5], "App.java") is None and A.seen(None, "") is None and A.seen([1, 5], "") is None
+	assert "told a screen reader nothing" in A.seen([0, 0], "App.java").text
+	said = A.report([noticed], [], [], "Garden")
+	assert said == "When it ran last, 2 controls in its window had no name, and Goose was asked to correct that. Run it again: VisionClaw then says whether it is still so.", said
+	both = A.report([noticed] + look(main__py=HALF), [], [], "Garden")
+	assert "Goose corrected it: a field has no name in main.py; what a button does" in both and "When it ran last" in both and "had no name in App.java" not in both, both
 
 
 def unheard():
@@ -282,6 +351,9 @@ try:
 	told()
 	pages()
 	programs()
+	unlabelled()
+	byItself()
+	seenRunning()
 	unheard()
 	goesBack()
 finally:

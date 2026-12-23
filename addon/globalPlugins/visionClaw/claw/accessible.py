@@ -32,7 +32,11 @@ any control, not for a button with a text on it, and calls a check box a button;
 right before it and a picture button by SetLabel or SetToolTip, and SetName or name= gives nothing; Windows Forms gives a field the text of
 the Label before it. When a wx.StaticText is changed, Windows tells of a changed name of a thing without the focus, and NVDA says a changed name
 only of what has the focus (NVDAObjects/__init__.py, event_nameChange, release-2026.3.1): the user hears nothing. A read-only wx.TextCtrl that is
-given the focus is told of as the focus, and is spoken. Found with the real Qwen3 14B, whose dice game rolled without a word. No NVDA imports.
+given the focus is told of as the focus, and is spoken. Found with the real Qwen3 14B, whose dice game rolled without a word.
+
+Measured on 2026-12-23 the same way (wxPython 4.3.2): a text field, list, choice, combo box, tree or slider has the text of the wx.StaticText or
+wx.StaticBox made right before it on the same parent as its name; made right after a button, check box, another such field, a picture or a line, or
+first on its parent, it has none. A panel or a gauge in between changes nothing. A label of no size, or a hidden one, names it too. No NVDA imports.
 """
 import ast
 import html.parser
@@ -323,8 +327,8 @@ def _handlerUnheard(handler, name, functions, silent, fields):
 		if given:
 			return (line, "unheard", f"after a button {first} changes{where}, and the focus goes to {given[0]} while that is empty, so a screen reader says only that it is blank: put the new text of {first} into {given[0]} "
 				"before SetFocus", _UNHEARD)
-		return (line, "unheard", f"after a button only {first} changes{where}, which a screen reader does not say because it has no focus: put what came out, with the new text of {first}, into a read-only wx.TextCtrl made right after "
-			"a wx.StaticText and call SetFocus on it there, or show it with wx.MessageBox", _UNHEARD)
+		return (line, "unheard", f"after a button only {first} changes{where}, which a screen reader does not say because it has no focus: make a second wx.StaticText as a label and in the line right after it, on the "
+			f"same parent, a read-only wx.TextCtrl; put what came out, with the new text of {first}, into that field and call SetFocus on it there. Or show it with wx.MessageBox", _UNHEARD)
 	heard = boxes + [made for on in spoken for _line, filled, made in put[on] if filled]
 	if None in heard:
 		return None
@@ -478,7 +482,142 @@ def _python(source, whole):
 	# "StaticText" anywhere: labels made by a helper, as in NVDA's own gui/guiHelper.py, are labels too.
 	if made and not labels and not re.search(r"StaticText|StaticBox|Labell?ed", whole):
 		found.append((made[0][0], "label", f"wx.{made[0][1]} and the other fields have no wx.StaticText made right before them, so they have no name", "its fields have no labels"))
+	elif made:
+		found += _unlabelled(tree, whole)
 	return found + _pythonUnheard(tree, whole)
+
+
+# How a wxPython control is named, measured on 2026-12-23 (above): those that need a label before them, what names the next one, and what does not.
+_NEED_LABEL = frozenset(("TextCtrl", "ListBox", "CheckListBox", "Choice", "ComboBox", "ListCtrl", "TreeCtrl", "Slider"))
+_LABELS = frozenset(("StaticText", "StaticBox", "StaticBoxSizer"))
+_NO_LABELS = _NEED_LABEL | frozenset(("Button", "ToggleButton", "BitmapButton", "CheckBox", "StaticBitmap", "StaticLine"))
+_NO_CHANGE = frozenset(("Panel", "Gauge"))
+_NAMELESS = "a field has no name"
+# What the name of a field in the code says of its kind and not of what it holds, and the label where nothing else is left.
+_KIND_WORDS = frozenset("self text txt ctrl control field box edit list lst listbox choice combo cb tree slider widget view area panel readonly read only wx tc lb the my".split())
+_USUAL = {"TextCtrl": "Text", "ListBox": "List", "CheckListBox": "List", "ListCtrl": "List", "Choice": "Choice", "ComboBox": "Choice", "TreeCtrl": "Tree", "Slider": "Value"}
+MAX_UNLABELLED = 5
+
+
+def _unlabelled(tree, whole):
+	"""The fields of a wxPython window that are certainly made with no label right before them, though the file has labels."""
+	return [(call.lineno, "label", _namelessText(target, kind, last), _NAMELESS) for _statement, call, target, kind, last, _parent in _nameless(tree, whole)[:MAX_UNLABELLED]]
+
+
+def _namelessText(target, kind, last):
+	field = target or "the wx." + kind
+	return f"{field} is made right after a wx.{last}, so it has no name for a screen reader: make a wx.StaticText that says what {field} holds in the line right before it, on the same parent"
+
+
+def _nameless(tree, whole):
+	"""Those fields, each as (its statement, the call that makes it, what it is assigned to or "", its kind, what was made right before it, its
+	parent). Only what stands one after the other in the same block is read, and anything that may make a control between them ends it."""
+	if re.search(r"guiHelper|BoxSizerHelper|InTabOrder|SetAccessible|wx\.Accessible|SetHint|\.Reparent\b", whole):
+		return []
+	functions, found = {node.name for node in ast.walk(tree) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))}, []
+
+	def parentOf(call):
+		given = call.args[0] if call.args else next((word.value for word in call.keywords if word.arg == "parent"), None)
+		return ast.unparse(given) if isinstance(given, (ast.Name, ast.Attribute)) else ""
+
+	def block(statements):
+		last = {}  # parent: what was made on it last, in this block
+		for statement in statements:
+			inside = [getattr(statement, name, None) for name in ("body", "orelse", "finalbody")] + [item.body for item in getattr(statement, "handlers", None) or ()]
+			inside = [part for part in inside if isinstance(part, list) and part]
+			if inside:
+				for part in inside:
+					block(part)
+				last = {}
+				continue
+			calls = sorted((node for node in ast.walk(statement) if isinstance(node, ast.Call)), key=lambda node: (node.lineno, node.col_offset))
+			for call in calls:
+				name = ast.unparse(call.func)
+				kind = name[3:] if name.startswith("wx.") else ""
+				if name.split(".")[-1] in functions or name.startswith("super()"):
+					last = {}
+				elif kind in _LABELS | _NO_LABELS:
+					parent = parentOf(call)
+					if not parent:
+						last = {}
+						continue
+					if kind in _NEED_LABEL and last.get(parent) in _NO_LABELS:
+						found.append((statement, call, ast.unparse(statement.targets[0]) if isinstance(statement, ast.Assign) and statement.value is call else "", kind, last[parent], parent))
+					last[parent] = kind
+				elif kind not in _NO_CHANGE:
+					# Another class, or a function of another file, that is given a window may make controls on it.
+					for given in [*call.args, *(word.value for word in call.keywords)]:
+						if isinstance(given, (ast.Name, ast.Attribute)):
+							last.pop(ast.unparse(given), None)
+
+	block(tree.body)
+	return found
+
+
+def _labelFor(target, kind, call):
+	"""The label of a field, from what the code calls it: result_text is the Result."""
+	words = [word.lower() for word in re.findall(r"[A-Z]?[a-z]+|[A-Z]+(?![a-z])", target.split(".")[-1])]
+	words = [word for word in words if word not in _KIND_WORDS and len(word) > 1]
+	return " ".join(words).capitalize() or ("Result" if kind == "TextCtrl" and "TE_READONLY" in ast.unparse(call) else _USUAL[kind])
+
+
+def labelled(source, wanted=None):
+	"""A wxPython file with a label made right before each field that certainly has none, or None where nothing was to be done or it is not certain
+	how. wanted: only those of which one of these texts of a Problem tells. Told exactly where, the real Qwen3 14B put the label after the field, three times out of three (2026-12-23). The label is shown before the
+	field where that stands in a plain row or column; else it has no size, so that it names the field and moves nothing in the window."""
+	try:
+		tree = ast.parse(source)
+	except (SyntaxError, ValueError, RecursionError):
+		return None
+	lines, added = source.split("\n"), []
+	rows = {ast.unparse(target) for node in ast.walk(tree) if isinstance(node, ast.Assign) and isinstance(node.value, ast.Call) and ast.unparse(node.value.func) in ("wx.BoxSizer", "wx.StaticBoxSizer") for target in node.targets}
+	places = [node for node in ast.walk(tree) if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call) and isinstance(node.value.func, ast.Attribute) and node.value.func.attr == "Add" and node.value.args]
+	indent = lambda node: lines[node.lineno - 1][:len(lines[node.lineno - 1]) - len(lines[node.lineno - 1].lstrip())]
+	alone = lambda node: lines[node.lineno - 1].lstrip().startswith(ast.unparse(node).split("(")[0].split(" ")[0]) and len(indent(node)) == node.col_offset
+	for statement, call, target, kind, last, parent in _nameless(tree, source):
+		if wanted is not None and _namelessText(target, kind, last) not in wanted:
+			continue
+		if not target or len(statement.targets) != 1 or not re.fullmatch(r"\w+(?:\.\w+)*", target) or not alone(statement):
+			continue
+		name = next((name for name in (target + "_label", target + "_name", target + "_caption") if not re.search(rf"\b{re.escape(name.split('.')[-1])}\b", source)), "")
+		if not name:
+			continue
+		shown = [node for node in places if ast.unparse(node.value.args[0]) == target]
+		inRow = len(shown) == 1 and ast.unparse(shown[0].value.func.value) in rows and alone(shown[0])
+		ending = "\r" if lines[statement.lineno - 1].endswith("\r") else ""
+		added.append((statement.lineno, f"{indent(statement)}{name} = wx.StaticText({parent}, label=\"{_labelFor(target, kind, call)}\"{'' if inRow else ', size=(0, 0)'}){ending}"))
+		if inRow:
+			added.append((shown[0].lineno, f"{indent(shown[0])}{ast.unparse(shown[0].value.func)}({name}, 0, wx.LEFT | wx.TOP, 5){ending}"))
+	if not added:
+		return None
+	for line, text in sorted(added, reverse=True):
+		lines.insert(line - 1, text)
+	made = "\n".join(lines)
+	try:
+		return made if len(_nameless(ast.parse(made), made)) < len(_nameless(tree, source)) else None
+	except (SyntaxError, ValueError, RecursionError):
+		return None
+
+
+def correct(folder, found):
+	"""What plain code corrects by itself of the problems found: the fields without a label, in the files they are in. Returns the problems that
+	are gone then."""
+	done = []
+	for name in dict.fromkeys(item.file for item in found if item.plain == _NAMELESS and item.file.lower().endswith((".py", ".pyw"))):
+		path = os.path.join(folder, name)
+		try:
+			with open(path, encoding="utf-8", newline="") as f:
+				source = f.read()
+			made = labelled(source, {item.text for item in found if item.file == name})
+			if made is None:
+				continue
+			with open(path, "w", encoding="utf-8", newline="") as f:
+				f.write(made)
+		except (OSError, UnicodeError):
+			continue
+		left = [text for _line, _kind, text, _plain in _python(made, made)]
+		done += [item for item in found if item.file == name and item.plain == _NAMELESS and item.text not in left]
+	return done
 
 
 def _any(source, whole, fields, names, text, plain="its fields have no labels", kind="label"):
@@ -661,15 +800,19 @@ def _plain(found):
 	return "; ".join(f"{plain}" + (f", {len(files)} times" if len(files) > 1 else "") + " in " + ", ".join(dict.fromkeys(files)) for plain, files in kinds.items())
 
 
-def report(first, left, old, name, looked=True):
+def report(first, left, old, name, looked=True, own=()):
 	"""What the user hears of it, or "". first: what a round left and Goose was asked to correct; left: what is there now of the task's own;
-	old: what was there before the task; name: the project. looked: whether the project has a window or page at all."""
-	parts = []
+	old: what was there before the task; name: the project. looked: whether the project has a window or page at all. own: what plain code
+	corrected itself (correct)."""
+	parts = [f"VisionClaw found this in a screen reader's way and corrected it itself: {_plain(own)}."] if own else []
 	fix = f"To have it corrected, say: ask Goose to make my {name} project accessible."
 	if left:
 		parts.append(f"VisionClaw read the files for what stands in a screen reader's way, and this is still there: {_plain(left)}. {fix}")
-	elif first:
-		parts.append(f"VisionClaw found this in a screen reader's way, and Goose corrected it: {_plain(first)}.")
+	elif any(item.kind != SEEN for item in first):
+		parts.append(f"VisionClaw found this in a screen reader's way, and Goose corrected it: {_plain([item for item in first if item.kind != SEEN])}.")
+	if any(item.kind == SEEN for item in first):
+		# Only NVDA can say whether that is so now.
+		parts.append(f"When it ran last, {next(item.plain for item in first if item.kind == SEEN)}, and Goose was asked to correct that. Run it again: VisionClaw then says whether it is still so.")
 	if old:
 		parts.append(f"This was there before and was left as it was: {_plain(old)}." + ("" if left else f" {fix}"))
 	if not parts and looked:
@@ -687,6 +830,22 @@ def shows(folder):
 
 # The Java Access Bridge is off until somebody turns it on for the whole computer (jabswitch). Given to one program as it starts, it changes no setting.
 JAVA_BRIDGE = "-Djavax.accessibility.assistive_technologies=com.sun.java.accessibility.AccessBridge"
+
+
+SEEN = "seen"
+
+
+def seen(counted, file):
+	"""What NVDA found in the program's window when it ran last (counted: what windowText was given), as a Problem of its file, or None: the words
+	windowText gives the user have to lead to something, also where plain code reads nothing of it in the files."""
+	if not isinstance(counted, (list, tuple)) or len(counted) != 2 or not file or not (counted[0] or not counted[1]):
+		return None
+	count = counted[0]
+	if not counted[1]:
+		return Problem(file, 0, SEEN, "when the program ran, its window told a screen reader nothing of what is in it: make it with controls that do", "its window told NVDA nothing")
+	return Problem(
+		file, 0, SEEN, f"when the program ran, {count} of the controls in its window had no name for a screen reader: find each control that shows no text of its own, and give it a label the way this toolkit ties one to a control",
+		("1 control" if count == 1 else f"{count} controls") + " in its window had no name")
 
 
 def windowText(count, nodes, name):

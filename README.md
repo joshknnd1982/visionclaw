@@ -4155,17 +4155,17 @@ Goose can use six tools of VisionClaw: say something to you, ask you a question,
 In every programming language, VisionClaw puts accessibility before looks and extra features. You do not have to ask for it.
 
 1. With every task, VisionClaw tells Goose how a program in that language is made readable for a screen reader and workable from the keyboard. Web pages follow the Web Content Accessibility Guidelines, WCAG 2.2.
-2. When Goose has finished, VisionClaw reads the program's files. It looks for what certainly stands in the way, such as a field without a label, a button without a name, or a window whose contents a screen reader cannot find. In a program that only writes text, it looks for a screen that is cleared and for pictures drawn out of signs, because a screen reader says every sign. It also looks for a button whose result is only shown and never spoken, because NVDA does not read a text that changes somewhere else in the window. In Python programs this includes a button that says one thing and only shows another, such as a game that says the roll and not the score.
-3. What this task brought in goes back to Goose, up to two times. Where it is in one short file, the model gets that file and writes it again, and VisionClaw goes on as soon as the file is written. If what it writes is not the whole program, VisionClaw puts the old file back.
+2. When Goose has finished, VisionClaw reads the program's files. It looks for what certainly stands in the way, such as a field with no label right before it, a button without a name, or a window whose contents a screen reader cannot find. In a program that only writes text, it looks for a screen that is cleared and for pictures drawn out of signs, because a screen reader says every sign. It also looks for a button whose result is only shown and never spoken, because NVDA does not read a text that changes somewhere else in the window. In Python programs this includes a button that says one thing and only shows another, such as a game that says the roll and not the score.
+3. What this task brought in goes back to Goose, up to two times. Where it is in one short file, the model gets that file and writes it again, and VisionClaw goes on as soon as the file is written. If what it writes is not the whole program, VisionClaw puts the old file back. A field with no label in a Python program is no work for the model: VisionClaw writes the label itself, named after what the program calls the field. Where nothing else is wrong, no model is used and it takes only seconds.
 4. You hear what was corrected and what is still there.
 
-Where a program opens a window of its own, VisionClaw also says how many of its controls have no name for NVDA.
+Where a program opens a window of its own, VisionClaw also says how many of its controls have no name for NVDA. It remembers that. When you then say "ask Goose to make my Garden project accessible", Goose is told of it, in every language. Run the program again to hear whether it is corrected.
 
 What was wrong before the task is said and left as it is. To have it corrected, say "ask Goose to make my Garden project accessible".
 
 VisionClaw reads web pages, and programs in Python, Java, C#, C, C++ and PowerShell, and the screens of Android apps. In Go, Rust and JavaScript it reads only what such a program writes. Programs in other languages get the instructions but are not read afterwards. This reading finds only certain faults. When it finds nothing, that is no proof that the program is easy to use. Windows of Python programs are made with wxPython where it is on your computer; without it, Goose is asked for a program that only writes text, or a web page.
 
-This part was used once inside NVDA with a Python game and Qwen3 14B. In the other languages it has been tested only with stand-ins.
+This part was used inside NVDA with a Python game and Qwen3 14B. In the other languages it has been tested only with stand-ins.
 
 ### Run a finished program
 

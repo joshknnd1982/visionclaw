@@ -304,6 +304,25 @@ def onlyTalk():
 		assert worked and Goose.says == [] and len(Goose.prompts) == 2 and "Goose corrected it: what a button does" in result and os.path.isfile(os.path.join(folder, "notes.txt")), (Goose.prompts, result)
 		for name in ("other.txt", "notes.txt"):
 			os.remove(os.path.join(folder, name))
+		# A field without a label is plain code's: where nothing else is wrong no model is asked and Goose is not started, and "undo" takes it back.
+		halfway = heard.replace("\t\tself.roll = ", "\t\tself.last = wx.TextCtrl(self, style=wx.TE_READONLY)\n\t\tself.roll = ").replace("\t\tself.last = ", "\t\tself.end = wx.Button(self, label='End')\n\t\tself.last = ")
+		with open(path, "w", encoding="utf-8", newline="\r\n") as f:
+			f.write(halfway)
+		Goose.prompts.clear()
+		worked, result, task = ask(f"ask Goose to make my {plugin.goose.home.projects()[0][1]['name']} project accessible")
+		with open(path, encoding="utf-8", newline="") as f:
+			text = f.read()
+		assert worked and Goose.prompts == [] and "\t\tself.last_label = wx.StaticText(self, label=\"Last\", size=(0, 0))\r\n\t\tself.last = wx.TextCtrl(" in text and "\n" not in text.replace("\r\n", ""), (Goose.prompts, text)
+		assert result.startswith("VisionClaw corrected it itself, and Goose was not needed. The finished program is ") and "corrected it itself: a field has no name in main.py." in result and "Goose corrected" not in result and "undo what Goose did" in result, result
+		assert any("gives a field its label itself" in said for said in task.said), task.said
+		# With a button nobody hears beside it, Goose gets only that; and what a task of Goose's brings in is labelled after its round.
+		with open(path, "w", encoding="utf-8", newline="\n") as f:
+			f.write(halfway.replace("wx.MessageBox(str(random.randint(1, 6)))", "self.score.SetLabel(str(random.randint(1, 6)))"))
+		worked, result, task = ask(f"ask Goose to make my {plugin.goose.home.projects()[0][1]['name']} project accessible", does=[("write", {"path": "main.py", "content": halfway})])
+		assert worked and len(Goose.prompts) == 1 and "no name for a screen reader" not in Goose.prompts[0] and "only self.score changes in onRoll" in Goose.prompts[0] and "self.last_label = " in Goose.prompts[0], Goose.prompts
+		assert "corrected it itself: a field has no name in main.py" in result and "Goose corrected it: what a button does" in result and "still there" not in result, result
+		with open(path, encoding="utf-8") as f:
+			assert f.read().count("_label = wx.StaticText") == 1
 		# Once it was held to writing the file it was handed, the model does not think again before it answers.
 		body, bridge = {"messages": [], "tools": [{"type": "function", "function": {"name": name}} for name in ("write", "shell")]}, plugin.goose
 		conf["visionClaw"]["reasoning"] = "high"
@@ -513,6 +532,11 @@ def accessibility():
 			f.write(bad)
 		worked, result, _task = ask("ask Goose to make my Page Maker project accessible and add a heading", does=page(good))
 		assert "What VisionClaw found in the files already:\n- index.html, line 1" in Goose.prompts[-1] and "Goose corrected it: a button has no name in index.html." in result and "Give html a lang" in Goose.prompts[-1] and "wx." not in Goose.prompts[-1], (Goose.prompts[-1], result)
+		# Nothing is found in the files, and NVDA counted two when the program ran: the words VisionClaw gave for it lead to that.
+		plugin.goose.home.remember(project, seen=[[2, 9], "index.html"])
+		worked, result, _task = ask(said, does=page(good.replace("Dice", "Coin")))
+		assert "- index.html: when the program ran, 2 of the controls in its window had no name" in Goose.prompts[-1] and "When it ran last, 2 controls in its window had no name, and Goose was asked" in result and "corrected it" not in result, (Goose.prompts[-1], result)
+		assert not plugin.goose.home.data()["projects"][project].get("seen")
 	finally:
 		conf["visionClaw"]["gooseAsk"] = "task"
 		Goose.later[:] = []
@@ -735,6 +759,7 @@ def runPrograms(project):
 			assert worked and "Alt+Tab" in result and "-c" not in starts[1][0], (result, starts)
 			# What NVDA finds in the window that came up is said, by NVDA's own facts.
 			assert "3 controls in it have no name for NVDA. To have it corrected, say: ask Goose to make my Dice Game project accessible." in result, result
+			assert plugin.goose.home.data()["projects"][project]["seen"] == [[3, 9], "other.py"]
 			child.poll, child.returncode, child.stderr = (lambda: 1), 1, io.BytesIO(b"ImportError: no screen\n")
 			worked, result, _task = ask("run my dice game", "Yes, run it")
 			assert not worked and "ImportError: no screen" in result and "went wrong" in result, result

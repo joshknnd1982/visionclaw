@@ -12560,3 +12560,23 @@ Last task had. No question came, the file was corrected, "Dice game.exe" was bui
 **With the real Goose and the real Qwen3 14B on the processor alone** (`tests/live_goosewrites.py MODEL ENGINE heard`, and `heard half` for the game as it is in his folder; the graphics card untouched): the silent game with two buttons, both right in one
 round (102 seconds, nearly all of it the writing); the half-heard one, right in one round (91 seconds, with a stray bracket that was taken out). In a first try the model set the field twice, so that the roll was gone: the instruction now asks for one text with both. With a scripted model the round ended
 within a second where the model would have talked for half a minute, and "go on" in the same session worked afterwards. Each correction has a test that fails on test build l. Not tried: any of it inside NVDA; another language with a real model.
+
+### G7f2 and G7g passed inside NVDA, and the field without a name (2026-12-23, 08:39 to 08:43, test build 2026-12-23a)
+
+`test-2026-12-23a` is in his NVDA since 08:37 that day, with his yes (783 of 783 files as built, all 181 files of his data there, no error of VisionClaw's at the start). He ran both steps and wrote "the dice program seems accessible. check the logs."
+
+- **G7f2 passed**: no question, both buttons corrected in the first round, 117 seconds where the build before took 703. NVDA's focus was on the field when he had pressed Roll Dice, with "You rolled a 3! Current Score: 3". In the file, Reset Game puts "Current Score: 0" there.
+- **G7g passed**: "compile my garden program" took 6 seconds, Garden.exe is 8.9 MB, and "run my garden program" said "Days until spring: 87. Spring will start on March 20, 2027".
+- NVDA's log has no error of VisionClaw's, and there is no new crash.
+
+One thing was wrong, and he heard it when the game came up: "1 control in it has no name for NVDA. To have it corrected, say: ask Goose to make my Dice game project accessible". That request would have corrected nothing, because VisionClaw found nothing in the file.
+
+- **Measured** through MSAA on a desktop of its own (wxPython 4.3.2, eleven kinds of field after eleven kinds of thing): a field has the text of the label made right before it as its name, and none where a button, a check box, another field, a picture
+  or a line was made there. The game's field was made after its buttons. Plain code finds that in the file now; on 188 files with wxPython on this computer it names that game and two lists of another add-on, both rightly.
+- **The real Qwen3 14B cannot correct it**: handed the file and told the place, it put the label after the field in three rounds out of three (124, 98 and 133 seconds on the processor). So plain code writes the label, before a model is asked and after each
+  round; where nothing else is wrong, Goose is not started.
+- What NVDA counts in a program's window when it runs is kept with the project, and the next request for accessibility hands it to Goose, whatever the language.
+- "You are on a edit with no name" is now "an edit".
+- An old fault of one of the tests' runs: the two addresses Goose uses refused a wrong question without taking it off the line, and Windows then broke the answer off now and then. Corrected in both (`modelrelay.py`, `mcpserve.py`).
+
+**With the real Goose and the real Qwen3 14B on the processor alone** (`tests/live_goosewrites.py MODEL ENGINE heard` and `heard half`): both right after one round (91 and 95 seconds), the label by plain code. The corrected game itself, on a hidden desktop: the field is called "Result", has the focus after Roll Dice and says "You rolled a 4! Current Score: 4", after Reset Game "Current Score: 0". Each correction has a test that fails on test build 23a. Not tried: any of it inside NVDA.

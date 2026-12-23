@@ -457,8 +457,9 @@ def doesQuestion(facts):
 		where.append(f"the window \"{facts['title']}\"")
 	if facts.get("inside"):
 		where.append(f"inside the {facts['inside']}")
+	kind = facts.get("roleText") or "control"
 	text = (
-		f"The picture shows a {facts.get('roleText') or 'control'}"
+		f"The picture shows {'an' if kind[:1].lower() in 'aeiou' else 'a'} {kind}"
 		+ (f" named \"{facts['name']}\"" if facts.get("name") else " without a name")
 		+ (f", in {', '.join(where)}" if where else "") + ". What does pressing it most likely do?")
 	return " ".join(text.split())

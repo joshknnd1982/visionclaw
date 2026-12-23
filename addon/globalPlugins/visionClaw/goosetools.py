@@ -519,7 +519,11 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		started = time.monotonic()
 		access = {
 			"before": accessible.problems(folder) if handed is None else [], "asked": handed is None and accessible.asks(what), "left": ACCESS_ROUNDS, "first": [], "finished": False, "session": "",
-			"answer": "", "write": WRITE_ROUNDS, "wrote": False, "told": None, "no": False, "now": "", "rounds": 0, "handed": None, "bare": "", "back": False, "quick": True}
+			"answer": "", "write": WRITE_ROUNDS, "wrote": False, "told": None, "no": False, "now": "", "rounds": 0, "handed": None, "bare": "", "back": False, "quick": True, "own": []}
+
+		if access["asked"] and not any(item.kind == "label" for item in access["before"]):
+			noticed = accessible.seen(*(facts.get("seen") or (None, "")))
+			access["before"] += [noticed] if noticed is not None and os.path.isfile(os.path.join(folder, noticed.file)) else []
 
 		def ask(question, labels):
 			index = plugin.clawAsk(question, labels)
@@ -618,6 +622,15 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				again = access["now"] + "\n\n" + goose.WRITE_IT
 				return again if nothing else withFile(again, list(texts))
 
+			def byItself(found):
+				"""What plain code corrects of the problems found, before a model is asked. Whether it was anything."""
+				done = accessible.correct(folder, found) if point and found else []
+				if done:
+					# A field Goose's model wrote anew without its label is the same one again.
+					access["own"] += [item for item in done if item.key not in {other.key for other in access["own"]}]
+					say("VisionClaw gives " + ("a field its label" if len(done) == 1 else f"{len(done)} fields their labels") + " itself.")
+				return bool(done)
+
 			def corrected():
 				"""After each round of a task of the user's: what stands in a screen reader's way in the files is Goose's next task."""
 				if not access["finished"]:
@@ -626,8 +639,10 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				again = unwritten()
 				if again:
 					return again
-				found = accessible.problems(folder)
-				new = accessible.wanted(found if access["asked"] else accessible.more(found, access["before"]), what)
+				left = lambda found: accessible.wanted(found if access["asked"] else accessible.more(found, access["before"]), what)
+				new = left(accessible.problems(folder))
+				if byItself(new):
+					new = left(accessible.problems(folder))
 				if not new or access["left"] <= 0:
 					# Then the finished program is built; where the source keeps it from that, the error is Goose's next task.
 					wrong = finish.build(task, say) if finish is not None else ""
@@ -638,7 +653,13 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				return withFile(accessible.task(new), [item.file for item in new])
 
 			toDo = "Go on with the task where you stopped." if goOn and session else what
-			if handed is None:
+			access["quick"] = accessible.only(what, facts.get("name"))
+			if access["asked"] and byItself(access["before"]):
+				access["before"] = accessible.problems(folder)
+			if access["own"] and not access["before"] and access["quick"]:
+				# Nothing is left for Goose: the finished program is built, and no model is loaded.
+				toDo, access["finished"], access["wrote"] = "", True, True
+			elif handed is None:
 				# Accessibility goes with every task, in every language (the owner, 2026-12-22).
 				ident = kit.ident if kit is not None else (languages.ofFiles(gooserun.sourcesOf(folder)) or [""])[0]
 				if not ident and any(item.kind == gooserun.PAGE for item in gooserun.find(folder, project=facts.get("name") or "")):
@@ -650,7 +671,6 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 					access["first"] = access["before"]
 					# Where nothing else is wanted, it is asked in the words of the later rounds: in the user's own with all the rules beside them, the real
 					# Qwen3 14B wrote its game again and corrected nothing (2026-12-23).
-					access["quick"] = accessible.only(what, facts.get("name"))
 					short = accessible.task(access["before"])
 					given = withFile(short if access["quick"] else toDo, [item.file for item in access["before"]])
 					toDo = given if given != short else toDo
@@ -662,7 +682,8 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 
 		out = _job(plugin, task, "having Goose work", f"Goose works with the model {model}", follow)
 		facts = home.remember(folder, session=access["session"] or out.session)
-		parts, data = [goose.ended(out.reason, out.detail)], {"reason": out.reason, "seconds": round(time.monotonic() - started), "used": out.used}
+		# "drafted" without anything handed over: plain code corrected all there was.
+		parts, data = ["VisionClaw corrected it itself, and Goose was not needed." if handed is None and out.reason == "drafted" else goose.ended(out.reason, out.detail)], {"reason": out.reason, "seconds": round(time.monotonic() - started), "used": out.used}
 		if point:
 			try:
 				# What changed is read from the folder itself, not from what the model says it did.
@@ -670,7 +691,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				changed = git.changedSince(folder, point)
 				parts.append(changed.text())
 				if changed:
-					home.remember(folder, last={"before": point, "after": after, "what": keptWords[:300]})
+					home.remember(folder, last={"before": point, "after": after, "what": keptWords[:300]}, seen=None)
 					plugin.changes.add(
 						CHANGE + folder, f"what Goose changed in the project {facts.get('name')}", point, after,
 						"as it was before", f"{changed.files()} file" + ("" if changed.files() == 1 else "s") + " changed", _words(task, asked),
@@ -680,7 +701,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 					now = accessible.problems(folder)
 					new = now if access["asked"] else accessible.more(now, access["before"])
 					kept = {id(item) for item in new}
-					parts.append(accessible.report(access["first"], new, [item for item in now if id(item) not in kept], facts.get("name"), accessible.shows(folder)))
+					parts.append(accessible.report(access["first"], new, [item for item in now if id(item) not in kept], facts.get("name"), accessible.shows(folder), access["own"]))
 				if changed:
 					# The model says how a program is started from a command line; here are words that start it.
 					if finish is not None and (finish.path or finish.why):
@@ -860,14 +881,18 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			return f"{program.saying()} started and has ended already, without an error."
 		return f"{program.saying()} is running. {said} " + (
 			"Its words and your typing are in that window. When it has ended, Enter closes the window." if typed else ("Alt+Tab goes between it and your other windows. " + (
-				inFront(task, name) if changed else "")).strip())
+				inFront(task, name, folder, program.path) if changed else "")).strip())
 
-	def inFront(task, name):
+	def inFront(task, name, folder="", path=""):
 		"""What NVDA itself finds of the names in a program's window that just came up, or "". Only looks, and never fails what ran."""
 		task.cancel.wait(SETTLE_SECONDS)
 		try:
 			from . import accesstools
-			return accessible.windowText(*accesstools.namesNow(task), name)
+			counted = accesstools.namesNow(task)
+			if name:
+				# "Ask Goose to make my ... project accessible" then knows of it too.
+				home.remember(folder, seen=[list(counted), os.path.relpath(path, folder)])
+			return accessible.windowText(*counted, name)
 		except Exception as e:
 			task.check()
 			debuglog.error("goose", "The controls of the program's window could not be read", e)

@@ -135,6 +135,7 @@ assert "A dialog came up. It says: Where do you want to save it?" in said and "I
 said = landing.sentence(here, dialog, landing.STAY)
 assert said.startswith("While VisionClaw looked, the focus moved.") and 'Alt+Tab goes back to "notes.txt - Notepad".' in said, said
 assert landing.sentence(here, here, landing.TOLD).startswith('You are on the edit "Text editor"')
+assert landing.placeText({"focusRoleText": "edit", "title": "Dice Game"}).startswith("You are on an edit with no name in ") and landing.placeText({"focusRoleText": "button"}).startswith("You are on a button with no name")
 assert landing.sentence(here, dialog, landing.MOVED, toldAlready=True) == ""
 game = {"app": "mygame", "title": "My Game", "focusRole": "PANE", "focusName": "My Game", "named": 0}
 said = landing.sentence(here, game)

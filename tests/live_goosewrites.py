@@ -124,6 +124,8 @@ def main():
 			path = os.path.join(folder, "main.py")
 			with open(path, "w", encoding="utf-8", newline="\n") as f:
 				f.write((test_accessible.HALF if "half" in sys.argv[3:] else "".join(line for line in test_accessible.HALF.splitlines(True) if "result_text" not in line)) + STARTS.replace("DiceGame()", "DiceGame(None)"))
+			if "alone" not in sys.argv[3:]:
+				print(f"  plain code itself: {len(accessible.correct(folder, accessible.problems(folder)))} field(s) labelled", flush=True)
 			task = accessible.task(accessible.problems(folder))
 			print(task, flush=True)
 			for _round in range(3):
@@ -138,6 +140,8 @@ def main():
 					print("  it only showed its new version; plain code puts it in", flush=True)
 					with open(path, "w", encoding="utf-8", newline="\n") as f:
 						f.write(shown[1])
+				if "alone" not in sys.argv[3:]:
+					print(f"  plain code itself: {len(accessible.correct(folder, accessible.problems(folder)))} field(s) labelled", flush=True)
 				left = accessible.problems(folder)
 				print("\n".join("    still: " + item.text for item in left) or "    nothing is left", flush=True)
 				if not left:

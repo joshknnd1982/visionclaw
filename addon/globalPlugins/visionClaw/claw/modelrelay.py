@@ -58,14 +58,17 @@ class Relay:
 				self.end_headers()
 				self.wfile.write(data)
 
+			def taken(self):
+				"""What was sent with a question that is refused is taken off the line first: Windows would otherwise break the answer off too."""
+				try:
+					self.rfile.read(max(0, min(int(self.headers.get("Content-Length") or 0), CHUNK)))
+				except ValueError:
+					pass
+
 			def refused(self):
 				if self.headers.get("Origin") is not None or not hmac.compare_digest(
 						(self.headers.get(HEADER) or "").encode("utf-8", "replace"), outer.key.encode()):
-					# What was sent is taken off the line first: Windows would otherwise break the answer off too.
-					try:
-						self.rfile.read(min(int(self.headers.get("Content-Length") or 0), CHUNK))
-					except ValueError:
-						pass
+					self.taken()
 					self.say(403, {"error": {"message": "This address is VisionClaw's own."}})
 					return True
 				return False
@@ -81,6 +84,7 @@ class Relay:
 				if self.refused():
 					return
 				if self.path.split("?")[0] != PATH:
+					self.taken()
 					return self.say(404, {"error": {"message": "There is nothing here."}})
 				try:
 					length = int(self.headers.get("Content-Length") or "")

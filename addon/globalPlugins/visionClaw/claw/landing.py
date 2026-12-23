@@ -93,7 +93,7 @@ def placeText(facts):
 		# 'You are on the window "Pinball Star" in the window "Pinball Star" of pinball.' said its name twice.
 		text = f"You are in the window \"{title}\"{app}"
 	else:
-		what = f"the {role} \"{name}\"" if role and name else f"\"{name}\"" if name else f"a {role} with no name" if role else (
+		what = f"the {role} \"{name}\"" if role and name else f"\"{name}\"" if name else f"{'an' if role[:1].lower() in 'aeiou' else 'a'} {role} with no name" if role else (
 			"no control NVDA can name")
 		where = [f"in the window \"{title}\""] if title else []
 		if app:
