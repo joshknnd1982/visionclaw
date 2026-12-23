@@ -4130,7 +4130,7 @@ If the questions about commands are too many for you, you can turn them off:
 2. Tab to "While Goose works on a task, ask".
 3. Choose "Only before what cannot be put back; Goose writes and runs its commands by itself", and press OK.
 
-From the next task on, Goose begins as soon as you have asked. It writes its files, runs its commands and tries the programs it wrote. VisionClaw says each step and does not wait for you. The commands themselves, word for word, are in the box Last task of the Ask VisionClaw window.
+From the next task on, Goose begins as soon as you have asked. This holds also where you do not name Goose, as in "write a dice game", whatever "Hand coding projects to Goose" is set to, unless it is set to hand over only what names Goose. It writes its files, runs its commands and tries the programs it wrote. VisionClaw says each step and does not wait for you. The commands themselves, word for word, are in the box Last task of the Ask VisionClaw window.
 
 A command that only looks runs without a question too, also where it looks outside the project folder.
 
