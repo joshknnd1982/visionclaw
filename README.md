@@ -4119,7 +4119,7 @@ OK keeps the settings for the next time, and Cancel does not. A new program begi
 
 For Python and C#, VisionClaw has this window ready and puts it into the project. In other languages Goose is asked to write it. An Android app, an iPhone app, a web page and a program for Linux get the controls their system has. An iPhone does not let an app choose the engine. When VisionClaw finds a program that talks and has no control for its rate, pitch, volume or voice, the program goes back to Goose.
 
-To add this to a program you have, say "add speech settings to my dice game".
+To add this to a program you have, say "add speech settings to my dice game". In a Python program with a window, VisionClaw puts the button Speech settings in by itself where it is certain where it goes.
 
 A small model sometimes only talks about the program and writes no file. VisionClaw notices that and has it write the file, up to two times. If there is still no program, VisionClaw says "Nothing was written" and the words that go on. When the model only shows an improved version of a small Python program, VisionClaw puts it into the file. When the model says that it changed something and the files are as they were, you are not told that it did.
 
@@ -4239,6 +4239,21 @@ VisionClaw asks once for the task and names the folder and the model. You can tu
 | Delete for good, change Windows' security, or end NVDA | Does not allow it, and says why |
 
 VisionClaw's reading of a command prevents accidents. It is not a guarantee that nothing can go wrong.
+
+### When the model gets stuck
+
+VisionClaw watches the model while Goose works. It stops the model when one of these happens:
+
+- It writes the same text again and again in one answer.
+- One answer grows far too long, or nothing comes for minutes.
+- It runs the same command three times with the same result, and changes nothing in between.
+- It writes the same file from the beginning five times.
+
+You then hear what happened, such as "Goose's model wrote the same text again and again, so VisionClaw stopped it". The model is told what went wrong and what to do instead, and is asked again. What it had written until then is kept. VisionClaw reads it, corrects what it can by itself, and builds the program where that works.
+
+This happens at most three times for one task. If the model still does not get out of it, VisionClaw stops, tells you why, and says that the program is not finished. Then you can ask for less at once, or choose another model with NVDA+Alt+M.
+
+While a long answer is written, NVDA+Alt+P says about how many words there are so far.
 
 ### Let Goose run without asking
 

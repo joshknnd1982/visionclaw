@@ -615,10 +615,10 @@ def thinking():
 	body = {"messages": [], "chat_template_kwargs": {"a": 1}}
 	assert goose.question(body, True, 700) == dict(body, chat_template_kwargs={"a": 1, "enable_thinking": True}, thinking_budget_tokens=700)
 	assert goose.question(body, False, 700) == dict(body, chat_template_kwargs={"a": 1, "enable_thinking": False})
-	# After an answer that only talked: one tool, and a use of it is required, without thinking first.
+	# After an answer that only talked: the file is asked for as a form, without thinking first (tests/test_goose_stuck.py has the rest).
 	tools = [{"type": "function", "function": {"name": name}} for name in ("developer__shell", "developer__write", "tell_user")]
 	made = goose.onlyTool(goose.question(dict(body, tools=tools), True, 700), goose.WRITE)
-	assert [item["function"]["name"] for item in made["tools"]] == ["developer__write"] and made["tool_choice"] == "required" and "thinking_budget_tokens" not in made and made["chat_template_kwargs"]["enable_thinking"] is False, made
+	assert made[modelrelay.FORM] == "developer__write" and "tools" not in made and made["response_format"]["json_schema"]["strict"] and "thinking_budget_tokens" not in made and made["chat_template_kwargs"]["enable_thinking"] is False, made
 	assert goose.onlyTool(dict(body, tools=tools[:1]), goose.WRITE) == dict(body, tools=tools[:1])
 	# A line break where the model meant the sign for one: joined by plain code, and only where all of it is valid afterwards.
 	assert goose.mended('def menu():\n\tprint("\n1: Roll\n2: Quit")\n\tx = input(f"\nYour choice {1}: ")\n') == 'def menu():\n\tprint("\\n1: Roll\\n2: Quit")\n\tx = input(f"\\nYour choice {1}: ")\n'

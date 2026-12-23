@@ -573,7 +573,8 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		started = time.monotonic()
 		access = {
 			"before": reads() if handed is None else [], "asked": handed is None and accessible.asks(what), "left": ACCESS_ROUNDS, "first": [], "finished": False, "session": "",
-			"answer": "", "write": WRITE_ROUNDS, "wrote": False, "told": None, "no": False, "now": "", "rounds": 0, "handed": None, "bare": "", "back": False, "quick": True, "own": []}
+			"answer": "", "write": WRITE_ROUNDS, "wrote": False, "told": None, "no": False, "now": "", "rounds": 0, "handed": None, "bare": "", "back": False, "quick": True, "own": [],
+			"stuck": "", "about": "", "loops": 0}
 
 		if access["asked"] and not any(item.kind == "label" for item in access["before"]):
 			noticed = accessible.seen(*(facts.get("seen") or (None, "")))
@@ -595,9 +596,14 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 					out = bridge.work(task, folder, now, ask, say, session, everyChange=everyChange or not (wayBack or free),
 						doing=job.setActivity if job is not None else None, free=free, enough=handed["enough"] if handed else written, kit=kit)
 				finally:
-					bridge.mustUse, bridge.brief = "", False
+					bridge.mustUse, bridge.mustPath, bridge.brief = "", "", False
 				quick = handed is None and out.reason == "enough"
-				access["finished"], access["session"] = out.finished or quick, access["session"] or out.session
+				access["stuck"], access["about"] = (out.detail, out.about) if out.reason == "stuck" else ("", "")
+				if access["stuck"]:
+					access["loops"] += 1
+					say(goose.stuckNow(access["stuck"]))
+				# What a model that was stuck had written is read and built like any other: that says best what is still wrong.
+				access["finished"], access["session"] = out.finished or quick or bool(access["stuck"]), access["session"] or out.session
 				if not quick:
 					access["answer"] = out.answer
 				access["back"] = False
@@ -645,7 +651,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				with open(path, "rb") as f:
 					access["bytes"] = f.read()
 				was, access["bare"] = os.stat(path), correction
-				access["times"], access["handed"], bridge.mustUse = (was.st_atime_ns, was.st_mtime_ns), (names[0], text), goose.WRITE
+				access["times"], access["handed"], bridge.mustUse, bridge.mustPath = (was.st_atime_ns, was.st_mtime_ns), (names[0], text), goose.WRITE, names[0].replace(os.sep, "/")
 				return correction + "\n\n" + goose.writeAgain(names[0].replace(os.sep, "/"), text)
 
 			def put(name, text, mode):
@@ -691,6 +697,10 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			def byItself(found):
 				"""What plain code corrects of the problems found, before a model is asked. Whether it was anything."""
 				done = accessible.correct(folder, found) if point and found else []
+				if any(item.kind == "voice" for item in done):
+					access["own"] += [item for item in done if item.kind == "voice"]
+					say("VisionClaw puts a button for the settings of the voice into the window itself.")
+				voice, done = [item for item in done if item.kind == "voice"], [item for item in done if item.kind != "voice"]
 				spoken = [item for item in done if item.kind == "mute"]
 				if spoken:
 					access["own"] += spoken
@@ -700,12 +710,28 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 					# A field Goose's model wrote anew without its label is the same one again.
 					access["own"] += [item for item in done if item.key not in {other.key for other in access["own"]}]
 					say("VisionClaw gives " + ("a field its label" if len(done) == 1 else f"{len(done)} fields their labels") + " itself.")
-				return bool(done or spoken)
+				return bool(done or spoken or voice)
+
+			def unstuck(kinds):
+				"""The next task of a model that was stuck in one of these ways: the same, with what went wrong. "" where it was not, or was too often."""
+				if access["stuck"] not in kinds or access["loops"] >= goose.MOST_LOOPS:
+					return ""
+				why, access["stuck"] = access["stuck"], ""
+				say(goose.ANOTHER_WAY)
+				return access["now"] + "\n\n" + goose.outOfIt(why, access["about"])
 
 			def corrected():
 				"""After each round of a task of the user's: what stands in a screen reader's way in the files is Goose's next task."""
-				if not access["finished"]:
+				if not access["finished"] or access["loops"] >= goose.MOST_LOOPS and not access["wrote"] and building.stateOf(folder) == begun:
 					return ""
+				again = unstuck((goosetask.COMMAND, goosetask.FILE))
+				if again:
+					return again
+				again = further()
+				# Nothing in the files says what is still wrong, and the round came to nothing: it is asked once more.
+				return again or ("" if access["wrote"] or not goose.changes(what) else unstuck(tuple(goose.STUCK)))
+
+			def further():
 				access["quick"] = True
 				again = unwritten()
 				if again:
@@ -756,7 +782,12 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			def rebuilt():
 				return finish.build(task, say) if access["finished"] else ""
 
-			return goosetask.rounds(work, toDo, corrected if handed is None else rebuilt if finish is not None else handed["again"])
+			def onward():
+				"""After each round of a task that came with its own next steps, such as work on the command line."""
+				again = unstuck(tuple(goose.STUCK))
+				return again or (rebuilt() if finish is not None else handed["again"]() if handed["again"] is not None else "")
+
+			return goosetask.rounds(work, toDo, corrected if handed is None else onward)
 
 		out = _job(plugin, task, "having Goose work", f"Goose works with the model {model}", follow)
 		facts = home.remember(folder, session=access["session"] or out.session)
@@ -806,6 +837,10 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		if nothing:
 			# Never "finished" where there is no program, and nothing of what the model only talked about.
 			parts = ["Nothing was written: Goose's model only talked about the program, also when it was asked again. To try once more, say: tell Goose to continue."]
+		if out.reason == "stuck":
+			# Why it was stopped, and never the text it wrote over and over.
+			parts = [goose.stillStuck(out.detail, access["loops"], model, building.stateOf(folder) != begun)] + parts[1:]
+			out.answer = ""
 		if handed is None:
 			if out.reason == "enough":
 				out.answer = access["told"] or ""  # the last round was over once its file was written

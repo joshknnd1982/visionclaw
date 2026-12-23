@@ -53,7 +53,7 @@ place = {"app": "notepad"}
 scripts = []
 
 from visionClaw import cmdtools, goosebridge, goosetools, talktools, tooltools  # noqa: E402
-from visionClaw.claw import acp, toolpacks  # noqa: E402
+from visionClaw.claw import acp, modelrelay, toolpacks  # noqa: E402
 
 environ = {"LOCALAPPDATA": os.path.join(folder, "local"), "APPDATA": os.path.join(folder, "roaming")}
 asked, answers, installs = [], [], []
@@ -88,7 +88,7 @@ class Plugin:
 		self.tools = toolpacks.Tools(os.path.join(folder, "data", "tools"), system=Windows(), run=lambda path, arguments, **options: psrun.native(path, arguments, **options))
 		self.psKeep = types.SimpleNamespace(workFolder=lambda: os.path.join(folder, "work"))
 		self.runtime = types.SimpleNamespace(
-			entry=lambda role: {"id": "m", "name": "Test model, used for coding", "small": False, "quant": "Q4_K_M"}, hasModel=lambda role: True, contextCeiling=lambda role: 16384,
+			entry=lambda role: {"id": "m", "name": "Test model, used for coding", "small": False, "quant": "Q4_K_M", "thinking": True}, hasModel=lambda role: True, contextCeiling=lambda role: 16384,
 			readingRate=lambda role: None, serving=self._serving)
 
 	def useOwnCoder(self):
@@ -137,6 +137,11 @@ def fakeClient(reader, writer, onUpdate, onRequest):
 			if Goose.later and Goose.later[0] is None:
 				Goose.later.pop(0)  # the first round does what "does" says
 			for number, (tool, given, *came) in enumerate(does):
+				if tool == "stuck":
+					# What the relay says of an answer that gets nowhere (modelrelay.Relay.stuck); its words until then come first.
+					onUpdate(session, {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": came[0] if came else "I will fix it. "}})
+					plugin.goose.relay().stuck(given)
+					raise acp.Stopped("stopped")
 				call = {"toolCallId": str(number), "title": tool, "rawInput": given, "_meta": {"goose": {"toolCall": {"toolName": tool}}}}
 				onUpdate(session, dict(call, sessionUpdate="tool_call"))
 				answer = onRequest("session/request_permission", {"toolCall": call, "options": [
@@ -373,7 +378,24 @@ def onlyTalk():
 		first, then = bridge._change(body), bridge._change(body)
 		bridge.brief = False
 		usual = bridge._change(body)
-		assert [made["chat_template_kwargs"]["enable_thinking"] for made in (first, then, usual)] == [False, False, True] and first["tool_choice"] == "required" and "tool_choice" not in then and len(then["tools"]) == 2, (first, then, usual)
+		assert [made["chat_template_kwargs"]["enable_thinking"] for made in (first, then, usual)] == [False, False, True] and "tools" not in first and first["response_format"]["json_schema"]["schema"]["properties"]["path"].get("enum") is None, (first, then, usual)
+		assert first[modelrelay.FORM] == "write" and modelrelay.FORM not in then and "response_format" not in then and len(then["tools"]) == 2, (first, then)
+		# Every answer has an end: a quarter of what the model can keep in mind, and the room for its thinking. A file handed over is the only one that may be written.
+		assert first["max_tokens"] == then["max_tokens"] == 4096 and usual["max_tokens"] == 4096 + 1800 and "thinking_budget_tokens" not in first, (first, then, usual)
+		bridge.mustUse, bridge.mustPath = "write", "main.py"
+		assert bridge._change(body)["response_format"]["json_schema"]["schema"]["properties"]["path"]["enum"] == ["main.py"] and not bridge.mustPath
+		# Gemma 4: its own thinking as the user set it for it, and none in a form, where it would take all the room (llm.NO_FORM_THINKING).
+		entry = plugin.runtime.entry
+		plugin.runtime.entry = lambda role: {"id": "gemma-4-26b-a4b-coder", "name": "Gemma", "small": False, "quant": "Q4_K_M", "thinking": True, "family": "gemma"}
+		try:
+			for mode, wanted in (("off", None), ("short", 700), ("long", 1800), ("follow", 1800)):
+				conf["visionClaw"]["gemmaThinking"] = mode
+				assert bridge._change(body).get("thinking_budget_tokens") == wanted, (mode, bridge._change(body))
+			bridge.mustUse = "write"
+			assert bridge._change(body)["thinking_budget_tokens"] == 0
+		finally:
+			plugin.runtime.entry = entry
+			conf["visionClaw"].pop("gemmaThinking")
 		# It says that it changed something, wrote nothing and shows nothing: it has to write, and what it says is not passed on.
 		Goose.prompts.clear()
 		Goose.must.clear()
@@ -532,6 +554,67 @@ def countdown():
 	finally:
 		Goose.says[:], Goose.later[:] = [], []
 		plugin.goose.home.data()["talked"] = kept or {}
+		conf["visionClaw"]["gooseAsk"] = "task"
+
+
+def stuck():
+	"""A model that does not get out of what it is doing. Found inside NVDA on 2026-12-23: the real Qwen3 14B wrote one answer for two hours and a quarter, and nothing noticed. The owner
+	the same day: "if a model gets stuck, stop it and tell the user why, or feed the error back into the models and try again, breaking the stuck loop"."""
+	conf["visionClaw"]["gooseAsk"] = "free"
+	good = "print('You rolled 4')\ninput('Press Enter to end.')\n"
+	newest = lambda: plugin.goose.home.projects()[0]  # noqa: E731
+	try:
+		# The timer it had written, as it was: plain code does all that was left to do, and no model is asked again.
+		if importlib.util.find_spec("wx"):
+			with open(os.path.join(os.path.dirname(os.path.abspath(harness.__file__)), "goosetimer2.txt"), encoding="utf-8") as f:
+				timer = f.read()
+			Goose.prompts.clear()
+			worked, result, task = ask("write a talking countdown timer in Python", does=[("write", {"path": "countdown_timer.py", "content": timer})])
+			with open(os.path.join(newest()[0], "countdown_timer.py"), encoding="utf-8") as f:
+				text = f.read()
+			assert worked and len(Goose.prompts) == 1 and "The finished program is " in result and "still there" not in result, (len(Goose.prompts), result)
+			assert "wx.TE_READONLY" not in text and 'label="Speech settings"' in text and "vbox.Add(speechSettingsButton, 0, wx.ALL, 5)" in text, text
+			assert any("a button for the settings of the voice" in said for said in task.said), task.said
+		# An answer that goes in circles before anything is written: said, asked in another way, held to the file, and then it is there.
+		Goose.prompts.clear()
+		Goose.must.clear()
+		Goose.later[:] = [None, [("write", {"path": "main.py", "content": good})]]
+		worked, result, task = ask("write a penny game in Python", does=[("stuck", modelrelay.CIRCLES)])
+		assert worked and "The finished program is " in result and Goose.must[-1] == "write" and len(Goose.prompts) == 2, (Goose.must, len(Goose.prompts), result)
+		assert "Goose's model wrote the same text again and again, so VisionClaw stopped it." in task.said and any("It is asked again, and has to write it now." in said for said in task.said), task.said
+		# What it showed until then is not lost: it is put into the file, and nothing is asked again.
+		Goose.prompts.clear()
+		Goose.later[:] = []
+		worked, result, task = ask("write a farthing game in Python", does=[("stuck", modelrelay.CIRCLES, "Here it is:\n\n```\nimport random\n" + good + "```\n\nI'll write it now.\n\n")])
+		assert worked and os.path.isfile(os.path.join(newest()[0], "main.py")) and "The finished program is " in result, result
+		# The same command with the same answer three times, and nothing changed: the next round is told which one and what to do instead.
+		Goose.prompts.clear()
+		Goose.later[:] = [None, [("write", {"path": "main.py", "content": good + "# 2\n"})]]
+		again = ("shell", {"command": "python main.py --version"}, "error: no such option")
+		worked, result, task = ask("write a groat game in Python", does=[("write", {"path": "main.py", "content": good}), again, again, again, ("write", {"path": "never.py", "content": good})])
+		assert worked and not os.path.exists(os.path.join(newest()[0], "never.py")) and "You ran this command several times" in Goose.prompts[1] and "python main.py --version" in Goose.prompts[1], Goose.prompts
+		assert "write a groat game" in Goose.prompts[1] and any("ran the same command again and again" in said for said in task.said) and goose.ANOTHER_WAY in task.said, task.said
+		# The same file from the beginning five times.
+		Goose.prompts.clear()
+		Goose.later[:] = [None, []]
+		worked, result, task = ask("write a florin game in Python", does=[("write", {"path": "main.py", "content": good + f"# {number}\n"}) for number in range(7)])
+		with open(os.path.join(newest()[0], "main.py"), encoding="utf-8") as f:
+			assert f.read().endswith("# 4\n")
+		assert "You wrote main.py anew several times." in Goose.prompts[1] and "The finished program is " in result, (Goose.prompts[1:], result)
+		# It never gets out of it: at most three times, and then the user hears why, what that means, and what else helps. Never "finished".
+		Goose.prompts.clear()
+		Goose.later[:] = [None] + [[("stuck", modelrelay.CIRCLES)]] * 9
+		worked, result, task = ask("write a guinea game in Python", does=[("stuck", modelrelay.CIRCLES)])
+		assert len(Goose.prompts) <= goose.MOST_LOOPS and "VisionClaw stopped it" in result and "this is not finished" in result and "NVDA+Alt+M" in result and "I will fix it" not in result, (len(Goose.prompts), result)
+		assert "Goose finished" not in result and "The finished program" not in result, result
+		# On the command line too.
+		Goose.prompts.clear()
+		Goose.later[:] = [None, []]
+		Goose.says[:] = ["There are three files."]
+		worked, result, task = ask("use the command line to count the files in my downloads folder", does=[("stuck", modelrelay.LONG)])
+		assert worked and "it grew far too long" in Goose.prompts[1] and "There are three files." in result, (Goose.prompts, result)
+	finally:
+		Goose.says[:], Goose.later[:] = [], []
 		conf["visionClaw"]["gooseAsk"] = "task"
 
 
@@ -1099,8 +1182,8 @@ try:
 		assert "VisionClaw then builds the finished program by itself." in asked[0] and builds[0][1][-1] == os.path.join(project, "dice.py") and "--console" in builds[0][1], (asked, builds)
 		assert "dist" not in result.split("1 new file")[1].split("Goose's model")[0], result
 		if os.environ.get("VC_PART"):
-			# tests/test_goose_timer.py and test_goose_commands.py: only one part each, so that they run beside the rest.
-			{"countdown": countdown, "commands": commandLine}[os.environ["VC_PART"]]()
+			# tests/test_goose_timer.py, test_goose_commands.py and test_goose_rounds.py: only one part each, so that they run beside the rest.
+			{"countdown": countdown, "commands": commandLine, "stuck": stuck}[os.environ["VC_PART"]]()
 			raise Done()
 		runPrograms(project)
 		runNamed(project)

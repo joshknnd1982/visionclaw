@@ -1,0 +1,67 @@
+import speech
+import time
+import wx
+
+class CountdownTimer(wx.Frame):
+    def __init__(self, parent, title):
+        super(CountdownTimer, self).__init__(parent, title=title, size=(300, 200))
+        self.init_ui()
+        self.count = 0
+        self.running = False
+        self.timer = wx.Timer(self)
+        self.Bind(wx.EVT_TIMER, self.on_timer, self.timer)
+        
+    def init_ui(self):
+        panel = wx.Panel(self)
+        
+        self.label = wx.StaticText(panel, label="Countdown:")
+        self.display = wx.TextCtrl(panel, value="0", style=wx.TE_READONLY)
+        
+        self.start_btn = wx.Button(panel, label="Start")
+        self.start_btn.Bind(wx.EVT_BUTTON, self.on_start)
+        
+        self.stop_btn = wx.Button(panel, label="Stop")
+        self.stop_btn.Bind(wx.EVT_BUTTON, self.on_stop)
+        
+        vbox = wx.BoxSizer(wx.VERTICAL)
+        vbox.Add(self.label, 0, wx.ALL, 5)
+        vbox.Add(self.display, 0, wx.ALL, 5)
+        vbox.Add(self.start_btn, 0, wx.ALL, 5)
+        vbox.Add(self.stop_btn, 0, wx.ALL, 5)
+        
+        panel.SetSizer(vbox)
+        self.Layout()
+        
+    def on_start(self, event):
+        if not self.running:
+            try:
+                self.count = int(self.display.GetValue())
+                if self.count <= 0:
+                    raise ValueError("Count must be positive")
+                self.running = True
+                self.timer.Start(1000)
+                speech.say(f"Starting countdown from {self.count}")
+            except ValueError as e:
+                speech.say(str(e))
+                
+    def on_stop(self, event):
+        if self.running:
+            self.running = False
+            self.timer.Stop()
+            speech.say("Countdown stopped")
+            
+    def on_timer(self, event):
+        if self.count > 0:
+            self.count -= 1
+            self.display.SetValue(str(self.count))
+            speech.say(str(self.count))
+        else:
+            self.running = False
+            self.timer.Stop()
+            speech.say("Countdown finished")
+            
+if __name__ == "__main__":
+    app = wx.App(False)
+    frame = CountdownTimer(None, "Talking Countdown Timer")
+    frame.Show()
+    app.MainLoop()

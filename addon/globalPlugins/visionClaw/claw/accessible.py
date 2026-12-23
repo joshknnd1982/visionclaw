@@ -703,15 +703,58 @@ def labelled(source, wanted=None):
 		return None
 
 
+_VOICE_SHUT = "the program talks, and its voice cannot be set"
+
+
+def opener(source):
+	"""A Python file with a button that opens VisionClaw's settings of the voice (speech.py), or None where it is not certain where it goes: right after the
+	last button of a window, made and put into the window the way that one is. The real Qwen3 14B was asked for that one button on 2026-12-23 and got lost in it for two hours."""
+	if "speech.settings" in source or not re.search(r"^\s*import speech\b", source, re.MULTILINE):
+		return None
+	try:
+		tree = ast.parse(source)
+	except (SyntaxError, ValueError, RecursionError):
+		return None
+	boxes = {ast.unparse(node.targets[0]) for node in ast.walk(tree) if isinstance(node, ast.Assign) and isinstance(node.value, ast.Call) and ast.unparse(node.value.func) in ("wx.BoxSizer", "wx.StaticBoxSizer", "wx.WrapSizer")}
+	spots = []
+	for window in [node for node in ast.walk(tree) if isinstance(node, ast.ClassDef) and any(ast.unparse(base) in ("wx.Frame", "wx.Dialog", "wx.Panel") for base in node.bases)]:
+		for body in [node for node in window.body if isinstance(node, ast.FunctionDef) and node.args.args and node.args.args[0].arg == "self"]:
+			made = [node for node in body.body if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.value, ast.Call) and ast.unparse(node.value.func) == "wx.Button" and node.value.args]
+			for button in made[-1:]:
+				name = ast.unparse(button.targets[0])
+				puts = [node for node in body.body if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call) and isinstance(node.value.func, ast.Attribute) and node.value.func.attr == "Add" and node.value.args
+					and ast.unparse(node.value.args[0]) == name and ast.unparse(node.value.func.value) in boxes]
+				if len(puts) == 1:
+					spots.append((button, puts[0].value, puts[0]))
+	if len(spots) != 1 or "speechSettingsButton" in source:
+		return None
+	button, put, last = spots[0]
+	lines = source.split("\n")
+	raw = lines[last.lineno - 1]
+	indent, ending = raw[:len(raw) - len(raw.lstrip())], "\r" if raw.endswith("\r") else ""
+	rest = [ast.unparse(node) for node in put.args[1:]] + [f"{word.arg}={ast.unparse(word.value)}" for word in put.keywords if word.arg]
+	new = [
+		f'speechSettingsButton = wx.Button({ast.unparse(button.value.args[0])}, label="Speech settings")',
+		"speechSettingsButton.Bind(wx.EVT_BUTTON, lambda event: speech.settings(self))",
+		f"{ast.unparse(put.func)}({', '.join(['speechSettingsButton'] + rest)})"]
+	lines[last.end_lineno:last.end_lineno] = [indent + line + ending for line in new]
+	made = "\n".join(lines)
+	try:
+		ast.parse(made)
+	except (SyntaxError, ValueError, RecursionError):
+		return None
+	return made
+
+
 def correct(folder, found):
 	"""What plain code corrects by itself of the problems found: the fields without a label, and what a timer shows and a talking program does not say, in the
 	files they are in. Returns the problems that are gone then."""
 	done = []
-	for item in [item for item in found if item.plain == _MUTE]:
+	for item in [item for item in found if item.plain in (_MUTE, _VOICE_SHUT) and item.file.lower().endswith((".py", ".pyw"))]:
 		path = os.path.join(folder, item.file)
 		try:
 			with open(path, encoding="utf-8", newline="") as f:
-				made = _voiced(f.read())
+				made = (_voiced if item.plain == _MUTE else opener)(f.read())
 			if made is not None:
 				with open(path, "w", encoding="utf-8", newline="") as f:
 					f.write(made)
@@ -858,8 +901,8 @@ def _voiceless(texts, whole, folder, helped):
 			continue
 		name, line = os.path.relpath(path, folder).replace(os.sep, "/"), source.count("\n", 0, at.start()) + 1
 		if helped:
-			opener = "Speech.Settings(this)" if path.lower().endswith(".cs") else "speech.settings(self)"
-			return [Problem(name, line, "voice", f"the program talks, and nothing in its window opens the settings of the voice: add a button with the label Speech settings that calls {opener}", "the program talks, and its voice cannot be set")]
+			called = "Speech.Settings(this)" if path.lower().endswith(".cs") else "speech.settings(self)"
+			return [Problem(name, line, "voice", f"the program talks, and nothing in its window opens the settings of the voice: add a button with the label Speech settings that calls {called}", _VOICE_SHUT)]
 		missing = [said for said, words in _SETTINGS if not re.search(rf"(?i)(?:{words})", _OWN_VOICE.sub(" ", whole))]
 		if missing:
 			listed = ", ".join(missing[:-1]) + (" and " if len(missing) > 1 else "") + missing[-1]

@@ -3634,7 +3634,7 @@
 </table>
 <p>OK keeps the settings for the next time, and Cancel does not. A new program begins with the settings you chose last in another one.</p>
 <p>For Python and C#, VisionClaw has this window ready and puts it into the project. In other languages Goose is asked to write it. An Android app, an iPhone app, a web page and a program for Linux get the controls their system has. An iPhone does not let an app choose the engine. When VisionClaw finds a program that talks and has no control for its rate, pitch, volume or voice, the program goes back to Goose.</p>
-<p>To add this to a program you have, say "add speech settings to my dice game".</p>
+<p>To add this to a program you have, say "add speech settings to my dice game". In a Python program with a window, VisionClaw puts the button Speech settings in by itself where it is certain where it goes.</p>
 <p>A small model sometimes only talks about the program and writes no file. VisionClaw notices that and has it write the file, up to two times. If there is still no program, VisionClaw says "Nothing was written" and the words that go on. When the model only shows an improved version of a small Python program, VisionClaw puts it into the file. When the model says that it changed something and the files are as they were, you are not told that it did.</p>
 <p>If the program cannot be built, the error goes back to Goose, which corrects it, up to two times. If that does not help, VisionClaw says so in plain words. You never have to read what a compiler wrote.</p>
 <p>A new Python program with a window is started once before it is built, to notice errors. This happens only if you let Goose run its commands without asking. VisionClaw starts a copy of it for a few seconds where nobody sees it, and presses its buttons. You hear "VisionClaw is starting the program for a moment where nobody sees it". If the program stops with an error, Goose gets the error and corrects it. Buttons such as Close, Save or Print are not pressed. A program that deletes, sends or downloads something, or talks with a voice of its own making, is not started.</p>
@@ -3731,6 +3731,17 @@
 </tbody>
 </table>
 <p>VisionClaw's reading of a command prevents accidents. It is not a guarantee that nothing can go wrong.</p>
+<h3 id="when-the-model-gets-stuck">When the model gets stuck</h3>
+<p>VisionClaw watches the model while Goose works. It stops the model when one of these happens:</p>
+<ul>
+<li>It writes the same text again and again in one answer.</li>
+<li>One answer grows far too long, or nothing comes for minutes.</li>
+<li>It runs the same command three times with the same result, and changes nothing in between.</li>
+<li>It writes the same file from the beginning five times.</li>
+</ul>
+<p>You then hear what happened, such as "Goose's model wrote the same text again and again, so VisionClaw stopped it". The model is told what went wrong and what to do instead, and is asked again. What it had written until then is kept. VisionClaw reads it, corrects what it can by itself, and builds the program where that works.</p>
+<p>This happens at most three times for one task. If the model still does not get out of it, VisionClaw stops, tells you why, and says that the program is not finished. Then you can ask for less at once, or choose another model with NVDA+Alt+M.</p>
+<p>While a long answer is written, NVDA+Alt+P says about how many words there are so far.</p>
 <h3 id="let-goose-run-without-asking">Let Goose run without asking</h3>
 <p>If the questions about commands are too many for you, you can turn them off:</p>
 <ol>

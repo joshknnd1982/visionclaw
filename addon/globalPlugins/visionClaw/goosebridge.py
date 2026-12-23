@@ -17,7 +17,7 @@ import config
 
 from . import asktools, computertools, learnedtools, nvdatools, powershelltools, psrun, tooltools
 from .claw import debuglog, gitjobs, goose, goosehome, goosetask, learnrules, llm, mcpserve, modelrelay, policy, pscheck, psflow, scrub
-from .claw.catalog import CODER, VISION, displayName
+from .claw.catalog import CODER, GEMMA, VISION, displayName
 from .claw.task import DETAIL, TALK, THINK
 from .claw.tools import ToolError
 
@@ -63,8 +63,8 @@ class Bridge:
 			os.path.join(plugin.dataDir, FOLDER), psrun.native, lambda: tooltools.toolsFor(plugin).winget(), psrun.childEnvironment())
 		self._relay = None
 		self._lock = threading.Lock()
-		# The tool Goose's model has to use in its next question, or "" (goose.onlyTool).
-		self.mustUse = ""
+		# The tool Goose's model has to use in its next question, or "" (goose.onlyTool), and the one file that is about, or "".
+		self.mustUse = self.mustPath = ""
 		# Whether a round is about one short file its model was handed: once it was held to writing it, it thinks no more before it answers.
 		self.brief = False
 
@@ -107,11 +107,17 @@ class Bridge:
 
 	def _change(self, body):
 		"""What plain code adds to a question of Goose's before the model gets it."""
-		room = 0 if self.brief and not self.mustUse else llm.thinkRoom(str(_conf("reasoning", policy.AUTO)))
+		try:
+			entry = self.model()
+		except ToolError:
+			entry = {}
+		# Only a model that can think for itself is given room for it; for Gemma 4 the user's own setting says how much.
+		room = 0 if self.brief and not self.mustUse else llm.ownThinking(entry, str(_conf("reasoning", policy.AUTO)), str(_conf("gemmaThinking", llm.GEMMA_FOLLOW)))
 		made = goose.question(body, bool(room), room)
 		if self.mustUse and body.get("tools"):
-			made, self.mustUse = goose.onlyTool(made, self.mustUse), ""
-		return made
+			made, self.mustUse, self.mustPath, room = goose.onlyTool(
+				made, self.mustUse, self.mustPath, llm.NO_FORM_THINKING if entry.get("family") == GEMMA else None), "", "", 0
+		return goose.longest(made, room, self.context())
 
 	def relay(self):
 		"""The address of VisionClaw's model for Goose, opened where it is not. The port stays the same as long as it is
@@ -181,8 +187,12 @@ class Bridge:
 				check=self.checker(folder, task.cancel), psShell=shell() == goose.POWERSHELL,
 				looksToo=powershelltools.mode() == psflow.CHANGES, everyChange=everyChange, doing=doing, free=free,
 				note=lambda text: task.emit(DETAIL, text), enough=enough, wrote=wrote)
+			# The model is watched while it writes: an answer that does not get anywhere ends the round, and a status update tells how much is written.
+			relay = self.relay()
+			relay.stuck, relay.writes = run.stuck, None if doing is None else lambda characters: doing(goose.writing(characters))
 			return run.go(what, task.cancel, goose.sessionMeta(server.mcpServer() if server else None, what), session)
 		finally:
+			self.relay().stuck = self.relay().writes = None
 			if server is not None:
 				server.close()
 

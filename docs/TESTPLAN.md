@@ -2009,6 +2009,7 @@ only when it says what the step describes.
   each said with its name. "Test the voice" speaks with the chosen voice.
   (Ended by itself at 12:33 after 27 minutes with a program that never spoke. Corrected on 2026-12-23, `docs/STATUS.md`, its end. To be run again on a newer build: it should be written once or twice, not six times.)
   Then "run my countdown timer program": type 5 in the field, Enter on Start: it says each second and the end.
+  (Run again 2026-12-23, 14:37, on test build 23c with Qwen3 14B: **not passed**, stopped by the owner after two hours and a quarter in one answer. Corrected in `test-2026-12-23d`: if the model gets stuck, VisionClaw says so and asks it in another way, at most three times.)
 - [ ] G7r. Type "install jq". One question names jq, its version, its maker jqlang and its MIT licence. After "Yes, install it" you hear that it is installed. "Is jq installed" says yes and where. "Remove jq" asks once and says that it is removed.
 - [ ] G7s. Type "list my phones with adb". A question offers Android's platform tools by Google, 8 MB. After a yes: without a phone you hear how to turn on USB debugging, with one you hear its name.
 - [ ] G7t. With an Android phone and USB debugging: "play my phone's sound on this computer", "use my phone with this keyboard", "open an adb shell", "copy the newest photo off my phone with adb".

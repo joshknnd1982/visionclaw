@@ -12657,3 +12657,27 @@ timed out after 3 seconds" with the lines the program had written, and the round
 - A held-out wording found an older fault: "install the printer driver" would have started the skill for printing, which presses Control+P. Corrected.
 - **Real**: only `winget show` and `winget search`, which read. **Not tried**: a real install, update or removal by this way, a phone, scrcpy, another language of Windows, and anything inside NVDA.
 - **Tested**: 183 of 183 test files pass; the new ones fail on the code before this work.
+
+## G7q on test build 23c: two hours in one answer, and a model that is watched (2026-12-23, evening)
+
+**What the owner did**: installed `test-2026-12-23c` at 14:35 (789 of 789 files as built, 181 data files there, both logs without a fault of VisionClaw's), typed the timer request at 14:37:40, and stopped it with NVDA+Alt+X at 16:55: "It was working for over two hours and not seeming to make any progress."
+Afterwards he emptied his folder Projects on purpose.
+
+**What happened** (VisionClaw's log, the engine's log, Goose's own record of the question): the first round was as built: one file of 67 lines after 98 seconds, and the round ended there. VisionClaw found that the voice could not be set and handed the file back for one button. The model wrote one single answer from 14:39:23 on: the whole corrected
+program, right, as text, after about three minutes; then a use of the tool written out as text, again and again: 22,450 tokens, from 7.7 a second down to 1.5. Nothing watched it.
+
+**Why it could not stop**: the round held it to the tool write with `tool_choice` "required". Read in llama.cpp's source at b13581 (`common/chat-auto-parser-generator.cpp`): the grammar is "any content until the tool begins, the tool, the end". So a model may talk first, and once it does, it is not allowed to end.
+
+**Corrected**, each with a test that fails on the old code (`tests/test_goose_stuck.py`, `test_goose_rounds.py`, both new):
+
+- A file is asked for as a form with two fields; the relay hands it to Goose as a use of its tool. The real Goose takes it (`tests/live_goosewrites.py`). **The real Qwen3 14B, asked the very question it got stuck on, on the processor alone**: 658 tokens, an end of its own, the whole program with the button. One run. The old way, asked once more in the same minute, went straight to the tool too (675 tokens): whether the model talks first is chance, and only then it could not end. That it was held to the one tool that day is read from the length of its question (about 2,120 tokens; with all twelve tools it is about twice that).
+- The relay ends an answer that goes in circles, grows too long or gives no sign; on the real text of that day after 7,196 of its 42,669 characters. A round ends where the model runs the same command three times with the same result or writes the same file five times. Each is said, the model is told what went wrong, at most three times; then the user
+  hears why, and that it is not finished. While a long answer is written, NVDA+Alt+P says how many words there are.
+- Plain code puts the button Speech settings into a wxPython window itself, and opens a field for typing that a program reads its number from though nobody could type into it: that timer read its seconds from a read-only field that said 0, so it could never have started. No wrong hit in 11,742 Python files of this computer, 35 with a read-only field.
+- A whole program shown without a language beside it is recognised. "Run my countdown timer program" means the newest of several projects with the same name and a number.
+- Goose with Gemma 4: its own thinking as the user set it, and none in a form.
+
+His words that evening: "visionclaw plus goose must monitor the models closely, and if a model gets stuck, stop it and tell the user why, or feed the error back into the models and try again, breaking the stuck loop, coding must be successful for the vibe coding user." He thinks of trying again with a Gemma 4 model. **Not tried**: any of this inside NVDA, Goose with a Gemma
+model at all (none is on his computer), a program in another language that gets stuck.
+
+- **Tested**: 185 of 185 test files pass.

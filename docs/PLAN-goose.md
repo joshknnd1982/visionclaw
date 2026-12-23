@@ -1030,3 +1030,11 @@ His words: "visionclaw plus goose must be able to help the user easily run termi
 - [x] Android phones: what is wrong said in plain words; the phone's sound and keyboard through scrcpy; a shell in a window of its own.
 - [ ] Tried inside NVDA (G7r and G7s of `docs/TESTPLAN.md`), with a real phone (G7t).
 - [ ] Programs with windows, such as Zoom, through winget: not covered by his yes. Ask him before building it.
+
+## Added by the owner on 2026-12-23, evening: the model is watched
+
+His words: "visionclaw plus goose must monitor the models closely, and if a model gets stuck, stop it and tell the user why, or feed the error back into the models and try again, breaking the stuck loop, coding must be successful for the vibe coding user."
+
+- [x] An answer that goes in circles, never ends or gives no sign is ended; the same step over and over ends a round; the model is told what went wrong, at most three times, then the user hears why (`claw/modelrelay.py`, `goosetask.py`, `goose.STUCK`).
+- [x] A file is asked for as a form the model can finish, never with a tool it has to use.
+- [ ] Tried inside NVDA (G7q again), and with a Gemma 4 model.

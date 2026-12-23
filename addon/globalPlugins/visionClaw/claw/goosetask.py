@@ -32,6 +32,7 @@ class Outcome:
 	def __init__(self):
 		self.reason, self.detail, self.answer, self.session, self.version = "failed", "", "", "", ""
 		self.steps, self.refused, self.asked, self.declined, self.used = [], [], 0, 0, {}
+		self.about = ""  # where it was stuck: the command or the file
 
 	@property
 	def finished(self):
@@ -40,10 +41,15 @@ class Outcome:
 
 # How often a thing that got a no may be asked for again before the task is ended.
 MOST_AGAIN = 3
-# How a round ends without the user or a fault: finished, out of steps, out of room for its answer, or asking the same again and again.
-ENDED_BY_ITSELF = (acp.END_TURN, "turns", "max_turn_requests", "max_tokens", "repeats", "enough")
+# How often one thing may be done with nothing changed in between, and one file written whole in a round, before the model is stuck. The owner said on 2026-12-23:
+# "visionclaw plus goose must monitor the models closely, and if a model gets stuck, stop it and tell the user why, or feed the error back into the models
+# and try again, breaking the stuck loop, coding must be successful for the vibe coding user."
+MOST_SAME, MOST_WRITES = 3, 5
+COMMAND, FILE = "command", "file"
+# How a round ends without the user or a fault: finished, out of steps, out of room for its answer, asking the same again and again, or stuck.
+ENDED_BY_ITSELF = (acp.END_TURN, "turns", "max_turn_requests", "max_tokens", "repeats", "enough", "stuck")
 # Why VisionClaw itself ended a round.
-STOPPED_HERE = ("mode", "repeats", "enough")
+STOPPED_HERE = ("mode", "repeats", "enough", "stuck")
 
 
 def rounds(work, what, again=None):
@@ -109,6 +115,31 @@ class Run:
 		self._text, self._thought, self._tools, self._judged = [], "", {}, set()
 		self._replay = False
 		self._no, self._again, self._given = set(), 0, {}
+		self._same, self._writes, self._refusedBy = {}, {}, set()
+
+	def stuck(self, why, about=""):
+		"""The model does not get out of what it is doing: the round ends here, and whoever began it says so and asks it in another way. why: COMMAND,
+		FILE, or what the relay says (modelrelay.CIRCLES, LONG, SILENT). about: the command or the file."""
+		if self.outcome.reason not in STOPPED_HERE:
+			self.outcome.reason, self.outcome.detail, self.outcome.about = "stuck", why, about
+			if self._stop is not None:
+				self._stop.set()
+
+	def _circles(self, tool, given, done, said):
+		"""Whether the model does the same over and over: one thing with the same answer and nothing changed in between, or one file written whole again and again."""
+		given = given if isinstance(given, dict) else {}
+		if done and tool in (goose.WRITE, goose.EDIT):
+			self._same.clear()
+			if tool == goose.WRITE:
+				path = str(given.get("path") or "")
+				self._writes[path] = self._writes.get(path, 0) + 1
+				if self._writes[path] >= MOST_WRITES:
+					self.stuck(FILE, path)
+			return
+		key = json.dumps([tool, given, " ".join(said.split())], sort_keys=True, default=str)
+		self._same[key] = self._same.get(key, 0) + 1
+		if self._same[key] >= MOST_SAME:
+			self.stuck(COMMAND, str(given.get("command") or tool))
 
 	def go(self, what, cancel=None, meta=None, session="", timeout=120.0):
 		"""Do one task. meta: what session/new is given beside the folder. session: Goose's id of an earlier session, to
@@ -210,6 +241,8 @@ class Run:
 				if self.enough is not None and given is not None and self.enough(goose.toolOf(call), given, status == "completed", said):
 					self.outcome.reason = "enough"
 					self._stop.set()
+				elif ident not in self._refusedBy:
+					self._circles(goose.toolOf(call), given, status == "completed", said)
 		elif kind == "current_mode_update" and update.get("currentModeId") != goose.APPROVE:
 			if self.outcome.session:
 				self.outcome.reason = "mode"
@@ -244,6 +277,7 @@ class Run:
 				self._again += 1
 				out.declined += 1
 				debuglog.log("goose", f"The same again after a no, {self._again} times: answered no without a question.")
+				self._refusedBy.add(ident)
 				if self._again >= MOST_AGAIN:
 					out.reason = "repeats"
 					self._stop.set()
@@ -254,6 +288,7 @@ class Run:
 				self._stop.set()
 				return acp.cancelled()
 			if picked == NO:
+				self._refusedBy.add(ident)
 				out.declined += 1
 				self._no.add(same)
 				return acp.answer(params, False)

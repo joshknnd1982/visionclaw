@@ -342,6 +342,73 @@ def timed(text):
 	return made
 
 
+_ASKS = frozenset(("SpinCtrl", "SpinCtrlDouble", "Slider", "ComboBox", "Choice", "ListBox", "RadioBox", "RadioButton", "CheckBox", "SearchCtrl", "TextEntryDialog", "NumberEntryDialog", "GetTextFromUser", "GetNumberFromUser", "Gauge"))
+_PUTS = frozenset(("SetValue", "ChangeValue", "AppendText", "WriteText", "Replace", "LoadFile", "SetLabel"))
+_READONLY = "wx.TE_READONLY"
+
+
+def _reached(tree):
+	"""The names of the functions a timer calls, with those they call."""
+	bodies = {node.name: node for node in ast.walk(tree) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))}
+	todo = [ast.unparse(node.args[1]).split(".")[-1] for node in ast.walk(tree) if isinstance(node, ast.Call) and isinstance(
+		node.func, ast.Attribute) and node.func.attr == "Bind" and len(node.args) > 1 and ast.unparse(node.args[0]).endswith(_EVENT)]
+	found = set()
+	while todo:
+		name = todo.pop()
+		if name in bodies and name not in found:
+			found.add(name)
+			todo += [ast.unparse(node.func).split(".")[-1] for node in ast.walk(bodies[name]) if isinstance(node, ast.Call)]
+	return found
+
+
+def typable(text):
+	"""The file with the one field its number is read from open for typing, or None where nothing was to be done or it is not certain. Found inside NVDA on
+	2026-12-23: the timer of the real Qwen3 14B read how long it runs from a field that is read-only and says 0, so nobody could ever start it. Only where
+	the program has no other way in, and nothing but a nought or its own timer ever puts anything into that field: a calculator's display is left alone."""
+	text = str(text or "")
+	if _READONLY not in text or not re.search(r"\b(?:int|float)\s*\(", text):
+		return None
+	try:
+		tree = ast.parse(text)
+	except (SyntaxError, ValueError, RecursionError):
+		return None
+	calls = [node for node in ast.walk(tree) if isinstance(node, ast.Call)]
+	if any(ast.unparse(call.func).split(".")[-1] in _ASKS for call in calls):
+		return None
+	nothing = lambda node: isinstance(node, ast.Constant) and str(node.value).strip(" 0.:") == ""  # noqa: E731
+	fields = [node for node in ast.walk(tree) if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.value, ast.Call) and ast.unparse(node.value.func) == "wx.TextCtrl"]
+	shut = [node for node in fields if _READONLY in ast.unparse(node.value)]
+	read = {ast.unparse(call.args[0].func.value) for call in calls if isinstance(call.func, ast.Name) and call.func.id in ("int", "float") and call.args and isinstance(call.args[0], ast.Call) and isinstance(
+		call.args[0].func, ast.Attribute) and call.args[0].func.attr == "GetValue"}
+	if len(shut) != 1 or len(fields) != 1 or ast.unparse(shut[0].targets[0]) not in read:
+		return None
+	name, made = ast.unparse(shut[0].targets[0]), shut[0].value
+	begins = next((word.value for word in made.keywords if word.arg == "value"), made.args[2] if len(made.args) > 2 else None)
+	style = next((word.value for word in made.keywords if word.arg == "style"), None)
+	if style is None or begins is not None and not nothing(begins):
+		return None
+	ticks = _reached(tree)
+	own = {id(call) for node in ast.walk(tree) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name in ticks for call in ast.walk(node)}
+	for call in calls:
+		if isinstance(call.func, ast.Attribute) and call.func.attr in _PUTS and ast.unparse(call.func.value) == name and id(call) not in own and not (call.args and nothing(call.args[0])):
+			return None
+	edits = [(node, "0") for node in ast.walk(style) if isinstance(node, ast.Attribute) and ast.unparse(node) == _READONLY]
+	if begins is not None and begins.value != "":
+		edits.append((begins, '""'))  # what is typed would else stand beside the nought
+	lines = text.split("\n")
+	for node, new in sorted(edits, key=lambda edit: (edit[0].lineno, edit[0].col_offset), reverse=True):
+		if node.lineno != node.end_lineno:
+			return None
+		raw = lines[node.lineno - 1].encode("utf-8")
+		lines[node.lineno - 1] = (raw[:node.col_offset] + new.encode("utf-8") + raw[node.end_col_offset:]).decode("utf-8")
+	made = "\n".join(lines)
+	try:
+		ast.parse(made)
+	except (SyntaxError, ValueError, RecursionError):
+		return None
+	return made
+
+
 def idle(text):
 	"""A timer that is started though nothing in the file is bound to its event, as a sentence for the model, or ""."""
 	text = str(text or "")

@@ -56,13 +56,12 @@ class Scripted(http.server.BaseHTTPRequestHandler):
 	def do_POST(self):
 		body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
 		names = [tool["function"]["name"] for tool in body.get("tools") or ()]
-		asked.append((names, body.get("tool_choice")))
+		asked.append((names, "form" if body.get("response_format") else body.get("tool_choice")))
 		if runs[0] and "shell" in names:
 			delta, end = {"tool_calls": [{"index": 0, "id": "call2", "type": "function", "function": {"name": "shell", "arguments": json.dumps(runs[0])}}]}, "tool_calls"
 			runs[0] = None
-		elif body.get("tool_choice") == "required":
-			delta = {"tool_calls": [{"index": 0, "id": "call1", "type": "function", "function": {"name": names[0], "arguments": json.dumps({"path": "dice.py", "content": GAME})}}]}
-			end = "tool_calls"
+		elif body.get("response_format"):
+			delta, end = {"content": json.dumps({"path": "dice.py", "content": GAME})}, "stop"
 		else:
 			wrote = any(message.get("role") == "tool" for message in body["messages"])
 			if wrote:
@@ -106,7 +105,7 @@ def main():
 			made = goose.question(dict(body, temperature=0), False)
 			if must[0] and body.get("tools"):
 				made, must[0] = goose.onlyTool(made, must[0]), ""
-			print(f"  a question to the model: tools {[tool['function']['name'] for tool in made.get('tools') or ()]}, {made.get('tool_choice', 'its own choice')}", flush=True)
+			print(f"  a question to the model: tools {[tool['function']['name'] for tool in made.get('tools') or ()]}, {'a file as a form' if made.get('response_format') else 'its own choice'}", flush=True)
 			return made
 
 		relay = modelrelay.Relay(lambda cancel: contextlib.nullcontext(("127.0.0.1", port)), "live", change=change)

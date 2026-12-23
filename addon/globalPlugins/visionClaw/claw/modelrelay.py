@@ -11,6 +11,11 @@
 # Only a program that knows the key VisionClaw made may use it: the key stands in the provider file VisionClaw writes
 # into Goose's settings, which only this user can read. A web page in a browser is refused by its Origin. What passes
 # through is not written to the log. No NVDA dependencies.
+#
+# An answer that goes round in circles is ended here (Circles), and a question that has to end in one file is put as a form (FORM): found inside NVDA
+# on 2026-12-23, when Qwen3 14B wrote one answer for two hours and a quarter. The engine lets a model that has to use a tool write as much
+# as it likes before it, and does not let it end before the tool was used (llama.cpp b13581, common/chat-auto-parser-generator.cpp: "content until the
+# tool, the tool, the end"): the model had shown the whole file, wanted to be done, and was held to go on.
 
 import hmac
 import http.client
@@ -27,6 +32,39 @@ PATH = "/v1/chat/completions"
 MODELS = "/v1/models"
 MAX_BODY = 64 * 1024 * 1024
 CHUNK = 16384
+# In a question that goes on to the model: the tool of Goose's whose fields the model fills in as a form; the answer goes to Goose as a use of that tool.
+FORM = "visionclaw_form"
+TEXT, THOUGHT, TOOL = "content", "reasoning_content", "arguments"
+# Why an answer was ended: it goes round in circles, it is longer than one may be, or nothing came any more.
+CIRCLES, LONG, SILENT = "circles", "long", "silent"
+# How long nothing may come: until the first word, while the question is read (longer for a longer one), and between two words.
+FIRST_SECONDS, NEXT_SECONDS, READS = 600, 180, 60
+
+
+class Circles:
+	"""Whether an answer goes round in circles. feed(kind, piece) is True once it does: a long stretch comes word for word again, twice in what
+	the model says, three times where it thinks or writes a file, or a shorter one comes a fourth time, wherever it is."""
+
+	LONG, SHORT, STEP = 1200, 300, 200
+	TIMES = {TEXT: 2, THOUGHT: 3, TOOL: 3}
+
+	def __init__(self):
+		self._text, self._looked = {}, {}
+
+	def feed(self, kind, piece):
+		text = self._text[kind] = self._text.get(kind, "") + piece
+		if len(text) - self._looked.get(kind, 0) < self.STEP:
+			return False
+		self._looked[kind] = len(text)
+		return self._comes(text, self.LONG) >= self.TIMES.get(kind, 3) or self._comes(text, self.SHORT) >= 4
+
+	@staticmethod
+	def _comes(text, size):
+		"""How often the last stretch of a size stands in the text, each beside the others."""
+		return text.count(text[-size:]) if len(text) >= 2 * size else 0
+
+	def written(self):
+		return sum(len(text) for text in self._text.values())
 
 
 class Relay:
@@ -37,6 +75,9 @@ class Relay:
 	def __init__(self, use, key, port=0, change=None, name="visionclaw"):
 		self.key, self.name = key, name
 		self._use, self._change = use, change
+		# writes(characters): called now and then while the model writes, for a status update. stuck(why): called once an answer was ended here because the
+		# model does not get anywhere with it: CIRCLES, LONG or SILENT. None for nobody.
+		self.writes = self.stuck = None
 		# How many questions went through, the last problem in a sentence, and what is being answered now.
 		self.asked, self.problem, self.busy = 0, "", 0
 		self._lock = threading.Lock()
@@ -140,10 +181,10 @@ class Relay:
 					left = True
 				if left and not done.is_set():
 					gone.set()
-					for connection in upstream:
+					for line in upstream:
 						try:
-							connection.sock.shutdown(socket.SHUT_RDWR)
-						except (OSError, AttributeError):
+							line.shutdown(socket.SHUT_RDWR)
+						except OSError:
 							pass
 					return
 				if ready:
@@ -157,11 +198,18 @@ class Relay:
 		try:
 			if self._change is not None:
 				body = self._change(body) or body
+			body = dict(body)
+			form = body.pop(FORM, "")
 			with self._use(gone) as (host, port):
-				connection = http.client.HTTPConnection(host, port, timeout=3600)
-				upstream.append(connection)
+				sent = json.dumps(body).encode("utf-8")
+				connection = http.client.HTTPConnection(host, port, timeout=max(FIRST_SECONDS, len(sent) // READS))
 				try:
-					connection.request("POST", PATH, json.dumps(body).encode("utf-8"), {"Content-Type": "application/json"})
+					connection.connect()
+					# Kept here: where the engine says that it closes the line after its answer, the connection forgets it at once.
+					upstream.append(connection.sock)
+					if gone.is_set():
+						return
+					connection.request("POST", PATH, sent, {"Content-Type": "application/json"})
 					answer = connection.getresponse()
 					started = True
 					handler.send_response(answer.status)
@@ -170,19 +218,27 @@ class Relay:
 					handler.close_connection = True
 					handler.end_headers()
 					first = b""
-					while True:
-						data = answer.read1(CHUNK)
-						if not data:
-							break
-						first = first or data[:2000]
-						handler.wfile.write(data)
-						handler.wfile.flush()
+					if answer.status < 400 and body.get("stream"):
+						upstream[0].settimeout(NEXT_SECONDS)
+						self._stream(answer, handler.wfile, form)
+					elif answer.status < 400 and form:
+						handler.wfile.write(_asTool(answer.read(), form))
+					else:
+						while True:
+							data = answer.read1(CHUNK)
+							if not data:
+								break
+							first = first or data[:2000]
+							handler.wfile.write(data)
+							handler.wfile.flush()
 					if answer.status >= 400:
 						self.problem = _message(first)
 						debuglog.log("goose", f"The engine refused a question of Goose's ({answer.status}): {self.problem}")
 				finally:
 					connection.close()
 		except Exception as e:
+			if not gone.is_set() and isinstance(e, TimeoutError):
+				self._ended(SILENT, 0)
 			if not gone.is_set():
 				self.problem = str(e)
 				debuglog.error("goose", "A question of Goose's to the model was not answered", e)
@@ -193,6 +249,88 @@ class Relay:
 			done.set()
 			with self._lock:
 				self.busy -= 1
+
+
+	def _stream(self, answer, out, form):
+		"""An answer as it comes, a line at a time, until the model is done or goes round in circles. form: its words are the fields of that tool."""
+		circles, begun, told, last = Circles(), False, 0, {}
+		while True:
+			line = answer.readline()
+			if not line:
+				return
+			piece = None
+			if line.startswith(b"data:") and line[5:].strip() != b"[DONE]":
+				try:
+					piece = json.loads(line[5:].decode("utf-8", "replace"))
+				except ValueError:
+					piece = None
+			choice = _choice(piece)
+			if choice is None:
+				out.write(line)
+				if not line.strip():
+					out.flush()
+				continue
+			last, stuck = piece, False
+			delta = choice.get("delta") if isinstance(choice.get("delta"), dict) else {}
+			for kind, text in _pieces(delta):
+				stuck = circles.feed(kind, text) or stuck
+			if form:
+				text = delta.pop(TEXT, None)
+				if text:
+					call = {"index": 0, "function": {"arguments": text}}
+					if not begun:
+						call.update(id="call_" + form, type="function")
+						call["function"]["name"] = form
+					begun = True
+					delta["tool_calls"] = [call]
+				if choice.get("finish_reason") == "stop" and begun:
+					choice["finish_reason"] = "tool_calls"
+			out.write(b"data: " + json.dumps(piece).encode("utf-8") + b"\n")
+			if self.writes is not None and circles.written() - told >= 400:
+				told = circles.written()
+				self.writes(told)
+			if choice.get("finish_reason") == "length":
+				self._ended(LONG, circles.written())
+			elif stuck and not choice.get("finish_reason"):
+				self._ended(CIRCLES, circles.written())
+				end = dict(last, choices=[{"index": 0, "delta": {}, "finish_reason": "stop"}])
+				out.write(b"\ndata: " + json.dumps(end).encode("utf-8") + b"\n\ndata: [DONE]\n\n")
+				out.flush()
+				return
+
+	def _ended(self, why, written):
+		debuglog.log("goose", f"The model does not get anywhere with this answer ({why}, {written} characters), so it was ended.")
+		if self.stuck is not None:
+			self.stuck(why)
+
+
+def _choice(piece):
+	"""The first answer in a piece of a stream, or None."""
+	choices = piece.get("choices") if isinstance(piece, dict) else None
+	return choices[0] if isinstance(choices, list) and choices and isinstance(choices[0], dict) else None
+
+
+def _pieces(delta):
+	"""What a piece of a stream adds: [(the kind, the text)]."""
+	found = [(kind, delta[kind]) for kind in (TEXT, THOUGHT) if isinstance(delta.get(kind), str)]
+	for call in delta.get("tool_calls") or ():
+		text = ((call or {}).get("function") or {}).get("arguments")
+		if isinstance(text, str):
+			found.append((TOOL, text))
+	return found
+
+
+def _asTool(data, form):
+	"""A whole answer to a form, as a use of the tool."""
+	try:
+		answer = json.loads(data.decode("utf-8", "replace"))
+		message = answer["choices"][0]["message"]
+		text = message.pop("content", "")
+		message.update(content=None, tool_calls=[{"id": "call_" + form, "type": "function", "function": {"name": form, "arguments": text or "{}"}}])
+		answer["choices"][0]["finish_reason"] = "tool_calls"
+		return json.dumps(answer).encode("utf-8")
+	except (ValueError, KeyError, TypeError, IndexError):
+		return data
 
 
 def _message(data):

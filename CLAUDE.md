@@ -4938,6 +4938,13 @@ keyboard and speech alone.
     What the model does not see, plain code corrects or finds: a wx.Timer bound where its event never arrives (`pyorder.timed`; 0 wrong hits in 14,504 Python files), a talking program that only shows what it counts (`accessible._voiced`), a timer
     nobody listens to (`trystart`), a program that wants its input on a command line (`building.given`). A model that only talked about new programs twice, and Qwen3 14B always, writes from its first step (`goose.holds`).
     Told of a window and of a console, the 14B took the lines about the console for the user's wish: tell a model only the way that is meant (`accessible.says(window=)`). The user is never told to open a terminal for a finished program (`goose.withoutCommands`).
+  - **The model is watched while it works, and gets out of a loop or is stopped and the user told why** (the owner, 2026-12-23: "visionclaw plus goose must monitor the models closely, and if a model gets stuck, stop it and tell the user why, or feed
+    the error back into the models and try again, breaking the stuck loop, coding must be successful for the vibe coding user"). Found inside NVDA that day: Qwen3 14B wrote one answer for two hours and a quarter, 22,450 tokens, and nothing noticed. The cause was
+    VisionClaw's: offered one tool with `tool_choice` "required", llama.cpp lets a model write any text before the tool and does not let it end before the tool was used (b13581, `common/chat-auto-parser-generator.cpp`), so a model that had shown the file and was done
+    could only go on. **Never use "required" again**: a file is asked for as a form (`goose.onlyTool`, `modelrelay.FORM`), which holds from the first sign and can end, and the relay hands it to Goose as a use of its tool. The relay ends an answer that goes in circles
+    (`modelrelay.Circles`), is longer than one may be (`goose.longest`) or gives no sign; `goosetask.Run` ends a round of the same step over and over (`MOST_SAME`, `MOST_WRITES`). Each is said, the next round is told what went wrong (`goose.STUCK`), at most `goose.MOST_LOOPS` times,
+    then the user hears why and what else helps, never "finished" (`goose.stillStuck`). What plain code can do for certain it does without a model: the button Speech settings (`accessible.opener`), a number field nobody could type into (`pyorder.typable`); no wrong hit in 11,742 Python files.
+    A new way of having a model write anything long goes through the same watch, with a case in `tests/test_goose_stuck.py` or in the part "stuck" of `tests/test_goose_tools.py`.
   - **A finished program is run by VisionClaw, not by Goose** ("run my Garden program"; `gooserun.py`, the job `goose_run`; his yes of 2026-12-22): only in the user's own
     project folders, only a project that is there or named as one, always after a question unless he said yes to the very same files. Never read a guess of what a
     program does as a fact. Not run inside NVDA.
@@ -6606,7 +6613,8 @@ python tests/live_native.py              says what it would do; with --yes runs 
                                          owner without asking
 python tests/test_anytool.py             any tool through winget: its words in seven languages, questions, installing, updating and removing with a stand-in for winget, a phone's troubles
 python tests/eval_tools.py [requests-tools-held2] [--misses]   the wordings about tools and a phone, by plain code
-python tests/test_goose_timer.py, test_goose_commands.py   two parts of test_goose_tools.py on their own: the talking timer of G7q; the command line, a missing tool, a phone
+python tests/test_goose_timer.py, test_goose_commands.py, test_goose_rounds.py   parts of test_goose_tools.py on their own: the talking timer of G7q; the command line, a missing tool, a phone; a model that is stuck
+python tests/test_goose_stuck.py         a stuck model piece by piece: circles, no end, no sign, a file as a form, the same step over and over, what plain code corrects
 python tests/test_goose.py               Goose as plain logic, its protocol, the addresses; test_goose_tools.py the tools from words
                                          to answer with a scripted Goose; test_gitjobs.py restore points with real git
 python tests/test_intent.py              what is meant (code, a command, talk, the computer) on six sets, that nothing older is taken, the description window

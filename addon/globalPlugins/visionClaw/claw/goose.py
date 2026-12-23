@@ -20,7 +20,7 @@ import json
 import os
 import re
 
-from . import languages, namedpath, psdescribe, pyorder
+from . import languages, modelrelay, namedpath, psdescribe, pyorder
 from . import psrules as R
 
 # --- The programs, each installed only through winget, only after a question, at the version that was tried ---
@@ -261,11 +261,22 @@ def changes(what):
 	return not _ASKS_ONLY.match(str(what or "").strip())
 
 
+def _isOf(word, text, words):
+	"""Whether a piece of code in an answer is of the language: it says so, or it says nothing and is Python that makes something. The real Qwen3 14B showed its
+	whole program without a language beside it (2026-12-23)."""
+	if word or "python" not in words:
+		return word in words
+	try:
+		return any(isinstance(node, (ast.Import, ast.ImportFrom, ast.FunctionDef, ast.ClassDef)) for node in ast.parse(text).body)
+	except (SyntaxError, ValueError, RecursionError):
+		return False
+
+
 def shownFile(answer, ident):
 	"""(a file's name, its text) where the answer shows the whole program as one piece of code in the language asked for, else None."""
 	words, name = _ENDINGS.get(ident or languages.PYTHON, ((), ""))
 	found = codeIn(answer)
-	if not name or len(found) != 1 or found[0][0] not in words:
+	if not name or len(found) != 1 or not _isOf(*found[0], words):
 		return None
 	text = found[0][1]
 	if name.endswith(".py"):
@@ -282,7 +293,7 @@ def newCode(answer, ident, texts):
 	words = _ENDINGS.get(ident or languages.PYTHON, ((), ""))[0]
 	bare = lambda text: "\n".join(line.strip() for line in str(text).splitlines() if line.strip())
 	there = [bare(text) for text in texts.values()]
-	return [text for word, text in codeIn(answer) if word in words and not any(bare(text) in one for one in there)]
+	return [text for word, text in codeIn(answer) if _isOf(word, text, words) and not any(bare(text) in one for one in there)]
 
 
 def replacing(answer, ident, texts):
@@ -290,9 +301,11 @@ def replacing(answer, ident, texts):
 	every class and function the file has at its top, starts itself where the file does, and is no mere piece of it. Found inside NVDA on
 	2026-12-22: Qwen3 14B told of four improvements to a dice game and wrote none of them."""
 	found, files = newCode(answer, ident, texts), [name for name in texts if name.lower().endswith((".py", ".pyw"))]
-	if (ident or languages.PYTHON) != languages.PYTHON or len(found) != 1 or len(files) != 1 or not wholeVersion(files[0], texts[files[0]], found[0]):
+	if (ident or languages.PYTHON) != languages.PYTHON or len(files) != 1:
 		return None
-	return files[0], found[0]
+	# The same version shown several times is one version; a piece beside it, such as a use of the tool written out as text, is none.
+	whole = {text.strip(): text for text in found if wholeVersion(files[0], texts[files[0]], text)}
+	return (files[0], next(iter(whole.values()))) if len(whole) == 1 else None
 
 
 def _top(text):
@@ -392,7 +405,7 @@ def mend(folder, given):
 			text = f.read()
 		made = mended(text)
 		# Valid, and it would stop as soon as it is started, or do nothing, all the same (claw/pyorder.py).
-		for better in (pyorder.ordered, pyorder.parented, pyorder.timed):
+		for better in (pyorder.ordered, pyorder.parented, pyorder.timed, pyorder.typable):
 			made = better(made if made is not None else text) or made
 		if made is None:
 			return False
@@ -457,6 +470,9 @@ def _wholeName(said):
 				return match.group(0)
 			if noun and part == [word for word in own if not re.fullmatch(_THING, word)] or len(part) > 1 and any(own[at:at + len(part)] == part for at in range(len(own))):
 				found.append(name)
+		if len(found) > 1 and len({re.sub(r"\s+\d+$", "", name).lower() for name in found}) == 1:
+			# The same program written anew, each in a project with the next number: the newest is meant.
+			found = [max(found, key=lambda name: int((re.search(r"\s(\d+)$", name) or [0, 1])[1]))]
 		return match.group("lead") + found[0] + (noun or "") if len(found) == 1 else match.group(0)
 	return re.sub(rf"(?P<lead>\b(?:my|our)\s+)(?P<part>[\w+'-]+(?:\s+[\w+'-]+){{0,4}}?)(?:(?P<noun>\s+{_THING})\b|(?=\s*$))", whole, said, count=1, flags=re.IGNORECASE)
 
@@ -1022,15 +1038,50 @@ def holds(model, talked):
 	return str(model or "").startswith(TALKS_FIRST) or int((talked or {}).get(model) or 0) >= TALKED
 
 
-def onlyTool(body, tool):
-	"""A question of Goose's in which the model has to use one tool: only that one is offered, a use of it is required (the engine holds the
-	model to it with a grammar), and nothing is thought first. For the question after an answer that only talked about the program."""
-	kept = [item for item in body.get("tools") or () if str((item.get("function") or {}).get("name") or "").split("__")[-1] == tool]
-	if not kept:
+# How a file is asked for: no tool is offered in that question, so its fields are named.
+FILE_FORM = "Answer now with the file itself, as a form with two fields: path, the name of the file, and content, all of its text. Nothing else is read."
+
+
+def onlyTool(body, tool, path="", budget=None):
+	"""A question of Goose's in which the model has to write a file: it is put as a form with the fields of that tool, which the engine holds the model to from
+	its first sign on, and which it can end; the relay hands the answer to Goose as a use of the tool (modelrelay.FORM). Nothing is thought first.
+	Until 2026-12-23 the tool was offered with "required", which lets a model talk first and never end. path: the one file it is about, or "" for
+	the model's own name. budget: what a model gets for its own thinking in a form (llm.NO_FORM_THINKING, for Gemma), or None."""
+	name = next((str(item["function"]["name"]) for item in body.get("tools") or () if str((item.get("function") or {}).get("name") or "").split("__")[-1] == tool), "")
+	if not name:
 		return body
-	made = dict(body, tools=kept, tool_choice="required", chat_template_kwargs=dict(body.get("chat_template_kwargs") or {}, enable_thinking=False))
-	made.pop("thinking_budget_tokens", None)
+	made = {key: value for key, value in body.items() if key not in ("tools", "tool_choice", "parallel_tool_calls", "thinking_budget_tokens")}
+	fields = {"path": {"type": "string", "enum": [path]} if path else {"type": "string", "minLength": 3, "maxLength": 80}, "content": {"type": "string", "minLength": 20}}
+	made.update(budget or {}, chat_template_kwargs=dict(body.get("chat_template_kwargs") or {}, enable_thinking=False), response_format={
+		"type": "json_schema", "json_schema": {"name": "file", "strict": True, "schema": {"type": "object", "properties": fields, "required": ["path", "content"], "additionalProperties": False}}})
+	made["messages"] = _with(body.get("messages") or (), FILE_FORM)
+	made[modelrelay.FORM] = name
 	return made
+
+
+def _with(messages, more):
+	"""The messages of a question with a sentence after the last one of the user's."""
+	made = list(messages)
+	for at in range(len(made) - 1, -1, -1):
+		if isinstance(made[at], dict) and made[at].get("role") == "user":
+			content = made[at].get("content")
+			made[at] = dict(made[at], content=content + [{"type": "text", "text": more}] if isinstance(content, list) else str(content or "") + "\n\n" + more)
+			return made
+	return made + [{"role": "user", "content": more}]
+
+
+def writing(characters):
+	"""What a status update says while a long answer is written."""
+	return f"Goose's model is writing, about {max(1, round(characters / 600)) * 100} words so far."
+
+
+# An answer that ends by itself is far shorter; a program of several hundred lines still fits.
+LEAST_ANSWER = 4096
+
+
+def longest(body, room, context):
+	"""A question of Goose's with how long its answer may be, where Goose names nothing: a quarter of what the model can keep in mind, and its thinking besides."""
+	return body if body.get("max_tokens") else dict(body, max_tokens=max(LEAST_ANSWER, int(context or 0) // 4) + int(room or 0))
 
 
 # What Goose's shell says of a command that was ended because its time was up, and what Python says where a program asks for something typed.
@@ -1364,7 +1415,7 @@ STOP_REASONS = {
 	"max_turn_requests": "Goose stopped because it had used up the steps it may take for one task.",
 	"refusal": "The model declined to go on.", "turns": "Goose stopped because it had used up the steps it may take for one task. Say \"tell Goose to continue\" to go on.",
 	"failed": "Goose stopped because of a problem.", "gone": "Goose's program ended before the task was done.",
-	"enough": "Goose finished.",
+	"enough": "Goose finished.", "stuck": "Goose's model was stuck, so VisionClaw stopped it.",
 	"drafted": "Your model wrote it one function at a time, and Goose had nothing left to do.",
 	"repeats": "Goose asked for the same thing again and again after your no, so VisionClaw stopped it.",
 	"mode": "VisionClaw stopped Goose: it used a tool without asking, so it is not in the asking mode VisionClaw set.",
@@ -1374,6 +1425,40 @@ STOP_REASONS = {
 def ended(reason, detail=""):
 	text = STOP_REASONS.get(reason, "Goose stopped.")
 	return text + (f" It said: {detail.strip()}" if detail and reason in ("failed", "gone") else "")
+
+
+# --- A model that is stuck (goosetask.Run.stuck, modelrelay.Relay.stuck): what is said, what it is told, and what is said where it does not get out of it ---
+
+STUCK = {
+	modelrelay.CIRCLES: ("wrote the same text again and again", "Your last answer was ended, because you wrote the same text in it again and again. Do not show or repeat code in an answer. Do the one next step with a tool."),
+	modelrelay.LONG: ("wrote one answer without an end", "Your last answer was ended, because it grew far too long. Do not show code in an answer. Do the one next step with a tool, and keep each file short."),
+	modelrelay.SILENT: ("gave no sign for minutes", "Your last answer was ended, because nothing came any more. Do the one next step with a tool."),
+	"command": ("ran the same command again and again, with the same result", "You ran this command several times, and nothing changed in between, so its result stays the same: {about}\nDo not run it again. Read what it said, change what causes it, or finish where nothing is wrong."),
+	"file": ("wrote the same file anew again and again", "You wrote {about} anew several times. Do not write it from the beginning again. Read it once, change only the lines that are wrong with the tool edit, and finish."),
+}
+# How often a model that is stuck is asked in another way before the user is told that it does not get out of it.
+MOST_LOOPS = 3
+
+
+def stuckNow(why):
+	"""Said at once."""
+	return f"Goose's model {STUCK.get(why, STUCK[modelrelay.SILENT])[0]}, so VisionClaw stopped it."
+
+
+ANOTHER_WAY = "VisionClaw tells the model what went wrong and asks it in another way."
+
+
+def outOfIt(why, about=""):
+	"""What the model is told in the next round."""
+	return "VisionClaw says: " + STUCK.get(why, STUCK[modelrelay.SILENT])[1].replace("{about}", " ".join(str(about).split())[:400])
+
+
+def stillStuck(why, times, model, there):
+	"""Said at the end, where the last round was stuck too. there: whether there is a program now."""
+	return (
+		f"Goose's model {STUCK.get(why, STUCK[modelrelay.SILENT])[0]}" + (f". VisionClaw stopped it {times} times and asked it in another way each time" if times > 1 else ", so VisionClaw stopped it") + (
+			". What it wrote until then is kept, and VisionClaw did the rest." if there else
+			f". It did not get out of it, so this is not finished. The model {model} may be too small for this: another one often does better, and NVDA+Alt+M is where you choose it. Asking for less at once helps too."))
 
 
 def turnsUsed(message):
