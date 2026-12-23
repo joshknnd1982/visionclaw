@@ -4937,6 +4937,9 @@ keyboard and speech alone.
     still running without an error when its time was up (`goose.stillRan`); what the model is told of a command that ended so is explained (`goose.explained`), and a program's words reach it at once (`PYTHONUNBUFFERED`).
     What the model does not see, plain code corrects or finds: a wx.Timer bound where its event never arrives (`pyorder.timed`; 0 wrong hits in 14,504 Python files), a talking program that only shows what it counts (`accessible._voiced`), a timer
     nobody listens to (`trystart`), a program that wants its input on a command line (`building.given`). A model that only talked about new programs twice, and Qwen3 14B always, writes from its first step (`goose.holds`).
+    **Where the keyboard is in such a window is plain code's too** (`claw/pykeys.py`; found in the first timer that was finished inside NVDA, 2026-12-23, in 5 and a half minutes, and measured on a desktop nobody sees): it opened with the focus in an empty read-only field, and Start, which disables itself, threw the keyboard
+    onto Speech Settings, because wxWidgets puts the focus on the next control that can take it. `placed` opens it in the field that is typed into and hands the keyboard to the button that can be pressed next, only where the keyboard is on what is disabled; a read-only text that has something to say keeps the focus. Start goes on after Pause (`resumed`),
+    and SetLabel of a text field, which stops the program, is SetValue (`valued`; it had cost a round of two and a half minutes). No wrong hit in 19,581 Python files, 633 with wxPython. "Make my countdown timer program accessible" does the same for one that is there, without a model.
     Told of a window and of a console, the 14B took the lines about the console for the user's wish: tell a model only the way that is meant (`accessible.says(window=)`). The user is never told to open a terminal for a finished program (`goose.withoutCommands`).
   - **The model is watched while it works, and gets out of a loop or is stopped and the user told why** (the owner, 2026-12-23: "visionclaw plus goose must monitor the models closely, and if a model gets stuck, stop it and tell the user why, or feed
     the error back into the models and try again, breaking the stuck loop, coding must be successful for the vibe coding user"). Found inside NVDA that day: Qwen3 14B wrote one answer for two hours and a quarter, 22,450 tokens, and nothing noticed. The cause was
@@ -5412,6 +5415,7 @@ addon/
       setup.cs.txt           the installer VisionClaw makes: C# as every Windows since Vista builds and runs it; into C:\Program Files
       trystart.py            a new Python program with a window started once where nobody sees it, its buttons pressed, its error for Goose
       pyorder.py             a window that uses something before it is made, found and put in order by plain code
+      pykeys.py              where the keyboard is in a wxPython window: opened where it is typed, handed on by a button that is disabled; Start after Pause
       window.cs.txt          the window around a finished program that only writes text: its words in a text field, typing, run again, close
       speech.cs.txt, speech.py.txt   VisionClaw's part for a program that talks: to the screen reader or a SAPI 5 voice, and its settings window
       oldnvda.py             an add-on's code written so that older versions of NVDA run it too, and which version that reaches
@@ -6614,6 +6618,7 @@ python tests/live_native.py              says what it would do; with --yes runs 
 python tests/test_anytool.py             any tool through winget: its words in seven languages, questions, installing, updating and removing with a stand-in for winget, a phone's troubles
 python tests/eval_tools.py [requests-tools-held2] [--misses]   the wordings about tools and a phone, by plain code
 python tests/test_goose_timer.py, test_goose_commands.py, test_goose_rounds.py   parts of test_goose_tools.py on their own: the talking timer of G7q; the command line, a missing tool, a phone; a model that is stuck
+python tests/test_pykeys.py              where the keyboard is in a window Goose's model wrote, Start after Pause, SetLabel of a text field
 python tests/test_goose_stuck.py         a stuck model piece by piece: circles, no end, no sign, a file as a form, the same step over and over, what plain code corrects
 python tests/test_goose.py               Goose as plain logic, its protocol, the addresses; test_goose_tools.py the tools from words
                                          to answer with a scripted Goose; test_gitjobs.py restore points with real git

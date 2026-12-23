@@ -1,0 +1,110 @@
+import wx
+import speech
+import threading
+import time
+
+class CountdownTimer(wx.Frame):
+    def __init__(self):
+        super().__init__(parent=None, title="Talking Countdown Timer", size=(300, 200))
+        self.panel = wx.Panel(self)
+        self.count = 0
+        self.is_running = False
+        self.timer = wx.Timer(self)
+        self.Bind(wx.EVT_TIMER, self.on_timer, self.timer)
+        
+        self.init_ui()
+        self.Centre()
+        self.Show()
+
+    def init_ui(self):
+        vbox = wx.BoxSizer(wx.VERTICAL)
+        
+        # Label and input for countdown time
+        self.time_label = wx.StaticText(self.panel, label="Enter Countdown Time (seconds):")
+        self.time_input = wx.TextCtrl(self.panel)
+        
+        # Start button
+        self.start_button = wx.Button(self.panel, label="Start")
+        self.start_button.Bind(wx.EVT_BUTTON, self.on_start)
+        
+        # Pause button
+        self.pause_button = wx.Button(self.panel, label="Pause")
+        self.pause_button.Bind(wx.EVT_BUTTON, self.on_pause)
+        self.pause_button.Enable(False)
+        
+        # Reset button
+        self.reset_button = wx.Button(self.panel, label="Reset")
+        self.reset_button.Bind(wx.EVT_BUTTON, self.on_reset)
+        self.reset_button.Enable(False)
+        
+        # Display countdown
+        self.display = wx.TextCtrl(self.panel, style=wx.TE_READONLY)
+        self.display.SetLabel("Countdown: ")
+        self.display.SetFocus()
+        
+        # Speech settings button
+        self.speech_button = wx.Button(self.panel, label="Speech Settings")
+        self.speech_button.Bind(wx.EVT_BUTTON, self.on_speech_settings)
+        
+        vbox.Add(self.time_label, 0, wx.ALL, 5)
+        vbox.Add(self.time_input, 0, wx.ALL, 5)
+        vbox.Add(self.start_button, 0, wx.ALL, 5)
+        vbox.Add(self.pause_button, 0, wx.ALL, 5)
+        vbox.Add(self.reset_button, 0, wx.ALL, 5)
+        vbox.Add(self.display, 0, wx.ALL, 5)
+        vbox.Add(self.speech_button, 0, wx.ALL, 5)
+        
+        self.panel.SetSizer(vbox)
+
+    def on_start(self, event):
+        try:
+            self.count = int(self.time_input.GetValue())
+            if self.count <= 0:
+                speech.alert("Countdown time must be a positive integer.")
+                return
+            self.is_running = True
+            self.start_button.Enable(False)
+            self.pause_button.Enable(True)
+            self.reset_button.Enable(True)
+            self.timer.Start(1000)
+            self.update_display()
+        except ValueError:
+            speech.alert("Please enter a valid number for countdown time.")
+
+    def on_pause(self, event):
+        self.is_running = False
+        self.pause_button.Enable(False)
+        self.start_button.Enable(True)
+        self.timer.Stop()
+
+    def on_reset(self, event):
+        self.is_running = False
+        self.count = 0
+        self.time_input.Clear()
+        self.display.SetLabel("Countdown: ")
+        self.start_button.Enable(True)
+        self.pause_button.Enable(False)
+        self.reset_button.Enable(False)
+        self.timer.Stop()
+
+    def on_speech_settings(self, event):
+        speech.settings(self)
+
+    def on_timer(self, event):
+        if self.is_running and self.count > 0:
+            self.count -= 1
+            self.update_display()
+        elif self.count == 0:
+            self.is_running = False
+            self.timer.Stop()
+            self.display.SetLabel("Countdown: 0")
+            speech.alert("Countdown has finished.")
+
+    def update_display(self):
+        self.display.SetLabel(f"Countdown: {self.count}")
+        speech.say(f"Countdown: {self.count}")
+
+if __name__ == "__main__":
+    app = wx.App(False)
+    frame = CountdownTimer()
+    app.MainLoop()

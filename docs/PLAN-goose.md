@@ -1037,4 +1037,5 @@ His words: "visionclaw plus goose must monitor the models closely, and if a mode
 
 - [x] An answer that goes in circles, never ends or gives no sign is ended; the same step over and over ends a round; the model is told what went wrong, at most three times, then the user hears why (`claw/modelrelay.py`, `goosetask.py`, `goose.STUCK`).
 - [x] A file is asked for as a form the model can finish, never with a tool it has to use.
-- [ ] Tried inside NVDA (G7q again), and with a Gemma 4 model.
+- [x] G7q on 1.30.0 inside NVDA: finished by itself in 5 and a half minutes (2026-12-23, 17:39). What was wrong with the keyboard in that window is corrected by plain code since (`claw/pykeys.py`).
+- [ ] The watch itself had nothing to stop there. A Gemma 4 model was not tried.

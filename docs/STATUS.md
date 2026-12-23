@@ -12681,3 +12681,26 @@ His words that evening: "visionclaw plus goose must monitor the models closely, 
 model at all (none is on his computer), a program in another language that gets stuck.
 
 - **Tested**: 185 of 185 test files pass.
+
+## G7q on 1.30.0: finished in five and a half minutes, and where the keyboard is in its window (2026-12-23, evening)
+
+**What the owner did**: installed 1.30.0 at 17:30 and typed the timer request at 17:39:30, with Qwen3 14B. No question came. Goose was done at 17:44:57.
+
+**What happened** (VisionClaw's log): the first round wrote the whole window, 110 lines, in 2 minutes 37 seconds, most of it the model's work; VisionClaw gave a field its label; started unseen, the program stopped with an error of wxPython (SetLabel of a text field). The model got that error with the file and wrote it again, right, in another 2 minutes 34 seconds.
+Then the program was built. The watch had nothing to stop. NVDA's log has no fault from that time.
+
+**What was wrong with the program**, found by reading it and measured on a copy on a desktop nobody sees, with the keys posted to the window (wxPython 4.3.2):
+
+- The window opened with the focus in its read-only display, so a 5 typed there goes nowhere. The first timer of that day had the same: a habit of this model.
+- Start disables itself. The focus then went to Speech Settings, two buttons further, so that the next Space would open that window; after Pause it went to Reset.
+- Start after Pause read the number again and began from the top.
+
+**Corrected by plain code** (`claw/pykeys.py`, `tests/test_pykeys.py`, a part of `tests/test_goose_rounds.py`; all fail on the old code): the window opens in the field that is typed into; a button that is disabled while the keyboard is on it hands the keyboard to the button that can be pressed next, or to the field that was emptied; Start goes on where
+Pause stopped it, unless another number was typed; SetLabel of a text field is SetValue, which spares the round. The same copy measured again: it opens on the time field, Start puts the keyboard on Pause, Pause on Start, and Start went on at 1. The first rule changed two of VisionClaw's own windows, which open on a text on purpose, so it was
+made narrower: only a display that has nothing to say yet. No wrong hit then in 19,581 Python files of this computer, 633 of them with wxPython.
+
+"Make my countdown timer program accessible" corrects a program that is there already, without a model. It does not bring Pause: that is done only while Goose writes.
+
+**Not tried**: the new correction inside NVDA; the finished timer heard by the owner.
+
+**Tested**: 186 of 186 test files pass.

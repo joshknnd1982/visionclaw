@@ -575,6 +575,27 @@ def stuck():
 			assert worked and len(Goose.prompts) == 1 and "The finished program is " in result and "still there" not in result, (len(Goose.prompts), result)
 			assert "wx.TE_READONLY" not in text and 'label="Speech settings"' in text and "vbox.Add(speechSettingsButton, 0, wx.ALL, 5)" in text, text
 			assert any("a button for the settings of the voice" in said for said in task.said), task.said
+			# The third one, of the same evening: its first version stopped with an error at a text field, which cost a whole round; it opened where nothing can be typed, Start threw the
+			# keyboard onto Speech Settings, and Start began from the top after Pause. Plain code does all of it, and the user hears what.
+			with open(os.path.join(os.path.dirname(os.path.abspath(harness.__file__)), "goosetimer3.txt"), encoding="utf-8") as f:
+				timer = f.read()
+			Goose.prompts.clear()
+			worked, result, task = ask("write a talking countdown timer in Python", does=[("write", {"path": "timer3.py", "content": timer})])
+			path = os.path.join(newest()[0], "timer3.py")
+			with open(path, encoding="utf-8") as f:
+				text = f.read()
+			assert worked and len(Goose.prompts) == 1 and "The finished program is " in result and "corrected it itself" in result, (Goose.prompts[1:], result)
+			assert "its window opens on a field nobody can type into" in result and "a button that is pressed throws the keyboard onto another control" in result and "still there" not in result, result
+			assert "self.time_input.SetFocus()" in text and "if self.start_button.HasFocus(): self.pause_button.SetFocus()" in text and "pausedWith" in text and "self.display.SetLabel" not in text, text
+			assert "VisionClaw corrects where the keyboard goes in the window itself." in task.said, task.said
+			# One that is there already: asked for in plain words, and no model is loaded for it.
+			for old in ("if self.start_button.HasFocus(): self.pause_button.SetFocus()", "if self.pause_button.HasFocus(): self.start_button.SetFocus()"):
+				text = text.replace("            " + old + "\n", "").replace("        " + old + "\n", "")
+			with open(path, "w", encoding="utf-8") as f:
+				f.write(text.replace("self.time_input.SetFocus()\n        \n", "self.display.SetFocus()\n        \n", 1))
+			Goose.prompts.clear()
+			worked, result, task = ask("make my countdown timer program accessible", does=[])
+			assert worked and not Goose.prompts and "Goose was not needed" in result and "opens on a field nobody can type into" in result and "The finished program is " in result, (Goose.prompts, result)
 		# An answer that goes in circles before anything is written: said, asked in another way, held to the file, and then it is there.
 		Goose.prompts.clear()
 		Goose.must.clear()

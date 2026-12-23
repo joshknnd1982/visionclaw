@@ -108,7 +108,7 @@ def speech():
 	assert A.CONSOLE in A.says(L.C, talk=True, window=True) and A.AROUND in A.says(L.PYTHON, False, talk=True, window=True) and A.AROUND not in A.says(L.PYTHON, True, talk=True, console=True, window=True)
 	# What it shows each second and never says: plain code lets it say that too. The file is the one the model wrote.
 	with open(os.path.join(harness.ROOT, "tests", "goosetimer.txt"), encoding="utf-8") as f:
-		counts = f.read()
+		counts = f.read().replace("self.result_text.SetFocus()", "self.time_input.SetFocus()", 1)  # that is tests/test_pykeys.py's
 	home = os.path.dirname(write("timer.py", counts))
 	write("speech.py", A.speechFile(L.PYTHON, True)[1])
 	try:

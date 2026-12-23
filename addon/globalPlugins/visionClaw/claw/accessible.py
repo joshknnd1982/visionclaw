@@ -55,7 +55,7 @@ import html.parser
 import os
 import re
 
-from . import gooserun, languages as L
+from . import gooserun, languages as L, pykeys
 
 FIRST = (
 	"Accessibility comes first, before looks and before extra features: the person who uses this program is blind and works it with a screen reader and the keyboard alone. "
@@ -584,7 +584,7 @@ def _python(source, whole):
 		found.append((made[0][0], "label", f"wx.{made[0][1]} and the other fields have no wx.StaticText made right before them, so they have no name", "its fields have no labels"))
 	elif made:
 		found += _unlabelled(tree, whole)
-	return found + _pythonUnheard(tree, whole)
+	return found + pykeys.found(tree) + _pythonUnheard(tree, whole)
 
 
 # How a wxPython control is named, measured on 2026-12-23 (above): those that need a label before them, what names the next one, and what does not.
@@ -747,8 +747,8 @@ def opener(source):
 
 
 def correct(folder, found):
-	"""What plain code corrects by itself of the problems found: the fields without a label, and what a timer shows and a talking program does not say, in the
-	files they are in. Returns the problems that are gone then."""
+	"""What plain code corrects by itself of the problems found: the fields without a label, what a timer shows and a talking program does not say, and where
+	the keyboard goes in a window (pykeys.py), in the files they are in. Returns the problems that are gone then."""
 	done = []
 	for item in [item for item in found if item.plain in (_MUTE, _VOICE_SHUT) and item.file.lower().endswith((".py", ".pyw"))]:
 		path = os.path.join(folder, item.file)
@@ -759,6 +759,17 @@ def correct(folder, found):
 				with open(path, "w", encoding="utf-8", newline="") as f:
 					f.write(made)
 				done.append(item)
+		except (OSError, UnicodeError):
+			continue
+	for name in dict.fromkeys(item.file for item in found if item.kind == pykeys.KIND):
+		path = os.path.join(folder, name)
+		try:
+			with open(path, encoding="utf-8", newline="") as f:
+				made = pykeys.placed(f.read())
+			if made is not None:
+				with open(path, "w", encoding="utf-8", newline="") as f:
+					f.write(made)
+				done += [item for item in found if item.file == name and item.kind == pykeys.KIND]
 		except (OSError, UnicodeError):
 			continue
 	for name in dict.fromkeys(item.file for item in found if item.plain == _NAMELESS and item.file.lower().endswith((".py", ".pyw"))):

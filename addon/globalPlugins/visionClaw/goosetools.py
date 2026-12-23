@@ -32,7 +32,7 @@ import time
 
 from . import builder as buildertools
 from . import computertools, goosebridge, languagetools, powershelltools, psrun
-from .claw import accessible, building, busy, changes, chatsend, cmdline, codeplan, debuglog, gitjobs, goose, goosehome, gooserun, goosetask, languages, namedpath, psabilities, readback, scrub, trystart
+from .claw import accessible, building, busy, changes, chatsend, cmdline, codeplan, debuglog, gitjobs, goose, goosehome, gooserun, goosetask, languages, namedpath, psabilities, pykeys, readback, scrub, trystart
 from .claw.task import TALK
 from .claw.tools import FILE, STATE, VERBATIM, WORDS, Result, ToolError, notChosen
 
@@ -705,12 +705,16 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				if spoken:
 					access["own"] += spoken
 					say("VisionClaw lets the program say what it only showed.")
-				done = [item for item in done if item.kind != "mute"]
+				keys = [item for item in done if item.kind == pykeys.KIND]
+				if keys:
+					access["own"] += [item for item in keys if item.plain not in {other.plain for other in access["own"]}]
+					say("VisionClaw corrects where the keyboard goes in the window itself.")
+				done = [item for item in done if item.kind not in ("mute", pykeys.KIND)]
 				if done:
 					# A field Goose's model wrote anew without its label is the same one again.
 					access["own"] += [item for item in done if item.key not in {other.key for other in access["own"]}]
 					say("VisionClaw gives " + ("a field its label" if len(done) == 1 else f"{len(done)} fields their labels") + " itself.")
-				return bool(done or spoken or voice)
+				return bool(done or spoken or voice or keys)
 
 			def unstuck(kinds):
 				"""The next task of a model that was stuck in one of these ways: the same, with what went wrong. "" where it was not, or was too often."""

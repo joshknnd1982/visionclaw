@@ -19,10 +19,11 @@ exceptions under "Local only"), "Start here" in docs/WHERE-WE-ARE.md, then the l
 Claude Opus 5.6 at high effort, and any subagent you start too; if you are not, tell me before you begin.
 VisionClaw 1.30.0 is released and in my NVDA since 2026-12-23, 17:30. New in it: "install adb" or any other command-line tool that winget has
 works by asking, and the model is watched while Goose works: one that goes in circles is stopped, told what went wrong and asked again, and I am told why.
-On test-2026-12-23c my Qwen3 14B had written one answer for more than two hours. I may use a Gemma 4 model for coding next; Goose was never tried with one.
+G7q went through on 1.30.0: my Qwen3 14B wrote the talking timer in five and a half minutes. Where the keyboard goes in such a window is corrected in
+test-2026-12-23e. I may use a Gemma 4 model for coding next; Goose was never tried with one.
 (1) Look which version is in my NVDA, and ask me before you install anything. Look for issues and pull requests on joshknnd1982/visionclaw and
 joshknnd1982/goose: gh issue list, gh pr list. Read every pull request whole before you say anything about it, and merge none without my yes.
-(2) Walk through docs/TESTPLAN.md with me, one step at a time: G7q again with "run my countdown timer program", G7r, G7s, G7t if I have an Android phone at
+(2) Walk through docs/TESTPLAN.md with me, one step at a time: "run my countdown timer program", the rest of G7q, then G7r, G7s, G7t if I have an Android phone at
 hand, then G7k, G7l, G7m, G7b, G8, then G9 to G12 with G10 to G10g for Goose's own window, and G7c2. Check each key in the code before you tell me.
 Tell me what each question should say, and never tell me to answer Yes to something else.
 (3) After each step read VisionClaw's log and NVDA's log. Fix what breaks, each with a test that fails on the old code.
