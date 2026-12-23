@@ -19,7 +19,7 @@ docs/WHERE-WE-ARE.md, then the last part of docs/PLAN-goose.md and the end of do
 any subagent you start too; if you are not, tell me before you begin.
 VisionClaw 1.29.0 is released, and so is my Goose fork, joshknnd1982/goose. Look which version is in my NVDA, and ask me before you install anything.
 (1) What is new in 1.29.0 was never run inside NVDA: the window around a program that only writes text, the speech settings, the installer into
-C:\Program Files, and accessibility in every coding task. Other people test the languages, Linux with Orca, iPhone, Android and older Windows, so look
+C:\Program Files, a new Python program started once where nobody sees it, and accessibility in every coding task. Other people test the languages, Linux with Orca, iPhone, Android and older Windows, so look
 first for issues and pull requests on joshknnd1982/visionclaw and joshknnd1982/goose: gh issue list, gh pr list. Read every pull request whole before
 you say anything about it, and merge none without my yes.
 (2) Then walk through docs/TESTPLAN.md with me, one step at a time: G7o, G7p, G7q, G7k, G7l, G7m, G7b, G8, then G9 to G12 with G10 to G10g for

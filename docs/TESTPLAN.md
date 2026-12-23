@@ -2005,7 +2005,7 @@ only when it says what the step describes.
   permission (on the owner's computer it does not). After Yes it says that it is installed and asks whether to start it. Yes: a window "Garden" opens, and NVDA says "What Garden says" and the days until spring. The arrow keys read the text, Tab goes to
   Run it again, Copy all of it, Speech settings and Close, and Escape closes it. The Start menu has Garden.
 - [ ] G7p. Type "run my Garden program": its words are in the answer, and at the end the words "open my Garden program". Type those: its window opens and stays open.
-- [ ] G7q. Type "write a talking countdown timer in Python". Afterwards "run my" and its name: the window has a button Speech settings. Enter on it opens a window with Speak through, Engine, Voice, Variant, Rate, Pitch, Volume, Test the voice, OK and Cancel,
+- [ ] G7q. Type "write a talking countdown timer in Python". On the way VisionClaw says that it is starting the program for a moment where nobody sees it; nothing opens, speaks or takes the focus then. Afterwards "run my" and its name: the window has a button Speech settings. Enter on it opens a window with Speak through, Engine, Voice, Variant, Rate, Pitch, Volume, Test the voice, OK and Cancel,
   each said with its name. "Test the voice" speaks with the chosen voice.
 - [ ] G7k. Type "install the add-on Time Announcer" (made on 1.27.1, before add-ons were installed in NVDA). A question; after "yes" it says that it is installed and that the Add-on Store lists it after NVDA restarts.
   Restart NVDA: NVDA+Shift+T says the time once, not twice; NVDA menu, Tools, Add-on Store, has Time Announcer under Installed add-ons.

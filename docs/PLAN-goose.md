@@ -1015,6 +1015,8 @@ His words are in `CLAUDE.md`, the rule on Goose, and in `docs/STATUS.md`, its en
 - [x] Installed programs go into C:\Program Files (`claw/setup.cs.txt`), with an install for one person where Windows refuses; "install my Garden program".
 - [x] A program that talks has settings for engine, voice, variant, rate, pitch and volume: ready for Python and C#, asked of Goose elsewhere, checked by plain code.
 - [x] The rules for Linux (Orca, AT-SPI, Speech Dispatcher), Android, iPhone, web pages, programs written again, command output, and NVDA add-ons by both writers.
-- [x] The same rules in Goose's own instructions, in the fork `joshknnd1982/goose`.
+- [x] The same rules in Goose's own instructions, in the fork `joshknnd1982/goose`: main, the branch `accessible-1.64.0`, and its release `accessible-1.64.0-1` with a Goose Desktop for Windows.
+- [x] A new Python program with a window started once where nobody sees it, and its errors corrected before the user gets it (`claw/trystart.py`, `claw/pyorder.py`).
+- [x] Released: VisionClaw 1.29.0.
 - [x] Tried outside NVDA: the window and both settings windows on a hidden desktop, and real builds in C, C++, C#, Rust and Python.
-- [ ] Tried inside NVDA (G7o to G7q of `docs/TESTPLAN.md`), with a real model, on Linux with Orca, on a Mac, on a phone.
+- [ ] Tried inside NVDA (G7o to G7q of `docs/TESTPLAN.md`), on Linux with Orca, on a Mac, on a phone. With a real model so far one talking timer, on the processor alone.
