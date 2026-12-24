@@ -25,7 +25,7 @@ import os
 import re
 import struct
 
-from . import goose, gooserun, namedpath, psalike, toolpacks
+from . import finder, goose, gooserun, namedpath, psalike, toolpacks
 
 DO, HELP = "command_line", "command_help"
 JOBS = (DO, HELP)
@@ -171,6 +171,10 @@ def wish(text, chosen=False, locate=_locate):
 		return None
 	if toolpacks.wish(text) is not None:
 		return None  # a tool that is to be installed, updated or removed, or which there are: no command to be run
+	before = finder.command(said)
+	if before:
+		# "Run the ip address command again": one that was worked out before (claw/finder.py), however it is spoken of.
+		return {"job": DO, "tool": "", "what": before[0].asked[0] if before[0].asked else before[0].name, "again": [thing.name for thing in before]}
 	if ready(text):
 		return {"job": DO, "tool": ready(text).split()[0], "what": said, "command": ready(text), "ready": True}
 	# "Which git branch am I on, check for me" is no question about git: it is to be looked at.

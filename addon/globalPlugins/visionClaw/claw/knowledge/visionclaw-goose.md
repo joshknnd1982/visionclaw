@@ -48,7 +48,7 @@ In every language, VisionClaw tells Goose how to make the program readable with 
 
 ## How to run a program Goose wrote, or play the game it made
 
-Say: run my, the name, program, as in: run my Garden program. VisionClaw finds the program in the project folder, asks first, runs it and reads what it says. A program that waits for typing, or has a window, opens in a window of its own. Python must be on the computer for a Python program.
+Say: run my, the name, program, as in: run my Garden program. What it does is enough too: run my walking program. VisionClaw finds the program in the project folder, asks first, runs it and reads what it says. A program that waits for typing, or has a window, opens in a window of its own. Python must be on the computer for a Python program.
 
 ## How to compile a program, or get an exe
 

@@ -17,7 +17,7 @@ import time
 import config
 
 from . import asktools, computertools, languagetools, learnedtools, nvdatools, powershelltools, psrun, tooltools
-from .claw import accessible, debuglog, gitjobs, goose, goosehints, goosehome, gooserun, goosetask, learnrules, llm, mcpserve, modelrelay, policy, prompts, pscheck, psflow, reading, scrub
+from .claw import accessible, cmdline, debuglog, finder, gitjobs, goose, goosehints, goosehome, gooserun, goosetask, learnrules, llm, mcpserve, modelrelay, policy, prompts, pscheck, psflow, reading, scrub
 from .claw.catalog import CODER, GEMMA, VISION, displayName
 from .claw.task import DETAIL, TALK, THINK
 from .claw.tools import ToolError
@@ -77,7 +77,17 @@ class Bridge:
 
 	def refresh(self):
 		"""Tell the plain code that reads the user's words whether Goose is set up (goose.setState)."""
-		goose.setState(self.home.ready(), offer(), [facts.get("name") or os.path.basename(folder) for folder, facts in self.home.projects()])
+		projects = [(facts.get("name") or os.path.basename(folder), facts) for folder, facts in self.home.projects()]
+		goose.setState(self.home.ready(), offer(), [name for name, _facts in projects])
+		# What the user has that a request can mean without its name: programs, add-ons and commands (claw/finder.py).
+		there = [
+			finder.Thing(name, finder.PROGRAM, [str(item.get("what") or "") for item in facts.get("done") or () if isinstance(item, dict)][:3] + [str((facts.get("last") or {}).get("what") or "")], facts.get("about") or "")
+			for name, facts in projects if name != cmdline.PLACE and not name.startswith("NVDA add-on ")]
+		try:
+			there += [finder.Thing(meta["name"], finder.ADDON, [meta.get("purpose") or ""]) for meta in self.plugin.helpers.store.list()]
+		except Exception as e:
+			debuglog.log("goose", f"The add-ons VisionClaw made could not be listed: {e}")
+		finder.setThings(there + [finder.Thing(item["what"], finder.COMMAND, [item["what"]], " ".join(item.get("ran") or ()), item) for item in self.home.commands()])
 
 	# --- The model ---
 

@@ -96,7 +96,7 @@ def words():
 	taken, looked = [], 0
 	sets = os.path.join(harness.ROOT, "tests", "eval")
 	for name in sorted(os.listdir(sets)):
-		if not name.endswith(".json") or name.startswith(("results", "requests-cmd", "requests-intent", "requests-mean", "programs")) or "goose" in name:
+		if not name.endswith(".json") or name.startswith(("results", "requests-cmd", "requests-intent", "requests-mean", "programs", "find-things")) or "goose" in name:
 			continue
 		with open(os.path.join(sets, name), encoding="utf-8") as f:
 			for text in _texts(json.load(f)):

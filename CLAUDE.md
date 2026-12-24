@@ -5006,6 +5006,16 @@ keyboard and speech alone.
     on. "Compile my Garden program" and "make this an exe" are enough (`goose._compiles`, `goosetools.compileIt`); VisionClaw looks for the finished file itself and says where it is.
   - **Built and never tried with the real tools, at his word** ("just implement the untested feature itself"): every download, every language but Python, Android, compiling, add-ons by Goose. Say so
     until somebody did, and never claim more.
+  - **What the user has is found however they call it, the same in every window** (the owner, 2026-12-24: "it must look for the needed program to run", "this must work whether running a program, command, building something like a program, game, nvda addon", "across
+    nvda+alt+c, nvda+alt+q, among other visionclaw commands. make visonclaw plus goose a smart and accurate generalizer"; `claw/finder.py`). A program, an add-on VisionClaw made and a command that worked are told by their name, the words they were asked for with
+    and what they tell; "it" is the program only right after one, and a talk turn ends that. What is found is written into the request as its whole name (`finder.whole`, in `goose._meant`), so that everything that reads a request after it needs no rule of its own:
+    **a new wish about a thing of the user's goes through the finder, never through a pattern with a name in it.** Every word that tells something must fit; two that fit equally well are asked about (`among`). "This window", "the game" and "the calculator app" are never the user's program:
+    `tests/test_finder.py` holds every older request against it, and the Ask window, the chat and the description window against each other. Measured by plain code: 30 of 34 and, held out, 33 of 35 at their first runs; `find-things.json` is spent.
+    A program in a file with a wrong name is recognised by what is in it, named and run (`gooserun.misnamed`); one that was never built is built first (`lookedFor`); a command that worked is run once more exactly as it was, judged like a typed one (`cmdtools.once`).
+  - **A new program is understood before it is written** (`claw/purpose.py`; found inside NVDA on 2026-12-24 in G7u: asked how far they walk with a number of steps, the user got a window that adds up steps). The model fills in one small form, what the person gives
+    and what the program tells; the user hears it, Goose is handed it after the user's own words, and the project is named by it. A form that fails ends nothing. **The first file is named by plain code** (`goose.firstFiles`): held to a rule for names alone, the real 14B wrote
+    `C.2026.122411190005`. A file is written at `goose.FILE_TEMPERATURE`; a version that lost only its last lines gets them back (`withStart`); a result a button puts into a field gets the focus by plain code (`accessible.heard`); the answer says what is in the window (`purpose.inWindow`).
+    Measured outside NVDA on the processor with Qwen3 14B: six small programs, each does what was asked by the script's judge (the weekday one only after a fault of plain code was corrected), one of them with an understanding no person would share (the weight of one coffee bean). `programs-mean.json` is spent.
   - **A program taken apart and written again** (`claw/takeapart.py`, `revtools.py`, `taketools.py`, the job `take_apart`; built on 2026-12-22 at his
     word: "goose must be able to do what cloud coding models do, read assembly and rewrite in modern programming languages", and "visionclaw must
     always understand user intent ... no matter how the user words it"). Sure words are plain code's; wherever the words may mean it, the model
@@ -5437,6 +5447,8 @@ addon/
       languages.py           the language of a program from the words, what builds it, the packages that may be offered, Android without Gradle, compiling, sentences
       gooserun.py            a finished program of a coding project run by its name: which file it is, how it is worked, the
                              question, what is said afterwards
+      finder.py              which of the user's own things a request means, however they call it: programs, add-ons and commands, by name, by what they were asked for and by what they tell
+      purpose.py             what a new program is for, asked of the model in one small form before it is written, and what is in a finished window
       goosewindow.py         Goose Desktop's own window as plain logic: names for what has none, what Goose is doing, its
                              question, what is new since the last look, every sentence
       goosetask.py           one task of Goose followed to its end, also in rounds, with every question it leads to
@@ -6635,6 +6647,10 @@ python tests/eval_tools.py [requests-tools-held2] [--misses]   the wordings abou
 python tests/test_goose_timer.py, test_goose_commands.py, test_goose_rounds.py   parts of test_goose_tools.py on their own: the talking timer of G7q; the command line, a missing tool, a phone; a model that is stuck
 python tests/test_pykeys.py              where the keyboard is in a window Goose's model wrote, Tab on a frame, Start after Pause, and the slips of a model in wxPython
 python tests/test_goose_stuck.py         a stuck model piece by piece: circles, no end, no sign, a file as a form, the same step over and over, what plain code corrects
+python tests/test_finder.py              which program, add-on or command a request means, in every window alike, and that no older request is taken; test_goose_found.py the same from the words to the answer
+python tests/eval_find.py [held] [--misses]   those wordings scored by plain code
+python tests/test_goose_purpose.py       what a program is for, its window told, a file's name, a lost ending, a result that is heard
+python -u tests/live_programs.py MODEL.gguf ENGINE [plain|brief] [only] [warm] [dev|held] [ID ...]   a real model on the processor writes small programs, each started unseen, worked and judged
 python tests/test_goosehints.py          the hints and notes as plain logic, and 40 wordings about hints; test_goose_hints.py the same from the words to the files, with a scripted Goose;
                                          test_goose_talk.py the part about a model that only talks, and an older program made accessible
 python -u tests/live_goosehints.py [MODEL.gguf ENGINE [holds] [TASK ...]]   what the real Goose puts before a model of the hints; or a real model on the processor

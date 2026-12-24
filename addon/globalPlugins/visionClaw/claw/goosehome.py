@@ -26,6 +26,10 @@ MODEL = "visionclaw-local"
 MAX_PROJECTS = 200
 
 
+# How many commands are kept to be run once more.
+MOST_COMMANDS = 40
+
+
 class HomeError(Exception):
 	"""Something about Goose could not be done; the message is a sentence for the user."""
 
@@ -288,6 +292,16 @@ class Home:
 				entry["undone"] = undone
 				self.save()
 				return
+
+	def ran(self, what, commands, day=""):
+		"""Keep a command that was worked out for the user's words, or that they typed, so that it can be run once more ("run the ip address command again", claw/finder.py). commands: exactly what ran; the
+		newest MOST_COMMANDS are kept."""
+		kept = [item for item in self.data().get("commands") or () if isinstance(item, dict) and item.get("what") != what]
+		self.data()["commands"] = [{"what": what, "ran": list(commands), "day": day}, *kept][:MOST_COMMANDS]
+		self.save()
+
+	def commands(self):
+		return [item for item in self.data().get("commands") or () if isinstance(item, dict) and item.get("what")]
 
 	def mistakes(self, found):
 		"""Keep what errors said about a library or this computer (goosehints.mistakes)."""

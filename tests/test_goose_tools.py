@@ -19,7 +19,7 @@ import types
 
 import harness
 from visionClaw import psrun
-from visionClaw.claw import changes, cmdline, debuglog, gitjobs, goose, goosehints, goosehome, gooserun, psabilities, pscheck, psflow, talk, tools
+from visionClaw.claw import changes, cmdline, debuglog, finder, gitjobs, goose, goosehints, goosehome, gooserun, psabilities, pscheck, psflow, talk, tools
 from visionClaw.claw import task as taskModule
 
 folder = os.path.realpath(tempfile.mkdtemp(prefix="visionclaw-test-goosetools-"))
@@ -113,6 +113,7 @@ class Goose:
 
 	does, prompts, sessions, later = [], [], [], []  # later: what it does in the rounds after the first of a task
 	hints = []  # each time: the .goosehints of the project as Goose finds it, with its notes put in
+	watch = None  # what a part looks at before a round in which the model has to write
 	says, must = [], []  # what its model says at the end of each round, else the usual; the tool it had to use then
 
 	def __init__(self, cwd):
@@ -151,6 +152,8 @@ def fakeClient(reader, writer, onUpdate, onRequest):
 		def prompt(self, session, text, cancel=None):
 			Goose.prompts.append(text)
 			Goose.must.append(plugin.goose.mustUse)
+			if Goose.watch is not None and plugin.goose.mustUse:
+				Goose.watch()
 			Goose.hints.append(asGooseReads(made.cwd))
 			does = Goose.later.pop(0) if Goose.later and Goose.later[0] is not None else Goose.does
 			if Goose.later and Goose.later[0] is None:
@@ -772,6 +775,119 @@ def ask(words, *said, does=()):
 	return worked, result, task
 
 
+def found():
+	"""What a request means is found however it is called, and run, built or changed (claw/finder.py): the owner, 2026-12-24, "it must look for the needed program to run"."""
+	conf["visionClaw"]["gooseAsk"] = "free"
+	pyInstaller[0] = True
+	home, root = plugin.goose.home, os.path.join(documents, "Projects")
+	walk = "import random\n\n\ndef far(steps):\n\treturn steps * 0.762\n\n\nprint(far(1000))\n"
+	# As it was inside NVDA that day: a right program in a file nobody would take for one, and "run my ... program" said that there was none.
+	folder, _said = plugin.goose.make("Step distance calculator")
+	home.remember(folder, done=[goosehints.entry("2026-12-24", "write a program in Python with a window that says how far I walk with a number of steps", ["C.2026.122411190005"])])
+	with open(os.path.join(folder, "C.2026.122411190005"), "w", encoding="utf-8", newline="\n") as f:
+		f.write(walk)
+	with open(os.path.join(folder, "notes.txt"), "w", encoding="utf-8", newline="\n") as f:
+		f.write("Walk every day.\n")
+	worked, result, task = ask("run my walking program")
+	assert worked and "762.0" in result and any("VisionClaw named it main.py, so that it can be run" in said for said in task.said), (result, task.said)
+	assert inFolder(folder) == [".git", "AGENTS.md", "main.py", "notes.txt"] and gooserun.misnamed(folder) is None
+	for words in ("run the step calculator", "start the program that says how far I walk", "run my step distance calculator program"):
+		worked, result, task = ask(words)
+		assert worked and "762.0" in result and not any("named it" in said for said in task.said), (words, result)
+	# A file the user names that is not there: the one program there is, is offered.
+	worked, result, task = ask("run walk.py in my Step distance calculator project", gooserun.YES)
+	assert worked and "762.0" in result and "There is no file called walk.py" in asked[0] and "Run main.py instead?" in asked[0], (asked, result)
+	# A program that was never built is built first.
+	other, _said = plugin.goose.make("Plant list")
+	home.remember(other, done=[goosehints.entry("2026-12-24", "write a program in C# that lists my plants", ["Program.cs"])], language=["csharp", "C#"])
+	with open(os.path.join(other, "Program.cs"), "w", encoding="utf-8", newline="\n") as f:
+		f.write("using System;\nclass Program { static void Main() { Console.WriteLine(1); } }\n")
+	maker, tries = plugin.goose.builder, []
+
+	def built(ident, name, where, **options):
+		"""In place of the compiler: the finished program, as it would lie there."""
+		path = os.path.join(where, "dist", name + ".exe")
+		os.makedirs(os.path.dirname(path), exist_ok=True)
+		with open(path, "wb") as f:
+			f.write(b"MZ" + bytes(4000))
+		tries.append(ident)
+		return path, True, "", False
+	realBuild, maker.build = maker.build, built
+	kit, plugin.goose.kitFor = getattr(plugin.goose, "kitFor", None), None
+	psrun.native = lambda path, arguments, **options: types.SimpleNamespace(out="fern\r\n", err="", exit=0, ended="", problem="", seconds=0.1) if path.startswith(other) else (
+		types.SimpleNamespace(out="", err="", exit=1, ended="", problem="") if "dotnet" in path.lower() else native(path, arguments, **options))
+	try:
+		worked, result, task = ask("run my plant program", goosetools.languages.OLDER)  # no .NET here: the compiler of Windows
+	finally:
+		maker.build, psrun.native, plugin.goose.kitFor = realBuild, native, kit
+	assert worked and "fern" in result and tries == ["csharp"] and any("The program of Plant list was not built yet. VisionClaw builds it now." in said for said in task.said), (result, task.said, tries)
+	# Two that fit equally well: the user says which, once.
+	for name in ("Card Race", "Card Poker"):
+		made, _said = plugin.goose.make(name)
+		with open(os.path.join(made, "main.py"), "w", encoding="utf-8", newline="\n") as f:
+			f.write(f"print('{name}')\n")
+	worked, result, task = ask("run my card program", "Card Race")
+	assert worked and "Card Race" in result and asked == ["Which of your projects do you mean?"], (asked, result)
+	# Nothing that looks like a program is renamed where it is not certain, and never over a file.
+	bare = os.path.join(folder, "..", "bare")
+	os.makedirs(bare)
+	try:
+		for name, text in (("list", "apples\npears\n"), ("words.txt", "hello\n")):
+			with open(os.path.join(bare, name), "w", encoding="utf-8") as f:
+				f.write(text)
+		assert gooserun.misnamed(bare) is None
+		for name, text, wanted in (("page", "<!DOCTYPE html>\n<html lang='en'><title>x</title></html>", "page.html"), ("x.1", "package main\n\nfunc main() {}\n", "main.go"), ("thing.txt", walk, "thing.py")):
+			with open(os.path.join(bare, name), "w", encoding="utf-8") as f:
+				f.write(text)
+			assert gooserun.misnamed(bare) == (name, wanted), (name, gooserun.misnamed(bare))
+			os.remove(os.path.join(bare, name))
+	finally:
+		shutil.rmtree(bare)
+	# The first file of a new program is named by plain code, by its language.
+	assert goose.firstFiles("python") == ("main.py",) and goose.firstFiles("java") == ("Main.java",) and "main.py" in goose.firstFiles("") and goose.firstFiles("swift") == ()
+	held, goose.holds = goose.holds, lambda *rest: True
+	try:
+		paths, prompt = [], plugin.goose._change
+		body = {"messages": [{"role": "user", "content": "x"}], "tools": [{"type": "function", "function": {"name": "write", "parameters": {}}}]}
+		Goose.watch = lambda: paths.append(prompt(dict(body))["response_format"]["json_schema"]["schema"]["properties"]["path"])
+		ask("write a tide clock in Python", does=[("write", {"path": "main.py", "content": "print(1)\n"})])
+		assert paths and paths[0] == {"type": "string", "enum": ["main.py"]}, paths
+	finally:
+		goose.holds, Goose.watch = held, None
+	# "It" right after a program is that program; after anything else it is not.
+	finder.went(True)
+	worked, result, task = ask("run it")
+	assert worked and result.rstrip().endswith("1") or "1" in result, result
+	finder.went(False)
+	assert goose.jobOf("run it") is None
+	# A command that worked is run once more, exactly as it was, however it is called.
+	plugin.psFacts = types.SimpleNamespace(ensure=lambda cancel=None: None, has=lambda name: name.lower() == "get-date")
+	ran, realRun = [], psrun.run
+	psrun.run = lambda script, **options: (ran.append(script), realRun(script, **options))[1]  # it only says a year
+	try:
+		home.ran("show the year of my old calendar in the terminal", ["Get-Date -Year 2000 -Format yyyy"], "2026-12-24")
+		worked, result, task = ask("run the old calendar command again")
+		assert worked and ran == ["Get-Date -Year 2000 -Format yyyy"] and "It runs once more: Get-Date -Year 2000 -Format yyyy" in " ".join(task.said), (ran, result, task.said)
+	finally:
+		psrun.run = realRun
+	# An add-on that is there is changed by Goose, in its project, and held against VisionClaw's checks after every round; unchanged is not done.
+	from visionClaw import languagetools
+	source = (
+		"import globalPluginHandler\nimport time\nimport ui\nfrom scriptHandler import script\n\n\nclass GlobalPlugin(globalPluginHandler.GlobalPlugin):\n\n\t@script(description='Says the time', gesture='kb:NVDA+shift+t')\n"
+		"\tdef script_sayTime(self, gesture):\n\t\tui.message(time.strftime('%H:%M'))\n")
+	changed = source.replace("'%H:%M'", "'%H:%M, %B %d'")
+	params = types.SimpleNamespace(codeRepairs=2, codeReviews=0)
+	Goose.prompts.clear()
+	Goose.does, Goose.later[:] = [], [None, [("write", {"path": languagetools.ADDON_FILE, "content": changed})]]
+	task = taskModule.Task("change my time add-on so that it says the date too")
+	made = languagetools.addon(plugin, task, "Time Announcer", "says the time when I press NVDA+Shift+T", "", "", params, "vision", (), lambda question: asked.append(question), source=source, said="it says the date too")
+	Goose.later.clear()
+	assert made and "%B %d" in made and "Change it so: it says the date too" in Goose.prompts[0] and "Nothing in the file was changed yet" in Goose.prompts[1], (made, Goose.prompts)
+	assert os.path.isfile(os.path.join(root, "NVDA add-on Time Announcer", languagetools.ADDON_FILE))
+	home.ran("show my key", ["x"], "2026-12-24")
+	assert [item["what"] for item in home.commands()][0] == "show my key" and len(home.commands()) == 2
+
+
 def purposes():
 	"""A new program is understood first, named by what it is for, and told in the end by what is in its window; and a model's words about saving it are not passed on (G7u, 2026-12-24)."""
 	forms = []
@@ -1375,7 +1491,7 @@ try:
 		assert "dist" not in result.split("1 new file")[1].split("Goose's model")[0], result
 		if os.environ.get("VC_PART"):
 			# tests/test_goose_timer.py, test_goose_commands.py, test_goose_rounds.py, test_goose_hints.py, test_goose_talk.py and test_goose_purpose.py: only one part each, so that they run beside the rest.
-			{"countdown": countdown, "commands": commandLine, "stuck": stuck, "hints": hints, "talk": onlyTalk, "purpose": purposes}[os.environ["VC_PART"]]()
+			{"countdown": countdown, "commands": commandLine, "stuck": stuck, "hints": hints, "talk": onlyTalk, "purpose": purposes, "found": found}[os.environ["VC_PART"]]()
 			raise Done()
 		runPrograms(project)
 		runNamed(project)

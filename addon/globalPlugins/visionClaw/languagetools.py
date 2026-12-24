@@ -251,22 +251,29 @@ def languagesFor(plugin):
 
 # --- An NVDA add-on written by Goose ---
 
-def addon(plugin, task, name, purpose, facts, notes, params, reviewer, keys, confirm):
-	"""An NVDA add-on's source written by Goose in a project of its own and held against VisionClaw's checks after every round, or None
+def addon(plugin, task, name, purpose, facts, notes, params, reviewer, keys, confirm, source="", said=""):
+	"""An NVDA add-on's source written by Goose, or, where source is what it is now, changed as the words said ask (the owner, 2026-12-24: the same for "building something like a program, game, nvda addon"), in a project of its own and held against VisionClaw's checks after every round, or None
 	where Goose is not set up here or did not get it through the checks; VisionClaw's own writer (claw/codeplan.py) then writes it."""
 	bridge = getattr(plugin, "goose", None)
 	if bridge is None or getattr(bridge, "handOver", None) is None or not bridge.home.ready():
 		return None
 	from . import goosebridge
 	title = goose.projectName(f"NVDA add-on {name}") or "NVDA add-on"
-	if not goosebridge.free():
+	if not goosebridge.free() and not source:
 		# Translators: Asked before Goose writes an NVDA add-on. {name} is the name of its folder.
 		confirm(_("Have Goose write this NVDA add-on, in a new project called {name}? VisionClaw checks it afterwards, and asks you before it is turned on.").format(name=title))
+	there = bridge.home.project(title) if source else None
 	free, number = title, 2
-	while os.path.lexists(os.path.join(bridge.root(), free)):
+	while there is None and os.path.lexists(os.path.join(bridge.root(), free)):
 		free, number = f"{title} {number}", number + 1
-	folder, _said = bridge.make(free)
+	folder = there[0] if there is not None else bridge.make(free)[0]
 	path, llm = os.path.join(folder, ADDON_FILE), LLM(plugin.runtime, task)
+	if source:
+		# As it runs in NVDA now, whatever is in the folder.
+		with open(path, "w", encoding="utf-8", newline="\n") as f:
+			f.write(source)
+		before, purpose = purpose, f"{purpose.rstrip('.')}. {said}"
+		was = microaddons.tidy(source, purpose, facts)
 	state = {"source": None, "left": max(1, params.codeRepairs) + 1, "reviews": params.codeReviews, "doubt": ""}
 	key = next(iter(fixes.freeKeys(1, keys) or ()), "")
 
@@ -280,6 +287,8 @@ def addon(plugin, task, name, purpose, facts, notes, params, reviewer, keys, con
 			problems = [f"There is no file {ADDON_FILE} in this folder yet. Write it."]
 		else:
 			problems = microaddons.check(source) or microaddons.checkAgainst(source, purpose, facts)
+			if not problems and said and source == was:
+				problems = [f"Nothing in the file was changed yet. It is to be changed so: {said}"]
 			if not problems:
 				state["source"], state["doubt"] = source, ""
 				if state["reviews"] > 0:
@@ -294,7 +303,7 @@ def addon(plugin, task, name, purpose, facts, notes, params, reviewer, keys, con
 		return languages.addonAgain(ADDON_FILE, problems)
 
 	try:
-		bridge.handOver(task, folder, languages.addonTask(ADDON_FILE, purpose, microaddons.rules(), clip(facts, 900), clip(notes, 1600), key, prompts.addonSays(purpose)), purpose, again=again)
+		bridge.handOver(task, folder, languages.addonChange(ADDON_FILE, before, said, microaddons.rules(), clip(facts, 900), clip(notes, 1600), prompts.addonSays(purpose)) if said else languages.addonTask(ADDON_FILE, purpose, microaddons.rules(), clip(facts, 900), clip(notes, 1600), key, prompts.addonSays(purpose)), purpose, again=again)
 	except ToolError as e:
 		debuglog.log("goose", f"The add-on was not written by Goose: {e}")
 	task.check()

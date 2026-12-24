@@ -308,6 +308,66 @@ def find(folder, name="", project=""):
 	return found
 
 
+# What a program in a language is told by, where its file's name does not say it: every one of them must be there. Only what is certain.
+_TOLD_BY = (
+	(".html", (re.compile(r"^\s*(?:<!doctype html|<html\b)", re.IGNORECASE),)),
+	(".go", (re.compile(r"^\s*package main\b", re.MULTILINE), re.compile(r"\bfunc main\s*\("))),
+	(".rs", (re.compile(r"\bfn main\s*\(\s*\)"), re.compile(r"\blet\b|println!"))),
+	(".java", (re.compile(r"\bpublic\s+static\s+void\s+main\s*\("),)),
+	(".cs", (re.compile(r"\bstatic\s+(?:async\s+)?(?:void|int|Task)\s+Main\s*\("), re.compile(r"^\s*using\s+System\b", re.MULTILINE))),
+	(".cpp", (re.compile(r"\b(?:int|void)\s+(?:main|WinMain|wWinMain)\s*\(|\bWinMain\s*\("), re.compile(r"\bstd::|#include\s*<iostream>"))),
+	(".c", (re.compile(r"\b(?:int|void)\s+main\s*\("), re.compile(r"^\s*#include\s*<", re.MULTILINE))))
+_FIRST_NAMES = {".py": "main.py", ".html": "index.html", ".go": "main.go", ".rs": "main.rs", ".java": "Main.java", ".cs": "Program.cs", ".cpp": "main.cpp", ".c": "main.c"}
+# Files that are none of a program's own: notes, what a tool writes, pictures and sounds.
+_NO_PROGRAM = frozenset((".md", ".json", ".log", ".csv", ".ini", ".cfg", ".toml", ".yml", ".yaml", ".xml", ".css", ".png", ".jpg", ".gif", ".ico", ".wav", ".mp3", ".zip", ".exe", ".dll", ".pdb", ".lock", ".cmd", ".bat", ".sh"))
+
+
+def _languageOf(text):
+	"""The ending the file of this program should have, told from what is in it, or ""."""
+	for ending, marks in _TOLD_BY:
+		if all(mark.search(text) for mark in marks):
+			return ending
+	try:
+		tree = ast.parse(text)
+	except (SyntaxError, ValueError, RecursionError):
+		return ""
+	makes = any(isinstance(node, (ast.Import, ast.ImportFrom, ast.FunctionDef, ast.ClassDef)) for node in tree.body)
+	starts = any(isinstance(node, (ast.If, ast.For, ast.While, ast.With)) or isinstance(node, ast.Expr) and isinstance(node.value, ast.Call) for node in tree.body)
+	return ".py" if starts and (makes or re.search(r"\b(?:print|input)\s*\(", text)) else ""
+
+
+def misnamed(folder):
+	"""(the file's name now, the name it should have) of a program in a project whose file nobody would take for one, or None: looked for only where the project has no other program, by what is in the
+	files. Found inside NVDA on 2026-12-24: the real Qwen3 14B wrote a right program into C.2026.122411190005. The owner: "it must look for the needed program to run"."""
+	if files(folder) or sourcesOf(folder):
+		return None
+	found = []
+	for at, folders, names in os.walk(folder):
+		deep = os.path.relpath(at, folder).count(os.sep) + (at != folder)
+		folders[:] = sorted(name for name in folders if name.lower() not in SKIPPED and not name.startswith(".")) if deep < DEEP else []
+		for name in sorted(names):
+			path = os.path.join(at, name)
+			if name.startswith(".") or name == goose.AGENTS or os.path.splitext(name)[1].lower() in _NO_PROGRAM or len(found) > MAX_FILES:
+				continue
+			text = _text(path)
+			ending = "" if "\0" in text[:4096] or not text.strip() else _languageOf(text)
+			if ending:
+				stem = os.path.splitext(name)[0]
+				kept = stem + ending if re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{1,40}", stem) and ending != ".java" else _FIRST_NAMES[ending]
+				found.append((os.path.relpath(path, folder), os.path.join(os.path.dirname(os.path.relpath(path, folder)), kept)))
+	if len(found) != 1 or os.path.lexists(os.path.join(folder, found[0][1])):
+		return None  # none, or several, or the right name is taken
+	return found[0]
+
+
+def rename(folder):
+	"""The file of a program that nobody would take for one gets its right name. (the old name, the new one), or None."""
+	found = misnamed(folder)
+	if found is not None:
+		os.rename(os.path.join(folder, found[0]), os.path.join(folder, found[1]))
+	return found
+
+
 def mark(folder):
 	"""What the project's programs are now, as one text: another one means that a program was changed since."""
 	whole = hashlib.sha256()

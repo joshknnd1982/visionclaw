@@ -402,6 +402,14 @@ def addonTask(file, purpose, rules, facts="", notes="", key="", user=""):
 		"VisionClaw checks it then and turns it on in NVDA; do not install or package anything.") if part)
 
 
+def addonChange(file, purpose, said, rules, facts="", notes="", user=""):
+	"""What Goose is asked where an NVDA add-on that is there already is to be corrected or changed. said: what the user wants or what went wrong."""
+	return "\n".join(part for part in (
+		f"The single Python file {file} in this folder is a small add-on for the NVDA screen reader. It does this: {purpose}", f"Change it so: {said}", "Read the file first. Change only what that needs, and leave everything else in it as it is.",
+		rules, user, f"What is known:\n{facts}" if facts else "", f"Notes about NVDA that may help:\n{notes}" if notes else "",
+		"NVDA's modules are only there inside NVDA, so do not try to run or import the file. Read it again when it is changed, and stop then. VisionClaw checks it and turns it on in NVDA; do not install or package anything.") if part)
+
+
 def addonAgain(file, problems):
 	return f"VisionClaw checked {file}. This must be corrected in the file, and nothing else changed: " + " ".join(str(problem) for problem in problems[:4])
 

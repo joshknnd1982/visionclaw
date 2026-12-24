@@ -16,7 +16,7 @@ import time
 from . import agent, consensus, debuglog, followups, lookup, pageview, planner, planning, policy, prompts, shapes
 from . import corrections, curator, diagnose, nvdalog, scratchpad, sentences, skilllog, understand, worksheet
 from . import busy, errors, landing, pace, skillchain
-from . import talk, tries
+from . import finder, goose, talk, tries
 from . import universal
 from . import spelling
 from . import infront
@@ -399,6 +399,7 @@ class Orchestrator:
 			# What a next request may lean on. A request that only had the last answer said again changes nothing.
 			if not getattr(task, "keepLast", False):
 				talk.went(any(step.recipe == talk.JOB and step.status == taskModule.STEP_DONE for step in task.steps))
+				finder.went(any(step.tool in goose.ABOUT_PROGRAMS and step.status in (taskModule.STEP_DONE, taskModule.STEP_FAILED) for step in task.steps))
 				try:
 					self.last = followups.Last(
 						task.request, getattr(task, "plainAnswer", "") or task.answer, self.clock(), task.state == taskModule.DONE)

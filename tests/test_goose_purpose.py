@@ -98,7 +98,7 @@ def places():
 	path = form["response_format"]["json_schema"]["schema"]["properties"]["path"]
 	for name in ("main.py", "src/main.rs", "app/src/main/java/com/x/MainActivity.java", "MainWindow.xaml.cs", "step_counter-2.py"):
 		assert re.match(path["pattern"], name), name
-	for name in ("C:\\Users\\josh\\walk_tracker.py", "C:/Users/josh/walk_tracker.py", "../walk.py", "/walk.py", "~/walk.py", "walk"):
+	for name in ("C:\\Users\\josh\\walk_tracker.py", "C:/Users/josh/walk_tracker.py", "../walk.py", "/walk.py", "~/walk.py", "walk", "C.2026.122411190005", "C/Users/josh/walk.py"):
 		assert not re.match(path["pattern"], name), name
 	assert goose.onlyTool({"messages": [], "temperature": 0.7, "tools": [{"type": "function", "function": {"name": "write", "parameters": {}}}]}, "write")["temperature"] == 0.7
 

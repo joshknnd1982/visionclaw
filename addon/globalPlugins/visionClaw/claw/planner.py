@@ -22,7 +22,7 @@ from . import placing
 from . import psabilities
 from . import skillchain
 from . import learnrules
-from . import goose
+from . import finder, goose
 from . import lastresort
 from . import engines
 from . import janas
@@ -1241,6 +1241,7 @@ _HINTS = (
 		r"|\b(click|tap)\b.*\b(repeatedly|rapidly|over and over|again and again|in (a|time|rhythm)|on the beat|as fast as)\b"
 		r"|\bkeep (on )?clicking\b|\b(click|press|tap|hit)\b.*\bat the right (moment|time)\b"
 		r"|\b(click|tap|hit)\b.*\bevery (\d+ |few |other |half a )?(second|seconds|minute|minutes|beat)\b"),
+	("fix_addon", lambda part: finder.addon(part) is not None),
 	("fix_addon", r"\b(fix|repair|correct|debug)\b.*\badd-?on|\badd-?on\b.*\b(does(n't| not) work|is broken|stopped working|fails|wrong)\b"),
 	("remove_made", r"\b(remove|delete|get rid of)\b.*\b(helper|hot ?key|add-?on)"),
 	("list_made", r"\bwhy\b(?=.*(?:\bnot\b|n['\u2019]?t\b|\bmissing\b))(?=.*\b(?:my|you|your|visionclaw|goose)\b).*\badd-?on\b.*\b(store|list)\b|\b(list|show|which|what)\b.*\b(helpers?|add-?ons?)\b.*\b(you|visionclaw|goose)\b.*\b(ma[dk]e|wrote|writes?|written|created?|built|build)\b"
@@ -2034,6 +2035,9 @@ def decided(part, registry, before=None, facts=None):
 		return held[1]
 	guess = hint(part, before)
 	if guess in available(registry) and (guess in _SURE or (guess == "open_thing" and computer.opensPlace(part))):
+		return guess
+	# One of the add-ons VisionClaw made, meant for certain, however the words call it (claw/finder.py).
+	if guess == "fix_addon" and guess in available(registry) and finder.addon(part) is not None:
 		return guess
 	if guess == "do_command" and guess in available(registry) and re.search(_MODE_SWITCH, part.lower()):
 		return guess

@@ -3710,7 +3710,7 @@ To remove tools, say "remove grep", "remove Coreutils" or "remove the tools you 
 
 ## Add-ons written by VisionClaw
 
-You never have to read, write or debug code. You say what you need, and VisionClaw writes a small NVDA add-on. Where Goose is set up, Goose writes it, in a project of its own. VisionClaw checks it after every round. It asks you once, and then installs the add-on in NVDA like any other add-on. Where Goose is not set up, or its add-on does not pass the checks, VisionClaw's own writer writes it.
+You never have to read, write or debug code. You say what you need, and VisionClaw writes a small NVDA add-on. Where Goose is set up, Goose writes it, in a project of its own. VisionClaw checks it after every round. It asks you once, and then installs the add-on in NVDA like any other add-on. Where Goose is not set up, or its add-on does not pass the checks, VisionClaw's own writer writes it. To change an add-on that VisionClaw made, say which one by its name or by what it does: "change my time add-on so that it says the date too".
 
 ### Asking for an add-on
 
@@ -3987,6 +3987,8 @@ Say what you want to find out or do, or type the command itself.
 
 A command runs without a question first. VisionClaw asks before a command that deletes, installs or downloads something, publishes something, changes Windows' own settings, disks, services or accounts, or changes something on a phone or another computer. It refuses what it refuses in every PowerShell script.
 
+To run a command once more, say what it was for: "run the ip address command again". VisionClaw says which command it is and runs exactly that one. It keeps the last 40 commands that worked, and none that holds a password or another secret.
+
 Commands run in a folder called Command line, inside Documents, Projects. Needed: Goose, for everything but a command you type yourself. An explanation comes from what your model knows, so it can be wrong.
 
 Where a command needs a tool that is not on this computer, VisionClaw offers to install it, and then runs the command. See Installing any command-line tool. If you say no, nothing is installed and nothing is run.
@@ -4225,6 +4227,10 @@ You can also ask for these in the VisionClaw chat.
 Each project is a folder in Documents, Projects. VisionClaw puts a file called AGENTS.md in it. Goose reads this file at every task. It says that the program is for a blind person who uses NVDA and the keyboard, and that accessibility comes first in whatever language it is written. The file is yours, and you can change it.
 
 A new program, as in "write a dice game", gets a new project by itself. Before anything is written, your model works out what the program is for, and VisionClaw tells you in one sentence: what you give the program, and what it tells you. If you meant something else, press NVDA+Alt+X and say it in other words. The project gets its name from what the program is for. To choose the name yourself, say it: "write a program called Step Counter that ...".
+
+You do not have to know the name of a program to use it again. Say what it does: "run my walking program", "make my plant program accessible", "run the program that says how far I walk". VisionClaw looks at the names of your projects, at what you asked for when each was made, and at what each program tells you. Right after a program was written or run, "it" means that program: "run it", "make it an exe", "make it say the miles too". If two of your programs fit equally well, VisionClaw asks which one you mean. This works in the Ask window, by voice, in the chat, and in the window that describes a picture.
+
+If the file of a program has a name that says nothing, VisionClaw recognises the program by what is in the file, gives the file a proper name, and runs it. If a program was never built, VisionClaw builds it first.
 
 When you ask for a change and name no project, VisionClaw asks which project it is for. A folder that is there already can become a project too. VisionClaw then tells you if it holds instructions for Goose that somebody else may have written.
 

@@ -20,7 +20,7 @@ import json
 import os
 import re
 
-from . import goosehints, languages, modelrelay, namedpath, psdescribe, pykeys, pyorder
+from . import finder, goosehints, languages, modelrelay, namedpath, psdescribe, pykeys, pyorder
 from . import psrules as R
 
 # --- The programs, each installed only through winget, only after a question, at the version that was tried ---
@@ -102,6 +102,8 @@ SETUP, INFO, UPDATE, REMOVE, OPEN, TASK, PROJECT, CHANGES, UNDO, KEEP, PUBLISH, 
 	"goose_changes", "goose_undo", "goose_keep", "goose_publish", "goose_run", "goose_hints", "goose_hint")
 JOBS = (HINTS, HINT, SETUP, INFO, UPDATE, REMOVE, OPEN, TASK, PROJECT, CHANGES, UNDO, KEEP, PUBLISH, RUN)
 LOOKING = (INFO, CHANGES, HINTS)
+# After one of these, "it" in the next request is the program they were about (claw/finder.py).
+ABOUT_PROGRAMS = (TASK, RUN, CHANGES, UNDO, KEEP, PUBLISH)
 
 _G = r"goose(?:\s+(?:desktop|app|agent|ai|program))?"
 _LEAD = re.compile(
@@ -138,7 +140,8 @@ _SIMPLE = (
 	(CHANGES, rf"^(?:tell me |say |show me )?(?:what|which)\b(?!\s+add-?ons?\b).*\b(?:(?:did|has|have)\s+)?{_G}\s+(?:do|did|done|did|change[ds]?|make|made|write|written|add(?:ed)?|touch(?:ed)?)\b.*$|^what (?:changed|is new|is different)\b.*\bproject\b.*$"),
 	(UNDO, rf"^(?:undo|reverse|revert|take back|put back|roll back)\s+(?:all\s+|everything\s+)?(?:that\s+|what\s+)?{_G}(?:'?s)?\b.*$|^put\b.*\bback\b.*\bbefore {_G}\b.*$|^bring back (?:what|everything|all) (?:i|you|we) (?:undid|took back|put back)\b.*$"),
 	(KEEP, rf"^(?:keep|save|accept)\s+(?:all\s+|everything\s+)?(?:that\s+|what\s+)?{_G}(?:'?s)?\s+(?:did|has done|made|changed|wrote|work|changes?)\b.*$"),
-	(PUBLISH, r"^(?:publish|put|upload|push|share|send)\b.*\bproject\b.*\b(?:to|on|onto)\s+(?:my\s+)?git\s?hub\b.*$|^(?:publish|put|upload|push)\s+(?:it|this)\s+(?:to|on|onto)\s+(?:my\s+)?git\s?hub\b.*$"),
+	(PUBLISH, r"^(?:publish|put|upload|push|share|send)\b.*\bproject\b.*\b(?:to|on|onto)\s+(?:my\s+)?git\s?hub\b.*$|^(?:publish|put|upload|push)\s+(?:it|this)\s+(?:to|on|onto)\s+(?:my\s+)?git\s?hub\b.*$"
+		r"|^(?:publish|put|upload|push)\b.*\bmy\b.*\b(?:program|app|application|game|quiz|website|script|tool)\s+(?:to|on|onto)\s+(?:my\s+)?git\s?hub\b.*$"),
 )
 _SIMPLE = tuple((job, re.compile(pattern, re.IGNORECASE)) for job, pattern in _SIMPLE)
 _AGAIN = re.compile(r"^bring back\b", re.IGNORECASE)
@@ -459,7 +462,9 @@ def projectIn(text):
 	name = (found.group("after") or found.group("before") or "").strip() if found else ""
 	if not name:
 		# "Make my Garden project accessible": without a word like "in", only a project the user has.
-		name = next((name for name in sorted(_state["projects"], key=len, reverse=True) if name.strip() and re.search(rf"\b(?:my|the|our)\s+{re.escape(name)}\s+(?:coding\s+)?project\b", text, re.IGNORECASE)), "")
+		# "Add a sound to my Garden program" says it as well, but not where a new one is to be written: "write a game like my Garden program".
+		noun = r"(?:coding\s+)?project" if makesNew(plain(text)) else rf"(?:(?:coding\s+)?project|{_THING})"
+		name = next((name for name in sorted(_state["projects"], key=len, reverse=True) if name.strip() and re.search(rf"\b(?:my|the|our)\s+{re.escape(name)}\s+{noun}\b", text, re.IGNORECASE)), "")
 	return "" if name.lower() in ("new", "current", "last", "same", "whole", "coding", "goose", "this", "that", "") else name
 
 
@@ -538,7 +543,7 @@ def _runs(said):
 # "Compile my Garden program", "make this an exe", "compile C:\\code\\hello.c" (the owner, 2026-12-22: "able to compile all kinds of programs
 # for the end-user, too, with minimal prompting").
 _SOURCE = r"[\"\u201c']?(?P<file>[\w-][\w./\\-]*\.(?:c|cc|cpp|cxx|cs|rs|go|java|kt|py|pyw|js|ts|zig|pas))[\"\u201d']?"
-_FINISHED = r"(?:an?\s+|one\s+)?(?:(?:single|real|proper|standalone|stand-?alone|finished|windows|windows'|normal)\s+)*(?:\.?exe(?:\s+file)?|executable(?:\s+file)?|stand-?alone\s+(?:program|app)|windows\s+(?:program|app)|apk|(?:windows\s+)?" + languages.INSTALLER + ")"
+_FINISHED = r"(?:an?\s+|one\s+)?(?:(?:single|real|proper|standalone|stand-?alone|finished|windows|windows'|normal)\s+)*(?:\.?exe(?:\s+file)?|executable(?:\s+file)?|(?<=finished )program|stand-?alone\s+(?:program|app)|windows\s+(?:program|app)|apk|(?:windows\s+)?" + languages.INSTALLER + ")"
 
 
 def _compiles(said):
@@ -569,13 +574,29 @@ def _compiles(said):
 	return None
 
 
+def _meant(said):
+	"""A request with the whole name of the project it means, however it speaks of it: by a part of its name, by what the program is for, or as "it" right after it was written (claw/finder.py)."""
+	return finder.whole(_wholeName(said))
+
+
 def wish(text):
+	"""What a request asks of Goose (_wish), and "among": the names of the projects its words fit equally well, where that is more than one."""
+	found = _wish(text)
+	return found and _which(found, text)
+
+
+def _which(found, text):
+	names = finder.several(_wholeName(plain(" ".join(str(text or "").split()))))
+	return dict(found, among=names) if names and found.get("project") else found
+
+
+def _wish(text):
 	"""What a request asks of Goose, as {"job", ...}, or None: kept narrow, so that the bird, a question of how something
 	is done, and everything that is not about this program are left alone. "what": what Goose is to do, the user's own
 	words. "project": the project the words name. "name": a new project's name. "again": what was undone is brought
 	back. "public": the words ask for a public place."""
 	whole = " ".join(str(text or "").split())
-	said = _wholeName(plain(whole))
+	said = _meant(plain(whole))
 	low = said.lower()
 	named = re.search(r"\bgoose\b", low) is not None
 	if named and _BIRD.search(said):
@@ -676,10 +697,11 @@ def unnamed(text):
 	if not _state["ready"] or _state["offer"] == NAMED:
 		return None
 	said = plain(text)
-	own = "" if re.search(r"\bgoose\b", said, re.IGNORECASE) else _ofProject(_wholeName(said))
+	meant = _meant(said)
+	own = "" if re.search(r"\bgoose\b", said, re.IGNORECASE) else _ofProject(meant)
 	if not own and not codes(said):
 		return None
-	return {"job": TASK, "what": said, "project": own or projectIn(said), "unnamed": True}
+	return _which({"job": TASK, "what": said, "project": own or projectIn(said), "unnamed": True}, said)
 
 
 def jobOf(text):
@@ -1070,12 +1092,26 @@ def holds(model, talked):
 
 
 # How a file is asked for: no tool is offered in that question, so its fields are named.
-FILE_FORM = "Answer now with the file itself, as a form with two fields: path, the name of the file, and content, all of its text. Nothing else is read."
+FILE_FORM = "Answer now with the file itself, as a form with two fields: path, the file's name as it stands in this folder, without the folder before it, and content, all of its text. Nothing else is read."
+
+# What the first file of a new program is called, by its language: plain code's, never a model's. Held to a rule for names alone, the real Qwen3 14B wanted to begin with "C:", which the rule does not
+# allow, and was led to C.2026.122411190005 (inside NVDA, 2026-12-24): a right program that nothing took for one.
+_FIRST = {languages.JAVA: "Main.java", languages.KOTLIN: "Main.kt", languages.RUST: "main.rs", languages.SHELL: "main.ps1"}
+
+
+def firstFiles(ident):
+	"""The names a new program's first file may have. ident: the language the words ask for, or "", and then the model chooses among what always works here."""
+	if not ident:
+		return ("main.py", "index.html", "Program.cs")
+	name = _ENDINGS.get(ident, ((), ""))[1] or _FIRST.get(ident, "")
+	return (name,) if name else ()
 
 
 # A file's name as a model may write it in that form: in the project folder or a folder of it, with / between them, and never a drive. Left free, the real Qwen3 14B made up
 # C:\\Users\\josh\\walk_tracker.py inside NVDA on 2026-12-24, a place that is not there: the user was asked about it, and four minutes went into the "error" that came of their yes.
-IN_THE_FOLDER = r"^([A-Za-z0-9_-]{1,40}/){0,8}[A-Za-z0-9_-]{1,40}(\.[A-Za-z0-9]{1,12}){1,2}$"
+IN_THE_FOLDER = (
+	r"^(([a-z][A-Za-z0-9_-]{0,40}|[A-Z][A-Za-z0-9_-]{1,40})/){0,8}[A-Za-z][A-Za-z0-9_-]{1,40}(\.[a-z][a-z0-9_-]{1,20})?"
+	r"\.(py|pyw|js|mjs|ts|html|htm|css|json|c|h|cc|cpp|cxx|hpp|cs|csproj|xaml|rs|toml|go|mod|java|kt|kts|swift|ps1|psm1|cmd|bat|sh|xml|txt|md|csv|ini|cfg|yml|yaml|svg|sql|zig|pas|nim)$")
 # How freely a model chooses its words where it writes a file and does not think first. Goose names nothing, and then the engine takes 0.8.
 FILE_TEMPERATURE = 0.2
 
@@ -1083,13 +1119,13 @@ FILE_TEMPERATURE = 0.2
 def onlyTool(body, tool, path="", budget=None):
 	"""A question of Goose's in which the model has to write a file: it is put as a form with the fields of that tool, which the engine holds the model to from
 	its first sign on, and which it can end; the relay hands the answer to Goose as a use of the tool (modelrelay.FORM). Nothing is thought first.
-	Until 2026-12-23 the tool was offered with "required", which lets a model talk first and never end. path: the one file it is about, or "" for
-	the model's own name. budget: what a model gets for its own thinking in a form (llm.NO_FORM_THINKING, for Gemma), or None."""
+	Until 2026-12-23 the tool was offered with "required", which lets a model talk first and never end. path: the one file it is about, or the names it may
+	choose from, or "" for the model's own name. budget: what a model gets for its own thinking in a form (llm.NO_FORM_THINKING, for Gemma), or None."""
 	name = next((str(item["function"]["name"]) for item in body.get("tools") or () if str((item.get("function") or {}).get("name") or "").split("__")[-1] == tool), "")
 	if not name:
 		return body
 	made = {key: value for key, value in body.items() if key not in ("tools", "tool_choice", "parallel_tool_calls", "thinking_budget_tokens")}
-	fields = {"path": {"type": "string", "enum": [path]} if path else {"type": "string", "pattern": IN_THE_FOLDER}, "content": {"type": "string", "minLength": 20}}
+	fields = {"path": {"type": "string", "enum": [path] if isinstance(path, str) else list(path)} if path else {"type": "string", "pattern": IN_THE_FOLDER}, "content": {"type": "string", "minLength": 20}}
 	made.update(budget or {}, chat_template_kwargs=dict(body.get("chat_template_kwargs") or {}, enable_thinking=False), response_format={
 		"type": "json_schema", "json_schema": {"name": "file", "strict": True, "schema": {"type": "object", "properties": fields, "required": ["path", "content"], "additionalProperties": False}}})
 	made.setdefault("temperature", FILE_TEMPERATURE)

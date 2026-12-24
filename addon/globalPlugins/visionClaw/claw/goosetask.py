@@ -31,7 +31,7 @@ class Outcome:
 
 	def __init__(self):
 		self.reason, self.detail, self.answer, self.session, self.version = "failed", "", "", "", ""
-		self.steps, self.refused, self.asked, self.declined, self.used = [], [], 0, 0, {}
+		self.steps, self.refused, self.asked, self.declined, self.used, self.ran = [], [], 0, 0, {}, []
 		self.about = ""  # where it was stuck: the command or the file
 
 	@property
@@ -69,7 +69,7 @@ def rounds(work, what, again=None):
 			break
 		earlier, out = out, work(more)
 		out.asked, out.declined = out.asked + earlier.asked, out.declined + earlier.declined
-		out.steps, out.refused = earlier.steps + out.steps, earlier.refused + out.refused
+		out.steps, out.refused, out.ran = earlier.steps + out.steps, earlier.refused + out.refused, earlier.ran + out.ran
 		out.used = {tool: earlier.used.get(tool, 0) + out.used.get(tool, 0) for tool in {**earlier.used, **out.used}}
 	return out
 
@@ -293,6 +293,8 @@ class Run:
 				self._no.add(same)
 				return acp.answer(params, False)
 		out.used[tool] = out.used.get(tool, 0) + 1
+		if tool == goose.SHELL and isinstance(given, dict) and str(given.get("command") or "").strip():
+			out.ran.append(str(given["command"]).strip())
 		if self.free and judged.answer == goose.ALLOW and tool == goose.SHELL and isinstance(given, dict):
 			# Nobody was asked, so the command itself is kept where the user can read it afterwards.
 			self.note("Goose ran, word for word: " + str(given.get("command") or ""))

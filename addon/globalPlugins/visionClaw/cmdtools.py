@@ -19,7 +19,7 @@ import subprocess
 import time
 
 from . import computertools, goosebridge, powershelltools, psrun, tooltools
-from .claw import anytool, cmdline, debuglog, goose, llm, prompts, psabilities
+from .claw import anytool, cmdline, debuglog, goose, llm, prompts, psabilities, scrub
 from .claw.task import TALK
 from .claw.tools import FILE, VERBATIM, Result, ToolError, notChosen
 
@@ -28,6 +28,10 @@ LOOK_SECONDS, LOOK_DEPTH = 8.0, 4
 RUN, NOT = "Yes, run it", "No"
 CREATE_NEW_CONSOLE = 0x00000010
 ADB_SECONDS = 15
+
+
+# How many commands that fit equally well are offered.
+MOST_OFFERED = 6
 
 
 def _builtIn(plugin, tool, cancel):
@@ -162,7 +166,34 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			raise ToolError(said)
 		return Result(said, {"exit": done.exit, "ended": done.ended, "asWritten": True})
 
+	def keep(task, bridge, what, commands):
+		"""A command that worked is kept with the words it was asked for with, unless something in it is a secret, or nothing may be kept now."""
+		text = " ".join([what, *commands])
+		if commands and bridge.remembers(task) and not scrub.has(text):
+			bridge.home.ran(what, commands, time.strftime("%Y-%m-%d"))
+
+	def once(task, bridge, wish):
+		"""The command worked out before that the user wants run once more. Exactly that command, judged and asked about as if it were typed now; one that took several steps is worked out anew."""
+		names = wish["again"]
+		if len(names) > 1:
+			index = plugin.clawAsk("Which command do you mean?", [*names[:MOST_OFFERED], "None of these"])
+			if index is None or not 0 <= index < len(names[:MOST_OFFERED]):
+				raise ToolError("You chose none, so nothing was run.")
+			names = [names[index]]
+		kept = next((item for item in bridge.home.commands() if item["what"] == names[0]), None)
+		if kept is None or len(kept.get("ran") or ()) != 1:
+			return None, names[0]
+		command = kept["ran"][0]
+		tool = command.split()[0].strip("&'\"")
+		task.emit(TALK, f"The command from {kept.get('day') or 'before'} for: {names[0].rstrip('.')}. It runs once more: {command}")
+		return typed(task, bridge, command, tool, None), names[0]
+
 	def run(task, asked):
+		before = cmdline.wish(str(asked or "")) or cmdline.wish(str(getattr(task, "request", "") or "")) or {}
+		if before.get("again"):
+			done, asked = once(task, goosebridge.bridgeFor(plugin), before)
+			if done is not None:
+				return done
 		wish, path, builtIn = known(task, str(asked or getattr(task, "request", "") or ""), look=True)
 		tool, bridge = wish["tool"], goosebridge.bridgeFor(plugin)
 		if tool and not path and not builtIn:
@@ -174,7 +205,10 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		if tool:
 			tooltools.shelfFor(plugin).used(tool)
 		if wish.get("command") and (path or builtIn or cmdline.isCmdlet(wish["command"])):
-			return typed(task, bridge, wish["command"], tool, path, bool(wish.get("ready")))
+			done = typed(task, bridge, wish["command"], tool, path, bool(wish.get("ready")))
+			if not wish.get("ready") and (getattr(done, "data", None) or {}).get("exit") == 0:
+				keep(task, bridge, wish["what"], [wish["command"]])
+			return done
 		use, suited = "", anytool.suited(wish["what"]) if not tool else None
 		if suited is not None:
 			# The words name no tool, and plain code knows the one that does this. Without it Goose works with what is here.
@@ -195,7 +229,11 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 					raise ToolError(trouble)
 		task.emit(TALK, cmdline.doing(wish["what"], bridge.modelName()))
 		folder = place(bridge, task)
-		return bridge.handOver(task, folder, cmdline.brief(wish["what"], tool, path, goosebridge.shell(), builtIn, use), wish["what"], plain=True)
+		done = bridge.handOver(task, folder, cmdline.brief(wish["what"], tool, path, goosebridge.shell(), builtIn, use), wish["what"], plain=True)
+		data = getattr(done, "data", None) or {}
+		if data.get("reason") == "end_turn" and data.get("ran"):
+			keep(task, bridge, wish["what"], data["ran"])
+		return done
 
 	def explain(task, asked):
 		wish, path, builtIn = known(task, str(asked or getattr(task, "request", "") or ""))

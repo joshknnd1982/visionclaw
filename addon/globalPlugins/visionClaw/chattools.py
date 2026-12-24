@@ -72,6 +72,7 @@ import addonHandler
 
 from . import chatmore, chatproject, chatwork, meaningfinder
 from .claw import chat as chatModule
+from .claw import finder
 from .claw import chatfront, chatfrom, chathints, chatkinds, chatphotos, chatprivate, chatsend, chatsound, chatstudy, chatsure
 from .claw import arithmetic, chatdata, chatdo, chatdocs, chatedit, chatfolder, chatpics, chatsave, chatscan, chatstore, debuglog, intent, prompts, reading, websearch, worksheet
 from .claw import tools as toolsModule
@@ -841,6 +842,8 @@ class Session(chatwork.Work, chatmore.More, chatproject.Projects, meaningfinder.
 		found = way.detail if way.kind == chatdo.FILE else None
 		web = way.detail if way.kind == chatdo.SEARCH else None
 		act = way if way.kind in (chatdo.DO, chatdo.LOOK, chatdo.FORM) else None
+		if act is None:
+			finder.went(False)  # the talk goes on about something else: "it" is no longer the program written before
 		change = way.detail if way.kind in (chatdo.EDIT, chatdo.EDIT_UNCLEAR) else None
 		many = way.detail if way.kind == chatdo.FOLDER else None
 		pair = way.detail if way.kind == chatdo.COMPARE else None

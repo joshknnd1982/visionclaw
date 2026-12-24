@@ -74,9 +74,9 @@ HANDED = frozenset((
 def handsOn(text):
 	"""Whether what is typed where a picture is described is something to be done, and no question about the picture: "open my Documents
 	folder", "write a dice game in Python", "ping google.com". Plain code alone; a question is always the picture's."""
-	from . import planner  # it reads this module
+	from . import finder, planner  # planner reads this module
 	words = " ".join(str(text or "").split())
-	if not words or words.endswith("?") or planner.asksHowOrWhy(words) or _ABOUT_PICTURE.search(words):
+	if not words or words.endswith("?") or planner.asksHowOrWhy(words) or _ABOUT_PICTURE.search(words) and finder.command(words) is None:
 		return False
 	return planner.hint(words) in HANDED
 

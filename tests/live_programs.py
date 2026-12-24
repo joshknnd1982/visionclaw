@@ -165,7 +165,7 @@ def main():
 		def change(body):
 			made = goose.question(dict(body, temperature=0.8) if "warm" in words else body, False)
 			if must[0] and body.get("tools"):
-				made, must[0] = goose.onlyTool(made, must[0]), ""
+				made, must[0] = goose.onlyTool(made, must[0], goose.firstFiles("python")), ""
 			return goose.longest(made, 0, 12288)
 
 		relay = modelrelay.Relay(lambda cancel: contextlib.nullcontext(("127.0.0.1", PORT)), "live", change=change)

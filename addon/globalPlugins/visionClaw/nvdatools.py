@@ -27,7 +27,7 @@ import wx
 from .vclog import log
 
 from . import computertools, hardtools, languagetools, mousetools, net, nvdainfo, ocr, placetools, profiletools, webtools
-from .claw import changes, commands, computer, debuglog, drivers, fixes, gamepad, guides, helpfiles, inside, lookup, match, microaddons, offers, pointer, policy, profiles, prompts, training, web
+from .claw import changes, commands, computer, debuglog, drivers, finder, fixes, gamepad, guides, helpfiles, inside, lookup, match, microaddons, offers, pointer, policy, profiles, prompts, training, web
 from .claw import accessnotes, audit, codeplan, focus, guide, hardcase, naming, oldnvda, pictures, places, planning, readback, shapes, verify, working
 from .claw.catalog import CODER, VISION
 from .claw.llm import LLM, clip, uncut
@@ -1597,7 +1597,9 @@ def fixAddon(plugin, task, name, said=""):
 	errors NVDA reported while the add-on ran are added. Returns a sentence for the user."""
 	store = plugin.helpers.store
 	names = [meta["name"] for meta in store.list()]
-	index = match.best(name, names)
+	# The one the user's own words mean, whatever the model wrote (claw/finder.py): "my time add-on" is Time Announcer.
+	meant = [thing.name for words in (said, getattr(task, "request", "")) for thing in finder.addon(words or "") or () if thing.name in names]
+	index = names.index(meant[0]) if len(set(meant)) == 1 else match.best(name, names)
 	if index is None:
 		raise ToolError(f"There is no add-on called \"{name}\". Use a name from list_helpers.")
 	ident = names[index]
@@ -1641,6 +1643,9 @@ def fixAddon(plugin, task, name, said=""):
 		why = hardcase.ASKED if hardcase.asked(getattr(task, "request", "")) else hardcase.FIX_AGAIN
 		used, said = hardtools.attempt(plugin, task, why, lambda: fixing(_hardParams(task.params)))
 		fixed = said if used else None
+	if fixed is None:
+		# As a new one: Goose where it is set up, VisionClaw's own writer, one method at a time, where it is not or did not get it through the checks.
+		fixed = languagetools.addon(plugin, task, ident, purpose, "", notes, task.params, VISION, (), lambda question: None, source=source, said=" ".join(problems))
 	if fixed is None:
 		try:
 			fixed = fixing(task.params)

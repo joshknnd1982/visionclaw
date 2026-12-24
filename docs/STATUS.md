@@ -12739,3 +12739,30 @@ they are read again for every question to the model, not once for a session as G
 Also in 1.31.0: the corrections of `test-2026-12-23e`, where the keyboard is in a window.
 
 **Tested**: 189 of 189 test files pass (`test_goosehints.py`, `test_goose_hints.py` and `test_goose_talk.py` are new).
+
+
+## Understood before it is written, and found however it is called (2026-12-24, `test-2026-12-24a` and `-24b`)
+
+**What the walk showed inside NVDA.** G7q passed (17 seconds, no question, no model). G7u: the hints passed; the program did not, twice. On 1.31.0 Qwen3 14B took 696 seconds for a window that adds up steps and tells no distance; a question came about C:\Users\josh, a folder the model made up; a good
+correction was thrown away because it lacked its last lines; the answer spoke of an error and of saving the file; the project was called "Window says how". On `test-2026-12-24a` the understanding, the name and the program were right in the first minute, and the file was called
+`C.2026.122411190005`: the rule for names, VisionClaw's own, forbade "C:" and led the model there. Nothing took it for a program, so it was not finished, and it could not be run.
+
+**The owner, the same day**: "visionclaw plus my github goose fork must be smarter. it must look for the needed program to run", "this must work whether running a program, command, building something like a program, game, nvda addon, etcetera. give visionclaw plus goose the ability to accurately
+generalize", and "this must work across nvda+alt+c, nvda+alt+q, among other visionclaw commands".
+
+**Built**
+
+- `claw/purpose.py`: one small form before a new program is written: what the person gives, what it tells, how it comes out. Said to the user, handed to Goose after the user's own words, and the project's name. In the end the answer says what is in the window, read by plain code.
+- `claw/finder.py`: programs, add-ons VisionClaw made and commands that worked, found by their name, by the words they were asked for with and by what they tell; "it" right after a program. In the Ask window, by voice, in the chat and in the description window alike.
+- The first file of a new program is named by plain code. A program in a file with a wrong name is recognised and named; one that was never built is built when it is to be run. A command that worked is run once more exactly as it was (the last 40 are kept in goose.json, none with a secret).
+- An add-on VisionClaw made is changed by Goose too, in its project, and held against VisionClaw's checks after every round; VisionClaw's own writer stays the fallback.
+- A version of a file that lost only its last lines gets them back; a result a button puts into a field is heard, by plain code; a file is written at a temperature of 0.2, where Goose names none and the engine took 0.8; a model gets the graphics card's room where the other one is stopped first.
+
+**Measured**, all outside NVDA. With the real Qwen3 14B, Q4_K_M, on the processor alone (`tests/live_programs.py`): the short form fitted for 10 of 10 requests in 11 to 33 seconds each; six programs were written, 170 to 256 seconds each, and each does what was asked by the script's judge: the walk (twice), the
+dog's age, the weekday (wrong at first, because plain code had dropped month and day as units; right after that was corrected), the shared bill, the days until a date, the cups of coffee. The judge is loose: the coffee program asks for the weight of one coffee bean, which nobody knows, and
+"when do I have to go to bed" was understood from the time it is now and not from when to get up. The user hears both before anything is written. Wording that asks only for what a person knows did not help and was taken back. The petrol, shoes, bed and reading programs were not written.
+Finding, by plain code (`tests/eval_find.py`): 30 of 34 on the development wordings and 33 of 35 on the held-out ones at their first runs, all of them now; both sets are spent. Among the requests of all older sets, none goes elsewhere because the user has programs, but for "play my program".
+
+**Not tried**: `-24b` inside NVDA; an add-on changed by Goose with a real model; the fork of Goose, which is not changed for any of this.
+
+**Tested**: 192 of 192 test files pass (`test_finder.py`, `test_goose_found.py` and `test_goose_purpose.py` are new).

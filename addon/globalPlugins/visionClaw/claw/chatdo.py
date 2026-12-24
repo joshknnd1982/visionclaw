@@ -278,6 +278,10 @@ def act(message, registry, files=()):
 	# question comes first. Without Goose the chat's own model writes it out as text.
 	if goose.unnamed(words) is not None and _available(goose.TASK, registry):
 		return Way(DO, recipe=goose.TASK, why="a program to be written", sure=True)
+	# What is asked of a program of the user's own, however they call it ("run my walking program", and "try it" right after it was written: claw/finder.py), is the same here as in the Ask window.
+	own = goose.wish(words)
+	if own is not None and _available(own["job"], registry):
+		return Way(LOOK if own["job"] in goose.LOOKING else DO, recipe=own["job"], question=question, why="a program of the user's own", sure=True)
 	# A command, or work on the command line, is done at once ("just do it. then give user the results", the owner the same day).
 	if cmdline.jobOf(words) == cmdline.DO and _available(cmdline.DO, registry) and planner.hint(words) == cmdline.DO:
 		return Way(DO, recipe=cmdline.DO, why="work on the command line", sure=True)
