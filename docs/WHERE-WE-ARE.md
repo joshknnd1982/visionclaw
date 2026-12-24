@@ -34,8 +34,12 @@ corrects this file (see "Keeping this file true" at the end).
 ## Start here: 1.32.0 released: attached files, what a task needs, scripts for other screen readers, audiogames, a newer Goose; none of it tried inside NVDA (2026-12-24, evening)
 
 - **1.32.0 is released** (`docs/PLAN-attach-and-get.md`; the rule "Files are attached to a request" in CLAUDE.md; the seventeenth to twentieth exceptions under "Local only"). It was built at the owner's word
-  ("you have my yes for building it right now ahead of time", "when all done, put it on my github as a new full release"). **It is not installed in his NVDA by that session**: `test-2026-12-24e` is there
-  unless he installed 1.32.0 himself. Look first, and ask before installing.
+  ("you have my yes for building it right now ahead of time", "when all done, put it on my github as a new full release"). **It is in his NVDA since 2026-12-24, 17:11**, installed at his word ("Install 1.32.0") through
+  `nvda_slave.exe addons_installAddonPackage`; he answered NVDA's own two questions. Read afterwards: all 824 files of the published build are the very same in NVDA, his data, his Qwen 4 and its projector
+  are there, VisionClaw's log says "VisionClaw 1.32.0 started in NVDA 2026.3.3" twice (NVDA starts twice after an install, as at 14:26) with no fault, and NVDA's log has one error, of its own Add-on Store
+  about another add-on's scan results. **No request has been run on it yet.** **The models now run with llama.cpp b13705, the engine that came with 1.32.0** (his downloaded b13696 is still in
+  `data/engine`): no model has run in b13705 on any computer, so his first request is its first trial; it is not tuned yet, and the tuning starts by itself while he is away, or with "tune the engine".
+  **His NVDA is 2026.3.3**; `nvda-source/` and `tests/nvda_stdlib.json` are of 2026.3.1: read the newer source before relying on a name of NVDA's, as the rule on NVDA's source says.
 - **What is in it, all tested with plain Python and stand-ins only**: files attached in the Ask window (Control+O, Control+V) and the chat for Goose's coding and for taking a program apart; a tool from a
   project's releases on GitHub; an add-on from NVDA's Add-on Store or GitHub handed to NVDA's own installer; a Python library a program needs, asked once for the task; scripts for JAWS for Windows,
   SandFly and SReader; a game played by ear with VisionClaw's own part for sounds, `gamesound.py`, tried on his computer at volume 0 only; the button "Look for a newer Goose now", from the fork or the

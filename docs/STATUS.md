@@ -12952,3 +12952,9 @@ tool, add-on, library or Goose was really downloaded or installed by this code, 
   data, and the engine b13705. After it, read from GitHub with VisionClaw's own code: an installed 1.31.0 is offered 1.32.0 with what is new, an installed 1.32.0 nothing, and the README's install link
   gives the new file. **Not installed in the owner's NVDA by this session.** The scratch folder's build outputs (about 10 GB) were deleted afterwards; Rust 1.99.0 (1.5 GB) and cargo's downloaded crates
   (1.2 GB in all, part of it from the fork's first build) are still in his profile.
+- **Installed in the owner's NVDA at 17:11, at his word** ("Install 1.32.0"), through `C:\Program Files\NVDA\nvda_slave.exe addons_installAddonPackage` with the published file (its SHA-256 held against
+  GitHub's first); nothing was busy (no engine and no Goose running). He answered NVDA's two questions; ten seconds later the manifest said 1.32.0. **Read afterwards**: 824 of 824 files of the build are
+  the very same bytes in NVDA; the data folder with his model (Qwen4 35B A3B UD-Q4_K_M in two parts and its projector), memories, skills, scratchpads and engines is there; VisionClaw's log: "VisionClaw
+  1.32.0 started in NVDA 2026.3.3" at 17:11:44 and again at 17:11:54 (NVDA starts twice after an install, as it did at 14:26), no error line; NVDA's log: one error, NVDA's own Add-on Store reading
+  another add-on's scan results. **The engine in use is now b13705, the one that came with the build**, because it is newer than his downloaded b13696, which stays in `data/engine`: no model has run in
+  b13705 yet, and `tuned.json` holds nothing for it. **No request was run on 1.32.0 inside NVDA.** His NVDA is 2026.3.3; this repository's copy of NVDA's source is of 2026.3.1.
