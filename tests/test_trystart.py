@@ -15,7 +15,7 @@ import tempfile
 
 import harness
 from visionClaw import psrun
-from visionClaw.claw import accessible, building, gooserun, languages, pyorder, trystart as T
+from visionClaw.claw import accessible, building, gooserun, languages, pykeys, pyorder, trystart as T
 
 HOME = tempfile.mkdtemp(prefix="visionclaw-test-trystart-")
 # The talking timer the real Qwen3 14B wrote inside NVDA on 2026-12-23: it starts without an error, and its timer does nothing.
@@ -72,7 +72,7 @@ def tried(name, text):
 
 try:
 	compile(T.launcher(), "launcher", "exec")
-	assert not [part for part in ("@STILL@", "@SECONDS@", "@NOT@", "@NOTHING@") if part in T.launcher()]
+	assert not [part for part in ("@STILL@", "@SECONDS@", "@NOT@", "@NOTHING@", "@IDLE@", "@GONE@", "@HIDDEN@") if part in T.launcher()]
 	# Never: no window, another toolkit, what reaches outside its folder, deletes, sends, starts another program, or talks with a voice of its own.
 	for number, (text, wanted) in enumerate((
 			(GOOD, True), ("print(1)\n", False), ("import tkinter\ntkinter.Tk().mainloop()\n", False), (GOOD + "import shutil\nshutil.rmtree('x')\n", False), (GOOD + "import os\nos.remove('a')\n", False),
@@ -99,6 +99,15 @@ try:
 		assert "wxAssertionError" in said and ended == 1, (said, ended)
 		said, ended, _wrote = tried("over at once", GOOD.replace("app.MainLoop()\n", ""))
 		assert "over at once" in said and ended == T.NOTHING, (said, ended)
+		# Made with nothing at all, a window never comes up, and the program ends without an error (inside NVDA, 2026-12-24); and one that is never shown.
+		with open(os.path.join(harness.ROOT, "tests", "goosewalk.txt"), encoding="utf-8") as f:
+			walk = f.read()
+		said, ended, _wrote = tried("no window", walk)
+		assert "no window of it came up" in said and "None as its parent" in said and ended == T.GONE, (said, ended)
+		said, ended, _wrote = tried("window", pykeys.created(walk))
+		assert said == "" and ended == T.STILL, (said, ended)
+		said, ended, _wrote = tried("never shown", GOOD.replace("Window().Show()", "window = Window()"))
+		assert "call Show() on the main window" in said and ended == T.HIDDEN, (said, ended)
 		# Told of a number, the timer runs: nothing answers it as it was written; bound where its event arrives, it counts to the end; and an error in what it does each second is noticed.
 		right = pyorder.timed(COUNTS)
 		for name, text, wanted, code in (("silent timer", COUNTS, "a timer of it runs out and nothing happens", T.IDLE), ("right timer", right, "", T.STILL), ("bad timer", right.replace("self.remaining_time -= 1", "self.remaining -= 1"), "AttributeError", T.STILL),

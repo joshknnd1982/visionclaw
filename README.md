@@ -4230,7 +4230,7 @@ A new program, as in "write a dice game", gets a new project by itself. Before a
 
 You do not have to know the name of a program to use it again. Say what it does: "run my walking program", "make my plant program accessible", "run the program that says how far I walk". VisionClaw looks at the names of your projects, at what you asked for when each was made, and at what each program tells you. Right after a program was written or run, "it" means that program: "run it", "make it an exe", "make it say the miles too". If two of your programs fit equally well, VisionClaw asks which one you mean. This works in the Ask window, by voice, in the chat, and in the window that describes a picture.
 
-If the file of a program has a name that says nothing, VisionClaw recognises the program by what is in the file, gives the file a proper name, and runs it. If a program was never built, VisionClaw builds it first.
+If the file of a program has a name that says nothing, VisionClaw recognises the program by what is in the file, gives the file a proper name, and runs it. If a program was never built, VisionClaw builds it first. If a Python program stops at once, or shows no window, VisionClaw corrects what it can by itself and starts the program once more. If it cannot, it says so, and gives you the words that have Goose correct it.
 
 When you ask for a change and name no project, VisionClaw asks which project it is for. A folder that is there already can become a project too. VisionClaw then tells you if it holds instructions for Goose that somebody else may have written.
 

@@ -12766,3 +12766,16 @@ Finding, by plain code (`tests/eval_find.py`): 30 of 34 on the development wordi
 **Not tried**: `-24b` inside NVDA; an add-on changed by Goose with a real model; the fork of Goose, which is not changed for any of this.
 
 **Tested**: 192 of 192 test files pass (`test_finder.py`, `test_goose_found.py` and `test_goose_purpose.py` are new).
+
+
+## A program that ended without its window (2026-12-24, `test-2026-12-24c`)
+
+Inside NVDA on `test-2026-12-24b`, 12:24: "run my walking program" was found in the user's one project, the file `C.2026.122411190005` was named main.py and its result made to be heard, all in the first tenth of a second. Then the program ended at once, and VisionClaw said "started and has ended already, without an
+error". The 14B had written a window class that hands on what it is given and called it with nothing; `wx.Frame()` with no argument only prepares a window for a later Create(), so none ever comes up, and nothing is reported.
+
+- `pykeys.created`: such a window gets None as its parent, and a title where it has none. Exact: left alone are windows made in two steps, from a file, or with a parent that is handed on. 0 wrong hits in 421 files with wxPython on this computer.
+- `trystart`: the unseen trial now ends with GONE where Windows has no window of the program, and with HIDDEN where its window is never shown, and tells Goose what to do. Until now it took both for a program that was fine.
+- `goosetools.inWindow`: a Python program that stops or ends without a window is corrected where plain code can for certain and started once more; else it is said that no window came up, with the words that have Goose correct it. It no longer counts as done.
+
+**Tested** outside NVDA: the very file the model wrote, started unseen on a hidden desktop: no window as it was, its window and both presses of its button right once corrected. Not run inside NVDA yet.
+**Tested as a whole**: 192 of 192 test files pass.

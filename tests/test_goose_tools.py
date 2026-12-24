@@ -1391,6 +1391,32 @@ def runPrograms(project):
 			child.poll, child.returncode, child.stderr = (lambda: 1), 1, io.BytesIO(b"ImportError: no screen\n")
 			worked, result, _task = ask("run my dice game", "Yes, run it")
 			assert not worked and "ImportError: no screen" in result and "went wrong" in result, result
+			# Found inside NVDA on 2026-12-24: a program ended without an error and without a window, and that was said as if all were well. What plain code can correct
+			# is corrected, and it is started once more; what it cannot is said, with the words that have it corrected.
+			with open(os.path.join(harness.ROOT, "tests", "goosewalk.txt"), encoding="utf-8") as f:
+				walk = f.read()
+			path = put("other.py", walk)
+			ends = lambda right: types.SimpleNamespace(poll=lambda: None if right else 0, stderr=io.BytesIO(b""), returncode=None if right else 0)  # noqa: E731
+			real = goosetools.subprocess.Popen
+
+			def start(args, **options):
+				with open(path, encoding="utf-8") as f:
+					now = f.read()
+				starts.append((args, options))
+				return ends("StepDistanceCalculator(None)" in now)
+			goosetools.subprocess.Popen, seconds, goosetools.START_SECONDS = start, goosetools.START_SECONDS, 0.3
+			computers, changedFront = computertoolsModule(), computertoolsModule().watchFront
+			try:
+				computers.watchFront = lambda before, *rest: before
+				count = len(starts)
+				worked, result, task = ask("run my dice game", "Yes, run it")
+				assert worked and "is running." in result and len(starts) == count + 2 and "no window of it came up. VisionClaw corrected that in it by itself, and starts it once more." in " ".join(task.said), (result, task.said)
+				put("other.py", walk.replace("StepDistanceCalculator()", "StepDistanceCalculator(*[])"))
+				count = len(starts)
+				worked, result, task = ask("run my dice game", "Yes, run it")
+				assert not worked and "ended at once, and no window of it came up" in result and "ask Goose to correct my Dice Game program" in result and len(starts) == count + 1, (result, task.said)
+			finally:
+				goosetools.subprocess.Popen, goosetools.START_SECONDS, computers.watchFront = real, seconds, changedFront
 		finally:
 			goosetools.subprocess = realSubprocess
 		# The starter itself: a program's words, its error and its own exit, and the window kept until Enter.

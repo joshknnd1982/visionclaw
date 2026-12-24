@@ -433,7 +433,7 @@ def mend(folder, given):
 			text = f.read()
 		made = mended(text)
 		# Valid, and it would stop as soon as it is started, or do nothing, all the same (claw/pyorder.py, pykeys.py).
-		for better in (pyorder.ordered, pyorder.parented, pyorder.timed, pyorder.typable, pykeys.panelled, pykeys.bordered, pykeys.valued, pykeys.styled, pykeys.emptied, pykeys.passing, pykeys.resumed):
+		for better in (pyorder.ordered, pyorder.parented, pyorder.timed, pyorder.typable, pykeys.created, pykeys.panelled, pykeys.bordered, pykeys.valued, pykeys.styled, pykeys.emptied, pykeys.passing, pykeys.resumed):
 			made = better(made if made is not None else text) or made
 		if made is None:
 			return False

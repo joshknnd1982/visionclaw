@@ -408,6 +408,56 @@ def bordered(text):
 	return _written(text, edits) if edits else None
 
 
+# Windows of their own, and names of classes that say nothing a window could be called by.
+_TOP = ("wx.Frame", "wx.Dialog", "wx.MiniFrame")
+_NO_TITLE = re.compile(r"(?i)^(?:my|main|app|the)?_?(?:frame|window|dialog|app|gui|ui|form|main)?$")
+
+
+def created(text):
+	"""The file where a window that is made with nothing at all gets None as its parent, and a title where it has none, or None. wx.Frame() with no argument only
+	prepares a window for a later Create(): no window ever comes up, every control on it fails unseen, and the program ends without an error. Found inside NVDA on
+	2026-12-24 in a program of the real Qwen3 14B, which hands *args on and then calls its class with nothing."""
+	text = str(text or "")
+	# Made in two steps on purpose, or from a file of its own.
+	tree = _parsed(text) if re.search(r"\bwx\.(?:Mini)?(?:Frame|Dialog)\b", text) and not re.search(r"\bCreate\(|\bLoad(?:Frame|Dialog)\(|\bPostCreate\(", text) else None
+	if tree is None:
+		return None
+
+	def bare(call, args):
+		"""Whether nothing says what the window belongs to."""
+		return not args and all(word.arg not in (None, "parent") for word in call.keywords)
+
+	def written(call, args, name):
+		words = [ast.unparse(one) for one in call.args[:len(call.args) - len(args)]] + ["None"] + [f"{word.arg}={ast.unparse(word.value)}" for word in call.keywords]
+		if "SetTitle(" not in text and not any(word.arg == "title" for word in call.keywords) and name and not _NO_TITLE.match(name):
+			parts = re.sub(r"(?<=[a-z0-9])(?=[A-Z])|_+", " ", re.sub(r"(?i)_?(?:frame|window|dialog)$", "", name) or name).split()
+			words.append(f'title="{" ".join([parts[0][:1].upper() + parts[0][1:], *(part.lower() for part in parts[1:])])}"')
+		return f"{ast.unparse(call.func)}({', '.join(words)})"
+
+	edits, handed = [], set()
+	for node in ast.walk(tree):
+		if not isinstance(node, ast.ClassDef) or len(node.bases) != 1 or ast.unparse(node.bases[0]) not in _TOP:
+			continue
+		begins = next((one for one in node.body if isinstance(one, ast.FunctionDef) and one.name == "__init__"), None)
+		if begins is None:
+			handed.add(node.name)
+			continue
+		direct = f"{ast.unparse(node.bases[0])}.__init__"
+		calls = [one for one in ast.walk(begins) if isinstance(one, ast.Call) and ast.unparse(one.func) in (direct, "super().__init__", f"super({node.name}, self).__init__")]
+		if len(calls) != 1:
+			continue
+		args = calls[0].args[1:] if ast.unparse(calls[0].func) == direct else calls[0].args
+		given = begins.args
+		if len(args) == 1 and isinstance(args[0], ast.Starred) and given.vararg and ast.unparse(args[0].value) == given.vararg.arg and len(given.args) == 1:
+			handed.add(node.name)
+		elif bare(calls[0], args):
+			edits.append((calls[0], written(calls[0], args, node.name)))
+	for node in ast.walk(tree):
+		if isinstance(node, ast.Call) and (ast.unparse(node.func) in _TOP or isinstance(node.func, ast.Name) and node.func.id in handed) and bare(node, node.args):
+			edits.append((node, written(node, [], node.func.id if isinstance(node.func, ast.Name) else "")))
+	return _written(text, edits) if edits else None
+
+
 # What a control is asked with by a method it does not have, and the one that is meant.
 _MEANT = {
 	"wx.TextCtrl": {"SetLabel": "SetValue", "SetLabelText": "SetValue"}, "wx.Choice": {"GetValue": "GetStringSelection", "SetValue": "SetStringSelection"},

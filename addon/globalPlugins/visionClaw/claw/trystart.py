@@ -25,6 +25,8 @@ from . import accessible, goose, gooserun
 SECONDS = 13
 # How the launcher ends a program that was still running, as it must be, one that showed nothing and was over, and one with a timer nothing answers.
 STILL, NOTHING, IDLE = 77, 78, 79
+# Its main loop runs, or ended at once, and Windows has no window of it; and one that has a window nobody is shown.
+GONE, HIDDEN = 80, 81
 MAX_BYTES = 30 * 1048576
 _LEFT_OUT = {".git", "dist", "build", "__pycache__", "node_modules", ".venv", "venv"}
 # Buttons that end the program, or do something with files, other people or the outside, are not pressed.
@@ -48,6 +50,7 @@ def end(code=@STILL@):
 late = threading.Timer(@SECONDS@, end)
 late.daemon = True
 late.start()
+began = 0.0
 try:
 	import winsound
 	winsound.Beep = winsound.PlaySound = winsound.MessageBeep = lambda *a, **k: None
@@ -93,10 +96,25 @@ def press(app, again=True):
 			button.GetEventHandler().ProcessEvent(event)
 	step()
 entered = []
+def there(app):
+	tops = [top for top in wx.GetTopLevelWindows() if top]
+	if not tops or not any(top.GetHandle() for top in tops):
+		end(@GONE@)
+	with open(path, encoding="utf-8", errors="replace") as f:
+		behind = "TaskBarIcon" in f.read()
+	if not behind and not any(top.IsShown() for top in tops):
+		end(@HIDDEN@)
+	press(app)
 def loop(app, *a, **k):
+	global began
 	entered.append(app)
-	wx.CallLater(700, press, app)
-	return real(app, *a, **k)
+	began = time.monotonic()
+	wx.CallLater(700, there, app)
+	made = real(app, *a, **k)
+	# Before anything was pressed: only a program without a window is over that soon.
+	if time.monotonic() - began < 0.6:
+		end(@GONE@)
+	return made
 wx.App.MainLoop = loop
 path = sys.argv[1]
 sys.argv = sys.argv[1:]
@@ -107,7 +125,7 @@ end(0 if entered else @NOTHING@)
 
 
 def launcher():
-	return LAUNCH.replace("@STILL@", str(STILL)).replace("@NOTHING@", str(NOTHING)).replace("@IDLE@", str(IDLE)).replace("@SECONDS@", str(SECONDS - 3)).replace("@NOT@", repr(rf"\b(?:{_NOT_PRESSED})"))
+	return LAUNCH.replace("@STILL@", str(STILL)).replace("@NOTHING@", str(NOTHING)).replace("@IDLE@", str(IDLE)).replace("@GONE@", str(GONE)).replace("@HIDDEN@", str(HIDDEN)).replace("@SECONDS@", str(SECONDS - 3)).replace("@NOT@", repr(rf"\b(?:{_NOT_PRESSED})"))
 
 
 def mayTry(folder, program):
@@ -140,6 +158,12 @@ def wrong(err, code, target):
 	text = str(err or "").replace("\r\n", "\n")
 	if code == NOTHING and "Traceback" not in text:
 		return STARTED + "it was over at once, because nothing keeps its window open: start wxPython's main loop at the end, with app.MainLoop()."
+	if code == GONE and "Traceback (most recent call last)" not in text:
+		return STARTED + (
+			"no window of it came up: its main window is made with nothing at all, and then wxPython makes none. Give it None as its parent and a title: "
+			"super().__init__(None, title=\"...\").")
+	if code == HIDDEN and "Traceback (most recent call last)" not in text:
+		return STARTED + "its window is made and never shown: call Show() on the main window before app.MainLoop()."
 	if code == IDLE and "Traceback (most recent call last)" not in text:
 		return STARTED + (
 			"a timer of it runs out and nothing happens, so what the program is to do by itself never happens: a wx.Timer sends its event only to the window it was made with. Bind wx.EVT_TIMER on that window, with "

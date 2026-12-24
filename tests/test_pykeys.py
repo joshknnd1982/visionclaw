@@ -217,7 +217,28 @@ def written():
 	assert [make(text) for text in (first, second) for make in (pykeys.valued, pykeys.resumed)] == [None] * 4 and pykeys.placed(second) is None
 
 
-for part in (values, tab, lists, fields, keys, pause, keyboard, written):
+def made():
+	"""A window that is made with nothing at all never comes up: it gets None as its parent, and a title where it has none."""
+	walk = read("goosewalk.txt")
+	assert pykeys.created(walk) == walk.replace("frame = StepDistanceCalculator()", "frame = StepDistanceCalculator(None)") != walk
+	assert pykeys.created(pykeys.created(walk)) is None
+	begin = "import wx\nclass TripCostFrame(wx.Frame):\n\tdef __init__(self):\n\t\t"
+	end = "\n\t\twx.Panel(self)\napp = wx.App()\nTripCostFrame().Show()\napp.MainLoop()\n"
+	for was, now in (
+			("super().__init__()", 'super().__init__(None, title="Trip cost")'), ("wx.Frame.__init__(self)", 'wx.Frame.__init__(self, None, title="Trip cost")'),
+			('super().__init__(title="Trip")', "super().__init__(None, title='Trip')"), ("super(TripCostFrame, self).__init__()", 'super(TripCostFrame, self).__init__(None, title="Trip cost")')):
+		assert pykeys.created(begin + was + end) == begin + now + end, (was, pykeys.created(begin + was + end))
+	assert pykeys.created("import wx\napp = wx.App()\nframe = wx.Frame()\nframe.Show()\n") == "import wx\napp = wx.App()\nframe = wx.Frame(None)\nframe.Show()\n"
+	assert pykeys.created("import wx\nclass MainFrame(wx.Frame):\n\tpass\nMainFrame().Show()\n") == "import wx\nclass MainFrame(wx.Frame):\n\tpass\nMainFrame(None).Show()\n"
+	# Left alone: a parent that is given, handed on or not known, a window made in two steps or from a file, and what is no window of its own.
+	for right in (
+			begin + "super().__init__(None)" + end, begin + 'super().__init__(parent=None, title="A")' + end, begin + "super().__init__(*parts)" + end, begin + "super().__init__(**facts)" + end,
+			begin + "super().__init__()\n\t\tself.Create(None)" + end, walk.replace("StepDistanceCalculator()\n", "StepDistanceCalculator(*given)\n"), walk.replace("StepDistanceCalculator()\n", "StepDistanceCalculator(parent=None)\n"),
+			"import wx\nclass Part(wx.Panel):\n\tpass\nPart()\n", "print('wx.Frame()')\n", "class A(wx.Frame:\n"):
+		assert pykeys.created(right) is None, right
+
+
+for part in (values, tab, lists, fields, keys, made, pause, keyboard, written):
 	part()
 	print(f"{part.__name__}: OK")
 print("OK")

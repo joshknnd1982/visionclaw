@@ -1,0 +1,52 @@
+import wx
+
+class StepDistanceCalculator(wx.Frame):
+    def __init__(self, *args, **kw):
+        super(StepDistanceCalculator, self).__init__(*args, **kw)
+        
+        self.InitUI()
+        
+    def InitUI(self):
+        pnl = wx.Panel(self)
+        
+        vbox = wx.BoxSizer(wx.VERTICAL)
+        
+        # Label and text field for number of steps
+        self.steps_label = wx.StaticText(pnl, label="Enter number of steps:")
+        self.steps_input = wx.TextCtrl(pnl)
+        
+        # Label for distance result
+        self.distance_label = wx.StaticText(pnl, label="Distance walked (meters):")
+        self.distance_result = wx.TextCtrl(pnl, style=wx.TE_READONLY)
+        
+        # Calculate button
+        calculate_btn = wx.Button(pnl, label="Calculate")
+        calculate_btn.Bind(wx.EVT_BUTTON, self.OnCalculate)
+        
+        # Layout
+        vbox.Add(self.steps_label, flag=wx.LEFT | wx.TOP, border=10)
+        vbox.Add(self.steps_input, flag=wx.LEFT | wx.BOTTOM | wx.EXPAND, border=10)
+        vbox.Add(self.distance_label, flag=wx.LEFT | wx.TOP, border=10)
+        vbox.Add(self.distance_result, flag=wx.LEFT | wx.BOTTOM | wx.EXPAND, border=10)
+        vbox.Add(calculate_btn, flag=wx.ALIGN_CENTER | wx.TOP | wx.BOTTOM, border=10)
+        
+        pnl.SetSizer(vbox)
+        
+        self.SetSize((300, 250))
+        self.SetTitle('Step Distance Calculator')
+        self.Centre()
+        
+    def OnCalculate(self, event):
+        try:
+            steps = int(self.steps_input.GetValue())
+            distance = steps * 0.762
+            self.distance_result.SetValue(str(distance))
+            self.distance_result.SetFocus()
+        except ValueError:
+            wx.MessageBox('Please enter a valid number of steps.', 'Error')
+
+if __name__ == '__main__':
+    app = wx.App()
+    frame = StepDistanceCalculator()
+    frame.Show()
+    app.MainLoop()

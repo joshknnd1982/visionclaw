@@ -1069,8 +1069,14 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			raise ToolError(f"{program.name} is written for {language}, and {language} is not on this computer. Nothing was run.")
 		return [path] + ([accessible.JAVA_BRIDGE] if program.kind == gooserun.WINDOW else []) + ["-cp", os.path.join(folder, "build"), program.main] if ending == ".java" else [path, program.path]
 
-	def inWindow(task, program, folder, name, given=()):
-		"""A program with a window of its own, or one that waits for typing: started, and what is in front then."""
+	def mendAll(folder):
+		"""What plain code can put right for certain in the Python files of a project, put right. Returns whether anything was."""
+		files = [os.path.relpath(path, folder) for path in gooserun.files(folder) if path.lower().endswith((".py", ".pyw"))]
+		return any([goose.mend(folder, {"path": file}) for file in files])
+
+	def inWindow(task, program, folder, name, given=(), again=False):
+		"""A program with a window of its own, or one that waits for typing: started, and what is in front then. One that stops or shows no window is
+		corrected where plain code can for certain, and started once more (again)."""
 		command = starter(program, folder)
 		env = dict(psrun.childEnvironment(), PYTHONDONTWRITEBYTECODE="1")
 		before = onMain(computertools.frontNow)
@@ -1100,9 +1106,16 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			reader.join(2)
 			done = psrun.Done()
 			done.exit, done.err = child.returncode, b"".join(wrote).decode("utf-8", "replace")
+			source = program.path.lower().endswith((".py", ".pyw"))
+			debuglog.log("goose", f"{program.name} ended with {done.exit} and no window was seen. {done.err[-1500:]}")
+			if name and source and not again and mendAll(folder):
+				task.emit(TALK, f"{program.saying()} " + ("stopped with an error." if done.exit else "ended, and no window of it came up.") + " VisionClaw corrected that in it by itself, and starts it once more.")
+				return inWindow(task, program, folder, name, given, True)
 			if done.exit:
 				raise ToolError(gooserun.outcome(program, done, name, 0))
-			return f"{program.saying()} started and has ended already, without an error."
+			if source:
+				raise ToolError(gooserun.noWindow(program, name))
+			return f"{program.saying()} started and has ended already, without an error. VisionClaw saw no window of it."
 		return f"{program.saying()} is running. {said} " + (
 			"Its words and your typing are in that window. When it has ended, Enter closes the window." if typed else ("Alt+Tab goes between it and your other windows. " + (
 				inFront(task, name, folder, program.path) if changed else "")).strip())
@@ -1147,6 +1160,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		if named:
 			task.emit(TALK, f"The program was in a file called {named[0]}. VisionClaw named it {named[1]}, so that it can be run.")
 			# It went past everything that reads a new program: what plain code corrects by itself, it corrects now.
+			mendAll(folder)
 			if accessible.correct(folder, accessible.problems(folder)):
 				task.emit(TALK, "VisionClaw corrected by itself what stood in a screen reader's way in it.")
 		found = gooserun.find(folder, "", name)

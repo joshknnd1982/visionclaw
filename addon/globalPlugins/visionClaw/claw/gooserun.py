@@ -434,6 +434,14 @@ def opens(project):
 	return f"To read it in its own window, which stays open, say: open my {project} program."
 
 
+def noWindow(program, project):
+	"""What is said of a program with a window that ended at once, without an error, and showed nothing."""
+	who = f"my {project} program" if project else program.name
+	return (
+		f"{program.saying()} ended at once, and no window of it came up. Your computer is fine; there is a mistake in the program, and VisionClaw could not correct it by itself. "
+		f"To have it corrected, say: ask Goose to correct {who}, because no window of it comes up.")
+
+
 def outcome(program, done, project, seconds):
 	"""What is said after a program that only says something has run: its own words whole, and how it ended.
 	done: psrun.Done."""
