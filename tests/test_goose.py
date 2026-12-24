@@ -22,7 +22,7 @@ import types
 
 import harness
 from visionClaw import psrun
-from visionClaw.claw import acp, goose, goosehome, goosetask, languages, llm, mcpserve, modelrelay, planner, pscheck, understand
+from visionClaw.claw import acp, goose, goosefork, goosehome, goosetask, languages, llm, mcpserve, modelrelay, planner, planning, pscheck, understand
 
 folder = tempfile.mkdtemp(prefix="visionclaw-test-goose-")
 PROJECT = os.path.join(os.path.realpath(folder), "Garden")
@@ -727,8 +727,102 @@ def relayed():
 		relay.close()
 
 
+def forked():
+	"""Goose from the owner's fork: the one file that may be downloaded, what is taken out of it, and how it is put in Goose's place."""
+	import zipfile
+	fork = goosefork.FORK
+	assert (fork["url"], fork["size"], fork["sha256"], fork["version"]) == (
+		"https://github.com/joshknnd1982/goose/releases/download/accessible-1.64.0-1/Goose-win32-x64-accessible.zip", 243855594, "b7dbc17270ffb4fa12f193e07944ffede45e8c35a49d289bdb0f1292b93b9f14", "1.64.0")
+	assert goosefork.HOSTS == ("github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com")
+	asked = goosefork.question(gitHere=False, broken=True)
+	for fact in ("1.64.0", "github.com/joshknnd1982/goose", "233 MB", "579 MB", "screen reader", "Apache License 2.0", "not signed", "does not start is taken away", "models.dev", "no other", "remove Goose", "Git"):
+		assert fact in asked, (fact, asked)
+	base = os.path.join(folder, "forked")
+	os.makedirs(base)
+	path, new, place = os.path.join(base, "g.zip"), os.path.join(base, "Goose" + goosefork.NEW), os.path.join(base, "Goose")
+	def packed(*names):
+		with zipfile.ZipFile(path, "w") as archive:
+			for name in names:
+				archive.writestr(name, name)
+	program = "Goose/resources/bin/goose.exe"
+	for bad in ("other.txt", "Goose/../x", "../Goose/x", "Goose/C:/x", "Goose/x:y"):
+		packed(program, bad)
+		try:
+			goosefork.unpack(path, new)
+			raise AssertionError(bad)
+		except goosefork.ForkError:
+			assert not os.path.exists(new), bad
+	packed("Goose/readme.txt")
+	try:
+		goosefork.unpack(path, new)
+		raise AssertionError("no program in it")
+	except goosefork.ForkError:
+		pass
+	packed(program, "Goose/Goose.exe", "Goose/locales/en.pak")
+	told = []
+	goosefork.unpack(path, new, None, lambda done, whole: told.append((done, whole)))
+	assert told[-1][0] == told[-1][1] and os.path.isfile(os.path.join(new, "locales", "en.pak"))
+	# What was there goes only once the new one is in its place; where it is in use, all stays as it was.
+	os.makedirs(place)
+	with open(os.path.join(place, "old.txt"), "w") as held:
+		kept, goosefork.HOLD_SECONDS = goosefork.HOLD_SECONDS, 0.1
+		try:
+			goosefork.put(new, place)
+			raise AssertionError("it was in use")
+		except goosefork.ForkError as e:
+			assert "Close Goose's window" in str(e) and os.path.isfile(os.path.join(place, "old.txt")) and os.path.isdir(new)
+		finally:
+			goosefork.HOLD_SECONDS = kept
+		held.write("x")
+	goosefork.put(new, place)
+	assert os.path.isfile(os.path.join(place, goosefork.PROGRAM)) and not os.path.exists(os.path.join(place, "old.txt")) and sorted(os.listdir(base)) == ["Goose", "g.zip"]
+	stop = threading.Event()
+	stop.set()
+	try:
+		goosefork.unpack(path, new, stop)
+		raise AssertionError("it was stopped")
+	except goosefork.Stopped:
+		pass
+	goosefork.takeAway(place)
+	assert not os.path.exists(place) and not os.path.exists(place + goosefork.OLD)
+	shutil.rmtree(base)
+	# A request for a program goes to Goose also where it is missing and can be set up here, unless the user chose that only naming it counts.
+	for ready, can, offer, wanted in ((True, False, goose.ASK_ME, True), (False, True, goose.ASK_ME, True), (False, False, goose.ASK_ME, False), (False, True, goose.NAMED, False)):
+		goose.setState(ready, offer, can=can)
+		assert (goose.jobOf("write a dice game in Python") == goose.TASK) == wanted and goose.takes() == wanted, (ready, can, offer)
+	goose.setState(False)
+
+
+def changed():
+	"""A change of a program that is there: what asks for one, which file it is about, and what a model is told that looked for a file that is not there. Found inside NVDA on 2026-12-24."""
+	for what in ("make it say the kilometers too", "it crashes when I press Calculate", "the sound is too loud", "add a high score to my snake project", "run it and fix what fails", "i want it to speak faster"):
+		assert goose.toBeChanged(what), what
+	for what in ("run the tests", "why does it crash", "test it", "look at the rolls in it", "explain how it keeps the score", "publish it", "how do I add a score", "build it"):
+		assert not goose.toBeChanged(what), what
+	for what, inIt in (("add a hint button", True), ("say it in weeks too", True), ("write tests for it", False), ("add a readme", False), ("put the words into a separate file", False), ("write it in C#", False), ("make the profile page bigger", True)):
+		assert goose.inItsFile(what) == inIt, what
+	texts = {"new.py": "print(1)\n", "score.py": "def highScore():\n\tpass\n", "sound.py": "def beep():\n\tpass\n"}
+	assert goose.likely("show the high score first", texts) == "score.py" and goose.likely("beep when a sound ends", texts) == "sound.py" and goose.likely("make it nicer", texts) == "new.py" and goose.likely("x", {}) == ""
+	assert "```\nprint(1)\n```" in goose.isNow({"new.py": "print(1)\n"}) and goose.isNow(texts) == goose.isNow({}) == goose.isNow({"a.py": "x = 1\n" * 4000}) == "" and "new.py, score.py, sound.py. Read" in goose.theFiles(texts)
+	# What Goose and PowerShell say where a file is not there; a program that misses a file of its own data is not meant, nor what was found.
+	told = lambda text: goose.explained({"messages": [{"role": "tool", "tool_call_id": "a", "content": text}]}, lambda ident: f"told {ident}")["messages"][0]["content"].endswith("\n\ntold a")  # noqa: E731
+	assert told("Failed to read C:\\p\\C.2026.py: The system cannot find the file specified. (os error 2)") and told("Get-Content : Cannot find path 'C:\\p\\a.py' because it does not exist.") and told(
+		"python: can't open file 'C:\\p\\a.py': [Errno 2] No such file or directory")
+	assert not told("FileNotFoundError: [Errno 2] No such file or directory: 'scores.json'") and not told("Edited a.py (1 lines -> 2 lines)")
+	assert goose.explained({"messages": [{"role": "tool", "content": "Failed to read a.py: The system cannot find the file specified."}]})["messages"][0]["content"].endswith("specified.")
+	assert "a.py, src/b.py. Use one of these names" in goose.filesHere({"a.py": "x", "src\\b.py": "y"}) and "no program file in this folder yet" in goose.filesHere({}) and "x = 1" not in goose.filesHere({"a.py": "x = 1"}, whole=False)
+	# What the real model said at the end, and others: the user is not sent to look for anything.
+	for answer in ("The file C.2026.122411190005.py cannot be found at the specified path.", "Let me know if you want to check for the file manually.", "Would you like me to add it?", "Please check that wxPython is there."):
+		assert goose.handsBack(answer), answer
+	for answer in ("It already says the kilometers, in the second field.", "I found no error in it: the file is read when it opens."):
+		assert not goose.handsBack(answer), answer
+	one = "def far():\n\tpass\n\n\nclass Window:\n\tpass\n"
+	assert goose.lostParts("a.py", one, "def far():\n\tpass\n").endswith("put back: Window was missing from it.") and goose.lostParts("a.py", one, "x = 1").endswith("Window, far were missing from it.") and goose.lostParts("a.py", one, "x = (").endswith("put back.")
+	assert goose.unchanged(1).startswith("Nothing was changed: your program is as it was. Goose's model was asked once and") and "asked 3 times" in goose.unchanged(3) and planning.outcome(types.SimpleNamespace(steps=[types.SimpleNamespace(result=goose.unchanged(2), status="done")])) is False
+
+
 try:
-	for part in (sources, words, judged, settings, kept, tasks, served, thinking, relayed):
+	for part in (sources, words, judged, settings, kept, tasks, served, thinking, relayed, forked, changed):
 		part()
 		print(f"{part.__name__}: OK")
 finally:

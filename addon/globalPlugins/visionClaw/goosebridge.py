@@ -16,7 +16,7 @@ import time
 
 import config
 
-from . import asktools, computertools, languagetools, learnedtools, nvdatools, powershelltools, psrun, tooltools
+from . import asktools, computertools, languagetools, learnedtools, net, nvdatools, powershelltools, psrun, tooltools
 from .claw import accessible, cmdline, debuglog, finder, gitjobs, goose, goosehints, goosehome, gooserun, goosetask, learnrules, llm, mcpserve, modelrelay, policy, prompts, pscheck, psflow, reading, scrub
 from .claw.catalog import CODER, GEMMA, VISION, displayName
 from .claw.task import DETAIL, TALK, THINK
@@ -68,6 +68,18 @@ class Bridge:
 		self.mustUse = self.mustPath = ""
 		# Whether a round is about one short file its model was handed: once it was held to writing it, it thinks no more before it answers.
 		self.brief = False
+		# The project Goose works in, and what its model was told of files that are not there: {the result: the sentence} (goose.filesHere).
+		self._folder, self._lost = "", {}
+		self.fetch = net.download
+
+	def lost(self, ident):
+		"""What Goose's model is told after a result that says a file is not there: the files that are, with the text of the only short one the first time. The same result always gets the same
+		sentence, so that what the engine has read already stays the same."""
+		if ident not in self._lost:
+			texts = self.sources(self._folder)[0] if self._folder else {}
+			self._lost[ident] = goose.filesHere(texts, whole=not self._lost)
+			debuglog.log("goose", "Goose's model named a file that is not there, and is told which files are.")
+		return self._lost[ident]
 
 	def close(self):
 		with self._lock:
@@ -78,16 +90,38 @@ class Bridge:
 	def refresh(self):
 		"""Tell the plain code that reads the user's words whether Goose is set up (goose.setState)."""
 		projects = [(facts.get("name") or os.path.basename(folder), facts) for folder, facts in self.home.projects()]
-		goose.setState(self.home.ready(), offer(), [name for name, _facts in projects])
+		goose.setState(self.home.ready(), offer(), [name for name, _facts in projects], can=self.can())
 		# What the user has that a request can mean without its name: programs, add-ons and commands (claw/finder.py).
 		there = [
 			finder.Thing(name, finder.PROGRAM, [str(item.get("what") or "") for item in facts.get("done") or () if isinstance(item, dict)][:3] + [str((facts.get("last") or {}).get("what") or "")], facts.get("about") or "")
 			for name, facts in projects if name != cmdline.PLACE and not name.startswith("NVDA add-on ")]
 		try:
-			there += [finder.Thing(meta["name"], finder.ADDON, [meta.get("purpose") or ""]) for meta in self.plugin.helpers.store.list()]
+			there += [finder.Thing(meta["name"], finder.ADDON, [meta.get("purpose") or ""]) for meta in (self.plugin.helpers.store.list() if hasattr(self.plugin, "helpers") else ())]
 		except Exception as e:
 			debuglog.log("goose", f"The add-ons VisionClaw made could not be listed: {e}")
 		finder.setThings(there + [finder.Thing(item["what"], finder.COMMAND, [item["what"]], " ".join(item.get("ran") or ()), item) for item in self.home.commands()])
+
+	def can(self):
+		"""Whether Goose runs on this computer at all: it is made for x64 processors."""
+		return "arm" not in (os.environ.get("PROCESSOR_ARCHITEW6432") or os.environ.get("PROCESSOR_ARCHITECTURE") or "").lower()
+
+	def link(self, path, target):
+		"""Goose's entry in the user's Start menu, as Goose's own installer makes it; target "": it is taken away."""
+		if not target:
+			if os.path.isfile(path):
+				os.remove(path)
+			return
+		import comtypes
+		import comtypes.client
+		try:
+			comtypes.CoInitialize()  # this runs in the request's own thread
+		except OSError:
+			pass
+		made = comtypes.client.CreateObject("WScript.Shell").CreateShortcut(path)
+		made.TargetPath, made.WorkingDirectory, made.Description = target, os.path.dirname(target), "Goose, an AI agent that writes programs"
+		made.Save()
+		if not os.path.isfile(path):
+			raise OSError("the entry is not there")
 
 	# --- The model ---
 
@@ -124,7 +158,7 @@ class Bridge:
 			entry = {}
 		# Only a model that can think for itself is given room for it; for Gemma 4 the user's own setting says how much.
 		room = 0 if self.brief and not self.mustUse else llm.ownThinking(entry, str(_conf("reasoning", policy.AUTO)), str(_conf("gemmaThinking", llm.GEMMA_FOLLOW)))
-		made = goose.question(body, bool(room), room)
+		made = goose.question(body, bool(room), room, self.lost if self._folder else None)
 		if self.mustUse and body.get("tools"):
 			made, self.mustUse, self.mustPath, room = goose.onlyTool(
 				made, self.mustUse, self.mustPath, llm.NO_FORM_THINKING if entry.get("family") == GEMMA else None), "", "", 0
@@ -190,6 +224,7 @@ class Bridge:
 	def work(self, task, folder, what, ask, say, session="", tools=True, everyChange=False, doing=None, free=False, enough=None, kit=None):
 		"""One task of Goose in a folder. kit: what builds the language of the program (claw/languages.py). Returns goosetask.Outcome."""
 		self.home.point(self.relay().port, self.context())
+		self._folder, self._lost = folder, {}
 		env = self.environment()
 		if kit is not None:
 			env.update(kit.env)
@@ -214,6 +249,7 @@ class Bridge:
 			return run.go(what, task.cancel, goose.sessionMeta(server.mcpServer() if server else None, what), session)
 		finally:
 			self.relay().stuck = self.relay().writes = None
+			self._folder = ""
 			if server is not None:
 				server.close()
 
@@ -241,7 +277,8 @@ class Bridge:
 			build = sys.getwindowsversion().build
 			notes = goosehints.notes(
 				words, ident, texts, mine, python, "Windows 11" if build >= 22000 else "Windows 10" if build >= 10240 else "Windows", self.home.data().get("mistakes"), facts.get("done") or (),
-				powershell=shell() == goose.POWERSHELL, console=console, linux=linux, fresh=fresh, coding=coding)
+				powershell=shell() == goose.POWERSHELL, console=console, linux=linux, fresh=fresh, coding=coding,
+				there=lambda name: os.path.exists(os.path.join(folder, name)))
 			try:
 				rate = self.plugin.runtime.readingRate(self.role())
 			except Exception:

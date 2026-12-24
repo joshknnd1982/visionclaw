@@ -370,7 +370,11 @@ keyboard and speech alone.
   are pinned with it; never the script `download_cli.ps1`. A newer Goose is looked for only when the user asks, or once a
   day where the user chose that, reading GitHub's list of releases of that one repository. By his yes the same day, **Git
   for Windows** (`Git.Git`) and **GitHub's program** (`GitHub.cli`) may be offered the same way where they are missing,
-  each with a question of its own. **Goose is given local models only** (his answer to Q4: "Local models only"): never a
+  each with a question of its own.
+  **Widened by him on 2026-12-24**: "visionclaw plus goose must always check to see if goose is really installed. if so, user request continues. if not, visionclaw sets up goose for user from my github fork." So where Goose is missing, or is there
+  and does not start, VisionClaw's own code downloads one file, `Goose-win32-x64-accessible.zip` of the release `accessible-1.64.0-1` of `joshknnd1982/goose` (`claw/goosefork.py`: the address, the size and the SHA-256 pinned, the servers fixed in `HOSTS`), after the
+  same question (`mustAgree`) with its facts; winget's Goose is only the way out where that fails, after a question of its own; and a request for a program that does not name Goose leads there too (`goose.takes`, `can`), unless the user chose "only when I name it". A newer
+  release of the fork is pinned by hand, after its files were read. `tests/test_goose.py` and `test_goose_tools.py` fail when the address, the size or the hash changes. **Goose is given local models only** (his answer to Q4: "Local models only"): never a
   cloud model, never a key typed, read or kept. Never another source or package without his yes; `tests/test_goose.py`
   fails when a package, its address or its hash changes.
 - **The latest small Qwen models are always offered.** The owner wants every small size of the newest Qwen
@@ -5018,6 +5022,14 @@ keyboard and speech alone.
     and what the program tells; the user hears it, Goose is handed it after the user's own words, and the project is named by it. A form that fails ends nothing. **The first file is named by plain code** (`goose.firstFiles`): held to a rule for names alone, the real 14B wrote
     `C.2026.122411190005`. A file is written at `goose.FILE_TEMPERATURE`; a version that lost only its last lines gets them back (`withStart`); a result a button puts into a field gets the focus by plain code (`accessible.heard`); the answer says what is in the window (`purpose.inWindow`).
     Measured outside NVDA on the processor with Qwen3 14B: six small programs, each does what was asked by the script's judge (the weekday one only after a fault of plain code was corrected), one of them with an understanding no person would share (the weight of one coffee bean). `programs-mean.json` is spent.
+  - **Goose is looked for before every request that needs it, by having it say its version** (`goosehome.works`, `needGoose`; a quarter of a second, measured): a file of its name alone says nothing. It is unpacked beside its place, tried there, and only then put there
+    (`goosefork.put`); every ending leaves no stray folder and no zip.
+  - **A change the user asked for is made, and what keeps the model from it is VisionClaw's to get around, never the user's** (the owner, 2026-12-24: "visionclaw plus my goose fork must be smart enough to get around this problem anf fix it autonomously with little to no user input, just like
+    how fronteer cloud webUI models do."). Found inside NVDA that day: for "make it say the kilometers too" the project's note named the file as it was called before VisionClaw renamed it; Qwen3 14B changed that file five times, was told each time that it is not there, and after eight minutes the
+    user heard how to look for it in PowerShell. So: nothing a model reads names a file that is gone (`goosehints.still`, `goosehome.renamed`); a program of one short file is put before the model with the task (`goose.isNow`; a model that only talks first writes it from its first step); a result
+    that says a file is not there gets the names of those that are, and the text of the only one (`goose.filesHere`, through `explained`); where a change was asked for (`goose.toBeChanged`) and the files are as they were, or a piece was put back, the model gets the file itself and has to write it, at
+    most `WRITE_ROUNDS` times; and else "Nothing was changed" is said first, which counts as not well, and never the model's question or its advice (`goose.handsBack`). **A new way in which a model fails to do its task gets its way round here**, with a case in the part "change" of
+    `tests/test_goose_tools.py`. Not measured yet with a real model: `python -u tests/live_programs.py MODEL.gguf ENGINE change` has six changes written first.
   - **A program taken apart and written again** (`claw/takeapart.py`, `revtools.py`, `taketools.py`, the job `take_apart`; built on 2026-12-22 at his
     word: "goose must be able to do what cloud coding models do, read assembly and rewrite in modern programming languages", and "visionclaw must
     always understand user intent ... no matter how the user words it"). Sure words are plain code's; wherever the words may mean it, the model
@@ -6653,6 +6665,7 @@ python tests/test_finder.py              which program, add-on or command a requ
 python tests/eval_find.py [held] [--misses]   those wordings scored by plain code
 python tests/test_goose_purpose.py       what a program is for, its window told, a file's name, a lost ending, a result that is heard
 python -u tests/live_programs.py MODEL.gguf ENGINE [plain|brief] [only] [warm] [dev|held] [ID ...]   a real model on the processor writes small programs, each started unseen, worked and judged
+python -u tests/live_programs.py MODEL.gguf ENGINE change [free] [ID ...]   the same model changes six programs that are there, each judged by what it shows afterwards; test_goose_change.py is the scripted part
 python tests/test_goosehints.py          the hints and notes as plain logic, and 40 wordings about hints; test_goose_hints.py the same from the words to the files, with a scripted Goose;
                                          test_goose_talk.py the part about a model that only talks, and an older program made accessible
 python -u tests/live_goosehints.py [MODEL.gguf ENGINE [holds] [TASK ...]]   what the real Goose puts before a model of the hints; or a real model on the processor

@@ -16,10 +16,11 @@ import sys
 import tempfile
 import threading
 import types
+import zipfile
 
 import harness
 from visionClaw import psrun
-from visionClaw.claw import changes, cmdline, debuglog, finder, gitjobs, goose, goosehints, goosehome, gooserun, psabilities, pscheck, psflow, talk, tools
+from visionClaw.claw import changes, cmdline, debuglog, finder, gitjobs, goose, goosefork, goosehints, goosehome, gooserun, psabilities, pscheck, psflow, pykeys, talk, tools
 from visionClaw.claw import task as taskModule
 
 folder = os.path.realpath(tempfile.mkdtemp(prefix="visionclaw-test-goosetools-"))
@@ -199,6 +200,34 @@ class Talking:
 		pass
 
 
+# Anything in it: Goose's program is there and does not start. The release of the fork cannot be got.
+brokenGoose, noFork = [], []
+
+
+def getsFork(url, path, size=None, sha256=None, onProgress=None, cancel=None, hosts=None):
+	"""net.download: the fork's release as a small zip laid out like the real one (its list of files was read on 2026-12-24)."""
+	assert (url, size, sha256, hosts) == (goosefork.FORK["url"], 243855594, goosefork.FORK["sha256"], goosefork.HOSTS), (url, size, sha256, hosts)
+	installs.append(["fork", url])
+	if noFork:
+		raise OSError(noFork[0])
+	onProgress(10 * 2 ** 20, size)
+	with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
+		for name in ("Goose/Goose.exe", "Goose/LICENSE.txt", "Goose/locales/", "Goose/resources/bin/goose.exe", "Goose/resources/app.asar"):
+			archive.writestr(name, b"" if name.endswith("/") else name.encode())
+	brokenGoose.clear()
+	return path
+
+
+def link(path, target):
+	"""Bridge.link without Windows' own part for it."""
+	if target:
+		os.makedirs(os.path.dirname(path), exist_ok=True)
+		with open(path, "w", encoding="utf-8") as f:
+			f.write(target)
+	elif os.path.isfile(path):
+		os.remove(path)
+
+
 def native(path, arguments, cancel=None, timeout=None, **options):
 	"""psrun.native: git really runs, in the test's folder; winget and Goose are stood in for."""
 	program = goose.program(environ)
@@ -221,8 +250,9 @@ def native(path, arguments, cancel=None, timeout=None, **options):
 		else:
 			shutil.rmtree(goose.folder(environ))
 		return types.SimpleNamespace(out="", err="", exit=0, ended="")
-	if path == program:
-		return types.SimpleNamespace(out="1.64.0", err="", exit=0, ended="")
+	if os.path.basename(path) == "goose.exe" and os.path.dirname(os.path.dirname(os.path.dirname(path))).startswith(goose.folder(environ)):
+		assert os.path.isfile(path), path
+		return types.SimpleNamespace(out="" if brokenGoose else "1.64.0", err="", exit=1 if brokenGoose else 0, ended="")
 	arguments = [str(argument) for argument in arguments]
 	if arguments[:1] == ["-c"] and "PyInstaller" in arguments[1]:
 		return types.SimpleNamespace(out=str(pyInstaller[0]), err="", exit=0, ended="")
@@ -427,7 +457,7 @@ def onlyTalk():
 		Goose.must.clear()
 		Goose.says[:] = ["I've added a sound to every roll."] * 3
 		worked, result, task = ask("ask Goose to add a sound in my Marble game project")
-		assert Goose.must == ["", "write"] and "wrote nothing" in result and "added a sound" not in result, (Goose.must, result)
+		assert Goose.must == ["write"] * 3 and result.startswith("Nothing was changed: your program is as it was. Goose's model was asked 3 times") and "added a sound" not in result, (Goose.must, result)
 		# What it writes with a broken line in the quotes is mended at once; what is no valid Python is its next task, with the line.
 		Goose.prompts.clear()
 		Goose.says[:] = []
@@ -449,6 +479,88 @@ def onlyTalk():
 		assert worked and len(Goose.prompts) == 1 and "It rolls once." in result, (Goose.prompts, result)
 	finally:
 		Goose.says[:], Goose.later[:] = [], []
+		conf["visionClaw"]["gooseAsk"] = "task"
+
+
+def changing():
+	"""A change of a program that is there is made, whatever keeps the model from it, and the user is never sent to look for a file. Found inside NVDA on 2026-12-24 with "make it say the
+	kilometers too": the project's note named the program's file as it was called before VisionClaw renamed it, the real Qwen3 14B changed that file five times, was told each time that it is not there,
+	and after eight minutes the user heard how to look for it in PowerShell. The owner: "smart enough to get around this problem and fix it autonomously with little to no user input"."""
+	conf["visionClaw"]["gooseAsk"] = "free"
+	folder = os.path.join(documents, "Projects", "Step distance calculator")
+	with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "goosewalk.txt"), encoding="utf-8") as f:
+		walk = pykeys.created(f.read())
+	better = walk.replace("str(distance)", "f'{distance} meters, {distance / 1000} kilometers'")
+	assert better != walk
+	os.makedirs(folder)
+	path, home = os.path.join(folder, "main.py"), plugin.goose.home
+	def put(text, name="main.py"):
+		with open(os.path.join(folder, name), "w", encoding="utf-8", newline="\n") as f:
+			f.write(text)
+	def now(name="main.py"):
+		with open(os.path.join(folder, name), encoding="utf-8") as f:
+			return f.read()
+	put(walk)
+	entry = plugin.runtime.entry
+	# What the real model said at the end, in short.
+	lost = "The file C.2026.122411190005.py cannot be found at the specified path. Use the shell to list files in this directory:\n\n```powershell\nGet-ChildItem\n```\n\nLet me know if you want to:\n\n- Check for the file manually."
+	wrong = "Failed to read C:\\x\\C.2026.122411190005.py: The system cannot find the file specified. (os error 2)"
+	edits = [("edit", {"path": "C.2026.122411190005.py", "before": f"a{number}", "after": "b"}, wrong) for number in range(5)]
+	def change(what="say the kilometers too", says=(), first=(), then=()):
+		Goose.prompts.clear()
+		Goose.must.clear()
+		Goose.says[:] = list(says)
+		Goose.later[:] = [None, *then] if then else []
+		return ask(f"make my Step distance calculator program {what}", does=list(first))
+	try:
+		home.remember(folder, name="Step distance calculator", language=["python", "Python"], done=[goosehints.entry("2026-12-24", "write a program that says how far I walk", ["C.2026.122411190005"])])
+		plugin.goose.refresh()
+		# A model that only talks where it may gets the program itself and writes it at its first step; nothing it reads names the file that is gone.
+		plugin.runtime.entry = lambda role: dict(entry(role) or {}, id="qwen3-14b")
+		worked, result, task = change(first=[("write", {"path": "main.py", "content": better})])
+		assert worked and now() == better and Goose.must == ["write"] and "This is the file main.py as it is now:\n\n```\nimport wx" in Goose.prompts[0] and "say the kilometers too" in Goose.prompts[0], (Goose.prompts, result)
+		assert "C.2026" not in Goose.hints[-1] and "write a program that says how far I walk." in Goose.hints[-1] and "- main.py is the whole program." in Goose.hints[-1], Goose.hints[-1]
+		assert not asked and "Nothing was changed" not in result and "To run it, say: run my Step distance calculator program." in result, (asked, result)
+		# Another model has the program beside its task, and goes its own way; that it looks for a file that is not there is not the user's to put right.
+		plugin.runtime.entry = lambda role: dict(entry(role) or {}, id="qwen4-35b-a3b")
+		put(walk)
+		worked, result, task = change(says=[lost], first=edits, then=[[("write", {"path": "main.py", "content": better})]])
+		assert worked and now() == better and Goose.must == ["", "write"] and "The program is in the file main.py. This is it as it is now:" in Goose.prompts[0] and "This is the file main.py" in Goose.prompts[1] and goose.CHANGE_IT in Goose.prompts[1], (Goose.prompts, result)
+		assert not asked and "Let me know" not in result and "cannot be found" not in result and "Get-ChildItem" not in result and any("Nothing in the program changed yet" in said for said in task.said), (asked, result, task.said)
+		# What it is told at once where it names a file that is not there: the one there is, and what is in it; the same each time, and the text only once.
+		bridge = plugin.goose
+		bridge._folder, bridge._lost = folder, {}
+		body = {"messages": [{"role": "tool", "tool_call_id": f"t{number}", "content": wrong} for number in range(2)] + [{"role": "tool", "tool_call_id": "t9", "content": [{"type": "text", "text": "Edited main.py"}]}], "tools": []}
+		first, again = bridge._change(body)["messages"], bridge._change(body)["messages"]
+		bridge._folder = ""
+		assert first == again and "The program is in the file main.py: use that name. This is main.py as it is now:" in first[0]["content"] and "import wx" in first[0]["content"], first
+		assert "The program is in the file main.py: use that name." in first[1]["content"] and "import wx" not in first[1]["content"] and first[2]["content"][0]["text"] == "Edited main.py" and bridge._change(body)["messages"][0]["content"] == wrong, first
+		# What came back is a piece of the program: it is put back, and the model is told which part was missing.
+		put(walk)
+		worked, result, task = change(says=[lost], then=[[("write", {"path": "main.py", "content": "import wx\n\n\ndef distance(steps):\n\treturn steps * 0.762, steps * 0.000762\n\n\n" + "print(distance(1))\n" * 40})], [("write", {"path": "main.py", "content": better})]])
+		assert worked and now() == better and len(Goose.prompts) == 3 and "StepDistanceCalculator was missing from it" in Goose.prompts[2] and "Nothing was changed" not in result, (Goose.prompts[1:], result)
+		# It never makes the change: that is said first, with what the user can do, and nothing of what it asked for.
+		put(walk)
+		worked, result, task = change(says=[lost] * 3)
+		assert now() == walk and len(Goose.prompts) == 3 and result.startswith("Nothing was changed: your program is as it was. Goose's model was asked 3 times") and "Let me know" not in result and "finished" not in result, result
+		assert any("Goose's model said at the end: The file C.2026" in text for _at, _kind, text in task.log), task.log
+		# Several files: the one the words are about, and nothing else may be written over.
+		put(walk)
+		put("RATE = 0.762\n\n\ndef kilometers(steps):\n\treturn steps * RATE\n", "units.py")
+		fixed = "RATE = 0.762\n\n\ndef kilometers(steps):\n\treturn steps * RATE / 1000\n"
+		worked, result, task = change("give the right kilometers", says=["Would you like me to change units.py?"], then=[[("write", {"path": "units.py", "content": fixed})]])
+		assert worked and now("units.py") == fixed and now() == walk and "This is the file units.py as it is now:" in Goose.prompts[1] and "This is it as it is now" not in Goose.prompts[0] and "- units.py, 5 lines: kilometers in line 4." in Goose.hints[-1], (Goose.prompts, result)
+		os.remove(os.path.join(folder, "units.py"))
+		# Something done with the program and not to it is no change that failed.
+		worked, result, task = ask("ask Goose to run the tests of my Step distance calculator project")
+		assert worked and "Nothing was changed" not in result and "Nothing in the program changed yet" not in " ".join(task.said), (Goose.prompts, result)
+		# Only accessibility was asked for and nothing is wrong: that is no change that failed.
+		put(better)
+		worked, result, task = change("accessible", says=["All of it can be used with a screen reader."])
+		assert len(Goose.prompts) <= 1 and "Nothing was changed" not in result, (Goose.prompts, result)
+	finally:
+		plugin.runtime.entry = entry
+		Goose.says[:], Goose.later[:], Goose.does = [], [], []
 		conf["visionClaw"]["gooseAsk"] = "task"
 
 
@@ -789,6 +901,8 @@ def found():
 	with open(os.path.join(folder, "notes.txt"), "w", encoding="utf-8", newline="\n") as f:
 		f.write("Walk every day.\n")
 	worked, result, task = ask("run my walking program")
+	# What is kept of its tasks names the file as it is called now: the next model would look for the old one.
+	assert home.data()["projects"][folder]["done"][0]["how"] == "It made main.py.", home.data()["projects"][folder]["done"]
 	assert worked and "762.0" in result and any("VisionClaw named it main.py, so that it can be run" in said for said in task.said), (result, task.said)
 	assert inFolder(folder) == [".git", "AGENTS.md", "main.py", "notes.txt"] and gooserun.misnamed(folder) is None
 	for words in ("run the step calculator", "start the program that says how far I walk", "run my step distance calculator program"):
@@ -1458,13 +1572,14 @@ try:
 	made = gitjobs.Changed([("__pycache__/a.cpython-315.pyc", None, None), ("a.py", 3, 0), (".pytest_cache/v/x", 1, 0), ("lib/__pycache__/b.pyc", None, None)])
 	assert made.files() == 1 and made.text() == "1 new file: a.py, 3 lines." and bool(made)
 	assert "cannot" not in gitjobs.Changed([("__pycache__/a.pyc", None, None)]).text() and not gitjobs.Changed([("__pycache__/a.pyc", None, None)])
-	# Not here: a job for Goose brings the whole question of "set up Goose" (the owner, 2026-12-22: "Yes, offer it then"), with
-	# what it is for said first. A no installs nothing and starts nothing.
-	for words in ("ask Goose to write a dice game", "open goose"):
+	# Not here: a job for Goose brings the whole question of "set up Goose" (the owner, 2026-12-22: "Yes, offer it then"), with what it is for said first, also where the words only ask for a program
+	# (the owner, 2026-12-24: "must always check to see if goose is really installed"). A no installs nothing and starts nothing.
+	plugin.goose.fetch, plugin.goose.link, plugin.goose.can = getsFork, link, lambda: True
+	for words in ("ask Goose to write a dice game", "write a dice game in Python", "open goose"):
 		worked, result, _task = ask(words, "no")
 		assert "You said no" in result and not installs and not Goose.prompts and len(asked) == 1, (words, result)
 		assert asked[0].startswith("Goose is not on this computer, and what you asked for needs it.") and "goes on with what you asked" in asked[0]
-		assert goose.setupQuestion(goose.PACKAGES[goose.GOOSE], gitHere=have) in asked[0], asked[0]
+		assert goosefork.question(have) in asked[0] and "github.com/joshknnd1982/goose" in asked[0], asked[0]
 	if have:
 		# A yes installs it, sets it up and tries it, and then the job goes on with its own question.
 		work = [("write", {"path": "ready.txt", "content": "ready"})]
@@ -1476,8 +1591,33 @@ try:
 		assert not plugin.goose.home.ready()
 		ask("ask Goose to write a dice game", "no")
 		assert asked[0].startswith("What you asked for needs Goose.") and "is on this computer already. Set it up" in asked[0] and len(installs) == 1, asked
+		# From the fork: in its place, in the Start menu, and nothing of the download left.
+		home, whereGoose = plugin.goose.home, goose.folder(environ)
+		assert installs == [["fork", goosefork.FORK["url"]]] and home.fromFork()["release"] == "accessible-1.64.0-1" and os.path.isfile(os.path.join(whereGoose, "resources", "app.asar")) and os.path.isfile(home.shortcut())
+		assert os.listdir(os.path.dirname(whereGoose)) == ["Goose"] and not [name for name in os.listdir(os.path.dirname(home.path)) if name.endswith((".zip", ".part"))]
+		worked, result, _task = ask("is goose installed")
+		assert "from github.com/joshknnd1982/goose, put here by VisionClaw" in result, result
+		# It is set up, its file is there, and it does not start: that is no Goose. It is set up again, and the request goes on.
+		home.configure(4567, 8192)
+		home.data()["tested"] = "2026-12-24"
+		brokenGoose.append(True)
+		worked, result, task = ask("ask Goose to write a dice game", "yes", "no", does=work)
+		assert asked[0].startswith("Goose is on this computer but does not start, and what you asked for needs it.") and "does not start is taken away" in asked[0] and asked[1].startswith("Hand this to Goose: write a dice game") and len(installs) == 2, (asked, result)
+		# It starts: nothing is asked but the task's own question.
+		ask("ask Goose to write a dice game", "no")
+		assert asked[0].startswith("Hand this to Goose: write a dice game") and len(installs) == 2, asked
+		# Its folder is taken away again without winget; where its window is open, that is said and nothing is gone.
 		worked, result, _task = ask("remove goose", "yes")
-		assert not os.path.isfile(goose.program(environ)), result
+		assert "its folder and its Start menu entry are deleted" in asked[0] and "Goose is removed" in result and not os.path.isfile(goose.program(environ)) and not os.path.exists(home.shortcut()) and os.listdir(os.path.dirname(whereGoose)) == [] and len(installs) == 2, (asked, result)
+		# The fork's release cannot be got: the Goose of its makers is offered, with why.
+		noFork.append("the server gave no answer")
+		installs.clear()
+		worked, result, _task = ask("ask Goose to write a dice game", "yes", "yes", "no", does=work)
+		assert "could not be downloaded from github.com/joshknnd1982/goose: the server gave no answer." in asked[1] and goose.setupQuestion(goose.PACKAGES[goose.GOOSE], gitHere=have) in asked[1] and asked[2].startswith("Hand this to Goose"), asked
+		assert [item[0] for item in installs] == ["fork", "install"] and not home.fromFork() and home.ours(), installs
+		noFork.clear()
+		worked, result, _task = ask("remove goose", "yes")
+		assert "winget uninstalls it" in asked[0] and not os.path.isfile(goose.program(environ)), (asked, result)
 		installs.clear()
 		Goose.prompts.clear()
 	worked, result, _task = ask("is goose installed")
@@ -1516,8 +1656,8 @@ try:
 		assert "VisionClaw then builds the finished program by itself." in asked[0] and builds[0][1][-1] == os.path.join(project, "dice.py") and "--console" in builds[0][1], (asked, builds)
 		assert "dist" not in result.split("1 new file")[1].split("Goose's model")[0], result
 		if os.environ.get("VC_PART"):
-			# tests/test_goose_timer.py, test_goose_commands.py, test_goose_rounds.py, test_goose_hints.py, test_goose_talk.py and test_goose_purpose.py: only one part each, so that they run beside the rest.
-			{"countdown": countdown, "commands": commandLine, "stuck": stuck, "hints": hints, "talk": onlyTalk, "purpose": purposes, "found": found}[os.environ["VC_PART"]]()
+			# tests/test_goose_timer.py, test_goose_commands.py, test_goose_rounds.py, test_goose_hints.py, test_goose_talk.py, test_goose_change.py and test_goose_purpose.py: only one part each, so that they run beside the rest.
+			{"countdown": countdown, "commands": commandLine, "stuck": stuck, "hints": hints, "talk": onlyTalk, "purpose": purposes, "found": found, "change": changing}[os.environ["VC_PART"]]()
 			raise Done()
 		runPrograms(project)
 		runNamed(project)
@@ -1645,7 +1785,7 @@ try:
 
 		# Removed after a question; the projects stay.
 		worked, result, _task = ask("remove goose", "yes")
-		assert worked and "Goose is removed" in result and installs[-1][0] == "uninstall" and os.path.isdir(project) and not goose._state["ready"], result
+		assert worked and "Goose is removed" in result and not os.path.exists(goose.folder(environ)) and not any(item[0] == "uninstall" for item in installs) and os.path.isdir(project) and not goose._state["ready"], result
 	else:
 		print("Git is not on this computer: the parts with a project were left out.")
 except Done:

@@ -118,13 +118,19 @@ def made():
 	assert version == sys.version.split()[0] and isinstance(packages, dict) and all(name not in sys.stdlib_module_names for name in gone)
 	# Which files there are: for several, or a long one.
 	window = "import wx\n\n\nclass Timer(wx.Frame):\n\tdef __init__(self):\n\t\tpass\n\n\tdef onStart(self, event):\n\t\tpass\n\n\ndef main():\n\tpass\n"
-	assert h.files({"timer.py": window}) == ""
+	# One short file is only named: until 2026-12-24 nothing told a model its name, and it looked for one that was gone.
+	assert h.files({"timer.py": window}).endswith("\n\n- timer.py is the whole program.") and h.files({}) == ""
 	text = h.files({"timer.py": window, "src/a.rs": "pub fn roll() {}\nstruct Die;\n", "B.cs": "public class Board { }\n", "a.go": "func (d Die) Roll() int {\n}\n", "x.js": "export function go() {}\n",
 		"m.c": "#include <stdio.h>\nstatic int add(int a, int b)\n{\n}\nint main(void) {\n}\n", "s.ps1": "function Get-Seed {\n}\n", "broken.py": "def (\n"}, ["speech.py"])
 	for line in ("- timer.py, 13 lines: class Timer in line 4, Timer.__init__ in line 5, Timer.onStart in line 8, main in line 12.", "roll in line 1, Die in line 2.", "Board in line 1.", "Roll in line 1.", "go in line 1.",
 			"add in line 2, main in line 5.", "Get-Seed in line 1.", "- broken.py, 1 line.", "- speech.py is VisionClaw's own part. Leave it as it is."):
 		assert line in text, (line, text)
 	# What was done: the newest first, the user's words whole, and what does not fit is said to be left out.
+	# A file that got another name, or is gone, is not named as if it were there.
+	old = h.entry("2026-12-24", "write a walk", ["C.2026.122411190005", "a.py"], ["b.py"], ["c.py"])
+	assert h.renamed([old], "C.2026.122411190005", "main.py")[0]["how"] == "It made main.py, a.py. It changed b.py. It took away c.py." and h.renamed([old], "a.p", "x")[0] == old and h.renamed(None, "a", "b") == []
+	assert h.still(old["how"], lambda name: name in ("a.py", "b.py")) == "It made a.py. It changed b.py. It took away c.py." and h.still(old["how"], lambda name: False) == "It took away c.py." and h.still("No file was changed.", lambda name: False) == "No file was changed."
+	assert "write a walk. It took away c.py." in h.done([old], there=lambda name: False) and "C.2026.122411190005" in h.done([old])
 	first, second = h.entry("2026-12-23", "write a timer.", ["timer.py"]), h.entry("2026-12-24", "add a bell", (), ["timer.py"])
 	second["undone"] = True
 	text = h.done([first, second])

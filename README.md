@@ -4189,12 +4189,14 @@ Goose uses only the model on this computer. Your requests and your programs are 
 
 Say "set up Goose", or press the button Set up Goose for coding in the settings. VisionClaw asks first. The question says the version, the size, where Goose comes from, what is changed on the computer, what VisionClaw sets in Goose, and what Goose sends by itself. After a yes:
 
-1. Goose is installed for you only, by winget, Windows' own package manager. No administrator rights are needed.
+1. VisionClaw downloads Goose from [the fork of VisionClaw's maker](https://github.com/joshknnd1982/goose), 233 MB, checks its size and SHA-256, and tries it before it is put into its folder. It is installed for you only, with an entry in the Start menu. No administrator rights are needed. This Goose is the one of the Agentic AI Foundation with one change: it tells its model that everything it makes has to work with a screen reader and the keyboard. If it cannot be downloaded or does not start on your computer, VisionClaw says why and offers the Goose of its makers instead, through winget.
 2. Where Git is missing, VisionClaw asks about it in a question of its own. If you say no, Goose still works, but its changes cannot be put back.
 3. VisionClaw sets Goose to use your model and to ask before every tool.
 4. Goose does one small job in VisionClaw's own work folder. VisionClaw looks at the result, and only then says that Goose is ready.
 
-You do not have to set Goose up first. If you ask Goose for a task, or say "open Goose", while Goose is not on this computer, VisionClaw asks the same question right then. After a yes it goes on with what you asked. After a no nothing is installed and the task is not started.
+You do not have to set Goose up first. Before every request that needs Goose, VisionClaw makes sure that Goose is really there and starts. If it is, your request goes on, and you hear nothing about it. If Goose is missing, or is there and does not start, VisionClaw asks the question above right then. After a yes it sets Goose up and goes on with what you asked. This also holds where you only ask for a program, as in "write a dice game", and do not name Goose. After a no nothing is installed and the task is not started.
+
+A Goose that you installed yourself is used as it is. To use the one from the fork instead, say "remove Goose", and then ask for a program.
 
 Goose itself sends two requests that no setting stops. It asks the website models.dev for a list of AI models when it starts, and its own window asks GitHub whether there is a newer version. VisionClaw turns off Goose's usage statistics.
 
@@ -4314,6 +4316,19 @@ You then hear what happened, such as "Goose's model wrote the same text again an
 This happens at most three times for one task. If the model still does not get out of it, VisionClaw stops, tells you why, and says that the program is not finished. Then you can ask for less at once, or choose another model with NVDA+Alt+M.
 
 While a long answer is written, NVDA+Alt+P says about how many words there are so far.
+
+### Changing a program that is there
+
+Say what you want to be different, right after the program ran or with its name: "make it say the kilometers too", or "add a high score to my dice game program". You do not have to know what its file is called or where it is.
+
+1. If the program is one file that is not too long, VisionClaw puts the program itself before the model, together with your words.
+2. If the model looks for a file that is not there, VisionClaw tells it at once which file the program is in.
+3. When Goose is done, VisionClaw looks at the program's files. If nothing in them changed, the model gets the file again and has to make the change. This happens at most twice. You are not asked anything.
+4. If the model wrote only a part of the program, VisionClaw puts the file back, tells the model what was missing, and has it try again.
+
+If the change was still not made, you hear "Nothing was changed: your program is as it was", and what you can do: say it in other words, or choose a larger model with NVDA+Alt+M. What the model wrote is in the box Last task of the Ask window (NVDA+Alt+C).
+
+VisionClaw checks that the program changed, that it is whole, and that it starts. It cannot check that the change is the one you meant. Run the program to hear it, and say "undo what Goose did" if you do not like it.
 
 ### Let Goose run without asking
 
@@ -4477,7 +4492,7 @@ The names and keys were made for Goose 1.64.0. In a newer Goose a part may have 
 
 ### Removing Goose
 
-Say "remove Goose". VisionClaw asks first, takes its own settings out of Goose, puts back what stood there before, and has winget uninstall it. Your projects stay. Goose's own record of its sessions stays too, and VisionClaw says where it is.
+Say "remove Goose". VisionClaw asks first, takes its own settings out of Goose, puts back what stood there before, and deletes Goose's folder and its Start menu entry. A Goose that winget installed is uninstalled by winget. Your projects stay. Goose's own record of its sessions stays too, and VisionClaw says where it is.
 
 ## Chains of steps
 

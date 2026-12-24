@@ -22,6 +22,28 @@ def wordings():
 		assert right, (request, job, thing)
 
 
+def noModel():
+	"""Found inside NVDA on 2026-12-24: "run it" right after "run my walking program" loaded a model for 12 seconds to say what "it" is. Plain code knows, and hands the user's words on as they are."""
+	import types
+	from visionClaw.claw import followups, orchestrator
+	finder.setThings([finder.Thing("Step distance calculator", asked=["write a program in Python with a window that says how far I walk with a number of steps"])])
+	goose.setState(True, goose.ASK_ME, ["Step distance calculator"])
+	asked, task = [], types.SimpleNamespace(emit=lambda *what: None, setState=lambda *what: None, said="", request="", steps=[], answer="")
+	last = followups.Last("run my walking program", "Your Step distance calculator program is running. The window in front is now: Step Distance Calculator.", 0.0)
+	here = types.SimpleNamespace(last=last, clock=lambda: 20.0, _written=lambda llm, request, last, found=None: asked.append(request))
+	follow = lambda request: orchestrator.Orchestrator._follow(here, None, task, request)  # noqa: E731
+	finder.went(True)
+	for request in ("run it", "run it again", "make it say the kilometers too", "make it an exe", "add a sound to it"):
+		assert follow(request) == (request, "") and not asked, (request, asked)
+	# Not about the program: understood as every other request that follows one.
+	follow("click the second one")
+	finder.went(False)
+	follow("run it")
+	assert asked == ["click the second one", "run it"], asked
+	finder.setThings(())
+	goose.setState(False)
+
+
 def everywhere():
 	"""The Ask window and asking by voice (planner), the chat (chatdo) and the description window (intent) read the same words the same way."""
 	import live_orchestrator
@@ -113,7 +135,7 @@ def stems():
 
 
 if __name__ == "__main__":
-	for check in (stems, wordings, choosing, everywhere, leftAlone):
+	for check in (stems, wordings, choosing, noModel, everywhere, leftAlone):
 		found = check()
 		print(f"{check.__name__}: OK" + (f" ({len(found)} read as one of these things: {sorted({text for _just, text, _now in found})[:60]})" if found else ""))
 	print("OK")

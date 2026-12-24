@@ -266,6 +266,17 @@ def changes(what):
 	return not _ASKS_ONLY.match(str(what or "").strip())
 
 
+# What asks for something to be done with a program and not to it: unless a word for a change is in it too ("run it and fix what fails").
+_WITH_IT = re.compile(r"^(?:please\s+)?(?:re-?run|run|start|test|try|open|play|launch|build|compile|install|publish|commit|push|undo|review|explain|read|say what|see)\b", re.IGNORECASE)
+_TO_IT = re.compile(r"\b(?:fix|correct|repair|chang\w+|add|mak(?:e|ing)|improv\w+|updat\w+|replac\w+|remov\w+|writ(?:e|ing)|let it|have it)\b", re.IGNORECASE)
+
+
+def toBeChanged(what):
+	"""Whether a task asks for a program that is there to be another one afterwards."""
+	what = str(what or "").strip()
+	return changes(what) and (not _WITH_IT.match(what) or _TO_IT.search(what) is not None)
+
+
 def _isOf(word, text, words):
 	"""Whether a piece of code in an answer is of the language: it says so, or it says nothing and is Python that makes something. The real Qwen3 14B showed its
 	whole program without a language beside it (2026-12-23)."""
@@ -381,6 +392,70 @@ def writeAgain(name, text):
 	return (
 		f"This is the file {name} as it is now:\n\n```\n{text.rstrip()}\n```\n\nWrite all of it again with the tool write, to the path {name}: change what is asked for above, keep everything else, "
 		"and leave nothing out.")
+
+
+# Added to a change of a program that is there, where the round before changed nothing.
+CHANGE_IT = "Nothing in the program was changed yet. Make the change now, in its file: the person cannot look for files, run commands or read code, and hears only what the finished program does."
+
+
+def isNow(texts):
+	"""The one short file of a program, put beside a change of it, so that no model has to look for it or guess what is in it; "" for a longer one or several files. texts: {name: text}."""
+	name, text = next(iter(texts.items())) if len(texts) == 1 else ("", "")
+	return f"The program is in the file {name.replace(chr(92), '/')}. This is it as it is now:\n\n```\n{text.rstrip()}\n```\n\nChange it there; everything that is not asked for stays as it is." if (
+		text.strip() and len(text) <= WHOLE_CHARS) else ""
+
+
+def theFiles(texts):
+	"""The names of a program's files, for a model that is to change one of them. texts: {name: text}."""
+	return f"The program's files are: {', '.join(str(name).replace(chr(92), '/') for name in list(texts)[:20])}. Read the one it is about, and change it with the tool edit."
+
+
+# What is made beside a program and not in it.
+_BESIDE = re.compile(
+	r"\b(?:tests?|read ?me|manual|user guide|help (?:file|page)|documentation|licen[cs]e|change ?log|(?:another|a new|a separate|an? (?:text|csv|json|sound|settings|config\w*|word|help)) file|files|folders?|"
+	r"modules?|librar(?:y|ies)|web ?(?:page|site)|icon|picture|translat\w+ (?:it )?(?:in)?to|(?:re)?write (?:it|this|the program|my program) in)\b", re.IGNORECASE)
+
+
+def inItsFile(what):
+	"""Whether a change is one of the program itself, so that its one file is all that has to be written."""
+	return _BESIDE.search(str(what or "")) is None
+
+
+def likely(what, texts):
+	"""The file of a program a change is most likely about: the only one, or the one that has most of the words that tell something of it, and of those the last changed. texts: {name: text}, the last
+	changed first."""
+	telling = {word for word in re.findall(r"[a-z]{4,}", str(what or "").lower()) if word not in ("make", "that", "this", "with", "have", "when", "also", "program", "please", "should", "after", "every", "from", "instead")}
+	names = list(texts)
+	return max(names, key=lambda name: (sum(1 for word in telling if word.rstrip("s") in (name + " " + texts[name]).lower()), -names.index(name)), default="")
+
+
+def lostParts(name, old, new):
+	"""What is said to a model of a version that lacks a part of the program: which classes and functions, where that can be read."""
+	names = []
+	if name.lower().endswith((".py", ".pyw")):
+		try:
+			names = sorted(_top(old)[0] - _top(new)[0])
+		except (SyntaxError, ValueError, RecursionError):
+			names = []
+	return "What you wrote last was not the whole program, so it was put back" + (f": {', '.join(names)} was missing from it." if len(names) == 1 else f": {', '.join(names)} were missing from it." if names else ".")
+
+
+# An answer in which a model puts the work back into the user's hands, or speaks of files the user is to look for.
+_HANDS_BACK = re.compile(
+	r"\blet me know\b|\bwould you like\b|\bdo you want me\b|\bshall I\b|\b(?:please|you can|you should|you need to|you may want to) (?:check|verify|confirm|provide|share|run|open|make sure|locate|navigate|list)\b|"
+	r"\b(?:file|path|folder|directory)\b(?:[^.\n]|\.(?=\S)){0,120}\b(?:cannot be found|can't be found|could not be found|not found|does not exist|doesn't exist|is missing|was moved)\b|\bif the file\b", re.IGNORECASE)
+
+
+def handsBack(answer):
+	"""Whether an answer asks the user to do or to look for something instead of having done it."""
+	return _HANDS_BACK.search(str(answer or "")) is not None
+
+
+def unchanged(times):
+	"""What is said where a change was asked for and the program is as it was, after every try."""
+	return (
+		f"Nothing was changed: your program is as it was. Goose's model was asked {'once' if times == 1 else 'twice' if times == 2 else f'{times} times'} and did not make the change. "
+		"Say what you want in other words, or choose a larger model with NVDA+Alt+M and ask again.")
 
 
 def claims(answer):
@@ -637,11 +712,13 @@ def _wish(text):
 # What the add-on knows, for a coding request that names no tool: whether Goose is set up, and the user's choice.
 ASK_ME, ALWAYS, NAMED = "ask", "always", "named"
 OFFERS = (ASK_ME, ALWAYS, NAMED)
-_state = {"ready": False, "offer": ASK_ME, "projects": ()}
+_state = {"ready": False, "can": False, "offer": ASK_ME, "projects": ()}
 
 
-def setState(ready, offer=ASK_ME, projects=()):
-	"""projects: the names of the user's coding projects."""
+def setState(ready, offer=ASK_ME, projects=(), can=False):
+	"""projects: the names of the user's coding projects. can: Goose is not set up, and VisionClaw can do that here: then a request for a program goes to Goose too, and Goose is set up first (the owner,
+	2026-12-24: "if not, visionclaw sets up goose for user from my github fork")."""
+	_state["can"] = bool(can)
 	_state["projects"] = tuple(str(name) for name in projects)
 	_state["ready"], _state["offer"] = bool(ready), offer if offer in OFFERS else ASK_ME
 
@@ -652,7 +729,7 @@ def ready():
 
 def takes():
 	"""Whether a program to be written goes to Goose where the request does not name it."""
-	return _state["ready"] and _state["offer"] != NAMED
+	return (_state["ready"] or _state["can"]) and _state["offer"] != NAMED
 
 
 def codes(text):
@@ -693,8 +770,8 @@ def _ofProject(said):
 
 def unnamed(text):
 	"""A request to write a program that names no tool, as a wish of the job TASK with "unnamed": True, or None: only
-	where Goose is set up and the user has not chosen that only naming it counts."""
-	if not _state["ready"] or _state["offer"] == NAMED:
+	where Goose is set up, or can be, and the user has not chosen that only naming it counts."""
+	if not takes():
 		return None
 	said = plain(text)
 	meant = _meant(said)
@@ -1170,21 +1247,42 @@ NO_TYPING = (
 	"program. Leave the way it asks as it is. To try it, hand it its lines through a pipe.")
 
 
-def explained(body):
-	"""A question of Goose's with a sentence of plain code after each result a model takes for a fault though it is none. Found inside NVDA on 2026-12-23:
+# What Goose's tools and PowerShell say where a file a model names is not there.
+_NO_FILE = re.compile(
+	r"\bFailed to read [^\n]+?: The system cannot find the (?:file|path) specified|\bCannot find path '[^'\n]*' because it does not exist|\bcan't open file '[^'\n]*': \[Errno 2\]")
+# How long a file may be that is put beside such a result.
+BESIDE_CHARS = 6000
+
+
+def filesHere(texts, whole=True):
+	"""What a model is told that named a file that is not there: the files there are, and the text of the only one where it is short. It then has all it needs, and nobody has to look for
+	anything. The owner on 2026-12-24, after a change that was never made: "smart enough to get around this problem and fix it autonomously with little to no user input". texts: {name: text}."""
+	names = [str(name).replace("\\", "/") for name in texts]
+	if not names:
+		return "VisionClaw says: there is no program file in this folder yet. Make it with the tool write."
+	if len(names) > 1:
+		return f"VisionClaw says: there is no file of that name. The program's files are {', '.join(names[:20])}. Use one of these names, exactly as it stands here."
+	text = str(next(iter(texts.values())))
+	return f"VisionClaw says: there is no file of that name. The program is in the file {names[0]}: use that name." + (
+		f" This is {names[0]} as it is now:\n\n```\n{text.rstrip()}\n```" if whole and text.strip() and len(text) <= BESIDE_CHARS else "")
+
+
+def explained(body, lost=None):
+	"""A question of Goose's with a sentence of plain code after each result a model takes for a fault though it is none, and after each that names a file that is not there. lost(ident): what is said
+	of the latter (filesHere), the same each time for the same result. Found inside NVDA on 2026-12-23:
 	Qwen3 14B wrote a good timer with a window, tried it with a limit of ten seconds, took "timed out" for a failure, and wrote it again five times, each
 	time worse. The same result always gets the same sentence, so that what the engine has read already stays the same."""
-	def more(text):
-		said = STILL_RAN if stillRan(text) else NO_TYPING if _NOBODY_TYPES.search(text) else ""
+	def more(text, ident):
+		said = STILL_RAN if stillRan(text) else NO_TYPING if _NOBODY_TYPES.search(text) else lost(ident or text) if lost is not None and _NO_FILE.search(text) else ""
 		return text if not said or said in text else text.rstrip() + "\n\n" + said
 	messages = []
 	for message in body.get("messages") or ():
 		if isinstance(message, dict) and message.get("role") == "tool":
-			content = message.get("content")
+			content, ident = message.get("content"), str(message.get("tool_call_id") or "")
 			if isinstance(content, str):
-				message = dict(message, content=more(content))
+				message = dict(message, content=more(content, ident))
 			elif isinstance(content, list):
-				message = dict(message, content=[dict(part, text=more(part["text"])) if isinstance(part, dict) and isinstance(part.get("text"), str) else part for part in content])
+				message = dict(message, content=[dict(part, text=more(part["text"], ident)) if isinstance(part, dict) and isinstance(part.get("text"), str) else part for part in content])
 		messages.append(message)
 	return dict(body, messages=messages) if messages else body
 
@@ -1194,10 +1292,10 @@ def stillRan(said):
 	return _TIME_UP.search(str(said or "")) is not None and "Traceback (most recent call last)" not in str(said)
 
 
-def question(body, think=False, room=0):
+def question(body, think=False, room=0, lost=None):
 	"""A question of Goose's as it goes on to the model: whether the model thinks in words of its own first, and in how many
 	tokens at most. Goose asks many questions and keeps what was thought, so thinking without a limit fills the context."""
-	made = dict(explained(body), chat_template_kwargs=dict(body.get("chat_template_kwargs") or {}, enable_thinking=bool(think)))
+	made = dict(explained(body, lost), chat_template_kwargs=dict(body.get("chat_template_kwargs") or {}, enable_thinking=bool(think)))
 	return dict(made, thinking_budget_tokens=int(room)) if think and room else made
 
 

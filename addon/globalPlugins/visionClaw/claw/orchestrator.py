@@ -894,6 +894,10 @@ class Orchestrator:
 		if talk.goesOnWith(request):
 			# It goes on with the talk before it, which the model is given (talktools.py).
 			return request, ""
+		if finder.just() and finder.whole(request) != request and (goose.wish(request) or goose.unnamed(request)):
+			# "Run it" right after a program: plain code knows which one, so no model is loaded to say it (inside NVDA on 2026-12-24 that took 12 seconds).
+			debuglog.log("followups", f"{request!r} is about the user's program: {finder.whole(request)!r}")
+			return request, ""
 		try:
 			last = self.last
 			age = None if last is None else max(0.0, self.clock() - last.when)

@@ -4,8 +4,8 @@
 
 # VisionClaw - what VisionClaw keeps about Goose on this computer (docs/PLAN-goose.md): the file goose.json in the folder
 # "goose" of its data (the port and the key of its own model for Goose, what stood in Goose's settings before, the coding
-# projects), and the three things that change the computer: installing and removing one of goose.PACKAGES through winget,
-# and Goose's own settings file. Each is asked about by whoever calls it (goosetools.py), and each is read back here.
+# projects), and what changes the computer: Goose from the fork of VisionClaw's owner put on it and taken away
+# (goosefork.py), installing and removing one of goose.PACKAGES through winget, and Goose's own settings file. Each is asked about by whoever calls it (goosetools.py), and each is read back here.
 #
 # Everything outside comes in as functions, so that a test stands in for winget, Goose and git. No NVDA dependencies.
 
@@ -13,9 +13,10 @@ import json
 import os
 import re
 import secrets
+import shutil
 import time
 
-from . import debuglog, goose, goosehints, languages, safewrite
+from . import debuglog, goose, goosefork, goosehints, languages, safewrite
 
 FILE = "goose.json"
 INSTALL_SECONDS = 1200
@@ -96,8 +97,17 @@ class Home:
 		"""Goose is here and VisionClaw set it up."""
 		return self.present() and bool(self.data().get("before")) and bool(self.data().get("tested"))
 
+	def works(self, cancel=None):
+		"""Whether Goose is really here: its program starts and says its version. A file of that name alone says nothing."""
+		return bool(self.version(cancel))
+
 	def ours(self):
 		return bool((self.data().get("installed") or {}).get("goose"))
+
+	def fromFork(self):
+		"""What is kept of a Goose VisionClaw put here from the fork, or {}."""
+		kept = (self.data().get("installed") or {}).get("goose") or {}
+		return kept if kept.get("from") == "fork" else {}
 
 	def version(self, cancel=None):
 		"""What Goose's own program says its version is, or "". """
@@ -106,6 +116,61 @@ class Home:
 		done = self.run(goose.program(self.environ), ["--version"], cancel=cancel, timeout=ASK_SECONDS)
 		found = re.search(r"\d+\.\d+\.\d+", str(getattr(done, "out", "") or ""))
 		return found.group(0) if found else ""
+
+	def shortcut(self):
+		return os.path.join(self.environ.get("APPDATA", ""), "Microsoft", "Windows", "Start Menu", "Programs", "Goose.lnk")
+
+	def getFork(self, download, cancel=None, say=None, link=None):
+		"""Goose from the fork, put where Goose's own installer puts it. download(url, path, size=, sha256=, onProgress=, cancel=, hosts=): net.download. say(text): how far it is, for a status update.
+		link(path, target): makes a Start menu entry, or takes it away where target is "". Returns (worked, what happened in sentences). Whoever calls this has asked."""
+		fork, say = goosefork.FORK, say or (lambda text: None)
+		place = goose.folder(self.environ)
+		new, there = place + goosefork.NEW, os.path.join(os.path.dirname(self.path), fork["url"].rsplit("/", 1)[1])
+		part = lambda doing: lambda done, whole: say(f"{doing} Goose, {done // 2 ** 20} of {(whole or fork['size']) // 2 ** 20} MB.")  # noqa: E731
+		debuglog.log("goose", f"Getting Goose {fork['release']} from {fork['url']} after the user's yes.")
+		try:
+			os.makedirs(os.path.dirname(there), exist_ok=True)
+			try:
+				download(fork["url"], there, size=fork["size"], sha256=fork["sha256"], onProgress=part("Downloading"), cancel=cancel, hosts=goosefork.HOSTS)
+			except Exception as e:
+				if cancel is not None and cancel.is_set():
+					return False, "You stopped it. What was downloaded until then is kept, so the next time goes on from there."
+				if not isinstance(e, (OSError, ValueError)):
+					raise
+				return False, f"Goose could not be downloaded from github.com/{fork['source']}: {str(e).rstrip('.')}."
+			shutil.rmtree(new, ignore_errors=True)
+			os.makedirs(os.path.dirname(place), exist_ok=True)
+			goosefork.unpack(there, new, cancel, part("Unpacking"))
+			# Tried before anything that is there is touched.
+			done = self.run(os.path.join(new, goosefork.PROGRAM), ["--version"], cancel=cancel, timeout=ASK_SECONDS)
+			if fork["version"] not in str(getattr(done, "out", "") or ""):
+				said = _said(done)
+				raise goosefork.ForkError("it does not start on this computer" + (f". Windows said: {said}" if said else ". Windows may not let a program run that it does not know"))
+			if self.isFile(os.path.join(place, goosefork.UNINSTALLER)) and self.winget():
+				# Its makers' Goose, which does not start any more: Windows' own list of programs is not left with an entry that leads nowhere.
+				self.run(self.winget(), goose.removeArguments(goose.PACKAGES[goose.GOOSE]), cancel=cancel, timeout=INSTALL_SECONDS)
+			goosefork.put(new, place, cancel)
+			if not self.works(cancel):
+				raise goosefork.ForkError("it was put into its folder and does not start there")
+		except goosefork.Stopped:
+			return False, "You stopped it. Nothing of it is on this computer."
+		except goosefork.ForkError as e:
+			return False, f"Goose could not be set up from github.com/{fork['source']}: {e}."
+		except OSError as e:
+			return False, f"Goose could not be set up from github.com/{fork['source']}: {e}"
+		finally:
+			shutil.rmtree(new, ignore_errors=True)
+			if os.path.isfile(there):
+				os.remove(there)
+		self.data().setdefault("installed", {})["goose"] = {
+			"version": fork["version"], "release": fork["release"], "from": "fork", "when": time.strftime("%Y-%m-%d", time.localtime(self.clock()))}
+		self.save()
+		if link is not None:
+			try:
+				link(self.shortcut(), goose.desktop(self.environ))
+			except Exception as e:
+				debuglog.error("goose", "The Start menu entry for Goose could not be made", e)
+		return True, f"Goose {fork['version']} is on this computer, from github.com/{fork['source']}."
 
 	def install(self, package, there, cancel=None):
 		"""Install one of goose.PACKAGES through winget. there(): whether it is on this computer now. Returns (worked, what
@@ -132,9 +197,20 @@ class Home:
 		self.save()
 		return True, f"{package['name']} is installed."
 
-	def remove(self, cancel=None):
-		"""Take VisionClaw's lines out of Goose's settings and uninstall it. Returns sentences; whoever calls this asked."""
+	def remove(self, cancel=None, link=None):
+		"""Take VisionClaw's lines out of Goose's settings and uninstall it. link: see getFork. Returns sentences; whoever calls this asked."""
 		parts = [self.unconfigure()]
+		if self.fromFork():
+			try:
+				goosefork.takeAway(goose.folder(self.environ))
+			except goosefork.ForkError as e:
+				return " ".join(parts + [f"{e}."])
+			if link is not None:
+				try:
+					link(self.shortcut(), "")
+				except Exception as e:
+					debuglog.error("goose", "The Start menu entry for Goose could not be taken away", e)
+			return self._gone(parts)
 		winget = self.winget()
 		if not winget:
 			return " ".join(parts + ["winget is not on this computer, so Goose was not removed. Windows Settings, Apps, Installed apps removes it."])
@@ -150,6 +226,9 @@ class Home:
 		if self.present():
 			said = _said(done)
 			return " ".join(parts + ["Goose is still on this computer." + (f" winget said: {said}" if said else "")])
+		return self._gone(parts)
+
+	def _gone(self, parts):
 		data = self.data()
 		data.pop("tested", None)
 		(data.get("installed") or {}).pop("goose", None)
@@ -283,6 +362,12 @@ class Home:
 	def did(self, folder, entry):
 		"""Keep one task that was done in a project, for the notes of the next (claw/goosehints.py)."""
 		self.remember(folder, done=[*(self.data()["projects"].get(folder) or {}).get("done", []), entry][-goosehints.MAX_DONE:])
+
+	def renamed(self, folder, old, new):
+		"""A file of a project got its right name: what is kept of its tasks says it too, or the next model looks for the old one (inside NVDA, 2026-12-24)."""
+		entries = (self.data()["projects"].get(folder) or {}).get("done")
+		if entries:
+			self.remember(folder, done=goosehints.renamed(entries, old, new))
 
 	def undone(self, folder, what, undone=True):
 		"""Keep that the user put a task back, or brought it back again. what: the beginning of its words."""

@@ -12777,5 +12777,37 @@ error". The 14B had written a window class that hands on what it is given and ca
 - `trystart`: the unseen trial now ends with GONE where Windows has no window of the program, and with HIDDEN where its window is never shown, and tells Goose what to do. Until now it took both for a program that was fine.
 - `goosetools.inWindow`: a Python program that stops or ends without a window is corrected where plain code can for certain and started once more; else it is said that no window came up, with the words that have Goose correct it. It no longer counts as done.
 
-**Tested** outside NVDA: the very file the model wrote, started unseen on a hidden desktop: no window as it was, its window and both presses of its button right once corrected. Not run inside NVDA yet.
+**Tested** outside NVDA: the very file the model wrote, started unseen on a hidden desktop: no window as it was, its window and both presses of its button right once corrected. **Inside NVDA on `test-2026-12-24c`, 12:42**: "run my walking program" ended without a window, was corrected and started again, in 9 seconds, and the user was on "Enter number of steps". "Run it" loaded a model for 12 seconds to say what "it" is; plain code answers that now (`orchestrator._follow`, `test_finder.noModel`), in the next build.
 **Tested as a whole**: 192 of 192 test files pass.
+
+
+## A change that was never made (2026-12-24, inside NVDA on `test-2026-12-24c`, 12:48 to 12:56)
+
+"Make it say the kilometers too", right after the walking program ran, went to Goose in the right project, without a question. Then nothing came of it, and the user heard the model's advice to look for the file in PowerShell. What the log and Goose's own record say:
+
+- The project's note `done-before.md` said "It made C.2026.122411190005.", the file's name before VisionClaw renamed it to main.py. No note named main.py: a single short file was left out "because it is read whole anyway". Qwen3 14B thought for five and a half minutes about a program it never read, then changed that
+  file five times and was told each time "Failed to read ...: The system cannot find the file specified". It ended with advice and a question.
+- `unwritten` asked a model again only where it showed code or claimed a change. Here it did neither, so "Goose finished. Nothing in the project folder changed." was the end, and the request counted as gone well.
+
+The owner: "visionclaw plus my goose fork must be smart enough to get around this problem anf fix it autonomously with little to no user input". **Built** (`claw/goose.py`, `goosehints.py`, `goosehome.py`, `goosebridge.py`, `goosetools.py`; nothing in the fork):
+
+- What is kept of a project's tasks follows a renamed file, and names of files that are gone are left out of the note; a single short file is named in "The files of this project".
+- A program of one short file is put before the model with the task. A model that only talks where it may (Qwen3 14B, or one that did so twice here) writes it from its first step on, and the round ends once it is written; any other has it beside the task and goes its own way.
+- A result of Goose's or PowerShell's that says a file is not there gets a sentence of plain code: which files there are, and the text of the only one, once.
+- Where a change was asked for and the files are as they were, the model gets the file itself and has to write it, at most twice; also where what it wrote was only a piece of the program and was put back, and then with the names of what was missing. Of several files it gets the one the user's words are about.
+- Where it is still not made: "Nothing was changed: your program is as it was", what can be done, and none of the model's advice or questions; the request counts as not well. "Run the tests" and the like are no change.
+- After a change the answer says what is in the program's window now, where that is another than before.
+
+**Tested as a whole**: 193 of 193 test files pass. **Tested** with a scripted Goose (`tests/test_goose_change.py`, the walking program as the real model wrote it) and plain code (`test_goose.py`, `test_goosehints.py`). Six changes of real programs with what each has to show afterwards were written before any model was asked (`tests/eval/programs-change.json`); the judge says no to all
+six programs as they are. **Not measured with a real model**: that day the owner deleted Qwen3 14B and downloaded Qwen4 35B A3B, which they use from now on. Not run inside NVDA yet.
+
+
+## Goose from the owner's fork, wherever it is missing (2026-12-24)
+
+The owner: "visionclaw plus goose must always check to see if goose is really installed. if so, user request continues. if not, visionclaw sets up goose for user from my github fork."
+
+- **Read that day**: the fork's release `accessible-1.64.0-1` with GitHub's API (243,855,594 bytes, its SHA-256), and the list of files in the zip with range requests (97 entries, all in the folder Goose, 606,766,238 bytes unpacked, served from release-assets.githubusercontent.com). It is no installer. Goose's answer to `--version` takes 0.27 seconds on
+  the owner's computer.
+- **Built**: `claw/goosefork.py` (the pinned file, the question, unpacking with every name checked, the swap that keeps what was there until the new one is in place), `goosehome.works`, `getFork`, `fromFork`, removal without winget, a Start menu entry (`goosebridge.link`, WScript.Shell). Before every request that needs Goose its program is asked for its
+  version; where it is missing or does not start, one question, then the setup and the test job, and the request goes on. A request for a program that does not name Goose leads there too. Where the fork's file cannot be got or does not start, the makers' Goose through winget is offered.
+- **Tested** with a stand-in for the download, a small zip laid out like the real one (`test_goose_tools.py`). **Not tried**: the real download, unpacking and start; the Start menu entry; a computer where Windows does not let an unsigned program run. On the owner's computer the Goose of its makers is installed and stays.

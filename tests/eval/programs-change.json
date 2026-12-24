@@ -1,0 +1,125 @@
+{
+ "about": "Changes a person asks for of a program that is there, written on 2026-12-24 before any model was asked. The programs were written by the real Qwen3 14B that day (tests/live_programs.py). hears: what the changed program has to show for what is typed; still: what it showed before and has to show still.",
+ "programs": [
+  {
+   "id": "walk",
+   "file": "main.py",
+   "request": "make it say the kilometers too",
+   "types": [
+    [
+     "step",
+     "1000"
+    ],
+    [
+     "",
+     "70"
+    ]
+   ],
+   "hears": "0[.,]76",
+   "still": "762",
+   "program": "import wx\n\nclass StepDistanceCalculator(wx.Frame):\n    def __init__(self, *args, **kw):\n        super(StepDistanceCalculator, self).__init__(*args, **kw)\n        \n        self.InitUI()\n        \n    def InitUI(self):\n        pnl = wx.Panel(self)\n        \n        vbox = wx.BoxSizer(wx.VERTICAL)\n        \n        # Label and text field for number of steps\n        self.steps_label = wx.StaticText(pnl, label=\"Enter number of steps:\")\n        self.steps_input = wx.TextCtrl(pnl)\n        \n        # Label for distance result\n        self.distance_label = wx.StaticText(pnl, label=\"Distance walked (meters):\")\n        self.distance_result = wx.TextCtrl(pnl, style=wx.TE_READONLY)\n        \n        # Calculate button\n        calculate_btn = wx.Button(pnl, label=\"Calculate\")\n        calculate_btn.Bind(wx.EVT_BUTTON, self.OnCalculate)\n        \n        # Layout\n        vbox.Add(self.steps_label, flag=wx.LEFT | wx.TOP, border=10)\n        vbox.Add(self.steps_input, flag=wx.LEFT | wx.BOTTOM | wx.EXPAND, border=10)\n        vbox.Add(self.distance_label, flag=wx.LEFT | wx.TOP, border=10)\n        vbox.Add(self.distance_result, flag=wx.LEFT | wx.BOTTOM | wx.EXPAND, border=10)\n        vbox.Add(calculate_btn, flag=wx.ALIGN_CENTER | wx.TOP | wx.BOTTOM, border=10)\n        \n        pnl.SetSizer(vbox)\n        \n        self.SetSize((300, 250))\n        self.SetTitle('Step Distance Calculator')\n        self.Centre()\n        \n    def OnCalculate(self, event):\n        try:\n            steps = int(self.steps_input.GetValue())\n            distance = steps * 0.762\n            self.distance_result.SetValue(str(distance))\n            self.distance_result.SetFocus()\n        except ValueError:\n            wx.MessageBox('Please enter a valid number of steps.', 'Error')\n\nif __name__ == '__main__':\n    app = wx.App()\n    frame = StepDistanceCalculator(None)\n    frame.Show()\n    app.MainLoop()"
+  },
+  {
+   "id": "dog",
+   "file": "dog_age_converter.py",
+   "request": "say it in a whole sentence: your dog is so and so many years old in human years",
+   "types": [
+    [
+     "",
+     "5"
+    ]
+   ],
+   "hears": "your dog is (?:about |approximately )?\\d+",
+   "still": "\\b(?:3[0-9]|4[0-9])\\b",
+   "program": "import wx\n\nclass DogAgeConverter(wx.Frame):\n    def __init__(self, *args, **kwargs):\n        super(DogAgeConverter, self).__init__(*args, **kwargs)\n        self.panel = wx.Panel(self)\n        self.InitUI()\n\n    def InitUI(self):\n        vbox = wx.BoxSizer(wx.VERTICAL)\n        self.label = wx.StaticText(self.panel, label=\"Enter your dog's age in years:\")\n        vbox.Add(self.label, 0, wx.ALL | wx.EXPAND, 5)\n\n        self.age_input = wx.TextCtrl(self.panel)\n        vbox.Add(self.age_input, 0, wx.ALL | wx.EXPAND, 5)\n\n        self.calculate_button = wx.Button(self.panel, label=\"Calculate Human Age\")\n        self.calculate_button.Bind(wx.EVT_BUTTON, self.OnCalculate)\n        vbox.Add(self.calculate_button, 0, wx.ALL | wx.EXPAND, 5)\n\n        self.result_label = wx.StaticText(self.panel, label=\"Human Age Equivalent:\")\n        vbox.Add(self.result_label, 0, wx.ALL | wx.EXPAND, 5)\n\n        self.result_text = wx.TextCtrl(self.panel, style=wx.TE_READONLY)\n        vbox.Add(self.result_text, 0, wx.ALL | wx.EXPAND, 5)\n\n        self.panel.SetSizer(vbox)\n        self.Centre()\n        self.Show()\n\n    def OnCalculate(self, event):\n        try:\n            dog_age = int(self.age_input.GetValue())\n            human_age = dog_age * 7\n            self.result_text.SetValue(str(human_age))\n            self.result_text.SetFocus()\n        except ValueError:\n            wx.MessageBox(\"Please enter a valid number for your dog's age.\", \"Error\", wx.OK | wx.ICON_ERROR)\n\nif __name__ == \"__main__\":\n    app = wx.App(False)\n    frame = DogAgeConverter(None, title=\"Dog Age Converter\")\n    app.MainLoop()"
+  },
+  {
+   "id": "share",
+   "file": "split_bill.py",
+   "request": "add a tip in percent",
+   "types": [
+    [
+     "tip",
+     "10"
+    ],
+    [
+     "bill|total|amount|cost|price",
+     "90"
+    ],
+    [
+     "people|person|many|number|friends",
+     "4"
+    ],
+    [
+     "",
+     "0"
+    ]
+   ],
+   "hears": "24[.,]75",
+   "still": "",
+   "program": "import wx\n\nclass SplitBillApp(wx.App):\n    def OnInit(self):\n        self.frame = wx.Frame(None, title=\"Split Bill Calculator\", size=(300, 200))\n        self.panel = wx.Panel(self.frame)\n\n        # Create sizer for layout\n        sizer = wx.BoxSizer(wx.VERTICAL)\n        sizer.Add(wx.StaticText(self.panel, label=\"Total Amount:\"), 0, wx.ALL, 5)\n        self.total_input = wx.TextCtrl(self.panel)\n        sizer.Add(self.total_input, 0, wx.ALL | wx.EXPAND, 5)\n\n        sizer.Add(wx.StaticText(self.panel, label=\"Number of People:\"), 0, wx.ALL, 5)\n        self.people_input = wx.SpinCtrl(self.panel, min=1, max=100)\n        sizer.Add(self.people_input, 0, wx.ALL | wx.EXPAND, 5)\n\n        calculate_button = wx.Button(self.panel, label=\"Calculate\")\n        sizer.Add(calculate_button, 0, wx.ALL | wx.CENTER, 5)\n\n        self.result_text = wx.TextCtrl(self.panel, style=wx.TE_MULTILINE | wx.TE_READONLY)\n        sizer.Add(self.result_text, 0, wx.ALL | wx.EXPAND, 5)\n\n        self.panel.SetSizer(sizer)\n        self.frame.Show()\n        self.Bind(wx.EVT_BUTTON, self.on_calculate, calculate_button)\n        return True\n\n    def on_calculate(self, event):\n        try:\n            total = float(self.total_input.GetValue())\n            people = self.people_input.GetValue()\n            per_person = total / people\n            result = f\"Each person pays: {per_person:.2f}\"\n            self.result_text.SetValue(result)\n            self.result_text.SetFocus()\n        except ValueError:\n            wx.MessageBox(\"Please enter a valid total amount.\", \"Error\")\n        except ZeroDivisionError:\n            wx.MessageBox(\"Number of people cannot be zero.\", \"Error\")\n\nif __name__ == \"__main__\":\n    app = SplitBillApp()\n    app.MainLoop()"
+  },
+  {
+   "id": "until",
+   "file": "until.py",
+   "request": "say it in weeks too",
+   "types": [
+    [
+     "year",
+     "2030"
+    ],
+    [
+     "month",
+     "1"
+    ],
+    [
+     "",
+     "2030-01-01"
+    ]
+   ],
+   "hears": "week",
+   "still": "\\b1[,.]?[01]\\d\\d\\b",
+   "program": "import wx\nimport datetime\n\nclass UntilFrame(wx.Frame):\n    def __init__(self):\n        super().__init__(parent=None, title=\"Days Until Calculator\")\n        self.panel = wx.Panel(self)\n        \n        # Create controls\n        self.date_label = wx.StaticText(self.panel, label=\"Enter a date (YYYY-MM-DD):\")\n        self.date_input = wx.TextCtrl(self.panel)\n        self.calculate_button = wx.Button(self.panel, label=\"Calculate\")\n        self.result_label = wx.StaticText(self.panel, label=\"Days until date:\")\n        self.result_field = wx.TextCtrl(self.panel, style=wx.TE_MULTILINE | wx.TE_READONLY)\n        \n        # Layout\n        sizer = wx.BoxSizer(wx.VERTICAL)\n        sizer.Add(self.date_label, 0, wx.ALL, 5)\n        sizer.Add(self.date_input, 0, wx.ALL | wx.EXPAND, 5)\n        sizer.Add(self.calculate_button, 0, wx.ALL, 5)\n        sizer.Add(self.result_label, 0, wx.ALL, 5)\n        sizer.Add(self.result_field, 1, wx.ALL | wx.EXPAND, 5)\n        self.panel.SetSizer(sizer)\n        \n        # Bind events\n        self.calculate_button.Bind(wx.EVT_BUTTON, self.on_calculate)\n        \n        # Initialize\n        self.result_field.SetValue(\"\")\n        self.result_field.SetFocus()\n\n    def on_calculate(self, event):\n        date_str = self.date_input.GetValue().strip()\n        try:\n            target_date = datetime.datetime.strptime(date_str, \"%Y-%m-%d\").date()\n            today = datetime.date.today()\n            delta = target_date - today\n            days_until = delta.days\n            \n            result = f\"{days_until} day(s) until {date_str}\"\n            self.result_field.SetValue(result)\n        except ValueError:\n            self.result_field.SetValue(\"Invalid date format. Please use YYYY-MM-DD.\")\n\nif __name__ == \"__main__\":\n    app = wx.App(False)\n    frame = UntilFrame()\n    frame.Show()\n    app.MainLoop()"
+  },
+  {
+   "id": "coffee",
+   "file": "main.py",
+   "request": "one cup takes ten grams, so do not ask me what a bean weighs",
+   "types": [
+    [
+     "",
+     "500"
+    ]
+   ],
+   "hears": "\\b50\\b",
+   "still": "",
+   "program": "import wx\n\nclass CoffeeCalculator(wx.Frame):\n    def __init__(self, *args, **kwargs):\n        super(CoffeeCalculator, self).__init__(*args, **kwargs)\n        self.panel = wx.Panel(self)\n        self.init_ui()\n\n    def init_ui(self):\n        vbox = wx.BoxSizer(wx.VERTICAL)\n\n        # Input for bag weight\n        self.bag_weight_label = wx.StaticText(self.panel, label=\"Weight of bag (grams):\")\n        self.bag_weight_input = wx.TextCtrl(self.panel)\n\n        # Input for bean weight\n        self.bean_weight_label = wx.StaticText(self.panel, label=\"Weight of one coffee bean (grams):\")\n        self.bean_weight_input = wx.TextCtrl(self.panel)\n\n        # Calculate button\n        self.calculate_button = wx.Button(self.panel, label=\"Calculate\")\n        self.calculate_button.Bind(wx.EVT_BUTTON, self.on_calculate)\n\n        # Result display\n        self.result_label = wx.StaticText(self.panel, label=\"Results:\")\n        self.result_text = wx.TextCtrl(self.panel, style=wx.TE_MULTILINE | wx.TE_READONLY)\n\n        # Add controls to the sizer\n        vbox.Add(self.bag_weight_label, 0, wx.ALL, 5)\n        vbox.Add(self.bag_weight_input, 0, wx.ALL | wx.EXPAND, 5)\n        vbox.Add(self.bean_weight_label, 0, wx.ALL, 5)\n        vbox.Add(self.bean_weight_input, 0, wx.ALL | wx.EXPAND, 5)\n        vbox.Add(self.calculate_button, 0, wx.ALL | wx.CENTER, 5)\n        vbox.Add(self.result_label, 0, wx.ALL, 5)\n        vbox.Add(self.result_text, 1, wx.ALL | wx.EXPAND, 5)\n\n        self.panel.SetSizer(vbox)\n        self.Centre()\n\n    def on_calculate(self, event):\n        try:\n            bag_weight = float(self.bag_weight_input.GetValue())\n            bean_weight = float(self.bean_weight_input.GetValue())\n\n            if bean_weight <= 0:\n                raise ValueError(\"Bean weight must be greater than 0.\")\n\n            num_beans = int(bag_weight / bean_weight)\n            num_cups = int(num_beans / 12)\n\n            result = f\"Number of coffee beans in the bag: {num_beans}\\n\"\n            result += f\"Estimated number of cups of coffee: {num_cups}\\n\"\n            self.result_text.SetValue(result)\n            self.result_text.SetFocus()\n        except ValueError as e:\n            wx.MessageBox(str(e), \"Error\", wx.OK | wx.ICON_ERROR)\n\nif __name__ == \"__main__\":\n    app = wx.App(False)\n    frame = CoffeeCalculator(None, title=\"Coffee Calculator\")\n    frame.Show()\n    app.MainLoop()"
+  },
+  {
+   "id": "weekday",
+   "file": "weekday.py",
+   "request": "say how many years ago that was too",
+   "types": [
+    [
+     "year",
+     "1969"
+    ],
+    [
+     "month",
+     "7"
+    ],
+    [
+     "day",
+     "20"
+    ],
+    [
+     "",
+     "1969-07-20"
+    ]
+   ],
+   "hears": "\\b5[67]\\b",
+   "still": "Sunday",
+   "program": "import wx\nimport datetime\n\nclass WeekdayApp(wx.App):\n    def OnInit(self):\n        self.frame = wx.Frame(None, title=\"Weekday Finder\", size=(300, 200))\n        self.panel = wx.Panel(self.frame)\n        \n        # Create controls\n        self.year_label = wx.StaticText(self.panel, label=\"Year:\")\n        self.year_input = wx.SpinCtrl(self.panel, min=1, max=9999)\n        \n        self.month_label = wx.StaticText(self.panel, label=\"Month:\")\n        self.month_input = wx.SpinCtrl(self.panel, min=1, max=12)\n        \n        self.day_label = wx.StaticText(self.panel, label=\"Day:\")\n        self.day_input = wx.SpinCtrl(self.panel, min=1, max=31)\n        \n        self.find_button = wx.Button(self.panel, label=\"Find Weekday\")\n        self.result_label = wx.StaticText(self.panel, label=\"Result:\")\n        self.result_text = wx.TextCtrl(self.panel, style=wx.TE_MULTILINE | wx.TE_READONLY)\n        \n        # Layout\n        sizer = wx.BoxSizer(wx.VERTICAL)\n        sizer.Add(self.year_label, 0, wx.ALL, 5)\n        sizer.Add(self.year_input, 0, wx.ALL, 5)\n        sizer.Add(self.month_label, 0, wx.ALL, 5)\n        sizer.Add(self.month_input, 0, wx.ALL, 5)\n        sizer.Add(self.day_label, 0, wx.ALL, 5)\n        sizer.Add(self.day_input, 0, wx.ALL, 5)\n        sizer.Add(self.find_button, 0, wx.ALL, 5)\n        sizer.Add(self.result_label, 0, wx.ALL, 5)\n        sizer.Add(self.result_text, 1, wx.EXPAND | wx.ALL, 5)\n        \n        self.panel.SetSizer(sizer)\n        self.frame.Show()\n        \n        # Bind events\n        self.find_button.Bind(wx.EVT_BUTTON, self.on_find_weekday)\n        return True\n\n    def on_find_weekday(self, event):\n        try:\n            year = self.year_input.GetValue()\n            month = self.month_input.GetValue()\n            day = self.day_input.GetValue()\n            \n            date = datetime.date(year, month, day)\n            weekday = date.strftime(\"%A\")\n            \n            self.result_text.SetValue(f\"The day of the week was: {weekday}\")\n            self.result_text.SetFocus()\n        except ValueError as e:\n            wx.MessageBox(str(e), \"Error\", wx.OK | wx.ICON_ERROR)\n\nif __name__ == \"__main__\":\n    app = WeekdayApp()\n    app.MainLoop()"
+  }
+ ]
+}

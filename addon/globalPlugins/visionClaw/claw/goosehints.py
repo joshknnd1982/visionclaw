@@ -326,10 +326,12 @@ def namesIn(name, text):
 
 
 def files(texts, mine=()):
-	"""The files of a project with what stands where in them, or "" where there is only one short file, which is read whole anyway. texts: {name: text}, the last changed first.
-	mine: the names of VisionClaw's own files in the project."""
-	if not texts or len(texts) == 1 and next(iter(texts.values())).count("\n") < FEW_LINES:
+	"""The files of a project with what stands where in them. texts: {name: text}, the last changed first. mine: the names of VisionClaw's own files in the project. A single short file, which is read
+	whole anyway, is only named: until 2026-12-24 nothing told a model its name, and the real Qwen3 14B changed a file that was not there five times."""
+	if not texts:
 		return ""
+	if len(texts) == 1 and next(iter(texts.values())).count("\n") < FEW_LINES:
+		return "# The files of this project\n\n" + "\n".join([f"- {next(iter(texts))} is the whole program."] + [f"- {name} is VisionClaw's own part. Leave it as it is." for name in mine])
 	lines = []
 	for name, text in list(texts.items())[:MAX_LISTED]:
 		found = namesIn(name, text)
@@ -354,11 +356,28 @@ def entry(day, what, new=(), changed=(), gone=()):
 	return {"day": day, "what": " ".join(str(what).split()), "how": how or "No file was changed."}
 
 
-def done(entries, room=DONE_ROOM):
-	"""What the person asked for before in this project, the newest first, each whole: what does not fit is left out and that is said."""
+_HOW = re.compile(r"\b(It made|It changed) (.+?)\.(?=\s+It (?:made|changed|took away) |\s*$)")
+
+
+def still(how, there):
+	"""What a task did, without the files that are gone since then: a model takes a name it reads for one that is there. there(name): whether it is."""
+	def only(match):
+		names = [name for name in re.sub(r" and more$", "", match.group(2)).split(", ") if there(name)]
+		return f"{match.group(1)} {', '.join(names)}." if names else ""
+	return " ".join(_HOW.sub(only, str(how or "")).split())
+
+
+def renamed(entries, old, new):
+	"""The kept tasks of a project once VisionClaw gave one of its files its right name."""
+	return [dict(item, how=re.sub(rf"(?<![\w.\\/-]){re.escape(old)}(?=, | and more|\.(?:\s|$))", lambda _found: new, str(item.get("how") or ""))) for item in entries or ()]
+
+
+def done(entries, room=DONE_ROOM, there=None):
+	"""What the person asked for before in this project, the newest first, each whole: what does not fit is left out and that is said. there: see still."""
 	lines, used = [], 0
 	for item in reversed(list(entries or ())):
-		line = f"- {item.get('day')}: {str(item.get('what') or '').rstrip('.')}. {item.get('how')}" + (" The person put this back again, so it is not in the program." if item.get("undone") else "")
+		how = still(item.get("how"), there) if there is not None else str(item.get("how") or "")
+		line = f"- {item.get('day')}: {str(item.get('what') or '').rstrip('.')}." + (f" {how}" if how else "") + (" The person put this back again, so it is not in the program." if item.get("undone") else "")
 		if used + len(line) > room:
 			break
 		lines.append(line)
@@ -444,14 +463,14 @@ def mistakesNote(kept, ident):
 	return "# Mistakes that came up here before\n\nThese errors came up in programs written on this computer. Do not make them again.\n\n" + "\n".join(lines) if lines else ""
 
 
-def notes(words, ident="", texts=None, mine=(), python=None, windows="Windows", kept=None, entries=(), powershell=True, console=False, linux="", fresh=True, coding=True):
+def notes(words, ident="", texts=None, mine=(), python=None, windows="Windows", kept=None, entries=(), powershell=True, console=False, linux="", fresh=True, coding=True, there=None):
 	"""[(name, text)] of every note that fits a task, the most useful first (choose). texts, mine: see files. python: ((version, packages, old modules), the word it is started with), or None. kept:
-	the mistakes that came up here. entries: what was done in this project before."""
+	the mistakes that came up here. entries: what was done in this project before. there: see still."""
 	texts = texts or {}
 	brought = choose(
 		ident, words, tuple(texts.values()), wx=bool(python) and any(name.lower() == "wxpython" for name in python[0][1]), powershell=powershell, console=console, linux=linux, fresh=fresh, coding=coding)
 	made = {
-		COMPUTER: computer(*(python or (None, "python")), windows=windows), MISTAKES: mistakesNote(kept, ident), DONE: done(entries) if coding else "", FILES: files(texts, mine) if coding else ""}
+		COMPUTER: computer(*(python or (None, "python")), windows=windows), MISTAKES: mistakesNote(kept, ident), DONE: done(entries, there=there) if coding else "", FILES: files(texts, mine) if coding else ""}
 	return [(name, made[name] if name in made else shipped(name)) for name in (COMPUTER, *brought[:2], MISTAKES, FILES, *brought[2:], DONE)]
 
 

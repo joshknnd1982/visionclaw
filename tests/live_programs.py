@@ -7,6 +7,11 @@ script's own that is deleted; the real Goose, a real model on the processor alon
 
   python -u tests/live_programs.py MODEL.gguf ENGINE [plain|brief] [only] [warm] [dev|held] [ID ...]
 
+  python -u tests/live_programs.py MODEL.gguf ENGINE change [free] [ID ...]
+
+change: a program that is there is changed as a person asks for it ("make it say the kilometers too"), with the requests of tests/eval/programs-change.json: the model is handed the program and writes it
+from its first step (goosetools.py, changing); free: it has the program beside its task and goes its own way, as a model does that is not held to writing. About a minute and a half each.
+
 plain: Goose is handed the user's words, as until 1.31.0. brief: the model is asked first, in one small form, what the program is given and what it tells (claw/purpose.py), and Goose
 is handed that too. only: nothing is written, the forms are shown and judged. warm: the model chooses its words at 0.8, the engine's own, as until 1.31.0, and not at goose.FILE_TEMPERATURE. Two to four minutes for each program.
 
@@ -143,14 +148,15 @@ def asker(port):
 def main():
 	sys.stdout.reconfigure(errors="replace")
 	words = sys.argv[3:]
-	with open(os.path.join(HERE, "eval", "programs-mean.json"), encoding="utf-8") as f:
-		programs = [item for item in json.load(f)["programs"] if (item["id"] in words or not [one for one in words if one not in ("plain", "brief", "only", "warm", "dev", "held")]) and (item["set"] in words or not {"dev", "held"} & set(words))]
-	briefly, only = "plain" not in words, "only" in words
+	change_, free = "change" in words, "free" in words
+	with open(os.path.join(HERE, "eval", "programs-change.json" if change_ else "programs-mean.json"), encoding="utf-8") as f:
+		programs = [item for item in json.load(f)["programs"] if (item["id"] in words or not [one for one in words if one not in ("plain", "brief", "only", "warm", "dev", "held", "change", "free")]) and (item.get("set") in words or not {"dev", "held"} & set(words))]
+	briefly, only = "plain" not in words and not change_, "only" in words
 	if briefly:
 		from visionClaw.claw import purpose
 	base = tempfile.mkdtemp(prefix="visionclaw-programs-")
 	child = relay = None
-	must, table = [""], []
+	must, path, table = [""], [""], []
 	try:
 		child = subprocess.Popen([os.path.join(sys.argv[2], "vcengine.exe"), "-m", sys.argv[1], "--host", "127.0.0.1", "--port", str(PORT), "-c", "12288", "--device", "none", "--jinja", "--no-warmup", "-np", "1", "-t", "7"],
 			stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=subprocess.BELOW_NORMAL_PRIORITY_CLASS | subprocess.CREATE_NO_WINDOW)
@@ -165,7 +171,7 @@ def main():
 		def change(body):
 			made = goose.question(dict(body, temperature=0.8) if "warm" in words else body, False)
 			if must[0] and body.get("tools"):
-				made, must[0] = goose.onlyTool(made, must[0], goose.firstFiles("python")), ""
+				made, must[0] = goose.onlyTool(made, must[0], path[0] or goose.firstFiles("python")), ""
 			return goose.longest(made, 0, 12288)
 
 		relay = modelrelay.Relay(lambda cancel: contextlib.nullcontext(("127.0.0.1", PORT)), "live", change=change)
@@ -188,21 +194,28 @@ def main():
 			folder = os.path.join(base, "projects", name)
 			os.makedirs(os.path.join(folder, ".git"))
 			put(folder, "AGENTS.md", goose.agentsText(name, what, goose.POWERSHELL))
-			goosehints.write(folder, name, goosehints.notes(what, languages.PYTHON, {}, (), python(), "Windows 11", fresh=True), reading.GOOSE_NOTES)
+			there = {program["file"]: program["program"]} if change_ else {}
+			for one, text in there.items():
+				put(folder, one, text)
+				path[0] = one
+			goosehints.write(folder, name, goosehints.notes(what, languages.PYTHON, there, (), python(), "Windows 11", fresh=not there), reading.GOOSE_NOTES)
 			task = "\n\n".join(part for part in (
-				what, made.forModel() if made else "", accessible.says(languages.PYTHON, True, window=accessible.aloud(what)), languages.kit(languages.PYTHON, "Python", lambda program: sys.executable).says, goose.WRITE_IT) if part)
-			must[0] = goose.WRITE
+				what, made.forModel() if made else "", accessible.says(languages.PYTHON, True, window=accessible.aloud(what)), languages.kit(languages.PYTHON, "Python", lambda program: sys.executable).says,
+				goose.WRITE_IT if not there else goose.isNow(there) if free else goose.writeAgain(path[0], there[path[0]])) if part)
+			must[0] = "" if free else goose.WRITE
 			run = goosetask.Run(
 				folder, lambda: psrun.Talking(goose.program(), ["acp"], cwd=folder, env=dict(plain, **goosehints.environment(folder))),
 				lambda question, labels: (print("    ASKED: " + question[:300], flush=True), labels.index(goosetask.LABELS[goosetask.NO]))[1], say=lambda text: print("    " + text[:260], flush=True),
-				enough=lambda tool, given, done, said: done and tool == goose.WRITE, wrote=lambda given: goose.mend(folder, given))
+				enough=lambda tool, given, done, said: done and tool == goose.WRITE and not free, wrote=lambda given: goose.mend(folder, given))
 			relay.stuck = run.stuck
 			started = time.monotonic()
 			out = run.go(task, None, goose.sessionMeta(title="programs"), "", timeout=900.0)
 			took = time.monotonic() - started
 			report = tried(folder, base, program)
 			after = report.get("after") or []
-			does = any(re.search(program["hears"], text, re.IGNORECASE) for text in after)
+			does = any(re.search(program["hears"], text, re.IGNORECASE) for text in after) and (not program.get("still") or any(re.search(program["still"], text, re.IGNORECASE) for text in after))
+			if there and not goose.wholeVersion(path[0], there[path[0]], accessible.read(os.path.join(folder, path[0]))):
+				print("    not a whole version of it: VisionClaw would put the file back", flush=True)
 			print(f"  {out.reason} {out.detail} after {took:.0f} s. {'DOES WHAT WAS ASKED' if does else 'DOES NOT DO IT'}", flush=True)
 			print(f"    fields {report.get('fields')}, buttons {report.get('buttons')}\n    then it shows {after} {report.get('error', '')}", flush=True)
 			for fault in wrong(folder, base):
