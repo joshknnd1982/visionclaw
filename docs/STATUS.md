@@ -12958,3 +12958,26 @@ tool, add-on, library or Goose was really downloaded or installed by this code, 
   1.32.0 started in NVDA 2026.3.3" at 17:11:44 and again at 17:11:54 (NVDA starts twice after an install, as it did at 14:26), no error line; NVDA's log: one error, NVDA's own Add-on Store reading
   another add-on's scan results. **The engine in use is now b13705, the one that came with the build**, because it is newer than his downloaded b13696, which stays in `data/engine`: no model has run in
   b13705 yet, and `tuned.json` holds nothing for it. **No request was run on 1.32.0 inside NVDA.** His NVDA is 2026.3.3; this repository's copy of NVDA's source is of 2026.3.1.
+
+## The walk through 1.32.0 inside NVDA, 2026-12-24, from 17:20: what was found and corrected
+
+**Not released, and not in the owner's NVDA yet**: he walked with 1.32.0, and everything corrected here is in the repository only. His model was Qwen4 35B A3B UD-Q4_K_M for both jobs, the engine llama.cpp b13705, his NVDA 2026.3.3.
+
+- **Before the walk**: no issue and no pull request on joshknnd1982/visionclaw or joshknnd1982/goose (issues are turned off on the fork). Every function of NVDA that `addongettools.py` uses is in his NVDA 2026.3.3 (read in its library.zip).
+  Rust was removed at his word ("remove it, and remove all other rust versions on my computer too."): 1.99.0, stable and nightly; rustup itself and about 1.2 GB in `%USERPROFILE%\.cargo` are still there.
+- **Passed inside NVDA**: A1, A2, A3, A4, B2, C1, C2; the tuning for b13705 kept the usual settings (long 503 to 602, middle about 402, short about 318 pieces a second read, 24.5 written; seven others tried, none clearly
+  faster), and he heard its end: "nothing was changed because the settings are best for my pc now"; "update Goose" with the original project: v1.64.0 is the newest, nothing changed. **B1's no, F1, F2, J1, H1 and the rest are open.**
+- **D1 did not work** ("it did not run"): the model wrote its program into C:\Users\Public\us_holidays, a folder it made up; he was asked to allow it and did; his project stayed empty; and the answer said "Nothing was written: Goose's
+  model only talked about the program, also when it was asked again", which was untrue in each part. The program itself, read afterwards: 73 lines, valid, no fault of accessibility by VisionClaw's own reading, never run.
+- **Corrected, each with a test that fails on the code before**:
+  - a place the model made up is the project's folder, put right on its way to Goose (`claw/madeup.py`, `Relay.calls`, `Relay._stream`: a tool's fields are kept until they are whole while pieces keep coming); tried with the real Goose 1.64.0 and a
+    scripted model (`tests/live_gooseplace.py`): the file in the project, no question, the command that ran it put right too; the two steps of D1, replayed from his log through the corrected code, land in the project, also with the folder of the first try still there;
+  - a step refused by VisionClaw's own rules: the model is told why, not "The user has declined to run this tool ... STOP" (`goose.notAllowed`), and one that wrote nothing is asked again; the user hears what happened (`goose.nothingWritten`);
+  - "run it" where a project has no program is an answer, not a step that failed;
+  - a stand-in file the model makes to try its program without a library, stubtest\holidays.py in D1, is not taken for the library, so the question for the real one still comes (`libraries.imported`);
+  - a no is an answer for every tool (`errors.isNo`, `Registry.call`): after "No" at NVDA's own question in C2, VisionClaw had asked "This step did not work. What should VisionClaw do?" and then said only "This could not be done";
+  - "a command that VisionClaw cannot explain", said for text typed into a program to try it (A1) and for a look at any library's version (D1): both are said in plain words now;
+  - a program taken apart (A4): the file that only names the build is not shown to the model, which had made "an early or placeholder build" of version 0.0.0.0;
+  - a tool from GitHub (B1): of files that differ only in what built them, msvc or gnu, the usual one for Windows is taken without a question;
+  - what an add-on, a tool or a library says of itself ends with a whole sentence (215 of the 656 descriptions in NVDA's store had broken off), and publishers' e-mail addresses are not read out (C1, C2).
+- `python tests/run_all.py -j 8`: all 204 test files passed on the final code (18:42; two runs before it had one failure, a test that still wanted a no to count as a failed step, and none).

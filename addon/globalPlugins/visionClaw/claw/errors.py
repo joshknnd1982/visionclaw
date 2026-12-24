@@ -83,13 +83,21 @@ class Sorted:
 		return f"Sorted({self.category}, {self.confidence:.2f}, next={self.next})"
 
 
+# How a result begins where the user said no, or chose none of what was offered: an answer, not a step that did not work. Such a step is done, nothing more is asked, and the answer says it.
+NO = ("You said no", "You chose none")
+
+
+def isNo(text):
+	return str(text or "").startswith(NO)
+
+
 # The categories every tool can meet, the more telling first: among equally sure ones the earlier wins.
 GENERAL = (
 	Category("stopped-by-user", (
 		(r"^\W*stopped\.?\W*$|\bthe user stopped\b|\bwas stopped by (?:you|the user)\b|\byou stopped (?:it|this|the)\b", 0.95),
 	), "You stopped it.", next=STOP),
 	Category("said-no", (
-		(r"^\W*you said no\b|\bthe user said no\b|\bcancelled\. nothing was changed\b", 0.95),
+		(r"^\W*you (?:said no|chose none)\b|\bthe user said no\b|\bcancelled\. nothing was changed\b", 0.95),
 		(r"\b(?:was|were) (?:declined|not confirmed) by (?:you|the user)\b", 0.8),
 	), "You said no, so it was not done.", next=STOP),
 	Category("fault", (

@@ -4493,7 +4493,7 @@ VisionClaw asks once for the task and names the folder and the model. You can tu
 | Run a command that changes something | Asks every time and says what it changes |
 | Run a program it wrote | Asks every time. VisionClaw cannot say what that program does |
 | Run a command VisionClaw cannot explain | Says so, reads the command word for word, and asks. No is the first answer |
-| Anything outside the project folder | Asks every time |
+| Anything outside the project folder | Asks every time. Files for a folder that Goose's model made up, which is not on your computer and which you did not name, go into the project folder without a question |
 | Delete for good, change Windows' security, or end NVDA | Does not allow it, and says why |
 
 VisionClaw's reading of a command prevents accidents. It is not a guarantee that nothing can go wrong.

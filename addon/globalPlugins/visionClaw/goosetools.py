@@ -36,7 +36,7 @@ from . import builder as buildertools
 from . import computertools, goosebridge, languagetools, librarytools, powershelltools, psrun
 from .claw import attached as attachedFiles
 from .claw import readerscripts
-from .claw import accessible, building, busy, changes, chatsend, cmdline, codeplan, debuglog, finder, gitjobs, goose, goosefork, goosehints, goosehome, gooserun, goosetask, languages, namedpath, psabilities, purpose, pykeys, readback, scrub, trystart
+from .claw import accessible, building, busy, changes, chatsend, cmdline, codeplan, debuglog, finder, gitjobs, goose, goosefork, goosehints, goosehome, gooserun, goosetask, languages, madeup, namedpath, psabilities, purpose, pykeys, readback, scrub, trystart
 from .claw.task import DETAIL, TALK
 from .claw.tools import FILE, STATE, VERBATIM, WORDS, Result, ToolError, notChosen
 
@@ -777,6 +777,8 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		def ask(question, labels):
 			index = plugin.clawAsk(question, labels)
 			return index if isinstance(index, int) else None
+		# A place the model makes up for the program's files is the project's folder (claw/madeup.py); what the user's own words or files name is theirs.
+		places = None if terminal else madeup.Places(folder, " ; ".join([what, str(getattr(task, "request", "") or ""), *(getattr(task, "attached", None) or ())]))
 
 		def follow(job):
 			def say(step):
@@ -788,7 +790,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				bridge.brief = access["handed"] is not None
 				try:
 					out = bridge.work(task, folder, now, ask, say, session, everyChange=everyChange or not (wayBack or free),
-						doing=job.setActivity if job is not None else None, free=free, enough=handed["enough"] if handed else written, kit=kit)
+						doing=job.setActivity if job is not None else None, free=free, enough=handed["enough"] if handed else written, kit=kit, places=places)
 				finally:
 					bridge.mustUse, bridge.mustPath, bridge.brief = "", "", False
 				quick = handed is None and out.reason == "enough"
@@ -817,7 +819,9 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 						os.utime(os.path.join(folder, name), ns=access["times"])  # as it was, so it is no change
 						access["back"], access["lost"] = True, goose.lostParts(name, old, new)
 						say("What Goose's model wrote was not the whole program, so VisionClaw put the file back.")
-				access["wrote"], access["no"], access["now"] = building.stateOf(folder) != was, access["no"] or bool(out.declined or out.refused), access["bare"] or now
+				access["wrote"], access["no"], access["now"] = building.stateOf(folder) != was, access["no"] or bool(out.declined), access["bare"] or now
+				# What VisionClaw's own rules refused is no no of the user's: only where something was written all the same does it end the asking again.
+				access["no"] = access["no"] or bool(out.refused) and access["wrote"]
 				access["bare"] = ""
 				access["rounds"] += 1
 				if (access["wrote"] or access["told"] is None and not changing) and not quick:
@@ -1090,7 +1094,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		nothing = fresh and out.finished and building.stateOf(folder) == begun
 		if nothing:
 			# Never "finished" where there is no program, and nothing of what the model only talked about.
-			parts = ["Nothing was written: Goose's model only talked about the program, also when it was asked again. To try once more, say: tell Goose to continue."]
+			parts = [goose.nothingWritten(access["rounds"], bool(out.declined), out.outside)]
 		if untouched and out.reason != "stuck":
 			# Never "finished" where a change was asked for and there is none.
 			parts = [goose.unchanged(access["rounds"])]
@@ -1378,8 +1382,12 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				found = lookedFor(task, folder, name, wanted.get("file") or "")
 		given = [part.strip("\"") for part in re.findall(r"\"[^\"]*\"|\S+", wanted.get("given") or "")]
 		if not found:
-			raise ToolError(f"There is no file called {wanted['file']} in the project {name}. Nothing was run." if wanted.get("file") else
-				f"The project {name} has no program yet that VisionClaw can run: it runs programs that are built, Python, Node.js and PowerShell programs, and web pages. To have one written, say: ask Goose to, and what you want.")
+			if wanted.get("file"):
+				raise ToolError(f"There is no file called {wanted['file']} in the project {name}. Nothing was run.")
+			# An answer, not a step that did not work: trying it again would find nothing either.
+			return (
+				f"Nothing was run: the project {name} has no program yet that VisionClaw can run. To go on with what you asked for there, say: tell Goose to continue. "
+				"To have something else written, say: ask Goose to, and what you want.")
 		program = found[0]
 		if len(found) > 1:
 			choices = [item.name + (f": {item.about}" if item.about else "") for item in found[:gooserun.OFFERED]] + ["Stop"]

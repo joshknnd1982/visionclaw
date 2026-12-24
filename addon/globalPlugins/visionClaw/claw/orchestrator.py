@@ -1626,7 +1626,7 @@ class Orchestrator:
 				step.checkFailed = why
 				task.emit(taskModule.TALK, f"Checked step {link.number}: {why}")
 				worked = False
-			elif link.verify and not str(step.result or "").startswith("You said no"):
+			elif link.verify and not errors.isNo(step.result):
 				task.emit(taskModule.DETAIL, f"Checked step {link.number}: it did what it was for.")
 		if not worked:
 			# The healer, by plain rules: what may pass by itself is tried again after a short wait, once, and only for
@@ -1650,7 +1650,7 @@ class Orchestrator:
 		if not last:
 			return True
 		result = str(step.result or "")
-		if result.startswith("You said no"):
+		if errors.isNo(result):
 			link.ended = "no"
 			self._settleDependents(task, link, taskModule.NOT_NEEDED, "What it depends on was not done, because you said no.")
 			return True
@@ -1687,7 +1687,7 @@ class Orchestrator:
 		if not link.verify:
 			return True, ""
 		data = dict(step.data or {})
-		if link.verify[0] == "window" and not str(step.result or "").startswith("You said no"):
+		if link.verify[0] == "window" and not errors.isNo(step.result):
 			tool = self.registry.get("list_windows")
 			if tool is None:
 				return True, ""
@@ -2720,7 +2720,7 @@ class Orchestrator:
 			as nothing after it says anything (found inside NVDA on 2026-11-25: "Do not make them" to a whole program's
 			fixes, and the answer dropped what VisionClaw had learned of the window)."""
 			later = [step for step in work[at + 1:] if step.part == work[at].part]
-			return bool(later) and all(str(step.result or "").startswith("You said no") for step in later)
+			return bool(later) and all(errors.isNo(step.result) for step in later)
 
 		for i, step in enumerate(work):
 			lastOfPart = (i + 1 == len(work) or work[i + 1].part != step.part

@@ -30,7 +30,7 @@ import ast
 import json
 import re
 
-from . import toolpacks
+from . import shapes, toolpacks
 
 PREFIX, ROUTE = "pypi:", "pip"
 FILES_HOST = "files.pythonhosted.org"
@@ -64,11 +64,20 @@ _GIVES_WAY = ("ImportError", "ModuleNotFoundError", "Exception", "BaseException"
 
 def imported(texts):
 	"""The modules a Python program needs, from its source: {top-level name}. texts: {file name: source}. Not what is imported inside a try that catches a missing
-	module (the program goes on without it), not a relative import, and not the project's own files."""
-	own = {re.sub(r"\.pyw?$", "", str(name).replace("\\", "/").split("/")[-1]) for name in texts} | {str(name).replace("\\", "/").split("/")[0] for name in texts if "/" in str(name).replace("\\", "/")}
+	module (the program goes on without it), not a relative import, and not the project's own files: those beside the file that imports, and those in the project's folder itself.
+	A file of a library's name in another folder is not the library: inside NVDA (2026-12-24) Qwen4 35B A3B made a stand-in, stubtest\\holidays.py, to try its program without the real one."""
+	files = {str(name).replace("\\", "/"): str(text) for name, text in texts.items()}
+	# Where a program in the project's folder itself says where its modules are, each file of the project may be one.
+	anywhere = any("/" not in name and re.search(r"\bsys\.path\b", text) for name, text in files.items())
+
+	def ownFor(name):
+		own = set()
+		for lead in {"", name.rpartition("/")[0] + "/" if "/" in name else ""}:
+			own.update(re.sub(r"\.pyw?$", "", other[len(lead):].split("/")[0]) for other in files if other.startswith(lead))
+		return own | {re.sub(r"\.pyw?$", "", other.split("/")[-1]) for other in files} if anywhere else own
 	found = set()
 
-	def walk(node, optional):
+	def walk(node, optional, own):
 		for child in ast.iter_child_nodes(node):
 			inside = optional
 			if isinstance(node, ast.Try) and child in node.body:
@@ -77,16 +86,16 @@ def imported(texts):
 				inside = optional or any(name is None or name in _GIVES_WAY for name in flat)
 			if not inside:
 				if isinstance(child, ast.Import):
-					found.update(item.name.split(".")[0] for item in child.names)
+					found.update({item.name.split(".")[0] for item in child.names} - own)
 				elif isinstance(child, ast.ImportFrom) and child.module and not child.level:
-					found.add(child.module.split(".")[0])
-			walk(child, inside)
-	for text in texts.values():
+					found.update({child.module.split(".")[0]} - own)
+			walk(child, inside, own)
+	for name, text in files.items():
 		try:
-			walk(ast.parse(str(text)), False)
+			walk(ast.parse(text), False, ownFor(name))
 		except (SyntaxError, ValueError, RecursionError):
 			continue
-	return {name for name in found if name.isidentifier() and name not in own and name not in OURS}
+	return {name for name in found if name.isidentifier() and name not in OURS}
 
 
 # VisionClaw's own parts that it puts into a project (claw/accessible.py): never looked up as a library, also where the file is not there yet.
@@ -129,7 +138,7 @@ def readReport(text):
 			licence = named[0] if named else _line(str(facts.get("license") or "").splitlines()[0] if facts.get("license") else "", 40)
 		by = str(facts.get("author") or facts.get("maintainer") or "") or re.sub(r"\s*<[^>]*>", "", str(facts.get("author_email") or facts.get("maintainer_email") or ""))
 		found.append({
-			"name": str(facts["name"]), "version": str(facts["version"]), "asked": bool(item.get("requested")), "summary": _line(facts.get("summary")), "by": _line(by, 60),
+			"name": str(facts["name"]), "version": str(facts["version"]), "asked": bool(item.get("requested")), "summary": shapes.told(facts.get("summary"), 160)[0], "by": _line(by, 60),
 			"licence": _line(licence, 60), "url": url, "sha256": sha256})
 	found.sort(key=lambda one: (not one["asked"], one["name"].lower()))
 	return found

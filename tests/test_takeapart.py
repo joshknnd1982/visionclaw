@@ -530,6 +530,9 @@ def native(path, arguments=(), cancel=None, timeout=None, **options):
 		os.makedirs(out)
 		with open(os.path.join(out, "Program.cs"), "w", encoding="utf-8") as f:
 			f.write("class Program {}")
+		os.makedirs(os.path.join(out, "Properties"))
+		with open(os.path.join(out, "Properties", "AssemblyInfo.cs"), "w", encoding="utf-8") as f:
+			f.write('[assembly: AssemblyVersion("0.0.0.0")]')
 	elif name == "old.exe":
 		done.out = " ".join(arguments[0:]) + "\n"
 	else:
@@ -729,7 +732,9 @@ def whole():
 		# .NET, the file the user is on, what it was made with, and what cannot be taken apart.
 		focused[0] = put("Documents", "net.exe", data=program(dotnet=True))
 		worked, result = request("reverse engineer this program", "Yes")
-		assert worked and fetched == [revtools.ILSPY] and "1 file of C# source" in result and "class Program" in told[-1], result
+		assert worked and fetched == [revtools.ILSPY] and "2 files of C# source" in result and "class Program" in told[-1], result
+		# What only names the build says nothing of what a program does. Inside NVDA (2026-12-24) the model made "an early or placeholder build" of it.
+		assert "AssemblyVersion" not in told[-1], told[-1]
 		worked, result = request("what language was net.exe written in", "Yes, download it")
 		assert worked and fetched == [revtools.DIE] and "MSVC 19" in result and not bridge.projects.get("net 2"), result
 		focused[0] = put("Documents", "app.apk", data=b"PK")

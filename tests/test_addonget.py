@@ -75,6 +75,19 @@ def choosing():
 	text = addonget.foundText("braille", addonget.searched(STORE, "braille"))
 	assert "has 1 add-on about braille:" in text and "Braille Extender, version 2026.2: Improves braille support" in text and text.endswith("To get one, say: install the add-on Braille Extender from the add-on store."), text
 	assert "has no add-on whose name or description is about subtitles" in addonget.foundText("subtitles", [])
+	# Nothing the user hears ends in the middle: a long description is said in whole sentences, and that the Store says more of it. Read in the Store's own list on 2026-12-24, where 215 of 656 were cut.
+	first = "An advanced clock and calendar for NVDA."
+	long = dict(STORE[0], description=first + "\r\nNVDA+F12, get the time.\r\n- Say it " + "again and " * 40 + "again.", publisher="Hrvoje Katic <hrvojekatic@gmail.com>, Abdel <abdelkrim.bensaid@gmail.com")
+	text = addonget.foundText("clock", [long, STORE[1]])
+	assert f"version 2026.1: {first} NVDA+F12, get the time. There is more in the Store.\n" in text and "..." not in text and text.count("There is more") == 1, text
+	question = addonget.storeQuestion(long)
+	assert f"The Store says of it: {first} NVDA+F12, get the time. It says more there" in question and "..." not in question and "Its publisher is Hrvoje Katic, Abdel. " in question and "gmail" not in question, question
+	assert "It says more there" not in addonget.storeQuestion(STORE[0])
+	# One sentence that is longer than that is said whole.
+	one = "This add-on reads " + "one thing and " * 40 + "nothing else"
+	assert one + "." in addonget.storeQuestion(dict(STORE[0], description=one)) and "It says more there" not in addonget.storeQuestion(dict(STORE[0], description=one))
+	assert gittool.told("Works with e.g. Word. It is free!") == ("Works with e.g. Word. It is free!", False) and gittool.told("") == ("", False)
+	assert gittool.told("It does:\n- one\n- two " + "x " * 200, 30) == ("It does: one.", True) and gittool.told("Reads it. It does:\n- " + "x " * 200, 30) == ("Reads it.", True)
 	# The question is made of the Store's own facts, and says what an add-on can do and who installs it.
 	question = addonget.storeQuestion(STORE[0])
 	for part in ("Get the NVDA add-on Clock, version 2026.1, from NVDA's Add-on Store?", "Its publisher is Hrvoje.", "The Store says of it: Announces the time on the hour, with chimes.", "Its licence is GPL v2.",
@@ -203,6 +216,21 @@ def tool():
 	# Several fit: the user chooses; "None of these" gets nothing.
 	told, task = say("install the add-on calendar from the store", 1)
 	assert told == "You chose none, so nothing was downloaded." and "1 add-ons that fit calendar" in asked[0][0] or "add-ons that fit calendar" in asked[0][0]
+	# A no is the user's answer, not a step that did not work: nothing more is asked, and the answer says what was not done. Inside NVDA (2026-12-24), after the no to NVDA's own question, VisionClaw asked
+	# "This step did not work ... What should VisionClaw do?", and then said only that it could not be done.
+	from visionClaw.claw import orchestrator, planning, tools
+	registry = tools.Registry()
+	fn, options = made["get_addon"]
+	registry.add(tools.Tool("get_addon", "get an add-on", fn, {"asked": {"type": "string", "maxLength": 300, "auto": True}}, **options))
+	for words, said, yes, expected in (
+			("install the add-on Clock from the add-on store", [0], False, addonget.declinedText("Clock")), ("install the add-on Clock from the add-on store", [1], True, addonget.SAID_NO),
+			("install the add-on calendar from the store", [1], True, "You chose none, so nothing was downloaded.")):
+		state["yes"], state["pending"], answers[:], asks = yes, [], said, []
+		runner = orchestrator.Orchestrator(NoModel(), registry, lambda question, choices: asks.append(question) or 0, lambda: "", None)
+		ended = runner.run(taskModule.Task(words))
+		assert not asks and not answers and ended.answer.startswith(expected), (words, asks, ended.answer)
+		assert planning.outcome(ended) is None, "a no says nothing about how the request was understood"
+	assert addonget.declinedText("Clock").startswith("You said no to NVDA's own question")
 	# Not in the Store; installed already in that version; a file that is no add-on; one over plain http; a Store that cannot be read.
 	told, task = say("install the add-on Golden Cursor from the store")
 	assert told == addonget.notInStore("Golden Cursor") and not asked
@@ -217,7 +245,7 @@ def tool():
 	assert asked[0][0].startswith("Update the NVDA add-on Clock from version 2025.3 to 2026.1?")
 	del state["installed"]["clock"]
 	told, task = say("install the add-on Braille Extender from the store", 0)
-	assert "is no add-on that NVDA can read, so it was deleted" in told and len(state["handed"]) == 2, told
+	assert "is no add-on that NVDA can read, so it was deleted" in told and len(state["handed"]) == 3, told
 	state["store"] = None
 	told, task = say("install the add-on Clock from the store")
 	assert told == addonget.NO_STORE and not asked
@@ -234,6 +262,19 @@ def tool():
 	state["appx"] = False
 	told, task = say("please tidy my desk")
 	assert told.startswith("Which add-on, and from where?")
+
+
+class NoModel:
+	"""Every request here is read by plain code."""
+
+	def hasModel(self, role):
+		return True
+
+	def entry(self, role):
+		return {"thinking": False}
+
+	def chat(self, role, messages, *args, **options):
+		raise AssertionError("a model was asked: " + str(messages[-1]["content"])[:200])
 
 
 def olderRequests():

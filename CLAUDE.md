@@ -694,6 +694,7 @@ keyboard and speech alone.
   take advantage of memory and scratchpad. Visionclaw must clean up after itself, never leaving stray markdown or text
   files behind unless they are memories." This is "Small models first" and the work sheet said as one rule for
   everything a model helps with. What follows from it:
+  - **A tool that ends with the user's no has worked** (`errors.isNo`, `tools.Registry.call`; found inside NVDA on 2026-12-24, C2): its sentence is the answer, and nobody is asked "This step did not work. What should VisionClaw do?" after saying no. A tool says a no with "You said no" or "You chose none" first.
   - **Never two things at once, and never the next thing before the last one is checked.** A step is one tool and its
     small form. After it, and before the next step, something looks at what really happened: plain code first (the
     tool's own read-back, `planning.unanswered`, `skillchain.verdict`, the state read again from NVDA or the window),
@@ -5049,6 +5050,10 @@ keyboard and speech alone.
     A program in a file with a wrong name is recognised by what is in it, named and run (`gooserun.misnamed`); one that was never built is built first (`lookedFor`); a command that worked is run once more exactly as it was, judged like a typed one (`cmdtools.once`).
     **A program with a window that ends without one is never said to be fine** (found inside NVDA the same day): the 14B called its window class with nothing at all, wxPython then makes no window, and the program ends without an error. Plain code gives it its parent
     (`pykeys.created`, 0 wrong hits in 421 files with wxPython), the unseen trial tells of it and of a window never shown (`trystart.GONE`, `HIDDEN`), and a run corrects what is certain and starts the program once more (`goosetools.inWindow`).
+  - **A place the model made up for a program's files is the project's folder, and nobody is asked about it** (`claw/madeup.py`, `modelrelay.Relay.calls`; found inside NVDA on 2026-12-24 in D1: Qwen4 35B A3B wrote a whole program into C:\Users\Public\us_holidays, the owner was
+    asked to allow a file outside his project, allowed it, and had no program; Qwen3 14B had made up a folder the same morning). The path is put right on its way from the model to Goose, so that Goose, the model's record and `goose.judge` see the file in the project, and the same folder
+    means the project in every later step and command. Never where the user's own words or attached files name that place or one of their own folders. **A step VisionClaw's own rules refused is no no of the user's**: Goose tells the model "The user has declined ... STOP", so the relay
+    says instead why and how it goes on (`goose.notAllowed`), and a model that wrote nothing is asked again. What the user hears where no program came of it is what happened (`goose.nothingWritten`). Tried with the real Goose and a scripted model: `python -u tests/live_gooseplace.py`, ten seconds.
   - **A new program is understood before it is written** (`claw/purpose.py`; found inside NVDA on 2026-12-24 in G7u: asked how far they walk with a number of steps, the user got a window that adds up steps). The model fills in one small form, what the person gives
     and what the program tells; the user hears it, Goose is handed it after the user's own words, and the project is named by it. A form that fails ends nothing. **The first file is named by plain code** (`goose.firstFiles`): held to a rule for names alone, the real 14B wrote
     `C.2026.122411190005`. A file is written at `goose.FILE_TEMPERATURE`; a version that lost only its last lines gets them back (`withStart`); a result a button puts into a field gets the focus by plain code (`accessible.heard`); the answer says what is in the window (`purpose.inWindow`).
@@ -5565,6 +5570,7 @@ addon/
       goosewindow.py         Goose Desktop's own window as plain logic: names for what has none, what Goose is doing, its
                              question, what is new since the last look, every sentence
       goosetask.py           one task of Goose followed to its end, also in rounds, with every question it leads to
+      madeup.py              a folder Goose's model made up for a program's files, put right as the project's folder before Goose gets it
       goosehome.py           what is kept about Goose: port, key, projects; winget and its settings file read back
       gitjobs.py             git for a project folder: restore points, what changed, put back, kept, published
       acp.py                 the Agent Client Protocol, VisionClaw as the client
@@ -6798,6 +6804,8 @@ python -u tests/live_build.py            the real compilers of this computer bui
                                          installs, updates and removes one in a folder of its own; about 25 seconds; not in run_all
 python -u tests/live_window.py [nvda] [speech] [Garden Asker ...]   the window around a program and the speech settings on a hidden desktop:
                                          what a screen reader is told, read from Windows; nothing is spoken; not in run_all
+python tests/test_goose_place.py         a program written into a made-up folder, a step refused by a rule, a no, and "run it" without a program, with a scripted Goose
+python -u tests/live_gooseplace.py       the same with the real Goose and a scripted model, about ten seconds; no model is loaded
 python -u tests/live_goosewrites.py [MODEL.gguf ENGINE]   the real Goose where its model only talked and is then held to the tool write:
                                          a scripted model in ten seconds, or a real one on the processor alone, no graphics card
 python tests/test_languages.py           languages read, the packages pinned, kits, compiling, finished programs found; nothing downloaded or built

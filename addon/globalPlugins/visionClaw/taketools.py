@@ -160,16 +160,20 @@ def runner(plugin, old, cancel, python):
 	return run
 
 
+def sourceIn(folder, found):
+	"""The C# source as texts, without the file that only names the build: it says nothing of what the program does."""
+	parts = []
+	for one in found.get("source") or ():
+		if not re.search(r"AssemblyInfo|\.csproj$", one):
+			with open(os.path.join(folder, one), encoding="utf-8-sig", errors="replace") as f:
+				parts.append(f.read().strip())
+	return parts
+
+
 def codeIn(folder, found):
 	"""The program's code as one text: the readable C, or the C# source without what only names the build."""
 	if found.get("source"):
-		parts = []
-		for one in found["source"]:
-			with open(os.path.join(folder, one), encoding="utf-8-sig", errors="replace") as f:
-				text = f.read().strip()
-			if not re.search(r"AssemblyInfo|\.csproj$", one):
-				parts.append(text)
-		return "\n\n".join(parts)
+		return "\n\n".join(sourceIn(folder, found))
 	return takeapart.codeOf(found.get("own") or ())
 
 
@@ -261,10 +265,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		"""What the program does, by VisionClaw's model, from as many pieces as it may read; "" where the model cannot say."""
 		most = reading.amount(reading.PROGRAM)
 		if facts.get("source"):
-			parts = []
-			for one in facts["source"]:
-				with open(os.path.join(folder, one), encoding="utf-8-sig", errors="replace") as f:
-					parts.append(f.read())
+			parts = sourceIn(folder, facts)
 		else:
 			parts = [f"{one.name} uses {', '.join(one.calls[:8]) or 'nothing'}; texts: {'; '.join(one.texts[:6]) or 'none'}\n{one.c}" for one in reversed(facts.get("own") or ())]
 		given = "\n\n".join(parts)[:most]

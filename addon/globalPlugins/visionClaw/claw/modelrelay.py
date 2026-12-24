@@ -78,6 +78,8 @@ class Relay:
 		# writes(characters): called now and then while the model writes, for a status update. stuck(why): called once an answer was ended here because the
 		# model does not get anywhere with it: CIRCLES, LONG or SILENT. None for nobody.
 		self.writes = self.stuck = None
+		# calls(tool, the text of its fields): what the model asks a tool for, put right by plain code before Goose gets it (claw/madeup.py). None for nobody.
+		self.calls = None
 		# How many questions went through, the last problem in a sentence, and what is being answered now.
 		self.asked, self.problem, self.busy = 0, "", 0
 		self._lock = threading.Lock()
@@ -222,7 +224,9 @@ class Relay:
 						upstream[0].settimeout(NEXT_SECONDS)
 						self._stream(answer, handler.wfile, form)
 					elif answer.status < 400 and form:
-						handler.wfile.write(_asTool(answer.read(), form))
+						handler.wfile.write(callsIn(_asTool(answer.read(), form), self.calls))
+					elif answer.status < 400 and self.calls is not None:
+						handler.wfile.write(callsIn(answer.read(), self.calls))
 					else:
 						while True:
 							data = answer.read1(CHUNK)
@@ -254,9 +258,20 @@ class Relay:
 	def _stream(self, answer, out, form):
 		"""An answer as it comes, a line at a time, until the model is done or goes round in circles. form: its words are the fields of that tool."""
 		circles, begun, told, last = Circles(), False, 0, {}
+		# The uses of tools in this answer, {the number: [the tool's name, the text of its fields so far]}: kept until they are whole, where plain code is to put them right.
+		held = {}
+		calls = self.calls  # as it is now: a round that is ended takes it away while an answer may still be coming
+
+		def letGo(right):
+			"""What was kept goes on: put right where the answer came to its end, as it is where it was cut off."""
+			if held:
+				made = [{"index": number, "function": {"arguments": calls(name, text) if right else text}} for number, (name, text) in sorted(held.items()) if text]
+				held.clear()
+				out.write(b"data: " + json.dumps(dict(last, choices=[{"index": 0, "delta": {"tool_calls": made}, "finish_reason": None}])).encode("utf-8") + b"\n\n")
 		while True:
 			line = answer.readline()
 			if not line:
+				letGo(True)
 				return
 			piece = None
 			if line.startswith(b"data:") and line[5:].strip() != b"[DONE]":
@@ -266,6 +281,8 @@ class Relay:
 					piece = None
 			choice = _choice(piece)
 			if choice is None:
+				if line[5:].strip() == b"[DONE]" and line.startswith(b"data:"):
+					letGo(True)
 				out.write(line)
 				if not line.strip():
 					out.flush()
@@ -285,6 +302,17 @@ class Relay:
 					delta["tool_calls"] = [call]
 				if choice.get("finish_reason") == "stop" and begun:
 					choice["finish_reason"] = "tool_calls"
+			if calls is not None:
+				for call in delta.get("tool_calls") or ():
+					function = (call or {}).get("function")
+					if isinstance(function, dict):
+						kept = held.setdefault(call.get("index") or 0, [str(function.get("name") or ""), ""])
+						kept[0] = kept[0] or str(function.get("name") or "")
+						# The piece itself goes on without the text, so that Goose sees that the model is at work.
+						kept[1] += function.get("arguments") or ""
+						function["arguments"] = ""
+				if choice.get("finish_reason") or stuck:
+					letGo(choice.get("finish_reason") not in (None, "length"))
 			out.write(b"data: " + json.dumps(piece).encode("utf-8") + b"\n")
 			if self.writes is not None and circles.written() - told >= 400:
 				told = circles.written()
@@ -330,6 +358,20 @@ def _asTool(data, form):
 		answer["choices"][0]["finish_reason"] = "tool_calls"
 		return json.dumps(answer).encode("utf-8")
 	except (ValueError, KeyError, TypeError, IndexError):
+		return data
+
+
+def callsIn(data, calls):
+	"""A whole answer with the fields of each tool it uses put right (Relay.calls); as it is where it cannot be read."""
+	if calls is None:
+		return data
+	try:
+		answer = json.loads(data.decode("utf-8"))
+		for choice in answer["choices"]:
+			for call in choice["message"].get("tool_calls") or ():
+				call["function"]["arguments"] = calls(call["function"]["name"], call["function"]["arguments"])
+		return json.dumps(answer).encode("utf-8")
+	except (ValueError, KeyError, TypeError, AttributeError):
 		return data
 
 

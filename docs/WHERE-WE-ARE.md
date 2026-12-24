@@ -31,7 +31,17 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Start here: 1.32.0 released: attached files, what a task needs, scripts for other screen readers, audiogames, a newer Goose; none of it tried inside NVDA (2026-12-24, evening)
+## Start here: the walk through 1.32.0 inside NVDA has begun; D1 failed and is corrected, in a test build (2026-12-24, from 17:20)
+
+- **Passed inside NVDA on 1.32.0**: A1 to A4, B2, C1, C2, the tuning for llama.cpp b13705 (the usual settings stay the fastest), "update Goose" with the original project. **D1 failed**: the model wrote its program into a folder it made up.
+  What was found and corrected is at the end of `docs/STATUS.md` ("The walk through 1.32.0 inside NVDA"); the results stand at each step in `docs/TESTPLAN.md`. The test build is `test-2026-12-24f`; whether it is in his NVDA stands at the end of `docs/STATUS.md`.
+- **Next in the walk**: D1 again (a no first, then a yes: the library `holidays`), B1's no, F1, F2, J1 (the first audiogame a real model writes: read the program, run it unseen, tell the owner plainly), H1, H2 with the fork; only with his yes at that
+  moment C3, H3, J2; then what is left of G7w (NVDA+Alt+P in the middle, stopping it), G7x, G7r, G7s, G7t (needs an Android phone), G7k, G7l, G7m, G7b (its second half: "rewrite days left.exe in Python"), G8, G9 to G12 with G10 to G10g, G7c2.
+- **To ask him, when the walk is done**: measure the fork's second release with his real model (his graphics card), and only then pin it in `goosefork.FORK`; who runs the fork's installer (H4); JAWS's compiler once; libraries for other languages than Python; turning
+  issues on for joshknnd1982/goose, where they are off; removing rustup and `%USERPROFILE%\.cargo` (1.2 GB), Rust itself is gone at his word; the folder C:\Users\Public\us_holidays that D1 left, with one file in it.
+- **His practice files**, made with his yes: `greeting.py` and `days left.exe` in Documents, folder "VisionClaw practice". He deleted Qwen3.5 9B, Qwen3 14B and his old folder Projects himself: restore none of them.
+
+## Before that: 1.32.0 released: attached files, what a task needs, scripts for other screen readers, audiogames, a newer Goose; none of it tried inside NVDA (2026-12-24, evening)
 
 - **1.32.0 is released** (`docs/PLAN-attach-and-get.md`; the rule "Files are attached to a request" in CLAUDE.md; the seventeenth to twentieth exceptions under "Local only"). It was built at the owner's word
   ("you have my yes for building it right now ahead of time", "when all done, put it on my github as a new full release"). **It is in his NVDA since 2026-12-24, 17:11**, installed at his word ("Install 1.32.0") through

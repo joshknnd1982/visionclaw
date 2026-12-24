@@ -19,7 +19,7 @@ import addonHandler
 import config
 
 from . import guidetools
-from .claw import debuglog, policy, shopping, universal
+from .claw import debuglog, errors, policy, shopping, universal
 from .claw import task as taskModule
 from .claw.llm import LLM, LLMError
 from .claw.tools import PASSED_ON, STATE, Result
@@ -181,7 +181,7 @@ def register(add, plugin, text, onMain, screen, registry):
 			task.items = None
 			worked, said = granted(task, lambda: registry.call(
 				task, "fill_field", {"field": thing.name, "text": typed, "enter": "no", "asked": goal}))
-		if worked and str(said).startswith("You said no"):
+		if worked and errors.isNo(said):
 			return None
 		return worked, str(said)
 

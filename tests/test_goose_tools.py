@@ -162,6 +162,9 @@ def fakeClient(reader, writer, onUpdate, onRequest):
 			if Goose.later and Goose.later[0] is None:
 				Goose.later.pop(0)  # the first round does what "does" says
 			for number, (tool, given, *came) in enumerate(does):
+				# As everything a model asks for, on its way through VisionClaw's address (modelrelay.Relay.calls).
+				calls = getattr(plugin.goose.relay(), "calls", None)
+				given = json.loads(calls(tool, json.dumps(given))) if calls is not None and isinstance(given, dict) else given
 				if tool == "stuck":
 					# What the relay says of an answer that gets nowhere (modelrelay.Relay.stuck); its words until then come first.
 					onUpdate(session, {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": came[0] if came else "I will fix it. "}})
@@ -482,6 +485,44 @@ def onlyTalk():
 		Goose.says[:] = ["It rolls once."]
 		worked, result, task = ask("ask Goose to look at the rolls in my Marble game project")
 		assert worked and len(Goose.prompts) == 1 and "It rolls once." in result, (Goose.prompts, result)
+	finally:
+		Goose.says[:], Goose.later[:] = [], []
+		conf["visionClaw"]["gooseAsk"] = "task"
+
+
+def elsewhere():
+	"""A model that writes a program somewhere it made up. Inside NVDA (2026-12-24) Qwen4 35B A3B wrote one into C:\\Users\\Public\\us_holidays: the owner was asked to allow a file outside his project,
+	said yes, and heard "Nothing was written: Goose's model only talked about the program, also when it was asked again", all of it wrong; and "run it" asked him what to do about it."""
+	conf["visionClaw"]["gooseAsk"] = "free"
+	away, game = "C:\\Users\\Public\\vc_nowhere", "print('New Year, January 1.')\n"
+	stub = {"command": f"New-Item -ItemType Directory -Force -Path {away}\\stub | Out-Null; python -c \"import sys; sys.path.insert(0, r'{away}')\""}
+	refusals = lambda: plugin.goose._change({"messages": [  # noqa: E731
+		{"role": "tool", "tool_call_id": "0", "content": goose.DECLINED + " DO NOT attempt to call this tool again."}, {"role": "tool", "tool_call_id": "77", "content": goose.DECLINED}]})["messages"]
+	try:
+		# The program lands in the project, nobody is asked, and it is built.
+		Goose.prompts.clear()
+		Goose.says[:] = ["It says the next holidays."]
+		worked, result, task = ask("write a program that says the next public holidays", does=[("write", {"path": away + "\\next_days.py", "content": game})])
+		folder = plugin.goose.home.projects()[0][0]
+		assert os.path.isfile(os.path.join(folder, "next_days.py")) and not os.path.exists(away) and "The finished program is " in result and len(Goose.prompts) == 1, (result, os.listdir(folder))
+		# What VisionClaw's own rules refuse is no no of the user's: the model is told why, and where nothing was written it is asked again and has to write.
+		Goose.prompts.clear()
+		Goose.must.clear()
+		Goose.says[:] = ["I could not try it, so I stop here.", "It is written now."]
+		Goose.later[:] = [None, [("write", {"path": "main.py", "content": game})]]
+		worked, result, task = ask("write a program that says the next school holidays", does=[("shell", stub)])
+		assert Goose.must == ["", "write"] and "The finished program is " in result and "Nothing was written" not in result, (Goose.must, result, task.said)
+		told = [message["content"] for message in refusals()]
+		assert told[0].startswith("VisionClaw's own rules did not allow this") and "The person was not asked and did not say no" in told[0] and "DO NOT" not in told[0] and told[1] == goose.DECLINED, told
+		assert refusals()[0]["content"] == told[0], "the same each time"
+		# A no of the user's ends it, and that is said: not that the model only talked.
+		Goose.prompts.clear()
+		Goose.says[:] = ["Then I stop."]
+		worked, result, task = ask("write a program that says the next bank holidays", "No", does=[("shell", {"command": "frob install nothing"})])
+		assert result.startswith("Nothing was written: you said no to what Goose's model wanted to do") and len(Goose.prompts) == 1, (result, Goose.prompts)
+		# "Run it" where there is no program yet: said, with the words that go on, and nothing is asked.
+		worked, result, _task = ask("run my Next bank holidays program")
+		assert worked and result.startswith("Nothing was run: the project ") and "has no program yet" in result and "tell Goose to continue" in result, result
 	finally:
 		Goose.says[:], Goose.later[:] = [], []
 		conf["visionClaw"]["gooseAsk"] = "task"
@@ -1572,7 +1613,7 @@ def commandLine():
 		before = len(installs)
 		worked, result, _task = ask("adb devices", "No")
 		assert "What you asked for needs Android's platform tools" in asked[0] and "winget" in asked[0] and "Google LLC" in asked[0] and "Apache-2.0" in asked[0] and len(installs) == before, (asked, result, installs)
-		assert not worked and result == "You said no, so nothing was downloaded, and nothing was run.", result
+		assert worked and result == "You said no, so nothing was downloaded, and nothing was run.", result
 		tool = os.path.join(documents, "platform-tools", "adb.cmd")
 		os.makedirs(os.path.dirname(tool))
 		with open(tool, "w", encoding="ascii") as f:
@@ -1592,7 +1633,7 @@ def commandLine():
 			# A tool the words name is offered; a no ends it before a model is loaded.
 			count = len(Goose.prompts)
 			worked, result, task = ask("use pandoc to turn letter.md into a word document", "No")
-			assert not worked and "What you asked for needs Pandoc" in asked[0] and "44 MB" in asked[0] and result.endswith("and nothing was run.") and len(Goose.prompts) == count, (asked, result)
+			assert worked and "What you asked for needs Pandoc" in asked[0] and "44 MB" in asked[0] and result.endswith("and nothing was run.") and len(Goose.prompts) == count, (asked, result)
 			# One that plain code knows for the job, though the words name none: a no lets Goose go on with what is here; where it is here, Goose is told to use it.
 			worked, result, task = ask("on the command line, split report.pdf into single pages", "No")
 			assert "QPDF does what you asked for" in asked[0] and len(Goose.prompts) == count + 1 and "qpdf" not in Goose.prompts[-1], (asked, Goose.prompts[-1])
@@ -1714,7 +1755,7 @@ def runPrograms(project):
 		return os.path.join(project, name)
 	try:
 		worked, result, _task = ask("run my dice game")
-		assert not worked and "has no program yet" in result, result
+		assert worked and result.startswith("Nothing was run: the project ") and "has no program yet" in result, result
 		first = put("roll.py", '"""Rolls one die."""\nimport shapes\nif __name__ == "__main__":\n\tprint("You rolled a six. \u00e9")\n')
 		put("shapes.py", "SIDES = 6\n")
 		put("test_roll.py", "print('no')\n")
@@ -1916,7 +1957,7 @@ try:
 		assert "dist" not in result.split("1 new file")[1].split("Goose's model")[0], result
 		if os.environ.get("VC_PART"):
 			# tests/test_goose_timer.py, test_goose_commands.py, test_goose_rounds.py, test_goose_hints.py, test_goose_talk.py, test_goose_change.py and test_goose_purpose.py: only one part each, so that they run beside the rest.
-			{"countdown": countdown, "commands": commandLine, "stuck": stuck, "hints": hints, "talk": onlyTalk, "purpose": purposes, "found": found, "change": changing, "attached": lambda: (withFiles(), readerScripts(), audioGame()), "newer": newerGoose}[os.environ["VC_PART"]]()
+			{"countdown": countdown, "commands": commandLine, "stuck": stuck, "hints": hints, "talk": onlyTalk, "purpose": purposes, "found": found, "change": changing, "place": elsewhere, "attached": lambda: (withFiles(), readerScripts(), audioGame()), "newer": newerGoose}[os.environ["VC_PART"]]()
 			raise Done()
 		runPrograms(project)
 		runNamed(project)

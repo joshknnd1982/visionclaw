@@ -15,6 +15,7 @@ import concurrent.futures
 import os
 import queue
 import shutil
+import sys
 import tempfile
 import threading
 import time
@@ -225,10 +226,12 @@ def judged():
 	# Which version of a library is here, asked with one line of Python: "a command that VisionClaw cannot explain" was said of the first of these inside NVDA (Qwen4 35B A3B, 2026-12-24).
 	for command, start in (
 			("Get-ChildItem; python -c \"import wx; print(wx.version())\"", "do 2 things, one after the other: run a command that only looks; have Python say which version of wx is on this computer"),
-			("python -c 'import PIL; print(PIL.__version__)' 2>&1", "have Python say which version of PIL is on this computer"), ("py -3 -c \"import sys; print(sys.version)\"", "have Python say which version of itself is on this computer")):
+			("python -c 'import PIL; print(PIL.__version__)' 2>&1", "have Python say which version of PIL is on this computer"), ("py -3 -c \"import sys; print(sys.version)\"", "have Python say which version of itself is on this computer"),
+			# Any other library is loaded for it, which runs what is in it, and that is what is said (holidays, inside NVDA, 2026-12-24).
+			("python -c \"import holidays; print(holidays.__version__)\"", "have Python load the library holidays and say its version")):
 		assert judge("shell", {"command": command}, looksToo=True).question.startswith(f"Goose wants to {start}."), (command, judge("shell", {"command": command}, looksToo=True).question)
 		assert judge("shell", {"command": command}, free=True).step == f"Goose is about to {start}.", command
-	# Nothing else in the line, no library VisionClaw does not know, and none whose name is a file of the project: that one would be run.
+	# Nothing else in the line, nothing called a look that loads a library VisionClaw does not know, and none whose name is a file of the project: that one would be run.
 	for command in (
 			"python -c \"import wx; print(wx.version()); import os; os.remove('app.py')\"", "python -c \"import antigravity; print(antigravity.version)\"", "python -c \"import wx; print(open('app.py').read())\"",
 			"python -c \"import wx; print(wx.version())\" > app.py", "python -c \"import wx; print(wx.version())\" | Set-Content app.py"):
@@ -237,6 +240,17 @@ def judged():
 		f.write("print(1)\n")
 	assert "which version" not in judge("shell", {"command": "python -c \"import wx; print(wx.version())\""}).question
 	os.remove(os.path.join(PROJECT, "wx.py"))
+	# A fixed text typed into a program of the project, as PowerShell writes a line's end, and several lines one after the other. "A command that VisionClaw cannot explain" was said of the first of these inside NVDA (Qwen4 35B A3B, 2026-12-24).
+	for command, typed in (
+			("\"Test`n\" | python app.py", "Test"), ("\"5`n3`n\" | python app.py", "5, then 3"), ("\"5`r`n\" | python app.py 2>&1", "5"), ("'Ann','y' | python app.py", "Ann, then y"),
+			("@(\"Ann\", \"\") | python app.py", "Ann, then an empty line"), ("\"\" | python app.py", "an empty line"), ("Write-Output 'it''s me' | python app.py", "it's me")):
+		found = judge("shell", {"command": command}, looksToo=True)
+		assert found.noFirst and found.exact == command and found.question.startswith(f"Goose wants to run app.py, a program in your project, with Python, with this typed into it: {typed}. VisionClaw"), (command, found.question)
+		assert judge("shell", {"command": command}, free=True).step == f"Goose is about to run app.py, a program in your project, with Python, with this typed into it: {typed}.", command
+	for command in (
+			"echo $env:X | python app.py", "echo 10 | python other.py", "echo 10 | python app.py | sort", "echo 10 | python app.py; del x", "\"$(del x)`n\" | python app.py", "\"a`0\" | python app.py",
+			"\"a\",$b | python app.py", "@(del x) | python app.py", "\"a`n\" | python app.py > b.txt", "\"a`n\" | python app.py 2>&1 | Set-Content b.txt", "\"a`n\" | python -c \"import os\""):
+		assert not goose.runsProject(command, PROJECT), command
 	# Going to the project folder first, where Goose is already, is nothing to explain; going anywhere else is.
 	for first in (f"cd {PROJECT}; ", f"Set-Location '{PROJECT}'; ", "cd .; "):
 		there = judge("shell", {"command": first + "python -m unittest -q 2>&1 | Select-Object -Last 30"})
@@ -755,6 +769,90 @@ def relayed():
 		relay.close()
 
 
+def madeUp():
+	"""A program written into a folder the model made up belongs into the project. Inside NVDA (2026-12-24) Qwen4 35B A3B wrote one into C:\\Users\\Public\\us_holidays, and the owner was asked to allow it."""
+	from visionClaw.claw import madeup
+	words = "write a program in Python that says the next five public holidays in the United States, using the library holidays"
+	places = madeup.Places(PROJECT, words)
+	put = lambda tool, **given: places.put(tool, given)  # noqa: E731
+	away = "C:\\Users\\Public\\vc_nowhere"
+	assert put("shell", command=f"dir {away}") is None and put("write", path="main.py", content="x") is None and put("write", path=os.path.join(PROJECT, "a", "b.py"), content="x") is None
+	assert put("write", path=away + "\\us_holidays.py", content="x") == {"path": "us_holidays.py", "content": "x"}
+	# The same folder is the project in everything after it: other files, an edit, a look, and commands, however the path is written.
+	assert put("write", path=away + "/test/holidays.py", content="y")["path"] == os.path.join("test", "holidays.py") and put("write", path=away + "\\README.md", content="z")["path"] == "README.md"
+	assert put("edit", path=away + "\\us_holidays.py", before="x", after="y")["path"] == "us_holidays.py" and put("tree", path=away)["path"] == "."
+	for command, made in (
+			(f"New-Item -ItemType Directory -Force -Path {away}\\stub | Out-Null", "New-Item -ItemType Directory -Force -Path .\\stub | Out-Null"),
+			(f"python -c \"import sys; sys.path.insert(0, r'{away}'); import us_holidays\"", "python -c \"import sys; sys.path.insert(0, r'.'); import us_holidays\""),
+			("python -c \"open('C:\\\\Users\\\\Public\\\\vc_nowhere\\\\a.txt')\"", "python -c \"open('.\\\\a.txt')\""), ("cd /c/users/public/vc_nowhere && ls", "cd . && ls"), ("python C:/Users/Public/vc_nowhere/us_holidays.py", "python ./us_holidays.py")):
+		assert put("shell", command=command) == {"command": made}, (command, put("shell", command=command))
+	assert put("shell", command=f"dir {away}2") is None and put("shell", command="dir C:\\Users\\Public") is None
+	# A file straight in a folder that is there: that file alone, and nothing else in the folder.
+	places = madeup.Places(PROJECT, words)
+	assert put("write", path="C:\\Windows\\vc_main.py", content="x")["path"] == "vc_main.py" and put("write", path="C:\\Windows\\notes.txt", content="x") is None
+	assert put("shell", command="python C:\\Windows\\vc_main.py; dir C:\\Windows") == {"command": "python vc_main.py; dir C:\\Windows"}
+	# What the user names is theirs to say and is asked about as before; so is what is no program, a file that is there, and a change outside.
+	home = os.path.expanduser("~")
+	for said, path in (
+			("write a program into C:\\code\\vc_new that counts", "C:\\code\\vc_new\\main.py"), ("write a program and put it on my desktop", os.path.join(home, "Desktop", "vc_x.py")),
+			("write a program in Python", "C:\\Windows\\vc_list.txt"), ("write a program in Python", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "README.md")),
+			("change my program " + os.path.abspath(__file__), os.path.abspath(__file__))):
+		places = madeup.Places(PROJECT, said)
+		assert put("write", path=path, content="x") is None and not places.found, (said, path)
+	# A program that is there, in a place nobody named, is left as it is: the folder that the first try had made was still there for the second one.
+	places = madeup.Places(PROJECT, words)
+	assert put("write", path=os.path.abspath(__file__), content="x")["path"] == "test_goose.py" and put("shell", command=f"python {os.path.abspath(__file__)}") == {"command": "python test_goose.py"}
+	# With a name of the user that the model made up (Qwen3 14B, the same day): the project's own folder in it, or the one the file is in.
+	for path, made in (
+			("C:\\Users\\vcnobody\\Documents\\Projects\\" + os.path.basename(PROJECT) + "\\src\\main.py", os.path.join("src", "main.py")), ("C:\\Users\\vcnobody\\Projects\\dice\\main.py", "main.py"),
+			("C:\\Users\\vcnobody\\dice\\src\\main.py", os.path.join("src", "main.py"))):
+		places = madeup.Places(PROJECT, words)
+		assert put("write", path=path, content="x")["path"] == made, (path, places.found)
+	places = madeup.Places(PROJECT, words)
+	assert put("write", path=away + "\\data\\days.json", content="{}")["path"] == os.path.join("data", "days.json"), "a folder that is not there was made up, whatever comes first"
+	places = madeup.Places(PROJECT, words)
+	assert put("edit", path=away + "\\a.py", before="x", after="y") is None and places.calls("write", "{no json") == "{no json"
+	assert json.loads(places.calls("write", json.dumps({"path": away + "\\\u00e4.py", "content": "\u00e4\n"}))) == {"path": "\u00e4.py", "content": "\u00e4\n"}
+
+
+def callsPutRight():
+	"""The same on the way from the model to Goose, a piece at a time: the fields of a tool are kept until they are whole, and something keeps coming meanwhile."""
+	from visionClaw.claw import madeup
+	fields = json.dumps({"path": "C:\\Users\\Public\\vc_nowhere\\main.py", "content": "print('one')\n" * 30})
+	pieces = [fields[at:at + 40] for at in range(0, len(fields), 40)]
+	piece = lambda delta, why=None: {"id": "a", "object": "chat.completion.chunk", "choices": [{"index": 0, "delta": delta, "finish_reason": why}]}  # noqa: E731
+	call = lambda number, **function: piece({"tool_calls": [dict({"index": number, "function": function}, **({"id": f"call_{number}", "type": "function"} if "name" in function else {}))]})  # noqa: E731
+	for ending in ("tool_calls", "length", None):
+		sent = [piece({"content": "Now I write it."}), call(0, name="write", arguments=pieces[0])] + [call(0, arguments=text) for text in pieces[1:]] + [
+			call(1, name="shell", arguments='{"command": "python C:/Users/Public/vc_nowhere/main.py"}')] + ([piece({}, ending)] if ending else [])
+		answer = io.BytesIO(b"".join(b"data: " + json.dumps(one).encode() + b"\n\n" for one in sent) + b"data: [DONE]\n\n")
+		relay = modelrelay.Relay(None, "secret")
+		try:
+			relay.calls = madeup.Places(PROJECT, "write a program").calls
+			out = io.BytesIO()
+			# The round is ended by VisionClaw while the answer still comes: what the answer began with holds to its end.
+			relay.writes = lambda _characters, relay=relay: setattr(relay, "calls", None)
+			relay._stream(answer, out, "")
+		finally:
+			relay.close()
+		got = [json.loads(line[6:]) for line in out.getvalue().decode().splitlines() if line.startswith("data: {")]
+		texts, names = {}, {}
+		for one in got:
+			for part in one["choices"][0]["delta"].get("tool_calls") or ():
+				texts[part["index"]] = texts.get(part["index"], "") + (part["function"].get("arguments") or "")
+				names.setdefault(part["index"], part["function"].get("name"))
+		assert names == {0: "write", 1: "shell"} and len(got) >= len(sent) and b"[DONE]" in out.getvalue(), (ending, names)
+		if ending == "length":
+			assert texts[0] == fields, "what was cut off is not touched"
+		else:
+			assert json.loads(texts[0])["path"] == "main.py" and json.loads(texts[0])["content"].count("one") == 30 and json.loads(texts[1]) == {"command": "python ./main.py"}, (ending, texts)
+		assert not ending or got[-1]["choices"][0]["finish_reason"] == ending
+	# A whole answer, not in pieces.
+	whole = {"choices": [{"message": {"content": None, "tool_calls": [{"id": "x", "type": "function", "function": {"name": "write", "arguments": fields}}]}, "finish_reason": "tool_calls"}]}
+	made = json.loads(modelrelay.callsIn(json.dumps(whole).encode(), madeup.Places(PROJECT, "write a program").calls))
+	assert json.loads(made["choices"][0]["message"]["tool_calls"][0]["function"]["arguments"])["path"] == "main.py" and modelrelay.callsIn(b"no json", lambda *a: 1 / 0) == b"no json"
+
+
 def longPaths():
 	"""A Goose built from newer source names every file with Windows' prefix for long paths (found on 2026-12-24 with a build of the owner's fork, where each file of the project was then
 	taken for one outside it and asked about): it is the same place, inside the project or not."""
@@ -967,7 +1065,10 @@ def changed():
 
 
 try:
-	for part in (sources, words, judged, settings, kept, tasks, served, thinking, relayed, forked, changed):
+	# python tests/test_goose.py judged tasks: only the parts named, for working on one of them. Without a name, every part.
+	for part in (sources, words, judged, settings, kept, tasks, served, thinking, relayed, madeUp, callsPutRight, forked, changed):
+		if sys.argv[1:] and part.__name__ not in sys.argv[1:]:
+			continue
 		part()
 		print(f"{part.__name__}: OK")
 finally:

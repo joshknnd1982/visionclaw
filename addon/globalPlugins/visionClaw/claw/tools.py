@@ -7,7 +7,7 @@
 
 import time
 
-from . import debuglog, reading
+from . import debuglog, errors, reading
 from .llm import uncut
 
 # How much of a tool's result a model is shown at most, where a model is shown it whole. The result itself is kept
@@ -410,6 +410,10 @@ class Registry:
 		try:
 			result = tool.fn(task, **{f: form[f] for f in tool.fields})
 		except ToolError as e:
+			if errors.isNo(e):
+				debuglog.log("tool", f"{name}: the user said no after {time.monotonic() - started:.2f} s: {e}")
+				self._keep(task, Result(str(e), dict(getattr(e, "data", None) or {})))
+				return True, uncut(str(e))
 			debuglog.log("tool", f"{name} could not do it after {time.monotonic() - started:.2f} s: {e}")
 			data = getattr(e, "data", None)
 			if data:

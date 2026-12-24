@@ -22,6 +22,8 @@
 import datetime
 import re
 
+from . import errors
+
 # The ladder: what VisionClaw tries when something is hard to use, the simplest first. Each rung: its number, what
 # it is in plain words, and the kinds of request (planner.RECIPES) that count as having tried it.
 RUNGS = (
@@ -207,7 +209,7 @@ def fromSteps(steps, outcome=None):
 	# looked (found inside NVDA on 2026-11-25: "Do not make them" to the fixes of a whole program, and the access notes
 	# said that the fixes had helped, from the step that learned the window).
 	declined = {rungOf(str(getattr(step, "recipe", "") or "")) for step in steps or ()
-		if str(getattr(step, "result", "") or "").startswith("You said no")}
+		if errors.isNo(getattr(step, "result", ""))}
 	for step in steps or ():
 		rung = rungOf(str(getattr(step, "recipe", "") or ""))
 		if not rung or getattr(step, "replaced", False) or rung in declined:

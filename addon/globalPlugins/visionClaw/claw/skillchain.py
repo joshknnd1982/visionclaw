@@ -35,7 +35,7 @@ import re
 import shutil
 import threading
 
-from . import debuglog, policy, reading, scope as scopeModule, scrub
+from . import debuglog, errors, policy, reading, scope as scopeModule, scrub
 from . import skills as skillsModule
 from . import task as taskModule
 from .llm import uncut
@@ -595,7 +595,7 @@ def verdict(link, result, slots=None, data=None, changed=()):
 		return True, ""
 	kind, argument = link.verify
 	text = str(result or "")
-	if text.startswith("You said no"):
+	if errors.isNo(text):
 		return True, ""  # a no is an answer, not a failure of the link
 	if kind == "found":
 		if foundNothing(text):

@@ -454,6 +454,16 @@ def handsBack(answer):
 	return _HANDS_BACK.search(str(answer or "")) is not None
 
 
+def nothingWritten(rounds, declined=False, outside=()):
+	"""Said where a new program was asked for and its project is still empty, as it really was."""
+	again = "To try once more, say: tell Goose to continue."
+	if outside:
+		return f"Nothing was written into the project: with your yes, Goose's model wrote {outside[-1]}, outside it, where VisionClaw builds nothing. {again}"
+	if declined:
+		return f"Nothing was written: you said no to what Goose's model wanted to do, and it wrote no program. {again}"
+	return f"Nothing was written: Goose's model wrote no program{f', also when it was asked again' if rounds > 1 else ''}. {again}"
+
+
 def unchanged(times):
 	"""What is said where a change was asked for and the program is as it was, after every try."""
 	return (
@@ -877,7 +887,25 @@ def _inGit(full, project):
 _RUNS = re.compile(r"^\s*(?:&\s*)?(?P<by>python3?|pythonw|py|node|pwsh)(?:\.exe)?\s+(?:-3\s+|-u\s+|-B\s+)*(?P<rest>\S.*)$", re.IGNORECASE)
 
 
-_TYPED = re.compile(r"^\s*(?:(?:echo|Write-Output)\s+)?(?P<text>\"[^\"$`|;&<>\n]*\"|'[^'|;&<>\n]*'|[\w.,-]+)\s*\|\s*(?P<rest>[^|;&\n]+)$", re.IGNORECASE)
+# One fixed text in a command: in quotes, where PowerShell writes the end of a line as `n and a quote as two of them, and nothing in it is worked out.
+_FIXED = r"(?:\"(?:[^\"$`|;&<>\n]|`[nrt]|\"\")*\"|'(?:[^'|;&<>\n]|'')*')"
+_TYPED = re.compile(
+	rf"^\s*(?:(?:echo|Write-Output)\s+)?(?P<text>@\(\s*{_FIXED}(?:\s*,\s*{_FIXED})*\s*\)|{_FIXED}(?:\s*,\s*{_FIXED})*|[\w.,-]+)\s*\|\s*(?P<rest>(?:[^|;&\n]|(?<=2>)&(?=1))+)$", re.IGNORECASE)
+
+
+def _typedSaid(text):
+	"""What a command types into a program, as a person would type it: its lines one after the other."""
+	fixed = re.findall(_FIXED, text)
+	if not fixed:
+		return text
+	typed = []
+	for one in fixed:
+		inner = one[1:-1]
+		inner = inner.replace("''", "'") if one[0] == "'" else inner.replace('""', '"').replace("`r", "").replace("`n", "\n").replace("`t", " ")
+		# The end of the last line is no line of its own.
+		typed += [line.strip() for line in (inner[:-1] if inner.endswith("\n") else inner).split("\n")]
+	return ", then ".join(line or "an empty line" for line in typed)
+
 
 # What only shortens what a program writes, after it.
 _SHORTENED = re.compile(r"\s*\|\s*(?:Select-Object\s+-(?:Last|First)\s+\d+|Out-String)\s*$", re.IGNORECASE)
@@ -895,9 +923,11 @@ _CHECKS = re.compile(
 	r"\s*(?:;\s*print\(\s*(?P<d>(?!(?P=q))[\"'])[\w .!,:-]*(?P=d)\s*\)\s*)?;?\s*(?P=q)\s*(?:2>&1)?\s*$", re.IGNORECASE)
 
 
-# Which version of a library is here: python -c "import wx; print(wx.version())". Only libraries that do nothing when they are loaded, and nothing else in the line.
+# Which version of a library is here: python -c "import wx; print(wx.version())", and nothing else in the line. Of a library that is not in _QUIET it is said that Python loads it,
+# which runs what is in it: antigravity opens a browser. "A command that VisionClaw cannot explain" was said of holidays inside NVDA (2026-12-24).
+_QUIET = frozenset("wx PIL numpy pandas matplotlib requests serial sqlite3 tkinter sys".split())
 _VERSION = re.compile(
-	r"(?:&\s*)?\b(?:python3?|py)(?:\.exe)?\s+(?:-3\s+|-B\s+)*-c\s+(?P<q>[\"'])\s*import\s+(?P<lib>wx|PIL|numpy|pandas|matplotlib|requests|serial|sqlite3|tkinter|sys)\s*;"
+	r"(?:&\s*)?\b(?:python3?|py)(?:\.exe)?\s+(?:-3\s+|-B\s+)*-c\s+(?P<q>[\"'])\s*import\s+(?P<lib>[A-Za-z_]\w*)\s*;"
 	r"\s*print\(\s*(?P=lib)\.(?:version(?:\(\))?|__version__|VERSION|TkVersion|sqlite_version)\s*\)\s*;?\s*(?P=q)(?:\s*2>&1)?")
 _VERSION_SEEN = "VisionClaw-version-of-"
 
@@ -924,7 +954,11 @@ def runsSeveral(command, project, check=None):
 		if there:
 			return ""  # What comes after it runs somewhere else.
 		seen = re.fullmatch(re.escape(_VERSION_SEEN) + r"(\w+)", part)
-		runs = f"have Python say which version of {'itself' if seen.group(1) == 'sys' else seen.group(1)} is on this computer" if seen else runsProject(_SHORTENED.sub("", part), project)
+		if seen:
+			lib = seen.group(1)
+			runs = f"have Python say which version of {'itself' if lib == 'sys' else lib} is on this computer" if lib in _QUIET else f"have Python load the library {lib} and say its version"
+		else:
+			runs = runsProject(_SHORTENED.sub("", part), project)
 		if not runs and check is not None:
 			report = check(part)
 			if report is not None and not report.parseErrors and not report.refusals and report.readOnly and not looksOutside(report, project):
@@ -946,7 +980,7 @@ def runsProject(command, project):
 	typed = _TYPED.match(str(command or ""))
 	if typed:
 		runs = runsProject(typed.group("rest"), project)
-		return f"{runs}, with this typed into it: {typed.group('text').strip(chr(34) + chr(39))}" if runs else ""
+		return f"{runs}, with this typed into it: {_typedSaid(typed.group('text'))}" if runs else ""
 	if re.search(r"[;|&<>`\n$(){}]", re.sub(r"^\s*&\s*", "", str(command or "")).replace("2>&1", "")):
 		return ""
 	found = _RUNS.match(str(command or "").replace("2>&1", "").strip())
@@ -1322,12 +1356,26 @@ def filesHere(texts, whole=True):
 		f" This is {names[0]} as it is now:\n\n```\n{text.rstrip()}\n```" if whole and text.strip() and len(text) <= BESIDE_CHARS else "")
 
 
-def explained(body, lost=None):
+# How Goose begins what it tells the model after any step that was not allowed, whoever did not allow it (goose.exe 1.64.0). The model then gives up: "The user refused execution", it thought inside
+# NVDA on 2026-12-24, where VisionClaw's own rules had refused and nobody had been asked.
+DECLINED = "The user has declined to run this tool."
+
+
+def notAllowed(why):
+	"""What the model is told instead where VisionClaw's own rules refused a step: why, and how it goes on."""
+	return (
+		f"VisionClaw's own rules did not allow this. The person was not asked and did not say no, so go on with the task another way. The reason: {why} "
+		"Your commands run in the project's folder already: name a file there by its name alone, without a folder before it, and make nothing outside it.")
+
+
+def explained(body, lost=None, refused=None):
 	"""A question of Goose's with a sentence of plain code after each result a model takes for a fault though it is none, and after each that names a file that is not there. lost(ident): what is said
 	of the latter (filesHere), the same each time for the same result. Found inside NVDA on 2026-12-23:
 	Qwen3 14B wrote a good timer with a window, tried it with a limit of ten seconds, took "timed out" for a failure, and wrote it again five times, each
-	time worse. The same result always gets the same sentence, so that what the engine has read already stays the same."""
+	time worse. The same result always gets the same sentence, so that what the engine has read already stays the same. refused: {the step: why VisionClaw's own rules refused it}."""
 	def more(text, ident):
+		if DECLINED in text and (refused or {}).get(ident):
+			return notAllowed(refused[ident])
 		said = STILL_RAN if stillRan(text) else NO_TYPING if _NOBODY_TYPES.search(text) else lost(ident or text) if lost is not None and _NO_FILE.search(text) else ""
 		return text if not said or said in text else text.rstrip() + "\n\n" + said
 	messages = []
@@ -1347,10 +1395,10 @@ def stillRan(said):
 	return _TIME_UP.search(str(said or "")) is not None and "Traceback (most recent call last)" not in str(said)
 
 
-def question(body, think=False, room=0, lost=None):
+def question(body, think=False, room=0, lost=None, refused=None):
 	"""A question of Goose's as it goes on to the model: whether the model thinks in words of its own first, and in how many
 	tokens at most. Goose asks many questions and keeps what was thought, so thinking without a limit fills the context."""
-	made = dict(explained(body, lost), chat_template_kwargs=dict(body.get("chat_template_kwargs") or {}, enable_thinking=bool(think)))
+	made = dict(explained(body, lost, refused), chat_template_kwargs=dict(body.get("chat_template_kwargs") or {}, enable_thinking=bool(think)))
 	return dict(made, thinking_budget_tokens=int(room)) if think and room else made
 
 

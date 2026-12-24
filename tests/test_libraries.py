@@ -26,6 +26,13 @@ def reading():
 		"helper.py": "import serial\nimport main\n", "broken.py": "def (:\n"}
 	found = libraries.imported(texts)
 	assert found == {"os", "sys", "requests", "PIL", "pygame", "wx", "serial"}, found
+	# A stand-in for a library, which a model made in a folder of its own to try the program, is not the library; a file beside the one that imports it, a package, and a folder the program names itself are the project's own.
+	program = "import datetime\nimport holidays\nimport wx\n"
+	assert libraries.imported({"us_holidays.py": program, "stubtest\\holidays.py": "import datetime\n"}) == {"datetime", "holidays", "wx"}
+	assert libraries.imported({"holidays.py": "x = 1\n", "main.py": program}) == {"datetime", "wx"} == libraries.imported({"src/holidays.py": "x = 1\n", "src/main.py": program})
+	assert libraries.imported({"main.py": "import sys\nsys.path.insert(0, 'lib')\n" + program, "lib/holidays.py": ""}) == {"sys", "datetime", "wx"}
+	assert "holidays" in libraries.imported({"main.py": program, "stubtest/holidays.py": "", "stubtest/try.py": "import sys\nsys.path.insert(0, '..')\nimport main\n"})
+	assert libraries.imported({"main.py": "import game.rules\nfrom game import board\n", "game/rules.py": "import board\nimport main\n", "game/board.py": ""}) == set()
 	assert libraries.projectOf("PIL") == "pillow" and libraries.projectOf("wx") == "wxPython" and libraries.projectOf("requests") == "requests" and libraries.projectOf("yaml") == "PyYAML"
 	assert libraries.missing(json.dumps({"os": True, "requests": False, "PIL": False, "wx": True})) == ["PIL", "requests"] and libraries.missing("no json") == [] and libraries.missing("") == []
 	assert libraries.valid("scikit-learn") and not libraries.valid("--index-url=http://x") and not libraries.valid("a b") and not libraries.valid("")
@@ -50,7 +57,11 @@ REPORT = "WARNING: something pip says first\n" + json.dumps({"version": "1", "in
 def report():
 	found = libraries.readReport(REPORT)
 	assert [one["name"] for one in found] == ["pillow", "requests", "certifi", "urllib3"] and [one["asked"] for one in found] == [True, True, False, False]
-	assert found[1]["by"] == "Kenneth Reitz" and found[1]["licence"] == "Apache Software License" and found[0]["summary"] == "Python Imaging b Library /b (fork)", found[:2]
+	assert found[1]["by"] == "Kenneth Reitz" and found[1]["licence"] == "Apache Software License" and found[0]["summary"] == "Python Imaging b Library /b (fork).", found[:2]
+	# A long summary is said in whole sentences, and one long sentence whole: nothing the user hears ends in the middle.
+	for summary, heard in (("Reads files. " + "It does more than that and more. " * 9, "Reads files. "), ("Reads " + "one thing and " * 20 + "another", "Reads " + "one thing and " * 20 + "another.")):
+		told = libraries.readReport(json.dumps({"install": [item("requests", "2.40.1", summary=summary)]}))[0]["summary"]
+		assert told.startswith(heard) and "..." not in told and told.endswith("."), told
 	for bad in (item("x", "1", url="https://evil.example/x-1-py3-none-any.whl"), item("x", "1", sha=""), item("x", "1", url="http://files.pythonhosted.org/x.whl"), item("bad name", "1")):
 		try:
 			libraries.readReport(json.dumps({"install": [bad]}))

@@ -397,6 +397,26 @@ def sentencesOf(paragraph):
 	return [part.strip() for part in parts if part.strip()]
 
 
+def told(text, most=300):
+	"""(what a maker wrote, in whole sentences on one line, whether the maker wrote more): as many sentences as fit, and the first however long it is, because nothing the user hears ends in the middle.
+	It is text to say, never an instruction, and never markup."""
+	pieces = []
+	# A line that goes on in small letters is the rest of its sentence.
+	for line in re.split(r"[\r\n]+(?!\s*[a-z])", str(text or "")):
+		line = " ".join(re.sub(r"[\x00-\x1f<>`*_#\[\]]", " ", line).split())
+		line = re.sub(r"^[-+\u2022\u2013]\s+", "", line)
+		pieces += [piece if piece.endswith((".", "!", "?", ":", ";", ",")) else piece + "." for piece in sentencesOf(line)]
+	said = pieces[:1]
+	for piece in pieces[1:]:
+		if len(" ".join(said + [piece])) > most:
+			break
+		said.append(piece)
+	more = len(said) < len(pieces)
+	if more and len(said) > 1 and said[-1].endswith(":"):
+		said.pop()  # It leads to a list that is not said.
+	return " ".join(said), more
+
+
 def isList(paragraph):
 	"""Whether a paragraph is one list said in a line: words, a colon, then items between semicolons ("Add-ons installed
 	(25): Access8Math 5.0 (enabled); ..."). Such a list is quoted whole: a list the user asked for is never cut."""

@@ -64,7 +64,13 @@ def choosing():
 		asset("fd-v10.2.0-x86_64-pc-windows-msvc.zip"), asset("fd-v10.2.0-i686-pc-windows-msvc.zip"), asset("fd-v10.2.0-aarch64-pc-windows-msvc.zip"), asset("fd_10.2.0_amd64.deb"),
 		asset("fd-v10.2.0-x86_64-pc-windows-msvc.zip.sha256"), asset("fd-installer-x64.exe"), asset("fd-v10.2.0-src.zip")]}
 	found, why = gittool.assets(release, "sharkdp/fd", "x64")
-	assert [item["name"] for item in found] == ["fd-v10.2.0-x86_64-pc-windows-msvc.zip", "fd-v10.2.0-x86_64-pc-windows-gnu.zip"] and not why, found
+	# The same tool built two ways is one file for the user: inside NVDA (2026-12-24) the owner was asked to choose between msvc and gnu, which nobody has to know.
+	assert [item["name"] for item in found] == ["fd-v10.2.0-x86_64-pc-windows-msvc.zip"] and not why, found
+	twins = lambda *names: [item["name"] for item in gittool.assets({"tag_name": "v10.2.0", "assets": [asset(name) for name in names]}, "sharkdp/fd")[0]]  # noqa: E731
+	assert twins("a-x86_64-pc-windows-gnu.zip", "a-x86_64-pc-windows-gnullvm.zip") == ["a-x86_64-pc-windows-gnu.zip"]
+	assert twins("a-win64-mingw64.zip", "a-win64-msvc.zip") == ["a-win64-msvc.zip"] and twins("a-x86_64-pc-windows-gnu.zip") == ["a-x86_64-pc-windows-gnu.zip"]
+	# Files that differ in anything else stay the user's to choose.
+	assert twins("gnuplot-win64.zip", "plot-win64.zip") == ["plot-win64.zip", "gnuplot-win64.zip"] and len(twins("a-win64-full.zip", "a-win64-small.zip")) == 2
 	assert [item["name"] for item in gittool.assets(release, "sharkdp/fd", "arm64")[0]] == ["fd-v10.2.0-aarch64-pc-windows-msvc.zip"]
 	assert [item["name"] for item in gittool.assets(release, "sharkdp/fd", "x86")[0]] == ["fd-v10.2.0-i686-pc-windows-msvc.zip"]
 	# A program by itself is one for Windows; a file without a checksum, of a wrong size, or from another address is never taken.

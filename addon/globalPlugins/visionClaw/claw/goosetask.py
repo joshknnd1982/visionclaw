@@ -33,6 +33,7 @@ class Outcome:
 		self.reason, self.detail, self.answer, self.session, self.version = "failed", "", "", "", ""
 		self.steps, self.refused, self.asked, self.declined, self.used, self.ran = [], [], 0, 0, {}, []
 		self.about = ""  # where it was stuck: the command or the file
+		self.outside = []  # the files it wrote outside the project, each with the user's yes
 
 	@property
 	def finished(self):
@@ -70,6 +71,7 @@ def rounds(work, what, again=None):
 		earlier, out = out, work(more)
 		out.asked, out.declined = out.asked + earlier.asked, out.declined + earlier.declined
 		out.steps, out.refused, out.ran = earlier.steps + out.steps, earlier.refused + out.refused, earlier.ran + out.ran
+		out.outside = earlier.outside + out.outside
 		out.used = {tool: earlier.used.get(tool, 0) + out.used.get(tool, 0) for tool in {**earlier.used, **out.used}}
 	return out
 
@@ -104,7 +106,7 @@ class Run:
 	next step; said: what the tool answered. wrote(given): called once a file was written or changed, with what the tool was given."""
 
 	def __init__(self, project, start, ask, say=None, think=None, heard=None, check=None, psShell=True,
-			looksToo=False, everyChange=False, doing=None, free=False, note=None, enough=None, wrote=None):
+			looksToo=False, everyChange=False, doing=None, free=False, note=None, enough=None, wrote=None, whys=None):
 		self.project, self.start, self.ask = project, start, ask
 		self.say, self.think, self.heard = say or (lambda text: None), think or (lambda text: None), heard or (lambda text: None)
 		self.check, self.psShell, self.doing = check, psShell, doing or (lambda text: None)
@@ -116,6 +118,8 @@ class Run:
 		self._replay = False
 		self._no, self._again, self._given = set(), 0, {}
 		self._same, self._writes, self._refusedBy = {}, {}, set()
+		# {a step's own name: why VisionClaw's own rules refused it}, for what the model is told of it (goose.notAllowed).
+		self.whys = whys if whys is not None else {}
 
 	def stuck(self, why, about=""):
 		"""The model does not get out of what it is doing: the round ends here, and whoever began it says so and asks it in another way. why: COMMAND,
@@ -271,6 +275,7 @@ class Run:
 		debuglog.log("goose", f"Goose asks to use {tool}: {given}; {judged.answer}")
 		if judged.answer == goose.REFUSE:
 			out.refused.append(judged.why)
+			self.whys[ident] = judged.why
 			self.say(judged.why)
 			return acp.answer(params, False)
 		if judged.answer == goose.ASK:
@@ -296,6 +301,8 @@ class Run:
 				self._no.add(same)
 				return acp.answer(params, False)
 		out.used[tool] = out.used.get(tool, 0) + 1
+		if tool == goose.WRITE and judged.kind == "outside":
+			out.outside.append(goose.placed(given["path"], self.project)[0])
 		if tool == goose.SHELL and isinstance(given, dict) and str(given.get("command") or "").strip():
 			out.ran.append(str(given["command"]).strip())
 		if self.free and judged.answer == goose.ALLOW and tool == goose.SHELL and isinstance(given, dict):

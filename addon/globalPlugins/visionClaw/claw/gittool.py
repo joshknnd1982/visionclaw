@@ -27,7 +27,7 @@ import os
 import re
 import shutil
 
-from . import toolpacks
+from . import shapes, toolpacks
 
 PREFIX = "github:"
 ROUTE = "github"
@@ -118,10 +118,17 @@ def own(found, name):
 	return [{"repo": item["full_name"], "description": _line(item.get("description")), "stars": int(item.get("stargazers_count") or 0)} for item in fits[:MAX_OFFERED]]
 
 
+told = shapes.told
+
+
 def _line(text, most=200):
-	"""What a maker wrote, as one line: it is text to say, never an instruction, and never markup."""
-	said = " ".join(re.sub(r"[\x00-\x1f<>`*_#\[\]]", " ", str(text or "")).split())
-	return said if len(said) <= most else said[:most].rsplit(" ", 1)[0] + " ..."
+	"""The same without the full stop at its end, to stand inside a sentence."""
+	return re.sub(r"(?<!\.)\.$", "", told(text, most)[0])
+
+
+def ended(text):
+	"""A text as a sentence: with a full stop, unless it ends with a mark of its own."""
+	return text if text.endswith((".", "!", "?")) else text + "."
 
 
 _WINDOWS = re.compile(r"(?:^|[-_.])(?:windows|win(?:32|64)?|pc-windows|msvc|mingw(?:32|64)?)(?:[-_.]|$)", re.IGNORECASE)
@@ -131,6 +138,8 @@ _ARCH = {"x64": r"x86[-_]64|x64|amd64|win64", "arm64": r"aarch64|arm64", "x86": 
 # What a computer runs besides its own kind, after it.
 _RUNS = {"x64": ("x64", "x86"), "arm64": ("arm64", "x64", "x86"), "x86": ("x86",)}
 _DIGEST = re.compile(r"^sha256:([0-9a-f]{64})$")
+# With which tools of Windows' or GNU's the maker built a file: the program is the same, so it is nothing a user has to choose.
+_BUILT_WITH = re.compile(r"[-_.](?:msvc|gnu(?:llvm)?|mingw(?:32|64)?)(?=[-_.]|$)", re.IGNORECASE)
 
 
 def archOf(machine):
@@ -165,7 +174,13 @@ def assets(release, repo, arch="x64"):
 		rank = min(_RUNS[arch].index(kind) for kind in kinds if kind in _RUNS[arch]) * 2 if kinds else 1
 		ranked.append((rank, "gnu" in low or "mingw" in low, low, {"name": name, "url": asset["browser_download_url"], "size": size, "sha256": digest.group(1)}))
 	ranked.sort(key=lambda item: item[:3])
-	best = [item[3] for item in ranked if item[0] == ranked[0][0]] if ranked else []
+	best, seen = [], set()
+	for rank, _gnu, low, found in ranked:
+		# The one built with Microsoft's tools comes first, as is usual on Windows.
+		same = _BUILT_WITH.sub("", low)
+		if rank == ranked[0][0] and same not in seen:
+			seen.add(same)
+			best.append(found)
 	if best:
 		return best, ""
 	if unchecked:
@@ -194,7 +209,7 @@ def question(found, old="", folder=""):
 	return " ".join(part for part in (
 		f"Update {name} from release {old} to {found['version']}?" if old else f"Get the command-line tool {name} from GitHub?",
 		f"It is the file {found['file']}, {sizeSaid(found['size'])}, of release {found['version']}" + (f" of {found['published']}" if found["published"] else "") + f" of the repository {found['repo']} at github.com.",
-		f"Its maker says of it: {found['description']}." if found["description"] else "Its maker says nothing of it on GitHub.",
+		f"Its maker says of it: {ended(found['description'])}" if found["description"] else "Its maker says nothing of it on GitHub.",
 		f"GitHub states the licence {found['licence']}." if found["licence"] else "GitHub states no licence for it.",
 		f"{found['stars']} people have marked it with a star on GitHub." if found["stars"] else "",
 		"It is a copy of another repository." if found["fork"] else "", "Its maker has archived the repository: it is no longer worked on." if found["archived"] else "",

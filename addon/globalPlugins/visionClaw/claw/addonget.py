@@ -112,6 +112,15 @@ def _line(text, most=300):
 	return gittool._line(text, most)
 
 
+def _maker(text):
+	"""Who publishes an add-on, without the e-mail addresses that stand beside the names."""
+	names = re.sub(r"\s*<[^<>\s]*@[^<>\s,]*>?|(?<!\S)[^\s<>,]+@[^\s<>,]+", "", str(text or ""))
+	return re.sub(r"\s+,", ",", _line(names if re.search(r"\w", names) else text)).strip(" ,")
+
+
+MORE_THERE = "It says more there, which NVDA's Add-on Store reads in full."
+
+
 def host(url):
 	found = re.match(r"https://([^/\s:]+)", str(url or ""))
 	return found.group(1).lower() if found else ""
@@ -135,10 +144,11 @@ REMOVED_HOW = "To remove it later: NVDA menu, Tools, Add-on Store, the add-on, R
 def storeQuestion(addon, old=""):
 	"""The question before an add-on of the Store is got. Every fact in it is the Store's own."""
 	name = addon["name"]
+	about, more = gittool.told(addon.get("description"))
 	return " ".join(part for part in (
 		f"Update the NVDA add-on {name} from version {old} to {addon.get('version')}?" if old else f"Get the NVDA add-on {name}, version {addon.get('version')}, from NVDA's Add-on Store?",
-		f"Its publisher is {_line(addon.get('publisher'), 80)}." if addon.get("publisher") else "",
-		f"The Store says of it: {_line(addon.get('description'))}" + ("" if _line(addon.get("description")).endswith((".", "!", "?")) else ".") if addon.get("description") else "",
+		f"Its publisher is {_maker(addon.get('publisher'))}." if addon.get("publisher") else "",
+		f"The Store says of it: {about}" + (f" {MORE_THERE}" if more else "") if about else "",
 		f"Its licence is {_line(addon.get('licence'), 60)}." if addon.get("licence") else "The Store states no licence for it.",
 		f"It is in the {addon['channel']} channel of the Store." if addon.get("channel") and addon["channel"] != "stable" else "",
 		f"Its file comes from {host(addon.get('url'))}, and VisionClaw holds it against the SHA-256 the Store gives: that shows that the file arrived whole, and not what it does.",
@@ -150,7 +160,7 @@ def gitQuestion(found):
 	return " ".join(part for part in (
 		f"Get the NVDA add-on file {found['file']} from GitHub?",
 		f"It is {gittool.sizeSaid(found['size'])}, of release {found['version']}" + (f" of {found['published']}" if found["published"] else "") + f" of the repository {found['repo']} at github.com.",
-		f"Its maker says of it: {found['description']}." if found["description"] else "Its maker says nothing of it on GitHub.",
+		f"Its maker says of it: {gittool.ended(found['description'])}" if found["description"] else "Its maker says nothing of it on GitHub.",
 		f"GitHub states the licence {found['licence']}." if found["licence"] else "GitHub states no licence for it.",
 		"This add-on does not come from NVDA's Add-on Store.",
 		"VisionClaw holds the file against the size and SHA-256 that GitHub gives: that shows that the file arrived whole, and not who made it or what it does.",
@@ -160,7 +170,7 @@ def gitQuestion(found):
 def pick(name, found):
 	return (
 		f"NVDA's Add-on Store has {len(found)} add-ons that fit {name}. Which one do you mean?",
-		[f"{addon['name']}, version {addon.get('version')}" + (f", by {_line(addon.get('publisher'), 60)}" if addon.get("publisher") else "") for addon in found] + [NONE])
+		[f"{addon['name']}, version {addon.get('version')}" + (f", by {_maker(addon.get('publisher'))}" if addon.get("publisher") else "") for addon in found] + [NONE])
 
 
 def foundText(what, found):
@@ -168,7 +178,9 @@ def foundText(what, found):
 	if not found:
 		return f"NVDA's Add-on Store has no add-on whose name or description is about {what}. Nothing was downloaded."
 	lines = [f"NVDA's Add-on Store has {len(found)} add-on{'' if len(found) == 1 else 's'} about {what}:"]
-	lines += [f"{addon['name']}, version {addon.get('version')}: {_line(addon.get('description'), 200)}" for addon in found]
+	for addon in found:
+		about, more = gittool.told(addon.get("description"), 200)
+		lines.append(f"{addon['name']}, version {addon.get('version')}" + (f": {about}" if about else "") + (" There is more in the Store." if more else ""))
 	lines.append(f"Nothing was downloaded. To get one, say: install the add-on {found[0]['name']} from the add-on store.")
 	return "\n".join(lines)
 
@@ -215,4 +227,5 @@ def installedText(name, version):
 
 
 def declinedText(name):
-	return f"NVDA did not install the add-on {name}: you said no to NVDA's own question, or NVDA found that it does not fit this version. The downloaded file was deleted, and nothing was changed."
+	return (
+		f"You said no to NVDA's own question, or NVDA found that the add-on does not fit and told you so: {name} was not installed. The downloaded file was deleted, and nothing was changed.")

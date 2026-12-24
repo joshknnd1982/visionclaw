@@ -37,7 +37,7 @@ import re
 import threading
 import time
 
-from . import concepts, debuglog, lookup, places, readback, shapes, talk
+from . import concepts, debuglog, errors, lookup, places, readback, shapes, talk
 from .memory import wordList
 from . import safewrite
 
@@ -370,7 +370,7 @@ class Outcomes:
 
 
 # What a step's result begins with when nothing was done, though the step ended.
-_NOTHING_DONE = ("You said no", "VisionClaw did not do this", "Nothing was")
+_NOTHING_DONE = errors.NO + ("VisionClaw did not do this", "Nothing was")
 # What the answer says, anywhere in it, when nothing that was looked up answers the question: a model read what was
 # found and said none of it does (lookup.NO_ANSWER), or no line of it mentions what was asked (shapes.notMentioned).
 # Plain code's own sentences, so they are found as they are written. Found inside NVDA on 2026-11-24: "how do I read
@@ -398,7 +398,7 @@ def outcome(task):
 	if not steps:
 		return None
 	results = [str(getattr(step, "result", "") or "") for step in steps]
-	if any(result.startswith("You said no") for result in results):
+	if any(errors.isNo(result) for result in results):
 		return None
 	empty = False
 	for step, result in zip(steps, results):

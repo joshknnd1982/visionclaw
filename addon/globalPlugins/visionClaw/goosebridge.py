@@ -71,6 +71,8 @@ class Bridge:
 		self.brief = False
 		# The project Goose works in, and what its model was told of files that are not there: {the result: the sentence} (goose.filesHere).
 		self._folder, self._lost = "", {}
+		# {a step's own name: why VisionClaw's own rules refused it}, kept while NVDA runs: a session of Goose's goes on over several rounds, and a result is to be told the same each time.
+		self._whys = {}
 		self.fetch = net.download
 		# The list of releases of one page on GitHub, read as text when the user asks for a newer Goose (goosetools.update).
 		self.read = net.fetchText
@@ -161,7 +163,7 @@ class Bridge:
 			entry = {}
 		# Only a model that can think for itself is given room for it; for Gemma 4 the user's own setting says how much.
 		room = 0 if self.brief and not self.mustUse else llm.ownThinking(entry, str(_conf("reasoning", policy.AUTO)), str(_conf("gemmaThinking", llm.GEMMA_FOLLOW)))
-		made = goose.question(body, bool(room), room, self.lost if self._folder else None)
+		made = goose.question(body, bool(room), room, self.lost if self._folder else None, self._whys)
 		if self.mustUse and body.get("tools"):
 			made, self.mustUse, self.mustPath, room = goose.onlyTool(
 				made, self.mustUse, self.mustPath, llm.NO_FORM_THINKING if entry.get("family") == GEMMA else None), "", "", 0
@@ -224,8 +226,8 @@ class Bridge:
 
 		return check
 
-	def work(self, task, folder, what, ask, say, session="", tools=True, everyChange=False, doing=None, free=False, enough=None, kit=None):
-		"""One task of Goose in a folder. kit: what builds the language of the program (claw/languages.py). Returns goosetask.Outcome."""
+	def work(self, task, folder, what, ask, say, session="", tools=True, everyChange=False, doing=None, free=False, enough=None, kit=None, places=None):
+		"""One task of Goose in a folder. kit: what builds the language of the program (claw/languages.py). places: the places the model made up in this task (claw/madeup.py). Returns goosetask.Outcome."""
 		self.home.point(self.relay().port, self.context())
 		self._folder, self._lost = folder, {}
 		env = self.environment()
@@ -245,13 +247,14 @@ class Bridge:
 				think=lambda text: task.emit(THINK, text), heard=lambda text: task.emit(DETAIL, "Goose's model wrote: " + text),
 				check=self.checker(folder, task.cancel), psShell=shell() == goose.POWERSHELL,
 				looksToo=powershelltools.mode() == psflow.CHANGES, everyChange=everyChange, doing=doing, free=free,
-				note=lambda text: task.emit(DETAIL, text), enough=enough, wrote=wrote)
+				note=lambda text: task.emit(DETAIL, text), enough=enough, wrote=wrote, whys=self._whys)
 			# The model is watched while it writes: an answer that does not get anywhere ends the round, and a status update tells how much is written.
 			relay = self.relay()
 			relay.stuck, relay.writes = run.stuck, None if doing is None else lambda characters: doing(goose.writing(characters))
+			relay.calls = places.calls if places is not None else None
 			return run.go(what, task.cancel, goose.sessionMeta(server.mcpServer() if server else None, what), session)
 		finally:
-			self.relay().stuck = self.relay().writes = None
+			self.relay().stuck = self.relay().writes = self.relay().calls = None
 			self._folder = ""
 			if server is not None:
 				server.close()
