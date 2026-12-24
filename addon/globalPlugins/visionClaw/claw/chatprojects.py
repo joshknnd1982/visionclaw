@@ -217,8 +217,8 @@ def wish(message, names=(), current=""):
 	text = _clean(raw)
 	if not re.search(r"\bprojects?\b", text, re.IGNORECASE):
 		return None
-	if goose.wish(text) is not None:
-		# A coding project, or one that is for Goose, is no project of the chat's (claw/goose.py).
+	if goose.wish(text) is not None or re.match(r"(?:please\s+)?(?:forget|remove|delete|take)\b[^.]{0,40}\bhints?\b(?!\.)", text, re.IGNORECASE):
+		# A coding project, or one that is for Goose, is no project of the chat's (claw/goose.py), and neither is a hint for Goose (claw/goosehints.py).
 		return None
 
 	def instructions(kind, found, *refs):

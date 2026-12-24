@@ -829,6 +829,14 @@ RECIPES = {
 		"hand a coding task to Goose",
 		"have Goose write or change a program in a project folder, after a question, and follow it to the end",
 		(goose.TASK,)),
+	goose.HINTS: (
+		"read out the hints for Goose",
+		"read out what the user asked Goose always to know, in one coding project or in every one",
+		(goose.HINTS,)),
+	goose.HINT: (
+		"change the hints for Goose",
+		"keep something Goose is always to know, in one coding project or in every one, or take it out again",
+		(goose.HINT,)),
 	goose.CHANGES: (
 		"say what Goose changed",
 		"say which files Goose made, changed or took away in a coding project",

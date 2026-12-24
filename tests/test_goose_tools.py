@@ -19,7 +19,7 @@ import types
 
 import harness
 from visionClaw import psrun
-from visionClaw.claw import changes, cmdline, debuglog, gitjobs, goose, goosehome, gooserun, psabilities, pscheck, psflow, talk, tools
+from visionClaw.claw import changes, cmdline, debuglog, gitjobs, goose, goosehints, goosehome, gooserun, psabilities, pscheck, psflow, talk, tools
 from visionClaw.claw import task as taskModule
 
 folder = os.path.realpath(tempfile.mkdtemp(prefix="visionclaw-test-goosetools-"))
@@ -112,10 +112,28 @@ class Goose:
 	"""The scripted Goose: does[...] is what the next task does, each (tool, fields); what is allowed is really done."""
 
 	does, prompts, sessions, later = [], [], [], []  # later: what it does in the rounds after the first of a task
+	hints = []  # each time: the .goosehints of the project as Goose finds it, with its notes put in
 	says, must = [], []  # what its model says at the end of each round, else the usual; the tool it had to use then
 
 	def __init__(self, cwd):
 		self.cwd = cwd
+
+
+def asGooseReads(cwd):
+	"""The hints as crates/goose/src/hints/import_files.rs of Goose 1.64.0 puts them together: "@" and a file's name is that file's text."""
+	path = next((path for path in (os.path.join(cwd, ".goosehints.local"), os.path.join(cwd, ".goosehints")) if os.path.isfile(path)), "")
+	if not path:
+		return ""
+	def text(found):
+		inside = os.path.realpath(os.path.join(cwd, found.group(2)))
+		assert inside.startswith(os.path.realpath(cwd)) and os.path.isfile(inside), found.group(2)
+		return found.group(1) + "--- Content from " + found.group(2) + " ---\n" + goosehints.read(inside)
+	return re.sub(r"(^|\s)@([a-zA-Z0-9_\-./]+(?:\.[a-zA-Z0-9]+)+)", text, goosehints.read(path))
+
+
+def inFolder(project):
+	"""What is in a project's folder besides what Goose is told of it."""
+	return sorted(name for name in os.listdir(project) if name not in (goosehints.HINTS, goosehints.FOLDER))
 
 
 def fakeClient(reader, writer, onUpdate, onRequest):
@@ -133,6 +151,7 @@ def fakeClient(reader, writer, onUpdate, onRequest):
 		def prompt(self, session, text, cancel=None):
 			Goose.prompts.append(text)
 			Goose.must.append(plugin.goose.mustUse)
+			Goose.hints.append(asGooseReads(made.cwd))
 			does = Goose.later.pop(0) if Goose.later and Goose.later[0] is not None else Goose.does
 			if Goose.later and Goose.later[0] is None:
 				Goose.later.pop(0)  # the first round does what "does" says
@@ -222,6 +241,9 @@ def native(path, arguments, cancel=None, timeout=None, **options):
 		with open(made, "wb") as f:
 			f.write(head)
 		return types.SimpleNamespace(out="", err="", exit=0, ended="", problem="")
+	if arguments == ["-c", goosehints.PYTHON_FACTS]:
+		# It only reads which packages this computer's Python has.
+		return realNative(path, arguments, cancel=cancel, timeout=timeout, **options)
 	if options.get("cwd") is None and list(arguments) == ["--version"] or os.path.basename(path).lower() == "python.exe":
 		# A program of a project really runs, in the test's folder only.
 		assert list(arguments) == ["--version"] or os.path.realpath(options["cwd"]).startswith(folder), (path, options)
@@ -360,15 +382,15 @@ def onlyTalk():
 		worked, result, task = ask(f"ask Goose to make my {plugin.goose.home.projects()[0][1]['name']} project accessible")
 		with open(path, encoding="utf-8", newline="") as f:
 			text = f.read()
-		assert worked and Goose.prompts == [] and "\t\tself.last_label = wx.StaticText(self, label=\"Last\", size=(0, 0))\r\n\t\tself.last = wx.TextCtrl(" in text and "\n" not in text.replace("\r\n", ""), (Goose.prompts, text)
-		assert result.startswith("VisionClaw corrected it itself, and Goose was not needed. The finished program is ") and "corrected it itself: a field has no name in main.py." in result and "Goose corrected" not in result and "undo what Goose did" in result, result
+		assert worked and Goose.prompts == [] and "\t\tself.last_label = wx.StaticText(self.panel, label=\"Last\", size=(0, 0))\r\n\t\tself.last = wx.TextCtrl(self.panel" in text and "\n" not in text.replace("\r\n", ""), (Goose.prompts, text)
+		assert result.startswith("VisionClaw corrected it itself, and Goose was not needed. The finished program is ") and "corrected it itself: the Tab key does not move between its controls in main.py; a field has no name in main.py." in result and "Goose corrected" not in result and "undo what Goose did" in result, result
 		assert any("gives a field its label itself" in said for said in task.said), task.said
 		# With a button nobody hears beside it, Goose gets only that; and what a task of Goose's brings in is labelled after its round.
 		with open(path, "w", encoding="utf-8", newline="\n") as f:
 			f.write(halfway.replace("wx.MessageBox(str(random.randint(1, 6)))", "self.score.SetLabel(str(random.randint(1, 6)))"))
 		worked, result, task = ask(f"ask Goose to make my {plugin.goose.home.projects()[0][1]['name']} project accessible", does=[("write", {"path": "main.py", "content": halfway})])
 		assert worked and len(Goose.prompts) == 1 and "no name for a screen reader" not in Goose.prompts[0] and "only self.score changes in onRoll" in Goose.prompts[0] and "self.last_label = " in Goose.prompts[0], Goose.prompts
-		assert "corrected it itself: a field has no name in main.py" in result and "Goose corrected it: what a button does" in result and "still there" not in result, result
+		assert "corrected it itself: " in result and "a field has no name in main.py" in result and "Goose corrected it: what a button does" in result and "still there" not in result, result
 		with open(path, encoding="utf-8") as f:
 			assert f.read().count("_label = wx.StaticText") == 1
 		# Once it was held to writing the file it was handed, the model does not think again before it answers.
@@ -747,6 +769,103 @@ def ask(words, *said, does=()):
 	assert not answers, (words, "not asked for", answers, result)
 	task.said = [text for _at, kind, text in task.log if kind == taskModule.TALK]
 	return worked, result, task
+
+
+def hints():
+	"""The file .goosehints of a project and its notes, from the words to what Goose reads (the owner, 2026-12-24)."""
+	project = os.path.join(documents, "Projects", "Dice Game")
+	path, config = os.path.join(project, ".goosehints"), goose.configFolder(environ)
+	home = plugin.goose.home
+	try:
+		# The first task there had them already: what this computer has, how commands are written, and how a game is made for a player who listens.
+		first = Goose.hints[-1]
+		assert first.startswith("# Hints for Goose: Dice Game\n") and "# This computer" in first and "Python " in first and "Windows PowerShell 5.1" in first and "# Games" in first, first
+		assert "Besides Python's own library only these packages are here:" in first and " pip," not in first and "done before" not in first and os.path.expanduser("~").lower() not in first.lower(), first
+		# Also every folder Goose works in, for its own window.
+		everywhere = os.path.join(config, ".goosehints")
+		assert "@.goosenotes/about-this-person.md" in goosehints.read(everywhere) and "NVDA" in goosehints.read(os.path.join(config, ".goosenotes", "about-this-person.md"))
+		# None of it is in git's record: undoing leaves it alone and nothing of this computer is published.
+		git = plugin.goose.git()
+		kept = [name for name, _full in git._files(project)]
+		assert "dice.py" in kept and not any("goose" in name for name in kept), kept
+		assert "goosehints" not in ask("what did goose change")[1]
+
+		# The next task in it: what was done before, how files are changed, and the user's own hint, which stays whatever is written.
+		worked, result, _task = ask("tell Goose to always use metric units in my Dice Game project")
+		assert worked and "From the next task on, Goose keeps to this in the project Dice Game: Always use metric units. " in result and "undo that" in result and not asked, (asked, result)
+		assert goosehints.items(goosehints.split(goosehints.read(path))[1]) == ["Always use metric units."] and "@.goosenotes/commands.md" in goosehints.read(path)
+		assert "already" in ask("add a hint for my dice game project: always use metric units.")[1]
+		worked, result, _task = ask("ask Goose to add a score in my Dice Game project", "yes", does=[("write", {"path": "dice.py", "content": "print(5)\n"}), ("write", {"path": ".goosehints", "content": "gone"}), ("write", {"path": ".goosenotes/commands.md", "content": "gone"})])
+		now = Goose.hints[-1]
+		assert worked and "- Always use metric units." in now and "# What was done before in this project" in now and ": write a dice game in my Dice Game project. It made dice.py." in now and "# Changing the files of this project" in now, now
+		assert goosehints.read(path).count("Always use metric units.") == 1 and "PowerShell 5.1" in goosehints.read(os.path.join(project, ".goosenotes", "commands.md")), "Goose's model wrote in its hints"
+		assert any("They are yours, and VisionClaw keeps them" in said for said in _task.said), _task.said
+		# Put back by the user: the next task is told so. The hints themselves are not touched by it.
+		assert "is as it was before that task" in ask("undo what goose did", "yes")[1] and goosehints.read(path).count("Always use metric units.") == 1
+		ask("ask Goose to add a sound in my Dice Game project", "yes", does=[("write", {"path": "dice.py", "content": "print(4)\n"})])
+		told = Goose.hints[-1]
+		assert "add a score in my Dice Game project. It changed dice.py. The person put this back again, so it is not in the program." in told, told
+
+		# An error about a library or this computer is kept for the next program; what is the project's own is not.
+		text = "class Board:\n\tpass\nBoard().rol()\n"
+		says = "Traceback (most recent call last):\n  File \"dice.py\", line 3\n"
+		ask("ask Goose to add a board in my Dice Game project", "yes", "Yes, allow this once", "Yes, allow this once", "Yes, allow this once", does=[
+			("write", {"path": "dice.py", "content": text}), ("shell", {"command": "python dice.py"}, says + "AttributeError: 'Board' object has no attribute 'rol'"),
+			("shell", {"command": "python  dice.py"}, says + "ModuleNotFoundError: No module named 'playsound'"), ("shell", {"command": "python   dice.py"}, says + "AttributeError: 'TextCtrl' object has no attribute 'SetText'")])
+		assert sorted(home.data()["mistakes"]["python"]) == ["A thing of the class TextCtrl has no SetText.", "The module playsound is not on this computer."], home.data()["mistakes"]
+		ask("ask Goose to add a colour in my Dice Game project", "yes", does=[("write", {"path": "dice.py", "content": "print(3)\n"})])
+		assert "# Mistakes that came up here before" in Goose.hints[-1] and "- The module playsound is not on this computer." in Goose.hints[-1] and "Board" not in Goose.hints[-1].split("Mistakes that")[1].split("---")[0], Goose.hints[-1]
+		worked, result, _task = ask("what hints does Goose have for my Dice Game project")
+		assert worked and "1. Always use metric units." in result and "You gave Goose no hint for every project." in result and "mistakes that came up before" in result and "keeps 2 mistakes" in result, result
+		assert "forgotten" in ask("forget the mistakes Goose made", "yes")[1] and not home.data()["mistakes"]
+
+		# For every project, taken out by its words, and put back with "undo that".
+		worked, result, _task = ask("tell Goose to never use colours")
+		assert worked and "in every project: Never use colours." in result and "- Never use colours." in goosehints.read(everywhere) and "@.goosenotes/about-this-person.md" in goosehints.read(everywhere), result
+		home.hints()
+		assert "- Never use colours." in goosehints.read(everywhere), "written again, and the user's hint is gone"
+		worked, result, _task = ask("forget the hint about colours for Goose")
+		assert worked and "Taken out in every project: Never use colours." in result and "colours" not in goosehints.read(everywhere), result
+		change = plugin.changes.pending()[0]
+		assert changes.kindOf(change) == changes.GOOSE and "as they were before: Never use colours." in plugin.undoers[changes.GOOSE](plugin, change, None) and "- Never use colours." in goosehints.read(everywhere)
+		worked, result, _task = ask("forget the last hint for Goose")
+		assert worked and "Taken out in every project: Never use colours." in result, result
+		worked, result, _task = ask("forget the hint about snow in my Dice Game project")
+		assert not worked and "no such hint" in result and "Always use metric units." in result, result
+		worked, result, _task = ask("tell Goose to always use the password hunter2 = 'aZ3kd9Lm2Qx8Rt5Vb7' in my Dice Game project")
+		assert "hunter2" not in goosehints.read(path) or worked, result
+
+		# A hints file somebody else wrote stays as it is; VisionClaw's stands beside it, and Goose is told to read both.
+		theirs = os.path.join(documents, "Projects", "Theirs")
+		os.makedirs(theirs)
+		with open(os.path.join(theirs, ".goosehints"), "w", encoding="utf-8") as f:
+			f.write("Use tabs.\n")
+		ask("start a coding project called Theirs", "yes")
+		assert ".goosehints" in asked[0]
+		ask("ask Goose to write a clock in my Theirs project", "yes", does=[("write", {"path": "clock.py", "content": "print(12)\n"})])
+		assert goosehints.read(os.path.join(theirs, ".goosehints")) == "Use tabs.\n" and Goose.hints[-1].startswith("# Hints for Goose: Theirs"), Goose.hints[-1]
+		assert "CONTEXT_FILE_NAMES" in goosehints.environment(theirs) and not goosehints.environment(project)
+		assert [name for name, _full in plugin.goose.git()._files(theirs)] == [".goosehints", "clock.py"]
+
+		# The setting for learning by itself turned off: nothing is kept of what was done, and the rest works as before.
+		plugin.orchestrator = types.SimpleNamespace(_mayLearn=lambda task: False)
+		before = list(home.data()["projects"][project]["done"])
+		ask("ask Goose to add a bell in my Dice Game project", "yes", does=[("write", {"path": "dice.py", "content": "print(2)\n"})])
+		assert home.data()["projects"][project]["done"] == before and "# This computer" in Goose.hints[-1]
+		del plugin.orchestrator
+		# Whatever goes wrong with the hints ends no task.
+		real, goosehints.write = goosehints.write, lambda *a: 1 / 0
+		try:
+			worked, result, _task = ask("ask Goose to add a horn in my Dice Game project", "yes", does=[("write", {"path": "dice.py", "content": "print(1)\n"})])
+			assert worked and "Goose finished." in result, result
+		finally:
+			goosehints.write = real
+		# Removed with Goose, but for what the user wrote.
+		ask("tell Goose to always answer in Dutch")
+		home.unconfigure()
+		assert goosehints.read(everywhere) == "- Always answer in Dutch.\n" and not os.path.exists(os.path.join(config, ".goosenotes")), goosehints.read(everywhere)
+	finally:
+		answers.clear()
 
 
 def runNamed(project):
@@ -1203,8 +1322,8 @@ try:
 		assert "VisionClaw then builds the finished program by itself." in asked[0] and builds[0][1][-1] == os.path.join(project, "dice.py") and "--console" in builds[0][1], (asked, builds)
 		assert "dist" not in result.split("1 new file")[1].split("Goose's model")[0], result
 		if os.environ.get("VC_PART"):
-			# tests/test_goose_timer.py, test_goose_commands.py and test_goose_rounds.py: only one part each, so that they run beside the rest.
-			{"countdown": countdown, "commands": commandLine, "stuck": stuck}[os.environ["VC_PART"]]()
+			# tests/test_goose_timer.py, test_goose_commands.py, test_goose_rounds.py, test_goose_hints.py and test_goose_talk.py: only one part each, so that they run beside the rest.
+			{"countdown": countdown, "commands": commandLine, "stuck": stuck, "hints": hints, "talk": onlyTalk}[os.environ["VC_PART"]]()
 			raise Done()
 		runPrograms(project)
 		runNamed(project)
@@ -1224,10 +1343,10 @@ try:
 		worked, result, _task = ask("undo what goose did", "no")
 		assert "You said no" in result and os.path.isfile(os.path.join(project, "dice.py"))
 		worked, result, _task = ask("undo what goose did", "yes")
-		assert worked and "is as it was before that task" in result and sorted(os.listdir(project)) == [".git", "AGENTS.md"], result
+		assert worked and "is as it was before that task" in result and inFolder(project) == [".git", "AGENTS.md"], result
 		assert "dice.py, mine.txt: go away" in asked[0] and "mine.txt" in asked[0].split("changed the folder since")[1] and not plugin.changes.pending()
 		worked, result, _task = ask("bring back what I undid", "yes")
-		assert worked and sorted(os.listdir(project)) == [".git", "AGENTS.md", "dice.py", "mine.txt"], result
+		assert worked and inFolder(project) == [".git", "AGENTS.md", "dice.py", "mine.txt"], result
 		with open(os.path.join(project, "AGENTS.md"), encoding="utf-8") as f:
 			assert f.read() == agents
 		worked, result, _task = ask("keep what goose did", "yes")
@@ -1329,7 +1448,6 @@ try:
 
 		accessibility()
 		finishedPrograms()
-		onlyTalk()
 
 		# Removed after a question; the projects stay.
 		worked, result, _task = ask("remove goose", "yes")

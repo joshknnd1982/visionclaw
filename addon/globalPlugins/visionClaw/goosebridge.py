@@ -10,13 +10,14 @@
 # comes from it, an answer, a tool call, a question, is a model's text: it is said or judged, never followed.
 
 import os
+import sys
 import threading
 import time
 
 import config
 
-from . import asktools, computertools, learnedtools, nvdatools, powershelltools, psrun, tooltools
-from .claw import debuglog, gitjobs, goose, goosehome, goosetask, learnrules, llm, mcpserve, modelrelay, policy, pscheck, psflow, scrub
+from . import asktools, computertools, languagetools, learnedtools, nvdatools, powershelltools, psrun, tooltools
+from .claw import accessible, debuglog, gitjobs, goose, goosehints, goosehome, gooserun, goosetask, learnrules, llm, mcpserve, modelrelay, policy, pscheck, psflow, reading, scrub
 from .claw.catalog import CODER, GEMMA, VISION, displayName
 from .claw.task import DETAIL, TALK, THINK
 from .claw.tools import ToolError
@@ -174,6 +175,7 @@ class Bridge:
 		if kit is not None:
 			env.update(kit.env)
 			env["PATH"] = os.pathsep.join([*kit.path, env.get("PATH") or env.pop("Path", "")])
+		env.update(goosehints.environment(folder))
 		server = mcpserve.Server(self.tools(task)) if tools else None
 
 		def wrote(given):
@@ -195,6 +197,53 @@ class Bridge:
 			self.relay().stuck = self.relay().writes = None
 			if server is not None:
 				server.close()
+
+	# --- What Goose's model knows before it begins (claw/goosehints.py) ---
+
+	def sources(self, folder):
+		"""A project's source files as {name: text}, the last changed first, without VisionClaw's own part; and the names of that part."""
+		paths = gooserun.sourcesOf(folder)
+		mine = [os.path.relpath(path, folder) for path in paths if gooserun.ours(path)]
+		own = sorted((path for path in paths if not gooserun.ours(path)), key=lambda path: os.path.getmtime(path), reverse=True)
+		return {os.path.relpath(path, folder): accessible.read(path) for path in own}, mine
+
+	def prepare(self, folder, words, ident="", coding=True, packages=True, fresh=True, console=False, linux=""):
+		"""Write a project's .goosehints and the notes that fit a task, before Goose begins. words: the task as the user said it. ident: its language, or "". coding: a program is written
+		or changed. packages: what this computer's Python has is told, where it may matter. Returns the names of the notes given; [] where they could not be written: Goose works without them too."""
+		facts = self.home.data()["projects"].get(folder) or {}
+		try:
+			git = self.git()
+			if git is not None and git.isProject(folder):
+				# First of all: they are no part of what is kept, put back or published.
+				git.leaveOut(folder, goosehints.leftOut(folder))
+			texts, mine = self.sources(folder)
+			tongues = languagetools.languagesFor(self.plugin)
+			python = packages and ident in ("", goosehints.L.PYTHON) and tongues.pythonFacts(folder) or None
+			build = sys.getwindowsversion().build
+			notes = goosehints.notes(
+				words, ident, texts, mine, python, "Windows 11" if build >= 22000 else "Windows 10" if build >= 10240 else "Windows", self.home.data().get("mistakes"), facts.get("done") or (),
+				powershell=shell() == goose.POWERSHELL, console=console, linux=linux, fresh=fresh, coding=coding)
+			try:
+				rate = self.plugin.runtime.readingRate(self.role())
+			except Exception:
+				rate = None
+			given = goosehints.write(folder, str(facts.get("name") or os.path.basename(folder)), notes, reading.gooseNotes(self.context(), rate))
+			if given is None:
+				debuglog.log("goose", f"The hints in {folder} were read again and do not hold what VisionClaw wrote.")
+				return []
+			debuglog.log("goose", f"Hints for Goose: {', '.join(given[0])}" + (f"; only named: {', '.join(given[1])}" if given[1] else ""))
+			return list(given[0])
+		except Exception as e:
+			# They help and are not needed: whatever goes wrong with them never ends a task.
+			debuglog.error("goose", "The hints for Goose could not be written", e)
+			return []
+
+	def remembers(self, task):
+		"""Whether what was done in a project may be kept for the next task there: not for a request of the chat, and not where the user turned learning by itself off."""
+		if debuglog.isQuiet():
+			return False
+		may = getattr(getattr(self.plugin, "orchestrator", None), "_mayLearn", None)
+		return may is None or bool(may(task))
 
 	# --- VisionClaw's tools for Goose: they look or speak, and change nothing ---
 

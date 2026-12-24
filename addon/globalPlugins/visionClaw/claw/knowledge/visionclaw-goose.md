@@ -18,6 +18,14 @@ Say: start a coding project called, and a name. VisionClaw makes a folder for it
 
 Say: ask Goose to, and what you want, as in: ask Goose to write a dice game. A new program gets a project of its own. To change one, name it: in my dice game project. VisionClaw asks once for the task, says each change, and at the end where the finished program is. To go on with the last task, say: tell Goose to continue.
 
+## How to give Goose a hint it always keeps, or take one out
+
+Say: tell Goose to always, and what you want, as in: tell Goose to always use metric units. Add: in my Garden project, for that project alone. To hear them, say: which hints does Goose have. To take one out, say: forget the hint about, and a word from it. A hint counts from the next task on.
+
+## What the file .goosehints and the folder .goosenotes are
+
+Short notes that VisionClaw writes before each task, so that a model on your own computer writes better programs: what is on this computer, what models often get wrong in that language, your earlier tasks, and your own hints. Goose reads them at every step. To write in the file yourself, say: open the hints of my, the name, project.
+
 ## What VisionClaw asks while Goose works
 
 You are asked before a command, before anything outside the project folder, and before a program Goose wrote is run. The question says in plain words what the command does. Where VisionClaw cannot explain it, it says so, reads the command word for word, and No is the first answer. Commands that delete for good or change Windows' security are never allowed.

@@ -1039,3 +1039,14 @@ His words: "visionclaw plus goose must monitor the models closely, and if a mode
 - [x] A file is asked for as a form the model can finish, never with a tool it has to use.
 - [x] G7q on 1.30.0 inside NVDA: finished by itself in 5 and a half minutes (2026-12-23, 17:39). What was wrong with the keyboard in that window is corrected by plain code since (`claw/pykeys.py`).
 - [ ] The watch itself had nothing to stop there. A Gemma 4 model was not tried.
+
+## Added by the owner on 2026-12-24: hints and notes for the model
+
+His words: "make visionclaw plus goose, always use .goosehints files to help it as much as possible. I want coding to be as best as you can make it for local computers, local offline coding", and "visionclaw plus goose must help the AI models as much as possible with goosehints file plus other markdown notes so users have the most capability on their local machines."
+
+- [x] `.goosehints` and the notes in `.goosenotes`, written before each task by plain code and kept short (`claw/goosehints.py`, `claw/goosenotes/`).
+- [x] The user's own hints, for one project or for all, said in words, read out, taken out, opened in Notepad (`goose_hints`, `goose_hint`); a file of somebody else's left alone.
+- [x] What was asked before in a project, and which parts of a library are not on this computer, told at the next task.
+- [x] Tried with the real Goose 1.64.0 outside NVDA: all of it stands before the model at every step.
+- [x] Released: VisionClaw 1.31.0.
+- [ ] Tried inside NVDA (G7u of `docs/TESTPLAN.md`). The notes on Go, Java and Node.js were not tried at all: those tools are not on the owner's computer.

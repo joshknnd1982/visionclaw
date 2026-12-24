@@ -19,6 +19,8 @@
 #   goose_undo     put the project folder back, or bring back what was undone
 #   goose_keep     keep the work under a name
 #   goose_publish  put a project on the user's own GitHub
+#   goose_hints    read out what Goose is always to know, in a project or in every one (claw/goosehints.py); only looks
+#   goose_hint     keep one more such hint, take one out again, or open them
 #
 # What the words ask is plain code's (claw/goose.py, wish), and only the user's own message starts anything.
 
@@ -32,11 +34,12 @@ import time
 
 from . import builder as buildertools
 from . import computertools, goosebridge, languagetools, powershelltools, psrun
-from .claw import accessible, building, busy, changes, chatsend, cmdline, codeplan, debuglog, gitjobs, goose, goosehome, gooserun, goosetask, languages, namedpath, psabilities, pykeys, readback, scrub, trystart
+from .claw import accessible, building, busy, changes, chatsend, cmdline, codeplan, debuglog, gitjobs, goose, goosehints, goosehome, gooserun, goosetask, languages, namedpath, psabilities, pykeys, readback, scrub, trystart
 from .claw.task import TALK
 from .claw.tools import FILE, STATE, VERBATIM, WORDS, Result, ToolError, notChosen
 
 CHANGE = "goose:"
+HINT = "hint:"  # behind it: a hint of the user's for Goose, by its file
 TEST_WORD = "ready"
 TEST = f"Write a file called ready.txt that holds only the word {TEST_WORD}. Then stop."
 GH_SECONDS = 180
@@ -190,6 +193,11 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			raise ToolError(f"A program that runs on {building.WINDOWS[target][1]} needs the C# compiler that comes with Windows, and it is not on this computer. Nothing was started.")
 		return kit, target
 
+	def learned(folder, said, task):
+		"""What an error says about a library or this computer is kept, so that the next program is written without it (claw/goosehints.py). Never what is the project's own."""
+		if bridge.remembers(task) and goosehints.mistakes(said):
+			home.mistakes(goosehints.mistakes(said, goosehints.ownNames(bridge.sources(folder)[0])))
+
 	class Finish:
 		"""The finished program of one task in a project: built once Goose's source is ready, given back to Goose where that fails, and what
 		is said about it."""
@@ -236,6 +244,8 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 					raise
 				self.why, self.own = "you said no to PyInstaller", False
 			task.check()
+			if self.why and self.own:
+				learned(self.folder, self.why, task)
 			if self.why and self.own and self.left > 0:
 				self.left -= 1
 				say("The program stops with an error; Goose corrects it." if trystart.STARTED in self.why else "The finished program could not be built yet; Goose corrects what keeps it from that.")
@@ -570,6 +580,11 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		# A program that is not there yet: then something has to be written, whatever the model says.
 		fresh = builds and not [path for path in gooserun.sourcesOf(folder) if not gooserun.ours(path)] and not gooserun.find(folder, project=facts.get("name") or "") and (goOn or picked is None or goose.makesNew(what))
 		session = str(facts.get("session") or "") if goOn else ""
+		# The project's .goosehints and the notes that fit this task, written now and left alone while Goose works (claw/goosehints.py).
+		terminal = facts.get("name") == cmdline.PLACE
+		home.remember(folder, notes=bridge.prepare(
+			folder, what, (kit.ident if kit is not None else (languages.ofFiles(gooserun.sourcesOf(folder)) or [""])[0]) if handed is None else "", coding=handed is None, packages=handed is None or terminal,
+			fresh=not bridge.sources(folder)[0], console=console, linux=linux))
 		started = time.monotonic()
 		access = {
 			"before": reads() if handed is None else [], "asked": handed is None and accessible.asks(what), "left": ACCESS_ROUNDS, "first": [], "finished": False, "session": "",
@@ -630,6 +645,8 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				window, which Goose cannot work, and with one that Goose ran and that was still running without an error: plain code reads it, builds it and
 				starts it. Left to go on, the real Qwen3 14B gave a good window up and wrote five worse programs in 21 minutes, the same day."""
 				path = str(given.get("path") or "")
+				if tool == goose.SHELL and handed is None:
+					learned(folder, said, task)
 				if fresh and not access["handed"]:
 					full = os.path.realpath(os.path.join(folder, path))
 					if tool == goose.WRITE and done and path and os.path.normcase(full).startswith(os.path.normcase(os.path.realpath(folder)) + os.sep):
@@ -831,6 +848,11 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				data["files"] = changed.files()
 			except gitjobs.GitError as e:
 				parts.append(f"What changed could not be read from the folder. {e}")
+		if handed is None and keptWords == what and bridge.remembers(task):
+			now = building.stateOf(folder)
+			if not goOn:
+				home.did(folder, goosehints.entry(
+					time.strftime("%Y-%m-%d"), what, [name for name in now if name not in begun], [name for name in now if name in begun and now[name] != begun[name]], [name for name in begun if name not in now]))
 		if finish is not None and finish.text():
 			# The finished program is what the user wanted: it is said first.
 			parts.insert(1, finish.text())
@@ -1179,6 +1201,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		if aside.startswith("The project"):
 			return aside
 		home.remember(folder, aside=aside)
+		home.undone(folder, kept.get("what"))
 		# The finished program was built from what is undone now, and is made again from the source at any time.
 		gone = building.products(folder, nameOf(folder))
 		for path in gone:
@@ -1201,6 +1224,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			if said.startswith("The project"):
 				return said
 			home.remember(folder, aside="")
+			home.undone(folder, kept.get("what"), False)
 			return f"What was undone in the project {facts.get('name')} is back; the folder was read again and is the same as then."
 		if not kept.get("before"):
 			return f"Goose has changed nothing in the project {facts.get('name')} that VisionClaw could put back."
@@ -1214,6 +1238,8 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 	def undoChange(change):
 		"""For "undo that" (nvdatools.undoChange): one recorded task of Goose's."""
 		folder = str(change.get("setting") or "")[len(CHANGE):]
+		if folder.startswith(HINT):
+			return undoHint(change, folder[len(HINT):])
 		facts = home.data()["projects"].get(folder)
 		if not os.path.isdir(folder) or not isinstance(facts, dict):
 			raise ToolError(f"The project folder {folder} is not there any more, so nothing can be put back.")
@@ -1229,6 +1255,109 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		except gitjobs.GitError as e:
 			raise ToolError(str(e))
 		return f"The work in the project {facts.get('name')} is kept, under the name: {name}." if did else f"Everything in the project {facts.get('name')} is kept already."
+
+	# --- What Goose is always to know ---
+
+	def hintsOf(wish):
+		"""(the project's folder or "", its name or "", the file with the hints a request is about)."""
+		if not wish.get("project"):
+			return "", "", home.hintsFile()
+		folder, facts = pick(wish["project"])
+		return folder, str(facts.get("name") or os.path.basename(folder)), home.hintsFile(folder)
+
+	def ownText(path):
+		return goosehints.split(goosehints.read(path))[1]
+
+	def ownHints(path):
+		return goosehints.items(ownText(path))
+
+	def hints(task, asked):
+		wish = _wish(task, asked, goose.HINTS)
+		folder, name, path = hintsOf(wish)
+		mistakes = sum(len(there) for there in (home.data().get("mistakes") or {}).values())
+		facts = home.data()["projects"].get(folder) or {}
+		return goosehints.told(name, ownHints(path) if folder else (), ownHints(home.hintsFile()), facts.get("notes") or (), mistakes)
+
+	def putHints(path, text):
+		"""Write the file with the hints and read it back."""
+		try:
+			held = goosehints.put(path, text)
+		except OSError as e:
+			raise ToolError(f"The hints could not be written: {e}. Nothing was changed.")
+		if not held:
+			raise ToolError(f"The hints were written to {path}, but when VisionClaw read them again they were not as they should be.")
+
+	def hint(task, asked):
+		wish = _wish(task, asked, goose.HINT)
+		if wish.get("which") == "mistakes":
+			kept = home.data().get("mistakes") or {}
+			if not any(kept.values()):
+				return "VisionClaw keeps no mistake that came up in programs here, so there was nothing to forget."
+			confirm(f"Forget the {sum(len(there) for there in kept.values())} mistakes that came up in programs here? Goose is then no longer told to avoid them.")
+			home.data()["mistakes"] = {}
+			home.save()
+			return "They are forgotten."
+		if not wish.get("do"):
+			raise ToolError("Say what Goose is always to know, such as: tell Goose to always use metric units in my, and the name of your project.")
+		if not wish.get("project") and not home.present():
+			needGoose(task)
+		if wish["do"] == goosehints.FORGET and not wish.get("project") and wish.get("which") == "last":
+			# With no project named, the hint that was given last is meant, wherever it stands.
+			last = str(home.data().get("lastHint") or "")
+			folder = next((folder for folder, _facts in home.projects() if home.hintsFile(folder) == last), "")
+			wish = dict(wish, project=nameOf(folder)) if folder and ownHints(last) else wish
+		folder, name, path = hintsOf(wish)
+		where = f"in the project {name}" if folder else "in every project"
+		text = goosehints.read(path)
+		before, was = ownHints(path), ownText(path)
+		if folder:
+			git = bridge.git()
+			if git is not None and git.isProject(folder):
+				git.leaveOut(folder, goosehints.leftOut(folder))
+		if wish["do"] == goosehints.OPEN:
+			if not text:
+				putHints(path, goosehints.compose(name, "", ()))
+			front = onMain(computertools.frontNow)
+			try:
+				subprocess.Popen([os.path.join(os.environ.get("SystemRoot") or "C:\\Windows", "System32", "notepad.exe"), path], close_fds=True)
+			except OSError as e:
+				raise ToolError(f"The hints did not open: {e}")
+			_changed, said = readback.openedText(front, computertools.watchFront(front, onMain, task.cancel))
+			return f"The file with the hints {where} is handed to Notepad. {said} Write your own under the heading Your own hints, one to a line, and save with Control+S."
+		if wish["do"] == goosehints.ADD:
+			what = wish["what"]
+			if scrub.clean(what) != what:
+				raise ToolError("That looks as if it holds a password or a key, and hints are read by a model at every step, so it was not kept.")
+			new = goosehints.withHint(text, what, name)
+			if new is None:
+				return f"Goose has that hint {where} already: {goosehints.shown(what)}."
+			putHints(path, new)
+			if what not in ownHints(path):
+				raise ToolError(f"The hint is not in {path} as it should be, so it was not kept.")
+			home.data()["lastHint"] = path
+			home.save()
+			plugin.changes.add(CHANGE + HINT + path, f"your hint for Goose {where}", was, ownText(path), "not there", goosehints.shown(what), _words(task, asked), more={"said": f"You gave Goose a hint {where}"})
+			return Result(
+				f"From the next task on, Goose keeps to this {where}: {goosehints.shown(what)}. " + (f"To have the program changed now, say: ask Goose to, and what you want, in my {name} project. " if folder else "")
+				+ "To take the hint out again, say: undo that.", changed=[path])
+		left, gone = goosehints.withoutHints(text, wish.get("which") or "last", name)
+		if not gone:
+			raise ToolError(f"You gave Goose no such hint {where}." + (" There are: " + " ".join(before) if before else ""))
+		if len(gone) > 1:
+			confirm(f"Take {len(gone)} hints for Goose out {where}? They are: {' '.join(gone)}")
+		putHints(path, left)
+		plugin.changes.add(CHANGE + HINT + path, f"your hints for Goose {where}", was, ownText(path), " ".join(before), "taken out", _words(task, asked), more={"said": f"You took a hint for Goose out {where}"})
+		return Result(f"Taken out {where}: {' '.join(gone)} To have {'it' if len(gone) == 1 else 'them'} back, say: undo that.", changed=[path])
+
+	def undoHint(change, path):
+		"""For "undo that": the user's hints as they were before one was added or taken out."""
+		text, old = goosehints.read(path), str(change.get("old") or "")
+		if ownText(path) != str(change.get("new") or ""):
+			raise ToolError("Your hints for Goose were changed since then, so nothing was put back. To hear them, say: read the hints for Goose.")
+		folder = next((folder for folder, _facts in home.projects() if home.hintsFile(folder) == path), "")
+		putHints(path, goosehints.compose(nameOf(folder) if folder else "", text, *goosehints.notesIn(text), own=old))
+		plugin.changes.markUndone(change)
+		return "Your hints for Goose are as they were before" + (f": {' '.join(goosehints.items(old))}" if old else ": there is none.")
 
 	# --- GitHub ---
 
@@ -1316,6 +1445,10 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		run, plain, changes=True, title="Handing the task to Goose", tell=VERBATIM, readback=FILE, precheck=notChosen(readWords))
 	add(goose.RUN, "run the finished program of one of the user's coding projects, after a question, and say what it says",
 		runProgram, plain, changes=True, title="Running the program", tell=VERBATIM, readback=STATE, precheck=notChosen(readWords))
+	add(goose.HINTS, "read out what the user asked Goose always to know, in one coding project or in every one",
+		hints, plain, looks=True, title="Looking at the hints for Goose", tell=VERBATIM)
+	add(goose.HINT, "keep something Goose is always to know, in one coding project or in every one, or take it out again",
+		hint, plain, changes=True, title="Changing the hints for Goose", tell=VERBATIM, readback=FILE, precheck=notChosen(readWords))
 	add(goose.CHANGES, "say which files Goose made, changed or took away in a coding project",
 		whatChanged, plain, looks=True, title="Looking at what Goose changed", tell=VERBATIM)
 	add(goose.UNDO, "put a coding project back as it was before Goose's last task, after a question, or bring back what was undone",

@@ -15,7 +15,7 @@ import re
 import secrets
 import time
 
-from . import debuglog, goose, languages, safewrite
+from . import debuglog, goose, goosehints, languages, safewrite
 
 FILE = "goose.json"
 INSTALL_SECONDS = 1200
@@ -184,6 +184,7 @@ class Home:
 		self.save()
 		if _read(path) != changed or _read(provider) != wanted:
 			raise HomeError("Goose's settings were read again and do not hold what VisionClaw wrote.")
+		self.hints()
 
 	def point(self, port, context):
 		"""Only the address and the size of VisionClaw's model, written again where they changed."""
@@ -194,6 +195,20 @@ class Home:
 			os.makedirs(os.path.dirname(provider), exist_ok=True)
 			safewrite.writeText(provider, wanted, encoding="utf-8", newline="\n")
 			self.save()
+		self.hints()
+
+	def hints(self):
+		"""The hints for every project, in Goose's own settings folder, so that they are read in its own window too. Goose works without them,
+		so a file that cannot be written ends nothing."""
+		try:
+			if not goosehints.writeEverywhere(goose.configFolder(self.environ)):
+				debuglog.log("goose", "The hints for every project were read again and do not hold what VisionClaw wrote.")
+		except OSError as e:
+			debuglog.error("goose", "The hints for every project could not be written", e)
+
+	def hintsFile(self, folder=""):
+		"""Where the user's hints stand: those of a project, or those of every project."""
+		return goosehints.fileOf(folder) if folder else os.path.join(goose.configFolder(self.environ), goosehints.HINTS)
 
 	def unconfigure(self):
 		"""Take VisionClaw's lines out of Goose's settings and put back what stood there. Returns a sentence."""
@@ -217,6 +232,10 @@ class Home:
 			pass
 		if os.path.exists(provider):
 			return f"VisionClaw's own file in Goose's settings, {provider}, could not be taken away."
+		try:
+			goosehints.clearEverywhere(goose.configFolder(self.environ))
+		except OSError as e:
+			debuglog.error("goose", "The hints for every project could not be taken away", e)
 		data.pop("before", None)
 		data.pop("tested", None)
 		self.save()
@@ -256,6 +275,24 @@ class Home:
 		kept = self.data().setdefault("talked", {})
 		kept[model] = int(kept.get(model) or 0) + 1
 		self.save()
+
+	def did(self, folder, entry):
+		"""Keep one task that was done in a project, for the notes of the next (claw/goosehints.py)."""
+		self.remember(folder, done=[*(self.data()["projects"].get(folder) or {}).get("done", []), entry][-goosehints.MAX_DONE:])
+
+	def undone(self, folder, what, undone=True):
+		"""Keep that the user put a task back, or brought it back again. what: the beginning of its words."""
+		entries = (self.data()["projects"].get(folder) or {}).get("done") or []
+		for entry in reversed(entries):
+			if str(entry.get("what") or "").startswith(" ".join(str(what or "").split())[:200]):
+				entry["undone"] = undone
+				self.save()
+				return
+
+	def mistakes(self, found):
+		"""Keep what errors said about a library or this computer (goosehints.mistakes)."""
+		if goosehints.keepMistakes(self.data().setdefault("mistakes", {}), found, self.clock()):
+			self.save()
 
 	def remember(self, folder, **facts):
 		"""Keep facts about a project, and that it was used now."""

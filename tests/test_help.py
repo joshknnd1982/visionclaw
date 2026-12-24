@@ -160,6 +160,8 @@ HELP = {
 	"command_line": "use ffmpeg to turn interview.wav into an mp3",
 	"command_help": "how do i list my devices with adb",
 	"just_talk": "tell me a joke",
+	"goose_hints": "which hints does goose have",
+	"goose_hint": "tell goose to always use metric units",
 	"goose_undo": "undo what goose did",
 	"goose_keep": "keep what goose did",
 	"goose_publish": "publish my garden project to github",

@@ -6,8 +6,8 @@ VisionClaw is an add-on for the NVDA screen reader. You type or say a request in
 
 <!-- contents: written by tools/write_help_html.py from the headings of this file; do not change it by hand -->
 - [Introduction](#introduction)
-- [What is new in 1.30.0](#what-is-new-in-1300)
-- [What was new in 1.29.1](#what-was-new-in-1291)
+- [What is new in 1.31.0](#what-is-new-in-1310)
+- [What was new in 1.30.0](#what-was-new-in-1300)
 - [System requirements](#system-requirements)
 - [Installing and starting VisionClaw](#installing-and-starting-visionclaw)
 - [The keys of VisionClaw](#the-keys-of-visionclaw)
@@ -108,7 +108,7 @@ VisionClaw asks before it changes a setting, clicks, presses keys or types, unle
 
 VisionClaw has been tested with plain Python, with stand-ins for NVDA, Windows, the mouse and the internet, and with the real models through the engine that comes with VisionClaw. Inside NVDA 2026.3.1, the developer has run part of the test plan in docs/TESTPLAN.md, in November and December 2026. The VisionClaw chat has been tested with plain Python, the real wxPython, a scripted model and the real model Qwen4 35B A3B, but which of its parts work inside NVDA has not been confirmed yet. The part of the test plan run inside NVDA found faults, and they were fixed. The last fixes, for choosing a page of NVDA's settings, for choosing an item in a combo box and for naming a program that Windows hides behind its own frame, were not run inside NVDA again. Most of the test plan has not been run inside NVDA yet. Working a task out step by step has been tested on programs made up by the tests, with a scripted model and with two real models, Qwen3.5 9B and Qwen4 35B A3B. It has not been run inside NVDA or in a real program.
 
-The work with Goose has been tested with stand-ins and with the real Goose 1.64.0 outside NVDA. Setting Goose up, starting a project, and having a program written, changed and put back have also run inside NVDA. What VisionClaw does in Goose's own window has not.
+The work with Goose has been tested with stand-ins and with the real Goose 1.64.0 outside NVDA, the hints and notes too. Setting Goose up, starting a project, and having a program written, changed and put back have also run inside NVDA. What VisionClaw does in Goose's own window has not.
 
 Some features may therefore not work as described. Report problems at [the issues page](https://github.com/joshknnd1982/visionclaw/issues). The file [docs/STATUS.md](https://github.com/joshknnd1982/visionclaw/blob/main/docs/STATUS.md) says exactly what was tested and how.
 
@@ -119,9 +119,16 @@ VisionClaw is a fork of [VisionMate](https://github.com/athee06/VisionMate) by A
 [SmallClaw](https://github.com/XposeMarket/SmallClaw) by XposeMarket is a Node.js program for the Ollama model server. An NVDA add-on runs inside NVDA's own Python, so SmallClaw cannot be put inside one. VisionClaw has a Python agent core that follows SmallClaw's design: small steps, a second model that advises and checks, handling of loops and failures, knowledge chosen by keywords, and lessons kept between sessions. No SmallClaw code is included. The credits are in the last chapter.
 
 <!-- news: written by tools/write_help.py from manifest.ini; do not change it by hand -->
-This README is for VisionClaw 1.30.0.
+This README is for VisionClaw 1.31.0.
 
-## What is new in 1.30.0
+## What is new in 1.31.0
+
+- With every coding task, Goose now gets short notes that help the model on your own computer write better programs: what is installed on this computer, what small models often get wrong in the language you chose, how a game is made for a player who listens, which files the project has, what you asked for there before, and mistakes that came up before. VisionClaw writes them into the file .goosehints and the folder .goosenotes of the project. You do nothing for this: say "write a dice game", as always.
+- Give Goose a hint it always keeps: say "tell Goose to always use metric units", or for one project "tell Goose to always sort the plants by month in my Garden project". "Which hints does Goose have" reads them to you, "forget the last hint for Goose" takes one out, and "open the hints of my Garden project" opens the file so that you can write in it.
+- A Python program with a window that Goose writes now opens in the field you type into. A button that can no longer be pressed hands the keyboard to the one that can: in a timer, pressing Start puts you on Pause. Start goes on from where Pause stopped it. For a program you already have, say "make my countdown timer program accessible", with the name of your project.
+- In a program with a window that Goose writes in Python, the Tab key now moves between the controls also where the model had put them in the wrong place. Several results are in a field that you can read line by line with the arrow keys, and a field you type into begins empty and takes what you type. VisionClaw corrects these slips of a model by itself while Goose works. Where Tab does not move in a program you already have, say "make my dice game program accessible", with the name of your project.
+
+## What was new in 1.30.0
 
 - Command-line tools are installed by asking: say "install adb", "install pandoc", "install yt-dlp", or the name of any other command-line tool that winget has. VisionClaw always asks first, and names the tool, its version, its maker, its licence, where it comes from and how to remove it. "Is adb installed", "update yt-dlp" and "remove yt-dlp" work too. Where a command needs a tool that is missing, VisionClaw offers it before it runs the command.
 - Commands for an Android phone: say "list my phones with adb", "open an adb shell", "play my phone's sound on this computer" or "use my phone with this keyboard". Where no phone is found, you hear how to turn on USB debugging. Not tried with a phone.
@@ -132,10 +139,6 @@ This README is for VisionClaw 1.30.0.
 - "Run my countdown timer program" starts the newest one where you have several with the same name, also where you say only a part of the name.
 - Goose follows your setting "Gemma 4's own thinking" when you use a Gemma 4 model for coding. Not tried with Goose.
 - "Install the printer driver" no longer starts the steps for printing.
-
-## What was new in 1.29.1
-
-- Windows now knows a finished program and its installer by their names, such as "Garden" and "Install Garden", for example in Task Manager. A program you have already gets its name when it is built again: say "install my Garden program", with the name of your project.
 
 How to use each of these is explained in its own part of this README, further down.
 <!-- /news -->
@@ -4203,6 +4206,8 @@ Goose itself sends two requests that no setting stops. It asks the website model
 | Give Goose a task | "ask Goose to write a dice game" |
 | Give a task in one project | "ask Goose to add a sound in my Garden project" |
 | Go on with the last task | "tell Goose to continue" |
+| Have Goose always keep to something | "tell Goose to always use metric units" |
+| Hear your hints | "which hints does Goose have" |
 | Run the finished program | "run my Garden program" |
 | Hear which files changed | "what did Goose change" |
 | Put the project back as it was before the last task | "undo what Goose did" |
@@ -4222,6 +4227,53 @@ Each project is a folder in Documents, Projects. VisionClaw puts a file called A
 A new program, as in "write a dice game", gets a new project by itself. When you ask for a change and name no project, VisionClaw asks which project it is for. A folder that is there already can become a project too. VisionClaw then tells you if it holds instructions for Goose that somebody else may have written.
 
 Many computers keep the Documents folder in OneDrive. OneDrive then copies your projects to Microsoft's servers whenever it runs. The question before a new project says so where that is the case.
+
+### Hints and notes for Goose
+
+A model that runs on your own computer knows less than a large one on the internet. VisionClaw therefore gives it short notes with every task. You do not have to do anything for this.
+
+Goose reads a file called .goosehints in the project folder at every step. VisionClaw writes this file before each task. The file names the notes that fit the task, which are Markdown files in the folder .goosenotes beside it. VisionClaw chooses them from your words and from the files of the project, and keeps them short, because a model on your computer reads slowly.
+
+| Note | What is in it |
+|---|---|
+| What is on this computer | Your version of Windows and Python, and which Python packages are installed |
+| The programming language | What small models often get wrong in Python, windows in Python, C#, C and C++, Rust, Go, Java, JavaScript, PowerShell and web pages |
+| Commands | How a command is written on this computer |
+| Changing files | How a program that is there already is changed without breaking it |
+| Games | How a game is made for a player who listens |
+| Keeping data | How a program keeps what you give it for the next time |
+| The files of the project | Which files there are, and which part of the program is where |
+| What was done before | Your earlier tasks in this project, in your words, and the files they changed |
+| Mistakes made before | Parts of a library that a model made up, or that are missing on this computer, so that the same mistake is not made twice |
+
+#### Your own hints
+
+A hint is something Goose is always to keep to. It counts in one project where you name the project, and in every project where you name none.
+
+| To do this | Say |
+|---|---|
+| Give a hint for one project | "tell Goose to always sort the plants by month in my Garden project" |
+| Give a hint for every project | "tell Goose to always use metric units" |
+| Give it in other words | "add a hint to my Garden project: spring starts in March", "from now on Goose should answer in Spanish" |
+| Hear your hints, and which notes Goose got | "which hints does Goose have", "read the hints of my Garden project" |
+| Take one out | "forget the hint about metric units", "forget the last hint for Goose" |
+| Take all of them out | "forget all my hints for Goose" |
+| Write them yourself | "open the hints of my Garden project" |
+| Forget the mistakes that were kept | "forget the mistakes Goose made" |
+
+A hint counts from the next task on. It does not change a program that is finished: ask Goose for that. "Undo that" takes a hint out again, or puts it back. VisionClaw does not keep a hint that looks like a password.
+
+"Open the hints of my Garden project" opens the file in Notepad. Write your hints under the heading "Your own hints", one to a line, and save with Control+S. VisionClaw keeps what stands there and never changes your words. The part below it, "Notes from VisionClaw", is written again before every task.
+
+#### What VisionClaw keeps to
+
+- Your hints for every project, and a few lines that say that you use NVDA, are in Goose's own settings folder. Goose reads them in its own window too. "Remove Goose" takes VisionClaw's lines out again, and leaves your hints.
+- A file .goosehints that somebody else wrote, as in a project from the internet, is not changed. VisionClaw's hints are then in a file called .goosehints.local beside it, and Goose reads both.
+- Goose may read these files, and may not change them.
+- Neither the file nor the notes are put into Git's record or on GitHub.
+- Of a mistake, only the name of the library or tool and what is missing in it is kept, nothing of your program.
+- Mistakes and earlier tasks are not kept in a private place, for a request from the VisionClaw chat, or where "How much VisionClaw learns by itself" is set to nothing.
+- Everything stays on this computer.
 
 ### While Goose works
 
@@ -4290,7 +4342,7 @@ In every programming language, VisionClaw puts accessibility before looks and ex
 
 1. With every task, VisionClaw tells Goose how a program in that language is made readable for a screen reader and workable from the keyboard. Web pages follow the Web Content Accessibility Guidelines, WCAG 2.2.
 2. When Goose has finished, VisionClaw reads the program's files. It looks for what certainly stands in the way, such as a field with no label right before it, a button without a name, or a window whose contents a screen reader cannot find. In a program that only writes text, it looks for a screen that is cleared and for pictures drawn out of signs, because a screen reader says every sign. It also looks for a button whose result is only shown and never spoken, because NVDA does not read a text that changes somewhere else in the window. In Python programs this includes a button that says one thing and only shows another, such as a game that says the roll and not the score. A program that talks with a voice of its own needs controls for its rate, pitch, volume and voice.
-3. What this task brought in goes back to Goose, up to two times. Where it is in one short file, the model gets that file and writes it again, and VisionClaw goes on as soon as the file is written. If what it writes is not the whole program, VisionClaw puts the old file back. A field with no label in a Python program is no work for the model: VisionClaw writes the label itself, named after what the program calls the field. It also corrects where the keyboard goes in such a window: the window opens in the field you type into and not in an empty result, and a button that can no longer be pressed hands the keyboard to the one that can. Where nothing else is wrong, no model is used and it takes only seconds.
+3. What this task brought in goes back to Goose, up to two times. Where it is in one short file, the model gets that file and writes it again, and VisionClaw goes on as soon as the file is written. If what it writes is not the whole program, VisionClaw puts the old file back. A field with no label in a Python program is no work for the model: VisionClaw writes the label itself, named after what the program calls the field. It also corrects where the keyboard goes in such a window: the Tab key moves between the controls, the window opens in the field you type into and not in an empty result, and a button that can no longer be pressed hands the keyboard to the one that can. In a program that Goose has just written, a field that shows several results can be read line by line, a field to type in does not begin with the text of its own label, and it takes every key you type. Where nothing else is wrong, no model is used and it takes only seconds.
 4. You hear what was corrected and what is still there.
 
 Where a program opens a window of its own, VisionClaw also says how many of its controls have no name for NVDA. It remembers that. When you then say "ask Goose to make my Garden project accessible", Goose is told of it, in every language. Run the program again to hear whether it is corrected.

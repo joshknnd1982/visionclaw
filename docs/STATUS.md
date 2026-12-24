@@ -12704,3 +12704,38 @@ made narrower: only a display that has nothing to say yet. No wrong hit then in 
 **Not tried**: the new correction inside NVDA; the finished timer heard by the owner.
 
 **Tested**: 186 of 186 test files pass.
+
+## Hints and notes for Goose's model: .goosehints and .goosenotes (2026-12-24, 1.31.0)
+
+**His words**: "make visionclaw plus goose, always use .goosehints files to help it as much as possible. I want coding to be as best as you can make it for local computers, local offline coding", "it must be released on github as a new full release", and "visionclaw plus goose must help the AI models as much as possible with goosehints file plus other markdown notes so users have the most capability on their local machines."
+
+**What was read** in Goose's source, tag v1.64.0: `hints/load_hints.rs` (the files .goosehints and AGENTS.md from the project's folder, and .goosehints in Goose's own settings folder; the names can be set with CONTEXT_FILE_NAMES), `hints/import_files.rs` (a file named after an @ is put in, only from inside the project), and `agents/state_machine/inference_preparation.rs`:
+they are read again for every question to the model, not once for a session as Goose's guide says. So they are short, and are not changed while a task runs, or the engine would read the whole conversation again.
+
+**Built** (`claw/goosehints.py`, `claw/goosenotes/`, `goosebridge.prepare`, the jobs `goose_hints` and `goose_hint`):
+
+- Before each task plain code writes `.goosehints` and the notes that fit it: 14 notes that come with VisionClaw, and those made here (what is on this computer, the files of the project, earlier tasks in it, errors about a library that came up). At most 4,600 characters, less for a small context or a model that reads slowly here.
+- The user's own hints, for one project or for all: "tell Goose to always ...", "which hints does Goose have", "forget the last hint for Goose", "open the hints of my Garden project". 40 wordings, written before they were run: 37 right at the first run, 40 after three corrections, so the set is spent.
+- Goose's model cannot write these files; they are in no build, not in Git's record, and no work of Goose's. A file of somebody else's stays as it is.
+- **Controls made on the wx.Frame itself are put on a panel** (`pykeys.panelled`), while Goose writes and in a program that is there already. Two of the ten programs had them there. Measured on a desktop nobody sees, with the Tab key posted to the window: on a frame Tab does not move at all, also with wx.TAB_TRAVERSAL in its style; on a panel it does. The tip
+  calculator before the correction: the same field six times; after it: field, list, button, result, and from the start again.
+- Plain code corrects six more slips of a model in a wxPython file (`pykeys.styled`, `emptied`, `passing`, `valued`, `bordered`), all found in what the real Qwen3.5 9B wrote that day: four numbers as one border in a sizer, an argument readonly that does not exist, several results in a field for one line, the text of the label inside the field to type in, GetValue of a list to choose from (wx.Choice), which has none, and a handler of key presses that does not pass the other keys on,
+  so that nothing can be typed at all (shown in a window nobody sees). Among 16,690 Python files of this computer, 644 of them with wx in them, one other would change: a splash window of wxPython's own that closes at any key, where it does no harm.
+
+**Shown with the real Goose 1.64.0**, outside NVDA, with a scripted model (`tests/live_goosehints.py`): the user's hints, every note, the hints for every project and VisionClaw's file beside somebody else's all stand before the model, once each, and the same at every step.
+
+**Measured with the real Qwen3.5 9B, Q4_K_M, on the processor alone** (no graphics card was used), its first version of small programs with a window, once without the notes and once with them; what plain code found wrong, and what reading the program showed:
+
+- Tea timer: without them its clock was never started, so it did nothing. With them it counted and beeped; with the note as it is now, Stop stops it too, and one button's result was not heard, which VisionClaw hands back to Goose.
+- Miles into kilometres: no fault was found by plain code without them, but the field to type in began with a text and ten results stood in one line. With the first note it stopped at an argument that does not exist, and with the note as it is now it ran, but a key handler swallowed whatever was typed. All of that is plain code's now.
+- Tip calculator (written after the notes were corrected): without them it stopped at its button, with them at its start, each by a slip that plain code corrects since.
+- Words of a text (the same): without them it did not start and its fields had no labels; with them nothing was wrong.
+- So the notes helped clearly in two of four, and made no difference in the others. This is one run for each, by one model. What the first ten programs showed is what plain code corrects now: seven of them then had no fault that VisionClaw finds. The tasks are spent.
+- A change of a program that is there already (a shopping list that gets a button and keeps its list): right both times, 174 seconds without the notes and 218 with them. With them it opened a message after every save, because a note said to tell of it; the note now asks for a word only where something could not be kept.
+- The time was about the same with and without them: 120 to 330 seconds for each program.
+
+**Not tried**: any of it inside NVDA; the notes with Qwen3 14B, or with any model on the graphics card. The facts in the notes on Python, wxPython, Rust, C#, C and PowerShell were tried with the real tools on this computer; those on Go, Java and Node.js were not, because these are not here.
+
+Also in 1.31.0: the corrections of `test-2026-12-23e`, where the keyboard is in a window.
+
+**Tested**: 189 of 189 test files pass (`test_goosehints.py`, `test_goose_hints.py` and `test_goose_talk.py` are new).

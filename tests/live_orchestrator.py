@@ -954,6 +954,7 @@ def makeRegistry(rt, state):
 			("goose_task", "hand a coding task to Goose and follow it to the end, after a question", "Goose finished. 1 new file: dice.py, 12 lines. To put all of it back, say: undo what Goose did."),
 			("goose_run", "run the finished program of one of the user's coding projects, after a question, and say what it says", "dice.py says:\nYou rolled a six."),
 			("goose_undo", "put a coding project back as it was before Goose's last task, after a question, or bring back what was undone", "The project Garden is as it was before that task."),
+			("goose_hint", "give Goose a hint it always keeps, or take one out", "Goose has this hint now, for every project: Always use metric units."),
 			("goose_keep", "keep the work in a coding project in Git's record", "The work in the project Garden is kept."),
 			("goose_publish", "put a coding project on the user's own GitHub, after a question", "You said no, so nothing was changed.")):
 		simple(name, what, answer, "Working with Goose", dict(askedField), changes=True, tell=V)
@@ -967,6 +968,8 @@ def makeRegistry(rt, state):
 		"The model's own answer. This is from what your model knows; nothing was looked up.", "Answering", dict(askedField), looks=True, tell=V)
 	simple("goose_info", "say whether Goose is on this computer, how it is set and which coding projects there are",
 		"Goose 1.64.0 is on this computer, installed by VisionClaw. Your coding projects, the last used first: Garden.", "Looking at Goose", dict(askedField), looks=True, tell=V)
+	simple("goose_hints", "read out the hints the user gave Goose and say which notes VisionClaw gives it",
+		"Your hints for every project:\n1. Always use metric units.", "Looking at the hints for Goose", dict(askedField), looks=True, tell=V)
 	simple("goose_changes", "say which files Goose made, changed or took away in a coding project",
 		"In the project Garden, since before the task: write a dice game. 1 new file: dice.py, 12 lines.", "Looking at what Goose changed", dict(askedField), looks=True, tell=V)
 	simple("ps_run", "run a PowerShell script the user wrote out themselves, after plain code has said what it does and the "

@@ -96,6 +96,20 @@ def pacedPassages(chars, rate):
 	return min(chars, max(CHAT_LEAST_PASSAGES, int(CHAT_READ_SECONDS * 1000.0 / rate)))
 
 
+# The notes Goose's model is given before a task (claw/goosehints.py). They stand before everything else and do not change while it works, so the engine reads them once for a task and they cost
+# their time only then: all of them take Qwen3 14B, shared between the owner's graphics card and his processor, about 11 seconds (100 pieces a second, read in the
+# engine's own log of 2026-12-23). A model with little room, or one that reads slowly here, gets the most useful ones only.
+GOOSE_NOTES, GOOSE_NOTES_LEAST, GOOSE_NOTES_SECONDS = 4600, 1300, 20.0
+
+
+def gooseNotes(context, rate=None):
+	"""How many characters of notes a model is given with a coding task. context: the pieces it holds here; rate: the seconds it takes for 1000 characters, or None."""
+	room = GOOSE_NOTES if (context or 0) > 12288 else GOOSE_NOTES // 2
+	if rate and rate > 0:
+		room = min(room, int(GOOSE_NOTES_SECONDS * 1000.0 / rate))
+	return max(GOOSE_NOTES_LEAST, room)
+
+
 # The kinds of model, from the catalog's facts (tierOf).
 TINY, SMALL, EVERYDAY, LARGE = "tiny", "small", "everyday", "large"
 LEAD, CODER = "lead", "code"

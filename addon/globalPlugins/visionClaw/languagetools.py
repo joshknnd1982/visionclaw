@@ -11,6 +11,7 @@
 # here was tried with a real download, a real Android build or a real add-on written by Goose; the tests use stand-ins.
 import glob
 import hashlib
+import json
 import os
 import re
 import shutil
@@ -18,7 +19,7 @@ import tempfile
 import zipfile
 
 from . import net, psrun
-from .claw import busy, debuglog, fixes, goose, languages, microaddons, prompts, psabilities
+from .claw import busy, debuglog, fixes, goose, goosehints, languages, microaddons, prompts, psabilities
 from .claw.llm import LLM, clip
 from .claw.task import TALK
 from .claw.tools import ToolError
@@ -35,6 +36,7 @@ class Languages:
 	def __init__(self, plugin, environ=None):
 		self.plugin, self.environ = plugin, environ if environ is not None else os.environ
 		self._cl = self._wx = None
+		self._python = {}
 		self.install = None  # goosetools.py: (task, package, question, there)
 		self.show = self._show
 
@@ -65,6 +67,25 @@ class Languages:
 			done = psrun.native(path, ["-c", "import importlib.util as u; print(bool(u.find_spec('wx')))"], timeout=20, cwd=folder) if path else None
 			self._wx = done is not None and done.exit == 0 and "True" in str(done.out or "")
 		return self._wx
+
+	def pythonFacts(self, folder):
+		"""((version, {package: version}, the old modules it lacks), the word it is started with) of the Python that runs a project, or None. Read once by a
+		program of VisionClaw's own that only reads (goosehints.PYTHON_FACTS)."""
+		own = next((path for path in (os.path.join(folder, place, "Scripts", "python.exe") for place in (".venv", "venv")) if os.path.isfile(path)), None)
+		word = "python" if own or self.look("python") else "py"
+		path = own or self.look(word)
+		if not path:
+			return None
+		if path not in self._python:
+			# Not in the project's folder: a file of the project called json.py would be taken for Python's own.
+			done = psrun.native(path, ["-c", goosehints.PYTHON_FACTS], timeout=30, cwd=os.path.dirname(path))
+			try:
+				version, packages, gone = json.loads(str(done.out or ""))
+				self._python[path] = (str(version), dict(packages), list(gone))
+			except (ValueError, TypeError):
+				debuglog.log("goose", f"What this Python has could not be read: {done.err}")
+				return None
+		return self._python[path], word
 
 	def sdks(self):
 		path = self.look("dotnet")

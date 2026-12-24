@@ -4948,6 +4948,18 @@ keyboard and speech alone.
     (`modelrelay.Circles`), is longer than one may be (`goose.longest`) or gives no sign; `goosetask.Run` ends a round of the same step over and over (`MOST_SAME`, `MOST_WRITES`). Each is said, the next round is told what went wrong (`goose.STUCK`), at most `goose.MOST_LOOPS` times,
     then the user hears why and what else helps, never "finished" (`goose.stillStuck`). What plain code can do for certain it does without a model: the button Speech settings (`accessible.opener`), a number field nobody could type into (`pyorder.typable`); no wrong hit in 11,742 Python files.
     A new way of having a model write anything long goes through the same watch, with a case in `tests/test_goose_stuck.py` or in the part "stuck" of `tests/test_goose_tools.py`.
+  - **Goose always gets `.goosehints` and short notes, so that a model on the user's own computer writes as good a program as it can** (the owner, 2026-12-24: "make visionclaw plus goose, always use .goosehints files to help it as much as possible. I want
+    coding to be as best as you can make it for local computers, local offline coding", and "must help the AI models as much as possible with goosehints file plus other markdown notes so users have the most capability on their local machines";
+    `claw/goosehints.py`, `claw/goosenotes/`, `goosebridge.prepare`, the jobs `goose_hints` and `goose_hint`). What follows from it:
+    - **`.goosehints` is the front page, `.goosenotes` holds the notes it names** (`@.goosenotes/name.md`, which Goose puts in by itself). Both are the user's own store in the project folder, written again before each task by plain code, and out of Git's record, a build and what counts as Goose's work. Goose's model may read them and never write them.
+    - **The user's own words in it are never lost or changed**: under "Your own hints", or wherever they wrote them (`split`, `compose`). A `.goosehints` of somebody else's is not touched; VisionClaw's is then `.goosehints.local`, which Goose reads too (`environment`, `CONTEXT_FILE_NAMES`).
+    - **Plain code chooses the notes and keeps them short** (`choose`, `notes`, `fitting`, `reading.gooseNotes`: at most 4,600 characters, less for a small context or a model that reads slowly here): Goose 1.64.0 puts them before the model at **every** question (`agents/state_machine/inference_preparation.rs`, read on 2026-12-24, against
+      its own guide), so they are never changed while a task runs, and a program's own file is never named with @.
+    - **A note holds facts that were tried, for a mistake a small model really makes**, plain ASCII, no code block, nothing that Goose could take for the name of a file (an @ or, after a space, a word with a full stop inside behind an @). Go, Java and Node.js were written from what is known of them and not tried: those tools are not on the owner's computer.
+    - **What is made on the computer**: what is installed, which files the project has and what is where, the user's earlier tasks in it, and errors about a library that came up (`mistakes`: only the library's names, never a name of the program's own, never a value or a path). Nothing of the last two is kept where `_mayLearn` says no.
+    - Read Goose's source again for a newer Goose, and run `python -u tests/live_goosehints.py`: a scripted model shows what Goose puts before it. Measured with the real Qwen3.5 9B on
+      2026-12-24, one run each: the notes helped clearly in two of four small programs and changed nothing in two. **What helped as much was reading each program and having plain code correct the slip** (`pykeys.panelled`, `bordered`, `styled`, `emptied`, `passing`, `valued`): a slip that is exact to correct goes there, never into a longer note.
+      **Controls made on a wx.Frame itself cannot be reached with Tab** (measured on a desktop nobody sees): they belong on a wx.Panel. The six tasks of that script are spent.
   - **A finished program is run by VisionClaw, not by Goose** ("run my Garden program"; `gooserun.py`, the job `goose_run`; his yes of 2026-12-22): only in the user's own
     project folders, only a project that is there or named as one, always after a question unless he said yes to the very same files. Never read a guess of what a
     program does as a fact. Not run inside NVDA.
@@ -5400,6 +5412,8 @@ addon/
       lastresort.py          the last-resort gate: the ladder of simpler ways, what the user's words ask of native
                              helpers, when the gate opens, what a request's steps and the access notes say was tried
       goose.py               Goose as plain logic: the pinned packages, the words, every tool call judged, its settings
+      goosehints.py          .goosehints and the notes beside it: the user's hints kept, which notes fit a task, what is made on this computer, the words about hints
+      goosenotes/            the notes VisionClaw brings, one Markdown file each: commands, changing files, games, keeping data, and the languages
       takeapart.py           a program taken apart: what the words ask, the kind of file, its functions as pieces, what Goose is asked in rounds, both programs compared
       revtools.py            the tools for that (Ghidra, Java, ILSpy, Detect It Easy, Rizin): found on the computer, got after a yes, removed
       ghidra/                the script Ghidra runs to write a program's functions out
@@ -5415,7 +5429,8 @@ addon/
       setup.cs.txt           the installer VisionClaw makes: C# as every Windows since Vista builds and runs it; into C:\Program Files
       trystart.py            a new Python program with a window started once where nobody sees it, its buttons pressed, its error for Goose
       pyorder.py             a window that uses something before it is made, found and put in order by plain code
-      pykeys.py              where the keyboard is in a wxPython window: opened where it is typed, handed on by a button that is disabled; Start after Pause
+      pykeys.py              where the keyboard is in a wxPython window: opened where it is typed, handed on by a button that is disabled; Start after Pause;
+                             controls on a frame put on a panel, where Tab moves; what a model gives a control that it does not have
       window.cs.txt          the window around a finished program that only writes text: its words in a text field, typing, run again, close
       speech.cs.txt, speech.py.txt   VisionClaw's part for a program that talks: to the screen reader or a SAPI 5 voice, and its settings window
       oldnvda.py             an add-on's code written so that older versions of NVDA run it too, and which version that reaches
@@ -6618,8 +6633,12 @@ python tests/live_native.py              says what it would do; with --yes runs 
 python tests/test_anytool.py             any tool through winget: its words in seven languages, questions, installing, updating and removing with a stand-in for winget, a phone's troubles
 python tests/eval_tools.py [requests-tools-held2] [--misses]   the wordings about tools and a phone, by plain code
 python tests/test_goose_timer.py, test_goose_commands.py, test_goose_rounds.py   parts of test_goose_tools.py on their own: the talking timer of G7q; the command line, a missing tool, a phone; a model that is stuck
-python tests/test_pykeys.py              where the keyboard is in a window Goose's model wrote, Start after Pause, SetLabel of a text field
+python tests/test_pykeys.py              where the keyboard is in a window Goose's model wrote, Tab on a frame, Start after Pause, and the slips of a model in wxPython
 python tests/test_goose_stuck.py         a stuck model piece by piece: circles, no end, no sign, a file as a form, the same step over and over, what plain code corrects
+python tests/test_goosehints.py          the hints and notes as plain logic, and 40 wordings about hints; test_goose_hints.py the same from the words to the files, with a scripted Goose;
+                                         test_goose_talk.py the part about a model that only talks, and an older program made accessible
+python -u tests/live_goosehints.py [MODEL.gguf ENGINE [holds] [TASK ...]]   what the real Goose puts before a model of the hints; or a real model on the processor
+                                         alone writes four small programs with and without the notes, about two and a half minutes each with the 9B
 python tests/test_goose.py               Goose as plain logic, its protocol, the addresses; test_goose_tools.py the tools from words
                                          to answer with a scripted Goose; test_gitjobs.py restore points with real git
 python tests/test_intent.py              what is meant (code, a command, talk, the computer) on six sets, that nothing older is taken, the description window

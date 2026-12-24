@@ -769,7 +769,8 @@ def correct(folder, found):
 			if made is not None:
 				with open(path, "w", encoding="utf-8", newline="") as f:
 					f.write(made)
-				done += [item for item in found if item.file == name and item.kind == pykeys.KIND]
+				left = {plain for _line, _kind, _text, plain in pykeys.found(ast.parse(made))}
+				done += [item for item in found if item.file == name and item.kind == pykeys.KIND and item.plain not in left]
 		except (OSError, UnicodeError):
 			continue
 	for name in dict.fromkeys(item.file for item in found if item.plain == _NAMELESS and item.file.lower().endswith((".py", ".pyw"))):

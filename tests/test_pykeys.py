@@ -22,7 +22,9 @@ def read(name):
 
 
 TIMER = read("goosetimer3.txt")
-WRAP = "import wx\n\nclass W(wx.Frame):\n\tdef __init__(self):\n\t\tsuper().__init__(None)\n"
+# A dialog, in which Tab moves wherever its controls are made; FRAME is a window in which it does not (tab, below).
+WRAP = "import wx\n\nclass W(wx.Dialog):\n\tdef __init__(self):\n\t\tsuper().__init__(None)\n"
+FRAME = WRAP.replace("wx.Dialog", "wx.Frame")
 
 
 def of(text):
@@ -39,6 +41,85 @@ def values():
 			WRAP + "\t\tself.t = wx.StaticText(self)\n\t\tself.t.SetLabel('x')\n", WRAP + "\t\tself.t = wx.Button(self)\n\t\tself.t.SetLabel('x')\n",
 			WRAP + "\t\tself.t = wx.TextCtrl(self)\n\t\tself.t = wx.StaticText(self)\n\t\tself.t.SetLabel('x')\n", WRAP + "\t\tself.t.SetLabel('x')\n", "print(", ""):
 		assert pykeys.valued(other) is None, other
+
+
+def tab():
+	"""Controls made on the frame itself: Tab does not move there (measured on 2026-12-24 on a desktop nobody sees), so they are put on a panel."""
+	made = "\t\ts = wx.BoxSizer(wx.VERTICAL)\n\t\tlabel = wx.StaticText({0}, label='Bill')\n\t\tself.bill = wx.TextCtrl({0}, style=wx.TE_RIGHT)\n\t\tgo = wx.Button(parent={0}, label='Go')\n\t\ts.Add(self.bill)\n\t\t{0}.SetSizer(s)\n\t\tself.t = wx.Timer(self)\n\t\tself.Bind(wx.EVT_BUTTON, self.go, go)\n"
+	assert of(FRAME + made.format("self")) == [pykeys.STUCK] and of(FRAME + "\t\tpanel = wx.Panel(self)\n" + made.format("panel")) == []
+	# No panel: one is made. One that nobody used is taken, also where the controls are made in another function.
+	assert pykeys.panelled(FRAME + made.format("self")) == FRAME + "\t\tself.panel = wx.Panel(self)\n" + made.format("self.panel")
+	assert pykeys.panelled(FRAME + "\t\tself.board = wx.Panel(self)\n" + made.format("self")) == FRAME + "\t\tself.board = wx.Panel(self)\n" + made.format("self.board")
+	assert pykeys.panelled(FRAME + "\t\tp = wx.Panel(self)\n" + made.format("self")) == FRAME + "\t\tp = wx.Panel(self)\n" + made.format("p")
+	later = "\t\tself.build()\n\n\tdef build(self):\n"
+	assert pykeys.panelled(FRAME + "\t\tp = wx.Panel(self)\n" + later + made.format("self")) == FRAME + "\t\tself.panel = p = wx.Panel(self)\n" + later + made.format("self.panel")
+	assert pykeys.panelled(FRAME + later + made.format("self")) == FRAME + "\t\tself.panel = wx.Panel(self)\n" + later + made.format("self.panel")
+	# Found and left to the model where it is not certain; not found where there is nothing to move between, or Tab is handled.
+	for more in ("\t\tn = wx.Notebook(self)\n", "\t\ta = wx.Panel(self)\n\t\tb = wx.Panel(self)\n", "\t\tq = wx.Panel(self)\n\t\tw = wx.CheckBox(q)\n", "\t\tm = Mine(self)\n\t\ts.Add(m)\n", "\t\tself.GetSizer()\n"):
+		text = FRAME + made.format("self") + more
+		assert pykeys.panelled(text) is None and of(text) == [pykeys.STUCK], more
+	for text in (FRAME + "\t\tself.t = wx.TextCtrl(self)\n", FRAME + made.format("self") + "\n\tdef key(self, e):\n\t\tif e.GetKeyCode() == wx.WXK_TAB:\n\t\t\tself.go()\n", (FRAME + made.format("self")).replace("wx.Frame", "wx.Dialog")):
+		assert pykeys.panelled(text) is None and of(text) == []
+	# As VisionClaw corrects a program that is there already, and what the user hears; what it could not correct is not said to be corrected.
+	folder = tempfile.mkdtemp(prefix="vc-pykeys-")
+	try:
+		for more, gone in (("", True), ("\t\tn = wx.Notebook(self)\n", False)):
+			with open(os.path.join(folder, "tip.py"), "w", encoding="utf-8", newline="") as f:
+				f.write(FRAME + made.format("self") + more)
+			done = accessible.correct(folder, accessible.problems(folder))
+			assert (pykeys.STUCK in {item.plain for item in done}) == gone and (pykeys.STUCK in {item.plain for item in accessible.problems(folder)}) != gone, (more, done)
+	finally:
+		shutil.rmtree(folder)
+	for given, wanted in (("(10, 5, 0, 5)", "10"), ("[4, 8]", "8"), ("5.0", "5")):
+		text = FRAME + "\t\ts.Add(x, flag=wx.ALL, border=%s)\n"
+		assert pykeys.bordered(text % given) == text % wanted and pykeys.bordered(text % wanted) is None
+	assert pykeys.bordered(FRAME + "\t\ts.Add(x, border=(a, 5))\n\t\tdraw(border=(1, 2))\n") is None
+
+
+def lists():
+	"""A list to choose from has no GetValue: Qwen3.5 9B wrote it on 2026-12-24, and the program stopped at its button."""
+	for kind, given, wanted in (("Choice", "GetValue()", "GetStringSelection()"), ("ListBox", "GetValue()", "GetStringSelection()"), ("Choice", "SetValue('15%')", "SetStringSelection('15%')")):
+		text = WRAP + f"\t\tself.c = wx.{kind}(self)\n\tdef go(self, event):\n\t\tx = self.c.%s\n"
+		assert pykeys.valued(text % given) == text % wanted and pykeys.valued(text % wanted) is None
+	for kind in ("ComboBox", "SpinCtrl", "CheckBox", "TextCtrl", "Mine"):
+		assert pykeys.valued(WRAP + f"\t\tself.c = wx.{kind}(self)\n\t\tx = self.c.GetValue()\n") is None, kind
+
+
+def fields():
+	"""Three slips of the real Qwen3.5 9B on 2026-12-24: an argument wx.TextCtrl does not have, several results in a field for one line, a label's text in the field."""
+	F = WRAP + "\t\tself.r = wx.TextCtrl(self%s)\n\tdef go(self, event):\n\t\ttext = '\\n'.join(self.found)\n\t\tself.r.SetValue(%s)\n"
+	for given, shown, wanted in (
+			(', value="", readonly=True', "text", ', value="", style=wx.TE_READONLY | wx.TE_MULTILINE'), (", readonly=True", "'3 km'", ", style=wx.TE_READONLY"), (", readonly=False, size=(9, 9)", "text", ", size=(9, 9)"),
+			(", style=wx.TE_READONLY", "text", ", style=wx.TE_READONLY | wx.TE_MULTILINE"), (", multiline=True, read_only=True", "'x'", ", style=wx.TE_MULTILINE | wx.TE_READONLY"), (', wx.ID_ANY, "", style=wx.TE_READONLY', "'a\\nb'", ', wx.ID_ANY, "", style=wx.TE_READONLY | wx.TE_MULTILINE')):
+		made = pykeys.styled(F % (given, shown))
+		assert made == F % (wanted, shown), (given, made)
+		assert pykeys.styled(made) is None
+	# Over several lines, and with a letter that is no ASCII before it.
+	made = pykeys.styled(WRAP + "\t\tself.r = ('\u00e4', wx.TextCtrl(\n\t\t\tself,\n\t\t\treadonly=True,\n\t\t))[1]\n\t\tself.k = 1\n")
+	assert "('\u00e4', wx.TextCtrl(self, style=wx.TE_READONLY))[1]\n\t\tself.k = 1\n" in made, made
+	# A field to type in, one that is for several lines already, a style nobody can read, a word that is no constant: as they are.
+	for given, shown in (("", "text"), (", style=wx.TE_MULTILINE | wx.TE_READONLY", "text"), (", style=STYLE", "text"), (", readonly=locked", "text"), (", **more", "text"), (", style=wx.TE_READONLY", "'x'")):
+		assert pykeys.styled(F % (given, shown)) is None, given
+	G = WRAP + "\t\tself.label = wx.StaticText(self, label='&Miles:')\n\t\tself.m = wx.TextCtrl(self%s)\n%s\tdef go(self, event):\n\t\tself.out = float(self.m.GetValue())\n"
+	assert pykeys.emptied(G % ("", "\t\tself.m.SetValue('Miles:')\n")) == G % ("", '\t\tself.m.SetValue("")\n') and pykeys.emptied(G % (", value='Miles'", "")) == G % (', value=""', "")
+	for given in ((", value='10'", ""), ("", "\t\tself.m.SetValue('26.2')\n"), (", style=wx.TE_READONLY", "\t\tself.m.SetValue('Miles:')\n")):
+		assert pykeys.emptied(G % given) is None, given
+	assert pykeys.styled("print(") is None and pykeys.emptied("wx.TextCtrl StaticText (") is None
+
+
+def keys():
+	"""A handler that swallows every key that is typed passes on those it does nothing with; one that does so already, or may do so elsewhere, stays."""
+	K = WRAP + "\t\tself.t = wx.TextCtrl(self)\n\t\tself.t.Bind(wx.EVT_KEY_DOWN, self.onKey)\n\n\tdef onKey(self, event):\n%s\n\tdef go(self, event=None):\n\t\tself.n = 1\n"
+	enter = "\t\tif event.GetKeyCode() == wx.WXK_RETURN:\n\t\t\tself.go(event)\n"
+	for body, wanted in (
+			(enter, enter + "\t\telse:\n\t\t\tevent.Skip()\n"), ("\t\tif a:\n\t\t\tself.go()\n\t\telif b:\n\t\t\tself.go()\n", "\t\tif a:\n\t\t\tself.go()\n\t\telif b:\n\t\t\tself.go()\n\t\telse:\n\t\t\tevent.Skip()\n"),
+			("\t\tif a:\n\t\t\tself.go()\n\t\telse:\n\t\t\tself.n = 2\n", "\t\tif a:\n\t\t\tself.go()\n\t\telse:\n\t\t\tself.n = 2\n\t\t\tevent.Skip()\n"), ("\t\tself.n = 3\n", "\t\tself.n = 3\n\t\tevent.Skip()\n")):
+		made = pykeys.passing(K % body)
+		assert made == K % wanted, made
+		assert pykeys.passing(made) is None
+	for body in (enter + "\t\telse:\n\t\t\tevent.Skip()\n", "\t\tif a:\n\t\t\treturn\n\t\tevent.Skip()\n", "\t\tother.handle(event)\n", "\t\tevent.DoAllowNextEvent()\n", "\t\tpass\n"):
+		assert pykeys.passing(K % body) is None, body
+	assert pykeys.passing(K.replace("EVT_KEY_DOWN", "EVT_BUTTON") % enter) is None and pykeys.passing("wx.EVT_CHAR (") is None
 
 
 def pause():
@@ -136,7 +217,7 @@ def written():
 	assert [make(text) for text in (first, second) for make in (pykeys.valued, pykeys.resumed)] == [None] * 4 and pykeys.placed(second) is None
 
 
-for part in (values, pause, keyboard, written):
+for part in (values, tab, lists, fields, keys, pause, keyboard, written):
 	part()
 	print(f"{part.__name__}: OK")
 print("OK")

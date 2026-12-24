@@ -31,7 +31,17 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Start here: G7q corrected, tools installed by asking; both wait to be tried inside NVDA (2026-12-23, afternoon)
+## Start here: hints and notes for Goose's model, 1.31.0 released (2026-12-24)
+
+- **Released on 2026-12-24 at his word** ("it must be released on github as a new full release"): VisionClaw **1.31.0**. New: with every coding task Goose's model gets short notes (`.goosehints`, `.goosenotes`); the user's own hints ("tell Goose to always use metric units"); five more slips of a model corrected by plain code; and what `test-2026-12-23e` brought, where the
+  keyboard is in a window. `docs/STATUS.md`, its end, has what was read, built, measured and not tried.
+- INSTALLED_HERE
+- **Nothing of 1.31.0 ran inside NVDA yet.** The real Goose with a scripted model, and small programs by the real Qwen3.5 9B on the processor alone, were tried outside NVDA.
+- **What to do first**: look which version is in his NVDA. Then the walk in `docs/TESTPLAN.md`: "make my countdown timer program accessible" and "run my countdown timer program" (the rest of G7q), then **G7u** (the hints, new), G7r, G7s, G7t if he has an Android phone, then G7k, G7l, G7m, G7b, G8, G9 to G12 with G10 to G10g, and G7c2.
+- **Issues and pull requests**: none open on his two repositories that morning.
+- **To ask him one day**: whether Go, Java or Node.js may be installed here once, so that the notes on them can be tried.
+
+## Before that: G7q corrected, tools installed by asking; both wait to be tried inside NVDA (2026-12-23, afternoon)
 
 - **In his NVDA**: test build **`test-2026-12-23e`** (1.30.0 with the keyboard corrected) since 2026-12-23, 18:35, with his yes: 790 of 790 files as built, all 181 files of his data there, no fault in either log. Before it 1.30.0, since 17:30. **Released on 2026-12-23 at his word** ("make it a full release on my github"): **1.30.0**, which is test build `test-2026-12-23d` with the new number and what is new.
 - **G7q on 1.30.0 went through** (17:39, Qwen3 14B, 5 and a half minutes, no question; `docs/STATUS.md`, its end). The program was not heard yet. Its window opened where nothing can be typed, Start threw the keyboard onto Speech Settings, and Start began anew after Pause: plain code corrects all three since, in test build `test-2026-12-23e`. The program in his folder Projects is as 1.30.0 left it: "make my countdown timer program accessible" corrects its keyboard; that is the next thing he tries.

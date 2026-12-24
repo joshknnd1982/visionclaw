@@ -20,7 +20,7 @@ import json
 import os
 import re
 
-from . import languages, modelrelay, namedpath, psdescribe, pykeys, pyorder
+from . import goosehints, languages, modelrelay, namedpath, psdescribe, pykeys, pyorder
 from . import psrules as R
 
 # --- The programs, each installed only through winget, only after a question, at the version that was tried ---
@@ -97,11 +97,11 @@ def desktop(environ=None):
 
 # --- What the user's words ask ---
 
-SETUP, INFO, UPDATE, REMOVE, OPEN, TASK, PROJECT, CHANGES, UNDO, KEEP, PUBLISH, RUN = (
+SETUP, INFO, UPDATE, REMOVE, OPEN, TASK, PROJECT, CHANGES, UNDO, KEEP, PUBLISH, RUN, HINTS, HINT = (
 	"goose_setup", "goose_info", "goose_update", "goose_remove", "goose_open", "goose_task", "goose_project",
-	"goose_changes", "goose_undo", "goose_keep", "goose_publish", "goose_run")
-JOBS = (SETUP, INFO, UPDATE, REMOVE, OPEN, TASK, PROJECT, CHANGES, UNDO, KEEP, PUBLISH, RUN)
-LOOKING = (INFO, CHANGES)
+	"goose_changes", "goose_undo", "goose_keep", "goose_publish", "goose_run", "goose_hints", "goose_hint")
+JOBS = (HINTS, HINT, SETUP, INFO, UPDATE, REMOVE, OPEN, TASK, PROJECT, CHANGES, UNDO, KEEP, PUBLISH, RUN)
+LOOKING = (INFO, CHANGES, HINTS)
 
 _G = r"goose(?:\s+(?:desktop|app|agent|ai|program))?"
 _LEAD = re.compile(
@@ -110,7 +110,7 @@ _LEAD = re.compile(
 	r"i need (?:you )?to\s+|let'?s\s+|go ahead and\s+|help me (?:to )?)+", re.IGNORECASE)
 _BIRD = re.compile(
 	r"\bmother goose\b|\bgoose\s*bumps?\b|\bwild goose\b|\bgoose (?:chase|down|egg|feather|fat|liver|neck|step)|\b(?:a|the|canada|grey|snow|"
-	r"roast|cooked) goose\b(?! (?:app|agent|desktop|program|session|project|task|window|settings))|\bgeese\b|\bduck,? duck\b", re.IGNORECASE)
+	r"roast|cooked) goose\b(?! (?:app|agent|desktop|program|session|project|task|window|settings|hints?\b))|\bgeese\b|\bduck,? duck\b", re.IGNORECASE)
 _ASKS = re.compile(r"^\s*(?:how|why|what(?:'s| is| does| are| kind)|who|when|where|is it|should|does|do i|may i|can i)\b", re.IGNORECASE)
 _DOES = (
 	r"write|make|build|create|code|program|develop|fix|repair|debug|correct|add|change|improve|refactor|rewrite|finish|"
@@ -405,7 +405,7 @@ def mend(folder, given):
 			text = f.read()
 		made = mended(text)
 		# Valid, and it would stop as soon as it is started, or do nothing, all the same (claw/pyorder.py, pykeys.py).
-		for better in (pyorder.ordered, pyorder.parented, pyorder.timed, pyorder.typable, pykeys.valued, pykeys.resumed):
+		for better in (pyorder.ordered, pyorder.parented, pyorder.timed, pyorder.typable, pykeys.panelled, pykeys.bordered, pykeys.valued, pykeys.styled, pykeys.emptied, pykeys.passing, pykeys.resumed):
 			made = better(made if made is not None else text) or made
 		if made is None:
 			return False
@@ -558,6 +558,10 @@ def wish(text):
 	new = _NEW.match(said)
 	if new:
 		return {"job": PROJECT, "name": (new.group("quoted") or new.group("name") or "").strip()}
+	# What Goose is always to know (claw/goosehints.py): "tell Goose to always use metric units in my Garden project".
+	hint = goosehints.wish(said, projectIn(said), _state["projects"])
+	if hint:
+		return dict(hint, job=HINTS if hint["do"] == goosehints.READ else HINT)
 	runs = _runs(said) or _compiles(said)
 	if runs:
 		return runs
@@ -662,7 +666,7 @@ def handsOver(text):
 	"""Whether a request hands Goose something to do: then what follows is the user's own text, and none of its words is
 	read as another word (claw/understand.py)."""
 	found = wish(text)
-	return found is not None and found["job"] in (TASK, PROJECT, RUN)
+	return found is not None and found["job"] in (TASK, PROJECT, RUN, HINT)
 
 
 # --- What Goose wants to do, judged by plain code ---
@@ -921,6 +925,8 @@ def _file(tool, given, project, everyChange):
 		return Judged(ALLOW, "", kind="file")  # Goose itself answers the model that a file name is missing.
 	if inside and _inGit(full, project):
 		return Judged(REFUSE, why="Goose wanted to change the files git itself keeps in the project. That could lose the way back, so VisionClaw does not allow it.")
+	if inside and goosehints.isHints(full, os.path.realpath(project)):
+		return Judged(REFUSE, why="Goose's model wanted to change its own hints. They are yours, and VisionClaw keeps them, so nothing was changed.")
 	there = os.path.isfile(full)
 	if tool == WRITE:
 		after = lines(given.get("content"))
@@ -1267,7 +1273,7 @@ def withoutSettings(text, before, model=""):
 # --- Projects ---
 
 AGENTS = "AGENTS.md"
-INSTRUCTION_FILES = ("AGENTS.md", ".goosehints", "CLAUDE.md", ".cursorrules")
+INSTRUCTION_FILES = ("AGENTS.md", ".goosehints", ".goosehints.local", "CLAUDE.md", ".cursorrules")
 _BAD_NAME = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 _RESERVED = re.compile(r"^(?:con|prn|aux|nul|com\d|lpt\d)(?:\..*)?$", re.IGNORECASE)
 

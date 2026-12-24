@@ -29,7 +29,7 @@ import os
 import re
 import shutil
 
-from . import accessible, gooserun, languages, pyorder, trystart
+from . import accessible, goosehints, gooserun, languages, pyorder, trystart
 
 DIST = "dist"
 # The folder of VisionClaw's work folder in which a build puts what nobody needs afterwards.
@@ -174,9 +174,9 @@ def stateOf(folder):
 	that are the same say that nothing was written in between."""
 	found = {}
 	for root, folders, names in os.walk(folder):
-		folders[:] = [name for name in folders if name not in (".git", DIST, "node_modules", "target", "__pycache__")]
+		folders[:] = [name for name in folders if name not in (".git", DIST, goosehints.FOLDER, "node_modules", "target", "__pycache__")]
 		for name in names[:5000]:
-			if name == "AGENTS.md":
+			if name in ("AGENTS.md", goosehints.HINTS, goosehints.LOCAL):
 				continue
 			try:
 				facts = os.stat(os.path.join(root, name))
