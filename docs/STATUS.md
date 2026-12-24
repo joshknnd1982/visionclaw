@@ -12825,3 +12825,14 @@ The owner: "whenever a new llamacpp or janas build is updated, visionclaw plus g
 - **Tested**: `tests/test_tune.py` on nine made-up computers (a dedicated card, a built-in chip, a model shared with the processor, the processor alone with cores of one kind and of two, a small laptop, an ARM computer, two cores), each with other fastest settings, all found; `tests/test_engine_tune.py` with stand-ins for the engine and NVDA. No request of the known and evaluation sets is taken for it.
 - **Tested as a whole**: 195 of 195 test files pass.
 - **Not tried**: a real engine. No computer was tuned for real yet, no figure of a gain exists, and nothing of it ran inside NVDA. A game played with a controller in a window (not on the whole screen) is not noticed as somebody being there.
+
+## A change made by a real model inside NVDA, with Qwen4 35B A3B (2026-12-24, 13:52)
+
+"Make my walking program say the kilometers too" on `test-2026-12-24d`, the request that failed on 24c with Qwen3 14B after 8 minutes.
+
+- **What happened**: no question; the project was found by "my walking program"; the model read the program that was put before it and never looked for a file; three small changes in main.py (7 lines in, none out, everything else as it was), a check that the file is right, VisionClaw's unseen start and the finished .exe. **1 minute and 57 seconds**: 43 until the model was ready (23.5 to
+  load it, 19 for its first answer, which reads its experts from the disk), 20 for reading 5,574 pieces (276 a second), 27 for writing 630 (23 a second), 12 for building. "Run it" right after it was known without a model: 3 seconds.
+- **Looked at afterwards**: the program as it is in the owner's folder was given 5000 steps on a desktop nobody sees: "Distance walked (meters): 3810.0" and "Distance walked (kilometers): 3.81". After Calculate the keyboard is on the meters, so NVDA says those; the kilometers are one Tab further. That is a field with a name of its own, so nothing is out of reach, but only the first of two
+  results is heard by itself.
+- **Corrected**: of the model's check, `python -c "import py_compile; ..."`, VisionClaw said "Goose is running a command that VisionClaw cannot explain". It is explained now (`goose._CHECKS`: exactly that line and nothing else in it, for a file of the project; `tests/test_goose.py`).
+- **Noticed**: with Qwen 4 in memory 1.0 GB of the computer's 31 was free, and VisionClaw let go of the model a minute and a half after its last use, as it should. The next request loads it again.

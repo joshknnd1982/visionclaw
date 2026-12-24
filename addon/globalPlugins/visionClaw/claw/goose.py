@@ -867,9 +867,19 @@ _GOES = re.compile(r"^(?:cd|chdir|sl|Set-Location(?:\s+-(?:Literal)?Path)?)\s+(\
 _MOVES = re.compile(r"^(?:cd|chdir|sl|pushd|popd|(?:Set|Push|Pop)-Location)\b", re.IGNORECASE)
 
 
+# A file of the project checked with one line of Python that only reads it: python -c "import py_compile; py_compile.compile('main.py', doraise=True); print('ok')". Nothing else may stand in the line.
+_CHECKS = re.compile(
+	r"^\s*(?:&\s*)?(?:python3?|py)(?:\.exe)?\s+(?:-3\s+|-B\s+)*-c\s+(?P<q>[\"'])\s*import\s+(?:py_compile\s*;\s*py_compile\.compile\(\s*(?P<a>(?!(?P=q))[\"'])(?P<file>[\w .\\/-]+)(?P=a)\s*(?:,\s*doraise\s*=\s*True\s*)?\)"
+	r"|ast\s*;\s*ast\.parse\(\s*open\(\s*(?P<b>(?!(?P=q))[\"'])(?P<read>[\w .\\/-]+)(?P=b)\s*(?:,\s*encoding\s*=\s*(?P<c>(?!(?P=q))[\"'])[\w-]+(?P=c)\s*)?\)\.read\(\)\s*\))"
+	r"\s*(?:;\s*print\(\s*(?P<d>(?!(?P=q))[\"'])[\w .!,:-]*(?P=d)\s*\)\s*)?;?\s*(?P=q)\s*(?:2>&1)?\s*$", re.IGNORECASE)
+
+
 def runsSeveral(command, project, check=None):
 	"""Programs of the project started one after the other, each said; what stands between them may only look inside the
 	project. "" where one of them is something else."""
+	checks = _CHECKS.match(str(command or ""))
+	if checks and placed(checks.group("file") or checks.group("read"), project)[1]:
+		return _CHECKED
 	parts = [part.strip() for part in re.split(r"[;\n]", str(command or "")) if part.strip()]
 	found = []
 	for part in parts:
@@ -893,6 +903,9 @@ def runsSeveral(command, project, check=None):
 	return found[0] if len(found) == 1 else f"do {len(found)} things, one after the other: " + "; ".join(found)
 
 
+_CHECKED = "have Python check whether a file of the project is written correctly, without running it"
+
+
 def runsProject(command, project):
 	"""A command that only starts a program of the project itself, or its tests, said in words; "" where it is not that."""
 	# A fixed text handed to a program of the project as if it were typed: echo "30" | python app.py.
@@ -911,7 +924,7 @@ def runsProject(command, project):
 	if module and language == "Python":
 		return {
 			"unittest": "run the project's tests with Python", "pytest": "run the project's tests with pytest",
-			"py_compile": "have Python check whether a file of the project is written correctly, without running it",
+			"py_compile": _CHECKED,
 			"compileall": "have Python check whether the project's files are written correctly, without running them"}[module.group(1)]
 	first = rest.split()[0].strip("\"'")
 	if first.startswith("-"):

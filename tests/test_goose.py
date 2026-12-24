@@ -209,6 +209,19 @@ def judged():
 	assert several.noFirst and several.exact and several.question.startswith(
 		"Goose wants to do 3 things, one after the other: run the project's tests with Python; run app.py, a program in your project, with Python; "
 		"run app.py, a program in your project, with Python, given: --as-of 2026-03-19. VisionClaw cannot say"), several.question
+	# A file of the project checked with one line of Python: "a command that VisionClaw cannot explain" was said of it inside NVDA (Qwen4 35B A3B, 2026-12-24).
+	for command in (
+			"python -c \"import py_compile; py_compile.compile('main.py', doraise=True); print('ok')\"", "python -c \"import ast; ast.parse(open('app.py', encoding='utf-8').read()); print('ok')\"",
+			"py -3 -c 'import py_compile; py_compile.compile(\"app.py\")' 2>&1", "python -c \"import ast;ast.parse(open('app.py').read())\""):
+		found = judge("shell", {"command": command}, looksToo=True)
+		assert found.question.startswith("Goose wants to have Python check whether a file of the project is written correctly, without running it."), (command, found.question)
+		assert judge("shell", {"command": command}, free=True).step == "Goose is about to have Python check whether a file of the project is written correctly, without running it.", command
+	# Nothing else may stand in that line, and the file is one of the project's.
+	for command in (
+			"python -c \"import py_compile; py_compile.compile('main.py'); import os; os.system('x')\"", "python -c \"import py_compile; py_compile.compile('..\\\\other.py')\"",
+			"python -c \"import ast; ast.parse(open('app.py').read()); print(open('x').read())\"", "python -c \"import py_compile; py_compile.compile('app.py')\"; Set-Content x.txt hi",
+			"python -c \"import ast; ast.parse(open('app.py','w').read())\""):
+		assert judge("shell", {"command": command}).question.startswith("VisionClaw cannot explain"), command
 	# Going to the project folder first, where Goose is already, is nothing to explain; going anywhere else is.
 	for first in (f"cd {PROJECT}; ", f"Set-Location '{PROJECT}'; ", "cd .; "):
 		there = judge("shell", {"command": first + "python -m unittest -q 2>&1 | Select-Object -Last 30"})
