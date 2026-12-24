@@ -326,7 +326,7 @@ _LEAVE = re.compile(
 	r"(?:llama[ .-]?cpp|llama ?c\+\+)|\b(?:stop|quit) using janas\b|\b(?:switch|go|change) (?:away |back )from janas\b"
 	r"|\b(?:switch|turn) (?:janas(?:-llm)? off|off janas)\b", re.IGNORECASE)
 _GET = re.compile(r"\b(?:get|download|install|fetch|add|update|upgrade|newer|newest|latest|set ?up|up[- ]to[- ]date)\b", re.IGNORECASE)
-_TUNE = re.compile(r"\b(?:re-?)?calibrat\w*\b", re.IGNORECASE)
+_TUNE = re.compile(r"\b(?:re-?)?calibrat\w*\b|\b(?:re-?)?tun(?:e|ing)\b|\boptimi[sz]e\b", re.IGNORECASE)
 _USE = re.compile(r"\b(?:use|switch|change|run|turn on|go (?:over )?to|start|try|activate)\b", re.IGNORECASE)
 _ASKS = re.compile(r"^\W*(?:what|which|is|are|do|does|have|has|did|who|where|when|can|tell me|say)\b|\?\s*$", re.IGNORECASE)
 
@@ -396,7 +396,7 @@ def availableText(found):
 	return f"{NAME} {found['version']} is available" + (f", published on {day}" if day else "") + f", a download of {engines._megabytes(found['size'])} MB."
 
 
-def question(found, here, modelLine):
+def question(found, here, modelLine, tuning=""):
 	"""The question before the download, whole: the file, its size, where it is from, its licence, that few Windows
 	computers have run it, how it is checked and tested, and what stays as it is."""
 	return " ".join(part for part in (
@@ -410,6 +410,7 @@ def question(found, here, modelLine):
 		"VisionClaw starts it so that it goes nowhere online, keeps nothing of what you ask on the disk, and leaves memory "
 		"free for NVDA." + (" " + modelLine if modelLine else ""),
 		"llama.cpp stays, and stays the engine in use until you say otherwise." if not here else "",
+		tuning,
 		"Nothing about you is sent. Download and test it?") if part)
 
 

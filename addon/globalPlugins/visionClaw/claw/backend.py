@@ -137,7 +137,7 @@ SPLIT_ON_CHIP = 2048
 _UNREAD = object()
 
 
-def threadArgs(cpu, where):
+def threadArgs(cpu, where, tuned=None):
 	"""How many of the processor's threads the engine uses, from the processor's own facts (claw/processor.py) and where
 	the model's work is done; [] where the engine's own choice stands. A model whole on a graphics chip leaves the
 	processor almost nothing to do. Where the processor computes:
@@ -154,6 +154,11 @@ def threadArgs(cpu, where):
 	  6. Shared with the card (Qwen4 35B A3B) it made no difference. Not measured on a processor with efficiency cores."""
 	if where == WHOLE or not cpu or cpu.cores < 1:
 		return []
+	if tuned and (tuned.get("threads") or tuned.get("reading")):
+		# Measured on this very computer (claw/tune.py). Never more than leaves NVDA its share.
+		most = max(cpu.fast, cpu.logical - LEFT_FREE)
+		writing, usual = int(tuned.get("threads") or cpu.fast), max(cpu.fast, cpu.fastLogical - LEFT_FREE)
+		return ["-t", str(min(writing, most)), "-tb", str(min(int(tuned.get("reading") or usual), most))]
 	args = ["-t", str(cpu.fast)] if processor.hybrid(cpu) else []
 	reading = cpu.fastLogical - LEFT_FREE
 	if reading > cpu.fast:
@@ -161,27 +166,33 @@ def threadArgs(cpu, where):
 	return args
 
 
-def engineEnv(backend, split=False):
+def engineEnv(backend, split=False, tuned=None):
 	"""What VisionClaw sets in the engine's environment for this backend: for a model shared between a graphics chip and
 	the processor, the fewest pieces of a batch that the chip helps with (SPLIT_ON_CHIP); nothing otherwise. A model whole
 	on the chip keeps nothing on the processor, and the processor alone has no chip to copy to."""
 	if not split or backend is None or backend.kind == CPU:
 		return {}
-	return {"GGML_OP_OFFLOAD_MIN_BATCH": str(SPLIT_ON_CHIP)}
+	return {"GGML_OP_OFFLOAD_MIN_BATCH": str(int((tuned or {}).get("onChip") or SPLIT_ON_CHIP))}
 
 
-def engineArgs(backend, hasProjector, split=False, cpu=_UNREAD):
+def tunedArgs(tuned, split=False):
+	"""The batch, and flash attention turned off, as the tuning found them best here (claw/tune.py); [] where it found nothing better than the usual."""
+	batch = int((tuned or {}).get("batch") or 0)
+	return (["-b", str(max(2048, batch)), "-ub", str(batch)] if batch else ["-b", str(SPLIT_BATCH), "-ub", str(SPLIT_BATCH)] if split else []) + (
+		["-fa", "off"] if (tuned or {}).get("flash") == "off" else [])
+
+
+def engineArgs(backend, hasProjector, split=False, cpu=_UNREAD, tuned=None):
 	"""Engine arguments that put the model on this backend. split: the model is larger than the chip; then the
 	engine itself puts as many of its layers on the chip as fit and the rest on the processor ("-ngl auto", with
 	its "--fit" on, read from the bundled engine's own help on 2026-11-19). A model that fits is put on the chip
 	whole, as before. Where the processor computes, its cores are told too (threadArgs). cpu: the processor's facts,
-	read from this computer where none are given."""
+	read from this computer where none are given. tuned: what was found fastest on this computer (claw/tune.py), {} or None for the usual settings."""
 	if cpu is _UNREAD:
 		cpu = processor.facts()
 	if backend.kind == CPU:
 		return (["-ngl", "0", "--device", "none"] + (["--no-mmproj-offload"] if hasProjector else [])
-			+ threadArgs(cpu, PROCESSOR))
+			+ tunedArgs(tuned) + threadArgs(cpu, PROCESSOR, tuned))
 	if split:
-		return (["-ngl", "auto", "--fit", "on", "--device", backend.device.id, "-b", str(SPLIT_BATCH), "-ub", str(SPLIT_BATCH)]
-			+ threadArgs(cpu, SPLIT))
-	return ["-ngl", "99", "--device", backend.device.id]
+		return ["-ngl", "auto", "--fit", "on", "--device", backend.device.id] + tunedArgs(tuned, True) + threadArgs(cpu, SPLIT, tuned)
+	return ["-ngl", "99", "--device", backend.device.id] + tunedArgs(tuned)

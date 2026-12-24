@@ -44,7 +44,7 @@ import wx
 from .vclog import log
 
 from . import net
-from .claw import backend, catalog, changes, debuglog, engines, ffmpeg
+from .claw import backend, catalog, changes, debuglog, engines, ffmpeg, tune
 from .claw.catalog import CODER, VISION, displayName
 from .claw.tools import FILE, STATE, VERBATIM, ToolError
 from .engine import Engine, EngineError, prepareImage
@@ -263,7 +263,8 @@ class Keeper:
 		self.plugin.useEngine(using["dir"], self.args(using), engines.named(using))
 
 	def infoText(self):
-		return engines.infoText(self.using(), self.all(), ffmpeg.infoLine((self.ffmpegs() or [None])[0]), machine())
+		tuner = getattr(self.plugin, "tuner", None)
+		return " ".join(text for text in (engines.infoText(self.using(), self.all(), ffmpeg.infoLine((self.ffmpegs() or [None])[0]), machine()), tuner.infoText() if tuner is not None else "") if text)
 
 	# --- Online ---
 
@@ -762,8 +763,9 @@ def flow(plugin, keeper, ask, request, cancel, online, wantFfmpeg=False):
 			picture = any(mmproj for _entry, _model, mmproj in toTest)
 			# The question names the older engines that are deleted once the new one works, so that the yes covers it; the
 			# one that came with VisionClaw among them only where a model is there to test the new one with.
+			tuner = getattr(plugin, "tuner", None)
 			question = engines.question(found, using, engines.modelLine(tried, picture), others=keeper.all(),
-				shippedToo=bool(toTest))
+				shippedToo=bool(toTest), tuning=tune.question(tuner.byItself()) if tuner is not None and toTest else "")
 			# Translators: The choices before VisionClaw downloads a newer engine.
 			if ask(question, [_("Yes, download and test it"), _("No, not now")]) != 0:
 				said.append(engines.availableText(found, using) + " You said not now, so nothing was downloaded.")
@@ -774,6 +776,9 @@ def flow(plugin, keeper, ask, request, cancel, online, wantFfmpeg=False):
 					said.append(keeper.getEngine(found, request, job, cancel))
 				finally:
 					_end(plugin, job)
+				# A new build is tuned for this computer, in the background, once this request is over (the owner, 2026-12-24).
+				if tuner is not None and (keeper.using() or {}).get("build") == found["build"]:
+					said.append(tuner.afterUpdate())
 		if haveFfmpeg and not (cancel is not None and cancel.is_set()):
 			try:
 				have, newer = keeper.lookFfmpeg()
@@ -794,7 +799,7 @@ def flow(plugin, keeper, ask, request, cancel, online, wantFfmpeg=False):
 					said.append(f"{ffmpeg.named(newer)} is available. You said not now, so it was not downloaded.")
 		elif not keeper.ffmpegs():
 			said.append("For video, the engine uses FFmpeg, which is not here: say \"get FFmpeg for video\" to download it, after a question.")
-		return " ".join(said)
+		return " ".join(text for text in said if text)
 	finally:
 		keeper._working.release()
 

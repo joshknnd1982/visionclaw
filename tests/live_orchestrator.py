@@ -911,6 +911,8 @@ def makeRegistry(rt, state):
 			("use_janas", "run the user's mixture-of-experts model in the Janas-LLM engine from now on, after a question",
 				"Janas-LLM is not on this computer. Say \"get the Janas engine\" to download it, after a question. Nothing was changed."),
 			("use_llama", "run the models in llama.cpp again instead of Janas-LLM", "Your models run in llama.cpp already. Nothing was changed."),
+			("tune_engine", "have VisionClaw find, in the background, which settings of its engine are fastest with the user's own model on this computer, and use them; or go back to the usual settings",
+				"VisionClaw tunes it for this computer now, in the background, which takes 5 to 15 minutes, and tells you when it is done."),
 			("calibrate_janas", "have the Janas-LLM engine measure how the model runs fastest on this computer, after a question",
 				"You said no, so nothing was measured. The model works as it is."),
 			("remove_janas", "remove the Janas-LLM engine VisionClaw downloaded, after a question",

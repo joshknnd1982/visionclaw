@@ -32,6 +32,7 @@ import globalVars
 
 from . import engineupdate, hardware, net
 from .claw import backend, bestfit, catalog, changes, debuglog, enginekinds, engines, fitcheck, janas, processor, scan
+from .claw import tune as tuning
 from .claw.catalog import CODER, VISION, displayName
 from .claw.tools import STATE, VERBATIM, ToolError
 from .engine import Engine, EngineError
@@ -549,7 +550,10 @@ def flow(plugin, keeper, ask, request, cancel):
 			return "You stopped it. Nothing was changed."
 		models = [_short(entry) for entry, _path in keeper.models()[:1]]
 		# Translators: The choices before VisionClaw downloads the Janas-LLM engine.
-		if ask(janas.question(found, here, janas.modelLine(models)), [_("Yes, download and test it"), _("No, not now")]) != 0:
+		# Tuned after the download only where a model runs in Janas already: elsewhere llama.cpp stays the engine in use.
+		tuner = getattr(plugin, "tuner", None)
+		inUse = tuner is not None and here and any(entry is not None and plugin.runtime.inJanas(entry) for entry in (plugin.runtime.entry(VISION), plugin.runtime.entry(CODER)))
+		if ask(janas.question(found, here, janas.modelLine(models), tuning.question(tuner.byItself()) if inUse else ""), [_("Yes, download and test it"), _("No, not now")]) != 0:
 			return janas.availableText(found) + " You said not now, so nothing was downloaded."
 		# Translators: What VisionClaw is doing, as a status update says it: "Still getting Janas-LLM".
 		job = engineupdate._job(plugin, _("getting Janas-LLM"), cancel)
@@ -557,6 +561,8 @@ def flow(plugin, keeper, ask, request, cancel):
 			said, _here = keeper.get(found, request, job, cancel)
 		finally:
 			engineupdate._end(plugin, job)
+		if inUse and (keeper.using() or {}).get("version") == found["version"]:
+			said = " ".join(text for text in (said, tuner.afterUpdate()) if text)
 		return said
 	finally:
 		keeper._working.release()

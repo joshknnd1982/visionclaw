@@ -17,7 +17,7 @@ import re
 import tempfile
 
 import harness  # noqa: F401
-from visionClaw.claw import catalog, changes, engines, ffmpeg, offers, planner
+from visionClaw.claw import catalog, changes, engines, ffmpeg, offers, planner, tune
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PLUGIN = harness.PLUGIN_DIR
@@ -75,6 +75,8 @@ for name in ("engine.py", os.path.join("claw", "backend.py"), "voiceinput.py"):
 	with open(os.path.join(PLUGIN, name), encoding="utf-8") as f:
 		used |= set(re.findall(r'"(--?[a-z][a-z0-9-]*)"', f.read()))
 used -= {"-"}
+# The one that is given only where the tuning read it in that very build's help and found it faster (claw/tune.py, enginetune.py).
+used -= {tune.FLASH}
 check(used <= set(engines.FLAGS), f"options used but not in engines.FLAGS: {sorted(used - set(engines.FLAGS))}")
 
 check(engines.arch("AMD64") == "x64" and engines.arch("ARM64") == "arm64" and engines.arch("x86") == "", "processors")

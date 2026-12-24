@@ -477,6 +477,8 @@ with open(os.path.join(DATA, "labels.json"), "w", encoding="utf-8") as f:
 	f.write('{"from": "a portable copy"}')
 with open(os.path.join(DATA, "carried-settings.json"), "w", encoding="utf-8") as f:
 	json.dump({"searchEngine": "bing", "updateLastCheck": "123", "noSuchSetting": 1}, f)
+# The tuning of the engine looks once a minute whether the user is away; whoever runs the tests may be. Nothing is tuned here (tests/test_engine_tune.py has stand-ins for it).
+plugin.enginetune.Tuner.start = lambda self: None
 instance = plugin.GlobalPlugin()
 assert not os.path.exists(os.path.join(CONFIG_DIR, "visionClaw")), os.listdir(os.path.join(CONFIG_DIR, "visionClaw"))
 assert os.path.isfile(os.path.join(DATA, "lessons.json"))
@@ -520,7 +522,8 @@ registry = instance.orchestrator.registry
 # 2026-12-21), which make 163; and the twelve for Goose (goosetools.py), which make 175; and
 # take_apart (taketools.py, 2026-12-22), which makes 176; and command_line, command_help (cmdtools.py) and just_talk
 # (talktools.py) of the same day, which make 179.
-assert len(registry.names()) == 182, registry.names()
+# And tune_engine (enginetune.py, 2026-12-24), which makes one more.
+assert len(registry.names()) == 183, registry.names()
 # Every tool that changes something says how it looks again afterwards (tests/test_readback.py), also one that the
 # reading of the source in that test could not see: the registry itself is asked.
 import test_readback

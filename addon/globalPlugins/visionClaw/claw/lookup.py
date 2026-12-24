@@ -83,7 +83,8 @@ _NATIVE_NOTES = re.compile(
 # or Coreutils. "Which tools does NVDA have for tables" names none of them.
 # The Janas engine, LookAtMyQuant's builds, and which build of Qwen 4 fits a computer (claw/janas.py, bestfit.py).
 _ENGINES = re.compile(
-	r"\bjanas\b|\blook ?at ?my ?quant\b|\bbest fit for (?:this|my) (?:computer|pc)\b|\bqwen ?-?4\b.{0,40}\b(?:fits?|computer|pc)\b", re.IGNORECASE)
+	r"\bjanas\b|\blook ?at ?my ?quant\b|\bbest fit for (?:this|my) (?:computer|pc)\b|\bqwen ?-?4\b.{0,40}\b(?:fits?|computer|pc)\b"
+	r"|\b(?:tun(?:e|ed|es|ing)|calibrat\w*|optimi[sz]\w*)\b.{0,30}\b(?:the|your|its|visionclaw'?s?) engine\b(?! of)|\bengine\b.{0,30}\b(?:tuned|tuning|usual settings)\b", re.IGNORECASE)
 _TOOLS = re.compile(
 	r"\b(grep|coreutils|winget|command[- ]line tools?|adb|scrcpy|yt-dlp|pandoc|exiftool|usb debugging)\b|\btools? (you|visionclaw) (can |could |have |has )?(download|install|get|remove)(ed|s)?\b"
 	r"|\b(download|install|remove|uninstall)(ed|ing)? (a |the |any |some )?(command[- ]line )?tools?\b|\bclosest (tool|command)\b"
@@ -211,7 +212,7 @@ NOTES = {
 	"visionclaw-scratchpad": (NVDA, "VisionClaw's notes on its scratchpads and its own logs and code", _SCRATCH),
 	"visionclaw-powershell": (NVDA, "VisionClaw's notes on PowerShell, commands and its abilities", _POWERSHELL),
 	"visionclaw-tools": (NVDA, "VisionClaw's notes on command-line tools it can find, download and remove", _TOOLS),
-	"visionclaw-engines": (NVDA, "VisionClaw's notes on the Janas engine and on which Qwen 4 fits a computer", _ENGINES),
+	"visionclaw-engines": (NVDA, "VisionClaw's notes on the Janas engine, on tuning the engine, and on which Qwen 4 fits a computer", _ENGINES),
 	"visionclaw-goose": (NVDA, "VisionClaw's notes on Goose, which writes programs, and on coding projects", _GOOSE),
 	"visionclaw-native": (NVDA, "VisionClaw's notes on native helpers, its last resort for a window that tells NVDA little", _NATIVE_NOTES),
 	"visionclaw-learning": (NVDA, "VisionClaw's notes on what it learns by itself, and how to see, undo and forbid it", _LEARNING),

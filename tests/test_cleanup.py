@@ -330,6 +330,7 @@ REPLACING = {
 	"engineupdate.py": "a downloaded engine put in its place: a rename of what was downloaded and tested; an old engine or FFmpeg "
 		"renamed with engines.LEAVING before it is deleted, and what a file in use kept of it swept at the next start",
 	"janasupdate.py": "the Janas engine put in its place once it passed its test: a rename of what was unpacked, taken away however else it ends",
+	"enginetune.py": "what the Janas engine kept before it measured itself put back where its measuring did not help: a rename of a folder; the copy is removed however it ends, and swept at the next start by its first letters",
 	"net.py": "a download put in its place: the .part file is kept on purpose, so that the download can go on",
 }
 found = {}

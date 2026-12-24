@@ -208,6 +208,7 @@ HELP = {
 	"engine_back": "switch back to the older engine",
 	"get_ffmpeg": "get ffmpeg for video",
 	"remove_engine": "remove the old engines",
+	"tune_engine": "tune the engine",
 	# The Janas-LLM engine and the set-up of Qwen 4 (janasupdate.py, claw/janas.py, bestfit.py).
 	"janas_info": "is the janas engine here",
 	"get_janas": "get the janas engine",

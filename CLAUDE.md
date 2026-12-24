@@ -565,14 +565,21 @@ keyboard and speech alone.
       with `RECORDED`). Measure it on the smallest and the largest model on the disk, on the card, shared and on the
       processor where it can matter, and say what was not measured: a processor with efficiency cores, a built-in graphics
       chip, an NVIDIA card through CUDA, another computer.
+    - **Every new build is tuned on the user's own computer** (`claw/tune.py`, `enginetune.py`, the job `tune_engine`, the setting `engineTune`; the owner, 2026-12-24: "whenever a new llamacpp or janas build is updated, visionclaw plus goose must tune the new engines to work as
+      efficiently as possible based on user's detected computer architecture and specs", and: "must always tune for each build, accounting for me 'the user,' plus all other users on their various computers and their various architectures too"). The choices of `backend.py` above are only
+      the start: VisionClaw starts the user's own model with other batches, threads, a share of work for the chip and without flash attention, one setting at a time, on pages of the lengths it really asks, and keeps one only where it was clearly faster twice and the model answered the same.
+      **Never a figure of one computer for another**: what is kept holds for that build, model file, chip, processor and memory alone (`tune.key`). Always in the background, never beside a model that answers: `runtime.giveWay` ends its engine the moment one is needed, also in the middle of a
+      start, and what was measured is kept for later. By itself only while the user is away, plugged in, with nothing on the whole screen; a stop by the user means the usual settings. A model that does not start with its tuning is started as usual (`runtime._launch`). Janas's own calibration is
+      kept only where a long request is then answered sooner. The question before an update names the tuning, which is the yes that JQ7 asks for. Goose has all of it, because its model runs in the same engine. A new setting worth trying goes into `tune.ladders`, read in the engine's help
+      first, with a made-up computer in `tests/test_tune.py` on which it is the fastest. No real computer has been tuned yet: say so until `data/engine/tuned.json` of one was read.
     - **What the user hears before choosing a model says what it is like here** (the owner, the same day: "if the tests show
       that qwen4 is running slowly on this machine, be sure that visionclaw tells the user before the user chooses it. this
       goes for all users"): besides the words a second, the wait before the first word of a long request
       (`fitcheck.readsRange`, `waitRange`, `READ_PIECES_B`, `READ_MEASURED`, `LONG_REQUEST`), in the quant list where it is
       10 seconds or more, and a wait over `READ_SLOW_SECONDS` is asked about like a model slower than speech. Measured
       figures replace the guess only on a computer like the one measured, as `MEASURED` does.
-  - **What the words ask is plain code's** (`engines.wish`, five jobs: `engine_info`, `update_engine`, `engine_back`,
-    `get_ffmpeg`, `remove_engine`), kept narrow: a search engine, a game's or a voice's engine, FFmpeg used on a file,
+  - **What the words ask is plain code's** (`engines.wish`, six jobs: `engine_info`, `update_engine`, `engine_back`,
+    `get_ffmpeg`, `remove_engine`, `tune_engine`), kept narrow: a search engine, a game's or a voice's engine, FFmpeg used on a file,
     a car, and a how-question or a why-question are no job here; `tests/test_engines.py` fails when a known or
     evaluation request is taken. A question about which models are used stays model_info.
   - **PolyStrata and the Strata project's engine are not offered** (the owner, 2026-12-15, after hearing what they are:
@@ -5119,6 +5126,8 @@ addon/
                              it is used, the older engines deleted once it works (the one that came with VisionClaw
                              too, where a model tested it); FFmpeg for video; the tools engine_info,
                              check_engine, engine_back, get_ffmpeg, remove_engine; the settings' button and daily look
+    enginetune.py            the engine tuned for the computer it runs on: when, in the background, giving way to whoever needs a model, the
+                             model started with one setting after another and timed, Janas's own measuring; the tool tune_engine
     asktools.py              a question: what NVDA, the program in front, its window and Windows each say,
                              the notes on the program, and what "this" means, by the user's words or a model
     memorytools.py           remembering, listing and forgetting what the user asked VisionClaw to remember;
@@ -5340,6 +5349,9 @@ addon/
       engines.py             the engine as plain code: what it says of itself, the options VisionClaw needs, which files
                              of a download are kept, which release may be downloaded, which engine is used and which one
                              is gone back to, what a newer engine knows, what the words ask, every sentence
+      tune.py                which settings of the engine are tried on a computer, what counts as faster, what is kept and for which
+                             computer, when it may run, the pages the model reads, every sentence
+      goosefork.py           Goose from the owner's fork: the one pinned file, the question, unpacking, the swap into its place
       ffmpeg.py              FFmpeg for the engine's video as plain code: which build of FFmpeg-Builds may be
                              downloaded, which files are kept, what its programs say, the sentences
       runtime.py             both engines; loads, swaps, resizes context
@@ -6341,6 +6353,8 @@ python tests/test_bestfit_window.py      the window of the best fit with the rea
 python tools/read_janas_builds.py        reads the JNS builds from Hugging Face's API and writes claw/janasbuilds.py; --check
 python tests/test_engines.py             the engine and FFmpeg as plain code: versions, options, the files kept, which release,
                                          which engine is used, what a newer one knows, the words, the sentences, the sources
+python tests/test_tune.py                the engine tuned on made-up computers of many kinds, what is kept for which computer, when, the words
+python tests/test_engine_tune.py         the tuning beside NVDA with stand-ins: after an update, giving way, going on, stopped, by itself, Janas
 python tests/test_engine_update.py       the engine kept up to date on NVDA's side against stand-ins for GitHub, the engine's
                                          programs and the models: looked for, got, tested, undone, refused, FFmpeg, removed
 python tools/update_engine.py --check    whether addon/engine/engine.json fits the engine; --describe writes it; --fetch

@@ -37,7 +37,7 @@ from speech import extensions as speechExtensions
 from . import autodescribe, clawui, controlkeys, curtain, dialogs, explorer, followup, hardware, helpers, imaging, labels, localmedia, mousetools, nvdatools, ocr, sounds, updater, viewers, winzapp
 from . import asktools, memorytools, nametools, ownvoice, padtools, scratchtools, touchinput, voiceui
 from . import chatfiles, chattools, chatui, frontreader
-from . import bestfitui, engineupdate, janasupdate
+from . import bestfitui, enginetune, engineupdate, janasupdate
 from .claw import busy, catalog, chatfrom, direct, drivers, guides, intent, learn, meaning, offers, planning, policy, portable, prompts, training, understand, worksheet
 from .claw import fitcheck, modelpick, naming, scratchpad, sentences, verify, windowlearn
 from .claw import speed as speedWords
@@ -227,6 +227,7 @@ confspec = {
 	# When VisionClaw looks for a newer build of its engine, llama.cpp (engineupdate.py): only when asked, or also once a
 	# day when NVDA starts. The owner chose "Only when asked, daily as a choice" on 2026-11-23.
 	"engineCheck": 'option("manual", "auto", default="manual")',
+	"engineTune": 'option("idle", "asked", default="idle")',
 	"engineLastCheck": 'string(default="")',
 	# The engine the models run in (claw/enginekinds.py): llama.cpp, or Janas-LLM for a mixture of experts where the user
 	# got it and chose it; and which model is asked about pictures while the others run in Janas-LLM ("": VisionClaw's
@@ -869,6 +870,10 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		self.updater.startLater()
 		# A newer engine, likewise only if the user chose the daily look; found by itself, it is only said.
 		self.engines.startLater()
+		# The engine tuned for this computer: after an update, when asked, and while the user is away (enginetune.py).
+		self.tuner = enginetune.Tuner(self, DATA_DIR, conf)
+		self.runtime.tuned, self.runtime.untuned, self.runtime.giveWay = self.tuner.settingFor, self.tuner.failed, self.tuner.giveWay
+		self.tuner.start()
 		self.controlKeys = controlkeys.ControlKeys(self)
 		self.controller.start()
 		# Asking by voice, with a speech model on this computer (claw/voice.py, voiceinput.py, voiceui.py).
@@ -1239,6 +1244,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		touchinput.close()
 		self.updater.stop()
 		self.engines.stop()
+		self.tuner.close()
 		self.goose.close()
 		self.controlKeys.stop(say=False)
 		self.helpers.terminate()

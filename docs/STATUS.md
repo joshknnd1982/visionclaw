@@ -12811,3 +12811,17 @@ The owner: "visionclaw plus goose must always check to see if goose is really in
 - **Built**: `claw/goosefork.py` (the pinned file, the question, unpacking with every name checked, the swap that keeps what was there until the new one is in place), `goosehome.works`, `getFork`, `fromFork`, removal without winget, a Start menu entry (`goosebridge.link`, WScript.Shell). Before every request that needs Goose its program is asked for its
   version; where it is missing or does not start, one question, then the setup and the test job, and the request goes on. A request for a program that does not name Goose leads there too. Where the fork's file cannot be got or does not start, the makers' Goose through winget is offered.
 - **Tested** with a stand-in for the download, a small zip laid out like the real one (`test_goose_tools.py`). **Not tried**: the real download, unpacking and start; the Start menu entry; a computer where Windows does not let an unsigned program run. On the owner's computer the Goose of its makers is installed and stays.
+
+
+## Every new engine tuned on the user's own computer (2026-12-24)
+
+The owner: "whenever a new llamacpp or janas build is updated, visionclaw plus goose must tune the new engines to work as efficiently as possible based on user's detected computer architecture and specs.", and: "visionclaw plus goose must always tune for each build, accounting for me 'the user,' plus all other users on their various computers and their various architectures too."
+
+- **Built**: `claw/tune.py` (plain code), `enginetune.py` (beside NVDA), the job `tune_engine` ("tune the engine", "use the engine's usual settings"), the setting "Tune the engine for this computer" (by itself at first), a sentence in the question before an update, one in "which engine do you use".
+- **What is tried**, each option read in the help of llama.cpp b13696 on the owner's computer that day: the batch (`-ub`, `-b`), for a model shared with the processor the fewest pieces the chip helps with (`GGML_OP_OFFLOAD_MIN_BATCH`), the processor's threads for writing and for reading where it computes, and flash attention off. One at a time from the usual choice in both directions; kept
+  only where a round of work (a long request, one between, four short ones, 300 pieces written) is at least 5 percent shorter, and again so from a new start, and the model still finds the colour in the page it read.
+- **For whom it holds**: that build, model file, chip and its memory, whole or shared, the processor's cores, the computer's memory. Everything else is tuned anew. x64 and ARM go the same way.
+- **Windows' functions** for "is the user away", "is it on its battery" and "does a program have the whole screen" were read on Microsoft Learn (named at the top of `enginetune.py`), and called for real in the test, reading only.
+- **Tested**: `tests/test_tune.py` on nine made-up computers (a dedicated card, a built-in chip, a model shared with the processor, the processor alone with cores of one kind and of two, a small laptop, an ARM computer, two cores), each with other fastest settings, all found; `tests/test_engine_tune.py` with stand-ins for the engine and NVDA. No request of the known and evaluation sets is taken for it.
+- **Tested as a whole**: 195 of 195 test files pass.
+- **Not tried**: a real engine. No computer was tuned for real yet, no figure of a gain exists, and nothing of it ran inside NVDA. A game played with a controller in a window (not on the whole screen) is not noticed as somebody being there.

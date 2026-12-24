@@ -31,7 +31,18 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Start here: hints and notes for Goose's model, 1.31.0 released (2026-12-24)
+## Start here: changes that are always made, Goose from the fork, engines that tune themselves; the walk stands at G7v (2026-12-24, afternoon)
+
+- **Test builds of that day**, each published as Latest: `test-2026-12-24a` to `24c` (installed in his NVDA one after the other, each with his yes) and **`test-2026-12-24d`** (look which one is in his NVDA before anything else, and ask before you install).
+- **His models changed**: he deleted Qwen3.5 9B and Qwen3 14B himself and downloaded **Qwen4 35B A3B UD-Q4_K_M** (13:11 to 13:15), for both jobs, and updated the engine to llama.cpp b13696. His words: "for the next session, I will switch to qwen 4 35 a3b." His folder Projects has new projects since that day; the old ones stay deleted.
+- **Passed inside NVDA that day**: G7q (24a), and "run my walking program" with "run it" and from the chat (24c). **G7u**: hints were kept and used; what went wrong with the program it wrote was corrected (`docs/STATUS.md`).
+- **Not passed**: "make it say the kilometers too" on 24c (12:48 to 12:56). Qwen3 14B changed a file that was not there five times, and nothing was changed. Corrected in 24d; no real model has made such a change with it yet. **This is the first thing to do again** (G7v), now with Qwen 4.
+- **New in 24d, all of it untried inside NVDA**: a change you ask for is made whatever file name the model looks for; Goose is looked for before every request that needs it and set up from his fork where it is missing (G7x); every new build of the engine is tuned on the user's own computer (G7w). On his computer the tuning starts by itself once he is away from the keyboard for
+  three minutes, because Qwen 4 with b13696 was never tuned: afterwards read `data/engine/tuned.json` and VisionClaw's log ("Tuning:"), the first figures of a real computer there are, and write them into `docs/STATUS.md`.
+- **Then**: G7r, G7s, G7t with an Android phone, G7k, G7l, G7m, G7b, G8, G9 to G12 with G10 to G10g, and G7c2.
+- **Optional, only with his yes**: `python -u tests/live_programs.py MODEL.gguf ENGINE change free` measures six changes of small programs with a real model on the processor alone; with Qwen 4 that needs about 26 GB of memory.
+
+## Before that: hints and notes for Goose's model, 1.31.0 released (2026-12-24)
 
 - **Released on 2026-12-24 at his word** ("it must be released on github as a new full release"): VisionClaw **1.31.0**. New: with every coding task Goose's model gets short notes (`.goosehints`, `.goosenotes`); the user's own hints ("tell Goose to always use metric units"); six more slips of a model corrected by plain code, and controls on a window itself put on a panel, because Tab does not move there; and what `test-2026-12-23e` brought, where the
   keyboard is in a window. `docs/STATUS.md`, its end, has what was read, built, measured and not tried.

@@ -106,6 +106,9 @@ class ModelRuntime:
 		self._ceilings = {}
 		# The model a hard case uses for this thread's request alone (hardCase), or None.
 		self._local = threading.local()
+		# What was found fastest for a model on this computer (enginetune.py): tuned(model, choice, split) gives the settings,
+		# untuned is told where the engine did not start with them, and giveWay ends a tuning that is under way.
+		self.tuned = self.untuned = self.giveWay = None
 		# The backend each engine is running on, and whether its model is split between a chip and the processor.
 		self.backends = {slot: None for slot in SLOTS}
 		self.split = {slot: False for slot in SLOTS}
@@ -378,6 +381,8 @@ class ModelRuntime:
 	def stopWhenIdle(self, cancel=None):
 		"""Unload both models once no answer is being written, so that a graphics card has room for something else,
 		such as a newer engine being tested (engineupdate.py). They start again when they are next needed."""
+		if self.giveWay is not None:
+			self.giveWay()
 		with self._idle:
 			while any(self._busy.values()):
 				if cancel is not None and cancel.is_set():
@@ -389,6 +394,8 @@ class ModelRuntime:
 
 	def ensure(self, role, context=None, cancel=None):
 		"""Make the model for a role ready, with at least this context size. Returns its engine."""
+		if self.giveWay is not None:
+			self.giveWay()
 		entry = self.entry(role)
 		if entry is None:
 			raise ModelMissing(role)
@@ -451,8 +458,7 @@ class ModelRuntime:
 				ways = (split,) if split or choice.kind == backend.CPU else (False, True)
 				for way in ways:
 					try:
-						engine.ensure(model, mmproj, backend.engineArgs(choice, bool(mmproj), way), want,
-							env=backend.engineEnv(choice, way))
+						self._launch(engine, model, mmproj, choice, way, want)
 					except EngineError as e:
 						log.warning(f"VisionClaw: the {slot} model did not start on {backend.key(choice)}: {e}")
 						debuglog.error("runtime", f"The {slot} model did not start on {backend.key(choice)}"
@@ -471,6 +477,29 @@ class ModelRuntime:
 				raise failed
 			text = str(failed).rstrip()
 			raise EngineError(text + ("" if text.endswith((".", "!", "?")) else ".") + " " + said) from failed
+
+	def _launch(self, engine, model, mmproj, choice, split, want):
+		"""Start a model in llama.cpp, with what was found fastest for it here. Where it does not start with that, as with less room on the chip than when it was tuned, it is started with the usual settings, which count from then on."""
+		tuned = {}
+		if self.tuned is not None:
+			try:
+				tuned = self.tuned(model, choice, split) or {}
+			except Exception as e:
+				debuglog.error("runtime", "The settings the engine was tuned with could not be read", e)
+		try:
+			engine.ensure(model, mmproj, backend.engineArgs(choice, bool(mmproj), split, tuned=tuned), want, env=backend.engineEnv(choice, split, tuned))
+		except EngineError as e:
+			if not tuned:
+				raise
+			debuglog.error("runtime", f"The model did not start with the settings found fastest here, {tuned}; trying the usual ones", e)
+			engine.ensure(model, mmproj, backend.engineArgs(choice, bool(mmproj), split), want, env=backend.engineEnv(choice, split))
+			if self.untuned is not None:
+				self.untuned(model, choice, split)
+
+	def rested(self):
+		"""How many seconds no model has been used; 0 while one is."""
+		with self._idle:
+			return 0.0 if any(self._busy.values()) else time.monotonic() - max(self._lastUse.values())
 
 	def startFailed(self):
 		"""What is said after the engine's own words where a model started on no choice: the engine in use and the
@@ -513,8 +542,7 @@ class ModelRuntime:
 				continue
 			try:
 				split = backend.splits(entry["memoryGb"], choice)
-				engine.ensure(model, mmproj, backend.engineArgs(choice, bool(mmproj), split), want,
-					env=backend.engineEnv(choice, split))
+				self._launch(engine, model, mmproj, choice, split, want)
 			except EngineError as e:
 				# Most likely it did not fit after all. The backend itself is not marked as broken.
 				log.warning(f"VisionClaw: the {slot} model did not start beside the other on {backend.key(choice)}: {e}")

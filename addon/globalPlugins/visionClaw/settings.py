@@ -15,7 +15,7 @@ import wx
 from gui import guiHelper
 
 from . import clawui, padtools
-from .claw import appaccess, backend, busy, catalog, debuglog, enginekinds, goose, janas, learnrules, llm, memories, modelpick, policy, universal, updates, windowlearn
+from .claw import appaccess, backend, busy, catalog, debuglog, enginekinds, goose, janas, learnrules, llm, memories, modelpick, policy, tune, universal, updates, windowlearn
 from .claw import voice as voiceWords
 
 addonHandler.initTranslation()
@@ -357,6 +357,14 @@ class VisionClawPanel(gui.settingsDialogs.SettingsPanel):
 		# Translators: Button in settings that looks for a newer build of VisionClaw's engine now, and offers it.
 		self.engineBtn = helper.addItem(wx.Button(self, label=_("Look for a newer engine now...")))
 		self.engineBtn.Bind(wx.EVT_BUTTON, lambda e: self.plugin.engines.check() if self.plugin else None)
+		self.engineTune = helper.addLabeledControl(
+			# Translators: Label of the choice of when VisionClaw finds out which settings of its engine are fastest on this computer.
+			_("Tune the engine for this computer:"), wx.Choice, choices=[
+				# Translators: Choices for when VisionClaw tunes its engine.
+				_("By itself, after an update and while I am away from the keyboard"),
+				_("Only when I ask, in words"),
+			])
+		self.engineTune.SetSelection(tune.MODES.index(c["engineTune"]) if c["engineTune"] in tune.MODES else 0)
 		self.engineKind = helper.addLabeledControl(
 			# Translators: Label of the choice of the engine VisionClaw's models run in.
 			_("Engine the models run in:"), wx.Choice, choices=[
@@ -506,6 +514,7 @@ class VisionClawPanel(gui.settingsDialogs.SettingsPanel):
 		c["modelPick"] = modelpick.CHOICES[max(0, self.modelPick.GetSelection())]
 		c["updateCheck"] = updates.MODES[max(0, self.updateCheck.GetSelection())]
 		c["engineCheck"] = updates.MODES[max(0, self.engineCheck.GetSelection())]
+		c["engineTune"] = tune.MODES[max(0, self.engineTune.GetSelection())]
 		self._saveEngine(c)
 		picked = self._picturesModels[max(0, self.picturesModel.GetSelection())]
 		c["picturesModel"] = picked["id"] if picked else ""

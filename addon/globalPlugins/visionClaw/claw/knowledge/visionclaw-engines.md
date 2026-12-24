@@ -1,6 +1,6 @@
-# VisionClaw's notes on the Janas engine and on which Qwen 4 fits a computer
+# VisionClaw's notes on the Janas engine, on tuning the engine, and on which Qwen 4 fits a computer
 
-Written on 2026-12-21 from VisionClaw's own code (claw/janas.py, claw/bestfit.py, janasupdate.py). These notes are asked only when a question names Janas, LookAtMyQuant or the best fit for this computer.
+Written on 2026-12-21 from VisionClaw's own code (claw/janas.py, claw/bestfit.py, janasupdate.py). These notes are asked only when a question names Janas, LookAtMyQuant, tuning the engine or the best fit for this computer.
 
 ## What the Janas engine is
 
@@ -25,6 +25,14 @@ Janas reads no pictures. A question about a picture goes to another model that s
 ## How to calibrate the Janas engine
 
 Say: calibrate Janas. It measures how your model runs fastest here, which takes about 5 to 15 minutes. VisionClaw asks first, NVDA+Alt+P says how far it is, and NVDA+Alt+X stops it. Without it the model works as it is.
+
+## How to tune the engine for this computer, and what tuning does
+
+Say: tune the engine. VisionClaw tries which settings of its engine are fastest with your model here, in the background, for 5 to 15 minutes, and uses them from then on, for Goose too. It also does this after an update of the engine, and by itself while you are away from the keyboard.
+
+## How to stop the tuning, or use the engine's usual settings again
+
+NVDA+Alt+X stops the tuning. Say: use the engine's usual settings, to go back to them. In the settings, Tune the engine for this computer has the choice Only when I ask, in words.
 
 ## How to remove the Janas engine
 

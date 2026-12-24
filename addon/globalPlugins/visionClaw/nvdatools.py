@@ -4416,8 +4416,10 @@ def build(plugin):
 	from . import updater
 	updater.register(plugin, add, text)
 	# The engine the models run in, llama.cpp, kept up to date when the user asks, and FFmpeg for it (engineupdate.py).
-	from . import engineupdate
+	from . import enginetune, engineupdate
 	engineupdate.register(plugin, add, text, onMain, confirm, mustAgree)
+	# Its fastest settings found on this very computer (enginetune.py).
+	enginetune.register(plugin, add, text, onMain, confirm, mustAgree)
 	# The Janas-LLM engine beside it, and the set-up that finds which build and which engine fit this computer.
 	from . import janasupdate
 	janasupdate.register(plugin, add, text, onMain, confirm, mustAgree)

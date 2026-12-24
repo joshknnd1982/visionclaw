@@ -110,7 +110,7 @@ TESTS = ("test_speaker.py", "test_busy.py", "test_core.py", "test_one_model.py",
 	"test_written.py",
 	# The engine the models run in, llama.cpp, kept up to date, and FFmpeg for it: plain code, then NVDA's side against
 	# stand-ins for GitHub, the engine's programs and the models. Nothing goes online and nothing is run.
-	"test_engines.py", "test_engine_update.py", "test_processor.py",
+	"test_engines.py", "test_engine_update.py", "test_tune.py", "test_engine_tune.py", "test_processor.py",
 	# Janas-LLM, a second engine (docs/PLAN-janas-lookatmyquant.md), and one way to talk to any engine: stand-ins only.
 	"test_janas.py", "test_enginekinds.py", "test_janas_runtime.py", "test_planner.py", "test_scan.py", "test_bestfit.py", "test_janas_update.py", "test_bestfit_window.py",
 	# A window, a program or a page learned quick or deep (claw/windowlearn.py): the words, the parts, the relations, the

@@ -84,6 +84,33 @@ class World:
 		return {role: rt.engines[role].device if rt.engines[role].running else None for role in (VISION, CODER)}
 
 
+# 0. What was found fastest for a model on this computer is what it is started with (claw/tune.py), whoever needs it; where it does not start with that, the usual settings count from then on.
+world = World([DEDICATED, BUILT_IN], LARGE_VISION, SMALL_CODER)
+asked, told, gave = [], [], []
+world.runtime.tuned = lambda model, choice, split: asked.append((model, choice.device.id, split)) or ({"batch": 2048} if model == "vision.gguf" else {})
+world.runtime.untuned = lambda model, choice, split: told.append(model)
+world.runtime.giveWay = lambda: gave.append(1)
+world.runtime.ensure(VISION)
+vision = world.runtime.engines[VISION]
+assert vision.args[-1] == ["-ngl", "99", "--device", "Vulkan0", "-b", "2048", "-ub", "2048"] and asked == [("vision.gguf", "Vulkan0", False)] and gave and not told, (vision.args, asked)
+world.runtime.ensure(CODER)
+assert "-ub" not in world.runtime.engines[CODER].args[-1]
+world.runtime.stopWhenIdle()
+assert len(gave) == 3, "a tuning gives way before a model is started and before the models are unloaded"
+start = FakeEngine.ensure
+FakeEngine.ensure = lambda self, model, mmproj, args, *more, **named: (_ for _ in ()).throw(EngineError("out of memory")) if "-ub" in args else start(self, model, mmproj, args, *more, **named)
+world.runtime.ensure(VISION)
+assert vision.running and vision.device == "Vulkan0" and "-ub" not in vision.args[-1] and told == ["vision.gguf"], (vision.args, told)
+FakeEngine.ensure = start
+# A fault in reading them ends nothing.
+world = World([DEDICATED, BUILT_IN], SMALL_VISION, SMALL_CODER)
+world.runtime.tuned = lambda *a: 1 / 0
+world.runtime.ensure(VISION)
+assert world.where()[VISION] == "Vulkan0"
+assert world.runtime.rested() < 5
+with world.runtime._use(VISION):
+	assert world.runtime.rested() == 0
+
 # 1. Two small models fit on the dedicated card together.
 world = World([DEDICATED, BUILT_IN], SMALL_VISION, SMALL_CODER)
 world.runtime.ensure(VISION)

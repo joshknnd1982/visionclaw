@@ -384,8 +384,8 @@ def due(mode, lastChecked, now):
 
 # --- What the user's words ask ---
 
-INFO_JOB, UPDATE_JOB, BACK_JOB, FFMPEG_JOB, REMOVE_JOB = "engine_info", "update_engine", "engine_back", "get_ffmpeg", "remove_engine"
-JOBS = (INFO_JOB, UPDATE_JOB, BACK_JOB, FFMPEG_JOB, REMOVE_JOB)
+INFO_JOB, UPDATE_JOB, BACK_JOB, FFMPEG_JOB, REMOVE_JOB, TUNE_JOB = "engine_info", "update_engine", "engine_back", "get_ffmpeg", "remove_engine", "tune_engine"
+JOBS = (INFO_JOB, UPDATE_JOB, BACK_JOB, FFMPEG_JOB, REMOVE_JOB, TUNE_JOB)
 
 # VisionClaw's engine by its names: llama.cpp, its server, ggml, and "the engine" said of VisionClaw or its models.
 _ENGINE = re.compile(
@@ -418,6 +418,16 @@ _USE_FFMPEG = re.compile(
 	r"|\bff[ -]?(mpeg|probe)\b.{0,40}\b(convert|compress|trim|cut|extract|encode|record|merge|join|resize|transcode)\b"
 	r"|\b(convert|compress|trim|cut|extract|encode|record|merge|join|resize|transcode)\b.{0,60}\bwith\s+ff[ -]?(mpeg|probe)\b",
 	re.IGNORECASE)
+# The engine tuned for the computer it runs on (claw/tune.py): said of the engine, or, with the computer named, of the models, VisionClaw or Goose.
+_HERE = r"\b(?:for|to|on) (?:this|my|the) (?:computer|pc|laptop|machine|hardware|system|graphics card)\b"
+_TUNES = re.compile(
+	r"\b(?:re-?|fine-?)?tun(?:e|ing)\b|\boptimi[sz](?:e|ing)\b|\bspeed (?:it |that |things )?up\b|\b(?:find|try|test|measure|work out|look for) (?:out )?(?:the )?(?:fastest|best|quickest) settings\b"
+	r"|\bmake\b.{1,40}\b(?:run|work|go|be|answer)?\s*(?:faster|quicker|as (?:fast|quick) as)\b", re.IGNORECASE)
+_TUNED_THING = re.compile(r"\b(?:engines?|llama[ .-]?cpp|llama[ -]?server)\b", re.IGNORECASE)
+_TUNED_HERE = re.compile(r"\b(?:engines?|(?:ai |local |the |my |your )models?|visionclaw|vision claw|goose|yourself)\b.*?" + _HERE, re.IGNORECASE)
+_UNTUNE = re.compile(
+	r"\bun-?tune\b|\b(?:stop|quit|without|forget|drop|undo|don'?t|do not|turn off)\b.{0,30}\b(?:tun(?:ed|ing|e)|tuned settings)\b|\b(?:use|go back to|back to|restore|with)\b.{0,20}\b(?:usual|normal|default|standard) settings\b", re.IGNORECASE)
+_ASKING = re.compile(r"^\W*(?:what|which|who|when|where|is|are|was|were|did|does|do|has|have|should|tell me|say)\b", re.IGNORECASE)
 # A how-question or a why-question is answered, and nothing is done (planner._HOW, _WHY): the help says how.
 _HOW_WHY = re.compile(
 	r"^\W*(?:(?:hey|ok|okay|please|so)\W+)*(?:vision ?claw\W+)?(how (do|can|could|would|should|does|did) (i|you|we|one|it|visionclaw)|"
@@ -452,6 +462,11 @@ def wish(part):
 		return None
 	ff = bool(_FFMPEG.search(text))
 	engine = bool(_ENGINE.search(text)) and not _OTHER.search(text)
+	if not ff and not _ASKING.match(text) and not _OTHER.search(text):
+		if engine and _UNTUNE.search(text):
+			return {"job": TUNE_JOB, "ffmpeg": False, "all": False, "usual": True}
+		if _TUNES.search(text) and (engine and _TUNED_THING.search(text) or _TUNED_HERE.search(text)) and not (_UPDATE.search(text) or _REMOVE.search(text)):
+			return {"job": TUNE_JOB, "ffmpeg": False, "all": False, "usual": False}
 	if not ff and not engine:
 		return None
 	# A sound or video file named by its ending is something FFmpeg is to be used on.
@@ -604,7 +619,7 @@ def laterText(names):
 		"deleted the next time NVDA starts.")
 
 
-def question(found, using, modelLine, ffmpegLine="", others=(), shippedToo=True):
+def question(found, using, modelLine, ffmpegLine="", others=(), shippedToo=True, tuning=""):
 	"""The question before a newer engine is downloaded, whole: which build, how big, from where, how it is checked and
 	tested, which engines it replaces and are deleted once it works (others: the engines on this computer now;
 	shippedToo: the new build is tested with a model, so the one that came with VisionClaw goes too), and what there is
@@ -628,6 +643,7 @@ def question(found, using, modelLine, ffmpegLine="", others=(), shippedToo=True)
 		+ " If anything fails, the engine you have stays in use and nothing is changed.",
 		deleted,
 		_stays(fallback, why) if using else "",
+		tuning,
 		ffmpegLine,
 		"Nothing about you is sent. Download and test it?") if part)
 

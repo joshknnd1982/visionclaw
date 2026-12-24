@@ -487,6 +487,15 @@ class Engine:
 			self._proc = None
 			self._config = None
 
+	def abort(self):
+		"""End the engine's process at once, also in the middle of its start, where stop would wait until the model is loaded: a start under way then ends with an error."""
+		proc = self._proc
+		if proc is not None:
+			try:
+				proc.kill()
+			except OSError:
+				pass
+
 	def _url(self, path):
 		return f"http://127.0.0.1:{self._port}{path}"
 

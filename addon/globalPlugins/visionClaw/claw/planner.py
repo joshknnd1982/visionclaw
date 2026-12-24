@@ -300,6 +300,11 @@ RECIPES = {
 		"go back to the engine before",
 		"go back to the engine VisionClaw used before the one in use, after a question",
 		("engine_back",)),
+	"tune_engine": (
+		"find the engine's fastest settings for this computer",
+		"tune the engine that runs VisionClaw's models for this computer: try which of its settings are fastest with the user's own model here, "
+		"in the background, and use them from then on; or go back to its usual settings",
+		("tune_engine",)),
 	"get_ffmpeg": (
 		"download FFmpeg for video, after asking",
 		"download FFmpeg, which the engine uses for video, from FFmpeg-Builds on GitHub, after a question",

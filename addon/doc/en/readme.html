@@ -190,6 +190,8 @@
 <tr><td>To look for a newer build</td><td>"update the engine", "is the engine up to date" or "update the engine and ffmpeg"</td></tr>
 <tr><td>To go back to the older engine</td><td>"switch back to the older engine" or "undo that"</td></tr>
 <tr><td>To delete engines that are not in use</td><td>"remove the old engines"</td></tr>
+<tr><td>To find the engine's fastest settings for your computer</td><td>"tune the engine"</td></tr>
+<tr><td>To use the engine's usual settings again</td><td>"use the engine's usual settings"</td></tr>
 <tr><td>To get FFmpeg for video</td><td>"get FFmpeg for video"</td></tr>
 <tr><td>To delete FFmpeg</td><td>"remove FFmpeg"</td></tr>
 </tbody>
@@ -218,6 +220,17 @@
 <h4 id="looking-for-a-newer-engine-by-itself">Looking for a newer engine by itself</h4>
 <p>In the settings, the choice "Look for a newer engine, llama.cpp" can be set to "When NVDA starts, at most once a day, and tell me". Then you hear one sentence when a newer build exists, and nothing is downloaded until you ask. The choice starts on "Only when I ask, with the button below or in words". llama.cpp publishes a new build several times a day, so a newer one is nearly always there. The engine you have keeps working until you update.</p>
 <p>When a newer engine knows newer kinds of model, the button "Look for newer models" in the models window can offer them without a newer VisionClaw.</p>
+<h4 id="tuning-the-engine-for-your-computer">Tuning the engine for your computer</h4>
+<p>Computers differ, and so do the settings with which the engine is fastest. VisionClaw finds them by trying them with your own model on your own computer. It uses no figures from another computer. A new build of the engine, another model, another graphics card or processor, or a portable copy on another computer is tuned anew.</p>
+<p>VisionClaw tunes the engine:</p>
+<ul>
+<li>after "update the engine" brought a newer build. The question before the download says so.</li>
+<li>by itself while you are away from the keyboard for three minutes or more, when your engine or your model was not tuned yet. It waits while the computer runs on its battery, while NVDA reads on, and while a program has the whole screen.</li>
+<li>when you say "tune the engine".</li>
+</ul>
+<p>It works in the background and takes 5 to 15 minutes. NVDA+Alt+P says how far it is, and NVDA+Alt+X stops it. When you ask VisionClaw for something, or come back to the keyboard, the tuning gives way, and it goes on later from what it has measured. When it is done, you hear one sentence with what came of it.</p>
+<p>VisionClaw starts your model several times, each time with another setting, has it read a long and a short page and write a little, and measures the time. It tries how much of a request is read in one go, how many of the processor's cores work, and how much the graphics card helps. It always leaves part of the processor to NVDA and your other programs. A setting is kept only when it is clearly faster, twice, and the model still answers the same. Often the usual settings are the fastest; then they stay. Goose works with the settings that were found too. If your model later does not start with them, VisionClaw uses the usual ones again.</p>
+<p>"Which engine do you use" also says what the engine was tuned to. Say "use the engine's usual settings" to go back. The choice "Tune the engine for this computer" in the settings can be set to "Only when I ask, in words".</p>
 <h3 id="the-janas-llm-engine">The Janas-LLM engine</h3>
 <p>Janas-LLM is a second engine, beside llama.cpp. It keeps the parts of a mixture of experts that are used most in memory and reads the others from the drive. It is written by Maurizio Cammalleri, under the GNU General Public License, version 3 or later, and VisionClaw does not include it. llama.cpp runs your models unless you choose otherwise.</p>
 <p>It can help on a computer with about 16 GB of memory, a fast drive and no graphics card of its own. On a computer with a graphics card, llama.cpp is usually much faster. It needs Windows 10, version 1903, or later, on an x64 or ARM processor. It runs mixtures of experts only, such as Qwen4 35B A3B; every other model stays in llama.cpp.</p>
@@ -242,6 +255,7 @@
 <p>The engine runs only while VisionClaw uses it, only on this computer, and below normal priority. VisionClaw starts it with its web search and its store of conversations turned off.</p>
 <h4 id="calibrating-it">Calibrating it</h4>
 <p>"calibrate Janas" takes about 5 to 15 minutes, and VisionClaw's models answer nothing meanwhile. VisionClaw asks first. NVDA+Alt+P says how far it is, and NVDA+Alt+X stops it. Afterwards you hear how long the first word of a long request took before and takes now. Without a calibration the model works as it is.</p>
+<p>When your model runs in Janas-LLM, <a href="#tuning-the-engine-for-your-computer">tuning the engine</a> does this too, in the background: after an update of Janas-LLM, and by itself while you are away. What was measured is then kept only when a long request is answered sooner with it.</p>
 <p>The first long answer after your model starts in Janas-LLM comes much more slowly than the ones after it, because the engine reads each part of the model from the drive when it first needs it.</p>
 <h3 id="the-best-fit-for-this-computer">The best fit for this computer</h3>
 <p>Say "set up Qwen 4 for this computer", or press the button Find the best fit for this computer in the models window. VisionClaw reads your processor, memory, graphics chip, the kind and speed of your drive and your version of Windows. Reading the speed of the drive takes up to two seconds. Nothing is sent anywhere.</p>
@@ -420,6 +434,7 @@
 <tr><td>The engine that runs the models</td><td>Read-only text</td><td>Which build of llama.cpp runs the models, where it is, and FFmpeg for video.</td></tr>
 <tr><td>Look for a newer engine, llama.cpp</td><td>Only when I ask, with the button below or in words; When NVDA starts, at most once a day, and tell me</td><td>The first choice at first.</td></tr>
 <tr><td>Look for a newer engine now</td><td>Button</td><td>Looks for a newer engine now.</td></tr>
+<tr><td>Tune the engine for this computer</td><td>By itself, after an update and while I am away from the keyboard; Only when I ask, in words</td><td>The first choice at first. See <a href="#tuning-the-engine-for-your-computer">Tuning the engine for your computer</a>.</td></tr>
 <tr><td>Engine the models run in</td><td>llama.cpp: every model, pictures too; Janas-LLM: a mixture of experts on a computer with little memory, text only</td><td>llama.cpp at first. Janas-LLM can be chosen once it is on this computer; see The Janas-LLM engine.</td></tr>
 <tr><td>Model for pictures while the vision model reads text only</td><td>The one VisionClaw suggests; each model on this computer that sees pictures</td><td>Used while your model runs in Janas-LLM, or while the model you chose as vision model reads text only, as Qwen3 14B does.</td></tr>
 <tr><td>VisionClaw's own log, for finding out why something went wrong (debug log)</td><td>Detailed: every request, step, question to a model, answer and error; Brief: requests, steps, results and errors; Off</td><td>Detailed at first.</td></tr>
