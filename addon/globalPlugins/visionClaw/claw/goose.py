@@ -231,7 +231,9 @@ def spoken(answer):
 # How a program is started from a command line, and what may be wrong there.
 _BY_COMMAND = re.compile(
 	r"\b(?:terminal|command (?:prompt|line)|console window|powershell window|navigate to|change (?:to|into) the (?:project )?(?:folder|directory)|execut(?:e|ion) permissions?|(?:python3?|py|node)\s+[\w./\\-]+\.\w+|pip install)\b|"
-	r"\b(?:python|node(?:\.js)?|wxpython) (?:is|are) (?:properly |correctly )?installed\b", re.IGNORECASE)
+	r"\b(?:python|node(?:\.js)?|wxpython) (?:is|are) (?:properly |correctly )?installed\b|"
+	# Where it is to be saved: it is in its folder already.
+	r"\b(?:save|copy|paste|put) (?:it|this|the (?:code|file|script|program|following)|this (?:code|file|script|program)) (?:as|to|in|into)\b|\bcurrent working directory\b|\bsame directory as the script\b", re.IGNORECASE)
 _ITEM = re.compile(r"^\s*(?:[-*+\u2022]|\d+[.)])\s+")
 
 
@@ -341,6 +343,29 @@ def wholeVersion(name, old, new):
 	except (SyntaxError, ValueError, RecursionError):
 		return True  # the old one was none
 	return had <= made and (itself or not starts)
+
+
+def withStart(name, old, new):
+	"""A new version of a Python file that lacks only the lines at the end with which the old one starts itself, with those lines put back; else None. Inside NVDA on 2026-12-24 a version was
+	thrown away for that, and the next round took more than two minutes."""
+	if not name.lower().endswith((".py", ".pyw")) or wholeVersion(name, old, new):
+		return None
+	try:
+		tree = ast.parse(old)
+		names, itself = _top(new)
+	except (SyntaxError, ValueError, RecursionError):
+		return None
+	at = len(tree.body)
+	while at and not isinstance(tree.body[at - 1], (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef, ast.Import, ast.ImportFrom)):
+		at -= 1
+	last = tree.body[at:]
+	if itself or not last or not any(isinstance(node, ast.If) and "__name__" in ast.unparse(node.test) or isinstance(node, ast.Expr) and isinstance(node.value, ast.Call) for node in last):
+		return None
+	made = new.rstrip() + "\n\n\n" + "\n".join(old.split("\n")[last[0].lineno - 1:]).strip("\n") + "\n"
+	used = {node.id for one in last for node in ast.walk(one) if isinstance(node, ast.Name)} & _top(old)[0]
+	# A class that lost one of its methods too is a piece of the program, whatever its end looks like.
+	methods = lambda text: {(node.name, one.name) for node in ast.parse(text).body if isinstance(node, ast.ClassDef) for one in node.body if isinstance(one, (ast.FunctionDef, ast.AsyncFunctionDef))}
+	return made if used <= names and methods(old) <= methods(made) and wholeVersion(name, old, made) else None
 
 
 # How long a file may be that a model is handed whole and writes again whole, in characters.
@@ -1048,6 +1073,13 @@ def holds(model, talked):
 FILE_FORM = "Answer now with the file itself, as a form with two fields: path, the name of the file, and content, all of its text. Nothing else is read."
 
 
+# A file's name as a model may write it in that form: in the project folder or a folder of it, with / between them, and never a drive. Left free, the real Qwen3 14B made up
+# C:\\Users\\josh\\walk_tracker.py inside NVDA on 2026-12-24, a place that is not there: the user was asked about it, and four minutes went into the "error" that came of their yes.
+IN_THE_FOLDER = r"^([A-Za-z0-9_-]{1,40}/){0,8}[A-Za-z0-9_-]{1,40}(\.[A-Za-z0-9]{1,12}){1,2}$"
+# How freely a model chooses its words where it writes a file and does not think first. Goose names nothing, and then the engine takes 0.8.
+FILE_TEMPERATURE = 0.2
+
+
 def onlyTool(body, tool, path="", budget=None):
 	"""A question of Goose's in which the model has to write a file: it is put as a form with the fields of that tool, which the engine holds the model to from
 	its first sign on, and which it can end; the relay hands the answer to Goose as a use of the tool (modelrelay.FORM). Nothing is thought first.
@@ -1057,9 +1089,10 @@ def onlyTool(body, tool, path="", budget=None):
 	if not name:
 		return body
 	made = {key: value for key, value in body.items() if key not in ("tools", "tool_choice", "parallel_tool_calls", "thinking_budget_tokens")}
-	fields = {"path": {"type": "string", "enum": [path]} if path else {"type": "string", "minLength": 3, "maxLength": 80}, "content": {"type": "string", "minLength": 20}}
+	fields = {"path": {"type": "string", "enum": [path]} if path else {"type": "string", "pattern": IN_THE_FOLDER}, "content": {"type": "string", "minLength": 20}}
 	made.update(budget or {}, chat_template_kwargs=dict(body.get("chat_template_kwargs") or {}, enable_thinking=False), response_format={
 		"type": "json_schema", "json_schema": {"name": "file", "strict": True, "schema": {"type": "object", "properties": fields, "required": ["path", "content"], "additionalProperties": False}}})
+	made.setdefault("temperature", FILE_TEMPERATURE)
 	made["messages"] = _with(body.get("messages") or (), FILE_FORM)
 	made[modelrelay.FORM] = name
 	return made

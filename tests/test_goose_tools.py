@@ -342,7 +342,8 @@ def onlyTalk():
 		# Asked for accessibility: the model is handed the one short file with what is wrong in it, and has to write it again whole. What
 		# comes back as a piece of the program, or as no Python, is not kept.
 		path = os.path.join(folder, "main.py")
-		for wrote, kept in ((heard, True), (heard.split("if __name__")[0], False), (heard + "x = = 1\n", False)):
+		# Where only the lines that start the program are missing, plain code puts those back (goose.withStart): inside NVDA on 2026-12-24 a good correction was thrown away for that.
+		for wrote, kept in ((heard, True), (heard.split("if __name__")[0], True), (heard.split("\tdef onRoll")[0], False), (heard + "x = = 1\n", False)):
 			with open(path, "w", encoding="utf-8", newline="\r\n") as f:
 				f.write(silent)
 			Goose.prompts.clear()
@@ -468,7 +469,7 @@ def wishes():
 		assert not builds and "it stops with an error when it is started" in result and "AttributeError" not in result and any("Goose corrects it" in said for said in task.said), (builds, result, task.said)
 		Goose.prompts.clear()
 		conf["visionClaw"]["gooseAsk"] = "task"
-		worked, result, task = ask("ask Goose to add a light in my Notes window project", "yes", does=[("write", {"path": "main.py", "content": bad + "# 2\n"})])
+		worked, result, task = ask("ask Goose to add a light in my Notes project", "yes", does=[("write", {"path": "main.py", "content": bad + "# 2\n"})])
 		conf["visionClaw"]["gooseAsk"] = "free"
 		assert len(Goose.prompts) == 1 and builds and not any("nobody sees it" in said for said in task.said), "never started where the user is asked about programs"
 	# One that talks with SAPI 5 by itself and has no settings for it goes back to Goose, now with that part in the project.
@@ -769,6 +770,57 @@ def ask(words, *said, does=()):
 	assert not answers, (words, "not asked for", answers, result)
 	task.said = [text for _at, kind, text in task.log if kind == taskModule.TALK]
 	return worked, result, task
+
+
+def purposes():
+	"""A new program is understood first, named by what it is for, and told in the end by what is in its window; and a model's words about saving it are not passed on (G7u, 2026-12-24)."""
+	forms = []
+
+	class Model:
+		gives = None
+
+		def __init__(self, runtime, task):
+			pass
+
+		def json(self, role, system, user, schema, maxTokens=300, reasoning=None, image=None):
+			forms.append(user)
+			if Model.gives is None:
+				raise goosebridge.llm.LLMError("no answer")
+			return Model.gives
+
+	words = "write a program in Python with a window that says how far I walk with a number of steps"
+	code = (
+		"import wx\n\n\nclass Walk(wx.Frame):\n\tdef __init__(self):\n\t\tsuper().__init__(None, title='Walk')\n\t\tpanel = wx.Panel(self)\n\t\twx.StaticText(panel, label='Steps:')\n\t\tself.steps = wx.TextCtrl(panel)\n"
+		"\t\tself.go = wx.Button(panel, label='Work it out')\n\t\tself.go.Bind(wx.EVT_BUTTON, self.onGo)\n\t\twx.StaticText(panel, label='Distance in metres:')\n\t\tself.far = wx.TextCtrl(panel, style=wx.TE_READONLY)\n\n"
+		"\tdef onGo(self, event):\n\t\tself.far.SetValue(str(int(self.steps.GetValue() or 0) * 0.762))\n\n\nif __name__ == '__main__':\n\tapp = wx.App()\n\tWalk().Show()\n\tapp.MainLoop()\n")
+	real, goosebridge.llm.LLM = goosebridge.llm.LLM, Model
+	try:
+		conf["visionClaw"]["gooseAsk"] = "free"
+		pyInstaller[0] = True
+		Model.gives = {"title": "step distance calculator", "gives": ["number of steps"], "tells": ["distance walked", "meters"], "how": "distance = steps x 0.762"}
+		Goose.prompts.clear()
+		Goose.says[:] = ["Here it is:\n\n```python\n" + code + "```\n\nTo run this:\n\n1. Save it as walk_tracker.py in your current working directory\n2. Run it with: python walk_tracker.py"]
+		worked, result, task = ask(words)
+		folder = plugin.goose.home.projects()[0][0]
+		assert worked and os.path.basename(folder) == "Step distance calculator" and forms == ["The person asks: " + words], (folder, forms)
+		assert any(said.startswith("As your model understands it, you give the program: number of steps. And it tells you: distance walked in meters.") for said in task.said), task.said
+		assert Goose.prompts[0].startswith(words + "\n\nWhat the program is for, in short."), Goose.prompts[0]
+		# Its result is heard, by plain code alone; Goose is not started again for it.
+		with open(os.path.join(folder, "main.py"), encoding="utf-8") as f:
+			assert f.read() == code.replace("* 0.762))\n", "* 0.762))\n\t\tself.far.SetFocus()\n")
+		assert len(Goose.prompts) == 1 and "VisionClaw lets the window say what comes of a button." in task.said, (Goose.prompts, task.said)
+		assert "In its window, in the order of the Tab key: Steps, to type in; Work it out, a button; Distance in metres, to read." in result and "distance = steps x 0.762." in result, result
+		assert "Save it" not in result and "current working directory" not in result and "To run it, say: run my Step distance calculator program." in result, result
+		# A model that gives no answer ends nothing, and a change of a program that is there is not put to it.
+		Model.gives = None
+		worked, result, task = ask("write a timer with a window in Python that counts my eggs", does=[("write", {"path": "main.py", "content": code})])
+		assert worked and os.path.basename(plugin.goose.home.projects()[0][0]) == "Timer counts eggs" and not any("understands" in said for said in task.said), (plugin.goose.home.projects()[0], task.said)
+		count = len(forms)
+		worked, result, task = ask("ask Goose to add a sound in my Step distance calculator project", does=[("write", {"path": "main.py", "content": code + "# 2\n"})])
+		assert worked and len(forms) == count, forms
+	finally:
+		goosebridge.llm.LLM = real
+		conf["visionClaw"]["gooseAsk"] = "task"
 
 
 def hints():
@@ -1322,8 +1374,8 @@ try:
 		assert "VisionClaw then builds the finished program by itself." in asked[0] and builds[0][1][-1] == os.path.join(project, "dice.py") and "--console" in builds[0][1], (asked, builds)
 		assert "dist" not in result.split("1 new file")[1].split("Goose's model")[0], result
 		if os.environ.get("VC_PART"):
-			# tests/test_goose_timer.py, test_goose_commands.py, test_goose_rounds.py, test_goose_hints.py and test_goose_talk.py: only one part each, so that they run beside the rest.
-			{"countdown": countdown, "commands": commandLine, "stuck": stuck, "hints": hints, "talk": onlyTalk}[os.environ["VC_PART"]]()
+			# tests/test_goose_timer.py, test_goose_commands.py, test_goose_rounds.py, test_goose_hints.py, test_goose_talk.py and test_goose_purpose.py: only one part each, so that they run beside the rest.
+			{"countdown": countdown, "commands": commandLine, "stuck": stuck, "hints": hints, "talk": onlyTalk, "purpose": purposes}[os.environ["VC_PART"]]()
 			raise Done()
 		runPrograms(project)
 		runNamed(project)

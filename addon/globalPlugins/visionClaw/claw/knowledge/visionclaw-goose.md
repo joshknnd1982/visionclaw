@@ -16,7 +16,7 @@ Say: start a coding project called, and a name. VisionClaw makes a folder for it
 
 ## How to have Goose write or change a program
 
-Say: ask Goose to, and what you want, as in: ask Goose to write a dice game. A new program gets a project of its own. To change one, name it: in my dice game project. VisionClaw asks once for the task, says each change, and at the end where the finished program is. To go on with the last task, say: tell Goose to continue.
+Say: ask Goose to, and what you want, as in: ask Goose to write a dice game. A new program gets a project of its own, and you hear first how your model understands it. To change one, name it: in my dice game project. VisionClaw asks once for the task, says each change, and at the end where the finished program is. To go on with the last task, say: tell Goose to continue.
 
 ## How to give Goose a hint it always keeps, or take one out
 

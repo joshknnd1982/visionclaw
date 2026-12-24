@@ -442,6 +442,72 @@ def _handlerUnheard(handler, name, functions, silent, fields):
 		f"followed by the new text of {labels}, and " + (f"give it to {place} in a single SetValue before SetFocus" if spoken else "show that in the message"), _UNHEARD)
 
 
+_PUTS = frozenset(("SetValue", "ChangeValue", "AppendText", "WriteText"))
+
+
+def heard(source):
+	"""A wxPython file in which the one read-only field that a button's handler fills gets the focus right after, so that a screen reader says what came out; or None where nothing was to be
+	done or it is not certain how. Handed the file and told where, the real Qwen3 14B needed two rounds and nearly five minutes for it, lost the end of the file in the first, and made a new
+	field at every press in the second (inside NVDA, 2026-12-24)."""
+	try:
+		tree = ast.parse(source)
+	except (SyntaxError, ValueError, RecursionError):
+		return None
+	before = _pythonUnheard(tree, source)
+	if not before:
+		return None
+	fields = {ast.unparse(target) for node in ast.walk(tree) if isinstance(node, ast.Assign) and isinstance(node.value, ast.Call) and ast.unparse(node.value.func).endswith("TextCtrl") and "TE_READONLY" in ast.unparse(node.value) for target in node.targets}
+	functions = {node.name: node for node in ast.walk(tree) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))}
+
+	def fills(node, seen=()):
+		"""The read-only fields a statement puts a text into, itself or in a function of the file it calls."""
+		found = set()
+		for call in ast.walk(node):
+			if not isinstance(call, ast.Call):
+				continue
+			last, on = ast.unparse(call.func).split(".")[-1], ast.unparse(call.func.value) if isinstance(call.func, ast.Attribute) else ""
+			if last in functions and last not in seen and len(seen) < MAX_FOLLOWED:
+				found |= fills(functions[last], (*seen, last))
+			elif on in fields and last in _PUTS and call.args and ast.unparse(call.args[0]) not in ("''", '""'):
+				found.add(on)
+		return found
+
+	lines, added = source.split("\n"), {}
+	for bind in ast.walk(tree):
+		if not (isinstance(bind, ast.Call) and isinstance(bind.func, ast.Attribute) and bind.func.attr == "Bind" and len(bind.args) > 1 and ast.unparse(bind.args[0]).split(".")[-1] in _PRESSED):
+			continue
+		handler = functions.get(ast.unparse(bind.args[1]).split(".")[-1])
+		if handler is None or _handlerUnheard(handler, handler.name, functions, _silentNames(tree), fields) is None:
+			continue
+		into = fills(handler, (handler.name,))
+		if len(into) != 1 or any(isinstance(node, ast.Attribute) and node.attr.startswith("SetFocus") for node in ast.walk(handler)):
+			continue  # what is told stands in several places, or the handler sends the focus somewhere itself
+		field = next(iter(into))
+		if not field.startswith("self."):
+			continue
+		for block in [getattr(node, name) for node in ast.walk(handler) for name in ("body", "orelse", "finalbody") if isinstance(getattr(node, name, None), list)]:
+			puts = [node for node in block if isinstance(node, ast.Expr) and fills(node, (handler.name,))]
+			if puts:
+				last = puts[-1]
+				raw = lines[last.lineno - 1]
+				if raw[:last.col_offset].strip() or not lines[last.end_lineno - 1].rstrip().endswith(")"):
+					return None  # several statements on one line
+				added[last.end_lineno] = raw[:last.col_offset] + field + ".SetFocus()" + ("\r" if raw.endswith("\r") else "")
+	if not added:
+		return None
+	for line in sorted(added, reverse=True):
+		lines.insert(line, added[line])
+	made = "\n".join(lines)
+	try:
+		return made if len(_pythonUnheard(ast.parse(made), made)) < len(before) else None
+	except (SyntaxError, ValueError, RecursionError):
+		return None
+
+
+def _silentNames(tree):
+	return {ast.unparse(target) for node in ast.walk(tree) if isinstance(node, ast.Assign) and isinstance(node.value, ast.Call) and ast.unparse(node.value.func).endswith("StaticText") for target in node.targets}
+
+
 def _block(source, at):
 	"""The text between the brace at this place and the one that closes it."""
 	deep = 0
@@ -747,8 +813,8 @@ def opener(source):
 
 
 def correct(folder, found):
-	"""What plain code corrects by itself of the problems found: the fields without a label, what a timer shows and a talking program does not say, and where
-	the keyboard goes in a window (pykeys.py), in the files they are in. Returns the problems that are gone then."""
+	"""What plain code corrects by itself of the problems found: the fields without a label, what a timer shows and a talking program does not say, what a button puts into a
+	field that nobody hears (heard), and where the keyboard goes in a window (pykeys.py), in the files they are in. Returns the problems that are gone then."""
 	done = []
 	for item in [item for item in found if item.plain in (_MUTE, _VOICE_SHUT) and item.file.lower().endswith((".py", ".pyw"))]:
 		path = os.path.join(folder, item.file)
@@ -759,6 +825,19 @@ def correct(folder, found):
 				with open(path, "w", encoding="utf-8", newline="") as f:
 					f.write(made)
 				done.append(item)
+		except (OSError, UnicodeError):
+			continue
+	for name in dict.fromkeys(item.file for item in found if item.kind == "unheard" and item.file.lower().endswith((".py", ".pyw"))):
+		path = os.path.join(folder, name)
+		try:
+			with open(path, encoding="utf-8", newline="") as f:
+				made = heard(f.read())
+			if made is not None:
+				with open(path, "w", encoding="utf-8", newline="") as f:
+					f.write(made)
+				left = len(_pythonUnheard(ast.parse(made), made))
+				mine = [item for item in found if item.file == name and item.kind == "unheard"]
+				done += mine[:max(0, len(mine) - left)]
 		except (OSError, UnicodeError):
 			continue
 	for name in dict.fromkeys(item.file for item in found if item.kind == pykeys.KIND):

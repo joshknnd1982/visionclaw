@@ -321,13 +321,19 @@ def _read(path):
 
 _FILLER = frozenset((
 	"a an the me my please write make build create code program app application small little simple new tiny python that which "
-	"and with for to of in on it is can so i want would like using called named").split())
+	"and with for to of in on it is can so i want would like using called named "
+	# What only says that it has a window and tells something, and the little words of a question: "with a window that says how far I walk with a number of steps".
+	"window windows gui says say tells tell shows show gives give how far much many long old when what where number us we our each get gets have has does do be if at by from out you your some any").split())
 
 
-def nameFrom(what):
-	"""A project's name from what is asked, by plain code: its first telling words."""
-	named = re.search(r"\b(?:called|named)\s+[\"\u201c']?([A-Za-z0-9][\w -]{0,40}?)[\"\u201d']?(?=$|[,.;:]|\s+(?:that|which|with|for|and|in)\b)", str(what or ""))
-	if named and "." not in named.group(1):
-		return goose.projectName(named.group(1))
+def named(what):
+	"""The name the user's own words give a new program ("called Garden"), or ""."""
+	found = re.search(r"\b(?:called|named)\s+[\"\u201c']?([A-Za-z0-9][\w -]{0,40}?)[\"\u201d']?(?=$|[,.;:]|\s+(?:that|which|with|for|and|in)\b)", str(what or ""))
+	return goose.projectName(found.group(1)) if found and "." not in found.group(1) else ""
+
+
+def nameFrom(what, title=""):
+	"""A project's name from what is asked, by plain code: the one its words give, else title, what the model calls the program by what it is for (claw/purpose.py), else its first telling words."""
 	words = [word for word in re.findall(r"[A-Za-z0-9]+", languages.without(what)) if word.lower() not in _FILLER]
-	return goose.projectName(" ".join(words[:3]).capitalize()) or "Coding project"
+	title = goose.projectName(str(title or ""))
+	return named(what) or title[:1].upper() + title[1:] or goose.projectName(" ".join(words[:3]).capitalize()) or "Coding project"

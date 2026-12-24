@@ -17,7 +17,7 @@ import time
 import config
 
 from . import asktools, computertools, languagetools, learnedtools, nvdatools, powershelltools, psrun, tooltools
-from .claw import accessible, debuglog, gitjobs, goose, goosehints, goosehome, gooserun, goosetask, learnrules, llm, mcpserve, modelrelay, policy, pscheck, psflow, reading, scrub
+from .claw import accessible, debuglog, gitjobs, goose, goosehints, goosehome, gooserun, goosetask, learnrules, llm, mcpserve, modelrelay, policy, prompts, pscheck, psflow, reading, scrub
 from .claw.catalog import CODER, GEMMA, VISION, displayName
 from .claw.task import DETAIL, TALK, THINK
 from .claw.tools import ToolError
@@ -119,6 +119,15 @@ class Bridge:
 			made, self.mustUse, self.mustPath, room = goose.onlyTool(
 				made, self.mustUse, self.mustPath, llm.NO_FORM_THINKING if entry.get("family") == GEMMA else None), "", "", 0
 		return goose.longest(made, room, self.context())
+
+	def asker(self, task):
+		"""ask(system, user, schema, room): one small form put to the model that does Goose's work. The model is started with the room Goose needs, so that it is not started twice."""
+		role, runtime = self.role(), self.plugin.runtime
+		def ask(system, user, schema, room):
+			with runtime.serving(role, self.context(), getattr(task, "cancel", None)):
+				pass
+			return llm.LLM(runtime, task).json(role, prompts.IDENTITY + " " + system, user, schema, room)
+		return ask
 
 	def relay(self):
 		"""The address of VisionClaw's model for Goose, opened where it is not. The port stays the same as long as it is

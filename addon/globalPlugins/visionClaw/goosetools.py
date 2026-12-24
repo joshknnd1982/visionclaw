@@ -34,7 +34,7 @@ import time
 
 from . import builder as buildertools
 from . import computertools, goosebridge, languagetools, powershelltools, psrun
-from .claw import accessible, building, busy, changes, chatsend, cmdline, codeplan, debuglog, gitjobs, goose, goosehints, goosehome, gooserun, goosetask, languages, namedpath, psabilities, pykeys, readback, scrub, trystart
+from .claw import accessible, building, busy, changes, chatsend, cmdline, codeplan, debuglog, gitjobs, goose, goosehints, goosehome, gooserun, goosetask, languages, namedpath, psabilities, purpose, pykeys, readback, scrub, trystart
 from .claw.task import TALK
 from .claw.tools import FILE, STATE, VERBATIM, WORDS, Result, ToolError, notChosen
 
@@ -485,6 +485,27 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			with open(path, "w", encoding="utf-8", newline="\n") as f:
 				f.write(text)
 
+	def freeName(name):
+		"""A new project's name that no folder has yet."""
+		free, number = name, 2
+		while name and os.path.lexists(os.path.join(bridge.root(), free)):
+			free, number = f"{name} {number}", number + 1
+		return free
+
+	def understood(task, what):
+		"""What the user's model takes a new program to be for (claw/purpose.py), or None: a request that says enough itself needs none, and without it the task goes on as it is."""
+		if len(what.split()) > purpose.LONG:
+			return None
+		task.emit(TALK, "Your model works out first what the program has to do.")
+		try:
+			return purpose.of(what, bridge.asker(task), ownHints(home.hintsFile()))
+		except Exception as e:
+			task.check()
+			if type(e).__name__ in ("Cancelled", "EngineCancelled"):
+				raise
+			debuglog.error("goose", "What the program is for could not be worked out", e)
+			return None
+
 	def run(task, asked, handed=None, project=""):
 		needGoose(task)
 		wish = {"what": asked, "project": project} if project else _wish(task, asked, goose.TASK) if handed is None else {}
@@ -493,12 +514,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		what = str(handed["what"] if handed else wish.get("what") or _words(task, asked)).strip()
 		model = bridge.modelName()
 		goOn = handed is None and re.match(r"^(?:to\s+)?(?:continue|go on|keep going|carry on|finish (?:it|that|the task))\b", what, re.IGNORECASE) is not None
-		newName = "" if goOn or handed else goosehome.nameFrom(what)
-		if newName:
-			free, number = newName, 2
-			while os.path.lexists(os.path.join(bridge.root(), free)):
-				free, number = f"{newName} {number}", number + 1
-			newName = free
+		newName = "" if goOn or handed else freeName(goosehome.nameFrom(what))
 		known = coding()
 		if handed:
 			picked = (handed["folder"], home.data()["projects"].get(handed["folder"]) or home.remember(handed["folder"]))
@@ -534,6 +550,10 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		else:
 			kit = handed.get("kit")
 		builds = handed is None and not building.leftAlone(what)
+		meant = understood(task, what) if builds and picked is None else None
+		if meant is not None:
+			newName = freeName(goosehome.nameFrom(what, meant.title))
+			task.emit(TALK, meant.said())
 		where = (
 			f"the project {picked[1].get('name')}, in {picked[0]}" if picked else
 			f"a new project called {newName}, in {os.path.join(bridge.root(), newName)}") + (f", written in {kit.name}" if kit is not None else "")
@@ -625,6 +645,12 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				if access["handed"]:
 					name, old = access["handed"]
 					access["handed"], new = None, accessible.read(os.path.join(folder, name))
+					whole = goose.withStart(name, old, new)
+					if whole:
+						# Only the lines that start the program were lost: they are the old ones.
+						with open(os.path.join(folder, name), "w", encoding="utf-8", newline="") as f:
+							f.write(whole)
+						new = whole
 					if new != old and not goose.wholeVersion(name, old, new):
 						# What came out lacks a part of the program or does not read as one: the file is put back as it was.
 						with open(os.path.join(folder, name), "wb") as f:
@@ -674,7 +700,8 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			def put(name, text, mode):
 				with open(os.path.join(folder, name), mode, encoding="utf-8", newline="\n") as f:
 					f.write(text)
-				access["wrote"], access["told"] = True, access["answer"]
+				# Of a program it only showed, the model says how it is to be saved and started, and that is done: nothing of it is passed on.
+				access["wrote"], access["told"] = True, "" if mode == "x" else access["answer"]
 
 			def unwritten():
 				"""The model only talked about the program, or showed it or a change to it in its answer, and wrote nothing in this round: found
@@ -722,16 +749,20 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				if spoken:
 					access["own"] += spoken
 					say("VisionClaw lets the program say what it only showed.")
+				told = [item for item in done if item.kind == "unheard"]
+				if told:
+					access["own"] += [item for item in told if item.plain not in {other.plain for other in access["own"]}]
+					say("VisionClaw lets the window say what comes of " + ("a button" if len(told) == 1 else "its buttons") + ".")
 				keys = [item for item in done if item.kind == pykeys.KIND]
 				if keys:
 					access["own"] += [item for item in keys if item.plain not in {other.plain for other in access["own"]}]
 					say("VisionClaw corrects where the keyboard goes in the window itself.")
-				done = [item for item in done if item.kind not in ("mute", pykeys.KIND)]
+				done = [item for item in done if item.kind not in ("mute", "unheard", pykeys.KIND)]
 				if done:
 					# A field Goose's model wrote anew without its label is the same one again.
 					access["own"] += [item for item in done if item.key not in {other.key for other in access["own"]}]
 					say("VisionClaw gives " + ("a field its label" if len(done) == 1 else f"{len(done)} fields their labels") + " itself.")
-				return bool(done or spoken or voice or keys)
+				return bool(done or spoken or voice or keys or told)
 
 			def unstuck(kinds):
 				"""The next task of a model that was stuck in one of these ways: the same, with what went wrong. "" where it was not, or was too often."""
@@ -786,7 +817,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				if not ident and any(item.kind == gooserun.PAGE for item in gooserun.find(folder, project=facts.get("name") or "")):
 					ident = languages.WEB  # a page, which is told how pages speak and not how windows do
 				toDo = "\n\n".join(part for part in (
-					toDo, accessible.says(ident, ident in (languages.PYTHON, "") and tongues.hasWx(folder), linux, accessible.talks(wants), console, hears), accessible.there(access["before"]) if access["asked"] else "", kit.says if kit is not None else "") if part)
+					toDo, meant.forModel() if meant is not None else "", accessible.says(ident, ident in (languages.PYTHON, "") and tongues.hasWx(folder), linux, accessible.talks(wants), console, hears), accessible.there(access["before"]) if access["asked"] else "", kit.says if kit is not None else "") if part)
 				if access["asked"] and access["before"]:
 					# The task is what plain code found: with one short file, the first round corrects it at once.
 					access["first"] = access["before"]
@@ -857,6 +888,11 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			# The finished program is what the user wanted: it is said first.
 			parts.insert(1, finish.text())
 			data["finished"] = finish.setup or finish.path
+		if builds and picked is None and data.get("files"):
+			# What whoever opens it finds, read from the program itself, and what the model worked out for it.
+			own = [path for path in gooserun.sourcesOf(folder) if not gooserun.ours(path)]
+			shown = purpose.inWindow(accessible.read(own[0])) if len(own) == 1 and own[0].lower().endswith((".py", ".pyw")) else ""
+			parts[2:2] = [part for part in (shown, f"Your model works it out so: {meant.how}" if meant is not None and meant.how else "") if part]
 		if handed and handed["after"] is not None:
 			parts.append(handed["after"]())
 		nothing = fresh and out.finished and building.stateOf(folder) == begun
