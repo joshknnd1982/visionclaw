@@ -33,9 +33,9 @@ corrects this file (see "Keeping this file true" at the end).
 
 ## Start here: hints and notes for Goose's model, 1.31.0 released (2026-12-24)
 
-- **Released on 2026-12-24 at his word** ("it must be released on github as a new full release"): VisionClaw **1.31.0**. New: with every coding task Goose's model gets short notes (`.goosehints`, `.goosenotes`); the user's own hints ("tell Goose to always use metric units"); five more slips of a model corrected by plain code; and what `test-2026-12-23e` brought, where the
+- **Released on 2026-12-24 at his word** ("it must be released on github as a new full release"): VisionClaw **1.31.0**. New: with every coding task Goose's model gets short notes (`.goosehints`, `.goosenotes`); the user's own hints ("tell Goose to always use metric units"); six more slips of a model corrected by plain code, and controls on a window itself put on a panel, because Tab does not move there; and what `test-2026-12-23e` brought, where the
   keyboard is in a window. `docs/STATUS.md`, its end, has what was read, built, measured and not tried.
-- INSTALLED_HERE
+- **In his NVDA** (2026.3.3) since 2026-12-24, 09:51, at his word ("then install a new addon on my local machine with this new feature"): 805 of 805 files as released, all 181 files of his data there, both starts without a fault of VisionClaw's. The one error in NVDA's log is the add-on store's own, about Access8Math.
 - **Nothing of 1.31.0 ran inside NVDA yet.** The real Goose with a scripted model, and small programs by the real Qwen3.5 9B on the processor alone, were tried outside NVDA.
 - **What to do first**: look which version is in his NVDA. Then the walk in `docs/TESTPLAN.md`: "make my countdown timer program accessible" and "run my countdown timer program" (the rest of G7q), then **G7u** (the hints, new), G7r, G7s, G7t if he has an Android phone, then G7k, G7l, G7m, G7b, G8, G9 to G12 with G10 to G10g, and G7c2.
 - **Issues and pull requests**: none open on his two repositories that morning.

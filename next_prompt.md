@@ -17,8 +17,9 @@ Written on 2026-12-24 by the session that gave Goose's model the file .goosehint
 Read CLAUDE.md (the rule on Goose with its part on .goosehints, the rule "Any command-line tool the user names", the rule on add-ons VisionClaw wrote, and the
 seventh and thirteenth exceptions under "Local only"), "Start here" in docs/WHERE-WE-ARE.md, then the last part of docs/PLAN-goose.md and the end of
 docs/STATUS.md. You must be Claude Opus 5.6 at high effort, and any subagent you start too; if you are not, tell me before you begin.
-VisionClaw 1.31.0 is released. New in it: with every coding task Goose's model gets short notes that plain code chooses and writes (.goosehints and the folder
-.goosenotes in the project), and I can give Goose hints it always keeps: "tell Goose to always use metric units". Nothing of it ran inside NVDA yet.
+VisionClaw 1.31.0 is released, and in my NVDA since 2026-12-24, 09:51. New in it: with every coding task Goose's model gets short notes that plain code chooses and writes (.goosehints and the folder
+.goosenotes in the project), and I can give Goose hints it always keeps: "tell Goose to always use metric units".
+It also puts right more slips of a model in a Python window, such as a Tab key that does not move. Nothing of it was tried inside NVDA yet, only its start was seen.
 (1) Look which version is in my NVDA, and ask me before you install anything. Look for issues and pull requests on joshknnd1982/visionclaw and
 joshknnd1982/goose: gh issue list, gh pr list. Read every pull request whole before you say anything about it, and merge none without my yes.
 (2) Walk through docs/TESTPLAN.md with me, one step at a time: "make my countdown timer program accessible" and "run my countdown timer program" (the rest of G7q),
