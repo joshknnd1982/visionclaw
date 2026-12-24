@@ -9,6 +9,24 @@ that file wins; a session that changes where we are updates both.
 There are four prompts, one for each line of work. Josh chooses which session he starts. Brought up to date at
 22:30 the same evening, after Gemma 4 was measured: (C) is now what those measurements leave to do.
 
+## Next: VisionClaw and Goose, the walk from G7v with Qwen 4 (written 2026-12-24, about 14:00; not used yet)
+
+Claude Opus 5.6 at high effort, never max.
+
+```
+Read CLAUDE.md (the rule on Goose, above all its parts "A change the user asked for is made", "Goose is looked for before every request that needs it" and the one on .goosehints; the rule "Every new build is tuned on the user's own computer"; the rule "Any command-line tool the user names"; the seventh and thirteenth exceptions under "Local only"), "Start here" in docs/WHERE-WE-ARE.md, then the end of docs/STATUS.md. You must be Claude Opus 5.6 at high effort, and any subagent you start too; if you are not, tell me before you begin.
+VisionClaw 1.31.0 is the released version, and test-2026-12-24d is the newest test build. New in it, and never tried inside NVDA: a change I ask for is made whatever file name the model looks for; Goose is looked for before every request and set up from my fork joshknnd1982/goose where it is missing; and every new build of llama.cpp or Janas-LLM is tuned on the user's own computer, in the background.
+My model is Qwen4 35B A3B UD-Q4_K_M now, for both jobs, with llama.cpp b13696. I deleted Qwen3.5 9B and Qwen3 14B myself, and older projects in my folder Projects; restore none of them. Goose was measured with another build of Qwen 4 before, and never on test-2026-12-24d.
+(1) Look which version is in my NVDA, and ask me before you install anything. Look for issues and pull requests on joshknnd1982/visionclaw and joshknnd1982/goose. Read every pull request whole before you say anything about it, and merge none without my yes.
+(2) Look whether the engine was tuned on my computer already: data/engine/tuned.json, and the lines "Tuning:" in VisionClaw's log. Tell me what came of it in plain words, and write the figures into docs/STATUS.md: they are the first of a real computer.
+(3) Walk through docs/TESTPLAN.md with me, one step at a time: G7v first ("make it say the kilometers too", then "run it"), G7w (the tuning), G7x (Goose set up from my fork), then G7r, G7s, G7t if I have an Android phone at hand, then G7k, G7l, G7m, G7b, G8, then G9 to G12 with G10 to G10g for Goose's own window, and G7c2. Check each key in the code before you tell me. Tell me what each question should say, and never tell me to answer Yes to something else.
+(4) After each step read VisionClaw's log and NVDA's log, and the program Goose wrote. Fix what breaks, each with a test that fails on the old code. Where a model makes the same mistake again, correct it by plain code where that is exact, else say it in one short line of the note that fits (claw/goosenotes).
+(5) I am an agentic vibe coder: never expect me or any user to read, write or understand code, or to look for a file. It must be easy and mostly automated: ask only before a download, an install, or what cannot be put back. What fails is tried another way by VisionClaw itself before I hear of it. Always understand user intent, in every window of VisionClaw alike. Accessibility comes first in every coding task, whatever the language, the system or the kind of program.
+(6) Install anything, or restart NVDA, only after my yes. Ask me before you use my graphics card, or load my model outside NVDA.
+(7) When a part of Goose's window is read wrongly, run python -u tests/live_goosewindow.py --write and read the real window again.
+(8) When the walk is done, ask me whether to release what was corrected as a new version, whether to go on with G2, the accessibility fixes of Goose Desktop's own window in my fork, and whether programs with windows, such as Zoom, may be installed through winget too. Post nothing to another project's page without my yes for that very text. Never modify NVDA. Never let Goose run in its own automatic mode. Commit only your own files, because other sessions work in this folder; run every test before each commit (python tests/run_all.py -j 12). Push every change and test build, each test build as a full release marked Latest. At the end bring docs/WHERE-WE-ARE.md, docs/STATUS.md and the plan up to date, write the next prompt into next_prompt.md as its first section, and print it whole in the chat.
+```
+
 ## VisionClaw and Goose: try the hints for Goose inside NVDA, then go on with the walk (newest, 2026-12-24)
 
 Written on 2026-12-24 by the session that gave Goose's model the file .goosehints and short notes with every task. **Use Claude Opus 5.6, thinking effort high (never max).**
