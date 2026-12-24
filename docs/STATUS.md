@@ -12946,3 +12946,9 @@ tool, add-on, library or Goose was really downloaded or installed by this code, 
   follows the new text is not measured; the installer for real; Goose's window with a screen reader; any other system than Windows on x64.
 - **A mistake of this session, said to the owner**: asking the Rust compiler for its version inside the clone of his fork made Rust's own installer, rustup, install Rust 1.99.0 (the version the fork's
   `rust-toolchain.toml` names) into `%USERPROFILE%\.rustup\toolchains`, at 16:05, without a question. Nothing else was installed. It is removed with `rustup toolchain uninstall 1.99.0`.
+- **E. Released as 1.32.0** on 2026-12-24, about 17:10, commit e2d1691, tag `v1.32.0`, a full release marked Latest with `VisionClaw-1.32.0.nvda-addon` and `VisionClaw.nvda-addon` (29,738,804 bytes each,
+  SHA-256 e87d6f4b...). Before it: `python tests/run_all.py -j 12`, 203 test files passed (a first run beside the fork's build had three failures: the Ask window's new button and `gittool.py`'s folder
+  renames were not yet in two older tests, and `test_psrun.py` passed when run again alone); every Python file of the add-on and both parts parsed with Python 3.11; the built file holds the new files, no
+  data, and the engine b13705. After it, read from GitHub with VisionClaw's own code: an installed 1.31.0 is offered 1.32.0 with what is new, an installed 1.32.0 nothing, and the README's install link
+  gives the new file. **Not installed in the owner's NVDA by this session.** The scratch folder's build outputs (about 10 GB) were deleted afterwards; Rust 1.99.0 (1.5 GB) and cargo's downloaded crates
+  (1.2 GB in all, part of it from the fork's first build) are still in his profile.
