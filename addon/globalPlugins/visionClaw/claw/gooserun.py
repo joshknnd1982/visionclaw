@@ -23,11 +23,12 @@ KINDS = {".py": "Python", ".pyw": "Python", ".html": "a web page", ".htm": "a we
 PYTHON, JAVASCRIPT = (".py", ".pyw"), (".js", ".mjs", ".cjs", ".ts")
 # Languages whose programs are built first: what is run is the .exe, or for Java the class that was built.
 SOURCES = frozenset((".c", ".h", ".cc", ".cpp", ".cxx", ".hpp", ".cs", ".rs", ".go", ".java", ".kt", ".zig", ".nim", ".pas"))
-_NOT_BUILT = frozenset(("node_modules", ".git", "obj", "deps", "incremental", ".cargo", "venv", ".venv", "env", "site-packages", "CMakeFiles", "ref", "refint"))
+# "attached": the copies of what the user attached to a task (claw/attached.py), which are no part of the program.
+_NOT_BUILT = frozenset(("node_modules", ".git", "obj", "deps", "incremental", ".cargo", "venv", ".venv", "env", "site-packages", "CMakeFiles", "ref", "refint", "attached"))
 _WAITS = re.compile(r"\b(?:w?scanf(?:_s)?|gets(?:_s)?|getchar|getline|_getch|fgets\s*\([^)]*stdin|(?:std::)?cin\s*>>|Console\.Read\w*|read_line|stdin\(\)|os\.Stdin|fmt\.Scan\w*|System\.in|System\.console|process\.stdin|readline)\b")
 _SHOWS = re.compile(r"\b(?:javax\.swing|java\.awt|javafx)\b")
 _JAVA_MAIN = re.compile(r"\bstatic\s+(?:public\s+)?void\s+main\s*\(")
-SKIPPED = frozenset(("__pycache__", "node_modules", "venv", "env", "build", "dist", "tests", "test", "site-packages"))
+SKIPPED = frozenset(("__pycache__", "node_modules", "venv", "env", "build", "dist", "tests", "test", "site-packages", "attached"))
 MAX_FILES, MAX_BYTES, DEEP = 300, 1024 * 1024, 2
 OFFERED = 6
 _TEST = re.compile(r"^(?:test_.*|.*_tests?|.*\.test|.*\.spec|conftest|setup|__init__)$", re.IGNORECASE)
@@ -83,8 +84,8 @@ def _text(path):
 
 
 def ours(path):
-	"""Whether a file is VisionClaw's own part for speech (claw/accessible.py), which is no program and none of the user's."""
-	if os.path.basename(path).lower() not in ("speech.py", "speech.cs"):
+	"""Whether a file is VisionClaw's own part for speech or for sounds (claw/accessible.py), which is no program and none of the user's."""
+	if os.path.basename(path).lower() not in ("speech.py", "speech.cs", "gamesound.py"):
 		return False
 	try:
 		with open(path, encoding="utf-8", errors="replace") as f:

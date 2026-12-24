@@ -18,6 +18,7 @@ import config
 
 from . import asktools, computertools, languagetools, learnedtools, net, nvdatools, powershelltools, psrun, tooltools
 from .claw import accessible, cmdline, debuglog, finder, gitjobs, goose, goosehints, goosehome, gooserun, goosetask, learnrules, llm, mcpserve, modelrelay, policy, prompts, pscheck, psflow, reading, scrub
+from .claw import attached as attachedFiles
 from .claw.catalog import CODER, GEMMA, VISION, displayName
 from .claw.task import DETAIL, TALK, THINK
 from .claw.tools import ToolError
@@ -71,6 +72,8 @@ class Bridge:
 		# The project Goose works in, and what its model was told of files that are not there: {the result: the sentence} (goose.filesHere).
 		self._folder, self._lost = "", {}
 		self.fetch = net.download
+		# The list of releases of one page on GitHub, read as text when the user asks for a newer Goose (goosetools.update).
+		self.read = net.fetchText
 
 	def lost(self, ident):
 		"""What Goose's model is told after a result that says a file is not there: the files that are, with the text of the only short one the first time. The same result always gets the same
@@ -270,7 +273,7 @@ class Bridge:
 			git = self.git()
 			if git is not None and git.isProject(folder):
 				# First of all: they are no part of what is kept, put back or published.
-				git.leaveOut(folder, goosehints.leftOut(folder))
+				git.leaveOut(folder, list(goosehints.leftOut(folder)) + list(attachedFiles.LEFT_OUT))
 			texts, mine = self.sources(folder)
 			tongues = languagetools.languagesFor(self.plugin)
 			python = packages and ident in ("", goosehints.L.PYTHON) and tongues.pythonFacts(folder) or None
@@ -278,7 +281,7 @@ class Bridge:
 			notes = goosehints.notes(
 				words, ident, texts, mine, python, "Windows 11" if build >= 22000 else "Windows 10" if build >= 10240 else "Windows", self.home.data().get("mistakes"), facts.get("done") or (),
 				powershell=shell() == goose.POWERSHELL, console=console, linux=linux, fresh=fresh, coding=coding,
-				there=lambda name: os.path.exists(os.path.join(folder, name)))
+				there=lambda name: os.path.exists(os.path.join(folder, name)), attached=attachedFiles.note(folder))
 			try:
 				rate = self.plugin.runtime.readingRate(self.role())
 			except Exception:

@@ -29,7 +29,7 @@ from . import janas
 from . import bestfit
 from . import universal
 from . import speed
-from . import cmdline, takeapart
+from . import addonget, attached, cmdline, takeapart
 from . import intent, talk
 from .llm import LLMError, clip, uncut
 from .task import Step
@@ -214,6 +214,12 @@ RECIPES = {
 		"delete the NVDA settings one program has for itself, its configuration profile, so that NVDA behaves there "
 		"as it does everywhere else",
 		("remove_program_settings",)),
+	# An NVDA add-on VisionClaw did not write, from NVDA's Add-on Store or a GitHub releases page the user names (claw/addonget.py).
+	"get_addon": (
+		"get an NVDA add-on from the Add-on Store or GitHub",
+		"get an NVDA add-on that VisionClaw did not write, from NVDA's Add-on Store or from a GitHub releases page the user names, after a question; or look in "
+		"the Add-on Store for add-ons about something",
+		("get_addon",)),
 	"install_made": (
 		"install an add-on VisionClaw wrote in NVDA",
 		"install an add-on VisionClaw wrote in NVDA, like any other add-on, so that NVDA's Add-on Store lists it",
@@ -1411,8 +1417,13 @@ _HINTS = tuple((job, (lambda part, job=job: janas.wish(part) == job)) for job in
 # A request about Goose (claw/goose.py): set up, a task handed over, what it changed put back. Kept narrow: the bird, a
 # how-question and everything that names neither Goose nor a coding project is left alone; tests/test_goose.py fails when
 # a known or evaluation request is taken.
-_HINTS = tuple((job, (lambda part, job=job: goose.jobOf(part) == job)) for job in goose.JOBS) + (
-	(takeapart.JOB, lambda part: takeapart.wish(part) is not None),
+_HINTS = (
+	# An add-on from NVDA's Add-on Store or GitHub, only where the words say where it comes from (claw/addonget.py); "install the add-on ..." alone stays an
+	# add-on VisionClaw wrote.
+	(addonget.JOB, lambda part: addonget.wish(part) is not None and not asksHowOrWhy(part)),
+) + tuple((job, (lambda part, job=job: goose.jobOf(part) == job)) for job in goose.JOBS) + (
+	# Also a finished program the user attached to the request, whatever is asked of it: nothing else can read one (claw/attached.py).
+	(takeapart.JOB, lambda part: takeapart.wish(part) is not None or attached.apart(part)),
 	# A file or folder written out by its whole path, to be opened: exactly that one (claw/namedpath.py).
 	("open_thing", lambda part: computer.pathSaid(part) is not None),
 	# Plain talk. Kept narrow: tests/test_talk.py fails when a request of the older sets is taken.
@@ -1760,7 +1771,7 @@ _WHOLE = ("learn_app", "write_addon", "add_skill", "add_fix", "work_through", "t
 	# "Update the engine and all the DLLs that go with it, including what decodes video" is one thing.
 	# "Get the Janas engine and test it with my model" too.
 	# What Goose is to do is the user's own text, whole: "ask Goose to write a timer, then add a sound" is one task.
-	) + engines.JOBS + janas.JOBS + (bestfit.JOB, takeapart.JOB, talk.JOB) + cmdline.JOBS + goose.JOBS
+	) + engines.JOBS + janas.JOBS + (bestfit.JOB, takeapart.JOB, talk.JOB, addonget.JOB) + cmdline.JOBS + goose.JOBS
 # Recipes that are kept whole where plain rules find nothing to split: their tools read the whole of what was said.
 # Where plain rules do split ("click the Medium size swatch, select the dark blue colour option"), each part stands.
 _WHOLE_UNSPLIT = ("fill_blank", "pick_option", "check_layout", "form_trouble",
@@ -2260,6 +2271,7 @@ _NEEDS[bestfit.JOB] = lambda part: True if bestfit.wish(part) else None
 # Goose, likewise only where plain code finds it in the words (claw/goose.py).
 _NEEDS.update({job: (lambda part, job=job: True if goose.jobOf(part) == job else None) for job in goose.JOBS})
 _NEEDS[talk.JOB] = lambda part: True if talk.may(part) or talk.goesOnWith(part) else None
+_NEEDS[addonget.JOB] = lambda part: True if addonget.wish(part) is not None else None
 # Command-line work: offered wherever the words may mean it, a question as a question (claw/cmdline.py, maybe).
 _NEEDS.update({job: (lambda part, job=job: True if cmdline.maybe(part) == job else None) for job in cmdline.JOBS})
 # VisionClaw's own chains, likewise only where plain code finds them in the words (claw/skillchain.py).
@@ -2273,7 +2285,7 @@ _SURE = ("power", "windows_part", "read_place", "empty_bin", "recycle_bin", "sys
 	"teach_words", "step_through", "fill_blank", "format_document", "check_layout", "human_check", "pick_seat", "pick_option",
 	"look_picture", "about_focus", "version_info", "answer_speed", "scratchpad", "ask_scratchpad", "own_errors", "fix_self", "own_fixes",
 	"nvda_log", "program_access", "fix_program", "go_to_control", "learn_layout") + psabilities.JOBS + tuple(skillchain.JOBS.values()) + tuple(
-	learnrules.JOBS.values()) + lastresort.JOBS + engines.JOBS + janas.JOBS + (bestfit.JOB, takeapart.JOB, talk.JOB) + cmdline.JOBS + goose.JOBS
+	learnrules.JOBS.values()) + lastresort.JOBS + engines.JOBS + janas.JOBS + (bestfit.JOB, takeapart.JOB, talk.JOB, addonget.JOB) + cmdline.JOBS + goose.JOBS
 
 
 # Words that only ask something, at the start: a question, or "tell me". Asked of nothing on the screen and fitting no

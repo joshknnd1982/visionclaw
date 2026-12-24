@@ -181,12 +181,19 @@ def clear(folder):
 # --- The notes ---
 
 COMPUTER, MISTAKES, DONE, FILES = "this-computer", "mistakes-made-before", "done-before", "the-files"
-MADE = (COMPUTER, MISTAKES, DONE, FILES)
+# What the user attached to a task of this project (claw/attached.py): named at every step, so that a later round still knows of it.
+ATTACHED = "attached-files"
+MADE = (COMPUTER, MISTAKES, DONE, FILES, ATTACHED)
 COMMANDS, CHANGING, GAME, KEEPING, PYTHON, WINDOW = "commands", "changing-files", "game", "keeping-data", "python", "python-window"
 _FOR = {
 	L.PYTHON: ("python",), L.NODE: ("node", "web-page"), L.JAVA: ("java",), L.KOTLIN: ("java",), L.CSHARP: ("csharp-window",), L.C: ("c",), L.CPP: ("c",), L.RUST: ("rust",), L.GO: ("go",),
-	L.WEB: ("web-page",), L.SHELL: ("powershell",)}
-_GAMES = re.compile(r"\b(?:games?|quiz|trivia|puzzle|adventure|dice|cards?|hangman|chess|bingo|lottery|riddles?|play(?:s|er|ers|ing)?)\b", re.IGNORECASE)
+	L.WEB: ("web-page",), L.SHELL: ("powershell",),
+	# A script for another screen reader than NVDA (claw/readerscripts.py): how its files and its calls are written, read in its own guide.
+	"jaws-script": ("jaws-scripts", "jaws-files"), "sandfly-script": ("sandfly-scripts", "sandfly-calls"), "sreader-script": ("sreader-scripts",)}
+# A game played by ear, or sounds in a Python program: how VisionClaw's parts for speech and sound are used for it (claw/accessible.py, sounds).
+AUDIO = "audiogame"
+_AUDIO = re.compile(r"\b(?:audio[\s-]?games?|by ear|sound effects?|game\b.*\b(?:sounds?|for (?:the )?blind)|sounds?\b.*\bgame)\b", re.IGNORECASE)
+_GAMES = re.compile(r"\b(?:games?|audio[\s-]?games?|quiz|trivia|puzzle|adventure|dice|cards?|hangman|chess|bingo|lottery|riddles?|play(?:s|er|ers|ing)?)\b", re.IGNORECASE)
 _KEEPS = re.compile(r"\b(?:sav(?:e|es|ed|ing)|keeps?|remember(?:s|ed)?|stor(?:e|es|ed|ing)|high ?scores?|records?|database|diary|journal|notes?|lists?|inventory|catalogu?e|contacts?|settings?|history|budget|expenses?|reminders?)\b", re.IGNORECASE)
 _WRITTEN_WITH_WX = re.compile(r"^\s*(?:import|from)\s+wx\b", re.MULTILINE)
 
@@ -217,6 +224,9 @@ def choose(ident, words, texts=(), wx=False, powershell=True, console=False, lin
 	if not fresh:
 		found.append(CHANGING)
 	found += [name for name in _FOR.get(ident, ()) if not (console or linux == "only") or name not in ("csharp-window", "web-page")]
+	if ident == L.PYTHON and not console and linux != "only" and _AUDIO.search(words or ""):
+		# Early, so that it is put in also where the room is short: it says how VisionClaw's own parts for speech and sound are used.
+		found.insert(1 if found[:1] == [COMMANDS] else 0, AUDIO)
 	if _GAMES.search(words or ""):
 		found.append(GAME)
 	if _KEEPS.search(words or "") and ident != L.WEB:
@@ -239,7 +249,7 @@ def fitting(given, room):
 
 
 # What stays the same from task to task comes first: the engine then has it read already.
-_ORDER = (COMMANDS, COMPUTER, PYTHON, WINDOW, "csharp-window", "c", "rust", "go", "java", "node", "web-page", "powershell", CHANGING, KEEPING, GAME, MISTAKES, DONE, FILES)
+_ORDER = (COMMANDS, COMPUTER, PYTHON, AUDIO, WINDOW, "csharp-window", "c", "rust", "go", "java", "node", "web-page", "powershell", "jaws-scripts", "jaws-files", "sandfly-scripts", "sandfly-calls", "sreader-scripts", CHANGING, KEEPING, GAME, MISTAKES, DONE, FILES, ATTACHED)
 
 
 def write(folder, name, given, room):
@@ -463,15 +473,16 @@ def mistakesNote(kept, ident):
 	return "# Mistakes that came up here before\n\nThese errors came up in programs written on this computer. Do not make them again.\n\n" + "\n".join(lines) if lines else ""
 
 
-def notes(words, ident="", texts=None, mine=(), python=None, windows="Windows", kept=None, entries=(), powershell=True, console=False, linux="", fresh=True, coding=True, there=None):
+def notes(words, ident="", texts=None, mine=(), python=None, windows="Windows", kept=None, entries=(), powershell=True, console=False, linux="", fresh=True, coding=True, there=None, attached=""):
 	"""[(name, text)] of every note that fits a task, the most useful first (choose). texts, mine: see files. python: ((version, packages, old modules), the word it is started with), or None. kept:
-	the mistakes that came up here. entries: what was done in this project before. there: see still."""
+	the mistakes that came up here. entries: what was done in this project before. there: see still. attached: the note on the files the user attached, or "" (claw/attached.note)."""
 	texts = texts or {}
 	brought = choose(
 		ident, words, tuple(texts.values()), wx=bool(python) and any(name.lower() == "wxpython" for name in python[0][1]), powershell=powershell, console=console, linux=linux, fresh=fresh, coding=coding)
 	made = {
-		COMPUTER: computer(*(python or (None, "python")), windows=windows), MISTAKES: mistakesNote(kept, ident), DONE: done(entries, there=there) if coding else "", FILES: files(texts, mine) if coding else ""}
-	return [(name, made[name] if name in made else shipped(name)) for name in (COMPUTER, *brought[:2], MISTAKES, FILES, *brought[2:], DONE)]
+		COMPUTER: computer(*(python or (None, "python")), windows=windows), MISTAKES: mistakesNote(kept, ident), DONE: done(entries, there=there) if coding else "", FILES: files(texts, mine) if coding else "",
+		ATTACHED: str(attached or "")}
+	return [(name, made[name] if name in made else shipped(name)) for name in (COMPUTER, ATTACHED, *brought[:2], MISTAKES, FILES, *brought[2:], DONE)]
 
 
 # --- For every project, also in Goose's own window ---
@@ -612,8 +623,11 @@ def told(name, own, everywhereOwn=(), notes=(), kept=0):
 
 
 _PLAIN = {
-	COMPUTER: "what is on this computer", MISTAKES: "mistakes that came up before", DONE: "what was done before in the project", FILES: "which files the project has", COMMANDS: "how commands are written here",
+	COMPUTER: "what is on this computer", MISTAKES: "mistakes that came up before", DONE: "what was done before in the project", FILES: "which files the project has", ATTACHED: "the files you attached",
+	COMMANDS: "how commands are written here",
 	CHANGING: "how files are changed", GAME: "how a game is made for a player who listens", KEEPING: "how a program keeps what you give it", PYTHON: "Python", WINDOW: "windows in Python", "web-page": "web pages",
+	"audiogame": "games played by ear", "jaws-scripts": "scripts for JAWS", "jaws-files": "the files of a JAWS script", "sandfly-scripts": "scripts for SandFly", "sandfly-calls": "what a SandFly script may call",
+	"sreader-scripts": "scripts for SReader",
 	"csharp-window": "windows in C#", "c": "C and C++", "rust": "Rust", "go": "Go", "java": "Java", "node": "Node.js", "powershell": "programs in PowerShell"}
 
 

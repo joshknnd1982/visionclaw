@@ -1,0 +1,226 @@
+# Copyright (C) 2026 Josh Kennedy
+# Sounds for a Python game that is played by ear, made with VisionClaw. This text is free to use with any program, without a condition.
+#
+# beep = gamesound.tone(880, 0.15)       makes a sound: a pitch in hertz and a length in seconds. No sound file is needed.
+# fall = gamesound.sweep(900, 300, 0.6)  a tone that glides from one pitch to another, as something falling or rising.
+# hit = gamesound.noise(0.2)             a short burst of noise, as a hit, a step or a crash.
+# song = gamesound.load("song.mp3")      a sound file of your own, WAV or MP3, beside the program.
+# gamesound.play(beep)                   plays it. Several sounds play at the same time.
+# gamesound.play(beep, pan=-1.0)         far left; 1.0 is far right, 0.0 the middle. This is how a player hears where a thing is.
+# gamesound.play(song, loop=True, volume=0.3)   again and again, and quieter; volume goes from 0.0 to 1.0.
+# gamesound.loudness(song, 0.2)         makes a playing sound louder or quieter, as something that comes nearer.
+# gamesound.stop(song)  or  gamesound.stop()    ends one sound, or all of them.
+# gamesound.busy(beep)                   True while it plays.
+#
+# Call it from the window's own events and timers only, never from another thread. Nothing has to be installed for it: it uses what Windows has
+# (the Media Control Interface, mciSendString; the commands open, play, setaudio, status, stop and close were read on Microsoft Learn on
+# 2026-12-24 and tried on Windows 11). Where a made sound is heard, left or right, is written into the sound itself, in nine places from far left to
+# far right. A sound file of your own is moved with Windows' own left and right volume, which works for a file with two channels.
+# On a system without all this, and while VisionClaw tries a new program unseen, every call does nothing.
+import array
+import atexit
+import ctypes
+import math
+import os
+import random
+import shutil
+import sys
+import tempfile
+import wave
+
+RATE = 44100
+# How many copies of one sound may play at once, as two shots close together, and how many sounds may be open in all.
+COPIES, MOST = 4, 48
+
+# The places a made sound can be heard at, from far left to far right.
+PLACES = 9
+
+_silent = bool(os.environ.get("VISIONCLAW_TRY")) or sys.platform != "win32"
+_folder = None
+_made = 0
+_samples = {}  # a made sound: its numbers, for the places it is heard at
+_placed = {}  # (a made sound, a place): the file that is heard there
+_open = {}  # a file's path: its aliases, the one played longest ago first
+_count = 0
+_wrong = []
+
+
+def problems():
+	"""What did not work so far, as sentences: a file that is not there, a sound Windows would not play."""
+	return list(_wrong)
+
+
+def _mci(command):
+	"""One command to Windows; (error number, what it answered)."""
+	answer = ctypes.create_unicode_buffer(256)
+	error = ctypes.windll.winmm.mciSendStringW(command, answer, 255, None)
+	return error, answer.value
+
+
+def _here():
+	global _folder
+	if _folder is None:
+		_folder = tempfile.mkdtemp(prefix="gamesound-")
+	return _folder
+
+
+def _make(samples):
+	"""A made sound from numbers between -1 and 1; what the other calls know it by."""
+	global _made
+	_made += 1
+	fade = max(1, min(len(samples) // 2, RATE // 200))
+	# A short fade at both ends, so that a sound does not begin or end with a click.
+	_samples[f"made{_made}"] = [max(-1.0, min(1.0, value * min(1.0, at / fade, (len(samples) - 1 - at) / fade))) for at, value in enumerate(samples)]
+	return f"made{_made}"
+
+
+def _place(pan):
+	return int(round((max(-1.0, min(1.0, float(pan))) + 1) / 2 * (PLACES - 1)))
+
+
+def _file(sound, pan):
+	"""The file of a made sound as it is heard at a place: two channels, the left one louder the further left it is."""
+	place = _place(pan)
+	if (sound, place) not in _placed:
+		angle = place / (PLACES - 1) * math.pi / 2
+		left, right = math.cos(angle) * 32000, math.sin(angle) * 32000
+		data = array.array("h")
+		for value in _samples[sound]:
+			data.append(int(value * left))
+			data.append(int(value * right))
+		path = os.path.join(_here(), f"{sound}-{place}.wav")
+		with wave.open(path, "wb") as f:
+			f.setnchannels(2)
+			f.setsampwidth(2)
+			f.setframerate(RATE)
+			f.writeframes(data.tobytes())
+		_placed[(sound, place)] = path
+	return _placed[(sound, place)]
+
+
+def _files(sound):
+	"""Every file a sound is played from."""
+	return [path for (made, _place_), path in _placed.items() if made == sound] if sound in _samples else [str(sound)]
+
+
+def _length(seconds):
+	return max(1, int(RATE * max(0.02, min(10.0, float(seconds)))))
+
+
+def tone(frequency, seconds=0.2):
+	"""A plain tone. frequency: hertz, as 440 for a middle pitch and 880 for a higher one."""
+	step = 2 * math.pi * max(20.0, min(8000.0, float(frequency))) / RATE
+	return _make([math.sin(step * at) * 0.6 for at in range(_length(seconds))])
+
+
+def sweep(start, end, seconds=0.5):
+	"""A tone that glides from one pitch to another."""
+	count, angle, samples = _length(seconds), 0.0, []
+	start, end = max(20.0, min(8000.0, float(start))), max(20.0, min(8000.0, float(end)))
+	for at in range(count):
+		angle += 2 * math.pi * (start + (end - start) * at / count) / RATE
+		samples.append(math.sin(angle) * 0.6)
+	return _make(samples)
+
+
+def noise(seconds=0.2):
+	"""A burst of noise that dies away."""
+	count = _length(seconds)
+	return _make([(random.random() * 2 - 1) * 0.6 * (1 - at / count) for at in range(count)])
+
+
+def load(name):
+	"""A sound file, WAV or MP3: its whole path, or its name beside the program."""
+	path = str(name)
+	if not os.path.isabs(path):
+		homes = [getattr(sys, "_MEIPASS", ""), os.path.dirname(os.path.abspath(sys.executable if getattr(sys, "frozen", False) else sys.argv[0] or ".")), os.getcwd()]
+		path = next((os.path.join(home, path) for home in homes if home and os.path.isfile(os.path.join(home, path))), os.path.join(homes[1], path))
+	if not os.path.isfile(path) and f"The sound file {name} is not there." not in _wrong:
+		_wrong.append(f"The sound file {name} is not there.")
+	return path
+
+
+def _level(volume):
+	return int(1000 * max(0.0, min(1.0, float(volume))))
+
+
+def _set(alias, pan, volume, made):
+	"""How loud a sound is, and for a sound file of the person's own, where it is heard."""
+	if made:
+		_mci(f"setaudio {alias} volume to {_level(volume)}")
+	else:
+		pan = max(-1.0, min(1.0, float(pan)))
+		_mci(f"setaudio {alias} left volume to {int(_level(volume) * min(1.0, 1.0 - pan))}")
+		_mci(f"setaudio {alias} right volume to {int(_level(volume) * min(1.0, 1.0 + pan))}")
+
+
+def _alias(sound):
+	"""An alias of this sound that is free to play, opened where none is."""
+	global _count
+	aliases = _open.setdefault(sound, [])
+	for alias in aliases:
+		if _mci(f"status {alias} mode")[1] != "playing":
+			aliases.remove(alias)
+			aliases.append(alias)
+			return alias
+	if len(aliases) < COPIES and sum(len(held) for held in _open.values()) < MOST:
+		_count += 1
+		alias = f"gamesound{_count}"
+		error, _answer = _mci(f'open "{sound}" type mpegvideo alias {alias}')
+		if error:
+			if f"Windows could not open the sound {os.path.basename(sound)}." not in _wrong:
+				_wrong.append(f"Windows could not open the sound {os.path.basename(sound)}.")
+			return ""
+		aliases.append(alias)
+		return alias
+	if not aliases:
+		return ""
+	# All its copies play: the one that began first begins again.
+	alias = aliases.pop(0)
+	aliases.append(alias)
+	return alias
+
+
+def play(sound, pan=0.0, volume=1.0, loop=False):
+	"""Play a sound that tone, sweep, noise or load gave. pan: -1.0 left to 1.0 right. volume: 0.0 to 1.0. loop: again and again until stop."""
+	made = sound in _samples
+	if _silent or not sound or not made and not os.path.isfile(str(sound)):
+		return
+	alias = _alias(_file(sound, pan) if made else str(sound))
+	if alias:
+		_set(alias, pan, volume, made)
+		_mci(f"play {alias} from 0" + (" repeat" if loop else ""))
+
+
+def loudness(sound, volume):
+	"""Make a playing sound louder or quieter: 0.0 to 1.0."""
+	if not _silent:
+		for path in _files(sound):
+			for alias in _open.get(path, ()):
+				_mci(f"setaudio {alias} volume to {_level(volume)}")
+
+
+def busy(sound):
+	"""Whether this sound is playing now."""
+	return not _silent and any(_mci(f"status {alias} mode")[1] == "playing" for path in _files(sound) for alias in _open.get(path, ()))
+
+
+def stop(sound=None):
+	"""End one sound, or all of them."""
+	if _silent:
+		return
+	for path in (_files(sound) if sound is not None else list(_open)):
+		for alias in _open.get(path, ()):
+			_mci(f"stop {alias}")
+
+
+def _close():
+	for aliases in _open.values():
+		for alias in aliases:
+			_mci(f"close {alias}")
+	_open.clear()
+	if _folder is not None:
+		shutil.rmtree(_folder, ignore_errors=True)
+
+
+atexit.register(_close)

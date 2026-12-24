@@ -523,7 +523,7 @@ registry = instance.orchestrator.registry
 # take_apart (taketools.py, 2026-12-22), which makes 176; and command_line, command_help (cmdtools.py) and just_talk
 # (talktools.py) of the same day, which make 179.
 # And tune_engine (enginetune.py, 2026-12-24), which makes one more.
-assert len(registry.names()) == 183, registry.names()
+assert len(registry.names()) == 184, registry.names()
 # Every tool that changes something says how it looks again afterwards (tests/test_readback.py), also one that the
 # reading of the source in that test could not see: the registry itself is asked.
 import test_readback

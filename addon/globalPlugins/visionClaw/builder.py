@@ -17,7 +17,7 @@ import tempfile
 import time
 
 from . import psrun
-from .claw import building, debuglog, gooserun, languages, safewrite, trystart
+from .claw import accessible, building, debuglog, gooserun, languages, libraries, safewrite, trystart
 from .claw.tools import ToolError
 
 SECONDS = 600
@@ -33,6 +33,8 @@ class Builder:
 		self._python = {}
 		# Said no to PyInstaller while NVDA runs: not asked again until the user asks for a program to be compiled.
 		self.refused = False
+		# What a Python program imports and this computer does not have is asked about once and installed (librarytools.Libraries); None where nobody set it.
+		self.libraries = None
 
 	def clean(self):
 		"""What a build left that NVDA's end cut short."""
@@ -119,6 +121,15 @@ class Builder:
 			if stops:
 				debuglog.log("build", stops)
 				return "", "", stops, True
+			if ident == languages.PYTHON and self.libraries is not None:
+				# What the program imports that this computer's Python does not have: one question for all of it, then pip installs exactly that (claw/libraries.py).
+				texts = {}
+				for path in gooserun.sourcesOf(folder):
+					if path.lower().endswith((".py", ".pyw")) and not gooserun.ours(path):
+						texts[os.path.relpath(path, folder)] = accessible.read(path)
+				lacking = self.libraries.need(plan.steps[0].program, sorted(libraries.imported(texts)), folder, cancel, say, asked=asked)
+				if lacking:
+					return "", "", lacking, True
 			fault = self._tried(plan.steps[0].program, folder, program, work, cancel, say) if tries and ident == languages.PYTHON else ""
 			if fault:
 				return "", "", fault, True

@@ -646,6 +646,38 @@ class ChatDialog(projectsui.Desk, wx.Dialog):
 		with debuglog.quiet():
 			self._show()
 			self._showFiles()
+		then, self._thenSend = getattr(self, "_thenSend", ""), ""
+		if then:
+			self._sendWhenFree(then)
+
+	def _sendWhenFree(self, text, tries=40):
+		"""Send a message once the files that came with it are read: the worker that read them may still be ending."""
+		if not self or self._closing:
+			return
+		if self.session.busy() and tries > 0:
+			wx.CallLater(250, self._sendWhenFree, text, tries - 1)
+			return
+		self.message.SetValue(text)
+		self.send()
+
+	@_quietly
+	def attachAndSend(self, paths, message):
+		"""Files that came with a request from the Ask window which the chat is to answer (claw/attached.py): they are attached, each said in one sentence, and the
+		request is sent once they are read. Where they cannot be attached now, why is said and the request waits in the Message box, unsent."""
+		self._thenSend = str(message or "").strip()
+		refused = self.session.attach(paths, self._attached, quietSame=True)
+		if refused:
+			self._thenSend = ""
+			self.message.SetValue(str(message or ""))
+			self._say(refused)
+			return
+		if not self.session.busy():
+			# Every file was attached already: nothing is read, so nothing calls back.
+			self._afterAttach()
+			return
+		# Translators: Said while files are read to be attached to the VisionClaw chat.
+		self._say(_("Reading the file.") if len(paths) == 1 else _("Reading the files."))
+		self._show()
 
 	@_quietly
 	def carry(self, carried):

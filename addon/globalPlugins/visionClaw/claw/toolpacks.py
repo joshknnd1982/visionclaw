@@ -1026,8 +1026,10 @@ def wish(request):
 	text = " ".join(str(request or "").split())
 	if not text or _HOW.match(text):
 		return None
-	from . import anytool  # any tool by its name, through winget; it uses this module
-	named = anytool.wish(text)
+	from . import anytool, gittool, libraries  # any tool by its name, through winget or from its GitHub releases page; they use this module
+	# A Python library VisionClaw installed, to be removed or listed (claw/libraries.py); then words that speak of GitHub, which mean that way whatever winget has
+	# (claw/gittool.py).
+	named = libraries.wish(text) or gittool.wish(text) or anytool.wish(text)
 	if named is not None:
 		return named
 	low = text.lower()

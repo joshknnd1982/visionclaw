@@ -220,6 +220,9 @@ class VisionClawPanel(gui.settingsDialogs.SettingsPanel):
 		# Translators: Button in settings that installs and sets up Goose, an AI agent that writes programs, after a question.
 		self.gooseBtn = helper.addItem(wx.Button(self, label=_("Set up Goose for coding...")))
 		self.gooseBtn.Bind(wx.EVT_BUTTON, lambda e: self.plugin.startClawTask("set up Goose", config.conf[CONF_SECTION]["reasoning"]) if self.plugin else None)
+		# Translators: Button in settings that looks on GitHub for a newer Goose, from the fork that puts accessibility first or from the original project, as the user then chooses; it asks first.
+		self.gooseUpdateBtn = helper.addItem(wx.Button(self, label=_("Look for a newer Goose now...")))
+		self.gooseUpdateBtn.Bind(wx.EVT_BUTTON, lambda e: self.plugin.startClawTask("update Goose", config.conf[CONF_SECTION]["reasoning"]) if self.plugin else None)
 		self.toolsBudget = helper.addLabeledControl(
 			# Translators: Label of the choice of how much room, in megabytes, tools VisionClaw downloads may take.
 			_("How much room the tools VisionClaw downloads may take, in megabytes:"), wx.Choice, choices=list(TOOLS_BUDGETS))

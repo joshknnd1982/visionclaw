@@ -12869,3 +12869,80 @@ The owner: "whenever a new llamacpp or janas build is updated, visionclaw plus g
 - **Corrected**: `Get-ChildItem; python -c "import wx; print(wx.version())"` was "a command that VisionClaw cannot explain". Such a look at the version of a known library is said now (`goose._VERSION`), only where nothing else is in the line and no file of the project has the library's name.
 - **Found and not corrected**: in a wx.SpinCtrlDouble the text field has no name, whatever label stands before it and whatever SetName says, because it is in a panel of its own. No program of a model has used one so far. VisionClaw would say that a control has no name when it runs, but reads nothing of it in the file.
 - Both corrections are in no build yet, and were tried with their tests only (`tests/test_access.py`, `tests/test_goose.py`; each failed on the code before). 195 of 195 test files pass.
+
+## The engine tuned for real, the new way: the usual settings are the fastest on the owner's computer (2026-12-24, 15:01 to 16:04)
+
+Read from `data/engine/tuned.json` and the lines "Tuning:" of VisionClaw's log in the owner's NVDA, on `test-2026-12-24e`, with Qwen4 35B A3B UD-Q4_K_M shared between the RTX 5060 Laptop GPU of 8 GB and the
+processor, llama.cpp b13696. Three runs, all in the background:
+
+- **15:01 to 15:04**: the usual settings timed twice (a long page read at 348 and then 521 tokens a second, a middle one at 384 and 382, short ones at 296, written 21.6 and 22.1), two settings tried, then
+  "The tuning gave way; it goes on later from what was measured": a model was needed.
+- **15:21 to 15:28**: the usual settings 297 and 328 for the long page at the beginning and 468 at the end, seven settings between them. The figures could not be compared, so **nothing was kept**, as built.
+  The log's sentence said the usual settings "were not as fast at the end"; they were faster. The sentence is corrected (`enginetune.py`: "did not take the same time").
+- **15:58 to 16:04**, begun by itself half an hour later: the usual settings 496 and 505 at the beginning and 498 at the end, and seven settings between them: a batch of 2048 (398), of 8192 (462), work for
+  the chip from 512 tokens (487), never for the chip (411), 6 threads (523), 8 threads for reading (524), flash attention off (421, and 163 for the middle page). **None was clearly faster twice, so the usual
+  settings stay**: `tuned.json` holds `"setting": {}` with `"way": 2`, the usual figures 505, 384, 311 and 24.2 written, 7 settings tried.
+
+What it shows: the "2.2 times as fast" of the first tuning that day (14:00, the old way) was the cold first start and nothing else, as suspected. The long page's figure moves between 297 and 521 for the very
+same settings on this computer, run to run, so one start of each setting cannot tell 10 percent apart; the rule that keeps a setting only where it was clearly faster twice held. Name no gain from tuning on
+this computer. Not known: what the owner heard at the end of each run; he has not said yet. During the third run this session ran nothing heavy; from 16:05 it did (see below), which a later tuning would see.
+
+## Attached files, what a task needs, scripts for other screen readers, a newer Goose: 1.32.0 (2026-12-24)
+
+Built at the owner's word that day (`docs/PLAN-attach-and-get.md` has his messages, his answers and every fact with its source). **Everything below was tested with plain Python and stand-ins only. No
+tool, add-on, library or Goose was really downloaded or installed by this code, no screen reader script was tried in its screen reader, no real model was asked, and none of it has run inside NVDA.**
+
+- **A. Files attached** (`claw/attached.py`, the Ask window, the chat's hand-over, `goosetools.run`): `tests/test_attached.py`, the part "attached" of `tests/test_goose_tools.py` (as `test_goose_attached.py`),
+  `test_ask_window.py` with the real wxPython, `test_chatdo.py`. Wordings (`tests/eval/attach-ways.json`, `python tests/eval_attach.py`): 42 of 42 to write from, **38 of 40 held out at the first run** (missed:
+  "write me something that goes through this file and counts the words" with a text file; "start this script" with a PowerShell file). Spent.
+- **B. A tool from GitHub's releases** (`claw/gittool.py`, `tooltools.getGit`, the tools window): `tests/test_gittool.py` against a stand-in for GitHub built from what its API really answered that day. Wordings
+  (`tools-github.json`): 16 of 16, **12 of 14 held out at the first run**. Spent. Read for real: GitHub's API for a few repositories (reading only).
+- **C. An add-on from NVDA's Add-on Store or GitHub** (`claw/addonget.py`, `addongettools.py`, the job `get_addon`): `tests/test_addonget.py`; the names of NVDA's store and installer were read in
+  `nvda-source/` (release-2026.3.1: `addonStore/dataManager.py`, `gui/addonGui.py`, `addonHandler/__init__.py`). Wordings (`addons-get.json`): 14 of 14, **11 of 12 held out at the first run**. Spent. **The
+  NVDA side was never run**: whether NVDA's installer takes the file from a worker's hand-over as written is the first thing to try inside NVDA.
+- **D. A Python library a program needs** (`claw/libraries.py`, `librarytools.py`, `builder.py`): `tests/test_libraries.py`, with pip's report as pip 26.3.1 really wrote it in one dry run on the owner's
+  computer (nothing installed). Only Python: npm, NuGet, crates and Go modules are not built.
+- **F. Scripts for JAWS for Windows, SandFly and SReader** (`claw/readerscripts.py`, five notes in `claw/goosenotes/`): `tests/test_readerscripts.py` and two whole tasks with a scripted Goose. Wordings
+  (`reader-scripts.json`): 14 of 14, **12 of 12 held out at the first run**. Spent (run once). The JAWS facts were read in the Script Manager's help and the shipped scripts of the JAWS 2027 on the
+  owner's computer, SandFly's and Backtalk's in their own scripting guides; SReader's own guide could not be read. **No real model has written such a script, none was compiled, none was tried in its
+  screen reader.**
+- **H. A newer Goose, from the fork or the original project** (`goosefork.SOURCES`, `newest`, `against`, `put(keep=True)`, `back`; `goosetools.update`; the settings' button): `tests/test_goose.py` (`newer`)
+  and the part "newer" of `tests/test_goose_tools.py` (as `test_goose_newer.py`): asked twice, the same version, an older one, the other source, a newer one proved by the small job, one that fails it put
+  back, the original's zip with its other folder, eight answers of GitHub that are refused. Wordings (`goose-update.json`): 12 of 12, **12 of 12 held out at the first run**. Spent. Read for real that day:
+  GitHub's newest releases of both pages, and the list of files inside both zips by range requests (the original: 96 entries in `dist-windows`, 628,692,840 bytes; the fork: 97 in `Goose`). **No real
+  update was made.**
+- **I. Accessibility libraries**: the library question says where a library is what a screen reader reads the window through; the rule is in CLAUDE.md. What every task is told (`accessible.FIRST`) was not
+  changed, because that needs measuring with a real model first.
+- **J. A game played by ear** (the owner, the same afternoon: "if the user wants to make an audiogame, they must be perfectly capable of delivering on that request"): VisionClaw's own part for sounds,
+  `claw/gamesound.py.txt`, put into a Python project as `gamesound.py` beside `speech.py` where the words ask for such a game or for sounds; the note `audiogame`; "audiogame" read in one word. Tried for
+  real on the owner's computer **with every sound at volume 0** (`python -u tests/live_gamesound.py`): three sounds played at the same time, each ended by itself, a loop went on and was stopped, at most
+  four copies of one sound played together, a sound file of two channels was played, and its folder was gone afterwards. Where a made sound is heard was read back from the file it writes: the left
+  channel alone at the far left, both alike in the middle, nine places. Windows' sound commands were read on Microsoft Learn that day (setaudio, play). `tests/test_gamesound.py`; a whole task with a
+  scripted Goose. Wordings (`audio-games.json`): 12 of 12, **11 of 12 held out at the first run** (missed: "write a memory game that plays tones I have to repeat", which is not read as a program to be
+  written). Spent. **Nobody has listened to a sound of it, no real model has written a game with it, and it did not run inside NVDA.** The owner is asked to listen (step J2 of the test plan).
+- **Found by trying a Goose built from the fork's newer branch, and corrected**: such a Goose names every file with Windows' prefix for long paths, and VisionClaw then took each file of the project
+  for one outside it, asked about it, and did not mend it. A path with that prefix is read as the same place now (`goose._withoutPrefix`, in `placed`, `mend` and where a tool call is first read in
+  `goosetask.py`; `tests/test_goose.py`, `longPaths`, fails on the code before). The released Goose 1.64.0 and the fork's first release do not do this (tried: both passed the same trial without the
+  correction); a newer Goose will, which is what the new button can bring.
+- **G. The fork, `joshknnd1982/goose`** (the owner: "feel free to modify my fork of goose so people using goose alone can still do all of this stuff, too", then "make them both as full installable
+  releases on my github", and "if an installer for forked goose cannot be made, just tell the user in readme.md how to install my forked copy on my github page, on the front page of the repo"). **Changed**,
+  three commits on each of its two branches (`accessible-1.64.0`, which is Goose 1.64.0 plus his text and what the releases are built from; `main`, on newer source of the original project): the standing
+  text (`crates/goose/src/prompts/system.md`, 17 lines; two lines for tiny models; one sentence for subagents; the four snapshots) tells the model to ask before anything is installed, downloaded or
+  updated, to work on a copy of a file the person gives it, to use the system's accessibility interfaces and ask for a library it needs for that, and names screen reader scripts and games played by ear;
+  three built-in skills (`get-what-a-task-needs`, `screen-reader-scripts`, `audiogames`); the front page (README.md) says what is different and how it is installed, step by step. Goose's window was not
+  changed (no Node here). **Built** on the owner's computer with Rust 1.99.0, without the feature `local-inference` (it needs LLVM's libclang, which is not installed; the first release was built the same
+  way): from `accessible-1.64.0`, `goose.exe` of 153,153,536 bytes, which says 1.64.0; from `main`, one of 154,511,872 bytes, used only for trying. **Goose's own tests**: the 14 of its standing text pass
+  with the new text; of its 47 tests with "skill" in their name 43 pass and 4 fail, **the same 4 on the code before the change** (run on both: they need a Unix shell or forward slashes in a path).
+  **Tried** outside NVDA with a scripted model, through `tests/live_goosehints.py` and `tests/live_goosewrites.py` with `goose.program` pointed at each build: both builds "ALL AS WANTED"; the standing
+  text of 7,702 characters reaches the model with all four new sections, and the three skills are named to it. The first release's command-line program was downloaded and tried the same way.
+  **Released** as `accessible-1.64.0-2`, a full release marked Latest, from commit 93c5119: `Goose-win32-x64-accessible.zip` (243,873,614 bytes, SHA-256 078f6472...; the first release's package with the
+  new `goose.exe` and note in it: compared entry by entry, only those two differ, and dates and modes are kept), `goose-cli-x86_64-pc-windows-msvc-accessible.zip` (50,577,146 bytes), and
+  **`Goose-Accessible-Setup.exe`** (243,969,536 bytes, SHA-256 7d1f501a...), an installer made with VisionClaw's own installer maker (`builder.Builder.installer`, `claw/setup.cs.txt`, unchanged; made in
+  10 seconds). **The installer was tried as `tests/live_build.py` tries one**: a copy whose places all point into a scratch folder installed the 93 files in 6 seconds, five files were the very same bytes,
+  the installed `goose.exe` said 1.64.0, the Start menu link and the entry for Windows' list of apps were made, it installed over itself, and its uninstaller removed everything and the entry. **The
+  installer as released was not run**: it would have installed Goose into C:\Program Files on his computer. Its uninstaller is a copy of the whole installer, 244 MB, so the program takes about 850 MB:
+  for a large program the installer maker should write a small uninstaller instead (not done). VisionClaw's own reading for "update Goose" (`goosefork.newest`, `against`) read the real release from
+  GitHub afterwards: the right file, size and SHA-256, and "newer" than the first release. **VisionClaw's set-up still pins the first release.** Not tried: a real model with this build, so how a model
+  follows the new text is not measured; the installer for real; Goose's window with a screen reader; any other system than Windows on x64.
+- **A mistake of this session, said to the owner**: asking the Rust compiler for its version inside the clone of his fork made Rust's own installer, rustup, install Rust 1.99.0 (the version the fork's
+  `rust-toolchain.toml` names) into `%USERPROFILE%\.rustup\toolchains`, at 16:05, without a question. Nothing else was installed. It is removed with `rustup toolchain uninstall 1.99.0`.

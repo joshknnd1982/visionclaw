@@ -28,7 +28,7 @@ STILL, NOTHING, IDLE = 77, 78, 79
 # Its main loop runs, or ended at once, and Windows has no window of it; and one that has a window nobody is shown.
 GONE, HIDDEN = 80, 81
 MAX_BYTES = 30 * 1048576
-_LEFT_OUT = {".git", "dist", "build", "__pycache__", "node_modules", ".venv", "venv"}
+_LEFT_OUT = {".git", "dist", "build", "__pycache__", "node_modules", ".venv", "venv", "attached"}
 # Buttons that end the program, or do something with files, other people or the outside, are not pressed.
 _NOT_PRESSED = r"close|exit|quit|cancel|delete|remove|erase|save|open|browse|load|import|export|print|send|mail|upload|download|install|buy|pay|shut|restart|log ?(?:in|out|off)|sign|speech settings|link|web"
 

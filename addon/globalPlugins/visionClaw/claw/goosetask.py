@@ -258,6 +258,9 @@ class Run:
 		self._judged.add(ident)
 		first = self._tools.get(ident, {})
 		given = call.get("rawInput") if isinstance(call.get("rawInput"), dict) else first.get("rawInput")
+		if isinstance(given, dict) and isinstance(given.get("path"), str):
+			# A Goose built from newer source names a file with Windows' prefix for long paths: the same place, read as that by everything after this.
+			given = dict(given, path=goose._withoutPrefix(given["path"].strip()))
 		tool = goose.toolOf(first if first.get("_meta") else call)
 		self._given[ident] = given
 		if self._stop.is_set():

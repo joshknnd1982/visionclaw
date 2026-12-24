@@ -87,7 +87,7 @@ def onDisk(folder):
 def brought():
 	"""The notes VisionClaw brings: short, plain, and none of them can be taken for a file to be put in."""
 	names = [name[:-3] for name in os.listdir(h.SHIPPED)]
-	known = {h.COMMANDS, h.CHANGING, h.GAME, h.KEEPING, h.WINDOW} | {name for group in h._FOR.values() for name in group}
+	known = {h.COMMANDS, h.CHANGING, h.GAME, h.AUDIO, h.KEEPING, h.WINDOW} | {name for group in h._FOR.values() for name in group}
 	assert set(names) == known and not set(names) & set(h.MADE) and set(names) | set(h.MADE) == set(h._ORDER) and all(name in h._PLAIN for name in h._ORDER), set(names) ^ known
 	for name in names:
 		text = h.shipped(name)

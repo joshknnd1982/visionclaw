@@ -72,6 +72,8 @@ import addonHandler
 
 from . import chatmore, chatproject, chatwork, meaningfinder
 from .claw import chat as chatModule
+from .claw import attached as attachedFiles
+from .claw import goose, takeapart
 from .claw import finder
 from .claw import chatfront, chatfrom, chathints, chatkinds, chatphotos, chatprivate, chatsend, chatsound, chatstudy, chatsure
 from .claw import arithmetic, chatdata, chatdo, chatdocs, chatedit, chatfolder, chatpics, chatsave, chatscan, chatstore, debuglog, intent, prompts, reading, websearch, worksheet
@@ -1937,6 +1939,9 @@ class Session(chatwork.Work, chatmore.More, chatproject.Projects, meaningfinder.
 		job.cancel = task.cancel
 		job.fromChat = True
 		job.onlyLooks = bool(looks)
+		if way.recipe in (goose.TASK, takeapart.JOB):
+			# The chat's attached files go along with a coding task (claw/attached.py): those the message names, else all of them.
+			job.attached = attachedFiles.meant(message, [item.path for item in self.files if getattr(item, "path", "") and os.path.isfile(item.path)])
 		job.statusJob = getattr(self, "_job", None)
 		self.acting = job
 		task.activity = "doing it" if not looks else "finding it out"

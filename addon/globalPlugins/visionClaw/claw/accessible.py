@@ -108,18 +108,32 @@ _WX = (
 	"Make a window with wxPython, which is on this computer and whose controls are Windows' own: a wx.StaticText is made right before each field, list and choice, which gives it its name, and SetLabel names a "
 	"picture button (SetName does not reach a screen reader). Never use tkinter, pygame or turtle for a window: a screen reader finds nothing in it."
 	+ _HEARD.format(field="wx.TextCtrl", focus="SetFocus", box="wx.MessageBox", label="wx.StaticText"))
+# A window that a screen reader reads needs wxPython: where it is not here, it is what the task needs, and VisionClaw gets it after a question (claw/libraries.py; the
+# owner, 2026-12-24: "using all accessibility tools, libs, dependencies for the platform and programming language used").
 _NO_WX = (
-	"wxPython is not on this computer, so make a console program, or where a window is wanted one web page that opens in the browser. Never use tkinter, pygame or turtle for a window: a screen reader finds "
-	"nothing in it. ")
+	"wxPython is not on this computer yet. Where a window is wanted, write it with wxPython all the same and import wx as usual: VisionClaw asks the person and installs it before the program is built. "
+	"Where no window is wanted, make a console program. Never use tkinter, pygame or turtle for a window: a screen reader finds nothing in it. ")
 
 
 # Words that say that a program talks, or does something by itself that has to be heard.
 _TALKS = re.compile(
-	r"\b(?:games?|quiz|trivia|timers?|stop ?watch|alarms?|reminders?|remind|count(?:s|ing)? ?down|metronome|chat ?bot|talk(?:s|ing)?|speaks?|speaking|speech|announc\w+|read(?:s|ing)? (?:it |them |out |text |\w+ )?aloud|"
+	r"\b(?:games?|audio[\s-]?games?|quiz|trivia|timers?|stop ?watch|alarms?|reminders?|remind|count(?:s|ing)? ?down|metronome|chat ?bot|talk(?:s|ing)?|speaks?|speaking|speech|announc\w+|read(?:s|ing)? (?:it |them |out |text |\w+ )?aloud|"
 	r"read(?:s|ing)? out|out ?loud|voices?|tts|text[- ]to[- ]speech|sapi ?5?|synthesi[sz]ers?|narrat\w+|audio|by itself|automatically|monitors?|watch(?:es)? (?:for|over))\b", re.IGNORECASE)
 # Words that ask for a program that talks, and not only for one, such as a game, that has something to say.
 _ALOUD = re.compile(
-	r"\b(?:talk(?:s|ing)?|speaks?|speaking|spoken|says?|saying|announc\w+|read(?:s|ing)? (?:it |them |out |text |\w+ )?aloud|read(?:s|ing)? out|out ?loud|voices?|tts|text[- ]to[- ]speech|sapi ?5?|narrat\w+)\b", re.IGNORECASE)
+	r"\b(?:talk(?:s|ing)?|speaks?|speaking|spoken|says?|saying|announc\w+|read(?:s|ing)? (?:it |them |out |text |\w+ )?aloud|read(?:s|ing)? out|out ?loud|voices?|tts|text[- ]to[- ]speech|sapi ?5?|narrat\w+"
+	r"|audio[\s-]?games?|by ear|for (?:the )?blind(?: people| players?| users?)?)\b", re.IGNORECASE)
+# Words that ask for a game played by ear, or for a program that makes sounds (the owner, 2026-12-24: "if the user wants to make an audiogame, they must be perfectly capable of delivering on that
+# request"). Such a Python program gets VisionClaw's own part for sounds, gamesound.py (claw/gamesound.py.txt): several sounds at once, heard left or right, made without sound files.
+_SOUNDS = re.compile(
+	r"\b(?:audio[\s-]?games?|by ear|sound effects?|sounds? (?:come|comes|coming|from|in stereo)|with sounds?|(?:play|plays|playing|make|makes) (?:a |an |the |some |short |music )?(?:sounds?|beeps?|tones?|notes?|music|melod\w+)"
+	r"|beeps?|tones|stereo|metronome|game\b.*\bfor (?:the )?blind|shoot at sounds?)\b", re.IGNORECASE)
+_ASKS_ABOUT = re.compile(r"^(?:what|which|who|where|when|why|how|is|are|does|do|did|can|tell me|explain)\b|\?$|^(?:that|this|it|the sound|the music)\b.*\b(?:is|sounds?)\b", re.IGNORECASE)
+_SOUND_HERE = (
+	"Sounds come from the file gamesound.py, which is in this folder already: it is VisionClaw's own part and no package, so nothing has to be installed for it; do not change it. After import gamesound, make "
+	"each sound once when the program starts, with gamesound.tone for a tone of a pitch in hertz and a length in seconds, gamesound.sweep for one that glides from one pitch to another, or gamesound.noise, "
+	"and play it with gamesound.play(sound, pan=0.0): pan goes from -1.0 at the left ear to 1.0 at the right, so that the player hears where a thing is; loop=True plays it again and again, and "
+	"gamesound.stop() ends all sounds. Several sounds play at the same time. Use nothing else for sound, and no sound files.")
 _CONTROLS = "for the engine, the voice, its variant, rate, pitch and volume"
 _VOICES = {
 	L.ANDROID: "Where the app talks by itself, use android.speech.tts.TextToSpeech, and give it a screen with settings, each a standard control with a label: engine (getEngines), voice and variant (getVoices, setVoice), rate (setSpeechRate), pitch "
@@ -151,6 +165,20 @@ def talks(words):
 	return _TALKS.search(str(words or "")) is not None
 
 
+def sounds(words):
+	"""Whether the user's own words ask for a game played by ear or for a program that makes sounds."""
+	said = " ".join(str(words or "").split())
+	return bool(said) and _ASKS_ABOUT.search(said) is None and _SOUNDS.search(said) is not None
+
+
+def soundFile(ident, linux=""):
+	"""(name, text) of VisionClaw's part for sounds, for a Python program on Windows: else ("", "")."""
+	if linux == "only" or ident not in (L.PYTHON, ""):
+		return "", ""
+	with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "gamesound.py.txt"), encoding="utf-8") as f:
+		return "gamesound.py", f.read()
+
+
 def aloud(words):
 	"""Whether the user's own words ask for a program that talks: then what it shows has to be said, and it is made with a window, where every setting of the voice is."""
 	return _ALOUD.search(str(words or "")) is not None
@@ -174,20 +202,23 @@ def voice(ident, wx=False, linux=""):
 	return _VOICE_HERE[ident] if speechFile(ident, wx, linux)[0] else _VOICE_OWN
 
 
-def says(ident="", wx=False, linux="", talk=False, console=False, window=False):
+def says(ident="", wx=False, linux="", talk=False, console=False, window=False, sound=False, comes=False):
 	"""What Goose is told about accessibility with a task. ident: the language (claw/languages.py), "" where none is named: Goose mostly takes
 	Python then. wx: whether wxPython is on this computer. linux: building.linuxWanted's. talk: whether the program talks (talks). console: a program for the
 	command line, which gets no window of VisionClaw's. window: the words ask for a program that talks (aloud): where VisionClaw's part for speech is there, only that way is
-	told. Told of both, the real Qwen3 14B took the lines about a console for the user's wish, and gave its good window up (2026-12-23)."""
-	own = _WX if wx else _NO_WX + PAGE
-	more = [voice(ident or L.PYTHON, wx, linux)] if talk else []
+	told. Told of both, the real Qwen3 14B took the lines about a console for the user's wish, and gave its good window up (2026-12-23). sound: the words ask for a game played by ear
+	or for sounds (sounds), and VisionClaw's part for them is in the project. comes: wxPython is not here and VisionClaw gets it after a question (claw/libraries.py), so the
+	part for speech, which needs it, is in the project all the same."""
+	own = _WX if wx else _NO_WX + ("" if comes and (talk or sound) else PAGE)
+	spoken = wx or comes
+	more = ([voice(ident or L.PYTHON, spoken, linux)] if talk else []) + ([_SOUND_HERE] if sound and soundFile(ident, linux)[0] and not console else [])
 	if linux == "only" and ident not in (L.WEB, L.ANDROID, L.IOS):
 		return " ".join([FIRST, CONSOLE, LINUX] + more)
 	if ident == L.WEB:
 		return " ".join([FIRST, PAGE] + more)
 	if ident in (L.ANDROID, L.IOS):
 		return " ".join([FIRST, _BY_LANGUAGE[ident], voice(ident)])
-	if window and talk and not console and not linux and speechFile(ident or L.PYTHON, wx, linux)[0]:
+	if window and talk and not console and not linux and speechFile(ident or L.PYTHON, spoken, linux)[0]:
 		return " ".join([FIRST, own if ident in (L.PYTHON, "") else _BY_LANGUAGE[ident]] + more + [_SAID, KEEPS])
 	return " ".join([FIRST, CONSOLE] + ([] if console or ident == L.SHELL else [AROUND]) + [own if ident in (L.PYTHON, "") else _BY_LANGUAGE.get(ident, _BY_LANGUAGE[L.OTHER])] + more + [KEEPS] + ([LINUX] if linux else []))
 
@@ -213,7 +244,8 @@ class Problem:
 
 
 MAX_FILES, MAX_BYTES, MAX_TOLD = 300, 1024 * 1024, 12
-_SKIPPED = frozenset(("node_modules", "__pycache__", "venv", ".venv", "env", "build", "dist", "target", "obj", "bin", "site-packages"))
+# "attached": what the user attached to a task is no part of the program that is judged (claw/attached.py).
+_SKIPPED = frozenset(("node_modules", "__pycache__", "venv", ".venv", "env", "build", "dist", "target", "obj", "bin", "site-packages", "attached"))
 # Toolkits that draw their controls themselves and tell Windows nothing of them. Tk is measured; the others draw into one surface.
 _DRAWN = {"tkinter": "Tkinter", "customtkinter": "CustomTkinter", "turtle": "turtle graphics", "pygame": "pygame", "pyglet": "pyglet", "arcade": "Arcade", "kivy": "Kivy", "dearpygui": "Dear PyGui"}
 # A game drawn as a picture can still be played by ear, where it speaks.

@@ -8,8 +8,8 @@
 <!-- contents: written by tools/write_help_html.py from the headings of this file; do not change it by hand -->
 <ul>
 <li><a href="#introduction">Introduction</a></li>
-<li><a href="#what-is-new-in-1310">What is new in 1.31.0</a></li>
-<li><a href="#what-was-new-in-1300">What was new in 1.30.0</a></li>
+<li><a href="#what-is-new-in-1320">What is new in 1.32.0</a></li>
+<li><a href="#what-was-new-in-1310">What was new in 1.31.0</a></li>
 <li><a href="#system-requirements">System requirements</a></li>
 <li><a href="#installing-and-starting-visionclaw">Installing and starting VisionClaw</a></li>
 <li><a href="#the-keys-of-visionclaw">The keys of VisionClaw</a></li>
@@ -99,31 +99,30 @@
 <p>VisionClaw asks before it changes a setting, clicks, presses keys or types, unless you turn that off. See the Settings chapter.</p>
 <h3 id="testing-status">Testing status</h3>
 <p>VisionClaw has been tested with plain Python, with stand-ins for NVDA, Windows, the mouse and the internet, and with the real models through the engine that comes with VisionClaw. Inside NVDA 2026.3.1, the developer has run part of the test plan in docs/TESTPLAN.md, in November and December 2026. The VisionClaw chat has been tested with plain Python, the real wxPython, a scripted model and the real model Qwen4 35B A3B, but which of its parts work inside NVDA has not been confirmed yet. The part of the test plan run inside NVDA found faults, and they were fixed. The last fixes, for choosing a page of NVDA's settings, for choosing an item in a combo box and for naming a program that Windows hides behind its own frame, were not run inside NVDA again. Most of the test plan has not been run inside NVDA yet. Working a task out step by step has been tested on programs made up by the tests, with a scripted model and with two real models, Qwen3.5 9B and Qwen4 35B A3B. It has not been run inside NVDA or in a real program.</p>
-<p>The work with Goose has been tested with stand-ins and with the real Goose 1.64.0 outside NVDA, the hints and notes too. Setting Goose up, starting a project, and having a program written, changed and put back have also run inside NVDA. What VisionClaw does in Goose's own window has not.</p>
+<p>The work with Goose has been tested with stand-ins and with the real Goose 1.64.0 outside NVDA, the hints and notes too. Setting Goose up, starting a project, and having a program written, changed and put back have also run inside NVDA. What VisionClaw does in Goose's own window has not. New in version 1.32.0, and tested only with plain Python and stand-ins for GitHub, NVDA's Add-on Store, pip and Goose: attaching files to a request, getting a tool from GitHub, getting an add-on someone else wrote, installing a library a program needs, scripts for JAWS, SandFly and SReader, and getting a newer Goose. None of these has run inside NVDA, no tool, add-on or library was really downloaded by them, and no script was tried in JAWS, SandFly or SReader. The parts for a game played by ear are new too: its sounds were tried only at volume 0, and no real model has written such a game with them.</p>
 <p>Some features may therefore not work as described. Report problems at <a href="https://github.com/joshknnd1982/visionclaw/issues">the issues page</a>. The file <a href="https://github.com/joshknnd1982/visionclaw/blob/main/docs/STATUS.md">docs/STATUS.md</a> says exactly what was tested and how.</p>
 <h3 id="visionmate-and-smallclaw">VisionMate and SmallClaw</h3>
 <p>VisionClaw is a fork of <a href="https://github.com/athee06/VisionMate">VisionMate</a> by Athiban Vijay. It keeps what VisionMate does: image descriptions, the overlay for windows NVDA cannot read, photo descriptions in chat apps, and names for unlabelled buttons. To run both add-ons at once, see Using VisionClaw together with VisionMate.</p>
 <p><a href="https://github.com/XposeMarket/SmallClaw">SmallClaw</a> by XposeMarket is a Node.js program for the Ollama model server. An NVDA add-on runs inside NVDA's own Python, so SmallClaw cannot be put inside one. VisionClaw has a Python agent core that follows SmallClaw's design: small steps, a second model that advises and checks, handling of loops and failures, knowledge chosen by keywords, and lessons kept between sessions. No SmallClaw code is included. The credits are in the last chapter.</p>
 <!-- news: written by tools/write_help.py from manifest.ini; do not change it by hand -->
-<p>This help is for VisionClaw 1.31.0.</p>
-<h2 id="what-is-new-in-1310">What is new in 1.31.0</h2>
+<p>This help is for VisionClaw 1.32.0.</p>
+<h2 id="what-is-new-in-1320">What is new in 1.32.0</h2>
+<ul>
+<li>Attach files to a request: in the Ask VisionClaw window, NVDA+Alt+C, press Control+O or the button Attach files, or copy files in File Explorer and press Control+V in the request box. Then type what is to be done, as in "make this program say the total too" or "take this apart and write it again in Python". Goose works on copies in the project's folder "attached"; your own files are never changed. Delete in the list Attached files takes a file off again. A request that is not about a program goes on in the VisionClaw chat with the files attached.</li>
+<li>Get a command-line tool from its project's page on GitHub: say "install the tool at github.com/sharkdp/fd", or "install the command line tool jless from GitHub". VisionClaw always asks first and says the file, its size, the release, what its maker says of it, its licence and how to remove it. Nobody at VisionClaw has checked such a tool, and the question says so. "Update fd from GitHub" and "remove fd" work too.</li>
+<li>Get an NVDA add-on someone else wrote: say "install the add-on clock from the add-on store", "search the add-on store for braille", or "install the NVDA add-on at github.com/nvdaes/clipContentsDesigner". VisionClaw asks first, downloads the add-on and hands it to NVDA's own installer, which asks its own question. NVDA has to restart before the add-on works, and asks you about that. To remove it, use NVDA's Add-on Store.</li>
+<li>When a Python program that Goose writes needs a library that is not on the computer, such as wxPython for a window, VisionClaw now asks you once for the task. It names each library with its version, its maker and its licence, and installs them after a yes. Say "which Python libraries did you install" to hear them, and "remove the Python library requests" to remove one.</li>
+<li>A game played by ear: say "make an audiogame where I catch falling objects", or "write a game with sound effects where I dodge cars". For a game in Python, VisionClaw puts its own parts for speech and for sounds into the project. Several sounds play at the same time, and you hear on the left or on the right where a thing is. Nothing is installed for them; the window needs wxPython, which VisionClaw asks about once where it is missing. Nobody has listened to the sounds yet: tell us how your first game plays.</li>
+<li>Scripts for other screen readers: say "write a JAWS script for Notepad that says the time when I press Control+Shift+T", "write a SandFly script that says the battery level", or "write an SReader script that announces who is calling". JAWS means JAWS for Windows by Freedom Scientific. Goose writes the files, and the answer says where they are and how to put them into the screen reader. VisionClaw does not compile a JAWS script, and no script is tried in its screen reader.</li>
+<li>Get a newer Goose: say "update Goose", or press the button Look for a newer Goose now in the settings. You choose the fork that puts accessibility first or the original Goose project. VisionClaw asks before it looks, and again before the download, and says that nobody at VisionClaw has tried a release found this way. The Goose you had is kept until the new one has done one small job, and is put back if it does not.</li>
+<li>Fixed: a Goose newer than 1.64.0 names files in another way. VisionClaw then took each file of your project for one outside it and asked about it. It reads those names rightly now, so a newer Goose that you get with "update Goose" works on your project as before.</li>
+</ul>
+<h2 id="what-was-new-in-1310">What was new in 1.31.0</h2>
 <ul>
 <li>With every coding task, Goose now gets short notes that help the model on your own computer write better programs: what is installed on this computer, what small models often get wrong in the language you chose, how a game is made for a player who listens, which files the project has, what you asked for there before, and mistakes that came up before. VisionClaw writes them into the file .goosehints and the folder .goosenotes of the project. You do nothing for this: say "write a dice game", as always.</li>
 <li>Give Goose a hint it always keeps: say "tell Goose to always use metric units", or for one project "tell Goose to always sort the plants by month in my Garden project". "Which hints does Goose have" reads them to you, "forget the last hint for Goose" takes one out, and "open the hints of my Garden project" opens the file so that you can write in it.</li>
 <li>A Python program with a window that Goose writes now opens in the field you type into. A button that can no longer be pressed hands the keyboard to the one that can: in a timer, pressing Start puts you on Pause. Start goes on from where Pause stopped it. For a program you already have, say "make my countdown timer program accessible", with the name of your project.</li>
 <li>In a program with a window that Goose writes in Python, the Tab key now moves between the controls also where the model had put them in the wrong place. Several results are in a field that you can read line by line with the arrow keys, and a field you type into begins empty and takes what you type. VisionClaw corrects these slips of a model by itself while Goose works. Where Tab does not move in a program you already have, say "make my dice game program accessible", with the name of your project.</li>
-</ul>
-<h2 id="what-was-new-in-1300">What was new in 1.30.0</h2>
-<ul>
-<li>Command-line tools are installed by asking: say "install adb", "install pandoc", "install yt-dlp", or the name of any other command-line tool that winget has. VisionClaw always asks first, and names the tool, its version, its maker, its licence, where it comes from and how to remove it. "Is adb installed", "update yt-dlp" and "remove yt-dlp" work too. Where a command needs a tool that is missing, VisionClaw offers it before it runs the command.</li>
-<li>Commands for an Android phone: say "list my phones with adb", "open an adb shell", "play my phone's sound on this computer" or "use my phone with this keyboard". Where no phone is found, you hear how to turn on USB debugging. Not tried with a phone.</li>
-<li>A command that waits for your typing, or goes on until you end it, opens in a window of its own that NVDA reads: say "open an adb shell", or type "ping -t" and an address.</li>
-<li>VisionClaw watches the model while Goose writes a program. A model that writes the same text over and over, never ends its answer, gives no sign, or does the same step again and again is stopped. You hear what happened, and the model is told what went wrong and is asked again, at most three times. If that does not help, you hear why and what else you can do. NVDA+Alt+P says how much of a long answer is written.</li>
-<li>A new program with a window is written once, and a timer in it counts and says what it counts: say "write a talking countdown timer in Python". Before, a small model wrote it again and again.</li>
-<li>In a Python program with a window, VisionClaw puts in the button Speech settings by itself, and opens a number field that nobody could type into.</li>
-<li>"Run my countdown timer program" starts the newest one where you have several with the same name, also where you say only a part of the name.</li>
-<li>Goose follows your setting "Gemma 4's own thinking" when you use a Gemma 4 model for coding. Not tried with Goose.</li>
-<li>"Install the printer driver" no longer starts the steps for printing.</li>
 </ul>
 <p>How to use each of these is explained in its own part of this page, further down.</p>
 <!-- /news -->
@@ -386,6 +385,7 @@
 <tr><td>Hand coding projects to Goose</td><td>Ask me, where I do not name Goose; Always, the task itself is still asked about; Only when I name Goose</td><td>What happens to a request such as "write me a small dice game" once Goose is set up. The first choice at first.</td></tr>
 <tr><td>Read Goose's answers in its own window as they come</td><td>On or off</td><td>On at first. Goose's questions for your permission are said with both.</td></tr>
 <tr><td>Set up Goose for coding</td><td>Button</td><td>The same as saying "set up Goose". VisionClaw asks before anything is installed.</td></tr>
+<tr><td>Look for a newer Goose now</td><td>Button</td><td>The same as saying "update Goose". VisionClaw asks where to look, and asks again before anything is downloaded. See Getting a newer Goose.</td></tr>
 <tr><td>How much room the tools VisionClaw downloads may take, in megabytes</td><td>250, 500 or 1000</td><td>500 at first.</td></tr>
 <tr><td>Tools VisionClaw downloaded</td><td>Button</td><td>Opens a window, read line by line, that says what VisionClaw installed, what was here already, how much room it takes and the words that remove it. Below are the list "Tools VisionClaw installed" and the button "Remove the chosen tool". The button always asks first, then winget uninstalls the tool. Only what VisionClaw installed is listed. Nothing is downloaded from this window.</td></tr>
 </tbody>
@@ -490,9 +490,32 @@
 <tr><td>Tokens per second of the last answer</td><td>A read-only box, Alt+T, that says how fast the model wrote and read for your last request. It is there once you have made a request, and it is filled in only once the answer is complete. See Tokens per second of the last answer.</td></tr>
 <tr><td>Speak your request</td><td>A button, Alt+V, that listens to a request you speak. See Asking by voice.</td></tr>
 <tr><td>Continue in chat</td><td>A button, Alt+U, that opens the VisionClaw chat with your last request and its answer in it. See Going on in the chat from another window.</td></tr>
+<tr><td>Attach files</td><td>A button, Alt+H, that opens Windows' own window for choosing files. Control+O in the request box does the same. See Attaching files to a request.</td></tr>
+<tr><td>Attached files</td><td>A list, Alt+F, of the files that go with the request. It is there once a file is attached. Delete takes the chosen file off the list.</td></tr>
 </tbody>
 </table>
 <p>The Send and Close buttons do what their names say.</p>
+<h3 id="attaching-files-to-a-request">Attaching files to a request</h3>
+<p>You can send files along with a request, for example a program you want changed, a program you want taken apart, or a document that says what a program must do.</p>
+<p>To attach files:</p>
+<ol>
+<li>Press NVDA+Alt+C to open the Ask VisionClaw window.</li>
+<li>Press Control+O, or the button Attach files, and choose one or more files. Or copy files in File Explorer with Control+C, and press Control+V in the request box.</li>
+<li>VisionClaw says how many files are attached. They are in the list Attached files. To take one off, go to it and press Delete.</li>
+<li>Type what is to be done with them, and press Enter.</li>
+</ol>
+<table>
+<thead>
+<tr><th>What you ask</th><th>What happens</th></tr>
+</thead>
+<tbody>
+<tr><td>For a program to be written or changed, as in "make this program say the total too"</td><td>The request goes to Goose with the files. See Attaching files to a coding task.</td></tr>
+<tr><td>For a program to be taken apart, as in "take this apart and write it again in Python"</td><td>The attached program is the one that is taken apart.</td></tr>
+<tr><td>For one of the files to be run or built, as in "run this"</td><td>VisionClaw runs or builds it as it does for a file you name.</td></tr>
+<tr><td>Anything else, as in "summarize this"</td><td>VisionClaw says that this goes on in the VisionClaw chat, opens the chat, attaches the files there and sends your words.</td></tr>
+</tbody>
+</table>
+<p>Up to 20 files can be attached. One file may have up to 50 MB, and all of them together up to 200 MB. A file that is too large or that is not there is left out, and VisionClaw says which one. Your own files are never changed.</p>
 <h3 id="what-you-see-and-hear">What you see and hear</h3>
 <p>VisionClaw announces each step as it starts and plays a sound when the request finishes or fails. To turn off the spoken steps, clear the setting "Say each step while VisionClaw works on a request".</p>
 <p>The answer says what VisionClaw really did and names any part it could not do. It is spoken and kept in the Last task box, and NVDA+Alt+P says it again. While a request runs, VisionClaw keeps a temporary work file in the folder <code>work</code> of its data folder. The file is deleted when the request ends, however it ends.</p>
@@ -2957,7 +2980,30 @@
 </table>
 <p>Answers come from what the add-on says about itself, its commands and keys where you are now, and its own help. For a job, VisionClaw names the add-on that says it does this, with its key written as the add-on writes it. It says when that add-on is turned off.</p>
 <p>An add-on's commands are NVDA commands, so VisionClaw can find and run them for you. VisionClaw can also change an add-on's settings when the add-on keeps them in NVDA's configuration. The help texts of the add-ons that are on are read up on like NVDA's own user guide.</p>
-<p>VisionClaw installs, removes and turns off only the add-ons it wrote for you. It never does that with any other add-on.</p>
+<p>VisionClaw removes and turns off only the add-ons it wrote for you. It never does that with any other add-on. It can get an add-on someone else wrote for you; see the next part.</p>
+<h3 id="getting-an-add-on-someone-else-wrote">Getting an add-on someone else wrote</h3>
+<p>VisionClaw can get an add-on from NVDA's own Add-on Store, or from an add-on's page on GitHub, and hand it to NVDA to be installed.</p>
+<table>
+<thead>
+<tr><th>What you want</th><th>What to say</th></tr>
+</thead>
+<tbody>
+<tr><td>To find add-ons in the store</td><td>"search the add-on store for braille"</td></tr>
+<tr><td>An add-on from the store</td><td>"install the add-on clock from the add-on store"</td></tr>
+<tr><td>A newer version of it</td><td>"update the add-on Clock from the store"</td></tr>
+<tr><td>An add-on from its page on GitHub</td><td>"install the NVDA add-on at github.com/nvdaes/clipContentsDesigner"</td></tr>
+</tbody>
+</table>
+<p>What happens:</p>
+<ol>
+<li>VisionClaw looks in the list NVDA's Add-on Store keeps for your version of NVDA. For GitHub it reads the project's newest full release. Searching installs nothing.</li>
+<li>VisionClaw asks, every time. The question says the add-on's name, version, maker, licence and what it says of itself, where it comes from, and how it is removed. It says that an add-on runs inside NVDA and can do whatever NVDA can, and that nobody at VisionClaw has checked it.</li>
+<li>After a yes, VisionClaw downloads the add-on and checks that it arrived whole.</li>
+<li>VisionClaw hands the file to NVDA's own installer. NVDA asks its own question, as it does when you open an add-on file yourself. If you say no there, nothing is installed.</li>
+<li>NVDA has to restart before the add-on works. NVDA asks you about that. VisionClaw never restarts NVDA.</li>
+</ol>
+<p>To remove such an add-on, use NVDA's own Add-on Store: NVDA menu, Tools, Add-on Store. VisionClaw does not remove it.</p>
+<p>The store's stable version of an add-on is taken. An add-on that the store has only as a beta or a development version is offered too, and the question says so. An add-on from GitHub needs a file ending in .nvda-addon in its newest release, with a size and a SHA-256 from GitHub. In the Windows Store version of NVDA, and where NVDA keeps nothing on the disk, no add-on can be installed, and VisionClaw says so.</p>
 <h3 id="nvda-coach">NVDA Coach</h3>
 <p>NVDA Coach is a free add-on by Tony Gebhard, in NVDA's Add-on Store, that teaches NVDA in lessons of single steps. VisionClaw works with it only when you ask to be coached or taught, and gives as much help as you ask for.</p>
 <table>
@@ -3273,6 +3319,27 @@
 <p>The tools that build programs, such as Node.js and Java, are installed the same way. So is any other command-line tool that winget has: say "install the command line tool lazygit", or type winget's own name for it, as in "install jqlang.jq". Where winget has several tools of that name, you choose one.</p>
 <p>VisionClaw always asks first, whatever your settings say. The question names the tool, its version, its maker, its website, its licence, where it is downloaded from, what comes along with it and how to remove it. For a tool that is not in the table, it says that VisionClaw's makers have not checked it, and what winget's list says of it. winget compares each download with the checksum in its list. That shows that the file arrived whole, not what the program does.</p>
 <p>To get a newer version, say "update yt-dlp". To remove a tool, say "remove yt-dlp". VisionClaw updates and removes only the tools it installed itself. A program with windows, such as a browser, is not installed this way.</p>
+<h3 id="a-tool-from-a-projects-page-on-github">A tool from a project's page on GitHub</h3>
+<p>Some command-line tools are not in winget, and are published only as files on their project's page on GitHub. To get one, name GitHub in your request:</p>
+<table>
+<thead>
+<tr><th>What you want</th><th>What to say</th></tr>
+</thead>
+<tbody>
+<tr><td>A tool whose page you know</td><td>"install the tool at github.com/sharkdp/fd"</td></tr>
+<tr><td>A tool you know only by name</td><td>"install the command line tool jless from GitHub"</td></tr>
+<tr><td>A newer version of a tool you got this way</td><td>"update fd from GitHub"</td></tr>
+<tr><td>To remove it</td><td>"remove fd"</td></tr>
+</tbody>
+</table>
+<p>VisionClaw asks first, every time. Where you gave only a name, it asks GitHub for the projects of that name, and you choose one, also where there is only one. Then VisionClaw reads the project's newest full release and asks before the download. The question says the file's name and size, the release and its day, what the maker says of the tool, the licence GitHub states, how many people marked it with a star, and how to remove it.</p>
+<p>What you should know before you say yes:</p>
+<ul>
+<li>Nobody at VisionClaw has checked such a tool. VisionClaw holds the file against the size and the SHA-256 that GitHub gives. That shows that the file arrived whole. It does not show who made it or what it does.</li>
+<li>Only a file for Windows that is a zip file or a single program, with a size and a SHA-256 from GitHub, is taken. Installers are not run.</li>
+<li>The tool is unpacked into VisionClaw's own tools folder. Nothing is installed, Windows' PATH is not changed, and nothing of the tool is run when it is got.</li>
+<li>The tool is in the list of the tools VisionClaw downloaded, and "is fd installed" finds it.</li>
+</ul>
 <h3 id="tools-you-have-downloaded">Tools you have downloaded</h3>
 <p>To hear what was downloaded, say "what tools did you download". VisionClaw names each set of tools it installed, its version, the day, the request that led to it, the room it takes, when a tool of it was last used, and how to remove it. After that come the tools it installed through winget, and the ones it can install.</p>
 <p>The same is in the window Tools VisionClaw downloaded, which opens from the button "Tools VisionClaw downloaded" in the settings. Choose a tool in the list Tools VisionClaw installed and press Remove the chosen tool.</p>
@@ -3288,7 +3355,7 @@
 <h3 id="limits-of-tools">Limits of tools</h3>
 <ul>
 <li>A tool is installed only when you ask for it, or say yes where a command needs it. A command or a script that a model wrote never installs anything.</li>
-<li>Only tools that winget has can be installed, and the tools for taking programs apart (see "Take a program apart, and write it again"). Without winget nothing is installed.</li>
+<li>Tools come from winget, from a project's own releases on GitHub where you name GitHub, and, for taking programs apart, from the list in "Take a program apart, and write it again". Nothing else is installed.</li>
 <li>The tools of Microsoft Coreutils are used only through VisionClaw's own abilities. A script that names one of them, yours or one a model wrote, is not run.</li>
 <li>Tools that delete, such as rm, or that run other commands, such as xargs, are never run.</li>
 </ul>
@@ -3705,6 +3772,34 @@
 </ol>
 <p>You do not have to set Goose up first. Before every request that needs Goose, VisionClaw makes sure that Goose is really there and starts. If it is, your request goes on, and you hear nothing about it. If Goose is missing, or is there and does not start, VisionClaw asks the question above right then. After a yes it sets Goose up and goes on with what you asked. This also holds where you only ask for a program, as in "write a dice game", and do not name Goose. After a no nothing is installed and the task is not started.</p>
 <p>A Goose that you installed yourself is used as it is. To use the one from the fork instead, say "remove Goose", and then ask for a program.</p>
+<h3 id="getting-a-newer-goose">Getting a newer Goose</h3>
+<p>To look for a newer Goose, say "update Goose", or press the button Look for a newer Goose now in the settings. You choose where it comes from:</p>
+<table>
+<thead>
+<tr><th>Source</th><th>What it is</th></tr>
+</thead>
+<tbody>
+<tr><td>The fork, github.com/joshknnd1982/goose</td><td>The Goose of its makers with one change: it tells its model that everything it makes has to work with a screen reader and the keyboard, and to ask before it installs anything.</td></tr>
+<tr><td>The original project, github.com/aaif-goose/goose</td><td>The Goose of the Agentic AI Foundation, without that change. VisionClaw tells Goose the same with every task either way.</td></tr>
+</tbody>
+</table>
+<p>You can say the source in your request, as in "update Goose from the fork" or "update Goose from the original project".</p>
+<p>What happens:</p>
+<ol>
+<li>VisionClaw asks whether to look on GitHub, and where. Nothing goes online before your answer. "Do not look" ends it.</li>
+<li>VisionClaw reads which release is the newest on that page, and says so. Where it is the one you have, or an older one, nothing is changed.</li>
+<li>For a newer one, VisionClaw asks again. The question says the release, its day, its size and where it comes from. It says that nobody at VisionClaw has read or tried this release, and which version VisionClaw was tried with.</li>
+<li>After a yes, VisionClaw downloads it, holds it against the size and the SHA-256 that GitHub gives, unpacks it and starts it once.</li>
+<li>The Goose you had is kept beside the new one until the new one has done one small job with your model. If the new one does not start or does not do the job, the old one is put back and the new one is deleted. VisionClaw says which happened.</li>
+</ol>
+<p>To go back to the release VisionClaw was tried with, say "remove Goose" and then "set up Goose".</p>
+<p>Limits:</p>
+<ul>
+<li>The SHA-256 comes from GitHub like the file. It shows that the file arrived whole, not who made it.</li>
+<li>A Goose that was installed with its makers' installer cannot be kept beside the new one. The question says so before you answer.</li>
+<li>VisionClaw never replaces a Goose by an older one.</li>
+<li>VisionClaw does not look for a newer Goose by itself.</li>
+</ul>
 <p>Goose itself sends two requests that no setting stops. It asks the website models.dev for a list of AI models when it starts, and its own window asks GitHub whether there is a newer version. VisionClaw turns off Goose's usage statistics.</p>
 <h3 id="what-to-say">What to say</h3>
 <table>
@@ -3739,6 +3834,91 @@
 <p>If the file of a program has a name that says nothing, VisionClaw recognises the program by what is in the file, gives the file a proper name, and runs it. If a program was never built, VisionClaw builds it first. If a Python program stops at once, or shows no window, VisionClaw corrects what it can by itself and starts the program once more. If it cannot, it says so, and gives you the words that have Goose correct it.</p>
 <p>When you ask for a change and name no project, VisionClaw asks which project it is for. A folder that is there already can become a project too. VisionClaw then tells you if it holds instructions for Goose that somebody else may have written.</p>
 <p>Many computers keep the Documents folder in OneDrive. OneDrive then copies your projects to Microsoft's servers whenever it runs. The question before a new project says so where that is the case.</p>
+<h3 id="attaching-files-to-a-coding-task">Attaching files to a coding task</h3>
+<p>Attach files in the Ask VisionClaw window or in the VisionClaw chat, and ask for a program to be written or changed. See Attaching files to a request.</p>
+<ul>
+<li>Goose gets copies. Your own files are never changed, moved or deleted.</li>
+<li>Where you attach a program's source and name no project, a new project begins with a copy of it. Its name is taken from the file's name.</li>
+<li>Where you name a project, or the file is inside one of your projects, the work is done there. The copies of other files go into the project's folder "attached".</li>
+<li>For a document, such as a Word file or a PDF, VisionClaw also writes its words as a text file beside the copy, because Goose's model reads text. Where the words cannot be read, VisionClaw says so.</li>
+<li>Goose's model is told which files you attached and what each is. It cannot write into the folder "attached".</li>
+<li>The folder "attached" is no part of the finished program, and Git does not record it.</li>
+<li>The answer says where the copies are, and names any file that was left out.</li>
+</ul>
+<h3 id="libraries-a-program-needs">Libraries a program needs</h3>
+<p>A Python program may need a library that is not on the computer, such as wxPython for a window. Goose is told never to install anything itself. Instead:</p>
+<ol>
+<li>When Goose has written the program, VisionClaw reads which libraries it uses and looks whether each is installed.</li>
+<li>For what is missing, VisionClaw asks pip, Python's own installer, what it would get, without installing it.</li>
+<li>VisionClaw asks you once for the task. The question names each library with its version, its size, its maker, its licence, and what else comes along with it.</li>
+<li>After a yes, pip installs exactly those versions from the Python Package Index, pypi.org. VisionClaw looks again, and then builds the program.</li>
+<li>If you say no, nothing is installed. Goose is told to write the program without that library, and VisionClaw does not ask again in that task. Without wxPython a program gets no window; it becomes a program that writes text, or a web page.</li>
+</ol>
+<table>
+<thead>
+<tr><th>What you want</th><th>What to say</th></tr>
+</thead>
+<tbody>
+<tr><td>The libraries VisionClaw installed</td><td>"which Python libraries did you install"</td></tr>
+<tr><td>To remove one</td><td>"remove the Python library requests"</td></tr>
+</tbody>
+</table>
+<p>VisionClaw removes only libraries it installed itself, after a question. For other programming languages VisionClaw does not install libraries yet; Goose works with what is on the computer, and says what is missing.</p>
+<h3 id="a-game-played-by-ear">A game played by ear</h3>
+<p>An audiogame is a game with nothing to look at: you hear what is there and where it is, and you play with the keyboard. To ask for one, say what the game is about:</p>
+<table>
+<thead>
+<tr><th>What you want</th><th>What to say</th></tr>
+</thead>
+<tbody>
+<tr><td>An audiogame</td><td>"make an audiogame where I catch falling objects"</td></tr>
+<tr><td>A game with sounds</td><td>"write a game with sound effects where I dodge cars"</td></tr>
+<tr><td>A program that makes sounds</td><td>"write a metronome program that plays a tone on every beat"</td></tr>
+</tbody>
+</table>
+<p>For a game in Python, which Goose writes unless you name another language, VisionClaw puts two parts of its own into the project, so that the model does not have to write them:</p>
+<table>
+<thead>
+<tr><th>Part</th><th>What it does</th></tr>
+</thead>
+<tbody>
+<tr><td>speech.py</td><td>Says things through your screen reader, or with a Windows voice where none runs. It has a window Speech settings.</td></tr>
+<tr><td>gamesound.py</td><td>Makes and plays sounds: a tone, a tone that glides up or down, and a burst of noise. Several sounds play at the same time. A sound is heard on the left, in the middle or on the right, in nine places, so that you hear where a thing is. A sound can play again and again, and get louder or quieter.</td></tr>
+</tbody>
+</table>
+<p>Nothing is installed for either part. The game's window needs wxPython; where it is missing, VisionClaw asks once, as for every library. Goose's model also gets a short note on how such a game is made: the keys, the rules said at the start, a sound for each event, a key for the score, and a slow start.</p>
+<p>Limits:</p>
+<ul>
+<li>The sounds are made by the program itself. They are tones, gliding tones and noise, not recorded sounds or music.</li>
+<li>The sound part works on Windows. For a game in another programming language, Goose uses what that language has.</li>
+<li>The sound part was tried with Windows' own sound commands at volume 0, so nobody has listened to it yet. No real model has written an audiogame with these parts yet. Tell the developer how your first game sounds and plays.</li>
+</ul>
+<h3 id="scripts-for-jaws-sandfly-and-sreader">Scripts for JAWS, SandFly and SReader</h3>
+<p>Goose can write a script for another screen reader than NVDA. Name the screen reader in your request:</p>
+<table>
+<thead>
+<tr><th>Screen reader</th><th>What to say</th><th>What is written</th></tr>
+</thead>
+<tbody>
+<tr><td>JAWS for Windows, by Freedom Scientific</td><td>"write a JAWS script for Notepad that says the time when I press Control+Shift+T"</td><td>The script's source (.jss), its key map (.jkm) and its documentation (.jsd), named after the program</td></tr>
+<tr><td>SandFly, on Android</td><td>"write a SandFly script that says the battery level"</td><td>One Lua file</td></tr>
+<tr><td>SReader, on Android</td><td>"write an SReader script that announces who is calling"</td><td>One JavaScript file</td></tr>
+</tbody>
+</table>
+<p>An add-on for NVDA is asked for as before; see Add-ons written by VisionClaw.</p>
+<p>What happens:</p>
+<ol>
+<li>The task goes to Goose like any coding task, with notes on how that screen reader's scripts are written.</li>
+<li>VisionClaw reads what was written. If a required part is missing, such as a script that is not ended or a required line of the manifest, Goose is asked once to correct it.</li>
+<li>The answer says where the files are and how to put the script into the screen reader.</li>
+</ol>
+<p>To put a JAWS script in place, copy the files into JAWS's folder for your own scripts; the answer names the folder if JAWS is on this computer. Then open the .jss file in JAWS's Script Manager and press Control+S, which saves and compiles it. For SandFly and SReader, copy the file to the phone and import it under Scripts, Import script.</p>
+<p>Limits:</p>
+<ul>
+<li>VisionClaw does not compile a JAWS script, and it does not copy anything into JAWS.</li>
+<li>No script is tried in its screen reader. The answer says so.</li>
+<li>SReader's own guide could not be read. Its maker says its scripts are those of the Backtalk screen reader, and the notes follow Backtalk's guide.</li>
+</ul>
 <h3 id="hints-and-notes-for-goose">Hints and notes for Goose</h3>
 <p>A model that runs on your own computer knows less than a large one on the internet. VisionClaw therefore gives it short notes with every task. You do not have to do anything for this.</p>
 <p>Goose reads a file called .goosehints in the project folder at every step. VisionClaw writes this file before each task. The file names the notes that fit the task, which are Markdown files in the folder .goosenotes beside it. VisionClaw chooses them from your words and from the files of the project, and keeps them short, because a model on your computer reads slowly.</p>

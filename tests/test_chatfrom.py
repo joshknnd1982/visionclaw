@@ -477,7 +477,7 @@ if wx is not None:
 
 	window = clawui.AskDialog(None, lambda request, reasoning: sent.append(request), lastTask=done, voice=Voice(),
 		onContinue=onward(False))
-	check("ask buttons", labels(window) == ["Speak your request (&V)", "&Send", CONTINUE, "&Close"], labels(window))
+	check("ask buttons", labels(window) == ["Speak your request (&V)", "Attac&h files...", "&Send", CONTINUE, "&Close"], labels(window))
 	closed = []
 	window.Destroy = lambda destroy=window.Destroy: (closed.append(True), destroy())
 	check("ask keys", len(keysOf(window)) == len(set(keysOf(window))), keysOf(window))

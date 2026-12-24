@@ -324,6 +324,8 @@ REPLACING = {
 	"claw/gitjobs.py": "a file git wrote out into a folder of VisionClaw's own gets its name there: a rename; the folder is removed",
 	"claw/revtools.py": "a tool that takes programs apart put in its place once it is unpacked whole, and renamed before it is deleted: renames; what a "
 		"stopped one left is swept at the next start (Kit.clean)",
+	"claw/gittool.py": "a tool from a project's releases on GitHub put in its place once it is unpacked whole, and renamed before it is deleted: renames of folders; what a "
+		"stopped one left is swept at the next start (Shelf.clean)",
 	"claw/portable.py": "the portable copy: its own file is removed where it fails (writeBundle, copyTo), and data moved in is renamed",
 	"languagetools.py": "one of Google's packages for Android put in its place once it is unpacked whole: a rename; the folder it came in is removed however it ends",
 	"claw/curator.py": "a learned thing moved to the folder aside: a rename, nothing is written",

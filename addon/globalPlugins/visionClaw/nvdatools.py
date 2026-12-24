@@ -4536,6 +4536,9 @@ def build(plugin):
 	# Each is the tool of a kind of request that plain code reads from the user's own words (claw/toolpacks.wish).
 	from . import tooltools
 	tooltools.register(add, plugin, text, onMain, confirm, mustAgree)
+	# An NVDA add-on VisionClaw did not write, from NVDA's Add-on Store or a GitHub releases page (addongettools.py; claw/addonget.wish reads the words).
+	from . import addongettools
+	addongettools.register(add, plugin, text, onMain)
 	# Native deep-query helpers, the last resort (nativetools.py; Part 10 of the plan). Each is the tool of a kind of
 	# request that plain code reads from the user's own words (claw/lastresort.wish), and each asks every time.
 	from . import nativetools

@@ -87,7 +87,7 @@ def words():
 			for value in found.values() if isinstance(found, dict) else found:
 				yield from texts(value)
 	for name in sorted(os.listdir(sets)):
-		if name.endswith(".json") and not name.startswith("results") and "apart" not in name and not name.startswith(("requests-cmd", "requests-intent", "requests-mean")):
+		if name.endswith(".json") and not name.startswith("results") and "apart" not in name and not name.startswith(("requests-cmd", "requests-intent", "requests-mean", "attach-ways")):
 			with open(os.path.join(sets, name), encoding="utf-8") as f:
 				for text in texts(json.load(f)):
 					looked += 1

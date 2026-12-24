@@ -84,6 +84,42 @@ plain.request.SetValue("  what is on my screen  ")
 plain._send()
 assert sent == [("what is on my screen", "auto")], sent
 
+# Files attached to a request (claw/attached.py): a button, Control+O, Control+V with copied files, a list with Delete; the list is there only while a file is attached.
+import os  # noqa: E402
+import tempfile  # noqa: E402
+folder = tempfile.mkdtemp(prefix="vc-ask-")
+paths = []
+for name, text in (("greet.py", "print('hi')\n"), ("sales.csv", "a,b\n")):
+	paths.append(os.path.join(folder, name))
+	with open(paths[-1], "w", encoding="utf-8", newline="\n") as f:
+		f.write(text)
+with_files = []
+attaching = clawui.AskDialog(None, lambda request, reasoning, attached=(): with_files.append((request, reasoning, tuple(attached))))
+assert not attaching.filesList.IsShown() and not attaching.filesLabel.IsShown() and "Control+O" in attaching.log.GetValue()
+names = [child.GetLabel() for child in attaching.GetChildren() if isinstance(child, wx.Button)]
+assert "Attac&h files..." in names and names.index("Attac&h files...") < names.index("&Send"), names
+clawui._chooseFiles = lambda parent: [paths[0]]
+attaching.attachFiles()
+assert attaching.filesList.IsShown() and attaching.filesList.GetStrings() == ["greet.py, Python code, 12 bytes"] and said[-1] == "Attached greet.py. 1 file attached.", (attaching.filesList.GetStrings(), said[-1])
+assert attaching.filesLabel.GetLabel() == "Attached &files (Delete takes one away):"
+# Copied in File Explorer and pasted here; the same file again is no second file; a folder is said and left out.
+clawui._clipFiles = lambda: [paths[1], paths[0], folder]
+assert attaching.pasteFiles() and attaching.attachedNow() == tuple(paths) and said[-1].startswith("Attached sales.csv. 2 files attached.") and "is a folder" in said[-1], said[-1]
+clawui._clipFiles = lambda: []
+assert not attaching.pasteFiles()  # then the text on the clipboard is pasted as always
+# Delete in the list takes one away, and the file itself is still there.
+attaching.filesList.SetSelection(0)
+attaching.takeAway()
+assert attaching.attachedNow() == (paths[1],) and said[-1] == "greet.py was taken away. 1 file attached." and os.path.isfile(paths[0]), said[-1]
+# Nothing typed: nothing is sent, and that is said. With words, the files go along.
+attaching._send()
+assert not with_files and said[-1] == "Type what VisionClaw is to do with the attached files first."
+attaching.request.SetValue("what is the total")
+attaching._send()
+assert with_files == [("what is the total", "auto", (paths[1],))], with_files
+import shutil  # noqa: E402
+shutil.rmtree(folder, ignore_errors=True)
+
 # Before any request there is no box of tokens per second.
 fresh = clawui.AskDialog(None, lambda request, reasoning: None)
 assert fresh.speed is None and fresh._speedTimer is None

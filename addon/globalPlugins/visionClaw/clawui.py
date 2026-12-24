@@ -6,6 +6,7 @@
 # is put into words.
 
 import contextlib
+import os
 import threading
 
 import addonHandler
@@ -14,6 +15,7 @@ import ui
 import wx
 
 from . import speedui
+from .claw import attached as attachedFiles
 from .claw import chatfrom, policy
 from .claw import voice as voiceWords
 from .claw import task as taskModule
@@ -231,6 +233,21 @@ def logText(task):
 	return "\n".join(lines)
 
 
+def _chooseFiles(parent):
+	"""The paths chosen in Windows' own window for opening files, or []."""
+	# Translators: Title of the window that attaches files to a request in the Ask VisionClaw window.
+	dialog = wx.FileDialog(parent, _("Attach files to your request"), style=wx.FD_OPEN | wx.FD_MULTIPLE | wx.FD_FILE_MUST_EXIST)
+	try:
+		return list(dialog.GetPaths()) if dialog.ShowModal() == wx.ID_OK else []
+	finally:
+		dialog.Destroy()
+
+
+def _clipFiles():
+	from . import chatfiles
+	return chatfiles.clipboardFiles()
+
+
 class AskDialog(wx.Dialog):
 	"""Where the user types a request. Enter sends it and closes the window, so the program the request is
 	about has the focus again while VisionClaw works. onSend(request, reasoning) starts the task."""
@@ -251,6 +268,15 @@ class AskDialog(wx.Dialog):
 		main.Add(wx.StaticText(self, label=_("&What do you want VisionClaw to do?")), flag=wx.LEFT | wx.RIGHT | wx.TOP, border=10)
 		self.request = wx.TextCtrl(self, size=(560, -1), style=wx.TE_PROCESS_ENTER)
 		main.Add(self.request, flag=wx.ALL | wx.EXPAND, border=10)
+		# The files that go with the request (claw/attached.py). The list is there only while a file is attached, so that Tab does not stop at an empty list.
+		self._files = []
+		# Translators: Label of the list of files attached to a request in the Ask VisionClaw window.
+		self.filesLabel = wx.StaticText(self, label=_("Attached &files (Delete takes one away):"))
+		self.filesList = wx.ListBox(self, size=(560, 60))
+		main.Add(self.filesLabel, flag=wx.LEFT | wx.RIGHT, border=10)
+		main.Add(self.filesList, flag=wx.ALL | wx.EXPAND, border=10)
+		self.filesLabel.Hide()
+		self.filesList.Hide()
 		row = wx.BoxSizer(wx.HORIZONTAL)
 		# Translators: Label of the choice of how much the models think.
 		row.Add(wx.StaticText(self, label=_("&Reasoning:")), flag=wx.ALIGN_CENTER_VERTICAL)
@@ -272,6 +298,7 @@ class AskDialog(wx.Dialog):
 			"Make NVDA speak faster, only in this program.\n"
 			"Pick 14 March 2027 in this calendar.\n"
 			"After a request you can also say: do that again, a bit more, the other way, say that again.\n\n"
+			"To attach files to a request, press Control+O here, or copy them in File Explorer and press Control+V here.\n"
 			"To speak your request, press Alt+V here, or NVDA+Alt+V from anywhere.\n"
 			"While VisionClaw works: NVDA+Alt+P says the progress, NVDA+Alt+X stops the task."
 		)
@@ -292,6 +319,10 @@ class AskDialog(wx.Dialog):
 			self.voiceBtn = wx.Button(self, label=self._speakLabel)
 			self.voiceBtn.Bind(wx.EVT_BUTTON, lambda e: self.speak())
 			buttons.Add(self.voiceBtn, flag=wx.RIGHT, border=10)
+		# Translators: Button in the Ask VisionClaw window that attaches files to the request.
+		attachBtn = wx.Button(self, label=_("Attac&h files..."))
+		attachBtn.Bind(wx.EVT_BUTTON, lambda e: self.attachFiles())
+		buttons.Add(attachBtn, flag=wx.RIGHT, border=10)
 		# Translators: Button that sends the request to VisionClaw.
 		sendBtn = wx.Button(self, label=_("&Send"))
 		buttons.Add(sendBtn)
@@ -310,6 +341,7 @@ class AskDialog(wx.Dialog):
 		sendBtn.Bind(wx.EVT_BUTTON, lambda e: self._send())
 		closeBtn.Bind(wx.EVT_BUTTON, lambda e: self._close())
 		self.Bind(wx.EVT_CLOSE, lambda e: self._close())
+		self.Bind(wx.EVT_CHAR_HOOK, self._onKey)
 		self.request.SetFocus()
 		if listenNow and voice is not None:
 			# NVDA first says that this window has opened. Listening begins a moment later and cuts that short, so
@@ -337,17 +369,95 @@ class AskDialog(wx.Dialog):
 			self._voice.stop()
 		self.Destroy()
 
+	# --- Files attached to the request ---
+
+	def _onKey(self, event):
+		key = event.GetKeyCode()
+		control, plain = event.ControlDown() and not event.ShiftDown() and not event.AltDown(), not (event.ControlDown() or event.ShiftDown() or event.AltDown())
+		if control and key == ord("O"):
+			self.attachFiles()
+			return
+		if control and key == ord("V") and self.FindFocus() is self.request and self.pasteFiles():
+			return
+		if plain and key in (wx.WXK_DELETE, wx.WXK_NUMPAD_DELETE) and self.FindFocus() is self.filesList:
+			self.takeAway()
+			return
+		event.Skip()
+
+	def attachedNow(self):
+		return tuple(self._files)
+
+	def attach(self, paths):
+		"""Attach files to the request, and say how many are attached now. A folder, a file that is not there and more than the most are said and left out."""
+		found, left = attachedFiles.checked(list(self._files) + [str(path) for path in paths or ()])
+		added = [path for path in found if path not in self._files]
+		self._files = found
+		self._showFiles()
+		ui.message(" ".join([attachedFiles.attachedText(found, added)] + left))
+
+	def attachFiles(self):
+		"""The Attach files button and Control+O: Windows' own window for choosing files."""
+		paths = _chooseFiles(self)
+		if paths:
+			self.attach(paths)
+		self.request.SetFocus()
+
+	def pasteFiles(self):
+		"""Control+V in the request box: files copied in File Explorer are attached. False where the clipboard holds none, and then the text is pasted as always."""
+		try:
+			paths = _clipFiles()
+		except Exception:
+			paths = []
+		if not paths:
+			return False
+		self.attach(paths)
+		return True
+
+	def takeAway(self):
+		"""Delete in the list: the chosen file goes with the request no longer. The file itself is not touched."""
+		index = self.filesList.GetSelection()
+		if not 0 <= index < len(self._files):
+			return
+		name = os.path.basename(self._files.pop(index))
+		self._showFiles(min(index, len(self._files) - 1))
+		# Translators: Said in the Ask VisionClaw window when an attached file is taken away. {name} is the file; {now} says how many are attached now.
+		ui.message(_("{name} was taken away. {now}").format(name=name, now=attachedFiles.attachedText(self._files)))
+		if not self._files:
+			self.request.SetFocus()
+
+	def _showFiles(self, select=0):
+		labels = []
+		for path in self._files:
+			try:
+				size = attachedFiles.sizeSaid(os.path.getsize(path))
+			except OSError:
+				size = ""
+			labels.append(", ".join(part for part in (os.path.basename(path), attachedFiles.kindSaid(path), size) if part))
+		self.filesList.Set(labels)
+		if labels:
+			self.filesList.SetSelection(max(0, min(select, len(labels) - 1)))
+		self.filesLabel.Show(bool(labels))
+		self.filesList.Show(bool(labels))
+		self.Layout()
+		self.Fit()
+
 	def _send(self):
 		request = self.request.GetValue().strip()
 		if not request:
+			if self._files:
+				ui.message(attachedFiles.NO_WORDS)
 			return
 		if self._onContinue is not None and chatfrom.wish(request):
 			# "Continue this in the chat", typed or spoken here, means the button.
 			self.continueInChat("")
 			return
 		reasoning = policy.REASONING_CHOICES[max(0, self.reasoning.GetSelection())]
+		files = self.attachedNow()
 		self._close()
-		self._onSend(request, reasoning)
+		if files:
+			self._onSend(request, reasoning, files)
+		else:
+			self._onSend(request, reasoning)
 
 	def continueInChat(self, typed=None):
 		"""Go on in the VisionClaw chat with the last request and its answer; what is typed in the box, and not sent, goes

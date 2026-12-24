@@ -96,7 +96,7 @@ def words():
 	taken, looked = [], 0
 	sets = os.path.join(harness.ROOT, "tests", "eval")
 	for name in sorted(os.listdir(sets)):
-		if not name.endswith(".json") or name.startswith(("results", "requests-cmd", "requests-intent", "requests-mean", "programs", "find-things")) or "goose" in name:
+		if not name.endswith(".json") or name.startswith(("results", "requests-cmd", "requests-intent", "requests-mean", "programs", "find-things", "attach-ways", "reader-scripts", "tools-github", "audio-games")) or "goose" in name:
 			continue
 		with open(os.path.join(sets, name), encoding="utf-8") as f:
 			for text in _texts(json.load(f)):
@@ -755,6 +755,121 @@ def relayed():
 		relay.close()
 
 
+def longPaths():
+	"""A Goose built from newer source names every file with Windows' prefix for long paths (found on 2026-12-24 with a build of the owner's fork, where each file of the project was then
+	taken for one outside it and asked about): it is the same place, inside the project or not."""
+	base = tempfile.mkdtemp(prefix="vc-prefix-")
+	try:
+		project = os.path.join(base, "Dice game")
+		os.makedirs(project)
+		open(os.path.join(project, "there.py"), "w").close()
+		real = os.path.realpath(project)
+		for name in ("dice.py", "there.py", os.path.join("sub", "new.py")):
+			assert goose.placed("\\\\?\\" + os.path.join(real, name), project) == goose.placed(os.path.join(project, name), project) == (os.path.join(real, name), True, name), name
+		assert goose.placed("\\\\?\\C:\\Windows\\win.ini", project)[1:] == (False, "C:\\Windows\\win.ini")
+		assert goose._withoutPrefix("\\\\?\\UNC\\server\\share\\a.txt") == "\\\\server\\share\\a.txt" and goose._withoutPrefix("\\\\?\\Volume{1}\\a") == "\\\\?\\Volume{1}\\a" and goose._withoutPrefix("dice.py") == "dice.py"
+		# So a new file of the project passes as one of the project's, and is said by its name.
+		judged = goose.judge(goose.WRITE, {"path": "\\\\?\\" + os.path.join(real, "dice.py"), "content": "print(1)\n"}, project, check=None)
+		assert judged.answer == goose.ALLOW and judged.step == "Goose is writing the new file dice.py, 1 line.", (judged.answer, judged.step)
+		# And a file it wrote is mended where it is, also named that way.
+		with open(os.path.join(project, "dice.py"), "w", encoding="utf-8", newline="") as f:
+			f.write("print('\nYou rolled')\n".replace("\\n", "\n"))
+		assert goose.mend(project, {"path": "\\\\?\\" + os.path.join(real, "dice.py")}) and compile(open(os.path.join(project, "dice.py"), encoding="utf-8").read(), "dice.py", "exec")
+	finally:
+		shutil.rmtree(base)
+
+
+# How many of the 12 held-out wordings about a newer Goose were read as written at their first run, on 2026-12-24.
+UPDATE_HELD_AT_FIRST = 12
+
+
+def newer():
+	"""A newer Goose looked for on GitHub, from the fork or the original project (the owner, 2026-12-24): the two pages and the one server that may be asked, what a release there must look
+	like, how it stands to the Goose that is here, and the old one kept until the new one is proved. This fails when a source, its file or a server changes."""
+	import json
+	import zipfile
+	assert goosefork.SOURCES == {
+		"fork": {"repo": "joshknnd1982/goose", "asset": "Goose-win32-x64-accessible.zip", "tag": r"accessible-(\d+(?:\.\d+){1,3})-(\d+)",
+			"called": "the fork of Josh Kennedy, who makes VisionClaw, which puts accessibility first"},
+		"original": {"repo": "aaif-goose/goose", "asset": "Goose-win32-x64.zip", "tag": r"v(\d+(?:\.\d+){1,3})", "called": "the original Goose project of the Agentic AI Foundation"}}
+	assert goosefork.API_HOSTS == ("api.github.com",) and goosefork.TOPS == ("Goose", "dist-windows") and goosefork.latestUrl("original") == "https://api.github.com/repos/aaif-goose/goose/releases/latest"
+
+	def said(source, tag, **more):
+		about = goosefork.SOURCES[source]
+		return json.dumps(dict({"tag_name": tag, "published_at": "2026-12-17T17:58:54Z", "assets": [{
+			"name": about["asset"], "size": 237395743, "digest": "sha256:59e7e5483018217b337b8ecae84fce885b258c4c5a4886634e824ad1a1e39831",
+			"browser_download_url": f"https://github.com/{about['repo']}/releases/download/{tag}/{about['asset']}"}]}, **more))
+
+	# As GitHub's own answers were on 2026-12-24.
+	found = goosefork.newest(said("original", "v1.64.0"), "original")
+	assert found == {"from": "original", "source": "aaif-goose/goose", "release": "v1.64.0", "version": "1.64.0", "build": 0, "size": 237395743,
+		"sha256": "59e7e5483018217b337b8ecae84fce885b258c4c5a4886634e824ad1a1e39831", "url": "https://github.com/aaif-goose/goose/releases/download/v1.64.0/Goose-win32-x64.zip", "published": "2026-12-17"}, found
+	fork = goosefork.newest(said("fork", "accessible-1.64.0-2"), "fork")
+	assert (fork["version"], fork["build"], fork["from"]) == ("1.64.0", 2, "fork")
+	for text, source in ((said("original", "v1.65.0-rc1"), "original"), (said("original", "v1.65.0", draft=True), "original"), (said("fork", "v1.64.0"), "fork"), (said("original", "accessible-1.64.0-1"), "original"), ("[]", "fork"), ("", "fork")):
+		try:
+			goosefork.newest(text, source)
+			raise AssertionError(text)
+		except goosefork.ForkError:
+			pass
+	# Against the Goose that is here: its version first, then where it is from, then the fork's own count.
+	here = {"version": "1.64.0", "release": "accessible-1.64.0-1", "from": "fork"}
+	for release, source, version, kept, wanted in (
+			("accessible-1.64.0-1", "fork", "1.64.0", here, goosefork.SAME), ("accessible-1.64.0-2", "fork", "1.64.0", here, goosefork.NEWER), ("accessible-1.65.0-1", "fork", "1.64.0", here, goosefork.NEWER),
+			("accessible-1.63.0-4", "fork", "1.64.0", here, goosefork.OLDER), ("v1.64.0", "original", "1.64.0", here, goosefork.OTHER), ("v1.64.0", "original", "1.64.0", {}, goosefork.SAME),
+			("accessible-1.64.0-1", "fork", "1.64.0", {}, goosefork.OTHER), ("v1.64.1", "original", "1.64.0", here, goosefork.NEWER), ("v1.9.0", "original", "1.64.0", {}, goosefork.OLDER),
+			("v1.64.0", "original", "", {}, goosefork.NEWER), ("v1.64.0", "original", "1.64.0", {"from": "original", "release": "v1.64.0"}, goosefork.SAME)):
+		assert goosefork.against(goosefork.newest(said(source, release), source), version, kept) == wanted, (release, version, kept)
+	# The wordings, written before the code was changed: the development set whole, the held-out one no worse than at its first run.
+	with open(os.path.join(harness.ROOT, "tests", "eval", "goose-update.json"), encoding="utf-8") as f:
+		wordings = json.load(f)["wordings"]
+	goose.setState(True, goose.ASK_ME, [("C:/p/Garden", {"name": "Garden"}), ("C:/p/Dice", {"name": "Dice"})])
+	try:
+		right = {"dev": 0, "held": 0}
+		for item in wordings:
+			job = "update" if goose.jobOf(item["say"]) == goose.UPDATE else "none"
+			right[item["set"]] += job == item["job"] and (job != "update" or (goosefork.sourceSaid(item["say"]) or "none") == item["source"])
+		assert right["dev"] == sum(item["set"] == "dev" for item in wordings) and right["held"] >= UPDATE_HELD_AT_FIRST, right
+	finally:
+		goose.setState(False)
+	assert goosefork.sourceSaid("update Goose from the fork or the original") == "" and goosefork.sourceSaid("update Goose") == ""
+	# The original project's zip has its files in another folder; two folders in one zip, or another folder, are refused.
+	base = tempfile.mkdtemp(prefix="vc-newer-")
+	path, place = os.path.join(base, "g.zip"), os.path.join(base, "Goose")
+	for tops, fine in ((("dist-windows",), True), (("Goose", "dist-windows"), False), (("goose-new",), False)):
+		with zipfile.ZipFile(path, "w") as archive:
+			for top in tops:
+				archive.writestr(top + "/resources/bin/goose.exe", b"new")
+				archive.writestr(top + "/Goose.exe", b"window")
+		shutil.rmtree(place + goosefork.NEW, ignore_errors=True)
+		try:
+			goosefork.unpack(path, place + goosefork.NEW)
+			assert fine and os.path.isfile(os.path.join(place + goosefork.NEW, goosefork.PROGRAM)), tops
+		except goosefork.ForkError:
+			assert not fine, tops
+	# Kept beside the new one, put back, or let go: only folders of VisionClaw's own names beside Goose's.
+	shutil.rmtree(place + goosefork.NEW, ignore_errors=True)
+	for folder, held in ((place, "old"), (place + goosefork.NEW, "new")):
+		os.makedirs(folder)
+		with open(os.path.join(folder, "which.txt"), "w") as f:
+			f.write(held)
+	which = lambda: open(os.path.join(place, "which.txt")).read()  # noqa: E731
+	goosefork.put(place + goosefork.NEW, place, keep=True)
+	assert which() == "new" and os.path.isdir(place + goosefork.OLD) and goosefork.folderBytes(place) == 3
+	assert goosefork.back(place) and which() == "old" and sorted(os.listdir(base)) == ["Goose", "g.zip"] and not goosefork.back(place)
+	os.makedirs(place + goosefork.NEW)
+	goosefork.put(place + goosefork.NEW, place, keep=True)
+	goosefork.dropOld(place)
+	assert sorted(os.listdir(base)) == ["Goose", "g.zip"] and not os.path.exists(os.path.join(place, "which.txt"))
+	shutil.rmtree(base)
+	# The questions: what is here, both pages, and that nothing is downloaded before a second yes; the facts of the release, and that nobody at VisionClaw read it.
+	look = goosefork.lookQuestion("1.64.0", here)
+	assert look.startswith("Goose 1.64.0 is on this computer, from github.com/joshknnd1982/goose. Look on GitHub for a newer one?") and "nothing is sent but the request" in look and "github.com/aaif-goose/goose" in look
+	asked = goosefork.updateQuestion(found, "1.63.0", {}, goosefork.NEWER, "C:\\Goose", "1.64.0", 606766238, byInstaller=True, tests=False)
+	assert "Replace Goose 1.63.0 by Goose 1.64.0? It is the release v1.64.0 of 2026-12-17 of github.com/aaif-goose/goose" in asked and "a download of 226 MB" in asked and "the one there now takes 579 MB" in asked, asked
+	assert "nobody at VisionClaw has read or tried this release" in asked and "winget uninstalls it once the new one has been unpacked and has started, so VisionClaw cannot put it back" in asked and "not who made it" in asked
+
+
 def forked():
 	"""Goose from the owner's fork: the one file that may be downloaded, what is taken out of it, and how it is put in Goose's place."""
 	import zipfile
@@ -814,6 +929,8 @@ def forked():
 	goosefork.takeAway(place)
 	assert not os.path.exists(place) and not os.path.exists(place + goosefork.OLD)
 	shutil.rmtree(base)
+	newer()
+	longPaths()
 	# A request for a program goes to Goose also where it is missing and can be set up here, unless the user chose that only naming it counts.
 	for ready, can, offer, wanted in ((True, False, goose.ASK_ME, True), (False, True, goose.ASK_ME, True), (False, False, goose.ASK_ME, False), (False, True, goose.NAMED, False)):
 		goose.setState(ready, offer, can=can)

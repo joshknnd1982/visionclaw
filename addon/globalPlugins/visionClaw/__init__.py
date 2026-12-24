@@ -38,6 +38,7 @@ from . import autodescribe, clawui, controlkeys, curtain, dialogs, explorer, fol
 from . import asktools, memorytools, nametools, ownvoice, padtools, scratchtools, touchinput, voiceui
 from . import chatfiles, chattools, chatui, frontreader
 from . import bestfitui, enginetune, engineupdate, janasupdate
+from .claw import attached as attachedFiles
 from .claw import busy, catalog, chatfrom, direct, drivers, guides, intent, learn, meaning, offers, planning, policy, portable, prompts, training, understand, worksheet
 from .claw import fitcheck, modelpick, naming, scratchpad, sentences, verify, windowlearn
 from .claw import speed as speedWords
@@ -1876,7 +1877,9 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		if not quiet.is_set():
 			_speak(text)
 
-	def startClawTask(self, request, reasoning):
+	def startClawTask(self, request, reasoning, attached=()):
+		"""Start a request. attached: the files that go with it (claw/attached.py): a coding task takes them along, a finished program is taken apart, the one file is run
+		or built where the words say only that, and everything else goes on in the VisionClaw chat, which reads attached files."""
 		if self.clawTask is not None and not self.clawTask.finished:
 			# Translators: Reported when a request is made while another is still being worked on.
 			ui.message(_("VisionClaw is still working on the last request. Press NVDA+Alt+X to stop it."))
@@ -1887,6 +1890,24 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			ui.message(_("The VisionClaw chat is still answering. Stop it with NVDA+Alt+X, or wait until it is done."))
 			return
 		conf()["reasoning"] = reasoning
+		files, left = attachedFiles.checked(attached)
+		if files:
+			try:
+				# Whether Goose is set up decides where the words go, as it does for every request.
+				self.goose.refresh()
+			except Exception as e:
+				log.debugWarning(f"VisionClaw: Goose's state could not be read for a request with attached files: {e}")
+			route, request = attachedFiles.way(request, files)
+			if route == attachedFiles.CHAT:
+				ui.message(" ".join([attachedFiles.TO_CHAT] + left))
+				fresh = not self._chatDialog
+				self.showChat()
+				if self._chatDialog:
+					# In a window that has just opened: after NVDA has said the window, so that the one does not cut the other off.
+					wx.CallLater(CHAT_NOTICE_MS if fresh else 1, lambda: self._chatDialog and self._chatDialog.attachAndSend(files, request))
+				return
+		if left:
+			ui.message(" ".join(left))
 		for role in (VISION, CODER):
 			if not self.runtime.hasModel(role):
 				# Translators: Reported when a request needs a model that has not been downloaded.
@@ -1896,6 +1917,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 				self.showDataDialog()
 				return
 		task = self.clawTask = clawTask.Task(request, self._onClawEvent, reasoning)
+		task.attached = list(files)
 		# Translators: What VisionClaw is doing, as a status update says it: "Still working on your request".
 		task.statusJob = self.board.begin(_("working on your request"), task.statusText, cancel=task.cancel)
 		sounds.play("send")

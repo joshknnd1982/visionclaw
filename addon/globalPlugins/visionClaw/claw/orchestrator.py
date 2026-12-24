@@ -16,7 +16,7 @@ import time
 from . import agent, consensus, debuglog, followups, lookup, pageview, planner, planning, policy, prompts, shapes
 from . import corrections, curator, diagnose, nvdalog, scratchpad, sentences, skilllog, understand, worksheet
 from . import busy, errors, landing, pace, skillchain
-from . import finder, goose, talk, tries
+from . import attached, finder, goose, talk, tries
 from . import universal
 from . import spelling
 from . import infront
@@ -331,6 +331,8 @@ class Orchestrator:
 		debuglog.log("task", f"New request: {task.request!r}. Reasoning setting: {task.reasoning}.")
 		task.original = task.request
 		self._fromChat = bool(getattr(task, "fromChat", False))
+		# The files the user attached to this request: the words are read with them while it runs (claw/attached.py).
+		attached.setNow(getattr(task, "attached", None) or ())
 		try:
 			# A request made in the VisionClaw chat keeps its work sheet in memory only, as the chat's own summaries do: no
 			# file of the chat's words is written, not even for the time the request runs (docs/PLAN-chatbot.md, 4.7).
@@ -386,6 +388,7 @@ class Orchestrator:
 			task.setState(taskModule.FAILED, "The task failed.")
 			raise
 		finally:
+			attached.setNow(())
 			readingModule.done(readersBefore)
 			self._endChainJob(task)
 			# The work sheet is deleted when the request ends, whatever way it ended.

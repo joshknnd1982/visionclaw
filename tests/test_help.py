@@ -71,6 +71,7 @@ HELP = {
 	"remove_program_settings": "remove the settings for this program",
 	"save_addon": "as a file",
 	"install_made": "install the add-on time announcer",
+	"get_addon": "install the add-on clock from the add-on store",
 	"check_access": "do a deep inspection of this website",
 	"fix_access": "fix all of it",
 	"add_fix": "give this site keys to move between posts",

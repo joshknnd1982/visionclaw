@@ -109,6 +109,16 @@ class Home:
 		kept = (self.data().get("installed") or {}).get("goose") or {}
 		return kept if kept.get("from") == "fork" else {}
 
+	def unpacked(self):
+		"""What is kept of a Goose VisionClaw unpacked into its folder itself, from the fork or from the original project's own zip, or {}: such a one has no installer and no entry in
+		Windows' list of programs, and is removed by deleting its folder."""
+		kept = (self.data().get("installed") or {}).get("goose") or {}
+		return kept if kept.get("from") in goosefork.SOURCES else {}
+
+	def byInstaller(self):
+		"""The Goose that is here was put there by its makers' installer, which leaves its uninstaller beside it."""
+		return self.isFile(os.path.join(goose.folder(self.environ), goosefork.UNINSTALLER))
+
 	def version(self, cancel=None):
 		"""What Goose's own program says its version is, or "". """
 		if not self.present():
@@ -120,10 +130,17 @@ class Home:
 	def shortcut(self):
 		return os.path.join(self.environ.get("APPDATA", ""), "Microsoft", "Windows", "Start Menu", "Programs", "Goose.lnk")
 
-	def getFork(self, download, cancel=None, say=None, link=None):
+	def getFork(self, download, cancel=None, say=None, link=None, release=None, proves=None):
 		"""Goose from the fork, put where Goose's own installer puts it. download(url, path, size=, sha256=, onProgress=, cancel=, hosts=): net.download. say(text): how far it is, for a status update.
-		link(path, target): makes a Start menu entry, or takes it away where target is "". Returns (worked, what happened in sentences). Whoever calls this has asked."""
-		fork, say = goosefork.FORK, say or (lambda text: None)
+		link(path, target): makes a Start menu entry, or takes it away where target is "". Returns (worked, what happened in sentences). Whoever calls this has asked.
+		release: another release than the pinned one, as goosefork.newest gives it (a newer Goose the user asked to have looked for). proves(): run once the new one is in its place, while the one
+		that was there is still kept beside it; a sentence where the new one does not do its work, and then the old one is put back."""
+		fork, say = release or goosefork.FORK, say or (lambda text: None)
+		keeps = release is not None and not self.byInstaller() and os.path.isdir(goose.folder(self.environ))
+		# Only what this very call set aside is ever put back.
+		swapped, wasVersion = [], self.version(cancel) if release is not None else ""
+		if keeps:
+			shutil.rmtree(goose.folder(self.environ) + goosefork.OLD, ignore_errors=True)
 		place = goose.folder(self.environ)
 		new, there = place + goosefork.NEW, os.path.join(os.path.dirname(self.path), fork["url"].rsplit("/", 1)[1])
 		part = lambda doing: lambda done, whole: say(f"{doing} Goose, {done // 2 ** 20} of {(whole or fork['size']) // 2 ** 20} MB.")  # noqa: E731
@@ -149,11 +166,36 @@ class Home:
 			if self.isFile(os.path.join(place, goosefork.UNINSTALLER)) and self.winget():
 				# Its makers' Goose, which does not start any more: Windows' own list of programs is not left with an entry that leads nowhere.
 				self.run(self.winget(), goose.removeArguments(goose.PACKAGES[goose.GOOSE]), cancel=cancel, timeout=INSTALL_SECONDS)
-			goosefork.put(new, place, cancel)
-			if not self.works(cancel):
-				raise goosefork.ForkError("it was put into its folder and does not start there")
+			goosefork.put(new, place, cancel, keep=keeps)
+			swapped.append(keeps)
+			why = "" if self.works(cancel) else "it was put into its folder and does not start there"
+			if not why and proves is not None:
+				was = dict((self.data().get("installed") or {}).get("goose") or {})
+				self._wrote(fork)
+				try:
+					why = proves() or ""
+				except BaseException:
+					# A stop, or a fault: the Goose that was here is back before anything else happens.
+					if keeps and goosefork.back(place):
+						self._wroteBack(was)
+					del swapped[:]
+					raise
+				if why:
+					self._wroteBack(was)
+			if why:
+				if keeps:
+					del swapped[:]
+					return False, goosefork.putBack(fork, wasVersion, why, goosefork.back(place))
+				if release is not None and self.works(cancel):
+					# The Goose that was here came from its makers' installer and is uninstalled: the new one is what is on the computer, and that is what is written down and said.
+					self._wrote(fork)
+					return False, goosefork.putBack(fork, wasVersion, why, False)
+				raise goosefork.ForkError(why)
+			goosefork.dropOld(place)
 		except goosefork.Stopped:
-			return False, "You stopped it. Nothing of it is on this computer."
+			if swapped and swapped[0]:
+				goosefork.back(place)
+			return False, "You stopped it. Nothing of it is on this computer." + (" The Goose that was here is as it was." if release is not None else "")
 		except goosefork.ForkError as e:
 			return False, f"Goose could not be set up from github.com/{fork['source']}: {e}."
 		except OSError as e:
@@ -162,15 +204,25 @@ class Home:
 			shutil.rmtree(new, ignore_errors=True)
 			if os.path.isfile(there):
 				os.remove(there)
-		self.data().setdefault("installed", {})["goose"] = {
-			"version": fork["version"], "release": fork["release"], "from": "fork", "when": time.strftime("%Y-%m-%d", time.localtime(self.clock()))}
-		self.save()
+		self._wrote(fork)
 		if link is not None:
 			try:
 				link(self.shortcut(), goose.desktop(self.environ))
 			except Exception as e:
 				debuglog.error("goose", "The Start menu entry for Goose could not be made", e)
 		return True, f"Goose {fork['version']} is on this computer, from github.com/{fork['source']}."
+
+	def _wrote(self, fork):
+		self.data().setdefault("installed", {})["goose"] = {
+			"version": fork["version"], "release": fork["release"], "from": fork.get("from") or goosefork.FROM_FORK, "when": time.strftime("%Y-%m-%d", time.localtime(self.clock()))}
+		self.save()
+
+	def _wroteBack(self, was):
+		if was:
+			self.data().setdefault("installed", {})["goose"] = was
+		else:
+			(self.data().get("installed") or {}).pop("goose", None)
+		self.save()
 
 	def install(self, package, there, cancel=None):
 		"""Install one of goose.PACKAGES through winget. there(): whether it is on this computer now. Returns (worked, what
@@ -200,7 +252,7 @@ class Home:
 	def remove(self, cancel=None, link=None):
 		"""Take VisionClaw's lines out of Goose's settings and uninstall it. link: see getFork. Returns sentences; whoever calls this asked."""
 		parts = [self.unconfigure()]
-		if self.fromFork():
+		if self.unpacked():
 			try:
 				goosefork.takeAway(goose.folder(self.environ))
 			except goosefork.ForkError as e:

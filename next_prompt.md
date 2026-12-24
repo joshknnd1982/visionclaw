@@ -9,7 +9,25 @@ that file wins; a session that changes where we are updates both.
 There are four prompts, one for each line of work. Josh chooses which session he starts. Brought up to date at
 22:30 the same evening, after Gemma 4 was measured: (C) is now what those measurements leave to do.
 
-## Next: VisionClaw and Goose, the walk from G7w with Qwen 4 (written 2026-12-24, about 14:00, brought up to date at 14:45; not used yet)
+## Next: try 1.32.0 inside NVDA: attached files, what a task needs, other screen readers, audiogames, a newer Goose (written 2026-12-24, evening; not used yet)
+
+Claude Opus 5.6 at high effort, never max.
+
+```
+Read CLAUDE.md (the rule "Files are attached to a request, what a task needs is got after a question, and a script is written for the screen reader the words name", the seventeenth to twentieth exceptions under "Local only", and the rule on Goose), then docs/WHERE-WE-ARE.md, docs/PLAN-attach-and-get.md and the end of docs/STATUS.md.
+VisionClaw 1.32.0 is released. It is not in my NVDA unless I say so: look which version is there, and ask me before you install anything. New in it, and none of it tried inside NVDA or with a real download: attaching files to a request (Control+O in the Ask window), a tool from GitHub's releases, an NVDA add-on from the Add-on Store or GitHub, a Python library a program needs, scripts for JAWS for Windows, SandFly and SReader, a game played by ear with VisionClaw's own part for sounds, and the button "Look for a newer Goose now". My fork of Goose has a second release, accessible-1.64.0-2, with three new skills and an installer, Goose-Accessible-Setup.exe; VisionClaw's set-up still takes the first release, because the second was not tried with a real model, and the installer was tried only as a copy that installs into a test folder.
+My model is Qwen4 35B A3B UD-Q4_K_M for both jobs, with llama.cpp b13696. The tuning ran for real on 2026-12-24 and kept the usual settings as the fastest. I deleted Qwen3.5 9B, Qwen3 14B and my folder Projects myself; restore none of them. Rust 1.99.0 was put on my computer by a mistake of the last session; ask me whether to remove it (rustup toolchain uninstall 1.99.0).
+(1) Look for issues and pull requests on joshknnd1982/visionclaw and joshknnd1982/goose. Read every pull request whole before you say anything about it.
+(2) Walk through docs/TESTPLAN.md with me, one step at a time, from the part "Attached files, what a task needs, other screen readers, a newer Goose": A1 to A4, B1, C1, C2, D1, F1, F2, J1, H1, H2. Do B2, C3, H3 and J2 only when I say yes at that moment: they download, install or make sound. Then ask me what I heard at the end of the tuning (G7w), and go on with G7x, G7r, G7s, G7t if I have an Android phone at hand, G7k, G7l, G7m, G7b, G8, G9 to G12 with G10 to G10g, and G7c2.
+(3) After each step read VisionClaw's log and NVDA's log, and what Goose wrote. Fix what breaks, each with a test that fails on the old code. Where a model makes the same mistake again, correct it by plain code or in VisionClaw's own part, never by a longer note.
+(4) The first audiogame a real model writes with gamesound.py and speech.py is the thing I most want to hear about: read the program it wrote, run it unseen as VisionClaw does, and tell me plainly what works and what does not. Never call it perfect.
+(5) Ask me whether to measure my fork's second release with my real model (it needs my graphics card), and only after that whether VisionClaw's set-up should take it. Ask me whether I want to run the fork's installer myself and tell you what NVDA reads, or whether you may try it for me alone (it then installs into my own Programs folder and is removed again). Ask me whether JAWS's compiler may be run once to see where it writes, and whether libraries for other languages than Python should be built next.
+(6) I am an agentic vibe coder: never expect me or any user to read, write or understand code, or to look for a file. Ask only before a download, an install, or what cannot be put back.
+(7) Install anything, or restart NVDA, only after my yes. Ask me before you use my graphics card, load my model outside NVDA, or play a sound.
+(8) When the walk is done, ask me whether to release what was corrected as a new version. Tell me what to do next, print the next prompt whole in the chat, and write it into next_prompt.md.
+```
+
+## VisionClaw and Goose, the walk from G7w with Qwen 4 (written 2026-12-24, about 14:00; used on 2026-12-24 by the session that built 1.32.0, which went on to build instead of walking)
 
 Claude Opus 5.6 at high effort, never max.
 

@@ -352,6 +352,29 @@ keyboard and speech alone.
   SHA-256 pinned there, from `github.com` and, for ilspycmd, `api.nuget.org`, always after a question that names each with its size,
   source and licence. Unpacked into `data/reverse`, never installed: nothing on the PATH, no setting of Windows. A tool that is on the
   computer already is found and used, never downloaded. Never another tool or server without his yes to it; `tests/test_takeapart.py` fails then.
+  **Four more exceptions, of 2026-12-24** (`docs/PLAN-attach-and-get.md` has his words, his answers and every fact with its source; the rule "What a task needs is got after a question" below
+  says what binds all four). He said: "If dependenccies, tools, nvda addons, helpers in any programming language or online through github or winget are needed, visionclaw plus visionclaw code plus
+  goose must ask the user, then go get it and install it and be able to use it for the user in the background", and: "you have my yes for building it right now ahead of time."
+  A seventeenth: **a command-line tool from a project's own releases on GitHub** (his answer "Yes, asked each time (Recommended)"; `claw/gittool.py`, `tooltools.getGit`): only where the user's own
+  words name GitHub; GitHub's API (`api.github.com`) is asked for the repositories of a name, and the user picks one, also where there is only one; the newest full release's file for Windows, a zip
+  or a single program, is taken only with the size and SHA-256 GitHub gives and at the address a release file has (`gittool.HOSTS`); unpacked into VisionClaw's own tools folder, nothing installed, the
+  PATH unchanged, nothing of it run; always asked (`clawAsk`, whatever the settings say) with GitHub's own facts and that nobody at VisionClaw checked it; in `tools.json` (`github:` entries), removed in words.
+  An eighteenth: **an NVDA add-on VisionClaw did not write** (his answer "Store and GitHub releases"; `claw/addonget.py`, `addongettools.py`): from the list NVDA's own Add-on Store keeps for the
+  running NVDA (read through NVDA's own `addonStore.dataManager`, the stable channel first, another channel said in the question, with the store's own address and SHA-256), or the `.nvda-addon` file of a project's newest full release on GitHub with
+  GitHub's size and SHA-256; always asked, with the add-on's own facts, that it runs inside NVDA and that nobody at VisionClaw checked it; the file is handed to **NVDA's own installer**
+  (`gui.addonGui.installAddon`), which asks its own question, and NVDA's own question about a restart follows; VisionClaw never restarts NVDA and never removes, turns on or turns off such an add-on.
+  A nineteenth: **a Python library a program needs, through pip** (his answer "Yes, one question per task"; `claw/libraries.py`, `librarytools.py`): plain code reads what a project's source imports
+  and asks the project's Python what it has; pip's own dry run (`--dry-run --report`) says what would come, from pypi.org and `files.pythonhosted.org`, with versions, sizes, makers, licences and
+  SHA-256; one question for the task names all of it; installed pinned, `--no-deps`, ready-made packages only (`--only-binary :all:`), so that nothing is built or run while it is installed; a no is
+  kept for the task; everything installed is in `tools.json` (`pypi:` entries) and removed in words. Only Python: npm, NuGet, crates and Go modules are not built, and that is said.
+  A twentieth: **a newer Goose, from the fork or from the original project, as the user chooses** (his words: "there must be a button in visionclaw to update to the latest goose, for the user, from my
+  github fork or from the original goose project, depending on user choice."; `goosefork.SOURCES`, `newest`, `against`, `goosetools.update`): only when the user asks (the words, or the button "Look for a
+  newer Goose now"), never by itself; two questions, each asked whatever the settings say: before anything goes online, which is also the choice of the source, and before the download; one request to
+  `api.github.com/repos/<joshknnd1982/goose or aaif-goose/goose>/releases/latest`, and one file, `Goose-win32-x64-accessible.zip` or `Goose-win32-x64.zip`, of a full release named as that page names its
+  releases, with GitHub's size and SHA-256 at the address a release file has; the question says that **nobody at VisionClaw has read or tried the release**; the Goose that was here is kept beside the new
+  one until that has started and done VisionClaw's small test job, and is put back where it does not (`goosefork.put(keep=True)`, `back`); never an older one in place of a newer. This changes "a newer
+  release of the fork is pinned by hand" below: the release that **set-up** gets is still pinned by hand, and a newer one comes only through this. `tests/test_goose.py` fails when a source, its file
+  or a server changes. Never another source of any of the four without his yes.
   **No search engine is asked by the add-on's own code** (the eleventh exception's key route asks only the API of a
   search service the owner said yes to, with the user's own key). It was tried on 2026-11-17: DuckDuckGo's page for
   people answered with its challenge for automated traffic after a handful of requests. That is the site
@@ -1490,8 +1513,9 @@ keyboard and speech alone.
   user wants (`addons.forWish`, `wishText`), or says that none does. `addon_info` does this when no add-on is
   named and the words say what is wanted (`addons.wishOf`). A command that an add-on adds says which add-on
   it is from when a question is answered with it (`accesstools.addonOwners`, `asktools.commandPassages`).
-  **VisionClaw never installs, removes, turns on or turns off an add-on it did not write itself**, and says so of one that is turned
-  off (the ones it wrote: the next rule). The skill `work-with-add-ons` and
+  **VisionClaw never removes, turns on or turns off an add-on it did not write itself**, and says so of one that is turned
+  off (the ones it wrote: the next rule). Since 2026-12-24 it gets one for the user after a question and hands it to NVDA's own installer (the eighteenth exception under
+  "Local only"; the job `get_addon`); it still never installs one in silence or by itself. The skill `work-with-add-ons` and
   `prompts.ADDON_HELP` word answers about add-ons.
 - **An add-on VisionClaw wrote is installed in NVDA like every other add-on, and may be made for older versions of NVDA.** The owner said on
   2026-12-22: "when visionclaw writes addons, it must compile each addon into a working nvda-addon file and install it, like every other addon", and
@@ -5069,7 +5093,58 @@ keyboard and speech alone.
     mode in it (`browseMode.APPLICATION_ROLES`). The window is looked at on NVDA's main thread, so a look stays quick (about 30 ms, measured):
     read children only with `goosewindow.comChildren`. Not run inside NVDA.
   - A newer Goose is another version in `goose.PACKAGES`, tried first: read its tools' names, its settings and its protocol
-    again (`tests/live_goose.py`).
+    again (`tests/live_goose.py`). A user can get a newer one before that, from the fork or the original project, with the button "Look for a newer Goose now" (the twentieth
+    exception under "Local only"); the question says that nobody at VisionClaw tried it.
+- **Files are attached to a request, what a task needs is got after a question, and a script is written for the screen reader the words name** (built on 2026-12-24;
+  `docs/PLAN-attach-and-get.md`; the seventeenth to twentieth exceptions under "Local only"). The owner's words: "a remote visonclaw user on his own local computer wants a way to attach files in
+  visionclaw code plus goose code. this can be useful for reverse-engineering among other various coding tasks."; "visionclaw plus visionclaw code plus goose must do very very smart generalizations
+  for all users of all computer architectures. If dependenccies, tools, nvda addons, helpers in any programming language or online through github or winget are needed, visionclaw plus visionclaw
+  code plus goose must ask the user, then go get it and install it and be able to use it for the user in the background to help the user for whatever request the user may put to visionclaw, its
+  chat, and its coding abilities, including coding, building, compiling, reverse-engineering, anything on windows, mac, linux, IOS, androis and for any programming language too."; "and visionclaw
+  plus visionclaw code plus goose must be smart enough to know if and when the user wants addons and or scripts made for various screen readers, nvda, jaws for windows, sandfly and sReader android
+  screen readers, and how to make and implement them."; "when I mentioned Jaws, I meant freedom scientific vispero Jaws for windows."; "and no matter what the user wants to make, accessibility
+  guidelines must be followed at all times, using all accessibility tools, libs, dependencies for the platform and programming language used." What follows from it:
+  - **Nothing is got without a question, and only plain code or the user's own words say that something is needed.** A model never names a thing to install: it at most writes a program whose
+    imports plain code reads. Every fact in a question is read from its source on the day (GitHub's answer, NVDA's store, pip's dry run), never from memory, and what nobody at VisionClaw checked is
+    said to be unchecked. Goose itself is still told to install nothing, and its commands that install are still asked about (`goose._LASTING`). A new kind of thing to get (npm, NuGet, crates, a
+    tool for macOS or Linux) is built the same way: read the index's own answer, one question, pinned, read back, in `tools.json`, removed in words, with a case that fails without it.
+  - **Attached files** (`claw/attached.py`; his answers "Copies in the project (Recommended)" and "Go on in the chat (Recommended)"): the Ask window takes files with Control+O, the button Attach
+    files and Control+V of files copied in File Explorer; where the request codes with them (`attached.way`: Goose's task, a program taken apart, a file run or built), copies go into the project's
+    folder `attached`, never over a file, a document also as its words in a `.md` beside it; **the user's own files are never changed**; Goose's model is told what each is and cannot write there
+    (`goose._file`, `_command`); the folder is out of Git's record, the build, the unseen start and the accessibility reading; any other request goes on in the VisionClaw chat with the files attached
+    (`ChatDialog.attachAndSend`). At most 20 files, 50 MB each, 200 MB together, and what is left out is said.
+  - **A script for another screen reader than NVDA** (`claw/readerscripts.py`, the notes `jaws-scripts`, `jaws-files`, `sandfly-scripts`, `sandfly-calls`, `sreader-scripts`): plain code reads
+    which one the words name (`readerscripts.wanted`: JAWS is JAWS for Windows by Freedom Scientific, of Vispero, however it is named; SandFly; SReader; an NVDA add-on stays what it was); Goose
+    writes it with that screen reader's notes beside it, plain code reads what is certain (the files that must be there, a script begun and not ended, the manifest's required fields) and hands it
+    back once; **nothing is compiled, copied into a screen reader or tried in one, and the answer says so** with the steps that put it in place, as each screen reader's own guide has them. JAWS's
+    help is Freedom Scientific's: its facts in VisionClaw's own words, nothing copied. SReader's own guide could not be read (its site answers a program with a challenge, which was not worked around):
+    the notes follow Backtalk's, and that is said. Running JAWS's compiler for a user is not built: where it writes its result was not read, and it is tried once with the owner's yes first.
+  - **Accessibility libraries count among what a task needs**: the library a screen reader reads a window through is named in the one question as that (`libraries.FOR_ACCESS`), a Python window
+    is written with wxPython also where that is not here yet (`accessible._NO_WX`), and every language's sentence names its system's accessibility interface (`accessible._BY_LANGUAGE`). A sentence
+    added to what every task is told (`accessible.FIRST`) is measured with a real model first.
+  - **A game played by ear** (his words, the same day: "visionclaw plus visionclaw code plus my goose fork must be very smart and accurate generalizers, so if the user wants to make an audiogame,
+    they must be perfectly capable of delivering on that request."): no model on a user's computer writes sound code that works, so **VisionClaw brings the sounds as a part of its own**,
+    `claw/gamesound.py.txt`, put into a Python project as `gamesound.py` where the words ask for a game played by ear or for sounds (`accessible.sounds`, `soundFile`; `goosetools.soundFile`), beside
+    `speech.py`: tones, gliding tones and noise made by the program, several at once, a loop, louder and quieter, through Windows' Media Control Interface (`mciSendString`: open, play, setaudio,
+    status, stop, close, read on Microsoft Learn on 2026-12-24 and tried on Windows 11), with nothing to install. **Where a made sound is heard is written into the sound itself**, in nine places
+    from far left to far right, because Windows' own left and right volume holds only for a file of two channels. It does nothing while a new program is tried unseen (`VISIONCLAW_TRY`) and off
+    Windows. Goose is told of it in one sentence (`accessible._SOUND_HERE`) and gets the note `audiogame`; "audiogame" in one word is read as the two words (`goose._spelled`, for reading only);
+    VisionClaw's own parts are never looked up as libraries (`libraries.OURS`); where wxPython comes after a question, the part for speech is in the project all the same (`says(comes=)`).
+    Wordings (`tests/eval/audio-games.json`): 12 of 12, **11 of 12 held out at the first run**, spent. **Tests never play a sound**: `tests/test_gamesound.py` loads the part silent and reads back
+    what it writes; `tests/live_gamesound.py` plays everything at volume 0; `--aloud` plays three quiet tones and is run only with the owner's yes. **Nobody has listened to it, no real model
+    has written a game with it, and none of it ran inside NVDA**: say so, and never call it perfect. A new habit of a model in such a game is corrected in the part or by plain code, never by a longer note.
+  - **The fork of Goose carries the same for people who use Goose alone** (his words: "feel free to modify my fork of goose so people using goose alone can still do all of this stuff, too."): its
+    standing text asks before any install, works on a copy of a file the person gives it, and uses the system's accessibility interfaces and guidelines; three built-in skills, `screen-reader-scripts`,
+    `get-what-a-task-needs` and `audiogames`; its front page says how it is installed. Its releases are built from the branch `accessible-1.64.0` (Goose 1.64.0 plus his text), never from `main`, whose newer
+    source was not released by Goose's makers; `rust-toolchain.toml` names the compiler, and the feature `local-inference` is left out (it needs LLVM, which is not installed: ask before installing it). The
+    second release, `accessible-1.64.0-2`, has the zip VisionClaw reads (`Goose-win32-x64-accessible.zip`: the first release's package with the new `goose.exe` and note, every other entry as it was), the
+    command-line program, and an installer, `Goose-Accessible-Setup.exe`, made with VisionClaw's own installer maker at his word ("make them both as full installable releases on my github"; "if an installer
+    for forked goose cannot be made, just tell the user in readme.md how to install my forked copy"). **VisionClaw's set-up still pins the first release** (`goosefork.FORK`): pin a newer one only after it
+    was tried with a real model, with his yes for the graphics card. What of it was built, released and tried is in `docs/STATUS.md`; never say more.
+  - **Measured by plain code, each on a development set and a held-out set written first and run once**: attaching 42 of 42 and 38 of 40; tools from GitHub 16 of 16 and 12 of 14; add-ons 14 of 14
+    and 11 of 12; screen reader scripts 14 of 14 and 12 of 12; a newer Goose 12 of 12 and 12 of 12. All five held-out sets are **spent**: write new ones before changing `attached.way`,
+    `gittool.wish`, `addonget.wish`, `readerscripts.wanted` or the words for `goose.UPDATE`. **Tested with plain Python and stand-ins for GitHub, NVDA's store and installer, pip and Goose only**:
+    no tool, add-on, library or Goose was really downloaded by this code, no script was tried in JAWS, SandFly or SReader, no real model wrote one, and none of it ran inside NVDA. Say so until somebody did.
 - **Never commit** model files (`*.gguf`, `*.bin`), `dist/`, tokens, or the `SmallClaw/` reference clone.
 
 ## Layout
@@ -5320,6 +5395,8 @@ addon/
     languagetools.py         what builds a program's language: looked for, offered, downloaded after a question; an Android app's first files; an NVDA
                              add-on written by Goose and held against VisionClaw's own checks
     goosebridge.py           the bridge to Goose: VisionClaw's model and its looking tools offered to it, Goose as a child
+    addongettools.py         an add-on from NVDA's Add-on Store or a GitHub release: the store's list read from NVDA, the download, NVDA's own installer; the tool get_addon
+    librarytools.py          libraries a Python program needs on NVDA's side: what is missing asked about once for a task, installed with pip, read back, removed
     nativetools.py           native helpers, the last resort, as tools (native_look, native_info, native_remove,
                              native_build): the window in front, the gate with what was tried for the program, the
                              question before every run, the model for hard cases and the build tools handed to
@@ -5351,7 +5428,17 @@ addon/
                              is gone back to, what a newer engine knows, what the words ask, every sentence
       tune.py                which settings of the engine are tried on a computer, what counts as faster, what is kept and for which
                              computer, when it may run, the pages the model reads, every sentence
-      goosefork.py           Goose from the owner's fork: the one pinned file, the question, unpacking, the swap into its place
+      goosefork.py           Goose from the owner's fork: the one pinned file, the question, unpacking, the swap into its place; a newer Goose from the fork or
+                             the original project: GitHub's newest release read and checked, the two questions, the old one kept until the new one is proved
+      attached.py            files attached to a request: what each is, where a request with files goes, copies placed in a project and never over a file, what
+                             Goose's model is told of them, every sentence
+      gittool.py             a command-line tool from a project's releases on GitHub: the words, which file of a release fits this computer, the question,
+                             unpacked into the tools folder, the list, removal
+      addonget.py            an NVDA add-on VisionClaw did not write, as plain logic: the words, the store's list searched, a release's add-on file, the questions
+      libraries.py           the Python libraries a program imports and lacks: pip's dry run read, the one question, pinned install and removal, the list
+      gamesound.py.txt       VisionClaw's part for sounds in a Python game played by ear: tones, glides and noise made by the program, several at once, heard left or right
+      readerscripts.py       scripts for JAWS for Windows, SandFly and SReader: which one the words name, what Goose is told, what plain code reads as wrong,
+                             how each is put in place
       ffmpeg.py              FFmpeg for the engine's video as plain code: which build of FFmpeg-Builds may be
                              downloaded, which files are kept, what its programs say, the sentences
       runtime.py             both engines; loads, swaps, resizes context
@@ -6230,6 +6317,12 @@ outlives a session, never a reason to send him to it.
   publish to GitHub, a real install and removal through VisionClaw's own code. **Every session on this plan, and every subagent
   it starts, uses Claude Opus 5.6 at high effort, never max** (the owner, 2026-12-21: "I think opus 5.6 should be used for all
   this, at high."). *Done when:* the plan's phases G0 to G10 are done and it was tried in NVDA with the owner.
+- [ ] **3.82 Attach files, get what a task needs, scripts for other screen readers, a newer Goose.** Built on 2026-12-24 at the owner's word and released in 1.32.0
+  (`docs/PLAN-attach-and-get.md`; the rule "Files are attached to a request" above): files attached in the Ask window and the chat for Goose's coding and for taking a program apart; a tool
+  from a project's releases on GitHub; an add-on from NVDA's Add-on Store or GitHub handed to NVDA's own installer; a Python library a program needs, one question per task; scripts for
+  JAWS for Windows, SandFly and SReader; a game played by ear, with VisionClaw's own part for sounds; the button "Look for a newer Goose now", from the fork or the original project; the fork's own text and skills. Tested with plain Python and stand-ins.
+  **Open**: all of it inside NVDA, every real download, a real model writing a screen reader script, JAWS's compiler, libraries for other languages than Python. *Done when:* it was tried in
+  NVDA with the owner and the open points are closed or said to stay open.
 - [ ] **3.5 Test inside NVDA.** Install the build in NVDA (ask the user first) and walk through
   `docs/TESTPLAN.md`. Fix what breaks. *Done when:* every item in the test plan is ticked by a real run.
 
@@ -6670,6 +6763,15 @@ python tests/live_native.py              says what it would do; with --yes runs 
                                          --lines MODELS [--set held|third] [--facts was] builds and runs twelve helpers
                                          the model wrote, each held against the window's tree; never run it for the
                                          owner without asking
+python tests/test_attached.py            files attached to a request: kinds, where a request goes, copies placed, what Goose is told; tests/eval_attach.py scores the wordings
+python tests/test_goose_attached.py      attached files and screen reader scripts from the words to the files, with a scripted Goose (a part of test_goose_tools.py)
+python tests/test_gittool.py             a tool from GitHub's releases against a stand-in for GitHub: search, the file chosen, the question, unpacked, listed, removed
+python tests/test_addonget.py            an add-on from the store or GitHub as plain logic: the words, the store's list, the questions
+python tests/test_libraries.py           a program's imports, pip's dry run as it was really read, the question, pinned install, the list, removal; pip never runs
+python tests/test_readerscripts.py       scripts for JAWS for Windows, SandFly and SReader: the words, what is read as wrong, what the user is told
+python tests/test_gamesound.py           the part for sounds loaded silent, what it writes read back, the words for a game played by ear, what Goose is told
+python -u tests/live_gamesound.py        the same part with Windows' real sound commands, everything at volume 0; --aloud plays three quiet tones: only with the owner's yes
+python tests/test_goose_newer.py         a newer Goose from the fork or the original project, with stand-ins for GitHub and the download: asked twice, proved, put back
 python tests/test_anytool.py             any tool through winget: its words in seven languages, questions, installing, updating and removing with a stand-in for winget, a phone's troubles
 python tests/eval_tools.py [requests-tools-held2] [--misses]   the wordings about tools and a phone, by plain code
 python tests/test_goose_timer.py, test_goose_commands.py, test_goose_rounds.py   parts of test_goose_tools.py on their own: the talking timer of G7q; the command line, a missing tool, a phone; a model that is stuck

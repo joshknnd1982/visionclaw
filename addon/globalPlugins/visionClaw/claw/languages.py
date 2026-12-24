@@ -219,6 +219,11 @@ def places(program, environ):
 	return [pattern.format(**parts) for pattern in PLACES.get(program, ()) if parts[re.search(r"{(\w+)}", pattern).group(1)]]
 
 
+# Python: what the program really needs and is not here is imported all the same, and VisionClaw gets it after a question (claw/libraries.py; the owner, 2026-12-24).
+_PYTHON_ALWAYS = (
+	" Use what comes with Python and what you are told is here already. Where the program really needs a library that is not here, import it as usual and never install anything yourself: "
+	"VisionClaw sees it, asks the person, and installs it before the program is built. An error that such a library is missing is then no fault of the program: leave the import as it is. "
+	"Build it, run it and correct what fails before you stop; one with a window you do not run, because VisionClaw starts it itself afterwards.")
 _ALWAYS = (
 	" Use only what comes with the language and what you are told is here already: no packages from the internet, because this computer works offline. Build it, run it and correct what fails before you stop; "
 	"one with a window you do not run, because VisionClaw starts it itself afterwards.")
@@ -232,7 +237,7 @@ def kit(ident, name, look, sdks=lambda: False, compiler=lambda: None, android=la
 		return Kit(ident, name, "", name)
 	if ident == PYTHON:
 		path = look("python") or look("py")
-		return Kit(ident, name, f"Write it in Python. Python is started with the word {'python' if look('python') else 'py'}." + _ALWAYS, "Python") if path else None
+		return Kit(ident, name, f"Write it in Python. Python is started with the word {'python' if look('python') else 'py'}." + _PYTHON_ALWAYS, "Python") if path else None
 	if ident == NODE:
 		path = look("node")
 		return Kit(ident, name, "Write it in JavaScript for Node.js. A program is run with node and its file's name; node runs a .ts file too." + _ALWAYS, "Node.js", [os.path.dirname(path)]) if path else None

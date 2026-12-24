@@ -218,6 +218,16 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 	def theFile(task, wanted, words):
 		"""Which file the words mean: the one named, the one the user is on in File Explorer, or the program in front."""
 		name = wanted["file"]
+		given = [path for path in getattr(task, "attached", None) or () if os.path.isfile(path)]
+		if not name and given:
+			# The program the user attached to the request (claw/attached.py).
+			if len(given) == 1:
+				return given[0]
+			choices = [os.path.basename(path) for path in given[:6]] + ["None of these"]
+			index = plugin.clawAsk(f"{len(given)} files are attached. Which one do you want taken apart?", choices)
+			if index is None or not 0 <= index < len(choices) - 1:
+				raise ToolError("You chose none, so nothing was done.")
+			return given[index]
 		if name:
 			if os.path.isabs(name):
 				if os.path.isfile(name):

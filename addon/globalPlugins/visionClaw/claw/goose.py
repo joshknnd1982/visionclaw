@@ -20,7 +20,7 @@ import json
 import os
 import re
 
-from . import finder, goosehints, languages, modelrelay, namedpath, psdescribe, pykeys, pyorder
+from . import attached, finder, goosehints, languages, modelrelay, namedpath, psdescribe, pykeys, pyorder, readerscripts
 from . import psrules as R
 
 # --- The programs, each installed only through winget, only after a question, at the version that was tried ---
@@ -132,7 +132,9 @@ _IN_PROJECT = re.compile(
 	r"|\b(?:in|on|for|inside|to|of)\s+(?:my|the|our)\s+(?P<before>[A-Za-z0-9][\w+-]*(?: [\w+-]+){0,3}?)\s+(?:coding |goose )?project\b", re.IGNORECASE)
 _SIMPLE = (
 	(REMOVE, rf"^(?:remove|uninstall|delete|get rid of|take off)\s+(?:the\s+)?{_G}(?:\s+(?:from|off)\b.*)?$|^i (?:do not|don'?t) (?:want|need|use) {_G}\b.*\b(?:remove|uninstall|delete) it$"),
-	(UPDATE, rf"^(?:update|upgrade)\s+(?:the\s+)?{_G}$|^(?:look|check|is there|see if there is|see if there'?s)\b.*\b(?:newer|new|latest|later|update)\b.*\b{_G}\b.*$"),
+	# Also with where the newer one comes from: "update Goose from the fork", "get the latest Goose from the original project" (goosefork.sourceSaid reads which).
+	(UPDATE, rf"^(?:update|upgrade)\s+(?:the\s+)?{_G}(?:\s+(?:from|to|with)\s+.+)?$|^(?:look|check|is there|see if there is|see if there'?s)\b.*\b(?:newer|new|latest|later|update)\b.*\b{_G}\b.*$"
+		rf"|^(?:get|install|download|fetch)\s+(?:me\s+)?the\s+(?:latest|newest|newer)\s+(?:version\s+of\s+)?{_G}(?:\s+(?:from|of)\s+.+)?$"),
 	(SETUP, rf"^(?:set\s?up|install|download|get|configure|prepare)\s+(?:the\s+)?{_G}(?:\s+(?:for|on|so|up|with|and)\b.*)?$|^set\s+{_G}\s+up\b.*$|^(?:i (?:want|would like|'d like) )?(?:to )?(?:use |have )?{_G}\b.*\b(?:set it up|install it|get it|download it)$|^(?:set\s?up|connect)\s+(?:visionclaw|you|yourself)\s+(?:with|to|and)\s+{_G}$"),
 	(OPEN, rf"^(?:open|start|launch|run|show(?: me)?|bring up)\s+(?:the\s+|up\s+)?{_G}(?:'s)?(?:\s+(?:own|window|for me|now))*$"),
 	(INFO, rf"^(?:is|do i have|do we have|have i got|tell me (?:if|whether|about)|say (?:if|whether))\b.*\b{_G}\b.*$|^(?:what|which)\b.*\b(?:version|model|shell|mode|settings?)\b.*\b{_G}\b.*$"
@@ -188,6 +190,7 @@ _OF_A_PROGRAM = re.compile(
 
 def makesNew(what):
 	"""Whether the words are of a program that is not there yet: "write a dice game", never "add a score to it" or "rewrite my game"."""
+	what = _spelled(what)
 	return re.match(r"^(?!port|translate|convert|rewrite)", what, re.IGNORECASE) is not None and re.match(
 		_MAKES.pattern.replace("|my|the|this", ""), what, re.IGNORECASE) is not None or bool(_CODES.match(what)) or bool(_BUILD_THAT.match(what))
 
@@ -497,7 +500,7 @@ def mended(text):
 
 def mend(folder, given):
 	"""A file Goose wrote or changed in the project, mended where it is Python and broken that way. Returns whether it was."""
-	path = str((given or {}).get("path") or "") if isinstance(given, dict) else ""
+	path = _withoutPrefix(str((given or {}).get("path") or "")) if isinstance(given, dict) else ""
 	full = os.path.realpath(os.path.join(folder, path))
 	if not path.lower().endswith((".py", ".pyw")) or not os.path.normcase(full).startswith(os.path.normcase(os.path.realpath(folder)) + os.sep):
 		return False
@@ -521,6 +524,14 @@ def mend(folder, given):
 
 def tryIt(name):
 	return f"The file {name} in this folder is a first version of it, which nobody has run yet. Read it, run it, and correct in the file what fails or is missing."
+
+
+# A game played by ear is written in one word by many who play them: read as the two words the patterns know. Only for reading; what is handed on stays as it was said.
+_ONE_WORD = re.compile(r"\baudio[\s-]?game(s?)\b", re.IGNORECASE)
+
+
+def _spelled(text):
+	return _ONE_WORD.sub(lambda found: "audio game" + found.group(1), str(text or ""))
 
 
 def plain(text):
@@ -734,7 +745,7 @@ def takes():
 
 def codes(text):
 	"""Whether the words ask for a program to be written, with no tool named, wherever Goose stands."""
-	said = plain(text)
+	said = _spelled(plain(text))
 	if re.search(r"\bgoose\b", said, re.IGNORECASE) or _NOT_CODE.search(said) or _FOR_NVDA.search(said) and languages.named(said)[0] in ("", languages.PYTHON, languages.SHELL):
 		return False
 	# "Put together something in Rust that ...": a language is named, and something is to be made.
@@ -776,7 +787,9 @@ def unnamed(text):
 	said = plain(text)
 	meant = _meant(said)
 	own = "" if re.search(r"\bgoose\b", said, re.IGNORECASE) else _ofProject(meant)
-	if not own and not codes(said):
+	# Words that tell what to do with code the user attached are a coding task too, though they name no program (claw/attached.py).
+	# So is a script for another screen reader than NVDA (claw/readerscripts.py): "write a JAWS script for Notepad that says the time".
+	if not own and not codes(said) and not attached.codesWith(said) and not readerscripts.wanted(said):
 		return None
 	return _which({"job": TASK, "what": said, "project": own or projectIn(said), "unnamed": True}, said)
 
@@ -838,9 +851,17 @@ def _count(number, one, many=""):
 	return f"1 {one}" if number == 1 else f"{number} {many or one + 's'}"
 
 
+def _withoutPrefix(text):
+	"""A path without the prefix Windows has for long paths, which leads to the same place. A Goose built from newer source names every file with it (found on 2026-12-24 with a build of
+	the owner's fork: each file of the project was then taken for one outside it, and asked about)."""
+	if text[:8].upper() == "\\\\?\\UNC\\":
+		return "\\\\" + text[8:]
+	return text[4:] if text.startswith("\\\\?\\") and text[5:6] == ":" else text
+
+
 def placed(path, project):
 	"""(the full path as it really leads, whether it is inside the project folder, how it is said)."""
-	text = str(path or "").strip().strip("\"'")
+	text = _withoutPrefix(str(path or "").strip().strip("\"'"))
 	root = os.path.realpath(project)
 	full = os.path.realpath(os.path.join(project, text))
 	inside = os.path.normcase(full) == os.path.normcase(root) or os.path.normcase(full).startswith(os.path.normcase(root).rstrip("\\/") + os.sep)
@@ -1069,6 +1090,10 @@ def _judge(tool, given, project, check, psShell, looksToo, everyChange):
 		+ (", with: " + "; ".join(f"{name}: {value}" for name, value in given.items()) if given else "") + ".", noFirst=True, kind="unknown")
 
 
+# The copies of what the user attached to a task are read, never written (claw/attached.py).
+ATTACHED_KEPT = "Goose's model wanted to change a file you attached. The copies in the project's folder attached are only read, so nothing was changed."
+
+
 def _file(tool, given, project, everyChange):
 	full, inside, said = placed(given.get("path") or "", project)
 	if not str(given.get("path") or "").strip():
@@ -1077,6 +1102,8 @@ def _file(tool, given, project, everyChange):
 		return Judged(REFUSE, why="Goose wanted to change the files git itself keeps in the project. That could lose the way back, so VisionClaw does not allow it.")
 	if inside and goosehints.isHints(full, os.path.realpath(project)):
 		return Judged(REFUSE, why="Goose's model wanted to change its own hints. They are yours, and VisionClaw keeps them, so nothing was changed.")
+	if inside and attached.isOurs(full, project):
+		return Judged(REFUSE, why=ATTACHED_KEPT)
 	there = os.path.isfile(full)
 	if tool == WRITE:
 		after = lines(given.get("content"))
@@ -1165,6 +1192,8 @@ def _command(command, project, check, psShell, looksToo):
 				seen.add(why)
 				parts.append(why)
 		return Judged(REFUSE, why=" ".join(parts), exact=exact, kind="command")
+	if any(change.get("path") and attached.isOurs(placed(change["path"], project)[0], project) for change in report.changes):
+		return Judged(REFUSE, why=ATTACHED_KEPT, exact=exact, kind="command")
 	unclear.beyond = bool(_beyond(report, project))
 	if report.refusals:
 		return unclear

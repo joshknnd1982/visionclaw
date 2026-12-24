@@ -498,7 +498,9 @@ class Shelf:
 				there = sorted(path for path in glob.glob(os.path.join(pattern.format(**parts), bare + ".exe")) if os.path.isfile(path))
 				if there:
 					return there[-1]
-		return None
+		# Last of all, a tool that came from a GitHub releases page into VisionClaw's own tools folder (claw/gittool.py).
+		from . import gittool
+		return gittool.pathOf(self.tools, bare)
 
 	def commands(self, facts, tool=None):
 		"""What a package that is here brought to type: [names]; from winget's own folder where it has no installer, else what plain code knows of it."""
@@ -517,8 +519,10 @@ class Shelf:
 
 	def tell(self):
 		"""Tell the reading of the words what is here: when VisionClaw starts, and after each change."""
+		from . import gittool
 		_mine.clear()
 		_mine.update(str(name).lower() for entry in self.ours() for name in entry.get("commands") or ())
+		_mine.update(gittool.commands(self.tools))
 
 	def ours(self):
 		"""The entries of tools.json that VisionClaw installed by this way and did not remove."""

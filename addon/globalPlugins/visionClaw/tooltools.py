@@ -29,7 +29,7 @@ import os
 import config
 
 from . import psrun
-from .claw import anytool, busy, debuglog, psalike, revtools, scrub, toolpacks
+from .claw import anytool, busy, debuglog, gittool, libraries, psalike, revtools, scrub, toolpacks
 from .claw.task import TALK
 from .claw.tools import STATE, VERBATIM, ToolError
 
@@ -52,6 +52,69 @@ def startUp(plugin):
 		os.path.join(plugin.dataDir, toolpacks.FOLDER),
 		run=lambda path, arguments, **options: psrun.native(path, arguments, **options), budget=budget)
 	anytool.Shelf(plugin.tools).tell()
+	# What a download from GitHub that was cut short left in VisionClaw's own tools folder.
+	gittool.Shelf(plugin.tools).clean()
+
+
+def gitShelfFor(plugin):
+	"""The tools that came from GitHub releases pages (claw/gittool.py), with the ways that go online: GitHub's API read as text from its fixed servers, a file
+	downloaded and held against its size and SHA-256, a zip unpacked with nothing leading outside its folder."""
+	from . import net
+
+	def fetch(url, limit):
+		return net.fetchText(url, limit=limit, hosts=gittool.HOSTS)
+	return gittool.Shelf(toolsFor(plugin), fetch=fetch, download=net.download, unpack=revtools._unpack)
+
+
+def getGit(plugin, task, wish, request=""):
+	"""A command-line tool got from its GitHub releases page after a question (claw/gittool.py). Only a repository the user's own words name, or one found by the
+	tool's own name that the user then chose. Returns the sentences."""
+	import platform
+	import shutil
+	shelf = gitShelfFor(plugin)
+	repo, name = wish.get("repo") or "", wish.get("tool") or ""
+	task.emit(TALK, gittool.looking(repo or name))
+	try:
+		if not repo:
+			found = shelf.search(name)
+			if not found:
+				raise ToolError(gittool.nothing(name))
+			# Also where there is one: the user says that this repository is the tool they mean.
+			question, choices = gittool.pick(name, found)
+			index = plugin.clawAsk(question, choices)
+			if index is None or not 0 <= index < len(found):
+				raise ToolError("You chose none, so nothing was downloaded.")
+			repo = found[index]["repo"]
+		files = shelf.look(repo, gittool.archOf(platform.machine()))
+	except gittool.GitError as e:
+		raise ToolError(str(e))
+	facts = files[0]
+	if len(files) > 1:
+		index = plugin.clawAsk(
+			f"Release {facts['version']} of {facts['repo']} has {len(files)} files for this kind of computer. Which one?", [f"{one['file']}, {gittool.sizeSaid(one['size'])}" for one in files] + [gittool.NONE])
+		if index is None or not 0 <= index < len(files):
+			raise ToolError("You chose none, so nothing was downloaded.")
+		facts = files[index]
+	entry = shelf.oursOf(facts["repo"])
+	old = str(entry.get("version") or "") if entry is not None else ""
+	if old and old == facts["version"]:
+		return gittool.newest(facts["name"], old)
+	try:
+		os.makedirs(shelf.root, exist_ok=True)
+		free = shutil.disk_usage(shelf.root).free
+	except OSError:
+		free = None
+	if free is not None and free < 4 * facts["size"] + toolpacks.NEEDS_FREE_MB * 2 ** 20:
+		raise ToolError(f"There is too little room on the drive of VisionClaw's data for {facts['name']}. Nothing was downloaded.")
+	if plugin.clawAsk(gittool.question(facts, old, shelf.folderOf(facts["repo"])), [gittool.UPDATE if old else gittool.YES, gittool.NO]) != 0:
+		raise ToolError("You said no, so nothing was downloaded.")
+	worked, told = _job(
+		plugin, task, busy.INSTALL.format(what=facts["name"]), "Downloading it from GitHub",
+		lambda: shelf.install(facts, scrub.request(request), task.cancel))
+	anytool.Shelf(shelf.tools).tell()
+	if not worked:
+		raise ToolError(told)
+	return told
 
 
 def toolsFor(plugin):
@@ -201,6 +264,14 @@ def removeAny(plugin, task, name, mustAgree):
 	"""One tool that VisionClaw installed through winget removed after a question; None where it is none of those."""
 	shelf = shelfFor(plugin)
 	entry = shelf.oursOf(name)
+	fromGit = gitShelfFor(plugin)
+	own = fromGit.oursOf(name) if entry is None else None
+	if own is not None:
+		# One that came from a GitHub releases page: its folder in VisionClaw's own tools folder is deleted (claw/gittool.py).
+		mustAgree(fromGit.removeQuestion(own))
+		told = _job(plugin, task, f"removing {own['name']}", "Deleting its folder", lambda: fromGit.remove(own, task.cancel))[1]
+		anytool.Shelf(shelf.tools).tell()
+		return told
 	if entry is None:
 		path, tool = shelf.find(name), anytool.known(name)
 		return anytool.notOurs(tool.name if tool is not None else name, path) + " Nothing was removed." if path else None
@@ -220,6 +291,9 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 	def info(task, asked):
 		tools, shelf = toolsFor(plugin), shelfFor(plugin)
 		tools.forget()
+		if (libraries.wish(str(asked or getattr(task, "request", "") or "")) or {}).get("libraries"):
+			# "Which Python libraries did you install": those, and nothing more.
+			return libraries.Shelf(tools).infoText()
 		wish = anytool.wish(str(asked or getattr(task, "request", "") or ""))
 		if wish is not None and wish["job"] == toolpacks.TOOLS_INFO:
 			# "Is adb installed": that tool, and nothing more.
@@ -228,12 +302,16 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				path = shelf.find(name)
 				said.append(f"Yes, {name} is on this computer, at {path}." if path else "No, " + anytool.notHere(name))
 			return " ".join(said)
-		return "\n".join((tools.infoText(asked or getattr(task, "request", "")), shelf.infoText(), taketools.kitFor(plugin).infoText()))
+		return "\n".join((
+			tools.infoText(asked or getattr(task, "request", "")), shelf.infoText(), gitShelfFor(plugin).infoText(), libraries.Shelf(tools).infoText(), taketools.kitFor(plugin).infoText()))
 
 	def get(task, asked):
 		tools = toolsFor(plugin)
 		request = str(asked or getattr(task, "request", "") or "")
 		wish = toolpacks.wish(request) or toolpacks.wish(str(getattr(task, "request", "") or ""))
+		if (wish or {}).get("github"):
+			# From its GitHub releases page, as the user's own words ask (claw/gittool.py).
+			return getGit(plugin, task, wish, request)
 		name = (wish or {}).get("tool") or psalike.mentioned(request) or ""
 		if not name:
 			raise ToolError("Which tool? Say its name, as in: download grep. Nothing was downloaded.")
@@ -291,6 +369,11 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		wish = toolpacks.wish(request) or toolpacks.wish(str(getattr(task, "request", "") or "")) or {}
 		name = wish.get("tool") or ""
 		tools.forget()
+		if wish.get("library"):
+			# A Python library VisionClaw installed with pip (claw/libraries.py), after a question.
+			from . import librarytools
+			own = getattr(getattr(getattr(plugin, "goose", None), "builder", None), "libraries", None) or librarytools.Libraries(plugin)
+			return own.remove(wish["library"], mustAgree, task.cancel) or f"VisionClaw did not install a Python library called {wish['library']}, so it does not remove it. Nothing was removed."
 		if wish.get("tools"):
 			return "\n".join(removeAny(plugin, task, one, mustAgree) or f"{one} is not on this computer, and VisionClaw did not install it. Nothing was removed." for one in wish["tools"])
 		kit, apart = taketools.kitFor(plugin), []

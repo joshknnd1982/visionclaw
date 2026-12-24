@@ -141,6 +141,23 @@ try:
 			"what does the attached file ask me to do?"):
 		check(f"route: a file pointed at: {message!r}", chatdo.route(message, files, registry).kind == chatdo.FILE,
 			chatdo.route(message, files, registry))
+	# Words that tell what to do with attached code are a coding task for Goose, which takes the files along (claw/attached.py); a question about the code
+	# is the chat's own to answer, and so it is where Goose works only when it is named.
+	from visionClaw.claw import goose as gooseWords
+	script = os.path.join(folder, "greet.py")
+	with open(script, "w", encoding="utf-8") as handle:
+		handle.write("print('helo')\n")
+	coded = [chatdocs.Attached(script, documents.read(script), 1)]
+	gooseWords.setState(True, gooseWords.ASK_ME, [])
+	try:
+		if gooseWords.TASK in registry.names():
+			found = chatdo.route("fix the spelling mistake in this script", coded, registry)
+			check("route: attached code to be changed is Goose's", found.kind == chatdo.DO and found.recipe == gooseWords.TASK, found)
+		check("route: a question about attached code is the chat's", chatdo.route("what does this script do?", coded, registry).recipe != gooseWords.TASK)
+		gooseWords.setState(True, gooseWords.NAMED, [])
+		check("route: not Goose's where it works only when named", chatdo.route("fix the spelling mistake in this script", coded, registry).recipe != gooseWords.TASK)
+	finally:
+		gooseWords.setState(False)
 	# A word of everyday life that also names something of the computer is the file's where a passage of it has what the question
 	# asks: "who keeps the key to the shed?" was taken for a keyboard's key and answered in Notepad (the dry run of 2026-12-21).
 	plan = os.path.join(folder, "Garden club plan.txt")

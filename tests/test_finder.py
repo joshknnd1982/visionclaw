@@ -72,7 +72,7 @@ def leftAlone():
 	job = lambda text: (goose.jobOf(text), cmdline.jobOf(text), finder.addon(text) is not None)
 	texts = set()
 	for name in sorted(os.listdir(sets)):
-		if name.endswith(".json") and not name.startswith(("results", "find-things")):
+		if name.endswith(".json") and not name.startswith(("results", "find-things", "attach-ways")):
 			with open(os.path.join(sets, name), encoding="utf-8") as f:
 				texts.update(_texts(json.load(f)))
 	assert len(texts) > 3000

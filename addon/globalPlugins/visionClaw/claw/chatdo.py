@@ -289,6 +289,11 @@ def act(message, registry, files=()):
 	tools = toolpacks.wish(words)
 	if tools is not None and _available(tools["job"], registry) and planner.hint(words) == tools["job"]:
 		return Way(LOOK if tools["job"] == toolpacks.TOOLS_INFO else DO, recipe=tools["job"], question=question, why="a command-line tool", sure=True)
+	# An NVDA add-on from the Add-on Store or a GitHub releases page (claw/addonget.py): asked about before anything is downloaded.
+	from . import addonget
+	wanted = addonget.wish(words)
+	if wanted is not None and _available(addonget.JOB, registry) and planner.hint(words) == addonget.JOB:
+		return Way(LOOK if wanted["from"] == addonget.SEARCH else DO, recipe=addonget.JOB, question=question, why="an NVDA add-on", sure=True)
 	# How something is done on the command line is talk: the chat's own model answers, and nothing is run.
 	if cmdline.jobOf(words) == cmdline.HELP:
 		return Way(TALK, question=True, why="a question about a command")
@@ -430,6 +435,12 @@ def route(message, files=(), registry=None, setting=None, earlier=(), today=None
 	# visionclaw chat". Before a translation and a document's change, which "translate the machine code in x.exe to Python" also names.
 	if registry is not None and takeapart.wish(message) is not None:
 		return Way(DO, recipe=takeapart.JOB, window=not takeapart.fileIn(message), why="a program taken apart", sure=True)
+	# Words that tell what to do with attached code are a coding task for Goose, with the files (claw/attached.py): "fix the bug in this script". A question about
+	# the code stays the chat's own to answer.
+	from . import attached
+	paths = [item.path for item in files if getattr(item, "path", "")]
+	if registry is not None and paths and attached.codesWith(message, paths) and goose.takes() and _available(goose.TASK, registry):
+		return Way(DO, recipe=goose.TASK, why="a coding task on attached code", sure=True)
 	# The web page or document in front (Group 8b, idea 8): only the user's own message starts it.
 	ahead = chatfront.wish(message, files, front)
 	if ahead is not None:

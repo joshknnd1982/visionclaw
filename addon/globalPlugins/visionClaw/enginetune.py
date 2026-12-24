@@ -386,7 +386,7 @@ class Tuner:
 				self._notBefore = time.monotonic() + AGAIN_SECONDS
 				if self._unsteady[name] >= MOST_UNSTEADY:
 					self._over.add(name)
-				debuglog.log("engine", f"The usual settings were not as fast at the end as at the beginning ({result.usual}), so the figures cannot be compared, and nothing is kept.")
+				debuglog.log("engine", f"The usual settings did not take the same time at the end as at the beginning ({result.usual}), so the figures cannot be compared, and nothing is kept.")
 				return tune.unsteady(self.byItself() and name not in self._over) if self.asked else ""
 			if result is not None:
 				self._keep(kept, result)

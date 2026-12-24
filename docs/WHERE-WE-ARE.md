@@ -31,7 +31,29 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Start here: changes that are always made, Goose from the fork, engines that tune themselves; the walk stands at G7v (2026-12-24, afternoon)
+## Start here: 1.32.0 released: attached files, what a task needs, scripts for other screen readers, audiogames, a newer Goose; none of it tried inside NVDA (2026-12-24, evening)
+
+- **1.32.0 is released** (`docs/PLAN-attach-and-get.md`; the rule "Files are attached to a request" in CLAUDE.md; the seventeenth to twentieth exceptions under "Local only"). It was built at the owner's word
+  ("you have my yes for building it right now ahead of time", "when all done, put it on my github as a new full release"). **It is not installed in his NVDA by that session**: `test-2026-12-24e` is there
+  unless he installed 1.32.0 himself. Look first, and ask before installing.
+- **What is in it, all tested with plain Python and stand-ins only**: files attached in the Ask window (Control+O, Control+V) and the chat for Goose's coding and for taking a program apart; a tool from a
+  project's releases on GitHub; an add-on from NVDA's Add-on Store or GitHub handed to NVDA's own installer; a Python library a program needs, asked once for the task; scripts for JAWS for Windows,
+  SandFly and SReader; a game played by ear with VisionClaw's own part for sounds, `gamesound.py`, tried on his computer at volume 0 only; the button "Look for a newer Goose now", from the fork or the
+  original project. A fault found by trying: a Goose newer than 1.64.0 names files with Windows' long-path prefix, which VisionClaw now reads.
+- **The engine it carries is llama.cpp b13705** (fetched for the release; it passed the tests that read its files; no model was run in it). His own engine is b13696.
+- **The tuning ran for real that afternoon** (15:01 to 16:04, `docs/STATUS.md`): three runs; the third kept the usual settings as the fastest (`"way": 2`). What he heard at their ends is still to be asked (G7w).
+- **His fork of Goose**: the branch `accessible-1.64.0` (1.64.0 plus his text) and `main` (newer source of the original project plus his text) both got one commit: ask before any install, work on copies of
+  the person's files, the system's accessibility interfaces, and three built-in skills (`get-what-a-task-needs`, `screen-reader-scripts`, `audiogames`); a third commit wrote its front page: how to install it,
+  step by step. **Its second release, `accessible-1.64.0-2`, is out, Latest**, built from `accessible-1.64.0`: the zip, the command-line program, and an installer, `Goose-Accessible-Setup.exe`, made with
+  VisionClaw's own installer maker and tried only as a copy whose places are in a scratch folder. What of it was built, released and tried is at the end of `docs/STATUS.md`. **VisionClaw's set-up still takes the fork's first release**: the second was tried with a scripted model only; measure it with a real model, with his yes for the graphics card,
+  before pinning it.
+- **A mistake of that session**: rustup installed Rust 1.99.0 (1.5 GB) without a question when the compiler was asked for its version inside the fork's folder. He was told. It is needed to build the
+  fork; `rustup toolchain uninstall 1.99.0` removes it.
+- **Next**: the walk through the part "Attached files, what a task needs, other screen readers, a newer Goose" of `docs/TESTPLAN.md` (A1 to H3, J1, J2), then G7w's question, G7x, G7r, G7s, G7t, G7k, G7l,
+  G7m, G7b, G8, G9 to G12 with G10 to G10g, and G7c2. The prompt is the first section of `next_prompt.md`.
+- **Not built, and said**: libraries for other languages than Python; running JAWS's compiler; a tool for macOS or Linux; the fork's desktop window (attach button's name); sound parts for other languages.
+
+## Before that: changes that are always made, Goose from the fork, engines that tune themselves; the walk stands at G7v (2026-12-24, afternoon)
 
 - **Test builds of that day**, each published as Latest: `test-2026-12-24a` to `24c` (installed in his NVDA one after the other, each with his yes), `test-2026-12-24d`, and **`test-2026-12-24e`, in his NVDA since 14:26**: every file as published, his data there, both logs without a fault of VisionClaw's (two errors are not its own: the add-on store's about Access8Math, and NVDA reading a text editor on a web page). Look which one is there before anything else, and ask before you install.
 - **His models changed**: he deleted Qwen3.5 9B and Qwen3 14B himself and downloaded **Qwen4 35B A3B UD-Q4_K_M** (13:11 to 13:15), for both jobs, and updated the engine to llama.cpp b13696. His words: "for the next session, I will switch to qwen 4 35 a3b." **He deleted the whole folder Projects on purpose that afternoon** (his words: "purposefullyy deleted"): restore nothing. A step that names an old project ("my walking program", "my Garden program") needs a new one first. VisionClaw leaves out a project whose folder is gone, and makes the folder anew with the next program.

@@ -33,7 +33,9 @@ import threading
 import time
 
 from . import builder as buildertools
-from . import computertools, goosebridge, languagetools, powershelltools, psrun
+from . import computertools, goosebridge, languagetools, librarytools, powershelltools, psrun
+from .claw import attached as attachedFiles
+from .claw import readerscripts
 from .claw import accessible, building, busy, changes, chatsend, cmdline, codeplan, debuglog, finder, gitjobs, goose, goosefork, goosehints, goosehome, gooserun, goosetask, languages, namedpath, psabilities, purpose, pykeys, readback, scrub, trystart
 from .claw.task import DETAIL, TALK
 from .claw.tools import FILE, STATE, VERBATIM, WORDS, Result, ToolError, notChosen
@@ -190,6 +192,12 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 	tongues = languagetools.languagesFor(plugin)
 	tongues.install = install
 	make = bridge.builder = buildertools.Builder(tongues, mustAgree, lambda: os.path.join(plugin.dataDir, "work"))
+
+	def pythonChanged():
+		# A library was installed or removed: what is remembered about this computer's Python is read again.
+		tongues._wx = None
+		tongues._python.clear()
+	make.libraries = librarytools.Libraries(plugin, onInstalled=pythonChanged)
 	make.clean()
 
 	# --- The finished program ---
@@ -408,7 +416,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		if not home.present():
 			return "Goose is not on this computer. Goose is an AI agent that writes programs in a folder of yours. To have VisionClaw install it and set it up, say: set up Goose."
 		version = home.version(task.cancel)
-		parts = [f"Goose {version or 'of an unknown version'} is on this computer" + (f", from github.com/{goosefork.FORK['source']}, put here by VisionClaw." if home.fromFork() else ", installed by VisionClaw." if home.ours() else ".")]
+		parts = [f"Goose {version or 'of an unknown version'} is on this computer" + (f", from github.com/{goosefork.SOURCES[home.unpacked()['from']]['repo']}, put here by VisionClaw." if home.unpacked() else ", installed by VisionClaw." if home.ours() else ".")]
 		if version and version not in goose.TESTED:
 			parts.append(f"VisionClaw was tried with version {goose.TESTED[-1]}.")
 		if not home.ready():
@@ -425,21 +433,66 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		return " ".join(parts)
 
 	def update(task, asked):
+		"""A newer Goose looked for on GitHub and put in place of the one that is here (the owner, 2026-12-24: "there must be a button in visionclaw to update to the latest goose, for the user,
+		from my github fork or from the original goose project, depending on user choice."). Two questions, each asked whatever the settings say: before anything goes online, which is also
+		the choice of where it comes from, and before the download, with every fact GitHub gave and that nobody at VisionClaw has read the release."""
 		if not home.present():
 			raise ToolError("Goose is not on this computer. Say: set up Goose.")
-		package, version, kept = goose.PACKAGES[goose.GOOSE], home.version(task.cancel), home.fromFork()
-		if kept and kept.get("release") != goosefork.FORK["release"]:
-			mustAgree(goosefork.question(bool(gitjobs.find())).replace("Set up Goose, version", "Replace the Goose that is here by the newer one of the fork, version", 1))
-			done, said = _job(plugin, task, busy.INSTALL.format(what="Goose"), "Downloading Goose", lambda job: home.getFork(bridge.fetch, task.cancel, job.setActivity if job is not None else None, bridge.link))
+		if not bridge.can():
+			raise ToolError("Goose is made for Windows on x64 processors, and this computer has an ARM processor, so there is no newer Goose for it.")
+		version, kept, place = home.version(task.cancel), home.unpacked(), goose.folder()
+		task.check()
+		source = goosefork.sourceSaid(asked) or goosefork.sourceSaid(getattr(task, "request", ""))
+		index = plugin.clawAsk(goosefork.lookQuestion(version, kept), [goosefork.LOOK_FORK, goosefork.LOOK_ORIGINAL, goosefork.LOOK_NOT] if not source else [
+			goosefork.LOOK_FORK if source == goosefork.FROM_FORK else goosefork.LOOK_ORIGINAL, goosefork.LOOK_ORIGINAL if source == goosefork.FROM_FORK else goosefork.LOOK_FORK, goosefork.LOOK_NOT])
+		task.check()
+		if index not in (0, 1):
+			return goosefork.NOT_LOOKED
+		source = (goosefork.FROM_FORK, goosefork.FROM_ORIGINAL)[index] if not source else source if index == 0 else (goosefork.FROM_ORIGINAL if source == goosefork.FROM_FORK else goosefork.FROM_FORK)
+		task.emit(TALK, goosefork.LOOKING.format(repo=goosefork.SOURCES[source]["repo"]))
+		debuglog.log("goose", f"Reading {goosefork.latestUrl(source)} after the user's yes.")
+		try:
+			found = goosefork.newest(bridge.read(goosefork.latestUrl(source), limit=2 * 2 ** 20, hosts=goosefork.API_HOSTS), source)
+		except goosefork.ForkError as e:
+			return goosefork.couldNotLook(source, e)
+		except (OSError, ValueError) as e:
+			return goosefork.couldNotLook(source, e)
+		task.check()
+		how = goosefork.against(found, version, kept)
+		debuglog.log("goose", f"GitHub's newest release of {found['source']} is {found['release']}, {found['size']} bytes, SHA-256 {found['sha256']}: {how} against Goose {version} here.")
+		if how in (goosefork.SAME, goosefork.OLDER):
+			return goosefork.nothingNewer(found, version, kept, how)
+		free = shutil.disk_usage(os.path.dirname(place) if os.path.isdir(os.path.dirname(place)) else os.path.expanduser("~")).free
+		# Unpacked, both zips that were read take a little over two and a half times their download.
+		if free < found["size"] * 4 + 500 * 2 ** 20:
+			raise ToolError(f"Goose {found['version']} needs about {goose.megabytes(found['size'] * 4)} while it is put in place, and the drive has {goose.megabytes(free)} free. Nothing was downloaded.")
+		tests = bool(home.data().get("before"))
+		if plugin.clawAsk(goosefork.updateQuestion(found, version, kept, how, place, goose.PACKAGES[goose.GOOSE]["version"], goosefork.folderBytes(place), home.byInstaller(), tests),
+				[goosefork.YES_REPLACE, goosefork.NO_REPLACE]) != 0:
 			task.check()
-			if not done:
-				raise ToolError(said)
-			return said
-		if version and _number(version) >= _number(package["version"]):
-			return f"Goose {version} is here. The version this VisionClaw was tried with is {package['version']}, so there is nothing to update. A newer VisionClaw brings a newer Goose with it."
-		install(task, package, goose.updateQuestion(package, version), lambda: _number(home.version()) >= _number(package["version"]))
-		took = tryOut(task) if home.data().get("before") else None
-		return f"Goose {home.version(task.cancel)} is installed." + (f" Its small test job worked in {took:.0f} seconds." if took is not None else "")
+			return goosefork.SAID_NO
+		bridge.close()
+		took = []
+
+		def proves():
+			# The new Goose does VisionClaw's own small job with the user's model before the old one is let go.
+			if not tests:
+				return ""
+			bridge.refresh()
+			try:
+				took.append(tryOut(task))
+			except ToolError as e:
+				debuglog.log("goose", f"The newer Goose did not do the small test job: {e}")
+				return "it did not do VisionClaw's small test job with your model"
+			return ""
+
+		done, said = _job(plugin, task, busy.INSTALL.format(what="Goose"), "Downloading Goose", lambda job: home.getFork(
+			bridge.fetch, task.cancel, job.setActivity if job is not None else None, bridge.link, release=found, proves=proves))
+		bridge.refresh()
+		task.check()
+		if not done:
+			raise ToolError(said)
+		return goosefork.updated(found, version, took[0] if took else None)
 
 	def remove(task, asked):
 		if not home.present():
@@ -451,7 +504,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		mustAgree(
 			"Remove Goose from this computer? "
 			+ ("" if home.ours() else "VisionClaw did not install it; it was here before. ")
-			+ "What VisionClaw set in its settings is taken out first, then " + ("its folder and its Start menu entry are deleted" if home.fromFork() else "winget uninstalls it") + ". Your project folders stay, and so does Goose's own record of its sessions.")
+			+ "What VisionClaw set in its settings is taken out first, then " + ("its folder and its Start menu entry are deleted" if home.unpacked() else "winget uninstalls it") + ". Your project folders stay, and so does Goose's own record of its sessions.")
 		said = _job(plugin, task, "removing Goose", "Goose is being removed", lambda _job_: home.remove(task.cancel, bridge.link))
 		bridge.close()
 		bridge.refresh()
@@ -530,7 +583,15 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 
 	def speechFile(folder, ident, linux):
 		"""VisionClaw's part for speech put into a project, or brought up to date there; a file of that name that is not VisionClaw's stays."""
-		name, text = accessible.speechFile(ident, ident == languages.PYTHON and tongues.hasWx(folder), linux)
+		# Where wxPython is not here yet, VisionClaw gets it after a question (librarytools.py), so the part that needs it is put there all the same.
+		ownPart(folder, *accessible.speechFile(ident, ident == languages.PYTHON and (tongues.hasWx(folder) or make.libraries is not None), linux))
+
+	def soundFile(folder, ident, linux):
+		"""VisionClaw's part for sounds put into a Python project whose words ask for a game played by ear or for sounds (accessible.sounds)."""
+		ownPart(folder, *accessible.soundFile(ident, linux))
+
+	def ownPart(folder, name, text):
+		"""A part of VisionClaw's own written into a project, or brought up to date there; a file of that name that is not VisionClaw's stays."""
 		path = os.path.join(folder, name)
 		if name and (not os.path.lexists(path) or gooserun.ours(path) and accessible.read(path) != text):
 			with open(path, "w", encoding="utf-8", newline="\n") as f:
@@ -567,8 +628,19 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		goOn = handed is None and re.match(r"^(?:to\s+)?(?:continue|go on|keep going|carry on|finish (?:it|that|the task))\b", what, re.IGNORECASE) is not None
 		newName = "" if goOn or handed else freeName(goosehome.nameFrom(what))
 		known = coding()
+		# The files the user attached to this request (claw/attached.py). A file of a project that is there means that project; attached code, where the words name
+		# no project and ask for no new program, begins a new project with a copy of it, so that the task changes a program that is there.
+		given, leftOut = attachedFiles.checked(getattr(task, "attached", None) or ()) if handed is None else ([], [])
+		itsOwn = next((item for item in known if any(attachedFiles.inside(path, item[0]) for path in given)), None) if not wish.get("project") else None
+		begins = bool(given) and itsOwn is None and not wish.get("project") and not goOn and not goose.makesNew(what) and attachedFiles.begins(what, given)
+		if begins:
+			newName = freeName(attachedFiles.projectName(given))
 		if handed:
 			picked = (handed["folder"], home.data()["projects"].get(handed["folder"]) or home.remember(handed["folder"]))
+		elif itsOwn is not None:
+			picked = itsOwn
+		elif begins:
+			picked = None
 		elif goOn and not wish.get("project") and known:
 			picked = known[0]
 		elif newName and not wish.get("project") and goose.makesNew(what):
@@ -581,8 +653,11 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		# Which language the words name, or the project has, and what builds it here; what is missing is offered first.
 		target = installer = linux = ""
 		console, wants = False, what
+		# Which screen reader a script is asked for, where it is not NVDA: from the words, or because the project is one already.
+		reader = (readerscripts.wanted(what) or next((ident for ident in readerscripts.NAMES if picked and (picked[1].get("language") or [""])[0] == ident), "")) if handed is None else ""
 		if handed is None:
-			facts = picked[1] if picked else {}
+			# A project that begins with attached code is written in the language of that code.
+			facts = picked[1] if picked else {"language": languages.ofFiles(attachedFiles.beginsWith(given))} if begins else {}
 			wants = about(what, facts.get("name"))
 			target, installer = building.windowsWanted(wants) or facts.get("windows") or "", building.installerWanted(wants) or bool(facts.get("installer"))
 			linux, console = building.linuxWanted(wants) or str(facts.get("linux") or ""), building.consoleWanted(wants)
@@ -592,6 +667,9 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				ident, name = languages.named(what)
 				ident, name = (ident, name) if ident else tuple(facts.get("language") or (languages.PYTHON, languages.NAMES[languages.PYTHON]))
 				kit, target = tongues.kit(ident, name) or languages.Kit(ident, name, languages.untried(name), ""), ""
+			elif reader:
+				# A script for another screen reader than NVDA: no language's tools are needed, and nothing is built (claw/readerscripts.py).
+				kit, target, installer = languages.Kit(reader, readerscripts.NAMES[reader], readerscripts.says(reader), ""), "", False
 			else:
 				kit, target = kitFor(task, "" if goOn else what, facts.get("language"), target)
 			other = languages.named(what)[0]
@@ -600,8 +678,9 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				what = languages.instead(what, kit.name)
 		else:
 			kit = handed.get("kit")
-		builds = handed is None and not building.leftAlone(what)
-		meant = understood(task, what) if builds and picked is None else None
+		builds = handed is None and not building.leftAlone(what) and not reader
+		# What a new program is for is asked of the model first; a program that begins with attached code is there already.
+		meant = understood(task, what) if builds and picked is None and not begins else None
 		if meant is not None:
 			newName = freeName(goosehome.nameFrom(what, meant.title))
 			task.emit(TALK, meant.said())
@@ -609,13 +688,16 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			f"the project {picked[1].get('name')}, in {picked[0]}" if picked else
 			f"a new project called {newName}, in {os.path.join(bridge.root(), newName)}") + (f", written in {kit.name}" if kit is not None else "")
 		wayBack = git is not None
+		# Copies of the attached files go into the project, so where that lies in OneDrive is said, also for a project that is there.
+		along = attachedFiles.goesAlong(given, begins)
+		cloud = "" if picked and not given else bridge.cloud(picked[0] if picked else "")
 		if handed is None and free and not everyChange and (wayBack or picked is None) and not wish.get("unsure"):
 			# The user lets Goose work by itself, the words are sure, and all of it can be put back: it begins, and that is said.
-			task.emit(TALK, goose.begins(where, model, bridge.expect(), bridge.slow(), debuglog.isPrivate(), "" if picked else bridge.cloud()))
+			task.emit(TALK, " ".join(part for part in (goose.begins(where, model, bridge.expect(), bridge.slow(), debuglog.isPrivate(), cloud), along) if part))
 		elif handed is None:
 			mustAgree(" ".join(part for part in (
-				goose.taskQuestion(what, where, model, bridge.expect(), everyChange or not (wayBack or free), bridge.slow(), wayBack, bool(wish.get("unnamed")), debuglog.isPrivate(), free, "" if picked else bridge.cloud()),
-				building.asked(target, installer) if builds else "") if part))
+				goose.taskQuestion(what, where, model, bridge.expect(), everyChange or not (wayBack or free), bridge.slow(), wayBack, bool(wish.get("unnamed")), debuglog.isPrivate(), free, cloud),
+				along, building.asked(target, installer) if builds else "") if part))
 		# What is kept of the task's words: in the chat's own work a stand-in, never the words (scrub.request).
 		keptWords = scrub.request(handed["shown"] if handed else what)
 		if picked is None:
@@ -630,6 +712,13 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		if kit is not None and handed is None and accessible.talks(wants) and not console:
 			# A program that talks gets VisionClaw's part for it, with every setting of the voice (the owner, 2026-12-23).
 			speechFile(folder, kit.ident, linux)
+		# A game played by ear, or a program that makes sounds: VisionClaw's part for sounds, so that no model has to write sound code (the owner, 2026-12-24).
+		# With no language named, Goose's model takes Python: then both parts are there before it begins, as it is told.
+		inPython = (kit.ident if kit is not None else (languages.ofFiles([path for path in gooserun.sourcesOf(folder) if not gooserun.ours(path)]) or [languages.PYTHON])[0]) == languages.PYTHON
+		sound = handed is None and not reader and not console and inPython and linux != "only" and accessible.sounds(wants)
+		if sound:
+			soundFile(folder, languages.PYTHON, linux)
+			speechFile(folder, languages.PYTHON, linux)
 		if kit is not None:
 			tongues.place(kit, folder)
 			facts = home.remember(folder, language=[kit.ident, kit.name])
@@ -637,9 +726,25 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			facts = home.remember(folder, windows=target, installer=installer, console=console, linux=linux)
 		finish = (handed or {}).get("finish") or (Finish(folder, kit, target, installer, time.time() - 1, console=console, linux=linux) if builds else None)
 		point = ""
+		placed = []
+
+		def bring():
+			# Copies of what the user attached, before the state of the project is kept: a project that begins with attached code is put back to that code.
+			if given:
+				found, more = attachedFiles.place(given, folder, begins=begins, cancel=task.cancel)
+				placed.extend(found)
+				leftOut.extend(more)
+				if not found:
+					raise ToolError(" ".join(["None of the attached files could be put into the project, so Goose was not started."] + leftOut))
+		if not wayBack:
+			bring()
 		if wayBack:
 			try:
 				git.init(folder, task.cancel)
+				if given:
+					# The folder of attached files is no part of what is kept, put back or published.
+					git.leaveOut(folder, attachedFiles.LEFT_OUT)
+				bring()
 				point = git.point(folder, "Before: " + keptWords[:200], task.cancel)
 				home.remember(folder, points=True)
 			except gitjobs.GitError as e:
@@ -663,7 +768,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		access = {
 			"before": reads() if handed is None else [], "asked": handed is None and accessible.asks(what), "left": ACCESS_ROUNDS, "first": [], "finished": False, "session": "",
 			"answer": "", "write": WRITE_ROUNDS, "wrote": False, "told": None, "no": False, "now": "", "rounds": 0, "handed": None, "bare": "", "back": False, "quick": True, "own": [],
-			"stuck": "", "about": "", "loops": 0, "lost": ""}
+			"stuck": "", "about": "", "loops": 0, "lost": "", "readerLeft": readerscripts.ROUNDS}
 
 		if access["asked"] and not any(item.kind == "label" for item in access["before"]):
 			noticed = accessible.seen(*(facts.get("seen") or (None, "")))
@@ -839,6 +944,11 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 
 			def corrected():
 				"""After each round of a task of the user's: what stands in a screen reader's way in the files is Goose's next task."""
+				if reader:
+					# A script for a screen reader: what plain code reads as wrong in it goes back once, and nothing is built.
+					wrong = readerscripts.problems(reader, folder) if access["readerLeft"] > 0 else []
+					access["readerLeft"] -= 1
+					return readerscripts.task(wrong) if wrong else ""
 				if not access["finished"] or access["loops"] >= goose.MOST_LOOPS and not access["wrote"] and building.stateOf(folder) == begun:
 					return ""
 				again = unstuck((goosetask.COMMAND, goosetask.FILE))
@@ -882,7 +992,10 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				if not ident and any(item.kind == gooserun.PAGE for item in gooserun.find(folder, project=facts.get("name") or "")):
 					ident = languages.WEB  # a page, which is told how pages speak and not how windows do
 				toDo = "\n\n".join(part for part in (
-					toDo, meant.forModel() if meant is not None else "", accessible.says(ident, ident in (languages.PYTHON, "") and tongues.hasWx(folder), linux, accessible.talks(wants), console, hears), accessible.there(access["before"]) if access["asked"] else "", kit.says if kit is not None else "") if part)
+					toDo, attachedFiles.told(placed, lambda name: accessible.read(os.path.join(folder, name))), meant.forModel() if meant is not None else "",
+					# A script for a screen reader is told what holds for scripts (readerscripts.says), not what holds for a program with a window.
+					"" if reader else accessible.says(ident, ident in (languages.PYTHON, "") and tongues.hasWx(folder), linux, accessible.talks(wants), console, hears, sound=sound,
+						comes=ident in (languages.PYTHON, "") and make.libraries is not None), accessible.there(access["before"]) if access["asked"] else "", kit.says if kit is not None else "") if part)
 				if access["asked"] and access["before"]:
 					# The task is what plain code found: with one short file, the first round corrects it at once.
 					access["first"] = access["before"]
@@ -1006,6 +1119,12 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		if out.answer and not nothing:
 			# A line without a stop at its end, such as a command to type, does not run into the next one when it is spoken.
 			parts.append("Goose's model says: " + re.sub(r"(?<=[^\s.,:;!?])\n\n", ".\n\n", chatsend.plainText(out.answer)))
+		if reader:
+			# Where the script is, what was not done, and how it is put into its screen reader, as that one's own guide has it.
+			parts.append(readerscripts.after(reader, folder, readerscripts.problems(reader, folder)))
+		if placed or leftOut:
+			parts.append(attachedFiles.after(placed, leftOut))
+			data["attached"] = [item.name for item in placed]
 		if handed and handed["plain"]:
 			data["ran"] = list(out.ran)
 		if handed and handed["plain"] and out.finished and out.answer:
@@ -1599,7 +1718,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		setup, plain, changes=True, title="Setting up Goose", tell=VERBATIM, readback=FILE, precheck=notChosen(readWords))
 	add(goose.INFO, "say whether Goose is on this computer, how it is set and which coding projects there are",
 		info, plain, looks=True, title="Looking at Goose", tell=VERBATIM)
-	add(goose.UPDATE, "install the version of Goose that VisionClaw was tried with, after a question",
+	add(goose.UPDATE, "look on GitHub for a newer Goose, from the fork or the original project as the user chooses, and put it in place after a question",
 		update, plain, changes=True, title="Looking for a newer Goose", tell=VERBATIM, readback=FILE, precheck=notChosen(readWords))
 	add(goose.REMOVE, "remove Goose from this computer, after a question",
 		remove, plain, changes=True, title="Removing Goose", tell=VERBATIM, readback=FILE, precheck=notChosen(readWords))

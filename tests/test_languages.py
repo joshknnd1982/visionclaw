@@ -43,7 +43,8 @@ def kits():
 	nothing = lambda program: None
 	for ident in (L.PYTHON, L.NODE, L.JAVA, L.GO, L.RUST, L.CSHARP, L.C, L.CPP):
 		kit = L.kit(ident, L.NAMES[ident], everything, sdks=lambda: True)
-		assert kit and kit.says and "offline" in kit.says and L.kit(ident, L.NAMES[ident], nothing) is None, ident
+		# Python imports what a program really needs, and VisionClaw gets it after a question (claw/libraries.py); every other language works with what is here.
+		assert kit and kit.says and ("never install anything yourself" in kit.says if ident == L.PYTHON else "offline" in kit.says) and L.kit(ident, L.NAMES[ident], nothing) is None, ident
 	assert L.kit(L.CSHARP, "C#", everything, sdks=lambda: False) is None  # only the part that runs programs is here
 	kit = L.kit(L.CPP, "C++", nothing, compiler=lambda: (r"C:\vc", {"INCLUDE": "a", "LIB": "b"}))
 	assert "cl " in kit.says and kit.env["LIB"] == "b" and kit.path == (r"C:\vc",)
