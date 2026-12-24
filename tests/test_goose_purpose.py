@@ -65,6 +65,7 @@ def understanding():
 	# A unit is joined to what it belongs to, and nothing else is lost: a day, a month and a year are three things to type.
 	date = purpose.read({"title": "Weekday", "gives": ["year", "month", "day"], "tells": ["years", "months", "days"], "how": ""}, "")
 	assert date.gives == ["year", "month", "day"] and date.tells == ["years", "months", "days"], (date.gives, date.tells)
+	assert purpose.read({"title": "Until", "gives": ["a date"], "tells": ["days until the date", "1 day"], "how": ""}, "").tells == ["days until the date"]
 	# An amount the person never said is a case the model made up; one they said stays.
 	assert purpose.read({"title": "Bill", "gives": [], "tells": ["each person pays 12.50 EUR"]}, "split a bill").tells == ["each person pays"]
 	assert purpose.read({"title": "Bill", "gives": [], "tells": ["the tip at 15 percent"]}, "a tip of 15 percent").tells == ["the tip at 15 percent"]

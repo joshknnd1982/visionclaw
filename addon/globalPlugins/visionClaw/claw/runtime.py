@@ -562,7 +562,11 @@ class ModelRuntime:
 				where = self.backends.get(other)
 				if other != slot and self.engines[other].running and where is not None and backend.key(where) == backend.key(choice):
 					beside += float((self.entry(other) or {}).get("memoryGb") or 0) * 2 ** 30
-			chip = choice.device.totalMb * 2 ** 20 - beside - (GPU_SPARE_GB + COMPUTE_GB) * 2 ** 30
+			chip = choice.device.totalMb * 2 ** 20 - (GPU_SPARE_GB + COMPUTE_GB) * 2 ** 30
+			if running or chip - beside >= weights:
+				# Where the chip does not hold both, they take turns (ensure), and this one gets the chip to itself. Found inside NVDA on 2026-12-24: with Qwen3 14B loaded for Goose, the 9B was
+				# told "about -9952 MB free" and got a quarter of its context, though the 14B is stopped before it starts.
+				chip -= beside
 			if not split:
 				return chip - weights
 		free = self._freeMemoryGb()

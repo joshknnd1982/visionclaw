@@ -95,7 +95,7 @@ def read(form, words=""):
 				if not _UNIT.search(found[-1]):
 					found[-1] += " in " + word
 					continue
-				if re.search(rf"\b{re.escape(word)}\b", found[-1], re.IGNORECASE):
+				if re.search(rf"\b{re.escape(word.rstrip('s'))}s?\b", found[-1], re.IGNORECASE):
 					continue
 			if re.search(r"[^\W\d_]{2}", item) and item.lower() not in (one.lower() for one in found):
 				found.append(item[:1].lower() + item[1:] if item[1:2].islower() else item)

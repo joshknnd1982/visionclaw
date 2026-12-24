@@ -276,6 +276,10 @@ rt.backends[VISION], rt.split[VISION] = backend.Backend(backend.DEDICATED, CARD)
 check(rt.contextCeiling(VISION) == 16384, rt.contextCeiling(VISION))
 rt.engines[VISION].context = 8192
 check(rt.contextCeiling(VISION) == 8192, rt.contextCeiling(VISION))
+# Another model holds the card, and it cannot hold both: the other one is stopped first, so this one has the card to itself.
+rt = makeRuntime(VISION_9B, CARD, coderEntry={"id": "qwen3-14b", "memoryGb": 11.0, "maxContext": 32768, "role": CODER})
+rt.engines[CODER].running, rt.backends[CODER] = True, backend.Backend(backend.DEDICATED, CARD)
+check(rt.contextCeiling(VISION) == 16384, rt.contextCeiling(VISION))
 # The processor alone, with 2 GB free: what the engine starts it with.
 rt = makeRuntime(VISION_9B, None, choice="cpu", free=2.0)
 check(rt.contextCeiling(VISION) == 8192, rt.contextCeiling(VISION))
