@@ -232,8 +232,13 @@ def cleanName(answer):
 _KIND_ENDINGS = frozenset(("button", "icon", "link", "graphic", "image", "control", "tab", "toggle"))
 
 
+# The pair of arrows Windows puts beside a number field (a wx.SpinCtrl has one). Read through MSAA on 2026-12-24: the field has the name of its label, the arrows have none and hold two buttons, More and Less.
+# Nobody has to reach them: the up and down arrow keys do the same in the field.
+_ARROWS = "msctls_updown32"
+
+
 def isUnnamed(node):
-	if node.get("hidden"):
+	if node.get("hidden") or node.get("role") == "SPINBUTTON" and node.get("windowClass") == _ARROWS:
 		return False
 	if node.get("role") in _NAMED_BY_TEXT:
 		return not plainText(labelOf(node))

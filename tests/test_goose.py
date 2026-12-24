@@ -222,6 +222,21 @@ def judged():
 			"python -c \"import ast; ast.parse(open('app.py').read()); print(open('x').read())\"", "python -c \"import py_compile; py_compile.compile('app.py')\"; Set-Content x.txt hi",
 			"python -c \"import ast; ast.parse(open('app.py','w').read())\""):
 		assert judge("shell", {"command": command}).question.startswith("VisionClaw cannot explain"), command
+	# Which version of a library is here, asked with one line of Python: "a command that VisionClaw cannot explain" was said of the first of these inside NVDA (Qwen4 35B A3B, 2026-12-24).
+	for command, start in (
+			("Get-ChildItem; python -c \"import wx; print(wx.version())\"", "do 2 things, one after the other: run a command that only looks; have Python say which version of wx is on this computer"),
+			("python -c 'import PIL; print(PIL.__version__)' 2>&1", "have Python say which version of PIL is on this computer"), ("py -3 -c \"import sys; print(sys.version)\"", "have Python say which version of itself is on this computer")):
+		assert judge("shell", {"command": command}, looksToo=True).question.startswith(f"Goose wants to {start}."), (command, judge("shell", {"command": command}, looksToo=True).question)
+		assert judge("shell", {"command": command}, free=True).step == f"Goose is about to {start}.", command
+	# Nothing else in the line, no library VisionClaw does not know, and none whose name is a file of the project: that one would be run.
+	for command in (
+			"python -c \"import wx; print(wx.version()); import os; os.remove('app.py')\"", "python -c \"import antigravity; print(antigravity.version)\"", "python -c \"import wx; print(open('app.py').read())\"",
+			"python -c \"import wx; print(wx.version())\" > app.py", "python -c \"import wx; print(wx.version())\" | Set-Content app.py"):
+		assert "which version" not in judge("shell", {"command": command}).question, command
+	with open(os.path.join(PROJECT, "wx.py"), "w", encoding="utf-8") as f:
+		f.write("print(1)\n")
+	assert "which version" not in judge("shell", {"command": "python -c \"import wx; print(wx.version())\""}).question
+	os.remove(os.path.join(PROJECT, "wx.py"))
 	# Going to the project folder first, where Goose is already, is nothing to explain; going anywhere else is.
 	for first in (f"cd {PROJECT}; ", f"Set-Location '{PROJECT}'; ", "cd .; "):
 		there = judge("shell", {"command": first + "python -m unittest -q 2>&1 | Select-Object -Last 30"})

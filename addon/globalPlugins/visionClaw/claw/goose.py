@@ -874,13 +874,25 @@ _CHECKS = re.compile(
 	r"\s*(?:;\s*print\(\s*(?P<d>(?!(?P=q))[\"'])[\w .!,:-]*(?P=d)\s*\)\s*)?;?\s*(?P=q)\s*(?:2>&1)?\s*$", re.IGNORECASE)
 
 
+# Which version of a library is here: python -c "import wx; print(wx.version())". Only libraries that do nothing when they are loaded, and nothing else in the line.
+_VERSION = re.compile(
+	r"(?:&\s*)?\b(?:python3?|py)(?:\.exe)?\s+(?:-3\s+|-B\s+)*-c\s+(?P<q>[\"'])\s*import\s+(?P<lib>wx|PIL|numpy|pandas|matplotlib|requests|serial|sqlite3|tkinter|sys)\s*;"
+	r"\s*print\(\s*(?P=lib)\.(?:version(?:\(\))?|__version__|VERSION|TkVersion|sqlite_version)\s*\)\s*;?\s*(?P=q)(?:\s*2>&1)?")
+_VERSION_SEEN = "VisionClaw-version-of-"
+
+
+def _versions(command, project):
+	"""The command with each such look put as one word, which the loop below knows again; one whose library has the name of a file of the project is left, because Python would run that file."""
+	return _VERSION.sub(lambda hit: hit.group(0) if any(os.path.lexists(os.path.join(project, hit.group("lib") + end)) for end in ("", ".py", ".pyw", ".pyd")) else _VERSION_SEEN + hit.group("lib"), command)
+
+
 def runsSeveral(command, project, check=None):
 	"""Programs of the project started one after the other, each said; what stands between them may only look inside the
 	project. "" where one of them is something else."""
 	checks = _CHECKS.match(str(command or ""))
 	if checks and placed(checks.group("file") or checks.group("read"), project)[1]:
 		return _CHECKED
-	parts = [part.strip() for part in re.split(r"[;\n]", str(command or "")) if part.strip()]
+	parts = [part.strip() for part in re.split(r"[;\n]", _versions(str(command or ""), project)) if part.strip()]
 	found = []
 	for part in parts:
 		there = _GOES.match(part)
@@ -890,7 +902,8 @@ def runsSeveral(command, project, check=None):
 			continue
 		if there:
 			return ""  # What comes after it runs somewhere else.
-		runs = runsProject(_SHORTENED.sub("", part), project)
+		seen = re.fullmatch(re.escape(_VERSION_SEEN) + r"(\w+)", part)
+		runs = f"have Python say which version of {'itself' if seen.group(1) == 'sys' else seen.group(1)} is on this computer" if seen else runsProject(_SHORTENED.sub("", part), project)
 		if not runs and check is not None:
 			report = check(part)
 			if report is not None and not report.parseErrors and not report.refusals and report.readOnly and not looksOutside(report, project):

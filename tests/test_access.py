@@ -195,6 +195,21 @@ assert named.fixes == [{"kind": "name", "rule": {"role": "BUTTON", "autoId": "bt
 assert named.look[0]["rule"] == {"role": "BUTTON", "controlId": 1001, "windowClass": "Button"} and named.look[0]["kind"] == "button"
 assert window.summary == "Checked the window Player of the program player. NVDA knows 5 controls in it, 3 that can be used and 3 with a name."
 
+# The pair of arrows Windows puts beside a number field has no name of its own, is not reached with Tab, and is what the up and down arrow keys do in the field: no control in need of a name. The window of
+# the program Qwen4 35B A3B wrote inside NVDA on 2026-12-24, as Windows told it; there it was said that 1 control has no name.
+number = [
+	{"role": "PANE", "name": "panel", "states": []}, {"role": "STATICTEXT", "name": "Number of steps:", "states": [], "windowClass": "Static"},
+	{"role": "EDITABLETEXT", "name": "Number of steps:", "states": ["FOCUSABLE"], "controlId": 7, "windowClass": "Edit"},
+	{"role": "SPINBUTTON", "name": "", "states": ["FOCUSABLE"], "controlId": 8, "windowClass": "msctls_updown32"},
+	{"role": "BUTTON", "name": "More", "states": []}, {"role": "BUTTON", "name": "Less", "states": []},
+	{"role": "BUTTON", "name": "Convert", "states": ["FOCUSABLE"], "controlId": 9, "windowClass": "Button"},
+]
+assert audit.nameless(number)[0] == 0, audit.nameless(number)
+assert not [f for f in audit.auditWindow(number, "Steps", "python").findings if f.id == "unnamed"]
+# The field itself without a name is still found, and so is a number field of a web page, which has the same kind.
+assert audit.nameless([dict(node, name="") if node.get("windowClass") == "Edit" else node for node in number])[0] == 1
+assert audit.nameless([number[0], {"role": "SPINBUTTON", "name": "", "states": ["FOCUSABLE"], "windowClass": "Chrome_RenderWidgetHostHWND"}])[0] == 1
+
 # 11. Keys: one spelling for comparing, only real hotkeys accepted, found in the user's words, free ones chosen.
 assert fixes.normKey("Alt + NVDA+P") == fixes.normKey("nvda+alt+p") == "alt+nvda+p"
 assert fixes.cleanKey("nvda+ALT+p") == "NVDA+alt+p" and fixes.cleanKey("p") == "" and fixes.cleanKey("NVDA+alt") == ""
