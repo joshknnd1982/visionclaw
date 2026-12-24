@@ -27,7 +27,7 @@ My model is Qwen4 35B A3B UD-Q4_K_M now, for both jobs, with llama.cpp b13696. I
 (8) When the walk is done, ask me whether to release what was corrected as a new version, whether to go on with G2, the accessibility fixes of Goose Desktop's own window in my fork, and whether programs with windows, such as Zoom, may be installed through winget too. Post nothing to another project's page without my yes for that very text. Never modify NVDA. Never let Goose run in its own automatic mode. Commit only your own files, because other sessions work in this folder; run every test before each commit (python tests/run_all.py -j 12). Push every change and test build, each test build as a full release marked Latest. At the end bring docs/WHERE-WE-ARE.md, docs/STATUS.md and the plan up to date, write the next prompt into next_prompt.md as its first section, and print it whole in the chat.
 ```
 
-## VisionClaw and Goose: try the hints for Goose inside NVDA, then go on with the walk (newest, 2026-12-24)
+## VisionClaw and Goose: try the hints for Goose inside NVDA, then go on with the walk (used on 2026-12-24)
 
 Written on 2026-12-24 by the session that gave Goose's model the file .goosehints and short notes with every task. **Use Claude Opus 5.6, thinking effort high (never max).**
 
