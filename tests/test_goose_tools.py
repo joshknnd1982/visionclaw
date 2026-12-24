@@ -527,6 +527,14 @@ def changing():
 		worked, result, task = change(says=[lost], first=edits, then=[[("write", {"path": "main.py", "content": better})]])
 		assert worked and now() == better and Goose.must == ["", "write"] and "The program is in the file main.py. This is it as it is now:" in Goose.prompts[0] and "This is the file main.py" in Goose.prompts[1] and goose.CHANGE_IT in Goose.prompts[1], (Goose.prompts, result)
 		assert not asked and "Let me know" not in result and "cannot be found" not in result and "Get-ChildItem" not in result and any("Nothing in the program changed yet" in said for said in task.said), (asked, result, task.said)
+		# As the real Qwen4 35B A3B made it (inside NVDA, 2026-12-24): a field of its own for the kilometers, of which only the meters were heard after the button. Both are, and no model is asked again.
+		put(walk)
+		apart = walk.replace("self.distance_result.SetValue(str(distance))", "self.distance_result.SetValue(str(distance))\n            self.km_result.SetValue(str(distance / 1000))").replace(
+			"        # Calculate button\n", "        self.km_label = wx.StaticText(pnl, label=\"Distance walked (kilometers):\")\n        self.km_result = wx.TextCtrl(pnl, style=wx.TE_READONLY)\n\n        # Calculate button\n")
+		assert apart.count("km_result") == 2, apart
+		worked, result, task = change(first=[("write", {"path": "main.py", "content": apart})])
+		assert worked and len(Goose.prompts) == 1 and '            self.distance_result.SetValue(self.distance_result.GetValue() + ", Distance walked (kilometers): " + self.km_result.GetValue())\n            self.distance_result.SetFocus()\n' in now(), (Goose.prompts, now())
+		assert "VisionClaw lets the window say what comes of a button." in task.said and not asked and "still there" not in result, (task.said, result)
 		# What it is told at once where it names a file that is not there: the one there is, and what is in it; the same each time, and the text only once.
 		bridge = plugin.goose
 		bridge._folder, bridge._lost = folder, {}

@@ -52,6 +52,7 @@ UIAccessibility. The same day: NVDA says nothing when a program changes the text
 """
 import ast
 import html.parser
+import json
 import os
 import re
 
@@ -73,7 +74,7 @@ PAGE = (
 	"In a web page, use HTML's own elements for what they are: button, a, label, h1 to h6 in order, ul, table with th. Give html a lang and the page a title, every field a label tied to it with "
 	"for and id, every picture an alt text. Never make a div or span do a button's work. Tell what changes in an element with role=\"status\". Use ARIA only where HTML has nothing for it.")
 _HEARD = (
-	" What comes after a key or a button must be heard: a screen reader says only what has the focus, so put all that changed, the result and the new score, into one read-only {field} with its label before it "
+	" What comes after a key or a button must be heard: a screen reader says only what has the focus, so put all that changed, the result and the new score, on one line into one read-only {field} with its label before it "
 	"and give that the focus ({focus}), or show all of it with {box}; a {label} that changes says nothing, and an empty field says only that it is blank.")
 _NO_TOOLKIT = "{name} has no windows of its own, so make a console program, or where a window is wanted one web page that opens in the browser. "
 _FORMS = (
@@ -357,6 +358,82 @@ def _linked(names, bodies):
 	return names
 
 
+# What only shows a value in another way, and what makes a text of its parts.
+_SHOWS = frozenset(("str", "int", "float", "round", "format", "strip", "upper", "lower", "title", "capitalize"))
+
+
+def _worded(node):
+	"""Whether an expression certainly makes a text, so that + in it joins and does not add."""
+	if isinstance(node, ast.BinOp):
+		return isinstance(node.op, (ast.Add, ast.Mod)) and (_worded(node.left) or _worded(node.right))
+	return isinstance(node, ast.JoinedStr) or isinstance(node, ast.Constant) and isinstance(node.value, str) or isinstance(node, ast.Call) and ast.unparse(node.func).split(".")[-1] in ("str", "format")
+
+
+def _values(node):
+	"""The values a text tells, each as it is written in the program: str(distance / 1000) tells another one than str(distance)."""
+	if isinstance(node, ast.Constant):
+		return set()
+	if isinstance(node, ast.JoinedStr):
+		inside = [item.value for item in node.values if isinstance(item, ast.FormattedValue)]
+	elif isinstance(node, ast.Call) and ast.unparse(node.func).split(".")[-1] in _SHOWS:
+		inside = node.args + [item.value for item in node.keywords] + ([node.func.value] if isinstance(node.func, ast.Attribute) else [])
+	elif isinstance(node, ast.BinOp) and _worded(node):
+		inside = [node.left, node.right]
+	elif isinstance(node, (ast.Tuple, ast.List)):
+		inside = node.elts
+	elif isinstance(node, ast.IfExp):
+		inside = [node.body, node.orelse]
+	else:
+		return {ast.unparse(node)}
+	return set().union(*(_values(item) for item in inside)) if inside else set()
+
+
+def _allValues(values, bodies):
+	"""The values with those that stand behind their names in the same functions."""
+	values = set(values)
+	given = [(ast.unparse(target), node.value) for body in bodies for node in ast.walk(body) if isinstance(node, ast.Assign) for target in node.targets]
+	for _step in given:
+		more = set().union(set(), *(_values(value) | {ast.unparse(value)} for name, value in given if name in values)) - values
+		if not more:
+			break
+		values |= more
+	return values
+
+
+# As much as NVDA reads of a text that is selected when a field gets the focus (speech.py, MAX_LENGTH_FOR_SELECTION_REPORTING, release-2026.3.1), with room.
+MOST_READ = 500
+_LONG_LINE = 100
+
+
+def _shape(node):
+	"""What a text looks like: what is written out in it, with an x for each value."""
+	if isinstance(node, ast.Constant):
+		return str(node.value)
+	if isinstance(node, ast.JoinedStr):
+		return "".join(_shape(item) if isinstance(item, ast.Constant) else "x" for item in node.values)
+	if isinstance(node, ast.BinOp) and _worded(node):
+		return _shape(node.left) + (_shape(node.right) if isinstance(node.op, ast.Add) else "")
+	if isinstance(node, ast.IfExp):
+		return max(_shape(node.body), _shape(node.orelse), key=len)
+	if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Constant):
+		return "x" + _shape(node.func.value) + "x" if node.func.attr == "join" else _shape(node.func.value)
+	return "x"
+
+
+def _several(node, bodies):
+	"""Whether a text certainly has more than one line, or one so long that it is broken: of such a field a screen reader reads only the line of the caret, the first."""
+	given = [(ast.unparse(target), item.value) for body in bodies for item in ast.walk(body) if isinstance(item, ast.Assign) for target in item.targets]
+	shapes = [_shape(text).strip() for text in [node] + [value for name, value in given if name in _values(node)]]
+	return any("\n" in shape or len(shape) > _LONG_LINE for shape in shapes)
+
+
+def _multi(tree):
+	"""The fields made with several lines."""
+	return frozenset(
+		ast.unparse(target) for node in ast.walk(tree) if isinstance(node, ast.Assign) and isinstance(node.value, ast.Call) and ast.unparse(node.value.func).endswith("TextCtrl") and "TE_MULTILINE" in ast.unparse(node.value)
+		for target in node.targets)
+
+
 def _pythonUnheard(tree, whole):
 	"""The handlers of buttons in a wxPython program after which something that changed is not said by a screen reader: nothing that is heard
 	comes of the button, the focus goes to a field that the handler only empties, or what is heard has nothing of what a label shows. Only what
@@ -371,7 +448,7 @@ def _pythonUnheard(tree, whole):
 				silent.update(ast.unparse(target) for target in node.targets)
 			elif made.endswith("TextCtrl") and "TE_READONLY" in ast.unparse(node.value):
 				fields.update(ast.unparse(target) for target in node.targets)
-	found, bound = [], 0
+	found, bound, multi = [], 0, _multi(tree)
 	functions = {node.name: node for node in ast.walk(tree) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))}
 	for node in ast.walk(tree):
 		if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "Bind" and len(node.args) > 1 and ast.unparse(node.args[0]).split(".")[-1] in _PRESSED):
@@ -380,15 +457,15 @@ def _pythonUnheard(tree, whole):
 		bound += 1
 		if bound > MAX_HANDLERS or len(found) >= MAX_UNHEARD:
 			break
-		wrong = _handlerUnheard(handler if isinstance(handler, ast.Lambda) else functions.get(name), "" if isinstance(handler, ast.Lambda) else name, functions, silent, fields)
+		wrong = _handlerUnheard(handler if isinstance(handler, ast.Lambda) else functions.get(name), "" if isinstance(handler, ast.Lambda) else name, functions, silent, fields, multi)
 		if wrong and wrong not in found:
 			found.append(wrong)
 	return found
 
 
-def _handlerUnheard(handler, name, functions, silent, fields):
-	"""One handler of _pythonUnheard, with the functions of the file it calls: what is wrong, or None."""
-	reach, bodies = [handler], []
+def _handlerUnheard(handler, name, functions, silent, fields, multi=frozenset()):
+	"""One handler of _pythonUnheard, with the functions of the file it calls: what is wrong, or None. multi: the fields with several lines."""
+	reach, bodies, texts = [handler], [], {}
 	# shown: what changes and is only seen, as (line, where, names); put: what is put into the read-only fields; given: those that get the focus.
 	shown, put, given, boxes = [], {}, [], []
 	while reach:
@@ -410,18 +487,22 @@ def _handlerUnheard(handler, name, functions, silent, fields):
 				shown.append((call.lineno, on if last != "SetStatusText" else "the status bar", _names(text, unknown) if text is not None else None))
 			elif on in fields and last in ("SetValue", "ChangeValue", "AppendText", "WriteText", "Clear"):
 				put.setdefault(on, []).append((call.lineno, text is not None and ast.unparse(text) not in ("''", '""'), _names(text, unknown) if text is not None else set()))
+				if text is not None:
+					texts.setdefault(on, []).append((last, text))
 			elif on in fields and last.startswith("SetFocus"):
 				given.append(on)
 			elif last == "MessageBox" and text is not None:
 				boxes.append(_names(text, unknown))
+				texts.setdefault("", []).append((last, text))
 			elif last in ("SetLabel", "SetLabelText") or _TELLS.search(last):
 				return None  # a button's own label, which has the focus, is said when it changes
 	if any(on not in put for on in given):
 		return None  # its text is set somewhere else
 	where, spoken = f" in {name}" if name else "", [on for on in given if any(filled for _line, filled, _made in put[on])]
-	shown += [(line, on, made) for on, texts in put.items() if on not in given for line, filled, made in texts if filled]
+	shown += [(line, on, made) for on, filled_ in put.items() if on not in given for line, filled, made in filled_ if filled]
+	onlyFirst = _firstLine(where, spoken, multi, texts, bodies)
 	if not shown:
-		return None
+		return onlyFirst
 	line, first, _made = min(shown, key=lambda item: item[0])
 	if not spoken and not boxes:
 		if given:
@@ -433,19 +514,145 @@ def _handlerUnheard(handler, name, functions, silent, fields):
 	if None in heard:
 		return None
 	heard = _linked(set().union(*heard), bodies)
-	left = [(line, on) for line, on, made in shown if made and on not in heard and not _linked(made, bodies) & heard]
+	values = lambda *names: _allValues(set().union(set(), *(_values(text) for on in names for _last, text in texts.get(on, ()))), bodies)
+	told = values(*spoken, "")
+	left = [(line, on) for line, on, made in shown if made and on not in heard and not _linked(made, bodies) & heard and not values(on) & told]
+	if spoken:
+		# Several results, each in a field of its own: only the one with the focus is heard. The owner on 2026-12-24, of a program whose button gives meters and kilometers: "Say them all".
+		left += [(line, on) for line, on, _made in shown if on in fields and on not in multi and on not in heard and values(on) and not values(on) & told and (line, on) not in left]
 	if not left:
-		return None
+		return onlyFirst
 	labels, place = " and ".join(dict.fromkeys(on for _line, on in left)), spoken[0] if spoken else "the message"
 	# One text with both: told to put it there "too", the real Qwen3 14B set the field twice, and the first text was gone (2026-12-23).
 	return (min(left)[0], "unheard", f"after a button {labels} change{'' if ' and ' in labels else 's'}{where}, and a screen reader never says the new text, because only {place} is heard: make one text of what {place} says now "
 		f"followed by the new text of {labels}, and " + (f"give it to {place} in a single SetValue before SetFocus" if spoken else "show that in the message"), _UNHEARD)
 
 
+_FIRST_LINE = "of a result with several lines only the first is spoken"
+
+
+def _firstLine(where, spoken, multi, texts, bodies):
+	"""A result of several lines in the field that gets the focus, of which only the first line is heard; or None."""
+	for on in spoken:
+		if on not in multi or any(isinstance(node, ast.Attribute) and node.attr in ("SelectAll", "SetSelection", "SetInsertionPoint", "SetInsertionPointEnd") and ast.unparse(node.value) == on for body in bodies for node in ast.walk(body)):
+			continue
+		mine = [text for last, text in texts.get(on, ()) if last in ("SetValue", "ChangeValue")]
+		if len(mine) == len(texts.get(on, ())) and any(_several(text, bodies) for text in mine):
+			return (mine[0].lineno, "unheard", f"after a button {on} gets several lines{where}, and a screen reader says only the first of them: call {on}.SelectAll() right before {on}.SetFocus()", _FIRST_LINE)
+	return None
+
+
+def _captions(tree):
+	"""{a field: the text of the label made right before it, without its & and colon}."""
+	found, label = {}, ""
+	for node in sorted((node for node in ast.walk(tree) if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and ast.unparse(node.func.value) == "wx"), key=lambda node: (node.lineno, node.col_offset)):
+		if node.func.attr == "StaticText":
+			texts = [item.value for item in ast.walk(node) if isinstance(item, ast.Constant) and isinstance(item.value, str)]
+			label = texts[0].replace("&", "").strip().rstrip(":").strip() if len(texts) == 1 else ""
+		elif node.func.attr in _USUAL or node.func.attr in ("Button", "SpinCtrl", "SearchCtrl", "CheckBox", "RadioBox"):
+			found[(node.lineno, node.col_offset)], label = label, ""
+	return {
+		ast.unparse(target): found.get((node.value.lineno, node.value.col_offset), "") for node in ast.walk(tree) if isinstance(node, ast.Assign) and isinstance(node.value, ast.Call) for target in node.targets
+		if (node.value.lineno, node.value.col_offset) in found}
+
+
+def _saidTogether(tree, source):
+	"""A wxPython file in which every result of a button is heard: what stands in other fields and labels is added to the text of the field that gets the focus, and a text of several lines is selected, which a screen
+	reader reads whole. {the line before which it goes: the lines}, empty where it is not certain how."""
+	silent, multi, functions = _silentNames(tree), _multi(tree), {node.name: node for node in ast.walk(tree) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))}
+	fields = {
+		ast.unparse(target) for node in ast.walk(tree) if isinstance(node, ast.Assign) and isinstance(node.value, ast.Call) and ast.unparse(node.value.func).endswith("TextCtrl") and "TE_READONLY" in ast.unparse(node.value)
+		for target in node.targets}
+	lines, captions, added = source.split("\n"), _captions(tree), {}
+
+	def call(statement):
+		"""(the control, the function, what it is given) of a statement that only calls a function of a control."""
+		value = statement.value if isinstance(statement, ast.Expr) else None
+		return (ast.unparse(value.func.value), value.func.attr, value.args) if isinstance(value, ast.Call) and isinstance(value.func, ast.Attribute) else ("", "", [])
+
+	for bind in ast.walk(tree):
+		if not (isinstance(bind, ast.Call) and isinstance(bind.func, ast.Attribute) and bind.func.attr == "Bind" and len(bind.args) > 1 and ast.unparse(bind.args[0]).split(".")[-1] in _PRESSED):
+			continue
+		handler = functions.get(ast.unparse(bind.args[1]).split(".")[-1])
+		wrong = _handlerUnheard(handler, handler.name, functions, silent, fields, multi) if handler is not None else None
+		if wrong is None:
+			continue
+		reach, bodies = [handler], []
+		while reach and len(bodies) < MAX_FOLLOWED:
+			body = reach.pop()
+			if not any(body is other for other in bodies):
+				bodies.append(body)
+				reach += [functions[name] for name in (ast.unparse(node.func).split(".")[-1] for node in ast.walk(body) if isinstance(node, ast.Call)) if name in functions]
+		for block in [getattr(node, name) for body in bodies for node in ast.walk(body) for name in ("body", "orelse", "finalbody") if isinstance(getattr(node, name, None), list)]:
+			for at, statement in enumerate(block):
+				on, does, _given = call(statement)
+				raw = lines[statement.lineno - 1]
+				if on not in fields or does != "SetFocus" or not re.fullmatch(rf"\s*{re.escape(ast.unparse(statement))}\s*(?:#.*)?", raw):
+					continue
+				before = [(who, what, given) for who, what, given in map(call, block[:at]) if given]
+				mine = [given for who, what, given in before if who == on and what in ("SetValue", "ChangeValue")]
+				if not mine or any(who == on and what in ("AppendText", "WriteText") for who, what, _given in before):
+					continue
+				if wrong[3] == _FIRST_LINE:
+					if on in multi:
+						made = [f"if {on}.GetNumberOfLines() > 1 and len({on}.GetValue()) < {MOST_READ}:", f"\t{on}.SelectAll()"]
+						step = "\t" if raw[:1] == "\t" else "    "
+						added[statement.lineno] = [raw[:statement.col_offset] + text.replace("\t", step) for text in made]
+					continue
+				# The text of a field that the program reads again is not added to.
+				if re.search(rf"\b{re.escape(on)}\.(?:Get(?:Value|LineText|Range|LastPosition|StringSelection)\b|Value\b)", re.sub(rf"{re.escape(on)}\.SetValue\({re.escape(on)}\.GetValue\(\)|len\({re.escape(on)}\.GetValue\(\)\)", "", source)):
+					continue
+				heard, more = " ".join(ast.unparse(item) for given in mine for item in given), []
+				for who, what, given in before:
+					text = ast.unparse(given[0])
+					if who == on or text in ("''", '""') or f"{who}.Get" in heard or who in [other for other, _how in more]:
+						continue
+					if who in fields and who not in multi and what in ("SetValue", "ChangeValue"):
+						caption = captions.get(who, "")
+						more.append((who, f" + {json.dumps(', ' + caption + ': ' if caption else ', ', ensure_ascii=False)} + {who}.GetValue()"))
+					elif who in silent and what in ("SetLabel", "SetLabelText") and not isinstance(given[0], ast.Constant):
+						more.append((who, f" + \", \" + {who}.GetLabel()"))
+				# Only what the reading of the handler found missing: a label that says the same again is left out.
+				more = [how for who, how in more if re.search(rf"(?<![\w.]){re.escape(who)}(?![\w.])", wrong[2])]
+				if more:
+					added[statement.lineno] = [f"{raw[:statement.col_offset]}{on}.SetValue({on}.GetValue(){''.join(more)})"]
+	return added
+
+
 _PUTS = frozenset(("SetValue", "ChangeValue", "AppendText", "WriteText"))
 
 
 def heard(source):
+	"""A wxPython file in which what comes of every button is heard, as far as plain code is certain how (_oneHeard, _saidTogether); or None where nothing was to be done."""
+	made = None
+	for _round in range(2 * MAX_UNHEARD):
+		better = _oneHeard(made or source) or _together(made or source)
+		if better is None:
+			break
+		made = better
+	return made
+
+
+def _together(source):
+	"""The file with what _saidTogether adds, or None where that made nothing better."""
+	try:
+		tree = ast.parse(source)
+		before = _pythonUnheard(tree, source)
+		added = _saidTogether(tree, source) if before else {}
+		if not added:
+			return None
+		lines = source.split("\n")
+		for line in sorted(added, reverse=True):
+			lines[line - 1:line - 1] = [text + ("\r" if lines[line - 1].endswith("\r") else "") for text in added[line]]
+		made = "\n".join(lines)
+		# A text to which another was added can have several lines, so what is left may be the lesser fault of the two.
+		weight = lambda wrong: sum(1 if item[3] == _FIRST_LINE else 2 for item in wrong)
+		return made if weight(_pythonUnheard(ast.parse(made), made)) < weight(before) else None
+	except (SyntaxError, ValueError, RecursionError):
+		return None
+
+
+def _oneHeard(source):
 	"""A wxPython file in which the one read-only field that a button's handler fills gets the focus right after, so that a screen reader says what came out; or None where nothing was to be
 	done or it is not certain how. Handed the file and told where, the real Qwen3 14B needed two rounds and nearly five minutes for it, lost the end of the file in the first, and made a new
 	field at every press in the second (inside NVDA, 2026-12-24)."""

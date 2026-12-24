@@ -303,6 +303,76 @@ def halfHeard():
 	assert kinds(main__py=labelled.replace(roll, "self.told()").replace(reset, 'self.result_text.SetValue("" if self.quiet else "Reset")')) == []
 
 
+# As the real Qwen4 35B A3B left the walking program inside NVDA on 2026-12-24, asked to "make it say the kilometers too": the meters were heard, the kilometers were one Tab further.
+WALK = """import wx
+
+class Walk(wx.Frame):
+	def __init__(self):
+		super().__init__(None, title="Walk")
+		pnl = wx.Panel(self)
+		self.steps_label = wx.StaticText(pnl, label="Enter number of steps:")
+		self.steps_input = wx.TextCtrl(pnl)
+		self.distance_label = wx.StaticText(pnl, label="Distance walked (&meters):")
+		self.distance_result = wx.TextCtrl(pnl, style=wx.TE_READONLY)
+		self.km_label = wx.StaticText(pnl, label="Distance walked (&kilometers):")
+		self.km_result = wx.TextCtrl(pnl, style=wx.TE_READONLY)
+		calculate = wx.Button(pnl, label="Calculate")
+		calculate.Bind(wx.EVT_BUTTON, self.OnCalculate)
+
+	def OnCalculate(self, event):
+		try:
+			steps = int(self.steps_input.GetValue())
+			distance = steps * 0.762
+			self.distance_result.SetValue(str(distance))
+			self.km_result.SetValue(str(distance / 1000))
+			self.distance_result.SetFocus()
+		except ValueError:
+			wx.MessageBox("Please enter a valid number of steps.", "Error")
+"""
+
+
+def allHeard():
+	"""Every result of a button is heard, not only the first ("Say them all", the owner on 2026-12-24): plain code puts them together, and leaves alone what is told already."""
+	found = look(main__py=WALK)
+	assert [(item.kind, item.line) for item in found] == [("unheard", 21)] and "self.km_result changes in OnCalculate" in found[0].text, found
+	made = A.heard(WALK)
+	joined = '\t\t\tself.distance_result.SetValue(self.distance_result.GetValue() + ", Distance walked (kilometers): " + self.km_result.GetValue())\n'
+	assert made == WALK.replace("\t\t\tself.distance_result.SetFocus()\n", joined + "\t\t\tself.distance_result.SetFocus()\n"), made
+	assert kinds(main__py=made) == [] and A.heard(made) is None and A.heard(WALK.replace("\n", "\r\n")) == made.replace("\n", "\r\n")
+	assert A.correct(folder, look(main__py=WALK)) and kinds(main__py=open(os.path.join(folder, "main.py"), encoding="utf-8").read()) == []
+	# A third result the model adds later, after plain code was there, is said too, and no other twice.
+	third = made.replace("\t\tcalculate = ", "\t\twx.StaticText(pnl, label=\"Calories:\")\n\t\tself.food = wx.TextCtrl(pnl, style=wx.TE_READONLY)\n\t\tcalculate = ").replace(joined, "\t\t\tself.food.SetValue(f\"{steps * 0.04:.0f}\")\n" + joined)
+	assert kinds(main__py=third) == ["unheard"] and A.heard(third).count("self.km_result.GetValue()") == 1 and '+ ", Calories: " + self.food.GetValue())' in A.heard(third), A.heard(third)
+	# Told already: in the text itself, through a name, or the same value again.
+	first, second = "self.distance_result.SetValue(str(distance))", "self.km_result.SetValue(str(distance / 1000))"
+	for text in ('f"{distance} meters, {distance / 1000} kilometers"', '"{} m, {} km".format(distance, distance / 1000)', 'str(distance) + " m, " + str(distance / 1000) + " km"', "self.told(distance)"):
+		assert kinds(main__py=WALK.replace(first, f"self.distance_result.SetValue({text})")) == [], text
+	assert kinds(main__py=WALK.replace(second, "self.km_result.SetValue(f'{distance:.1f} meters')")) == []
+	named = WALK.replace(second, "km = round(distance / 1000, 2)\n\t\t\tself.km_result.SetValue(str(km))")
+	assert kinds(main__py=named) == ["unheard"] and kinds(main__py=named.replace("str(distance))", "str(distance))").replace(first, "self.distance_result.SetValue(f'{distance}, {distance / 1000}')")) == [] and joined in A.heard(named)
+	assert kinds(main__py=WALK.replace("self.distance_result.SetFocus()", "wx.MessageBox(f'{distance}, {distance / 1000}')")) == []
+	# Where it is not certain how, nothing is changed: the text is read again elsewhere, or the result is filled under a condition. A long text of several lines of its own is no second result.
+	assert A.heard(WALK + "\n\tdef save(self):\n\t\treturn self.distance_result.GetValue()\n") is None
+	assert A.heard(WALK.replace(second, "if steps:\n\t\t\t\t" + second)) is None
+	assert kinds(main__py=WALK.replace("self.km_result = wx.TextCtrl(pnl, style=wx.TE_READONLY)", "self.km_result = wx.TextCtrl(pnl, style=wx.TE_READONLY | wx.TE_MULTILINE)")) == []
+	# The score that only a label shows is said without a model too, where it is set before the focus is given.
+	labelled = HALF.replace("\t\tself.result_text = wx.TextCtrl", "\t\twx.StaticText(panel, label=\"Result\")\n\t\tself.result_text = wx.TextCtrl")
+	assert '\t\tself.result_text.SetValue(self.result_text.GetValue() + ", " + self.score_label.GetLabel())\n\t\tself.result_text.SetFocus()\n\t\tself.score_label.Refresh()' in A.heard(labelled), A.heard(labelled)
+	# Of a field with several lines NVDA reads the line of the caret, the first, unless its text is selected.
+	lines = WALK.replace("self.distance_result = wx.TextCtrl(pnl, style=wx.TE_READONLY)", "self.distance_result = wx.TextCtrl(pnl, style=wx.TE_READONLY | wx.TE_MULTILINE)").replace("\t\t\t" + second + "\n", "")
+	two = lines.replace(first, 'self.distance_result.SetValue(f"Meters: {distance}\\nKilometers: {distance / 1000}")')
+	assert [item.plain for item in look(main__py=two)] == ["of a result with several lines only the first is spoken"] and kinds(main__py=lines) == []
+	whole = A.heard(two)
+	assert "\t\t\tif self.distance_result.GetNumberOfLines() > 1 and len(self.distance_result.GetValue()) < 500:\n\t\t\t\tself.distance_result.SelectAll()\n\t\t\tself.distance_result.SetFocus()\n" in whole and kinds(main__py=whole) == [], whole
+	for text in ('"\\n".join(rows)', "text", '"You are in a dark wood. The wind is cold, and somewhere to the north a bell rings twice, then nothing more is heard."'):
+		assert kinds(main__py=lines.replace(first, "text = f'{distance}\\n{steps}'\n\t\t\tself.distance_result.SetValue(" + text + ")")) == ["unheard"], text
+	for text in ("f'{distance}\\n'", "str(distance)", "self.told()"):
+		assert kinds(main__py=lines.replace(first, f"self.distance_result.SetValue({text})")) == [], text
+	# Both at once: a second result, and several lines.
+	both = two.replace("\t\t\tself.distance_result.SetFocus()", "\t\t\tself.km_result.SetValue(str(steps * 3))\n\t\t\tself.distance_result.SetFocus()")
+	assert kinds(main__py=both) == ["unheard"] and kinds(main__py=A.heard(both)) == [] and "SelectAll" in A.heard(both) and "+ self.km_result.GetValue()" in A.heard(both), A.heard(both)
+
+
 def unlabelled():
 	"""A field made with something else than a label right before it, in a window that has labels: as measured on 2026-12-23."""
 	start = "import wx\n\nclass W(wx.Frame):\n\tdef __init__(self):\n\t\tsuper().__init__(None)\n\t\tpanel = wx.Panel(self)\n\t\twx.StaticText(panel, label='Name')\n"
@@ -453,6 +523,7 @@ try:
 	byItself()
 	seenRunning()
 	unheard()
+	allHeard()
 	goesBack()
 finally:
 	shutil.rmtree(folder, ignore_errors=True)

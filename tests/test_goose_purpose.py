@@ -122,7 +122,7 @@ def heard():
 	assert '+ int(self.steps.GetValue())))\n			self.total.SetFocus()\n			self.steps.Clear()\n' in made and '		self.total.SetValue("0")\n		self.total.SetFocus()\n' in made, made
 	assert accessible.heard(made) is None and accessible.heard("x = = 1") is None
 	assert accessible.heard(WINDOW.replace("\n", "\r\n")) == made.replace("\n", "\r\n")
-	# Where a handler sends the focus somewhere itself, or fills two fields, a model is asked as before.
+	# Where a handler sends the focus somewhere itself, a model is asked as before.
 	assert "self.total.SetFocus()" not in (accessible.heard(WINDOW.replace("			self.steps.Clear()\n", "			self.steps.SetFocus()\n")) or "").split("def on_reset")[0]
 
 

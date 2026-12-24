@@ -9,6 +9,6 @@
 - A number is best asked for with a wx.SpinCtrl, whose GetValue gives a whole number.
 - A clock is made once in the frame: self.timer = wx.Timer(self) and self.Bind(wx.EVT_TIMER, self.onTick, self.timer). self.timer.Start(1000) begins it, a tick each second, and self.timer.Stop() ends it. No thread is needed for it.
 - Never wait in a window with time.sleep or a loop.
-- Act on a button or Enter, never on each letter that is typed. After every button the field that says what happened gets the focus with SetFocus. A clock never moves the focus.
+- Act on a button or Enter, never on each letter that is typed. After every button one field, whose first line says all that came out, gets the focus with SetFocus. A clock never moves the focus.
 - Nobody sees what print writes, and nobody can type into input().
 - An & in a label gives it the key Alt and the letter after it.

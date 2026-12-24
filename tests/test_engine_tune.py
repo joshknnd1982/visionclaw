@@ -38,6 +38,8 @@ work = tempfile.mkdtemp(prefix="vc-enginetune-")
 CARD = backend.Device("Vulkan0", "NVIDIA GeForce RTX 5060 Laptop GPU", 7810, 7000, True)
 windows = {"idle": 0.0, "mains": True, "full": False, "reads": False}
 enginetune.idleSeconds, enginetune.onMains = lambda: windows["idle"], lambda: windows["mains"]
+share = {"busy": 0.05}
+enginetune.busyShare = lambda stop, seconds=1.0: share["busy"]
 enginetune.fullScreen, enginetune._readsOn = lambda: windows["full"], lambda: windows["reads"]
 enginetune.processor.facts, enginetune.hardware.memoryGb = lambda: Cpu(8, 8, 16, 16), lambda: 31.2
 HELP = "-ub,   --ubatch-size N   physical maximum batch size\n-fa,   --flash-attn [on|off|auto]       set Flash Attention use"
@@ -241,8 +243,42 @@ tuner._wake.set()
 until(lambda: said, "it went on")
 assert tuner.settingFor(model, card, True) == {"batch": 8192, "onChip": 512}
 assert next(iter(tuner._fixed.values()))["right"] == [True, True, True]
-assert not any(start[1] == tuple(backend.engineArgs(card, False, True)) and start[2] == backend.engineEnv(card, True) for start in FakeEngine.starts), "the usual settings were measured already"
+usual = [at for at, start in enumerate(FakeEngine.starts) if start[1] == tuple(backend.engineArgs(card, False, True)) and start[2] == backend.engineEnv(card, True)]
+assert usual == [0, len(FakeEngine.starts) - 1], "the usual settings once, to see whether the computer is as it was, and once at the end"
 tuner.close()
+
+# --- Another program needs the processor: a start waits for it, in all no longer than it may; and figures that cannot be compared are not kept ---
+fresh()
+plugin = plugged([QWEN])
+tuner = plugin.tuner
+enginetune.CALM_SECONDS = 60.0
+share["busy"] = 0.8
+assert tuner.begin()
+until(lambda: "Waiting until the computer has less to do" in plugin.board.progressText(), "it waits")
+assert not FakeEngine.starts
+share["busy"] = 0.1
+until(lambda: said, "it went on")
+assert "VisionClaw tuned" in said[0] and tuner.settingFor(model, card, True) == {"batch": 8192, "onChip": 512}, said
+tuner.close()
+real = tune.run
+for asked, mode in ((True, "idle"), (True, "asked"), (False, "idle")):
+	fresh()
+	plugin = plugged([QWEN])
+	tuner = plugin.tuner
+	plugin.conf["engineTune"] = mode
+	windows["idle"] = 400
+	tune.run = lambda *given, **more: tune.Result({}, {"long": 374}, {"long": 374}, 9, True, 300, steady=False)
+	tuner.asked = asked
+	heard = tuner.round()
+	assert heard == (tune.unsteady(mode == "idle") if asked else "") and not tuner.kept._all() and not tuner.asked and tuner.pending() and not tuner._mayNow(), (asked, mode, heard)
+	tuner._notBefore = 0.0
+	assert tuner._mayNow() == (mode == "idle")
+	tuner.round()
+	tuner.round()
+	assert not tuner.pending(), "three times is enough while NVDA runs"
+	tune.run = real
+	assert tuner.begin(again=True) and tuner.pending()
+	tuner.close()
 
 # --- Stopped by the user: the usual settings, and no new try by itself ---
 fresh()
@@ -346,6 +382,7 @@ assert not said and not plugin.board.running() and not tuner.asked
 # --- Windows' own answers, read for real: they only look ---
 import importlib  # noqa: E402
 real = importlib.reload(enginetune)
+assert 0 <= real.busyShare(threading.Event(), 0.2) <= 1 and real._times()[1] > real._times()[0] > 0
 assert 0 <= real.idleSeconds() < 4e6 and real.onMains() in (True, False, None) and real.fullScreen() in (True, False)
 shutil.rmtree(work, ignore_errors=True)
 print("OK")

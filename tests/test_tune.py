@@ -96,6 +96,39 @@ def lucky(setting):
 
 
 assert tune.run(lucky, backend.WHOLE, ALIKE).setting == {} and runs.count({"batch": 1024}) == 2
+# As on the owner's computer on 2026-12-24, the first real one: the model still comes from the disk at the first start, and another program is at work until the second. Nothing is faster than the usual settings there,
+# and before this a batch of 1024 was kept and "2.2 times as fast" said of it.
+real = {"long": 374.0, "middle": 369.0, "short": 333.0, "wrote": 25.8}
+
+
+def loaded(slow, fast=None):
+	"""A computer whose starts are slower by these shares, one after the other, and then no more. fast: {a setting as text: how much faster it is}."""
+	left, starts = list(slow), []
+
+	def trial(setting):
+		starts.append(dict(setting))
+		share = (left.pop(0) if left else 1.0) * (fast or {}).get(json.dumps(setting, sort_keys=True), 1.0)
+		return {name: value * share for name, value in real.items()}
+	return trial, starts
+
+
+cleared = []
+trial, starts = loaded((0.45, 0.7))
+found = tune.run(trial, backend.SPLIT, ALIKE, FLASH, fresh=lambda: cleared.append(len(starts)))
+assert found.setting == {} and found.steady and starts[:4] == [{}] * 4 and starts[-1] == {} and found.usual["long"] == 374.0, (found.setting, starts)
+assert cleared == [0, 1, 2, 3], cleared  # how long the pages are is worked out again for each start that everything after it may be held against
+trial, starts = loaded((0.45, 0.7), {json.dumps({"batch": 2048}): 1.3})
+found = tune.run(trial, backend.SPLIT, ALIKE, FLASH)
+assert found.setting == {"batch": 2048} and "1.3 times as fast" in tune.text(found, "llama.cpp build 13696", "Qwen4 35B A3B", "the card"), found.setting
+# Another program begins in the middle: every setting looks slow then, and the usual ones too. Nothing is said to be the fastest, and nothing kept.
+trial, starts = loaded((1, 1, 1) + (0.5,) * 40)
+found = tune.run(trial, backend.SPLIT, ALIKE, FLASH)
+assert found.setting == {} and not found.steady
+# It ends in the middle: what was measured afterwards looks faster than it is.
+trial, starts = loaded((0.5,) * 5)
+found = tune.run(trial, backend.SPLIT, ALIKE, FLASH)
+assert found.setting == {} and not found.steady and found.usual["long"] == 374.0, (found.setting, found.usual)
+assert "The usual settings stay" in tune.unsteady() and "while you are away" in tune.unsteady() and "tune the engine" in tune.unsteady(False)
 # On a slow computer it ends in time, with the best until then.
 found, computer = tuned({"batch": 8192, "onChip": 128, "threads": 6}, backend.SPLIT, ALIKE, FLASH, load=150.0)
 assert not found.whole and computer.now <= tune.MOST_SECONDS + 3 * 150 and found.setting.get("batch") == 8192, (computer.now, found.setting)
@@ -116,9 +149,14 @@ try:
 	tune.run(stopped, backend.SPLIT, ALIKE, FLASH, known=known)
 	raise AssertionError("it was stopped")
 except tune.Stopped:
-	assert len(known) == 3
-found = tune.run(stopped, backend.SPLIT, ALIKE, FLASH, known=known)
-assert found.setting == {"batch": 8192, "onChip": 512} and [s for s in computer.tried if s == {}] == [{}], computer.tried
+	assert len(known) == 2 and computer.tried == [{}, {}, {"batch": 2048}], (known, computer.tried)
+cleared = []
+found = tune.run(stopped, backend.SPLIT, ALIKE, FLASH, known=known, fresh=lambda: cleared.append(1))
+assert found.setting == {"batch": 8192, "onChip": 512} and computer.tried.count({"batch": 2048}) == 1 and computer.tried[3:5] == [{}, {"batch": 8192}] and not cleared, computer.tried
+# After a break the computer is another one, as with another program at work: everything is measured again.
+trial, starts = loaded(())
+known = {"{}": {name: value / 2 for name, value in real.items()}, json.dumps({"batch": 2048}): dict(real)}
+assert tune.run(trial, backend.SPLIT, ALIKE, FLASH, known=known).setting == {} and starts[:3] == [{}, {}, {"batch": 2048}], starts
 # How long the pages are follows how fast this computer reads.
 assert tune.lengths(500, backend.SPLIT) == (2400, 1200, 400) and tune.lengths(500, backend.WHOLE) == (2400, 0, 400) and tune.lengths(60, backend.PROCESSOR) == (1200, 0, 400) and tune.lengths(None, backend.SPLIT) == (600, 300, 400)
 
@@ -148,6 +186,12 @@ assert len(set(others + [name])) == 9 and not any(kept.has(other) for other in o
 # A build that is gone leaves nothing behind.
 assert kept.keep(others[0], result, ["llama.cpp build 13700"]) and not kept.has(name) and kept.has(others[0])
 assert kept.usual(others[0]) and kept.has(others[0]) and kept.setting(others[0]) == {} and "usual settings" in kept.about(others[0])
+# What was kept when the usual settings were timed only once does not count: the engine is tuned anew.
+with open(kept.path, encoding="utf-8") as f:
+	before = json.load(f)
+with open(kept.path, "w", encoding="utf-8") as f:
+	json.dump({name: {"setting": {"batch": 1024}, "usual": {"long": 170}, "best": {"long": 374}, "day": "2026-12-24", "tried": 10}}, f)
+assert all(item["way"] == tune.WAY for item in before.values()) and not tune.Kept(folder).has(name) and tune.Kept(folder).setting(name) == {} and tune.Kept(folder).about(name) == ""
 with open(kept.path, "w", encoding="utf-8") as f:
 	f.write("{broken")
 assert tune.Kept(folder).setting(others[0]) == {} and sorted(os.listdir(folder)) == [tune.FILE]
@@ -196,7 +240,7 @@ assert older > 1000, older
 # --- What the user hears ---
 said = tune.text(result, "llama.cpp build 13696", "Qwen4 35B A3B", "the graphics card, shared with the processor")
 assert "a long request is read 1.5 times as fast" in said and "in 7 minutes" in said and "Goose works with them too" in said, said
-for text in (said, tune.question(), tune.soonText(), tune.soonText(True, False), tune.soonText(False), tune.STOPPED, tune.USUAL, tune.NO_MODEL):
+for text in (said, tune.unsteady(), tune.unsteady(False), tune.question(), tune.soonText(), tune.soonText(True, False), tune.soonText(False), tune.STOPPED, tune.USUAL, tune.NO_MODEL):
 	assert not any(sign in text for sign in ("ubatch", "-ub", "GGML", "flash", "—")), text
 assert "plugged in" in tune.soonText(True, False) and "NVDA+Alt+X" in tune.soonText() and "gives way" in tune.question()
 shutil.rmtree(work)

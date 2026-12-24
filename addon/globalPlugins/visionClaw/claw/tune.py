@@ -28,6 +28,11 @@ from . import backend, debuglog, processor, safewrite
 FILE = "tuned.json"
 # A setting has to save at least this share of the time to count: two runs with the same settings differ by a few percent.
 GAIN = 0.05
+# Two starts with the same settings this near to each other are alike. The first real tuning (the owner's computer, 2026-12-24) timed the usual settings once, at the very beginning, with the model still coming from the disk
+# and other programs at work: 170 pieces a second, and 374 with a setting that was no better. So the usual settings are started until two starts are alike, at most this often, and once more at the end.
+ALIKE, MOST_USUAL = 0.1, 4
+# Tuned another way than now: what was kept then does not count.
+WAY = 2
 # What one round of work is, in pieces: the requests VisionClaw's questions were counted from on 2026-12-15 are mostly 35 to 879 pieces, Goose's and the long ones 2,000 and more.
 LONG, MIDDLE, SHORT, WRITES = 2400, 1200, 400, 300
 LONGEST_READ = 20.0  # seconds: on a slow computer the long request is made shorter
@@ -87,31 +92,57 @@ def cost(figures):
 
 
 class Result:
-	"""setting: what is kept, {} where the usual settings are the fastest. usual, best: the figures of both. tried: how many settings were started. whole: all of them were tried."""
+	"""setting: what is kept, {} where the usual settings are the fastest. usual, best: the figures of both, of several starts the better ones of the usual settings and the worse ones of the best. tried: how many
+	settings beside the usual ones were started. whole: all of them were tried. steady: the usual settings were as fast at the end as before; else the computer did something else meanwhile, and nothing can be said."""
 
-	def __init__(self, setting, usual, best, tried, whole, seconds):
-		self.setting, self.usual, self.best, self.tried, self.whole, self.seconds = setting, usual, best, tried, whole, seconds
+	def __init__(self, setting, usual, best, tried, whole, seconds, steady=True):
+		self.setting, self.usual, self.best, self.tried, self.whole, self.seconds, self.steady = setting, usual, best, tried, whole, seconds, steady
 
 
-def run(trial, where, cpu, flags=(), known=None, clock=time.monotonic, say=None):
+def alike(one, other):
+	"""Whether two starts took about the same time for a round of work."""
+	return abs(cost(one) - cost(other)) <= ALIKE * min(cost(one), cost(other))
+
+
+def run(trial, where, cpu, flags=(), known=None, clock=time.monotonic, say=None, fresh=None):
 	"""Find the fastest settings. trial(setting): starts the model with them ({} is the usual ones) and gives its figures, or None where it did not start or did not answer as it has to; it raises Stopped.
-	known: what was measured before this was stopped, {the setting as text: figures}; it is added to. Returns a Result, or None where the model does not even run with the usual settings."""
+	known: what was measured before this was stopped, {the setting as text: figures}; it is added to. fresh: called before a start with the usual settings that everything after it is held against. Returns a Result, or None
+	where the model does not even run with the usual settings."""
 	known, say, began = {} if known is None else known, say or (lambda number: None), clock()
 	named = lambda setting: json.dumps(setting, sort_keys=True)  # noqa: E731
 	starts = [0]
 
+	def started(setting):
+		starts[0] += 1
+		say(starts[0])
+		found = trial(setting)
+		debuglog.log("engine", f"Tuning: {setting or 'the usual settings'}: {found}")
+		return found
+
 	def measured(setting):
 		if named(setting) not in known:
-			starts[0] += 1
-			say(starts[0])
-			known[named(setting)] = trial(setting)
-			debuglog.log("engine", f"Tuning: {setting or 'the usual settings'}: {known[named(setting)]}")
+			known[named(setting)] = started(setting)
 		return known[named(setting)]
 
-	usual = measured({})
-	if usual is None:
-		return None
-	budget = min(MOST_SECONDS, max(LEAST_SECONDS, TRIALS * (clock() - began)))
+	# The usual settings, until two starts are alike: the first reads the model from the disk. After a break one start says whether the computer is as it was; else all is measured again.
+	last, took = known.get(named({})), 0.0
+	for _start in range(MOST_USUAL):
+		if last is None and fresh:
+			fresh()
+		at = clock()
+		found = started({})
+		took = clock() - at
+		if found is None:
+			return None
+		if last is not None and alike(found, last):
+			last = min(found, last, key=cost)
+			break
+		known.clear()
+		last = found
+		if fresh:
+			fresh()
+	usual = known[named({})] = last
+	budget = min(MOST_SECONDS, max(LEAST_SECONDS, TRIALS * took))
 	best, figures, whole = {}, usual, True
 
 	def better(setting):
@@ -137,15 +168,18 @@ def run(trial, where, cpu, flags=(), known=None, clock=time.monotonic, say=None)
 				moved = True
 			if moved:
 				break
+	# Both once more, from new starts: what was only luck, a cooler chip at the beginning, or another program at work meanwhile does not count.
+	again = started(best) if best else None
+	after = started({})
+	steady = after is not None and alike(after, usual)
+	usual = min((item for item in (usual, after) if item), key=cost)
 	if best:
-		# Once more, from a new start: what was only luck, or a cooler chip at the beginning, does not count.
-		known.pop(named(best), None)
-		again = measured(best)
-		if again is None or cost(again) > cost(usual) * (1 - GAIN):
+		slower = max(figures, again, key=cost) if again else None
+		if slower is None or cost(slower) > cost(usual) * (1 - GAIN):
 			best, figures = {}, usual
 		else:
-			figures = again
-	return Result(best, usual, figures, starts[0], whole, clock() - began)
+			figures, steady = slower, True
+	return Result(best, usual, figures if best else usual, max(1, len(known) - 1), whole, clock() - began, steady)
 
 
 # --- What is kept ---
@@ -164,7 +198,7 @@ class Kept:
 					found = json.load(f)
 			except (OSError, ValueError):
 				found = {}
-			self._data = {str(name): item for name, item in found.items() if isinstance(item, dict) and isinstance(item.get("setting"), dict)} if isinstance(found, dict) else {}
+			self._data = {str(name): item for name, item in found.items() if isinstance(item, dict) and isinstance(item.get("setting"), dict) and item.get("way") == WAY} if isinstance(found, dict) else {}
 		return self._data
 
 	def has(self, name):
@@ -178,7 +212,7 @@ class Kept:
 		"""Kept, and read back. engines: the builds that are here now; what was kept for others goes. Whether the file holds it."""
 		day = time.strftime("%Y-%m-%d")
 		data = {old: item for old, item in self._all().items() if not engines or old.split(" | ")[0] in engines}
-		data[name] = {"setting": result.setting, "usual": result.usual, "best": result.best, "day": day, "tried": result.tried}
+		data[name] = {"setting": result.setting, "usual": result.usual, "best": result.best, "day": day, "tried": result.tried, "way": WAY}
 		try:
 			os.makedirs(os.path.dirname(self.path), exist_ok=True)
 			safewrite.writeText(self.path, json.dumps(data, indent=1), encoding="utf-8", newline="\n")
@@ -230,6 +264,12 @@ def text(result, engine, model, whereSaid):
 			+ ("" if result.whole else " Not all of them were tried, because that would have taken too long here."))
 	return (f"VisionClaw tuned {engine} for {model} on {whereSaid}, {took}. With the settings it found, a long request is read {_times(result.best.get('long'), result.usual.get('long'))}, a short one "
 		f"{_times(result.best.get('short'), result.usual.get('short'))}, and the model writes {_times(result.best.get('wrote'), result.usual.get('wrote'))}. Goose works with them too.")
+
+
+def unsteady(byItself=True):
+	"""Said where the figures cannot be compared."""
+	return ("VisionClaw could not tell which settings of the engine are fastest, because the computer was busy with something else meanwhile. The usual settings stay. "
+		+ ("VisionClaw tries it again while you are away from the keyboard." if byItself else "Say \"tune the engine\" again when the computer has little to do."))
 
 
 MINUTES = "5 to 15 minutes"

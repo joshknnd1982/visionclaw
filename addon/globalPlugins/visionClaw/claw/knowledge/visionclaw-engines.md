@@ -28,7 +28,7 @@ Say: calibrate Janas. It measures how your model runs fastest here, which takes 
 
 ## How to tune the engine for this computer, and what tuning does
 
-Say: tune the engine. VisionClaw tries which settings of its engine are fastest with your model here, in the background, for 5 to 15 minutes, and uses them from then on, for Goose too. It also does this after an update of the engine, and by itself while you are away from the keyboard.
+Say: tune the engine. VisionClaw tries which settings of its engine are fastest with your model here, in the background, for 5 to 15 minutes, and uses them from then on, for Goose too. It also does this after an update of the engine, and by itself while you are away from the keyboard. Where the computer was busy meanwhile, it keeps nothing and tries again later.
 
 ## How to stop the tuning, or use the engine's usual settings again
 

@@ -11,7 +11,7 @@ every engine of VisionClaw's, never the one that answers the user.
 
 Windows' own functions, read on Microsoft Learn on 2026-12-24: GetLastInputInfo and LASTINPUTINFO (winuser.h; the tick count of the last key or mouse event of this session, 32 bits, against GetTickCount),
 GetSystemPowerStatus and SYSTEM_POWER_STATUS (winbase.h; ACLineStatus 0 is the battery, 1 plugged in, 255 unknown), SHQueryUserNotificationState (shellapi.h; 2 a program on the whole screen or presentation settings,
-3 a Direct3D program on the whole screen, 4 presentation mode)."""
+3 a Direct3D program on the whole screen, 4 presentation mode), GetSystemTimes (processthreadsapi.h; the time all processors were idle, in the kernel, which counts the idle time too, and in programs)."""
 
 import ctypes
 import json
@@ -42,6 +42,10 @@ GIVE_SECONDS = 10.0
 REST_SECONDS = 180.0
 # The user is back when a key was pressed or the mouse moved this lately.
 BACK_SECONDS = 2.0
+# Other programs that take more of the processor than this spoil the figures: a start waits until they are done, but in all no longer than this.
+OTHERS, CALM_SECONDS = 0.25, 180.0
+# After a tuning whose figures could not be compared: when it is tried again by itself, and how often while NVDA runs.
+AGAIN_SECONDS, MOST_UNSTEADY = 1800.0, 3
 
 
 class _LastInput(ctypes.Structure):
@@ -84,6 +88,27 @@ def fullScreen():
 		return False
 
 
+def _times():
+	"""(how long all processors were idle, how long there was in all), or None where Windows does not say."""
+	idle, kernel, programs = (ctypes.c_uint64(0) for _one in range(3))
+	try:
+		if not ctypes.windll.kernel32.GetSystemTimes(ctypes.byref(idle), ctypes.byref(kernel), ctypes.byref(programs)):
+			return None
+	except (AttributeError, OSError):
+		return None
+	return idle.value, kernel.value + programs.value
+
+
+def busyShare(stop, seconds=1.0):
+	"""How much of the processor is used at this moment, from 0 to 1, looked at for a second; 0 where Windows does not say."""
+	before = _times()
+	stop.wait(seconds)
+	after = _times()
+	if not before or not after or after[1] <= before[1]:
+		return 0.0
+	return max(0.0, 1 - (after[0] - before[0]) / (after[1] - before[1]))
+
+
 def _readsOn():
 	"""Whether NVDA is reading on by itself (say all)."""
 	try:
@@ -107,6 +132,8 @@ class Tuner:
 		# What the user asked to have tuned although it was before.
 		self._again = set()
 		self.asked, self._rest = False, 0.0
+		# How often the figures could not be compared, and before when it is not tried again by itself; how long this tuning waited for other programs.
+		self._unsteady, self._notBefore, self._waited = {}, 0.0, 0.0
 		self._wake, self._closed, self._done = threading.Event(), threading.Event(), threading.Event()
 		self._done.set()
 		self._stop = self._engine = self._thread = None
@@ -176,6 +203,7 @@ class Tuner:
 			for name in names:
 				self._known.pop(name, None)
 				self._fixed.pop(name, None)
+				self._unsteady.pop(name, None)
 		if not self.pending():
 			return False
 		self.asked, self._rest = True, 0.0
@@ -209,7 +237,7 @@ class Tuner:
 		return bool(voice is not None and voice.listening())
 
 	def _mayNow(self):
-		if not self.asked and not self.byItself():
+		if not self.asked and (not self.byItself() or time.monotonic() < self._notBefore):
 			return False
 		return tune.mayNow(idleSeconds(), onMains(), self._busy(), _readsOn(), fullScreen(), self.asked, self.plugin.runtime.rested(), self._rest)
 
@@ -274,7 +302,7 @@ class Tuner:
 		runtime = self.plugin.runtime
 		loaded = [role for role in (VISION, CODER) if runtime.loaded(role)]
 		stop = threading.Event()
-		self._gaveWay = False
+		self._gaveWay, self._waited = False, 0.0
 		self._done.clear()
 		self._stop = stop
 		# Translators: What VisionClaw is doing, as NVDA+Alt+P says it: "Tuning the engine for this computer".
@@ -348,7 +376,18 @@ class Tuner:
 				# Translators: What VisionClaw is doing while it tunes the engine, as NVDA+Alt+P says it. {number} counts the settings tried, {model} is a model's name.
 				job.setActivity(_("Trying setting {number} with {model}").format(number=number, model=called))
 			debuglog.log("engine", f"Tuning: {kept}")
-			result = tune.run(self._trial(using, model, mmproj, choice, shared, stop, self._fixed.setdefault(kept, {})), where, cpu, flags, known=self._known.setdefault(kept, {}), say=say)
+			fixed = self._fixed.setdefault(kept, {})
+			result = tune.run(self._trial(using, model, mmproj, choice, shared, stop, fixed), where, cpu, flags, known=self._known.setdefault(kept, {}), say=say, fresh=fixed.clear)
+			if result is not None and not result.steady:
+				# Nothing is kept of it, and it is tried again later.
+				self._known.pop(kept, None)
+				self._fixed.pop(kept, None)
+				self._unsteady[name] = self._unsteady.get(name, 0) + 1
+				self._notBefore = time.monotonic() + AGAIN_SECONDS
+				if self._unsteady[name] >= MOST_UNSTEADY:
+					self._over.add(name)
+				debuglog.log("engine", f"The usual settings were not as fast at the end as at the beginning ({result.usual}), so the figures cannot be compared, and nothing is kept.")
+				return tune.unsteady(self.byItself() and name not in self._over) if self.asked else ""
 			if result is not None:
 				self._keep(kept, result)
 				if kept != name:
@@ -360,6 +399,18 @@ class Tuner:
 		self._over.add(name)
 		debuglog.log("engine", f"{called} did not run with the usual settings while the engine was tuned, so it was left.")
 		return ""
+
+	def _calm(self, stop):
+		"""Before a start: wait until other programs leave the processor alone, so that the figures can be compared."""
+		while self._waited < CALM_SECONDS and not stop.is_set():
+			began = time.monotonic()
+			if busyShare(stop) <= OTHERS:
+				return
+			if self._job is not None:
+				# Translators: What VisionClaw is doing while it tunes the engine, as NVDA+Alt+P says it, when another program uses the processor.
+				self._job.setActivity(_("Waiting until the computer has less to do"))
+			stop.wait(2)
+			self._waited += time.monotonic() - began
 
 	def _trial(self, using, model, mmproj, choice, split, stop, fixed):
 		"""The function that starts the model with some settings and times it (tune.run). fixed: self._fixed for this."""
@@ -383,6 +434,9 @@ class Tuner:
 			return tune.figure(info.get("timings"), "prompt"), right
 
 		def trial(setting):
+			self._calm(stop)
+			if stop.is_set():
+				raise tune.Stopped()
 			engine = Engine(using["dir"], None, self.plugin.engines.args(using))
 			self._engine = engine
 			try:
