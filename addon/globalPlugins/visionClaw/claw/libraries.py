@@ -47,12 +47,85 @@ _NAME = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9._-]{0,80}[A-Za-z0-9])?$")
 # What a library that lets a screen reader read a Python window is, by the toolkit: wxPython's windows are read through Windows' own interfaces.
 FOR_ACCESS = {"python": ("wx",)}
 # Asks the Python that runs a program which of some modules it has: its own library and what is installed. A top-level module is looked up, never imported.
-PROBE = "import importlib.util as u, json, sys\nprint(json.dumps({n: bool(n in sys.stdlib_module_names or u.find_spec(n) is not None) for n in sys.argv[1:]}))"
+# Or a project of that name that is installed: the user may name one that is imported under another name.
+PROBE = (
+	"import importlib.metadata as m, importlib.util as u, json, sys\ndef has(n):\n\ttry:\n\t\treturn bool(m.version(n))\n\texcept Exception:\n\t\treturn False\n"
+	"print(json.dumps({n: bool(n in sys.stdlib_module_names or u.find_spec(n) is not None or has(n)) for n in sys.argv[1:]}))")
 
 
 def projectOf(name):
 	"""The project at pypi.org that an imported name is looked up under."""
 	return _PROJECT.get(str(name).lower(), str(name))
+
+
+# --- A library the user's own words name ---
+
+_IMPORT = {"pillow": "PIL", "pil": "PIL", "pycryptodome": "Crypto", "pywin32": "win32api", "wxpython": "wx", **{project.lower(): name for name, project in _PROJECT.items() if project not in ("pillow", "pycryptodome", "pywin32", "wxPython")}}
+_KINDS = r"(?:librar(?:y|ies)|modules?|packages?)"
+_USES = r"\b(?:use|uses|using|with|importing|imports?|(?:based|built) on|by means of|through)\s+"
+_ONE = r"[\"'\u201c]?(?P<{0}>[A-Za-z][\w.-]*[\w])[\"'\u201d]?"
+_AFTER = re.compile(rf"{_USES}(?:(?P<article>the|an?|these|those|this)\s+)?(?:python(?:'s)?\s+)?{_KINDS}\s+(?P<called>(?:that is |which is )?(?:called|named)\s+)?(?P<names>[^;:!?\n]+)", re.IGNORECASE)
+_BEFORE = re.compile(rf"{_USES}(?:the\s+)?(?:python\s+)?{_ONE.format('name')}\s+(?:python\s+)?{_KINDS}\b", re.IGNORECASE)
+# Words that stand beside "library", "module" or "package" and name none for Python.
+_NO_NAME = frozenset(
+	"a all also an and another any as at audio available be best book books built by care city class code delivery digital external extra following food for from full game gift give good help here if in instead into is it its just large local main "
+	"many media modern movie music my national new no not of on one only or other our own parcel photo photos picture pictures proper public python python's record records right same school small software some song songs sound standard steam "
+	"such suitable that the their them there these third-party this those to tour until update video what when where which while who without you your".split())
+
+
+def importOf(name):
+	"""What a project at pypi.org is imported as."""
+	return _IMPORT.get(str(name).lower(), str(name).replace("-", "_"))
+
+
+def named(words):
+	"""The Python libraries the user's own words ask a program to use, as they are imported: "use the library holidays", "with the pandas library". Such a one is asked about before anything is written: then the model tries
+	its program with the library itself, and a no is known in time. Found inside NVDA (2026-12-24): asked about afterwards, the model wrote a stand-in for it first, thought for a minute and a half about what it
+	could not try, and after the no had to write the program again."""
+	text, found = str(words or ""), []
+	for hit in _AFTER.finditer(text):
+		if str(hit.group("article") or "").lower() in ("a", "an") and not hit.group("called"):
+			continue  # "with a library of jokes", "uses a library to read files"
+		for part in re.split(r"\s*(?:,|&|\band\b)\s*", hit.group("names")):
+			one = re.match(_ONE.format("one"), part.strip())
+			if not one or one.group("one").lower() in _NO_NAME:
+				break
+			found.append(one.group("one"))
+			if part.strip()[one.end():].strip(" .\"'\u201d") or not re.match(r"(?i).*\b(?:libraries|modules|packages)\s", hit.group(0)[:hit.start("names") - hit.start()]):
+				break  # what comes after a name in its own part is no list of names any more
+	found += [hit.group("name") for hit in _BEFORE.finditer(text) if hit.group("name").lower() not in _NO_NAME]
+	return list(dict.fromkeys(importOf(name) for name in found if valid(name)))[:MAX_LIBRARIES]
+
+
+def asIs(names):
+	"""What Goose is told where the libraries the words name are here."""
+	return f"The {'library' if len(names) == 1 else 'libraries'} {_listed(names)} the person asked for {'is' if len(names) == 1 else 'are'} on this computer now: import {'it' if len(names) == 1 else 'them'} as usual, and try the program with {'it' if len(names) == 1 else 'them'}."
+
+
+def without(names):
+	"""What Goose is told where they are not here and do not come."""
+	it = "it" if len(names) == 1 else "them"
+	return (
+		f"The {'library' if len(names) == 1 else 'libraries'} {_listed(names)} {'is' if len(names) == 1 else 'are'} not on this computer and will not be installed. This counts more than the words above. Write the program without "
+		f"{it}, never import {it}, make no stand-in for {it}, and use only what comes with Python and what is on this computer.")
+
+
+def wrote(names):
+	"""The same for the user, at the end."""
+	return f"It was written without the {'library' if len(names) == 1 else 'libraries'} {_listed(names)}, which {'is' if len(names) == 1 else 'are'} not on this computer."
+
+
+def asked(names):
+	return f"You asked for the {'library' if len(names) == 1 else 'libraries'} {_listed(projectOf(name) for name in names)}, and {'it is' if len(names) == 1 else 'they are'} not on this computer."
+
+
+# Which of a program's libraries PyInstaller knows nothing special about: of those everything goes into the finished file. holidays loads each country only when it is asked for, which nobody sees who reads its imports.
+UNKNOWN_TO_PYINSTALLER = (
+	"import importlib.util as u, json, os, sys\nhooks = set()\nfor n, sub in (('PyInstaller', 'hooks'), ('_pyinstaller_hooks_contrib', 'stdhooks')):\n\ts = u.find_spec(n)\n\tfor at in (s.submodule_search_locations or ()) if s else ():\n"
+	"\t\tif os.path.isdir(os.path.join(at, sub)):\n\t\t\thooks |= {f[5:-3] for f in os.listdir(os.path.join(at, sub)) if f.startswith('hook-')}\nfound = []\nfor n in sys.argv[1:]:\n\ts = u.find_spec(n) if n not in sys.stdlib_module_names else None\n"
+	"\tif s and s.submodule_search_locations and n not in hooks:\n\t\tfound.append(n)\nprint(json.dumps(found))")
+# wxPython is read whole from the imports, and all of it would make every program a hundred megabytes larger.
+WHOLE_ALREADY = ("wx",)
 
 
 def valid(name):
@@ -62,8 +135,8 @@ def valid(name):
 _GIVES_WAY = ("ImportError", "ModuleNotFoundError", "Exception", "BaseException")
 
 
-def imported(texts):
-	"""The modules a Python program needs, from its source: {top-level name}. texts: {file name: source}. Not what is imported inside a try that catches a missing
+def imported(texts, optional=False):
+	"""The modules a Python program needs, from its source: {top-level name}. texts: {file name: source}. optional: also what it only uses where it is there. Not what is imported inside a try that catches a missing
 	module (the program goes on without it), not a relative import, and not the project's own files: those beside the file that imports, and those in the project's folder itself.
 	A file of a library's name in another folder is not the library: inside NVDA (2026-12-24) Qwen4 35B A3B made a stand-in, stubtest\\holidays.py, to try its program without the real one."""
 	files = {str(name).replace("\\", "/"): str(text) for name, text in texts.items()}
@@ -77,13 +150,13 @@ def imported(texts):
 		return own | {re.sub(r"\.pyw?$", "", other.split("/")[-1]) for other in files} if anywhere else own
 	found = set()
 
-	def walk(node, optional, own):
+	def walk(node, spared, own):
 		for child in ast.iter_child_nodes(node):
-			inside = optional
+			inside = spared
 			if isinstance(node, ast.Try) and child in node.body:
 				caught = [getattr(handler.type, "id", None) if not isinstance(handler.type, ast.Tuple) else [getattr(one, "id", None) for one in handler.type.elts] for handler in node.handlers]
 				flat = [name for one in caught for name in (one if isinstance(one, list) else [one])]
-				inside = optional or any(name is None or name in _GIVES_WAY for name in flat)
+				inside = spared or not optional and any(name is None or name in _GIVES_WAY for name in flat)
 			if not inside:
 				if isinstance(child, ast.Import):
 					found.update({item.name.split(".")[0] for item in child.names} - own)

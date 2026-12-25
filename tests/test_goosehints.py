@@ -170,6 +170,10 @@ def errors():
 	h.keepMistakes(kept, [(L.PYTHON, "The module m30 is not on this computer."), (L.C, "The header a.h is not here.")], 70)
 	assert len(kept[L.PYTHON]) == h.MAX_MISTAKES and "m0 " not in str(kept)
 	note = h.mistakesNote(kept, "")
+	# A library the words ask for, or that is here by now, is no mistake: told so, the model wrote its way around it (inside NVDA, 2026-12-24).
+	there = {L.PYTHON: {"The module holidays is not on this computer.": [2, 1], "The module bs4 is not on this computer.": [1, 1], "The module wx has no NumberEntry.": [1, 1]}}
+	assert h.mistakesNote(there, L.PYTHON).count("\n- ") == 3 and "holidays" not in h.mistakesNote(there, L.PYTHON, "use the library holidays") and "bs4" in h.mistakesNote(there, L.PYTHON, "use the library holidays")
+	assert "bs4" not in h.mistakesNote(there, L.PYTHON, "with beautifulsoup4") and "bs4" not in h.mistakesNote(there, L.PYTHON, "", {"beautifulsoup4": "4.14"}) and "NumberEntry" in h.mistakesNote(there, L.PYTHON, "wx", {"wxPython": "4"})
 	assert note.count("\n- ") == h.MISTAKES_TOLD and note.index("m30") < note.index("m59") and "a.h" not in note and "a.h" in h.mistakesNote(kept, L.CPP), note
 
 

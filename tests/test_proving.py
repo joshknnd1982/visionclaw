@@ -73,6 +73,57 @@ def came():
 	assert found[0].right and "You walked 7.5 km." in found[0].came
 
 
+def lines():
+	"""A result with several lines, which Windows tells as a Document, a number field, and what a field did not take. As the driver read the second program of D1 inside NVDA on 2026-12-24: the test had said "it says nothing
+	new" of it, twice, and that 0 and -5 had been typed, which the field never took."""
+	label, listed = {"kind": "Text", "name": "Next US public holidays:"}, "Next 1 US public holiday:\r\n\r\nFriday, December 25, 2026: Christmas Day"
+	things = lambda number, told="": [{"kind": "Spinner", "name": "How many:", "number": number}, {"kind": "Button", "name": "&Show"}, label, {"kind": "Document", "name": "Next US public holidays:", "value": told, "fixed": True}]  # noqa: E731
+	there = proving.window(things(6))
+	assert [(field.kind, field.value) for field in there.fields] == [("Spinner", "6")]
+	check = {"steps": [there.fields[0].step("1"), there.buttons[0].step()], "shows": "Next 1 US public holiday", "by": proving.MODEL}
+	at = lambda *looks: {"looks": [{"problem": "", "errors": 0, "things": one} for one in looks], "errors": ""}  # noqa: E731
+	found = proving.results(at(things(6), things(1), things(1, listed)), [check], [2])[0]
+	assert found.came == [listed] and found.right and found.held, (found.came, found.held)
+	# It answers while it is typed into: that is new too.
+	found = proving.results(at(things(6), things(1, listed), things(1, listed)), [check], [2])[0]
+	assert found.came == [listed] and found.held
+	# The field did not take it: nothing was tried, and nothing is said of it. One that goes no higher than 25 took what it could.
+	assert not proving.results(at(things(6), things(6), things(6, listed)), [check], [2])[0].held
+	check = {"steps": [there.fields[0].step("123456789"), there.buttons[0].step()]}
+	assert proving.results(at(things(6), things(25), things(25, listed)), [check], [2])[0].held
+	# Of two fields one refused it: an example of the model's is none then, a wrong thing plain code types was tried all the same.
+	name = {"kind": "Edit", "name": "Name:", "value": ""}
+	two = [things(6) + [name], things(6) + [dict(name, value="-5")], things(6) + [dict(name, value="-5")], things(6, listed) + [dict(name, value="-5")]]
+	fields = proving.window(two[0]).fields
+	check = {"steps": [next(field for field in fields if field.kind == "Edit").step("-5"), next(field for field in fields if field.kind == "Spinner").step("-5"), there.buttons[0].step()]}
+	assert proving.results(at(*two), [check], [3])[0].held and not proving.results(at(*two), [dict(check, by=proving.MODEL)], [3])[0].held
+	# A field with several lines that is typed into is one of the fields; a page in a window is not, and its address says nothing.
+	there = proving.window([{"kind": "Document", "name": "Your text:", "value": ""}, {"kind": "Document", "name": "Page", "value": "https://a.b", "fixed": True}, {"kind": "Document", "name": "Other"}, {"kind": "Button", "name": "Count"}])
+	assert [field.label for field in there.fields] == ["Your text"] and proving.texts([{"kind": "Document", "name": "Page", "value": "https://a.b", "fixed": True}]) == []
+
+
+def written():
+	"""What the model wrote where only the words that must come belong: a sentence about them, cut off in the middle."""
+	for text, wanted in (
+			('The result area starts with the line "Next 1 US public hol', "Next 1 US public"), ('the first line after the header is "Juneteenth - Friday, Jun', "Juneteenth - Friday,"), ('It says "7.5 km" and stops', "7.5 km"), ('"5"', "5"), ("7.5 kilometers", "7.5 kilometers"),
+			("a" * 30 + " " + "b" * 29, "a" * 30), ("it's 5 o'clock", "it's 5 o'clock"), (" ", "")):
+		assert proving._mustCome(text) == wanted, (text, proving._mustCome(text))
+	# Which day it is comes from the computer's clock, and the days near it, only where a program says something about days.
+	import datetime
+	day = datetime.date(2026, 12, 24)
+	said = proving.days(day)
+	assert "today is Thursday, December 24, 2026. In 1 day it is Friday, December 25, 2026, in 10 days Sunday, January 3, 2027, in 100 days Saturday, April 3, 2027. 10 days ago it was Monday, December 14, 2026." in said, said
+	there = proving.window(WALKING)
+	assert said in proving.form(there, "how many days are left until a date I type", today=day)[1] and "today is" not in proving.form(there, "say how far I walk", "import wx", today=day)[1]
+	result = proving.Result({"steps": [there.buttons[0].step()], "shows": "5"}, [], all=["Next: Christmas Day"])
+	_system, user, schema, _room = proving.judgement(result, "the next holidays", today=day)
+	assert "The program said: nothing new\nIts window says now: \"Next: Christmas Day\"" in user and said in user and schema["properties"]["how"]["minLength"] > 20, user
+	# An example about days is kept for its own day only.
+	from visionClaw import programtests
+	kept = [{"shows": "10", "day": "2020-01-01"}, {"shows": "11"}]
+	assert [item["shows"] for item in programtests.Tests(None, "", "", kept=kept).kept] == ["11"]
+
+
 def compared():
 	for shows, said, wanted in (
 			("7.5", ["7.50 kilometers"], True), ("0.81", ["0.8077"], True), ("7.5 km", ["7.50 kilometers"], True), ("7.5", ["75.00"], False), ("5", ["15"], False), ("5", ["5.0"], True), ("1250", ["1,250.00 dollars"], True), ("-3", ["It is -3 degrees"], True),
@@ -166,6 +217,11 @@ def real():
 			folder = project("own", adding_dot_py="def add(a, b):\n\treturn a - b\n", test_adding_dot_py="import unittest\nimport adding\n\n\nclass T(unittest.TestCase):\n\tdef test_one(self):\n\t\tself.assertEqual(adding.add(1, 1), 2)\n\n\tdef test_none(self):\n\t\tself.assertEqual(adding.add(0, 0), 0)\n")
 			count, said = made.own(folder, languages.PYTHON)
 			assert count == (2, 1) and "AssertionError: 0 != 2" in said and base not in said, (count, said)
+			# A model writes its tests as functions that stand by themselves, as pytest runs them: with unittest alone "NO TESTS RAN", and the year that was missing in every date went out (inside NVDA, 2026-12-24).
+			folder = project("alone", days_dot_py="def day():\n\treturn '{} {}'.format('December', 25, 2026)\n", test_days_dot_py=(
+				"import days\n\n\ndef test_day():\n\tassert days.day() == 'December 25 2026', days.day()\n\n\ndef test_none():\n\tpass\n\n\ndef test_with(tmp_path):\n\tassert False\n\n\nif __name__ == '__main__':\n\ttest_day()\n"))
+			count, said = made.own(folder, languages.PYTHON)
+			assert count == (2, 1) and "AssertionError: December 25" in said, (count, said)
 			for text, why in (("import tkinter\n", "its window tells"), ("import subprocess\n", "it can reach")):
 				folder = project("no" + str(len(text)), a_dot_py=text)
 				try:
@@ -193,6 +249,18 @@ def real():
 				number, double = stage.there.fields[0], stage.there.buttons[0]
 				good, bad = stage.run([{"steps": [number.step("21"), double.step()], "shows": "42", "by": proving.MODEL}, {"steps": [number.step("abc"), double.step()], "said_as": "letters typed", "shows": ""}])
 				assert good.right and good.came == ["Twice is 42"] and "correct format" in bad.fault, (good.came, bad.fault)
+			import importlib.util
+			if os.path.isfile(csc) and importlib.util.find_spec("wx"):
+				# wxPython's number field is two of Windows' own, and a result with several lines is a Document: both as in the second program of D1.
+				folder = project("spin", spin_dot_py=(
+					"import wx\napp = wx.App()\nframe = wx.Frame(None, title='Next')\npanel = wx.Panel(frame)\nwx.StaticText(panel, label='How many:')\nmany = wx.SpinCtrl(panel, min=1, max=25, initial=6)\n"
+					"button = wx.Button(panel, label='&Show', pos=(0, 60))\nwx.StaticText(panel, label='Told:', pos=(0, 90))\ntold = wx.TextCtrl(panel, pos=(0, 120), style=wx.TE_MULTILINE | wx.TE_READONLY)\n"
+					"button.Bind(wx.EVT_BUTTON, lambda event: told.SetValue('Next %d days:\\nMonday' % many.GetValue()))\nframe.Show()\napp.MainLoop()\n"))
+				stage = made.stage(folder, languages.PYTHON, "spin")
+				assert stage.comes() == "" and [field.kind for field in stage.there.fields] == ["Spinner"], [field.kind for field in stage.there.fields]
+				many, show = stage.there.fields[0], stage.there.buttons[0]
+				three, most = stage.run([{"steps": [many.step("3"), show.step()], "shows": "Next 3 days"}, {"steps": [many.step("123456789"), show.step()], "shows": "25"}])
+				assert three.right and three.held and "Next 3 days:" in three.came[0] and "Monday" in three.came[0] and most.right and most.held, (three.came, three.held, most.came, most.held)
 		assert os.listdir(work) == [], "nothing is left behind"
 		os.makedirs(os.path.join(work, prover.PREFIX + "old"))
 		prover.clean(work)
@@ -202,7 +270,7 @@ def real():
 
 
 if __name__ == "__main__":
-	for part in (window, steps, came, compared, asked, told, left, real):
+	for part in (window, steps, came, lines, written, compared, asked, told, left, real):
 		if not sys.argv[1:] or part.__name__ in sys.argv[1:]:
 			part()
 			print(f"{part.__name__}: OK")

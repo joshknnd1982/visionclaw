@@ -22,7 +22,7 @@ import zipfile
 import harness
 from visionClaw import psrun
 from visionClaw.claw import proving
-from visionClaw.claw import changes, cmdline, debuglog, finder, gitjobs, goose, goosefork, goosehints, goosehome, gooserun, psabilities, pscheck, psflow, pykeys, talk, tools
+from visionClaw.claw import changes, cmdline, debuglog, finder, gitjobs, goose, goosefork, goosehints, goosehome, gooserun, languages, psabilities, pscheck, psflow, pykeys, talk, tools
 from visionClaw.claw import attached as attachedFiles
 from visionClaw.claw import task as taskModule
 
@@ -526,6 +526,62 @@ def elsewhere():
 		assert worked and result.startswith("Nothing was run: the project ") and "has no program yet" in result and "tell Goose to continue" in result, result
 	finally:
 		Goose.says[:], Goose.later[:] = [], []
+		conf["visionClaw"]["gooseAsk"] = "task"
+
+
+def namedLibrary():
+	"""A library the user's own words name (libraries.named) is asked about before anything is written, in every task anew. Inside NVDA (D1, 2026-12-24) the question came after the program, and the second time not at all: the no of
+	the first request was still kept, and the model had been told that the missing library was a mistake it made before."""
+	from visionClaw import librarytools
+	from visionClaw.claw import libraries
+	conf["visionClaw"]["gooseAsk"] = "free"
+	has, ran = {"os", "sys"}, []
+	item = lambda name, version, requested: {"requested": requested, "download_info": {"url": f"https://files.pythonhosted.org/packages/{name}.whl", "archive_info": {"hashes": {"sha256": "a" * 64}}}, "metadata": {  # noqa: E731
+		"name": name, "version": version, "summary": "Open World Holidays Framework", "author": "Vacanza Team", "license_expression": "MIT"}}
+
+	def pip(path, arguments, **_more):
+		ran.append(list(arguments))
+		done = lambda out: types.SimpleNamespace(out=out, err="", exit=0)  # noqa: E731
+		if arguments[0] == "-c":
+			return done(json.dumps({name: name in has for name in arguments[2:]}))
+		if "--dry-run" not in arguments:
+			has.add("holidays")
+		return done(json.dumps({"install": [item("holidays", "0.111", True)]}))
+	make, home = plugin.goose.builder, plugin.goose.home
+	kept, make.libraries = make.libraries, librarytools.Libraries(plugin, run=pip)
+	words, asker = "write a program that tells me the next US public holidays, use the library holidays", plugin.goose.asker
+	plugin.goose.asker = lambda task: lambda *form: {"title": "Next holidays", "gives": [], "tells": ["the next holidays"], "how": "The holidays library gives all of this year."}
+	own, using = "print('New Year, January 1.')\n", "import holidays\nprint(sorted(holidays.US(years=2027).items()))\n"
+	try:
+		home.mistakes([(languages.PYTHON, "The module holidays is not on this computer."), (languages.PYTHON, "The module playsound is not on this computer.")])
+		# A no: said once, before Goose begins; Goose is told so, and the user hears at the end that it was written without it. How the model thought it comes out with the library is not said.
+		Goose.prompts.clear()
+		Goose.says[:] = ["It says the next holidays."]
+		worked, result, task = ask(words, "No", does=[("write", {"path": "main.py", "content": own})])
+		assert worked and len(asked) == 1 and asked[0].startswith("You asked for the library holidays, and it is not on this computer. Install it now? It is: holidays, version 0.111, by Vacanza Team"), (asked, result)
+		assert len(Goose.prompts) == 1 and libraries.without(["holidays"]) in Goose.prompts[0] and "holidays library gives" not in Goose.prompts[0] + result, Goose.prompts
+		assert "It was written without the library holidays, which is not on this computer." in result and "The finished program is " in result, result
+		assert "The module playsound is not on this computer." in Goose.hints[-1] and "The module holidays is not" not in Goose.hints[-1], Goose.hints[-1]
+		# The same request again: the question comes again. After a yes the library is here before Goose begins, and nothing is asked afterwards.
+		Goose.prompts.clear()
+		worked, result, task = ask(words, "Yes, install it", does=[("write", {"path": "main.py", "content": using})])
+		assert worked and len(asked) == 1 and len(Goose.prompts) == 1 and libraries.asIs(["holidays"]) in Goose.prompts[0] and "without the library" not in result, (asked, Goose.prompts, result)
+		assert any(run[-1:] == ["holidays==0.111"] and "--no-deps" in run for run in ran) and any("VisionClaw installed holidays 0.111" in said for said in task.said), (ran, task.said)
+		# It is here: nothing is asked any more, and a request that names none asks nothing.
+		for one in (words, "write a program that says the next school holidays"):
+			ask(one, does=[("write", {"path": "main.py", "content": own})])
+			assert not asked, asked
+		# Where each task is agreed to first, a no to the task asks nothing about the library, and installs none.
+		has.discard("holidays")
+		conf["visionClaw"]["gooseAsk"] = "task"
+		worked, result, task = ask(words, "no")
+		assert len(asked) == 1 and "You said no" in result and "library" not in asked[0].split(": ")[0], (asked, result)
+		worked, result, task = ask(words, "yes", "No", does=[("write", {"path": "main.py", "content": own})])
+		assert asked[1].startswith("You asked for the library holidays") and "written without the library holidays" in result, (asked, result)
+	finally:
+		make.libraries, plugin.goose.asker = kept, asker
+		home.data()["mistakes"] = {}
+		Goose.says[:] = []
 		conf["visionClaw"]["gooseAsk"] = "task"
 
 
@@ -2036,7 +2092,7 @@ try:
 		assert "dist" not in result.split("1 new file")[1].split("Goose's model")[0], result
 		if os.environ.get("VC_PART"):
 			# tests/test_goose_timer.py, test_goose_commands.py, test_goose_rounds.py, test_goose_hints.py, test_goose_talk.py, test_goose_change.py and test_goose_purpose.py: only one part each, so that they run beside the rest.
-			{"countdown": countdown, "commands": commandLine, "stuck": stuck, "hints": hints, "talk": onlyTalk, "purpose": purposes, "found": found, "change": changing, "place": elsewhere, "tested": testing, "attached": lambda: (withFiles(), readerScripts(), audioGame()), "newer": newerGoose}[os.environ["VC_PART"]]()
+			{"countdown": countdown, "commands": commandLine, "stuck": stuck, "hints": hints, "talk": onlyTalk, "purpose": purposes, "found": found, "change": changing, "place": elsewhere, "tested": testing, "library": namedLibrary, "attached": lambda: (withFiles(), readerScripts(), audioGame()), "newer": newerGoose}[os.environ["VC_PART"]]()
 			raise Done()
 		runPrograms(project)
 		runNamed(project)

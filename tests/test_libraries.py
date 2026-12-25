@@ -8,6 +8,7 @@ this computer's Python saying which of two made-up modules it has."""
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import types
@@ -159,6 +160,27 @@ def wholeWay():
 	assert told == libraries.lacking(["requests"]) and "could not be installed. pip said: ERROR: Could not install packages" in said[-1] and shelf.oursOf("requests") is None, (told, said[-1])
 
 
+def namedOnes():
+	"""Which library the words name (tests/eval/libraries-named.json: 12 of 12, and 16 of 16 held out at the first run, 2026-12-24), and no older request names one."""
+	import oldersets
+	with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "eval", "libraries-named.json"), encoding="utf-8") as f:
+		sets = json.load(f)
+	for text, wanted in sets["dev"] + sets["held"]:
+		assert libraries.named(text) == [libraries.importOf(name) for name in wanted], (text, libraries.named(text))
+	taken = [(name, text) for text, name in oldersets.texts().items() if name != "libraries-named.json" and libraries.named(text)]
+	assert not taken, taken[:8]
+	assert "make no stand-in for it" in libraries.without(["holidays"]) and "import them as usual" in libraries.asIs(["a", "b"]) and libraries.asked(["bs4"]) == "You asked for the library beautifulsoup4, and it is not on this computer."
+	program = {"main.py": "import datetime\ntry:\n\timport holidays\nexcept ImportError:\n\tholidays = None\n"}
+	assert libraries.imported(program) == {"datetime"} and libraries.imported(program, optional=True) == {"datetime", "holidays"}
+	# A library whose parts are loaded only when they are asked for goes into the finished file whole; one file alone, and what PyInstaller has a hook for, do not need it.
+	place = os.path.join(base, "site")
+	for name in ("vc_parts/__init__.py", "vc_single.py", "PyInstaller/__init__.py", "PyInstaller/hooks/hook-vc_known.py", "vc_known/__init__.py"):
+		os.makedirs(os.path.dirname(os.path.join(place, name)), exist_ok=True)
+		open(os.path.join(place, name), "w").close()
+	out = subprocess.run([sys.executable, "-c", libraries.UNKNOWN_TO_PYINSTALLER, "json", "vc_parts", "vc_single", "vc_known", "vc_nowhere"], capture_output=True, text=True, env=dict(os.environ, PYTHONPATH=place))
+	assert json.loads(out.stdout) == ["vc_parts"], (out.stdout, out.stderr)
+
+
 def words():
 	assert toolpacks.wish("remove the Python library requests")["library"] == "requests" and planner.hint("remove the Python library requests") == toolpacks.REMOVE_TOOL
 	assert toolpacks.wish("which python libraries did you install")["libraries"] and planner.hint("which python libraries did you install") == toolpacks.TOOLS_INFO
@@ -175,6 +197,7 @@ def main():
 		reading()
 		report()
 		wholeWay()
+		namedOnes()
 		words()
 	finally:
 		shutil.rmtree(base, ignore_errors=True)

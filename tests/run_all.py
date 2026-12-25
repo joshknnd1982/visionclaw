@@ -124,7 +124,7 @@ TESTS = ("test_speaker.py", "test_busy.py", "test_core.py", "test_one_model.py",
 	"test_infront.py",
 	"test_gitjobs.py",
 	"test_accessible.py", "test_goose.py",
-	"test_attached.py", "test_goose_attached.py", "test_goose_place.py", "test_goose_tested.py", "test_proving.py", "test_gittool.py", "test_addonget.py", "test_libraries.py", "test_readerscripts.py", "test_goose_newer.py", "test_gamesound.py", "test_goose_tools.py", "test_goose_timer.py", "test_goose_commands.py", "test_goose_rounds.py", "test_goose_stuck.py", "test_goosehints.py", "test_goose_hints.py", "test_goose_talk.py", "test_goose_change.py", "test_goose_purpose.py", "test_goose_found.py", "test_finder.py", "test_pykeys.py", "test_anytool.py",
+	"test_attached.py", "test_goose_attached.py", "test_goose_place.py", "test_goose_tested.py", "test_goose_library.py", "test_proving.py", "test_gittool.py", "test_addonget.py", "test_libraries.py", "test_readerscripts.py", "test_goose_newer.py", "test_gamesound.py", "test_goose_tools.py", "test_goose_timer.py", "test_goose_commands.py", "test_goose_rounds.py", "test_goose_stuck.py", "test_goosehints.py", "test_goose_hints.py", "test_goose_talk.py", "test_goose_change.py", "test_goose_purpose.py", "test_goose_found.py", "test_finder.py", "test_pykeys.py", "test_anytool.py",
 	"test_languages.py",
 	# Every coding project ends in a finished program, and every add-on VisionClaw writes is installed like any other
 	# (the owner, 2026-12-22): the builds as plain logic, the add-on handed to NVDA against a stand-in, older versions of NVDA.

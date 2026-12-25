@@ -14,6 +14,8 @@ worked on a desktop nobody sees (claw/drive.cs.txt) or in a browser without a wi
 later change is held against them. What is wrong goes to Goose's model in the words a person would use, and the user hears what was tried and what came of it.
 
 This module is only the logic: what is in a window, what is tried, the forms, the comparing, the sentences. prover.py runs it. No NVDA imports."""
+import datetime
+import json
 import re
 
 PRESS, FILL = "press", "fill"
@@ -24,8 +26,9 @@ MODEL, BEFORE = "model", "before"
 MAX_CHECKS, MAX_FIELDS, MAX_BUTTONS, MAX_KEPT = 4, 6, 4, 8
 # How many steps one start of a program is given: each takes between a third and one and a half seconds.
 MAX_STEPS = 48
-_FIELDS = {"Edit": "typed into", "Spinner": "typed into", "Slider": "set in", "ComboBox": "chosen in", "CheckBox": "for", "RadioButton": "for"}
-_TYPED = ("Edit", "Spinner")
+_FIELDS = {"Edit": "typed into", "Document": "typed into", "Spinner": "typed into", "Slider": "set in", "ComboBox": "chosen in", "CheckBox": "for", "RadioButton": "for"}
+# Windows tells a field with several lines as a Document.
+_TYPED = ("Edit", "Document", "Spinner")
 # Parts of a list, a number field and a window that are no buttons of the program's own.
 _PARTS = frozenset(("drop down button", "forward", "backward", "minimize", "maximize", "restore", "close", "system", "line up", "line down", "page up", "page down", "up", "down", "input indicator overlay window"))
 # Buttons that end the program, or do something with files, other people or the outside, are not pressed.
@@ -67,12 +70,12 @@ class Window:
 
 class Result:
 	"""What came of one check. came: the texts the program then showed that were not there before. fault: the error it stopped with, in one line, or "". where: the line of the source. reached: whether it was
-	got to at all."""
+	got to at all. held: whether its fields took what was typed; where one did not, nothing is said of the check."""
 
-	__slots__ = ("check", "came", "fault", "reached", "all")
+	__slots__ = ("check", "came", "fault", "reached", "all", "held")
 
-	def __init__(self, check, came=(), fault="", reached=True, all=()):
-		self.check, self.came, self.fault, self.reached, self.all = check, list(came), fault, reached, list(all)
+	def __init__(self, check, came=(), fault="", reached=True, all=(), held=True):
+		self.check, self.came, self.fault, self.reached, self.all, self.held = check, list(came), fault, reached, list(all), held
 
 	@property
 	def right(self):
@@ -107,7 +110,7 @@ def window(things):
 			continue
 		nth = seen.get((kind, name), 0)
 		seen[(kind, name)] = nth + 1
-		if thing.get("off") or thing.get("fixed") or thing.get("secret"):
+		if thing.get("off") or thing.get("fixed") or thing.get("secret") or kind == "Document" and "value" not in thing:
 			continue
 		if kind == "Button":
 			if _plain(name) and _plain(name).lower() not in _PARTS and not NOT_PRESSED.search(name):
@@ -128,7 +131,9 @@ def texts(things):
 		kind, name, value = str(thing.get("kind") or ""), str(thing.get("name") or ""), str(thing.get("value") or "")
 		if kind in ("Text", "Window", "StatusBar", "ListItem", "DataItem", "Group", "Custom") and name.strip() and _plain(name).lower() not in _PARTS:
 			found.append(name.strip())
-		if thing.get("fixed") and value.strip() and kind not in ("Image", "Document") and value.strip() != name.strip():
+		# A result with several lines is a Document to Windows. Left out until 2026-12-24, when the test told Goose twice inside NVDA that a list of holidays "says nothing new". The value of a page in a window is only
+		# its address.
+		if thing.get("fixed") and value.strip() and kind != "Image" and not (kind == "Document" and re.match(r"[a-z][\w+.-]*:(?://|blank\b)", value.strip())) and value.strip() != name.strip():
 			found.append(value.strip())
 	return found
 
@@ -219,6 +224,32 @@ def fault(text, typed=False):
 	return ""
 
 
+def _shown(look, step):
+	"""What the field of a step shows in a look, or None where that cannot be read."""
+	there = [thing for thing in look.get("things") or () if thing.get("kind") == step["kind"] and str(thing.get("name") or "") == step["name"]]
+	thing = there[step.get("nth", 0)] if len(there) > step.get("nth", 0) else {}
+	return next((thing[name] for name in ("value", "number") if thing.get(name) is not None), None)
+
+
+def _took(looks, end, check):
+	"""Whether the fields of a check took what was put into them: each shows that now, or at least something else than before, as a number field does that only goes up to 25. An example needs all of them; what plain code
+	tries by itself was tried where one of them took it."""
+	steps, took = check["steps"], []
+	for at, step in enumerate(steps, end - len(steps) + 1):
+		if step["do"] != FILL:
+			continue
+		was, now = _shown(looks[at - 1], step), _shown(looks[at], step)
+		if looks[at].get("problem"):
+			took.append(False)
+			continue
+		if step["kind"] not in _TYPED or now is None:
+			took.append(True)
+			continue
+		same = str(now).replace("\r\n", "\n").strip() == step["value"].strip() or _numbers(now) and [number for number, _places in _numbers(now)] == [number for number, _places in _numbers(step["value"])]
+		took.append(bool(same) or str(now) != str(was))
+	return not took or (all(took) if check.get("by") else any(took))
+
+
 def results(report, checks, ends):
 	"""What came of the checks one start of the program was given. report: as the driver wrote it."""
 	looks, errors = report.get("looks") or [], str(report.get("errors") or "")
@@ -241,7 +272,10 @@ def results(report, checks, ends):
 			box = next((text for text in shown if _NET.search(text)), "")
 			# .NET's own box: a sentence about the box, and then, after an empty line, the error itself.
 			wrong = re.sub(r"\s+", " ", re.split(r"(?:\r?\n){2}", box)[-1]).strip().rstrip(".")[:300] if box else ""
-		found.append(Result(check, came(texts(before.get("things")), shown), wrong, True, shown))
+		# New is what was not there before the button was pressed, and what was not there before anything was typed: a program may answer while it is typed into.
+		new = came(texts(before.get("things")), shown)
+		new += [text for text in came(texts(looks[begins].get("things")), shown) if text not in new]
+		found.append(Result(check, [text for text in shown if text in new], wrong, True, shown, _took(looks, end, check)))
 		begins = end
 	return found
 
@@ -276,6 +310,31 @@ def fits(shows, said):
 	return bool(wanted) or not left.strip() or simple(left) in simple(whole)
 
 
+# --- Days ---
+
+_DAYS = re.compile(
+	r"\b(?:today|tomorrow|yesterday|dates?|datetime|date\.today|days? (?:left|until|till|since|between|from now|ago|old)|weeks? (?:left|until|since|ago)|weekdays?|calendar|birthdays?|holidays?|how old|DateTime|new Date|LocalDate|time\.localtime|strftime)\b", re.IGNORECASE)
+_WEEK = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+_MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
+
+
+def aboutDays(words, source=""):
+	"""Whether what a program says depends on which day it is."""
+	return bool(_DAYS.search(f"{words}\n{source}"))
+
+
+def _day(day):
+	return f"{_WEEK[day.weekday()]}, {_MONTHS[day.month - 1]} {day.day}, {day.year}"
+
+
+def days(today=None):
+	"""What day it is and which days are near, from the computer's clock: no model knows the first, and none has to count the others. Without it Qwen4 35B A3B wanted the next holiday to be Juneteenth, on
+	Christmas Eve (inside NVDA, 2026-12-24)."""
+	today = today or datetime.date.today()
+	after = lambda count: _day(today + datetime.timedelta(days=count))  # noqa: E731
+	return f"The program runs today, and today is {_day(today)}. In 1 day it is {after(1)}, in 10 days {after(10)}, in 100 days {after(100)}. 10 days ago it was {after(-10)}. Use no other day as today."
+
+
 # --- What the user's model is asked ---
 
 SYSTEM = (
@@ -287,12 +346,14 @@ CONSOLE = (
 	"asked for, step by step in how, and not from what the program does. Each test: the lines that are typed, in the order the program asks for them, and in shows only the number or the few words that must then be in what it says. "
 	"Take small, simple numbers whose right answer is certain. Where the answer is another one each time, write the lowest and the highest number with the word to between them. Every test tries something else.")
 ROOM = 700
+# How long what must come may be: the engine ends a longer one in the middle of a word.
+SHOWS_CHARS = 60
 
 
-def form(there, words, source="", how=""):
+def form(there, words, source="", how="", today=None):
 	"""(system, user, schema, room) for the tests of a program with a window or, where there is none, for one that asks in text."""
-	about = f"The person asked: {words}" + (f"\n\nHow it is worked out: {how}" if how else "")
-	text = {"type": "string", "maxLength": 60}
+	about = f"The person asked: {words}" + (f"\n\nHow it is worked out: {how}" if how else "") + (f"\n\n{days(today)}" if aboutDays(words, source) else "")
+	text = {"type": "string", "maxLength": SHOWS_CHARS}
 	if there is None:
 		item = {"type": "object", "additionalProperties": False, "required": ["types", "how", "shows"], "properties": {
 			"types": {"type": "array", "maxItems": 8, "items": text}, "how": {"type": "string", "maxLength": 200}, "shows": text}}
@@ -313,11 +374,26 @@ def _list(item):
 	return {"type": "object", "additionalProperties": False, "required": ["tests"], "properties": {"tests": {"type": "array", "minItems": 1, "maxItems": MAX_CHECKS, "items": item}}}
 
 
+def _mustCome(text):
+	"""What must come, from what the model wrote there. It tells about the words instead of writing them, and the engine cuts what is too long: The result area starts with the line "Next 1 US public hol. Held word for
+	word against the window, that sent Goose back twice for a program that was right (inside NVDA, 2026-12-24). So the words in its quotes count, and a word that was cut in two does not."""
+	whole = re.sub(r"\s+", " ", str(text or "")).strip()
+	# Counted by the engine as JSON writes it, a quote is two signs.
+	cut = len(json.dumps(str(text or ""), ensure_ascii=False)) - 2 >= SHOWS_CHARS - 2
+	inner = re.match(r"^[^\"\u201c\u201d]+[\"\u201c]([^\"\u201c\u201d]+)([\"\u201d]?)", whole)
+	if inner:
+		# A quote that is not closed is one that was cut.
+		whole, cut = inner.group(1).strip(), not inner.group(2)
+	if cut and " " in whole:
+		whole = whole.rsplit(" ", 1)[0]
+	return whole.strip().strip("\"'").strip()
+
+
 def checks(answer, there):
 	"""The model's tests as checks; what names nothing of the window, says nothing or comes twice is left out."""
 	found = []
 	for item in (answer or {}).get("tests") or ():
-		shows = re.sub(r"\s+", " ", str(item.get("shows") or "")).strip().strip("\"'")
+		shows = _mustCome(item.get("shows"))
 		if not shows or len(found) >= MAX_CHECKS:
 			continue
 		if there is None:
@@ -349,10 +425,14 @@ CHANGED = (
 	"A person had a program changed, and it now does something else than before the change. Say whether the person asked for just that. What they did not ask for has to stay as it was.")
 
 
-def judgement(result, words, source=""):
-	"""(system, user, schema, room): who is wrong where an example did not come out, the program or the example."""
-	schema = {"type": "object", "additionalProperties": False, "required": ["how", WRONG_ONE], "properties": {"how": {"type": "string", "maxLength": 240}, WRONG_ONE: {"type": "string", "enum": [THE_PROGRAM, THE_TEST]}}}
-	return JUDGE, f"The person asked: {words}\n\nThe test: {asDone(result.check)}\nIt wants: {result.check.get('shows')}\nThe program said: {_said(result)}" + (f"\n\nThe program:\n{source}" if source else ""), schema, 260
+def judgement(result, words, source="", today=None):
+	"""(system, user, schema, room): who is wrong where an example did not come out, the program or the example. how is long enough for a reason: with a single word there ("program", "wrong"), Qwen4 35B A3B judged the
+	same program one way and the other (inside NVDA, 2026-12-24)."""
+	schema = {"type": "object", "additionalProperties": False, "required": ["how", WRONG_ONE], "properties": {"how": {"type": "string", "minLength": 40, "maxLength": 240}, WRONG_ONE: {"type": "string", "enum": [THE_PROGRAM, THE_TEST]}}}
+	there = f"\nIts window says now: {_quoted(result.all)}" if not result.came and result.all and not result.fault else ""
+	return JUDGE, (
+		f"The person asked: {words}" + (f"\n\n{days(today)}" if aboutDays(words, source) else "") + f"\n\nThe test: {asDone(result.check)}\nIt wants: {result.check.get('shows')}\nThe program said: {_said(result)}{there}"
+		+ (f"\n\nThe program:\n{source}" if source else "")), schema, 260
 
 
 def wasAsked(result, words, before):

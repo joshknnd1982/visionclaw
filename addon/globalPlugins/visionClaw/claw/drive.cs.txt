@@ -191,6 +191,16 @@ static class Drive {
 		if (!at.Current.IsEnabled) return "it is not available";
 		if (own != IntPtr.Zero && !name.Contains("EDIT") && !name.Contains("COMBOBOX") && (string)thing.said["kind"] == "Spinner")
 			EnumChildWindows(own, (child, more) => { if (!ClassOf(child).Contains("EDIT")) return true; own = child; name = "EDIT"; return false; }, IntPtr.Zero);
+		if (name.Contains("UPDOWN")) {
+			// Windows' own number field is two windows beside each other: the arrows, which are what is found here, and the field that is typed into, their buddy (UDM_GETBUDDY, 0x46A, read on Microsoft Learn and in
+			// the SDK's CommCtrl.h on 2026-12-24). It hears that its text changed and that the keyboard left it, as when a person types and goes on with Tab: wxPython takes the number then.
+			SendMessageTimeoutW(own, 0x46A, IntPtr.Zero, IntPtr.Zero, 2, 3000, out done);
+			if (ClassOf(done).Contains("EDIT")) {
+				own = done;
+				SendMessageTimeoutW(own, 0x0C, IntPtr.Zero, value, 2, 3000, out done); Tell(own, 0x300); Tell(own, 0x200);
+				return "";
+			}
+		}
 		if (name.Contains("BUTTON") && name.StartsWith("WINDOWSFORMS")) {
 			// .NET draws its check boxes itself and hears no message about them; its own accessible object does what a click does.
 			var spoken = Spoken(own);

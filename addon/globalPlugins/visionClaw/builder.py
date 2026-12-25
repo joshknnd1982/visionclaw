@@ -10,6 +10,7 @@
 # said to be there after it was looked at again.
 import glob
 import gzip
+import json
 import os
 import shutil
 import struct
@@ -155,6 +156,8 @@ class Builder:
 			environment = dict(psrun.childEnvironment(folders), PYTHONDONTWRITEBYTECODE="1", DOTNET_CLI_TELEMETRY_OPTOUT="1", DOTNET_NOLOGO="1",
 				# Nothing is downloaded while a program is built.
 				CARGO_NET_OFFLINE="true", GOFLAGS="-mod=mod", GOPROXY="off", GOTOOLCHAIN="local", **env)
+			if plan.needs == "PyInstaller":
+				self._whole(plan.steps[0], folder, cancel, work)
 			for step in plan.steps:
 				say(f"VisionClaw is {step.what}.")
 				done = psrun.native(step.program, step.args, cancel=cancel, timeout=SECONDS, cwd=step.at or folder, env=environment)
@@ -168,6 +171,22 @@ class Builder:
 			return self._around(made, ident, project, folder, program, target, work, cancel, say) if made[0] and not console else made
 		finally:
 			shutil.rmtree(work, ignore_errors=True)
+
+	def _whole(self, step, folder, cancel, work):
+		"""PyInstaller finds what a program imports by reading it. A library that loads its own parts only when they are asked for goes into the finished file whole, or the .exe stops with an error where the source works."""
+		names = set()
+		for path in gooserun.sourcesOf(folder):
+			if path.lower().endswith((".py", ".pyw")) and not gooserun.ours(path):
+				names |= libraries.imported({os.path.basename(path): accessible.read(path)}, optional=True)
+		names = sorted(names - set(libraries.WHOLE_ALREADY))
+		if not names:
+			return
+		done = psrun.native(step.program, ["-c", libraries.UNKNOWN_TO_PYINSTALLER, *names], cancel=cancel, timeout=60, cwd=work)
+		try:
+			found = [name for name in json.loads(str(done.out or "").strip().splitlines()[-1]) if name in names]
+		except (ValueError, IndexError, TypeError):
+			return
+		step.args[-1:-1] = [part for name in found for part in ("--collect-all", name)]
 
 	def _tried(self, python, folder, program, work, cancel, say):
 		"""A Python program with a window started for a few seconds where nobody sees it, from a copy (claw/trystart.py). Returns what it reported, or ""."""

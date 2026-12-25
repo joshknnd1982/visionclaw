@@ -1079,6 +1079,19 @@ def reaches(command, project):
 	return ""
 
 
+_LINES = re.compile(r"^\s*(?:&\s*)?(?:python3?|py)(?:\.exe)?\s+(?:-3\s+|-B\s+)*-c\s+(?P<q>[\"'])(?P<code>.+)(?P=q)\s*(?:2>&1)?\s*$", re.IGNORECASE | re.DOTALL)
+
+
+def _fewLines(command, project):
+	"""What is said of a few lines of Python that Goose runs to try its program, "" for any other command: only what is certain, that it is that. "A command that VisionClaw cannot explain" was said of
+	python -c "import us_holidays; ..." (inside NVDA, 2026-12-24)."""
+	found = _LINES.match(str(command or ""))
+	if not found:
+		return ""
+	names = [name for name in re.findall(r"\b(?:import|from)\s+([A-Za-z_]\w*)", found.group("code")) if os.path.isfile(os.path.join(project, name + ".py"))]
+	return f"Goose is trying a part of {names[0]}.py with a few lines of Python." if names else "Goose is trying something out with a few lines of Python."
+
+
 def freed(found, command, project):
 	"""A judgement where the user lets Goose run by itself: what would be asked is allowed and said, but for what is known
 	or looks to reach beyond the project folder, and for a tool VisionClaw does not know. What is refused stays refused."""
@@ -1093,7 +1106,7 @@ def freed(found, command, project):
 			return found
 	found.answer = ALLOW
 	if found.kind == "unexplained" and not found.exact:
-		found.step = "Goose is running a command that VisionClaw cannot explain."
+		found.step = _fewLines(command, project) or "Goose is running a command that VisionClaw cannot explain."
 	elif found.kind == "command" and not found.looks:
 		found.step = "Goose is running a command that works in the project folder."
 	return found

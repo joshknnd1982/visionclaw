@@ -37,7 +37,7 @@ from . import programtests, prover
 from . import computertools, goosebridge, languagetools, librarytools, powershelltools, psrun
 from .claw import attached as attachedFiles
 from .claw import readerscripts
-from .claw import accessible, building, busy, changes, chatsend, cmdline, codeplan, debuglog, finder, gitjobs, goose, goosefork, goosehints, goosehome, gooserun, goosetask, languages, madeup, namedpath, psabilities, purpose, proving, pykeys, readback, scrub, trystart
+from .claw import accessible, building, busy, changes, chatsend, cmdline, codeplan, debuglog, finder, gitjobs, goose, goosefork, goosehints, goosehome, gooserun, goosetask, languages, libraries, madeup, namedpath, psabilities, purpose, proving, pykeys, readback, scrub, trystart
 from .claw.task import DETAIL, TALK
 from .claw.tools import FILE, STATE, VERBATIM, WORDS, Result, ToolError, notChosen
 
@@ -312,6 +312,13 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				self.left -= 1
 				say("The program stops with an error; Goose corrects it." if trystart.STARTED in self.why else "The finished program could not be built yet; Goose corrects what keeps it from that.")
 				return building.failed(name, self.why)
+			if self.path and ident == languages.PYTHON and self.tests is not None:
+				# What the user gets is the finished file, and the tests ran the source: one step more says that it works too.
+				fault = self.tests.packed(nameOf(self.folder), self.path, say, task.cancel)
+				if fault:
+					os.remove(self.path)
+					self.path, self.own = "", False
+					self.why = f"made into one file, it stops with an error that it does not have as it was written, {fault}. The program itself works: to run it, say: run my {nameOf(self.folder)} program"
 			if self.path and self.installer and ident != languages.ANDROID:
 				self.setup, self.noSetup = make.installer(nameOf(self.folder), self.folder, self.path, self.whole, self.target, cancel=task.cancel, say=say)
 			return ""
@@ -664,8 +671,24 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			debuglog.error("goose", "What the program is for could not be worked out", e)
 			return None
 
+	def libraryFirst(task, words, kit):
+		"""The Python libraries the user's own words name (claw/libraries.named), asked about before anything is written. ([those that are here], [those that are not and do not come])."""
+		names = libraries.named(words) if make.libraries is not None and (kit is None or kit.ident == languages.PYTHON) else []
+		python = (tongues.look("python") or tongues.look("py")) if names else ""
+		if not python:
+			return [], []
+		say = lambda step: task.emit(TALK, step)  # noqa: E731
+		lacking = make.libraries.lacks(python, names, cancel=task.cancel)
+		if lacking:
+			make.libraries.need(python, lacking, cancel=task.cancel, say=say, asked=True, why=libraries.asked(lacking), request=scrub.request(words))
+			task.check()
+			lacking = make.libraries.lacks(python, lacking, cancel=task.cancel)
+		return [name for name in names if name not in lacking], lacking
+
 	def run(task, asked, handed=None, project=""):
 		needGoose(task)
+		if handed is None and make.libraries is not None:
+			make.libraries.newTask()
 		wish = {"what": asked, "project": project} if project else wished(task, asked, goose.TASK) if handed is None else {}
 		if wish.get("compile"):
 			return compileIt(task, wish)
@@ -725,6 +748,9 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		else:
 			kit = handed.get("kit")
 		builds = handed is None and not building.leftAlone(what) and not reader
+		# Where the user lets Goose begin by itself, a library they name is asked about right away; else once they agreed to the task, so that none is installed for a task that is not done.
+		names = builds and linux != "only"
+		haves, lacks = libraryFirst(task, wants, kit) if names and free and not everyChange else ([], [])
 		# What a new program is for is asked of the model first; a program that begins with attached code is there already.
 		meant = understood(task, what) if builds and picked is None and not begins else None
 		if meant is not None:
@@ -744,6 +770,10 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			mustAgree(" ".join(part for part in (
 				goose.taskQuestion(what, where, model, bridge.expect(), everyChange or not (wayBack or free), bridge.slow(), wayBack, bool(wish.get("unnamed")), debuglog.isPrivate(), free, cloud),
 				along, building.asked(target, installer) if builds else "") if part))
+		if names and not (free and not everyChange):
+			haves, lacks = libraryFirst(task, wants, kit)
+		if meant is not None and any(re.search(rf"\b{re.escape(one)}\b", meant.how, re.IGNORECASE) for name in lacks for one in (name, libraries.projectOf(name))):
+			meant.how = ""  # how it comes out with a library that does not come
 		# What is kept of the task's words: in the chat's own work a stand-in, never the words (scrub.request).
 		keptWords = scrub.request(handed["shown"] if handed else what)
 		if picked is None:
@@ -1049,7 +1079,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				if not ident and any(item.kind == gooserun.PAGE for item in gooserun.find(folder, project=facts.get("name") or "")):
 					ident = languages.WEB  # a page, which is told how pages speak and not how windows do
 				toDo = "\n\n".join(part for part in (
-					toDo, attachedFiles.told(placed, lambda name: accessible.read(os.path.join(folder, name))), meant.forModel() if meant is not None else "",
+					toDo, attachedFiles.told(placed, lambda name: accessible.read(os.path.join(folder, name))), libraries.asIs(haves) if haves else "", libraries.without(lacks) if lacks else "", meant.forModel() if meant is not None else "",
 					# A script for a screen reader is told what holds for scripts (readerscripts.says), not what holds for a program with a window.
 					"" if reader else accessible.says(ident, ident in (languages.PYTHON, "") and tongues.hasWx(folder), linux, accessible.talks(wants), console, hears, sound=sound,
 						comes=ident in (languages.PYTHON, "") and make.libraries is not None), accessible.there(access["before"]) if access["asked"] else "", kit.says if kit is not None else "") if part)
@@ -1147,6 +1177,8 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			own = [path for path in gooserun.sourcesOf(folder) if not gooserun.ours(path)]
 			shown = purpose.inWindow(accessible.read(own[0])) if len(own) == 1 and own[0].lower().endswith((".py", ".pyw")) else ""
 			parts[2:2] = [part for part in (shown, f"Your model works it out so: {meant.how}" if meant is not None and meant.how else "") if part]
+		if lacks and data.get("files"):
+			parts[2:2] = [libraries.wrote(lacks)]
 		if handed and handed["after"] is not None:
 			parts.append(handed["after"]())
 		nothing = fresh and out.finished and building.stateOf(folder) == begun

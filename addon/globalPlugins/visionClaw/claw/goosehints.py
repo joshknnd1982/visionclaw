@@ -461,9 +461,24 @@ def keepMistakes(kept, found, now):
 	return bool(found)
 
 
-def mistakesNote(kept, ident):
-	"""The mistakes to be avoided in a language, those that came up most often first."""
+_NOT_HERE = re.compile(r"^The module ([\w.]+) is not on this computer\.$")
+
+
+def _asksFor(line, words, packages):
+	"""Whether a line says that a library is not here which the user's words ask for, or which is here by now. It is no mistake then: told so, Qwen4 35B A3B wrote its way around the library the person had asked for, and the
+	question about it never came (inside NVDA, 2026-12-24)."""
+	missing = _NOT_HERE.match(line)
+	if not missing:
+		return False
+	name = missing.group(1).split(".")[0]
+	named = {name.lower(), *(project for project, imported in _IMPORTED.items() if imported.split()[0].lower() == name.lower())}
+	return any(re.search(rf"(?<![\w-]){re.escape(one)}(?![\w-])", str(words or ""), re.IGNORECASE) for one in named) or bool(named & {str(one).lower().replace("_", "-") for one in packages})
+
+
+def mistakesNote(kept, ident, words="", packages=()):
+	"""The mistakes to be avoided in a language, those that came up most often first. words: the task; packages: what this computer's Python has."""
 	there = (kept or {}).get(L.C if ident == L.CPP else ident or L.PYTHON) or {}
+	there = {line: times for line, times in there.items() if not _asksFor(line, words, packages)}
 	lines, used = [], 0
 	for line in sorted(there, key=lambda one: (-there[one][0], -there[one][1]))[:MISTAKES_TOLD]:
 		if used + len(line) > MISTAKES_ROOM:
@@ -480,7 +495,7 @@ def notes(words, ident="", texts=None, mine=(), python=None, windows="Windows", 
 	brought = choose(
 		ident, words, tuple(texts.values()), wx=bool(python) and any(name.lower() == "wxpython" for name in python[0][1]), powershell=powershell, console=console, linux=linux, fresh=fresh, coding=coding)
 	made = {
-		COMPUTER: computer(*(python or (None, "python")), windows=windows), MISTAKES: mistakesNote(kept, ident), DONE: done(entries, there=there) if coding else "", FILES: files(texts, mine) if coding else "",
+		COMPUTER: computer(*(python or (None, "python")), windows=windows), MISTAKES: mistakesNote(kept, ident, words, python[0][1] if python else ()), DONE: done(entries, there=there) if coding else "", FILES: files(texts, mine) if coding else "",
 		ATTACHED: str(attached or "")}
 	return [(name, made[name] if name in made else shipped(name)) for name in (COMPUTER, ATTACHED, *brought[:2], MISTAKES, FILES, *brought[2:], DONE)]
 

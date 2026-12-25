@@ -13015,3 +13015,23 @@ At his word: "Yes, install it and ensure it is on my github as a new full releas
   its 192 files as before, but for the log, which went on; VisionClaw's log: "VisionClaw 1.33.0 started in NVDA 2026.3.3" at 19:34:00, no error; NVDA's log: the one error of its own Add-on Store about another add-on's scan results, as before.
 - **The models run with llama.cpp b13707 from now on. No model has run in it yet**, on any computer: his first request is its first trial. b13696 is still in `data/engine`, so "switch back to the older engine" has one to go to. The tuning for b13707 starts by itself while he is away (`engineTune`: idle).
 - **No request has run on 1.33.0 yet.** Next: D1 again, then K1 to K3.
+
+## D1 on 1.33.0 inside NVDA: a No that worked, a question that did not come, and what the tests of programs did wrong (2026-12-24, 21:47 to 22:04)
+
+The first two requests on 1.33.0, with Qwen4 35B A3B UD-Q4_K_M for both jobs and llama.cpp b13707, which had tuned itself from 19:46 to 19:52 without a fault (the usual settings stay the fastest; the setting for the tuning is "only when I ask" since 19:59, saved by the owner). He typed the words of D1 twice and reported "Something went wrong".
+
+- **First time, with No**: the question came after Goose had written the program, with every fact right; "You said no, so no library was installed."; Goose wrote it again without the library; tested, built, 8 minutes 52 seconds in all. The program lay in the project (the fault of 1.32.0 is gone). It is not right: it says
+  "Christmas Day - Friday, December, 25", four places for five values, so every date lacks its year. The model's own test file has a test that says so.
+- **Second time**: no question at all. Two causes: a no was kept for the library until NVDA closes, and the note "Mistakes that came up here before" told the model "The module holidays is not on this computer. Do not make them again", so it wrote its own rules and used the library only "if it is there".
+  7 minutes 33 seconds, of which about 4 went into two rounds for nothing.
+- **"Tested:" and "The model's examples:", read whole**: the examples were sentences about the result, cut off by the engine at 60 signs ('The result area starts with the line "Next 1 US public hol'), and one took June 1, 2026 for today. The test read "nothing new" both times, because a result with several lines is a
+  Document to Windows and was left out. The number field stayed at 6 whatever was typed, and the answer said that 0, -5 and a very large number were tried. The model's verdicts had one word as their reason and went one way and the other for the same program. So: **no example was compared rightly, a real mistake was
+  missed, and Goose was sent back twice for nothing.** A test took 27 seconds in the first program and 67, 34 and 25 in the second, the questions to the model among them.
+- **Corrected, each with a test that fails on 1.33.0's code** (checked in a copy of it): the library is asked about before Goose begins where the words name it, and a no holds for one task; the note leaves out a library the words ask for or that is here; fields with several lines are read and typed into; wxPython's
+  number field is typed into through its buddy window (UDM_GETBUDDY, read on Microsoft Learn and in the SDK's CommCtrl.h); what a field did not take is not called tried; the words in the quotes of an example count; which day it is comes from the computer's clock; the verdict needs a reason of 40 signs;
+  the project's tests written as functions are run; a cursor put at the beginning of a result is taken out, so that all of it is heard; "Goose is trying a part of us_holidays.py with a few lines of Python" in place of "a command that VisionClaw cannot explain".
+- **Found by trying ahead**: PyInstaller has nothing special for the library holidays, which loads each country late. With a small library made up for it, really packed: without the correction the .exe stopped with ModuleNotFoundError where its source worked, with it the .exe worked, and the new last step, which
+  starts the finished file once, found the fault. holidays itself was not installed or packed.
+- His two programs, worked again unseen from copies with the corrected code: the first one's own tests say 3 of 4 failed (the year); the second takes 1 in its number field and its list is read.
+- **Not run**: any of it inside NVDA, and the changed questions (the day, the reason) with a real model.
+- **Test files**: `python tests/run_all.py -j 8`, all 207 passed on the final code; `tests/live_proving.py`, twelve of twelve as wanted; 424 Python files read by Python 3.11.

@@ -20,8 +20,12 @@ class Libraries:
 
 	def __init__(self, plugin, run=None, onInstalled=None):
 		self.plugin, self.run, self.onInstalled = plugin, run or psrun.native, onInstalled
-		# What the user said no to while NVDA runs: not asked again for every round of the same task.
+		# What the user said no to: not asked again for every round of the same task. A new request begins without it (newTask): said no to in one, asked for again in the next, the question did not come
+		# (inside NVDA, 2026-12-24).
 		self.declined = set()
+
+	def newTask(self):
+		self.declined.clear()
 
 	def _work(self):
 		folder = os.path.join(self.plugin.dataDir, "work")

@@ -1,0 +1,35 @@
+{
+ "about": "Which Python library a request for a program names (claw/libraries.py, named). Written on 2026-12-24 before the code that reads it. dev: to write from; held: run once.",
+ "dev": [
+  ["write a program in Python with a window that tells me the next US public holidays, use the library holidays", ["holidays"]],
+  ["write a program that reads my bank statement using the pandas library", ["pandas"]],
+  ["make a program with the python library qrcode that makes a QR code of a web address", ["qrcode"]],
+  ["write a python program that translates numbers to words, with the module num2words", ["num2words"]],
+  ["use the libraries requests and beautifulsoup4 to read the headlines of a page", ["requests", "beautifulsoup4"]],
+  ["write a program that manages my music library", []],
+  ["make a program that tells me which books I borrowed from the library", []],
+  ["write a program with a window that adds two numbers", []],
+  ["write a program with the standard library only", []],
+  ["write a program that tracks a package by its number", []],
+  ["make my photo library program say how many photos there are", []],
+  ["write a program that shows moon phases, use the ephem package", ["ephem"]]
+ ],
+ "held": [
+  ["please code me something in python that tells me when the sun goes down, and use the astral library for it", ["astral"]],
+  ["write a program that makes a PDF from a text file with the library called fpdf2", ["fpdf2"]],
+  ["I want a program that counts syllables, using a python module named pyphen", ["pyphen"]],
+  ["build a unit converter in python based on the pint library", ["pint"]],
+  ["write a weather diary, import the package openpyxl so it is saved for Excel", ["openpyxl"]],
+  ["make a program that says the date in Hebrew with the \"pyluach\" library", ["pyluach"]],
+  ["write a program with a window for my library of audio books", []],
+  ["make a program for the public library that lists opening hours", []],
+  ["write a program that uses no library at all", []],
+  ["write a program that uses a library to read Excel files", []],
+  ["make a library program for my records", []],
+  ["write a program that helps me pack a package", []],
+  ["my school needs a program for the science module, write one that quizzes me", []],
+  ["write a program with a library of jokes that tells one when I press a button", []],
+  ["write a python program that shows what is in my steam library", []],
+  ["change my tide program so that it uses the library pytides instead", ["pytides"]]
+ ]
+}

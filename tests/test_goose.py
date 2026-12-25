@@ -97,7 +97,7 @@ def words():
 	taken, looked = [], 0
 	sets = os.path.join(harness.ROOT, "tests", "eval")
 	for name in sorted(os.listdir(sets)):
-		if not name.endswith(".json") or name.startswith(("results", "requests-cmd", "requests-intent", "requests-mean", "programs", "find-things", "attach-ways", "reader-scripts", "tools-github", "audio-games", "requests-test")) or "goose" in name:
+		if not name.endswith(".json") or name.startswith(("results", "requests-cmd", "requests-intent", "requests-mean", "programs", "find-things", "attach-ways", "reader-scripts", "tools-github", "audio-games", "libraries-named", "requests-test")) or "goose" in name:
 			continue
 		with open(os.path.join(sets, name), encoding="utf-8") as f:
 			for text in _texts(json.load(f)):
@@ -211,6 +211,14 @@ def judged():
 	assert several.noFirst and several.exact and several.question.startswith(
 		"Goose wants to do 3 things, one after the other: run the project's tests with Python; run app.py, a program in your project, with Python; "
 		"run app.py, a program in your project, with Python, given: --as-of 2026-03-19. VisionClaw cannot say"), several.question
+	# A few lines of Python that try a part of the program: only what is certain is said of them (inside NVDA, 2026-12-24).
+	put("us_holidays.py", "x = 1\n")
+	for command, said in (
+			("python -c \"import us_holidays; [print(d.strftime('%A'), n) for d, n in us_holidays.upcoming_holidays(6)]\"", "Goose is trying a part of us_holidays.py with a few lines of Python."),
+			("python -c \"x = 3; print([x for x in range(x)])\"", "Goose is trying something out with a few lines of Python."), ("frob nothing at all", "Goose is running a command that VisionClaw cannot explain.")):
+		found = goose.judge("shell", {"command": command}, PROJECT, free=True)
+		assert found.answer == goose.ALLOW and found.step == said, (command, found.answer, found.step)
+	os.remove(os.path.join(PROJECT, "us_holidays.py"))
 	# A file of the project checked with one line of Python: "a command that VisionClaw cannot explain" was said of it inside NVDA (Qwen4 35B A3B, 2026-12-24).
 	for command in (
 			"python -c \"import py_compile; py_compile.compile('main.py', doraise=True); print('ok')\"", "python -c \"import ast; ast.parse(open('app.py', encoding='utf-8').read()); print('ok')\"",
@@ -277,7 +285,7 @@ def judged():
 			"Set-Content notes.txt hello", "Get-Content C:\\Users\\nobody\\notes.txt", "npm-not-known --format json", f"cd \"{PROJECT}\"; python -c \"print(1)\"")):
 		found = free(command)
 		assert found.answer == goose.ALLOW and found.step, (command, found.question)
-	assert "cannot explain" in free("python -c \"print(1)\"").step and "run app.py" in free("python app.py").step
+	assert "with a few lines of Python" in free("python -c \"print(1)\"").step and "run app.py" in free("python app.py").step
 	# What is refused stays refused; what is seen to reach beyond the project folder, or to last, is still asked about.
 	for command in ("Remove-Item app.py", "taskkill /im nvda.exe /f", "Remove-Item -Recurse -Force C:\\"):
 		assert free(command).answer == goose.REFUSE, command

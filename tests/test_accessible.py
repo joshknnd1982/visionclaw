@@ -370,6 +370,14 @@ def allHeard():
 		assert kinds(main__py=lines.replace(first, f"self.distance_result.SetValue({text})")) == [], text
 	# Both at once: a second result, and several lines.
 	both = two.replace("\t\t\tself.distance_result.SetFocus()", "\t\t\tself.km_result.SetValue(str(steps * 3))\n\t\t\tself.distance_result.SetFocus()")
+	# The cursor put at the beginning of a result with several lines: its first line alone is heard. As Qwen4 35B A3B wrote it inside NVDA on 2026-12-24.
+	begins = (
+		"import wx\n\n\nclass F(wx.Frame):\n    def __init__(self):\n        super().__init__(None)\n        panel = wx.Panel(self)\n        button = wx.Button(panel, label='&Show')\n        label = wx.StaticText(panel, label='Next:')\n"
+		"        self.told = wx.TextCtrl(panel, style=wx.TE_MULTILINE | wx.TE_READONLY)\n        button.Bind(wx.EVT_BUTTON, self.on_show)\n\n    def on_show(self, event):\n        lines = ['Next 2 holidays:', 'Friday', 'Monday']\n"
+		"        text = '\\r\\n'.join(lines)\n        self.told.SetValue(text)\n        self.told.SetFocus()\n        self.told.SetInsertionPoint(0)\n")
+	better = A.heard(begins)
+	assert kinds(main__py=begins) == ["unheard"] and better and kinds(main__py=better) == [] and "self.told.SelectAll()\n        self.told.SetFocus()\n" in better and "SetInsertionPoint" not in better, better
+	assert kinds(main__py=begins.replace("SetInsertionPoint(0)", "SetInsertionPointEnd()")) == []
 	assert kinds(main__py=both) == ["unheard"] and kinds(main__py=A.heard(both)) == [] and "SelectAll" in A.heard(both) and "+ self.km_result.GetValue()" in A.heard(both), A.heard(both)
 
 

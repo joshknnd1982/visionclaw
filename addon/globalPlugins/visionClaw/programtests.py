@@ -8,11 +8,14 @@
 Before a program that is there is changed, plain code writes down what it does. After every round that built it, it is worked again: what people do wrong with a program, the examples the user's model gave, the
 examples kept from earlier tasks, what it did before the change, and the project's own tests. What is not right goes back to Goose, ROUNDS times; what is left then is said. No NVDA imports."""
 import os
+import time
 
 from .claw import debuglog, languages, proving
 from .prover import NotTried
 
 ROUNDS = 2
+# In place of a language: the finished file is what is tried, whatever it was written in.
+PACKED = "packed"
 # How many small questions one round puts to the model about results it did not expect.
 MAX_ASKED = 6
 # Faults that are not the program's own are passed on by their names, as claw/tools.py does.
@@ -30,9 +33,11 @@ class Tests:
 
 	def __init__(self, make, folder, words, how="", ask=None, allowed=lambda: True, kept=(), changing=False, rounds=ROUNDS):
 		self.make, self.folder, self.words, self.how, self.ask, self.allowed = make, folder, words, how, ask, allowed
-		self.kept, self.changing, self.left = [dict(item) for item in kept], changing, rounds
+		# An example of a program that says something about days is right on its own day only.
+		self.today = time.strftime("%Y-%m-%d")
+		self.kept, self.changing, self.left = [dict(item) for item in kept if item.get("day", self.today) == self.today], changing, rounds
 		self.examples, self.old, self.older = None, [], set()
-		self.outcome, self.ran = proving.Outcome(), False
+		self.outcome, self.ran, self.windowed = proving.Outcome(), False, False
 		self._asked = {}
 
 	# --- Before a change ---
@@ -50,7 +55,7 @@ class Tests:
 				self.older = {_key(item) for item in stage.run(self._tries(stage), cancel) if item.fault}
 				first = self._baseline(stage)
 				one, two = stage.run(first, cancel), stage.run(first, cancel)
-				self.old = [dict(a.check, said=a.came) for a, b in zip(one, two) if a.reached and b.reached and not a.fault and not b.fault and a.came == b.came]
+				self.old = [dict(a.check, said=a.came) for a, b in zip(one, two) if a.reached and b.reached and a.held and b.held and not a.fault and not b.fault and a.came == b.came]
 		except NotTried as e:
 			debuglog.log("build", f"The program was not tried before the change: {e}.")
 		except Exception as e:
@@ -105,16 +110,37 @@ class Tests:
 		outcome.wrong = bad
 		return ""
 
+	def packed(self, project, finished, say, cancel=None):
+		"""The finished file of a program with a window whose source went through its tests, started and worked once: PyInstaller can leave out what a library loads only when it is asked for. The error it stops with, or ""."""
+		if not self.ran or not self.outcome.started or not self.windowed:
+			return ""
+		say("VisionClaw starts the finished program once, where nobody sees it.")
+		try:
+			with self.make() as made:
+				stage = made.stage(self.folder, PACKED, project, finished)
+				fault = stage.comes(cancel)
+				checks = [item.check for item in self.outcome.right if "steps" in item.check][:2] or self._baseline(stage)[:1] if not fault else []
+				found = [fault] if fault else [item.fault for item in stage.run(checks, cancel) if item.fault]
+		except NotTried as e:
+			debuglog.log("build", f"The finished file was not tried: {e}.")
+			return ""
+		except Exception as e:
+			_passOn(e)
+			debuglog.error("build", "The finished file could not be tried", e)
+			return ""
+		debuglog.log("build", f"The finished file was tried: {found or 'no error'}")
+		return found[0] if found else ""
+
 	def _tried(self, stage, outcome, cancel):
-		tries = self._tries(stage)
+		tries, self.windowed = self._tries(stage), not stage.text
 		if self.examples is None:
 			self.examples = self._examples(stage)
 		mine = [check for check in self.kept if ("types" in check) == stage.text] + self.examples
 		bad, faults, asked = [], set(), 0
 		for item in stage.run(tries + mine, cancel) + (stage.run(self.old, cancel) if self.old else []):
 			check = item.check
-			if not item.reached:
-				self._drop(check)  # what it works is not there any more
+			if not item.reached or not item.held and not item.fault:
+				self._drop(check)  # what it works is not there any more, or a field did not take what was typed: then nothing was tried
 			elif item.right:
 				if check.get("by") == proving.MODEL:
 					outcome.right.append(item)
@@ -156,6 +182,9 @@ class Tests:
 			debuglog.error("build", "The model gave no examples for the test", e)
 			return []
 		debuglog.log("build", f"The model's examples: {[(proving.asDone(item), item['shows']) for item in found]}")
+		if proving.aboutDays(self.words, stage.source):
+			for item in found:
+				item["day"] = self.today
 		return found
 
 	def _program(self, item, stage):

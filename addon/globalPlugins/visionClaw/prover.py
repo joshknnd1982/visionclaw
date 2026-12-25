@@ -42,6 +42,34 @@ runpy.run_path(path, run_name="__main__")
 '''
 
 
+# The tests a Python project brings, all of them. unittest alone passes over a function test_ that stands by itself, as models write them and pytest runs them: a program that left the year out of its dates had a test
+# that would have said so, and "NO TESTS RAN" (inside NVDA, 2026-12-24). A fixed text: the files are arguments, never part of it. A function that wants something given to it needs pytest itself and is left out.
+OWN = '''import importlib, inspect, os, sys, unittest
+sys.path.insert(0, os.getcwd())
+suite, loader = unittest.TestSuite(), unittest.defaultTestLoader
+for name in sys.argv[1:]:
+	folder, file = os.path.split(name)
+	if folder and not os.path.isfile(os.path.join(folder, "__init__.py")):
+		sys.path.insert(1, os.path.abspath(folder))
+		module = file[:-3]
+	else:
+		module = name[:-3].replace("/", ".")
+	try:
+		found = importlib.import_module(module)
+	except unittest.SkipTest:
+		continue
+	except Exception:
+		suite.addTests(loader.loadTestsFromName(module))
+		continue
+	suite.addTests(loader.loadTestsFromModule(found))
+	for one, does in list(vars(found).items()):
+		if one.startswith("test") and inspect.isfunction(does) and does.__module__ == found.__name__ and not inspect.iscoroutinefunction(does) and all(
+				given.default is not given.empty or given.kind in (given.VAR_POSITIONAL, given.VAR_KEYWORD) for given in inspect.signature(does).parameters.values()):
+			suite.addTest(unittest.FunctionTestCase(does, description=module + "." + one))
+sys.exit(not unittest.TextTestRunner(verbosity=1).run(suite).wasSuccessful())
+'''
+
+
 class NotTried(Exception):
 	"""Why a program is not tested here, as the end of a sentence."""
 
@@ -153,8 +181,11 @@ class Prover:
 		if not trystart.copy(folder, target):
 			return None, ""
 		mine = [name for name in names if re.search(r"(?:^|/)(?:test_[^/]*|[^/]*_test)\.py$", name)]
+		runner = os.path.join(self.folder, "vc_own.py")
+		with open(runner, "w", encoding="utf-8") as f:
+			f.write(OWN)
 		program, arguments = {
-			"python": (self.look("python") or self.look("py"), ["-m", "unittest", *mine[:60]]), "go": (self.look("go"), ["test", "-v", "./..."]),
+			"python": (self.look("python") or self.look("py"), [runner, *mine[:60]]), "go": (self.look("go"), ["test", "-v", "./..."]),
 			"node": (self.look("node"), ["--test", "--test-reporter=tap"]), "rust": (self.look("cargo"), ["test", "--offline"])}[tool]
 		if not program:
 			return None, ""

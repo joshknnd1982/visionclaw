@@ -563,10 +563,17 @@ def _handlerUnheard(handler, name, functions, silent, fields, multi=frozenset())
 _FIRST_LINE = "of a result with several lines only the first is spoken"
 
 
+# Puts the cursor at the beginning of a field: what is heard is still the first line alone.
+_TO_BEGIN = re.compile(r"\.(?:SetInsertionPoint|ShowPosition)\(0\)$|\.SetSelection\(0, 0\)$")
+
+
 def _firstLine(where, spoken, multi, texts, bodies):
-	"""A result of several lines in the field that gets the focus, of which only the first line is heard; or None."""
+	"""A result of several lines in the field that gets the focus, of which only the first line is heard; or None. A program that puts the cursor at the beginning says the first line too: with that, the list of holidays
+	Qwen4 35B A3B wrote said only "Next 6 US public holidays:" (inside NVDA, 2026-12-24)."""
 	for on in spoken:
-		if on not in multi or any(isinstance(node, ast.Attribute) and node.attr in ("SelectAll", "SetSelection", "SetInsertionPoint", "SetInsertionPointEnd") and ast.unparse(node.value) == on for body in bodies for node in ast.walk(body)):
+		if on not in multi or any(
+				isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in ("SelectAll", "SetSelection", "SetInsertionPoint", "SetInsertionPointEnd") and ast.unparse(node.func.value) == on
+				and not _TO_BEGIN.search(ast.unparse(node)) for body in bodies for node in ast.walk(body)):
 			continue
 		mine = [text for last, text in texts.get(on, ()) if last in ("SetValue", "ChangeValue")]
 		if len(mine) == len(texts.get(on, ())) and any(_several(text, bodies) for text in mine):
@@ -590,7 +597,7 @@ def _captions(tree):
 
 def _saidTogether(tree, source):
 	"""A wxPython file in which every result of a button is heard: what stands in other fields and labels is added to the text of the field that gets the focus, and a text of several lines is selected, which a screen
-	reader reads whole. {the line before which it goes: the lines}, empty where it is not certain how."""
+	reader reads whole. {the line before which it goes: the lines, or None for a line that goes}, empty where it is not certain how."""
 	silent, multi, functions = _silentNames(tree), _multi(tree), {node.name: node for node in ast.walk(tree) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))}
 	fields = {
 		ast.unparse(target) for node in ast.walk(tree) if isinstance(node, ast.Assign) and isinstance(node.value, ast.Call) and ast.unparse(node.value.func).endswith("TextCtrl") and "TE_READONLY" in ast.unparse(node.value)
@@ -630,6 +637,10 @@ def _saidTogether(tree, source):
 						made = [f"if {on}.GetNumberOfLines() > 1 and len({on}.GetValue()) < {MOST_READ}:", f"\t{on}.SelectAll()"]
 						step = "\t" if raw[:1] == "\t" else "    "
 						added[statement.lineno] = [raw[:statement.col_offset] + text.replace("\t", step) for text in made]
+						for later in block[at + 1:]:
+							# Afterwards the cursor stays where it is: put at the beginning, nothing would be selected any more.
+							if call(later)[0] == on and _TO_BEGIN.search(ast.unparse(later)) and re.fullmatch(rf"\s*{re.escape(ast.unparse(later))}\s*(?:#.*)?", lines[later.lineno - 1]):
+								added[later.lineno] = None
 					continue
 				# The text of a field that the program reads again is not added to.
 				if re.search(rf"\b{re.escape(on)}\.(?:Get(?:Value|LineText|Range|LastPosition|StringSelection)\b|Value\b)", re.sub(rf"{re.escape(on)}\.SetValue\({re.escape(on)}\.GetValue\(\)|len\({re.escape(on)}\.GetValue\(\)\)", "", source)):
@@ -675,6 +686,9 @@ def _together(source):
 			return None
 		lines = source.split("\n")
 		for line in sorted(added, reverse=True):
+			if added[line] is None:
+				del lines[line - 1]
+				continue
 			lines[line - 1:line - 1] = [text + ("\r" if lines[line - 1].endswith("\r") else "") for text in added[line]]
 		made = "\n".join(lines)
 		# A text to which another was added can have several lines, so what is left may be the lesser fault of the two.
