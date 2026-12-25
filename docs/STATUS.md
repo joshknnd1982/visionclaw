@@ -12961,7 +12961,7 @@ tool, add-on, library or Goose was really downloaded or installed by this code, 
 
 ## The walk through 1.32.0 inside NVDA, 2026-12-24, from 17:20: what was found and corrected
 
-**Not released, and not in the owner's NVDA yet**: he walked with 1.32.0, and everything corrected here is in the repository only. His model was Qwen4 35B A3B UD-Q4_K_M for both jobs, the engine llama.cpp b13705, his NVDA 2026.3.3.
+He walked with 1.32.0. **Everything corrected here was released the same evening in 1.33.0** and is in his NVDA since 19:33 (the last section of this file); none of it has run there yet. His model was Qwen4 35B A3B UD-Q4_K_M for both jobs, the engine llama.cpp b13705, his NVDA 2026.3.3.
 
 - **Before the walk**: no issue and no pull request on joshknnd1982/visionclaw or joshknnd1982/goose (issues are turned off on the fork). Every function of NVDA that `addongettools.py` uses is in his NVDA 2026.3.3 (read in its library.zip).
   Rust was removed at his word ("remove it, and remove all other rust versions on my computer too."): 1.99.0, stable and nightly; rustup itself and about 1.2 GB in `%USERPROFILE%\.cargo` are still there.
@@ -12984,7 +12984,7 @@ tool, add-on, library or Goose was really downloaded or installed by this code, 
 
 ## Every program and every change is tested, 2026-12-24, from 18:40
 
-At the owner's word during the walk (`docs/PLAN-tests.md` has it). **Not released, not run inside NVDA, and no real model has given an example for a test yet.**
+At the owner's word during the walk (`docs/PLAN-tests.md` has it). **Released in 1.33.0 the same evening. Not run inside NVDA, and no real model has given an example for a test yet.**
 
 - **Built**: `claw/proving.py`, `claw/drive.cs.txt`, `claw/drivepage.js.txt`, `prover.py`, `programtests.py`; wired into `builder.Builder.build` (a Python program is tested before PyInstaller, which takes the longest) and `goosetools.Finish`; the job `goose_test`, the setting `gooseTests`
   ("Test every program and every change before I get it"), the help ("Every program is tested").
@@ -13000,4 +13000,18 @@ At the owner's word during the walk (`docs/PLAN-tests.md` has it). **Not release
   word. A build needs his answer: on GitHub's computers, or with Rust put back here.
 - **Test files**: `python tests/run_all.py -j 8`, all passed at 19:22 (two runs before it had `test_nvda_stub.py`, which counts the tools, and `test_intent.py`, which must leave the new wordings out). After it one small correction, with its own case that failed on the code before: the chat took "correct what the
   test found in my walking program" for a new wish. The fourteen test files it can touch passed again; the whole run was not repeated.
-- **Published as `test-2026-12-24f`**, 19:24, a full release marked Latest, from commit 89b65ee (29,775,870 bytes, SHA-256 3b2a46e8...), read back from the README's install link: the same bytes. **Not installed in the owner's NVDA yet**: he is asked.
+- **Published as `test-2026-12-24f`**, 19:24, a full release marked Latest, from commit 89b65ee (29,775,870 bytes, SHA-256 3b2a46e8...), read back from the README's install link: the same bytes. Never installed: asked, the owner wanted it as a new full version, which is 1.33.0.
+
+## Release 1.33.0, and it is in the owner's NVDA (2026-12-24, 19:33)
+
+At his word: "Yes, install it and ensure it is on my github as a new full release version."
+
+- **What is in it**: the code of `test-2026-12-24f` and nothing else new: every program and every change tested, and the corrections from the walk through 1.32.0. Added for the release: the version, what is new, the help's testing status (what ran inside NVDA with 1.32.0),
+  the NVDA Developer Guide fetched again (unchanged), and the engine llama.cpp b13707 (`tools/update_engine.py --fetch`; two builds newer than b13705: one change for OpenCL, one for reading videos in the server).
+- **Before it**: `python tests/run_all.py -j 8`, all 206 test files passed on the very files that were committed; 426 Python files of the build parsed with Python 3.11; the build made from a clean copy of the commit, 830 files, no data inside.
+- **Published** as `v1.33.0`, a full release marked Latest, from commit 0fc42a8: `VisionClaw-1.33.0.nvda-addon` and `VisionClaw.nvda-addon`, 29,777,094 bytes each, SHA-256 63482c9c... Read from GitHub afterwards: the README's install link gives the same bytes; an installed 1.32.0 is offered 1.33.0
+  with what is new, an installed 1.33.0 nothing (`claw/updates.py` on the real list of releases).
+- **Installed** from the published file through `nvda_slave.exe addons_installAddonPackage`, started at 19:32:17 with no engine and no Goose running; he answered NVDA's own questions. NVDA started again at 19:33:54. **Read afterwards**: 830 of 830 files the same bytes as published; the data folder with
+  its 192 files as before, but for the log, which went on; VisionClaw's log: "VisionClaw 1.33.0 started in NVDA 2026.3.3" at 19:34:00, no error; NVDA's log: the one error of its own Add-on Store about another add-on's scan results, as before.
+- **The models run with llama.cpp b13707 from now on. No model has run in it yet**, on any computer: his first request is its first trial. b13696 is still in `data/engine`, so "switch back to the older engine" has one to go to. The tuning for b13707 starts by itself while he is away (`engineTune`: idle).
+- **No request has run on 1.33.0 yet.** Next: D1 again, then K1 to K3.

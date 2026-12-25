@@ -31,11 +31,14 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Start here: the walk through 1.32.0 inside NVDA has begun; D1 failed and is corrected, in a test build (2026-12-24, from 17:20)
+## Start here: 1.33.0 is released and in the owner's NVDA; the walk goes on with D1 (2026-12-24, 19:35)
+
+- **1.33.0 is released and installed at his word** (2026-12-24, 19:33; `docs/STATUS.md`, its last section): every program and every change tested, and what the walk through 1.32.0 found, corrected. No request has run on it yet. The models now run with llama.cpp b13707, in which no model has run before:
+  read the log after his first request; b13696 is there to go back to.
 
 - **Passed inside NVDA on 1.32.0**: A1 to A4, B2, C1, C2, the tuning for llama.cpp b13705 (the usual settings stay the fastest), "update Goose" with the original project. **D1 failed**: the model wrote its program into a folder it made up.
-  What was found and corrected is at the end of `docs/STATUS.md` ("The walk through 1.32.0 inside NVDA"); the results stand at each step in `docs/TESTPLAN.md`. The test build is `test-2026-12-24f`; whether it is in his NVDA stands at the end of `docs/STATUS.md`.
-- **New the same evening, at his word: every program and every change is tested** (`docs/PLAN-tests.md`; the rule in CLAUDE.md; `docs/STATUS.md`, its last section). It is in `test-2026-12-24f`. Open: inside NVDA (steps K1 to K3 of `docs/TESTPLAN.md`), a real model's examples, and a build of his fork with its new text and
+  What was found and corrected is in `docs/STATUS.md` ("The walk through 1.32.0 inside NVDA"); the results stand at each step in `docs/TESTPLAN.md`. All of it is in 1.33.0.
+- **New the same evening, at his word: every program and every change is tested** (`docs/PLAN-tests.md`; the rule in CLAUDE.md; `docs/STATUS.md`, "Every program and every change is tested"). It is in 1.33.0. Open: inside NVDA (steps K1 to K3 of `docs/TESTPLAN.md`), a real model's examples, and a build of his fork with its new text and
   skill, which needs his answer: on GitHub's computers, or with Rust put back on his.
 - **Next in the walk**: D1 again (a no first, then a yes: the library `holidays`), B1's no, F1, F2, J1 (the first audiogame a real model writes: read the program, run it unseen, tell the owner plainly), H1, H2 with the fork; only with his yes at that
   moment C3, H3, J2; then what is left of G7w (NVDA+Alt+P in the middle, stopping it), G7x, G7r, G7s, G7t (needs an Android phone), G7k, G7l, G7m, G7b (its second half: "rewrite days left.exe in Python"), G8, G9 to G12 with G10 to G10g, G7c2.
@@ -43,10 +46,18 @@ corrects this file (see "Keeping this file true" at the end).
   issues on for joshknnd1982/goose, where they are off; removing rustup and `%USERPROFILE%\.cargo` (1.2 GB), Rust itself is gone at his word; the folder C:\Users\Public\us_holidays that D1 left, with one file in it.
 - **His practice files**, made with his yes: `greeting.py` and `days left.exe` in Documents, folder "VisionClaw practice". He deleted Qwen3.5 9B, Qwen3 14B and his old folder Projects himself: restore none of them.
 
+- **The session that built and installed 1.33.0 ended here at the owner's word** ("record where we are in markdown so I can then begin a new session", 2026-12-24, 19:35). Everything is committed and pushed; nothing is half done. The prompt for the next session is the first section of `next_prompt.md`.
+- **Begin the next session with D1, and give the owner exactly this to do**: NVDA+Alt+C, then "write a program in Python with a window that tells me the next US public holidays, use the library holidays", Enter; No the first time at the question about the library, then the same request again with Yes. His setting is
+  "Goose writes and runs its commands by itself" (`gooseAsk`: free), so no question comes but the one for the library. On the way he now hears the test of the program (K1 in one go with it). His Documents, folder Projects, holds four projects: Greeting, days left, Step Distance Converter, and "Next US public holidays",
+  which is empty since the D1 that failed.
+- **No issue and no pull request** was open on joshknnd1982/visionclaw and no pull request on joshknnd1982/goose at 19:35.
+- **For whoever works here next**: git has no name set on this computer, so a commit takes both from the last commit (`git -c user.name=... -c user.email=...`); `python tests/run_all.py -j 8` takes three to five minutes and is run in the background, with no file edited that it reads; VisionClaw's log is
+  `%APPDATA%\nvda\addons\visionClaw\data\logs\visionclaw.log`, NVDA's is `%TEMP%\nvda.log`; a build is made from a clean copy of the commit (`git archive`) with `addon/engine` and `addon/native` copied beside it, then installed from the published file with `nvda_slave.exe addons_installAddonPackage`, only after his yes.
+
 ## Before that: 1.32.0 released: attached files, what a task needs, scripts for other screen readers, audiogames, a newer Goose; none of it tried inside NVDA (2026-12-24, evening)
 
 - **1.32.0 is released** (`docs/PLAN-attach-and-get.md`; the rule "Files are attached to a request" in CLAUDE.md; the seventeenth to twentieth exceptions under "Local only"). It was built at the owner's word
-  ("you have my yes for building it right now ahead of time", "when all done, put it on my github as a new full release"). **It is in his NVDA since 2026-12-24, 17:11**, installed at his word ("Install 1.32.0") through
+  ("you have my yes for building it right now ahead of time", "when all done, put it on my github as a new full release"). **It was in his NVDA from 2026-12-24, 17:11, until 1.33.0 took its place at 19:33**, installed at his word ("Install 1.32.0") through
   `nvda_slave.exe addons_installAddonPackage`; he answered NVDA's own two questions. Read afterwards: all 824 files of the published build are the very same in NVDA, his data, his Qwen 4 and its projector
   are there, VisionClaw's log says "VisionClaw 1.32.0 started in NVDA 2026.3.3" twice (NVDA starts twice after an install, as at 14:26) with no fault, and NVDA's log has one error, of its own Add-on Store
   about another add-on's scan results. **No request has been run on it yet.** **The models now run with llama.cpp b13705, the engine that came with 1.32.0** (his downloaded b13696 is still in

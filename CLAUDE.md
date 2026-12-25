@@ -6348,6 +6348,9 @@ outlives a session, never a reason to send him to it.
   JAWS for Windows, SandFly and SReader; a game played by ear, with VisionClaw's own part for sounds; the button "Look for a newer Goose now", from the fork or the original project; the fork's own text and skills. Tested with plain Python and stand-ins.
   **Open**: all of it inside NVDA, every real download, a real model writing a screen reader script, JAWS's compiler, libraries for other languages than Python. *Done when:* it was tried in
   NVDA with the owner and the open points are closed or said to stay open.
+- [ ] **3.83 Every program tested before the user gets it.** Built on 2026-12-24 at the owner's word and released in 1.33.0 (`docs/PLAN-tests.md`; the rule "Every program Goose writes and every change of one is tested" above): a program worked as a person works it where nobody sees
+  it, examples with the right answer from the user's model, what a change broke found, and Goose sent back at most twice; the text and a skill in his fork of Goose. Tried outside NVDA on twelve small real programs with examples written by hand. **Open**: all of it inside NVDA (steps K1 to K3 of
+  `docs/TESTPLAN.md`), a real model's examples, a build of the fork with its new text. *Done when:* K1 to K3 passed in NVDA with the owner and a real model's examples were read.
 - [ ] **3.5 Test inside NVDA.** Install the build in NVDA (ask the user first) and walk through
   `docs/TESTPLAN.md`. Fix what breaks. *Done when:* every item in the test plan is ticked by a real run.
 
