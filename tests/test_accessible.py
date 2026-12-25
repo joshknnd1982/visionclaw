@@ -363,7 +363,7 @@ def allHeard():
 	two = lines.replace(first, 'self.distance_result.SetValue(f"Meters: {distance}\\nKilometers: {distance / 1000}")')
 	assert [item.plain for item in look(main__py=two)] == ["of a result with several lines only the first is spoken"] and kinds(main__py=lines) == []
 	whole = A.heard(two)
-	assert "\t\t\tif self.distance_result.GetNumberOfLines() > 1 and len(self.distance_result.GetValue()) < 500:\n\t\t\t\tself.distance_result.SelectAll()\n\t\t\tself.distance_result.SetFocus()\n" in whole and kinds(main__py=whole) == [], whole
+	assert "\t\t\tif self.distance_result.GetNumberOfLines() > 1 and len(self.distance_result.GetValue()) < 500 - self.distance_result.GetNumberOfLines():\n\t\t\t\tself.distance_result.SelectAll()\n\t\t\tself.distance_result.SetFocus()\n" in whole and kinds(main__py=whole) == [], whole
 	for text in ('"\\n".join(rows)', "text", '"You are in a dark wood. The wind is cold, and somewhere to the north a bell rings twice, then nothing more is heard."'):
 		assert kinds(main__py=lines.replace(first, "text = f'{distance}\\n{steps}'\n\t\t\tself.distance_result.SetValue(" + text + ")")) == ["unheard"], text
 	for text in ("f'{distance}\\n'", "str(distance)", "self.told()"):
@@ -378,6 +378,12 @@ def allHeard():
 	better = A.heard(begins)
 	assert kinds(main__py=begins) == ["unheard"] and better and kinds(main__py=better) == [] and "self.told.SelectAll()\n        self.told.SetFocus()\n" in better and "SetInsertionPoint" not in better, better
 	assert kinds(main__py=begins.replace("SetInsertionPoint(0)", "SetInsertionPointEnd()")) == []
+	# The text put there in both halves of an "if", and the focus after it: 36 seconds of a round of Goose's went into this one line (the same evening, with the library holidays). And in a function that is called.
+	halves = begins.replace("        self.told.SetValue(text)\n        self.told.SetFocus()\n        self.told.SetInsertionPoint(0)\n", "        if not lines:\n            self.told.SetValue('None')\n        else:\n            self.told.SetValue(text)\n        self.told.SetFocus()\n")
+	called = begins.replace("        self.told.SetFocus()\n        self.told.SetInsertionPoint(0)\n", "").replace("def on_show(self, event)", "def fill(self)") + "\n    def on_show(self, event):\n        self.fill()\n        self.told.SetFocus()\n"
+	for source in (halves, called):
+		better = A.heard(source)
+		assert kinds(main__py=source) == ["unheard"] and better and kinds(main__py=better) == [] and "            self.told.SelectAll()\n        self.told.SetFocus()\n" in better, better
 	assert kinds(main__py=both) == ["unheard"] and kinds(main__py=A.heard(both)) == [] and "SelectAll" in A.heard(both) and "+ self.km_result.GetValue()" in A.heard(both), A.heard(both)
 
 

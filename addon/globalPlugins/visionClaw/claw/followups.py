@@ -307,6 +307,19 @@ def _inProgram(last, where):
 	return f"Switch to {where}. {previous[:1].upper() + previous[1:]}"
 
 
+_RUN_IT = re.compile(r"(?:please\s+)?(?:run|start|open|launch|play|try)\s+(?:it|this|that)(?:\s+(?:now|please))*", re.IGNORECASE)
+# The words VisionClaw's own answer gives for running what it just finished.
+_ITS_WORDS = re.compile(r"\bTo run it, say: (?P<words>run (?:my|the chain) [^\n]+?)\.(?=\s|$)")
+
+
+def _runsIt(request, last):
+	"""The request "run it" with the words the answer before gave for exactly that, or "". A model was asked for them, which takes a loaded model two seconds and one that is not loaded much longer (inside NVDA, 2026-12-24)."""
+	if not _RUN_IT.fullmatch(_clean(request).rstrip(" .!")):
+		return ""
+	found = set(match.group("words") for match in _ITS_WORDS.finditer(last.answer or ""))
+	return found.pop() if len(found) == 1 else ""
+
+
 def resolve(request, last, age=None):
 	"""What plain code makes of a request that follows the one before it:
 	(kind, the request written out in full or None, what to tell the user at once or "").
@@ -334,6 +347,9 @@ def resolve(request, last, age=None):
 		return found, toward(last.request, way), ""
 	if found == REFERS:
 		# "The second one": the thing with that number in the list of the last answer, by plain code.
+		full = _runsIt(bare(text), last)
+		if full:
+			return found, full, ""
 		full, tell = nth(bare(text), last)
 		if full or tell:
 			return found, full, tell

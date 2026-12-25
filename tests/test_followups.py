@@ -68,6 +68,11 @@ for said in ALONE:
 # "Read it" may mean what has the focus; it never means "say the last answer again", which needs "again".
 assert F.resolve("read it", faster, 20)[0] == F.REFERS and F.resolve("tell me that", faster, 20)[0] == F.REFERS
 assert F.resolve("read it", faster, F.SOON_SECONDS + 1)[0] is None
+# "Run it", after an answer that gave the words for it: those words, and no model is asked (inside NVDA, 2026-12-24).
+ready = F.Last("write a program that says the next holidays", "Goose finished. The finished program is C:\\x\\y.exe, 20.5 MB. To run it, say: run my Next US public holidays program. In its window: Show again, a button.", 0.0)
+for said in ("run it", "Run it.", "please start it", "open it now"):
+	assert F.resolve(said, ready, 20)[1:] == ("run my Next US public holidays program", ""), (said, F.resolve(said, ready, 20))
+assert F.resolve("run it", faster, 20)[1] is None and F.resolve("run it faster", ready, 20)[1] is None
 # With no request before, nothing leans on anything, and what asks for one in clear words is answered plainly.
 for said in ("and the pitch?", "more", "open it", "the same in Word", "too fast"):
 	assert F.resolve(said, None, None) == (None, None, ""), said

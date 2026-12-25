@@ -243,12 +243,19 @@ _BY_COMMAND = re.compile(
 _ITEM = re.compile(r"^\s*(?:[-*+\u2022]|\d+[.)])\s+")
 
 
+# What a model says of the checks that come after it, which are over when the user hears it: "The window is ready for VisionClaw to open, and I'll fix anything the accessibility check finds" (inside NVDA, 2026-12-24).
+_AFTERWARDS = re.compile(
+	r"\bready for VisionClaw\b|\bVisionClaw (?:will|can(?: now)?|is going to) (?:now )?(?:open|start|launch|run|check|test|build)\w*\b|"
+	r"\bI(?:'ll|\u2019ll| will| can) (?:then )?(?:fix|correct|address|adjust) (?:anything|whatever|any \w+|what)\b[^.!?]*\b(?:finds?|found|reports?|comes? (?:up|back)|turns? up)\b", re.IGNORECASE)
+
+
 def withoutCommands(answer):
 	"""A model's answer without how its program is started from a command line: VisionClaw has built the finished program and says itself how it is opened, and nobody is
 	sent to a terminal. Found inside NVDA on 2026-12-23. The rest stays word for word."""
 	sentences = re.compile(r"(?<=[.!?:])\s+(?=[A-Z])")
-	lines = [(line, line if _ITEM.match(line) and not _BY_COMMAND.search(line) or not line.strip() else "" if _ITEM.match(line) else " ".join(
-		one for one in sentences.split(line) if not _BY_COMMAND.search(one))) for line in str(answer or "").split("\n")]
+	out = lambda text: _BY_COMMAND.search(text) or _AFTERWARDS.search(text)
+	lines = [(line, line if _ITEM.match(line) and not out(line) or not line.strip() else "" if _ITEM.match(line) else " ".join(
+		one for one in sentences.split(line) if not out(one))) for line in str(answer or "").split("\n")]
 	kept, after, lost = [], "", False  # from the end on: the next line that is left, and whether something between was taken out
 	for was, line in reversed(lines):
 		if not was.strip():
@@ -521,7 +528,7 @@ def mend(folder, given):
 			text = f.read()
 		made = mended(text)
 		# Valid, and it would stop as soon as it is started, or do nothing, all the same (claw/pyorder.py, pykeys.py).
-		for better in (pyorder.ordered, pyorder.parented, pyorder.timed, pyorder.typable, pykeys.created, pykeys.panelled, pykeys.bordered, pykeys.valued, pykeys.styled, pykeys.emptied, pykeys.passing, pykeys.resumed):
+		for better in (pyorder.ordered, pyorder.parented, pyorder.timed, pyorder.typable, pykeys.created, pykeys.panelled, pykeys.bordered, pykeys.valued, pykeys.styled, pykeys.emptied, pykeys.passing, pykeys.resumed, pykeys.selected):
 			made = better(made if made is not None else text) or made
 		if made is None:
 			return False
@@ -1082,6 +1089,43 @@ def reaches(command, project):
 _LINES = re.compile(r"^\s*(?:&\s*)?(?:python3?|py)(?:\.exe)?\s+(?:-3\s+|-B\s+)*-c\s+(?P<q>[\"'])(?P<code>.+)(?P=q)\s*(?:2>&1)?\s*$", re.IGNORECASE | re.DOTALL)
 
 
+_WRITTEN = re.compile(r"^\s*(?:&\s*)?(?:python3?|py)(?:\.exe)?\s+(?:-3\s+|-B\s+)*-m\s+py_compile\s+[\"']?(?P<path>[\w .\\/-]+\.py)[\"']?\s*(?:2>&1)?\s*$", re.IGNORECASE)
+
+
+def _oneByOne(command):
+	"""The commands of one line, cut at each ; and && that stands outside quotes."""
+	parts, quote, start, at, text = [], "", 0, 0, str(command or "")
+	while at < len(text):
+		sign = text[at]
+		if quote:
+			quote = "" if sign == quote and text[at - 1] not in "`\\" else quote
+		elif sign in "\"'":
+			quote = sign
+		elif sign == ";" or text.startswith("&&", at):
+			parts.append(text[start:at])
+			at += 1 if sign == ";" else 2
+			start = at
+			continue
+		at += 1
+	return [part.strip() for part in parts + [text[start:]] if part.strip()]
+
+
+def _inWords(command, project):
+	"""What is said of a line with several commands of which each is known for certain, "" where one is not."""
+	parts = _oneByOne(command)
+	if len(parts) < 2:
+		return _fewLines(command, project)
+	said = []
+	for part in parts:
+		found = _WRITTEN.match(part)
+		one = f"Goose is having Python check whether {os.path.basename(found.group('path').replace(chr(92), '/'))} is written correctly." if found else _fewLines(part, project)
+		if not one:
+			return ""
+		if one not in said:
+			said.append(one)
+	return said[0][:-1] + "".join(", and then" + one[len("Goose"):-1] for one in said[1:]) + "."
+
+
 def _fewLines(command, project):
 	"""What is said of a few lines of Python that Goose runs to try its program, "" for any other command: only what is certain, that it is that. "A command that VisionClaw cannot explain" was said of
 	python -c "import us_holidays; ..." (inside NVDA, 2026-12-24)."""
@@ -1106,7 +1150,7 @@ def freed(found, command, project):
 			return found
 	found.answer = ALLOW
 	if found.kind == "unexplained" and not found.exact:
-		found.step = _fewLines(command, project) or "Goose is running a command that VisionClaw cannot explain."
+		found.step = _inWords(command, project) or "Goose is running a command that VisionClaw cannot explain."
 	elif found.kind == "command" and not found.looks:
 		found.step = "Goose is running a command that works in the project folder."
 	return found
@@ -1616,8 +1660,8 @@ def agentsText(name, asked="", shell=""):
 		"  as far as its system has them, and leaves the talking to a screen reader that is running.\n"
 		"- What the program keeps goes into the user's own data folder or a file named without a folder, never beside its own file:\n"
 		"  an installed program is in C:\\Program Files, where it may not write.\n"
-		"- Before the work is called done, check a window or page with the tool check_accessibility where it is offered, and\n"
-		"  correct what it finds.\n"
+		"- The tool check_accessibility, where it is offered, looks at a window that is open already. Do not open one for it: a\n"
+		"  finished program is started and checked for you afterwards, and what is wrong comes back to you.\n"
 		"\n## What always holds\n\n"
 		"- Work only inside this folder. Nothing is installed and nothing goes online without the person asking for it.\n"
 		"- Never press keys, click or bring windows to the front from a command: the person is using this computer.\n"

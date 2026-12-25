@@ -215,7 +215,9 @@ def judged():
 	put("us_holidays.py", "x = 1\n")
 	for command, said in (
 			("python -c \"import us_holidays; [print(d.strftime('%A'), n) for d, n in us_holidays.upcoming_holidays(6)]\"", "Goose is trying a part of us_holidays.py with a few lines of Python."),
-			("python -c \"x = 3; print([x for x in range(x)])\"", "Goose is trying something out with a few lines of Python."), ("frob nothing at all", "Goose is running a command that VisionClaw cannot explain.")):
+			("python -c \"x = 3; print([x for x in range(x)])\"", "Goose is trying something out with a few lines of Python."), ("frob nothing at all", "Goose is running a command that VisionClaw cannot explain."),
+			("python -m py_compile us_holidays.py; python -c \"import wx; print('wx ok')\"", "Goose is having Python check whether us_holidays.py is written correctly, and then is trying something out with a few lines of Python."),
+			("python -m py_compile us_holidays.py; frob nothing", "Goose is running a command that VisionClaw cannot explain.")):
 		found = goose.judge("shell", {"command": command}, PROJECT, free=True)
 		assert found.answer == goose.ALLOW and found.step == said, (command, found.answer, found.step)
 	os.remove(os.path.join(PROJECT, "us_holidays.py"))
@@ -369,6 +371,12 @@ def settings():
 		"The script is now correctly written to use standard console output with immediate flushing.\n\nThe script will:\n- Print countdown updates to the console\n\nThe final script is now complete."), goose.withoutCommands(answer)
 	for text in ("It counts down and says:\n\n- each number\n- the end", "Two things changed: the score, and the sound.", "It keeps this:", ""):
 		assert goose.withoutCommands(text) == text, text
+	# Nor what it says of the checks that come after it, which are over when the user hears it (Qwen4 35B A3B, inside NVDA, 2026-12-24).
+	assert goose.withoutCommands("A \"Show again\" button refreshes the list. The window is ready for VisionClaw to open, and I'll fix anything the accessibility check finds.") == "A \"Show again\" button refreshes the list."
+	for text in ("If you want it shorter, tell me and I'll change it.", "It opens a window. The list says what VisionClaw is.", "I'll fix the spelling next time you ask."):
+		assert goose.withoutCommands(text) == text, text
+	# The two sentences of the standing text that said the opposite of each other: open the window to check it, and never open one.
+	assert "for you afterwards" in " ".join(goose.agentsText("Garden").split()) and "Before the work is called done, check a window" not in goose.agentsText("Garden")
 	provider = json.loads(goose.providerText(5000, "k", "m", 8192))
 	assert provider["base_url"].startswith("http://127.0.0.1:5000/") and provider["requires_auth"] is False
 

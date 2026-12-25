@@ -13048,3 +13048,22 @@ At his word: "Yes, install it and put it on my github as a new full release."
   new, an installed 1.33.1 nothing (`claw/updates.py` on the real list of releases).
 - **Installed** from the published file through `nvda_slave.exe addons_installAddonPackage`, started at 22:31:35 with no engine and no Goose running; he answered NVDA's own questions. VisionClaw started again at 22:35:08. **Read afterwards**: 830 of 830 files the same bytes as published; the data folder with its 192 files as before, but for the log, which went on; VisionClaw's log: "VisionClaw 1.33.1 started in NVDA 2026.3.3" at 22:35:08 and again at 22:35:19 (NVDA starts twice after an install), no error; NVDA's log: no error.
 - **No request has run on 1.33.1 yet.** Next: D1 with Yes at the question about the library, then K1 to K3.
+
+## D1 passed on 1.33.1 inside NVDA, and five small things its log showed (2026-12-24, 22:40 to 22:44)
+
+With Qwen4 35B A3B UD-Q4_K_M and llama.cpp b13707. The owner: "It worked".
+
+- **The library**: asked about 4 seconds after the request, before Goose began, with every fact as PyPI has it (holidays 0.111, MIT; with it python-dateutil 4.0.0 and tzdata 2026.6); yes; installed in 8 seconds; in `tools.json`. The first library ever installed through VisionClaw.
+- **The program**: 72 lines, in the project, right: all 16 dates from December 25, 2026 to the end of 2027 were read from it by hand, the observed days among them, each with its year. The model tried its function with the library before it was done.
+- **The time**: 3 minutes 56 seconds in all (8 minutes 52 and 7 minutes 33 on 1.33.0): the engine 14 seconds, what the program is for 7, Goose 104, one round for accessibility 36, the test 27, the .exe 18, the finished file tried 8.
+- **"The model's examples:"**: one, "Show again pressed" gives "Friday, December 25, 2026: Christmas Day": right, and compared rightly. **"Tested:"**: 1 try without an error, the example right, nothing sent back. The program has no field to type into, so nothing wrong could be typed. **"The finished file was tried:"** no error.
+- "Run it" opened it 5 seconds later with the focus in the list.
+- **Five things corrected, each with a test that fails on 1.33.1's code; in no build yet**:
+  1. **NVDA said only how many characters are selected.** Goose's model selects the whole list before the focus goes to it, as VisionClaw had told it; the list has 766 characters, and of 512 or more NVDA says only the number (`speech.py`, `MAX_LENGTH_FOR_SELECTION_REPORTING`). Seen on a copy of his program, unseen: (0, 766) selected. Plain code
+     now selects a result only where it is short enough (`pykeys.selected`), when the file is written and when a program is made accessible; else the first line is heard. Tried on the same copy: nothing selected, the cursor on the first holiday. In 11,990 other Python files, 382 of them with wxPython, it touches none.
+  2. The 36 seconds of that round went into one line plain code can write: it looked for the text only right before the focus, not in both halves of an "if" (`accessible._saidTogether`).
+  3. The standing text told the model to check an open window and never to open one; it thought about that four times, and promised the user "I'll fix anything the accessibility check finds". The two sentences are one now, and such a promise is not passed on (`goose._AFTERWARDS`).
+  4. "A command that VisionClaw cannot explain" was said of two commands of which each can be explained (`goose._inWords`).
+  5. "Run it" right after a program asked the model for words the answer before had given (`followups._runsIt`): two seconds, more where no model is loaded.
+- **NVDA's log**: its own Add-on Store about another add-on, and one of UI Automation at 22:39:32; nothing of VisionClaw's.
+- The two projects of the D1 before were gone when this one began: not by VisionClaw, whose log has no such step. Nothing was restored.

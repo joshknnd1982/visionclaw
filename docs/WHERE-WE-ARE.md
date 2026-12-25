@@ -31,7 +31,13 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Start here: 1.33.1 is released and in the owner's NVDA; D1's Yes is next (2026-12-24, 22:35)
+## Start here: D1 passed on 1.33.1; K1 is next (2026-12-24, about 23:15)
+
+- **D1 passed inside NVDA with Yes** (22:40 to 22:44, 3 minutes 56 seconds; the owner: "It worked"): the first library installed through VisionClaw, holidays 0.111, the first .exe with one in it, the first example of a real model that was right, and no round for nothing. `docs/STATUS.md`, its last section.
+- **Five small things found in its log are corrected and in no build yet** (the same section): above all, a result longer than about 500 characters was heard only as the number of its characters. His list of holidays has that fault; on the next build "make my Next US public holidays program accessible" corrects it without a model.
+- **Next**: "which Python libraries did you install", then K1 to K3, on 1.33.1 as it is. Make the next test build when K1 to K3 have shown what else there is.
+
+## Before that: 1.33.1 is released and in the owner's NVDA (2026-12-24, 22:35)
 
 - **D1's No passed inside NVDA on 1.33.0. Its Yes did not come to be asked**, and the test of programs went wrong in both runs: `docs/STATUS.md`, the section "D1 on 1.33.0 inside NVDA", has every cause and correction. All of it is in 1.33.1, a full release marked Latest, which is in his NVDA (`docs/STATUS.md`, its last section).
 - **Begin with D1 again on 1.33.1**, the same words, now with **Yes, install them**: the question comes before Goose begins. Read in the log: "Tested:", "The model's examples:", "The finished file was tried:". It is the first library really installed through VisionClaw, and the first .exe with one in it.

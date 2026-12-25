@@ -122,6 +122,25 @@ def keys():
 	assert pykeys.passing(K.replace("EVT_KEY_DOWN", "EVT_BUTTON") % enter) is None and pykeys.passing("wx.EVT_CHAR (") is None
 
 
+def long():
+	"""A result that is selected whole although it can be longer than a screen reader reads of a selection: only the number of its characters was heard of 16 holidays (inside NVDA, 2026-12-24)."""
+	L = WRAP + "\t\tself.out = wx.TextCtrl(self, style=wx.TE_MULTILINE | wx.TE_READONLY)\n\n\tdef show(self, event):\n\t\tself.out.SetValue(told())\n%s"
+	line = "\t\tself.out.SelectAll()\n\t\tself.out.SetFocus()\n"
+	made = pykeys.selected(L % line)
+	assert made == L % "\t\tif len(self.out.GetValue()) < 500 - self.out.GetNumberOfLines():\n\t\t\tself.out.SelectAll()\n\t\tself.out.SetFocus()\n", made
+	assert pykeys.selected(made) is None and [item[3] for item in pykeys.found(ast.parse(L % line))] == [pykeys.LONG] and pykeys.placed(L % line) == made and pykeys.found(ast.parse(made)) == []
+	# After the focus, with SetSelection, and where the text is added to, which leaves the cursor at its end.
+	assert "GetNumberOfLines():\n\t\t\tself.out.SetSelection(-1, -1)\n" in pykeys.selected(L % "\t\tself.out.SetFocus()\n\t\tself.out.SetSelection(-1, -1)\n")
+	assert "\t\t\tself.out.SelectAll()\n\t\telse:\n\t\t\tself.out.SetInsertionPoint(0)\n" in pykeys.selected(L.replace("SetValue", "AppendText") % line)
+	# Filled in a function that is called.
+	assert pykeys.selected(L % "\t\tself.end()\n\n\tdef end(self):\n\t\tself.show(None)\n" + line)
+	# Left alone: one that looks how long it is, a button Select all, a field that is typed into or holds one line, and a program without wxPython.
+	for right in (
+			L % ("\t\tif len(self.out.GetValue()) < 400:\n\t\t\tself.out.SelectAll()\n\t\tself.out.SetFocus()\n"), L % "\n\tdef everything(self, event):\n\t\tself.out.SetFocus()\n\t\tself.out.SelectAll()\n",
+			(L % line).replace(" | wx.TE_READONLY", ""), (L % line).replace("wx.TE_MULTILINE | ", ""), (L % line).replace("wx", "tk"), L % "\t\tself.out.SelectAll()\n"):
+		assert pykeys.selected(right) is None, right
+
+
 def pause():
 	made = pykeys.resumed(TIMER)
 	assert '            if getattr(self, "pausedWith", None) != (self.time_input.GetValue(),) or self.count <= 0:\n                self.count = int(self.time_input.GetValue())\n            self.pausedWith = None\n' in made, made
@@ -238,7 +257,7 @@ def made():
 		assert pykeys.created(right) is None, right
 
 
-for part in (values, tab, lists, fields, keys, made, pause, keyboard, written):
+for part in (values, tab, lists, fields, keys, long, made, pause, keyboard, written):
 	part()
 	print(f"{part.__name__}: OK")
 print("OK")

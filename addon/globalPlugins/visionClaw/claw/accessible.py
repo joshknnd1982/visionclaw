@@ -432,8 +432,8 @@ def _allValues(values, bodies):
 	return values
 
 
-# As much as NVDA reads of a text that is selected when a field gets the focus (speech.py, MAX_LENGTH_FOR_SELECTION_REPORTING, release-2026.3.1), with room.
-MOST_READ = 500
+# As much as NVDA reads of a text that is selected when a field gets the focus.
+MOST_READ = pykeys.MOST_READ
 _LONG_LINE = 100
 
 
@@ -577,7 +577,7 @@ def _firstLine(where, spoken, multi, texts, bodies):
 			continue
 		mine = [text for last, text in texts.get(on, ()) if last in ("SetValue", "ChangeValue")]
 		if len(mine) == len(texts.get(on, ())) and any(_several(text, bodies) for text in mine):
-			return (mine[0].lineno, "unheard", f"after a button {on} gets several lines{where}, and a screen reader says only the first of them: call {on}.SelectAll() right before {on}.SetFocus()", _FIRST_LINE)
+			return (mine[0].lineno, "unheard", f"after a button {on} gets several lines{where}, and a screen reader says only the first of them: call {on}.SelectAll() right before {on}.SetFocus() where its text is shorter than {MOST_READ} characters", _FIRST_LINE)
 	return None
 
 
@@ -628,13 +628,21 @@ def _saidTogether(tree, source):
 				raw = lines[statement.lineno - 1]
 				if on not in fields or does != "SetFocus" or not re.fullmatch(rf"\s*{re.escape(ast.unparse(statement))}\s*(?:#.*)?", raw):
 					continue
-				before = [(who, what, given) for who, what, given in map(call, block[:at]) if given]
+				if wrong[3] == _FIRST_LINE:
+					# Selecting adds nothing to the text and is only done where it has several lines, so it does not matter where before the text is put: in both halves of an "if", as Qwen4 35B A3B wrote it (inside NVDA,
+					# 2026-12-24, 36 seconds of a round of Goose's for this one line), or in a function that is called.
+					before = [node for earlier in block[:at] for node in ast.walk(earlier) if isinstance(node, ast.Expr)]
+					before += [node for one in list(before) if ast.unparse(one.value.func if isinstance(one.value, ast.Call) else one.value).split(".")[-1] in functions
+						for node in ast.walk(functions[ast.unparse(one.value.func if isinstance(one.value, ast.Call) else one.value).split(".")[-1]]) if isinstance(node, ast.Expr)]
+					before = [(who, what, given) for who, what, given in map(call, before) if given]
+				else:
+					before = [(who, what, given) for who, what, given in map(call, block[:at]) if given]
 				mine = [given for who, what, given in before if who == on and what in ("SetValue", "ChangeValue")]
 				if not mine or any(who == on and what in ("AppendText", "WriteText") for who, what, _given in before):
 					continue
 				if wrong[3] == _FIRST_LINE:
 					if on in multi:
-						made = [f"if {on}.GetNumberOfLines() > 1 and len({on}.GetValue()) < {MOST_READ}:", f"\t{on}.SelectAll()"]
+						made = [f"if {on}.GetNumberOfLines() > 1 and len({on}.GetValue()) < {MOST_READ} - {on}.GetNumberOfLines():", f"\t{on}.SelectAll()"]
 						step = "\t" if raw[:1] == "\t" else "    "
 						added[statement.lineno] = [raw[:statement.col_offset] + text.replace("\t", step) for text in made]
 						for later in block[at + 1:]:

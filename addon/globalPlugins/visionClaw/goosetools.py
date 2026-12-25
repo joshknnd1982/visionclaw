@@ -1013,7 +1013,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				keys = [item for item in done if item.kind == pykeys.KIND]
 				if keys:
 					access["own"] += [item for item in keys if item.plain not in {other.plain for other in access["own"]}]
-					say("VisionClaw corrects where the keyboard goes in the window itself.")
+					say("VisionClaw corrects where the keyboard goes in the window itself." if any(item.plain != pykeys.LONG for item in keys) else "VisionClaw lets the window say a long result from its beginning.")
 				done = [item for item in done if item.kind not in ("mute", "unheard", pykeys.KIND)]
 				if done:
 					# A field Goose's model wrote anew without its label is the same one again.

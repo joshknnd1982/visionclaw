@@ -21,6 +21,9 @@ Found on 2026-12-24 in small programs that the real Qwen3.5 9B wrote outside NVD
 - GetValue of a wx.Choice, which has none: what is chosen there is read with GetStringSelection (valued).
 - A handler of wx.EVT_KEY_DOWN looked for Enter and did not pass the other keys on, so nothing could be typed into the field at all. Shown that day in a
   window nobody sees: a letter whose key event is not skipped never arrives (passing).
+Found the same night in the list of holidays that the real Qwen4 35B A3B wrote inside NVDA:
+- Its 16 lines, 766 characters, were selected before they got the focus. Of a selected text of 512 characters or more NVDA says only how many it has
+  (speech.py, MAX_LENGTH_FOR_SELECTION_REPORTING, release-2026.3.1), so none of the holidays was heard (selected).
 Every correction is made only where the code says for certain that it is one, and gives None where it does not. No NVDA imports.
 """
 import ast
@@ -32,6 +35,9 @@ _BUTTONS = frozenset(("Button", "ToggleButton"))
 # What the user hears of it.
 OPENS, THROWN = "its window opens on a field nobody can type into", "a button that is pressed throws the keyboard onto another control"
 STUCK = "the Tab key does not move between its controls"
+LONG = "of a long result only the number of its characters is spoken"
+# As much as NVDA reads of a text that is selected when its field gets the focus is 511 characters, and each line ends with one more than Python counts.
+MOST_READ = 500
 KIND = "focus"
 _PRESSES = frozenset(("wx.EVT_BUTTON", "wx.EVT_TOGGLEBUTTON", "wx.EVT_TIMER"))
 # These may run the same as a button, and say nothing for or against it.
@@ -267,6 +273,8 @@ def found(tree):
 		on = _onFrame(frame)
 		if on:
 			said.append((on[0].lineno, KIND, "the controls are made on the wx.Frame itself, where the Tab key does not move between them: make a wx.Panel on the frame first, and make every control on that panel and give it the sizer", STUCK))
+	for statement, name, _adds in _long(tree)[:1]:
+		said.append((statement.lineno, KIND, f"{name} is selected whole before it gets the focus, and of {MOST_READ} characters or more a screen reader then says only how many there are: call SelectAll there only where the text is shorter", LONG))
 	return said
 
 
@@ -287,7 +295,49 @@ def placed(text):
 			lines.before(statement, *([] if ready else [f"{goes}.Enable(True)"]), f"if {name}.HasFocus(): {goes}.SetFocus()")
 			some = True
 	made = lines.text() if some else None
-	return panelled(made or text) or made
+	made = panelled(made or text) or made
+	return selected(made or text) or made
+
+
+def _long(tree):
+	"""The statements that select a whole result, however long, before or after it gets the focus: [(the statement, the field, whether text is added to its end)]. Only in a function that fills this read-only field of
+	several lines itself or has it filled: a button Select all does not."""
+	fields = {name for name, call in _fields(tree).items() if "TE_READONLY" in ast.unparse(call) and "TE_MULTILINE" in ast.unparse(call)}
+	if not fields:
+		return []
+	functions = {node.name: node for node in ast.walk(tree) if isinstance(node, _FUNCTIONS)}
+	puts = lambda node: {(ast.unparse(one.func.value), one.func.attr) for one in ast.walk(node) if isinstance(one, ast.Call) and isinstance(one.func, ast.Attribute)}  # noqa: E731
+	looked, spots = set(), []
+	for node in ast.walk(tree):
+		if isinstance(node, ast.If) and re.search(r"\blen\(|\.(?:GetLastPosition|GetNumberOfLines|GetLineLength)\(", ast.unparse(node.test)):
+			looked |= {id(one) for part in node.body for one in ast.walk(part)}
+	everywhere = puts(tree)
+	for function in functions.values():
+		done = puts(function)
+		for name in {name for name, _what in done if name in functions} | {ast.unparse(one.func).split(".")[-1] for one in ast.walk(function) if isinstance(one, ast.Call)}:
+			done |= puts(functions[name]) if name in functions else set()
+		for block in _blocks(function):
+			for statement in block:
+				on, does, given = _call(statement)
+				if on in fields and (does == "SelectAll" and not given or does == "SetSelection" and given == ["-1", "-1"]) and id(statement) not in looked and (on, "SetFocus") in done and any(
+						(on, what) in done for what in ("SetValue", "ChangeValue", "AppendText", "WriteText")):
+					spots.append((statement, on, (on, "AppendText") in everywhere or (on, "WriteText") in everywhere))
+	return spots
+
+
+def selected(text):
+	"""The file where a result is selected only as far as a screen reader reads a selected text; a longer one is heard from its first line, and read on with the arrow keys. None where nothing was to be done."""
+	text = str(text or "")
+	tree = _parsed(text) if "TE_MULTILINE" in text else None
+	spots = _long(tree) if tree is not None else []
+	if not spots:
+		return None
+	lines = _Lines(text)
+	for statement, name, adds in spots:
+		step = "\t" if text.split("\n")[statement.lineno - 1][:1] == "\t" else "    "
+		# A text that was added to leaves the cursor at its end.
+		lines.under(statement, f"if len({name}.GetValue()) < {MOST_READ} - {name}.GetNumberOfLines():", *(("else:", f"{step}{name}.SetInsertionPoint(0)") if adds else ()))
+	return lines.text()
 
 
 # --- Controls on the frame itself, where Tab does not move ---
