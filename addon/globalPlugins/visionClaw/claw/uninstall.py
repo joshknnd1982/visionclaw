@@ -243,7 +243,7 @@ SYSTEM = (
 
 def form(words, there):
 	"""(system, question, schema) for the model. there: the Items."""
-	lines = "\n".join(f"{number}. {item.name}, {'a Python library' if item.kind == LIBRARY else 'a command-line tool'}" + (f", asked for with: {item.asked[:160]}" if item.asked and not item.along else ", came along with another" if item.along else "") for number, item in enumerate(there, 1))
+	lines = "\n".join(f"{number}. {item.name}, {'a Python library' if item.kind == LIBRARY else 'a command-line tool'}" + (f", asked for with: {item.asked}" if item.asked and not item.along else ", came along with another" if item.along else "") for number, item in enumerate(there, 1))
 	return SYSTEM, f"The person's words: {words}\n\nWhat VisionClaw installed:\n{lines}\n\nAnswer with the JSON form only.", {
 		"type": "object", "additionalProperties": False, "required": ["gone"], "properties": {"gone": {"type": "array", "maxItems": len(there), "items": {"type": "integer", "minimum": 1, "maximum": len(there)}}}}
 

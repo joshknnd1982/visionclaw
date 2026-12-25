@@ -45,7 +45,7 @@ class Registry:
 
 def read(name):
 	with open(os.path.join(HERE, "eval", name + ".json"), encoding="utf-8") as f:
-		return [(item["text"], item["what"]) for item in json.load(f)["requests"]]
+		return [(item["request"], item["what"]) for item in json.load(f)["wordings"]]
 
 
 def words():
@@ -106,7 +106,7 @@ def goes():
 	assert U.result(one("holidays").gone) == "Removed: holidays, python-dateutil and tzdata."
 	# What a model chose is held to the list.
 	system, user, schema = U.form("get rid of the date thing", THERE)
-	assert "1. holidays, a Python library, asked for with: write a program" in user and "8. fd, a command-line tool" in user and "came along with another" in user and "2026" not in system
+	assert f"1. holidays, a Python library, asked for with: {FIRST}\n" in user and "8. fd, a command-line tool" in user and "came along with another" in user and "2026" not in system
 	assert U.chosen({"gone": [2, 2, 9, "x", 0]}, THERE) == [THERE[1]] and U.chosen({}, THERE) == [] and U.chosen(None, THERE) == []
 	assert libraries.usedBy({"main.py": "import holidays\nfrom dateutil import parser\n"}, THERE) == ["holidays", "python-dateutil"] and libraries.usedBy({"main.py": "import wx\n"}, THERE) == []
 
