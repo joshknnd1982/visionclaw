@@ -12998,3 +12998,6 @@ At the owner's word during the walk (`docs/PLAN-tests.md` has it). **Not release
 - **Wordings**, both sets written before the code: 31 of 34 and, held out, 27 of 30 at the first run. Spent.
 - **The fork of Goose**: its standing text, the prompts for subagents and very small models, the four snapshots, the front page and a new built-in skill, `test-what-you-write`, on `accessible-1.64.0` (22a97a0) and `main` (39fa56e). **Not built, and Goose's own tests were not run on it**: Rust was removed from this computer the same day at the owner's
   word. A build needs his answer: on GitHub's computers, or with Rust put back here.
+- **Test files**: `python tests/run_all.py -j 8`, all passed at 19:22 (two runs before it had `test_nvda_stub.py`, which counts the tools, and `test_intent.py`, which must leave the new wordings out). After it one small correction, with its own case that failed on the code before: the chat took "correct what the
+  test found in my walking program" for a new wish. The fourteen test files it can touch passed again; the whole run was not repeated.
+- **Published as `test-2026-12-24f`**, 19:24, a full release marked Latest, from commit 89b65ee (29,775,870 bytes, SHA-256 3b2a46e8...), read back from the README's install link: the same bytes. **Not installed in the owner's NVDA yet**: he is asked.
